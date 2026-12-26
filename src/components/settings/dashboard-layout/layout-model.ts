@@ -5,34 +5,6 @@ import type {
 } from "@/lib/dashboard-layout";
 import { HERO_ITEM_KINDS, type HeroItemKind } from "@/lib/daily/priority-item";
 
-/**
- * Pure reorder helper shared by the arrow buttons and the
- * @dnd-kit drag-end handler. Both surfaces produce the same `widgets[]`
- * shape (`order: 0..n-1`) so the existing PUT contract stays untouched
- * and either input mode flushes via the same Save mutation. Exported so
- * the unit test can pin the contract without spinning up a DndContext.
- *
- * Also drives the arrow-button `move()` handler below;
- * the previous in-file swap-and-renumber implementation was a second
- * copy of the same logic.
- */
-export function reorderWidgets(
-  widgets: readonly { id: string; order: number }[],
-  fromId: string,
-  toId: string,
-): { id: string; order: number }[] {
-  const sorted = [...widgets].sort((a, b) => a.order - b.order);
-  const fromIdx = sorted.findIndex((w) => w.id === fromId);
-  const toIdx = sorted.findIndex((w) => w.id === toId);
-  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) {
-    return sorted.map((w, i) => ({ ...w, order: i }));
-  }
-  const next = [...sorted];
-  const [removed] = next.splice(fromIdx, 1);
-  next.splice(toIdx, 0, removed);
-  return next.map((w, i) => ({ ...w, order: i }));
-}
-
 export function setHeroItemKindEnabled(
   enabledKinds: readonly HeroItemKind[] | undefined,
   kind: HeroItemKind,
@@ -46,7 +18,7 @@ export function setHeroItemKindEnabled(
 
 /**
  * Merge the `{ id, order }` shape returned by
- * `reorderWidgets()` back into the full `DashboardWidgetConfig[]` so
+ * `reorderById()` back into the full `DashboardWidgetConfig[]` so
  * the section's draft state keeps every per-row flag (`visible`,
  * `tileVisible`) while the order is rewritten. The arrow buttons and
  * the @dnd-kit drag-end handler both flow through this helper so

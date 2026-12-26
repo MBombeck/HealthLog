@@ -134,7 +134,7 @@ export function LabsSettings() {
 
       {prefs.groupBy === "category" ? (
         <LabsCategoryOrderCard
-          onChange={(shown) =>
+          onSave={(shown) =>
             setCategoryOrder(mergeCategoryOrder(shown, prefs.categoryOrder))
           }
         />
@@ -158,7 +158,7 @@ export function LabsSettings() {
               ))}
             </div>
           ) : (
-            <ModuleOrderEditor items={reorderItems} onChange={setOrder} />
+            <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
           )}
         </SettingsCard>
       ) : null}
@@ -224,12 +224,12 @@ function LabsGroupingCard({
  * The order of the categories. The server answers them already in the
  * person's order (`GET /api/labs/overview` applies `categoryOrder`), so the
  * editor lists them as given, under the labels the overview carries, and
- * sends the whole order after every move.
+ * sends the whole order on Save.
  */
 function LabsCategoryOrderCard({
-  onChange,
+  onSave,
 }: {
-  onChange: (categoryOrder: string[]) => void;
+  onSave: (categoryOrder: string[]) => Promise<boolean>;
 }) {
   const { t, locale } = useTranslations();
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -264,7 +264,7 @@ function LabsCategoryOrderCard({
           onRetry={() => void refetch()}
         />
       ) : (
-        <ModuleOrderEditor items={items} onChange={onChange} />
+        <ModuleOrderEditor items={items} onSave={onSave} />
       )}
     </SettingsCard>
   );

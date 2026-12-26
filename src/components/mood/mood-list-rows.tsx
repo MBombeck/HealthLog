@@ -12,7 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { DeleteButton } from "@/components/data-list";
 import { DayLink } from "@/components/day/day-link";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useInstant } from "@/hooks/use-instant";
+import { useTranslations } from "@/lib/i18n/context";
 import { MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import type { MoodContextWire } from "@/lib/mood/context";
 import type { RatedFactor } from "./mood-tag-picker";
@@ -68,7 +69,7 @@ export function MoodTableRow({
   onDelete,
 }: MoodRowProps) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
   return (
     <TableRow
       data-state={isSelected ? "selected" : undefined}
@@ -117,7 +118,7 @@ export function MoodTableRow({
         {/* The entry's own day (its `date`, cut
           in the zone it was logged in) opens the day. */}
         <DayLink date={entry.date.slice(0, 10)}>
-          {fmt.dateTime(entry.moodLoggedAt)}
+          {instant(entry.moodLoggedAt)}
         </DayLink>
       </TableCell>
       <TableCell>
@@ -164,7 +165,7 @@ export function MoodCardRow({
   onDelete,
 }: MoodRowProps) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
   return (
     <div
       data-testid="mood-row"
@@ -203,7 +204,7 @@ export function MoodCardRow({
           </span>
           <p className="text-muted-foreground truncate text-xs">
             <DayLink date={entry.date.slice(0, 10)}>
-              {fmt.dateTime(entry.moodLoggedAt)}
+              {instant(entry.moodLoggedAt)}
             </DayLink>
           </p>
           {entry.tags.length > 0 && (

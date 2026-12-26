@@ -174,12 +174,13 @@ describe("runSetModuleListPrefs", () => {
     const queryClient = new QueryClient();
     const saved = resolveModuleListLayout({ labs: { view: "cards" } });
     vi.mocked(apiPut).mockResolvedValue(saved);
-    await runSetModuleListPrefs({
+    const ok = await runSetModuleListPrefs({
       list: "labs",
       patch: { view: "cards" },
       queryClient,
       t,
     });
+    expect(ok).toBe(true);
     expect(toastWrittenOutcome).toHaveBeenCalledWith(
       "success",
       "settings.saved",
@@ -194,12 +195,14 @@ describe("runSetModuleListPrefs", () => {
     const before = resolveModuleListLayout(null);
     queryClient.setQueryData(queryKeys.moduleListLayout(), before);
     vi.mocked(apiPut).mockRejectedValue(new Error("nope"));
-    await runSetModuleListPrefs({
+    const ok = await runSetModuleListPrefs({
       list: "illness",
       patch: { order: ["x"] },
       queryClient,
       t,
     });
+    // The editor keeps its draft on `false`.
+    expect(ok).toBe(false);
     expect(queryClient.getQueryData(queryKeys.moduleListLayout())).toEqual(
       before,
     );

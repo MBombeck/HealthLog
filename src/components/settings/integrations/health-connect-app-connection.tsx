@@ -31,6 +31,7 @@ import {
 import { apiDelete, apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
 import { localizedResponseError } from "@/lib/api/localized-error";
 import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -63,6 +64,7 @@ async function drawQr(link: string): Promise<string> {
 export function HealthConnectAppConnection() {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   const queryClient = useQueryClient();
   const recentProof = useRecentProof();
   const [open, setOpen] = useState(false);
@@ -142,7 +144,7 @@ export function HealthConnectAppConnection() {
             data-testid="health-connect-app-device"
             icon={<SourceIcon icon={Smartphone} />}
             title={device.label}
-            meta={fmt.dateTime(device.lastSeenAt)}
+            meta={instant(device.lastSeenAt)}
             trailing={
               <ConfirmButton
                 size="sm"

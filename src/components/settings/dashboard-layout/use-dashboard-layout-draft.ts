@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { DragEndEvent } from "@dnd-kit/core";
 import { toast } from "sonner";
 
 import { apiDelete, apiGet, apiPut, ApiError } from "@/lib/api/api-fetch";
@@ -13,18 +12,17 @@ import type {
   DashboardLayout,
   DashboardLayoutWithToken,
   DashboardWidgetCatalogueId,
-  DashboardWidgetId,
   HeroRingId,
 } from "@/lib/dashboard-layout";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
+import { reorderById } from "@/lib/insights-layout-reorder";
 import { useDashboardSnapshot } from "@/lib/queries/use-dashboard-snapshot";
 import { queryKeys } from "@/lib/query-keys";
 
 import {
   DASHBOARD_WIDGETS_MUTATION_SCOPE,
   mergeReorderIntoLayout,
-  reorderWidgets,
   setHeroItemKindEnabled,
 } from "./layout-model";
 
@@ -290,44 +288,16 @@ function layoutEdits(
   }
 
   /**
-   * The arrow buttons now delegate to `reorderWidgets()`
-   * so the swap-and-renumber logic lives in exactly one place. The
-   * neighbour id is derived from the sorted layout index + delta;
-   * out-of-bounds clicks (top row + ArrowUp, bottom row + ArrowDown)
-   * short-circuit before the helper sees them so the button disabled
-   * state stays the single source of truth for the boundary.
+   * Move `fromId` to the place of `toId` among the rows the list shows
+   * (`shownIds`): the arrows and a drag both arrive here from
+   * `ArrangeList`. A widget the list does not show (another platform's, an
+   * unavailable one) keeps its slot.
    */
-  function move(widgetId: DashboardWidgetId, delta: -1 | 1) {
+  function reorder(fromId: string, toId: string, shownIds: readonly string[]) {
     if (!layout) return;
-    const sorted = [...layout.widgets].sort((a, b) => a.order - b.order);
-    const idx = sorted.findIndex((w) => w.id === widgetId);
-    const targetIdx = idx + delta;
-    if (idx < 0 || targetIdx < 0 || targetIdx >= sorted.length) return;
-    const neighbourId = sorted[targetIdx].id;
-    const reordered = reorderWidgets(layout.widgets, widgetId, neighbourId);
-    setDraft({
-      ...layout,
-      tilesCustomized: true,
-      widgets: mergeReorderIntoLayout(layout.widgets, reordered),
-    });
-  }
-
-  /**
-   * Drag-and-drop reorder via @dnd-kit. Persists the same
-   * `order` rewrite shape the arrow buttons already use, so save / cancel
-   * / reset and the existing draft state machine work unchanged. The
-   * pointer + keyboard sensors are wired in the same `useSensors` call;
-   * keyboard a11y still also works through the legacy arrow buttons that
-   * remain on every row.
-   */
-  function handleDragEnd(event: DragEndEvent) {
-    if (!layout) return;
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const reordered = reorderWidgets(
-      layout.widgets,
-      String(active.id),
-      String(over.id),
+    const shown = new Set(shownIds);
+    const reordered = reorderById(layout.widgets, fromId, toId, (w) =>
+      shown.has(w.id),
     );
     setDraft({
       ...layout,
@@ -341,7 +311,6 @@ function layoutEdits(
     toggleTile,
     toggleHeroItem,
     setTodayCardVisible,
-    move,
-    handleDragEnd,
+    reorder,
   };
 }

@@ -15,7 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { HeartPulse, Upload } from "lucide-react";
 
 import { formatRelative } from "./format-relative";
-import { formatHealthInstant } from "./integration-health-copy";
+import { formatInstant } from "@/lib/i18n/relative-time";
 import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -71,7 +71,7 @@ function QuietDevices({ status }: { status: HealthKitStatus }) {
           {t("settings.appleHealth.quietSince", {
             device:
               device.model ?? t("settings.appleHealth.quietDeviceUnnamed"),
-            since: formatHealthInstant(device.quietSince, t, fmt),
+            since: formatInstant(device.quietSince, t, fmt),
           })}
         </li>
       ))}

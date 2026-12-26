@@ -110,6 +110,6 @@ describe("AppLogPreviewSection — row detail is keyboard-reachable (2026-07-17 
     expect(html).toMatch(
       /<button[^>]*type="button"[^>]*>auth\.login\.success</,
     );
-    expect(html).toContain('aria-label="View details for auth.login.success');
+    expect(html).toContain('aria-label="Details: auth.login.success, ');
   });
 });

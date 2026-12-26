@@ -11,6 +11,7 @@ import {
 } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { hashToken } from "@/lib/auth/hmac";
+import { isTokenExpired } from "@/lib/auth/token-state";
 import { pendingDeletionOf } from "@/lib/account-deletion/pending";
 import {
   checkAuthSurfaceRateLimit,
@@ -282,7 +283,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     return refuseUnauthenticated(request, "Invalid or revoked token");
   }
 
-  if (apiToken.expiresAt && apiToken.expiresAt < new Date()) {
+  if (isTokenExpired(apiToken.expiresAt)) {
     return refuseUnauthenticated(request, "Token expired");
   }
 

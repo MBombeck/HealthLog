@@ -15,6 +15,11 @@
  * A slot without one of those words is not checked, which is the honest
  * limit of a name-based rule; the slot is the one label every call site
  * carries, and it is what the destructive-control registry is keyed on too.
+ *
+ * A dialog built by hand on `AlertDialogAction` carries no such slot, so there
+ * the judgement is read off the message key of its label. Seven of them asked
+ * to delete or disconnect over the neutral button while this file only looked
+ * at the two confirm primitives.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -27,6 +32,9 @@ import { walkSourceFiles } from "./helpers/source-files";
 const SRC = join(process.cwd(), "src");
 const DESTROYING = /(delete|remove|revoke|renounce|forget|clear|disconnect)/i;
 const TAGS = new Set(["ConfirmButton", "ConfirmDialog"]);
+/** `disable` counts here: a hand-built dialog names it only in its label. */
+const DESTROYING_LABEL =
+  /(delete|remove|revoke|renounce|forget|purge|wipe|disconnect|disable)/i;
 
 interface Site {
   file: string;
@@ -82,6 +90,44 @@ function collect(): Site[] {
   return sites;
 }
 
+/** Every hand-built `<AlertDialogAction>` whose label names a destroying act. */
+function handBuilt(): { at: string; destructive: boolean }[] {
+  const found: { at: string; destructive: boolean }[] = [];
+  for (const rel of walkSourceFiles(SRC, {
+    floor: 1200,
+    extensions: [".tsx"],
+  })) {
+    if (rel.includes("__tests__/") || rel.startsWith("generated/")) continue;
+    const text = readFileSync(join(SRC, rel), "utf8");
+    if (!text.includes("<AlertDialogAction")) continue;
+    const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true);
+    const visit = (node: ts.Node) => {
+      if (
+        ts.isJsxElement(node) &&
+        node.openingElement.tagName.getText(sf) === "AlertDialogAction"
+      ) {
+        const label = node.children.map((c) => c.getText(sf)).join(" ");
+        const key = [...label.matchAll(/\bt\(\s*["'`]([^"'`]+)/g)]
+          .map((m) => m[1])
+          .find((k) => DESTROYING_LABEL.test(k.split(".").at(-1) ?? ""));
+        if (key) {
+          found.push({
+            at: `${rel}: ${key}`,
+            destructive: node.openingElement.attributes.properties.some(
+              (p) =>
+                ts.isJsxAttribute(p) &&
+                p.getText(sf).replace(/\s/g, "") === 'variant="destructive"',
+            ),
+          });
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return found;
+}
+
 describe("destroying confirmations wear the destructive style", () => {
   const sites = collect();
 
@@ -99,6 +145,15 @@ describe("destroying confirmations wear the destructive style", () => {
     expect(
       missing,
       "Pass `destructive` so the confirm button is red, or rename the slot if the act does not take anything away.",
+    ).toEqual([]);
+  });
+
+  it("a dialog built by hand asks for it too", () => {
+    const sites = handBuilt();
+    expect(sites.length).toBeGreaterThan(10);
+    expect(
+      sites.filter((s) => !s.destructive).map((s) => s.at),
+      'Use ConfirmDialog with `destructive`, or give the action variant="destructive".',
     ).toEqual([]);
   });
 });

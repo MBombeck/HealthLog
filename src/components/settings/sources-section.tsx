@@ -31,18 +31,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  Layers,
-  Loader2,
-  RotateCcw,
-} from "lucide-react";
+import { ChevronDown, Layers, RotateCcw } from "lucide-react";
 
+import { ArrangeActions } from "@/components/settings/_arrange-actions";
+import { ArrangeList } from "@/components/ui/arrange-list";
 import { Button } from "@/components/ui/button";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
-import { ConfirmButton } from "@/components/ui/confirm-button";
 import { SettingLinkRow } from "@/components/ui/setting-link-row";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,6 +56,7 @@ import {
 import type { MeasurementType } from "@/generated/prisma/client";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { hasCount } from "@/lib/data/shown";
+import { reorderAmongVisible } from "@/lib/insights-layout-reorder";
 import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { HRV_MEASURE_LABEL_KEY } from "@/lib/measurements/hrv-measure";
 
@@ -82,31 +76,6 @@ interface ResolvedPriority extends Required<MetricPriority> {
 }
 
 type LadderSource = Required<MetricPriority>[SourcePriorityMetricKey][number];
-
-/**
- * Move `source` one step past its nearest VISIBLE neighbour in `list`.
- *
- * The editor hides sources the account does not use, so an adjacent swap on
- * the full ladder would trade places with an invisible entry and look like a
- * button that did nothing. Swapping with the next visible entry keeps the
- * hidden ones in their slots. Returns `null` when there is no visible
- * neighbour in that direction.
- */
-export function moveAmongVisible<T>(
-  list: readonly T[],
-  source: T,
-  delta: -1 | 1,
-  isVisible: (entry: T) => boolean,
-): T[] | null {
-  const from = list.indexOf(source);
-  if (from < 0) return null;
-  let to = from + delta;
-  while (to >= 0 && to < list.length && !isVisible(list[to])) to += delta;
-  if (to < 0 || to >= list.length) return null;
-  const next = [...list];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
-}
 
 const METRIC_LABEL_KEYS: Record<SourcePriorityMetricKey, string> = {
   steps: "settings.sections.sources.metrics.steps",
@@ -265,38 +234,25 @@ export function SourcesSection() {
     },
   });
 
-  /**
-   * Shared adjacent-swap for both ladder buckets. Returns a copy of
-   * `list` with `index` and `index+delta` swapped, or `null` when the
-   * target index falls outside the array. The helper deliberately stays
-   * generic (typed via `T`) so both the source ladder (string[]) and
-   * the device-type ladder (DeviceType[]) share one implementation —
-   * the previous moveSource + moveDeviceType pair drifted apart twice
-   * during W8c before they were re-aligned.
-   */
-  function reorderLadder<T>(
-    list: readonly T[],
-    index: number,
-    delta: -1 | 1,
-  ): T[] | null {
-    const targetIdx = index + delta;
-    if (targetIdx < 0 || targetIdx >= list.length) return null;
-    const next = [...list];
-    [next[index], next[targetIdx]] = [next[targetIdx], next[index]];
-    return next;
-  }
-
   function moveSource(
     metric: SourcePriorityMetricKey,
-    source: LadderSource,
-    delta: -1 | 1,
+    from: string,
+    to: string,
   ) {
     if (!priority) return;
     const current =
       priority.metricPriority[metric] ?? DEFAULT_SOURCE_PRIORITY[metric];
-    const list = moveAmongVisible(current, source, delta, isSourceVisible);
+    const list = reorderAmongVisible<string>(
+      current,
+      from,
+      to,
+      isSourceVisible,
+    );
     if (!list) return;
-    const nextMetric = { ...priority.metricPriority, [metric]: list };
+    const nextMetric = {
+      ...priority.metricPriority,
+      [metric]: list as LadderSource[],
+    };
     setDraft({
       ...priority,
       ...nextMetric,
@@ -304,21 +260,15 @@ export function SourcesSection() {
     });
   }
 
-  function moveDeviceType(
-    /** `null` for the global ladder, MeasurementType-enum string otherwise. */
-    bucket: string | null,
-    index: number,
-    delta: -1 | 1,
-  ) {
+  function moveDeviceType(from: string, to: string) {
     if (!priority) return;
-    const key = bucket ?? "default";
     const current =
-      priority.deviceTypePriority[key] ?? DEFAULT_DEVICE_TYPE_PRIORITY;
-    const list = reorderLadder(current, index, delta);
+      priority.deviceTypePriority.default ?? DEFAULT_DEVICE_TYPE_PRIORITY;
+    const list = reorderAmongVisible<string>(current, from, to);
     if (!list) return;
     const nextDevicePriority: DeviceTypePriority = {
       ...priority.deviceTypePriority,
-      [key]: list,
+      default: list as DeviceType[],
     };
     setDraft({ ...priority, deviceTypePriority: nextDevicePriority });
   }
@@ -467,59 +417,21 @@ export function SourcesSection() {
                   {/* The list stays in the tree, empty and hidden, while
                       the group is closed, so the toggle's aria-controls
                       always names an element. */}
-                  <ul id={panelId} hidden={!open} className="space-y-1 pb-3">
-                    {open
-                      ? list.map((source, index) => (
-                          <li
-                            key={`${metric}-${source}`}
-                            className="border-border bg-card flex items-center gap-2 rounded-md border px-2 py-1.5"
-                          >
-                            <span className="text-muted-foreground w-5 text-xs font-medium tabular-nums">
-                              {index + 1}.
-                            </span>
-                            <span className="flex-1 text-sm">
-                              {t(
-                                MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS[source],
-                              )}
-                            </span>
-                            {/* Up/down sit side by side at every width: two
-                              44 px buttons leave a 390 px row ~170 px for the
-                              source name. */}
-                            <div className="flex shrink-0 gap-1 sm:gap-2">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-11 w-11"
-                                onClick={() => moveSource(metric, source, -1)}
-                                disabled={index === 0 || saveMutation.isPending}
-                                aria-label={t(
-                                  "settings.sections.sources.moveUp",
-                                )}
-                              >
-                                <ArrowUp className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-11 w-11"
-                                onClick={() => moveSource(metric, source, 1)}
-                                disabled={
-                                  index === list.length - 1 ||
-                                  saveMutation.isPending
-                                }
-                                aria-label={t(
-                                  "settings.sections.sources.moveDown",
-                                )}
-                              >
-                                <ArrowDown className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </li>
-                        ))
-                      : null}
-                  </ul>
+                  <div id={panelId} hidden={!open} className="pb-3">
+                    {open ? (
+                      <ArrangeList
+                        nested
+                        disabled={saveMutation.isPending}
+                        onReorder={(from, to) => moveSource(metric, from, to)}
+                        items={list.map((source) => ({
+                          id: source,
+                          label: t(
+                            MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS[source],
+                          ),
+                        }))}
+                      />
+                    ) : null}
+                  </div>
                 </div>
               );
             })}
@@ -627,53 +539,18 @@ export function SourcesSection() {
                       </Button>
                     ) : null}
                   </div>
-                  <ul className="space-y-1">
-                    {(
+                  <ArrangeList
+                    nested
+                    disabled={saveMutation.isPending}
+                    onReorder={moveDeviceType}
+                    items={(
                       priority.deviceTypePriority.default ??
                       DEFAULT_DEVICE_TYPE_PRIORITY
-                    ).map((deviceType, index, list) => (
-                      <li
-                        key={`device-default-${deviceType}-${index}`}
-                        className="border-border bg-card flex items-center gap-2 rounded-md border px-2 py-1.5"
-                      >
-                        <span className="text-muted-foreground w-5 text-xs font-medium tabular-nums">
-                          {index + 1}.
-                        </span>
-                        <span className="flex-1 text-sm">
-                          {t(DEVICE_TYPE_LABEL_KEYS[deviceType])}
-                        </span>
-                        {/* v1.4.27 — same stacked-on-mobile shape
-                          as the metric source rows above. */}
-                        <div className="flex flex-col gap-1 sm:flex-row sm:gap-2">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-11 w-11"
-                            onClick={() => moveDeviceType(null, index, -1)}
-                            disabled={index === 0 || saveMutation.isPending}
-                            aria-label={t("settings.sections.sources.moveUp")}
-                          >
-                            <ArrowUp className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-11 w-11"
-                            onClick={() => moveDeviceType(null, index, 1)}
-                            disabled={
-                              index === list.length - 1 ||
-                              saveMutation.isPending
-                            }
-                            aria-label={t("settings.sections.sources.moveDown")}
-                          >
-                            <ArrowDown className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                    ).map((deviceType) => ({
+                      id: deviceType,
+                      label: t(DEVICE_TYPE_LABEL_KEYS[deviceType]),
+                    }))}
+                  />
                 </>
               ) : null}
             </div>
@@ -696,51 +573,29 @@ export function SourcesSection() {
           />
         </SettingRows>
 
-        {/* One action row, last in the card (design standards §12). The
-            reset used to ride the header's status slot, which carries
-            status, not actions; Cancel + Save join it while a draft is open. */}
-        <SettingsCardActions>
-          {overriddenMetrics.length > 0 || deviceTypeOverrideCount > 0 ? (
-            <ConfirmButton
-              slot="settings-sources-reset"
-              variant="outline"
-              size="sm"
-              icon={<RotateCcw className="h-3.5 w-3.5" />}
-              label={t("settings.sections.sources.resetDefaults")}
-              title={t("settings.sections.sources.resetDefaultsTitle")}
-              body={t("settings.sections.sources.resetDefaultsBody")}
-              confirmLabel={t("settings.sections.sources.resetDefaultsConfirm")}
-              disabled={saveMutation.isPending}
-              pending={resetMutation.isPending}
-              onConfirm={() => resetMutation.mutate()}
-              destructive
-            />
-          ) : null}
-          {dirty && priority ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setDraft(null)}
-                disabled={saveMutation.isPending}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => saveMutation.mutate(priority)}
-                disabled={saveMutation.isPending}
-              >
-                {saveMutation.isPending && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                )}
-                {t("common.save")}
-              </Button>
-            </>
-          ) : null}
-        </SettingsCardActions>
+        <ArrangeActions
+          dirty={dirty}
+          saving={saveMutation.isPending}
+          onSave={() => priority && saveMutation.mutate(priority)}
+          onCancel={() => setDraft(null)}
+          reset={
+            overriddenMetrics.length > 0 || deviceTypeOverrideCount > 0
+              ? {
+                  slot: "settings-sources-reset",
+                  label: t("settings.sections.sources.resetDefaults"),
+                  onReset: () => resetMutation.mutate(),
+                  pending: resetMutation.isPending,
+                  confirm: {
+                    title: t("settings.sections.sources.resetDefaultsTitle"),
+                    body: t("settings.sections.sources.resetDefaultsBody"),
+                    confirmLabel: t(
+                      "settings.sections.sources.resetDefaultsConfirm",
+                    ),
+                  },
+                }
+              : undefined
+          }
+        />
       </SettingsCard>
 
       {/* v1.28 shipped `<NutrientIntakeCard>` here; the 2026-07-17 UX/IA

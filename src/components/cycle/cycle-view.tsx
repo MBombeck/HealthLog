@@ -398,7 +398,7 @@ export function CycleView() {
         >
           {/* Four equal cells; below `sm` `text-xs` and a tighter inset fit
               the German labels at 390 px, longer locales still scroll. */}
-          <TabsList className="scroll-touch w-full max-w-full overflow-x-auto">
+          <TabsList>
             <TabsTrigger
               value="calendar"
               className="px-2 text-xs sm:px-3 sm:text-sm"
@@ -427,7 +427,7 @@ export function CycleView() {
             )}
           </TabsList>
 
-          <TabsContent value="calendar" className="mt-4 space-y-4">
+          <TabsContent value="calendar" className="space-y-4">
             <Card>
               <CardContent className="py-4">
                 {loading ? (
@@ -477,7 +477,7 @@ export function CycleView() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="predictions" className="mt-4 space-y-4">
+          <TabsContent value="predictions" className="space-y-4">
             {calendarError ? (
               <QueryErrorCard
                 error={calendar.error}
@@ -512,7 +512,7 @@ export function CycleView() {
             )}
           </TabsContent>
 
-          <TabsContent value="insights" className="mt-4 space-y-4">
+          <TabsContent value="insights" className="space-y-4">
             {insights.isError ? (
               <QueryErrorCard
                 error={insights.error}
@@ -532,7 +532,7 @@ export function CycleView() {
             )}
           </TabsContent>
 
-          <TabsContent value="settings" className="mt-4">
+          <TabsContent value="settings">
             {profileQuery.isError ? (
               <QueryErrorCard
                 error={profileQuery.error}

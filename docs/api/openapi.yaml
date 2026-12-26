@@ -23348,7 +23348,7 @@ paths:
         - Records
       summary: List treatment series
       description: The caller's live treatment series, open ones (PLANNED, ACTIVE) first, each newest start first. Read at the
-        same section and level as the visit list.
+        same section and level as the visit list. At most 500; `meta.truncated` says when there are more.
       parameters:
         - in: query
           name: episodeId
@@ -34879,7 +34879,8 @@ paths:
       tags:
         - Records
       summary: List imaging exams (v1.50)
-      description: The record's imaging exams, newest exam day first, each with its filed documents. At most 500.
+      description: The record's imaging exams, newest exam day first, each with its filed documents. At most 500;
+        `meta.truncated` says when there are more.
       responses:
         "200":
           description: The exams.
@@ -66047,6 +66048,15 @@ components:
           type: boolean
           description: Revoked tokens stay in the list rather than disappearing, so a client must filter on this rather than treat
             presence as validity.
+        state:
+          type: string
+          enum:
+            - active
+            - expired
+            - revoked
+          description: "Where the token stands, resolved by the server: `revoked` wins over `expired`, and `expired` holds from
+            the instant `expiresAt` is reached, the same rule the Bearer check refuses it by. Show it; do not recompute
+            it from `expiresAt`."
         mirrorToAppleHealth:
           type: boolean
           description: "A measurement token's Apple Health setting: whether the HealthLog app writes the readings this token sent
@@ -66059,6 +66069,7 @@ components:
         - expiresAt
         - createdAt
         - revoked
+        - state
         - mirrorToAppleHealth
       additionalProperties: false
     MeasurementTokenSummaryEnvelope:
@@ -103225,14 +103236,11 @@ components:
         error:
           type: "null"
         meta:
-          type: object
-          properties:
-            requestId:
-              type: string
-          additionalProperties: false
+          $ref: "#/components/schemas/ListCapMeta"
       required:
         - data
         - error
+        - meta
       additionalProperties: false
     TreatmentSeries:
       type: object
@@ -117285,6 +117293,15 @@ components:
           type: boolean
           description: Revoked tokens stay in this list rather than disappearing from it, so a client must filter if it wants live
             credentials only.
+        state:
+          type: string
+          enum:
+            - active
+            - expired
+            - revoked
+          description: "Where the token stands, resolved by the server: `revoked` wins over `expired`, and `expired` holds from
+            the instant `expiresAt` is reached, the same rule the Bearer check refuses it by. Show it; do not recompute
+            it from `expiresAt`."
       required:
         - id
         - name
@@ -117293,6 +117310,7 @@ components:
         - expiresAt
         - createdAt
         - revoked
+        - state
       additionalProperties: false
       description: A manually-minted MCP connector token. The token VALUE is not part of this shape — it exists in one
         response only, the 201 that mints it.
@@ -124513,14 +124531,11 @@ components:
         error:
           type: "null"
         meta:
-          type: object
-          properties:
-            requestId:
-              type: string
-          additionalProperties: false
+          $ref: "#/components/schemas/ListCapMeta"
       required:
         - data
         - error
+        - meta
       additionalProperties: false
     ImagingExamList:
       type: object

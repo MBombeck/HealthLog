@@ -8,6 +8,7 @@
  * shared `GET /api/auth/me/security-activity` endpoint. Each row shows a
  * readable action label, the resolved location, the masked IP, and the time.
  */
+import { useInstant } from "@/hooks/use-instant";
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, ShieldCheck } from "lucide-react";
@@ -20,7 +21,7 @@ import {
 } from "@/components/settings/security-sessions-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { useTranslations, useFormatters } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGetList } from "@/lib/api/api-fetch";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
@@ -70,7 +71,7 @@ export function SecurityActivityCard({
   isAuthenticated: boolean;
 }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
   // Collapsed by default — the feed opens only on demand, keeping the security
   // surface skimmable. UI-only state; nothing is persisted across reloads.
   const [open, setOpen] = useState(false);
@@ -157,7 +158,7 @@ export function SecurityActivityCard({
                   </p>
                 </div>
                 <p className="text-muted-foreground shrink-0 text-xs">
-                  {fmt.dateTime(e.createdAt)}
+                  {instant(e.createdAt)}
                 </p>
               </li>
             ))}

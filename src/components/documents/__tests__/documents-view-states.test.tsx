@@ -132,16 +132,13 @@ describe("<DocumentsView> states", () => {
     expect(listReader).not.toContain("aspect-[4/3]");
   });
 
-  it("filter bar: type facet is a compact dropdown, not an inline chip row", () => {
+  it("filter bar: the type facet is a pill of the shared filter bar", () => {
     const html = render("");
-    // The type facet renders as a single dropdown trigger labelled by the
-    // active selection ("All types" while nothing is picked)…
+    // The type facet is one pill named for the dimension while nothing is
+    // picked, in the same bar every list uses.
     expect(html).toContain('data-slot="document-type-filter"');
-    expect(html).toContain("All types");
-    // …and the controls share ONE row — the container never wraps.
-    expect(html).toContain("flex-nowrap");
-    // The old horizontal chip scroller is gone.
-    expect(html).not.toContain("overflow-x-auto");
+    expect(html).toContain('aria-label="Document type"');
+    expect(html).toContain('data-slot="filter-bar"');
   });
 
   it("filter bar: an active type selection labels the dropdown trigger", () => {

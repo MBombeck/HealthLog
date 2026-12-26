@@ -11,7 +11,7 @@
  * The confirmation says so in one sentence, because a person deleting a doctor
  * has every reason to fear their history goes with it.
  */
-import { ContactRound, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ContactRound, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -27,9 +27,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
+import { FilterBarSearch } from "@/components/ui/filter-bar";
+import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -137,24 +137,19 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
       <PageHeader
         title={t("practitioners.title")}
         backLink={{ href: VISITS, label: t("encounters.sectionTitle") }}
-        actions={addButton}
+        // The empty state carries the add action, so the header has none then.
+        actions={
+          list.isSuccess && !debounced && rows.length === 0 ? null : addButton
+        }
       />
 
-      <div className="relative">
-        <Search
-          className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={term}
-          onChange={(event) => setTerm(event.target.value)}
-          placeholder={t("practitioners.searchPlaceholder")}
-          aria-label={t("practitioners.searchPlaceholder")}
-          className="pl-9"
-          data-slot="practitioner-search"
-        />
-      </div>
+      <FilterBarSearch
+        value={term}
+        onChange={setTerm}
+        placeholder={t("practitioners.searchPlaceholder")}
+        label={t("practitioners.searchPlaceholder")}
+        slot="practitioner-search"
+      />
 
       {list.isError ? (
         <QueryErrorCard
@@ -181,67 +176,36 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
       ) : (
         <div className="space-y-4" data-slot="practitioner-list">
           {groups.map(([specialty, groupRows]) => (
-            <div key={specialty ?? "__unspecified__"} className="space-y-2">
+            <div key={specialty ?? "__unspecified__"} className="space-y-3">
               {showGroupHeadings ? (
-                <h2
-                  className="text-muted-foreground px-1 text-xs font-medium"
+                <ListHeading
+                  title={specialty ?? t("practitioners.noSpecialtyGroup")}
                   data-slot="practitioner-group-heading"
                   data-specialty={specialty ?? ""}
-                >
-                  {specialty ?? t("practitioners.noSpecialtyGroup")}
-                </h2>
+                />
               ) : null}
-              <ul className="space-y-2">
+              <ListGroup>
                 {groupRows.map((row) => (
-                  <li key={row.id}>
-                    <Card density="compact">
-                      <CardContent className="flex items-center gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-foreground truncate text-sm font-medium">
-                            {row.name}
-                          </p>
-                          {row.practice || row.specialty ? (
-                            <p className="text-foreground truncate text-sm">
-                              {[row.practice, row.specialty]
-                                .filter(Boolean)
-                                .join(", ")}
-                            </p>
-                          ) : null}
-                          {row.location ? (
-                            <p className="text-muted-foreground truncate text-xs">
-                              {row.location}
-                            </p>
-                          ) : null}
-                        </div>
-                        {canManageProfile ? (
-                          <div className="flex shrink-0 items-center gap-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="size-11"
-                              aria-label={t("common.edit")}
-                              onClick={() => openSheet(row)}
-                            >
-                              <Pencil className="size-4" aria-hidden />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="size-11"
-                              aria-label={t("common.delete")}
-                              onClick={() => setDeleting(row)}
-                            >
-                              <Trash2 className="size-4" aria-hidden />
-                            </Button>
-                          </div>
-                        ) : null}
-                      </CardContent>
-                    </Card>
-                  </li>
+                  <ListItem
+                    key={row.id}
+                    data-slot="practitioner-row"
+                    title={row.name}
+                    // Under its group's heading the specialty is not said twice.
+                    meta={
+                      [
+                        row.practice,
+                        showGroupHeadings ? null : row.specialty,
+                        row.location,
+                      ]
+                        .filter(Boolean)
+                        .join(", ") || undefined
+                    }
+                    onSelect={
+                      canManageProfile ? () => openSheet(row) : undefined
+                    }
+                  />
                 ))}
-              </ul>
+              </ListGroup>
             </div>
           ))}
         </div>
@@ -254,6 +218,10 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
           if (!open) setEditing(null);
         }}
         practitioner={editing === "new" ? null : editing}
+        onDelete={(row) => {
+          setEditing(null);
+          setDeleting(row);
+        }}
       />
 
       <AlertDialog
