@@ -4,6 +4,7 @@
  * answer: the slot and the take that holds it.
  */
 import { prisma as defaultPrisma } from "@/lib/db";
+import { holdsTake } from "./holds-take";
 import { findSlotRows, type SlotIntakeRow } from "./slot-upsert";
 
 type PrismaLike = Parameters<typeof findSlotRows>[0];
@@ -20,34 +21,28 @@ interface PinConflictInput {
   client?: PrismaLike;
 }
 
-/** What an occupied pin answers with: the slot and what holds it. */
+/** What an occupied pin answers with: the slot and the take that holds it. */
 interface PinConflict {
   slotInstant: Date;
-  /** The take that holds the slot; null when a skip holds it. */
-  takenAt: Date | null;
+  takenAt: Date;
   takenVia: SlotIntakeRow["takenVia"];
 }
 
 /**
- * The pin-conflict probe of the USER_PIN write paths. A pin moves a
- * DIFFERENT take onto a named slot; converging it onto a slot whose live
- * row is already actioned (taken or explicitly skipped) would overwrite
- * that recorded action through the explicit-write last-write-wins rule —
- * a silent loss of a dose record. The read ledger only offers the pin for
- * UNSERVED slots (`nearestSlot.filled` gates the kebab action), so a
- * conflict here means a stale client or a hand-rolled API call: the route
- * refuses it with 422 `medications.intake.force_slot.occupied`.
+ * The pin-conflict probe of the USER_PIN write paths. Only a take the person
+ * recorded holds a slot against a pin (`holdsTake`): two takes on one slot
+ * would lose one of them, so the route refuses the pin with 422
+ * `medications.intake.force_slot.occupied`.
  *
  * Not a conflict:
- *   - a pending projection row at the slot (that is the normal target the
- *     pin converges onto);
+ *   - an open slot, a missed dose, a skip (the person's or an automatic one)
+ *     and an automatically recorded take: the slot write replaces them;
  *   - the row being edited itself (`excludeEventId` on the PUT path);
- *   - an actioned row whose `takenAt` equals the incoming instant — that
- *     is an idempotent re-post of the same pinned dose.
+ *   - a take whose `takenAt` equals the incoming instant: that is an
+ *     idempotent re-post of the same pinned dose.
  *
- * Returns the recorded action the pin would overwrite, so the refusal can say
- * when and how the slot was answered, the way an `alreadyTaken` does; null
- * when the pin is free.
+ * Returns the take that holds the slot, so the refusal can say when and how
+ * it was recorded, the way an `alreadyTaken` does; null when the pin is free.
  */
 export async function findPinConflictRow(
   input: PinConflictInput,
@@ -61,19 +56,14 @@ export async function findPinConflictRow(
   );
   const held = rows.find((row) => {
     if (input.excludeEventId && row.id === input.excludeEventId) return false;
-    const actioned = row.takenAt !== null || row.skipped;
-    if (!actioned) return false;
-    const sameTake =
-      input.incomingTakenAt !== null &&
-      row.takenAt !== null &&
-      row.takenAt.getTime() === input.incomingTakenAt.getTime();
-    return !sameTake;
+    if (!holdsTake(row)) return false;
+    return row.takenAt?.getTime() !== input.incomingTakenAt?.getTime();
   });
-  if (!held) return null;
+  if (!held?.takenAt) return null;
   return {
     slotInstant: input.canonicalSlot,
-    takenAt: held.skipped ? null : held.takenAt,
-    takenVia: held.skipped ? null : (held.takenVia ?? null),
+    takenAt: held.takenAt,
+    takenVia: held.takenVia ?? null,
   };
 }
 
@@ -81,7 +71,7 @@ export async function findPinConflictRow(
 export function pinConflictWire(conflict: PinConflict) {
   return {
     slotInstant: conflict.slotInstant.toISOString(),
-    takenAt: conflict.takenAt?.toISOString() ?? null,
+    takenAt: conflict.takenAt.toISOString(),
     takenVia: conflict.takenVia,
   };
 }
