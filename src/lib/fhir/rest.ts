@@ -25,7 +25,6 @@ import {
   normaliseDateRange,
   type DoctorReportData,
 } from "@/lib/doctor-report-data";
-import type { FhirRecordInputs } from "@/lib/fhir/build-bundle";
 import type { FhirPatientIdentity } from "@/lib/fhir/resources/common";
 import { GERMAN_ATC_DEFAULT_LOCALES } from "@/lib/fhir/resources";
 import { isModuleEnabled, resolveModuleMap } from "@/lib/modules/gate";
@@ -37,7 +36,6 @@ import {
   type SeriesScope,
 } from "@/lib/fhir/series";
 import type { GlucoseUnit } from "@/lib/glucose";
-import { toAllergyDTO, toFamilyHistoryEntryDTO } from "@/lib/records/dto";
 import type {
   FhirBundleEntry,
   FhirBundleLink,
@@ -258,11 +256,9 @@ export function operationOutcome(
 
 /**
  * Resolve everything an emitter needs for a caller: the aggregated report data
- * over the default reporting window, the decrypted KVNR identity, the
- * BfArM-ATC flag (derived from the user's locale), and the structured records
- * (allergies + family history) that live outside the time-windowed
- * aggregation. Centralised so each resource route is a one-liner over the
- * shared emitters.
+ * over the default reporting window, the decrypted KVNR identity and the
+ * BfArM-ATC flag (derived from the user's locale). Centralised so each
+ * resource route is a one-liner over the shared emitters.
  *
  * The window matches the document export's default (`normaliseDateRange`
  * with no override). KVNR decryption is fail-soft: a key-rotation gap on a
@@ -281,7 +277,6 @@ export async function loadFhirContext(userId: string): Promise<{
   data: DoctorReportData;
   identity: FhirPatientIdentity;
   germanAtc: boolean;
-  records: FhirRecordInputs;
 }> {
   if (!(await isModuleEnabled(userId, "doctorReport"))) {
     throw new Error(
@@ -298,28 +293,12 @@ export async function loadFhirContext(userId: string): Promise<{
   const selection = await resolveSavedSelection(userId);
 
   const range = normaliseDateRange(undefined);
-  const [data, userRow, allergyRows, familyHistoryRows] = await Promise.all([
+  const [data, userRow] = await Promise.all([
     collectDoctorReportData(userId, range, selection),
     prisma.user.findUnique({
       where: { id: userId },
       select: { ...INSURANCE_IDENTITY_SELECT, locale: true },
     }),
-    // The structured records are always-available reference data (not
-    // time-windowed), so they ride alongside the report rather than through
-    // the aggregator — the same split `/api/export/health-record` uses.
-    // Owner-scoped, live rows only.
-    selection.has("ALLERGIES")
-      ? prisma.allergy.findMany({
-          where: { userId, deletedAt: null },
-          orderBy: { createdAt: "desc" },
-        })
-      : Promise.resolve([]),
-    selection.has("FAMILY_HISTORY")
-      ? prisma.familyHistoryEntry.findMany({
-          where: { userId, deletedAt: null },
-          orderBy: { createdAt: "desc" },
-        })
-      : Promise.resolve([]),
   ]);
 
   // Neither read out nor decrypted unless the insurance leaf was chosen.
@@ -335,10 +314,6 @@ export async function loadFhirContext(userId: string): Promise<{
     data,
     identity: insurance,
     germanAtc,
-    records: {
-      allergies: allergyRows.map(toAllergyDTO),
-      familyHistory: familyHistoryRows.map(toFamilyHistoryEntryDTO),
-    },
   };
 }
 

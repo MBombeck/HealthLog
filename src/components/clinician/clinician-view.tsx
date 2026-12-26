@@ -42,7 +42,7 @@ import type { ShareViewDocument } from "@/lib/clinician-share/share-view-data";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import type { ReportSelection } from "@/lib/report-selection/selection";
 import { PageHeader } from "@/components/ui/page-header";
-import { DocumentEntry } from "./documents-list";
+import { SharedDocuments } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
 import { EmergencySection, PatientIdentitySection } from "./identity-sections";
 import {
@@ -208,7 +208,12 @@ export function ClinicianView({
         {report ? (
           <>
             {/* ── identity ─────────────────────────────────────────── */}
-            <EmergencySection t={t} report={report} scope={scope} />
+            <EmergencySection
+              t={t}
+              report={report}
+              scope={scope}
+              locale={locale}
+            />
             <PatientIdentitySection
               t={t}
               report={report}
@@ -270,6 +275,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
+              locale={locale}
               fmtDate={fmtDate}
               fmtPct={fmtPct}
             />
@@ -292,6 +298,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
+              locale={locale}
               fmtDateTime={fmtDateTime}
               fmtRecorded={fmtRecorded}
             />
@@ -358,24 +365,12 @@ export function ClinicianView({
         ) : null}
 
         {/* ── Shared documents ────────────────────────────────────── */}
-        {documents.length > 0 && token ? (
-          <Section title={t("clinicianView.documents.title")}>
-            <p className="text-muted-foreground mb-3 text-xs">
-              {t("clinicianView.documents.exifNote")}
-            </p>
-            <ul className="space-y-3">
-              {documents.map((doc) => (
-                <DocumentEntry
-                  key={doc.id}
-                  t={t}
-                  doc={doc}
-                  token={token}
-                  locale={locale}
-                />
-              ))}
-            </ul>
-          </Section>
-        ) : null}
+        <SharedDocuments
+          t={t}
+          documents={documents}
+          token={token}
+          locale={locale}
+        />
       </div>
 
       <footer className="border-border text-muted-foreground mt-8 border-t pt-4 text-center text-xs">

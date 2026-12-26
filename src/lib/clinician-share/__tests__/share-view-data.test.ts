@@ -496,3 +496,20 @@ describe("loadShareViewData — leaves shared but switched off at the source", (
     expect(res.unavailableLeaves).toEqual([]);
   });
 });
+
+describe("the frozen window of a link", () => {
+  it("ends now while the frozen end still lies ahead", async () => {
+    const rangeStart = new Date(Date.now() - 7 * 86_400_000);
+    const rangeEnd = new Date(Date.now() + 14 * 86_400_000);
+    await loadShareViewData(ctx({ rangeStart, rangeEnd }));
+    const range = collect.mock.calls.at(-1)?.[1] as { end: Date; days: number };
+    expect(range.end.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(range.days).toBeLessThanOrEqual(8);
+  });
+
+  it("keeps an end that has passed", async () => {
+    await loadShareViewData(ctx());
+    const range = collect.mock.calls.at(-1)?.[1] as { end: Date };
+    expect(range.end.toISOString()).toBe("2026-02-01T00:00:00.000Z");
+  });
+});

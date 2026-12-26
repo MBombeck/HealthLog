@@ -541,38 +541,9 @@
     "emergency": {
       "title": "Notfalldaten",
       "subtitle": "Für den Einsatz im Notfall. Selbst angegeben; wenn möglich prüfen.",
-      "none": "Nicht erfasst",
       "unreadable": "Gespeicherter Wert konnte nicht gelesen werden",
-      "bloodType": "Blutgruppe",
-      "bloodTypeUnknown": "Unbekannt",
-      "bloodTypeValues": {
-        "A_POS": "A positiv",
-        "A_NEG": "A negativ",
-        "B_POS": "B positiv",
-        "B_NEG": "B negativ",
-        "AB_POS": "AB positiv",
-        "AB_NEG": "AB negativ",
-        "O_POS": "0 positiv",
-        "O_NEG": "0 negativ"
-      },
-      "severeAllergies": "Schwere Allergien",
       "activeMedications": "Aktuelle Medikamente",
-      "chronicConditions": "Chronische Erkrankungen",
-      "implants": "Implantate und Geräte",
-      "advanceDirective": "Patientenverfügung",
-      "advanceDirectiveValues": {
-        "EXISTS": "Vorhanden",
-        "NONE": "Keine",
-        "UNKNOWN": "Keine Angabe"
-      },
-      "organDonor": "Organspender",
-      "organDonorValues": {
-        "YES": "Ja",
-        "NO": "Nein",
-        "UNKNOWN": "Keine Angabe"
-      },
-      "contacts": "Notfallkontakte",
-      "notes": "Weitere Hinweise"
+      "chronicConditions": "Chronische Erkrankungen"
     },
     "courseRange": "Einnahmephase {start} bis {end}",
     "courseSince": "Einnahmephase seit {start}",

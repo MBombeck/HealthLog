@@ -428,6 +428,9 @@ describe("POST /api/export/health-record — the selection reaches every format"
     };
   }
 
+  /** The person's own note on each record, as the column holds it. */
+  const PRIVATE_NOTE = "PRIVATE-NOTE-MARKER";
+
   function allergyRow() {
     return {
       id: "allergy-1",
@@ -438,7 +441,7 @@ describe("POST /api/export/health-record — the selection reaches every format"
       status: "ACTIVE",
       onsetAt: null,
       reactionEncrypted: null,
-      notesEncrypted: null,
+      notesEncrypted: new Uint8Array(Buffer.from(PRIVATE_NOTE, "utf8")),
       createdAt: T0,
       updatedAt: T0,
     };
@@ -450,10 +453,19 @@ describe("POST /api/export/health-record — the selection reaches every format"
       relationship: "MOTHER",
       condition: "Hypertension",
       ageAtOnset: 52,
-      notesEncrypted: null,
+      notesEncrypted: new Uint8Array(Buffer.from(PRIVATE_NOTE, "utf8")),
       createdAt: T0,
       updatedAt: T0,
     };
+  }
+
+  function stubRecords() {
+    vi.mocked(prisma.allergy.findMany).mockResolvedValue([
+      allergyRow(),
+    ] as never);
+    vi.mocked(prisma.familyHistoryEntry.findMany).mockResolvedValue([
+      familyHistoryRow(),
+    ] as never);
   }
 
   function medicationRow() {
@@ -511,6 +523,36 @@ describe("POST /api/export/health-record — the selection reaches every format"
         e.resource.code?.text ?? "",
       ]);
   }
+
+  it("keeps the notes on allergies and family history out of the bundle", async () => {
+    // Free text about oneself and about relatives. The PDF and the clinician
+    // view never read it, and the package calls the bundle "the same data".
+    stubRecords();
+    const { POST } = await import("../route");
+    const res = await POST(
+      mkReq({
+        format: "fhir",
+        selection: { v: 2, leaves: ["ALLERGIES", "FAMILY_HISTORY"] },
+      }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).toContain("Penicillin");
+    expect(body).toContain("Hypertension");
+    expect(body).not.toContain(PRIVATE_NOTE);
+    // Nor is the column asked for.
+    for (const read of [
+      prisma.allergy.findMany,
+      prisma.familyHistoryEntry.findMany,
+    ]) {
+      const args = vi.mocked(read).mock.calls.map(([a]) => a);
+      expect(args.length).toBeGreaterThan(0);
+      for (const a of args) {
+        expect(a?.select).toBeDefined();
+        expect(a?.select).not.toHaveProperty("notesEncrypted");
+      }
+    }
+  });
 
   it("honours every previously-dead measurement switch in the FHIR bundle", async () => {
     vi.mocked(prisma.measurement.findMany).mockResolvedValue([
@@ -621,12 +663,7 @@ describe("POST /api/export/health-record — the selection reaches every format"
   });
 
   it("keeps allergies and family history out of the FHIR bundle when deselected", async () => {
-    vi.mocked(prisma.allergy.findMany).mockResolvedValue([
-      allergyRow(),
-    ] as never);
-    vi.mocked(prisma.familyHistoryEntry.findMany).mockResolvedValue([
-      familyHistoryRow(),
-    ] as never);
+    stubRecords();
 
     const on = await bundleResourceTypes(sel("ALLERGIES", "FAMILY_HISTORY"));
     expect(on).toContain("AllergyIntolerance");
@@ -644,12 +681,7 @@ describe("POST /api/export/health-record — the selection reaches every format"
   });
 
   it("ships a package whose bundle agrees with its PDF", async () => {
-    vi.mocked(prisma.allergy.findMany).mockResolvedValue([
-      allergyRow(),
-    ] as never);
-    vi.mocked(prisma.familyHistoryEntry.findMany).mockResolvedValue([
-      familyHistoryRow(),
-    ] as never);
+    stubRecords();
 
     const { POST } = await import("../route");
     const res = await POST(

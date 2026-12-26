@@ -5,7 +5,8 @@
  *
  * Only items the card was asked for appear. An item asked for that holds
  * nothing reads "Not recorded", so a responder can tell an empty answer from
- * a question the owner chose not to share.
+ * a question the owner chose not to share. A stored text that could not be
+ * read says that instead: it is there, and "not recorded" would deny it.
  */
 import type { Locale } from "@/lib/i18n/config";
 import { formatDose } from "@/lib/medications/format-dose";
@@ -42,7 +43,10 @@ function allergyLine(
   const grade = a.severity
     ? ` (${t(`records.allergies.severity.${a.severity}`).toLocaleLowerCase(locale)})`
     : "";
-  return `${a.substance}${grade}${a.reaction ? `: ${a.reaction}` : ""}`;
+  const reaction = a.reactionUnreadable
+    ? t("doctorReport.emergency.unreadable")
+    : a.reaction;
+  return `${a.substance}${grade}${reaction ? `: ${reaction}` : ""}`;
 }
 
 /** The pregnancy line, in the card's words. */
@@ -124,8 +128,12 @@ export function emergencyCardRows(
     if (!view.fields.includes(field)) {
       return;
     }
-    const filled = lines !== null && lines.length > 0;
-    const shown = filled ? lines : [none];
+    const known = lines ?? [];
+    const stored = view.unreadable?.includes(field)
+      ? [...known, t("doctorReport.emergency.unreadable")]
+      : known;
+    const filled = stored.length > 0;
+    const shown = filled ? stored : [none];
     rows.push({
       key,
       label,
@@ -135,7 +143,7 @@ export function emergencyCardRows(
       ...(targets
         ? {
             hrefs: shown.map((_, i) =>
-              filled && perLine[key]
+              i < known.length && perLine[key]
                 ? (perLine[key]![i] ?? null)
                 : targets.fields[field],
             ),

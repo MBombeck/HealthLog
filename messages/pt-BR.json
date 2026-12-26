@@ -387,38 +387,9 @@
     "emergency": {
       "title": "Informações de emergência",
       "subtitle": "Para uso em uma situação aguda. Autorrelatado; confirme quando possível.",
-      "none": "Não registrado",
       "unreadable": "Não foi possível ler o valor armazenado",
-      "bloodType": "Tipo sanguíneo",
-      "bloodTypeUnknown": "Desconhecido",
-      "bloodTypeValues": {
-        "A_POS": "A positivo",
-        "A_NEG": "A negativo",
-        "B_POS": "B positivo",
-        "B_NEG": "B negativo",
-        "AB_POS": "AB positivo",
-        "AB_NEG": "AB negativo",
-        "O_POS": "O positivo",
-        "O_NEG": "O negativo"
-      },
-      "severeAllergies": "Alergias graves",
       "activeMedications": "Medicamentos em uso",
-      "chronicConditions": "Condições crônicas",
-      "implants": "Implantes e dispositivos",
-      "advanceDirective": "Diretivas antecipadas",
-      "advanceDirectiveValues": {
-        "EXISTS": "Existem",
-        "NONE": "Nenhuma",
-        "UNKNOWN": "Não informado"
-      },
-      "organDonor": "Doador de órgãos",
-      "organDonorValues": {
-        "YES": "Sim",
-        "NO": "Não",
-        "UNKNOWN": "Não informado"
-      },
-      "contacts": "Contatos de emergência",
-      "notes": "Observações adicionais"
+      "chronicConditions": "Condições crônicas"
     },
     "vitalsTitle": "Sinais vitais: resumo",
     "colParameter": "Parâmetro",
