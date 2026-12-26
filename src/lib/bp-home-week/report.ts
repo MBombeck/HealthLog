@@ -51,12 +51,24 @@ async function medicinesOf(
     // The week names what was taken in it, also when it was stopped since.
     stoppedSince: true,
   };
-  const [medications, intakes] = await Promise.all([
+  const [found, intakes] = await Promise.all([
     findReportMedications(userId, window),
-    withDoses
-      ? findReportIntakeEvents(userId, start, end)
-      : Promise.resolve([]),
+    findReportIntakeEvents(userId, start, end),
   ]);
+  // Paused from before the week until after it: not a medicine of these seven
+  // days, unless a dose says otherwise.
+  const answered = new Set(
+    intakes.filter((e) => e.takenAt || e.skipped).map((e) => e.medicationId),
+  );
+  const medications = found.filter(
+    (m) =>
+      answered.has(m.id) ||
+      !m.pauseEras.some(
+        (era) =>
+          era.pausedAt <= start &&
+          (era.resumedAt === null || era.resumedAt >= end),
+      ),
+  );
   const doses = withDoses
     ? reportCompliance(medications, intakes, timezone, start, end)
     : {};
@@ -67,6 +79,7 @@ async function medicinesOf(
     // than one the averages were not measured on.
     const change = m.doseChanges[m.doseChanges.length - 1];
     const tally = doses[m.id];
+    const planned = tally ? tally.taken + tally.missed + tally.skipped : 0;
     const asNeededTaken =
       withDoses && m.asNeeded
         ? intakes.filter((e) => e.medicationId === m.id && e.takenAt).length
@@ -78,11 +91,8 @@ async function medicinesOf(
         : m.updatedAt <= end
           ? m.dose
           : null,
-      ...(tally
-        ? {
-            taken: tally.taken,
-            planned: tally.taken + tally.missed + tally.skipped,
-          }
+      ...(tally && planned > 0
+        ? { taken: tally.taken, planned }
         : asNeededTaken !== null
           ? { taken: asNeededTaken }
           : {}),

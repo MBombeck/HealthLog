@@ -9,8 +9,12 @@ vi.mock("@/lib/db", () => ({
     // The email-address change is metered before it asks whether another
     // account holds the address; the limiter talks to Postgres directly.
     $queryRaw: vi.fn(),
-    // A zone change is noted on a running blood pressure week.
+    // A zone is written with the row locked and noted on a running blood
+    // pressure week, in one transaction.
     $executeRaw: vi.fn(),
+    $transaction: vi.fn(async (run: (tx: unknown) => unknown) =>
+      run((await import("@/lib/db")).prisma),
+    ),
   },
 }));
 

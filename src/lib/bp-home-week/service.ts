@@ -18,6 +18,7 @@ import type { BpHomeWeekStart } from "@/lib/validations/bp-home-week";
 
 import { readBpHomeWeek, readLatestBpHomeWeek, type BpWeekDb } from "./read";
 import { BP_WEEK_DAYS, bpWeekStartDay, type BpHomeWeekView } from "./rule";
+import { noteBpWeekZone } from "./zone-history";
 
 /** How long a finished week stays on the page: until the visit is behind. */
 export const BP_WEEK_VISIBLE_DAYS = 30;
@@ -62,7 +63,7 @@ export async function startBpHomeWeek(
     `;
     const latest = await readLatestBpHomeWeek(userId, now, tx);
     if (latest?.status === "active") return "already-active" as const;
-    const week = await tx.bpHomeWeek.create({
+    const { id } = await tx.bpHomeWeek.create({
       data: {
         userId,
         startDay: dayKeyAsUtcMidnight(startDay),
@@ -73,6 +74,10 @@ export async function startBpHomeWeek(
         reminders: input.reminders,
       },
     });
+    // `timeZone` was read before this, and is cached: the profile may have
+    // moved on since.
+    await noteBpWeekZone(tx, userId, now);
+    const week = await tx.bpHomeWeek.findUniqueOrThrow({ where: { id } });
     return readBpHomeWeek(week, now, tx);
   });
 }

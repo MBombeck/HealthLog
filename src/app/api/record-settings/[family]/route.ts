@@ -1,6 +1,9 @@
 import type { NextRequest } from "next/server";
 
-import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import {
+  afterIdentityFieldsChanged,
+  writeUserTimezone,
+} from "@/lib/auth/identity-change";
 import {
   apiHandler,
   requireGuardianAuth,
@@ -19,6 +22,7 @@ import {
   invalidateUserMedications,
   invalidateUserProfile,
 } from "@/lib/cache/invalidate";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma, toJson } from "@/lib/db";
 import { withUserRowLock } from "@/lib/user-row-lock";
 import {
@@ -56,6 +60,19 @@ import {
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const dynamic = "force-dynamic";
+
+/** The columns of the profile family. */
+const PROFILE_SETTINGS_SELECT = {
+  displayName: true,
+  heightCm: true,
+  dateOfBirth: true,
+  gender: true,
+  locale: true,
+  timezone: true,
+  unitPreference: true,
+  timeFormat: true,
+  dateFormat: true,
+} satisfies Prisma.UserSelect;
 
 type RouteParams = { params: Promise<{ family: string }> };
 
@@ -260,15 +277,7 @@ export const GET = apiHandler(
     const record = await prisma.user.findUnique({
       where: { id: access.recordId },
       select: {
-        displayName: true,
-        heightCm: true,
-        dateOfBirth: true,
-        gender: true,
-        locale: true,
-        timezone: true,
-        unitPreference: true,
-        timeFormat: true,
-        dateFormat: true,
+        ...PROFILE_SETTINGS_SELECT,
         modulePreferencesJson: true,
         moodReminderEnabled: true,
         notificationPrefs: true,
@@ -420,21 +429,15 @@ export const PATCH = apiHandler(
               ? { dateFormat: patch.dateFormat }
               : {}),
           };
-          const record = await prisma.user.update({
-            where: { id: access.recordId },
-            data,
-            select: {
-              displayName: true,
-              heightCm: true,
-              dateOfBirth: true,
-              gender: true,
-              locale: true,
-              timezone: true,
-              unitPreference: true,
-              timeFormat: true,
-              dateFormat: true,
-            },
-          });
+          const write = (db: Pick<Prisma.TransactionClient, "user">) =>
+            db.user.update({
+              where: { id: access.recordId },
+              data,
+              select: PROFILE_SETTINGS_SELECT,
+            });
+          const record = await (patch.timezone === undefined
+            ? write(prisma)
+            : writeUserTimezone(access.recordId, write));
           await afterIdentityFieldsChanged(access.recordId, {
             anthropometrics: true,
             // A zone in the patch counts as changed; the refresh is idempotent.

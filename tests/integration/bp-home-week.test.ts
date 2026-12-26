@@ -1098,6 +1098,108 @@ describe("the doctor report", () => {
     );
   });
 
+  it("leaves out a medicine that was paused through the whole week", async () => {
+    const paused = async (
+      name: string,
+      from: number,
+      to: number | null,
+      more: { active?: boolean; tracked?: boolean } = {},
+    ) => {
+      const { active = true, tracked = false } = more;
+      const { id } = await prisma.medication.create({
+        data: {
+          userId: OWNER,
+          name,
+          dose: "1 mg",
+          active,
+          trackIntake: tracked,
+          createdAt: at(-20, "08:00"),
+          startsOn: dayKeyAsUtcMidnight(shiftDateKey(START_KEY(), -21)),
+          // Set again when it was stopped after the week.
+          pausedAt: active ? null : new Date(),
+          pauseEras: {
+            create: {
+              userId: OWNER,
+              pausedAt: at(from, "08:00"),
+              resumedAt: to === null ? null : at(to, "08:00"),
+            },
+          },
+          ...(tracked
+            ? {
+                schedules: {
+                  create: [{ windowStart: "08:00", windowEnd: "09:00" }],
+                },
+              }
+            : {}),
+        },
+      });
+      return id;
+    };
+    await paused("Resumed since", -5, 8);
+    await paused("Resumed since, scheduled", -5, 8, { tracked: true });
+    await paused("Resumed and stopped since", -5, 8, { active: false });
+    await paused("Resumed in the week", -5, 6);
+    await paused("Paused in the week", 3, null);
+    const taken = await paused("Taken all the same", -5, 8);
+    const skipped = await paused("Skipped in the pause", -5, 8);
+    await prisma.medicationIntakeEvent.createMany({
+      data: [
+        { medicationId: taken, takenAt: at(3, "08:10") },
+        { medicationId: skipped, skipped: true },
+      ].map((event) => ({
+        userId: OWNER,
+        scheduledFor: at(3, "08:00"),
+        ...event,
+      })),
+    });
+
+    const listed = [
+      "Examplopril",
+      "Paused in the week",
+      "Resumed in the week",
+      "Skipped in the pause",
+      "Taken all the same",
+    ];
+    // The doses decide also where the report does not show them.
+    for (const leaves of [
+      [...BP, "MEDICATION_LIST" as const],
+      [...BP, "MEDICATION_LIST" as const, "MEDICATION_COMPLIANCE" as const],
+    ]) {
+      const [week] = (await report(leaves)).bpHomeWeeks!;
+      expect(week.medications.map((m) => m.name).sort()).toEqual(listed);
+      expect(week.medications.filter((m) => m.planned === 0)).toEqual([]);
+    }
+  });
+
+  it("prints no dose count where none was due", async () => {
+    await prisma.medication.create({
+      data: {
+        userId: OWNER,
+        name: "Due on another day",
+        dose: "1 mg",
+        createdAt: at(7, "12:00"),
+        startsOn: dayKeyAsUtcMidnight(shiftDateKey(START_KEY(), 6)),
+        schedules: {
+          create: [{ windowStart: "08:00", windowEnd: "09:00" }],
+        },
+        pauseEras: {
+          create: {
+            userId: OWNER,
+            pausedAt: at(7, "00:00"),
+            resumedAt: at(8, "08:00"),
+          },
+        },
+      },
+    });
+    const [week] = (
+      await report([...BP, "MEDICATION_LIST", "MEDICATION_COMPLIANCE"])
+    ).bpHomeWeeks!;
+    const row = week.medications.find((m) => m.name === "Due on another day");
+    expect(row).toBeDefined();
+    expect(row).not.toHaveProperty("planned");
+    expect(row).not.toHaveProperty("taken");
+  });
+
   it("needs both halves of the reading and leaves a cancelled week out", async () => {
     expect((await report(["BLOOD_PRESSURE_SYS"])).bpHomeWeeks).toBeNull();
     await prisma.bpHomeWeek.updateMany({ data: { cancelledAt: new Date() } });

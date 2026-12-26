@@ -4,6 +4,7 @@
  * `applyProfileUpdate` so we don't fork the validation/audit path.
  */
 import { optionalDisplayNameSchema } from "@/lib/validations/display-name";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import { findUserIdByEmail } from "@/lib/auth/identity-lookup";
@@ -26,7 +27,10 @@ import {
   normaliseInsuranceNumber,
   resolveInsuranceNumberCountry,
 } from "@/lib/validations/insurance-number";
-import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import {
+  afterIdentityFieldsChanged,
+  writeUserTimezone,
+} from "@/lib/auth/identity-change";
 import { sanitiseZodIssues, type SanitisedZodIssue } from "@/lib/api-response";
 import { checkProfileEmailRateLimit } from "@/lib/rate-limit";
 import { annotate } from "@/lib/logging/context";
@@ -436,6 +440,15 @@ async function applyInsuranceRule(
   return { data: next, rejected };
 }
 
+/** Writes the columns; one that sets the zone takes the zone's own path. */
+function storeProfile(userId: string, data: Record<string, unknown>) {
+  const write = (db: Pick<Prisma.TransactionClient, "user">) =>
+    db.user.update({ where: { id: userId }, data });
+  return data.timezone === undefined
+    ? write(prisma)
+    : writeUserTimezone(userId, write);
+}
+
 /**
  * Validate and persist profile updates for `userId`. Returns either an
  * `ApplyProfileResult` on success or `ApplyProfileError` with a status
@@ -711,10 +724,7 @@ export async function applyProfileUpdate(
 
   let updatedUser;
   try {
-    updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: updates,
-    });
+    updatedUser = await storeProfile(userId, updates);
   } catch (err) {
     // Another account took the address between the check above and this
     // write; the unique key refuses it, and the answer is the same 409.

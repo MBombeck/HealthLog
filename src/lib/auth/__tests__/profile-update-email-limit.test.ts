@@ -22,8 +22,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: { findUnique: vi.fn(), update: vi.fn() },
-    // A zone change is noted on a running blood pressure week.
+    // A zone is written with the row locked and noted on a running blood
+    // pressure week, in one transaction.
+    $queryRaw: vi.fn(),
     $executeRaw: vi.fn(),
+    $transaction: vi.fn(async (run: (tx: unknown) => unknown) =>
+      run((await import("@/lib/db")).prisma),
+    ),
   },
 }));
 

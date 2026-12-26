@@ -18,7 +18,6 @@
  * would later have to defend against.
  */
 import { NextRequest } from "next/server";
-import { prisma } from "@/lib/db";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import {
   apiError,
@@ -29,7 +28,10 @@ import {
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { isValidTimezone } from "@/lib/tz/resolver";
-import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import {
+  afterIdentityFieldsChanged,
+  writeUserTimezone,
+} from "@/lib/auth/identity-change";
 
 export const PUT = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAuth();
@@ -49,14 +51,16 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     return apiError("Not a valid IANA timezone.", 422);
   }
 
-  const before = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { timezone: true },
-  });
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { timezone: tz },
+  const before = await writeUserTimezone(user.id, async (tx) => {
+    const stored = await tx.user.findUnique({
+      where: { id: user.id },
+      select: { timezone: true },
+    });
+    await tx.user.update({
+      where: { id: user.id },
+      data: { timezone: tz },
+    });
+    return stored;
   });
 
   // The zone cache, the medication day grid and the supplement nutrient
