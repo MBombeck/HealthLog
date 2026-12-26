@@ -16,6 +16,7 @@
  *
  * Client-safe: no server imports. Instants may arrive as ISO strings (JSON).
  */
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 
 import { openDoseStateAt, type DoseState } from "./resolve";
@@ -43,6 +44,8 @@ export interface ResolvedDoseWire {
   missedAfter: Instant;
   /** The most recent past dose still open (`currentDose.pastOpenAt`). */
   pastOpenAt?: Instant;
+  /** The amount of the dose at `targetAt` (`currentDose.slotDose`). */
+  slotDose?: SlotDose | null;
 }
 
 export interface DosePill {

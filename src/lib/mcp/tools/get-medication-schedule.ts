@@ -1,7 +1,10 @@
 import { z } from "zod/v4";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { DOSE_LEDGER_MEDICATION_INCLUDE } from "@/lib/medications/dose-state/ledger";
-import { loadNextDoses } from "@/lib/medications/dose-state/next-dose";
+import {
+  loadNextDoses,
+  type NextDose,
+} from "@/lib/medications/dose-state/next-dose";
 import { wireDoseState } from "@/lib/medications/dose-state/resolve";
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
 
@@ -25,6 +28,24 @@ function fenceOptionalNote(note: string | null): string | null {
   return note ? fenceUserText(note) : null;
 }
 
+/**
+ * The amount of the next dose; without a next dose, the medication's own. A
+ * next dose for another amount that cannot be put in words has none, and says
+ * so: the medication's dose would be the wrong one.
+ */
+function doseFields(next: NextDose | null, own: string | null) {
+  const slot = next?.slotDose;
+  const count =
+    slot && slot.units !== null && slot.unit
+      ? `${slot.units} ${slot.unit}`
+      : null;
+  const dose = slot ? (slot.dose ?? count) : own;
+  return {
+    dose: dose ? fenceUserText(dose) : null,
+    doseUnclear: Boolean(slot) && !dose,
+  };
+}
+
 // ── Operational reads (not Coach snapshot domains) ──────────────────
 // These answer "what should I do / why is my data stale" rather than "what
 // are my figures". They are NOT in the Coach data inventory (which enumerates
@@ -43,6 +64,7 @@ const getMedicationScheduleOutput: z.ZodRawShape = {
         id: z.string(),
         name: z.string(),
         dose: z.string().nullable(),
+        doseUnclear: z.boolean(),
         note: z.string().nullable(),
         nextDueAt: z.string().nullable(),
         overdue: z.boolean(),
@@ -65,7 +87,7 @@ export const getMedicationScheduleTool: McpToolDefinition = {
   name: "get_medication_schedule",
   title: "Get the medication schedule",
   description:
-    "Fetch when the user's active medications are next due, and which are overdue right now. Reuses the same server-authoritative recurrence engine the medication cards render (an open dose, due or overdue, wins over a future one). Returns one row per active medication: its id (med:<id>, which fetch accepts), name, dose, the person's own note on it (directions such as when to take it relative to food; null when none), next-due time in the user's own time zone with its UTC offset, an overdue flag (the resolver's overdue: past the on-time window), the next dose's resolved state (doseState: upcoming, due, overdue, taken, skipped or missed, with takenLate for a late take; a missed dose taken now still counts, late), an as-needed (PRN) flag, an intakeTracked flag, and its directly linked records (links: conditions, documents and visits, each with an id fetch accepts, a label, a date, and for a document imported from Paperless-ngx or Papra its sourceSystem and sourceId; [] when none; at most 25 with linksTruncated; documents only while the Documents module is on). As-needed medications and medications whose intake tracking is off (intakeTracked: false, kept as a record only) have no due time (nextDueAt: null). Returns { present: false } when no medications are tracked, and { present: false, reason: \"module_disabled\" } when the medications module is switched off.",
+    "Fetch when the user's active medications are next due, and which are overdue right now. Reuses the same server-authoritative recurrence engine the medication cards render (an open dose, due or overdue, wins over a future one). Returns one row per active medication: its id (med:<id>, which fetch accepts), name, dose (the amount of the next dose, which can differ by weekday or time of day; without a next dose the medication's own; null with doseUnclear: true when the plan names another amount than usual without saying how much, or two plans disagree: say so and point to the plan, never guess), the person's own note on it (directions such as when to take it relative to food; null when none), next-due time in the user's own time zone with its UTC offset, an overdue flag (the resolver's overdue: past the on-time window), the next dose's resolved state (doseState: upcoming, due, overdue, taken, skipped or missed, with takenLate for a late take; a missed dose taken now still counts, late), an as-needed (PRN) flag, an intakeTracked flag, and its directly linked records (links: conditions, documents and visits, each with an id fetch accepts, a label, a date, and for a document imported from Paperless-ngx or Papra its sourceSystem and sourceId; [] when none; at most 25 with linksTruncated; documents only while the Documents module is on). As-needed medications and medications whose intake tracking is off (intakeTracked: false, kept as a record only) have no due time (nextDueAt: null). Returns { present: false } when no medications are tracked, and { present: false, reason: \"module_disabled\" } when the medications module is switched off.",
   inputShape: {},
   annotations: READ_ONLY_ANNOTATIONS,
   outputShape: getMedicationScheduleOutput,
@@ -125,7 +147,8 @@ export const getMedicationScheduleTool: McpToolDefinition = {
         // The person's own words: fenced as data, as the server
         // instructions promise for medication names.
         name: fenceUserText(m.name),
-        dose: m.dose === null ? null : fenceUserText(m.dose),
+        // The amount of the dose `nextDueAt` names, else the medication's.
+        ...doseFields(next, m.dose),
         // The person's own note (#1371), fenced like the name beside it.
         note: fenceOptionalNote(readMedicationNote(m.noteEncrypted)),
         nextDueAt: next ? localInstant(next.slotInstant, userTz) : null,

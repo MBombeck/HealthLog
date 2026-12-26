@@ -102,6 +102,7 @@ export const SERVER_FEATURES = [
   "nutrients.meal-codes",
   "mental-health.wording",
   "medication.dose-history-earlier-slots",
+  "medication.slot-dose",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -280,6 +281,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which), from one source, the one the account's source order ranks first, with type and source named. HRV is the measure with more samples that day, the account's measure on a tie, never both; type names it. Draw the series as given.",
   "dashboard.saved-tile-order":
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
+  "medication.slot-dose":
+    "slotDose { dose, units, unit, differs, ambiguous } on every row of GET /api/medications/intake?scope=today, on every row and earlierSlots entry of GET /api/medications/{id}/dose-history and on complianceDisplay.currentDose, and nextDose beside nextDueAt on the medication list and detail: the amount of the plan the slot belongs to, by the plan's own weekday, interval, cycle and validity. Null is no slot or an amount that is not on record; never show the medication's dose in its place. doseTaken goes before it.",
   "medication.dose-history-earlier-slots":
     "GET /api/medications/{id}/dose-history?earlierSlots=true adds earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's createdAt that no recorded row answers, never one before a course began. They stay out of rows and are never missed; a dose logged for one with scheduledFor or forceSlotInstant counts for it. Without the parameter the field is absent.",
   "care.treatment-series-conditions":

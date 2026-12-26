@@ -201,6 +201,11 @@ export function legacyDoseStatus(
   }
 }
 
+/** Still to be taken: neither answered nor past its miss cutoff. */
+export function isOpenDoseState(state: DoseState | null | undefined): boolean {
+  return state === "pending" || state === "due" || state === "overdue";
+}
+
 /** ISO form of a resolved dose for the wire. */
 export function serializeResolvedDose(dose: ResolvedDose) {
   return {

@@ -1,0 +1,55 @@
+/**
+ * The amount a scheduled dose is for, as every read of a dose publishes it
+ * (`src/lib/medications/scheduling/slot-dose.ts`).
+ */
+import { z } from "zod/v4";
+
+export const slotDoseSchema = z
+  .object({
+    dose: z
+      .string()
+      .nullable()
+      .describe(
+        "The dose text that applies to this slot. Null when no text does for certain; then read `units` and `unit`.",
+      ),
+    units: z
+      .number()
+      .nullable()
+      .describe(
+        "How many units the slot takes from stock (halves and quarters included). Null when `ambiguous`, or when a past plan did not record it.",
+      ),
+    unit: z
+      .string()
+      .nullable()
+      .describe(
+        "What `units` counts, a dose unit key such as `tablets`, `capsules` or `puffs`. Null when the record does not say it for certain: never put a unit of your own beside `units` then.",
+      ),
+    differs: z
+      .boolean()
+      .describe(
+        "The slot is for another amount than the medication's `dose` says. With `dose` and `unit` both null, say that the amount differs and point to the plan.",
+      ),
+    ambiguous: z
+      .boolean()
+      .describe(
+        "Two plans with different amounts share this instant. No amount is given: never add them up or pick one, point to the plan.",
+      ),
+  })
+  .meta({
+    id: "SlotDose",
+    description:
+      "Since v1.51.0. The amount one scheduled dose is for, resolved from the plan the slot belongs to by the plan's own rhythm (weekday, interval, cycle, validity). A slot a clock change moved keeps the amount of the plan it came from. Show it in this order: `ambiguous`, point to the plan and name no amount; `dose`, that text; `units` with `unit`, the count (\"2 tablets\"); `differs`, say that the amount differs from the usual one and point to the plan. A strength is never converted into a count or back. An amount recorded with the dose (`doseTaken`) goes before all of it. Never fall back to the medication's `dose` where this is null.",
+  });
+
+export const slotDoseField = slotDoseSchema
+  .nullable()
+  .describe(
+    "Since v1.51.0. The amount this dose is for (see `SlotDose`). An open or coming dose reads the plan in force. Null means one of two things, and neither lets a client show the medication's `dose` instead: the row is on no slot, or the amount of that time is not known (a past dose, answered or missed, whose plan of that time is not archived with a dose text). Announced by the key `medication.slot-dose` in `features` on `GET /api/version`.",
+  );
+
+export const nextDoseField = slotDoseSchema
+  .nullable()
+  .optional()
+  .describe(
+    "Since v1.51.0. The amount of the dose `nextDueAt` names (see `SlotDose`), present where `nextDueAt` is computed. Null when no dose is next, or when its amount is not known; never show the medication's `dose` as its amount then. Announced by the key `medication.slot-dose`.",
+  );

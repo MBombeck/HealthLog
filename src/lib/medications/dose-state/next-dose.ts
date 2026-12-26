@@ -30,6 +30,8 @@ import {
   OVERDUE_LOOKBACK_MS,
   toResolvedSlotMark,
 } from "@/lib/medications/scheduling/next-due";
+import { slotDosesAt } from "@/lib/medications/scheduling/slot-dose";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -39,6 +41,8 @@ export interface NextDose extends ResolvedDose {
   timeOfDay: string | null;
   /** The live schedule the dose belongs to. */
   scheduleId: string | null;
+  /** The amount that dose is for. */
+  slotDose: SlotDose | null;
 }
 
 /** The next dose of each medication that has one, by medication id. */
@@ -82,7 +86,11 @@ export async function loadNextDoses(input: {
         userTz,
         now,
       });
-    if (dose) out.set(medication.id, dose);
+    if (!dose) continue;
+    const slotDose = slotDosesAt(medication, userTz, [
+      dose.slotInstant,
+    ]).publish(dose.slotInstant, { open: true, scheduleId: dose.scheduleId });
+    out.set(medication.id, { ...dose, slotDose });
   }
   return out;
 }
@@ -91,7 +99,7 @@ function nextOnLedger(
   medication: DoseLedgerMedication,
   ledger: DoseLedger,
   now: Date,
-): NextDose | null {
+): Omit<NextDose, "slotDose"> | null {
   const doses = [
     ...ledger.rows.map((row) => ({
       band: row.band,
@@ -134,7 +142,7 @@ function nextBeyondLedger(
   ledger: DoseLedger,
   lastIntakeAt: Date | null,
   { userTz, now }: { userTz: string; now: Date },
-): NextDose | null {
+): Omit<NextDose, "slotDose"> | null {
   const schedules = dueSchedules(medication).filter(
     (s) => s.scheduleType !== "PRN",
   );
@@ -165,4 +173,13 @@ function nextBeyondLedger(
   );
   if (!["pending", "due", "overdue"].includes(resolved.state)) return null;
   return { ...resolved, timeOfDay: null, scheduleId: schedule.id };
+}
+
+/** The next dose as the list and the detail answer publish it. */
+export function nextDueFields(next: NextDose | null) {
+  return {
+    nextDueAt: next?.slotInstant.toISOString() ?? null,
+    nextDueOverdue: next?.state === "overdue",
+    nextDose: next?.slotDose ?? null,
+  };
 }

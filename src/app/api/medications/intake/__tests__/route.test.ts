@@ -188,6 +188,61 @@ describe("GET /api/medications/intake", () => {
     expect(body.data[0].status).toBe("pending");
   });
 
+  it("gives today's row the amount of the plan whose weekday it is", async () => {
+    // Tuesday 2026-01-13, 08:00 in Berlin.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-01-13T07:10:00.000Z"));
+    vi.mocked(getSession).mockResolvedValue({
+      ...SESSION_OK,
+      session: { id: "sess-1", expiresAt: new Date("2026-02-01T00:00:00Z") },
+      user: { ...SESSION_OK.user, timezone: "Europe/Berlin" },
+    } as never);
+    const plan = (day: string, dose: string) => ({
+      id: `sched-${day}`,
+      medicationId: "m1",
+      windowStart: "08:00",
+      windowEnd: "09:00",
+      daysOfWeek: null,
+      timesOfDay: ["08:00"],
+      reminderGraceMinutes: null,
+      rrule: `FREQ=WEEKLY;BYDAY=${day}`,
+      rollingIntervalDays: null,
+      dose,
+      unitsPerDose: null,
+    });
+    vi.mocked(prisma.medication.findMany).mockResolvedValue([
+      {
+        id: "m1",
+        dose: "1 tablets",
+        unitsPerDose: 1,
+        startsOn: null,
+        endsOn: null,
+        oneShot: false,
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+        schedules: [plan("MO", "1 tablets"), plan("TU", "0.5 tablets")],
+      },
+    ] as never);
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
+      {
+        id: "e1",
+        medicationId: "m1",
+        scheduledFor: new Date("2026-01-13T07:00:00.000Z"),
+        takenAt: null,
+        skipped: false,
+        medication: { id: "m1", snoozedUntil: null },
+      },
+    ] as never);
+    const res = await GET(
+      new NextRequest("http://localhost/api/medications/intake?scope=today"),
+    );
+    const { data } = await res.json();
+    expect(data[0].slotDose).toMatchObject({
+      dose: "0.5 tablets",
+      differs: true,
+      ambiguous: false,
+    });
+  });
+
   it("backfills missing today rows for daily meds (daysOfWeek=null)", async () => {
     // v1.4.39 W-SERVER-FIX regression — the operator's Ramipril
     // (Morgens) ships `daysOfWeek: null` in the DB ("every day" per

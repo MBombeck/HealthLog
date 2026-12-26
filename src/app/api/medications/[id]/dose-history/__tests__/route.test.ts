@@ -201,6 +201,47 @@ describe("GET /api/medications/[id]/dose-history", () => {
     expect(adHoc?.intake?.id).toBe("evt-adhoc");
   });
 
+  it("names a past slot's amount from the plan of that time only", async () => {
+    const medication = await prisma.medication.findUnique({
+      where: { id: "med-1" },
+    });
+    const [live] = (medication as unknown as { schedules: object[] }).schedules;
+    vi.mocked(prisma.medication.findUnique).mockResolvedValue({
+      ...medication,
+      dose: "10 mg",
+      unitsPerDose: 1,
+      schedules: [{ ...live, dose: "3 tablets" }],
+      scheduleRevisions: [
+        {
+          id: "r1",
+          validFrom: new Date("2026-01-01T00:00:00Z"),
+          validUntil: at(DAY, 12, 0),
+          payload: [
+            {
+              timesOfDay: ["07:00", "19:00"],
+              windowStart: "07:00",
+              windowEnd: "07:00",
+              dose: "2 tablets",
+            },
+          ],
+        },
+      ],
+    } as never);
+    const query = new URLSearchParams({
+      from: at(DAY, 0, 0).toISOString(),
+      to: at(DAY, 23, 59).toISOString(),
+    });
+    const res = await GET(getReq(`?${query}`), ROUTE_PARAMS);
+    const { rows } = (await res.json()).data as {
+      rows: { timeOfDay: string; slotDose: { dose: string } | null }[];
+    };
+    const amount = (time: string) =>
+      rows.find((r) => r.timeOfDay === time)!.slotDose;
+    expect(amount("07:00")?.dose).toBe("2 tablets");
+    // Today's plan was in force by then, and may have been edited since.
+    expect(amount("19:00")).toBeNull();
+  });
+
   it("returns each intake's write provenance in `source` (iOS #64)", async () => {
     const from = at(DAY, 0, 0).toISOString();
     const to = at(DAY, 23, 59).toISOString();
