@@ -109,7 +109,10 @@ const steps = (value: number, computedAt = next(), day = YESTERDAY()) => ({
   computedAt: computedAt.toISOString(),
 });
 
-async function shown(a: Account, type: "ACTIVITY_STEPS" | "PULSE") {
+async function shown(
+  a: Account,
+  type: "ACTIVITY_STEPS" | "PULSE" | "SCREEN_TIME",
+) {
   const rows = await prisma.measurement.findMany({
     where: { userId: a.user.id, type, deletedAt: null },
     orderBy: { measuredAt: "asc" },
@@ -426,6 +429,30 @@ describe("screen time with two phones", () => {
     expect(await read(a)).toEqual([
       { total: 120, evening: 30, social: 120, app: "app.spare" },
     ]);
+  });
+
+  it("leaves nothing of a day whose row the database refuses, and takes the next one", async () => {
+    const a = await account();
+    const main = await pairPhone(a, "Main");
+    const before = shiftDateKey(YESTERDAY(), -1);
+    await prisma.$executeRaw`
+      ALTER TABLE "screen_time_days" ADD CONSTRAINT test_refused
+      CHECK (("categories"->>'social')::int <> 100)`;
+    try {
+      expect(
+        await send(main, day(100, null), day(30, null, { day: before })),
+      ).toEqual(["unwritable", "inserted"]);
+    } finally {
+      await prisma.$executeRaw`
+        ALTER TABLE "screen_time_days" DROP CONSTRAINT test_refused`;
+    }
+    const totals = async () => (await read(a)).map((d) => d.total);
+    expect(await totals()).toEqual([30]);
+    expect(await shown(a, "SCREEN_TIME")).toEqual([30]);
+    // Another phone's smaller day is the day, not the one never stored.
+    const spare = await pairPhone(a, "Spare");
+    expect(await send(spare, day(40, null))).toEqual(["inserted"]);
+    expect((await totals()).sort()).toEqual([30, 40]);
   });
 
   it("clears one phone's app names with its switch, not the other's", async () => {

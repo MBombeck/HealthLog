@@ -40,6 +40,7 @@ import type { HealthConnectSink } from "@/lib/import/health-connect/sink";
 import { computedLater, sentComputedAt } from "@/lib/measurements/computed-at";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import { storedOrRefused } from "@/lib/stored-or-refused";
 import {
   SYNC_EXCLUDED_REASON,
   SYNC_EXCLUSION_COMPANIONS,
@@ -280,7 +281,7 @@ async function writeDays(
     })),
   );
   const newest = new Map<number, Date>();
-  const written = fresh.filter((d) => {
+  const taken = fresh.filter((d) => {
     const at = weighed.indexOf(d);
     if (at < 0) return true;
     const { refusal, others, computedAt } = figures[at]!;
@@ -297,9 +298,22 @@ async function writeDays(
     return true;
   });
 
+  // The day rows come before the figures, so a day whose row the database
+  // refuses leaves none of its figures behind either.
+  const refusedDays = await refusedDayRows(
+    tx,
+    { userId: input.userId, deviceId, appsAllowed },
+    taken.filter((d) => !keptOut.has(d)).map((d) => d.day),
+  );
+  const written = taken.filter((d) => !refusedDays.has(d.day.day));
+  for (const { index, day } of taken) {
+    if (!refusedDays.has(day.day)) continue;
+    results.push({ index, status: "skipped", reason: UNWRITABLE_REASON });
+  }
+
   const figureStatus = new Map<number, HcItemStatus[]>();
   const refusedReasons = new Map<number, string[]>();
-  const unwritable = new Set<string>();
+  const unwritable = new Set(refusedDays);
   for (const [type, pick] of DAY_FIGURES) {
     const { outcomes, measuredAt } = await sink.writeDayTotals(
       type,
@@ -349,31 +363,48 @@ async function writeDays(
       );
       continue;
     }
-    const day = dayKeyAsUtcMidnight(d.day.day);
     const prior = existing.get(d.day.day);
-    const data = {
-      partial: d.day.partial,
-      computedAt: sentComputedAt(d.day.computedAt),
-      categories: categoryMinutes(d.day.categories) as Prisma.InputJsonValue,
-      appsEncrypted: appsAllowed && d.day.appLevel ? sealApps(d.day) : null,
-      deviceId,
-    };
-    await tx.screenTimeDay.upsert({
-      where: { userId_day: { userId: input.userId, day } },
-      create: { userId: input.userId, day, ...data },
-      update: data,
-    });
     const figures = figureStatus.get(d.index) ?? [];
     // A new day row is `inserted` even when its three figures were already
     // stored: what the day's minutes went to is new.
     const status: HcItemStatus = !prior
       ? "inserted"
       : figures.some((s) => s === "inserted" || s === "updated") ||
-          prior.computedAt.getTime() !== data.computedAt.getTime() ||
-          prior.partial !== data.partial
+          prior.computedAt.getTime() !==
+            sentComputedAt(d.day.computedAt).getTime() ||
+          prior.partial !== d.day.partial
         ? "updated"
         : "unchanged";
     results.push({ index: d.index, status, ...refused });
   }
   return { results, touched };
+}
+
+/** Write the day rows. Answers the days whose row the database refused. */
+async function refusedDayRows(
+  tx: Prisma.TransactionClient,
+  to: { userId: string; deviceId: string; appsAllowed: boolean },
+  days: readonly HcScreenTimeDay[],
+): Promise<Set<string>> {
+  const refused = new Set<string>();
+  const { userId, deviceId, appsAllowed } = to;
+  for (const sent of days) {
+    const day = dayKeyAsUtcMidnight(sent.day);
+    const data = {
+      partial: sent.partial,
+      computedAt: sentComputedAt(sent.computedAt),
+      categories: categoryMinutes(sent.categories) as Prisma.InputJsonValue,
+      appsEncrypted: appsAllowed && sent.appLevel ? sealApps(sent) : null,
+      deviceId,
+    };
+    const stored = await storedOrRefused(tx, async () => {
+      await tx.screenTimeDay.upsert({
+        where: { userId_day: { userId, day } },
+        create: { userId, day, ...data },
+        update: data,
+      });
+    });
+    if (!stored) refused.add(sent.day);
+  }
+  return refused;
 }
