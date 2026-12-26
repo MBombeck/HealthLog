@@ -16,6 +16,7 @@ import { gateSummariesByModules } from "@/lib/dashboard/widget-modules";
 
 import { readBpInTargetBlock } from "./bp-in-target";
 import { readCorrelationBlock } from "./correlations";
+import { resolveUnitPreference } from "@/lib/measurements/display-transform";
 import { readGlucoseBlocks } from "./glucose";
 import { readHealthScoreBlock } from "./health-score";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -138,6 +139,7 @@ export async function buildAnalyticsResponse(
     userTz,
     coverage,
     locale,
+    unitSystem: resolveUnitPreference(user.unitPreference),
   });
   const { glucoseEnabled, healthScore } = await readHealthScoreBlock({
     user,

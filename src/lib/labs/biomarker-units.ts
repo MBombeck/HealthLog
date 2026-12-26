@@ -80,6 +80,38 @@ export async function unitsByMarker(
   return out;
 }
 
+/**
+ * `rows` with the person's own units on the marker of every reading that is
+ * stored in another unit than its marker's, for `resolveLabReading` to convert
+ * by. Every write stores a reading in its marker's unit, so most accounts have
+ * no such row and nothing is read for them.
+ */
+export async function withMarkerUnits<
+  R extends {
+    value: number | null;
+    unit: string;
+    biomarker: { id: string; unit: string } | null;
+  },
+>(
+  client: Pick<PrismaClient, "biomarkerUnit">,
+  userId: string,
+  rows: R[],
+): Promise<R[]> {
+  const ids = new Set(
+    rows.flatMap((r) =>
+      r.biomarker && r.value !== null && !sameLabUnit(r.unit, r.biomarker.unit)
+        ? [r.biomarker.id]
+        : [],
+    ),
+  );
+  if (ids.size === 0) return rows;
+  const units = await unitsByMarker(client, userId, [...ids]);
+  return rows.map((r) => {
+    const own = r.biomarker && units.get(r.biomarker.id);
+    return own ? { ...r, biomarker: { ...r.biomarker, units: own } } : r;
+  });
+}
+
 /** One marker's units, oldest first; empty when it has none. */
 export async function unitsOf(
   client: Pick<PrismaClient, "biomarkerUnit">,

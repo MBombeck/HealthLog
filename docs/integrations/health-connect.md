@@ -153,9 +153,11 @@ Every row is keyed by the record's Health Connect ID (`hc:<uuid>`),
 day totals and hourly means by their `stats:` ID. Importing the same
 export again writes nothing; a newer export that overlaps an older one
 adds only what is new. A value that changed on the phone is updated.
-A value or workout you deleted in HealthLog comes back with an export
+A value, workout or meal you deleted in HealthLog comes back with an export
 that holds it, since you chose to import that file; the sync from the
-phone leaves it deleted.
+phone leaves it deleted. A day's total the phone has
+synced is never lowered by an export, which may have been written before
+the day was over.
 
 Heart rate imported per minute ages the way Apple Health heart rate
 does: once a minute is older than 90 days, the nightly pass folds its
@@ -332,7 +334,8 @@ points) and its route (`route`, at most 2,500 points with latitude, longitude
 and altitude). The totals fill the workout's own figures, the curve becomes
 its heart-rate series, and the route is stored encrypted, only while
 "Store workout routes" is on; otherwise it is dropped and the workout lands
-without it. A session sent again with changed figures, curve or route
+without it. `state` says which under `storesRoutes`, so an app sends a route
+only while that is true, and none to a server without the field. A session sent again with changed figures, curve or route
 updates them and answers `updated`. Curve and route points count toward the
 batch's 5,000 samples. Deleting the session in Health Connect takes the curve
 and route with it. The export import does not read routes or totals yet. A meal keeps every nutrient Health Connect has, chloride, folic
@@ -354,8 +357,11 @@ sources (Apple Health, Health Connect, a bridge) the largest counts.
 A flow record writes the cycle day it falls on (in its own zone offset), a
 period record every day it covers, at most 15, as light flow unless a flow
 record names that day. A day you or another source already logged stays as
-it is (`day_logged_elsewhere`); of two flow records on one day the heavier
-flow stands (`heavier_flow_same_day`). Sending a record again changes
+it is (`day_logged_elsewhere`), and a day Health Connect wrote becomes yours
+once you change or add anything to it in HealthLog: neither a later record nor a deletion on the
+phone touches it again. Of two flow records on one day the heavier
+flow stands (`heavier_flow_same_day`), unless the same batch deletes the
+other one. Sending a record again changes
 nothing; a period sent again with a shorter span takes its dropped days back
 out, and deleting a record removes the days it wrote. A day you deleted in
 HealthLog stays deleted when its record is sent again (`deleted_in_healthlog`);
@@ -379,6 +385,30 @@ A height fills the profile's height when it has none and never replaces one
 (`profile_height_set`); BMI and the waist-to-height ratio read it from
 there. Deleting a height record leaves the profile as it is.
 
+### Several phones on one account
+
+Each phone counts its own day. Of their totals the largest is the day's:
+steps, energy, distance, floors, wheelchair pushes and water are never added
+up, because two phones usually see the same watch and the same apps. A phone
+that counts less answers `unchanged` and changes nothing; a phone that
+corrects its own total, up or down, or sends 0, changes its own count only,
+and the other phone's stands again if it is now the larger. An hourly mean
+stays as the first phone sent it; with a second phone on the account an hour
+already stored answers `skipped`, reason `same_instant_exists`. A day's screen
+time is that of the phone used more, with its unlocks, categories and apps,
+and is not added up either. If that phone later corrects the day below the
+other's minutes, the correction stands until the other phone sends the day
+again, because the server keeps the breakdown of one phone only.
+
+The app installed again on the same phone, or paired again, is the same phone:
+what it sends replaces what the earlier install counted, up or down, and its
+app switch is the one that counts. The server knows it by the model and by the
+earlier install having gone quiet, so two phones of one model are told apart
+only once both have synced since the second was paired. What a removed phone
+sent stays. A total that came from an export import, or that a restore brought
+to a server the phone was not paired with, belongs to no phone, and the next
+one to send that day replaces it.
+
 ### Screen time
 
 Screen time does not come from Health Connect but from Android's usage data,
@@ -400,10 +430,11 @@ it is off by default. Then a day carries `appLevel: true` and `apps` with
 package, label, category and minutes. The server stores that list encrypted
 at rest, shows it only to the account's owner (never to someone reading a
 shared record) and keeps it out of its logs. A day sent with `appLevel:
-false` deletes every app list the server holds for the account, so turning
-the switch off cleans up on the next sync. A batch in which any day says
+false` deletes every app list this phone sent, so turning the switch off
+cleans up on the next sync; the lists of another phone follow that phone's
+switch. A batch in which any day says
 `appLevel: false` stores no app names on any of its days. Removing the phone
-under Settings, Devices deletes them too, without the phone.
+under Settings, Devices deletes its lists too, without the phone.
 
 Limits worth knowing:
 
@@ -420,12 +451,12 @@ Limits worth knowing:
 The QR code and the button that opens the app hold
 `healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
 
-| Route                              | Auth                                     | What it does                                                                                                                           |
-| ---------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                                    |
-| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                                     |
-| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom` and `rawDenseFrom`, newest reading per type, limits, `capabilities` |
-| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                                      |
+| Route                              | Auth                                     | What it does                                                                                                                                      |
+| ---------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                                               |
+| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                                                |
+| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom` and `rawDenseFrom`, newest reading per type, `rereads`, limits, `capabilities` |
+| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                                                 |
 
 Every record may name its origin: `package` (`metadata.dataOrigin.packageName`),
 `deviceType` (`metadata.device.type`) and `device` with `manufacturer` and
@@ -550,22 +581,95 @@ seconds; instants carry `zoneOffsetSeconds`, sessions and series
 
 The answer has one result per item, `inserted`, `updated`, `unchanged`,
 `skipped` (with a reason such as `same_reading_other_source` or
-`type_not_wanted`), `rejected` (malformed), `deleted` or `not_found`. A batch
+`type_not_wanted`), `rejected` (malformed), `deleted` or `not_found`. An item
+no database could hold (a time before 1900 or more than ten years ahead, a day
+that is not on the calendar, a NUL character or half a surrogate pair in the
+app's or the device's name)
+is `rejected` by itself, and one the database refuses is `skipped` with
+`unwritable`; the others of the batch are stored. When the database is busy or
+unreachable the request fails, and the app sends the batch again. A batch
 holds at most 500 items, 5,000 heart-rate samples and 4 MiB. Too many batches
 a minute, or too many heavy batches at once on the server, answer 429 with
 `Retry-After`; the app waits and sends the same batch with the same key. Any
 401 means the phone was disconnected and has to be paired again. The full
 contract is in the OpenAPI document under these four paths.
 
-SpO2 older than `rawDenseFrom` in `state` (the same instant as
-`rawHeartRateFrom`) is sent as one `OXYGEN_SATURATION_PCT` aggregate per local
-hour: the mean, minimum and maximum of the hour's readings, which the phone
-computes itself because Health Connect has no SpO2 aggregate. The server
+SpO2 and respiratory rate older than `rawDenseFrom` in `state` (the same
+instant as `rawHeartRateFrom`) are sent as one `OXYGEN_SATURATION_PCT` or
+`RESPIRATORY_RATE_PER_MIN` aggregate per local hour, when `state` lists it
+under `wantedAggregates`: the mean, minimum and maximum of the hour's
+readings, which the phone computes itself because Health Connect has no such
+aggregate. Respiratory rates outside 3 to 60 a minute are left out before the
+mean is taken, as the server refuses them when they arrive raw. The server
 stores it as exactly the hourly row its nightly fold writes when the readings
 arrive raw, so an older app that still sends every reading ends up with the
 same row, minus the hour's minimum and maximum, which the fold keeps on the
 day's figures instead. An hour that already holds raw readings keeps them,
 and the aggregate is answered `skipped`, reason `hour_already_raw`.
+
+A phone's total says what that phone knows. A new phone whose Health Connect
+is only partly filled has a small figure for a day the old phone counted whole,
+and Health Connect answers nothing for a day it does not let the app read, as
+for a day without a record. When `state` lists `day-total-replaces` under
+`capabilities`, every day total carries `replaces`:
+
+```json
+{
+  "metric": "STEPS_COUNT_TOTAL",
+  "day": "2026-11-29",
+  "value": 700,
+  "replaces": 9123,
+  "computedAt": "…Z"
+}
+```
+
+`replaces` is the total this phone last sent for the day, or `null` when it
+never sent one. When the answer to a total never came, the phone sends both
+that one and the last confirmed one as a list, at most four, and either may
+match. A total at least as high as the stored one is taken as before.
+A lower one is taken only when `replaces` equals the total stored for this
+phone, in the unit and rounding it is stored in; otherwise it is answered `skipped`, reason
+`lower_than_stored`, and the phone neither sends it again nor remembers it as
+sent. With several phones on the account each lowers its own total only, and
+the day keeps showing the largest. A phone that never counted the day sends its
+own total, which is kept beside the larger one (`unchanged`). Only a total no
+phone is known for, from an import or a restored backup, has to be named to be
+lowered. A 0 that carries `replaces` takes this phone's total
+back; when no other phone has one, the day has no figure, not a figure of 0. A total sent for the day afterwards is stored
+again, unless it was computed before that. Without the field the last total
+stands, and a 0 is stored as 0.
+
+`computedAt` decides which of two totals is the newer one, whatever the value:
+one sent again unchanged takes the later time, and a day taken back keeps the
+time it was found empty, so nothing computed before that and delivered late
+gets in. A time more than five minutes ahead of the server's clock counts as
+the moment it arrives, so a phone with a wrong clock does not hold a day
+against the totals after it.
+
+The remembered totals belong to the phone that sent them. The app keeps them
+out of every backup and device transfer; on a new or restored phone there are
+none, and it sends `null`.
+
+A meal follows the same thought. When `state` lists `meal-replaces`, every
+`NutritionRecord` carries `replaces`, and the result of a stored one then
+carries the meal's `state`, an opaque name for what it holds. `replaces` is the
+`state` this phone last got for the record, a list of at most four after a lost
+answer, or `null`. A record that would take a nutrient or part of one out of
+the stored meal without naming its state is answered `skipped`, reason
+`would_lose_nutrients`, and the meal and the day's total stay as they are.
+
+An answer in a 200 is final for the app, so a record the server turned away
+does not come again by itself. When the server wants it after all, `state`
+says so under `rereads`: per record type or aggregate metric a `key` and
+`from`, the instant to read from (null for the whole history). The app reads
+that type once per key and sends it as `backfill`; its change token stays
+where it is. The server asks after a Health Connect exclusion is removed
+(what it kept out), after a backup is restored (what arrived since the backup)
+and, once with the update to 1.51, for the meals sent before it took all of
+their nutrients. Old meals are asked for 75 days back at most, because
+until 1.51 HealthLog remembered a deleted meal no longer than that. It never asks a phone for something from before it was
+paired, because that phone reads its whole history anyway, and an app that
+does not know the field ignores it.
 
 When `state` lists `gzip` under `capabilities`, the app may send a batch with
 `Content-Encoding: gzip`. The 4 MiB cap then holds for the decompressed body,

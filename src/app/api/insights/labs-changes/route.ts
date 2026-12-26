@@ -22,6 +22,8 @@ import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { prisma } from "@/lib/db";
 import { summariseLabChanges } from "@/lib/insights/labs-changes";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 
 export const dynamic = "force-dynamic";
 
@@ -43,38 +45,31 @@ export const GET = apiHandler(async () => {
 
   const rows = await prisma.labResult.findMany({
     where: { userId: user.id, deletedAt: null, value: { not: null } },
-    select: {
-      analyte: true,
-      biomarkerId: true,
-      unit: true,
-      value: true,
-      sourceValue: true,
-      referenceLow: true,
-      referenceHigh: true,
-      sourceReferenceLow: true,
-      sourceReferenceHigh: true,
-      sourceReferenceText: true,
-      sourceUnit: true,
-      takenAt: true,
-    },
+    select: { ...LAB_READING_SELECT, takenAt: true },
     orderBy: { takenAt: "desc" },
   });
 
+  const readings = await withMarkerUnits(prisma, user.id, rows);
   const summary = summariseLabChanges(
-    rows.map((r) => ({
-      analyte: r.analyte,
-      biomarkerId: r.biomarkerId,
-      unit: r.unit,
-      value: r.value as number,
-      sourceValue: r.sourceValue,
-      referenceLow: r.referenceLow,
-      referenceHigh: r.referenceHigh,
-      sourceReferenceLow: r.sourceReferenceLow,
-      sourceReferenceHigh: r.sourceReferenceHigh,
-      sourceReferenceText: r.sourceReferenceText,
-      sourceUnit: r.sourceUnit,
-      takenAt: r.takenAt,
-    })),
+    readings.map((r) => {
+      // The number in its marker's unit, so two reports in two units compare,
+      // and the marker's current band, not the row's copy.
+      const reading = resolveLabReading(r, r.biomarker);
+      return {
+        analyte: r.analyte,
+        biomarkerId: r.biomarkerId,
+        unit: reading.unit,
+        value: reading.value as number,
+        sourceValue: reading.sourceValue,
+        referenceLow: reading.catalogReferenceLow,
+        referenceHigh: reading.catalogReferenceHigh,
+        sourceReferenceLow: reading.sourceReferenceLow,
+        sourceReferenceHigh: reading.sourceReferenceHigh,
+        sourceReferenceText: reading.sourceReferenceText,
+        sourceUnit: reading.sourceUnit,
+        takenAt: r.takenAt,
+      };
+    }),
   );
 
   annotate({

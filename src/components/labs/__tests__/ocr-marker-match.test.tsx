@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { I18nProvider } from "@/lib/i18n/context";
 import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 
+import { markerChoices, markerIndexFromList } from "../marker-index";
 import {
   chooseMarker,
-  markerIndexFromList,
+  duplicateStands,
   seedReviewRows,
   type OcrReviewRow,
 } from "../ocr-review-types";
@@ -67,10 +68,18 @@ const markerIndex = markerIndexFromList(
 const lookup = (id: string) =>
   markerIndex.markers.find((m) => m.id === id) ?? null;
 
-function render(row: OcrReviewRow, locale: "en" | "de" = "en") {
+function render(
+  row: OcrReviewRow,
+  locale: "en" | "de" = "en",
+  index = markerIndex,
+) {
   return renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
-      <OcrRowEditor row={row} onChange={() => {}} markerIndex={markerIndex} />
+      <OcrRowEditor
+        row={row}
+        onChange={() => {}}
+        markers={{ index, failed: false }}
+      />
     </I18nProvider>,
   );
 }
@@ -100,9 +109,50 @@ describe("the scan review's marker choice (D1223)", () => {
     const [row] = seedReviewRows([dto], null);
     const html = render(row);
     expect(html).toContain('data-slot="ocr-row-marker-choice"');
-    expect(html).toContain("Bilirubin (Total) (µmol/L)");
     expect(html).toContain("A new biomarker");
-    expect(html).toMatch(/<option value="" selected="">/);
+    expect(markerChoices(markerIndex, row.suggestions, "")).toEqual({
+      suggested: dto.suggestions,
+      own: [
+        {
+          biomarkerId: "bm-alp",
+          name: "Alkaline Phosphatase",
+          unit: "U/L",
+        },
+      ],
+    });
+  });
+
+  it("offers the choice for a new name nothing resembles", () => {
+    const [row] = seedReviewRows([{ ...dto, suggestions: [] }], null);
+    expect(render(row)).toContain('data-slot="ocr-row-marker-choice"');
+  });
+
+  it("offers none to an account without a marker", () => {
+    const [row] = seedReviewRows([{ ...dto, suggestions: [] }], null);
+    const html = render(row, "en", markerIndexFromList([]));
+    expect(html).toContain("New biomarker, will be created");
+    expect(html).not.toContain('data-slot="ocr-row-marker-choice"');
+  });
+
+  it("searches names and aliases, and finds a hidden marker by its name", () => {
+    const marker = markerIndex.markers[0];
+    const index = {
+      markers: [
+        { ...marker, id: "a", name: "RDW-CV" },
+        { ...marker, id: "b", name: "pH (Urin)" },
+        { ...marker, id: "c", name: "pH (Speichel)", hidden: true },
+      ],
+      aliases: [
+        { biomarkerId: "a", name: "Anisozytose", nameFolded: "anisozytose" },
+      ],
+    };
+    const ids = (term: string) =>
+      markerChoices(index, [], term).own.map((m) => m.biomarkerId);
+    expect(ids("")).toEqual(["b", "a"]);
+    expect(ids("rdw cv")).toEqual(["a"]);
+    expect(ids("aniso")).toEqual(["a"]);
+    expect(ids("PH")).toEqual(["c", "b"]);
+    expect(ids("zink")).toEqual([]);
   });
 
   it("names the matched marker when the report prints another name", () => {
@@ -121,9 +171,10 @@ describe("the scan review's marker choice (D1223)", () => {
       null,
     );
     const html = render(row);
-    expect(html).toContain("Links to existing Alkaline Phosphatase");
+    expect(html).toContain("Alkaline Phosphatase (U/L)");
     expect(html).not.toContain("recognized as a common abbreviation");
-    expect(html).not.toContain('data-slot="ocr-row-marker-choice"');
+    // The match can be wrong, so it is the preset of the same choice.
+    expect(html).toContain('data-slot="ocr-row-marker-choice"');
   });
 
   it("says nothing when the marker carries the printed name", () => {
@@ -141,7 +192,103 @@ describe("the scan review's marker choice (D1223)", () => {
       ],
       null,
     );
-    expect(render(row)).not.toContain('data-slot="ocr-row-marker-matched"');
+    expect(render(row)).not.toContain('data-slot="ocr-row-marker-choice"');
+  });
+
+  it("offers the choice when another marker carries the printed name with more", () => {
+    const marker = markerIndex.markers[0];
+    const blood = { ...marker, id: "blood", name: "pH", unit: "" };
+    const urine = { ...marker, id: "urine", name: "pH (urine)", unit: "" };
+    const ferritin = { ...marker, id: "ferritin", name: "Ferritin", unit: "" };
+    const alike = { ...marker, id: "alike", name: "Transferrin", unit: "" };
+    const shown = (
+      name: string,
+      id: string,
+      markers: (typeof marker)[],
+      aliases: { biomarkerId: string; name: string; nameFolded: string }[] = [],
+    ) => {
+      const [row] = seedReviewRows(
+        [
+          {
+            ...dto,
+            analyte: name,
+            unit: null,
+            biomarkerId: id,
+            matchKind: "name",
+            suggestions: [],
+            biomarkerMatch: "existing",
+          },
+        ],
+        null,
+      );
+      return render(row, "en", { markers, aliases }).includes(
+        'data-slot="ocr-row-marker-choice"',
+      );
+    };
+    const all = [blood, urine, ferritin, alike];
+    expect(shown("pH", "blood", all)).toBe(true);
+    expect(shown("pH", "blood", [blood, { ...urine, hidden: true }])).toBe(
+      false,
+    );
+    expect(shown("pH", "blood", [blood, ferritin])).toBe(false);
+    // The longer name says which one it is, and a likeness is no doubt.
+    expect(shown("pH (urine)", "urine", all)).toBe(false);
+    expect(shown("Ferritin", "ferritin", all)).toBe(false);
+    expect(
+      shown(
+        "pH",
+        "blood",
+        [blood, { ...urine, name: "Acidity" }],
+        [{ biomarkerId: "urine", name: "pH Urin", nameFolded: "ph urin" }],
+      ),
+    ).toBe(true);
+  });
+
+  it("drops the duplicate warning when the value moves to another marker", () => {
+    const [row] = seedReviewRows(
+      [
+        {
+          ...dto,
+          analyte: "pH",
+          value: 7,
+          unit: "U/L",
+          biomarkerId: "bm-alp",
+          matchKind: "name",
+          suggestions: [],
+          biomarkerMatch: "existing",
+          markerUnit: "U/L",
+          duplicateOf: "reading-1",
+        },
+      ],
+      null,
+    );
+    expect(duplicateStands(row)).toBe(true);
+    expect(row.confirmed).toBe(false);
+    const warning = "A matching reading already exists";
+    expect(render(row)).toContain(warning);
+
+    const moved = chooseMarker(
+      row,
+      { biomarkerId: "other", unit: "U/L" },
+      () => null,
+    );
+    expect(moved.confirmed).toBe(true);
+    expect(render(moved)).not.toContain(warning);
+
+    const back = chooseMarker(
+      moved,
+      { biomarkerId: "bm-alp", unit: "U/L" },
+      () => null,
+    );
+    expect(back.confirmed).toBe(false);
+    expect(render(back)).toContain(warning);
+  });
+
+  it("keeps the warning for a name nothing matched, compared by its spelling", () => {
+    const [row] = seedReviewRows([{ ...dto, duplicateOf: "reading-1" }], null);
+    const chosen = chooseMarker(row, dto.suggestions[0], lookup);
+    expect(duplicateStands(chosen)).toBe(true);
+    expect(chosen.confirmed).toBe(false);
   });
 
   it("files a chosen row under the marker, judged in its unit", () => {

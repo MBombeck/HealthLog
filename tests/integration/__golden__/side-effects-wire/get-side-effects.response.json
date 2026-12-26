@@ -1,0 +1,127 @@
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [
+        {
+          "id": "cm4se002",
+          "userId": "cm4usr01",
+          "medicationId": "cm4med01",
+          "occurredAt": "2026-12-20T18:30:00.000Z",
+          "category": "GENERAL",
+          "entry": "OTHER",
+          "severity": 2,
+          "notes": "Dry mouth",
+          "createdAt": "2026-12-20T18:31:04.112Z",
+          "notesUnreadable": false,
+          "entryLabel": "Other"
+        },
+        {
+          "id": "cm4se001",
+          "userId": "cm4usr01",
+          "medicationId": "cm4med01",
+          "occurredAt": "2026-12-18T07:00:00.000Z",
+          "category": "GI",
+          "entry": "NAUSEA",
+          "severity": 1,
+          "notes": null,
+          "createdAt": "2026-12-18T07:02:11.480Z",
+          "notesUnreadable": false,
+          "entryLabel": "Nausea"
+        }
+      ],
+      "meta": {
+        "total": 2
+      },
+      "taxonomy": {
+        "set": "general",
+        "groups": [
+          {
+            "key": "COMMON",
+            "label": null,
+            "entries": [
+              {
+                "entry": "NAUSEA",
+                "label": "Nausea",
+                "noteRequired": false
+              },
+              {
+                "entry": "VOMITING",
+                "label": "Vomiting",
+                "noteRequired": false
+              },
+              {
+                "entry": "DIARRHEA",
+                "label": "Diarrhea",
+                "noteRequired": false
+              },
+              {
+                "entry": "CONSTIPATION",
+                "label": "Constipation",
+                "noteRequired": false
+              },
+              {
+                "entry": "ABDOMINAL_PAIN",
+                "label": "Abdominal pain",
+                "noteRequired": false
+              },
+              {
+                "entry": "DIZZINESS",
+                "label": "Dizziness",
+                "noteRequired": false
+              },
+              {
+                "entry": "LOW_ENERGY",
+                "label": "Low energy",
+                "noteRequired": false
+              },
+              {
+                "entry": "HEADACHE",
+                "label": "Headache",
+                "noteRequired": false
+              },
+              {
+                "entry": "SKIN_REACTION",
+                "label": "Skin reaction",
+                "noteRequired": false
+              },
+              {
+                "entry": "OTHER",
+                "label": "Other",
+                "noteRequired": true
+              }
+            ]
+          }
+        ],
+        "severity": [
+          {
+            "value": 1,
+            "label": "Mild"
+          },
+          {
+            "value": 2,
+            "label": "Moderate"
+          },
+          {
+            "value": 3,
+            "label": "Significant"
+          },
+          {
+            "value": 4,
+            "label": "Severe"
+          },
+          {
+            "value": 5,
+            "label": "Very severe"
+          }
+        ],
+        "noteMaxLength": 280
+      }
+    },
+    "error": null,
+    "meta": {
+      "truncated": false,
+      "limit": 50
+    }
+  }
+}

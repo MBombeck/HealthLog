@@ -8,6 +8,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,12 @@ import { Label } from "@/components/ui/label";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useTranslations } from "@/lib/i18n/context";
 import { SettingRows } from "@/components/ui/setting-row";
-import { SettingsToggle, useAdminSettings, useUpdateSettings } from "./_shared";
+import {
+  SettingsToggle,
+  NO_AUTOFILL,
+  useAdminSettings,
+  useUpdateSettings,
+} from "./_shared";
 import { apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { queryKeys } from "@/lib/query-keys";
@@ -23,7 +29,8 @@ import { queryKeys } from "@/lib/query-keys";
 export function GlitchtipSection() {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
-  const { data: settings } = useAdminSettings();
+  const settingsQuery = useAdminSettings();
+  const settings = settingsQuery.data;
   const updateSettings = useUpdateSettings();
   const [glitchtipDsnDraft, setGlitchtipDsnDraft] = useState<string | null>(
     null,
@@ -150,104 +157,98 @@ export function GlitchtipSection() {
           ) : null
         }
       />
-      <SettingRows>
-        <SettingsToggle
-          label={t("admin.glitchtipEnabled")}
-          checked={settings?.glitchtipEnabled ?? false}
-          onCheckedChange={(checked) =>
-            updateSettings.mutate({ glitchtipEnabled: checked })
-          }
-          disabled={updateSettings.isPending}
-        />
-      </SettingRows>
-      <div className="space-y-3">
-        {/* Only once the settings are in hand: a line that says "nothing is
+      <CardQueryBody query={settingsQuery} slot="admin-glitchtip">
+        <SettingRows>
+          <SettingsToggle
+            label={t("admin.glitchtipEnabled")}
+            checked={settings?.glitchtipEnabled ?? false}
+            onCheckedChange={(checked) =>
+              updateSettings.mutate({ glitchtipEnabled: checked })
+            }
+            disabled={updateSettings.isPending}
+          />
+        </SettingRows>
+        <div className="space-y-3">
+          {/* Only once the settings are in hand: a line that says "nothing is
             sent" while the answer is still loading is a claim, not a
             placeholder. */}
-        {settings ? (
-          <div className="space-y-1">
-            <p className="text-sm" data-slot="glitchtip-target">
-              {deliveryState !== "off" && targetHost
-                ? t("admin.glitchtipTargetOn", { host: targetHost })
-                : settings.glitchtipEnabled
-                  ? t("admin.glitchtipTargetNoTarget")
-                  : t("admin.glitchtipTargetOff")}
-            </p>
-            {unprovenReason ? (
-              <p
-                className="text-muted-foreground text-xs"
-                data-slot="glitchtip-delivery"
-              >
-                {unprovenReason}
+          {settings ? (
+            <div className="space-y-1">
+              <p className="text-sm" data-slot="glitchtip-target">
+                {deliveryState !== "off" && targetHost
+                  ? t("admin.glitchtipTargetOn", { host: targetHost })
+                  : settings.glitchtipEnabled
+                    ? t("admin.glitchtipTargetNoTarget")
+                    : t("admin.glitchtipTargetOff")}
               </p>
-            ) : null}
-          </div>
-        ) : null}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="admin-glitchtip-dsn">
-              {t("admin.glitchtipDsn")}
-            </Label>
-            <Input
-              id="admin-glitchtip-dsn"
-              name="admin-glitchtip-dsn"
-              value={glitchtipDsnValue}
-              onChange={(event) => setGlitchtipDsnDraft(event.target.value)}
-              placeholder={t("admin.glitchtipDsnPlaceholder")}
-              autoComplete="new-password"
-              spellCheck={false}
-              data-lpignore="true"
-              data-1p-ignore="true"
-              data-bwignore="true"
-              disabled={updateSettings.isPending}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="admin-glitchtip-environment">
-              {t("admin.glitchtipEnvironment")}
-            </Label>
-            <Input
-              id="admin-glitchtip-environment"
-              name="admin-glitchtip-environment"
-              value={glitchtipEnvironmentValue}
-              onChange={(event) =>
-                setGlitchtipEnvironmentDraft(event.target.value)
-              }
-              placeholder={t("admin.glitchtipEnvironmentPlaceholder")}
-              autoComplete="new-password"
-              spellCheck={false}
-              data-lpignore="true"
-              data-1p-ignore="true"
-              data-bwignore="true"
-              disabled={updateSettings.isPending}
-            />
+              {unprovenReason ? (
+                <p
+                  className="text-muted-foreground text-xs"
+                  data-slot="glitchtip-delivery"
+                >
+                  {unprovenReason}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="admin-glitchtip-dsn">
+                {t("admin.glitchtipDsn")}
+              </Label>
+              <Input
+                id="admin-glitchtip-dsn"
+                name="admin-glitchtip-dsn"
+                value={glitchtipDsnValue}
+                onChange={(event) => setGlitchtipDsnDraft(event.target.value)}
+                placeholder={t("admin.glitchtipDsnPlaceholder")}
+                {...NO_AUTOFILL}
+                disabled={updateSettings.isPending}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-glitchtip-environment">
+                {t("admin.glitchtipEnvironment")}
+              </Label>
+              <Input
+                id="admin-glitchtip-environment"
+                name="admin-glitchtip-environment"
+                value={glitchtipEnvironmentValue}
+                onChange={(event) =>
+                  setGlitchtipEnvironmentDraft(event.target.value)
+                }
+                placeholder={t("admin.glitchtipEnvironmentPlaceholder")}
+                {...NO_AUTOFILL}
+                disabled={updateSettings.isPending}
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      <SettingsCardActions>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => testGlitchtip.mutate()}
-          disabled={testGlitchtip.isPending || updateSettings.isPending}
-        >
-          {testGlitchtip.isPending && (
-            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-          )}
-          {t("common.test")}
-        </Button>
-        <Button
-          size="sm"
-          onClick={saveGlitchtipSettings}
-          disabled={updateSettings.isPending}
-        >
-          {updateSettings.isPending && (
-            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-          )}
-          {t("common.save")}
-        </Button>
-      </SettingsCardActions>
+        <SettingsCardActions>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => testGlitchtip.mutate()}
+            disabled={testGlitchtip.isPending || updateSettings.isPending}
+          >
+            {testGlitchtip.isPending && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+            )}
+            {t("common.test")}
+          </Button>
+          <Button
+            size="sm"
+            onClick={saveGlitchtipSettings}
+            disabled={updateSettings.isPending}
+          >
+            {updateSettings.isPending && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+            )}
+            {t("common.save")}
+          </Button>
+        </SettingsCardActions>
+      </CardQueryBody>
     </SettingsCard>
   );
 }

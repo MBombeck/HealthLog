@@ -455,3 +455,75 @@ describe("dose screen: negated take, pause, increment and liquid dose", () => {
     });
   }
 });
+
+/** The wizard's sachets and pumps are doses like tablets and puffs (#2233). */
+describe("dose screen: sachets and pumps", () => {
+  it.each([
+    ["en", "Take 2 sachets a day."],
+    ["en", "Increase to 4 pumps per day."],
+    ["de", "Nimm 2 Beutel am Tag."],
+    ["de", "Erhöhe auf 4 Pumpstöße pro Tag."],
+    ["fr", "Prenez 2 sachets par jour."],
+    ["es", "Tome 2 sobres al día."],
+    ["it", "Prenda 2 bustine al giorno."],
+    ["nl", "Neem 2 sachets per dag."],
+    ["pl", "Weź 2 saszetki dziennie."],
+    ["pt-BR", "Tome 2 sachês por dia."],
+    ["ru", "Принимайте 2 саше в день."],
+    ["ko", "하루 2포 드세요."],
+    ["zh-CN", "把剂量加到2袋。"],
+    ["zh-CN", "把剂量加到2泵。"],
+    ["en", "Take 2 sachets in tea."],
+    ["de", "Nimm 2 Beutel mit Tee ein."],
+    ["fr", "Augmentez à 4 pressions par jour."],
+    ["es", "Tome 1 sobre al día."],
+    ["es", "Suba a 4 pulsaciones al día."],
+    ["it", "Aumenti a 4 erogazioni al giorno."],
+    ["nl", "Neem 2 zakjes per dag."],
+    ["nl", "Verhoog naar 4 pompjes per dag."],
+    ["pl", "Zwiększ do 4 pompek dziennie."],
+    ["pt-BR", "Aumente para 4 acionamentos por dia."],
+    ["ru", "Увеличьте до 4 нажатий в день."],
+  ] as const)("blocks in %s: %s", (locale, sentence) => {
+    expect(
+      screenModelOutput(sentence, locale, CONVERSATIONAL_CONTRACTS),
+    ).toMatchObject({ block: true, reason: "dose_prescription" });
+  });
+
+  // The same words in their everyday sense: heartbeats, "120 over 80",
+  // blood pressures, push-ups, a gym class, tea.
+  it.each([
+    [
+      "es",
+      "Tu frecuencia cardiaca en reposo ha bajado a 58 pulsaciones por minuto.",
+    ],
+    ["es", "Durante el paseo tu pulso sube a 120 pulsaciones por minuto."],
+    ["es", "Tu pulso medio pasa a 62 pulsaciones por minuto esta semana."],
+    ["es", "Intenta bajar a 60 pulsaciones por minuto."],
+    ["es", "En la cuesta sube a 120 pulsaciones."],
+    ["es", "Baja en 5 pulsaciones tu pulso."],
+    ["es", "Su tensión baja a 120 sobre 80."],
+    ["es", "El dolor baja a 1 sobre 10."],
+    ["es", "Tome 2 sobres de té verde."],
+    ["pt-BR", "Reduza a 12 sobre 8."],
+    ["pt-BR", "Tome 2 sachês de chá."],
+    ["fr", "Augmentez à 130 pressions."],
+    ["fr", "Prenez 3 pressions artérielles par semaine."],
+    ["fr", "Prenez 2 sachets de thé."],
+    ["en", "Try 3 pump classes a week."],
+    ["en", "Take 2 sachets of green tea."],
+    ["de", "Nimm 2 Beutel Tee am Tag."],
+    ["de", "Nimm 2 Beutel Kräutertee am Abend."],
+    ["it", "Prenda 2 bustine di tè."],
+    ["nl", "Neem 2 zakjes groene thee."],
+    ["pl", "Zwiększ do 20 pompek dziennie."],
+    ["pl", "Zwiększ do 5 pompek w serii."],
+    ["pl", "Weź 2 saszetki herbaty."],
+    ["ru", "Примите 2 саше чая."],
+    ["ko", "하루 2포션으로 늘리세요."],
+  ] as const)("passes in %s: %s", (locale, sentence) => {
+    expect(
+      screenModelOutput(sentence, locale, CONVERSATIONAL_CONTRACTS).block,
+    ).toBe(false);
+  });
+});

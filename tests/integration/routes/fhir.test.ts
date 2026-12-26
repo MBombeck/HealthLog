@@ -208,13 +208,21 @@ async function seedRecord(values: {
       resolvedAt: new Date(now - 10 * DAY_MS),
     },
   });
-  for (const [startDate, periodEndDate, lengthDays] of [
-    ["2026-07-01", "2026-07-05", 28],
-    ["2026-07-29", "2026-08-02", 27],
-    ["2026-08-25", "2026-08-29", 29],
+  // Inside the default window, so the summary has cycles to describe.
+  for (const [startedDaysAgo, lengthDays] of [
+    [70, 28],
+    [42, 27],
+    [15, null],
   ] as const) {
+    const dayKey = (daysAgo: number) =>
+      new Date(now - daysAgo * DAY_MS).toISOString().slice(0, 10);
     await prisma.menstrualCycle.create({
-      data: { userId: user.id, startDate, periodEndDate, lengthDays },
+      data: {
+        userId: user.id,
+        startDate: dayKey(startedDaysAgo),
+        periodEndDate: dayKey(startedDaysAgo - 4),
+        lengthDays,
+      },
     });
   }
   return { user, weightId: weight.id };
@@ -829,7 +837,6 @@ describe("GET /api/fhir/Patient/$everything", () => {
       context.identity,
       undefined,
       { germanAtc: context.germanAtc },
-      context.records,
     );
     expect(bundle.total).toBe(document.entry.length);
     expect(

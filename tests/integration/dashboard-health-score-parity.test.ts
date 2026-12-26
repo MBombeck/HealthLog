@@ -134,6 +134,7 @@ function snapshotFor(user: Awaited<ReturnType<typeof seedHistoryWithoutFold>>) {
       timezone: user.timezone,
       heightCm: user.heightCm,
       dateOfBirth: user.dateOfBirth,
+      managedProfileAt: null,
       gender: null,
       glucoseUnit: null,
       onboardingTourCompleted: true,

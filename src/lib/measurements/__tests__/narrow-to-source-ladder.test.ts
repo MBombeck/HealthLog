@@ -6,7 +6,7 @@ import { narrowToSourceLadder } from "../newest-per-type";
 
 const PRIORITY = { metricPriority: { weight: ["WITHINGS", "APPLE_HEALTH"] } };
 const at = (iso: string) => new Date(iso);
-const writer = { ingestTokenId: null, externalId: null };
+const writer = { ingestTokenId: null, externalId: null, timeZone: null };
 
 describe("narrowToSourceLadder", () => {
   it("keeps each day's ladder-winning source of a ranked type, in input order", () => {
@@ -72,6 +72,33 @@ describe("narrowToSourceLadder", () => {
     ).toEqual([80, 83]);
   });
 
+  it("cuts a reading's day in the zone it was taken in", () => {
+    // 01:00 UTC on the 2nd is still the evening of the 1st in New York. Filed
+    // on the profile's 2nd it would win that day over the scale at home and
+    // leave the 1st, where the day values place it, to the other source.
+    const weight = (
+      iso: string,
+      value: number,
+      source: "WITHINGS" | "APPLE_HEALTH",
+      timeZone: string | null = null,
+    ) => ({
+      type: "WEIGHT",
+      value,
+      measuredAt: at(iso),
+      source,
+      ...writer,
+      timeZone,
+    });
+    const rows = [
+      weight("2026-07-01T09:00:00Z", 83, "APPLE_HEALTH"),
+      weight("2026-07-02T01:00:00Z", 80, "WITHINGS", "America/New_York"),
+      weight("2026-07-02T09:00:00Z", 82, "APPLE_HEALTH"),
+    ];
+    expect(
+      narrowToSourceLadder(rows, PRIORITY, "Europe/Berlin").map((r) => r.value),
+    ).toEqual([80, 82]);
+  });
+
   it("keeps one EXTERNAL token an hour of a summed type without a ladder", () => {
     const falls = (iso: string, value: number, token: string) => ({
       type: "FALL_COUNT",
@@ -80,6 +107,7 @@ describe("narrowToSourceLadder", () => {
       source: "EXTERNAL" as const,
       ingestTokenId: token,
       externalId: null,
+      timeZone: null,
     });
     const rows = [
       falls("2026-07-01T08:05:00Z", 2, "tok-a"),

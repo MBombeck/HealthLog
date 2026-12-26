@@ -17,6 +17,7 @@ import {
   WORKOUT_DELETED_IN_HEALTHLOG_REASON,
   withoutDeletedWorkouts,
 } from "@/lib/workouts/tombstones";
+import { withSettledSports } from "@/lib/workouts/stored-sport";
 import {
   SYNC_EXCLUDED_REASON,
   withoutExcludedReadings,
@@ -29,14 +30,15 @@ import type {
 } from "@/generated/prisma/client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
-import { underMeasurementLock } from "@/lib/export/restore-lock";
+import {
+  FOLD_TRANSACTION_OPTIONS,
+  underMeasurementLock,
+} from "@/lib/export/restore-lock";
 import {
   measuredAtMatch,
   MEASURED_AT_TOLERANCE_MS,
   valuesMatch,
 } from "@/lib/measurements/cross-source-merge";
-import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
-import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import {
   FOLDED_WINDOW_REASON,
   findFoldedWindowDuplicates,
@@ -49,6 +51,14 @@ import {
   recordRangeRejections,
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import { refusedAmong } from "@/lib/stored-or-refused";
+import type { SendingPhone } from "@/lib/health-connect/phone-figures";
+import { getEvent } from "@/lib/logging/context";
+import { writeDayTotalRows } from "./day-total-rows";
+import { newReading } from "./new-reading";
+import { PhoneRows, type DayTotal } from "./phone-rows";
+import { updateValues, type ValueChange } from "./value-updates";
 import { noteRefusedValues } from "./refused-values";
 import type { PendingRow, PendingWorkout, RowOutcome } from "./pending";
 
@@ -69,10 +79,10 @@ import {
   mapHealthConnectSportType,
   type HcExerciseTypeScheme,
 } from "./exercise-types";
-import { hcDailyStatsExternalId, hcUnit } from "./mapper";
+import { HC_SOURCE } from "./pending";
 import { settleResentExerciseTypes } from "./exercise-type-resend";
 
-export const HC_SOURCE = "HEALTH_CONNECT" as const;
+export { HC_SOURCE };
 const HOUR_MS = 3_600_000;
 
 export {
@@ -85,17 +95,26 @@ export {
 /** One account's writer. Holds the fold zone once it was needed. */
 export class HealthConnectSink {
   private foldTz: string | undefined;
+  readonly phoneRows: PhoneRows | null;
 
   constructor(
     private readonly prisma: PrismaClient,
-    private readonly userId: string,
+    readonly userId: string,
     /**
      * `file-import` for the person's own Health Connect export: it lifts the
      * deletions of what it holds (`personDeletionHolds`); `sync` for the
      * phone's. No default, so every writer says which it is.
      */
-    private readonly origin: RecordWriteOrigin,
-  ) {}
+    readonly origin: RecordWriteOrigin,
+    /**
+     * The phone a sync came from. Day totals and hourly means of several
+     * phones on one account are weighed against each other through it
+     * (`phone-figures.ts`); an import has none.
+     */
+    phone: SendingPhone | null = null,
+  ) {
+    this.phoneRows = phone ? new PhoneRows(prisma, userId, phone) : null;
+  }
 
   /** The zone the nightly fold keys its hours in, read once. */
   async foldTimezone(): Promise<string> {
@@ -106,7 +125,7 @@ export class HealthConnectSink {
   /**
    * Write one batch of rows. `sameReadingCheck` leaves out a reading another
    * source already holds; `hourlyPulse` marks hourly means (heart rate,
-   * SpO2), which stay out of an hour that holds raw samples.
+   * SpO2, respiratory rate), which stay out of an hour that holds raw samples.
    */
   async writeRows(
     rows: readonly PendingRow[],
@@ -156,34 +175,27 @@ export class HealthConnectSink {
     }
     if (batch.length === 0) return outcomes;
 
-    const fresh = batch.map((i) => {
-      const row = rows[i]!;
-      return {
-        userId: this.userId,
-        type: row.type,
-        value: row.value,
-        valueMin: row.valueMin ?? null,
-        valueMax: row.valueMax ?? null,
-        unit: hcUnit(row.type),
-        source: HC_SOURCE,
-        measuredAt: row.measuredAt,
-        externalId: row.externalId,
-        externalSourceVersion: row.origin ?? null,
-        glucoseContext: row.glucoseContext ?? null,
-        sleepStage: row.sleepStage,
-        deviceType: row.deviceType,
-        recordingMethod: row.recordingMethod ?? null,
-        notesEncrypted: encryptNote(row.note),
-      };
-    });
-    const inserted = await underMeasurementLock(
-      this.prisma,
-      this.userId,
-      (tx) => insertNewMeasurementRows(tx, fresh, { exclusionsApplied: true }),
+    const landed = new Set<string>();
+    // A row the database refuses is left out by itself, or it would hold its
+    // whole batch back for good.
+    const unwritable = new Set(
+      await underMeasurementLock(this.prisma, this.userId, (tx) =>
+        refusedAmong(tx, batch, async (some) => {
+          const inserted = await insertNewMeasurementRows(
+            tx,
+            some.map((i) => newReading(this.userId, rows[i]!)),
+            { exclusionsApplied: true },
+          );
+          for (const r of inserted) landed.add(`${r.type}|${r.externalId}`);
+        }),
+      ),
     );
-    const landed = new Set(inserted.map((r) => `${r.type}|${r.externalId}`));
+    for (const i of unwritable) {
+      outcomes[i] = { status: "skipped", reason: UNWRITABLE_REASON };
+    }
     const rest: number[] = [];
     for (const i of batch) {
+      if (unwritable.has(i)) continue;
       const row = rows[i]!;
       if (landed.has(`${row.type}|${row.externalId}`)) {
         outcomes[i] = { status: "inserted" };
@@ -191,7 +203,11 @@ export class HealthConnectSink {
         rest.push(i);
       }
     }
-    if (rest.length > 0) await this.reconcileExisting(rows, rest, outcomes);
+    const mine =
+      opts.hourlyPulse && this.phoneRows
+        ? await this.phoneRows.storedHours(rest, outcomes)
+        : rest;
+    if (mine.length > 0) await this.reconcileExisting(rows, mine, outcomes);
     return outcomes;
   }
 
@@ -412,7 +428,7 @@ export class HealthConnectSink {
   }
 
   /**
-   * An hourly mean (heart rate, SpO2) is left out for an hour that already
+   * An hourly mean is left out for an hour that already
    * holds raw samples of its type from this source. A sample written raw
    * while it was recent falls past the 90-day window by the next import;
    * folding it then would put the mean beside the samples it summarises.
@@ -496,101 +512,45 @@ export class HealthConnectSink {
 
   /**
    * Write day totals as `stats:<id>:<day>` rows, overwriting a stored total
-   * of another value. `tz` anchors the day's instant. A total carrying
-   * `computedAt` is refused (`stale`) when the stored one was computed later.
+   * of another value (`day-total-rows.ts`). `tz` anchors the day's instant. A
+   * total carrying `computedAt` is refused (`stale`) when the stored one was
+   * computed later, and one that lowers what this phone counted without naming
+   * it in `replaces` is too (`lower_than_stored`). With several phones on the
+   * account the day holds the largest of their totals, not the last one sent.
+   *
+   * One transaction under the account's measurement lock, or the caller's
+   * (`within`), which holds that lock already. A phone's failed write fails
+   * its batch, so the phone sends it again; an import counts it and goes on.
    */
   async writeDayTotals(
     type: MeasurementType,
-    days: ReadonlyArray<{ dayKey: string; value: number; computedAt?: Date }>,
+    sent: readonly DayTotal[],
     tz: string,
+    within?: Prisma.TransactionClient,
   ): Promise<{ outcomes: RowOutcome[]; measuredAt: Date[] }> {
-    const outcomes: RowOutcome[] = new Array(days.length);
-    const measuredAt = days.map((d) => canonicalDailyTimestamp(d.dayKey, tz));
-    if (days.length === 0) return { outcomes, measuredAt };
-    const ids = days.map((d) => hcDailyStatsExternalId(type, d.dayKey));
-    const existing = new Map(
-      (
-        await this.prisma.measurement.findMany({
-          where: {
-            userId: this.userId,
-            type,
-            source: HC_SOURCE,
-            externalId: { in: ids },
-          },
-          select: { externalId: true, value: true, deletedAt: true },
-        })
-      ).map((row) => [row.externalId, row]),
-    );
-    const writes: ExternalMeasurementWrite[] = [];
-    const writeIndex: number[] = [];
-    const refused: MeasurementRangeRejection[] = [];
-    const refusedValues: Array<{ type: string; value: number }> = [];
-    for (let i = 0; i < days.length; i++) {
-      const { value, computedAt } = days[i]!;
-      const rejection = classifyRangeRejection(type, value);
-      if (rejection) {
-        refused.push(rejection);
-        refusedValues.push({ type, value });
-        outcomes[i] = { status: "skipped", reason: "out_of_range" };
-        continue;
-      }
-      const prior = existing.get(ids[i]);
-      if (
-        prior &&
-        prior.deletedAt === null &&
-        valuesMatch(prior.value, value)
-      ) {
-        outcomes[i] = { status: "unchanged" };
-        continue;
-      }
-      writes.push({
-        userId: this.userId,
-        type,
-        value,
-        unit: hcUnit(type),
-        source: HC_SOURCE,
-        measuredAt: measuredAt[i]!,
-        externalId: ids[i],
-        externalSourceVersion: null,
-        sleepStage: null,
-        deviceType: null,
-        ...(computedAt ? { statsComputedAt: computedAt } : {}),
-      });
-      writeIndex.push(i);
+    const measuredAt = sent.map((d) => canonicalDailyTimestamp(d.dayKey, tz));
+    if (sent.length === 0) return { outcomes: [], measuredAt };
+    const write = (tx: Prisma.TransactionClient) =>
+      writeDayTotalRows(tx, this, type, sent, measuredAt);
+    if (within) return { outcomes: await write(within), measuredAt };
+    try {
+      const outcomes = await underMeasurementLock(
+        this.prisma,
+        this.userId,
+        write,
+      );
+      return { outcomes, measuredAt };
+    } catch (err) {
+      if (this.phoneRows) throw err;
+      getEvent()?.addWarning(
+        `health connect day totals failed: ${sent.length} entries`,
+      );
+      const outcomes = sent.map((): RowOutcome => ({
+        status: "skipped",
+        reason: "write_failed",
+      }));
+      return { outcomes, measuredAt };
     }
-    recordRangeRejections(HC_SOURCE, refused);
-    noteRefusedValues(refusedValues);
-    const verdicts = await reconcileExternalMeasurementsInChunks(
-      this.prisma,
-      writes,
-      { exactExternalMatch: "update", origin: this.origin },
-    );
-    verdicts.forEach((verdict, at) => {
-      const i = writeIndex[at]!;
-      if (verdict.status === "duplicate") {
-        outcomes[i] =
-          "stale" in verdict && verdict.stale
-            ? { status: "skipped", reason: "stale" }
-            : { status: "unchanged" };
-        return;
-      }
-      if (verdict.status === "excluded") {
-        outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
-        return;
-      }
-      if (verdict.status === "failed" || verdict.status === "rejected_range") {
-        const refused = verdict.status === "rejected_range";
-        outcomes[i] = {
-          status: "skipped",
-          reason: refused ? "out_of_range" : "write_failed",
-        };
-        return;
-      }
-      outcomes[i] = {
-        status: verdict.status === "inserted" ? "inserted" : "updated",
-      };
-    });
-    return { outcomes, measuredAt };
   }
 
   /**
@@ -616,7 +576,11 @@ export class HealthConnectSink {
     );
     const refused = new Set(deleted);
     const sessions = all.filter((s) => !refused.has(s));
-    const written = await this.writeLiveWorkouts(sessions, scheme);
+    const written = await withSettledSports(
+      this.userId,
+      () => this.writeLiveWorkouts(sessions, scheme),
+      this.prisma,
+    );
     const outcomeOf = new Map(sessions.map((s, i) => [s, written[i]!]));
     return all.map(
       (s) =>
@@ -628,12 +592,12 @@ export class HealthConnectSink {
   }
 
   private async writeLiveWorkouts(
-    sessions: readonly PendingWorkout[],
+    sent: readonly PendingWorkout[],
     scheme: HcExerciseTypeScheme,
   ): Promise<RowOutcome[]> {
-    if (sessions.length === 0) return [];
-    const keepRoutes = await keepsRoutes(this.prisma, this.userId, sessions);
-    const data: Prisma.WorkoutCreateManyInput[] = sessions.map((s) => ({
+    if (sent.length === 0) return [];
+    const keepRoutes = await keepsRoutes(this.prisma, this.userId, sent);
+    const rowOf = (s: PendingWorkout): Prisma.WorkoutCreateManyInput => ({
       ...workoutTotalsColumns(s.detail, keepRoutes),
       userId: this.userId,
       sportType: mapHealthConnectSportType(s.exerciseType, scheme),
@@ -649,13 +613,24 @@ export class HealthConnectSink {
       },
       titleEncrypted: encryptNote(clipText(s.title, WORKOUT_TITLE_MAX)),
       notesEncrypted: encryptNote(clipText(s.notes, WORKOUT_NOTES_MAX)),
-    }));
-    const created = await this.prisma.workout.createManyAndReturn({
-      data,
-      skipDuplicates: true,
-      select: { externalId: true },
     });
-    const landed = new Set(created.map((w) => w.externalId));
+    const landed = new Set<string | null>();
+    // A session the database refuses is left out by itself, as in `writeRows`.
+    const refused = new Set(
+      await this.prisma.$transaction(
+        (tx) =>
+          refusedAmong(tx, sent, async (some) => {
+            const created = await tx.workout.createManyAndReturn({
+              data: some.map(rowOf),
+              skipDuplicates: true,
+              select: { externalId: true },
+            });
+            for (const w of created) landed.add(w.externalId);
+          }),
+        FOLD_TRANSACTION_OPTIONS,
+      ),
+    );
+    const sessions = sent.filter((s) => !refused.has(s));
     const retitled = await updateWorkoutText(
       this.prisma,
       this.userId,
@@ -710,68 +685,16 @@ export class HealthConnectSink {
         });
       }
     }
-    return sessions.map((s) =>
-      landed.has(s.externalId)
-        ? { status: "inserted" as const }
-        : retitled.has(s.externalId) ||
-            detailed.has(s.externalId) ||
-            resported.has(s.externalId)
-          ? { status: "updated" as const }
-          : { status: "unchanged" as const },
-    );
-  }
-}
-
-/** A stored row's new value, for {@link updateValues}. */
-interface ValueChange {
-  id: string;
-  value: number;
-  valueMin: number | null;
-  valueMax: number | null;
-}
-
-/** Rows per value-update statement. */
-const VALUE_UPDATE_ROWS = 500;
-
-/**
- * Move every changed row to its new value in one statement per
- * {@link VALUE_UPDATE_ROWS}, as column arrays, rather than one round trip per
- * row: a re-sent week of hourly means whose values moved took about four
- * milliseconds a row that way, seconds for one batch. Each row's
- * `sync_version` moves by one, and `updated_at` is stamped from the client
- * clock as Prisma's `@updatedAt` stamps it (raw SQL bypasses it), since the
- * phone's delta feed pages on both. Every value travels as a bound parameter;
- * the statement text is fixed. Each statement runs under the account's
- * measurement lock.
- */
-async function updateValues(
-  prisma: PrismaClient,
-  userId: string,
-  changes: readonly ValueChange[],
-): Promise<void> {
-  if (changes.length === 0) return;
-  const now = new Date().toISOString();
-  for (let at = 0; at < changes.length; at += VALUE_UPDATE_ROWS) {
-    const chunk = changes.slice(at, at + VALUE_UPDATE_ROWS);
-    await underMeasurementLock(prisma, userId, (tx) =>
-      tx.$executeRawUnsafe(
-        `UPDATE measurements AS m
-            SET value = u.value,
-                value_min = u.value_min,
-                value_max = u.value_max,
-                sync_version = m.sync_version + 1,
-                updated_at = $6::timestamp(3)
-           FROM unnest($2::text[], $3::float8[], $4::float8[], $5::float8[])
-                AS u(id, value, value_min, value_max)
-          WHERE m.id = u.id
-            AND m.user_id = $1`,
-        userId,
-        chunk.map((c) => c.id),
-        chunk.map((c) => c.value),
-        chunk.map((c) => c.valueMin),
-        chunk.map((c) => c.valueMax),
-        now,
-      ),
+    return sent.map((s) =>
+      refused.has(s)
+        ? { status: "skipped" as const, reason: UNWRITABLE_REASON }
+        : landed.has(s.externalId)
+          ? { status: "inserted" as const }
+          : retitled.has(s.externalId) ||
+              detailed.has(s.externalId) ||
+              resported.has(s.externalId)
+            ? { status: "updated" as const }
+            : { status: "unchanged" as const },
     );
   }
 }

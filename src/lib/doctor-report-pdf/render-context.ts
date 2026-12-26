@@ -1,5 +1,6 @@
 import type { jsPDF } from "jspdf";
 import type { DoctorReportData } from "../doctor-report-data";
+import type { Locale } from "../i18n/config";
 
 export type DoctorReportTranslator = (
   key: string,
@@ -20,6 +21,7 @@ export interface DoctorReportPdfRenderContext {
   doc: jsPDF;
   data: DoctorReportData;
   t: DoctorReportTranslator;
+  locale: Locale;
   num: DoctorReportNumberFormatter;
   fmtDate: (iso: string) => string;
   /**

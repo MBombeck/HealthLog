@@ -2,14 +2,16 @@
  * The readiness parts added for 1.51: the night measures with their
  * per-device baseline, the load and sleep-debt parts, and the dampers.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { SleepNight } from "@/lib/analytics/sleep-night";
 import { getBpTargets } from "@/lib/analytics/bp-targets";
+import { prisma } from "@/lib/db";
 
 import {
   damperDeduction,
   READINESS_DAMPER_MAX_POINTS,
+  readNativeSleepDebt,
   scoreDamper,
   scoreLoadRatio,
   scoreSleepDebt,
@@ -146,10 +148,42 @@ describe("load, sleep debt and dampers", () => {
       night: day(i),
       asleepMinutes: 360,
     }));
-    const factor = sleepDebtFactor(five, 40, day(25));
+    const factor = sleepDebtFactor(five, 40, day(25), null);
     expect(factor.value).not.toBeNull();
     expect(factor.reading?.today).toBeGreaterThan(0);
-    expect(sleepDebtFactor(five, 40, day(26)).value).toBeNull();
+    expect(sleepDebtFactor(five, 40, day(26), null).value).toBeNull();
+  });
+
+  it("takes the device's debt when the ladder selects it, as the sleep page does", () => {
+    const rested = [21, 22, 23, 24, 25].map((i) => ({
+      night: day(i),
+      asleepMinutes: 540,
+    }));
+    const native = {
+      source: "WHOOP" as const,
+      debtMinutes: 120,
+      needMinutes: 480,
+    };
+    const factor = sleepDebtFactor(rested, 40, day(25), native);
+    expect(factor.reading?.today).toBe(120);
+    expect(factor.value).toBe(scoreSleepDebt(120));
+    // Held for its own freshness window, not tied to last night's row.
+    expect(sleepDebtFactor(rested, 40, day(26), native).value).toBe(50);
+    expect(sleepDebtFactor(rested, 40, day(25), null).reading?.today).toBe(0);
+  });
+
+  it("reads the device's debt only for an account with a SLEEP_DEBT reading", async () => {
+    const findMany = vi
+      .spyOn(prisma.measurement, "findMany")
+      .mockResolvedValue([]);
+    const now = new Date("2026-11-25T08:00:00.000Z");
+    const without = new Map([["SLEEP_DURATION", true]]);
+    expect(await readNativeSleepDebt("u1", without, null, now)).toBeNull();
+    expect(findMany).not.toHaveBeenCalled();
+    const withDebt = new Map([["SLEEP_DEBT", false]]);
+    expect(await readNativeSleepDebt("u1", withDebt, null, now)).toBeNull();
+    expect(findMany).toHaveBeenCalledTimes(1);
+    findMany.mockRestore();
   });
 
   it("takes points off outside the band and never adds any", () => {

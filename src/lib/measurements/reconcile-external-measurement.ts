@@ -14,6 +14,11 @@ import {
   recordRangeRejections,
 } from "@/lib/measurements/plausibility-gate";
 import {
+  confirmComputedAt,
+  type ConfirmedTotal,
+} from "@/lib/measurements/confirm-computed-at";
+import { isLowerThanStored } from "@/lib/measurements/day-total-replaces";
+import {
   aggregationAuthority,
   exactMatchFor,
   foreignTokenRow,
@@ -31,7 +36,9 @@ import {
   deletionKeepsOut,
 } from "@/lib/sync/tombstone-repost";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import { writeFailureKind, type WriteFailureKind } from "@/lib/prisma-errors";
 import {
+  MeasurementReconciliationError,
   type ExternalMeasurementWrite,
   type MeasurementReconciliationVerdict,
   type MeasurementReconciliationOptions,
@@ -64,11 +71,14 @@ type StoredRow = PrismaTypes.MeasurementGetPayload<{
 }>;
 
 export function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
+  if (err instanceof MeasurementReconciliationError) return err.verdict;
   const message = err instanceof Error ? err.message : String(err);
+  const failure = writeFailureKind(err);
+  const kind = failure === "other" ? {} : { kind: failure };
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    return { status: "failed", error: { message, code: err.code } };
+    return { status: "failed", error: { message, code: err.code, ...kind } };
   }
-  return { status: "failed", error: { message } };
+  return { status: "failed", error: { message, ...kind } };
 }
 
 async function lockAndReloadCandidates(
@@ -254,19 +264,20 @@ async function reconcileOne(
           : externalHit
         : undefined;
     const exactExternalMatch = externalHit?.id === naturalHit?.id;
+    // A refused entry clears the second row away only beside a live one: next
+    // to a tombstone that row is the day's one figure.
+    const cleared = canonical.deletedAt === null ? redundant : undefined;
     if (
       desired.aggregationProvenance != null &&
       aggregationAuthority(desired.aggregationProvenance) <
         aggregationAuthority(canonical.aggregationProvenance)
     ) {
-      if (redundant) {
-        await retireCollision(tx, redundant, true);
-      }
+      if (cleared) await retireCollision(tx, cleared, true);
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       return {
         status: "duplicate",
         row: reconciledRow(canonical),
-        ...(redundant ? { retiredCollisionId: redundant.id } : {}),
+        ...(cleared ? { retiredCollisionId: cleared.id } : {}),
       };
     }
 
@@ -289,19 +300,17 @@ async function reconcileOne(
       return { status: "duplicate", row: kept, tombstoned: true };
     }
 
-    // A newer `stats:` total stays: the entry was computed before the stored
-    // one (an out-of-order replay). Only an entry that states when it was
-    // computed is compared; one without behaves as before.
-    if (isStaleStatsWrite(canonical, desired)) {
-      if (redundant) {
-        await retireCollision(tx, redundant, true);
-      }
+    // A newer `stats:` total stays, and so does a higher one the entry does
+    // not name; an entry that states neither time nor total overwrites.
+    const refused = refusedTotal(canonical, desired, options);
+    if (refused) {
+      if (cleared) await retireCollision(tx, cleared, true);
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       return {
         status: "duplicate",
         row: reconciledRow(canonical),
-        stale: true,
-        ...(redundant ? { retiredCollisionId: redundant.id } : {}),
+        ...refused,
+        ...(cleared ? { retiredCollisionId: cleared.id } : {}),
       };
     }
 
@@ -313,8 +322,13 @@ async function reconcileOne(
         ? canonical.deletedAt === null
         : measurementWriteUnchanged(canonical, desired))
     ) {
-      await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       const unchanged = exactMatch !== "duplicate";
+      if (unchanged) {
+        await confirmComputedAt(tx, desired.userId, [
+          confirmation(canonical, desired),
+        ]);
+      }
+      await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       const kept = reconciledRow(canonical);
       return {
         status: "duplicate",
@@ -366,6 +380,11 @@ async function reconcileOne(
 
 const SET_SAVEPOINT = "measurement_identity_set_write";
 
+/** Whether no other entry of the transaction could be written either. */
+function endsTheBatch(kind: WriteFailureKind | undefined): boolean {
+  return kind === "busy" || kind === "unreachable";
+}
+
 function externalKey(row: {
   userId: string;
   type: Measurement["type"];
@@ -387,10 +406,40 @@ function naturalKey(desired: ExternalMeasurementWrite): string {
 
 type Entry = { desired: ExternalMeasurementWrite; index: number };
 
+/** An entry its row already holds, for `confirmComputedAt`. */
+const confirmation = (
+  row: Pick<Measurement, "id" | "value" | "statsComputedAt">,
+  desired: ExternalMeasurementWrite,
+): ConfirmedTotal => ({
+  id: row.id,
+  value: row.value,
+  stored: row.statsComputedAt,
+  sent: desired.statsComputedAt,
+});
+
+/**
+ * Why the stored total stays, as the verdict says it: it was computed later
+ * than the entry's, or it is live, higher, and not named by the entry.
+ */
+function refusedTotal(
+  stored: Pick<Measurement, "deletedAt" | "value" | "statsComputedAt">,
+  desired: ExternalMeasurementWrite,
+  options: MeasurementReconciliationOptions,
+): { stale: true } | { lower: true } | null {
+  if (isStaleStatsWrite(stored, desired)) return { stale: true };
+  const replaces = options.replaces?.(desired);
+  return stored.deletedAt === null &&
+    isLowerThanStored(stored.value, desired.value, replaces)
+    ? { lower: true }
+    : null;
+}
+
 /**
  * Run `write` under a savepoint and hand back its verdicts, or none when it
  * failed: the savepoint is rolled back and the entries go through the
- * reconciler, which turns a real fault into its `failed` verdict.
+ * reconciler, which turns a real fault into its `failed` verdict. A database
+ * that is busy or gone ends the batch instead: each entry would wait as long
+ * again.
  */
 async function underSavepoint(
   tx: PrismaTypes.TransactionClient,
@@ -401,7 +450,8 @@ async function underSavepoint(
     const out = await write();
     await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SET_SAVEPOINT}`);
     return out;
-  } catch {
+  } catch (err) {
+    if (endsTheBatch(writeFailureKind(err))) throw err;
     await tx.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT ${SET_SAVEPOINT}`);
     await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SET_SAVEPOINT}`);
     return [];
@@ -520,6 +570,7 @@ async function settleExactMatches(
         })
       ).map((row) => [externalKey(row), row]),
     );
+    const confirmed: ConfirmedTotal[] = [];
     for (const { desired, index } of list) {
       const row = held.get(externalKey(desired));
       if (!row || !sameNaturalIdentity(row, desired)) continue;
@@ -534,21 +585,25 @@ async function settleExactMatches(
         (exactMatchFor(options, desired) === "duplicate" &&
           (row.deletedAt === null || deletedInHealthLog(row))) ||
         deletionKeepsOut(row, options.origin);
-      const stale = isStaleStatsWrite(row, desired);
+      const refused = refusedTotal(row, desired, options);
       const weaker =
         desired.aggregationProvenance != null &&
         aggregationAuthority(desired.aggregationProvenance) <
           aggregationAuthority(row.aggregationProvenance);
       const unchanged =
-        !weaker && !stale && !keeps && measurementWriteUnchanged(row, desired);
-      if (weaker || stale || keeps || unchanged) {
+        !weaker &&
+        !refused &&
+        !keeps &&
+        measurementWriteUnchanged(row, desired);
+      if (unchanged) confirmed.push(confirmation(row, desired));
+      if (weaker || refused || keeps || unchanged) {
         settled.push([
           index,
           {
             status: "duplicate",
             row: reconciled,
             ...(keeps && row.deletedAt !== null ? { tombstoned: true } : {}),
-            ...(stale && !keeps ? { stale: true } : {}),
+            ...(refused && !keeps ? refused : {}),
             ...(unchanged && { unchanged }),
           },
         ]);
@@ -577,6 +632,7 @@ async function settleExactMatches(
         row.id,
       ]);
     }
+    await confirmComputedAt(tx, userId, confirmed);
   }
   // A statement per hundred rows, not per row (#2174).
   const written = await overwriteMeasurementRows(tx, overwrites);
@@ -623,6 +679,9 @@ async function settleExactMatches(
  * reconcile, so settling it first changes nothing. The per-account lock
  * every reconciler takes first is taken here first, so the set writes
  * serialise with other writers as another reconciler would.
+ *
+ * A database that is busy or gone (`writeFailureKind`) throws rather than answering: the
+ * caller's transaction ends, and no entry after it waits for the same lock.
  */
 export async function reconcileExternalMeasurements(
   tx: PrismaTypes.TransactionClient,
@@ -689,7 +748,14 @@ async function reconcileBatch(
   }
 
   for (let index = 0; index < batch.length; index++) {
-    verdicts[index] ??= await reconcileOne(tx, batch[index]!, options);
+    const verdict = (verdicts[index] ??= await reconcileOne(
+      tx,
+      batch[index]!,
+      options,
+    ));
+    if (verdict.status === "failed" && endsTheBatch(verdict.error.kind)) {
+      throw new MeasurementReconciliationError(verdict);
+    }
   }
   return verdicts as MeasurementReconciliationVerdict[];
 }

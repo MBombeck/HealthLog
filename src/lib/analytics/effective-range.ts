@@ -17,7 +17,7 @@
 
 import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
 import { binaryReferenceSex } from "@/lib/profile/sex";
-import { getBpTargets, type BpTargets } from "./bp-targets";
+import { bpOrangeWings, getBpTargets, type BpTargets } from "./bp-targets";
 import { ageInYears } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
@@ -161,32 +161,17 @@ function defaultRange(
       return {
         greenMin: t.sysLow,
         greenMax: t.sysHigh,
-        orangeMin: t.sysLow - 10,
-        orangeMax: t.sysHigh + 20,
+        ...bpOrangeWings("sys", { min: t.sysLow, max: t.sysHigh }),
       };
     }
     case "BLOOD_PRESSURE_DIA": {
       if (!dateOfBirth) return null;
       const t = getBpTargets(dateOfBirth, profileTimezone(profile));
       if (!t) return null;
-      // The lower orange wing must NOT extend to 60 mmHg — sustained
-      // diastolic ≤ 60 is a clinical hypotension / perfusion-risk
-      // threshold, not "mildly low":
-      // - General-adult hypotension: <90/60 (AHA, NIH).
-      // - J-curve evidence in older / treated hypertensives: DBP <70
-      //   raises events. Boehm M et al. (Lancet 2017) ONTARGET / TRANSCEND.
-      //   https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(17)32478-7/fulltext
-      // - ESH 2023 caution: "treatment should not lower DBP below 70 in
-      //   the elderly and below 80 in those with significant CAD".
-      //   https://journals.lww.com/jhypertension/fulltext/2023/12000/2023_esh_guidelines_for_the_management_of_arterial.2.aspx
-      // We therefore floor orangeMin at 65 across ages so a reading of
-      // 60 mmHg lands in red, not yellow. The override path
-      // (User.thresholdsJson) is audit-logged and respects the floor.
       return {
         greenMin: t.diaLow,
         greenMax: t.diaHigh,
-        orangeMin: Math.max(t.diaLow - 10, 65),
-        orangeMax: t.diaHigh + 10,
+        ...bpOrangeWings("dia", { min: t.diaLow, max: t.diaHigh }),
       };
     }
     case "PULSE": {

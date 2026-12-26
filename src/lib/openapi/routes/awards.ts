@@ -22,6 +22,7 @@ import {
   recordRefusal,
   stdResponses,
   listEnvelope,
+  SHARED_KINDS_DESCRIPTION,
 } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
 
@@ -166,7 +167,8 @@ export const awardsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Awards"],
       summary: "List detected personal bests",
       description:
-        "The record's personal bests, newest achievement first. Read-only — rows come from the detection worker and no endpoint creates or edits one.\n\nBoth query parameters are validated and a bad value is a 422. They were forgiving until this release, and in one direction that was worse than merely quiet: dropping an unrecognised `metricType` WIDENED the read to every metric, so a typo returned more rows than the caller asked for. The `limit` ceiling refuses rather than clamps for the same reason.\n\nDelegable on a `measurements` grant.",
+        "The record's personal bests, newest achievement first. Read-only — rows come from the detection worker and no endpoint creates or edits one.\n\nBoth query parameters are validated and a bad value is a 422. They were forgiving until this release, and in one direction that was worse than merely quiet: dropping an unrecognised `metricType` WIDENED the read to every metric, so a typo returned more rows than the caller asked for. The `limit` ceiling refuses rather than clamps for the same reason.\n\nDelegable on a `measurements` grant." +
+        `\n\n${SHARED_KINDS_DESCRIPTION}`,
       parameters: [
         {
           name: "metricType",

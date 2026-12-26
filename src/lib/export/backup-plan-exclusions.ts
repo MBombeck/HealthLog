@@ -110,6 +110,10 @@ export const NOT_IN_BACKUP_MODELS: Readonly<Record<string, string>> = {
     "A job record pointing at an uploaded file that the backup does not carry, so restoring it would resurrect a task with nothing to work on.",
   HealthConnectRemoteSource:
     "A sealed WebDAV credential to another system, and a fetch schedule of this host. Restored elsewhere the credential would start reading a folder on a host the person never set up; they enter it again.",
+  HealthConnectPhoneFigure:
+    "What each paired Android phone last counted for a day, kept to weigh one phone's total against another's. The figure shown is the measurement or nutrient row, which travels; the phones and their ids belong to this host, and the next sync fills this in again.",
+  HealthConnectReread:
+    "What this host asked its paired Android phones to read again. A request to phones another host does not have; a restore writes its own.",
   HealthKitTypeSync:
     "When each HealthKit type last arrived on this host and how. Diagnostic state the next sync rebuilds; restored elsewhere it would claim deliveries that host never received.",
   ManagedProfileHandover:

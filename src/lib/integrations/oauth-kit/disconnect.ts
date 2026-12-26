@@ -18,8 +18,9 @@ import { markDisconnected } from "@/lib/integrations/status";
 import { unsubscribeWebhook } from "@/lib/withings/client";
 import {
   WITHINGS_NOTIFY_APPLIS,
+  getWithingsLegacyWebhookCallbackUrl,
   getWithingsWebhookCallbackUrl,
-} from "@/lib/withings/sync";
+} from "@/lib/withings/webhook-subscription";
 import { stravaOAuth } from "@/lib/strava/oauth";
 import {
   STRAVA_DISCONNECTED,
@@ -69,12 +70,19 @@ async function dropGrant(
       } else {
         try {
           const accessToken = decrypt(connection.accessToken);
-          const callbackUrl = getWithingsWebhookCallbackUrl();
-          for (const appli of WITHINGS_NOTIFY_APPLIS) {
-            try {
-              await unsubscribeWebhook(accessToken, callbackUrl, appli);
-            } catch {
-              // Already gone, or the token expired; the delete below stands.
+          // Both callback forms: a subscription from before v1.4.25 still
+          // carries the secret in the query.
+          const callbackUrls = [
+            getWithingsWebhookCallbackUrl(),
+            getWithingsLegacyWebhookCallbackUrl(),
+          ].filter((url): url is string => url !== null);
+          for (const callbackUrl of callbackUrls) {
+            for (const appli of WITHINGS_NOTIFY_APPLIS) {
+              try {
+                await unsubscribeWebhook(accessToken, callbackUrl, appli);
+              } catch {
+                // Already gone, or the token expired; the delete below stands.
+              }
             }
           }
         } catch {

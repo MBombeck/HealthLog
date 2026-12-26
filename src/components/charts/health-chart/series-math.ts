@@ -4,7 +4,7 @@
  * land. No React and no Recharts, so each piece has direct unit coverage.
  */
 import { chartPointDayKey } from "@/components/day/chart-day";
-import { isWholeNumberType } from "@/lib/measurements/vital-precision";
+import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 
 import { computeTickGrid, type TickLayout } from "@/lib/charts/x-axis-density";
@@ -333,7 +333,7 @@ export function dayFocusFor(
     label: ctx.title,
     value: parts
       .map(({ type, v }) =>
-        ctx.valueMode === "raw" && isWholeNumberType(type)
+        ctx.valueMode === "raw" && isWholeNumberMetric(type)
           ? ctx.fmt.number(Math.round(v), 0)
           : ctx.formatTooltipValue(v),
       )

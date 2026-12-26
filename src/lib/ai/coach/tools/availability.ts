@@ -20,11 +20,12 @@
  *                      that was searched. `available` carries how many, over
  *                      what range, and (for measurement-backed domains) a
  *                      bounded aggregate of them.
- *   `unavailable_in_scope` — rows exist INSIDE the searched window and the
- *                      builder did not admit the domain: its module is off for
- *                      this account, or the person excluded the area from the
- *                      Coach. Widening the window cannot help, and telling the
- *                      person the data does not exist would be false.
+ *   `unavailable_in_scope` — rows exist, whatever their age, and the builder
+ *                      did not admit the domain: its module is off for this
+ *                      account, or the person excluded the area from the
+ *                      Coach. Nothing about the rows is reported, not a count
+ *                      or a date: the area is not shared. Telling the person
+ *                      the data does not exist would be false.
  *   `no_summary`     — rows exist INSIDE the searched window, the domain was
  *                      admitted, and the block still was not built: its own
  *                      floor was not met (too few readings for the summary).
@@ -564,7 +565,7 @@ const EMPTY_READ_REASONS = {
   none: "no_data",
   /** Rows exist, all of them outside the window that was searched. */
   outsideWindow: "outside_window",
-  /** Rows exist inside the searched window; the domain is excluded or off. */
+  /** Rows exist, of any age; the domain is excluded or off. */
   unavailableInScope: "unavailable_in_scope",
   /** Rows exist inside the searched window, admitted, and no block was built. */
   noSummary: "no_summary",
@@ -589,7 +590,8 @@ export const OUTSIDE_REACH_REASON = EMPTY_READ_REASONS.outsideReach;
  * `admitted` is the builder's own verdict on the domain (`scopeAdmits`): false
  * only when a module switch or the person's exclusion kept it out. That is the
  * one case a setting explains, so it is the one case reported as such; every
- * caller has to say which it is.
+ * caller has to say which it is. It is asked first: "older than the window"
+ * would invite a wider read of an area that is not shared.
  */
 export function classifyAvailability(
   available: CoachDomainAvailability,
@@ -599,15 +601,14 @@ export function classifyAvailability(
   | typeof EMPTY_READ_REASONS.outsideWindow
   | typeof EMPTY_READ_REASONS.unavailableInScope
   | typeof EMPTY_READ_REASONS.noSummary {
+  if (!admitted) return EMPTY_READ_REASONS.unavailableInScope;
   const reachable = available.reachableWithWindow;
   if (reachable === null) return EMPTY_READ_REASONS.outsideWindow;
   const searchedDays = windowToDays(searchedWindow ?? DEFAULT_WINDOW);
   if (windowToDays(reachable) > searchedDays) {
     return EMPTY_READ_REASONS.outsideWindow;
   }
-  return admitted
-    ? EMPTY_READ_REASONS.noSummary
-    : EMPTY_READ_REASONS.unavailableInScope;
+  return EMPTY_READ_REASONS.noSummary;
 }
 
 /** A `present: false` result with the window/history discriminant resolved. */
@@ -699,7 +700,12 @@ export async function resolveEmptyRead(args: {
       reachable: available.reachableWithWindow ?? "none",
     },
   });
-  return { present: false, reason, ...searched, available };
+  return {
+    present: false,
+    reason,
+    ...searched,
+    ...(admitted ? { available } : {}),
+  };
 }
 
 /**

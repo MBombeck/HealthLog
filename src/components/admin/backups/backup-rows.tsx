@@ -9,6 +9,7 @@ import type { BackupRow } from "@/types/backups";
 
 import { RestoreRowDialog } from "./restore-dialog";
 import { isPreWipeBackupType } from "@/lib/account-deletion/pre-wipe-type";
+import { isPreRestoreBackupType } from "@/lib/export/pre-restore-copy-type";
 
 /** What a row's Download and Restore controls act through. */
 export type BackupRowActionProps = {
@@ -35,6 +36,9 @@ function formatBackupType(
   // The copy "Delete all entries" takes first; restorable until the deletion
   // grace window ends, when the purge job deletes it.
   if (isPreWipeBackupType(type)) return t("admin.section.backups.typePreWipe");
+  if (isPreRestoreBackupType(type)) {
+    return t("admin.section.backups.typePreRestore");
+  }
   return type;
 }
 

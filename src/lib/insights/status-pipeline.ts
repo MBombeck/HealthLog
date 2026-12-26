@@ -330,9 +330,11 @@ export async function sealStatusSnapshot(
   );
   const snapshotJson = JSON.stringify(snapshot);
 
+  // The note's key is meta, never the event's name: the event stays the
+  // route's or the job's own.
   annotate({
-    action: { name: ctx.cacheAction },
     meta: {
+      cache_action: ctx.cacheAction,
       payload_size_bytes: snapshotJson.length,
       ...(shed.length > 0 ? { snapshot_shed: shed } : {}),
     },
@@ -489,7 +491,7 @@ export function pendingStatusCard<R extends StatusCardResult, I>(
       if (!screened.ok) {
         annotate({
           action: { name: "insights.status.outbound_blocked" },
-          meta: { cacheAction: ctx.cacheAction, reason: screened.reason },
+          meta: { cache_action: ctx.cacheAction, reason: screened.reason },
         });
         return codec.fallback(ctx, "screened", spec.fallbackText, spec.detail);
       }

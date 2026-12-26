@@ -62,7 +62,12 @@ import {
 
 const SESSION_OK = {
   session: { id: "sess-1", expiresAt: new Date(Date.now() + 3_600_000) },
-  user: { id: "user-1", username: "tester", role: "USER" as const },
+  user: {
+    id: "user-1",
+    username: "tester",
+    role: "USER" as const,
+    locale: "en",
+  },
 };
 
 type CapabilitiesBody = {
@@ -93,8 +98,14 @@ type CapabilitiesBody = {
       maxDays: number;
       reportDownload: string[];
       selectionVersion: number;
-      groups: { id: string; leaves: string[]; sensitive?: boolean }[];
+      groups: {
+        id: string;
+        label: string;
+        leaves: string[];
+        sensitive?: boolean;
+      }[];
       leaves: string[];
+      labels: Record<string, string>;
     };
   };
 };
@@ -213,6 +224,18 @@ describe("GET /api/meta/capabilities — drift guards", () => {
     const sensitiveGroups = body.data.share.groups.filter((g) => g.sensitive);
     expect(sensitiveGroups).toHaveLength(1);
     expect(sensitiveGroups[0]?.id).toBe(SENSITIVE_GROUP_ID);
+  });
+
+  it("names every leaf and group beside the ids, which stay plain strings", async () => {
+    const { share } = ((await (await call()).json()) as CapabilitiesBody).data;
+    expect(Object.keys(share.labels).sort()).toEqual([...share.leaves].sort());
+    for (const leaf of share.leaves) expect(typeof leaf).toBe("string");
+    expect(share.labels.MEDICATION_LIST).toBe("Medication list");
+    for (const group of share.groups) {
+      for (const leaf of group.leaves) expect(typeof leaf).toBe("string");
+      expect(group.label).toBeTruthy();
+      expect(group.label).not.toBe(group.id);
+    }
   });
 
   it("quantityTypes are sourced from the HealthKit ingest mapping", async () => {

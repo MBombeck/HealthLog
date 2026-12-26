@@ -99,6 +99,8 @@ const COOKIE_ONLY_HELPERS: Readonly<Record<string, string>> = {
 const NOT_A_PIN: Readonly<Record<string, string>> = {
   "src/lib/health-connect/device-auth.ts":
     "requirePairedDevice(), read by name through BEARER_GUARD.",
+  "src/lib/http/newer-names.ts":
+    "Picks the rows an app can name; every caller is answered.",
   "src/lib/i18n/server-locale.ts":
     "Picks the language source; every caller is answered.",
   "src/lib/sharing/record-session-fence.ts":

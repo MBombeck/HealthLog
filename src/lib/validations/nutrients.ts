@@ -15,6 +15,7 @@ import {
   SYNCABLE_NUTRIENT_CODES,
 } from "@/lib/nutrients/catalog";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 
 export const MAX_NUTRIENT_ENTRIES_PER_BATCH = 500;
 
@@ -50,6 +51,12 @@ export const nutrientEntrySchema = z
     unit: z.string().min(1).max(10),
     amount: z.number().finite().min(0),
     externalSourceVersion: z.string().min(1).max(120).optional(),
+    computedAt: isoDateTime().optional().meta({
+      description:
+        "When the client computed the total. An entry computed earlier than the stored total is answered `skipped`, reason `stale`, and the later total stays; without it the last write wins. A time more than five minutes ahead of the server's clock counts as the moment it arrives. Server feature `nutrients.computed-at`; an older server ignores the field.",
+    }),
+    // Server feature `nutrients.replaces`; an older server ignores the field.
+    replaces: dayTotalReplacesSchema.optional(),
   })
   .meta({
     id: "NutrientIntakeEntry",
@@ -67,7 +74,7 @@ export const nutrientBatchSchema = z
   .meta({
     id: "NutrientBatchRequest",
     description:
-      "Bulk day-total upsert, max 500 entries. Upsert key is the composite primary key (userId, day, nutrient, source). The credential decides the source, never the body: a cookie session or a native-login token writes the APPLE_HEALTH row, a `measurements:write` token the EXTERNAL row. A manual water entry is never clobbered. A re-post replaces the stored total (last-writer-wins day-total contract); post 0 to correct a day.",
+      "Bulk day-total upsert, max 500 entries. Upsert key is the composite primary key (userId, day, nutrient, source). The credential decides the source, never the body: a cookie session or a native-login token writes the APPLE_HEALTH row, a `measurements:write` token the EXTERNAL row. A manual water entry is never clobbered. A re-post replaces the stored total, unless both carry `computedAt` and the stored one is later, or the entry carries `replaces`, is lower and does not name it; post 0 to correct a day.",
   });
 
 /** Per-entry outcome — a re-post is by definition an update, never a duplicate. */
@@ -80,7 +87,7 @@ export const nutrientEntryResultSchema = z
   .meta({
     id: "NutrientEntryResult",
     description:
-      "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | upsert_failed. The first three are verdicts on the entry itself and terminal: resending it unchanged is skipped again, so log and drop it. `upsert_failed` is a write failure on the server's side, not a verdict on the entry: nothing was stored for it, and it should be sent again on a later sync. A write failure takes out the whole group it was written in (every new day total, or every existing one), so several entries can carry it at once. A response carrying it is marked `Cache-Control: no-store` and is not kept for `Idempotency-Key` replay, so the retry writes again rather than replaying the failure.",
+      "Per-entry ingest outcome. skipped reasons: unit_mismatch | value_out_of_range | day_invalid | stale | lower_than_stored | unwritable. `stale`: the stored total was computed later than this one (`computedAt`) and stays. `lower_than_stored`: the stored total is higher and the entry's `replaces` does not name it. `unwritable`: the database refused the row. All are verdicts on the entry itself and terminal: resending it unchanged is skipped again, so log and drop it. Servers before v1.51 also sent `upsert_failed`, a write failure on the server's side to send again; since v1.51 such a failure answers the whole request with a 500.",
   });
 
 export const nutrientBatchResponseSchema = z
@@ -96,7 +103,7 @@ export const nutrientBatchResponseSchema = z
   .meta({
     id: "NutrientBatchResponse",
     description:
-      "Always 200 when the envelope parses; per-entry failures surface as skipped entries, never a batch failure.",
+      "An entry that cannot be stored surfaces as skipped. A write that fails for a reason that may pass fails the request with a 500: send it again.",
   });
 
 /**
@@ -240,6 +247,13 @@ export const nutrientOverviewSchema = z
     nutrients: z.array(
       z.object({
         nutrient: nutrientCodeEnum,
+        label: z
+          .string()
+          .nullable()
+          .optional()
+          .describe(
+            "v1.51 — the nutrient's name in the response language, null for a code without one. Never the code: show your own name then.",
+          ),
         unit: z.string(),
         latestDay: z.string(),
         latestAmount: z.number(),
@@ -443,6 +457,13 @@ export const nutrientDailySeriesSchema = z
         bySource: nutrientBySourceSchema
           .optional()
           .describe("v1.43 — the day's amount split by source."),
+        sourceApp: z
+          .string()
+          .nullable()
+          .optional()
+          .describe(
+            "v1.51: the app the day's `HEALTH_CONNECT` amount was summed from, by name (its package where the name is unknown). Null where another source counted, and for water from the sync, which Health Connect adds up over its apps itself.",
+          ),
         aboveUpperLimit: z
           .boolean()
           .nullable()

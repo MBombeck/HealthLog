@@ -53,9 +53,12 @@ import {
 } from "@/lib/query-keys";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import {
+  DEFAULT_PHASE_CONFIG,
+  type PhaseConfig as ApiPhaseConfig,
+  type PhaseMode,
+} from "@/lib/medications/reminder-phase-config";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-
-type PhaseMode = "MINUTES" | "PERCENT";
 
 interface PhaseRow {
   value: number;
@@ -68,13 +71,6 @@ interface PhaseConfig {
   orange: PhaseRow;
   red: PhaseRow;
 }
-
-const DEFAULT_CONFIG: PhaseConfig = {
-  green: { value: 60, mode: "MINUTES" },
-  yellow: { value: 30, mode: "MINUTES" },
-  orange: { value: 0, mode: "MINUTES" },
-  red: { value: 240, mode: "MINUTES" },
-};
 
 /**
  * What each phase does, in words: the phases are named after the dose
@@ -101,18 +97,7 @@ export interface PhaseConfigSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
-interface PhaseConfigApiPayload {
-  greenValue: number;
-  greenMode: PhaseMode;
-  yellowValue: number;
-  yellowMode: PhaseMode;
-  orangeValue: number;
-  orangeMode: PhaseMode;
-  redValue: number;
-  redMode: PhaseMode;
-}
-
-function fromApi(payload: PhaseConfigApiPayload): PhaseConfig {
+function fromApi(payload: ApiPhaseConfig): PhaseConfig {
   return {
     green: { value: payload.greenValue, mode: payload.greenMode },
     yellow: { value: payload.yellowValue, mode: payload.yellowMode },
@@ -121,7 +106,9 @@ function fromApi(payload: PhaseConfigApiPayload): PhaseConfig {
   };
 }
 
-function toApi(cfg: PhaseConfig): PhaseConfigApiPayload {
+const DEFAULT_CONFIG = fromApi(DEFAULT_PHASE_CONFIG);
+
+function toApi(cfg: PhaseConfig): ApiPhaseConfig {
   return {
     greenValue: cfg.green.value,
     greenMode: cfg.green.mode,
@@ -158,7 +145,7 @@ export function PhaseConfigSheet({
     queryKey: queryKeys.medicationPhaseConfig(medicationId),
     queryFn: async () => {
       return fromApi(
-        await apiGet<PhaseConfigApiPayload>(
+        await apiGet<ApiPhaseConfig>(
           `/api/medications/${medicationId}/phase-config`,
         ),
       );

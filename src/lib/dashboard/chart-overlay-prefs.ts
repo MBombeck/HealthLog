@@ -180,6 +180,12 @@ export interface ChartOverlayPrefs {
    * it. Undefined = never chosen, which draws none.
    */
   overlayLines?: NightOverlayKind[];
+  /**
+   * Whether the pulse page draws the resting heart rate beside the pulse
+   * (#1943). Only that page reads it. Undefined = never chosen, which draws
+   * the line.
+   */
+  showRestingHeartRate?: boolean;
 }
 
 export const DEFAULT_CHART_OVERLAY_PREFS: ChartOverlayPrefs = {
@@ -220,6 +226,10 @@ function coerceChartOverlayPrefs(value: unknown): ChartOverlayPrefs {
     overlayLines: Array.isArray(candidate.overlayLines)
       ? coerceNightOverlayKinds(candidate.overlayLines)
       : undefined,
+    showRestingHeartRate:
+      typeof candidate.showRestingHeartRate === "boolean"
+        ? candidate.showRestingHeartRate
+        : undefined,
   };
 }
 

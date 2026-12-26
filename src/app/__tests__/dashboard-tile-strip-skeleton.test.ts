@@ -185,7 +185,7 @@ describe("v1.4.43 W11 — dashboard tile-strip skeleton (wiring)", () => {
     // auth query can settle before the page boundary hydrates, and an
     // extra BMI silhouette then mismatched the server HTML (React #418).
     expect(src).toMatch(
-      /const\s+chartRowPlaceholderCount\s*=\s*primaryLoading[\s\S]*?resolveChartRowPlaceholderCount\(layout,[\s\S]*?hasHeightCm:\s*mounted\s*&&\s*Boolean\(user\?\.heightCm\)/,
+      /const\s+chartRowPlaceholderCount\s*=\s*primaryLoading[\s\S]*?resolveChartRowPlaceholderCount\(layout,[\s\S]*?hasHeightCm:\s*mounted\s*&&\s*Boolean\(recordHeightCm\)/,
     );
     expect(src).toMatch(/-\s*chartEntries\.length/);
     // The reserved cells render as aria-hidden ChartSkeletons in their

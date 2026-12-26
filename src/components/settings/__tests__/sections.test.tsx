@@ -39,6 +39,18 @@ vi.mock("@tanstack/react-query", () => ({
         refetch: vi.fn(),
       };
     }
+    if (
+      Array.isArray(queryKey) &&
+      queryKey[0] === "settings" &&
+      queryKey[1] === "diabetes"
+    ) {
+      return {
+        data: { hasDiabetes: false },
+        isPending: false,
+        isError: false,
+        refetch: vi.fn(),
+      };
+    }
     return { data: null, isLoading: false, refetch: vi.fn() };
   },
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),

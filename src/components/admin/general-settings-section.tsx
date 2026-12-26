@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Settings } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { useTranslations } from "@/lib/i18n/context";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -32,7 +33,8 @@ function clamp(value: number, min: number, max: number): number {
 
 export function GeneralSettingsSection() {
   const { t } = useTranslations();
-  const { data: settings } = useAdminSettings();
+  const settingsQuery = useAdminSettings();
+  const settings = settingsQuery.data;
   const updateSettings = useUpdateSettings();
   // Memoised — `listSupportedTimezones()` calls the engine's
   // `Intl.supportedValuesOf('timeZone')` which returns ~400 strings.
@@ -83,146 +85,148 @@ export function GeneralSettingsSection() {
   return (
     <SettingsCard>
       <SettingsCardHeader icon={Settings} title={t("admin.appSettings")} />
-      <SettingRows>
-        {/* While registration is open the row says what that means on an
+      <CardQueryBody query={settingsQuery} slot="admin-general">
+        <SettingRows>
+          {/* While registration is open the row says what that means on an
             instance reachable from the internet: anyone can sign up. */}
-        <SwitchRow
-          label={t("admin.registrationEnabled")}
-          description={
-            registrationOpen ? (
-              <span data-slot="registration-open-hint">
-                {t("admin.registrationOpenHint")}
-              </span>
-            ) : undefined
-          }
-          checked={registrationOpen}
-          onCheckedChange={(checked) =>
-            updateSettings.mutate({ registrationEnabled: checked })
-          }
-          disabled={updateSettings.isPending}
-        />
+          <SwitchRow
+            label={t("admin.registrationEnabled")}
+            description={
+              registrationOpen ? (
+                <span data-slot="registration-open-hint">
+                  {t("admin.registrationOpenHint")}
+                </span>
+              ) : undefined
+            }
+            checked={registrationOpen}
+            onCheckedChange={(checked) =>
+              updateSettings.mutate({ registrationEnabled: checked })
+            }
+            disabled={updateSettings.isPending}
+          />
 
-        {/* Second-factor policies and their grace period: docs/ops/mfa-enforcement.md. */}
-        <MfaPolicySettings settings={settings} update={updateSettings} />
+          {/* Second-factor policies and their grace period: docs/ops/mfa-enforcement.md. */}
+          <MfaPolicySettings settings={settings} update={updateSettings} />
 
-        <SettingRow
-          label={t("admin.defaultLanguage")}
-          labelFor="admin-default-language"
-          trailing={
-            <RowValueSelect
-              id="admin-default-language"
-              value={settings?.defaultLocale ?? "de"}
+          <SettingRow
+            label={t("admin.defaultLanguage")}
+            labelFor="admin-default-language"
+            trailing={
+              <RowValueSelect
+                id="admin-default-language"
+                value={settings?.defaultLocale ?? "de"}
+                onChange={(e) =>
+                  updateSettings.mutate({ defaultLocale: e.target.value })
+                }
+                disabled={updateSettings.isPending}
+              >
+                {/* Every shipped locale, not a hand-kept pair, so a new
+                  language is offered here the day it ships. */}
+                {locales.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {localeLabels[loc]}
+                  </option>
+                ))}
+              </RowValueSelect>
+            }
+          />
+        </SettingRows>
+
+        {/* The fields that need typing or a long list: the default timezone of
+          new sign-ups (existing accounts keep theirs) and the two document
+          vault limits, the per-file cap and the per-account quota. */}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="space-y-2">
+            <Label htmlFor="admin-default-timezone">
+              {t("admin.defaultUserTimezone")}
+            </Label>
+            <NativeSelect
+              id="admin-default-timezone"
+              value={currentDefaultTz}
               onChange={(e) =>
-                updateSettings.mutate({ defaultLocale: e.target.value })
+                updateSettings.mutate({ defaultUserTimezone: e.target.value })
               }
               disabled={updateSettings.isPending}
             >
-              {/* Every shipped locale, not a hand-kept pair, so a new
-                  language is offered here the day it ships. */}
-              {locales.map((loc) => (
-                <option key={loc} value={loc}>
-                  {localeLabels[loc]}
+              <option value="">{t("admin.defaultUserTimezoneFallback")}</option>
+              {/* Keep the stored value selectable even when the engine's IANA
+                list does not carry it. */}
+              {currentDefaultTz && !zones.includes(currentDefaultTz) && (
+                <option value={currentDefaultTz}>{currentDefaultTz}</option>
+              )}
+              {zones.map((zone) => (
+                <option key={zone} value={zone}>
+                  {zone}
                 </option>
               ))}
-            </RowValueSelect>
-          }
-        />
-      </SettingRows>
-
-      {/* The fields that need typing or a long list: the default timezone of
-          new sign-ups (existing accounts keep theirs) and the two document
-          vault limits, the per-file cap and the per-account quota. */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="space-y-2">
-          <Label htmlFor="admin-default-timezone">
-            {t("admin.defaultUserTimezone")}
-          </Label>
-          <NativeSelect
-            id="admin-default-timezone"
-            value={currentDefaultTz}
-            onChange={(e) =>
-              updateSettings.mutate({ defaultUserTimezone: e.target.value })
-            }
-            disabled={updateSettings.isPending}
-          >
-            <option value="">{t("admin.defaultUserTimezoneFallback")}</option>
-            {/* Keep the stored value selectable even when the engine's IANA
-                list does not carry it. */}
-            {currentDefaultTz && !zones.includes(currentDefaultTz) && (
-              <option value={currentDefaultTz}>{currentDefaultTz}</option>
-            )}
-            {zones.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="admin-document-max-file">
-            {t("admin.documentMaxFile")}
-          </Label>
-          <div className="flex items-center gap-2">
-            <Input
-              id="admin-document-max-file"
-              type="number"
-              inputMode="numeric"
-              min={MAX_FILE_MB_MIN}
-              max={MAX_FILE_MB_MAX}
-              step={1}
-              className="text-right tabular-nums"
-              aria-describedby="admin-document-max-file-hint"
-              value={maxFileDraft ?? storedMaxFileMb}
-              onChange={(e) => setMaxFileDraft(e.target.value)}
-              onBlur={commitMaxFile}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitMaxFile();
-              }}
-              disabled={updateSettings.isPending || settings == null}
-            />
-            <span className="text-muted-foreground text-xs">MB</span>
+            </NativeSelect>
           </div>
-          <p
-            id="admin-document-max-file-hint"
-            className="text-muted-foreground text-xs"
-          >
-            {t("admin.documentMaxFileDescription")}
-          </p>
-        </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="admin-document-quota">
-            {t("admin.documentQuota")}
-          </Label>
-          <div className="flex items-center gap-2">
-            <Input
-              id="admin-document-quota"
-              type="number"
-              inputMode="decimal"
-              min={QUOTA_GB_MIN}
-              max={QUOTA_GB_MAX}
-              step={0.1}
-              className="text-right tabular-nums"
-              aria-describedby="admin-document-quota-hint"
-              value={quotaDraft ?? storedQuotaGb}
-              onChange={(e) => setQuotaDraft(e.target.value)}
-              onBlur={commitQuota}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitQuota();
-              }}
-              disabled={updateSettings.isPending || settings == null}
-            />
-            <span className="text-muted-foreground text-xs">GB</span>
+          <div className="space-y-2">
+            <Label htmlFor="admin-document-max-file">
+              {t("admin.documentMaxFile")}
+            </Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="admin-document-max-file"
+                type="number"
+                inputMode="numeric"
+                min={MAX_FILE_MB_MIN}
+                max={MAX_FILE_MB_MAX}
+                step={1}
+                className="text-right tabular-nums"
+                aria-describedby="admin-document-max-file-hint"
+                value={maxFileDraft ?? storedMaxFileMb}
+                onChange={(e) => setMaxFileDraft(e.target.value)}
+                onBlur={commitMaxFile}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitMaxFile();
+                }}
+                disabled={updateSettings.isPending || settings == null}
+              />
+              <span className="text-muted-foreground text-xs">MB</span>
+            </div>
+            <p
+              id="admin-document-max-file-hint"
+              className="text-muted-foreground text-xs"
+            >
+              {t("admin.documentMaxFileDescription")}
+            </p>
           </div>
-          <p
-            id="admin-document-quota-hint"
-            className="text-muted-foreground text-xs"
-          >
-            {t("admin.documentQuotaDescription")}
-          </p>
+
+          <div className="space-y-2">
+            <Label htmlFor="admin-document-quota">
+              {t("admin.documentQuota")}
+            </Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="admin-document-quota"
+                type="number"
+                inputMode="decimal"
+                min={QUOTA_GB_MIN}
+                max={QUOTA_GB_MAX}
+                step={0.1}
+                className="text-right tabular-nums"
+                aria-describedby="admin-document-quota-hint"
+                value={quotaDraft ?? storedQuotaGb}
+                onChange={(e) => setQuotaDraft(e.target.value)}
+                onBlur={commitQuota}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitQuota();
+                }}
+                disabled={updateSettings.isPending || settings == null}
+              />
+              <span className="text-muted-foreground text-xs">GB</span>
+            </div>
+            <p
+              id="admin-document-quota-hint"
+              className="text-muted-foreground text-xs"
+            >
+              {t("admin.documentQuotaDescription")}
+            </p>
+          </div>
         </div>
-      </div>
+      </CardQueryBody>
     </SettingsCard>
   );
 }

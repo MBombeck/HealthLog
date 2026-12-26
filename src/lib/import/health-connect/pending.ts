@@ -2,6 +2,7 @@
  * The rows and workouts on their way through the Health Connect writer
  * (`sink.ts`), and the answer it gives for each.
  */
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import type {
   GlucoseContext,
   MeasurementType,
@@ -11,6 +12,8 @@ import type {
 import { importValue } from "@/lib/integrations/import-value";
 
 import type { HcWorkoutDetail } from "./workout-detail";
+
+export const HC_SOURCE = "HEALTH_CONNECT" as const;
 
 /** One measurement on its way to the table. */
 export interface PendingRow {
@@ -46,6 +49,27 @@ export interface PendingRow {
 export type RowOutcome =
   | { status: "inserted" | "updated" | "unchanged" }
   | { status: "skipped"; reason: string };
+
+/** Of an item of several rows: how many were not usable, and why the first. */
+export interface RefusedRows {
+  count: number;
+  reason: string;
+}
+
+/**
+ * The skips that say a row was not usable, not that it was left out on
+ * purpose. No other send of it lands.
+ */
+const NOT_USABLE = new Set(["out_of_range", "malformed", UNWRITABLE_REASON]);
+
+/** The field an item's answer carries beside a status that hides them. */
+export function refusedRowsOf(reasons: readonly string[]): {
+  refusedRows?: RefusedRows;
+} {
+  const refused = reasons.filter((r) => NOT_USABLE.has(r));
+  if (refused.length === 0) return {};
+  return { refusedRows: { count: refused.length, reason: refused[0]! } };
+}
 
 /**
  * The one import rounding every value takes: a mapper's unit factor (grams

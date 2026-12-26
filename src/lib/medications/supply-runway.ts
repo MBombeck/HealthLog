@@ -199,35 +199,101 @@ export function effectiveUnitsPerDose(
 }
 
 /**
- * v1.37.19 (#219 parity) — whole days a UNITS pool covers under the
- * slot-aware burn rate, or `null` when no consuming schedule exists.
- * Zero units with a consuming schedule is honestly 0 days.
+ * The one runway rule: whole days a count of whole doses covers under the
+ * cadence, or `null` when no schedule consumes on a cadence. An exhausted
+ * supply with a consuming schedule is honestly 0 days. The card, the iOS
+ * wire, the low-stock reminder, the GLP-1 read and the Coach snapshot all
+ * reach this function, so a reminder never fires without its card line.
+ */
+export function runwayDaysFromDoses(
+  dosesRemaining: number,
+  schedules: RunwaySchedule[],
+): number | null {
+  const perDay = estimateDailyDoseCount(schedules);
+  if (perDay <= 0) return null;
+  if (!(dosesRemaining > 0)) return 0;
+  return floorWhole(dosesRemaining / perDay);
+}
+
+/**
+ * Whole days a UNITS pool covers: whole doses first (a 0.4-unit remainder
+ * is not a dose), then the cadence through `runwayDaysFromDoses`. `null`
+ * when no consuming schedule exists.
  */
 export function estimateUnitsRunwayDays(
   unitsRemaining: number,
   schedules: RunwaySchedule[],
   medicationUnitsPerDose: number,
 ): number | null {
-  const perDayUnits = estimateDailyUnitsCount(
-    schedules,
-    medicationUnitsPerDose,
+  const doses = floorWhole(
+    Math.max(0, unitsRemaining) /
+      effectiveUnitsPerDose(schedules, medicationUnitsPerDose),
   );
-  if (perDayUnits <= 0) return null;
-  return floorWhole(Math.max(0, unitsRemaining) / perDayUnits);
+  return runwayDaysFromDoses(doses, schedules);
+}
+
+/**
+ * A pen medication's supply in whole doses and the runway they cover. The
+ * usable items (ACTIVE or IN_USE with units left) pool their units over the
+ * slot-aware units per dose; a ledger-only account (the pre-item delta
+ * writer) counts pens times doses per pen. Items win whenever any exist;
+ * `null` with neither. The GLP-1 read and the Coach snapshot count from it.
+ */
+export function penSupply(
+  med: {
+    inventoryItems: ReadonlyArray<{ state: string; unitsRemaining: unknown }>;
+    inventoryEvents: ReadonlyArray<{ delta: number }>;
+    dosesPerUnit: number | null;
+    unitsPerDose: unknown;
+  },
+  schedules: RunwaySchedule[],
+): {
+  pensRemaining: number;
+  dosesRemaining: number;
+  runwayDays: number | null;
+} | null {
+  let pensRemaining: number;
+  let dosesRemaining: number;
+  if (med.inventoryItems.length > 0) {
+    const usable = med.inventoryItems.filter(
+      (item) =>
+        (item.state === "ACTIVE" || item.state === "IN_USE") &&
+        Number(item.unitsRemaining) > 0,
+    );
+    const units = usable.reduce(
+      (s, item) => s + Number(item.unitsRemaining),
+      0,
+    );
+    pensRemaining = usable.length;
+    dosesRemaining = floorWhole(
+      units / effectiveUnitsPerDose(schedules, Number(med.unitsPerDose)),
+    );
+  } else if (med.dosesPerUnit && med.inventoryEvents.length > 0) {
+    const pens = med.inventoryEvents.reduce((s, ev) => s + ev.delta, 0);
+    pensRemaining = Math.max(0, pens);
+    dosesRemaining = pensRemaining * med.dosesPerUnit;
+  } else {
+    return null;
+  }
+  return {
+    pensRemaining,
+    dosesRemaining,
+    runwayDays: runwayDaysFromDoses(dosesRemaining, schedules),
+  };
 }
 
 /**
  * Whole days the remaining supply covers, or `null` when no estimate is
- * possible (no supply, no consuming schedule).
+ * possible (no supply, no consuming schedule). The client fallback for a
+ * stale payload; an exhausted supply reads as no estimate here because the
+ * callers show no line for it.
  */
 export function estimateRunwayDays(
   dosesRemaining: number,
   schedules: RunwaySchedule[],
 ): number | null {
   if (dosesRemaining <= 0) return null;
-  const perDay = estimateDailyDoseCount(schedules);
-  if (perDay <= 0) return null;
-  return floorWhole(dosesRemaining / perDay);
+  return runwayDaysFromDoses(dosesRemaining, schedules);
 }
 
 /**

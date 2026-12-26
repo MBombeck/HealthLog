@@ -26,7 +26,7 @@
  * carries a place: the label is sealed.
  */
 import type { TimelineItem, TimelineLaneKey } from "@/lib/day/contract";
-import { openText } from "@/lib/day/records";
+import { openText } from "@/lib/day/open-text";
 import { prisma } from "@/lib/db";
 import { pauseEraSpan } from "@/lib/medications/medication-active";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";

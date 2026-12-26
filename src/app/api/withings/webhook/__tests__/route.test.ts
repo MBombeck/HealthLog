@@ -16,6 +16,9 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/withings/sync", () => ({
   syncUserMeasurements: vi.fn(),
 }));
+vi.mock("@/lib/withings/webhook-subscription", () => ({
+  markWithingsLegacySubscription: vi.fn(async () => {}),
+}));
 
 // v1.4.25 — activity / sleep paths dispatch through pg-boss.
 // Mock the boss-instance accessor to return a fake boss for the
@@ -48,10 +51,11 @@ vi.mock("@/lib/logging/context", () => ({
 import { POST, GET, HEAD } from "../route";
 import { prisma } from "@/lib/db";
 import { syncUserMeasurements } from "@/lib/withings/sync";
+import { markWithingsLegacySubscription } from "@/lib/withings/webhook-subscription";
 import { syncUserActivity } from "@/lib/withings/sync-activity";
 import { syncUserSleep } from "@/lib/withings/sync-sleep";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getEvent } from "@/lib/logging/context";
+import { annotate, getEvent } from "@/lib/logging/context";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 
 const ORIGINAL_SECRET = process.env.WITHINGS_WEBHOOK_SECRET;
@@ -194,7 +198,7 @@ describe("POST /api/withings/webhook", () => {
     expect(syncUserMeasurements).toHaveBeenCalledWith("first-holder");
   });
 
-  it("legacy ?secret=… query path still authorises and emits a Wide Event warning with the migration URL (Fix-K sec-M2)", async () => {
+  it("legacy ?secret=… query path still authorises and queues the category for the path form", async () => {
     const addWarning = vi.fn();
     vi.mocked(getEvent).mockReturnValue({
       setAuth: vi.fn(),
@@ -212,14 +216,14 @@ describe("POST /api/withings/webhook", () => {
     );
     expect(res.status).toBe(200);
     expect(syncUserMeasurements).toHaveBeenCalledWith("user-99");
-    expect(addWarning).toHaveBeenCalledWith(
-      expect.stringMatching(/legacy URL query/i),
+    expect(markWithingsLegacySubscription).toHaveBeenCalledWith(
+      "user-99",
+      null,
     );
-    // Fix-K sec-M2: warning text now spells out the migration URL so
-    // anyone watching the access log knows what to re-subscribe to.
-    expect(addWarning).toHaveBeenCalledWith(
-      expect.stringContaining("/api/withings/webhook/[token]"),
-    );
+    expect(annotate).toHaveBeenCalledWith({
+      meta: { withings_webhook_via: "query" },
+    });
+    expect(addWarning).not.toHaveBeenCalled();
   });
 
   it("accepts form-encoded payloads (Withings legacy delivery format)", async () => {
@@ -238,6 +242,8 @@ describe("POST /api/withings/webhook", () => {
     );
     expect(res.status).toBe(200);
     expect(syncUserMeasurements).toHaveBeenCalledWith("user-form");
+    // A header-authorised replay is no subscription to move.
+    expect(markWithingsLegacySubscription).not.toHaveBeenCalled();
   });
 
   it("returns 200 ignored when the body has no userid", async () => {

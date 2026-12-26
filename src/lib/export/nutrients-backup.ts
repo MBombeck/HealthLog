@@ -40,6 +40,7 @@ export async function buildNutrientsBackupPart(
       unit: true,
       source: true,
       externalSourceVersion: true,
+      computedAt: true,
       createdAt: true,
       updatedAt: true,
     },
@@ -51,6 +52,11 @@ export async function buildNutrientsBackupPart(
   const meals = await ctx.prisma.mealEntry.findMany({
     where: { userId: ctx.userId },
     orderBy: [{ occurredAt: "desc" }, { id: "asc" }],
+  });
+  // And the keys of deleted meals whose tombstones are purged.
+  const mealKeys = await ctx.prisma.mealImportKey.findMany({
+    where: { userId: ctx.userId },
+    orderBy: [{ createdAt: "asc" }, { source: "asc" }, { externalId: "asc" }],
   });
   return {
     section: {
@@ -67,8 +73,15 @@ export async function buildNutrientsBackupPart(
         externalId: m.externalId,
         nutrients: m.nutrients,
         deletedAt: m.deletedAt?.toISOString() ?? null,
+        sourceDeletedAt: m.sourceDeletedAt?.toISOString() ?? null,
+        deletedByPersonAt: m.deletedByPersonAt?.toISOString() ?? null,
         createdAt: m.createdAt.toISOString(),
         updatedAt: m.updatedAt.toISOString(),
+      })),
+      mealImportKeys: mealKeys.map((k) => ({
+        source: k.source,
+        externalId: k.externalId,
+        createdAt: k.createdAt.toISOString(),
       })),
       nutrientDays: nutrientDays.map((n) => ({
         day: n.day,
@@ -77,6 +90,7 @@ export async function buildNutrientsBackupPart(
         unit: n.unit,
         source: n.source,
         externalSourceVersion: n.externalSourceVersion,
+        computedAt: n.computedAt?.toISOString() ?? null,
         createdAt: n.createdAt.toISOString(),
         // The day's last write, for the disaster-recovery file, which gives
         // the account back as it was.
@@ -85,7 +99,11 @@ export async function buildNutrientsBackupPart(
           : {}),
       })),
     },
-    counts: { nutrientDays: nutrientDays.length, mealEntries: meals.length },
+    counts: {
+      nutrientDays: nutrientDays.length,
+      mealEntries: meals.length,
+      mealImportKeys: mealKeys.length,
+    },
   };
 }
 
@@ -115,6 +133,7 @@ export async function restoreNutrientDays(ctx: RestoreContext): Promise<void> {
       unit: n.unit,
       source: n.source,
       externalSourceVersion: n.externalSourceVersion ?? null,
+      computedAt: n.computedAt ? new Date(n.computedAt) : null,
       ...(n.createdAt ? { createdAt: new Date(n.createdAt) } : {}),
       ...(n.updatedAt ? { updatedAt: new Date(n.updatedAt) } : {}),
     })),
@@ -126,10 +145,26 @@ export async function clearMealEntries(ctx: RestoreContext): Promise<void> {
     where: { userId: ctx.ownerId },
   });
   ctx.cleared.mealEntries = meals.count;
+  // The ledger is what the file says was deleted: replaced, like the rest.
+  const keys = await ctx.tx.mealImportKey.deleteMany({
+    where: { userId: ctx.ownerId },
+  });
+  ctx.cleared.mealImportKeys = keys.count;
 }
 
 export async function restoreMealEntries(ctx: RestoreContext): Promise<void> {
   const { tx, ownerId, payload, skips } = ctx;
+  if (payload.mealImportKeys.length > 0) {
+    await tx.mealImportKey.createMany({
+      data: payload.mealImportKeys.map((k) => ({
+        userId: ownerId,
+        source: k.source,
+        externalId: k.externalId,
+        createdAt: new Date(k.createdAt),
+      })),
+      skipDuplicates: true,
+    });
+  }
   if (payload.mealEntries.length === 0) return;
   const unopened: string[] = [];
   await tx.mealEntry.createMany({
@@ -150,10 +185,48 @@ export async function restoreMealEntries(ctx: RestoreContext): Promise<void> {
       externalId: m.externalId,
       nutrients: m.nutrients as Prisma.InputJsonValue,
       deletedAt: m.deletedAt ? new Date(m.deletedAt) : null,
+      sourceDeletedAt: m.sourceDeletedAt ? new Date(m.sourceDeletedAt) : null,
+      deletedByPersonAt: m.deletedByPersonAt
+        ? new Date(m.deletedByPersonAt)
+        : null,
       createdAt: new Date(m.createdAt),
       updatedAt: new Date(m.updatedAt),
     })),
     skipDuplicates: true,
   });
   recordUnknownKeys(skips, "mealCiphertext", unopened, unopened);
+  if (
+    payload.mealEntries.some(
+      (m) => m.deletedAt && !m.sourceDeletedAt && !m.deletedByPersonAt,
+    )
+  ) {
+    await stampPersonDeletions(tx, ownerId);
+  }
+}
+
+/**
+ * A file written before 1.51 does not say who deleted a meal. On the instance
+ * it was deleted on, the audit log does: every deletion the person makes names
+ * its meal there, and the restore leaves the log alone. The rule of migration
+ * 0728. Elsewhere the tombstone stays unplaced: it refuses the source's
+ * re-post for as long as it stands and is then forgotten.
+ */
+async function stampPersonDeletions(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE "meal_entries" m SET "deleted_by_person_at" = m."deleted_at"
+      FROM (
+        SELECT DISTINCT
+               substring(a."details" from '"mealId":"([^"]+)"') AS "meal_id"
+          FROM "audit_logs" a
+         WHERE a."user_id" = ${userId}
+           AND a."action" = 'nutrition.meals.delete'
+      ) d
+     WHERE m."id" = d."meal_id"
+       AND m."user_id" = ${userId}
+       AND m."deleted_at" IS NOT NULL
+       AND m."source_deleted_at" IS NULL
+       AND m."deleted_by_person_at" IS NULL`;
 }

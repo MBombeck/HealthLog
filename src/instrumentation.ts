@@ -50,40 +50,43 @@ async function applySecretFilesAtBoot(): Promise<void> {
 
 /** A fresh instance prints the token that claims its first account. */
 async function logSetupTokenAtBootSafely(): Promise<void> {
-  // Node-only, guarded like the helpers above.
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  try {
-    const [{ beginBootStep }, { logSetupTokenAtBoot }, { prisma }] =
-      await Promise.all([
-        import("@/lib/boot/boot-steps"),
-        import("@/lib/auth/setup-token"),
-        import("@/lib/db"),
-      ]);
-    beginBootStep("setup_token");
-    await logSetupTokenAtBoot(prisma);
-  } catch {
-    // A notice must never break boot.
+  // Node-only, guarded like the helpers above (a block, never an early return).
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    try {
+      const [{ beginBootStep }, { logSetupTokenAtBoot }, { prisma }] =
+        await Promise.all([
+          import("@/lib/boot/boot-steps"),
+          import("@/lib/auth/setup-token"),
+          import("@/lib/db"),
+        ]);
+      beginBootStep("setup_token");
+      await logSetupTokenAtBoot(prisma);
+    } catch {
+      // A notice must never break boot.
+    }
   }
 }
 
 /** In a split deployment, hear the other processes' cache invalidations. */
 async function startCacheListenAtBoot(): Promise<void> {
   // Guarded like the notice above: the Edge pass keeps unguarded imports.
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  const { beginBootStep } = await import("@/lib/boot/boot-steps");
-  beginBootStep("cache_listen");
-  try {
-    const [{ startCacheInvalidationListener }, invalidate] = await Promise.all([
-      import("@/lib/cache/cross-process"),
-      import("@/lib/cache/invalidate"),
-    ]);
-    await startCacheInvalidationListener(
-      process.env.DATABASE_URL,
-      invalidate.applyInvalidationNotice,
-      () => invalidate.applyInvalidationNotice({ op: "all", userId: null }),
-    );
-  } catch {
-    // Without the listener the 15-minute ceiling bounds what is served.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { beginBootStep } = await import("@/lib/boot/boot-steps");
+    beginBootStep("cache_listen");
+    try {
+      const [{ startCacheInvalidationListener }, invalidate] =
+        await Promise.all([
+          import("@/lib/cache/cross-process"),
+          import("@/lib/cache/invalidate"),
+        ]);
+      await startCacheInvalidationListener(
+        process.env.DATABASE_URL,
+        invalidate.applyInvalidationNotice,
+        () => invalidate.applyInvalidationNotice({ op: "all", userId: null }),
+      );
+    } catch {
+      // Without the listener the 15-minute ceiling bounds what is served.
+    }
   }
 }
 
@@ -293,85 +296,87 @@ export const onRequestError: Instrumentation.onRequestError = async (
   request,
   context,
 ) => {
-  // Prisma-based settings lookup is not available in edge instrumentation.
-  if (process.env.NEXT_RUNTIME === "edge") return;
-
-  try {
-    const [{ getGlitchtipSettings }, { sendGlitchtipEvent }] =
-      await Promise.all([
-        import("@/lib/monitoring-settings"),
-        import("@/lib/monitoring/glitchtip"),
-      ]);
-
-    const settings = await getGlitchtipSettings();
-    if (!settings.glitchtipEnabled || !settings.glitchtipDsn) return;
-
-    const err =
-      error instanceof Error
-        ? error
-        : new Error(
-            typeof error === "string" ? error : "Unhandled request error",
-          );
-
-    // Skip expected errors from bot scanners (malformed JSON bodies)
-    if (err instanceof SyntaxError) return;
-
-    const userAgentHeader = request.headers["user-agent"];
-    const userAgent = Array.isArray(userAgentHeader)
-      ? userAgentHeader[0]
-      : userAgentHeader;
-
-    const details = [
-      `Route: ${context.routePath}`,
-      `Type: ${context.routeType}`,
-      `Router: ${context.routerKind}`,
-      `Method: ${request.method}`,
-      `Path: ${request.path}`,
-      context.renderSource ? `Render: ${context.renderSource}` : null,
-      context.revalidateReason
-        ? `Revalidate: ${context.revalidateReason}`
-        : null,
-    ]
-      .filter(Boolean)
-      .join(" | ");
-
-    const message = `${err.message} [${details}]`.slice(0, 1900);
-
-    // Try to get request_id from Wide Event context
-    let requestId: string | undefined;
+  // Prisma-based settings lookup is not available in edge instrumentation. A
+  // block, not an early return: `next dev --webpack` keeps the imports after a
+  // `return` in the Edge pass and then fails on `pg`.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
     try {
-      const { getEvent } = await import("@/lib/logging/context");
-      requestId = getEvent()?.getRequestId();
-    } catch {
-      // Logging not available in this context
-    }
+      const [{ getGlitchtipSettings }, { sendGlitchtipEvent }] =
+        await Promise.all([
+          import("@/lib/monitoring-settings"),
+          import("@/lib/monitoring/glitchtip"),
+        ]);
 
-    const delivery = await sendGlitchtipEvent({
-      dsn: settings.glitchtipDsn,
-      input: {
-        environment: settings.glitchtipEnvironment || "production",
-        message,
-        stack: err.stack,
-        level: "error",
-        type: err.name || "RequestError",
-        url: request.path,
-        userAgent,
-        sourceTag: "healthlog-server",
-        requestId,
-      },
-    });
+      const settings = await getGlitchtipSettings();
+      if (!settings.glitchtipEnabled || !settings.glitchtipDsn) return;
 
-    if (!delivery.ok) {
+      const err =
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string" ? error : "Unhandled request error",
+            );
+
+      // Skip expected errors from bot scanners (malformed JSON bodies)
+      if (err instanceof SyntaxError) return;
+
+      const userAgentHeader = request.headers["user-agent"];
+      const userAgent = Array.isArray(userAgentHeader)
+        ? userAgentHeader[0]
+        : userAgentHeader;
+
+      const details = [
+        `Route: ${context.routePath}`,
+        `Type: ${context.routeType}`,
+        `Router: ${context.routerKind}`,
+        `Method: ${request.method}`,
+        `Path: ${request.path}`,
+        context.renderSource ? `Render: ${context.renderSource}` : null,
+        context.revalidateReason
+          ? `Revalidate: ${context.revalidateReason}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" | ");
+
+      const message = `${err.message} [${details}]`.slice(0, 1900);
+
+      // Try to get request_id from Wide Event context
+      let requestId: string | undefined;
+      try {
+        const { getEvent } = await import("@/lib/logging/context");
+        requestId = getEvent()?.getRequestId();
+      } catch {
+        // Logging not available in this context
+      }
+
+      const delivery = await sendGlitchtipEvent({
+        dsn: settings.glitchtipDsn,
+        input: {
+          environment: settings.glitchtipEnvironment || "production",
+          message,
+          stack: err.stack,
+          level: "error",
+          type: err.name || "RequestError",
+          url: request.path,
+          userAgent,
+          sourceTag: "healthlog-server",
+          requestId,
+        },
+      });
+
+      if (!delivery.ok) {
+        console.error(
+          "Global Glitchtip request error reporting failed:",
+          delivery.status,
+          delivery.details,
+        );
+      }
+    } catch (reportError) {
       console.error(
-        "Global Glitchtip request error reporting failed:",
-        delivery.status,
-        delivery.details,
+        "Global Glitchtip request error reporting crashed:",
+        reportError,
       );
     }
-  } catch (reportError) {
-    console.error(
-      "Global Glitchtip request error reporting crashed:",
-      reportError,
-    );
   }
 };

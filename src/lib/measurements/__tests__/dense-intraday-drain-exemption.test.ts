@@ -27,9 +27,13 @@ import {
   HIGH_FREQUENCY_MEAN_TYPES,
 } from "../apple-health-mapping";
 import {
+  DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE,
   DENSE_INTRADAY_RETENTION_TYPES,
   HEALTH_STORE_DENSE_TYPES,
 } from "../dense-intraday-sources";
+import { FOLDED_WINDOW_RULES } from "../folded-window";
+import { INSTANT_SPECS } from "@/lib/import/health-connect/mapper";
+import { HC_INSTANT_RECORD_TABLES } from "@/lib/validations/health-connect-sync";
 
 describe("dense intra-day retention — drain exemption (WX-E)", () => {
   it("EXEMPTS HEART_RATE_VARIABILITY from the destructive daily-mean drain", () => {
@@ -60,7 +64,7 @@ describe("dense intra-day retention — drain exemption (WX-E)", () => {
     ).toBe(false);
   });
 
-  it("EXEMPTS both dense-tier types from the cumulative (SUM) drain too", () => {
+  it("EXEMPTS every dense-tier type from the cumulative (SUM) drain too", () => {
     // HRV / HR are spot signals, never cumulative — they must not be in the
     // SUM drain either, which would also collapse + hard-delete them.
     for (const type of DENSE_INTRADAY_RETENTION_TYPES) {
@@ -68,29 +72,69 @@ describe("dense intra-day retention — drain exemption (WX-E)", () => {
     }
   });
 
-  it("scopes the dense tier to exactly HEART_RATE_VARIABILITY + PULSE + OXYGEN_SATURATION + HRV_RMSSD", () => {
-    // HRV_RMSSD folds for Garmin's overnight readings only; the health
-    // stores keep the three types they always folded.
-    expect(Array.from(DENSE_INTRADAY_RETENTION_TYPES).sort()).toEqual(
-      [
-        "HEART_RATE_VARIABILITY",
-        "PULSE",
-        "OXYGEN_SATURATION",
-        "HRV_RMSSD",
-      ].sort(),
-    );
+  it("scopes each health store's fold exactly", () => {
     expect(Array.from(HEALTH_STORE_DENSE_TYPES)).toEqual([
       "HEART_RATE_VARIABILITY",
       "PULSE",
       "OXYGEN_SATURATION",
     ]);
+    const { APPLE_HEALTH, HEALTH_CONNECT } =
+      DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE;
+    expect([...APPLE_HEALTH]).toEqual([...HEALTH_STORE_DENSE_TYPES]);
+    expect([...HEALTH_CONNECT]).toEqual([
+      ...HEALTH_STORE_DENSE_TYPES,
+      "RESPIRATORY_RATE",
+    ]);
   });
 
-  it("keeps the dense tier strictly disjoint from the daily-mean drain", () => {
-    // The two passes must never overlap: the daily-mean drain would destroy
-    // the intra-day shape; the dense tier preserves it behind a window.
-    for (const type of DENSE_INTRADAY_RETENTION_TYPES) {
-      expect(HIGH_FREQUENCY_MEAN_TYPES.has(type)).toBe(false);
+  it("folds a source's type in one pass at most", () => {
+    // Two drains over the same rows would corrupt the value. The daily-mean
+    // drain is Apple Health's; a type in both sets is fine for another source.
+    for (const rule of FOLDED_WINDOW_RULES) {
+      for (const source of rule.sources) {
+        for (const type of rule.types) {
+          const taking = FOLDED_WINDOW_RULES.filter(
+            (other) => other.sources.includes(source) && other.types.has(type),
+          );
+          expect(taking, `${source} ${type}`).toHaveLength(1);
+        }
+      }
     }
+  });
+
+  it("folds every reading type Health Connect sends, or names why not", () => {
+    // A type no pass takes piles up one row per reading for good: a watch
+    // writes about a thousand respiratory rates a day.
+    const KEPT_RAW: Record<string, string> = {
+      WEIGHT: "a weigh-in, once a day at most",
+      BODY_FAT: "a weigh-in, once a day at most",
+      LEAN_BODY_MASS: "a weigh-in, once a day at most",
+      BONE_MASS: "a weigh-in, once a day at most",
+      TOTAL_BODY_WATER: "a weigh-in, once a day at most",
+      BLOOD_PRESSURE_SYS: "a spot reading",
+      BLOOD_PRESSURE_DIA: "a spot reading",
+      RESTING_HEART_RATE: "one figure a day",
+      BODY_TEMPERATURE: "a spot reading",
+      VO2_MAX: "one figure a workout",
+      HRV_RMSSD: "a night's readings, kept for the night's own measure",
+      BLOOD_GLUCOSE:
+        "a sensor's readings; time in range and the daily profile read each one",
+    };
+    const folded = DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE.HEALTH_CONNECT;
+    const tables = new Set<string>(Object.values(HC_INSTANT_RECORD_TABLES));
+    const specs = INSTANT_SPECS.filter((spec) => tables.has(spec.table));
+    expect(specs.length).toBe(tables.size);
+    const seen = new Set<string>();
+    for (const spec of specs) {
+      const row = Object.fromEntries(spec.columns.map((c) => [c, 5]));
+      for (const { type } of spec.map(row)) {
+        seen.add(type);
+        expect(
+          folded.has(type) !== type in KEPT_RAW,
+          `${type}: fold it for HEALTH_CONNECT or give the reason it stays raw`,
+        ).toBe(true);
+      }
+    }
+    expect(Object.keys(KEPT_RAW).filter((type) => !seen.has(type))).toEqual([]);
   });
 });

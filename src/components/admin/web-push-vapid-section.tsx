@@ -8,6 +8,7 @@ import { BellRing, KeyRound, Loader2 } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -25,12 +26,18 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
-import { PasswordInput, useAdminSettings, useUpdateSettings } from "./_shared";
+import {
+  PasswordInput,
+  NO_AUTOFILL,
+  useAdminSettings,
+  useUpdateSettings,
+} from "./_shared";
 
 export function WebPushVapidSection() {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
-  const { data: settings } = useAdminSettings();
+  const settingsQuery = useAdminSettings();
+  const settings = settingsQuery.data;
   const updateSettings = useUpdateSettings();
   const [webPushVapidPublicKeyDraft, setWebPushVapidPublicKeyDraft] = useState<
     string | null
@@ -125,96 +132,86 @@ export function WebPushVapidSection() {
         status={configured ? <StatusChip tone="active" /> : null}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="admin-web-push-public-key">
-            {t("admin.webPushVapidPublicKey")}
-          </Label>
-          <Input
-            id="admin-web-push-public-key"
-            name="admin-web-push-public-key"
-            value={webPushVapidPublicKeyValue}
-            onChange={(event) =>
-              setWebPushVapidPublicKeyDraft(event.target.value)
-            }
-            placeholder={t("admin.webPushVapidPublicKeyPlaceholder")}
-            autoComplete="new-password"
-            spellCheck={false}
-            data-lpignore="true"
-            data-1p-ignore="true"
-            data-bwignore="true"
-            disabled={updateSettings.isPending}
-          />
+      <CardQueryBody query={settingsQuery} slot="admin-web-push-vapid">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="admin-web-push-public-key">
+              {t("admin.webPushVapidPublicKey")}
+            </Label>
+            <Input
+              id="admin-web-push-public-key"
+              name="admin-web-push-public-key"
+              value={webPushVapidPublicKeyValue}
+              onChange={(event) =>
+                setWebPushVapidPublicKeyDraft(event.target.value)
+              }
+              placeholder={t("admin.webPushVapidPublicKeyPlaceholder")}
+              {...NO_AUTOFILL}
+              disabled={updateSettings.isPending}
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="admin-web-push-private-key">
+              {t("admin.webPushVapidPrivateKey")}
+            </Label>
+            <PasswordInput
+              id="admin-web-push-private-key"
+              name="admin-web-push-private-key"
+              value={webPushVapidPrivateKeyDraft}
+              onChange={(event) =>
+                setWebPushVapidPrivateKeyDraft(event.target.value)
+              }
+              placeholder={t("admin.webPushVapidPrivateKeyPlaceholder")}
+              {...NO_AUTOFILL}
+              disabled={updateSettings.isPending}
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="admin-web-push-subject">
+              {t("admin.webPushVapidSubject")}
+            </Label>
+            <Input
+              id="admin-web-push-subject"
+              name="admin-web-push-subject"
+              value={webPushVapidSubjectValue}
+              onChange={(event) =>
+                setWebPushVapidSubjectDraft(event.target.value)
+              }
+              placeholder={t("admin.webPushVapidSubjectPlaceholder")}
+              {...NO_AUTOFILL}
+              disabled={updateSettings.isPending}
+            />
+          </div>
         </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="admin-web-push-private-key">
-            {t("admin.webPushVapidPrivateKey")}
-          </Label>
-          <PasswordInput
-            id="admin-web-push-private-key"
-            name="admin-web-push-private-key"
-            value={webPushVapidPrivateKeyDraft}
-            onChange={(event) =>
-              setWebPushVapidPrivateKeyDraft(event.target.value)
-            }
-            placeholder={t("admin.webPushVapidPrivateKeyPlaceholder")}
-            autoComplete="new-password"
-            spellCheck={false}
-            data-lpignore="true"
-            data-1p-ignore="true"
-            data-bwignore="true"
-            disabled={updateSettings.isPending}
-          />
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="admin-web-push-subject">
-            {t("admin.webPushVapidSubject")}
-          </Label>
-          <Input
-            id="admin-web-push-subject"
-            name="admin-web-push-subject"
-            value={webPushVapidSubjectValue}
-            onChange={(event) =>
-              setWebPushVapidSubjectDraft(event.target.value)
-            }
-            placeholder={t("admin.webPushVapidSubjectPlaceholder")}
-            autoComplete="new-password"
-            spellCheck={false}
-            data-lpignore="true"
-            data-1p-ignore="true"
-            data-bwignore="true"
-            disabled={updateSettings.isPending}
-          />
-        </div>
-      </div>
 
-      <SettingsCardActions>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void generateVapidKeys(false)}
-          disabled={generating || updateSettings.isPending}
-        >
-          {generating ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-          ) : (
-            <KeyRound className="h-3.5 w-3.5" />
-          )}
-          {generating
-            ? t("admin.webPushVapidGenerating")
-            : t("admin.webPushVapidGenerate")}
-        </Button>
-        <Button
-          size="sm"
-          onClick={saveWebPushVapidSettings}
-          disabled={updateSettings.isPending}
-        >
-          {updateSettings.isPending && (
-            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-          )}
-          {t("common.save")}
-        </Button>
-      </SettingsCardActions>
+        <SettingsCardActions>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void generateVapidKeys(false)}
+            disabled={generating || updateSettings.isPending}
+          >
+            {generating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+            ) : (
+              <KeyRound className="h-3.5 w-3.5" />
+            )}
+            {generating
+              ? t("admin.webPushVapidGenerating")
+              : t("admin.webPushVapidGenerate")}
+          </Button>
+          <Button
+            size="sm"
+            onClick={saveWebPushVapidSettings}
+            disabled={updateSettings.isPending}
+          >
+            {updateSettings.isPending && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+            )}
+            {t("common.save")}
+          </Button>
+        </SettingsCardActions>
+      </CardQueryBody>
 
       <AlertDialog
         open={overwriteConfirmOpen}

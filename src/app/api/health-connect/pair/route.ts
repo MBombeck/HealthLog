@@ -35,7 +35,7 @@ import {
   revokePairedToken,
 } from "@/lib/health-connect/pairing";
 import { hcPairRequestSchema } from "@/lib/validations/health-connect-sync";
-import packageJson from "../../../../../package.json";
+import { appVersion as serverVersion } from "@/lib/build-info";
 
 /** Exchanges per IP per window. A person pairs a phone, not a fleet. */
 const PAIR_RATE_LIMIT_MAX = 10;
@@ -197,8 +197,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     tokenExpiresAt: result.tokenExpiresAt.toISOString(),
     deviceId: result.deviceId,
     server: {
-      version:
-        process.env.NEXT_PUBLIC_APP_VERSION?.trim() || packageJson.version,
+      version: serverVersion(),
     },
   });
 });

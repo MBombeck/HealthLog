@@ -35,7 +35,7 @@
  * mirroring how the engine itself is pure over `NamedSeries[]`.
  */
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
-import { foldNutrientDays } from "@/lib/nutrients/day-total";
+import { loggedNutrientDayTotals } from "@/lib/nutrients/period-summary";
 import {
   NUTRIENT_CATALOG,
   isNutrientCode,
@@ -303,8 +303,9 @@ export function wholeNutrientDays<T extends { day: string }>(
  *
  * A day's amount is `foldNutrientDay` over its sources (the largest day-total
  * source counts, a manual water entry adds on top), the same fold every read
- * uses. A day without a row is no point: the log does not say whether nothing
- * was taken or nothing was recorded. The codes admitted are those with at
+ * uses. A day without a row is no point, nor a day the nutrients page counts
+ * as unrecorded (`loggedNutrientDayTotals`): the log does not say whether
+ * nothing was taken or nothing was recorded. The codes admitted are those with at
  * least `minDays` logged days and any day-to-day variance, the most-logged
  * first (code as the tie-break): a daily supplement at a fixed dose is a
  * constant, and a constant cannot correlate with anything. Pure.
@@ -313,15 +314,9 @@ export function buildNutrientDailySeries(
   rows: readonly NutrientDayRow[],
   opts: { minDays: number },
 ): NamedSeries[] {
-  const finite = rows.filter((row) => Number.isFinite(row.amount));
-  const folds = foldNutrientDays(finite, (row) => `${row.nutrient}|${row.day}`);
-  const byNutrient = new Map<string, Map<string, number>>();
-  for (const [key, fold] of folds) {
-    const [nutrient, day] = key.split("|");
-    const days = byNutrient.get(nutrient) ?? new Map<string, number>();
-    days.set(day, fold.total);
-    byNutrient.set(nutrient, days);
-  }
+  const byNutrient = loggedNutrientDayTotals(
+    rows.filter((row) => Number.isFinite(row.amount)),
+  );
   const pointsOf = (code: string): DailySeriesPoint[] =>
     [...(byNutrient.get(code) ?? new Map<string, number>()).entries()]
       .map(([day, value]) => ({ day, value }))

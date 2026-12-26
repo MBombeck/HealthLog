@@ -8,7 +8,8 @@
  */
 import { describe, it, expect } from "vitest";
 
-import { buildTargetBands } from "../snapshot";
+import { buildTargetBands as buildBands } from "../snapshot";
+import type { BandProfile } from "../bands";
 import { getBpTargets } from "@/lib/analytics/bp-targets";
 import { METRIC_BOUNDS } from "@/lib/analytics/effective-range";
 import {
@@ -20,6 +21,16 @@ import {
 } from "@/lib/analytics/value-bands";
 import { getPersonalizedPulseTarget } from "@/lib/analytics/pulse-targets";
 import { ageInYears } from "@/lib/tz/date-only";
+
+/** An adult record outside a pregnancy: the WHO weight band applies. */
+const ADULT = { whoBands: true, pregnancy: false };
+
+function buildTargetBands(
+  profile: Omit<BandProfile, "weightFraming" | "timezone"> &
+    Partial<Pick<BandProfile, "weightFraming" | "timezone">>,
+) {
+  return buildBands({ timezone: "UTC", weightFraming: ADULT, ...profile });
+}
 
 /** Re-derive bands exactly as `page.tsx` did before v1.18.6. */
 function clientBands(profile: {
@@ -376,5 +387,69 @@ describe("buildTargetBands — the user's own targets on every shaded metric", (
     expect(bands.pulseBands).toEqual(without.pulseBands);
     expect(bands.bodyFatBands).toEqual(without.bodyFatBands);
     expect(bands.weightBands).toEqual(without.weightBands);
+  });
+});
+
+/**
+ * The weight band follows `whoWeightBandsApply`. The dashboard used to shade
+ * the adult WHO band for a child's record and in a pregnancy, and to grade the
+ * weight tile against it, while the insights page of the same series drew
+ * none and said there was no category.
+ */
+describe("buildTargetBands — the weight framing", () => {
+  const profile = {
+    dateOfBirth: new Date("2018-03-01T00:00:00.000Z"),
+    gender: "FEMALE" as const,
+    heightCm: 118,
+    thresholdsJson: null,
+  };
+
+  it("draws no WHO weight band on a child's record", () => {
+    const bands = buildTargetBands({
+      ...profile,
+      weightFraming: { whoBands: false, pregnancy: false },
+    });
+    expect(bands.weightRange).toBeNull();
+    expect(bands.weightBands).toBeNull();
+  });
+
+  it("keeps a child's own weight target", () => {
+    const bands = buildTargetBands({
+      ...profile,
+      thresholdsJson: { WEIGHT: { min: 20, max: 24 } },
+      weightFraming: { whoBands: false, pregnancy: false },
+    });
+    expect(bands.weightRange?.greenMin).toBe(20);
+  });
+
+  it("draws no weight band at all in a pregnancy, own target included", () => {
+    const bands = buildTargetBands({
+      ...profile,
+      dateOfBirth: new Date("1990-03-01T00:00:00.000Z"),
+      heightCm: 168,
+      thresholdsJson: { WEIGHT: { min: 60, max: 64 } },
+      weightFraming: { whoBands: false, pregnancy: true },
+    });
+    expect(bands.weightRange).toBeNull();
+    expect(bands.weightBands).toBeNull();
+  });
+
+  it("draws no weight band where the framing is unknown", () => {
+    const bands = buildTargetBands({ ...profile, weightFraming: null });
+    expect(bands.weightRange).toBeNull();
+  });
+
+  it("leaves every other band as it is", () => {
+    const child = buildTargetBands({
+      ...profile,
+      weightFraming: { whoBands: false, pregnancy: false },
+    });
+    const adult = buildTargetBands(profile);
+    expect(adult.weightRange).not.toBeNull();
+    expect({ ...child, weightRange: null, weightBands: null }).toEqual({
+      ...adult,
+      weightRange: null,
+      weightBands: null,
+    });
   });
 });

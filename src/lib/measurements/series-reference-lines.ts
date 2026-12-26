@@ -25,10 +25,10 @@ import type {
   ThresholdMetric,
   UserProfileForRange,
 } from "@/lib/analytics/effective-range";
+import { BP_HYPERTENSION_FROM } from "@/lib/analytics/classifications";
 import { TIME_IN_RANGE_MGDL } from "@/lib/analytics/glucose-metrics";
 import { SPO2_RED_FLAG_PCT } from "@/lib/clinical-floors";
 import { convertGlucose, type GlucoseUnit } from "@/lib/glucose";
-import { REFERENCE_RANGES } from "@/lib/reference-ranges";
 import { resolvePersonalBand } from "@/lib/targets/trend-verdict";
 
 export type SeriesKind =
@@ -67,12 +67,9 @@ export interface SeriesReferenceContext {
   t: (key: string) => string;
 }
 
-/** The ESH 2023 hypertension threshold, systolic from the shipped bands. */
-const ESH_HYPERTENSION_SYS =
-  REFERENCE_RANGES.BLOOD_PRESSURE.bands.find((b) => b.label === "Hypertension")
-    ?.low ?? 140;
-/** Its diastolic counterpart (ESH 2023 grade 1 starts at 140 / 90). */
-const ESH_HYPERTENSION_DIA = 90;
+/** The ESH 2023 hypertension threshold, from the one ladder. */
+const ESH_HYPERTENSION_SYS = BP_HYPERTENSION_FROM.sys;
+const ESH_HYPERTENSION_DIA = BP_HYPERTENSION_FROM.dia;
 
 /** Which `/targets` threshold a kind's personal lines come from. */
 const PERSONAL_METRIC: Partial<Record<SeriesKind, ThresholdMetric>> = {

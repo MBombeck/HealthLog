@@ -64,7 +64,8 @@ export interface DashboardTargetBands {
   bodyFatBands: ValueBand[];
   /**
    * Weight traffic range — the user's own target band when they set one,
-   * else the height-derived WHO band, else null (no height, no target).
+   * else the height-derived WHO band where the adult cut-offs apply, else
+   * null (no height, no target, a child's record, a pregnancy).
    */
   weightRange: TrafficRange | null;
   /** Weight chart bands, from the same range. Null when the range is null. */
@@ -127,10 +128,17 @@ export function buildDashboardBands(
   const bodyFatRange = ownBodyFat
     ? { min: ownBodyFat.greenMin, max: ownBodyFat.greenMax }
     : getBodyFatTargetRange(referenceSex);
-  // No height and no target → no weight band at all, unchanged.
+  // The weight band follows `weightTargetFor`: no band at all while a
+  // pregnancy holds or the framing is unknown, the person's own target else,
+  // the height-derived WHO band only where the adult cut-offs apply.
+  const framing = profile.weightFraming;
   const weightRange =
-    ownRange("WEIGHT") ??
-    (profile.heightCm ? buildWeightRangeFromHeight(profile.heightCm) : null);
+    framing == null || framing.pregnancy
+      ? null
+      : (ownRange("WEIGHT") ??
+        (framing.whoBands && profile.heightCm
+          ? buildWeightRangeFromHeight(profile.heightCm)
+          : null));
   const weightBands = weightRange
     ? buildBandsFromTrafficRange(weightRange, {
         lowerBound: METRIC_BOUNDS.WEIGHT.min,
@@ -180,6 +188,13 @@ export interface BandProfile {
   thresholdsJson: unknown;
   /** The owner's zone: the day their birthday turns over in. */
   timezone: string;
+  /**
+   * How the record's weight may be graded (`weightTargetFor`): whether the
+   * adult WHO cut-offs apply (`whoWeightBandsApply`) and whether a pregnancy
+   * holds, which rests the person's own target too. Null where the caller
+   * cannot know, as the client fallback cannot: no weight band then.
+   */
+  weightFraming: { whoBands: boolean; pregnancy: boolean } | null;
 }
 
 /**
@@ -214,5 +229,6 @@ export function viewerBandProfile(
     heightCm: null,
     thresholdsJson: null,
     timezone: profile.timezone,
+    weightFraming: null,
   };
 }

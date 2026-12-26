@@ -56,6 +56,21 @@ import { RecordFileImportSource } from "../import-panel/record-file-import-card"
 import { FitImportSource } from "../import-panel/fit-import-card";
 import { HealthConnectImportSource } from "../import-panel/health-connect-import-card";
 import { DoseSnoozeRow } from "../dose-snooze-card";
+import { EmailCard } from "../email-card";
+import { TelegramCard } from "../telegram-card";
+import { NtfyCard } from "../ntfy-card";
+import { WebhookCard } from "../webhook-card";
+import { ServicesSection } from "@/components/admin/services-section";
+import { GeneralSettingsSection } from "@/components/admin/general-settings-section";
+import { AssistantSection } from "@/components/admin/assistant-section";
+import { ModuleAvailabilitySection } from "@/components/admin/module-availability-section";
+import { GlitchtipSection } from "@/components/admin/glitchtip-section";
+import { UmamiSection } from "@/components/admin/umami-section";
+import { RemindersSection } from "@/components/admin/reminders-section";
+import { WebPushVapidSection } from "@/components/admin/web-push-vapid-section";
+import { WorkoutRoutesCard } from "../workout-routes-card";
+import { GlucoseReferenceCard } from "../glucose-reference-card";
+import { LabsModuleSettings } from "@/components/labs/labs-settings";
 
 function renderCard(node: React.ReactNode) {
   return renderToStaticMarkup(
@@ -75,12 +90,32 @@ const cases: Array<[string, () => React.ReactNode]> = [
   // silent status, and the snooze setting its default as if it were stored.
   ["HealthConnectRemoteCard", () => <HealthConnectRemoteCard />],
   ["DoseSnoozeRow", () => <DoseSnoozeRow isAuthenticated />],
+  // The channel cards and the admin switch cards showed a failed read as
+  // their switches' defaults: every service on, the MFA requirement off.
+  ["EmailCard", () => <EmailCard isAuthenticated />],
+  ["TelegramCard", () => <TelegramCard isAuthenticated />],
+  ["NtfyCard", () => <NtfyCard isAuthenticated />],
+  ["WebhookCard", () => <WebhookCard isAuthenticated />],
+  ["ServicesSection", () => <ServicesSection />],
+  ["GeneralSettingsSection", () => <GeneralSettingsSection />],
+  ["AssistantSection", () => <AssistantSection />],
+  ["ModuleAvailabilitySection", () => <ModuleAvailabilitySection />],
+  ["GlitchtipSection", () => <GlitchtipSection />],
+  ["UmamiSection", () => <UmamiSection />],
+  ["RemindersSection", () => <RemindersSection />],
+  ["WebPushVapidSection", () => <WebPushVapidSection />],
+  // A header switch showed "off" next to the failure, or with none at all.
+  ["WorkoutRoutesCard", () => <WorkoutRoutesCard />],
+  ["GlucoseReferenceCard", () => <GlucoseReferenceCard />],
+  ["LabsModuleSettings", () => <LabsModuleSettings />],
 ];
 
 describe("settings read-error family — a read failure is foreground and recoverable", () => {
   it.each(cases)("%s renders a query-error row with retry", (_name, node) => {
     const html = renderCard(node());
     expect(html).toContain('data-slot="query-error-row"');
+    // No switch stands in for the state the read could not fetch.
+    expect(html).not.toContain('role="switch"');
     expect(html).toContain('data-slot="query-error-row-retry"');
     // No bare red line: the alert is the primitive now.
     expect(html).not.toContain('<p role="alert" class="text-destructive');

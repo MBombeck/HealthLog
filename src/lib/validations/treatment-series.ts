@@ -32,14 +32,14 @@ const episodeIds = z.array(id).max(100).optional().meta({
 });
 
 /**
- * Deprecated since 1.51, removed in 1.52: the one condition an older client
- * sends. Read as `episodeIds` of that one id (null: none); naming both is a
- * 422, since the two could disagree.
+ * Deprecated since 1.51, removed in 1.53 at the earliest: the one condition
+ * an older client sends. Read as `episodeIds` of that one id (null: none);
+ * naming both is a 422, since the two could disagree.
  */
 const episodeId = id.nullable().optional().meta({
   deprecated: true,
   description:
-    "Deprecated since 1.51, removed in 1.52: one condition, read as `episodeIds` of that one id (null: none). Send `episodeIds`.",
+    "Deprecated since 1.51, removed in 1.53 at the earliest: one condition, read as `episodeIds` of that one id (null: none). Send `episodeIds`.",
 });
 
 const oneConditionField = (b: {

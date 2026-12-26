@@ -48,6 +48,7 @@ const BY_SPORT: ReadonlyMap<string, WorkoutSportType> = new Map([
   ["walking", "walking"],
   ["hiking", "hiking"],
   ["mountaineering", "hiking"],
+  ["snowshoeing", "hiking"],
   ["swimming", "swimming"],
   ["rowing", "rowing"],
   ["paddling", "rowing"],
