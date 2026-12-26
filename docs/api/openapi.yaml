@@ -38929,7 +38929,7 @@ components:
             description: "`YYYY-MM-DD`. Strict; no other form parses."
           uhrzeit:
             type: string
-            description: "`HH:MM:SS`. Strict; no other form parses."
+            description: "`HH:MM:SS`. Strict; no other form parses. The pair is read in the record owner's time zone."
         required:
           - datum
           - uhrzeit

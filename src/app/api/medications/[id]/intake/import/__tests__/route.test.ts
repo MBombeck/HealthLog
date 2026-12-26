@@ -39,6 +39,7 @@ vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/auth/audit", () => ({
   auditLog: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("@/lib/tz/resolver", () => ({ resolveUserTimezone: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: vi.fn() }));
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
@@ -60,6 +61,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { getSession } from "@/lib/auth/session";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { MEDICATION_INTAKE_IMPORT_STALE_AFTER_MS } from "@/lib/jobs/medication-intake-import";
 import { MEDICATION_INTAKE_IMPORT_QUEUE } from "@/lib/jobs/medication-intake-import-queue";
 
@@ -90,6 +92,7 @@ beforeEach(() => {
   // v1.37.0 — `resetAllMocks` clears the factory's resolved value and the
   // route chains `.catch()` on this fire-and-forget call.
   vi.mocked(auditLog).mockResolvedValue(undefined as never);
+  vi.mocked(resolveUserTimezone).mockResolvedValue("Europe/Berlin");
   vi.mocked(checkRateLimit).mockResolvedValue({
     allowed: true,
     limit: 60,
@@ -247,13 +250,13 @@ describe("POST /api/medications/[id]/intake/import — durable kickoff", () => {
         payload: {
           entries: [
             {
-              idempotencyKey: `import-m1-${Date.parse("2026-01-01T07:00:00")}`,
+              idempotencyKey: `import-m1-${Date.parse("2026-01-01T06:00:00Z")}`,
               scheduledFor: expect.any(String),
               takenAt: expect.any(String),
               sourceLine: 1,
             },
             {
-              idempotencyKey: `import-m1-${Date.parse("2026-01-01T19:00:00")}`,
+              idempotencyKey: `import-m1-${Date.parse("2026-01-01T18:00:00Z")}`,
               scheduledFor: expect.any(String),
               takenAt: expect.any(String),
               sourceLine: 2,
@@ -279,6 +282,40 @@ describe("POST /api/medications/[id]/intake/import — durable kickoff", () => {
       { jobId: "job-1" },
       expect.objectContaining({ retryLimit: expect.any(Number) }),
     );
+  });
+
+  it("reads the listed times on the record owner's clock", async () => {
+    vi.mocked(resolveUserTimezone).mockResolvedValue("America/New_York");
+    const res = await POST(
+      postReq([
+        { datum: "2026-01-01", uhrzeit: "07:00:00" },
+        { datum: "2026-07-01", uhrzeit: "23:30:15" },
+      ]),
+      ROUTE_CTX,
+    );
+    expect(res.status).toBe(202);
+    const { data } = vi.mocked(prisma.medicationIntakeImportJob.create).mock
+      .calls[0]![0];
+    expect(data.payload).toMatchObject({
+      entries: [
+        { takenAt: "2026-01-01T12:00:00.000Z" },
+        { takenAt: "2026-07-02T03:30:15.000Z" },
+      ],
+    });
+  });
+
+  it("judges the future on the record owner's clock", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-21T12:00:00.000Z"));
+    try {
+      const row = [{ datum: "2026-07-21", uhrzeit: "20:00:00" }];
+      vi.mocked(resolveUserTimezone).mockResolvedValue("Pacific/Auckland");
+      expect((await POST(postReq(row), ROUTE_CTX)).status).toBe(202);
+      vi.mocked(resolveUserTimezone).mockResolvedValue("America/New_York");
+      expect((await POST(postReq(row), ROUTE_CTX)).status).toBe(422);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("fails stale abandoned work and admits a replacement job", async () => {
@@ -472,7 +509,7 @@ describe("POST /api/medications/[id]/intake/import — the reported export (#650
     // The key is a function of the instant and nothing else.
     for (const [index, entry] of entries.entries()) {
       const row = REPORTED_EXPORT[index];
-      const instant = Date.parse(`${row.datum}T${row.uhrzeit}`);
+      const instant = Date.parse(`${row.datum}T${row.uhrzeit}+02:00`);
       expect(entry.idempotencyKey).toBe(`import-m1-${instant}`);
       expect(entry.takenAt).toBe(new Date(instant).toISOString());
     }

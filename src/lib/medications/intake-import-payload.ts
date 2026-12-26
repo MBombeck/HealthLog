@@ -1,3 +1,5 @@
+import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
+
 /**
  * The one derivation from a submitted intake-import row to the queued entry.
  *
@@ -48,8 +50,23 @@ export function medicationImportIdempotencyKey(
   return `import-${medicationId}-${scheduledFor.getTime()}`;
 }
 
+/** The instant a listed row names on the record owner's clock. */
+export function importRowInstant(
+  row: MedicationImportRow,
+  timeZone: string,
+): Date {
+  const [year, month, day] = row.datum.split("-").map(Number);
+  const [hour, minute, second = 0] = row.uhrzeit.split(":").map(Number);
+  return zonedWallClockToUtc(
+    { year, month, day, hour, minute, second },
+    timeZone,
+  );
+}
+
 /**
- * Derive the queued entries for a hand-listed import body.
+ * Derive the queued entries for a hand-listed import body. Its rows carry a
+ * local date and time and no offset, so they are read in `timeZone`, the
+ * record owner's, never in the server's.
  *
  * It lives here rather than inline in the route so the test that proves a
  * reported export lands its rows can drive the real derivation instead of
@@ -58,9 +75,10 @@ export function medicationImportIdempotencyKey(
 export function buildMedicationImportEntries(
   medicationId: string,
   rows: readonly MedicationImportRow[],
+  timeZone: string,
 ): MedicationImportQueueEntry[] {
   return rows.map((row, index) => {
-    const takenAt = new Date(`${row.datum}T${row.uhrzeit}`);
+    const takenAt = importRowInstant(row, timeZone);
     return {
       // This body carries one time per row and nothing to say which slot it
       // belonged to, so every dose it describes is ad-hoc: anchored on itself,

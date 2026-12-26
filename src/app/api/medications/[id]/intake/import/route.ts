@@ -16,9 +16,13 @@ import {
 } from "@/lib/jobs/medication-intake-import";
 import { annotate } from "@/lib/logging/context";
 import { admitIntakeImportJob } from "@/lib/medications/intake-import-admission";
-import { buildMedicationImportEntries } from "@/lib/medications/intake-import-payload";
+import {
+  buildMedicationImportEntries,
+  importRowInstant,
+} from "@/lib/medications/intake-import-payload";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { isPlausibleEntryInstant } from "@/lib/validations/entry-instant";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -63,27 +67,34 @@ function isValidImportTimestamp(datum: string, uhrzeit: string): boolean {
   );
 }
 
-const validatedImportEntrySchema = importEntrySchema
-  .refine(({ datum, uhrzeit }) => isValidImportTimestamp(datum, uhrzeit), {
-    message: "Invalid date or time",
-  })
-  // The `\d{4}-\d{2}-\d{2}` regex above has no upper bound, so a `2999-12-31`
-  // row would enqueue a future "taken" intake that then feeds compliance and
-  // the dose-history ledger through the worker. The single and bulk intake
-  // twins bound this through `boundedTakenAtSchema`; this path did not. The
-  // past side stays open (no `maxAgeMs`, only the 1900 floor) because
-  // importing years of history is the whole point of this route, so only the
-  // future bound applies.
-  .refine(
-    ({ datum, uhrzeit }) =>
-      isPlausibleEntryInstant(new Date(`${datum}T${uhrzeit}`)),
-    { message: "Timestamp is not a plausible capture time" },
-  );
+const calendarImportEntrySchema = importEntrySchema.refine(
+  ({ datum, uhrzeit }) => isValidImportTimestamp(datum, uhrzeit),
+  { message: "Invalid date or time" },
+);
 
-const validatedImportSchema = z
-  .array(validatedImportEntrySchema)
-  .min(1)
-  .max(1000);
+/**
+ * The body, its rows read on the record owner's clock. The
+ * `\d{4}-\d{2}-\d{2}` regex above has no upper bound, so a `2999-12-31` row
+ * would enqueue a future "taken" intake that then feeds compliance and the
+ * dose-history ledger through the worker. The single and bulk intake twins
+ * bound this through `boundedTakenAtSchema`. The past side stays open (no
+ * `maxAgeMs`, only the 1900 floor) because importing years of history is the
+ * whole point of this route, so only the future bound applies.
+ */
+function importSchemaFor(timeZone: string) {
+  return z
+    .array(
+      calendarImportEntrySchema.refine(
+        (row) =>
+          // No instant to judge when the row names no real date or time.
+          !isValidImportTimestamp(row.datum, row.uhrzeit) ||
+          isPlausibleEntryInstant(importRowInstant(row, timeZone)),
+        { message: "Timestamp is not a plausible capture time" },
+      ),
+    )
+    .min(1)
+    .max(1000);
+}
 
 // Mirrors the bulk intake twin's budget. The heavy find + create +
 // inventory-consume loop now runs in the background worker, but the admission
@@ -128,7 +139,8 @@ export const POST = apiHandler(
     // Zod issue is also surfaced under `details.issues`. Bulk-import
     // path → audit breadcrumb keyed
     // `medications.intake.import.validation-failed`.
-    const parsed = await parseJsonBody(request, validatedImportSchema, {
+    const timeZone = await resolveUserTimezone(user.id);
+    const parsed = await parseJsonBody(request, importSchemaFor(timeZone), {
       maxBytes: 1024 * 1024,
       // Support both direct arrays and object-with-array payloads
       input: (body) =>
@@ -166,7 +178,7 @@ export const POST = apiHandler(
 
     const entries = parsed.data;
     const normalized: MedicationImportPayload = {
-      entries: buildMedicationImportEntries(id, entries),
+      entries: buildMedicationImportEntries(id, entries, timeZone),
     };
     const progress: MedicationImportProgress = {
       processed: 0,

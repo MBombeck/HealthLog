@@ -81,7 +81,11 @@ async function seedMedication() {
 /** The route's own derivation, so the fix is what is under test — not a mirror. */
 function normalise(medicationId: string) {
   return {
-    entries: buildMedicationImportEntries(medicationId, REPORTED_EXPORT),
+    entries: buildMedicationImportEntries(
+      medicationId,
+      REPORTED_EXPORT,
+      "Europe/Berlin",
+    ),
   };
 }
 
