@@ -43,13 +43,17 @@ const WORDS: ReadonlySet<string> = new Set([
   ),
 ]);
 
+const unspaced = (text: string) => text.replace(/\s+/g, "");
+
 /**
  * The stored text for a dose a request names. An app that was sent
  * "2 Anwendungen" sends the same words back, so they are read as the unit
  * they stand for; any other text is stored as it came. An edit passes what is
  * stored as `kept`: a text sent back unchanged is nobody's new dose, and
  * reading it as the unit would take the supply count off a medication whose
- * dose was typed as "1 Anwendung" before the unit existed.
+ * dose was typed as "1 Anwendung" before the unit existed. A form that splits
+ * amount and unit sends "1Anwendung" back with a space, so a new spacing of
+ * these words is no change either.
  */
 export function storedDoseText(
   dose: string,
@@ -61,5 +65,8 @@ export function storedDoseText(
   );
   if (!match || !WORDS.has(match[2].toLowerCase())) return dose;
   const amount = match[1]?.replace(",", ".");
-  return amount ? `${amount} applications` : "applications";
+  const unit = amount ? `${amount} applications` : "applications";
+  if (kept.includes(unit)) return unit;
+  const sent = unspaced(dose);
+  return kept.find((text) => text !== null && unspaced(text) === sent) ?? unit;
 }

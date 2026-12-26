@@ -61,6 +61,25 @@ describe("a dose in applications", () => {
     }
   });
 
+  it("keeps a typed dose as stored when only its spacing comes back changed", () => {
+    for (const stored of ["1Anwendung", "1 Anwendung ", "1  Anwendung"]) {
+      for (const sent of [stored, "1 Anwendung", "1\u00a0Anwendung"]) {
+        expect(storedDoseText(sent, [null, stored])).toBe(stored);
+      }
+      expect(storedDoseText("2 Anwendungen", [stored])).toBe("2 applications");
+    }
+  });
+
+  it("takes a new spacing of any other dose as the edit it is", () => {
+    expect(storedDoseText("5 mg", ["5mg"])).toBe("5 mg");
+  });
+
+  it("reads the words as the unit when a plan already stores the unit", () => {
+    expect(
+      storedDoseText("1\u00a0Anwendung", ["1 Anwendung", "1 applications"]),
+    ).toBe("1 applications");
+  });
+
   it("leaves every other text as it came", () => {
     for (const dose of [
       "5 mg",
