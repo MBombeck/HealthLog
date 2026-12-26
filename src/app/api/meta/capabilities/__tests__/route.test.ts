@@ -125,6 +125,7 @@ async function call(names?: string): Promise<Response> {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
 });
 
 describe("GET /api/meta/capabilities — auth", () => {
@@ -136,10 +137,6 @@ describe("GET /api/meta/capabilities — auth", () => {
 });
 
 describe("GET /api/meta/capabilities — drift guards", () => {
-  beforeEach(() => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
-  });
-
   it("derivedMetricIds is exactly the derived registry's id set", async () => {
     const res = await call();
     expect(res.status).toBe(200);
@@ -281,8 +278,9 @@ describe("GET /api/meta/capabilities — drift guards", () => {
 
 describe("GET /api/meta/capabilities: the questions section for apps", () => {
   const share = async (authMethod: "cookie" | "bearer", names?: string) => {
+    const signedIn = await apiHandlerModule.requireAuth();
     const auth = vi.spyOn(apiHandlerModule, "requireAuth");
-    auth.mockResolvedValue({ ...SESSION_OK, authMethod } as never);
+    auth.mockResolvedValue({ ...signedIn, authMethod });
     try {
       const body = (await (await call(names)).json()) as CapabilitiesBody;
       return body.data.share;

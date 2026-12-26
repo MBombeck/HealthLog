@@ -40,9 +40,14 @@ export interface ReportVisitChoice {
 
 export function useReportVisit(
   selected: ReadonlySet<ReportLeafId>,
-  /** The visit the form was opened for. */
-  initial: string | null = null,
-  { preselect = true }: { preselect?: boolean } = {},
+  {
+    initial = null,
+    preselect = true,
+  }: {
+    /** The visit the form was opened for. */
+    initial?: string | null;
+    preselect?: boolean;
+  } = {},
 ): ReportVisitChoice {
   const [chosen, choose] = useState(initial);
   const today = useTodayKey();

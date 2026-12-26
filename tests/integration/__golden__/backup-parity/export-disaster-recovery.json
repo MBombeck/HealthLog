@@ -1832,6 +1832,9 @@
             "updatedAt": "2026-05-05T07:08:01.000Z"
           }
         ],
+        "deletedQuestions": [
+          "rt-Encounter-deletedQuestions"
+        ],
         "createdAt": "2026-05-05T05:32:00.000Z",
         "updatedAt": "2026-05-05T05:33:00.000Z",
         "deletedAt": null
@@ -5243,6 +5246,9 @@
             "createdAt": "2026-05-05T07:07:01.000Z",
             "updatedAt": "2026-05-05T07:08:01.000Z"
           }
+        ],
+        "deletedQuestions": [
+          "rt-Encounter-deletedQuestions"
         ],
         "createdAt": "2026-05-05T05:32:00.000Z",
         "updatedAt": "2026-05-05T05:33:00.000Z",

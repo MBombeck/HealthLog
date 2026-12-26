@@ -130,6 +130,8 @@ export interface EncounterBackupEntry {
   seriesId: string | null;
   /** What the person wrote down to ask, in order. */
   questions: EncounterQuestionBackupEntry[];
+  /** Ids of the questions deleted from it; absent when none was. */
+  deletedQuestions?: string[];
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;

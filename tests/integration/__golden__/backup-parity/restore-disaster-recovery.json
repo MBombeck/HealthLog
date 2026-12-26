@@ -2226,7 +2226,8 @@
         "seriesId": null,
         "createdAt": "2026-05-05T05:32:01.000Z",
         "updatedAt": "2026-05-05T05:33:01.000Z",
-        "deletedAt": "<tombstone>"
+        "deletedAt": "<tombstone>",
+        "deletedQuestions": []
       },
       {
         "id": "<id:90>",
@@ -2243,7 +2244,10 @@
         "seriesId": "<id:87>",
         "createdAt": "2026-05-05T05:32:00.000Z",
         "updatedAt": "2026-05-05T05:33:00.000Z",
-        "deletedAt": null
+        "deletedAt": null,
+        "deletedQuestions": [
+          "rt-Encounter-deletedQuestions"
+        ]
       }
     ],
     "EncounterQuestion": [
@@ -5434,6 +5438,9 @@
             "createdAt": "2026-05-05T07:07:01.000Z",
             "updatedAt": "2026-05-05T07:08:01.000Z"
           }
+        ],
+        "deletedQuestions": [
+          "rt-Encounter-deletedQuestions"
         ],
         "createdAt": "2026-05-05T05:32:00.000Z",
         "updatedAt": "2026-05-05T05:33:00.000Z",

@@ -37,6 +37,8 @@ const READS =
 const READERS: Record<string, string> = {
   "app/api/encounters/route.ts": "the visit list",
   "app/api/encounters/[id]/route.ts": "the visit",
+  "app/api/encounters/[id]/questions/route.ts":
+    "one more question, and the refusal of a deleted one; no read",
   "app/api/encounters/[id]/restore/route.ts": "the restored visit",
   "app/api/insights/presence/route.ts":
     "whether one is open, for the report picker; never the text",
@@ -55,6 +57,8 @@ const READERS: Record<string, string> = {
   "lib/fhir/resources/visit-questions.ts": "the FHIR document",
   "lib/openapi/routes/insights/schemas.ts": "the presence schema",
   "lib/queries/use-insights-presence.ts": "the presence type",
+  "lib/sync/tombstone-repost-response.ts":
+    "the refusal's error code, by its name; no read",
 };
 
 const SOURCES = walkSourceFiles(SRC, {

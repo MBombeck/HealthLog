@@ -217,9 +217,7 @@ export function ShareLinkCreateForm({
   const [selectedLeaves, setSelectedLeaves] = useState<
     ReadonlySet<ReportLeafId>
   >(() => new Set<ReportLeafId>());
-  const reportVisit = useReportVisit(selectedLeaves, null, {
-    preselect: false,
-  });
+  const reportVisit = useReportVisit(selectedLeaves, { preselect: false });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [created, setCreated] = useState<ShareLinkCreated | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);

@@ -144,7 +144,7 @@ export function HealthRecordExportPanel() {
   const [selected, setSelected] = useState<ReadonlySet<ReportLeafId>>(
     () => new Set(linkedLeaves),
   );
-  const reportVisit = useReportVisit(selected, linkedRange?.visit);
+  const reportVisit = useReportVisit(selected, { initial: linkedRange?.visit });
   const [seededUserId, setSeededUserId] = useState<string | null>(null);
   // A first run opens the picker: with nothing selected, the standard-report
   // button and the empty groups are the two things the person needs to see.
