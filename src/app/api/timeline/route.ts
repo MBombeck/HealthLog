@@ -15,6 +15,7 @@ import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, returnAllZodIssues } from "@/lib/api-response";
 import { timelineQuerySchema } from "@/lib/day/wire-schemas";
 import { prisma } from "@/lib/db";
+import { heldMeasurementTypes } from "@/lib/http/newer-names";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled, resolveModuleMap } from "@/lib/modules/gate";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
@@ -22,7 +23,8 @@ import { loadTimeline, parseSeriesKeys } from "@/lib/timeline/load-timeline";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 export const GET = apiHandler(async (request: Request) => {
-  const { user, grantId } = await requireRecordAuth("read", "record");
+  const auth = await requireRecordAuth("read", "record");
+  const { user, grantId } = auth;
   const gate = await requireModuleEnabled(user.id, "timeline");
   if (!gate.enabled) return gate.response;
 
@@ -59,6 +61,7 @@ export const GET = apiHandler(async (request: Request) => {
     recordId: user.id,
     query: parsed.data,
     seriesKeys,
+    heldTypes: heldMeasurementTypes(auth, request),
     access: { modules, domainVisible, owner: grantId === null },
     tz,
   });

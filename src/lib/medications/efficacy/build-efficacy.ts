@@ -34,13 +34,15 @@ import {
   getLabHistory,
   detectChangepoints,
 } from "@/lib/mcp/rich-reads";
+import { markerScope, resolveLabReadScope } from "@/lib/labs/lab-read-scope";
 import { labReadingsOnOneScale } from "@/lib/medications/efficacy/lab-series";
-import {
-  resolveMedicationTargets,
-  type MedTarget,
-  type MedTargetTier,
+import { resolveEffectiveTargets } from "@/lib/medications/efficacy/effective-targets";
+import type {
+  MedTarget,
+  MedTargetTier,
 } from "@/lib/medications/med-target-map";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
+import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
 import {
   EFFECT_MEDICATION_INCLUDE,
   loadSegmentedEffects,
@@ -366,7 +368,8 @@ async function buildMetricTarget(
         .sort((a, b) => a.dist - b.dist)[0];
       levelShift = {
         present: true,
-        at: nearest.at,
+        // Noon UTC, so the reader's own zone prints the day it names.
+        at: dateOnlyAtNoonUtc(nearest.at).toISOString(),
         nearStart: nearest.dist <= CHANGEPOINT_NEAR_START_DAYS * DAY_MS,
       };
     } else {
@@ -394,15 +397,26 @@ async function buildMetricTarget(
   };
 }
 
-/** Build the lab-target view (analyte trajectory + before/after over readings). */
+/**
+ * Build the lab-target view (analyte trajectory + before/after over readings)
+ * of one marker. A class target found only by a part of a marker's name
+ * ("LDL" in "VLDL") is labelled as that marker, not as the class's.
+ */
 async function buildLabTarget(
   userId: string,
-  analyte: string,
-  label: string,
+  target: Extract<MedTarget, { kind: "lab" }>,
   primary: boolean,
   pivotMs: number | null,
 ): Promise<EfficacyTargetView> {
-  const hist = await getLabHistory(userId, { analyte, limit: 50 });
+  const { analyte } = target;
+  const scope = target.biomarkerId
+    ? markerScope(target.biomarkerId)
+    : await resolveLabReadScope(userId, analyte);
+  const hist = await getLabHistory(userId, { analyte, limit: 50, scope });
+  const label =
+    scope.kind === "one" && scope.by === "text"
+      ? (hist.analyte ?? target.label)
+      : target.label;
   const readings = labReadingsOnOneScale(
     hist.present ? (hist.readings ?? []) : [],
   );
@@ -459,64 +473,6 @@ function attachSegmented(
       efficacyDisplayFor(mt, view.unit, account.preferences),
     );
   }
-}
-
-/**
- * Resolve the effective targets for a medication: the user's persisted
- * override wins (tier "override"); otherwise the derived ATC/name resolution.
- * Returns the tier + class provenance for the DTO alongside the target list.
- */
-export async function resolveEffectiveTargets(med: {
-  id: string;
-  name: string;
-  treatmentClass: string;
-  atcCode: string | null;
-}): Promise<{
-  tier: MedTargetTier | "override" | "none";
-  cls: string | null;
-  targets: MedTarget[];
-}> {
-  const overrides = await prisma.medicationEfficacyTarget.findMany({
-    where: { medicationId: med.id },
-    orderBy: [{ primary: "desc" }, { createdAt: "asc" }],
-    select: {
-      measurementType: true,
-      primary: true,
-      biomarker: { select: { name: true } },
-    },
-  });
-  const overrideTargets: MedTarget[] = [];
-  for (const row of overrides) {
-    if (row.measurementType) {
-      overrideTargets.push({
-        kind: "metric",
-        measurementType: row.measurementType,
-      });
-    } else if (row.biomarker) {
-      overrideTargets.push({
-        kind: "lab",
-        analyte: row.biomarker.name,
-        label: row.biomarker.name,
-      });
-    }
-  }
-  if (overrideTargets.length > 0) {
-    return { tier: "override", cls: null, targets: overrideTargets };
-  }
-
-  const derived = resolveMedicationTargets({
-    name: med.name,
-    treatmentClass: med.treatmentClass,
-    atcCode: med.atcCode,
-  });
-  if (derived) {
-    return {
-      tier: derived.tier,
-      cls: derived.cls,
-      targets: [...derived.targets],
-    };
-  }
-  return { tier: "none", cls: null, targets: [] };
 }
 
 /**
@@ -660,13 +616,7 @@ export async function buildMedicationEfficacy(
       }
       targets.push(view);
     } else {
-      const view = await buildLabTarget(
-        userId,
-        target.analyte,
-        target.label,
-        primary,
-        pivotMs,
-      );
+      const view = await buildLabTarget(userId, target, primary, pivotMs);
       if (primary && pivotMs === null && view.series.length > 0) {
         pivotMs = Date.parse(view.series[0].t);
         startSource = "firstReading";

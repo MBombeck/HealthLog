@@ -191,6 +191,7 @@
         "seizureEvents": 0,
         "imagingExams": 0,
         "mealEntries": 0,
+        "mealImportKeys": 0,
         "syncExclusions": 0,
         "screenTimeDays": 0,
         "documentFolderSources": 0
@@ -357,6 +358,7 @@
         "ownerId": "round-trip-owner",
         "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": false,
+        "preRestoreCopyId": "<id:2>",
         "cleared": {
           "measurements": 0,
           "medications": 0,
@@ -418,6 +420,7 @@
           "seizureEvents": 0,
           "imagingExams": 0,
           "mealEntries": 0,
+          "mealImportKeys": 0,
           "syncExclusions": 0,
           "screenTimeDays": 0,
           "documentFolderSources": 0
@@ -749,6 +752,7 @@
     "WorkoutTombstone": [],
     "NutrientIntakeDay": [],
     "MealEntry": [],
+    "MealImportKey": [],
     "SyncExclusion": [],
     "DocumentFolderSource": [],
     "ScreenTimeDay": [],
@@ -791,6 +795,7 @@
     "ConsentReceipt": [],
     "DocumentConditionLink": [],
     "ExtractedFact": [],
+    "DocumentContentIndex": [],
     "DocumentImportKey": [],
     "PersonalRecord": [],
     "UserAchievement": [],

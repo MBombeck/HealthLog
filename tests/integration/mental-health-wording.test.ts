@@ -170,6 +170,35 @@ describe("the wording a check-in records", () => {
     expect(quiet.crisis).toBeNull();
   });
 
+  it("records English for a Chinese reader, whose language has no text yet", async () => {
+    const created = await submit({
+      instrument: "WHO5",
+      items: [3, 3, 3, 3, 3],
+      locale: "zh-CN",
+    });
+    expect(created.assessment.locale).toBe("zh-CN");
+    expect(created.assessment.wording).toBe("original_en");
+  });
+
+  it("picks the crisis numbers by the region the client sends, on a total of 1", async () => {
+    // Why a client sends its app language with the region and never the
+    // `language` of the wording answer: that one says "en" to a reader in
+    // Beijing and names no country to a reader in Vienna.
+    for (const [locale, emergencyNumber] of [
+      ["zh-Hans-CN", "120"],
+      ["en-US", "911"],
+      ["ko-KR", "119"],
+      ["en", "112"],
+    ] as const) {
+      const created = await submit({
+        instrument: "PHQ9",
+        items: PHQ9_ITEM9,
+        locale,
+      });
+      expect(created.crisis?.emergencyNumber, locale).toBe(emergencyNumber);
+    }
+  });
+
   it("refuses a switch that is not a boolean", async () => {
     const result = await callRoute(createAssessment, {
       method: "POST",

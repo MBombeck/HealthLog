@@ -3,7 +3,7 @@
 /**
  * The theme choice, in the three places it is offered: the avatar menu on the
  * phone, the avatar menu in the sidebar, and the Display card in Settings >
- * Account. One option list and one source of truth, the `ThemeProvider`
+ * Account (`theme-segmented.tsx`, apart so the shell does not load it). One option list and one source of truth, the `ThemeProvider`
  * (`useTheme`, which resolves "system" against the device through
  * `resolveTheme`), so a choice made in one place shows as chosen in the others.
  */
@@ -11,7 +11,6 @@ import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 
 import { useTheme } from "@/components/theme-provider";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Segmented } from "@/components/ui/segmented";
 import { useTranslations } from "@/lib/i18n/context";
 import type { ThemeChoice } from "@/lib/pwa/theme-color";
 
@@ -49,25 +48,5 @@ export function ThemeMenuItems() {
         </DropdownMenuItem>
       ))}
     </>
-  );
-}
-
-/** The same choice as a segmented row, for Settings > Account > Display. */
-export function ThemeSegmented() {
-  const { theme, setTheme } = useTheme();
-  const { t } = useTranslations();
-  return (
-    <Segmented
-      mode="toggle"
-      slot="theme-choice"
-      label={t("nav.theme")}
-      value={theme}
-      onChange={setTheme}
-      options={THEME_OPTIONS.map(({ value, icon, labelKey }) => ({
-        value,
-        icon,
-        label: t(labelKey),
-      }))}
-    />
   );
 }

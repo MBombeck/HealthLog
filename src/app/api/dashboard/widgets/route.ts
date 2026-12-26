@@ -154,6 +154,7 @@ const layoutSchema = z.object({
           .array(z.enum(NIGHT_OVERLAY_KINDS))
           .max(MAX_NIGHT_OVERLAY_LINES)
           .optional(),
+        showRestingHeartRate: z.boolean().optional(),
       }),
     )
     .optional(),

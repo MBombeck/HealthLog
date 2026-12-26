@@ -71,6 +71,12 @@ const dashboardChartOverlayPrefs = z.object({
     .describe(
       "The night metrics the sleep timeline (`sleepNight`) draws over its stages, at most two. Absent means none chosen. Preserved when a PUT omits it.",
     ),
+  showRestingHeartRate: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether the pulse page (`pulse`) draws the resting heart rate beside the pulse. Absent means it does. Preserved when a PUT omits it.",
+    ),
 });
 
 // The layout shape shared by GET/PUT/DELETE. Every field except `version` is
@@ -402,6 +408,12 @@ const chartOverlayPrefsPutBody = z
           .optional()
           .describe(
             "The night metrics the sleep timeline (`chartKey: sleepNight`) draws over its stages, at most two. Omitting it stores the slot without the field, which draws none.",
+          ),
+        showRestingHeartRate: z
+          .boolean()
+          .optional()
+          .describe(
+            "Whether the pulse page (`chartKey: pulse`) draws the resting heart rate beside the pulse. Never chosen, it does. Omitting it keeps the stored choice.",
           ),
       })
       .describe(

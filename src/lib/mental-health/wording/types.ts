@@ -60,7 +60,8 @@ export type LocaleWording = Readonly<Record<InstrumentId, InstrumentWording>>;
  * - `unvalidated_translation`: HealthLog's own translation, for a language
  *   without a validated version;
  * - `original_en`: the English original, chosen by a reader whose language
- *   has its own text (or whose language the app does not ship).
+ *   has its own text, or shown because their language has none (`zh-CN`, and
+ *   any language the app does not ship).
  */
 export const ASSESSMENT_WORDINGS = [
   "validated",

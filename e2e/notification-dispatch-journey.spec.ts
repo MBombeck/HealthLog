@@ -63,6 +63,7 @@ import type { Page } from "@playwright/test";
 import { E2E_NOTIFY, NOTIFY_STORAGE_STATE_PATH } from "./setup/global-setup";
 import { NOTIFICATION_BASE_URL } from "./setup/notification-server";
 import {
+  ageMedicationByOneDay,
   notificationAccountId,
   resetNotificationFixture,
 } from "./setup/notification-fixture";
@@ -374,9 +375,9 @@ async function pinAccountClockToMidday(page: Page): Promise<void> {
 }
 
 /**
- * A medication with a morning window and reminders on. With the account's
- * clock pinned to early afternoon the window is hours closed, which is the
- * state the sweep dispatches for.
+ * A medication added yesterday, with a morning window and reminders on. With
+ * the account's clock pinned to midday today's window is hours closed, which is
+ * the state the sweep dispatches for.
  */
 async function createOverdueMedication(page: Page): Promise<string> {
   const res = await fromPage<{ id: string }>(page, "/api/medications", {
@@ -391,6 +392,7 @@ async function createOverdueMedication(page: Page): Promise<string> {
   expect(res.status, "the medication was created").toBe(201);
   const id = res.data?.id;
   expect(id, "the create returned an id").toBeTruthy();
+  await ageMedicationByOneDay(id as string);
   return id as string;
 }
 

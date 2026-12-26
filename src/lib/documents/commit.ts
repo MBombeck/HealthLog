@@ -28,7 +28,12 @@ import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { decryptFactData } from "@/lib/documents/store";
-import { rememberImportAlias } from "@/lib/labs/biomarker-aliases";
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
+import {
+  namesOfSeveralMarkers,
+  rememberImportAlias,
+} from "@/lib/labs/biomarker-aliases";
+import { loadMarkerIndex, resolveInIndex } from "@/lib/labs/biomarker-resolve";
 import {
   resolveOrMintBiomarker,
   type MintedBiomarker,
@@ -113,6 +118,121 @@ export interface ObservationChoice {
   rememberAlias?: boolean;
 }
 
+/** The name as the document prints it, whatever the person typed over it. */
+function printedNameOf(data: ObservationFactData): string {
+  return data.printedLabel ?? data.label;
+}
+
+/**
+ * The staged values among `facts` whose printed name this confirm files under
+ * more than one marker, so none of them teaches the name to one marker.
+ */
+export async function factsWithSharedNames(
+  userId: string,
+  facts: readonly ExtractedFact[],
+  chosen: ReadonlyMap<string, string>,
+): Promise<ReadonlySet<string>> {
+  const observations = facts
+    .filter((fact) => fact.factType === "OBSERVATION")
+    .map((fact) => ({
+      id: fact.id,
+      data: decryptFactData(fact.dataEncrypted) as ObservationFactData,
+    }));
+  if (observations.length < 2) return new Set();
+  const index = await loadMarkerIndex(prisma, userId);
+  const several = namesOfSeveralMarkers(
+    observations.map(({ id, data }) => ({
+      printed: printedNameOf(data),
+      marker:
+        chosen.get(id) ??
+        resolveInIndex(
+          index,
+          data.label,
+          typeof data.value === "number" ? data.unit : null,
+        )?.marker.id ??
+        `new:${foldForMatch(data.label)}`,
+    })),
+  );
+  return new Set(
+    observations
+      .filter(({ data }) => several.has(foldForMatch(printedNameOf(data))))
+      .map(({ id }) => id),
+  );
+}
+
+/**
+ * The marker a reading goes to. The one the person chose wins; otherwise the
+ * label resolves through the account's names, aliases and the catalog, or a
+ * marker is minted. A marker the person named, by picking it or by typing its
+ * name over a printed one nothing answered to, remembers the printed name.
+ */
+async function observationMarker(
+  userId: string,
+  data: ObservationFactData,
+  choice: ObservationChoice,
+  range: { low: number | null; high: number | null },
+): Promise<MintedBiomarker> {
+  const remembers = choice.rememberAlias !== false;
+  if (choice.biomarkerId) {
+    const chosen = await prisma.biomarker.findFirst({
+      where: { id: choice.biomarkerId, userId },
+      select: {
+        id: true,
+        name: true,
+        unit: true,
+        lowerBound: true,
+        upperBound: true,
+        panel: true,
+        analyteKey: true,
+      },
+    });
+    if (!chosen) {
+      throw new FactCommitError(
+        "observation.unknownBiomarker",
+        "The chosen marker does not exist",
+      );
+    }
+    if (remembers) {
+      await rememberImportAlias(prisma, userId, chosen, printedNameOf(data));
+    }
+    return chosen;
+  }
+  // Only a retyped name asks which markers there were before this one.
+  const index = data.printedLabel
+    ? await loadMarkerIndex(prisma, userId)
+    : undefined;
+  const known = new Set(index?.markers.map((m) => m.id));
+  const printedResolves =
+    index !== undefined &&
+    resolveInIndex(
+      index,
+      printedNameOf(data),
+      typeof data.value === "number" ? data.unit : null,
+    ) !== null;
+  const marker = await resolveOrMintBiomarker(
+    userId,
+    {
+      analyte: data.label,
+      unit: data.unit ?? "",
+      // A text result mints with the window printed beside it as well: the
+      // marker's next number is judged against it.
+      referenceLow: range.low,
+      referenceHigh: range.high,
+      panel: null,
+    },
+    { index },
+  );
+  if (
+    data.printedLabel &&
+    remembers &&
+    !printedResolves &&
+    known.has(marker.id)
+  ) {
+    await rememberImportAlias(prisma, userId, marker, data.printedLabel);
+  }
+  return marker;
+}
+
 async function commitObservation(
   userId: string,
   data: ObservationFactData,
@@ -177,43 +297,10 @@ async function commitObservation(
     });
   }
 
-  // The marker the person chose wins; otherwise the label resolves through
-  // the account's names, aliases and the catalog, or a marker is minted.
-  let biomarker: MintedBiomarker;
-  if (choice.biomarkerId) {
-    const chosen = await prisma.biomarker.findFirst({
-      where: { id: choice.biomarkerId, userId },
-      select: {
-        id: true,
-        name: true,
-        unit: true,
-        lowerBound: true,
-        upperBound: true,
-        panel: true,
-        analyteKey: true,
-      },
-    });
-    if (!chosen) {
-      throw new FactCommitError(
-        "observation.unknownBiomarker",
-        "The chosen marker does not exist",
-      );
-    }
-    if (choice.rememberAlias !== false) {
-      await rememberImportAlias(prisma, userId, chosen, data.label);
-    }
-    biomarker = chosen;
-  } else {
-    biomarker = await resolveOrMintBiomarker(userId, {
-      analyte: data.label,
-      unit: isQualitative ? (data.unit ?? "") : (data.unit as string),
-      // A text result mints with the window printed beside it as well: the
-      // marker's next number is judged against it.
-      referenceLow: sourceLow,
-      referenceHigh: sourceHigh,
-      panel: null,
-    });
-  }
+  const biomarker = await observationMarker(userId, data, choice, {
+    low: sourceLow,
+    high: sourceHigh,
+  });
   // A unit that differs from an EXISTING marker's is converted when the
   // marker's analyte is known and the registry has the pair (a document states
   // "6.1 mmol/L" against a marker stored in mg/dL), keeping what the document

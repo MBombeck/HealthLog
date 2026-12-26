@@ -33,7 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { apiPatch, apiPost, apiPut } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -49,26 +49,34 @@ import {
   type InventoryItem,
 } from "./inventory-shared";
 import { Segmented } from "@/components/ui/segmented";
+import { isCalendarDateKey } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 /**
  * Both dates the row carries are entered — and were always stored — as a
- * calendar day at the browser's local midnight. Reading them back in the
+ * calendar day at midnight in the profile's zone. Reading them back in the
  * same zone is what makes the value the user typed the value they see;
  * pinning to UTC would slide the day for anyone east of Greenwich.
  */
-export function toLocalDayInput(iso: string | null | undefined): string {
+export function toLocalDayInput(
+  iso: string | null | undefined,
+  timeZone: string,
+): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return userDayKey(d, timeZone);
 }
 
 /** The inverse: a `yyyy-MM-dd` day back to the instant the API stores. */
-export function fromLocalDayInput(day: string): string | null {
-  if (!day) return null;
-  const at = new Date(`${day}T00:00:00`);
-  return Number.isNaN(at.getTime()) ? null : at.toISOString();
+export function fromLocalDayInput(
+  day: string,
+  timeZone: string,
+): string | null {
+  return isCalendarDateKey(day)
+    ? startOfLocalDayKey(day, timeZone).toISOString()
+    : null;
 }
 
 /** Default container kind for the register flow, from the delivery form. */
@@ -102,6 +110,7 @@ export function AddInventoryDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const queryClient = useQueryClient();
   const [quantity, setQuantity] = useState(
     defaultUnitsTotal && defaultUnitsTotal >= 1 && defaultUnitsTotal <= 1000
@@ -137,9 +146,7 @@ export function AddInventoryDialog({
         // The wire field carries UNITS (v1.16.10 symmetric naming).
         unitsTotal: units,
         containerType,
-        printedExpiry: expiry
-          ? new Date(`${expiry}T00:00:00`).toISOString()
-          : null,
+        printedExpiry: fromLocalDayInput(expiry, timeZone),
         // Trimmed to null so a field the user opened and left blank stores
         // absence rather than an empty string.
         manufacturer: manufacturer.trim() || null,
@@ -339,14 +346,15 @@ export function AdjustInventoryDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const queryClient = useQueryClient();
   // v1.18.3 (iOS#31) — an unknown remaining count (null) pre-fills empty,
   // not the literal "null"; the operator types the corrected figure.
   const [value, setValue] = useState(
     item.unitsRemaining == null ? "" : String(item.unitsRemaining),
   );
-  const initialExpiry = toLocalDayInput(item.printedExpiry);
-  const initialOpened = toLocalDayInput(item.firstUseAt);
+  const initialExpiry = toLocalDayInput(item.printedExpiry, timeZone);
+  const initialOpened = toLocalDayInput(item.firstUseAt, timeZone);
   const [expiry, setExpiry] = useState(initialExpiry);
   const [opened, setOpened] = useState(initialOpened);
   const initialManufacturer = item.manufacturer ?? "";
@@ -375,10 +383,10 @@ export function AdjustInventoryDialog({
         // ride along. A cleared field sends null, which is a deliberate
         // "there is no such date" — not the same as leaving it alone.
         ...(expiry !== initialExpiry && {
-          printedExpiry: fromLocalDayInput(expiry),
+          printedExpiry: fromLocalDayInput(expiry, timeZone),
         }),
         ...(opened !== initialOpened && {
-          markAsFirstUseAt: fromLocalDayInput(opened),
+          markAsFirstUseAt: fromLocalDayInput(opened, timeZone),
         }),
         ...(manufacturer.trim() !== initialManufacturer.trim() && {
           manufacturer: manufacturer.trim() || null,

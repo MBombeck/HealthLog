@@ -6,6 +6,7 @@
  * a body field — it is narrowed from the session in the handler.
  */
 import { z } from "zod/v4";
+import { locales } from "@/lib/i18n/config";
 import {
   INSTRUMENTS,
   type InstrumentId,
@@ -108,6 +109,11 @@ export const listAssessmentsSchema = z.object({
   instrument: assessmentInstrumentEnum.optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+});
+
+/** `GET /api/mental-health/wording`: one of the app languages, always named. */
+export const questionnaireWordingQuerySchema = z.object({
+  locale: z.enum(locales),
 });
 
 export type CreateAssessmentInput = z.infer<typeof createAssessmentSchema>;

@@ -81,6 +81,7 @@ async function writeBriefing(
         ...(prompt.briefingForm === "short"
           ? { briefingForm: prompt.briefingForm }
           : {}),
+        ...prompt.pregnancyFingerprint,
       }),
     },
   });

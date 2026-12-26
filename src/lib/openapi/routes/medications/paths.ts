@@ -119,6 +119,7 @@ import {
   medicationApiEndpointDisabled,
   reminderPhaseConfig,
   medicationSideEffect,
+  sideEffectTaxonomy,
 } from "./schemas";
 import { IMPORT_RATE_LIMIT_DOC } from "@/lib/import/import-rate-limit-policy";
 import { phaseConfigSchema } from "@/lib/validations/phase-config";
@@ -159,7 +160,7 @@ const bulkIntakeEntry = z
     scheduledFor: isoDateTime()
       .optional()
       .describe(
-        "ISO instant; defaults to `takenAt` then now() when omitted. On a take the same rule as `POST /api/medications/{id}/intake`: A take that names a real slot of the medication counts for it when the slot lies behind the take (however late) or the take sits inside the slot's window, from its early grace on (a 20:00 dose taken at 19:30 counts for 20:00). A slot further ahead does not bind: the take answers the slot its own time falls into, or none. For a dose that is not open yet, send `forceSlotInstant`.",
+        "ISO instant; defaults to `takenAt` then now() when omitted. On a take the same rule as `POST /api/medications/{id}/intake`: A take that names a real slot of the medication counts for it when the slot lies behind the take (however late), when it is at most 60 minutes ahead of it (a 20:00 dose taken at 19:30 counts for 20:00, whatever its window), or when the take sits inside the slot's window, from its early grace on. A slot further ahead does not bind: the take answers the slot its own time falls into, or none. For a dose that is not open yet, send `forceSlotInstant`.",
       ),
     takenAt: isoDateTime()
       .optional()
@@ -250,7 +251,7 @@ const bulkIntakeEntryResult = z
       .nullable()
       .optional()
       .describe(
-        "On `alreadyTaken`, and since v1.49.0 on a `force_slot_occupied` skip: when the take that holds the slot was recorded (null when a skip holds it).",
+        "On `alreadyTaken`, and since v1.49.0 on a `force_slot_occupied` skip: when the take that holds the slot was recorded. Since v1.51.0 always set on that skip: only a recorded take refuses a pin.",
       ),
     takenVia: z
       .enum([
@@ -265,7 +266,7 @@ const bulkIntakeEntryResult = z
       .nullable()
       .optional()
       .describe(
-        "On `alreadyTaken`, and since v1.49.0 on a `force_slot_occupied` skip: where the slot's take came from (null for takes before migration 0515, and when a skip holds the slot).",
+        "On `alreadyTaken`, and since v1.49.0 on a `force_slot_occupied` skip: where the slot's take came from (null for takes before migration 0515).",
       ),
     slotInstant: isoDateTime()
       .nullable()
@@ -691,7 +692,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "List a medication's side-effect log",
       description:
-        "The record's side-effect entries for this medication, newest first, optionally bounded by a window. `from` is inclusive and `to` is EXCLUSIVE. Notes are decrypted on read and the ciphertext column never leaves the server. Delegable at READ level over the `medications` section. Cookie or Bearer auth.",
+        "The record's side-effect entries for this medication, newest first, optionally bounded by a window, and in `taxonomy` the entries the medication offers, also while the log is empty. `from` is inclusive and `to` is EXCLUSIVE. Notes are decrypted on read and the ciphertext column never leaves the server. Delegable at READ level over the `medications` section. Cookie or Bearer auth.",
       requestParams: {
         path: z.object({ id: z.string() }),
         query: listSideEffectsQuery,
@@ -707,6 +708,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
                 z.object({
                   items: z.array(medicationSideEffect),
                   meta: z.object({ total: z.number().int().nonnegative() }),
+                  taxonomy: sideEffectTaxonomy,
                 }),
                 "ListMedicationSideEffectsEnvelope",
               ),
@@ -725,7 +727,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Log a side effect",
       description:
-        "Records one entry against the medication. The category is derived server-side from `entry`, so a client cannot stamp a row with one that contradicts it. The note is encrypted at rest. Rate-limited 30/min keyed on the ACTOR, which is the condition this verb was admitted for delegation on: a delegate burns their own allowance rather than locking the owner out of their own log, and cannot collect a fresh one by switching records. Delegable at WRITE level over the `medications` section. Body capped at 64 KiB. Cookie or Bearer auth.",
+        "Records one entry against the medication. Every entry is taken for every medication, offered in its `taxonomy` or not. `OTHER` needs a note: without one the answer is 422 with `meta.errorCode` `medication.sideEffect.noteRequired`, and nothing is stored. The category is derived server-side from `entry`, so a client cannot stamp a row with one that contradicts it. The note is encrypted at rest. Rate-limited 30/min keyed on the ACTOR, which is the condition this verb was admitted for delegation on: a delegate burns their own allowance rather than locking the owner out of their own log, and cannot collect a fresh one by switching records. Delegable at WRITE level over the `medications` section. Body capped at 64 KiB. Cookie or Bearer auth.",
       requestParams: { path: z.object({ id: z.string() }) },
       requestBody: {
         required: true,
@@ -923,7 +925,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "422": {
           description:
-            "Body validation failed (multi-issue), or one of three coded refusals: `medications.intake.taken_at.before_start` when the edited take predates the medication's start day in the record's timezone, `medications.intake.force_slot.invalid` when the pinned instant is not a real slot, and `medications.intake.force_slot.occupied` when it is a real slot that another live dose already holds (since v1.49.0 with `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` of the dose that holds it), or when the corrected dose would move onto a slot that already holds a take (nothing changes; the dose stays where it was).",
+            "Body validation failed (multi-issue), or one of three coded refusals: `medications.intake.taken_at.before_start` when the edited take predates the medication's start day in the record's timezone, `medications.intake.force_slot.invalid` when the pinned instant is not a real slot, and `medications.intake.force_slot.occupied` when it is a real slot that already holds another take the person recorded, or when the corrected dose would move onto such a slot (nothing changes; the dose stays where it was; `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and the take that holds it). Since v1.51.0 a skip, a missed dose and an automatically recorded one give way to the take.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "401": stdResponses["401"],
@@ -1735,7 +1737,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         ...recordWriteRateLimitResponse,
         "422": {
           description:
-            "Body validation failed (multi-issue envelope), or `meta.errorCode` names the refusal: `medications.intake.injection_site.disallowed`, `medications.intake.force_slot.invalid`, `medications.intake.force_slot.occupied` (the pinned slot already holds a recorded take or skip; since v1.49.0 `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and the take that holds it, both null when a skip holds it, the way an `alreadyTaken` answer does), or (v1.42.0) `medication.intake.notTracked` when the medication is kept as a record only (`trackIntake: false`). Its stored history stays; a new dose is refused rather than stored and counted nowhere. The check runs after ownership, so a foreign medication is still a 404.",
+            "Body validation failed (multi-issue envelope), or `meta.errorCode` names the refusal: `medications.intake.injection_site.disallowed`, `medications.intake.force_slot.invalid`, `medications.intake.force_slot.occupied` (the pinned slot already holds a take the person recorded; since v1.49.0 `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and that take, the way an `alreadyTaken` answer does. Since v1.51.0 a skip, a missed dose and an automatically recorded one do not refuse the pin: the take replaces them, and `meta.takenAt` is always set), or (v1.42.0) `medication.intake.notTracked` when the medication is kept as a record only (`trackIntake: false`). Its stored history stays; a new dose is refused rather than stored and counted nowhere. The check runs after ownership, so a foreign medication is still a 404.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },
