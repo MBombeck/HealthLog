@@ -182,9 +182,7 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
           >
             <span>
               {t("insights.sleep.hypnogram.wokeOn", {
-                date: fmt.dateWithWeekdaySmart(
-                  new Date(`${shownNight}T12:00:00.000Z`),
-                ),
+                date: fmt.dateWithWeekdaySmart(shownNight),
               })}
             </span>
             {session ? (

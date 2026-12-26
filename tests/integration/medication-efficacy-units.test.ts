@@ -3,12 +3,16 @@
  * reads glucose in mmol/L and weight in pounds (#1406). A GLP-1 resolves to
  * both targets; each must come back in the account's unit — series, before /
  * after means, the reference band and the unit symbol — while an mg/dL,
- * metric account keeps the stored figures.
+ * metric account keeps the stored figures. And for accounts whose readings
+ * stand on another UTC day than their own.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { buildMedicationEfficacy } from "@/lib/medications/efficacy/build-efficacy";
+import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
+import { shiftDateKey } from "@/lib/tz/format";
+import { localHmAsUtc, startOfLocalDayKey } from "@/lib/tz/local-day";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -120,4 +124,65 @@ describe("medication efficacy in the account's unit", () => {
     expect(weight.unit).toBe("kg");
     expect(weight.series[0].value).toBe(100);
   });
+});
+
+describe("medication efficacy on the account's own days", () => {
+  // Readings near the local midnight stand on another UTC day. The start is a
+  // day in the person's calendar, so the day before it is "before".
+  it.each([
+    ["America/New_York", 20, 0],
+    ["Pacific/Auckland", 6, 30],
+  ])(
+    "names each reading's local day in %s at %i:%i",
+    async (timezone, hour, minute) => {
+      const prisma = getPrismaClient();
+      const user = await prisma.user.create({
+        data: {
+          username: `efficacy-days-${hour}`,
+          email: `efficacy-days-${hour}@example.test`,
+          timezone,
+        },
+      });
+      const days = Array.from({ length: 60 }, (_, i) =>
+        shiftDateKey("2026-03-01", i - 30),
+      );
+      await prisma.measurement.createMany({
+        data: days.map((day) => ({
+          userId: user.id,
+          type: "WEIGHT" as const,
+          value: day < "2026-03-01" ? 100 : 90,
+          unit: "kg",
+          source: "MANUAL" as const,
+          measuredAt: localHmAsUtc(
+            startOfLocalDayKey(day, timezone),
+            timezone,
+            hour,
+            minute,
+          ),
+        })),
+      });
+      await recomputeUserRollups(user.id, { to: NOW });
+      const med = await prisma.medication.create({
+        data: {
+          userId: user.id,
+          name: "Semaglutide",
+          dose: "1 mg",
+          treatmentClass: "GENERIC",
+          atcCode: "A10BJ06",
+          trackIntake: false,
+          startsOn: new Date(PIVOT),
+        },
+      });
+      const dto = await buildMedicationEfficacy(
+        user.id,
+        med.id,
+        timezone,
+        new Date(NOW.getTime() + DAY),
+      );
+      const weight = dto!.targets.find((t) => t.key === "WEIGHT")!;
+      expect(weight.series.map((p) => p.t)).toEqual(days);
+      expect(weight.beforeAfter.before).toMatchObject({ mean: 100, count: 30 });
+      expect(weight.beforeAfter.after).toMatchObject({ mean: 90, count: 30 });
+    },
+  );
 });

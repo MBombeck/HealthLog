@@ -1047,7 +1047,7 @@ const seriesBatchRowSchema = z.object({
       "The day's mean (spot metrics) or total (cumulative). A row of a coarser tier (a window longer than the daily cap) carries the average day of its bucket, the same quantity: a spot metric's mean of its daily means, a cumulative metric's total over the days of the bucket that hold a reading.",
     ),
   measuredAt: isoDateTime().describe(
-    "Day-bucket start (ISO-8601): the user's local midnight. A window longer than the daily cap is served from a coarser tier (a UTC day, week or month); its rows are stamped at noon UTC of the bucket's first day, which falls inside the bucket's own week or month in every zone.",
+    "Day-bucket start (ISO-8601): the user's local midnight. A window longer than the daily cap whose history reaches back more than a year is served from a coarser tier (a UTC week or month); its rows are stamped at noon UTC of the bucket's first day, which falls inside the bucket's own week or month in every zone.",
   ),
   count: z
     .number()

@@ -16,6 +16,7 @@ import { readDailySeries } from "@/lib/measurements/daily-series-read";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { bucketTimeSeries } from "@/lib/charts/bucket-time-series";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import {
   readMetricTable,
@@ -180,10 +181,12 @@ describe("get_metric_table — the chart's numbers", () => {
     });
     const weeks = bucketTimeSeries(
       days.map((row) => ({
-        timestamp: new Date(row.measuredAt),
+        timestamp: dayKeyAsUtcMidnight(
+          userDayKey(new Date(row.measuredAt), TZ),
+        ),
         values: { PULSE: row.value },
       })),
-      { bucket: "week", timeZone: TZ, weekStart: 1 },
+      { bucket: "week", weekStart: 1 },
     );
     const byWeek = new Map(table!.rows.map((row) => [row[0], row[1]]));
     expect(weeks.points.length).toBeGreaterThan(10);

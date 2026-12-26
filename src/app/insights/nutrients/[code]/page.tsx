@@ -285,7 +285,7 @@ function ValuesSheet({
           <ListItem
             key={d.day}
             data-day={d.day}
-            title={fmt.dateWithWeekdaySmart(`${d.day}T12:00:00Z`)}
+            title={fmt.dateWithWeekdaySmart(d.day)}
             meta={nutrientDaySources(d, t)}
             trailing={amount(code, d.amount)}
           />

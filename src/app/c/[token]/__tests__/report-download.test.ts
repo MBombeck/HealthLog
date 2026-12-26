@@ -131,6 +131,20 @@ function report(): DoctorReportData {
     medications: [],
     mood: null,
     wellnessScores: null,
+    allergies: [
+      {
+        substance: "Penicillin",
+        category: "MEDICATION",
+        type: "ALLERGY",
+        severity: "SEVERE",
+        status: "ACTIVE",
+        reaction: null,
+        reactionUnreadable: true,
+      },
+    ],
+    familyHistory: [
+      { relationship: "MOTHER", condition: "Hypertension", ageAtOnset: 50 },
+    ],
   } as DoctorReportData;
 }
 
@@ -188,6 +202,26 @@ describe("GET /c/{token}/fhir", () => {
     };
     expect(bundle.resourceType).toBe("Bundle");
     expect(bundle.type).toBe("document");
+  });
+
+  it("carries the allergies and the family history the page shows", async () => {
+    const res = await getFhir(req(), params);
+    const bundle = (await res.json()) as {
+      entry: {
+        resource: { resourceType: string; note?: { text: string }[] };
+      }[];
+    };
+    const allergy = bundle.entry.find(
+      (e) => e.resource.resourceType === "AllergyIntolerance",
+    );
+    expect(JSON.stringify(allergy)).toContain("Penicillin");
+    // Stored but unreadable is said, not passed off as "no reaction".
+    expect(allergy?.resource.note?.map((n) => n.text)).toContain(
+      "A reaction is recorded but could not be read.",
+    );
+    expect(bundle.entry.map((e) => e.resource.resourceType)).toContain(
+      "FamilyMemberHistory",
+    );
   });
 
   it("carries no Coverage — the insurance leaf cannot reach this path", async () => {

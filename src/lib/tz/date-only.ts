@@ -107,6 +107,25 @@ export function dateOnlyInstantKey(value: Date, timezone: string): string {
 }
 
 /**
+ * The calendar date named by a value that is either a stated date or a real
+ * instant (a lab draw, a dose change, a point of an effect series). A bare
+ * `YYYY-MM-DD` key is that date and the noon-UTC anchor its UTC date, in every
+ * zone; any other instant is the day it falls on in `timezone`. Unlike
+ * {@link dateOnlyInstantKey}, UTC midnight is an instant here: it is eight in
+ * the evening in New York, an ordinary time for a reading or a dose.
+ */
+export function statedOrInstantDayKey(
+  at: string | Date,
+  timezone: string,
+): string {
+  if (typeof at === "string" && isDateOnlyKey(at)) return at;
+  const instant = new Date(at);
+  return isNoonUtcAnchor(instant)
+    ? dateOnlyKey(instant)
+    : userDayKey(instant, timezone);
+}
+
+/**
  * The calendar date a stored date of birth names, in its owner's `timezone`.
  * The web and the managed profiles store an anchor; the iOS app sent the
  * instant its date picker returned. {@link dateOnlyInstantKey} reads both.

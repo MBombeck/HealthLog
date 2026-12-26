@@ -387,38 +387,9 @@
     "emergency": {
       "title": "Emergency information",
       "subtitle": "For use in an acute situation. Self-reported; confirm where possible.",
-      "none": "Not recorded",
       "unreadable": "Stored value could not be read",
-      "bloodType": "Blood type",
-      "bloodTypeUnknown": "Unknown",
-      "bloodTypeValues": {
-        "A_POS": "A positive",
-        "A_NEG": "A negative",
-        "B_POS": "B positive",
-        "B_NEG": "B negative",
-        "AB_POS": "AB positive",
-        "AB_NEG": "AB negative",
-        "O_POS": "O positive",
-        "O_NEG": "O negative"
-      },
-      "severeAllergies": "Severe allergies",
       "activeMedications": "Current medications",
-      "chronicConditions": "Chronic conditions",
-      "implants": "Implants and devices",
-      "advanceDirective": "Advance directive",
-      "advanceDirectiveValues": {
-        "EXISTS": "Exists",
-        "NONE": "None",
-        "UNKNOWN": "Not stated"
-      },
-      "organDonor": "Organ donor",
-      "organDonorValues": {
-        "YES": "Yes",
-        "NO": "No",
-        "UNKNOWN": "Not stated"
-      },
-      "contacts": "Emergency contacts",
-      "notes": "Additional notes"
+      "chronicConditions": "Chronic conditions"
     },
     "vitalsTitle": "Vital signs: summary",
     "colParameter": "Parameter",

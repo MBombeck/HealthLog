@@ -16,6 +16,7 @@
 
 import { localeFromLanguageTag, type Locale } from "./i18n/config";
 import { getDateTimeFormat, getNumberFormat } from "./intl/formatter-cache";
+import { isDateOnlyKey } from "./tz/date-only";
 import { DEFAULT_TIMEZONE, isValidTimezone } from "./tz/format";
 
 /**
@@ -195,7 +196,11 @@ export interface Formatters {
   integer: (value: number) => string;
   /** Percentage, e.g. 0.835 → "83,5 %" in DE / "83.5%" in EN. */
   percent: (value: number, fractionDigits?: number) => string;
-  /** Short date, e.g. "19.02.2026" / "02/19/2026". */
+  /**
+   * Short date, e.g. "19.02.2026" / "02/19/2026". A bare `YYYY-MM-DD` key is
+   * that calendar day in every zone, here and in `dateWithWeekdaySmart`; an
+   * instant falls on its day in the reader's zone.
+   */
   date: (value: DateInput) => string;
   /** Short date without year, e.g. "19.02." / "Feb 19". */
   dateShort: (value: DateInput) => string;
@@ -302,9 +307,11 @@ function shortDateRange(
 
 /** A stated calendar day (`YYYY-MM-DD` or a noon-UTC anchor) as a Date. */
 function calendarDay(value: DateInput): Date {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? new Date(`${value}T12:00:00.000Z`)
-    : asDate(value);
+  return isDayKey(value) ? new Date(`${value}T12:00:00.000Z`) : asDate(value);
+}
+
+function isDayKey(value: DateInput): boolean {
+  return typeof value === "string" && isDateOnlyKey(value);
 }
 
 /**
@@ -333,6 +340,9 @@ export function makeFormatters(
   // probe memoises successful constructions) and fall back to Berlin,
   // matching `formatInUserTz` / `hourInTz` / `isNearUtc`.
   const tz = userTz && isValidTimezone(userTz) ? userTz : DEFAULT_TIMEZONE;
+  // A bare day key is a calendar date, not an instant: it reads as itself in
+  // every zone.
+  const zoneOf = (value: DateInput) => (isDayKey(value) ? "UTC" : tz);
   const hourOpts = hourCycleOptions(timeFormat);
   // Field-order locale for the numeric date renderers. AUTO keeps the
   // user's own locale; DMY/MDY/YMD pin a canonical locale whose default
@@ -371,11 +381,11 @@ export function makeFormatters(
 
     date: (value) =>
       getDateTimeFormat(dateLocale, {
-        timeZone: tz,
+        timeZone: zoneOf(value),
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
-      }).format(asDate(value)),
+      }).format(calendarDay(value)),
 
     dateShort: (value) =>
       getDateTimeFormat(dateLocale, {
@@ -397,10 +407,7 @@ export function makeFormatters(
     },
 
     dateShortSmartCalendar: (value) => {
-      const d =
-        typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
-          ? new Date(`${value}T12:00:00.000Z`)
-          : asDate(value);
+      const d = calendarDay(value);
       const year = getDateTimeFormat(dateLocale, {
         timeZone: "UTC",
         year: "numeric",
@@ -466,13 +473,14 @@ export function makeFormatters(
       }),
 
     dateWithWeekdaySmart: (value) => {
-      const d = asDate(value);
+      const d = calendarDay(value);
+      const zone = zoneOf(value);
       return formatWithUiWeekday(d, dateLocale, intlLocale, {
-        timeZone: tz,
+        timeZone: zone,
         weekday: "short",
         day: "2-digit",
         month: "2-digit",
-        ...(isCurrentYearInTz(d, tz, dateLocale)
+        ...(isCurrentYearInTz(d, zone, dateLocale)
           ? {}
           : { year: "numeric" as const }),
       });

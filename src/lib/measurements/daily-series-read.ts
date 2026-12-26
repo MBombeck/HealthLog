@@ -4,11 +4,13 @@
  * Serves the `GET /api/measurements?aggregate=daily&source=rollup` contract
  * and the batched series endpoint (`GET /api/measurements/series-batch`) from
  * one path, so both read the same numbers. Windows up to the DAY cap are
- * folded live, one row per local calendar day of the user (#1026); longer
- * windows step up to the WEEK / MONTH / YEAR rollup tier. The returned rows
- * match the wire shape the chart client consumes (`{ type, value,
- * measuredAt, count, minValue?, maxValue? }`), with `measuredAt` the instant
- * of the bucket's local midnight.
+ * folded live, one row per local calendar day of the user (#1026). A longer
+ * window goes by the span of the data in it: up to a year of history is still
+ * read as local days, more steps up to the WEEK / MONTH rollup tier. The
+ * returned rows match the wire shape the chart client consumes (`{ type,
+ * value, measuredAt, count, minValue?, maxValue? }`). A row is one quantity
+ * at every grain and from every source: a day, or the average day of its
+ * week or month.
  */
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { type IsoWeekday, sqlWeekStart } from "@/lib/week-start";
@@ -26,13 +28,17 @@ import {
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
 import { withoutReadinessSql } from "@/lib/measurements/computed-readiness";
 import { COMPUTED_READINESS } from "@/lib/sharing/scope";
-import { readTieredRollupSeries } from "@/lib/rollups/measurement-read-wmy";
+import {
+  readTieredRollupSeries,
+  type TieredRollupSeries,
+} from "@/lib/rollups/measurement-read-wmy";
 import {
   buildSourceRankCase,
   oneExternalWriterPerHourSql,
 } from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
-import { isValidTimezone } from "@/lib/tz/format";
+import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { isValidTimezone, shiftDateKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type {
   MeasurementSource,
@@ -55,14 +61,22 @@ export interface DailySeriesRow {
   maxValue?: number | null;
 }
 
+const DAY_MS = 86_400_000;
+
+/** Room for every bucket of a window, so a fold's LIMIT never drops days. */
+function bucketRoom(days: number, grain: Exclude<AggregateGrain, "raw">) {
+  return Math.ceil(days / GRAIN_MIN_DAYS[grain]) + 2;
+}
+
 /**
  * Read one type's daily series for `[from, to]`, one row per local day of
- * the user (or per tier bucket when the window exceeds the DAY cap).
+ * the user (or per week or month once the history in a window longer than the
+ * DAY cap reaches back further than that).
  *
  * `priorityJson` is the user's source-priority ladder (load once per
  * request via `loadUserSourcePriority` and thread it across types so the
- * batched reader doesn't re-query it per type). `cap` defaults to the
- * daily bucket ceiling.
+ * batched reader doesn't re-query it per type). `limit` lowers the window
+ * length past which the read steps up; it never cuts days off the series.
  */
 export async function readDailySeries(opts: {
   userId: string;
@@ -85,155 +99,151 @@ export async function readDailySeries(opts: {
 }): Promise<DailySeriesRow[]> {
   const { userId, type, from, to, priorityJson, partOfDay, sourceEq } = opts;
   const cap = Math.min(opts.limit ?? BUCKET_CAP.daily, BUCKET_CAP.daily);
+  const windowDays = Math.ceil((to.getTime() - from.getTime()) / DAY_MS);
 
-  // v1.19.2 — whole-history step-up for very long ranges. When the
-  // requested window holds more days than the DAY bucket cap can carry,
-  // the daily path below would `LIMIT`/`slice` to `cap` (365) buckets and
-  // silently drop the older history — a multi-year "Alle" range collapsed
-  // to roughly the most recent year. Step UP the bucket tier
-  // (DAY → WEEK → MONTH → YEAR) so the series spans the whole window
-  // inside a sane point budget instead. The chart's own `bucketTimeSeries`
-  // downsampler already renders week / month points for long ranges, so a
-  // coarser server tier is the resolution it would have collapsed to
-  // anyway — minus the truncation. Short / normal ranges (≤ cap days)
-  // never enter this branch and stay byte-identical with the prior daily
-  // path, so there is no perf regression for the common case.
-  const windowDaysFull = Math.ceil(
-    (to.getTime() - from.getTime()) / 86_400_000,
-  );
-  // A part of the day is folded live at every length: the rollups hold whole
-  // days and cannot say which hour a reading was taken in.
-  if (partOfDay) {
-    return readPartOfDaySeries({ ...opts, partOfDay, windowDaysFull, cap });
-  }
-  // The rollups hold the canonical pick across sources, so one source alone
-  // is folded live, weekly past the day cap like a part of the day. So is a
-  // recovery without the stored readiness, which that pick may have chosen.
   const withoutReadiness =
     opts.withoutReadiness && type === COMPUTED_READINESS.type;
-  if (sourceEq || withoutReadiness) {
-    const weekly = windowDaysFull > cap;
-    return readLiveBuckets({
+
+  let grain: "daily" | "weekly" = "daily";
+  if (partOfDay || sourceEq || withoutReadiness) {
+    // The rollups hold whole days and the canonical pick across sources, so
+    // a part of the day, one source alone or a recovery without the stored
+    // readiness (which that pick may have chosen) is folded live at every length
+    // (blood pressure is a few readings a day, so even ten years is one short
+    // fold). Weekly past the cap, by the history there is: a short one read
+    // in weeks would be drawn as days.
+    if (
+      windowDays > cap &&
+      (await historyDays({
+        userId,
+        type,
+        from,
+        to,
+        sourceEq,
+        withoutReadiness,
+      })) > cap
+    ) {
+      grain = "weekly";
+    }
+  } else if (windowDays > cap) {
+    const tiered = await readTierOrMiss({
       userId,
       type,
       from,
       to,
-      cap: weekly ? Math.ceil(windowDaysFull / 7) + 2 : cap,
       priorityJson,
-      grain: weekly ? "weekly" : "daily",
-      timeZone: opts.timeZone ?? (await resolveUserTimezone(userId)),
-      sourceEq,
-      withoutReadiness,
     });
-  }
-  if (windowDaysFull > cap) {
-    // A rollup-table throw here (statement_timeout, deadlock, connection reset)
-    // must not 500 the whole read — treat it as a coverage miss and fall
-    // through to the daily path (which itself falls back to live SQL).
-    let tiered: Awaited<ReturnType<typeof readTieredRollupSeries>> = null;
-    try {
-      tiered = await readTieredRollupSeries({
+    if (tiered && tiered.granularity !== "DAY" && tiered.rows.length > 0) {
+      return withLiveHead(tiered, {
         userId,
         type,
-        // v1.26.0 — pass the resolved `[from, to]` bounds so the tier
-        // reads the REQUESTED window (which may be entirely historic), not a
-        // trailing "to now" slice. `windowDaysFull` still gates entry above and
-        // drives the tier width inside the reader.
         from,
         to,
         priorityJson,
-      });
-    } catch (err) {
-      annotate({
-        meta: {
-          tiered_series_read_threw: true,
-          tiered_series_read_error:
-            err instanceof Error ? err.message : String(err),
-          type,
-        },
+        timeZone: opts.timeZone,
       });
     }
-    if (tiered && tiered.rows.length > 0) {
-      return withLiveHead(tiered, { userId, type, from, priorityJson, opts });
-    }
-    // Coverage miss at every tier — fall through to the daily path, which
-    // folds the live table. The daily fallback still caps at `cap`; the
-    // annotate below records that the long-range read could not step up so
-    // a truncated daily slice is an explicit, logged outcome rather than a
-    // silent one.
-    annotate({
-      meta: {
-        tiered_series_coverage_miss: true,
-        window_days: windowDaysFull,
-        type,
-      },
-    });
   }
 
   // The daily series is cut at the user's own midnight (#1026). The DAY
-  // rollup tier cannot serve it: its buckets are UTC days, so east of UTC a
-  // sample shortly after local midnight counted on the previous day, and
-  // every bucket's UTC-midnight start read as the previous local day west of
-  // UTC. The 7-day chart buckets raw rows by the local day, so switching
-  // ranges moved daily totals between neighbouring days. The live fold is
-  // one pass per window (about 0.3 s for a year of per-minute samples,
-  // measured against Postgres 16) and returns at most one row per day.
-  const timeZone = opts.timeZone ?? (await resolveUserTimezone(userId));
+  // rollup tier cannot serve it, whatever window was asked for: its buckets
+  // are UTC days, so east of UTC a sample shortly after local midnight
+  // counted on the previous day, and west of UTC an evening counted on the
+  // next, and switching ranges moved daily totals between neighbouring days.
+  // The live fold is one pass per window (about 0.3 s for a year of
+  // per-minute samples, measured against Postgres 16) and returns at most one
+  // row per day. It also answers a long window without rollups, whole.
   const rows = await readLiveBuckets({
     userId,
     type,
     from,
     to,
-    cap,
+    cap: bucketRoom(windowDays, grain),
     priorityJson,
-    grain: "daily",
-    timeZone,
-  });
-  annotate({
-    action: { name: "measurement.list" },
-    meta: { total: rows.length, type, aggregate: "daily", source: "live" },
-  });
-  return rows;
-}
-
-/**
- * The series of one part of the day: daily up to the day cap, weekly past it,
- * with room for every week of the window (blood pressure is a few readings a
- * day, so even ten years is one short fold).
- */
-async function readPartOfDaySeries(opts: {
-  userId: string;
-  type: MeasurementType;
-  from: Date;
-  to: Date;
-  priorityJson: unknown;
-  timeZone?: string;
-  partOfDay: BpPartOfDay;
-  windowDaysFull: number;
-  cap: number;
-}): Promise<DailySeriesRow[]> {
-  const weekly = opts.windowDaysFull > opts.cap;
-  const rows = await readLiveBuckets({
-    userId: opts.userId,
-    type: opts.type,
-    from: opts.from,
-    to: opts.to,
-    cap: weekly ? Math.ceil(opts.windowDaysFull / 7) + 2 : opts.cap,
-    priorityJson: opts.priorityJson,
-    grain: weekly ? "weekly" : "daily",
-    timeZone: opts.timeZone ?? (await resolveUserTimezone(opts.userId)),
-    partOfDay: opts.partOfDay,
+    grain,
+    reduce: "averageDay",
+    timeZone: opts.timeZone ?? (await resolveUserTimezone(userId)),
+    partOfDay,
+    sourceEq,
+    withoutReadiness,
   });
   annotate({
     action: { name: "measurement.list" },
     meta: {
       total: rows.length,
-      type: opts.type,
-      aggregate: weekly ? "weekly" : "daily",
-      part_of_day: opts.partOfDay,
+      type,
+      aggregate: grain,
+      source: "live",
+      ...(partOfDay && { part_of_day: partOfDay }),
     },
   });
   return rows;
+}
+
+/** Both sides of one cuff reading: a client pairs their rows by instant. */
+const BP_PAIR: readonly MeasurementType[] = [
+  "BLOOD_PRESSURE_SYS",
+  "BLOOD_PRESSURE_DIA",
+];
+
+/**
+ * Days from the first reading in the window to its end; 0 without any. The
+ * two sides of blood pressure share one history: an unpaired old value on one
+ * side alone would serve that side in weeks and the other in days, and the
+ * apps, which pair the two reads by `measuredAt`, dropped every pair.
+ */
+async function historyDays(opts: {
+  userId: string;
+  type: MeasurementType;
+  from: Date;
+  to: Date;
+  sourceEq?: MeasurementSource;
+  withoutReadiness?: boolean;
+}): Promise<number> {
+  const first = await prisma.measurement.findFirst({
+    where: {
+      userId: opts.userId,
+      type: BP_PAIR.includes(opts.type) ? { in: [...BP_PAIR] } : opts.type,
+      deletedAt: null,
+      measuredAt: { gte: opts.from, lte: opts.to },
+      ...(opts.sourceEq && { source: opts.sourceEq }),
+      ...(opts.withoutReadiness && { NOT: { ...COMPUTED_READINESS } }),
+    },
+    orderBy: { measuredAt: "asc" },
+    select: { measuredAt: true },
+  });
+  return first
+    ? Math.ceil((opts.to.getTime() - first.measuredAt.getTime()) / DAY_MS)
+    : 0;
+}
+
+/**
+ * The rollup tier for a window longer than the DAY cap, or null when it holds
+ * nothing for it. The tier steps UP (WEEK, then MONTH) so a multi-year "All"
+ * range spans the whole window inside a sane point budget. A throw here
+ * (statement_timeout, deadlock, connection reset) must not 500 the whole
+ * read: it counts as a coverage miss, and the live fold answers.
+ */
+async function readTierOrMiss(
+  opts: Parameters<typeof readTieredRollupSeries>[0],
+): Promise<TieredRollupSeries | null> {
+  let tiered: TieredRollupSeries | null = null;
+  try {
+    tiered = await readTieredRollupSeries(opts);
+  } catch (err) {
+    annotate({
+      meta: {
+        tiered_series_read_threw: true,
+        tiered_series_read_error:
+          err instanceof Error ? err.message : String(err),
+        type: opts.type,
+      },
+    });
+  }
+  if (!tiered) {
+    annotate({ meta: { tiered_series_coverage_miss: true, type: opts.type } });
+  }
+  return tiered;
 }
 
 /**
@@ -270,12 +280,12 @@ const GRAIN_MIN_DAYS: Record<Exclude<AggregateGrain, "raw">, number> = {
   monthly: 28,
 };
 
-/** The live grain that matches a rollup tier's buckets. */
-const TIER_GRAIN: Record<string, Exclude<AggregateGrain, "raw">> = {
-  DAY: "daily",
-  WEEK: "weekly",
-  MONTH: "monthly",
-};
+/** First day key of the bucket after the one that starts on `startKey`. */
+function nextBucketKey(startKey: string, grain: "weekly" | "monthly"): string {
+  if (grain === "weekly") return shiftDateKey(startKey, 7);
+  const [year, month] = startKey.split("-").map(Number);
+  return dateOnlyKey(new Date(Date.UTC(year, month, 1)));
+}
 
 /**
  * The tiered rollup rows, with the window's older history in front of them.
@@ -283,57 +293,61 @@ const TIER_GRAIN: Record<string, Exclude<AggregateGrain, "raw">> = {
  * Rollups are kept for the last five years (`ROLLUP_FOLD_WINDOW_MS`), so on
  * a record that goes back further the tier read starts where they start, and
  * the "All" range showed nothing before it: a weight history from 2015
- * charted from late 2021. The readings older than the first rollup day are
- * folded live, at the tier's grain, and lead the series. One indexed lookup
- * when there are none.
+ * charted from late 2021. The older readings are folded live at the tier's
+ * grain, reduced to the same average day, and lead the series.
+ *
+ * The first tier bucket goes to the live side whole: the rollups begin
+ * somewhere inside it, so its row averages only its later days. The two sides
+ * meet at the instant the second tier bucket starts, UTC midnight, so every
+ * reading is on exactly one of them. One indexed lookup when there is no older
+ * reading.
  */
 async function withLiveHead(
-  tiered: NonNullable<Awaited<ReturnType<typeof readTieredRollupSeries>>>,
+  tiered: Exclude<TieredRollupSeries, { granularity: "DAY" }>,
   ctx: {
     userId: string;
     type: MeasurementType;
     from: Date;
+    to: Date;
     priorityJson: unknown;
-    opts: { timeZone?: string };
+    timeZone?: string;
   },
 ): Promise<DailySeriesRow[]> {
-  const { userId, type, from, priorityJson } = ctx;
-  const grain = TIER_GRAIN[tiered.granularity];
-  // The first tier row's bucket holds the first rollup day; the head ends
-  // where that bucket starts, so no reading is counted in both.
-  const firstRowAt = new Date(tiered.rows[0]!.measuredAt);
-  const headEnd = new Date(
-    Math.min(tiered.firstDay.getTime(), firstRowAt.getTime() - 12 * 3_600_000),
+  const { userId, type, from, to, priorityJson } = ctx;
+  const firstBucket = dateOnlyKey(new Date(tiered.rows[0]!.measuredAt));
+  // A bucket that starts before `from` is not in the tier's rows, so the
+  // history they miss can also be the rest of that bucket.
+  const tierStart = Math.max(
+    tiered.firstDay.getTime(),
+    dayKeyAsUtcMidnight(firstBucket).getTime(),
   );
-  if (!grain || headEnd <= from) return tiered.rows;
   const older = await prisma.measurement.findFirst({
     where: {
       userId,
       type,
       deletedAt: null,
-      measuredAt: { gte: from, lt: headEnd },
+      measuredAt: { gte: from, lt: new Date(tierStart) },
     },
     select: { id: true },
   });
   if (!older) return tiered.rows;
-  const timeZone = ctx.opts.timeZone ?? (await resolveUserTimezone(userId));
+  const timeZone = ctx.timeZone ?? (await resolveUserTimezone(userId));
+  const grain = tiered.granularity === "WEEK" ? "weekly" : "monthly";
+  const tierFrom = nextBucketKey(firstBucket, grain);
+  const headTo = new Date(
+    Math.min(to.getTime(), dayKeyAsUtcMidnight(tierFrom).getTime() - 1),
+  );
   const head = await readLiveBuckets({
     userId,
     type,
     from,
-    to: new Date(headEnd.getTime() - 1),
-    // Enough buckets for the whole head (the grain's default cap is sized
-    // for a window, and the head of an "All" range can be years long).
-    cap: Math.max(
-      BUCKET_CAP[grain],
-      Math.ceil(
-        (headEnd.getTime() - from.getTime()) /
-          (GRAIN_MIN_DAYS[grain] * 86_400_000),
-      ) + 2,
-    ),
+    to: headTo,
+    cap: bucketRoom((headTo.getTime() - from.getTime()) / DAY_MS, grain),
     priorityJson,
     grain,
+    reduce: "averageDay",
     timeZone,
+    lastDay: shiftDateKey(tierFrom, -1),
   });
   annotate({
     meta: {
@@ -342,7 +356,7 @@ async function withLiveHead(
       granularity: tiered.granularity,
     },
   });
-  return [...head, ...tiered.rows];
+  return [...head, ...tiered.rows.slice(1)];
 }
 
 /** SQL `date_trunc` unit per aggregate grain (a closed map, never input). */
@@ -351,6 +365,44 @@ const TRUNC_UNIT: Record<Exclude<AggregateGrain, "raw">, string> = {
   weekly: "week",
   monthly: "month",
 };
+
+/**
+ * The first day of the bucket that holds `c.day`. `date_trunc` needs its unit
+ * as a literal; the unit comes from the closed `TRUNC_UNIT` map keyed by the
+ * Zod-constrained grain, never from input. A week starts on the account's
+ * first day of the week (#1809): `sqlWeekStart` splices a closed 1-7 shift.
+ */
+async function bucketStartSql(
+  grain: Exclude<AggregateGrain, "raw">,
+  userId: string,
+  weekStart?: IsoWeekday,
+): Promise<Prisma.Sql> {
+  if (grain !== "weekly") {
+    return Prisma.raw(`date_trunc('${TRUNC_UNIT[grain]}', c.day)`);
+  }
+  return Prisma.raw(
+    sqlWeekStart("c.day", weekStart ?? (await loadUserWeekStart(userId))),
+  );
+}
+
+/** A bucket's value from its days, as `readLiveBuckets`' `reduce` says. */
+function bucketValueSql(
+  reduce: "total" | "averageDay" | undefined,
+  isCumulative: Prisma.Sql,
+): Prisma.Sql {
+  return reduce === "averageDay"
+    ? Prisma.sql`CASE
+         WHEN ${isCumulative} THEN AVG(c.total)
+         ELSE AVG(COALESCE(c.day_mean, c.total / c.cnt))
+       END`
+    : Prisma.sql`CASE
+         WHEN ${isCumulative} THEN SUM(c.total)
+         -- Hourly-mean types: every day once, so a window of days does not
+         -- hand a workout day its thousands of readings as weight.
+         WHEN COUNT(c.day_mean) = COUNT(*) THEN AVG(c.day_mean)
+         ELSE SUM(c.total) / SUM(c.cnt)
+       END`;
+}
 
 /**
  * Live aggregate of the measurements table into buckets cut at the user's
@@ -365,9 +417,8 @@ const TRUNC_UNIT: Record<Exclude<AggregateGrain, "raw">, string> = {
  *
  * Per local day the overlapping sources collapse to the ladder-canonical one
  * (the same pick the rollup reader makes), and the days then fold into the
- * bucket: cumulative types SUM and every other type averages over every
- * reading of the canonical days. The result set is at most `cap` rows,
- * however dense the underlying stream: the fold runs in Postgres.
+ * bucket as `reduce` says. The result set is at most `cap` rows, however
+ * dense the underlying stream: the fold runs in Postgres.
  *
  * `type` narrows to one type; `null` folds every type in the window (the
  * multi-type `GET /api/measurements?aggregate=` form).
@@ -385,10 +436,24 @@ export async function readLiveBuckets(opts: {
   priorityJson: unknown;
   grain: Exclude<AggregateGrain, "raw">;
   timeZone: string;
+  /**
+   * What a week or month row is. `total` (the `aggregate=weekly|monthly` list
+   * contract): cumulative types SUM, every other type averages over every
+   * reading. `averageDay` (the chart): the bucket's days averaged, each day
+   * weighing one, as the rollup tier serves them. A daily row is the same
+   * either way.
+   */
+  reduce?: "total" | "averageDay";
   /** Only the readings of this part of the day (`localClockSql`). */
   partOfDay?: BpPartOfDay;
   /** Only this source's readings (bound as a parameter). */
   sourceEq?: MeasurementSource;
+  /**
+   * The last day key a reading may count on. A window that ends at a UTC
+   * midnight holds the first hours of the next local day east of UTC; they
+   * join this day instead of opening a bucket of their own.
+   */
+  lastDay?: string;
   /** First day of a weekly bucket (#1809); the account's own when omitted. */
   weekStart?: IsoWeekday;
 }): Promise<DailySeriesRow[]> {
@@ -396,20 +461,9 @@ export async function readLiveBuckets(opts: {
   // A zone Postgres does not know would 500 the read; the resolver already
   // validates stored zones, this guards a caller passing a raw string.
   const timeZone = isValidTimezone(opts.timeZone) ? opts.timeZone : "UTC";
-  // `date_trunc` needs its unit as a literal; the unit comes from the closed
-  // `TRUNC_UNIT` map keyed by the Zod-constrained grain, never from input.
-  // A weekly bucket starts on the account's first day of the week (#1809):
-  // `sqlWeekStart` splices a closed 1–7 shift, never input.
-  const bucketStart = Prisma.raw(
-    grain === "weekly"
-      ? sqlWeekStart(
-          "c.day",
-          opts.weekStart ?? (await loadUserWeekStart(userId)),
-        )
-      : `date_trunc('${TRUNC_UNIT[grain]}', c.day)`,
-  );
-  // Cumulative types SUM per bucket, every other type averages. The type list
-  // is the closed code constant, spliced as literals; `m."type"` is a GROUP BY
+  const bucketStart = await bucketStartSql(grain, userId, opts.weekStart);
+  // Which types a bucket adds up and which it averages. The type list is the
+  // closed code constant, spliced as literals; `m."type"` is a GROUP BY
   // column, so choosing the aggregate per group is legal.
   const cumulativeList = [...CUMULATIVE_HK_TYPES]
     .map((t) => `'${t}'`)
@@ -420,6 +474,7 @@ export async function readLiveBuckets(opts: {
   const hourlyMeanList = Prisma.raw(
     [...HOURLY_MEAN_DAY_TYPES].map((t) => `'${t}'::measurement_type`).join(","),
   );
+  const bucketValue = bucketValueSql(opts.reduce, isCumulative);
   const rankRaw = Prisma.raw(
     buildSourceRankCase(priorityJson, 'p."type"', 'p."source"'),
   );
@@ -439,6 +494,10 @@ export async function readLiveBuckets(opts: {
     ? Prisma.sql`AND m."source" = ${opts.sourceEq}::measurement_source`
     : Prisma.empty;
   const clock = localClockSql(timeZone, opts.partOfDay);
+  const localDay = Prisma.sql`date_trunc('day', ${clock.local})`;
+  const day = opts.lastDay
+    ? Prisma.sql`LEAST(${localDay}, ${opts.lastDay}::date)`
+    : localDay;
   // measured_at is a UTC wall-clock timestamp: pin it to UTC, re-read it in
   // the user's zone and truncate there.
   //
@@ -478,7 +537,7 @@ export async function readLiveBuckets(opts: {
       SELECT
         m."type",
         m."source",
-        date_trunc('day', ${clock.local}) AS day,
+        ${day} AS day,
         date_trunc('hour', ${clock.local}) AS hr,
         SUM(m."value")::double precision AS total,
         COUNT(*) AS n,
@@ -529,13 +588,7 @@ export async function readLiveBuckets(opts: {
       SELECT
         c."type",
         ${bucketStart} AS d,
-        (CASE
-           WHEN ${isCumulative} THEN SUM(c.total)
-           -- Hourly-mean types: every day once, so a window of days does not
-           -- hand a workout day its thousands of readings as weight.
-           WHEN COUNT(c.day_mean) = COUNT(*) THEN AVG(c.day_mean)
-           ELSE SUM(c.total) / SUM(c.cnt)
-         END)::double precision AS avg,
+        (${bucketValue})::double precision AS avg,
         SUM(c.cnt)::int AS cnt,
         MIN(c.min_value) AS min_value,
         MAX(c.max_value) AS max_value

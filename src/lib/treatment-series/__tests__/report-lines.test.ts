@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { seriesSessionsCell } from "../report-lines";
+import { makeFormatters } from "@/lib/format-locale";
+
+import { seriesPeriodCell, seriesSessionsCell } from "../report-lines";
 
 const t = (key: string, params?: Record<string, string | number>) =>
   params ? `${key}${JSON.stringify(params)}` : key;
@@ -27,4 +29,16 @@ describe("seriesSessionsCell", () => {
       'treatmentSeries.progress{"done":3,"planned":6}, treatmentSeries.status.completed',
     );
   });
+});
+
+describe("seriesPeriodCell", () => {
+  it.each(["America/Los_Angeles", "Pacific/Auckland"])(
+    "prints a stated day as itself in %s",
+    (zone) => {
+      const { date } = makeFormatters("en", zone, "AUTO", "AUTO");
+      expect(seriesPeriodCell(t, { ...row, firstSessionAt: null }, date)).toBe(
+        'treatmentSeries.period{"from":"10/01/2026","to":"11/30/2026"}',
+      );
+    },
+  );
 });

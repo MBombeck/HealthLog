@@ -3,13 +3,9 @@
 import { useMemo } from "react";
 
 import { useWeekBucketStart } from "@/hooks/use-week-start";
-
-import {
-  bucketTimeSeries,
-  type ChartBucketType,
-} from "@/lib/charts/bucket-time-series";
+import type { ChartBucketType } from "@/lib/charts/bucket-time-series";
 import type { makeBucketLabelFormatters } from "@/lib/charts/bucket-label";
-import { shiftDailySeriesForward } from "@/lib/charts/comparison-shift";
+import { priorPeriodByPoint } from "@/lib/charts/comparison-shift";
 import {
   firstWindowDayUtc,
   PERIOD_END_KEY,
@@ -73,7 +69,7 @@ export function useMoodChartView({
       days: windowed.length,
       // The logged days themselves: a week point opens the newest of them.
       daily: windowed,
-      ...aggregateMoodEntries(windowed, profileTimeZone, {
+      ...aggregateMoodEntries(windowed, {
         weekStart,
         range: rangePoints,
         period: {
@@ -154,70 +150,32 @@ export function useMoodChartView({
   }, [visible, showMA, showTrend, tzFmt]);
 
   /**
-   * The comparison overlay merged into chartData.
-   *
-   * Same mechanic as HealthChart: shift the full mood-entries history
-   * forward by 30 / 365 days, key by the existing `date` formatter, and
-   * stamp the prior-period score onto each visible point as
-   * `scoreCompare`. The Recharts <Line dataKey="scoreCompare" />
-   * below renders the dimmed dashed overlay.
+   * The comparison overlay merged into chartData, through the rule HealthChart
+   * reads (`priorPeriodByPoint`): the prior-period score stamped onto each
+   * visible point as `scoreCompare`, which the dimmed dashed line draws.
    */
   const chartDataWithCompare = useMemo<ChartDataPoint[] | undefined>(() => {
     if (!chartData || effectiveCompareBaseline === "none") return chartData;
     if (!entries?.length) return chartData;
 
-    const shifted = shiftDailySeriesForward(
+    const prior = priorPeriodByPoint(
       entries.map((entry) => ({
         timestamp: dayKeyToTimestamp(entry.date),
-        score: entry.score,
+        values: { score: entry.score },
       })),
       effectiveCompareBaseline,
+      activeBucket,
+      weekStart,
     );
 
-    // Daily points match the shifted day; week and month points match the
-    // shifted days folded into the same buckets, so a week is compared with
-    // the mean of the shifted week rather than with its Monday alone.
-    const priorByKey = new Map<string | number, number>();
-    if (activeBucket === "day") {
-      for (const row of shifted) {
-        if (typeof row.score === "number" && Number.isFinite(row.score)) {
-          priorByKey.set(
-            tzFmt.dateShortSmart(new Date(row.timestamp)),
-            row.score,
-          );
-        }
-      }
-    } else {
-      const folded = bucketTimeSeries(
-        shifted.map((row) => ({
-          timestamp: row.timestamp,
-          values: { score: row.score },
-        })),
-        { bucket: activeBucket, timeZone: profileTimeZone, weekStart },
-      );
-      for (const point of folded.points) {
-        priorByKey.set(point.timestamp, point.values.score);
-      }
-    }
-
     return chartData.map((point) => {
-      const compareValue = priorByKey.get(
-        activeBucket === "day" ? point.date : point.timestamp,
-      );
+      const compareValue = prior.get(point.timestamp)?.score;
       if (typeof compareValue === "number" && Number.isFinite(compareValue)) {
         return { ...point, scoreCompare: compareValue };
       }
       return point;
     });
-  }, [
-    chartData,
-    effectiveCompareBaseline,
-    entries,
-    tzFmt,
-    activeBucket,
-    profileTimeZone,
-    weekStart,
-  ]);
+  }, [chartData, effectiveCompareBaseline, entries, activeBucket, weekStart]);
 
   const hasComparisonData = useMemo(() => {
     if (effectiveCompareBaseline === "none" || !chartDataWithCompare)

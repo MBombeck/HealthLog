@@ -17,9 +17,9 @@ import {
   seriesPeriodCell,
   seriesSessionsCell,
 } from "@/lib/treatment-series/report-lines";
-import type { EncounterKind, Laterality } from "@/generated/prisma/client";
+import type { Laterality } from "@/generated/prisma/client";
 import {
-  encounterKindLabelKey,
+  encounterKindWithStatus,
   lateralityLabelKey,
 } from "@/lib/encounters/kind-label";
 import type { LabNumberFormat } from "@/lib/labs/format-value";
@@ -33,6 +33,7 @@ import {
 } from "./report-sections";
 import { imagingRegionLabel } from "@/lib/imaging/labels";
 import { withLabUnit } from "@/lib/labs/dimensionless";
+import { labReadingDay } from "@/lib/labs/reading-day";
 
 /** Join the parts of a composed value, dropping the ones with nothing in. */
 function compose(parts: Array<string | null | undefined>): string {
@@ -54,12 +55,14 @@ export function LabResultsSection({
   t,
   report,
   scope,
+  timeZone,
   fmtDate,
   fmtLab,
 }: {
   t: Translate;
   report: DoctorReportData;
   scope: LeafScope;
+  timeZone: string;
   fmtDate: (iso: string) => string;
   /** Lab figures keep the precision they were recorded at (`formatLabValue`). */
   fmtLab: LabNumberFormat;
@@ -121,7 +124,7 @@ export function LabResultsSection({
                     ? ` (${t("doctorReport.labsCatalogRangeLabel")} ${catalog})`
                     : "")
                 : null,
-              fmtDate(lab.takenAt),
+              fmtDate(labReadingDay(lab.takenAt, timeZone)),
             ])}
           />
         );
@@ -349,7 +352,7 @@ export function VisitsSection({
             />
             <StatRow
               label={t("doctorReport.visitsColKind")}
-              value={t(encounterKindLabelKey(visit.kind as EncounterKind))}
+              value={encounterKindWithStatus(t, visit)}
             />
             <StatRow
               label={t("doctorReport.visitsColReason")}

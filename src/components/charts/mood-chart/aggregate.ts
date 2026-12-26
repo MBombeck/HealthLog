@@ -13,7 +13,7 @@ import type { ChartRangePoints } from "@/lib/dashboard/chart-overlay-prefs";
 import { dayKeyToTimestamp } from "../health-chart/series-math";
 
 export interface MoodEntryDay {
-  date: string; // "YYYY-MM-DD" Berlin
+  date: string; // "YYYY-MM-DD", the owner's local day
   score: number;
   /** The entries behind the day's score; one when absent. */
   samples?: number;
@@ -57,13 +57,6 @@ export interface MoodBucketPoint {
  */
 export function aggregateMoodEntries(
   entries: MoodEntryDay[],
-  /**
-   * The calendar the week / month boundaries are drawn in. Required rather
-   * than defaulted for the same reason `bucketTimeSeries` requires it: a
-   * default would leave a forgotten caller quietly bucketing someone else's
-   * evening into the wrong month.
-   */
-  timeZone: string,
   {
     weekStart,
     range = 0,
@@ -105,7 +98,7 @@ export function aggregateMoodEntries(
             : 1,
       },
     })),
-    { bucket, timeZone, weekStart },
+    { bucket, weekStart },
   );
 
   return {

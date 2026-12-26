@@ -313,7 +313,6 @@ export const CHART_TILES: readonly ChartTile[] = [
         key="medications"
         onDataReady={() => ctx.markChartReady("medications")}
         compareBaseline={ctx.compareBaseline}
-        userTimezone={ctx.user?.timezone}
         dayLinks
       />
     ),

@@ -38,11 +38,12 @@ import {
   type TimeFormatPreference,
 } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
+import { DEFAULT_TIMEZONE, validTimezoneOr } from "@/lib/tz/format";
 import type { ShareViewDocument } from "@/lib/clinician-share/share-view-data";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import type { ReportSelection } from "@/lib/report-selection/selection";
 import { PageHeader } from "@/components/ui/page-header";
-import { DocumentEntry } from "./documents-list";
+import { SharedDocuments } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
 import { EmergencySection, PatientIdentitySection } from "./identity-sections";
 import {
@@ -160,14 +161,12 @@ export function ClinicianView({
   timeFormat,
   dateFormat,
 }: ClinicianViewProps) {
-  // Owner-tz, locale-aware date rendering (issue #490) — `makeFormatters`
-  // guards the zone and falls back to Europe/Berlin on garbage/absence.
-  // Owner hour cycle + date order ride along (issue #922).
-  const fmt = makeFormatters(locale, timezone, timeFormat, dateFormat);
-  const fmtDate = (iso: string) => fmt.date(new Date(iso));
+  // The owner's zone (#490), Europe/Berlin when unreadable, and date order (#922).
+  const timeZone = validTimezoneOr(timezone, DEFAULT_TIMEZONE);
+  const fmt = makeFormatters(locale, timeZone, timeFormat, dateFormat);
+  const fmtDate = fmt.date;
   const fmtDateTime = (iso: string) => fmt.dateTime(new Date(iso));
-  // Two decimals at most, in the owner's locale: a German reader gets
-  // "80,5", not the "80.5" a bare number prints.
+  // Two decimals at most, in the owner's notation: "80,5" for a German reader.
   const fmtNum = (n: number) => fmt.number(Math.round(n * 100) / 100);
   /** A share in percent points (0 to 100), in the viewer's own notation. */
   const fmtPct = (n: number, digits = 0) => fmt.percent(n / 100, digits);
@@ -208,7 +207,12 @@ export function ClinicianView({
         {report ? (
           <>
             {/* ── identity ─────────────────────────────────────────── */}
-            <EmergencySection t={t} report={report} scope={scope} />
+            <EmergencySection
+              t={t}
+              report={report}
+              scope={scope}
+              locale={locale}
+            />
             <PatientIdentitySection
               t={t}
               report={report}
@@ -255,6 +259,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
+              timeZone={timeZone}
               fmtDate={fmtDate}
               fmtLab={fmtRecorded}
             />
@@ -270,6 +275,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
+              locale={locale}
               fmtDate={fmtDate}
               fmtPct={fmtPct}
             />
@@ -284,6 +290,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
+              timeZone={timeZone}
               fmtDate={fmtDate}
               fmtNum={fmtNum}
               fmtRecorded={fmtRecorded}
@@ -292,6 +299,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
+              locale={locale}
               fmtDateTime={fmtDateTime}
               fmtRecorded={fmtRecorded}
             />
@@ -358,24 +366,12 @@ export function ClinicianView({
         ) : null}
 
         {/* ── Shared documents ────────────────────────────────────── */}
-        {documents.length > 0 && token ? (
-          <Section title={t("clinicianView.documents.title")}>
-            <p className="text-muted-foreground mb-3 text-xs">
-              {t("clinicianView.documents.exifNote")}
-            </p>
-            <ul className="space-y-3">
-              {documents.map((doc) => (
-                <DocumentEntry
-                  key={doc.id}
-                  t={t}
-                  doc={doc}
-                  token={token}
-                  locale={locale}
-                />
-              ))}
-            </ul>
-          </Section>
-        ) : null}
+        <SharedDocuments
+          t={t}
+          documents={documents}
+          token={token}
+          locale={locale}
+        />
       </div>
 
       <footer className="border-border text-muted-foreground mt-8 border-t pt-4 text-center text-xs">

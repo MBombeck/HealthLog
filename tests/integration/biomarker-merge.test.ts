@@ -169,7 +169,12 @@ describe("POST /api/biomarkers/{id}/merge", () => {
     // The doctor report: one line, counted 42, under the marker's name.
     const { loadLabResults } =
       await import("@/lib/doctor-report/clinical-records");
-    const report = await loadLabResults(USER_ID, daysAgo(1000), new Date());
+    const report = await loadLabResults(
+      USER_ID,
+      daysAgo(1000),
+      new Date(),
+      "UTC",
+    );
     expect(report).toHaveLength(1);
     expect(report![0]).toMatchObject({
       analyte: "Alkaline Phosphatase",

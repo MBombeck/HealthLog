@@ -175,6 +175,8 @@ describe("useHealthChartView on weekly points", () => {
     function Probe() {
       out = useHealthChartView({
         data,
+        // These views read one long series, so it holds its own prior period.
+        priorData: data,
         rangePoints,
         types: ["PULSE"],
         userTimezone: "Europe/Berlin",

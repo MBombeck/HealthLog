@@ -2,9 +2,9 @@ import { PDF_FONT_FAMILY } from "./fonts";
 import { lifeReportRows } from "@/lib/profile/life-report-rows";
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import type { EncounterKind, Laterality } from "@/generated/prisma/client";
+import type { Laterality } from "@/generated/prisma/client";
 import {
-  encounterKindLabelKey,
+  encounterKindWithStatus,
   lateralityLabelKey,
 } from "../encounters/kind-label";
 import {
@@ -18,6 +18,7 @@ import {
   type DoctorReportPdfRenderContext,
 } from "./render-context";
 import { withLabUnit } from "@/lib/labs/dimensionless";
+import { labReadingDay } from "@/lib/labs/reading-day";
 import { drawImagingTable } from "./imaging-section";
 import { drawSurgicalHistoryTable } from "./surgical-history-section";
 import { drawTreatmentSeriesTable } from "./treatment-series-section";
@@ -137,7 +138,7 @@ export function buildClinicalRecordsNotesSection(
         isQualitative
           ? ""
           : statusGlyph(lr.value as number, lr.referenceLow, lr.referenceHigh),
-        fmtDate(lr.takenAt),
+        fmtDate(labReadingDay(lr.takenAt, context.footerTz)),
       ];
     });
 
@@ -300,10 +301,7 @@ export function buildClinicalRecordsNotesSection(
       [visit.practitionerName, visit.practitionerSpecialty]
         .filter(Boolean)
         .join(", ") || "—",
-      // Through the key resolver: the enum is `ROUTINE` and the bundle leaf is
-      // `routine`, so the interpolated key printed raw dot notation into the
-      // clinical document.
-      t(encounterKindLabelKey(visit.kind as EncounterKind)),
+      encounterKindWithStatus(t, visit),
       visit.reason ?? "—",
       visit.outcome ?? "—",
       visit.conditionLabels.length > 0 ? visit.conditionLabels.join(", ") : "—",

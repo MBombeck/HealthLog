@@ -10,6 +10,14 @@
  */
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import { adherenceRatePercent } from "@/lib/doctor-report-data";
+import {
+  injectionSiteText,
+  loggedDoseText,
+  medicationPeriodLines,
+  recentLoggedDoses,
+} from "@/lib/doctor-report/medication-lines";
+import type { Locale } from "@/lib/i18n/config";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { GLP1_SIDE_EFFECT_TAG_LABEL_KEYS } from "@/lib/medications/glp1-side-effect-tags";
 import {
   LeafSection,
@@ -17,15 +25,6 @@ import {
   type LeafScope,
   type Translate,
 } from "./report-sections";
-
-/**
- * The most recent doses shown in full. The ledger itself is capped in the
- * hundreds or thousands (see `resolveMaxMedicationAdministrations`), which is
- * a reasonable size for a FHIR bundle a system files and an unreasonable one
- * for a page a person reads. Everything the cut hides is counted and named
- * rather than dropped silently.
- */
-const DOSE_LOG_LIMIT = 20;
 
 /**
  * GLP-1 therapy: the weight curve over the window, then per drug the current
@@ -40,6 +39,7 @@ export function Glp1Section({
   t,
   report,
   scope,
+  timeZone,
   fmtDate,
   fmtNum,
   fmtRecorded,
@@ -47,6 +47,7 @@ export function Glp1Section({
   t: Translate;
   report: DoctorReportData;
   scope: LeafScope;
+  timeZone: string;
   fmtDate: (iso: string) => string;
   fmtNum: (n: number) => string;
   /** A dose keeps every digit it was recorded with (0.125 mg, not 0.13). */
@@ -94,9 +95,14 @@ export function Glp1Section({
                     ? t("doctorReport.glp1CurrentDose", {
                         value: fmtRecorded(med.currentDose.value),
                         unit: med.currentDose.unit,
-                        since: fmtDate(med.currentDose.since),
+                        since: fmtDate(
+                          statedOrInstantDayKey(
+                            med.currentDose.since,
+                            timeZone,
+                          ),
+                        ),
                       })
-                    : "—"
+                    : medicationPeriodLines(med, t, fmtDate).join("\n") || "—"
                 }
                 emphasise
               />
@@ -113,7 +119,9 @@ export function Glp1Section({
               {med.doseHistory.map((change, index) => (
                 <StatRow
                   key={`${change.effectiveFrom}-${index}`}
-                  label={fmtDate(change.effectiveFrom)}
+                  label={fmtDate(
+                    statedOrInstantDayKey(change.effectiveFrom, timeZone),
+                  )}
                   value={
                     `${fmtRecorded(change.value)} ${change.unit}` +
                     (change.note ? `, ${change.note}` : "")
@@ -126,7 +134,7 @@ export function Glp1Section({
                   value={
                     fmtDate(med.lastInjection.date) +
                     (med.lastInjection.site
-                      ? `, ${med.lastInjection.site}`
+                      ? `, ${injectionSiteText(med.lastInjection.site, t)}`
                       : "")
                   }
                 />
@@ -158,38 +166,28 @@ export function Glp1Section({
  * window, taken or deliberately skipped. Pending and missed rows are excluded
  * upstream, so nothing here asserts an administration that did not happen.
  *
- * This leaf reached the FHIR download and neither the page nor the PDF, which
- * made "Every logged dose" the one control on the picker whose effect a person
- * could only see by opening the bundle in another program. It renders as the
- * most recent {@link DOSE_LOG_LIMIT} rows with an explicit count of what the
- * cut left out; a five-thousand-row table is not a thing anyone reads, and a
- * silent top-20 is the kind of half-answer this whole surface exists to stop.
+ * It renders as the most recent rows with an explicit count of what the cut
+ * left out, the ones the PDF prints (`recentLoggedDoses`); a
+ * five-thousand-row table is not a thing anyone reads, and a silent top-20 is
+ * the kind of half-answer this whole surface exists to stop.
  */
 export function DoseLogSection({
   t,
   report,
   scope,
+  locale,
   fmtDateTime,
   fmtRecorded,
 }: {
   t: Translate;
   report: DoctorReportData;
   scope: LeafScope;
+  locale: Locale;
   fmtDateTime: (iso: string) => string;
   /** A dose keeps every digit it was recorded with (0.125 mg, not 0.13). */
   fmtRecorded: (n: number) => string;
 }) {
-  const administrations = report.medicationAdministrations ?? [];
-  // Newest first: a clinician reads "when did they last take it", not "when
-  // did the window open".
-  const ordered = [...administrations].sort((a, b) =>
-    b.effectiveAt.localeCompare(a.effectiveAt),
-  );
-  const shown = ordered.slice(0, DOSE_LOG_LIMIT);
-  // The aggregator's own cap may already have trimmed the set before it got
-  // here; its `total` is the honest denominator when it did.
-  const total =
-    report.medicationAdministrationsTruncation?.total ?? ordered.length;
+  const { shown, total } = recentLoggedDoses(report);
 
   return (
     <LeafSection
@@ -197,7 +195,7 @@ export function DoseLogSection({
       scope={scope}
       leaves={["MEDICATION_ADMINISTRATIONS"]}
       title={t("clinicianView.doses.title")}
-      empty={ordered.length === 0}
+      empty={shown.length === 0}
     >
       {shown.length < total ? (
         <p className="text-muted-foreground mb-3 text-xs">
@@ -211,17 +209,7 @@ export function DoseLogSection({
         <StatRow
           key={`${dose.medicationName}-${dose.effectiveAt}-${index}`}
           label={`${fmtDateTime(dose.effectiveAt)}: ${dose.medicationName}`}
-          value={
-            (dose.status === "completed"
-              ? t("doctorReport.colTaken")
-              : t("doctorReport.colSkipped")) +
-            (dose.dose
-              ? `, ${fmtRecorded(dose.dose.value)} ${dose.dose.unit}`
-              : dose.doseText
-                ? `, ${dose.doseText}`
-                : "") +
-            (dose.injectionSite ? `, ${dose.injectionSite}` : "")
-          }
+          value={loggedDoseText(dose, t, locale, fmtRecorded)}
         />
       ))}
     </LeafSection>

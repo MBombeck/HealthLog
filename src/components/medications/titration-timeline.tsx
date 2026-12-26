@@ -26,7 +26,12 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, MapPin } from "lucide-react";
 
-import { useTranslations, useFormatters } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { cn } from "@/lib/utils";
@@ -105,6 +110,10 @@ export function TitrationTimeline({
 }: TitrationTimelineProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const timeZone = useDisplayTimezone();
+  // A step dated by its day alone is that day in every zone.
+  const stepDate = (ms: number) =>
+    fmt.dateShortSmartCalendar(statedOrInstantDayKey(new Date(ms), timeZone));
 
   const { data: details } = useQuery<Glp1DetailsResponse | null>({
     queryKey: queryKeys.medicationGlp1Details(medicationId),
@@ -221,11 +230,9 @@ export function TitrationTimeline({
                     </p>
                     <p className="text-muted-foreground shrink-0 text-xs">
                       {step.isPast
-                        ? fmt.dateShortSmart(new Date(step.effectiveFrom))
+                        ? stepDate(step.effectiveFrom)
                         : t("medications.titration.plannedFor", {
-                            date: fmt.dateShortSmart(
-                              new Date(step.effectiveFrom),
-                            ),
+                            date: stepDate(step.effectiveFrom),
                           })}
                     </p>
                   </div>

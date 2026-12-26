@@ -28,10 +28,13 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery: ({
     queryFn,
     queryKey,
+    enabled,
   }: {
+    enabled?: boolean;
     queryKey: unknown[];
     queryFn: () => Promise<unknown>;
   }) => {
+    if (enabled === false) return { data: undefined, isLoading: false };
     (globalThis as unknown as { __lastQueryKey?: unknown[] }).__lastQueryKey =
       queryKey;
     void queryFn();

@@ -6,7 +6,8 @@
  * identity, and emits a `Bundle` of `type: "document"` — a leading
  * `Composition` "cover page", the `Device` that authored it, the `Patient`,
  * then one `Observation` per selected vital / glucose context / lab / mood,
- * one `MedicationStatement` per active medication, and the structured records.
+ * one `MedicationStatement` per medication of the period, and the structured
+ * records.
  *
  * Because it reuses the PDF aggregator, the FHIR export and the PDF describe
  * identical numbers by construction (the source-of-truth property the two
@@ -24,7 +25,6 @@
 import { randomUUID } from "node:crypto";
 
 import type { DoctorReportData } from "@/lib/doctor-report-data";
-import type { AllergyDTO, FamilyHistoryEntryDTO } from "@/lib/records/dto";
 import {
   allergyIntoleranceResources,
   familyMemberHistoryResources,
@@ -87,17 +87,6 @@ function escapeXml(value: string): string {
 }
 
 /**
- * v1.25 — the structured records folded into the document bundle.
- * Passed separately from `DoctorReportData` (they are always-available
- * reference records, not part of the time-windowed report aggregation).
- * Empty arrays emit nothing.
- */
-export interface FhirRecordInputs {
-  allergies?: AllergyDTO[];
-  familyHistory?: FamilyHistoryEntryDTO[];
-}
-
-/**
  * Return a copy of `value` in which every relative reference
  * (`Observation/obs-1`) names the entry identity that actually carries the
  * resource.
@@ -155,7 +144,6 @@ export function buildFhirDocumentBundle(
   identity: FhirPatientIdentity,
   now: Date = new Date(),
   options: FhirBuildOptions = {},
-  records: FhirRecordInputs = {},
 ): FhirBundle {
   const patientRef: FhirReference = {
     reference: `Patient/${PATIENT_RESOURCE_ID}`,
@@ -238,7 +226,7 @@ export function buildFhirDocumentBundle(
   }
   const anamnesisNarrative = anamnesisNarrativeFromReportData(data);
 
-  // --- MedicationStatement per active medication -------------------------
+  // --- MedicationStatement per medication of the period ------------------
   for (const stmt of medicationStatementsFromReportData(data, options)) {
     push(stmt);
     medicationRefs.push({ reference: `MedicationStatement/${stmt.id}` });
@@ -305,13 +293,13 @@ export function buildFhirDocumentBundle(
   // --- AllergyIntolerance per recorded allergy (v1.25) -------------------
   // Always-available structured records (not time-windowed). Patient-reported
   // (verificationStatus unconfirmed); the substance rides `code.text`.
-  for (const allergy of allergyIntoleranceResources(records.allergies ?? [])) {
+  for (const allergy of allergyIntoleranceResources(data.allergies ?? [])) {
     push(allergy);
     allergyRefs.push({ reference: `AllergyIntolerance/${allergy.id}` });
   }
 
   // --- FamilyMemberHistory per recorded entry (v1.25) -------------------
-  for (const fmh of familyMemberHistoryResources(records.familyHistory ?? [])) {
+  for (const fmh of familyMemberHistoryResources(data.familyHistory ?? [])) {
     push(fmh);
     familyHistoryRefs.push({ reference: `FamilyMemberHistory/${fmh.id}` });
   }
@@ -407,7 +395,7 @@ export function buildFhirDocumentBundle(
         // its narrative, which satisfies `cmp-2`.
         ...(vitalSignsEntries.length > 0 ? { entry: vitalSignsEntries } : {}),
       },
-      // Medications section carries both the active-medication
+      // Medications section carries both the medication
       // statements and the per-dose administration records (v1.9.0).
       ...(medicationRefs.length > 0 || administrationRefs.length > 0
         ? [
