@@ -44,6 +44,22 @@ const read = (
   });
 
 describe("a reading in the marker's own unit", () => {
+  it("writes eGFR's truncated printed unit without changing the value or range", async () => {
+    const egfr: ReadingMarker = {
+      id: "bm-egfr",
+      name: "eGFR",
+      unit: "mL/min/1.73m²",
+      analyteKey: null,
+    };
+    expect(await read(egfr, 100, "mL/min/1.73", 60, null)).toEqual({
+      ok: true,
+      converted: false,
+      value: 100,
+      sourceReferenceLow: 60,
+      sourceReferenceHigh: null,
+    });
+  });
+
   it("is stored as stated, with its window untouched", async () => {
     expect(await read(glucose, 95, "mg/dL", 70, 100)).toEqual({
       ok: true,
@@ -78,6 +94,30 @@ describe("a reading in the marker's own unit", () => {
 });
 
 describe("a reading in another unit", () => {
+  it.each([
+    ["IU/L", "U/L"],
+    ["U/L", "IU/L"],
+  ])(
+    "writes %s into %s at 1:1 with the printed range",
+    async (unit, target) => {
+      const alt: ReadingMarker = {
+        id: "bm-enzyme",
+        name: "ALT",
+        unit: target,
+        analyteKey: null,
+      };
+      expect(await read(alt, 25, unit, 10, 40)).toEqual({
+        ok: true,
+        converted: true,
+        value: 25,
+        sourceReferenceLow: 10,
+        sourceReferenceHigh: 40,
+        sourceValue: 25,
+        sourceUnit: unit,
+      });
+    },
+  );
+
   it("is converted into the marker's unit, keeping what the report printed", async () => {
     const result = await read(glucose, 5.6, "mmol/L");
     expect(result).toMatchObject({

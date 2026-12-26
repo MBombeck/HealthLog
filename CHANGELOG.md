@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Lab readings in IU/L link to markers tracked in U/L, and the reverse, with the value and reference range kept at 1:1.
+- An eGFR reading printed in mL/min/1.73 matches a marker in mL/min/1.73m², including plain m2 and UCUM spellings of the surface area.
+- Lab scans recognise more US names for free T4, calculated LDL cholesterol, red and white blood cell counts and platelet counts, so those readings join existing markers instead of being offered as new ones.
+
 ## [1.50.3] - 2026-12-26
 
 ### Fixed

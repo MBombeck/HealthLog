@@ -66,6 +66,9 @@ describe("typed names", () => {
     ["Calcium", "mg/dL", "calcium-total"],
     ["Gesamtbilirubin", "µmol/L", "bilirubin-total"],
     ["Bilirubin total", "mg/dL", "bilirubin-total"],
+    ["LDL Chol Calc", "mg/dL", "ldl"],
+    ["LDL Chol Calc (NIH)", "mg/dL", "ldl"],
+    ["LDL Cholesterol Calc", "mg/dL", "ldl"],
   ])("%s (%s) is %s", (name, unit, key) => {
     expect(match(name, unit)).toBe(key);
   });

@@ -26,6 +26,11 @@ describe("sameLabUnit — spellings of one unit", () => {
     ["ng/mL", "NG/ML"],
     ["IU/L", "IU/l"],
     ["IU/L", "IU/L"],
+    ["mL/min/1.73m²", "mL/min/1.73"],
+    ["mL/min/1.73m²", "mL/min/1.73 m2"],
+    ["mL/min/1.73m²", "mL/min/1.73m2"],
+    ["mL/min/1.73m²", "mL/min/{1.73_m2}"],
+    ["mL/min/1.73m²", "mL/min/1.73.m2"],
     // #1421: a power of ten with an asterisk, and the litre before a qualifier.
     ["10^9/L", "10*9/L"],
     ["10^12/L", "10*12/l"],
@@ -66,6 +71,10 @@ describe("sameLabUnit — never merges units of different magnitude or kind", ()
     ["ng/mL (FEU)", "ng/mL (DDU)"],
     ["ng/mL (FEU)", "ng/mL"],
     ["mIU/L", "mIU*/L"],
+    ["mL/min/1.73m²", "mL/min"],
+    ["mL/min/1.73m²", "mL/min/1.72"],
+    ["mL/min/1.73m²", "ML/min/1.73"],
+    ["mL/min/1.73m²", "mL/min/1.73 (other)"],
   ])("%s ≠ %s", (a, b) => {
     expect(sameLabUnit(a, b)).toBe(false);
     expect(sameLabUnit(b, a)).toBe(false);
