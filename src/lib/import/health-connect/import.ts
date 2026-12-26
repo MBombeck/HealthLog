@@ -54,6 +54,7 @@ import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
 import { foldBoundary } from "@/lib/measurements/consolidation-tz";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import {
   hcInt,
   hcText,
@@ -1099,7 +1100,12 @@ class ImportRun {
         dayKey: dayKeyFromEpochDay(d),
         flow: flowByDay.get(d)!,
       }));
-    const writer = await HcCycleWriter.load(this.prisma, this.userId, this.tz);
+    const writer = await HcCycleWriter.load(
+      this.prisma,
+      this.userId,
+      this.tz,
+      await cycleDeletionMark(this.prisma, this.userId),
+    );
     for (let at = 0; at < days.length; at += WRITE_BATCH) {
       const chunk = days.slice(at, at + WRITE_BATCH);
       const logged = new Map(

@@ -32,50 +32,54 @@ vi.mock("@/lib/ai/capabilities/gate", () => ({ requireAiCapability }));
 
 const selfContextText = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    // The briefing path now reserves against the day's token ledger before
-    // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
-    // over raw SQL. A zero prior total keeps every generation under the cap,
-    // so these suites keep testing what they were written to test.
-    $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
-    $executeRaw: vi.fn(async () => 0),
-    user: {
-      findUnique: vi.fn(async () => ({
-        insightsPrivacyMode: "aggregated",
-        insightsCachedAt: null,
-        insightsCachedTextEncrypted: null,
-        locale: "en",
-      })),
-      updateMany: vi.fn(async () => ({ count: 1 })),
-    },
-    // The newest reading per signal type (`readSignalLastSeen`).
-    measurement: { groupBy: vi.fn(async () => []) },
-    auditLog: {
-      // v1.4.16: route now evicts stale per-status cache rows
-      // (`insights.<scope>-status.<locale>`) on every successful
-      // generation. The test prisma mock has to surface the call so
-      // the cache-invalidation test can assert against it.
-      deleteMany: vi.fn(async () => ({ count: 0 })),
-      // v1.25 — the GET read path consults the briefing-failure marker
-      // (`readBriefingFailure`) and the failure paths append one
-      // (`recordBriefingFailure`). Default to no marker.
-      findFirst: vi.fn(async () => null),
-      create: vi.fn(async () => ({})),
-    },
-    // v1.12.1 — the server-managed consent gate reads the latest active
-    // receipt before egress. These fixtures resolve to an admin-openai
-    // chain, so the gate runs; return an active receipt so the generation
-    // path under test proceeds. The gate's own behaviour is covered in
-    // `consent-guard.test.ts`.
-    consentReceipt: {
-      findFirst: vi.fn(async () => ({ id: "receipt-1" })),
-    },
-    // The provider health ledger the chain walk reads. Nothing benched by
-    // default; the bench case below seeds a row.
-    providerHealth: { findMany: vi.fn(async () => []) },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      // The briefing path now reserves against the day's token ledger before
+      // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
+      // over raw SQL. A zero prior total keeps every generation under the cap,
+      // so these suites keep testing what they were written to test.
+      $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
+      $executeRaw: vi.fn(async () => 0),
+      user: {
+        findUnique: vi.fn(async () => ({
+          insightsPrivacyMode: "aggregated",
+          insightsCachedAt: null,
+          insightsCachedTextEncrypted: null,
+          locale: "en",
+        })),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+      },
+      // The newest reading per signal type (`readSignalLastSeen`).
+      measurement: { groupBy: vi.fn(async () => []) },
+      auditLog: {
+        // v1.4.16: route now evicts stale per-status cache rows
+        // (`insights.<scope>-status.<locale>`) on every successful
+        // generation. The test prisma mock has to surface the call so
+        // the cache-invalidation test can assert against it.
+        deleteMany: vi.fn(async () => ({ count: 0 })),
+        // v1.25 — the GET read path consults the briefing-failure marker
+        // (`readBriefingFailure`) and the failure paths append one
+        // (`recordBriefingFailure`). Default to no marker.
+        findFirst: vi.fn(async () => null),
+        create: vi.fn(async () => ({})),
+      },
+      // v1.12.1 — the server-managed consent gate reads the latest active
+      // receipt before egress. These fixtures resolve to an admin-openai
+      // chain, so the gate runs; return an active receipt so the generation
+      // path under test proceeds. The gate's own behaviour is covered in
+      // `consent-guard.test.ts`.
+      consentReceipt: {
+        findFirst: vi.fn(async () => ({ id: "receipt-1" })),
+      },
+      // The provider health ledger the chain walk reads. Nothing benched by
+      // default; the bench case below seeds a row.
+      providerHealth: { findMany: vi.fn(async () => []) },
+    }),
+  };
+});
 
 vi.mock("@/lib/ai/coach/about-me", () => ({
   getSelfContextTextForUser: selfContextText,

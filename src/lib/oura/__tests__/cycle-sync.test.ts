@@ -22,12 +22,17 @@ const {
   owningCycleMock: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    user: { findUnique: findUserMock },
-    cycleDayLog: { create: createMock },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } = await import(
+    "@/lib/cycle/__tests__/row-lock-double"
+  );
+  return {
+    prisma: withRowLockDouble({
+      user: { findUnique: findUserMock },
+      cycleDayLog: { create: createMock },
+    }),
+  };
+});
 
 vi.mock("@/lib/cycle/cycle-boundaries", () => ({
   ensureCycleForBleedingDay: ensureCycleMock,
@@ -130,6 +135,7 @@ describe("syncUserOuraCyclePhases", () => {
       "2026-06-05",
       "Europe/Berlin",
       { flow: "LIGHT", intermenstrualBleeding: false },
+      expect.anything(),
     );
     // The inference runs after the create, so the opened cycle claims it.
     expect(createMock.mock.invocationCallOrder[0]).toBeLessThan(

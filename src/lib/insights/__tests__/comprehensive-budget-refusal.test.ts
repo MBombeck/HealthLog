@@ -27,48 +27,52 @@ const recordBriefingFailure = vi.fn();
 const hasReceipt = vi.fn();
 const aiEgressRefusal = vi.fn();
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    $queryRaw: vi.fn(
-      async (_strings: TemplateStringsArray, ...v: unknown[]) => {
-        // (userId, dateKey, reserved, operatorReserved, …).
-        ledgerTotal += Number(v[2] ?? 0);
-        ledgerOperator += Number(v[3] ?? 0);
-        return [{ total_tokens: ledgerTotal, operator_tokens: ledgerOperator }];
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      $queryRaw: vi.fn(
+        async (_strings: TemplateStringsArray, ...v: unknown[]) => {
+          // (userId, dateKey, reserved, operatorReserved, …).
+          ledgerTotal += Number(v[2] ?? 0);
+          ledgerOperator += Number(v[3] ?? 0);
+          return [{ total_tokens: ledgerTotal, operator_tokens: ledgerOperator }];
+        },
+      ),
+      $executeRaw: vi.fn(
+        async (strings: TemplateStringsArray, ...v: unknown[]) => {
+          const sql = strings.join("?");
+          const amount = Number(v[0] ?? 0);
+          // The operator-funded share moves in the same statement.
+          const operatorAmount = Number(v[1] ?? 0);
+          if (sql.includes("total_tokens + ")) {
+            ledgerTotal += amount;
+            ledgerOperator += operatorAmount;
+          } else if (sql.includes("total_tokens - ")) {
+            ledgerTotal -= amount;
+            ledgerOperator -= operatorAmount;
+          }
+          ledgerTotal = Math.max(0, ledgerTotal);
+          ledgerOperator = Math.max(0, ledgerOperator);
+          return 1;
+        },
+      ),
+      user: {
+        findUnique: (...a: unknown[]) => findUnique(...a),
+        update: (...a: unknown[]) => userUpdate(...a),
+        // v1.32.22 — the cache commit is now a privacy-mode-guarded
+        // updateMany; record it on the same spy but return a matched count so the
+        // guard proceeds (mode unchanged in these tests).
+        updateMany: (...a: unknown[]) => {
+          userUpdate(...a);
+          return Promise.resolve({ count: 1 });
+        },
       },
-    ),
-    $executeRaw: vi.fn(
-      async (strings: TemplateStringsArray, ...v: unknown[]) => {
-        const sql = strings.join("?");
-        const amount = Number(v[0] ?? 0);
-        // The operator-funded share moves in the same statement.
-        const operatorAmount = Number(v[1] ?? 0);
-        if (sql.includes("total_tokens + ")) {
-          ledgerTotal += amount;
-          ledgerOperator += operatorAmount;
-        } else if (sql.includes("total_tokens - ")) {
-          ledgerTotal -= amount;
-          ledgerOperator -= operatorAmount;
-        }
-        ledgerTotal = Math.max(0, ledgerTotal);
-        ledgerOperator = Math.max(0, ledgerOperator);
-        return 1;
-      },
-    ),
-    user: {
-      findUnique: (...a: unknown[]) => findUnique(...a),
-      update: (...a: unknown[]) => userUpdate(...a),
-      // v1.32.22 — the cache commit is now a privacy-mode-guarded
-      // updateMany; record it on the same spy but return a matched count so the
-      // guard proceeds (mode unchanged in these tests).
-      updateMany: (...a: unknown[]) => {
-        userUpdate(...a);
-        return Promise.resolve({ count: 1 });
-      },
-    },
-    auditLog: { deleteMany: vi.fn() },
-  },
-}));
+      auditLog: { deleteMany: vi.fn() },
+    }),
+  };
+});
 // The `briefing` capability is available in these fixtures; the refusal
 // path has its own test in comprehensive-generate-force.test.ts.
 vi.mock("@/lib/ai/capabilities/gate", () => ({

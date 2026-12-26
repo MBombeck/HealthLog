@@ -22,6 +22,7 @@ import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import type { FlowLevel } from "@/generated/prisma/client";
 
 import { ensureCycleForBleedingDay } from "./cycle-boundaries";
+import { unlessCycleDeleted } from "./deletion-guard";
 import { purgeLimit } from "./stored-data";
 import { findOwningCycleId } from "./cycle-attribution";
 
@@ -60,7 +61,9 @@ export async function createSubordinatePeriodDays(
     where: { id: userId },
     select: {
       timezone: true,
-      cycleProfile: { select: { dataDeletedAt: true } },
+      cycleProfile: {
+        select: { dataDeletedAt: true, dataDeletionMark: true },
+      },
     },
   });
   const tz = user?.timezone ?? null;
@@ -68,20 +71,34 @@ export async function createSubordinatePeriodDays(
   const firstDay = deletedAt
     ? userDayKey(deletedAt, tz ?? DEFAULT_TIMEZONE)
     : null;
+  const mark = user?.cycleProfile?.dataDeletionMark ?? null;
   let created = 0;
   for (const day of [...new Set(days)].sort()) {
     if (firstDay !== null && day < firstDay) continue;
     try {
-      await prisma.cycleDayLog.create({
-        data: {
+      const written = await unlessCycleDeleted(userId, mark, async (tx) => {
+        await tx.cycleDayLog.create({
+          data: {
+            userId,
+            date: day,
+            tz,
+            source,
+            flow: SUBORDINATE_PERIOD_FLOW,
+            cycleId: await findOwningCycleId(userId, day, tx),
+          },
+        });
+        // After the create, so the opened cycle claims the row just written.
+        await ensureCycleForBleedingDay(
           userId,
-          date: day,
+          day,
           tz,
-          source,
-          flow: SUBORDINATE_PERIOD_FLOW,
-          cycleId: await findOwningCycleId(userId, day),
-        },
+          { flow: SUBORDINATE_PERIOD_FLOW, intermenstrualBleeding: false },
+          tx,
+        );
+        return true;
       });
+      // The person deleted all cycle data while this ran.
+      if (written === null) break;
     } catch (err) {
       // A row already exists: the person's own, an import's, or this
       // source's earlier write. A wearable never overwrites.
@@ -92,11 +109,6 @@ export async function createSubordinatePeriodDays(
       continue;
     }
     created += 1;
-    // After the create, so the opened cycle claims the row just written.
-    await ensureCycleForBleedingDay(userId, day, tz, {
-      flow: SUBORDINATE_PERIOD_FLOW,
-      intermenstrualBleeding: false,
-    });
   }
   return created;
 }

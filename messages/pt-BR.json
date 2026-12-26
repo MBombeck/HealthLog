@@ -10229,7 +10229,7 @@
     "deleteAll": {
       "title": "Excluir todos os dados do ciclo",
       "confirmTitle": "Excluir todos os dados do ciclo?",
-      "confirmBody": "Todos os dias, ciclos, previsões, notas, seus próprios sintomas e os dados da gravidez são excluídos. Os backups e as conversas com o Coach permanecem. Não é possível desfazer.",
+      "confirmBody": "Todos os dias, ciclos, previsões, notas, seus próprios sintomas e os dados da gravidez são excluídos. Os backups, as conversas com o Coach e o que ele memorizou permanecem. Não é possível desfazer.",
       "success": "Dados do ciclo excluídos",
       "error": "Não foi possível excluir os dados do ciclo.",
       "unclear": "O servidor não deu uma resposta clara. Recarregue a página em um minuto para ver se os dados do ciclo foram excluídos."

@@ -82,8 +82,10 @@ export function predatesCyclePurge(
 }
 
 /**
- * Whether the record holds cycle data a person would recognise as theirs: a
- * day, a cycle, a symptom of their own, or a pregnancy or postpartum state.
+ * Whether the record holds cycle data: a day, a cycle, a symptom of the
+ * person's own, or a pregnancy or postpartum state. A day deleted on its own
+ * counts, because it is stored with its note until its retention ends, and
+ * this is the only way to have it gone before that.
  */
 export async function hasStoredCycleData(
   db: Pick<PrismaClient, "cycleDayLog" | "menstrualCycle" | "cycleSymptom">,
@@ -101,9 +103,9 @@ export async function hasStoredCycleData(
   }
   const select = { id: true } as const;
   const found = await Promise.all([
-    db.cycleDayLog.findFirst({ where: { userId, deletedAt: null }, select }),
-    db.menstrualCycle.findFirst({ where: { userId, deletedAt: null }, select }),
-    db.cycleSymptom.findFirst({ where: { userId, isActive: true }, select }),
+    db.cycleDayLog.findFirst({ where: { userId }, select }),
+    db.menstrualCycle.findFirst({ where: { userId }, select }),
+    db.cycleSymptom.findFirst({ where: { userId }, select }),
   ]);
   return found.some((row) => row !== null);
 }

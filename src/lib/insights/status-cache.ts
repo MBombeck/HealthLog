@@ -1,5 +1,10 @@
 import type { MeasurementType } from "@/generated/prisma/client";
+import {
+  unlessCycleDeleted,
+  type DeletionMark,
+} from "@/lib/cycle/deletion-guard";
 import { prisma } from "@/lib/db";
+import { statusCacheKey } from "@/lib/insights/status-cache-name";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import type { AiUnavailableReason } from "@/lib/ai/capabilities/types";
 import { probeProviderPresence } from "@/lib/ai/provider";
@@ -19,6 +24,11 @@ import { MAX_CUSTOM_CORRELATION_CHANNELS } from "@/lib/insights/correlation-chan
 import { annotate } from "@/lib/logging/context";
 import { delegatedGenerationSuppressed } from "@/lib/sharing/delegated-generation";
 import type { SupportedLocale } from "@/lib/insights/status-shared";
+
+export {
+  statusCacheAction,
+  statusCacheKey,
+} from "@/lib/insights/status-cache-name";
 
 /**
  * v1.18.11 — the measurement types the FDR correlation-discovery
@@ -74,26 +84,6 @@ const CORRELATION_CHANNEL_TYPES: readonly MeasurementType[] =
  * note stays stored (a switch flipped back costs nothing) unless consent
  * withdrawal purges it.
  */
-
-/**
- * The single builder of a status note's name. The shape is part of the
- * contract between the generators, the queue and this store, so it is built
- * in one place only.
- */
-export function statusCacheAction(scope: string, locale: string): string {
-  return `insights.${scope}-status.${locale}`;
-}
-
-const CACHE_ACTION_SHAPE = /^insights\.(.+)-status\.([^.]+)$/;
-
-/** The row key behind a note's name, or `null` for a name of another shape. */
-export function statusCacheKey(
-  cacheAction: string,
-): { metric: string; locale: string } | null {
-  const match = CACHE_ACTION_SHAPE.exec(cacheAction);
-  if (!match) return null;
-  return { metric: match[1], locale: match[2] };
-}
 
 /** One stored row, decrypted. */
 interface StoredStatusNote {
@@ -178,7 +168,9 @@ async function statusTextServable(
 
 /**
  * Write a note: a successful generation. Upserts the one row, clears any
- * negative-cache window, and returns when the note was written.
+ * negative-cache window, and returns when the note was written. Null, and
+ * nothing stored, when the person deleted their cycle data since the note's
+ * inputs were read.
  */
 export async function writeStatusNote(args: {
   userId: string;
@@ -189,7 +181,9 @@ export async function writeStatusNote(args: {
   items?: unknown;
   snapshotHash?: string;
   inputHash?: string;
-}): Promise<Date> {
+  /** Read before the note's inputs (`cycleDeletionMark`). */
+  deletionMark: DeletionMark;
+}): Promise<Date | null> {
   const key = statusCacheKey(args.cacheAction);
   if (!key) {
     throw new Error(`Not a status note name: ${args.cacheAction}`);
@@ -209,12 +203,14 @@ export async function writeStatusNote(args: {
     negativeReason: null,
     failureStreak: 0,
   };
-  await prisma.insightStatusCache.upsert({
-    where: { userId_metric_locale: { userId: args.userId, ...key } },
-    create: { userId: args.userId, ...key, ...note },
-    update: note,
+  return unlessCycleDeleted(args.userId, args.deletionMark, async (tx) => {
+    await tx.insightStatusCache.upsert({
+      where: { userId_metric_locale: { userId: args.userId, ...key } },
+      create: { userId: args.userId, ...key, ...note },
+      update: note,
+    });
+    return generatedAt;
   });
-  return generatedAt;
 }
 
 /**

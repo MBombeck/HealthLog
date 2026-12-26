@@ -4,7 +4,10 @@
  * daily paragraph re-roll, the screen-repair correction, and the step types.
  */
 import { withBriefingGeneratedAt } from "@/lib/insights/briefing-generated-at";
-import { prisma } from "@/lib/db";
+import {
+  unlessCycleDeleted,
+  type DeletionMark,
+} from "@/lib/cycle/deletion-guard";
 import type { AggregatedFeatures, SignalOfDay } from "@/lib/insights/features";
 import { findUngroundedBriefingNumbers } from "@/lib/ai/briefing-grounding";
 import type { OutboundReason } from "@/lib/ai/safety/outbound-screen";
@@ -93,6 +96,8 @@ export type PromptScopeAtRead = {
   insightsExcludeMetrics: string[];
   gender: string | null;
   displayName: string | null;
+  /** The cycle data the prompt reads is deletable at one stroke. */
+  deletionMark: DeletionMark;
 };
 
 /**
@@ -129,19 +134,24 @@ export async function commitInsightUnderScope(
   if (currentSelfContext !== selfContextAtRead) {
     return "profile-scope-changed";
   }
-  const res = await prisma.user.updateMany({
-    where: {
-      id: userId,
-      insightsPrivacyMode: modeAtRead,
-      insightsExcludeMetrics: {
-        equals: promptScopeAtRead.insightsExcludeMetrics,
-      },
-      gender: promptScopeAtRead.gender,
-      displayName: promptScopeAtRead.displayName,
-    },
-    data,
-  });
-  return res.count > 0 ? "committed" : "scope-changed";
+  const res = await unlessCycleDeleted(
+    userId,
+    promptScopeAtRead.deletionMark,
+    (tx) =>
+      tx.user.updateMany({
+        where: {
+          id: userId,
+          insightsPrivacyMode: modeAtRead,
+          insightsExcludeMetrics: {
+            equals: promptScopeAtRead.insightsExcludeMetrics,
+          },
+          gender: promptScopeAtRead.gender,
+          displayName: promptScopeAtRead.displayName,
+        },
+        data,
+      }),
+  );
+  return res !== null && res.count > 0 ? "committed" : "scope-changed";
 }
 
 export function scopeChangedSkip(

@@ -10229,7 +10229,7 @@
     "deleteAll": {
       "title": "Eliminar todos los datos del ciclo",
       "confirmTitle": "¿Eliminar todos los datos del ciclo?",
-      "confirmBody": "Se eliminan todos los días, ciclos, predicciones, notas, tus síntomas propios y los datos del embarazo. Las copias de seguridad y las conversaciones con el Coach se conservan. Esto no se puede deshacer.",
+      "confirmBody": "Se eliminan todos los días, ciclos, predicciones, notas, tus síntomas propios y los datos del embarazo. Las copias de seguridad, las conversaciones con el Coach y lo que ha memorizado se conservan. Esto no se puede deshacer.",
       "success": "Datos del ciclo eliminados",
       "error": "No se pudieron eliminar los datos del ciclo.",
       "unclear": "El servidor no dio una respuesta clara. Vuelve a cargar la página en un minuto para ver si los datos del ciclo se han eliminado."

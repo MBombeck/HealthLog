@@ -13,17 +13,21 @@ vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    insightStatusCache: {
-      findUnique: vi.fn(),
-      upsert: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    medication: { findMany: vi.fn() },
-    medicationIntakeEvent: { findMany: vi.fn() },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      insightStatusCache: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      medication: { findMany: vi.fn() },
+      medicationIntakeEvent: { findMany: vi.fn() },
+    }),
+  };
+});
 
 vi.mock("@/lib/insights/status-provider", () => ({
   runStatusCompletion: vi.fn(),

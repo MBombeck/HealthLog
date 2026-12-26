@@ -24,6 +24,7 @@ import { apiError, getClientIp } from "@/lib/api-response";
 import { cycleDeleteOutcome } from "@/lib/cycle/delete-outcome";
 import { requireCycleEnabled } from "@/lib/cycle/gate";
 import { removeCycleStartedOn } from "@/lib/cycle/cycle-boundaries";
+import { withUserRowLock } from "@/lib/user-row-lock";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -56,7 +57,7 @@ export const DELETE = apiHandler(
     // The shared removal also gives back a start this one folded in and
     // hands the removed cycle's days back. `null` is a concurrent delete that
     // tombstoned the row first: nothing left to move.
-    const removed = await prisma.$transaction((db) =>
+    const removed = await withUserRowLock(user.id, (db) =>
       removeCycleStartedOn(db, user.id, existing.startDate),
     );
     const reanchored = removed?.reanchored ?? null;

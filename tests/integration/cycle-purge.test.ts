@@ -124,6 +124,25 @@ async function hasCycleData(): Promise<unknown> {
   return (await readPrefs()).hasCycleData;
 }
 
+async function sendHealthConnect(records: Record<string, unknown>[]) {
+  const { ingestHealthConnectBatch } =
+    await import("@/lib/health-connect/batch");
+  const { results } = await ingestHealthConnectBatch({
+    userId: USER_ID,
+    timezone: "UTC",
+    phone: {
+      deviceId: "phone-cycle-purge",
+      model: null,
+      pairedAt: new Date(),
+    },
+    records,
+    aggregates: [],
+    deletes: [],
+    skipPackages: new Set<string>(),
+  });
+  return results.map(({ status, reason }) => ({ status, reason }));
+}
+
 /** The published mark, as a number a later one is greater than. */
 async function mark(): Promise<number> {
   const { cycleDataDeletedAt } = await readPrefs();
@@ -310,25 +329,6 @@ describe("DELETE /api/cycle/all and text written from the cycle", () => {
 describe("a sync after DELETE /api/cycle/all", () => {
   const OLD = dayKey(-9);
 
-  async function sendHealthConnect(records: Record<string, unknown>[]) {
-    const { ingestHealthConnectBatch } =
-      await import("@/lib/health-connect/batch");
-    const { results } = await ingestHealthConnectBatch({
-      userId: USER_ID,
-      timezone: "UTC",
-      phone: {
-        deviceId: "phone-cycle-purge",
-        model: null,
-        pairedAt: new Date(),
-      },
-      records,
-      aggregates: [],
-      deletes: [],
-      skipPackages: new Set<string>(),
-    });
-    return results.map(({ status, reason }) => ({ status, reason }));
-  }
-
   const flowRecord = (n: number, lastModified?: string) => ({
     id: `0000000${n}-dddd-4eee-8fff-00000000000${n}`,
     type: "MenstruationFlowRecord",
@@ -424,5 +424,274 @@ describe("a sync after DELETE /api/cycle/all", () => {
     ]) {
       expect((await logDay({ ...entry, flow: "HEAVY" })).status).toBe(201);
     }
+  });
+});
+
+describe("work still running when DELETE /api/cycle/all lands", () => {
+  const mark = async () => {
+    const { cycleDeletionMark } = await import("@/lib/cycle/stored-data");
+    return cycleDeletionMark(getPrismaClient(), USER_ID);
+  };
+  const past = (n: number) =>
+    Array.from({ length: n }, (_, i) => dayKey(-(i + 5)));
+
+  /** Delete once `count` days are stored, while `work` is still writing. */
+  async function purgeDuring<T>(work: Promise<T>, count: number): Promise<T> {
+    let done = false;
+    void work.finally(() => (done = true)).catch(() => {});
+    while (!done && (await storedDays()).length < count) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(done).toBe(false);
+    expect((await purge()).status).toBe(200);
+    return work;
+  }
+
+  it.each([1, 20])(
+    "stops a Health Connect batch after %i days",
+    async (count) => {
+      const lastModified = new Date(Date.now() - 60_000).toISOString();
+      const answers = await purgeDuring(
+        sendHealthConnect(
+          past(96).map((day, i) => ({
+            id: `${String(i).padStart(8, "0")}-aaaa-4bbb-8ccc-000000000000`,
+            type: "MenstruationFlowRecord",
+            time: `${day}T12:00:00.000Z`,
+            zoneOffsetSeconds: 0,
+            flow: 2,
+            lastModified,
+          })),
+        ),
+        count,
+      );
+      expect(answers).toHaveLength(96);
+      expect(answers.at(-1)).toEqual({
+        status: "skipped",
+        reason: "deleted_in_healthlog",
+      });
+      expect(await storedDays()).toEqual([]);
+      expect(await getPrismaClient().menstrualCycle.count()).toBe(0);
+    },
+  );
+
+  it("stops the batch of an app", async () => {
+    const { POST } = await import("@/app/api/cycle/day-logs/bulk/route");
+    const res = await purgeDuring(
+      POST(
+        new NextRequest("http://localhost/api/cycle/day-logs/bulk", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            entries: past(96).map((date) => ({
+              date,
+              flow: "MEDIUM",
+              source: "APPLE_HEALTH",
+              externalId: `cycle-hk:${date}`,
+              loggedAt: `${date}T12:00:00.000Z`,
+            })),
+          }),
+        }),
+      ),
+      3,
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.entries.at(-1)).toMatchObject({
+      status: "skipped",
+      reason: "deleted_in_healthlog",
+    });
+    expect(await storedDays()).toEqual([]);
+  });
+
+  it("stops the period days of a watch", async () => {
+    const { createSubordinatePeriodDays } =
+      await import("@/lib/cycle/subordinate-period-days");
+    await purgeDuring(
+      createSubordinatePeriodDays(USER_ID, "GARMIN", past(96)),
+      3,
+    );
+    expect(await storedDays()).toEqual([]);
+    expect(await getPrismaClient().menstrualCycle.count()).toBe(0);
+  });
+
+  it("stores no forecast, note, summary or briefing written from the old data", async () => {
+    const prisma = getPrismaClient();
+    const { persistPredictionCache } =
+      await import("@/lib/cycle/prediction-cache");
+    const { writeStatusNote } = await import("@/lib/insights/status-cache");
+    const { generatePeriodNarrative } =
+      await import("@/lib/insights/narrative/period-narrative-generate");
+    const { commitInsightUnderScope } =
+      await import("@/lib/insights/comprehensive-support");
+    const before = await mark();
+
+    const summary = await generatePeriodNarrative(USER_ID, {
+      period: "week",
+      locale: "en",
+      buildContext: async () => ({
+        status: "ready",
+        period: "week",
+        metricDeltas: [],
+        bandTransitions: [],
+        drivers: [],
+        coincidentFlags: [],
+        pairsTested: 0,
+        fdrQ: 0.1,
+        provenance: {
+          metrics: [],
+          window: { from: dayKey(-9), to: dayKey(0) },
+          computedAt: dayKey(-9),
+        },
+      }),
+      runCompletion: async () => {
+        expect((await purge()).status).toBe(200);
+        return { kind: "ok", content: "A calm week.", providerType: "test" };
+      },
+    });
+    expect(summary).toEqual({
+      status: "failed",
+      reason: "cycle-data-deleted",
+    });
+    expect(
+      await writeStatusNote({
+        userId: USER_ID,
+        cacheAction: "insights.weight-status.en",
+        todayKey: dayKey(0),
+        text: "Pregnant, week 12.",
+        deletionMark: before,
+      }),
+    ).toBeNull();
+    expect(
+      await commitInsightUnderScope(
+        USER_ID,
+        "aggregated",
+        null,
+        {
+          insightsExcludeMetrics: [],
+          gender: "FEMALE",
+          displayName: null,
+          deletionMark: before,
+        },
+        "en",
+        null,
+        { insightsCachedAt: new Date() },
+      ),
+    ).toBe("scope-changed");
+    await persistPredictionCache(
+      USER_ID,
+      {
+        method: "CALENDAR",
+        nextPeriodStart: dayKey(9),
+        nextPeriodStartLow: dayKey(8),
+        nextPeriodStartHigh: dayKey(10),
+        fertileWindowStart: null,
+        fertileWindowEnd: null,
+        predictedOvulation: null,
+        confidence: 0.5,
+        cyclesObserved: 3,
+      } as unknown as Parameters<typeof persistPredictionCache>[1],
+      new Date(),
+      before,
+    );
+    expect(await prisma.insightNarrative.count()).toBe(0);
+    expect(await prisma.insightStatusCache.count()).toBe(0);
+    expect(await prisma.cyclePrediction.count()).toBe(0);
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: USER_ID } }))
+        .insightsCachedAt,
+    ).toBeNull();
+  });
+});
+
+describe("DELETE /api/cycle/all and what is kept beside the record", () => {
+  it("counts a day deleted on its own as stored, and removes it", async () => {
+    await logDay({ date: dayKey(-3), flow: "LIGHT", note: "private" });
+    await getPrismaClient().cycleDayLog.updateMany({
+      data: { deletedAt: new Date() },
+    });
+    await getPrismaClient().menstrualCycle.deleteMany({});
+    expect(await hasCycleData()).toBe(true);
+    await purge();
+    expect(await getPrismaClient().cycleDayLog.count()).toBe(0);
+    expect(await hasCycleData()).toBe(false);
+  });
+
+  it("removes the stored answers and every ledger's cycle reminders, no others", async () => {
+    const prisma = getPrismaClient();
+    const guardian = await prisma.user.create({
+      data: {
+        id: "user-cycle-guardian",
+        username: "cycle-guardian",
+        email: "cycle-guardian@example.test",
+      },
+    });
+    const answer = (userId: string, key: string, path: string) => ({
+      userId,
+      key,
+      method: "POST",
+      path,
+      responseStatus: 201,
+      responseBody: "{}",
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    await prisma.idempotencyKey.createMany({
+      data: [
+        answer(USER_ID, "own", "/api/cycle/day-logs"),
+        answer(USER_ID, "own", "/api/measurements"),
+        answer(guardian.id, `${USER_ID}\u001eg`, "/api/cycle/day-logs"),
+        answer(guardian.id, "hers", "/api/cycle/day-logs"),
+      ],
+    });
+    const deviceIds: string[] = [];
+    for (const [i, userId] of [USER_ID, guardian.id].entries()) {
+      const device = await prisma.device.create({
+        data: {
+          userId,
+          platform: "ios",
+          token: `cycle-purge-device-${i}`,
+          bundleId: "example.test",
+        },
+      });
+      deviceIds.push(device.id);
+    }
+    for (const eventType of ["CYCLE_PERIOD_SOON", "MEDICATION_REMINDER"]) {
+      await prisma.notificationEgressAuthorization.create({
+        data: {
+          recordUserId: USER_ID,
+          recipientUserId: guardian.id,
+          channel: "APNS",
+          eventType,
+        },
+      });
+      for (const deviceId of deviceIds) {
+        await prisma.pushRelayDelivery.create({
+          data: {
+            deviceId,
+            ref: eventType,
+            pushClass: "alert",
+            eventType,
+            expiresAt: new Date(Date.now() + 3_600_000),
+          },
+        });
+      }
+    }
+
+    expect((await purge()).status).toBe(200);
+
+    const cells = await prisma.idempotencyKey.findMany({
+      orderBy: { key: "asc" },
+      select: { key: true, path: true },
+    });
+    expect(cells).toEqual([
+      { key: "hers", path: "/api/cycle/day-logs" },
+      { key: "own", path: "/api/measurements" },
+    ]);
+    const kept = { select: { eventType: true } };
+    expect(await prisma.notificationEgressAuthorization.findMany(kept)).toEqual(
+      [{ eventType: "MEDICATION_REMINDER" }],
+    );
+    expect(await prisma.pushRelayDelivery.findMany(kept)).toEqual([
+      { eventType: "MEDICATION_REMINDER" },
+      { eventType: "MEDICATION_REMINDER" },
+    ]);
   });
 });

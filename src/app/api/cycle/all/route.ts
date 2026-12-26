@@ -4,16 +4,19 @@
  * Distinct from the per-row soft-delete (`DELETE /api/cycle/day-logs/{id}`,
  * which leaves a tombstone for the sync feed): this HARD-deletes every
  * cycle row the user owns — day-logs (and their symptom links, by cascade),
- * menstrual cycles, predictions, the cycle audit trail, and the cycle
- * reminder-delivery rows in the push-attempts ledger — so no dated
+ * menstrual cycles, predictions, the cycle audit trail, the cycle
+ * reminder-delivery rows in every delivery ledger, and the stored answers to
+ * cycle writes — so no dated
  * reproductive trace survives in Postgres (the post-Dobbs threat model). The
  * `CycleProfile` row is left in place (gate + settings keep working) but its
  * intent-revealing fields — goal + cycle/period/luteal priors, and the
  * pregnancy or postpartum state — are reset to neutral defaults, so no
  * reproductive intent survives either. Model-written text whose prompt read the
  * cycle (status notes, the cached briefing, written period summaries) goes too;
- * it is written again without it. Coach conversations are the person's own
- * record and stay, as do backups; the dialog says so.
+ * it is written again without it. Coach conversations and what the Coach
+ * remembers are the person's own record and stay, as do backups; the dialog
+ * says so. A batch, a forecast or a model still working on the old data writes
+ * nothing afterwards (`deletion-guard.ts`).
  *
  * The feed is reset in the same transaction (`stampSyncReset`), so a paired
  * client drops its mirror of the purged rows on its next pull. The instant of
@@ -38,6 +41,13 @@ import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { cycleDeletionMark, nextDeletionMark } from "@/lib/cycle/stored-data";
 import { stampSyncReset } from "@/lib/sync/reset";
 import { withUserRowLock } from "@/lib/user-row-lock";
+
+/** The reminders whose delivery rows date a period or a fertile window. */
+const CYCLE_EVENTS = [
+  "CYCLE_PERIOD_SOON",
+  "CYCLE_PERIOD_CONFIRM",
+  "CYCLE_FERTILE_SOON",
+];
 
 export const DELETE = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAuth();
@@ -74,16 +84,36 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
       SELECT "audit_logs_erase_cycle"(${user.id}) AS count`;
     // The shared push-attempts ledger holds dated cycle reminder-delivery
     // rows (eventType + createdAt) for up to 90 days — drop the cycle ones.
+    // The relay's ledger names the device, not the record, so it is cleared for
+    // this account and for whoever its cycle reminders were sent to.
+    const eventType = { in: CYCLE_EVENTS };
     const pushRows = await tx.pushAttempt.deleteMany({
+      where: { recordUserId: user.id, eventType },
+    });
+    const recipients = await tx.notificationEgressAuthorization.findMany({
+      where: { recordUserId: user.id, eventType },
+      distinct: ["recipientUserId"],
+      select: { recipientUserId: true },
+    });
+    await tx.notificationEgressAuthorization.deleteMany({
+      where: { recordUserId: user.id, eventType },
+    });
+    await tx.pushRelayDelivery.deleteMany({
       where: {
-        userId: user.id,
-        eventType: {
-          in: [
-            "CYCLE_PERIOD_SOON",
-            "CYCLE_PERIOD_CONFIRM",
-            "CYCLE_FERTILE_SOON",
-          ],
+        eventType,
+        device: {
+          userId: {
+            in: [user.id, ...recipients.map((r) => r.recipientUserId)],
+          },
         },
+      },
+    });
+    // A stored answer to a cycle entry holds the entry, note included, and a
+    // retry would show it again. A guardian's cells name this record in the key.
+    await tx.idempotencyKey.deleteMany({
+      where: {
+        path: { startsWith: "/api/cycle/" },
+        OR: [{ userId: user.id }, { key: { startsWith: user.id } }],
       },
     });
     // Reset the reproductive INTENT carried on the profile (goal + cycle/period/

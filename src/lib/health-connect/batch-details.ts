@@ -6,6 +6,7 @@
  */
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import type { DeletionMark } from "@/lib/cycle/deletion-guard";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import {
   claimHcCycleDetail,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/cycle/health-connect-details";
 import {
   cycleDataDeletedAt,
+  cycleDeletionMark,
   predatesCyclePurge,
 } from "@/lib/cycle/stored-data";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
@@ -121,18 +123,21 @@ export function sentRecord(
 /**
  * The records the person's "delete all cycle data" did not cover. One
  * unchanged since before it is a day they deleted: it answers
- * `deleted_in_healthlog` and stays out.
+ * `deleted_in_healthlog` and stays out. `mark` is for the writes that follow:
+ * a deletion that lands while they run stops the rest the same way.
  */
 export async function withoutPurgedCycleRecords<T extends SentCycleRecord>(
   run: BatchRun,
   records: readonly T[],
-): Promise<T[]> {
+): Promise<{ records: T[]; mark: DeletionMark }> {
+  const mark = await cycleDeletionMark(run.prisma, run.input.userId);
   const deletedAt = await cycleDataDeletedAt(run.prisma, run.input.userId);
-  return records.filter(({ index, lastModified }) => {
+  const kept = records.filter(({ index, lastModified }) => {
     if (!predatesCyclePurge(lastModified, deletedAt)) return true;
     run.results.push({ kind: "record", index, ...DELETED_IN_HEALTHLOG_ENTRY });
     return false;
   });
+  return { records: kept, mark };
 }
 
 /**
@@ -161,7 +166,7 @@ export async function writeCycleDetailRecords(
     }
     return;
   }
-  const records = await withoutPurgedCycleRecords(run, sent);
+  const { records, mark } = await withoutPurgedCycleRecords(run, sent);
   if (records.length === 0) return;
   await releaseHcCycleDetails(
     prisma,
@@ -174,7 +179,12 @@ export async function writeCycleDetailRecords(
         .map((r) => [r.uuid, r.detail.dayKey]),
     ),
   );
-  const writer = await HcCycleWriter.load(prisma, input.userId, input.timezone);
+  const writer = await HcCycleWriter.load(
+    prisma,
+    input.userId,
+    input.timezone,
+    mark,
+  );
   let wrote = false;
   for (const { index, uuid, detail } of records) {
     if (detail.values === null) {

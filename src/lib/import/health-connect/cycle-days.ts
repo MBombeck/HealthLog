@@ -4,7 +4,8 @@
  *
  * One day-log per day, source `HEALTH_CONNECT`, never over a day the person
  * or another source already logged (that day is theirs), and never over a
- * day the person deleted in HealthLog (`refused`); a day the sync deleted
+ * day the person deleted in HealthLog, singly or with all cycle data while
+ * the write was running (`refused`); a day the sync deleted
  * because Health Connect did may come back. The day is
  * attributed to the cycle whose start precedes it, as the export import has
  * always done, and the account's sensitive-category flag is resolved once.
@@ -14,6 +15,7 @@ import {
   upsertCycleDayLog,
   type DayLogWriteResult,
 } from "@/lib/cycle/day-log-write";
+import type { DeletionMark } from "@/lib/cycle/deletion-guard";
 import { isStableExternalId } from "@/lib/validations/external-id";
 import type { HcCycleDetailValues } from "./records";
 
@@ -25,12 +27,15 @@ export class HcCycleWriter {
     private readonly tz: string | null,
     private readonly cycles: ReadonlyArray<{ id: string; startDate: string }>,
     private readonly encryptSensitive: boolean,
+    private readonly deletionMark: DeletionMark,
   ) {}
 
   static async load(
     prisma: PrismaClient,
     userId: string,
     tz: string | null,
+    /** Read before the days to write were looked up (`cycleDeletionMark`). */
+    deletionMark: DeletionMark,
   ): Promise<HcCycleWriter> {
     const [cycles, profile] = await Promise.all([
       prisma.menstrualCycle.findMany({
@@ -48,6 +53,7 @@ export class HcCycleWriter {
       tz,
       cycles,
       profile?.sensitiveCategoryEncryption ?? true,
+      deletionMark,
     );
   }
 
@@ -95,7 +101,10 @@ export class HcCycleWriter {
       this.tz,
       this.owningCycle(dayKey),
       this.encryptSensitive,
-      { refuseDayDeletedInHealthLog: true },
+      {
+        refuseDayDeletedInHealthLog: true,
+        deletionMark: this.deletionMark,
+      },
     );
   }
 
@@ -121,7 +130,10 @@ export class HcCycleWriter {
       this.tz,
       this.owningCycle(dayKey),
       this.encryptSensitive,
-      { refuseDayDeletedInHealthLog: true },
+      {
+        refuseDayDeletedInHealthLog: true,
+        deletionMark: this.deletionMark,
+      },
     );
   }
 }

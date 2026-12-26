@@ -25,30 +25,34 @@ const runRawCompletionWithFallback = vi.fn();
 const extractFeatures = vi.fn();
 const aiCapabilityForRecord = vi.fn();
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    // The briefing path now reserves against the day's token ledger before
-    // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
-    // over raw SQL. A zero prior total keeps every generation under the cap,
-    // so these suites keep testing what they were written to test.
-    $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
-    $executeRaw: vi.fn(async () => 0),
-    user: {
-      findUnique: (...a: unknown[]) => findUnique(...a),
-      update: (...a: unknown[]) => userUpdate(...a),
-      // v1.32.22 — the cache commit is now a privacy-mode-guarded
-      // updateMany; record it on the same spy but return a matched count so the
-      // guard proceeds (mode unchanged in these tests).
-      updateMany: (...a: unknown[]) => {
-        userUpdate(...a);
-        return Promise.resolve({ count: 1 });
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      // The briefing path now reserves against the day's token ledger before
+      // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
+      // over raw SQL. A zero prior total keeps every generation under the cap,
+      // so these suites keep testing what they were written to test.
+      $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
+      $executeRaw: vi.fn(async () => 0),
+      user: {
+        findUnique: (...a: unknown[]) => findUnique(...a),
+        update: (...a: unknown[]) => userUpdate(...a),
+        // v1.32.22 — the cache commit is now a privacy-mode-guarded
+        // updateMany; record it on the same spy but return a matched count so the
+        // guard proceeds (mode unchanged in these tests).
+        updateMany: (...a: unknown[]) => {
+          userUpdate(...a);
+          return Promise.resolve({ count: 1 });
+        },
       },
-    },
-    auditLog: {
-      deleteMany: (...a: unknown[]) => auditDeleteMany(...a),
-    },
-  },
-}));
+      auditLog: {
+        deleteMany: (...a: unknown[]) => auditDeleteMany(...a),
+      },
+    }),
+  };
+});
 // The wire re-check (`aiEgressRefusal`) passes in these fixtures; its refusal
 // arm has its own test in comprehensive-budget-refusal.test.ts.
 vi.mock("@/lib/ai/capabilities/egress", () => ({

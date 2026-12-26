@@ -21,6 +21,8 @@
  *
  * Server-only — reads the DB + the provider chain.
  */
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
+import { prisma } from "@/lib/db";
 import {
   getBaseSystemPromptBody,
   PROMPT_VERSION,
@@ -277,6 +279,7 @@ export async function generateDerivedScoreAssessment(args: {
   const locale = normalizeLocale(args.locale);
   if (!isAssessableDerivedScore(args.metric)) return null;
   if (args.derived.status !== "ok") return null;
+  const deletionMark = await cycleDeletionMark(prisma, args.userId);
 
   const deterministic = resolveDeterministicAssessment(
     args.metric,
@@ -441,7 +444,11 @@ export async function generateDerivedScoreAssessment(args: {
     // v1.22 — store the input fingerprint so the next day's gate can skip
     // the warm when no contributor source changed.
     inputHash,
+    deletionMark,
   });
+  if (updatedAt === null) {
+    return failedAssessment(args.userId, cacheAction, todayKey, "error");
+  }
   annotate({
     action: { name: "insights.derived-assessment.warmed" },
     meta: { metric: args.metric, provider: outcome.providerType },

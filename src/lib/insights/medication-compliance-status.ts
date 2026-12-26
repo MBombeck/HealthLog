@@ -220,7 +220,9 @@ const medicationComplianceCodec: StatusNoteCodec<
       text: summary,
       items: medicationSummaries,
       snapshotHash: hashes.snapshotHash,
+      deletionMark: ctx.deletionMark,
     });
+    if (generatedAt === null) return null;
     return {
       hasProvider: true,
       summary,

@@ -22,20 +22,24 @@ const invalidateUserInsights = vi.fn();
 const annotate = vi.fn();
 const getSelfContextTextForUser = vi.fn();
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
-    $executeRaw: vi.fn(async () => 0),
-    user: {
-      findUnique: (...a: unknown[]) => findUnique(...a),
-      update: (...a: unknown[]) => userUpdate(...a),
-      // Controllable per test: `{ count: 0 }` emulates any User scope/version
-      // change advancing the guarded token since the generation read it.
-      updateMany: (...a: unknown[]) => userUpdateMany(...a),
-    },
-    auditLog: { deleteMany: vi.fn() },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
+      $executeRaw: vi.fn(async () => 0),
+      user: {
+        findUnique: (...a: unknown[]) => findUnique(...a),
+        update: (...a: unknown[]) => userUpdate(...a),
+        // Controllable per test: `{ count: 0 }` emulates any User scope/version
+        // change advancing the guarded token since the generation read it.
+        updateMany: (...a: unknown[]) => userUpdateMany(...a),
+      },
+      auditLog: { deleteMany: vi.fn() },
+    }),
+  };
+});
 // The `briefing` capability is available in these fixtures; the refusal
 // path has its own test in comprehensive-generate-force.test.ts.
 // The wire re-check (`aiEgressRefusal`) passes in these fixtures; its refusal

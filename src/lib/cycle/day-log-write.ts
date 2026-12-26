@@ -26,15 +26,14 @@
  * One row per date: an externalId the day does not carry yet, on a date that
  * already has a row, adopts that row and merges into it (probed up front, so
  * the merge keeps the fields the write leaves out). A create that still
- * collides on `(userId, date)` in a race (Prisma P2002) is adopted the same
- * way after the fact.
+ * collides on `(userId, date)` in a race (Prisma P2002) is run once more and
+ * adopts the row it then finds.
  *
  * Returns the upserted row id + whether a row already existed (so the
  * caller can map `inserted`/`updated`/`duplicate`) plus whether any field
  * actually changed on a re-post (drives the bulk `updated` vs `duplicate`
  * distinction).
  */
-import { prisma } from "@/lib/db";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
 import { ensureCycleForBleedingDay } from "@/lib/cycle/cycle-boundaries";
@@ -43,7 +42,12 @@ import {
   readDayWithLinks,
   replaceSymptomLinks,
 } from "@/lib/cycle/day-log-links";
+import {
+  cycleDataStillStands,
+  type DeletionMark,
+} from "@/lib/cycle/deletion-guard";
 import { deletedInHealthLog } from "@/lib/sync/tombstone-repost";
+import { withUserRowLock } from "@/lib/user-row-lock";
 import type { CycleDayLogInput } from "@/lib/validations/cycle";
 import type {
   CervicalMucus,
@@ -68,17 +72,28 @@ export type CycleDayLogWriteEntry = Omit<CycleDayLogInput, "source"> & {
   source: CycleDayLogInput["source"] | "HEALTH_CONNECT";
 };
 
-export interface DayLogWriteResult {
+/** A write that reached the day's row. */
+interface StoredDayLogWrite {
   id: string;
   existed: boolean;
   /** A pre-existing row whose persisted fields differ from the re-post. */
   changed: boolean;
-  /**
-   * Nothing was written: the re-post names a day the person deleted in
-   * HealthLog (`refuseDeletedInHealthLog`, `refuseDayDeletedInHealthLog`).
-   */
-  refused?: true;
+  refused?: undefined;
 }
+
+/**
+ * Nothing was written: the re-post names a day the person deleted in HealthLog
+ * (`refuseDeletedInHealthLog`, `refuseDayDeletedInHealthLog`), or all cycle
+ * data was deleted meanwhile (`deletionMark`), which leaves no row to name.
+ */
+interface RefusedDayLogWrite {
+  id: string | null;
+  existed: boolean;
+  changed: false;
+  refused: true;
+}
+
+export type DayLogWriteResult = StoredDayLogWrite | RefusedDayLogWrite;
 
 /** The five intent-revealing fields the encryption envelope carries. */
 interface SensitiveFields {
@@ -197,16 +212,62 @@ export async function upsertCycleDayLog(
      * itself (`delete-health-connect.ts`) is not refused.
      */
     refuseDayDeletedInHealthLog?: boolean;
+    /**
+     * For a caller that writes many days: the account's deletion mark
+     * (`cycleDeletionMark`) as it stood before the first one. Once the person
+     * has deleted all cycle data since, the rest is refused.
+     */
+    deletionMark?: DeletionMark;
   } = {},
 ): Promise<DayLogWriteResult> {
-  const source = entry.source;
-
   // Resolve the sensitive-category encryption flag once per write (or reuse the
   // flag the batch caller already resolved).
   const encryptSensitive =
     encryptSensitiveFlag ??
     (await getOrCreateCycleProfile(userId)).sensitiveCategoryEncryption;
 
+  // Reads, merge and writes under the account's row lock: "delete all cycle
+  // data" takes the same one, so a day it removed is never merged back.
+  const { deletionMark } = options;
+  const write = () =>
+    withUserRowLock(userId, async (tx): Promise<DayLogWriteResult> => {
+      if (
+        deletionMark !== undefined &&
+        !(await cycleDataStillStands(tx, userId, deletionMark))
+      ) {
+        return { id: null, existed: false, changed: false, refused: true };
+      }
+      return upsertLockedDay(
+        tx,
+        { userId, entry, tz, cycleId, encryptSensitive },
+        options,
+      );
+    });
+  try {
+    return await write();
+  } catch (err: unknown) {
+    // The day appeared between the probe and the write, by a writer that does
+    // not take the lock. The second pass finds it and adopts it; a collision
+    // that is still there is the caller's to answer.
+    if (isUniqueViolation(err) && entry.externalId) return write();
+    throw err;
+  }
+}
+
+/** One day's write, inside the transaction that holds the account's row. */
+async function upsertLockedDay(
+  db: Prisma.TransactionClient,
+  target: Pick<
+    WriteArgs,
+    "userId" | "entry" | "tz" | "cycleId" | "encryptSensitive"
+  >,
+  options: {
+    refuseDeletedInHealthLog?: boolean;
+    refuseDayDeletedInHealthLog?: boolean;
+  },
+): Promise<DayLogWriteResult> {
+  const { userId, entry } = target;
+  const source = entry.source;
   const where: Prisma.CycleDayLogWhereUniqueInput = entry.externalId
     ? {
         userId_source_externalId: {
@@ -219,7 +280,7 @@ export async function upsertCycleDayLog(
 
   // Probe so the caller can distinguish inserted / updated / duplicate
   // and (for an externalId re-post) detect whether a field changed.
-  let existing = (await prisma.cycleDayLog.findUnique({
+  let existing = (await db.cycleDayLog.findUnique({
     where,
     select: EXISTING_SELECT,
   })) as ExistingRow | null;
@@ -232,7 +293,7 @@ export async function upsertCycleDayLog(
   // person logged by hand that day.
   let adopt = false;
   if (!existing && entry.externalId) {
-    existing = (await prisma.cycleDayLog.findUnique({
+    existing = (await db.cycleDayLog.findUnique({
       where: { userId_date: { userId, date: entry.date } },
       select: EXISTING_SELECT,
     })) as ExistingRow | null;
@@ -264,33 +325,29 @@ export async function upsertCycleDayLog(
   // before decides afterwards whether it is theirs now.
   const before =
     source === "MANUAL" && existing?.source === "HEALTH_CONNECT"
-      ? await readDayWithLinks(existing.id)
+      ? await readDayWithLinks(existing.id, db)
       : null;
 
-  const result = await writeDayLog({
-    userId,
-    entry,
-    tz,
-    cycleId,
+  const result = await writeDayLog(db, {
+    ...target,
     source,
     where: adopt && existing ? { id: existing.id } : where,
     existing,
     base: revived ? null : existing,
-    encryptSensitive,
     adopt,
   });
 
   // A revived day starts without the deleted day's links, whichever write
   // made them. Supplied symptoms replace the set, absent ones leave it.
   if (revived) {
-    await prisma.cycleSymptomLink.deleteMany({
+    await db.cycleSymptomLink.deleteMany({
       where: { dayLogId: result.id },
     });
   }
   if (entry.symptoms !== undefined) {
-    await replaceSymptomLinks(userId, result.id, entry.symptoms, source);
+    await replaceSymptomLinks(userId, result.id, entry.symptoms, source, db);
   }
-  if (before) await claimChangedDay(before);
+  if (before) await claimChangedDay(before, db);
 
   return result;
 }
@@ -314,7 +371,10 @@ interface WriteArgs {
   adopt: boolean;
 }
 
-async function writeDayLog(args: WriteArgs): Promise<DayLogWriteResult> {
+async function writeDayLog(
+  db: Prisma.TransactionClient,
+  args: WriteArgs,
+): Promise<StoredDayLogWrite> {
   const {
     userId,
     entry,
@@ -455,6 +515,7 @@ async function writeDayLog(args: WriteArgs): Promise<DayLogWriteResult> {
       flow,
       intermenstrualBleeding,
     },
+    db,
   );
   const attributedCycleId = openedCycleId ?? cycleId;
 
@@ -560,68 +621,36 @@ async function writeDayLog(args: WriteArgs): Promise<DayLogWriteResult> {
     ...(changed ? { syncVersion: { increment: 1 } } : {}),
   };
 
-  let rowId: string;
-  let existed = existing !== null;
-  try {
-    const row = await prisma.cycleDayLog.upsert({
-      where,
-      create: {
-        userId,
-        date: entry.date,
-        tz,
-        source,
-        externalId: entry.externalId ?? null,
-        cycleId: attributedCycleId,
-        flow,
-        intermenstrualBleeding,
-        basalBodyTempC,
-        temperatureExcluded,
-        ovulationTest,
-        cervicalMucus,
-        cervixPosition,
-        cervixFirmness,
-        cervixOpening,
-        sexualActivity: sensitivePlaintext.sexualActivity,
-        protectedSex: sensitivePlaintext.protectedSex,
-        pregnancyTest: sensitivePlaintext.pregnancyTest,
-        progesteroneTest: sensitivePlaintext.progesteroneTest,
-        contraceptive: sensitivePlaintext.contraceptive,
-        sensitiveEncrypted,
-        notesEncrypted,
-      },
-      update: updateData,
-      select: { id: true },
-    });
-    rowId = row.id;
-  } catch (err: unknown) {
-    // Dual-unique collision: an externalId-keyed create whose date already
-    // has a canonical (userId, date) row. Adopt the existing row and UPDATE
-    // it in place — one canonical row per date regardless of provenance.
-    if (isUniqueViolation(err) && entry.externalId) {
-      const canonical = await prisma.cycleDayLog.findUnique({
-        where: { userId_date: { userId, date: entry.date } },
-        select: { id: true },
-      });
-      if (!canonical) throw err;
-      const adopted = await prisma.cycleDayLog.update({
-        where: { id: canonical.id },
-        data: {
-          ...updateData,
-          source,
-          externalId: entry.externalId,
-          ...(changed ? {} : { syncVersion: { increment: 1 } }),
-        },
-        select: { id: true },
-      });
-      rowId = adopted.id;
-      existed = true;
-      changed = true;
-    } else {
-      throw err;
-    }
-  }
-
-  return { id: rowId, existed, changed };
+  const row = await db.cycleDayLog.upsert({
+    where,
+    create: {
+      userId,
+      date: entry.date,
+      tz,
+      source,
+      externalId: entry.externalId ?? null,
+      cycleId: attributedCycleId,
+      flow,
+      intermenstrualBleeding,
+      basalBodyTempC,
+      temperatureExcluded,
+      ovulationTest,
+      cervicalMucus,
+      cervixPosition,
+      cervixFirmness,
+      cervixOpening,
+      sexualActivity: sensitivePlaintext.sexualActivity,
+      protectedSex: sensitivePlaintext.protectedSex,
+      pregnancyTest: sensitivePlaintext.pregnancyTest,
+      progesteroneTest: sensitivePlaintext.progesteroneTest,
+      contraceptive: sensitivePlaintext.contraceptive,
+      sensitiveEncrypted,
+      notesEncrypted,
+    },
+    update: updateData,
+    select: { id: true },
+  });
+  return { id: row.id, existed: existing !== null, changed };
 }
 
 /** Prisma P2002 (unique constraint) detector without importing the runtime. */

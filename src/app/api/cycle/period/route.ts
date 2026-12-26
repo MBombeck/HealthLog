@@ -36,6 +36,7 @@ import {
 } from "@/lib/cycle/dto";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { openCycleAt, type MovedAnchors } from "@/lib/cycle/cycle-boundaries";
+import { withUserRowLock } from "@/lib/user-row-lock";
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(postPeriod));
 
@@ -83,7 +84,7 @@ async function postPeriod(request: NextRequest): Promise<Response> {
   // double-close a prior cycle or compute the new cycle's length against a
   // stale read. `withIdempotency` on the route additionally collapses an
   // exact-key replay; the transaction guards the interleaving case.
-  const txResult = await prisma.$transaction(async (db) => {
+  const txResult = await withUserRowLock(user.id, async (db) => {
     if (action === "start") {
       // Close the prior open cycle, open this one, and re-anchor the following
       // neighbour when the start is back-filled between two existing cycles.

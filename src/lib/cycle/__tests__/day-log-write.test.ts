@@ -32,6 +32,7 @@ const db = vi.hoisted(() => {
     cycleSymptom: { findMany: vi.fn() },
     cycleSymptomLink: { deleteMany: vi.fn(), createMany: vi.fn() },
   };
+  client.$queryRaw = async () => [];
   client.$transaction = async (fn: (tx: unknown) => unknown) => fn(client);
   return client as {
     cycleDayLog: {

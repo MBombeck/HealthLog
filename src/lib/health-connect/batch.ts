@@ -438,7 +438,7 @@ async function writeCycleRecords(
     }
     return;
   }
-  const records = await withoutPurgedCycleRecords(run, sent);
+  const { records, mark } = await withoutPurgedCycleRecords(run, sent);
   if (records.length === 0) return;
 
   // The rows these records wrote before, to take back days they dropped.
@@ -459,9 +459,16 @@ async function writeCycleRecords(
   );
   const dropped = own.filter((r) => !named.has(`${r.externalId}|${r.date}`));
   if (dropped.length > 0) {
-    await retireHcFlowDays(prisma, input.userId, input.timezone, dropped, {
-      releaseExternalId: true,
-    });
+    await retireHcFlowDays(
+      prisma,
+      input.userId,
+      input.timezone,
+      dropped,
+      mark,
+      {
+        releaseExternalId: true,
+      },
+    );
   }
 
   const dates = [
@@ -481,7 +488,12 @@ async function writeCycleRecords(
       })
     ).map((r) => [r.date, r]),
   );
-  const writer = await HcCycleWriter.load(prisma, input.userId, input.timezone);
+  const writer = await HcCycleWriter.load(
+    prisma,
+    input.userId,
+    input.timezone,
+    mark,
+  );
   const deleting = validHcRecordIds(input.deletes);
 
   // Flow first: a period in the same batch never fills a flow record's day.

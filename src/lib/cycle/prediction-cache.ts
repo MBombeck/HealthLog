@@ -18,6 +18,10 @@
  * operator's failing-jobs surface.
  */
 import { prisma } from "@/lib/db";
+import {
+  unlessCycleDeleted,
+  type DeletionMark,
+} from "@/lib/cycle/deletion-guard";
 import type { CyclePredictionResult } from "@/lib/cycle/types";
 
 /** Don't re-persist an unchanged forecast more often than this. */
@@ -30,7 +34,9 @@ const PREDICTION_DEBOUNCE_MS = 6 * 60 * 60 * 1000; // 6h
 export async function persistPredictionCache(
   userId: string,
   result: CyclePredictionResult,
-  now: Date = new Date(),
+  now: Date,
+  /** Read before the rows the forecast was computed from. */
+  mark: DeletionMark,
 ): Promise<void> {
   const existing = await prisma.cyclePrediction.findUnique({
     where: { userId },
@@ -74,9 +80,11 @@ export async function persistPredictionCache(
     generatedAt: now,
   };
 
-  await prisma.cyclePrediction.upsert({
-    where: { userId },
-    create: { userId, ...data },
-    update: data,
-  });
+  await unlessCycleDeleted(userId, mark, (tx) =>
+    tx.cyclePrediction.upsert({
+      where: { userId },
+      create: { userId, ...data },
+      update: data,
+    }),
+  );
 }

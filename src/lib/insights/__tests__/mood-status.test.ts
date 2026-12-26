@@ -20,18 +20,22 @@ vi.mock("@/lib/measurements/newest-per-type", async () =>
   ).newestPerTypeMock(),
 );
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    insightStatusCache: {
-      findUnique: vi.fn(),
-      upsert: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    moodEntry: { findMany: vi.fn() },
-    measurement: { findMany: vi.fn() },
-    user: { findUnique: vi.fn() },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      insightStatusCache: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      moodEntry: { findMany: vi.fn() },
+      measurement: { findMany: vi.fn() },
+      user: { findUnique: vi.fn() },
+    }),
+  };
+});
 
 vi.mock("@/lib/insights/status-provider", () => ({
   runStatusCompletion: vi.fn(),

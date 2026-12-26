@@ -3,13 +3,18 @@
  * links, and whose the day is afterwards. Shared by the upsert
  * (`./day-log-write.ts`) and the PATCH route.
  */
-import type { MeasurementSource } from "@/generated/prisma/client";
+import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
 import {
   dayLogSymptomInclude,
   toCycleDayLogDTO,
   type DayLogWithLinks,
 } from "@/lib/cycle/dto";
 import { prisma } from "@/lib/db";
+
+type LinkDb = Pick<
+  Prisma.TransactionClient,
+  "cycleDayLog" | "cycleSymptom" | "cycleSymptomLink"
+>;
 
 /** A symptom selection carrying its catalog key + optional 1-4 severity. */
 export interface SymptomSelection {
@@ -25,11 +30,12 @@ export interface SymptomSelection {
 export async function resolveSymptomIds(
   userId: string,
   keys: readonly string[],
+  db: LinkDb = prisma,
 ): Promise<{ key: string; id: string }[]> {
   if (keys.length === 0) return [];
   const unique = Array.from(new Set(keys));
   // Catalog rows (userId null) plus this user's own custom symptoms.
-  const rows = await prisma.cycleSymptom.findMany({
+  const rows = await db.cycleSymptom.findMany({
     where: {
       key: { in: unique },
       isActive: true,
@@ -62,10 +68,12 @@ export async function replaceSymptomLinks(
   dayLogId: string,
   selections: readonly SymptomSelection[],
   source: MeasurementSource = "MANUAL",
+  db: LinkDb = prisma,
 ): Promise<void> {
   const resolved = await resolveSymptomIds(
     userId,
     selections.map((s) => s.key),
+    db,
   );
   // Map each resolved id back to its requested severity by key.
   const severityByKey = new Map(
@@ -77,7 +85,7 @@ export async function replaceSymptomLinks(
   const wanted = new Map(
     resolved.map(({ key, id }) => [id, severityByKey.get(key) ?? null]),
   );
-  const existing = await prisma.cycleSymptomLink.findMany({
+  const existing = await db.cycleSymptomLink.findMany({
     where: { dayLogId },
     select: { symptomId: true, severity: true, source: true },
   });
@@ -90,7 +98,7 @@ export async function replaceSymptomLinks(
     .filter((l) => !wanted.has(l.symptomId))
     .map((l) => l.symptomId);
   if (gone.length > 0) {
-    await prisma.cycleSymptomLink.deleteMany({
+    await db.cycleSymptomLink.deleteMany({
       where: { dayLogId, symptomId: { in: gone } },
     });
   }
@@ -105,13 +113,13 @@ export async function replaceSymptomLinks(
     // A link of another source: the import leaves it alone.
     if (imported && link.source !== source) continue;
     if (link.severity === severity) continue;
-    await prisma.cycleSymptomLink.update({
+    await db.cycleSymptomLink.update({
       where: { dayLogId_symptomId: { dayLogId, symptomId } },
       data: { severity, source },
     });
   }
   if (fresh.length > 0) {
-    await prisma.cycleSymptomLink.createMany({
+    await db.cycleSymptomLink.createMany({
       data: fresh.map(({ symptomId, severity }) => ({
         dayLogId,
         symptomId,
@@ -124,8 +132,8 @@ export async function replaceSymptomLinks(
 }
 
 /** One day with its symptoms, as the DTO reads it. */
-export const readDayWithLinks = (id: string) =>
-  prisma.cycleDayLog.findUniqueOrThrow({
+export const readDayWithLinks = (id: string, db: LinkDb = prisma) =>
+  db.cycleDayLog.findUniqueOrThrow({
     where: { id },
     include: dayLogSymptomInclude,
   });
@@ -160,15 +168,18 @@ function dayContent(row: DayLogWithLinks): string {
  * changed, and saving a form unchanged takes nothing over. An Apple Health day
  * is left alone, because the app's next send adopts the day either way.
  */
-export async function claimChangedDay(before: DayLogWithLinks) {
-  const after = await readDayWithLinks(before.id);
+export async function claimChangedDay(
+  before: DayLogWithLinks,
+  db: LinkDb = prisma,
+) {
+  const after = await readDayWithLinks(before.id, db);
   if (
     after.source !== "HEALTH_CONNECT" ||
     dayContent(before) === dayContent(after)
   ) {
     return after;
   }
-  await prisma.cycleDayLog.updateMany({
+  await db.cycleDayLog.updateMany({
     where: { id: after.id, source: "HEALTH_CONNECT" },
     data: {
       source: "MANUAL",
@@ -177,5 +188,5 @@ export async function claimChangedDay(before: DayLogWithLinks) {
       syncVersion: { increment: 1 },
     },
   });
-  return readDayWithLinks(after.id);
+  return readDayWithLinks(after.id, db);
 }

@@ -16,6 +16,8 @@ import {
   type HcCycleDetailField,
 } from "@/lib/import/health-connect/records";
 import { deleteHealthConnectCycleDayLogs } from "./delete-health-connect";
+import type { DeletionMark } from "./deletion-guard";
+import { cycleDeletionMark } from "./stored-data";
 
 const SOURCE = "HEALTH_CONNECT" as const;
 
@@ -90,6 +92,7 @@ export async function releaseHcCycleDetails(
   const candidates = uuids.flatMap((uuid) =>
     HC_CYCLE_DETAIL_FIELDS.map((field) => hcCycleDetailRef(field, uuid)),
   );
+  const mark = await cycleDeletionMark(prisma, userId);
   const rows = await prisma.cycleDayLog.findMany({
     where: { userId, hcRecordRefs: { hasSome: candidates } },
     select: {
@@ -116,7 +119,7 @@ export async function releaseHcCycleDetails(
       );
     if (released.length === 0) continue;
     if (row.deletedAt === null && row.source === SOURCE) {
-      writer ??= await HcCycleWriter.load(prisma, userId, timezone);
+      writer ??= await HcCycleWriter.load(prisma, userId, timezone, mark);
       for (const { parsed } of released) {
         await writer.writeFields(
           row.date,
@@ -160,6 +163,8 @@ export async function retireHcFlowDays(
   userId: string,
   timezone: string | null,
   rows: ReadonlyArray<{ id: string; date: string; hcRecordRefs: string[] }>,
+  /** Read before `rows` (`cycleDeletionMark`). */
+  mark: DeletionMark,
   options: { releaseExternalId?: boolean } = {},
 ): Promise<void> {
   const plain = rows.filter((r) => r.hcRecordRefs.length === 0);
@@ -168,10 +173,11 @@ export async function retireHcFlowDays(
     await deleteHealthConnectCycleDayLogs(userId, plain, options);
   }
   if (shared.length === 0) return;
-  const writer = await HcCycleWriter.load(prisma, userId, timezone);
+  const writer = await HcCycleWriter.load(prisma, userId, timezone, mark);
   for (const row of shared) {
     await writer.writeFields(row.date, { flow: null });
-    await prisma.cycleDayLog.update({
+    // `updateMany`: the row is gone when all cycle data was just deleted.
+    await prisma.cycleDayLog.updateMany({
       where: { id: row.id },
       data: { externalId: null, syncVersion: { increment: 1 } },
     });

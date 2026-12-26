@@ -34,27 +34,31 @@ vi.mock("@/lib/measurements/newest-per-type", async () =>
   ).newestPerTypeMock(),
 );
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    insightStatusCache: {
-      findUnique: vi.fn(),
-      upsert: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    // v1.18.11 — the input gate probes salient inputs via groupBy +
-    // moodEntry.aggregate before the heavy findMany build.
-    measurement: { findMany: vi.fn(), groupBy: vi.fn() },
-    measurementRollup: { findMany: vi.fn() },
-    // Weekly / monthly / yearly buckets are folded from the DAY tier in SQL.
-    $queryRaw: vi.fn(),
-    moodEntry: { findMany: vi.fn(), aggregate: vi.fn() },
-    customMetric: { findMany: vi.fn() },
-    // v1.11.1 — the rollup readers lazy-load the user's
-    // `sourcePriorityJson` via `loadUserSourcePriority`. `null` here →
-    // default rank ladders.
-    user: { findUnique: vi.fn() },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      insightStatusCache: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      // v1.18.11 — the input gate probes salient inputs via groupBy +
+      // moodEntry.aggregate before the heavy findMany build.
+      measurement: { findMany: vi.fn(), groupBy: vi.fn() },
+      measurementRollup: { findMany: vi.fn() },
+      // Weekly / monthly / yearly buckets are folded from the DAY tier in SQL.
+      $queryRaw: vi.fn(),
+      moodEntry: { findMany: vi.fn(), aggregate: vi.fn() },
+      customMetric: { findMany: vi.fn() },
+      // v1.11.1 — the rollup readers lazy-load the user's
+      // `sourcePriorityJson` via `loadUserSourcePriority`. `null` here →
+      // default rank ladders.
+      user: { findUnique: vi.fn() },
+    }),
+  };
+});
 
 vi.mock("@/lib/insights/status-provider", () => ({
   runStatusCompletion: vi.fn(),

@@ -34,6 +34,7 @@ import {
 import { cycleDayLogPatchSchema } from "@/lib/validations/cycle";
 import { toCycleDayLogDTO, dayLogSymptomInclude } from "@/lib/cycle/dto";
 import { cycleDeleteOutcome } from "@/lib/cycle/delete-outcome";
+import { withUserRowLock } from "@/lib/user-row-lock";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -168,7 +169,7 @@ export const PATCH = apiHandler(
     let removedCycleId: string | null = null;
     let restored: Array<{ cycleId: string; startDate: string }> = [];
     if (!openedCycleId && !stillBleeds(row)) {
-      const removed = await prisma.$transaction((db) =>
+      const removed = await withUserRowLock(user.id, (db) =>
         removeCycleStartedOn(db, user.id, existing.date),
       );
       removedCycleId = removed?.cycleId ?? null;
@@ -248,7 +249,7 @@ export const DELETE = apiHandler(
     // stayed closed against a start whose last trace had just been removed, and
     // the forecast never came back. The cycle boundary is then re-derived for
     // the preceding cycle, the same repair the cycle delete does.
-    const removed = await prisma.$transaction(async (db) => {
+    const removed = await withUserRowLock(user.id, async (db) => {
       await db.cycleDayLog.update({
         where: { id },
         data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
