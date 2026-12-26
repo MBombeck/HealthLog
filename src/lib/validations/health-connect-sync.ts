@@ -656,6 +656,14 @@ export const hcBatchResultSchema = z
             description:
               "On a stored `NutritionRecord` that carried `replaces`: names what the meal holds now, for `replaces` of its next send. Opaque.",
           }),
+          refusedRows: z
+            .object({ count: z.number().int().positive(), reason: z.string() })
+            .strict()
+            .optional()
+            .meta({
+              description:
+                "Only on an item that becomes several rows (a heart-rate series, a sleep session, a blood pressure, a period, a screen-time day) and only when some were refused: how many, and why the first was (`out_of_range`, `malformed` or `unwritable`). `status` speaks for the item as a whole and can read `inserted` beside it. Refused rows are final; sending the item again does not store them.",
+            }),
         })
         .strict(),
     ),

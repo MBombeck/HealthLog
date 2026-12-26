@@ -1299,6 +1299,53 @@ describe("batch", () => {
   });
 });
 
+describe("batch: an item with rows the server does not take", () => {
+  const start = Date.parse("2026-12-10T08:00:00.000Z");
+  const instant = (n: number) => new Date(start + n * 30_000).toISOString();
+  /** One sample every half minute, from the `from`th on. */
+  const series = (id: string, from: number, ...bpm: number[]) => ({
+    id,
+    type: "HeartRateRecord",
+    start: instant(from),
+    end: instant(from + bpm.length),
+    samples: bpm.map((v, n) => ({ time: instant(from + n), bpm: v })),
+  });
+  const id = (n: number) => `0000000${n}-aaaa-4bbb-8ccc-00000000000${n}`;
+
+  it("counts them beside the item's status, and says nothing when all landed", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE measurements ADD CONSTRAINT test_refused CHECK (value <> 77)`,
+    );
+    try {
+      const res = await send(p, {
+        phase: "live",
+        records: [series(id(1), 0, 60, 77, 61, 77), series(id(2), 100, 62, 63)],
+      });
+      expect(res.status).toBe(200);
+      expect(res.data.results).toEqual([
+        {
+          kind: "record",
+          index: 0,
+          status: "inserted",
+          refusedRows: { count: 2, reason: "unwritable" },
+        },
+        { kind: "record", index: 1, status: "inserted" },
+      ]);
+    } finally {
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE measurements DROP CONSTRAINT test_refused`,
+      );
+    }
+    expect(
+      await prisma.measurement.count({
+        where: { userId: p.userId, type: "PULSE" },
+      }),
+    ).toBe(4);
+  });
+});
+
 describe("batch: hydration and menstruation", () => {
   const uuid = (n: number) =>
     `${n.toString(16).padStart(8, "0")}-dddd-4eee-8fff-${n.toString(16).padStart(12, "0")}`;
