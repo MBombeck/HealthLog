@@ -121482,6 +121482,56 @@ components:
           type:
             - number
             - "null"
+        airQuality:
+          description: The day's highest hourly value of both indices. Absent while air quality is off or the day was not covered.
+          type: object
+          properties:
+            european:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                    band:
+                      type: string
+                      enum:
+                        - good
+                        - fair
+                        - moderate
+                        - poor
+                        - very_poor
+                        - extremely_poor
+                  required:
+                    - value
+                    - band
+                  additionalProperties: false
+                - type: "null"
+              description: European air quality index with its EEA level.
+            us:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                    band:
+                      type: string
+                      enum:
+                        - good
+                        - moderate
+                        - unhealthy_for_sensitive_groups
+                        - unhealthy
+                        - very_unhealthy
+                        - hazardous
+                  required:
+                    - value
+                    - band
+                  additionalProperties: false
+                - type: "null"
+              description: US air quality index with its EPA category.
+          required:
+            - european
+            - us
+          additionalProperties: false
         flags:
           type: object
           properties:
