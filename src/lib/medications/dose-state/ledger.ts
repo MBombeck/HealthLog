@@ -18,11 +18,13 @@ import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import {
+  buildBandsForSchedules,
   type BandFamily,
   type BandMinterMedication,
 } from "@/lib/medications/scheduling/band-minter";
 import { buildBandsForSchedulesWithEras } from "@/lib/medications/scheduling/schedule-eras";
 import {
+  nearestAnchorBand,
   reconstructDoseHistory,
   type DoseHistoryRow,
   type HistoryIntake,
@@ -53,6 +55,12 @@ export type DoseLedgerMedication = Prisma.MedicationGetPayload<{
 export interface DoseLedger {
   rows: DoseHistoryRow[];
   bands: SlotBand[];
+  /**
+   * The open dose of a rolling cadence, while it is on no row: the ledger
+   * lists it only once it is taken or half a cycle late, so a reader asking
+   * which doses are open finds it here.
+   */
+  openRollingBands: SlotBand[];
   family: BandFamily;
   /** The read horizon: `to`, or later for a dose recorded ahead of its slot. */
   horizon: Date;
@@ -413,6 +421,27 @@ function composeDoseLedger(input: {
     }
   }
 
+  // With no intake instants the minter answers the one occurrence that
+  // follows the last take. A skip on it answers it.
+  const skippedAt = mapped.filter((e) => e.skipped).map((e) => e.scheduledFor);
+  const openRollingBands = buildBandsForSchedules({
+    medication: bandMedication,
+    schedules: canonicalSchedules.filter((s) => s.rollingIntervalDays !== null),
+    ctx,
+    userTz,
+    range: { from, to: horizon },
+    now,
+    intakeInstants: [],
+    includeOpenRollingOccurrence: true,
+  })
+    .flatMap((g) => g.bands)
+    .filter(
+      (b) =>
+        slotInsideCourses(courseCtx, b.at) &&
+        nearestAnchorBand(b.at, bands) === null &&
+        !skippedAt.some((at) => nearestAnchorBand(at, [b]) !== null),
+    );
+
   // Intakes whose slot anchor falls in the window. An ad-hoc take buckets on
   // its real time, but the ledger reads `scheduledFor` for the membership
   // partition, so filter on the stored anchor (a take snapped to an
@@ -441,6 +470,7 @@ function composeDoseLedger(input: {
   return {
     rows,
     bands,
+    openRollingBands,
     family,
     horizon,
     lastIntakeAt,

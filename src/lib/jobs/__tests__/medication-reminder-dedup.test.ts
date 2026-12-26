@@ -231,7 +231,7 @@ describe("medication reminder — one dispatch per slot, phase and local day", (
 
     await tickAt("2026-06-15T09:15:00Z"); // ORANGE
     await tickAt("2026-06-15T09:30:00Z"); // ORANGE again — suppressed
-    await tickAt("2026-06-15T13:00:00Z"); // 240 min past window end → RED
+    await tickAt("2026-06-15T13:00:00Z"); // missed since 12:00 → RED
 
     expect(dispatchedPhases()).toEqual(["ORANGE", "RED"]);
   });
@@ -360,5 +360,179 @@ describe("issue #664 — dedup follows the scheduled occurrence across midnight"
     });
 
     expect(first).not.toBe(second);
+  });
+});
+
+/**
+ * Walk the 15-minute ticks of [from, to] and record what was sent when, as
+ * the phone would see it: "Mon 08:00 GREEN".
+ */
+async function walk(from: string, to: string): Promise<string[]> {
+  const sent: string[] = [];
+  const end = new Date(to).getTime();
+  for (let t = new Date(from).getTime(); t <= end; t += 15 * 60_000) {
+    const before = dispatchedPhases().length;
+    // The tick runs a moment after the quarter hour.
+    await tickAt(new Date(t + 1_000).toISOString());
+    for (const phase of dispatchedPhases().slice(before)) {
+      const clock = new Date(t).toUTCString();
+      sent.push(`${clock.slice(0, 3)} ${clock.slice(17, 22)} ${phase}`);
+    }
+  }
+  return sent;
+}
+
+function scheduled(over: Record<string, unknown>, med: object = {}) {
+  const base = medicationFixture();
+  Object.assign(base.schedules[0], { timesOfDay: ["08:00"], ...over });
+  return Object.assign(base, med);
+}
+
+describe("a reminder says overdue and missed when the card does", () => {
+  // Monday 2026-06-15.
+  it("a weekly dose: overdue on Tuesday, missed on Saturday, each once", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      scheduled({ rrule: "FREQ=WEEKLY;BYDAY=MO" }),
+    ]);
+    // From Sunday 09:00: the week before was missed a day ago by then.
+    expect(await walk("2026-06-14T09:00Z", "2026-06-21T20:00Z")).toEqual([
+      "Mon 08:00 GREEN",
+      "Mon 08:30 YELLOW",
+      "Tue 08:00 ORANGE",
+      "Sat 08:00 RED",
+    ]);
+  });
+
+  it("a rolling seven-day dose the same, from the last take on", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      scheduled({ rollingIntervalDays: 7 }),
+    ]);
+    prismaMock.medicationIntakeEvent.findFirst.mockResolvedValue({
+      takenAt: new Date("2026-06-08T08:00:00Z"),
+    });
+    expect(await walk("2026-06-14T06:00Z", "2026-06-21T20:00Z")).toEqual([
+      "Mon 08:00 GREEN",
+      "Mon 08:30 YELLOW",
+      "Tue 08:00 ORANGE",
+      "Sat 08:00 RED",
+    ]);
+    prismaMock.medicationIntakeEvent.findFirst.mockResolvedValue(null);
+  });
+
+  it("a single dose holds its whole day, and its last word waits for morning", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      scheduled(
+        {},
+        { oneShot: true, startsOn: new Date("2026-06-15T00:00:00Z") },
+      ),
+    ]);
+    expect(await walk("2026-06-14T06:00Z", "2026-06-17T20:00Z")).toEqual([
+      "Mon 08:00 GREEN",
+      "Mon 08:30 YELLOW",
+      "Tue 08:00 RED",
+    ]);
+  });
+
+  it("a daily dose keeps its hour and is missed at noon, like the card", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      scheduled({ rrule: "FREQ=DAILY" }),
+    ]);
+    expect(await walk("2026-06-15T06:00Z", "2026-06-15T23:45Z")).toEqual([
+      "Mon 08:00 GREEN",
+      "Mon 08:30 YELLOW",
+      "Mon 09:00 ORANGE",
+      "Mon 12:00 RED",
+    ]);
+  });
+
+  it("a missed evening dose does not ring in the night", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      scheduled({ rrule: "FREQ=DAILY", timesOfDay: ["22:00"] }),
+    ]);
+    expect(await walk("2026-06-15T21:00Z", "2026-06-16T08:00Z")).toEqual([
+      "Mon 22:00 GREEN",
+      "Mon 22:30 YELLOW",
+      "Mon 23:00 ORANGE",
+    ]);
+  });
+});
+
+describe("a snoozed reminder comes back", () => {
+  const FROM = new Date("2026-06-15T00:00:00Z").getTime();
+
+  /** Snooze at `at` for `minutes`, then the first tick that reminds again. */
+  async function remindedAfter(at: string, minutes: number) {
+    const snoozedAt = new Date(at);
+    const until = new Date(snoozedAt.getTime() + minutes * 60_000);
+    prismaMock.medication.findMany.mockImplementation(async () => [
+      scheduled(
+        { rrule: "FREQ=DAILY" },
+        {
+          // The tick clears a snooze that ran out before it reads.
+          snoozedUntil: new Date() < until ? until : null,
+          snooze: { snoozedAt },
+        },
+      ),
+    ]);
+    const start = Math.ceil(snoozedAt.getTime() / 900_000) * 900_000;
+    const sent = await walk(
+      new Date(start).toISOString(),
+      "2026-06-15T16:00:00Z",
+    );
+    return { until, sent };
+  }
+
+  it.each([
+    ["GREEN", "2026-06-15T08:05:00Z"],
+    ["YELLOW", "2026-06-15T08:35:00Z"],
+    ["ORANGE", "2026-06-15T09:20:00Z"],
+  ])(
+    "within one tick of the time asked for, whatever the length, from %s",
+    async (_phase, at) => {
+      for (const minutes of [10, 15, 30, 45, 60, 90, 120]) {
+        notificationEvents.length = 0;
+        vi.mocked(dispatchNotification).mockClear();
+        prismaMock.medication.findMany.mockResolvedValue([
+          scheduled({ rrule: "FREQ=DAILY" }),
+        ]);
+        await walk("2026-06-15T07:00:00Z", at);
+        const { until, sent } = await remindedAfter(at, minutes);
+        const [hour, minute] = sent[0].slice(4, 9).split(":").map(Number);
+        const first = FROM + (hour * 60 + minute) * 60_000;
+        const wait = (first - until.getTime()) / 60_000;
+        expect(wait, `${minutes} min`).toBeGreaterThan(-1);
+        expect(wait, `${minutes} min`).toBeLessThanOrEqual(15);
+      }
+    },
+  );
+
+  it("once per snooze, then only when the dose moves on", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      scheduled({ rrule: "FREQ=DAILY" }),
+    ]);
+    await walk("2026-06-15T07:00:00Z", "2026-06-15T09:15:00Z");
+    const { sent } = await remindedAfter("2026-06-15T09:20:00Z", 30);
+    expect(sent).toEqual(["Mon 10:00 ORANGE", "Mon 12:00 RED"]);
+    // A phone that plans the first reminder itself has no copy of this one.
+    const again = vi
+      .mocked(dispatchNotification)
+      .mock.calls.map(([p]) => p.metadata as { followUp: boolean });
+    expect(again.at(-2)?.followUp).toBe(true);
+  });
+
+  it("not for a write to the medication that is no snooze", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      scheduled({ rrule: "FREQ=DAILY" }),
+    ]);
+    await walk("2026-06-15T07:00:00Z", "2026-06-15T09:15:00Z");
+    prismaMock.medication.findMany.mockResolvedValue([
+      scheduled(
+        { rrule: "FREQ=DAILY" },
+        { updatedAt: new Date("2026-06-15T09:20:00Z"), snooze: null },
+      ),
+    ]);
+    expect(await walk("2026-06-15T09:30:00Z", "2026-06-15T11:45:00Z")).toEqual(
+      [],
+    );
   });
 });
