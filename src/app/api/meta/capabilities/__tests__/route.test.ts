@@ -38,7 +38,10 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
+import { NextRequest } from "next/server";
+
 import { GET } from "../route";
+import * as apiHandlerModule from "@/lib/api-handler";
 import { getSession } from "@/lib/auth/session";
 import { DERIVED_METRIC_IDS } from "@/lib/insights/derived/registry";
 import { WRITABLE_MEASUREMENT_SOURCES } from "@/lib/validations/measurement";
@@ -110,8 +113,14 @@ type CapabilitiesBody = {
   };
 };
 
-async function call(): Promise<Response> {
-  return (GET as unknown as () => Promise<Response>)();
+const SHARE_URL = "http://localhost/api/meta/capabilities";
+
+async function call(names?: string): Promise<Response> {
+  return GET(
+    new NextRequest(SHARE_URL, {
+      headers: names ? { "x-healthlog-hero-item-kinds": names } : {},
+    }),
+  );
 }
 
 beforeEach(() => {
@@ -267,5 +276,38 @@ describe("GET /api/meta/capabilities — drift guards", () => {
     const body = (await res.json()) as CapabilitiesBody;
     expect(typeof body.data.apiContractVersion).toBe("string");
     expect(body.data.apiContractVersion.length).toBeGreaterThan(0);
+  });
+});
+
+describe("GET /api/meta/capabilities: the questions section for apps", () => {
+  const share = async (authMethod: "cookie" | "bearer", names?: string) => {
+    const auth = vi.spyOn(apiHandlerModule, "requireAuth");
+    auth.mockResolvedValue({ ...SESSION_OK, authMethod } as never);
+    try {
+      const body = (await (await call(names)).json()) as CapabilitiesBody;
+      return body.data.share;
+    } finally {
+      auth.mockRestore();
+    }
+  };
+  const holds = (offer: CapabilitiesBody["data"]["share"]) => [
+    offer.leaves.includes("VISIT_QUESTIONS"),
+    offer.groups.some((group) => group.leaves.includes("VISIT_QUESTIONS")),
+    "VISIT_QUESTIONS" in offer.labels,
+  ];
+
+  it("is left out of an app that does not name it, everything else stays", async () => {
+    for (const names of [undefined, "feature_offer,nutrients.meal-codes"]) {
+      const offer = await share("bearer", names);
+      expect(holds(offer)).toEqual([false, false, false]);
+      expect(offer.leaves).toHaveLength(ALL_LEAF_IDS.length - 1);
+    }
+  });
+
+  it("is offered to the web and to an app that names it", async () => {
+    expect(holds(await share("cookie"))).toEqual([true, true, true]);
+    expect(
+      holds(await share("bearer", "feature_offer, encounters.questions")),
+    ).toEqual([true, true, true]);
   });
 });

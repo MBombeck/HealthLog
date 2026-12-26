@@ -287,9 +287,8 @@ export const SINGLE_ROUTE_EXTERNAL_ID_RULES = {
       "a screener has no delete route, so the person cannot delete one; a replay answers the stored entry",
   },
   "encounters/[id]/questions": {
-    rule: "exempt",
-    reason:
-      "a question is deleted outright, words and all, with no tombstone to remember it by; only a create whose answer was lost comes again, and the person can remove it again",
+    rule: "refuse",
+    files: ["app/api/encounters/[id]/questions/route.ts"],
   },
   medications: {
     rule: "exempt",

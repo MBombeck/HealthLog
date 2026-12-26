@@ -195,6 +195,7 @@ const ENCOUNTER_BACKUP_SELECT = {
   reminderId: true,
   seriesId: true,
   questions: ENCOUNTER_QUESTION_BACKUP_READ,
+  deletedQuestions: true,
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
@@ -391,6 +392,9 @@ export async function buildVisitsBackupSection(
         row.questions,
         disasterRecovery,
       ),
+      ...(row.deletedQuestions.length > 0
+        ? { deletedQuestions: row.deletedQuestions }
+        : {}),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       ...(disasterRecovery
@@ -508,6 +512,7 @@ export type RestoredEncounter = Pick<
       | "reminderId"
       | "seriesId"
       | "questions"
+      | "deletedQuestions"
     >
   > & { deletedAt?: string | null };
 
@@ -701,6 +706,7 @@ export async function restoreVisitsData(
           laterality: entry.laterality ?? null,
           reminderId,
           seriesId,
+          deletedQuestions: entry.deletedQuestions ?? [],
           createdAt: new Date(entry.createdAt),
           updatedAt: new Date(entry.updatedAt),
           deletedAt: entry.deletedAt ? new Date(entry.deletedAt) : null,

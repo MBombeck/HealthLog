@@ -6,10 +6,14 @@
 -- A share link also remembers the visit it was made for: a nullable column
 -- without a default, NULL on every link that exists.
 --
--- A new table and a nullable column, so an image without them runs unchanged.
+-- A visit remembers which of its questions were deleted, by id only, so a
+-- create that arrives late does not bring one back.
 --
--- Rerunnable: the table, its indexes and keys and the column are guarded.
--- Reversibility: drop the table and the column.
+-- A new table, a nullable column and one with a constant default, so an image
+-- without them runs unchanged.
+--
+-- Rerunnable: the table, its indexes and keys and the columns are guarded.
+-- Reversibility: drop the table and both columns.
 --
 -- @retry-on-lock-timeout
 
@@ -30,6 +34,9 @@ BEGIN
 
         CONSTRAINT "encounter_questions_pkey" PRIMARY KEY ("id")
     );
+
+    ALTER TABLE "encounters"
+        ADD COLUMN IF NOT EXISTS "deleted_questions" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
 
     ALTER TABLE "clinician_share_links"
         ADD COLUMN IF NOT EXISTS "encounter_id" TEXT;

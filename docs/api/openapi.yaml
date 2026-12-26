@@ -2043,6 +2043,19 @@ paths:
         version. Every list is derived server-side from the canonical registry it documents, so a client can gate its UI
         / decoder against what the server actually ships rather than a hand-maintained copy. Auth via cookie or Bearer
         (not admin).
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `encounters.questions` among them this route
+              leaves out the report section `VISIT_QUESTIONS` (in `share.leaves`, `share.groups` and `share.labels`),
+              which prints only when the request names `encounterId`, which apps released before 1.51 cannot name. The
+              web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `encounters.questions` among them this route
+            leaves out the report section `VISIT_QUESTIONS` (in `share.leaves`, `share.groups` and `share.labels`),
+            which prints only when the request names `encounterId`, which apps released before 1.51 cannot name. The web
+            always gets them.
       responses:
         "200":
           description: Capability snapshot.
@@ -23063,8 +23076,9 @@ paths:
         language model reads them. The text is encrypted at rest. A 51st question is a 422 `encounter.questions-limit`.
         Honours `Idempotency-Key`, whose cached answer lasts a day. A body with an `externalId` the visit already holds
         stores nothing, however late it comes, and is a 200 with the question and the list as they stand now, also on a
-        visit that is over or full. Audits as `encounter.questions.update` with ids and a count, never the text. MANAGE
-        on the health background, like the visit edit.
+        visit that is over or full. One that names a question deleted since is a 410
+        `encounter.question.deleted_in_healthlog` and stores nothing. Audits as `encounter.questions.update` with ids
+        and a count, never the text. MANAGE on the health background, like the visit edit.
       parameters:
         - in: path
           name: id
@@ -23101,6 +23115,16 @@ paths:
             a new try takes a new key."
           headers:
             X-Idempotent-Replay: *a23
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "410":
+          description: "The `externalId` names an entry the person deleted in HealthLog. Nothing was written, and a re-post gets
+            the same answer: treat it as final and drop the entry from the outbox. `meta.errorCode` =
+            `encounter.question.deleted_in_healthlog`, `meta.reason` = `deleted_in_healthlog` (the word the bulk routes
+            use per entry), `meta.id` = the deleted row. An entry the app reported deleted in Apple Health (`DELETE
+            …/by-external-ids`) is written again instead."
           content:
             application/json:
               schema:
@@ -52817,12 +52841,12 @@ components:
                 documents.sources.permissionMissing, documents.sources.rateLimited, documents.sources.redirected,
                 documents.sources.tokenRequired, documents.sources.unavailable, documents.sources.unreachable,
                 documents.sources.versionTooOld; encounter — encounter.invalid, encounter.link.invalid,
-                encounter.practitioner-not-found, encounter.question-not-found, encounter.questions-changed,
-                encounter.questions-limit, encounter.questions-locked, encounter.reminder-conflict,
-                encounter.reminder-not-found, encounter.series-not-found; emergency-card — emergency-card.api_disabled,
-                emergency-card.cookie_only, emergency-card.exists, emergency-card.none, emergency-card.rateLimited,
-                emergency-card.wallet.consent, emergency-card.wallet.exists, emergency-card.wallet.none,
-                emergency-card.wallet.signer_unavailable, emergency-card.wallet.token,
+                encounter.practitioner-not-found, encounter.question-not-found, encounter.question.deleted_in_healthlog,
+                encounter.questions-changed, encounter.questions-limit, encounter.questions-locked,
+                encounter.reminder-conflict, encounter.reminder-not-found, encounter.series-not-found; emergency-card —
+                emergency-card.api_disabled, emergency-card.cookie_only, emergency-card.exists, emergency-card.none,
+                emergency-card.rateLimited, emergency-card.wallet.consent, emergency-card.wallet.exists,
+                emergency-card.wallet.none, emergency-card.wallet.signer_unavailable, emergency-card.wallet.token,
                 emergency-card.wallet.unavailable; encryption — encryption.key_mismatch; environment —
                 environment.backfill_pending, environment.backfill_rate_limited, environment.home.active,
                 environment.home.limit_reached, environment.home.not_found, environment.home.rate_limited,
@@ -56737,11 +56761,13 @@ components:
             link: those of the visit named by encounterId on POST /api/export/health-record and POST /api/share-links,
             and without encounterId it prints none; no stored selection carries the leaf. externalId (optional, 1 to
             128, the client's own key, unique per visit) on the POST makes a repeat answer 200 with the question already
-            there, however late it comes. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token
-            can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
-            (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
-            X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
-            show it as given, never the code."
+            there, however late it comes, and 410 encounter.question.deleted_in_healthlog when that question was deleted
+            since. A native client is offered VISIT_QUESTIONS in GET /api/meta/capabilities once it names this key in
+            X-HealthLog-Hero-Item-Kinds on that request. `nutrients.meal-codes`: The nutrient codes a Health Connect
+            meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and
+            energy_from_fat (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key
+            in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response
+            language: show it as given, never the code."
       required:
         - version
         - buildSha
@@ -62897,6 +62923,10 @@ components:
                     - createdAt
                     - updatedAt
                   additionalProperties: {}
+              deletedQuestions:
+                type: array
+                items:
+                  type: string
               createdAt:
                 type: string
                 minLength: 1

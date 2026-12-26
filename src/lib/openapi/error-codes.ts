@@ -288,6 +288,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "encounter.link.invalid",
       "encounter.practitioner-not-found",
       "encounter.question-not-found",
+      "encounter.question.deleted_in_healthlog",
       "encounter.questions-changed",
       "encounter.questions-limit",
       "encounter.questions-locked",

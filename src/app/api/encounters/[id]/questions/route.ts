@@ -6,7 +6,8 @@
  * The rules (planned visits only, the cap, the order) live in
  * `src/lib/encounters/question-writes.ts`. The audit row names ids and a
  * count, never the text. A repeat under the app's own `externalId` answers 200
- * with the stored question and files nothing.
+ * with the stored question and files nothing; of a question deleted since, the
+ * shared 410.
  */
 import { NextRequest } from "next/server";
 
@@ -18,6 +19,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { addQuestion, questionRefusal } from "@/lib/encounters/question-writes";
 import { withIdempotency } from "@/lib/idempotency";
 import { annotate } from "@/lib/logging/context";
+import { deletedInHealthLogRefusal } from "@/lib/sync/tombstone-repost-response";
 import { encounterQuestionCreateSchema } from "@/lib/validations/encounter-questions";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -43,6 +45,9 @@ async function postQuestion(
     addQuestion(tx, { userId: user.id, encounterId: id }, parsed.data),
   );
   if (typeof outcome === "string") return questionRefusal(outcome);
+  if ("deletedId" in outcome) {
+    return deletedInHealthLogRefusal("encounterQuestion", outcome.deletedId);
+  }
   const { created, result } = outcome;
   if (!created) {
     annotate({ action: { name: "encounter.question.repeat" } });

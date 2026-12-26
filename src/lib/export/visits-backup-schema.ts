@@ -79,6 +79,8 @@ export const encounterBackupSchema = z
     seriesId: z.string().nullable().optional(),
     // Absent in a file written before 1.51.
     questions: z.array(encounterQuestionBackupSchema).optional(),
+    // Ids of the questions deleted from this visit; absent when none was.
+    deletedQuestions: z.array(z.string()).optional(),
     createdAt: isoDateTime,
     updatedAt: isoDateTime,
     deletedAt: isoDateTime.nullable().optional(),

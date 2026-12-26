@@ -17,6 +17,8 @@
  * derived metric, a tile, a writable source, or a HealthKit mapping
  * auto-updates this endpoint, so it cannot drift from the real registries.
  */
+import type { NextRequest } from "next/server";
+
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
@@ -54,6 +56,7 @@ import {
 } from "@/lib/report-selection/catalogue";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { readsReportLeaf } from "@/lib/http/newer-names";
 import { RETIRED_ROUTES } from "@/lib/http/retired-routes";
 
 export const dynamic = "force-dynamic";
@@ -69,8 +72,9 @@ function isEventMapping(m: AppleHealthMapping): boolean {
   return Boolean(m.eventClassificationMap || m.fallbackClassification);
 }
 
-export const GET = apiHandler(async () => {
-  const { user } = await requireAuth();
+export const GET = apiHandler(async (request: NextRequest) => {
+  const auth = await requireAuth();
+  const { user } = auth;
   annotate({ action: { name: "meta.capabilities.read" } });
 
   // The /api/version source, so the contract version cannot drift from the
@@ -98,6 +102,9 @@ export const GET = apiHandler(async () => {
   const { t } = getServerTranslator(
     await resolveServerLocale({ userLocale: user.locale ?? null }),
   );
+
+  const offered = readsReportLeaf(auth, request);
+  const leaves = ALL_LEAF_IDS.filter(offered);
 
   return apiSuccess({
     apiContractVersion,
@@ -157,11 +164,12 @@ export const GET = apiHandler(async () => {
       // otherwise.
       groups: SHARE_GROUPS.map((group) => ({
         ...group,
+        leaves: group.leaves.filter(offered),
         label: t(REPORT_GROUP_LABEL_KEYS[group.id]),
       })),
-      leaves: ALL_LEAF_IDS,
+      leaves,
       labels: Object.fromEntries(
-        ALL_LEAF_IDS.map((leaf) => [leaf, t(leafLabelKey(leaf))]),
+        leaves.map((leaf) => [leaf, t(leafLabelKey(leaf))]),
       ),
     },
     // Paths this server used to serve and no longer does. A capability that

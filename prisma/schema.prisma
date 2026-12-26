@@ -11380,6 +11380,10 @@ model Encounter {
   vaccinations     VaccinationRecord[]
   /// What the person wants to ask at this visit, in their order.
   questions        EncounterQuestion[]
+  /// Questions deleted from this visit, "<row id> <externalId>" each, the
+  /// newest 200: a create that comes again late does not bring one back
+  /// (`src/lib/encounters/question-writes.ts`). Ids only, never the words.
+  deletedQuestions String[]            @default([]) @map("deleted_questions")
 
   @@index([userId, deletedAt, occurredAt])
   @@index([userId, status, occurredAt])

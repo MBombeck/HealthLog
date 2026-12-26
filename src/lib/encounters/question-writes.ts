@@ -20,6 +20,7 @@ import {
   type EncounterQuestionRow,
 } from "@/lib/encounters/questions";
 import { ENCOUNTER_QUESTIONS_MAX } from "@/lib/encounters/question-limits";
+import { lockVisit } from "@/lib/encounters/visit-lock";
 import type {
   EncounterQuestionCreate,
   EncounterQuestionEntry,
@@ -82,15 +83,7 @@ async function lockList(
   tx: Tx,
   { userId, encounterId }: QuestionScope,
 ): Promise<LockedList | null> {
-  const [visit] = await tx.$queryRaw<
-    Array<{ status: EncounterStatus; occurredAt: Date }>
-  >`
-    SELECT "status"::text AS "status", "occurred_at" AS "occurredAt"
-      FROM "encounters"
-     WHERE "id" = ${encounterId}
-       AND "user_id" = ${userId}
-       AND "deleted_at" IS NULL
-       FOR UPDATE`;
+  const visit = await lockVisit(tx, { userId, encounterId });
   if (!visit) return null;
   const rows = await readRows(tx, { userId, encounterId });
   return { ...visit, rows, readable: readableQuestions(rows) };
@@ -134,20 +127,79 @@ async function resultFor(
   return { question, ...list };
 }
 
+/** Marks a visit keeps of its deleted questions; the oldest fall out. */
+const DELETED_QUESTIONS_MAX = 200;
+
+async function readMarks(tx: Tx, scope: QuestionScope): Promise<string[]> {
+  const { deletedQuestions } = await tx.encounter.findUniqueOrThrow({
+    where: { id: scope.encounterId },
+    select: { deletedQuestions: true },
+  });
+  return deletedQuestions;
+}
+
+/** The row id of the deleted question the app knew as `externalId`. */
+async function deletedQuestionId(
+  tx: Tx,
+  scope: QuestionScope,
+  externalId: string,
+): Promise<string | null> {
+  for (const mark of await readMarks(tx, scope)) {
+    const space = mark.indexOf(" ");
+    if (mark.slice(space + 1) === externalId) return mark.slice(0, space);
+  }
+  return null;
+}
+
+/**
+ * Delete questions, words and all. What stays is a mark on the visit, the row
+ * id and the app's own id, so a create that arrives late does not bring a
+ * deleted question back.
+ */
+async function deleteQuestions(
+  tx: Tx,
+  scope: QuestionScope,
+  ids: string[],
+): Promise<void> {
+  const where = {
+    userId: scope.userId,
+    encounterId: scope.encounterId,
+    id: { in: ids },
+  };
+  const named = await tx.encounterQuestion.findMany({
+    where: { ...where, externalId: { not: null } },
+    orderBy: { position: "asc" },
+    select: { id: true, externalId: true },
+  });
+  await tx.encounterQuestion.deleteMany({ where });
+  if (named.length === 0) return;
+  const marks = [
+    ...(await readMarks(tx, scope)),
+    ...named.map((row) => `${row.id} ${row.externalId}`),
+  ];
+  await tx.encounter.update({
+    where: { id: scope.encounterId },
+    data: { deletedQuestions: marks.slice(-DELETED_QUESTIONS_MAX) },
+  });
+}
+
 /**
  * Add one question, at `index` or at the end.
  *
  * An `externalId` the visit already holds is a repeat after a lost answer: it
  * writes nothing (`created` is false) and answers with the question as it
  * stands now, also on a visit that is over or full. Refusing it there would
- * tell the app that a stored question was lost.
+ * tell the app that a stored question was lost. One that names a question
+ * deleted since writes nothing either and answers `deletedId`.
  */
 export async function addQuestion(
   tx: Tx,
   scope: QuestionScope,
   entry: EncounterQuestionCreate,
 ): Promise<
-  QuestionRefusal | { created: boolean; result: QuestionWriteResult }
+  | QuestionRefusal
+  | { deletedId: string }
+  | { created: boolean; result: QuestionWriteResult }
 > {
   const list = await lockList(tx, scope);
   if (!list) return "visit-not-found";
@@ -163,6 +215,8 @@ export async function addQuestion(
     if (held) {
       return { created: false, result: await resultFor(tx, scope, held.id) };
     }
+    const deletedId = await deletedQuestionId(tx, scope, entry.externalId);
+    if (deletedId) return { deletedId };
   }
   if (list.status !== "PLANNED") return "questions-locked";
   if (list.readable.length >= ENCOUNTER_QUESTIONS_MAX) return "questions-limit";
@@ -241,7 +295,7 @@ export async function removeQuestion(
     return { removedFrom: null, list: toQuestionList(list.rows) };
   }
   if (list.status !== "PLANNED") return "questions-locked";
-  await tx.encounterQuestion.delete({ where: { id: scope.questionId } });
+  await deleteQuestions(tx, scope, [scope.questionId]);
   await writeOrder(
     tx,
     scope,
@@ -258,8 +312,8 @@ export async function removeQuestion(
  *
  * Checked before the visit edit writes anything and written with it, so a
  * refused edit leaves both alone. Every edit locks the visit here, one without
- * a list too: it locks the visit's reminder next, and two edits taking the two
- * locks in different orders would wait for each other. The caller names the
+ * a list too: it locks the visit's reminder next (`visit-lock.ts` has the
+ * order). The caller names the
  * list it edited: rows it never saw are never deleted by leaving them out. The
  * list is judged against the status the visit has or gets: ticking off and
  * marking done is one edit. The same list sent back is no write, so a form that
@@ -343,14 +397,6 @@ async function replaceList(
     }
     ids.push(row.id);
   }
-  if (free.size > 0) {
-    await tx.encounterQuestion.deleteMany({
-      where: {
-        userId: scope.userId,
-        encounterId: scope.encounterId,
-        id: { in: [...free.keys()] },
-      },
-    });
-  }
+  if (free.size > 0) await deleteQuestions(tx, scope, [...free.keys()]);
   await writeOrder(tx, scope, ids);
 }

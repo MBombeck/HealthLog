@@ -47,6 +47,7 @@ import {
   shouldHaveReminder,
   syncAppointmentReminder,
 } from "@/lib/encounters/service";
+import { lockVisit } from "@/lib/encounters/visit-lock";
 import {
   recordUnknownKeys,
   summarizeRestoreSkips,
@@ -394,6 +395,10 @@ export const DELETE = apiHandler(
     if (existing.deletedAt === null) {
       const at = new Date();
       await prisma.$transaction(async (tx) => {
+        // The visit before its reminder, like every edit. Null: another
+        // device deleted it since, and its first deletion stands.
+        const scope = { userId: user.id, encounterId: id };
+        if (!(await lockVisit(tx, scope))) return;
         // Only the visit's OWN appointment reminder goes with it, and it is
         // found by the relation rather than by the foreign key: a visit whose
         // key points at a checkup still owns its appointment row, and reading

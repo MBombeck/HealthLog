@@ -47,6 +47,7 @@ import {
 
 import {
   dataEnvelope,
+  deletedInHealthLogResponse,
   errorEnvelope,
   idempotencyKeyParameter,
   idempotentWrite,
@@ -698,7 +699,7 @@ export const encounterPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Records"],
       summary: "Add a question to a planned visit",
       description:
-        "Writes down one question the person wants to ask. The app and the server never write one themselves, and no language model reads them. The text is encrypted at rest. A 51st question is a 422 `encounter.questions-limit`. Honours `Idempotency-Key`, whose cached answer lasts a day. A body with an `externalId` the visit already holds stores nothing, however late it comes, and is a 200 with the question and the list as they stand now, also on a visit that is over or full. Audits as `encounter.questions.update` with ids and a count, never the text. MANAGE on the health background, like the visit edit.",
+        "Writes down one question the person wants to ask. The app and the server never write one themselves, and no language model reads them. The text is encrypted at rest. A 51st question is a 422 `encounter.questions-limit`. Honours `Idempotency-Key`, whose cached answer lasts a day. A body with an `externalId` the visit already holds stores nothing, however late it comes, and is a 200 with the question and the list as they stand now, also on a visit that is over or full. One that names a question deleted since is a 410 `encounter.question.deleted_in_healthlog` and stores nothing. Audits as `encounter.questions.update` with ids and a count, never the text. MANAGE on the health background, like the visit edit.",
       requestParams: idPath,
       requestBody: {
         required: true,
@@ -711,6 +712,9 @@ export const encounterPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           description:
             "The visit is not PLANNED (`encounter.questions-locked`), or a request with this `Idempotency-Key` is still in progress (`X-Idempotent-Replay: false`; retry shortly). A refusal is replayed under its key for a day, so a new try takes a new key.",
         },
+        ...deletedInHealthLogResponse(
+          "encounter.question.deleted_in_healthlog",
+        ),
         "200": {
           description:
             "The visit already held a question with this `externalId`; nothing was written.",

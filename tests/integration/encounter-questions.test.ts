@@ -9,7 +9,10 @@
  *     both changes stay; the cap of 50 holds when two devices add at once;
  *   - a stale whole list is refused and writes nothing of the edit;
  *   - the list is writable while the visit is PLANNED and stays afterwards;
- *   - a question sent again under its own id is stored once, however late;
+ *   - a question sent again under its own id is stored once, however late, and
+ *     one deleted since stays deleted;
+ *   - an edit of a visit and every write that reaches the visit from its
+ *     reminder's side take turns instead of waiting for each other;
  *   - the report prints the open questions of the visit it names, of no other
  *     and of none when it names none, only when the leaf was chosen; a share
  *     link the same;
@@ -40,6 +43,7 @@ import {
   GET as listEncounters,
   POST as createEncounter,
 } from "@/app/api/encounters/route";
+import { DELETE as deleteReminder } from "@/app/api/measurement-reminders/[id]/route";
 import { POST as exportRecord } from "@/app/api/export/health-record/route";
 import { GET as readPresence } from "@/app/api/insights/presence/route";
 import { POST as createShareLink } from "@/app/api/share-links/route";
@@ -51,6 +55,10 @@ import {
   buildVisitsBackupSection,
   restoreVisitsData,
 } from "@/lib/export/visits-backup";
+import { eraseAccount } from "@/lib/account-deletion/lifecycle";
+import { lockAccountReadings } from "@/lib/export/restore-lock";
+import { restoreRemindersData } from "@/lib/export/reminders-backup";
+import { purgeSoftDeletedTable } from "@/lib/jobs/soft-delete-retention";
 import type { RestoreSkipLog } from "@/lib/export/restore-skips";
 import { selectionFromLeaves } from "@/lib/report-selection/selection";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -616,6 +624,270 @@ describe("the whole list on the visit edit", () => {
   });
 });
 
+/** Sessions of this database waiting for a lock another one holds. */
+async function waiters(n: number) {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    const [row] = await getPrismaClient().$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM pg_stat_activity
+       WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    if (row.n >= n) return;
+    if (Date.now() > deadline) throw new Error(`fewer than ${n} lock waiters`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+/**
+ * Run two writes that meet at a reminder. A third session holds its row until
+ * both wait, `first` in front, so the meeting happens every time: when `first`
+ * takes the reminder before the visit, the release hands it the reminder while
+ * `second` holds the visit and wants the reminder, and Postgres cancels one.
+ */
+async function meetAt<A, B>(
+  reminderId: string,
+  first: () => Promise<A>,
+  second: () => Promise<B>,
+): Promise<[A, B]> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let started = () => {};
+  const holding = new Promise<void>((resolve) => (started = resolve));
+  const holder = getPrismaClient().$transaction(
+    async (tx) => {
+      await tx.$queryRaw`
+        SELECT 1 AS n FROM "measurement_reminders"
+         WHERE "id" = ${reminderId} FOR UPDATE`;
+      started();
+      await held;
+    },
+    { timeout: 30_000 },
+  );
+  await holding;
+  try {
+    const one = first();
+    await waiters(1);
+    const two = second();
+    await waiters(2);
+    release();
+    return await Promise.all([one, two]);
+  } finally {
+    release();
+    await holder;
+  }
+}
+
+describe("a visit and its reminder, written at once", () => {
+  const reminderOf = async (id: string) => {
+    const { reminderId } = await getPrismaClient().encounter.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(reminderId).not.toBeNull();
+    return reminderId!;
+  };
+  const remove = (id: string) =>
+    deleteEncounter(request("DELETE", `/api/encounters/${id}`), at({ id }));
+  /** An edit that moves the visit and with it its reminder. */
+  const move = (id: string) =>
+    patch(id, { occurredAt: new Date(Date.now() + 9 * DAY).toISOString() });
+
+  it("deletes the visit while another device moves it", async () => {
+    const visit = await plan();
+    const [deleted, moved] = await meetAt(
+      await reminderOf(visit.id),
+      () => remove(visit.id),
+      () => move(visit.id),
+    );
+    expect([deleted.status, moved.status]).toEqual([200, 404]);
+    const reminders = await getPrismaClient().measurementReminder.findMany();
+    expect(reminders.every((row) => row.deletedAt && !row.enabled)).toBe(true);
+  });
+
+  it("deletes the visit after the other device's move", async () => {
+    const visit = await plan();
+    const [moved, deleted] = await meetAt(
+      await reminderOf(visit.id),
+      () => move(visit.id),
+      () => remove(visit.id),
+    );
+    expect([moved.status, deleted.status]).toEqual([200, 200]);
+    const reminders = await getPrismaClient().measurementReminder.findMany();
+    expect(reminders.every((row) => row.deletedAt && !row.enabled)).toBe(true);
+  });
+
+  it("answers both when each of two devices repeats its write", async () => {
+    for (let round = 0; round < 10; round++) {
+      const visit = await plan();
+      const answers = await Promise.all([
+        move(visit.id),
+        remove(visit.id),
+        move(visit.id),
+        remove(visit.id),
+      ]);
+      for (const { status } of answers) expect([200, 404]).toContain(status);
+      expect([answers[1].status, answers[3].status]).toEqual([200, 200]);
+    }
+  });
+
+  it("deletes a checkup while the visit that closes it is marked done", async () => {
+    const prisma = getPrismaClient();
+    const checkup = await prisma.measurementReminder.create({
+      data: {
+        userId: OWNER_ID,
+        label: "Skin check",
+        intervalDays: 365,
+        nextDueAt: new Date(),
+      },
+    });
+    const visit = await prisma.encounter.create({
+      data: {
+        userId: OWNER_ID,
+        occurredAt: new Date(Date.now() - DAY),
+        status: "NO_SHOW",
+        kind: "SPECIALIST",
+        reminderId: checkup.id,
+      },
+    });
+    const [deleted, done] = await meetAt(
+      checkup.id,
+      () =>
+        deleteReminder(
+          request("DELETE", `/api/measurement-reminders/${checkup.id}`),
+          at({ id: checkup.id }),
+        ),
+      () => patch(visit.id, { status: "DONE" }),
+    );
+    expect([deleted.status, done.status]).toEqual([200, 200]);
+    expect(
+      await prisma.encounter.findUniqueOrThrow({ where: { id: visit.id } }),
+    ).toMatchObject({ status: "DONE", reminderId: null });
+  });
+
+  it("replaces the account's reminders, as a restore or a wipe does, during an edit", async () => {
+    const visit = await plan();
+    const [, moved] = await meetAt(
+      await reminderOf(visit.id),
+      () =>
+        getPrismaClient().$transaction(
+          async (tx) => {
+            await lockAccountReadings(tx, OWNER_ID);
+            await restoreRemindersData(
+              tx,
+              OWNER_ID,
+              { measurementReminders: [], measurementReminderEvents: [] },
+              [],
+            );
+            await tx.encounter.deleteMany({ where: { userId: OWNER_ID } });
+          },
+          { timeout: 30_000 },
+        ),
+      () => move(visit.id),
+    );
+    expect(moved.status).toBe(404);
+  });
+
+  it("erases the account during an edit", async () => {
+    const visit = await plan();
+    const [, moved] = await meetAt(
+      await reminderOf(visit.id),
+      () =>
+        getPrismaClient().$transaction(
+          (tx) => eraseAccount(tx, OWNER_ID, "managed_profile_deleted"),
+          { timeout: 30_000 },
+        ),
+      () => move(visit.id),
+    );
+    expect(moved.status).toBe(404);
+  });
+
+  it("purges a deleted visit's old reminder while the visit is restored", async () => {
+    const prisma = getPrismaClient();
+    const visit = await plan();
+    const reminderId = await reminderOf(visit.id);
+    await data(await remove(visit.id));
+    const long = new Date(Date.now() - 4000 * DAY);
+    await prisma.measurementReminder.update({
+      where: { id: reminderId },
+      data: { deletedAt: long },
+    });
+    const [purged, restored] = await meetAt(
+      reminderId,
+      () => purgeSoftDeletedTable(prisma, "MeasurementReminder"),
+      () =>
+        restoreEncounter(
+          request("POST", `/api/encounters/${visit.id}/restore`),
+          at({ id: visit.id }),
+        ),
+    );
+    expect(restored.status).toBe(200);
+    expect(purged.deleted).toBe(1);
+  });
+});
+
+describe("a question deleted before its create comes again", () => {
+  const late = { text: EVENING, externalId: "app-question-1" };
+
+  it("stays deleted, on a planned and on a finished visit", async () => {
+    const visit = await plan();
+    const { question } = await data<{ question: Question }>(
+      await add(visit.id, late),
+      201,
+    );
+    await data(await drop(visit.id, question.id));
+    const again = await add(visit.id, late);
+    const body = (await again.json()) as { meta: Record<string, unknown> };
+    expect(again.status).toBe(410);
+    expect(body.meta).toMatchObject({
+      errorCode: "encounter.question.deleted_in_healthlog",
+      reason: "deleted_in_healthlog",
+      id: question.id,
+    });
+    expect((await read(visit.id)).questions).toEqual([]);
+    // The same words under an id of their own are another question.
+    await data(await add(visit.id, { ...late, externalId: "app-2" }), 201);
+    await data(await patch(visit.id, { status: "DONE" }));
+    expect((await add(visit.id, late)).status).toBe(410);
+  });
+
+  it("stays deleted when the whole list left it out, and keeps no words", async () => {
+    const visit = await plan();
+    await data(await add(visit.id, late), 201);
+    await data(await add(visit.id, { text: BLOOD }), 201);
+    const { questionsRevision } = await read(visit.id);
+    await data(await patch(visit.id, { questions: [], questionsRevision }));
+    expect((await add(visit.id, late)).status).toBe(410);
+    const row = await getPrismaClient().encounter.findUniqueOrThrow({
+      where: { id: visit.id },
+    });
+    expect(row.deletedQuestions).toEqual([
+      expect.stringMatching(/^\S+ app-question-1$/),
+    ]);
+  });
+
+  it("stays deleted after a backup is restored", async () => {
+    const visit = await plan();
+    const { question } = await data<{ question: Question }>(
+      await add(visit.id, late),
+      201,
+    );
+    await data(await drop(visit.id, question.id));
+    const prisma = getPrismaClient();
+    for (const purpose of ["portable-export", "disaster-recovery"] as const) {
+      const section = await buildVisitsBackupSection(prisma, OWNER_ID, {
+        purpose,
+      });
+      const parsed = backupPayloadSchema.parse({
+        exportedAt: new Date().toISOString(),
+        userId: OWNER_ID,
+        ...JSON.parse(JSON.stringify(section)),
+      });
+      await prisma.$transaction((tx) =>
+        restoreVisitsData(tx, OWNER_ID, parsed, []),
+      );
+      expect((await add(visit.id, late)).status, purpose).toBe(410);
+    }
+  });
+});
+
 describe("writable while planned, kept afterwards", () => {
   it("ticks off and marks done in one edit, then stands still", async () => {
     const visit = await plan({}, [EVENING, BLOOD]);
@@ -1045,6 +1317,12 @@ describe("the contract examples", () => {
       own,
     );
     await data(await drop(visit.id, (mine as Question).id));
+    await shown(
+      `${list}.post-external-id-deleted`,
+      await add(visit.id, own),
+      410,
+      own,
+    );
     const ticked = { done: true };
     const planeId = (question as Question).id;
     await shown(
