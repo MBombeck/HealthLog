@@ -22,6 +22,7 @@ import { GET as getList } from "@/app/api/measurements/route";
 import { GET as getSeries } from "@/app/api/measurements/series/route";
 import type { MeasurementSource, User } from "@/generated/prisma/client";
 import { readActivityDays } from "@/lib/activity/calendar-read";
+import { readSnapshotMeasurementRows } from "@/lib/ai/coach/snapshot-prelude";
 import {
   __resetCoachSnapshotCacheForTests,
   buildCoachSnapshot,
@@ -31,6 +32,7 @@ import { computeSummariesSlice } from "@/lib/analytics/summaries-slice";
 import { readWindowMeans } from "@/lib/analytics/window-means";
 import { readLocalDailyStats } from "@/lib/day/daily-stats";
 import { collectDoctorReportData } from "@/lib/doctor-report-data";
+import { normaliseDateRange } from "@/lib/doctor-report-helpers";
 import { canonicalWindowAverage } from "@/lib/insights/comparison-snapshot";
 import { readDailySeries } from "@/lib/measurements/daily-series-read";
 import { MCP_TOOLS } from "@/lib/mcp/tools";
@@ -779,6 +781,123 @@ describe("after a journey", () => {
       value: 800,
       source: "APPLE_HEALTH",
     });
+  });
+});
+
+/** The Coach's rolling window and the report's begin at the clock's hour. */
+describe("the first day of a window", () => {
+  it.each(ZONES)(
+    "%s: is a whole day in the report and the Coach",
+    async (zone) => {
+      const today = "2026-12-24";
+      const now = afternoon(zone, today);
+      const steps = (back: number) => 100 + back;
+      const user = await seed({
+        zone,
+        order: PHONE_FIRST,
+        now,
+        rows: Array.from({ length: 12 }, (_, i) => 11 - i).flatMap((back) =>
+          hourly(
+            "APPLE_HEALTH",
+            shiftDateKey(today, -back),
+            zone,
+            Array(back === 0 ? 10 : 24).fill(steps(back)),
+          ),
+        ),
+      });
+      const expected = Array.from({ length: 8 }, (_, i) => 7 - i).map(
+        (back) => ({
+          day: shiftDateKey(today, -back),
+          value: (back === 0 ? 10 : 24) * steps(back),
+        }),
+      );
+
+      const report = await collectDoctorReportData(
+        user.id,
+        normaliseDateRange({ days: 7 }, now, zone),
+        selectionFromLeaves(["ACTIVITY_STEPS"]),
+      );
+      expect
+        .soft(
+          report.measurements.ACTIVITY_STEPS?.map((row) => ({
+            day: userDayKey(new Date(row.measuredAt), zone),
+            value: row.value,
+          })),
+          "doctor report",
+        )
+        .toEqual(expected);
+
+      // A single reading keeps the window it had, to the minute.
+      await prisma.measurement.createMany({
+        data: [1, -1].map((hours) => ({
+          userId: user.id,
+          type: "WEIGHT" as const,
+          unit: "kg",
+          value: 80 + hours,
+          source: "MANUAL" as const,
+          measuredAt: new Date(now.getTime() - (7 * 24 + hours) * HOUR),
+        })),
+      });
+      const rows = await readSnapshotMeasurementRows(
+        user.id,
+        ["ACTIVITY_STEPS", "WEIGHT"],
+        new Date(now.getTime() - 7 * 24 * HOUR),
+        { priorityJson: user.sourcePriorityJson, timeZone: zone },
+      );
+      expect
+        .soft(
+          rows
+            .filter((row) => row.type === "ACTIVITY_STEPS")
+            .map((row) => ({
+              day: userDayKey(row.measuredAt, zone),
+              value: row.value,
+            })),
+          "coach",
+        )
+        .toEqual(expected);
+      expect
+        .soft(
+          rows.filter((row) => row.type === "WEIGHT").map((row) => row.value),
+          "coach weight",
+        )
+        .toEqual([79]);
+    },
+  );
+
+  it("keeps a journey's edge days whole on the day page", async () => {
+    const zone = "Europe/Berlin";
+    const there = "America/New_York";
+    const user = await seed({
+      zone,
+      order: PHONE_FIRST,
+      now: new Date("2026-12-24T12:00:00.000Z"),
+      rows: ["2026-12-20", "2026-12-21", "2026-12-22"].flatMap((day, i) =>
+        hourly("APPLE_HEALTH", day, there, Array(24).fill(100 + i)).map(
+          (row) => ({ ...row, zone: there }),
+        ),
+      ),
+    });
+    const read = async (from: Date) =>
+      Object.fromEntries(
+        (
+          await readLocalDailyStats({
+            userId: user.id,
+            types: ["ACTIVITY_STEPS"],
+            from,
+            to: startOfLocalDayKey("2026-12-22", zone),
+            tz: zone,
+            priorityJson: user.sourcePriorityJson,
+          })
+        ).get("ACTIVITY_STEPS") ?? [],
+      );
+    expect(await read(startOfLocalDayKey("2026-12-21", zone))).toEqual({
+      "2026-12-21": 24 * 101,
+    });
+    // An edge inside a day is a limit on looking back: nothing before it.
+    const noon = new Date(
+      startOfLocalDayKey("2026-12-21", zone).getTime() + 12 * HOUR,
+    );
+    expect(await read(noon)).toEqual({ "2026-12-21": 18 * 101 });
   });
 });
 

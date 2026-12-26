@@ -185,7 +185,9 @@ describe("a measurement type's day value has one definition", () => {
         "Europe/Berlin",
         { steps: ["GARMIN", "APPLE_HEALTH"] },
       ),
-    ).toEqual([{ value: 9000, measuredAt: new Date("2026-06-01T23:30:00Z") }]);
+      // 23:30Z is already the 2nd in Berlin: stamped there, a reader that
+      // takes the day off the stamp would file the 1st's total a day late.
+    ).toEqual([{ value: 9000, measuredAt: new Date("2026-06-01T10:00:00Z") }]);
   });
 
   it.each(DAY_VALUE_READERS)(

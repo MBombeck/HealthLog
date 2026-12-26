@@ -32,8 +32,8 @@ import {
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import {
   applyCompletedDayMeans,
+  type CompletedDayMeans,
   readCompletedDayMeans,
-  readYearAgoDayMeans,
   summedTypesOf,
 } from "@/lib/measurements/cumulative-day-totals";
 import { dayValue } from "@/lib/measurements/day-mean";
@@ -124,6 +124,7 @@ export function startSlicePasses(
               timeZone,
               priorityJson,
               now: new Date(),
+              yearAgo: true,
             }),
           ),
         )
@@ -132,7 +133,9 @@ export function startSlicePasses(
 
   return {
     yearAgo: (types, nowMs) =>
-      computeAvg30LastYearMap(userId, types, nowMs, tz, priorityJson),
+      computeAvg30LastYearMap(userId, types, nowMs, priorityJson, async () =>
+        dayMeans ? unwrap(await dayMeans) : new Map(),
+      ),
     withLatests(latests) {
       dayValues = settle(
         latests.then((rows) =>
@@ -273,8 +276,8 @@ function applyNightSummary(
  * grain), read as canonical-source DAY buckets and composed count-weighted,
  * so it is the same per-reading mean `avg30` reports for the last 30 days.
  * A summed type is not read from the tier, whose buckets are UTC days: its
- * figure is the mean of its local day totals (`readYearAgoDayMeans`), as its
- * `avg30` and the briefing's comparison are.
+ * figure is the mean of its local day totals, as its `avg30` and the
+ * briefing's comparison are, and comes from the same read (`summedMeans`).
  * One read covers every type asked for; each type's buckets then collapse to
  * its canonical source and compose exactly as the per-type read did
  * (`readCanonicalRollupBuckets`, `aggregateBuckets`).
@@ -286,29 +289,21 @@ export async function computeAvg30LastYearMap(
   userId: string,
   types: ReadonlyArray<string>,
   now: number,
-  timeZone: () => Promise<string>,
   priority: unknown,
+  summedMeans: () => Promise<ReadonlyMap<string, CompletedDayMeans>>,
 ): Promise<Map<string, number | null>> {
   const out = new Map<string, number | null>(types.map((type) => [type, null]));
-  const summed = summedTypesOf(types) as MeasurementType[];
+  const summed = summedTypesOf(types);
   const averaged = types.filter(
     (type) => !CUMULATIVE_HK_TYPES.has(type as MeasurementType),
   );
-  const [dayMeans, buckets] = await Promise.all([
-    summed.length === 0
-      ? new Map<string, number>()
-      : timeZone().then((zone) =>
-          readYearAgoDayMeans({
-            userId,
-            types: summed,
-            timeZone: zone,
-            priorityJson: priority,
-            now: new Date(now),
-          }),
-        ),
+  const [means, buckets] = await Promise.all([
+    summed.length === 0 ? null : summedMeans(),
     averaged.length === 0 ? [] : readYearAgoBuckets(userId, averaged, now),
   ]);
-  for (const [type, value] of dayMeans) out.set(type, value);
+  for (const type of summed) {
+    out.set(type, means?.get(type)?.avg30LastYear ?? null);
+  }
   for (const [type, rows] of Map.groupBy(buckets, (row) => row.type)) {
     const composed = aggregateBuckets(
       collapseRollupRowsBySource(rows, type, priority).map((r) => ({

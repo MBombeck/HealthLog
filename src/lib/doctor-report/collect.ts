@@ -19,7 +19,7 @@ import { loadImagingExams } from "@/lib/doctor-report/imaging";
 import { recoveryLadder } from "@/lib/insights/derived/recovery-resolve";
 import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma } from "@/lib/db";
-import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import {
   dayValueReadings,
   type DayValueSourceRow,
@@ -71,6 +71,7 @@ import { buildAdministrationLedger, buildGlp1Block } from "./medications";
 import { loadReportWorkouts } from "./workouts";
 import { loadReportMedicationEffects } from "./medication-effects";
 import { userDayKey, validTimezoneOr, DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { READING_DAY_REACH_MS, wholeDaysFrom } from "@/lib/tz/reading-zone";
 import {
   loadAllergies,
   loadAnamnesis,
@@ -352,7 +353,7 @@ export async function collectDoctorReportData(
     }
   }
 
-  foldCumulativeDays(byType, measurements, reportTz, userProfile);
+  await foldCumulativeDays(byType, measurements, userId, start, userProfile);
   const stats: Record<string, DoctorReportStats> = {};
   for (const [type, entries] of Object.entries(byType)) {
     const values = entries.map((e) => e.value);
@@ -708,20 +709,42 @@ function meanOfMoodDays(
  * every other surface: its rows become one per day, the canonical day value
  * (`day-series.ts`), so the report's average is the mean day and its latest
  * the last day's total, not the mean and the last of the chunks. A dense
- * type's rows came from its own summary and are left alone.
+ * type's rows came from its own summary and are left alone. The first day is
+ * read whole (`wholeDaysFrom`): the range starts at the clock's hour.
  */
-function foldCumulativeDays(
+async function foldCumulativeDays(
   byType: Record<string, Array<{ value: number; measuredAt: string }>>,
   measurements: ReadonlyArray<DayValueSourceRow & { type: string }>,
-  tz: string,
-  profile: { sourcePriorityJson?: unknown } | null | undefined,
-): void {
-  for (const type of Object.keys(byType)) {
-    if (!CUMULATIVE_HK_TYPES.has(type as MeasurementType)) continue;
-    const rows = measurements.filter((m) => m.type === type);
-    if (rows.length === 0) continue;
+  userId: string,
+  start: Date,
+  profile: { timezone: string | null; sourcePriorityJson: unknown } | null,
+): Promise<void> {
+  const tz = validTimezoneOr(profile?.timezone, DEFAULT_TIMEZONE);
+  const types = Object.keys(byType).filter(
+    (type) =>
+      isCumulativeDaySumType(type) && measurements.some((m) => m.type === type),
+  ) as MeasurementType[];
+  if (types.length === 0) return;
+  const before = await prisma.measurement.findMany({
+    where: {
+      userId,
+      type: { in: types },
+      measuredAt: {
+        gte: new Date(start.getTime() - READING_DAY_REACH_MS),
+        lt: start,
+      },
+      deletedAt: null,
+    },
+    select: REPORT_MEASUREMENT_SELECT,
+  });
+  for (const type of types) {
+    const rows = wholeDaysFrom(
+      [...before, ...measurements].filter((m) => m.type === type),
+      start,
+      tz,
+    );
     byType[type] = dayValueReadings(
-      type as MeasurementType,
+      type,
       rows,
       tz,
       profile?.sourcePriorityJson ?? null,

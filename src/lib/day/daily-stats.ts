@@ -28,6 +28,9 @@ import { withoutReadinessSql } from "@/lib/measurements/computed-readiness";
 import { combineHourCells } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
 import { dateOnlyAtNoonUtc, dateOnlyKey } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
+import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import { collapseRollupRowsBySource } from "@/lib/rollups/measurement-read";
 
 /** Day key → the day's value, per type. */
@@ -63,7 +66,10 @@ interface DaySourceCell {
  * The day value of each type on each local day in `[from, to)`.
  *
  * `from` and `to` are instants (the start of the first local day and the
- * start of the day after the last), so the window itself is local too.
+ * start of the day after the last), so the window itself is local too. The
+ * day is the reading's own (`reading-zone.ts`): the read reaches past both
+ * ends and keeps the window's days. A `from` inside a day is a limit on
+ * looking back, and nothing before it is read.
  */
 export async function readLocalDailyStats(args: {
   userId: string;
@@ -94,6 +100,14 @@ export async function readLocalDailyCells(args: {
 }): Promise<DailyCells> {
   const out: DailyCells = new Map();
   if (args.types.length === 0 || args.from >= args.to) return out;
+  const firstDay = userDayKey(args.from, args.tz);
+  const lastDay = userDayKey(new Date(args.to.getTime() - 1), args.tz);
+  const from =
+    startOfLocalDayKey(firstDay, args.tz).getTime() === args.from.getTime()
+      ? new Date(args.from.getTime() - READING_ZONE_SLACK_MS)
+      : args.from;
+  const to = new Date(args.to.getTime() + READING_ZONE_SLACK_MS);
+  const day = Prisma.sql`to_char(("measured_at" AT TIME ZONE 'UTC') AT TIME ZONE COALESCE("time_zone", ${args.tz}), 'YYYY-MM-DD')`;
   const hourlyTypes = args.types.filter((t) => HOURLY_MEAN_DAY_TYPES.has(t));
   // Every value is parameter-bound; the enum casts are literal SQL. The hour
   // column is only split out for the pulse-like types, so a dense type of any
@@ -107,7 +121,7 @@ export async function readLocalDailyCells(args: {
   const rows = await prisma.$queryRaw<StatRow[]>`
     SELECT "type"::text AS "type",
            "source"::text AS "source",
-           to_char(("measured_at" AT TIME ZONE 'UTC') AT TIME ZONE COALESCE("time_zone", ${args.tz}), 'YYYY-MM-DD') AS "day",
+           ${day} AS "day",
            ${hourExpr} AS "hour",
            SUM("value")::float8 AS "total",
            COUNT(*)::int AS "count"
@@ -115,15 +129,16 @@ export async function readLocalDailyCells(args: {
     WHERE "user_id" = ${args.userId}
       AND "deleted_at" IS NULL
       AND "type" = ANY(${[...args.types]}::"measurement_type"[])
-      AND "measured_at" >= ${args.from}
-      AND "measured_at" < ${args.to}
+      AND "measured_at" >= ${from}
+      AND "measured_at" < ${to}
+      AND ${day} BETWEEN ${firstDay} AND ${lastDay}
       ${withoutReadinessSql(args.withoutReadiness)}
       AND ${oneExternalWriterPerHourSql({
         alias: "m",
         scope: Prisma.sql`m."user_id" = ${args.userId}
           AND m."type" = ANY(${[...args.types]}::"measurement_type"[])
-          AND m."measured_at" >= ${args.from}
-          AND m."measured_at" < ${args.to}`,
+          AND m."measured_at" >= ${from}
+          AND m."measured_at" < ${to}`,
         types: args.types,
       })}
     GROUP BY 1, 2, 3, 4

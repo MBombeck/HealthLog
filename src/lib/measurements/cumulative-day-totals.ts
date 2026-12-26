@@ -365,49 +365,13 @@ interface FinishedDaysQuery {
   now: Date;
 }
 
-/** Each type's totals of the days in the span that have ended, oldest first. */
-async function readFinishedDays(
-  opts: FinishedDaysQuery & { fromDateKey: string; toDateKey: string },
-): Promise<Map<string, Array<{ day: string; total: number }>>> {
-  const rows = await prisma.$queryRaw<
-    Array<{ type: string; day: string; total: number; running: boolean }>
-  >(canonicalCumulativeDayTotalsSql(opts));
-  return Map.groupBy(
-    rows
-      .filter((row) => !row.running)
-      .map(({ type, day, total }) => ({ type, day, total: Number(total) })),
-    (row) => row.type,
-  );
-}
-
-/**
- * The mean of each type's day totals over the thirty days that start 395 days
- * ago: the same month a year back, as `avg30LastYear` names it. A type without
- * a total in those days is absent.
- */
-export async function readYearAgoDayMeans(
-  opts: FinishedDaysQuery,
-): Promise<Map<string, number>> {
-  if (opts.types.length === 0) return new Map();
-  const today = userDayKey(opts.now, opts.timeZone);
-  const totals = await readFinishedDays({
-    ...opts,
-    fromDateKey: shiftDateKey(today, -395),
-    toDateKey: shiftDateKey(today, -366),
-  });
-  return new Map(
-    [...totals].map(([type, days]) => [
-      type,
-      mean(days.map((row) => row.total))!,
-    ]),
-  );
-}
-
 export interface CompletedDayMeans {
   avg7: number | null;
   avg30: number | null;
   /** The thirty completed days before those of `avg30`. */
   avg30LastMonth: number | null;
+  /** The thirty days that start 395 days ago; null unless `yearAgo` asked. */
+  avg30LastYear: number | null;
 }
 
 /**
@@ -415,33 +379,47 @@ export interface CompletedDayMeans {
  * that have ended, back from yesterday on the person's calendar. A day still
  * running is part of a total: averaged in as a whole day it pulled every mean
  * down each morning. After a flight west yesterday may still run where the
- * readings were taken, so the readings say which day has ended. One statement
- * whatever the number of types; a type without a total in the last 60 days is
- * absent.
+ * readings were taken, so the readings say which day has ended. `yearAgo` adds
+ * the same month a year back. One statement whatever the number of types, with
+ * or without that month; a type without a total in the days read is absent.
  */
 export async function readCompletedDayMeans(
-  opts: FinishedDaysQuery,
+  opts: FinishedDaysQuery & { yearAgo?: boolean },
 ): Promise<Map<string, CompletedDayMeans>> {
   const out = new Map<string, CompletedDayMeans>();
   if (opts.types.length === 0) return out;
   const today = userDayKey(opts.now, opts.timeZone);
   const back = (days: number) => shiftDateKey(today, -days);
-  const totals = await readFinishedDays({
+  const recent = canonicalCumulativeDayTotalsSql({
     ...opts,
     fromDateKey: back(60),
     toDateKey: back(1),
   });
-  for (const [type, days] of totals) {
+  // Two spans side by side, not one OR: each keeps its own index range.
+  const statement = opts.yearAgo
+    ? Prisma.sql`(${recent}) UNION ALL (${canonicalCumulativeDayTotalsSql({
+        ...opts,
+        fromDateKey: back(395),
+        toDateKey: back(366),
+      })})`
+    : recent;
+  const rows =
+    await prisma.$queryRaw<
+      Array<{ type: string; day: string; total: number; running: boolean }>
+    >(statement);
+  const finished = rows.filter((row) => !row.running);
+  for (const [type, days] of Map.groupBy(finished, (row) => row.type)) {
     const meanOver = (from: string, to: string) =>
       mean(
         days
           .filter((row) => row.day >= from && row.day <= to)
-          .map((row) => row.total),
+          .map((row) => Number(row.total)),
       );
     out.set(type, {
       avg7: meanOver(back(7), back(1)),
       avg30: meanOver(back(30), back(1)),
       avg30LastMonth: meanOver(back(60), back(31)),
+      avg30LastYear: meanOver(back(395), back(366)),
     });
   }
   return out;

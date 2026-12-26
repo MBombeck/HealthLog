@@ -458,12 +458,21 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
           value: 18,
           measuredAt: atNoon(day),
         })),
-        ...[18, 19, 20, 21].map((day) => ({
-          type: "ACTIVITY_STEPS",
-          value: 10_000,
-          measuredAt: atNoon(day),
-        })),
       ];
+      // Steps arrive as day totals; the 21st is today and still running.
+      const stepDays = [18, 19, 20, 21].map((day) => ({
+        type: "ACTIVITY_STEPS",
+        day: `2026-07-${day}`,
+        source: "APPLE_HEALTH",
+        total: 10_000,
+        measured_at: atNoon(day),
+        last_updated_at: atNoon(day),
+        running: day === 21,
+      }));
+      (prisma.$queryRaw as ReturnType<typeof vi.fn>).mockImplementation(
+        async (query: { sql?: string }) =>
+          query.sql?.includes("per_source") ? stepDays : [],
+      );
       const sleepRows = [18, 19, 20, 21].map((day) => ({
         value: 480,
         measuredAt: atNoon(day),
@@ -736,7 +745,8 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
             label: "Steps/day",
             current: 10_000,
             average30: 10_000,
-            trend: "stable",
+            // Three finished days; a trend needs four.
+            trend: null,
             unit: "steps",
             range: { min: 8_000, max: 15_000 },
             classification: {

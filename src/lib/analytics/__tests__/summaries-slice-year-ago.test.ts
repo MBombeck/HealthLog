@@ -12,15 +12,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({
   prisma: { measurementRollup: { findMany: vi.fn() } },
 }));
-vi.mock("@/lib/measurements/cumulative-day-totals", async (original) => ({
-  ...(await original<
-    typeof import("@/lib/measurements/cumulative-day-totals")
-  >()),
-  readYearAgoDayMeans: vi.fn(async () => new Map([["ACTIVITY_STEPS", 7_400]])),
-}));
 
 import { prisma } from "@/lib/db";
-import { readYearAgoDayMeans } from "@/lib/measurements/cumulative-day-totals";
 
 import { computeAvg30LastYearMap } from "../summaries-slice-passes";
 
@@ -29,7 +22,15 @@ const FIND = prisma.measurementRollup.findMany as unknown as ReturnType<
 >;
 const NOW = Date.UTC(2026, 9, 23, 12);
 const DAY = 86_400_000;
-const zone = async () => "UTC";
+const summedMeans = vi.fn(
+  async () =>
+    new Map([
+      [
+        "ACTIVITY_STEPS",
+        { avg7: null, avg30: null, avg30LastMonth: null, avg30LastYear: 7_400 },
+      ],
+    ]),
+);
 
 function bucket(
   type: string,
@@ -53,14 +54,20 @@ function bucket(
 
 beforeEach(() => {
   FIND.mockReset();
-  vi.mocked(readYearAgoDayMeans).mockClear();
+  summedMeans.mockClear();
 });
 
 describe("computeAvg30LastYearMap", () => {
   it("reads every type in one statement", async () => {
     FIND.mockResolvedValue([]);
     const types = Array.from({ length: 15 }, (_, i) => `TYPE_${i}`);
-    const out = await computeAvg30LastYearMap("user-1", types, NOW, zone, null);
+    const out = await computeAvg30LastYearMap(
+      "user-1",
+      types,
+      NOW,
+      null,
+      summedMeans,
+    );
     expect(FIND).toHaveBeenCalledTimes(1);
     const where = FIND.mock.calls[0][0].where;
     expect(where.type.in).toEqual(types);
@@ -84,8 +91,8 @@ describe("computeAvg30LastYearMap", () => {
       "user-1",
       ["BLOOD_PRESSURE_SYS", "WEIGHT", "BODY_FAT"],
       NOW,
-      zone,
       null,
+      summedMeans,
     );
     expect(out.get("WEIGHT")).toBeCloseTo((80 + 3 * 82) / 4, 10);
     expect(out.get("BLOOD_PRESSURE_SYS")).toBe(130);
@@ -93,10 +100,16 @@ describe("computeAvg30LastYearMap", () => {
   });
 
   it("reads nothing for no types", async () => {
-    const none = await computeAvg30LastYearMap("user-1", [], NOW, zone, null);
+    const none = await computeAvg30LastYearMap(
+      "user-1",
+      [],
+      NOW,
+      null,
+      summedMeans,
+    );
     expect(none.size).toBe(0);
     expect(FIND).not.toHaveBeenCalled();
-    expect(readYearAgoDayMeans).not.toHaveBeenCalled();
+    expect(summedMeans).not.toHaveBeenCalled();
   });
 
   it("reads the summed types from their local day totals, not the tier", async () => {
@@ -105,11 +118,11 @@ describe("computeAvg30LastYearMap", () => {
       "user-1",
       ["ACTIVITY_STEPS", "WEIGHT", "FLIGHTS_CLIMBED"],
       NOW,
-      zone,
       null,
+      summedMeans,
     );
     expect(FIND.mock.calls[0][0].where.type.in).toEqual(["WEIGHT"]);
-    expect(readYearAgoDayMeans).toHaveBeenCalledTimes(1);
+    expect(summedMeans).toHaveBeenCalledTimes(1);
     expect(out).toEqual(
       new Map([
         ["ACTIVITY_STEPS", 7_400],
