@@ -13,20 +13,24 @@ import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 
 import {
-  incomingWorkoutsToKeep,
+  incomingWorkoutTwins,
   readWorkoutsAroundRange,
 } from "./canonical-read";
 
-/** The indexes of the batch rows to write; the rest are duplicates. */
-export async function batchWorkoutIndicesToKeep(
+/**
+ * The batch rows that are not written because another one of the batch is the
+ * same workout: their indexes, each with the index of the row kept.
+ */
+export async function batchWorkoutTwins(
   userId: string,
   prepared: ReadonlyArray<{
     index: number;
     row: Prisma.WorkoutCreateManyInput;
+    omitted: readonly unknown[];
   }>,
   priorityJson: unknown,
-): Promise<Set<number>> {
-  if (prepared.length === 0) return new Set();
+): Promise<Map<number, number>> {
+  if (prepared.length === 0) return new Map();
   const incoming = prepared.map((p) => ({
     index: p.index,
     userId: p.row.userId,
@@ -40,6 +44,7 @@ export async function batchWorkoutIndicesToKeep(
     avgHeartRate: p.row.avgHeartRate ?? null,
     maxHeartRate: p.row.maxHeartRate ?? null,
     metadata: p.row.metadata ?? null,
+    incomplete: p.omitted.length > 0,
   }));
   const starts = incoming.map((row) => row.startedAt.getTime());
   const stored = await readWorkoutsAroundRange(
@@ -65,9 +70,9 @@ export async function batchWorkoutIndicesToKeep(
         },
       }),
   );
-  return new Set(
-    incomingWorkoutsToKeep(stored, incoming, priorityJson).map(
-      (row) => row.index,
+  return new Map(
+    [...incomingWorkoutTwins(stored, incoming, priorityJson)].map(
+      ([dropped, kept]) => [dropped.index, kept.index],
     ),
   );
 }

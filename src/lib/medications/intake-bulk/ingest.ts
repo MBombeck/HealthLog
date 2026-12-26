@@ -13,6 +13,7 @@ import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import type { SessionUser } from "@/lib/auth/session-user";
+import { refusalFigures, type BatchCaller } from "@/lib/http/final-reasons";
 import { markSyncCheckpoint } from "@/lib/sync/checkpoint";
 import {
   BACKFILL_SYNC_TRIGGER,
@@ -54,11 +55,19 @@ interface BatchInput {
   originDeviceToken: string | null;
   /** The request's Idempotency-Key, for entries without a key of their own. */
   requestKey?: string | null;
+  /** The client behind the request, for the figures of refused entries. */
+  caller?: BatchCaller;
 }
 
 export type BulkIntakeOutcome =
   | { kind: "refused"; message: string; errorCode: string }
-  | { kind: "ingested"; body: Record<string, unknown> };
+  | {
+      kind: "ingested";
+      body: Pick<
+        BatchState,
+        "inserted" | "updated" | "duplicates" | "skipped"
+      > & { processed: number; entries: BatchState["results"] };
+    };
 
 /**
  * Idempotent re-sync dedup: one read collects every row already carrying one
@@ -176,6 +185,7 @@ function withReplayKey(input: BatchInput, i: number): BulkIntakeEntry {
 async function recordBatch(input: BatchInput, state: BatchState) {
   const { entries } = input;
   const { inserted, updated, duplicates, skipped, unstableShapes } = state;
+  const refusals = refusalFigures(input.caller, skipped);
   await auditLog("medications.intake.bulk.ingest", {
     userId: input.user.id,
     ipAddress: input.ipAddress,
@@ -185,6 +195,7 @@ async function recordBatch(input: BatchInput, state: BatchState) {
       updated,
       duplicates,
       skipped: skipped.length,
+      ...refusals,
     },
   });
 
@@ -196,6 +207,7 @@ async function recordBatch(input: BatchInput, state: BatchState) {
       updated,
       duplicates,
       skipped: skipped.length,
+      ...refusals,
       extra_doses_unscheduled: state.extraDosesUnscheduled,
       ...(unstableShapes.length > 0
         ? unstableExternalIdMeta("medication.intake.bulk", unstableShapes)

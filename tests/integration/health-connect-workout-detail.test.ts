@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import { callRoute, anonymous } from "../kit/call-route";
 import { makeSession, makeUser } from "../kit/factories";
+import { contractExample } from "./contract-example";
 import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { GET as readState } from "@/app/api/health-connect/state/route";
@@ -30,7 +31,13 @@ beforeEach(async () => {
   await truncateAllTables(getPrismaClient());
 });
 
-type Result = { kind: string; index: number; status: string; reason?: string };
+type Result = {
+  kind: string;
+  index: number;
+  status: string;
+  reason?: string;
+  omitted?: string[];
+};
 
 interface Paired {
   userId: string;
@@ -269,6 +276,78 @@ describe("health connect workout detail", () => {
     const bare = await send(p, { phase: "live", records: [session()] });
     expect(bare.data.results[0]).toMatchObject({ status: "unchanged" });
     expect((await stored(p.userId)).totalEnergyKcal).toBe(330);
+  });
+
+  it("stores a session without the parts it cannot read, and keeps what is stored of them", async () => {
+    const p = await pairDevice(true);
+    const body = {
+      phase: "live",
+      records: [
+        session({
+          totals: TOTALS,
+          samples: [...SAMPLES, { time: at(180), bpm: 400 }],
+          route: [...ROUTE, { time: at(180), lat: 151.4, lon: 7.2 }],
+        }),
+      ],
+    };
+    const res = await send(p, body);
+    expect(res.data.results).toEqual([
+      {
+        kind: "record",
+        index: 0,
+        status: "inserted",
+        reason: "invalid_samples",
+        omitted: ["samples", "route"],
+      },
+    ]);
+    contractExample("health-connect-batch.invalid-parts", "request", body);
+    contractExample("health-connect-batch.invalid-parts", "response", {
+      data: res.data,
+      error: null,
+    });
+    const first = await stored(p.userId);
+    expect(first).toMatchObject({
+      stepCount: 5400,
+      samples: null,
+      route: null,
+    });
+
+    // Sent again whole it takes both; a later broken one replaces neither.
+    const whole = { samples: SAMPLES, route: ROUTE };
+    const again = await send(p, { phase: "live", records: [session(whole)] });
+    expect(again.data.results[0]).toEqual({
+      kind: "record",
+      index: 0,
+      status: "updated",
+    });
+    const broken = await send(p, {
+      phase: "live",
+      records: [
+        session({
+          samples: [{ time: at(0), bpm: 400 }],
+          totals: { steps: -1 },
+        }),
+      ],
+    });
+    expect(broken.data.results[0]).toMatchObject({
+      status: "unchanged",
+      reason: "invalid_samples",
+      omitted: ["samples", "totals"],
+    });
+    const w = await stored(p.userId);
+    expect(w.samples?.sampleCount).toBe(3);
+    expect(w.route).not.toBeNull();
+    expect(w.stepCount).toBe(5400);
+
+    // A session that is wrong itself is still refused.
+    const bad = await send(p, {
+      phase: "live",
+      records: [session({ exerciseType: -1, samples: [{ bpm: 1 }] })],
+    });
+    expect(bad.data.results[0]).toMatchObject({
+      status: "rejected",
+      reason: "malformed",
+    });
   });
 
   it("lands a session without detail as before", async () => {

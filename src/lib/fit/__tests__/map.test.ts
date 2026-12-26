@@ -96,6 +96,24 @@ describe("mapFitActivity, watch style (full timestamps, GPS)", () => {
     expect(entries[0]!.samples).toHaveLength(300);
   });
 
+  it("keeps a session whose series or track the schema refuses", async () => {
+    const { drafts } = await mapFile(
+      buildWatchActivity({ start: START, seconds: 300 }),
+    );
+    const draft = {
+      ...drafts[0]!,
+      samples: [{ t: new Date(START).toISOString(), hr: 400 }],
+      route: {
+        geometry: { type: "LineString" as const, coordinates: [[7.2, 51.4]] },
+      },
+    };
+    const { entries, invalid } = validateFitDrafts([draft]);
+    expect(invalid).toBe(0);
+    expect(entries[0]).toMatchObject({ externalId: draft.externalId });
+    expect(entries[0]!.samples).toBeUndefined();
+    expect(entries[0]!.route).toBeUndefined();
+  });
+
   it("refuses a FIT file that is not an activity", async () => {
     const file = buildWatchActivity({ start: START, seconds: 10, fileType: 6 });
     await expect(mapFile(file)).rejects.toMatchObject({ code: "not_activity" });

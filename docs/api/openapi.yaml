@@ -6796,6 +6796,22 @@ paths:
         native sync checkpoint — `lastSyncedAt` means the CLIENT delivered what it was holding, and a third-party push
         is not that.
       parameters:
+        - in: header
+          name: x-healthlog-final-reasons
+          schema:
+            description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+              know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
+              again without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of
+              `unwritable`, `malformed_day_total_id` here is answered `duplicate` with that `reason`: nothing is stored,
+              the entry carries no id, and it counts towards `duplicates` instead of `skipped`. Named here, and for
+              every other client, the entry is `skipped`."
+            type: string
+          description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it again
+            without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of `unwritable`,
+            `malformed_day_total_id` here is answered `duplicate` with that `reason`: nothing is stored, the entry
+            carries no id, and it counts towards `duplicates` instead of `skipped`. Named here, and for every other
+            client, the entry is `skipped`."
         - *a9
       requestBody:
         required: true
@@ -7266,15 +7282,20 @@ paths:
         accurately. `skipped` with reason `unwritable` is a workout the database refused; the others of the batch are
         stored. An entry matching a stored workout is first-write-wins for the workout row, except a hand-entered one
         (`source: MANUAL` with a `manual:` externalId), which a resend with other values overwrites and reports
-        `updated`; when it carries a `samples` array and the stored workout has no heart-rate series, the series is
-        attached and the entry reports `enriched` (repeatable: a workout that already has a series is a no-op). The same
-        holds for a `route` while the account keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets
-        the one the entry carries, sealed like any other, and the entry reports `enriched`; a workout that already has a
-        track keeps it. An entry that attaches both reports one `enriched`. An entry whose `samples` array fails
-        validation is refused on its own with `reason: "invalid_samples"`, and one whose workout the person deleted in
-        HealthLog with `reason: "deleted_in_healthlog"` — the rest of the batch still lands. The request body ceiling is
-        5 MB enforced at the HTTP layer — clients above the ceiling receive a 413 with
-        `workout.batch.payload_too_large`.
+        `updated` (since v1.51.0 it takes a missing `samples` or `route` like any other, `enriched` when nothing else
+        changed, and a `route` that cannot be read leaves the stored climb alone); when it carries a `samples` array and
+        the stored workout has no heart-rate series, the series is attached and the entry reports `enriched`
+        (repeatable: a workout that already has a series is a no-op). The same holds for a `route` while the account
+        keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets the one the entry carries, sealed
+        like any other, and the entry reports `enriched`; a workout that already has a track keeps it. An entry that
+        attaches both reports one `enriched`. Since v1.51.0 a `samples` array or a `route` that fails validation costs
+        only itself: the workout is stored without that part, answers `inserted`, `enriched` or `duplicate` as usual,
+        and carries `omitted` and `reason` (`invalid_samples`, `invalid_route`). The part is left out whole, not thinned
+        to its valid points, and can be sent again under the same `externalId`; an entry without one would be stored a
+        second time. When two entries of a batch are the same workout and one lost a part, the stored workout takes the
+        valid part from either. An entry whose workout the person deleted in HealthLog is refused on its own with
+        `reason: "deleted_in_healthlog"` — the rest of the batch still lands. The request body ceiling is 5 MB enforced
+        at the HTTP layer — clients above the ceiling receive a 413 with `workout.batch.payload_too_large`.
 
 
         **Narrow token.** Also reachable with a `workouts:write` Bearer (minted at `POST /api/tokens/workouts`), the
@@ -7285,6 +7306,21 @@ paths:
         gives those writes their own `(userId, source, externalId)` namespace, so a bridge's ids can never collide with
         the phone's. Every other narrow token, `measurements:write` included, is refused 403.
       parameters:
+        - in: header
+          name: x-healthlog-final-reasons
+          schema:
+            description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+              know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
+              again without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of
+              `unwritable` here is answered `duplicate` with that `reason`: nothing is stored, the entry carries no id,
+              and it counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry
+              is `skipped`."
+            type: string
+          description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it again
+            without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of `unwritable`
+            here is answered `duplicate` with that `reason`: nothing is stored, the entry carries no id, and it counts
+            towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry is `skipped`."
         - *a9
       requestBody:
         required: true
@@ -7300,7 +7336,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/BatchWorkoutsResponse"
         "400":
-          description: Batch validation failed (over-cap, schema reject, or oversized route).
+          description: Batch validation failed (over-cap or schema reject).
           content:
             application/json:
               schema:
@@ -9673,6 +9709,23 @@ paths:
         batch 422s (`meta.errorCode = medications.intake.bulk.apple_health_not_mirrored`); an over-size batch 422s
         (`medications.intake.bulk.too_large`); a malformed body 422s (`medications.intake.bulk.invalid`)."
       parameters:
+        - in: header
+          name: x-healthlog-final-reasons
+          schema:
+            description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+              know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it
+              again without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of
+              `unwritable` here is answered `duplicate` with that `reason`, for an entry with `source: APPLE_HEALTH`
+              only (any other dose is `skipped` for every client): nothing is stored, the entry carries no id, and it
+              counts towards `duplicates` instead of `skipped`. Named here, and for every other client, the entry is
+              `skipped`."
+            type: string
+          description: "Since v1.51.0. Comma-separated skip reasons the client settles, in any case; names the server does not
+            know are ignored. Released iPhone apps hold a page for a `skipped` reason they do not know and send it again
+            without end, so an iPhone app (`User-Agent: HealthLog-iOS/…`) that does not name a reason of `unwritable`
+            here is answered `duplicate` with that `reason`, for an entry with `source: APPLE_HEALTH` only (any other
+            dose is `skipped` for every client): nothing is stored, the entry carries no id, and it counts towards
+            `duplicates` instead of `skipped`. Named here, and for every other client, the entry is `skipped`."
         - *a9
       requestBody:
         required: true
@@ -56217,6 +56270,14 @@ components:
               - practitioners.suggestions
               - sleep.night-rating
               - nutrients.meal-codes
+              - day.weather
+              - vaccinations.lot-expiry
+              - workouts.delete-any-source
+              - workouts.healthkit-activity-type
+              - apple-health.wheelchair
+              - profile.week-start
+              - settings.vaccinations-group-by
+              - labs.marker-units
               - mental-health.wording
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
@@ -56564,15 +56625,42 @@ components:
             included, unless every category is off), which a Bearer save keeps unless named in
             X-HealthLog-Hero-Item-Kinds. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token can
             bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
-            (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
+            (kcal). POST /api/nutrients/batch takes them; a server without the key refuses the whole batch for one of
+            them. Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
             X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
-            show it as given, never the code. `mental-health.wording`: GET /api/mental-health/wording?locale= (an app
-            language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI
-            word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by
-            group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked
-            for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and
-            the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9
-            items[8] shows the crisis card whatever the total."
+            show it as given, never the code. `day.weather`: GET /api/day/{date} carries weather (DayWeather) for the
+            record's owner while the environment module is on and the day has a stored row: temperature { unit, min, max
+            }, precipitation { unit, total }, pressureSwingHpa, airQuality { european, us } (each { value, band } or
+            null; absent while air quality is off or the day was not covered) and flags { hotNight, veryPoorAir,
+            highPollen }, in the account's units. Absent otherwise; hide a null figure, never show it as zero.
+            `vaccinations.lot-expiry`: The vaccination routes take and return lotExpiresOn, the expiry date of the batch
+            as printed beside the lot number (YYYY-MM-DD, null clears it; an expired batch is accepted). A server
+            without the key refuses the request with 422. `workouts.delete-any-source`: DELETE /api/workouts/{id}
+            removes a workout of any source and HealthLog remembers it: a later sync or batch of the same workout
+            answers skipped with reason deleted_in_healthlog. A server without the key refuses a synced workout with 409
+            workout.delete.synced_source. `workouts.healthkit-activity-type`: POST /api/workouts/batch entries take
+            healthKitActivityType (HKWorkoutActivityType.rawValue); the server derives the sport from it, and sportType
+            counts only for a type it does not know. A stored Apple Health workout sent earlier without it learns its
+            activity when it is sent again. A server without the key ignores the field. `apple-health.wheelchair`: POST
+            /api/measurements/batch takes HKQuantityTypeIdentifierPushCount (count) and
+            HKQuantityTypeIdentifierDistanceWheelchair (m) as stats: day totals, stored as WHEELCHAIR_PUSHES (up to
+            100000 a day) and WHEELCHAIR_DISTANCE (up to 300000 m a day). `profile.week-start`: PATCH /api/user/profile
+            takes weekStart (AUTO | MONDAY | SATURDAY | SUNDAY) and GET /api/auth/me carries it with weekStartDay, the
+            ISO weekday (1 = Monday, 7 = Sunday) the server's weekly figures start on. Fold week buckets on
+            weekStartDay; under AUTO a calendar may follow the device region. `settings.vaccinations-group-by`: GET and
+            PUT /api/settings/module-list-layout know the vaccinations list with groupBy: category (by vaccine, the
+            default) or none (every dose by date, newest first). A server without the key refuses the list, so send it
+            only when the key is listed. `labs.marker-units`: A lab marker takes readings in further units: PUT
+            /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10, replaces the whole set; factor is how much
+            of the marker's own unit one of it is), and the marker reads and the scan's rows (markerUnits) carry them. A
+            reading in such a unit is stored converted. A server without the key drops units without an error.
+            `mental-health.wording`: GET /api/mental-health/wording?locale= (an app language, required; 422 otherwise)
+            answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated,
+            source (validated entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9,
+            functional. language is the language the text is in, not the one asked for: zh-CN answers en. Behind the
+            mentalHealth module, READ on mind for a shared record. Show the text and the attribution as given, and say
+            so beside an entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever
+            the total."
       required:
         - version
         - buildSha
@@ -68697,10 +68785,11 @@ components:
             - duplicate
             - skipped
             - failed
-          description: "`inserted`/`duplicate` — the row landed (advance the cursor). `updated` — a `stats:` aggregate overwrote
-            an existing row. `skipped` — final for the entry as sent; see `reason` (`unwritable`: the database refused
-            the row). `failed` — retryable database failure that must not advance the entry cursor; the response is not
-            replayed for its `Idempotency-Key`."
+          description: "`inserted`/`duplicate` — the row landed (advance the cursor); a `duplicate` with reason `unwritable` or
+            `malformed_day_total_id` did not, see `X-HealthLog-Final-Reasons`. `updated` — a `stats:` aggregate
+            overwrote an existing row. `skipped` — final for the entry as sent; see `reason` (`unwritable`: the database
+            refused the row). `failed` — retryable database failure that must not advance the entry cursor; the response
+            is not replayed for its `Idempotency-Key`."
         reason:
           description: "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an
             immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or
@@ -70578,24 +70667,49 @@ components:
             - enriched
             - updated
             - skipped
-          description: '`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written. From
-            v1.48.2 to v1.48.x also an `APPLE_HEALTH` workout whose externalId was deleted through `DELETE
-            /api/workouts/by-external-ids`; since v1.49.0 such a re-post is written again (`inserted`): one the phone
-            posts again is back in Apple Health. A workout the person deleted in HealthLog is the other case: since
-            v1.51.0 its re-post answers `skipped` with `reason: "deleted_in_healthlog"`. `enriched`: the workout was
-            already stored and the heart-rate series or GPS track this entry carried (or both) was attached because the
-            stored workout had none; no workout row was inserted, and the entry also counts towards the top-level
-            `duplicates`. A track is attached only while the account keeps tracks (`storeWorkoutRoutes`), and when the
-            stored workout had no elevation, the climb derived from the attached track fills `elevationM`; no other
-            column of the workout row is written. `updated` (since v1.40.0): a workout entered by hand (`source:
-            MANUAL`, `externalId` starting `manual:`) was sent again with different values and the stored row now
-            carries them; no row was inserted, so it also counts towards `duplicates`. `skipped`: the server refused the
-            entry, see `reason`.'
+          description: '`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written; with
+            `reason: "unwritable"` it is not stored, see `X-HealthLog-Final-Reasons`. From v1.48.2 to v1.48.x also an
+            `APPLE_HEALTH` workout whose externalId was deleted through `DELETE /api/workouts/by-external-ids`; since
+            v1.49.0 such a re-post is written again (`inserted`): one the phone posts again is back in Apple Health. A
+            workout the person deleted in HealthLog is the other case: since v1.51.0 its re-post answers `skipped` with
+            `reason: "deleted_in_healthlog"`. `enriched`: the workout was already stored and the heart-rate series or
+            GPS track this entry carried (or both) was attached because the stored workout had none; no workout row was
+            inserted, and the entry also counts towards the top-level `duplicates`. A track is attached only while the
+            account keeps tracks (`storeWorkoutRoutes`), and when the stored workout had no elevation, the climb derived
+            from the attached track fills `elevationM`; no other column of the workout row is written. `updated` (since
+            v1.40.0): a workout entered by hand (`source: MANUAL`, `externalId` starting `manual:`) was sent again with
+            different values and the stored row now carries them; no row was inserted, so it also counts towards
+            `duplicates`. `skipped`: the server refused the entry, see `reason`.'
         reason:
-          description: "Why a `skipped` entry was refused: `unstable_external_id` for an id that does not survive a client
-            restart, `invalid_samples` for a heart-rate series that failed validation, `deleted_in_healthlog` for a
-            workout the person deleted in HealthLog (a resend of it is dropped for good)."
+          description: "On a `skipped` entry, why it was refused: `unstable_external_id` for an id that does not survive a client
+            restart, `deleted_in_healthlog` for a workout the person deleted in HealthLog (a resend of it is dropped for
+            good), `unwritable` for one the database refused. Beside any other status (since v1.51.0), why a part of the
+            workout was left out: `invalid_samples` for the heart-rate series, `invalid_route` for the GPS track; the
+            workout itself is settled as the status says, and with several parts left out this is the first of
+            `omitted`. `unwritable` beside `updated` or `enriched`: a hand-entered workout was sent with other values
+            and a part it lacked, and the database refused one of the two; the status names the one that was stored. Up
+            to v1.50.x an entry with an invalid series was `skipped` with `invalid_samples`, and one with an invalid
+            track failed the whole batch."
           type: string
+        workoutStored:
+          description: 'Since v1.51.0, only with `reason: "unwritable"` on a `skipped` entry, or on the `duplicate` an older
+            iPhone app hears for it (`X-HealthLog-Final-Reasons`); absent on every other entry. `true`: a workout is
+            stored under this `externalId` and source, and only what this entry would have added or changed was refused.
+            `false`: no workout is stored under it. Read after the batch was written, so a workout another entry or
+            request stored in the meantime counts.'
+          type: boolean
+        omitted:
+          description: "Since v1.51.0: the parts of this entry that failed validation and were left out, each as a whole; absent
+            when none were. What is stored of them stays. Sent again under the same `externalId` with a part that can be
+            read, a workout that has none takes it (`enriched`); without an `externalId` the resend is stored as a
+            second workout. Only this route and the Health Connect batch name omitted parts; the FIT import does not.
+            When another entry of the batch is the same workout, the stored one takes the valid part from it."
+          type: array
+          items:
+            type: string
+            enum:
+              - samples
+              - route
       required:
         - index
         - status
@@ -74931,7 +75045,8 @@ components:
             - alreadyTaken
             - skipped
           description: "`inserted`/`updated`/`duplicate` — the row landed (advance the cursor); `duplicate` is an idempotent
-            replay of an entry already stored, nothing else. A dose the phone reported deleted through `DELETE
+            replay of an entry already stored, nothing else, except with reason `unwritable` on an `APPLE_HEALTH` entry,
+            which is not stored (see `X-HealthLog-Final-Reasons`). A dose the phone reported deleted through `DELETE
             /api/medications/intake/by-external-ids` is the other case: posted again, it is back in Apple Health and
             lands as a new dose (`inserted`). `alreadyTaken` — the slot already holds a take recorded by another writer
             or another key, and this entry was a take or a skip: nothing was written, no stock consumed or refunded;
@@ -99627,10 +99742,23 @@ components:
                   `profile_height_set`, `hour_already_raw`, `folded_window`, `stale`, `day_logged_elsewhere`,
                   `heavier_flow_same_day`, `deleted_in_healthlog`, `excluded`, `deleted`, `type_not_wanted`,
                   `cycle_module_off`, `nutrients_module_off`, `skipped_package`, `out_of_range`, `malformed`,
-                  `no_value`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `meal_record`, `unit_mismatch`,
-                  `unknown_nutrient`, `value_out_of_range`, `time_invalid`, `empty`, `unwritable`, `write_failed`,
-                  `upsert_failed`."
+                  `invalid_samples`, `invalid_route`, `invalid_totals`, `no_value`, `unknown_stage`, `out_of_bed`,
+                  `unmapped_stage`, `meal_record`, `unit_mismatch`, `unknown_nutrient`, `value_out_of_range`,
+                  `time_invalid`, `empty`, `unwritable`, `write_failed`, `upsert_failed`. `invalid_samples`,
+                  `invalid_route` and `invalid_totals` (v1.51) stand beside `inserted`, `updated` or `unchanged`: the
+                  exercise session is stored without the part named in `omitted`."
                 type: string
+              omitted:
+                description: "v1.51: the parts of an exercise session that failed validation and were left out whole; what is stored of
+                  them stays. The session itself is settled as `status` says. Sent again with a part that can be read,
+                  the session takes it."
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - samples
+                    - route
+                    - totals
             required:
               - kind
               - index

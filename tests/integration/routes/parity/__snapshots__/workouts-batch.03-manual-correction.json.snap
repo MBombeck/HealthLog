@@ -107,6 +107,27 @@
     },
     {
       "id": "<id:4>",
+      "sportType": "running",
+      "startedAt": "2026-10-09T07:00:00.000Z",
+      "endedAt": "2026-10-09T07:30:00.000Z",
+      "durationSec": 1800,
+      "totalEnergyKcal": null,
+      "totalDistanceM": null,
+      "avgHeartRate": null,
+      "maxHeartRate": null,
+      "minHeartRate": null,
+      "stepCount": null,
+      "elevationM": null,
+      "pauseDurationSec": null,
+      "source": "APPLE_HEALTH",
+      "externalId": "hk-run-bad-series",
+      "externalSourceVersion": null,
+      "metadata": null,
+      "samples": null,
+      "route": null
+    },
+    {
+      "id": "<id:5>",
       "sportType": "swimming",
       "startedAt": "2026-10-11T07:00:00.000Z",
       "endedAt": "2026-10-11T07:40:00.000Z",
@@ -127,7 +148,7 @@
       "route": null
     },
     {
-      "id": "<id:5>",
+      "id": "<id:6>",
       "sportType": "walking",
       "startedAt": "2026-10-12T18:00:00.000Z",
       "endedAt": "2026-10-12T18:30:00.000Z",
@@ -148,7 +169,7 @@
       "route": null
     },
     {
-      "id": "<id:6>",
+      "id": "<id:7>",
       "sportType": "walking",
       "startedAt": "2026-10-12T18:00:00.000Z",
       "endedAt": "2026-10-12T18:30:00.000Z",
@@ -190,7 +211,7 @@
       "route": null
     },
     {
-      "id": "<id:7>",
+      "id": "<id:8>",
       "sportType": "running",
       "startedAt": "2026-10-14T06:30:00.000Z",
       "endedAt": "2026-10-14T07:15:00.000Z",

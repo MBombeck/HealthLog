@@ -107,7 +107,6 @@ function sync(
     keepRoutes: false,
     sourcePriorityJson: null,
     workouts,
-    refusedSampleIndices: new Set(),
     ipAddress: null,
   });
 }

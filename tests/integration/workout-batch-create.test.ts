@@ -7,7 +7,7 @@
  *   - Mixed batches with nested routes succeed end-to-end
  *   - Re-posting the same batch yields per-entry duplicates
  *   - Over-cap batches return 400 with the documented error code
- *   - Over-cap routes return 400 with the documented error code
+ *   - An over-cap route is left out and its workout stored
  *   - Idempotency-Key replay returns the cached envelope
  *   - Rate-limit kicks in at the documented ceiling
  *   - Narrow-scope Bearer tokens are refused; the wildcard token iOS
@@ -379,7 +379,7 @@ describe("POST /api/workouts/batch (real Postgres)", () => {
     expect(stored).toBe(0);
   });
 
-  it("returns 400 when a single route exceeds the 20 000-point cap", async () => {
+  it("stores a workout without a route over the 20 000-point cap", async () => {
     const { POST } = await import("@/app/api/workouts/batch/route");
 
     const coordinates: [number, number][] = [];
@@ -401,17 +401,22 @@ describe("POST /api/workouts/batch (real Postgres)", () => {
         { contentLength: null },
       ),
     );
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as {
-      error: string;
-      meta?: { errorCode?: string };
-    };
-    expect(body.meta?.errorCode).toBe("workout.batch.invalid");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { data: { entries: unknown[] } };
+    expect(body.data.entries).toEqual([
+      {
+        index: 0,
+        status: "inserted",
+        reason: "invalid_route",
+        omitted: ["route"],
+      },
+    ]);
 
-    const stored = await getPrismaClient().workout.count({
+    const stored = await getPrismaClient().workout.findFirstOrThrow({
       where: { userId: TEST_USER_ID },
+      include: { route: true },
     });
-    expect(stored).toBe(0);
+    expect(stored.route).toBeNull();
   });
 
   it("preserves same-source workouts and surfaces exact re-posts as duplicates", async () => {

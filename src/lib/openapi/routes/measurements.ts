@@ -35,6 +35,7 @@ import {
   stdResponses,
   SHARED_KINDS_DESCRIPTION,
 } from "./shared";
+import { finalReasonsHeader } from "./final-reasons";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { NIGHT_OVERLAY_KINDS } from "@/lib/sleep/night-overlay-kinds";
 
@@ -178,7 +179,7 @@ const batchEntryResult = z
     status: z
       .enum(["inserted", "updated", "duplicate", "skipped", "failed"])
       .describe(
-        "`inserted`/`duplicate` — the row landed (advance the cursor). `updated` — a `stats:` aggregate overwrote an existing row. `skipped` — final for the entry as sent; see `reason` (`unwritable`: the database refused the row). `failed` — retryable database failure that must not advance the entry cursor; the response is not replayed for its `Idempotency-Key`.",
+        "`inserted`/`duplicate` — the row landed (advance the cursor); a `duplicate` with reason `unwritable` or `malformed_day_total_id` did not, see `X-HealthLog-Final-Reasons`. `updated` — a `stats:` aggregate overwrote an existing row. `skipped` — final for the entry as sent; see `reason` (`unwritable`: the database refused the row). `failed` — retryable database failure that must not advance the entry cursor; the response is not replayed for its `Idempotency-Key`.",
       ),
     reason: z
       .string()
@@ -1453,6 +1454,9 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/measurements/batch": {
     post: {
       parameters: [idempotencyKeyParameter],
+      requestParams: {
+        header: finalReasonsHeader(["unwritable", "malformed_day_total_id"]),
+      },
       tags: ["Measurements"],
       summary: "Apple Health batch ingest",
       description:

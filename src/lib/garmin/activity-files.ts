@@ -129,7 +129,6 @@ export async function attachGarminActivityFile(input: {
     keepRoutes: input.keepRoutes,
     sourcePriorityJson: input.sourcePriorityJson,
     workouts: entries,
-    refusedSampleIndices: new Set(),
     ipAddress: null,
     sourceOverride: "GARMIN",
     enrichOnly: true,

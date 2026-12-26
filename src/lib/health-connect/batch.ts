@@ -34,6 +34,8 @@ import {
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
 import { StageTimer, type HcBatchStats } from "./batch-timings";
+import { parseHcRecord } from "./parse-record";
+import type { WorkoutPart } from "@/lib/workouts/omit-invalid-parts";
 import { writeHydration, type SentWaterDay } from "./batch-water";
 import { inPhoneTurn, type SendingPhone } from "./phone-figures";
 import {
@@ -46,7 +48,6 @@ import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
   hcRecordId,
-  hcRecordSchema,
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
 import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
@@ -73,6 +74,7 @@ import {
   writeHeights,
   writeMealRecords,
 } from "./batch-details";
+import { writeWorkoutRecords, type WorkoutRecord } from "./batch-workouts";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { writeScreenTimeDays } from "@/lib/screen-time/write";
 import type { HcScreenTimeDay } from "@/lib/validations/screen-time-sync";
@@ -85,6 +87,8 @@ export interface HcItemResult {
   index: number;
   status: HcItemStatus;
   reason?: string;
+  /** The parts of a stored exercise session that could not be read. */
+  omitted?: WorkoutPart[];
 }
 
 export interface HcBatchInput {
@@ -226,10 +230,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
   // cross-source check, dense rows do not), each remembered by its record.
   const spot: Array<{ row: PendingRow; record: number }> = [];
   const dense: Array<{ row: PendingRow; record: number }> = [];
-  const workouts: Array<{
-    index: number;
-    workout: Parameters<HealthConnectSink["writeWorkouts"]>[0][number];
-  }> = [];
+  const workouts: WorkoutRecord[] = [];
   const meals: Array<{ index: number; meal: MealWriteEntry }> = [];
   const cycle: Array<{ index: number; uuid: string; days: HcCycleDay[] }> = [];
   const details: Array<{
@@ -253,8 +254,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
       });
       return;
     }
-    const parsed = hcRecordSchema.safeParse(raw);
-    if (!parsed.success) {
+    const parsed = parseHcRecord(raw);
+    if (!parsed) {
       run.results.push({
         kind: "record",
         index,
@@ -263,7 +264,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
       });
       return;
     }
-    const record = parsed.data;
+    const { record } = parsed;
     if (record.package && run.input.skipPackages.has(record.package)) {
       run.results.push({
         kind: "record",
@@ -321,7 +322,11 @@ async function writeRecords(run: BatchRun): Promise<void> {
         });
         return;
       }
-      workouts.push({ index, workout: mapped.workout });
+      workouts.push({
+        index,
+        workout: mapped.workout,
+        omitted: parsed.omitted,
+      });
       return;
     }
     pendingRecords.set(index, mapped.skipped);
@@ -376,26 +381,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
     await run.timer.time("heights", () => writeHeights(run, heights));
   }
   if (workouts.length > 0) {
-    const sessions = workouts.map((w) => w.workout);
-    const outcomes = await run.timer.time("workouts", () =>
-      run.sink.writeWorkouts(sessions, "androidx"),
-    );
-    workouts.forEach((w, i) => {
-      const o = outcomes[i]!;
-      run.results.push({
-        kind: "record",
-        index: w.index,
-        status: o.status as HcItemStatus,
-        ...(o.status === "skipped" ? { reason: o.reason } : {}),
-      });
-      if (o.status !== "skipped") run.delivered = true;
-    });
-    // A session sent again with new totals, curve or route reads anew too.
-    if (
-      outcomes.some((o) => o.status === "inserted" || o.status === "updated")
-    ) {
-      invalidateUserMeasurements(run.input.userId);
-    }
+    await run.timer.time("workouts", () => writeWorkoutRecords(run, workouts));
   }
 }
 

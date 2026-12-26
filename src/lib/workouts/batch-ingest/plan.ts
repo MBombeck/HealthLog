@@ -11,6 +11,8 @@ import {
   type WorkoutPerformanceKey,
 } from "@/lib/workouts/performance-metrics";
 
+import { routeClimbM } from "@/lib/workouts/route-climb";
+
 import type { EntryResult, PreparedWorkout } from "./entries";
 
 /** Performance figures an entry hands a stored workout that lacks them. */
@@ -50,13 +52,35 @@ function isManualOverwrite(source: unknown, externalId: string | null) {
   );
 }
 
+/**
+ * Whether a manual resubmit's climb says nothing about the stored one: it is
+ * missing because the track it comes from could not be read, or it is the
+ * climb of a track being attached, which the write fills in with the track.
+ */
+function climbIsNoEdit(
+  stored: ManualOverwriteValues,
+  p: PreparedWorkout,
+  attached: PreparedWorkout["route"],
+): boolean {
+  const sent = p.row.elevationM ?? null;
+  if (sent === null) return p.omitted.includes("route");
+  return (
+    attached !== null &&
+    stored.elevationM === null &&
+    sent === routeClimbM(attached.geometry)
+  );
+}
+
 /** The changed columns of a manual resubmit, or null when nothing differs. */
 function manualOverwriteChanges(
   stored: ManualOverwriteValues,
-  sent: Prisma.WorkoutCreateManyInput,
+  p: PreparedWorkout,
+  attached: PreparedWorkout["route"],
 ): Partial<ManualOverwriteValues> | null {
+  const sent = p.row;
   const changes: Partial<ManualOverwriteValues> = {};
   for (const field of MANUAL_OVERWRITE_FIELDS) {
+    if (field === "elevationM" && climbIsNoEdit(stored, p, attached)) continue;
     const next = (sent[field] ?? null) as string | number | Date | null;
     const prev = stored[field];
     const same =
@@ -87,7 +111,10 @@ export interface WritePlan {
      */
     figures: PerformanceFigures | null;
   }>;
-  /** Hand-entered workouts this batch edits in place. */
+  /**
+   * Hand-entered workouts this batch edits in place. One that also brings a
+   * part the stored workout lacks is in `toEnrich` too.
+   */
   toOverwrite: Array<{
     index: number;
     workoutId: string;
@@ -201,31 +228,43 @@ export async function planWorkoutWrites(
       ? `${p.dedupKey.source}::${p.dedupKey.externalId}`
       : null;
     const known = keyTuple !== null ? existingByKey.get(keyTuple) : undefined;
+    // `p.route` is already null while the account keeps no tracks, so
+    // the opt-in needs no second check here.
+    const samples = p.samples && !known?.hasSeries ? p.samples : null;
+    const route = p.route && !known?.hasRoute ? p.route : null;
     if (
       known &&
       p.dedupKey &&
       isManualOverwrite(p.dedupKey.source, p.dedupKey.externalId)
     ) {
-      const changes = enrichClaimed.has(known.id)
+      const claimed = enrichClaimed.has(known.id);
+      const changes = claimed
         ? null
-        : manualOverwriteChanges(known.values, p.row);
+        : manualOverwriteChanges(known.values, p, route);
+      const attaches = !claimed && (samples !== null || route !== null);
+      if (changes || attaches) enrichClaimed.add(known.id);
       if (changes) {
-        enrichClaimed.add(known.id);
         plan.toOverwrite.push({
           index: p.index,
           workoutId: known.id,
           externalId: p.dedupKey.externalId,
           changes,
         });
-      } else {
+      }
+      if (attaches) {
+        plan.toEnrich.push({
+          index: p.index,
+          workoutId: known.id,
+          samples,
+          route,
+          figures: null,
+        });
+      }
+      if (!changes && !attaches) {
         results[p.index] = { index: p.index, status: "duplicate" };
         plan.duplicates += 1;
       }
     } else if (known) {
-      // `p.route` is already null while the account keeps no tracks, so
-      // the opt-in needs no second check here.
-      const samples = p.samples && !known.hasSeries ? p.samples : null;
-      const route = p.route && !known.hasRoute ? p.route : null;
       // A file imported again after a release that reads more of it hands
       // the stored workout the figures it did not read the first time.
       const figures = missingPerformanceFigures(known.metadata, p.row.metadata);

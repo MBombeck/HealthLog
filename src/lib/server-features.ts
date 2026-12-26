@@ -91,6 +91,14 @@ export const SERVER_FEATURES = [
   "practitioners.suggestions",
   "sleep.night-rating",
   "nutrients.meal-codes",
+  "day.weather",
+  "vaccinations.lot-expiry",
+  "workouts.delete-any-source",
+  "workouts.healthkit-activity-type",
+  "apple-health.wheelchair",
+  "profile.week-start",
+  "settings.vaccinations-group-by",
+  "labs.marker-units",
   "mental-health.wording",
 ] as const;
 
@@ -237,7 +245,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "health-connect.screen-time":
     "Screen time from the Android sync: GET /api/health-connect/state lists SCREEN_TIME_DAY in wantedAggregates, and POST /api/health-connect/batch takes one SCREEN_TIME_DAY aggregate per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner only, the apps. Over Bearer GET /api/measurements without a type leaves these three types out of its rows, its total and its aggregates, and POST /api/measurements/delete-matching out of what it matches, unless the request names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they always come.",
   "nutrients.meal-codes":
-    "The nutrient codes a Health Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language: show it as given, never the code.",
+    "The nutrient codes a Health Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). POST /api/nutrients/batch takes them; a server without the key refuses the whole batch for one of them. Over Bearer GET /api/nutrients sends their rows only when the request names this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language: show it as given, never the code.",
   "insights.score-detail-v2":
     "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
   "daily.ask-emergency-wallet":
@@ -266,6 +274,22 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
   "care.treatment-series-conditions":
     "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads are deprecated and stay until 1.53 at the earliest.",
+  "day.weather":
+    "GET /api/day/{date} carries weather (DayWeather) for the record's owner while the environment module is on and the day has a stored row: temperature { unit, min, max }, precipitation { unit, total }, pressureSwingHpa, airQuality { european, us } (each { value, band } or null; absent while air quality is off or the day was not covered) and flags { hotNight, veryPoorAir, highPollen }, in the account's units. Absent otherwise; hide a null figure, never show it as zero.",
+  "vaccinations.lot-expiry":
+    "The vaccination routes take and return lotExpiresOn, the expiry date of the batch as printed beside the lot number (YYYY-MM-DD, null clears it; an expired batch is accepted). A server without the key refuses the request with 422.",
+  "workouts.delete-any-source":
+    "DELETE /api/workouts/{id} removes a workout of any source and HealthLog remembers it: a later sync or batch of the same workout answers skipped with reason deleted_in_healthlog. A server without the key refuses a synced workout with 409 workout.delete.synced_source.",
+  "workouts.healthkit-activity-type":
+    "POST /api/workouts/batch entries take healthKitActivityType (HKWorkoutActivityType.rawValue); the server derives the sport from it, and sportType counts only for a type it does not know. A stored Apple Health workout sent earlier without it learns its activity when it is sent again. A server without the key ignores the field.",
+  "apple-health.wheelchair":
+    "POST /api/measurements/batch takes HKQuantityTypeIdentifierPushCount (count) and HKQuantityTypeIdentifierDistanceWheelchair (m) as stats: day totals, stored as WHEELCHAIR_PUSHES (up to 100000 a day) and WHEELCHAIR_DISTANCE (up to 300000 m a day).",
+  "profile.week-start":
+    "PATCH /api/user/profile takes weekStart (AUTO | MONDAY | SATURDAY | SUNDAY) and GET /api/auth/me carries it with weekStartDay, the ISO weekday (1 = Monday, 7 = Sunday) the server's weekly figures start on. Fold week buckets on weekStartDay; under AUTO a calendar may follow the device region.",
+  "settings.vaccinations-group-by":
+    "GET and PUT /api/settings/module-list-layout know the vaccinations list with groupBy: category (by vaccine, the default) or none (every dose by date, newest first). A server without the key refuses the list, so send it only when the key is listed.",
+  "labs.marker-units":
+    "A lab marker takes readings in further units: PUT /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10, replaces the whole set; factor is how much of the marker's own unit one of it is), and the marker reads and the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. A server without the key drops units without an error.",
   "mental-health.wording":
     "GET /api/mental-health/wording?locale= (an app language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever the total.",
 };

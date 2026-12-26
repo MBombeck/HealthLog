@@ -54,6 +54,7 @@ function entry(
     route: parts.route ?? null,
     samples: parts.samples ?? null,
     dedupKey: { source: "APPLE_HEALTH", externalId },
+    omitted: [],
   };
 }
 

@@ -19,14 +19,16 @@ import {
   recordRefusal,
   stdResponses,
 } from "./shared";
+import { finalReasonsHeader } from "./final-reasons";
 import { aiCapabilityState } from "./profile";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 // v1.4.25 — typed workout batch ingest response envelope. Mirrors
 // the measurements batch shape but reports the `workouts` count rather
 // than the entries count. `skipped` carries the entries the server
-// refused: an unusable external id, or a `samples` array that failed
-// validation (`reason: "invalid_samples"`).
+// refused: an unusable external id, or a workout the person deleted. A
+// `samples` array or a `route` that failed validation refuses nothing: it is
+// left out and named in the entry's `omitted`.
 //
 // `enriched` says the entry matched a stored workout that lacked the
 // heart-rate series or the GPS track it carried, and that part was
@@ -41,13 +43,25 @@ const workoutBatchEntryResult = z
     status: z
       .enum(["inserted", "duplicate", "enriched", "updated", "skipped"])
       .describe(
-        '`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written. From v1.48.2 to v1.48.x also an `APPLE_HEALTH` workout whose externalId was deleted through `DELETE /api/workouts/by-external-ids`; since v1.49.0 such a re-post is written again (`inserted`): one the phone posts again is back in Apple Health. A workout the person deleted in HealthLog is the other case: since v1.51.0 its re-post answers `skipped` with `reason: "deleted_in_healthlog"`. `enriched`: the workout was already stored and the heart-rate series or GPS track this entry carried (or both) was attached because the stored workout had none; no workout row was inserted, and the entry also counts towards the top-level `duplicates`. A track is attached only while the account keeps tracks (`storeWorkoutRoutes`), and when the stored workout had no elevation, the climb derived from the attached track fills `elevationM`; no other column of the workout row is written. `updated` (since v1.40.0): a workout entered by hand (`source: MANUAL`, `externalId` starting `manual:`) was sent again with different values and the stored row now carries them; no row was inserted, so it also counts towards `duplicates`. `skipped`: the server refused the entry, see `reason`.',
+        '`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written; with `reason: "unwritable"` it is not stored, see `X-HealthLog-Final-Reasons`. From v1.48.2 to v1.48.x also an `APPLE_HEALTH` workout whose externalId was deleted through `DELETE /api/workouts/by-external-ids`; since v1.49.0 such a re-post is written again (`inserted`): one the phone posts again is back in Apple Health. A workout the person deleted in HealthLog is the other case: since v1.51.0 its re-post answers `skipped` with `reason: "deleted_in_healthlog"`. `enriched`: the workout was already stored and the heart-rate series or GPS track this entry carried (or both) was attached because the stored workout had none; no workout row was inserted, and the entry also counts towards the top-level `duplicates`. A track is attached only while the account keeps tracks (`storeWorkoutRoutes`), and when the stored workout had no elevation, the climb derived from the attached track fills `elevationM`; no other column of the workout row is written. `updated` (since v1.40.0): a workout entered by hand (`source: MANUAL`, `externalId` starting `manual:`) was sent again with different values and the stored row now carries them; no row was inserted, so it also counts towards `duplicates`. `skipped`: the server refused the entry, see `reason`.',
       ),
     reason: z
       .string()
       .optional()
       .describe(
-        "Why a `skipped` entry was refused: `unstable_external_id` for an id that does not survive a client restart, `invalid_samples` for a heart-rate series that failed validation, `deleted_in_healthlog` for a workout the person deleted in HealthLog (a resend of it is dropped for good).",
+        "On a `skipped` entry, why it was refused: `unstable_external_id` for an id that does not survive a client restart, `deleted_in_healthlog` for a workout the person deleted in HealthLog (a resend of it is dropped for good), `unwritable` for one the database refused. Beside any other status (since v1.51.0), why a part of the workout was left out: `invalid_samples` for the heart-rate series, `invalid_route` for the GPS track; the workout itself is settled as the status says, and with several parts left out this is the first of `omitted`. `unwritable` beside `updated` or `enriched`: a hand-entered workout was sent with other values and a part it lacked, and the database refused one of the two; the status names the one that was stored. Up to v1.50.x an entry with an invalid series was `skipped` with `invalid_samples`, and one with an invalid track failed the whole batch.",
+      ),
+    workoutStored: z
+      .boolean()
+      .optional()
+      .describe(
+        'Since v1.51.0, only with `reason: "unwritable"` on a `skipped` entry, or on the `duplicate` an older iPhone app hears for it (`X-HealthLog-Final-Reasons`); absent on every other entry. `true`: a workout is stored under this `externalId` and source, and only what this entry would have added or changed was refused. `false`: no workout is stored under it. Read after the batch was written, so a workout another entry or request stored in the meantime counts.',
+      ),
+    omitted: z
+      .array(z.enum(["samples", "route"]))
+      .optional()
+      .describe(
+        "Since v1.51.0: the parts of this entry that failed validation and were left out, each as a whole; absent when none were. What is stored of them stays. Sent again under the same `externalId` with a part that can be read, a workout that has none takes it (`enriched`); without an `externalId` the resend is stored as a second workout. Only this route and the Health Connect batch name omitted parts; the FIT import does not. When another entry of the batch is the same workout, the stored one takes the valid part from it.",
       ),
   })
   .meta({ id: "WorkoutBatchEntryResult" });
@@ -502,10 +516,11 @@ export const workoutPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/workouts/batch": {
     post: {
       parameters: [idempotencyKeyParameter],
+      requestParams: { header: finalReasonsHeader(["unwritable"]) },
       tags: ["Measurements"],
       summary: "Typed workout batch ingest (v1.4.25 W16b)",
       description:
-        'Server-side ingest endpoint for HKWorkout records (iOS) and Withings activity rows (server-to-server). Up to 100 workouts per call; nested route geometry (GeoJSON LineString) is capped at 20 000 points and stored in a 1:1 `WorkoutRoute` row keyed by `workoutId`. Idempotent via the `Idempotency-Key` header (replay window 24h). Per-entry status (`inserted | duplicate | enriched | updated | skipped`) lets the iOS sync cursor checkpoint accurately. `skipped` with reason `unwritable` is a workout the database refused; the others of the batch are stored. An entry matching a stored workout is first-write-wins for the workout row, except a hand-entered one (`source: MANUAL` with a `manual:` externalId), which a resend with other values overwrites and reports `updated`; when it carries a `samples` array and the stored workout has no heart-rate series, the series is attached and the entry reports `enriched` (repeatable: a workout that already has a series is a no-op). The same holds for a `route` while the account keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets the one the entry carries, sealed like any other, and the entry reports `enriched`; a workout that already has a track keeps it. An entry that attaches both reports one `enriched`. An entry whose `samples` array fails validation is refused on its own with `reason: "invalid_samples"`, and one whose workout the person deleted in HealthLog with `reason: "deleted_in_healthlog"` — the rest of the batch still lands. The request body ceiling is 5 MB enforced at the HTTP layer — clients above the ceiling receive a 413 with `workout.batch.payload_too_large`.\n\n' +
+        'Server-side ingest endpoint for HKWorkout records (iOS) and Withings activity rows (server-to-server). Up to 100 workouts per call; nested route geometry (GeoJSON LineString) is capped at 20 000 points and stored in a 1:1 `WorkoutRoute` row keyed by `workoutId`. Idempotent via the `Idempotency-Key` header (replay window 24h). Per-entry status (`inserted | duplicate | enriched | updated | skipped`) lets the iOS sync cursor checkpoint accurately. `skipped` with reason `unwritable` is a workout the database refused; the others of the batch are stored. An entry matching a stored workout is first-write-wins for the workout row, except a hand-entered one (`source: MANUAL` with a `manual:` externalId), which a resend with other values overwrites and reports `updated` (since v1.51.0 it takes a missing `samples` or `route` like any other, `enriched` when nothing else changed, and a `route` that cannot be read leaves the stored climb alone); when it carries a `samples` array and the stored workout has no heart-rate series, the series is attached and the entry reports `enriched` (repeatable: a workout that already has a series is a no-op). The same holds for a `route` while the account keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets the one the entry carries, sealed like any other, and the entry reports `enriched`; a workout that already has a track keeps it. An entry that attaches both reports one `enriched`. Since v1.51.0 a `samples` array or a `route` that fails validation costs only itself: the workout is stored without that part, answers `inserted`, `enriched` or `duplicate` as usual, and carries `omitted` and `reason` (`invalid_samples`, `invalid_route`). The part is left out whole, not thinned to its valid points, and can be sent again under the same `externalId`; an entry without one would be stored a second time. When two entries of a batch are the same workout and one lost a part, the stored workout takes the valid part from either. An entry whose workout the person deleted in HealthLog is refused on its own with `reason: "deleted_in_healthlog"` — the rest of the batch still lands. The request body ceiling is 5 MB enforced at the HTTP layer — clients above the ceiling receive a 413 with `workout.batch.payload_too_large`.\n\n' +
         "**Narrow token.** Also reachable with a `workouts:write` Bearer (minted at `POST /api/tokens/workouts`), the supported way to push workouts from a bridge that is not the phone. This route is the scope's only one. Such a credential writes only on its owner's own record; its workouts are attributed `EXTERNAL`, resolved from the credential, and it may not name a source itself, so a batch in which any entry carries one, `MANUAL` and `APPLE_HEALTH` alike, is refused 422 (`workout.batch.source_not_permitted`) and nothing is written. `EXTERNAL` gives those writes their own `(userId, source, externalId)` namespace, so a bridge's ids can never collide with the phone's. Every other narrow token, `measurements:write` included, is refused 403.",
       requestBody: {
         required: true,
@@ -525,8 +540,7 @@ export const workoutPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         "400": {
-          description:
-            "Batch validation failed (over-cap, schema reject, or oversized route).",
+          description: "Batch validation failed (over-cap or schema reject).",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "413": {

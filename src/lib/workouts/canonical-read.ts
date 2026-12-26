@@ -261,26 +261,31 @@ export function canonicalClusterOf<T extends CanonicalReadRow>(
  * another incoming row of its cluster is the one kept: a row that loses to a
  * stored workout is still written (the reads hide it), as before.
  *
- * Returns the incoming rows to keep, in their input order.
+ * Of two equal copies of one session, the one whose parts could all be read
+ * is kept before one marked `incomplete`.
+ *
+ * Returns the dropped rows, each with the row kept in its place: the nearest
+ * by start, then by duration, when its cluster keeps several.
  */
-export function incomingWorkoutsToKeep<
+export function incomingWorkoutTwins<
   S extends CanonicalReadRow,
-  I extends WorkoutPickerRow,
+  I extends WorkoutPickerRow & { incomplete: boolean },
 >(
   stored: WindowedWorkouts<S>,
   incoming: readonly I[],
   priorityJson: unknown,
-): I[] {
-  type Tagged = WorkoutPickerRow & { tag: number };
+): Map<I, I> {
+  type Tagged = WorkoutPickerRow & { tag: number; incomplete: boolean };
   // Stored rows first on an equal start, which is where a read that orders by
   // start finds them relative to rows written after them.
   const union: Tagged[] = [
-    ...stored.rows.map((row) => ({ ...row, tag: -1 })),
+    ...stored.rows.map((row) => ({ ...row, tag: -1, incomplete: false })),
     ...incoming.map((row, index) => ({ ...row, tag: index })),
   ].sort(
     (a, b) =>
       a.startedAt.getTime() - b.startedAt.getTime() ||
       Number(a.tag >= 0) - Number(b.tag >= 0) ||
+      Number(a.incomplete) - Number(b.incomplete) ||
       a.tag - b.tag,
   );
   const keys = workoutDuplicateClusterKeys(union);
@@ -293,20 +298,30 @@ export function incomingWorkoutsToKeep<
       .map((row) => row.tag)
       .filter((tag) => tag >= 0),
   );
-  const clustersWithIncomingWinner = new Set(
-    [...keptTags].map((tag) => keyByTag.get(tag)!),
-  );
-  return incoming.filter(
-    (_, index) =>
-      keptTags.has(index) ||
-      !clustersWithIncomingWinner.has(keyByTag.get(index)!),
-  );
+  const twins = new Map<I, I>();
+  incoming.forEach((row, index) => {
+    if (keptTags.has(index)) return;
+    const distance = (tag: number, field: (r: I) => number) =>
+      Math.abs(field(incoming[tag]!) - field(row));
+    const nearest = [...keptTags]
+      .filter((tag) => keyByTag.get(tag) === keyByTag.get(index))
+      .sort(
+        (a, b) =>
+          distance(a, (r) => r.startedAt.getTime()) -
+            distance(b, (r) => r.startedAt.getTime()) ||
+          distance(a, (r) => r.durationSec ?? 0) -
+            distance(b, (r) => r.durationSec ?? 0) ||
+          a - b,
+      )[0];
+    if (nearest !== undefined) twins.set(row, incoming[nearest]!);
+  });
+  return twins;
 }
 
 /**
  * The stored workout an incoming one duplicates: the canonical stored row of
  * the incoming row's cluster, nearest start first, clustered with the stored
- * rows around it exactly as `incomingWorkoutsToKeep` clusters a batch. When
+ * rows around it exactly as `incomingWorkoutTwins` clusters a batch. When
  * none of the cluster's stored sources is on the ladder (every one is kept),
  * the nearest of them. `null` when the incoming row shares its cluster with
  * no stored row. A file importer uses it to hand the file's series to the

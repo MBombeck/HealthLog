@@ -49,12 +49,14 @@ import {
   safeJson,
   sanitiseZodIssues,
 } from "@/lib/api-response";
+import { answerFor, batchCaller } from "@/lib/http/final-reasons";
 import { markNotReplayable, withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
 import type { BatchIngestEntry } from "@/lib/measurements/batch-ingest/entries";
 import { ingestMeasurementBatch } from "@/lib/measurements/batch-ingest/ingest";
 import { HEALTHKIT_REQUEST_SYNC_TRIGGERS } from "@/lib/integrations/healthkit-type-sync";
 import { deviceTypeEnum } from "@/lib/validations/source-priority";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isoDateTime } from "@/lib/validations/datetime";
 
@@ -279,6 +281,12 @@ async function postBatch(request: NextRequest): Promise<Response> {
   }
 
   const entries: BatchIngestEntry[] = parsed.data.entries;
+  // One reason a released iPhone app does not know holds its page of up to 500
+  // readings; these two came with 1.51.
+  const caller = batchCaller(request, [
+    UNWRITABLE_REASON,
+    "malformed_day_total_id",
+  ]);
   const result = await ingestMeasurementBatch({
     user: { id: user.id, timezone: user.timezone },
     scoped,
@@ -288,9 +296,10 @@ async function postBatch(request: NextRequest): Promise<Response> {
     syncTrigger: parsed.data.syncTrigger,
     ipAddress: getClientIp(request),
     deviceToken: request.headers.get("x-device-id"),
+    caller,
   });
 
-  const response = apiSuccess(result);
+  const response = apiSuccess(answerFor(caller, result));
   if (result.failed > 0) markNotReplayable(response);
   return response;
 }

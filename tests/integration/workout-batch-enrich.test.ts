@@ -14,7 +14,7 @@
  *     reports `enriched` twice
  *   - The workout row is byte-identical across the enrichment — every
  *     column, `updatedAt` included, compared as a whole row
- *   - A malformed `samples` array is refused per entry; the rest of the
+ *   - A malformed `samples` array is left out of its entry; the rest of the
  *     batch still lands
  *   - A batch mixing insert / enrich / duplicate / skip reports each
  *     entry with its own status
@@ -328,7 +328,7 @@ describe("POST /api/workouts/batch — HR series enrichment (real Postgres)", ()
     expect(after).toEqual(before);
   });
 
-  it("refuses a malformed samples array per entry without failing the batch", async () => {
+  it("leaves a malformed samples array out without failing the batch", async () => {
     await post({ workouts: [baseWorkout("hk-uuid-enrich-004")] });
 
     const mixed = await post({
@@ -344,13 +344,11 @@ describe("POST /api/workouts/batch — HR series enrichment (real Postgres)", ()
     });
 
     expect(mixed.status).toBe(200);
-    expect(mixed.data.entries[0]?.status).toBe("skipped");
+    expect(mixed.data.entries[0]?.status).toBe("duplicate");
     expect(mixed.data.entries[0]?.reason).toBe("invalid_samples");
     expect(mixed.data.entries[1]?.status).toBe("inserted");
     expect(mixed.data.inserted).toBe(1);
-    expect(mixed.data.skipped).toEqual([
-      { index: 0, reason: "invalid_samples" },
-    ]);
+    expect(mixed.data.skipped).toEqual([]);
 
     // Nothing attached to the workout the bad entry addressed.
     expect(
@@ -366,7 +364,7 @@ describe("POST /api/workouts/batch — HR series enrichment (real Postgres)", ()
     ).toBe(2);
   });
 
-  it("refuses an over-cap samples array per entry rather than the whole batch", async () => {
+  it("leaves an over-cap samples array out rather than failing the batch", async () => {
     await post({ workouts: [baseWorkout("hk-uuid-enrich-006")] });
 
     const oversized = Array.from({ length: 30_001 }, (_v, i) => ({
@@ -378,7 +376,7 @@ describe("POST /api/workouts/batch — HR series enrichment (real Postgres)", ()
       workouts: [baseWorkout("hk-uuid-enrich-006", { samples: oversized })],
     });
     expect(res.status).toBe(200);
-    expect(res.data.entries[0]?.status).toBe("skipped");
+    expect(res.data.entries[0]?.status).toBe("duplicate");
     expect(res.data.entries[0]?.reason).toBe("invalid_samples");
     expect(
       await getPrismaClient().workoutSamples.count({
