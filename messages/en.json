@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "Questions for the visit",
       "add": "Add a question",
-      "saveFailed": "The question could not be saved."
+      "saveFailed": "The question could not be saved.",
+      "none": "None"
     },
     "deleteTitle": "Delete this visit?",
     "deleteDescription": "The entry is removed. If the visit is booked, its reminder stops with it.",

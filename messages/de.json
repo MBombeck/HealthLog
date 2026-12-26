@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "Fragen zum Termin",
       "add": "Frage hinzufügen",
-      "saveFailed": "Die Frage konnte nicht gespeichert werden."
+      "saveFailed": "Die Frage konnte nicht gespeichert werden.",
+      "none": "Keine"
     },
     "deleteTitle": "Termin löschen?",
     "deleteDescription": "Der Eintrag wird entfernt. Ist der Termin gebucht, entfällt auch die Erinnerung dazu.",

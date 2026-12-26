@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "Preguntas para la cita",
       "add": "Añadir una pregunta",
-      "saveFailed": "No se pudo guardar la pregunta."
+      "saveFailed": "No se pudo guardar la pregunta.",
+      "none": "Ninguna"
     },
     "deleteTitle": "¿Eliminar esta cita?",
     "deleteDescription": "Se elimina la entrada. Si la cita está reservada, su recordatorio también desaparece.",

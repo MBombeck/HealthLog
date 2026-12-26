@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "Perguntas para a consulta",
       "add": "Adicionar uma pergunta",
-      "saveFailed": "Não foi possível salvar a pergunta."
+      "saveFailed": "Não foi possível salvar a pergunta.",
+      "none": "Nenhuma"
     },
     "deleteTitle": "Excluir esta consulta?",
     "deleteDescription": "A entrada é removida. Se a consulta estiver agendada, seu lembrete para junto com ela.",

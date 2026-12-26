@@ -13,11 +13,24 @@
  * Writable while the stored visit is planned. Afterwards the list stays as it
  * was, and a visit without one shows no card. The app never writes a question
  * itself.
+ *
+ * What is typed belongs to the card, not to its field: another device can end
+ * the visit, fill the list or delete the question under an open field, and the
+ * field goes with the next read. The words then stay as a row of their own
+ * that says why, until they are copied or discarded.
  */
-import { useId, useState, type FocusEvent } from "react";
+import {
+  useId,
+  useState,
+  type Dispatch,
+  type FocusEvent,
+  type SetStateAction,
+} from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { ActionMenu } from "@/components/ui/action-menu";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -47,14 +60,40 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
   // stands from the first frame and the detail read only brings it up to date.
   const visit = useEncounterDetail(encounter.id).data ?? encounter;
   const write = useQuestionWrite(encounter.id);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [added, setAdded] = useState("");
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(
+    null,
+  );
   const titleId = useId();
 
   const { questions } = visit;
   // Absent means not loaded, never "no questions".
   if (!questions) return null;
   const writable = visit.status === "PLANNED";
-  if (!writable && questions.length === 0) return null;
+  const full = questions.length >= ENCOUNTER_QUESTIONS_MAX;
+  const edited = questions.find((question) => question.id === editing?.id);
+
+  // Typed words that no field can take any more, and why.
+  const stranded: Array<{ text: string; why: string; clear: () => void }> = [];
+  if (editing && !(writable && edited) && editing.text !== edited?.text) {
+    stranded.push({
+      text: editing.text,
+      why: edited
+        ? "apiErrors.encounter.questions-locked"
+        : "apiErrors.encounter.question-not-found",
+      clear: () => setEditing(null),
+    });
+  }
+  if (added.trim() && (!writable || full)) {
+    stranded.push({
+      text: added,
+      why: writable
+        ? "apiErrors.encounter.questions-limit"
+        : "apiErrors.encounter.questions-locked",
+      clear: () => setAdded(""),
+    });
+  }
+  if (!writable && questions.length === 0 && stranded.length === 0) return null;
 
   /** Send one change; true once it is stored, false after saying why not. */
   const send = async (change: QuestionWrite): Promise<boolean> => {
@@ -78,10 +117,12 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
       </p>
       <ListGroup aria-labelledby={titleId}>
         {questions.map((question, index) =>
-          editing === question.id ? (
+          writable && editing?.id === question.id ? (
             <EditRow
               key={question.id}
               question={question}
+              text={editing.text}
+              onText={(text) => setEditing({ id: question.id, text })}
               onCancel={() => setEditing(null)}
               onSave={async (text) => {
                 const saved = await send({
@@ -89,7 +130,10 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
                   id: question.id,
                   text,
                 });
-                if (saved) setEditing(null);
+                if (saved)
+                  setEditing((open) =>
+                    open?.id === question.id ? null : open,
+                  );
               }}
             />
           ) : (
@@ -104,7 +148,11 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
               }
               // After the menu let go of the focus, or it would take it
               // back from the field that opens and close it again.
-              onEdit={() => setTimeout(() => setEditing(question.id))}
+              onEdit={() =>
+                setTimeout(() =>
+                  setEditing({ id: question.id, text: question.text }),
+                )
+              }
               onMove={(by) =>
                 void send({
                   kind: "change",
@@ -116,9 +164,17 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
             />
           ),
         )}
-        {writable && questions.length < ENCOUNTER_QUESTIONS_MAX ? (
-          <AddRow key="add" onAdd={(text) => send({ kind: "add", text })} />
+        {writable && !full ? (
+          <AddRow
+            key="add"
+            text={added}
+            onText={setAdded}
+            onAdd={(text) => send({ kind: "add", text })}
+          />
         ) : null}
+        {stranded.map((row) => (
+          <StrandedRow key={row.why} {...row} />
+        ))}
       </ListGroup>
     </div>
   );
@@ -210,17 +266,65 @@ function QuestionRow({
 const left = (event: FocusEvent<HTMLElement>) =>
   document.activeElement !== event.currentTarget;
 
+/** Words that could not be stored: kept until copied or discarded. */
+function StrandedRow({
+  text,
+  why,
+  clear,
+}: {
+  text: string;
+  why: string;
+  clear: () => void;
+}) {
+  const { t } = useTranslations();
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (error) {
+      // No clipboard here (plain http, a denied permission): the words stay.
+      showErrorToast(t("common.error"), { cause: error });
+      return;
+    }
+    toast.success(t("common.copied"));
+    clear();
+  };
+  return (
+    <li className="space-y-2 px-4 py-3" data-slot="visit-question-stranded">
+      <p className="text-sm break-words whitespace-pre-wrap">{text}</p>
+      <p role="status" className="text-muted-foreground text-xs">
+        {`${t("encounters.questions.saveFailed")} ${t(why)}`}
+      </p>
+      <ActionPair variant="compact">
+        <Button type="button" variant="outline" size="sm" onClick={clear}>
+          {t("dashboard.quickEntryDiscard.confirm")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void copy()}
+        >
+          {t("common.copy")}
+        </Button>
+      </ActionPair>
+    </li>
+  );
+}
+
 function EditRow({
   question,
+  text,
+  onText,
   onCancel,
   onSave,
 }: {
   question: EncounterQuestionDTO;
+  text: string;
+  onText: (text: string) => void;
   onCancel: () => void;
   onSave: (text: string) => Promise<void>;
 }) {
   const { t } = useTranslations();
-  const [text, setText] = useState(question.text);
   const commit = () => {
     const next = text.trim();
     if (next.length === 0 || next === question.text) onCancel();
@@ -243,7 +347,7 @@ function EditRow({
           maxLength={ENCOUNTER_QUESTION_TEXT_MAX}
           aria-label={t("encounters.questions.title")}
           enterKeyHint="done"
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => onText(event.target.value)}
           onBlur={(event) => {
             if (left(event)) commit();
           }}
@@ -259,16 +363,25 @@ function EditRow({
   );
 }
 
-function AddRow({ onAdd }: { onAdd: (text: string) => Promise<boolean> }) {
+function AddRow({
+  text,
+  onText,
+  onAdd,
+}: {
+  text: string;
+  onText: Dispatch<SetStateAction<string>>;
+  onAdd: (text: string) => Promise<boolean>;
+}) {
   const { t } = useTranslations();
-  const [text, setText] = useState("");
   const label = t("encounters.questions.add");
   const commit = async () => {
     if (text.trim().length === 0) return;
     // Emptied at once, so a second tap adds nothing twice and the next
-    // question can be typed; a refused one comes back into the field.
-    setText("");
-    if (!(await onAdd(text))) setText((next) => next || text);
+    // question can be typed; a refused one comes back into the field, before
+    // whatever was typed there since.
+    onText("");
+    if (!(await onAdd(text)))
+      onText((next) => (next ? `${text} ${next}` : text));
   };
   return (
     <li>
@@ -286,7 +399,7 @@ function AddRow({ onAdd }: { onAdd: (text: string) => Promise<boolean> }) {
           aria-label={label}
           enterKeyHint="done"
           data-testid="visit-question-text"
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => onText(event.target.value)}
           onBlur={(event) => {
             if (left(event)) void commit();
           }}

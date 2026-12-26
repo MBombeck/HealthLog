@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "Domande per la visita",
       "add": "Aggiungi una domanda",
-      "saveFailed": "Non è stato possibile salvare la domanda."
+      "saveFailed": "Non è stato possibile salvare la domanda.",
+      "none": "Nessuna"
     },
     "deleteTitle": "Eliminare questa visita?",
     "deleteDescription": "La voce viene rimossa. Se la visita è prenotata, anche il promemoria sparisce.",

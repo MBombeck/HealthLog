@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "진료 때 물어볼 질문",
       "add": "질문 추가",
-      "saveFailed": "질문을 저장하지 못했어요."
+      "saveFailed": "질문을 저장하지 못했어요.",
+      "none": "없음"
     },
     "deleteTitle": "이 진료를 삭제할까요?",
     "deleteDescription": "기록이 삭제돼요. 예약된 진료라면 알림도 함께 사라져요.",

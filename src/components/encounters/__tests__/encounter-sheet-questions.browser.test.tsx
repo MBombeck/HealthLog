@@ -34,16 +34,22 @@ const visit = {
 } as unknown as Encounter;
 
 /** A slow question route and a quick visit edit over one stored visit. */
-function server({ refuse = false, down = 0 } = {}) {
-  let status = "PLANNED";
+function server({ over = false, down = 0 } = {}) {
+  // `over`: another device marked the visit done after this sheet opened.
+  let status = over ? "DONE" : "PLANNED";
+  let first = true;
   const questions: Array<{ id: string; text: string; done: boolean }> = [];
   const net = stubFetch();
   const stored = () => ({ ...visit, status, questions: [...questions] });
-  net.on("GET", "/api/encounters/v1", () => ({ data: stored() }));
+  net.on("GET", "/api/encounters/v1", () => {
+    const read = first ? { ...stored(), status: "PLANNED" } : stored();
+    first = false;
+    return { data: read };
+  });
   net.on("POST", "/api/encounters/v1/questions", async ({ body }) => {
     await new Promise((resolve) => setTimeout(resolve, 150));
     if (down-- > 0) return { status: 503, error: "later" };
-    if (refuse || status !== "PLANNED") {
+    if (status !== "PLANNED") {
       return {
         status: 409,
         error: "Questions can only be changed while the visit is planned",
@@ -111,15 +117,25 @@ describe("<EncounterSheet> with a question under way", () => {
     expect(questions.map((q) => q.text)).toEqual([PLANE]);
   });
 
-  it("stays open with the text when the question is refused", async () => {
-    const { net } = server({ refuse: true });
+  it("stays open over the text when the visit ended elsewhere, until it is discarded", async () => {
+    const { net } = server({ over: true });
     const onOpenChange = await open();
     await userEvent.click(save());
+    // The visit was read again, so the field is gone and the words are not.
     await expect
       .element(page.getByRole("textbox", { name: "Add a question" }))
-      .toHaveValue(PLANE);
+      .not.toBeInTheDocument();
+    await expect.element(page.getByText(PLANE)).toBeVisible();
+    // Another Save does not close the sheet over them either.
+    await userEvent.click(save());
     await expect.element(save()).toBeEnabled();
+    await expect.element(page.getByText(PLANE)).toBeVisible();
     expect(net.calls("PATCH", "/api/encounters/v1")).toHaveLength(0);
     expect(onOpenChange).not.toHaveBeenCalled();
+
+    await userEvent.click(page.getByRole("button", { name: "Discard" }));
+    await expect.element(page.getByText(PLANE)).not.toBeInTheDocument();
+    await userEvent.click(save());
+    await expect.poll(() => onOpenChange.mock.calls).toEqual([[false]]);
   });
 });

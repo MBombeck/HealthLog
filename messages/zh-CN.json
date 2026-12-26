@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "就诊要问的问题",
       "add": "添加问题",
-      "saveFailed": "无法保存问题。"
+      "saveFailed": "无法保存问题。",
+      "none": "无"
     },
     "deleteTitle": "删除这次就诊？",
     "deleteDescription": "该记录将被移除。若这次就诊已预约，其提醒也会随之停止。",

@@ -9,6 +9,9 @@
  * for, else at the next one, and the form sends its id: two visits on one day
  * stay apart. It stays at that visit. One that has nothing left to print is
  * not replaced by another; the field is empty then and no question prints.
+ *
+ * On a share link nothing is chosen ahead (`preselect: false`): the link goes
+ * to somebody else, so the field starts at "None" and the person picks.
  */
 import { useId, useState } from "react";
 
@@ -31,12 +34,15 @@ export interface ReportVisitChoice {
   /** The id to send; undefined when the questions are not in the scope. */
   encounterId: string | undefined;
   choose: (id: string) => void;
+  /** Whether "none" is an answer the person can give. */
+  optional: boolean;
 }
 
 export function useReportVisit(
   selected: ReadonlySet<ReportLeafId>,
   /** The visit the form was opened for. */
   initial: string | null = null,
+  { preselect = true }: { preselect?: boolean } = {},
 ): ReportVisitChoice {
   const [chosen, choose] = useState(initial);
   const today = useTodayKey();
@@ -55,7 +61,7 @@ export function useReportVisit(
     .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   // Kept once shown: the list is read again while the form is open, and the
   // next visit must not take the place of the one the person has seen.
-  if (!chosen && wanted && visits[0]) choose(visits[0].id);
+  if (preselect && !chosen && wanted && visits[0]) choose(visits[0].id);
   const visit = visits.find(({ id }) => id === chosen);
   return {
     visits: wanted ? visits : [],
@@ -66,6 +72,7 @@ export function useReportVisit(
         : (chosen ?? undefined)
       : undefined,
     choose,
+    optional: !preselect,
   };
 }
 
@@ -73,6 +80,7 @@ export function ReportVisitSelect({
   visits,
   encounterId,
   choose,
+  optional,
 }: ReportVisitChoice) {
   const { t } = useTranslations();
   const format = useFormatters();
@@ -86,7 +94,11 @@ export function ReportVisitSelect({
         value={encounterId ?? ""}
         onChange={(event) => choose(event.target.value)}
       >
-        {encounterId ? null : <option value="" disabled hidden />}
+        {optional ? (
+          <option value="">{t("encounters.questions.none")}</option>
+        ) : encounterId ? null : (
+          <option value="" disabled hidden />
+        )}
         {visits.map((visit) => (
           <option key={visit.id} value={visit.id}>
             {`${format.dateTime(visit.occurredAt)}, ${

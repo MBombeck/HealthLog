@@ -13,7 +13,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Encounter } from "@/hooks/use-encounters";
-import { apiDelete, apiGet, apiPatch } from "@/lib/api/api-fetch";
+import { ApiError, apiDelete, apiGet, apiPatch } from "@/lib/api/api-fetch";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import type { EncounterQuestionListDTO } from "@/lib/encounters/questions";
 import type { RelatedLink } from "@/lib/links/related";
@@ -46,7 +46,9 @@ export function useEncounterDetail(encounterId: string) {
 /**
  * For the visit's own Save: `stored` sends every question still in a field,
  * a refused one that came back into it included, waits for every write under
- * way and is true when all of them were stored.
+ * way and is true when all of them were stored and no words are left in the
+ * card that no field can take (`visit-question-stranded`): the sheet would
+ * close over them.
  * The visit's edit goes out after them, because it can lock the list and a
  * question that arrives behind it is refused.
  */
@@ -87,7 +89,11 @@ export function useQuestionsStored(encounterId: string | undefined) {
     setWaiting(true);
     const all = await settle();
     setWaiting(false);
-    return all;
+    const stranded = document.querySelector(
+      '[data-slot="visit-question-stranded"]',
+    );
+    stranded?.scrollIntoView({ block: "nearest" });
+    return all && !stranded;
   };
   return { waiting, stored };
 }
@@ -118,12 +124,21 @@ export function useQuestionWrite(encounterId: string) {
         const { text } = write;
         const externalId = unstored.current.get(text) ?? randomId();
         unstored.current.set(text, externalId);
-        const list = await post<EncounterQuestionListDTO>(base, {
-          text,
-          externalId,
-        });
-        unstored.current.delete(text);
-        return list;
+        try {
+          const list = await post<EncounterQuestionListDTO>(base, {
+            text,
+            externalId,
+          });
+          unstored.current.delete(text);
+          return list;
+        } catch (error) {
+          // Stored after all and deleted since. Sent once more it is a new
+          // question, under an id of its own.
+          if (error instanceof ApiError && error.status === 410) {
+            unstored.current.delete(text);
+          }
+          throw error;
+        }
       }
       const path = `${base}/${encodeURIComponent(write.id)}`;
       if (write.kind === "remove") {

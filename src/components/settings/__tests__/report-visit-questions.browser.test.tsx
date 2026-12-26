@@ -117,6 +117,16 @@ describe("the export panel", () => {
       .toBe("skin");
   });
 
+  it("ticks the questions of the next visit with the standard report", async () => {
+    await renderWithApp(<HealthRecordExportPanel />);
+    await userEvent.click(page.getByTestId("report-apply-standard-export"));
+    await expect.element(chooser()).toHaveValue("skin");
+    await generate();
+    await expect
+      .poll(() => sent("/api/export/health-record")?.encounterId)
+      .toBe("skin");
+  });
+
   it("never puts another visit in the place of the one it was opened for", async () => {
     // The last question was ticked off on the phone since the card was drawn.
     window.history.replaceState(
@@ -180,12 +190,37 @@ describe("the export panel", () => {
 });
 
 describe("the share link form", () => {
-  it("names the visit once the questions are ticked", async () => {
+  /** Through their group, the shortest way they can be ticked. */
+  const tickQuestions = async () => {
+    await userEvent.click(page.getByTestId("report-group-check-history-share"));
+  };
+
+  it("leaves the questions out of the standard report", async () => {
     await renderWithApp(<ShareLinkCreateForm />);
     await page.getByLabelText("Label").fill("Practice");
-    expect(chooser().elements()).toHaveLength(0);
     await userEvent.click(page.getByTestId("report-apply-standard-share"));
-    await expect.element(chooser()).toHaveValue("skin");
+    await userEvent.click(page.getByTestId("share-create-submit"));
+    await expect
+      .poll(() => sent("/api/share-links")?.selection?.leaves)
+      .toContain("PATIENT_IDENTITY");
+    expect(sent("/api/share-links").selection?.leaves).not.toContain(
+      "VISIT_QUESTIONS",
+    );
+    expect(sent("/api/share-links").encounterId).toBeUndefined();
+    expect(chooser().elements()).toHaveLength(0);
+  });
+
+  it("chooses no visit ahead and carries the one the person picks", async () => {
+    await renderWithApp(<ShareLinkCreateForm />);
+    await page.getByLabelText("Label").fill("Practice");
+    await tickQuestions();
+    await expect.element(chooser()).toHaveValue("");
+    await expect.element(chooser()).toHaveDisplayValue("None");
+    await userEvent.click(page.getByTestId("share-create-submit"));
+    await expect
+      .poll(() => net.calls("POST", "/api/share-links").length)
+      .toBe(1);
+    expect(sent("/api/share-links").encounterId).toBeUndefined();
     await chooser().selectOptions("gp");
     await userEvent.click(page.getByTestId("share-create-submit"));
     await expect.poll(() => sent("/api/share-links")?.encounterId).toBe("gp");
@@ -194,7 +229,8 @@ describe("the share link form", () => {
   it("does not move on to another visit while it is open", async () => {
     const { queryClient } = await renderWithApp(<ShareLinkCreateForm />);
     await page.getByLabelText("Label").fill("Practice");
-    await userEvent.click(page.getByTestId("report-apply-standard-share"));
+    await tickQuestions();
+    await chooser().selectOptions("skin");
     await expect.element(chooser()).toHaveValue("skin");
     // Its last question is ticked off on the phone, and the list comes anew.
     net.on("GET", "/api/encounters", {

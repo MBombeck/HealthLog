@@ -89,6 +89,15 @@ const LEAF_SECTION: Partial<
   CYCLE: "cycle",
 };
 
+/**
+ * What the standard button leaves for the person to tick on a surface. A share
+ * link goes to somebody else, so the questions written for a visit ride on it
+ * only when they were chosen.
+ */
+const NOT_IN_STANDARD: Partial<
+  Record<ReportScopeSurface, readonly ReportLeafId[]>
+> = { share: ["VISIT_QUESTIONS"] };
+
 export function ReportScopePicker({
   surface,
   selected,
@@ -172,7 +181,16 @@ export function ReportScopePicker({
         // The whole template is stored: a section empty today (no lab result
         // yet) belongs in the saved report once it fills. Only the rows
         // below are filtered by what has data.
-        onClick={() => onChange(new Set(standardTemplateFor(hiddenLeaves)))}
+        onClick={() =>
+          onChange(
+            new Set(
+              standardTemplateFor([
+                ...hidden,
+                ...(NOT_IN_STANDARD[surface] ?? []),
+              ]),
+            ),
+          )
+        }
       >
         {t("reportSelection.applyStandard", {
           template: t(STANDARD_TEMPLATE_LABEL_KEY),

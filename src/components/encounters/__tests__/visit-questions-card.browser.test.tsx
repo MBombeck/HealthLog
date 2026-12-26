@@ -5,11 +5,13 @@
  * Runs in a real browser because two of the rules are layout and focus facts:
  * a long question is shown whole, and the row ticks wherever it is tapped.
  */
-import { describe, expect, it } from "vitest";
+import type { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { stubFetch } from "../../../../tests/browser/fetch-stub";
 import { renderWithApp } from "../../../../tests/browser/render";
+import { queryKeys } from "@/lib/query-keys";
 import type { Encounter } from "@/hooks/use-encounters";
 import { VisitQuestionsCard } from "../visit-questions-card";
 
@@ -36,6 +38,7 @@ function visit(over: Partial<Encounter> = {}): Encounter {
 
 /** The item routes over one list, and the detail read that shows it. */
 function server(start: Encounter) {
+  let status = start.status;
   let questions = [...(start.questions ?? [])];
   let revision = 0;
   const net = stubFetch();
@@ -43,7 +46,7 @@ function server(start: Encounter) {
     data: { questions: [...questions], questionsRevision: `r${revision}` },
   });
   net.on("GET", "/api/encounters/v1", () => ({
-    data: { ...start, ...answer().data },
+    data: { ...start, status, ...answer().data },
   }));
   net.on("POST", "/api/encounters/v1/questions", ({ body }) => {
     revision += 1;
@@ -66,7 +69,17 @@ function server(start: Encounter) {
       return answer();
     },
   );
-  return net;
+  return Object.assign(net, {
+    /** What another device does to the visit. */
+    elsewhere(
+      change: (list: typeof questions) => typeof questions,
+      to = status,
+    ) {
+      questions = change(questions);
+      status = to;
+      revision += 1;
+    },
+  });
 }
 
 const box = (name: string) => page.getByRole("checkbox", { name });
@@ -196,6 +209,117 @@ describe("<VisitQuestionsCard>", () => {
     expect(
       net.calls("PATCH", "/api/encounters/v1/questions/b")[0].body,
     ).toEqual({ text: "Is a new blood test needed?" });
+  });
+
+  describe("keeps typed words no field can take any more", () => {
+    const LATE = "Can I travel by plane?";
+    const field = () => page.getByRole("textbox", { name: "Add a question" });
+    const refresh = (client: QueryClient) =>
+      client.invalidateQueries({ queryKey: queryKeys.encounters() });
+    const kept = () =>
+      document.querySelector('[data-slot="visit-question-stranded"]')
+        ?.textContent;
+
+    it("when the visit ended before the question was sent", async () => {
+      const none = visit({ questions: [] });
+      const net = server(none);
+      const { queryClient } = await render(none);
+      await field().fill(LATE);
+      net.elsewhere((list) => list, "DONE");
+      await refresh(queryClient);
+      await expect.element(field()).not.toBeInTheDocument();
+      expect(kept()).toContain(LATE);
+      expect(kept()).toContain(
+        "Questions can only be changed while the visit is planned.",
+      );
+    });
+
+    it("when another device filled the list", async () => {
+      const net = server(visit());
+      const { queryClient } = await render(visit());
+      await field().fill(LATE);
+      net.elsewhere(() =>
+        Array.from({ length: 50 }, (_, i) => question(`f${i}`, `No. ${i}`)),
+      );
+      await refresh(queryClient);
+      await expect.poll(kept).toContain(LATE);
+      expect(kept()).toContain("at most 50 questions");
+    });
+
+    it("when another device deleted the question being edited", async () => {
+      const net = server(visit());
+      const { queryClient } = await render(visit());
+      await userEvent.click(
+        page.getByRole("button", { name: "More options" }).nth(1),
+      );
+      await userEvent.click(page.getByRole("menuitem", { name: "Edit" }));
+      await page
+        .getByRole("textbox", { name: "Questions for the visit" })
+        .fill(LATE);
+      net.elsewhere((list) => list.filter((q) => q.id !== "b"));
+      await refresh(queryClient);
+      await expect.poll(kept).toContain(LATE);
+      expect(kept()).toContain("no longer exists");
+    });
+
+    it("until they are copied", async () => {
+      const written: string[] = [];
+      const write = vi
+        .spyOn(navigator.clipboard, "writeText")
+        .mockRejectedValueOnce(new Error("denied"))
+        .mockImplementation(async (text) => void written.push(text));
+      try {
+        const net = server(visit());
+        const { queryClient } = await render(visit());
+        await field().fill(LATE);
+        net.elsewhere((list) => list, "DONE");
+        await refresh(queryClient);
+        await expect.poll(kept).toContain(LATE);
+        const copy = page.getByRole("button", { name: "Copy" });
+        await userEvent.click(copy);
+        await expect.poll(() => write.mock.calls.length).toBe(1);
+        expect(kept()).toContain(LATE);
+        await userEvent.click(copy);
+        await expect.poll(kept).toBeUndefined();
+        expect(written).toEqual([LATE]);
+      } finally {
+        write.mockRestore();
+      }
+    });
+
+    it("keeps a refused question beside the one typed after it", async () => {
+      const net = server(visit());
+      await render(visit());
+      net.on("POST", "/api/encounters/v1/questions", async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return { status: 503, error: "later" };
+      });
+      await field().fill("First?");
+      await userEvent.keyboard("{Enter}");
+      await field().fill("Second?");
+      await expect.element(field()).toHaveValue("First? Second?");
+    });
+  });
+
+  it("sends a question deleted since as a new one on the next try", async () => {
+    const net = server(visit());
+    await render(visit());
+    const field = page.getByRole("textbox", { name: "Add a question" });
+    net.on("POST", "/api/encounters/v1/questions", {
+      status: 410,
+      error: "This entry was deleted in HealthLog",
+      meta: { errorCode: "encounter.question.deleted_in_healthlog" },
+    });
+    await field.fill("Can I travel by plane?");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(field).toHaveValue("Can I travel by plane?");
+    await userEvent.keyboard("{Enter}");
+    const ids = () =>
+      net
+        .calls("POST", "/api/encounters/v1/questions")
+        .map(({ body }) => (body as { externalId: string }).externalId);
+    await expect.poll(() => ids().length).toBe(2);
+    expect(ids()[1]).not.toBe(ids()[0]);
   });
 
   it("stands still once the visit is over, and is absent without a list", async () => {

@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "Vragen voor het bezoek",
       "add": "Vraag toevoegen",
-      "saveFailed": "De vraag kon niet worden opgeslagen."
+      "saveFailed": "De vraag kon niet worden opgeslagen.",
+      "none": "Geen"
     },
     "deleteTitle": "Dit bezoek verwijderen?",
     "deleteDescription": "De registratie wordt verwijderd. Als het bezoek gepland is, stopt ook de bijbehorende herinnering.",

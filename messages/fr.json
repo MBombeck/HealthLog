@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "Questions pour le rendez-vous",
       "add": "Ajouter une question",
-      "saveFailed": "La question n'a pas pu être enregistrée."
+      "saveFailed": "La question n'a pas pu être enregistrée.",
+      "none": "Aucune"
     },
     "deleteTitle": "Supprimer ce rendez-vous ?",
     "deleteDescription": "L'entrée est supprimée. Si le rendez-vous est pris, son rappel disparaît avec elle.",

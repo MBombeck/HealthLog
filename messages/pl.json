@@ -14234,7 +14234,8 @@
     "questions": {
       "title": "Pytania na wizytę",
       "add": "Dodaj pytanie",
-      "saveFailed": "Nie udało się zapisać pytania."
+      "saveFailed": "Nie udało się zapisać pytania.",
+      "none": "Brak"
     },
     "deleteTitle": "Usunąć tę wizytę?",
     "deleteDescription": "Wpis zostanie usunięty. Jeśli wizyta jest umówiona, przypomnienie o niej też zniknie.",

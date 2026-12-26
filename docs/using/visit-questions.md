@@ -17,7 +17,9 @@ each.
 
 The list belongs to the visit while it is **Planned**. Once the visit is
 attended, canceled or missed, the questions stay visible as they were and can no
-longer be changed. To change them after all, set the visit back to planned.
+longer be changed. To change them after all, set the visit back to planned. A
+question you were still typing when another device ended the visit stays on
+screen until you copy or discard it.
 
 HealthLog never writes a question for you.
 
@@ -33,8 +35,11 @@ same, with the period ending today.
 
 While the entry is ticked, a field of the same name says which visit the
 questions belong to. With several visits ahead you pick the one the report is
-for; the questions of the others stay out, even on the same day. A share link has
-the same field, and the visit is fixed when you create the link.
+for; the questions of the others stay out, even on the same day.
+
+A share link goes to somebody else, so nothing is chosen ahead there: the
+standard report leaves the questions out, and once you tick them the field starts
+at **None** until you pick the visit. It is fixed when you create the link.
 
 The report then opens with the open questions, right after your personal details,
 in the PDF, the FHIR document, the package and on a share link that includes
