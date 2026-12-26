@@ -1,11 +1,15 @@
 /**
- * v1.4.25 — GLP-1 side-effect taxonomy (pure module).
+ * Side-effect taxonomy (pure module): every entry the log knows, the
+ * category it is stored under, and which entries a medication offers.
  *
- * Single source of truth for the entry → category mapping the picker
- * UI, the API validator, and the Coach snapshot all read. Derived
- * from EMA EPAR §4.8 ("Undesirable effects") for tirzepatide /
- * semaglutide / liraglutide / dulaglutide, clustered into HealthLog's
- * five surface categories:
+ * Single source of truth for the entry → category mapping and for the two
+ * lists. The GLP-1 list derives from EMA EPAR §4.8 ("Undesirable effects")
+ * for tirzepatide / semaglutide / liraglutide / dulaglutide. Every other
+ * medication gets the short general list ({@link GENERAL_SIDE_EFFECT_ENTRIES}).
+ * `./resolve-taxonomy.ts` puts them into words for the wire; no client keeps
+ * a list of its own.
+ *
+ * The categories:
  *
  *   - GI                — gastrointestinal (very common during titration)
  *   - METABOLIC         — hypo / dehydration / appetite-suppression edges
@@ -17,6 +21,8 @@
  *   - GLP1_SPECIFIC     — the four drug-mechanism signatures (early
  *                         satiety, gastroparesis-like fullness, taste
  *                         change, gallbladder discomfort).
+ *   - GENERAL           — what belongs to no organ system: a skin reaction,
+ *                         and OTHER, whose text is the entry's own note.
  *
  * The DB stores `category` denormalised so range / category-filter
  * queries don't need a JOIN, but this module is the authority — the
@@ -68,14 +74,51 @@ export const SIDE_EFFECT_CATEGORIES: Record<
   GASTROPARESIS_LIKE: "GLP1_SPECIFIC",
   DYSGEUSIA: "GLP1_SPECIFIC",
   GALLBLADDER_DISCOMFORT: "GLP1_SPECIFIC",
+  // General (2)
+  SKIN_REACTION: "GENERAL",
+  OTHER: "GENERAL",
 };
 
 /**
- * Ordered category list — defines the picker UI's category-tab
- * sequence. Stable across versions; new categories append.
+ * Every category, in display order, which is also what a GLP-1 medication
+ * offers: its five own groups, and GENERAL last, so that what is not among
+ * them is not filed as something else. New categories append.
  */
 export const SIDE_EFFECT_CATEGORY_ORDER: readonly MedicationSideEffectCategory[] =
-  ["GI", "METABOLIC", "INJECTION_SITE", "COGNITIVE", "GLP1_SPECIFIC"] as const;
+  [
+    "GI",
+    "METABOLIC",
+    "INJECTION_SITE",
+    "COGNITIVE",
+    "GLP1_SPECIFIC",
+    "GENERAL",
+  ] as const;
+
+/**
+ * What every other medication offers, in picker order. One flat list across
+ * three stored categories; tiredness is LOW_ENERGY, the code it always had.
+ */
+export const GENERAL_SIDE_EFFECT_ENTRIES: readonly MedicationSideEffectEntry[] =
+  [
+    "NAUSEA",
+    "VOMITING",
+    "DIARRHEA",
+    "CONSTIPATION",
+    "ABDOMINAL_PAIN",
+    "DIZZINESS",
+    "LOW_ENERGY",
+    "HEADACHE",
+    "SKIN_REACTION",
+    "OTHER",
+  ] as const;
+
+/** The longest note, in UTF-16 code units. */
+export const SIDE_EFFECT_NOTE_MAX = 280;
+
+/** OTHER says nothing without its text, so the note is not optional there. */
+export function sideEffectNoteRequired(entry: string): boolean {
+  return entry === "OTHER";
+}
 
 /**
  * Entries grouped under each category in picker-UI order. The order
@@ -106,12 +149,10 @@ export const SIDE_EFFECT_ENTRIES_BY_CATEGORY: Record<
     "DYSGEUSIA",
     "GALLBLADDER_DISCOMFORT",
   ],
+  GENERAL: ["SKIN_REACTION", "OTHER"],
 } as const;
 
-/**
- * Lookup helper — returns the entries for a category. Used by the
- * picker UI to filter the chip list when the user changes category.
- */
+/** Lookup helper — returns the entries for a category, in picker order. */
 export function entriesByCategory(
   category: MedicationSideEffectCategory,
 ): readonly MedicationSideEffectEntry[] {
@@ -137,33 +178,8 @@ export type SideEffectSeverityLabel =
   "mild" | "moderate" | "significant" | "severe" | "verySevere";
 
 /**
- * Maps a 1-5 severity integer to its locale-agnostic semantic label.
- * The UI looks up the translated label via
- * `t("medications.sideEffects.severity.<label>")`.
- *
- * Ordering is fixed: mild < moderate < significant < severe <
- * verySevere. Tests assert determinism + ordering.
- */
-export function severityLikertLabel(
-  severity: SideEffectSeverity,
-): SideEffectSeverityLabel {
-  switch (severity) {
-    case 1:
-      return "mild";
-    case 2:
-      return "moderate";
-    case 3:
-      return "significant";
-    case 4:
-      return "severe";
-    case 5:
-      return "verySevere";
-  }
-}
-
-/**
- * Ordered severity-label ladder — useful for the picker UI which
- * renders five Likert buttons in ascending severity order.
+ * The severity steps in ascending order: step `n` (1 to 5) is the label at
+ * `n - 1`, in words at `medications.sideEffects.severity.<label>`.
  */
 export const SIDE_EFFECT_SEVERITY_LADDER: readonly SideEffectSeverityLabel[] = [
   "mild",

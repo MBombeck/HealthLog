@@ -19,10 +19,10 @@ import {
 } from "@/lib/export/restore-backup";
 
 describe("restore job budget", () => {
-  it("admits ten million readings replacing ten million", () => {
+  it("admits ten million readings and ten thousand documents over ten million", () => {
     const budgetMs = BACKUP_RESTORE_EXPIRE_SECONDS * 1000 * JOB_BUDGET_SHARE;
     const needed =
-      restoreTransactionTimeoutMs(10_000_000, 10_000_000) +
+      restoreTransactionTimeoutMs(10_000_000, 10_000_000, 10_000) +
       RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS;
     expect(needed).toBeLessThan(budgetMs);
   });

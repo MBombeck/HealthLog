@@ -7,13 +7,14 @@
  * The emitted set is read from the write path's source: `reason:` literals in
  * the batch, its cycle-detail and height writes, and the sink, the `skipped`
  * lists of the record mapper, the sleep stage skips, the meal write's reasons
- * and the folded-window and sync-exclusion constants.
+ * and the folded-window, sync-exclusion and day-total constants.
  */
 import { describe, expect, it } from "vitest";
 import { readSource } from "@/__tests__/helpers/source-files";
 import { HC_SKIP_REASONS } from "@/lib/validations/health-connect-sync";
 import { MEAL_SKIP_REASONS } from "@/lib/validations/nutrition-meals";
 import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
+import { LOWER_THAN_STORED_REASON } from "@/lib/measurements/day-total-replaces";
 import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 
@@ -35,6 +36,10 @@ function emittedReasons(): Set<string> {
     "reason:",
   );
   const sink = readSource("src/lib/import/health-connect/sink.ts", "reason:");
+  const dayTotals = readSource(
+    "src/lib/import/health-connect/day-total-rows.ts",
+    "reason:",
+  );
   const records = readSource(
     "src/lib/import/health-connect/records.ts",
     "skipped",
@@ -48,6 +53,7 @@ function emittedReasons(): Set<string> {
     ...reasonLiterals(batch),
     ...reasonLiterals(details),
     ...reasonLiterals(sink),
+    ...reasonLiterals(dayTotals),
     // `combine`'s fallback when a record became no row at all.
     ...all(batch, /\?\?\s*"([a-z_]+)"/g),
     ...all(records, /\[\s*"([a-z_]+)"\s*\]/g),
@@ -56,6 +62,7 @@ function emittedReasons(): Set<string> {
     ...MEAL_SKIP_REASONS,
     FOLDED_WINDOW_REASON,
     SYNC_EXCLUDED_REASON,
+    LOWER_THAN_STORED_REASON,
     UNWRITABLE_REASON,
   ]);
 }

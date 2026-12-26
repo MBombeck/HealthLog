@@ -28,6 +28,7 @@ import { recordLinkSchema } from "./output-shapes";
 import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { readMedicationNote } from "@/lib/medications/medication-note";
+import { localInstant } from "@/lib/mcp/record-day";
 
 /** A note fenced as user text; no note stays null. */
 function fenceOptionalNote(note: string | null): string | null {
@@ -74,7 +75,7 @@ export const getMedicationScheduleTool: McpToolDefinition = {
   name: "get_medication_schedule",
   title: "Get the medication schedule",
   description:
-    "Fetch when the user's active medications are next due, and which are overdue right now. Reuses the same server-authoritative recurrence engine the medication cards render (an open dose, due or overdue, wins over a future one). Returns one row per active medication: its id (med:<id>, which fetch accepts), name, dose, the person's own note on it (directions such as when to take it relative to food; null when none), next-due instant, an overdue flag (the resolver's overdue: past the on-time window), the next dose's resolved state (doseState: upcoming, due, overdue, taken, skipped or missed, with takenLate for a late take; a missed dose taken now still counts, late), an as-needed (PRN) flag, an intakeTracked flag, and its directly linked records (links: conditions, documents and visits, each with an id fetch accepts, a label, a date, and for a document imported from Paperless-ngx or Papra its sourceSystem and sourceId; [] when none; at most 25 with linksTruncated; documents only while the Documents module is on). As-needed medications and medications whose intake tracking is off (intakeTracked: false, kept as a record only) have no due time (nextDueAt: null). Returns { present: false } when no medications are tracked, and { present: false, reason: \"module_disabled\" } when the medications module is switched off.",
+    "Fetch when the user's active medications are next due, and which are overdue right now. Reuses the same server-authoritative recurrence engine the medication cards render (an open dose, due or overdue, wins over a future one). Returns one row per active medication: its id (med:<id>, which fetch accepts), name, dose, the person's own note on it (directions such as when to take it relative to food; null when none), next-due time in the user's own time zone with its UTC offset, an overdue flag (the resolver's overdue: past the on-time window), the next dose's resolved state (doseState: upcoming, due, overdue, taken, skipped or missed, with takenLate for a late take; a missed dose taken now still counts, late), an as-needed (PRN) flag, an intakeTracked flag, and its directly linked records (links: conditions, documents and visits, each with an id fetch accepts, a label, a date, and for a document imported from Paperless-ngx or Papra its sourceSystem and sourceId; [] when none; at most 25 with linksTruncated; documents only while the Documents module is on). As-needed medications and medications whose intake tracking is off (intakeTracked: false, kept as a record only) have no due time (nextDueAt: null). Returns { present: false } when no medications are tracked, and { present: false, reason: \"module_disabled\" } when the medications module is switched off.",
   inputShape: {},
   annotations: READ_ONLY_ANNOTATIONS,
   outputShape: getMedicationScheduleOutput,
@@ -212,7 +213,7 @@ export const getMedicationScheduleTool: McpToolDefinition = {
         dose: m.dose === null ? null : fenceUserText(m.dose),
         // The person's own note (#1371), fenced like the name beside it.
         note: fenceOptionalNote(readMedicationNote(m.noteEncrypted)),
-        nextDueAt: display ? display.at.toISOString() : null,
+        nextDueAt: display ? display.at : null,
         overdue: display ? display.overdue : false,
         asNeeded: m.asNeeded,
         intakeTracked: m.trackIntake,
@@ -224,7 +225,7 @@ export const getMedicationScheduleTool: McpToolDefinition = {
     const nextDue = new Map<string, Date>();
     medications.forEach((m, i) => {
       const at = rows[i].nextDueAt;
-      if (at) nextDue.set(m.id, new Date(at));
+      if (at) nextDue.set(m.id, at);
     });
     const states = await resolveDosesAt({
       userId: ctx.userId,
@@ -237,6 +238,7 @@ export const getMedicationScheduleTool: McpToolDefinition = {
       const wire = resolved ? wireDoseState(resolved.state) : null;
       return {
         ...row,
+        nextDueAt: row.nextDueAt ? localInstant(row.nextDueAt, userTz) : null,
         doseState: wire?.state ?? null,
         takenLate: wire?.takenLate ?? false,
       };

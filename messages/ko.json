@@ -109,14 +109,15 @@
         "notFound": "계정을 찾을 수 없습니다. 다시 로그인하세요."
       },
       "webhook": {
+        "deliveryFailed": "Telegram이 이 서버에 연결하지 못합니다. 방화벽과 리버스 프록시를 확인하세요.",
         "hostUnresolved": "Telegram이 APP_URL 호스트를 찾지 못했으니 공개 DNS 레코드를 확인하세요.",
         "invalidToken": "Telegram이 봇 토큰을 받아들이지 않으니 BotFather에서 확인하세요.",
         "localhost": "APP_URL이 localhost를 가리켜 Telegram이 접속할 수 없습니다.",
         "notHttps": "Telegram에는 APP_URL의 HTTPS 주소가 필요합니다.",
+        "otherServer": "다른 서버가 이 봇의 답장을 받고 있습니다. 서버마다 별도의 봇을 사용하세요.",
         "portNotAllowed": "Telegram은 APP_URL에서 포트 443, 80, 88, 8443만 허용합니다.",
         "privateAddress": "APP_URL 호스트가 사설 주소로 연결되니 공개 DNS 레코드를 확인하세요.",
         "registrationFailed": "Telegram이 서버 주소를 거부했으니 봇 토큰과 APP_URL을 확인하세요.",
-        "secretMissing": "TELEGRAM_WEBHOOK_SECRET이 설정되지 않아 이 서버가 Telegram에 응답할 수 없습니다.",
         "tls": "Telegram이 APP_URL의 HTTPS 인증서를 거부했으니 인증서 체인을 확인하세요."
       }
     },
@@ -244,6 +245,11 @@
       },
       "event": {
         "notFound": "이 기록은 더 이상 없습니다."
+      }
+    },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "이 항목에는 메모를 적어 주세요."
       }
     },
     "medications": {
@@ -387,38 +393,9 @@
     "emergency": {
       "title": "응급 정보",
       "subtitle": "응급 상황에서 참고하세요. 본인이 기록한 정보라 가능하면 확인이 필요해요.",
-      "none": "기록 없음",
       "unreadable": "저장된 값을 읽지 못했어요",
-      "bloodType": "혈액형",
-      "bloodTypeUnknown": "모름",
-      "bloodTypeValues": {
-        "A_POS": "A형 Rh+",
-        "A_NEG": "A형 Rh-",
-        "B_POS": "B형 Rh+",
-        "B_NEG": "B형 Rh-",
-        "AB_POS": "AB형 Rh+",
-        "AB_NEG": "AB형 Rh-",
-        "O_POS": "O형 Rh+",
-        "O_NEG": "O형 Rh-"
-      },
-      "severeAllergies": "중증 알레르기",
       "activeMedications": "현재 복용 약",
-      "chronicConditions": "만성 질환",
-      "implants": "이식물 및 의료기기",
-      "advanceDirective": "사전연명의료의향서",
-      "advanceDirectiveValues": {
-        "EXISTS": "있음",
-        "NONE": "없음",
-        "UNKNOWN": "미기재"
-      },
-      "organDonor": "장기기증 의사",
-      "organDonorValues": {
-        "YES": "예",
-        "NO": "아니요",
-        "UNKNOWN": "미기재"
-      },
-      "contacts": "비상 연락처",
-      "notes": "추가 메모"
+      "chronicConditions": "만성 질환"
     },
     "vitalsTitle": "활력징후: 요약",
     "colParameter": "항목",
@@ -437,7 +414,8 @@
     "glp1WeightSummary": "리포트 기간 체중: {start} kg에서 {end} kg로 ({delta} kg)",
     "glp1CurrentDose": "현재 용량: {value} {unit} ({since}부터)",
     "glp1Compliance": "순응도: {taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "기록된 부작용",
+    "glp1SideEffectsTitle": "기분 기록에 표시된 부작용",
+    "sideEffectsShowing": "총 {total}건 중 최근 {shown}건.",
     "colGlp1Date": "날짜",
     "colGlp1Dose": "용량",
     "colGlp1Note": "메모",
@@ -1765,10 +1743,10 @@
         "verySevere": "매우 심함"
       },
       "notesLabel": "메모 (선택)",
+      "notesLabelRequired": "메모",
       "notesPlaceholder": "기억해 둘 내용, 최대 280자",
       "submitCta": "저장",
-      "cancelCta": "취소",
-      "emptyState": "아직 기록한 부작용이 없어요. 기록해 두면 진료에 도움이 되고 패턴도 드러나요.",
+      "emptyState": "최근 30일 동안 기록이 없어요",
       "recentTitle": "최근 30일",
       "loading": "불러오는 중…",
       "loadMore": "더 불러오기",
@@ -1781,7 +1759,8 @@
         "metabolic": "대사",
         "injectionSite": "주사 부위",
         "cognitive": "인지",
-        "glp1Specific": "GLP-1 특이"
+        "glp1Specific": "GLP-1 특이",
+        "general": "일반"
       },
       "entries": {
         "nausea": "메스꺼움",
@@ -1805,7 +1784,9 @@
         "earlySatiety": "조기 포만감",
         "gastroparesisLike": "위 배출 지연",
         "dysgeusia": "미각 변화",
-        "gallbladderDiscomfort": "담낭 불편감"
+        "gallbladderDiscomfort": "담낭 불편감",
+        "skinReaction": "피부 반응",
+        "other": "기타"
       },
       "deleteConfirmTitle": "이 기록을 삭제할까요?",
       "deleteConfirmBody": "이 부작용 기록이 영구히 삭제돼요.",
@@ -1957,9 +1938,11 @@
             "g": "g",
             "tablets": "정",
             "capsules": "캡슐",
+            "sachets": "포",
             "drops": "방울",
             "puffs": "흡입",
             "sprays": "분무",
+            "pumps": "펌프",
             "pieces": "개",
             "other": "기타"
           },
@@ -2350,7 +2333,7 @@
           "helper": "약과 관련된 모든 기록을 삭제해요.",
           "button": "삭제",
           "dialogTitle": "{name}: 삭제할까요?",
-          "dialogBody": "약과 일정, 복용 기록, API 토큰, 단계 설정, 알림이 모두 영구히 삭제돼요.",
+          "dialogBody": "약과 일정, 복용 기록, 부작용, API 토큰, 단계 설정, 알림이 모두 영구히 삭제돼요.",
           "toast": "약을 삭제했어요",
           "failed": "약을 삭제하지 못했어요."
         }
@@ -2870,6 +2853,7 @@
       "countsForLate": "{time} 복용분으로, 늦게 복용한 것으로 기록돼요.",
       "countsForEarly": "{time} 복용분으로, 일찍 복용한 것으로 기록돼요.",
       "countNearLabel": "{time} 복용분으로 기록",
+      "timeOnDay": "{date} {time}",
       "skips": "{time} 복용분을 건너뛰어요.",
       "extraDose": "복약 순응도에 포함되지 않습니다.",
       "scheduleLoading": "그날 예정된 복용을 확인하는 중…",
@@ -3158,7 +3142,11 @@
         "STATE_OF_MIND_VALENCE": "기록한 마음 상태",
         "INDOOR_CO2": "실내 CO2",
         "INDOOR_TEMPERATURE": "실내 온도",
-        "INDOOR_HUMIDITY": "실내 습도"
+        "INDOOR_HUMIDITY": "실내 습도",
+        "SCREEN_TIME": "스크린 타임",
+        "SCREEN_TIME_EVENING": "21시 이후 스크린 타임",
+        "MOVEMENT_AWAY": "집 밖에 있던 시간",
+        "MOVEMENT_DISTANCE": "이동 거리"
       },
       "daily": {
         "high": "{behaviour} 수치가 높은 날에는 다음 날 {outcome} 수치가 {direction} 경향이 있어요. 원인이 아니라 지켜볼 만한 패턴이에요.",
@@ -6090,6 +6078,7 @@
             "busy": "계정에서 이미 가져오기가 진행 중입니다. 끝날 때까지 기다려 주세요.",
             "rowsSoFar": "지금까지 {count, plural, other {#개}} 값 저장됨",
             "doneNothing": "가져오기가 끝났지만 새로 추가할 내용이 없었습니다.",
+            "unsaved": "값 {count, plural, other {#개를}} 저장하지 못했습니다. 파일을 다시 가져오세요.",
             "workouts": "운동",
             "leftOutConnected": "이미 직접 연결한 앱의 기록 {count, plural, other {#개가}} 제외되었습니다.",
             "nutrientsModuleOff": "영양소 모듈이 꺼져 있어 수분 및 영양소 합계는 가져오지 않았습니다.",
@@ -6544,7 +6533,7 @@
     "telegramStep1": "Telegram에서 @BotFather로 봇을 만들고 토큰을 복사하세요.",
     "telegramStep2": "봇에게 /start를 보내 채팅을 활성화하세요.",
     "telegramStep3": "@userinfobot이나 Bot API로 채팅 ID를 확인하세요.",
-    "telegramSendOnly": "보내기 전용: 답장을 받으려면 공개 주소가 필요합니다",
+    "telegramSendOnly": "보내기 전용: 답장이 이 서버에 도달하지 않습니다",
     "ntfy": "ntfy",
     "ntfyEnable": "ntfy 켜기",
     "ntfyServer": "서버 URL",
@@ -8603,7 +8592,6 @@
       "backups": {
         "title": "백업",
         "subtitle": "이 서버의 데이터베이스에 보관된 계정 사본으로, 이 서버에서 계정 하나를 되돌릴 때 써요.",
-        "description": "각 계정에는 매주 일요일마다 교체되는 주간 사본 하나와, 여기서 올린 사본, \"모든 데이터 삭제\" 전에 만든 사본이 있어요.",
         "runNow": "지금 백업",
         "runEnqueued": "백업 작업을 큐에 넣었어요",
         "runFailed": "백업을 큐에 넣지 못했어요",
@@ -8749,6 +8737,7 @@
         "restoreFailureOwnerMissing": "이 백업이 속한 계정이 더 이상 없어요.",
         "restoreFailureSectionMissing": "파일이 불완전해요. 매니페스트에 적힌 항목이 파일에 없어요.",
         "restoreFailureDocument": "이 파일에는 휴대용 내보내기처럼 내용 없이 문서만 들어 있어요. 대신 이 서버의 계정 사본이나 서버 밖 사본을 써요.",
+        "restoreFailureCopy": "계정의 현재 데이터를 먼저 보관하지 못해서 아무것도 바꾸지 않았어요. 감사 로그에 오류가 적혀 있어요.",
         "restoreFailureTimeBudget": "이 백업은 너무 커서 백그라운드 작업의 시간 제한 안에 복원할 수 없어요.",
         "restoreFailureTransaction": "데이터베이스가 복원 도중에 거부해서 모든 변경을 되돌렸어요. 서버 로그에 오류가 나와 있어요.",
         "restoreFailureCauseTimeout": "복원이 데이터베이스가 허용하는 시간보다 오래 걸려서 모든 변경을 되돌렸어요. 데이터베이스 호스트가 바빴다면 한가할 때 다시 시작하세요. 서버 로그에 해당 단계가 나와 있어요.",
@@ -8773,6 +8762,7 @@
         "restoreSkippedVaccinationCiphertext": "이 서버에 없는 키로 암호화된 예방접종 메모(접종 기록은 메모 없이 유지됨)",
         "restoreSkippedEnvironmentLocationCiphertext": "이 서버에 없는 키로 암호화된 환경 기간 또는 날짜의 위치(암호화된 채 유지되며 해당 날짜는 새로 가져오지 않음)",
         "typePreWipe": "모든 데이터 삭제 전",
+        "typePreRestore": "복원 전",
         "database": {
           "title": "데이터베이스 덤프",
           "lastGood": "마지막 정상 덤프 {when}, {size}, {where}.",
@@ -11139,7 +11129,6 @@
       "refLowLabel": "참고 하한",
       "refHighLabel": "참고 상한",
       "newBiomarker": "새 바이오마커: 새로 만들어요",
-      "linksExisting": "기존 {name} 항목에 연결돼요",
       "duplicateWarning": "같은 측정값이 이미 있어요",
       "lowConfidence": "이 값은 다시 확인해 주세요",
       "lowConfidenceBadge": "확신 낮음",
@@ -11205,6 +11194,7 @@
     },
     "match": {
       "chooseLabel": "연결할 항목",
+      "suggestionsTitle": "제안",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "새 바이오마커"
     },
@@ -13640,7 +13630,7 @@
     "leafMedicationList": "약 목록",
     "leafMedicationAdministrations": "기록된 모든 복용",
     "leafMedicationCompliance": "복약 순응도",
-    "leafGlp1Therapy": "GLP-1 치료 (용량 이력, 부작용)",
+    "leafGlp1Therapy": "GLP-1 치료 (용량 이력, 체중)",
     "leafAllergies": "알레르기와 불내성",
     "leafIllnessEpisodes": "아픈 날 기록",
     "leafFamilyHistory": "가족력",
@@ -13658,6 +13648,7 @@
     "leafImmunizations": "예방접종",
     "leafEmergency": "응급 정보 (혈액형, 연락처, 사전지시)",
     "leafMedicationEffect": "각 약 시작 전후의 변화 (약 목록 필요)",
+    "leafMedicationSideEffects": "약별 부작용",
     "leafWorkouts": "운동(종목별 요약)",
     "leafSeizures": "발작 일지",
     "leafImagingExams": "영상 검사"

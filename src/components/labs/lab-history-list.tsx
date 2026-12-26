@@ -37,6 +37,7 @@ import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
 import { resolveValueForUpdate, valueEditSeed } from "@/lib/labs/value-update";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { invalidateKeys, labDependentKeys, queryKeys } from "@/lib/query-keys";
@@ -116,10 +117,10 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
   });
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const timeZone = useFormTimezone(editingId);
   const editFormId = useId();
   const [editValue, setEditValue] = useState("");
-  // v1.18.9 — true when the row being edited is a qualitative reading; the
-  // editor then shows a text field and the PUT carries `valueText`.
+  // A qualitative reading: a text field, and the PUT carries `valueText`.
   const [editIsQualitative, setEditIsQualitative] = useState(false);
   const [editValueText, setEditValueText] = useState("");
   const [editTakenAt, setEditTakenAt] = useState("");
@@ -216,7 +217,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
     const seed = {
       value: reading.value !== null ? valueEditSeed(reading.value) : "",
       valueText: reading.valueText ?? "",
-      takenAt: instantFieldValue(reading.takenAt),
+      takenAt: instantFieldValue(reading.takenAt, timeZone),
       note: "",
     };
     setEditingId(reading.id);
@@ -241,9 +242,8 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       setEditNote(detail.note ?? "");
       setEditSeed({ ...seed, note: detail.note ?? "" });
     } catch {
-      // The note couldn't be loaded. Flag it so the submit path omits `note`
-      // (preserving the stored ciphertext) rather than sending `null` and
-      // wiping a note we just failed to read.
+      // Flag it so the submit omits `note` and keeps the stored text, rather
+      // than wiping a note that just failed to load.
       setNoteLoadFailed(true);
     } finally {
       setEditLoading(false);
@@ -287,7 +287,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
           parsed,
         }) ?? null;
     }
-    const takenAt = instantFromField(editTakenAt, editingTakenAt);
+    const takenAt = instantFromField(editTakenAt, timeZone, editingTakenAt);
     if (takenAt === null) {
       setEditError(t("labs.editTimestampError"));
       return;
@@ -556,6 +556,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
             <div className="space-y-1.5">
               <Label htmlFor="lab-edit-takenAt">{t("labs.form.takenAt")}</Label>
               <DateTimeField
+                timeZone={timeZone}
                 id="lab-edit-takenAt"
                 range="past"
                 value={editTakenAt}

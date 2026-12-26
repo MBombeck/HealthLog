@@ -23,6 +23,7 @@
  * not meals, and both paths write it through the same day-total write
  * ({@link writeHealthConnectDayTotals}).
  */
+import type { DayTotalRefusal } from "@/lib/measurements/day-total-replaces";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import {
   NUTRIENT_CATALOG,
@@ -30,7 +31,9 @@ import {
   type NutrientCode,
 } from "@/lib/nutrients/catalog";
 import {
+  confirmTotals,
   writeNutrientDayTotals,
+  type ConfirmedNutrientTotal,
   type ValidNutrientEntry,
 } from "@/lib/nutrients/day-total-write";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
@@ -38,7 +41,10 @@ import { importValue } from "@/lib/integrations/import-value";
 import { buildHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { storedNutrients } from "@/lib/nutrition/meals/write";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { ownRecord } from "@/lib/own-key";
+import { isCalendarDateKey } from "@/lib/tz/date-only";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 
@@ -119,6 +125,11 @@ const REFRESH_CHUNK_DAYS = 30;
  * written: the caller's request fails and its retry (or the caller's
  * transaction rollback) puts the total right, rather than a stale total
  * standing behind a success.
+ *
+ * Meals are read and their sum written under the account's write lock, the one
+ * `writeMeals` holds: of two refreshes the later one reads every meal the
+ * earlier one saw. A caller that passes its own transaction takes the lock
+ * itself, before it touches a meal (`lockMeasurementUser`).
  */
 export async function refreshHealthConnectDayTotals(
   db: PrismaClient | Prisma.TransactionClient,
@@ -127,22 +138,23 @@ export async function refreshHealthConnectDayTotals(
   days: ReadonlySet<string>,
   options: { appRank?: AppRank } = {},
 ): Promise<number> {
-  const dayList = [...days].sort();
+  // A meal stored with a year like 5 has no day key of ten characters, and as
+  // text it would sort behind the days it shares a chunk with.
+  const dayList = [...days].filter(isCalendarDateKey).sort();
   let written = 0;
   for (let i = 0; i < dayList.length; i += REFRESH_CHUNK_DAYS) {
-    written += await refreshChunk(
-      db,
-      userId,
-      timezone,
-      dayList.slice(i, i + REFRESH_CHUNK_DAYS),
-      options.appRank,
-    );
+    const chunk = dayList.slice(i, i + REFRESH_CHUNK_DAYS);
+    const refresh = (tx: Prisma.TransactionClient) =>
+      refreshChunk(tx, userId, timezone, chunk, options.appRank);
+    written += await ("$transaction" in db
+      ? underMeasurementLock(db, userId, refresh)
+      : refresh(db));
   }
   return written;
 }
 
 async function refreshChunk(
-  db: PrismaClient | Prisma.TransactionClient,
+  db: Prisma.TransactionClient,
   userId: string,
   timezone: string,
   dayList: readonly string[],
@@ -190,6 +202,8 @@ export interface HcDayTotal {
   code: NutrientCode;
   /** In the catalog's canonical unit. */
   amount: number;
+  /** When the phone computed it. */
+  computedAt?: Date;
   /**
    * The app the total was summed from, as `buildHealthConnectOrigin` spells
    * it; null for a total Health Connect aggregated over its apps (water) and
@@ -200,7 +214,10 @@ export interface HcDayTotal {
 
 export type HcDayTotalOutcome =
   | { status: "inserted" | "updated" | "unchanged" }
-  | { status: "skipped"; reason: "out_of_range" };
+  | {
+      status: "skipped";
+      reason: "out_of_range" | typeof UNWRITABLE_REASON | DayTotalRefusal;
+    };
 
 /**
  * The one write of the `HEALTH_CONNECT` day totals, for the meal refresh above
@@ -209,21 +226,24 @@ export type HcDayTotalOutcome =
  *
  * The amount is rounded to three places and compared with the stored row:
  * nothing is written where it already holds the amount from the same app, or
- * where a day with no row is still 0. A 0 over a stored total writes 0 for a meal total; with
+ * where a day with no row is still 0, but for the later time of a confirmed
+ * one. A 0 over a stored total writes 0 for a meal total; with
  * `zeroRemoves` (hydration) it removes the row instead, since Health Connect
  * sends 0 only when no record is left for the day, and a day with no record
  * has no figure rather than a figure of 0: the read then falls back to the
  * other sources, or shows none. A figure above the catalog's plausible daily
- * maximum is refused, never clamped. Of two entries for one day and nutrient
+ * maximum is refused, never clamped. A total from an export (`fromExport`)
+ * never lowers one a phone computed: it answers `unchanged`. Of two entries for one day and nutrient
  * the last stands. The write goes through `writeNutrientDayTotals` on `db`,
- * so a caller's transaction holds it, and it throws when a row could not be
- * written rather than leave a stale total behind a success.
+ * so a caller's transaction holds it. A total the database refuses because of
+ * what it holds answers `unwritable` by itself; any other failed write throws,
+ * rather than leave a stale total behind a success.
  */
 export async function writeHealthConnectDayTotals(
   db: PrismaClient | Prisma.TransactionClient,
   userId: string,
   totals: readonly HcDayTotal[],
-  options: { zeroRemoves?: boolean } = {},
+  options: { zeroRemoves?: boolean; fromExport?: boolean } = {},
 ): Promise<HcDayTotalOutcome[]> {
   const outcomes: HcDayTotalOutcome[] = new Array(totals.length);
   if (totals.length === 0) return outcomes;
@@ -249,8 +269,7 @@ export async function writeHealthConnectDayTotals(
   const last = new Map<string, number>();
   totals.forEach((t, i) => last.set(`${t.day}|${t.code}`, i));
   const entries: ValidNutrientEntry[] = [];
-  const removals: Array<{ index: number; day: string; code: NutrientCode }> =
-    [];
+  const confirmed: ConfirmedNutrientTotal[] = [];
   for (const [key, i] of last) {
     const t = totals[i]!;
     const def = NUTRIENT_CATALOG[t.code];
@@ -267,8 +286,8 @@ export async function writeHealthConnectDayTotals(
       outcomes[i] = { status: "skipped", reason: "out_of_range" };
     } else if (same) {
       outcomes[i] = { status: "unchanged" };
-    } else if (amount === 0 && options.zeroRemoves === true) {
-      removals.push({ index: i, day: t.day, code: t.code });
+      const { day, code: nutrient, computedAt } = t;
+      if (computedAt) confirmed.push({ day, nutrient, amount, computedAt });
     } else {
       entries.push({
         index: i,
@@ -277,30 +296,33 @@ export async function writeHealthConnectDayTotals(
         amount,
         unit: def.unit,
         externalSourceVersion: t.origin,
+        computedAt: t.computedAt,
+        removes: amount === 0 && options.zeroRemoves === true,
+        fromExport: options.fromExport,
       });
     }
   }
+  await confirmTotals(db, userId, NUTRIENT_SOURCE.HEALTH_CONNECT, confirmed);
   const written = await writeNutrientDayTotals(
     userId,
     NUTRIENT_SOURCE.HEALTH_CONNECT,
     entries,
     db,
   );
-  if (written.statuses.some((s) => s.status === "failed")) {
-    throw new Error("Health Connect day totals could not be written");
-  }
-  if (removals.length > 0) {
-    await db.nutrientIntakeDay.deleteMany({
-      where: {
-        userId,
-        source: NUTRIENT_SOURCE.HEALTH_CONNECT,
-        OR: removals.map((r) => ({ day: r.day, nutrient: r.code })),
-      },
-    });
-    for (const r of removals) outcomes[r.index] = { status: "updated" };
-  }
-  for (const s of written.statuses) {
-    outcomes[s.index] = { status: s.status as "inserted" | "updated" };
+  for (const { index, status, refused } of written.statuses) {
+    if (status === "failed") {
+      if (!refused) {
+        throw new Error("Health Connect day totals could not be written");
+      }
+      outcomes[index] = { status: "skipped", reason: UNWRITABLE_REASON };
+      continue;
+    }
+    outcomes[index] =
+      status === "inserted" || status === "updated"
+        ? { status }
+        : options.fromExport
+          ? { status: "unchanged" }
+          : { status: "skipped", reason: status };
   }
   totals.forEach((t, i) => {
     outcomes[i] ??= outcomes[last.get(`${t.day}|${t.code}`)!]!;

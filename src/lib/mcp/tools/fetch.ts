@@ -2,7 +2,6 @@ import { z } from "zod/v4";
 
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { executeCoachTool } from "@/lib/ai/coach/tools/executor";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { resolveBaseOrigin } from "@/lib/mcp/oauth/config";
 import {
@@ -22,8 +21,19 @@ import {
   isRecordKind,
   type FetchResult,
 } from "@/lib/mcp/record-search";
-import { labResultLinks, readLatestLabs } from "@/lib/mcp/lab-reads";
-import { readLabReading } from "@/lib/ai/coach/labs-snapshot";
+import { labResultLinks } from "@/lib/mcp/lab-reads";
+import { resolveLabReadScope } from "@/lib/labs/lab-read-scope";
+import {
+  MEDICATION_STATUS_SELECT,
+  medicationStatusAt,
+  withMedicationStatus,
+} from "@/lib/mcp/medication-status";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
+import {
+  readLabReading,
+  readLatestLabReading,
+  type CoachLabReading,
+} from "@/lib/ai/coach/labs-snapshot";
 import {
   boundLinks,
   labResultFetchId,
@@ -34,53 +44,11 @@ import {
 import {
   plainClinicalText,
   plainLabText,
-  plainMetricText,
   plainNutrientText,
 } from "./render/citation-text";
+import { fetchDomain, fetchMetricSource } from "./fetch-domain";
 import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
 import { readMedicationNote } from "@/lib/medications/medication-note";
-
-/** The lab result id of the reading `plainLabText` quotes, when it has one. */
-function latestLabId(result: unknown): string | null {
-  const r = result as { present?: boolean; data?: { recent?: unknown[] } };
-  const first = r?.present && Array.isArray(r.data?.recent) && r.data.recent[0];
-  const id = first ? (first as { id?: unknown }).id : undefined;
-  return typeof id === "string" ? id : null;
-}
-
-/** `fetch lab:<analyte>`: the latest reading, with what it is linked to. */
-async function fetchLab(
-  userId: string,
-  id: string,
-  rid: string,
-  origin: string,
-): Promise<FetchResult> {
-  const result = await readLatestLabs(userId, rid, () =>
-    executeCoachTool({
-      userId,
-      name: "get_labs",
-      rawArguments: JSON.stringify({ analyte: rid }),
-    }),
-  );
-  // The links of the reading the text quotes, the latest one.
-  const latestId = latestLabId(result);
-  const linked = latestId ? await labResultLinks(userId, latestId) : null;
-  return {
-    id,
-    title: rid,
-    text:
-      plainLabText(rid, result) +
-      (linked ? ` ${linksSentence(linked.links)}` : ""),
-    // Deep-link to the labs surface filtered to this analyte.
-    url: `${origin}/labs?analyte=${encodeURIComponent(rid)}`,
-    metadata: {
-      type: "lab",
-      analyte: rid,
-      ...(latestId ? { readingId: labResultFetchId(latestId) } : {}),
-      ...linked,
-    },
-  };
-}
 
 /** A reading's own free text, fenced; null stays null. */
 function fencedOrNull(value: string | null): string | null {
@@ -88,9 +56,76 @@ function fencedOrNull(value: string | null): string | null {
 }
 
 /**
- * `fetch labresult:<id>`: that one reading, with what it is linked to. The
- * reading is shaped and rendered exactly as `fetch lab:` renders the latest.
+ * One lab reading as `fetch` answers it, named after the marker it belongs to
+ * and with what it is linked to. `metadata` is the id kind's own part.
  */
+async function labAnswer(
+  userId: string,
+  id: string,
+  labResultId: string,
+  reading: CoachLabReading,
+  origin: string,
+  metadata: (analyte: string) => Record<string, unknown>,
+): Promise<FetchResult> {
+  const { links, linksTruncated } = await labResultLinks(userId, labResultId);
+  const analyte = scrubFenceMarkers(reading.analyte);
+  const timezone = await resolveUserTimezone(userId);
+  return {
+    id,
+    title: analyte,
+    text: `${plainLabText(reading, timezone)} ${linksSentence(links)}`,
+    // Deep-link to the labs surface filtered to this analyte.
+    url: `${origin}/labs?analyte=${encodeURIComponent(reading.analyte)}`,
+    metadata: { type: "lab", ...metadata(analyte), links, linksTruncated },
+  };
+}
+
+/**
+ * `fetch lab:<analyte>`: the latest reading of the one marker the name means
+ * (`lab-read-scope.ts`). A name that is part of several markers' names is
+ * answered with those names, never with one of their values.
+ */
+async function fetchLab(
+  userId: string,
+  id: string,
+  rid: string,
+  origin: string,
+): Promise<FetchResult> {
+  const scope = await resolveLabReadScope(userId, rid);
+  const latest =
+    scope.kind === "one"
+      ? await readLatestLabReading(userId, scope.where)
+      : null;
+  if (latest) {
+    return labAnswer(
+      userId,
+      id,
+      latest.id,
+      latest.reading,
+      origin,
+      (analyte) => ({
+        analyte,
+        readingId: labResultFetchId(latest.id),
+      }),
+    );
+  }
+  const ambiguous = scope.kind === "ambiguous";
+  return {
+    id,
+    title: ambiguous ? rid : "Not found",
+    text: ambiguous
+      ? `Several markers carry this in their name: ${fenceUserText(scope.names.join(", "))}. Fetch one of them by its own name.`
+      : `No lab result for ${fenceUserText(rid)} is on file.`,
+    url: `${origin}/labs`,
+    metadata: {
+      type: "lab",
+      present: false,
+      reason: ambiguous ? "ambiguous_analyte" : "analyte_not_found",
+    },
+  };
+}
+
+/** `fetch labresult:<id>`: that one reading. */
 async function fetchLabResult(
   userId: string,
   id: string,
@@ -107,35 +142,21 @@ async function fetchLabResult(
       metadata: { type: "lab", present: false },
     };
   }
-  const { links, linksTruncated } = await labResultLinks(userId, rid);
-  const analyte = scrubFenceMarkers(reading.analyte);
-  return {
-    id,
-    title: analyte,
-    text: `${plainLabText(analyte, {
-      present: true,
-      data: { recent: [reading] },
-    })} ${linksSentence(links)}`,
-    url: `${origin}/labs?analyte=${encodeURIComponent(reading.analyte)}`,
-    metadata: {
-      type: "lab",
-      present: true,
-      // The analyte view of the same marker: its latest reading and history.
-      analyteId: `lab:${analyte}`,
-      // A document's words, fenced like every labs answer's free text.
-      analyte: fenceUserText(reading.analyte),
-      panel: fencedOrNull(reading.panel),
-      value: reading.value,
-      valueText: fencedOrNull(reading.valueText),
-      unit: reading.unit ? fenceUserText(reading.unit) : "",
-      referenceLow: reading.referenceLow,
-      referenceHigh: reading.referenceHigh,
-      rangeStatus: reading.rangeStatus,
-      takenAt: reading.takenAt,
-      links,
-      linksTruncated,
-    },
-  };
+  return labAnswer(userId, id, rid, reading, origin, (analyte) => ({
+    present: true,
+    // The analyte view of the same marker: its latest reading and history.
+    analyteId: `lab:${analyte}`,
+    // A document's words, fenced like every labs answer's free text.
+    analyte: fenceUserText(reading.analyte),
+    panel: fencedOrNull(reading.panel),
+    value: reading.value,
+    valueText: fencedOrNull(reading.valueText),
+    unit: reading.unit ? fenceUserText(reading.unit) : "",
+    referenceLow: reading.referenceLow,
+    referenceHigh: reading.referenceHigh,
+    rangeStatus: reading.rangeStatus,
+    takenAt: reading.takenAt,
+  }));
 }
 
 /** `fetch med:<id>`: the medication, with what it is linked to. */
@@ -153,6 +174,7 @@ async function fetchMedication(
       treatmentClass: true,
       asNeeded: true,
       noteEncrypted: true,
+      ...MEDICATION_STATUS_SELECT,
     },
   });
   if (!med) {
@@ -183,15 +205,19 @@ async function fetchMedication(
     MEDICATION_LINK_TARGETS,
   );
   const { links, linksTruncated } = boundLinks(linked.get(rid) ?? []);
+  // The server's own statement, so it stands outside the fence.
+  const standing = medicationStatusAt(med, await resolveUserTimezone(userId));
+  const status = `Status: ${standing.words ?? standing.status}.`;
   return {
     id,
-    title: scrubFenceMarkers(med.name),
-    text: `${text} ${linksSentence(links)}`,
+    title: withMedicationStatus(scrubFenceMarkers(med.name), standing),
+    text: `${text} ${status} ${linksSentence(links)}`,
     // Per-item deep-link to the medication detail page.
     url: `${origin}/medications/${encodeURIComponent(rid)}`,
     metadata: {
       type: "medication",
       medicationId: rid,
+      status: standing.status,
       links,
       linksTruncated,
     },
@@ -207,7 +233,7 @@ export const fetchTool: McpToolDefinition = {
   name: "fetch",
   title: "Fetch one health record",
   description:
-    'Hydrate a single record returned by `search`, by its id (e.g. `metric:weight`, `med:<id>`, `lab:LDL`, `labresult:<id>`, `visit:<id>`, `condition:<id>`, `document:<id>`, `vaccination:<id>`). Returns { id, title, text, url, metadata } where `text` is a server-authoritative, plain-text prose summary suitable for citation and `url` deep-links to the specific record in HealthLog. A visit, condition, document, vaccination, lab or medication carries its key fields and its directly linked records (metadata.links, each with an id `fetch` accepts, a label and a date, at most 25 with metadata.linksTruncated, and \"Linked records: none.\" in the text when there are none); a linked document imported from Paperless-ngx or Papra also names its sourceSystem and sourceId (never an address), and a document is listed only while the Documents module is on. A lab (`lab:<analyte>`) answers with its latest reading (metadata.readingId names it) and lists that reading\'s links (the report it was read from, the visits it is filed against); a lab result (`labresult:<id>`, the id a reading carries in get_labs and the id every link to a lab result uses) answers with that one reading, its value or text result, unit, reference range, in-range/below/above status and date, and that reading\'s own links; a medication its conditions, documents and visits; a condition also names the treatment series given for it (metadata.treatmentSeries, each with its title and first day); a document also lists the lab results read from it and the medications filed against it; a document returns its metadata and at most a bounded excerpt of its own indexed text (the words of the stored document), never the file; a document held back from AI reading returns no excerpt and metadata.reason \"ai_read_deferred\". Fields that were never recorded are null. Returns a not-found message when the id does not resolve, and metadata.reason "module_disabled" when the record\'s module is switched off.',
+    'Hydrate a single record returned by `search`, by its id (e.g. `metric:weight`, `domain:sleep`, `med:<id>`, `lab:LDL`, `labresult:<id>`, `visit:<id>`, `condition:<id>`, `document:<id>`, `vaccination:<id>`). Returns { id, title, text, url, metadata } where `text` is a server-authoritative, plain-text prose summary suitable for citation and `url` deep-links to the specific record in HealthLog. A metric or a domain with measured values answers with its latest day, its mean over the last 30 days and its unit. A visit, condition, document, vaccination, lab or medication carries its key fields and its directly linked records (metadata.links, each with an id `fetch` accepts, a label and a date, at most 25 with metadata.linksTruncated, and \"Linked records: none.\" in the text when there are none); a linked document imported from Paperless-ngx or Papra also names its sourceSystem and sourceId (never an address), and a document is listed only while the Documents module is on. A lab (`lab:<analyte>`) answers with its latest reading (metadata.readingId names it) and lists that reading\'s links (the report it was read from, the visits it is filed against); a name that is part of several markers\' names answers with metadata.reason "ambiguous_analyte" and those names; a lab result (`labresult:<id>`, the id a reading carries in get_labs and the id every link to a lab result uses) answers with that one reading, its value or text result, unit, reference range, in-range/below/above status and date, and that reading\'s own links; a medication says whether it is being taken now (metadata.status: current, planned, paused or ended) and lists its conditions, documents and visits; a condition also names the treatment series given for it (metadata.treatmentSeries, each with its title and first day); a document also lists the lab results read from it and the medications filed against it; a document returns its metadata and at most a bounded excerpt of its own indexed text (the words of the stored document), never the file; a document held back from AI reading returns no excerpt and metadata.reason \"ai_read_deferred\". Fields that were never recorded are null. Returns a not-found message when the id does not resolve, and metadata.reason "module_disabled" when the record\'s module is switched off.',
   inputShape: { id: z.string().min(1).max(200) },
   annotations: READ_ONLY_ANNOTATIONS,
   outputShape: {
@@ -250,20 +276,12 @@ export const fetchTool: McpToolDefinition = {
           metadata: { type: "metric", metric: discoverable.key },
         };
       }
-      const result = await executeCoachTool({
-        userId: ctx.userId,
-        sourceSnapshot: true,
-        name: "get_metric_series",
-        rawArguments: JSON.stringify({ metric: rid }),
-      });
-      return {
-        id,
-        title: rid,
-        text: plainMetricText(rid, result),
-        // The metric page deep-link; the insights surface renders the series.
-        url: `${origin}/insights?metric=${encodeURIComponent(rid)}`,
-        metadata: { type: "metric", metric: rid },
-      };
+      return fetchMetricSource(ctx.userId, id, rid, origin);
+    }
+
+    if (kind === "domain" && rid) {
+      const hit = await fetchDomain(ctx.userId, id, rid, origin);
+      if (hit) return hit;
     }
 
     if (kind === "nutrient" && rid) {

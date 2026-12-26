@@ -109,14 +109,15 @@
         "notFound": "Je account is niet gevonden. Meld je opnieuw aan."
       },
       "webhook": {
+        "deliveryFailed": "Telegram komt niet door tot deze server; controleer de firewall en de reverse proxy.",
         "hostUnresolved": "Telegram kan de host van APP_URL niet vinden; controleer het publieke DNS-record.",
         "invalidToken": "Telegram accepteert het bottoken niet; controleer het in BotFather.",
         "localhost": "APP_URL wijst naar localhost, dat Telegram niet kan bereiken.",
         "notHttps": "Telegram heeft een HTTPS-adres in APP_URL nodig.",
+        "otherServer": "Een andere server ontvangt de antwoorden aan deze bot; gebruik voor elke server een eigen bot.",
         "portNotAllowed": "Telegram accepteert in APP_URL alleen de poorten 443, 80, 88 en 8443.",
         "privateAddress": "De host van APP_URL wijst naar een privéadres; controleer het publieke DNS-record.",
         "registrationFailed": "Telegram weigerde het serveradres; controleer het bottoken en APP_URL.",
-        "secretMissing": "TELEGRAM_WEBHOOK_SECRET is niet ingesteld, dus deze server kan Telegram niet antwoorden.",
         "tls": "Telegram weigert het HTTPS-certificaat van APP_URL; controleer de certificaatketen."
       }
     },
@@ -244,6 +245,11 @@
       },
       "event": {
         "notFound": "Deze registratie bestaat niet meer."
+      }
+    },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Schrijf een notitie bij deze invoer."
       }
     },
     "medications": {
@@ -387,38 +393,9 @@
     "emergency": {
       "title": "Noodinformatie",
       "subtitle": "Voor gebruik in een acute situatie. Door de patiënt zelf opgegeven; bevestig waar mogelijk.",
-      "none": "Niet vastgelegd",
       "unreadable": "Opgeslagen waarde kon niet worden gelezen",
-      "bloodType": "Bloedgroep",
-      "bloodTypeUnknown": "Onbekend",
-      "bloodTypeValues": {
-        "A_POS": "A positief",
-        "A_NEG": "A negatief",
-        "B_POS": "B positief",
-        "B_NEG": "B negatief",
-        "AB_POS": "AB positief",
-        "AB_NEG": "AB negatief",
-        "O_POS": "O positief",
-        "O_NEG": "O negatief"
-      },
-      "severeAllergies": "Ernstige allergieën",
       "activeMedications": "Huidige medicatie",
-      "chronicConditions": "Chronische aandoeningen",
-      "implants": "Implantaten en hulpmiddelen",
-      "advanceDirective": "Wilsverklaring",
-      "advanceDirectiveValues": {
-        "EXISTS": "Aanwezig",
-        "NONE": "Geen",
-        "UNKNOWN": "Niet opgegeven"
-      },
-      "organDonor": "Orgaandonor",
-      "organDonorValues": {
-        "YES": "Ja",
-        "NO": "Nee",
-        "UNKNOWN": "Niet opgegeven"
-      },
-      "contacts": "Contactpersonen voor noodgevallen",
-      "notes": "Aanvullende opmerkingen"
+      "chronicConditions": "Chronische aandoeningen"
     },
     "vitalsTitle": "Vitale functies: overzicht",
     "colParameter": "Parameter",
@@ -437,7 +414,8 @@
     "glp1WeightSummary": "Gewicht in de rapportageperiode: van {start} kg naar {end} kg ({delta} kg)",
     "glp1CurrentDose": "Huidige dosis: {value} {unit} (sinds {since})",
     "glp1Compliance": "Therapietrouw: {taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "Vastgelegde bijwerkingen",
+    "glp1SideEffectsTitle": "Bijwerkingen in stemmingsregistraties",
+    "sideEffectsShowing": "De nieuwste {shown} van {total}.",
     "colGlp1Date": "Datum",
     "colGlp1Dose": "Dosis",
     "colGlp1Note": "Notitie",
@@ -1765,10 +1743,10 @@
         "verySevere": "Zeer ernstig"
       },
       "notesLabel": "Notities (optioneel)",
+      "notesLabelRequired": "Notities",
       "notesPlaceholder": "Alles wat het onthouden waard is, max. 280 tekens",
       "submitCta": "Opslaan",
-      "cancelCta": "Annuleren",
-      "emptyState": "Nog geen bijwerkingen vastgelegd. Bijhouden kan je arts helpen en na verloop van tijd patronen zichtbaar maken.",
+      "emptyState": "Niets vastgelegd in de afgelopen 30 dagen",
       "recentTitle": "Afgelopen 30 dagen",
       "loading": "Laden…",
       "loadMore": "Meer laden",
@@ -1781,7 +1759,8 @@
         "metabolic": "Stofwisseling",
         "injectionSite": "Injectieplaats",
         "cognitive": "Cognitief",
-        "glp1Specific": "Specifiek voor GLP-1"
+        "glp1Specific": "Specifiek voor GLP-1",
+        "general": "Algemeen"
       },
       "entries": {
         "nausea": "Misselijkheid",
@@ -1805,7 +1784,9 @@
         "earlySatiety": "Snel vol zitten",
         "gastroparesisLike": "Vertraagde maaglediging",
         "dysgeusia": "Smaakverandering",
-        "gallbladderDiscomfort": "Galblaasklachten"
+        "gallbladderDiscomfort": "Galblaasklachten",
+        "skinReaction": "Huidreactie",
+        "other": "Overig"
       },
       "deleteConfirmTitle": "Deze registratie verwijderen?",
       "deleteConfirmBody": "Deze bijwerkingregistratie wordt definitief verwijderd.",
@@ -1957,9 +1938,11 @@
             "g": "g",
             "tablets": "tablet(ten)",
             "capsules": "capsule(s)",
+            "sachets": "zakje(s)",
             "drops": "druppels",
             "puffs": "puf",
             "sprays": "spray",
+            "pumps": "pompje(s)",
             "pieces": "stuks",
             "other": "overig"
           },
@@ -2350,7 +2333,7 @@
           "helper": "Verwijdert het medicijn en alle bijbehorende gegevens.",
           "button": "Verwijderen",
           "dialogTitle": "{name} verwijderen?",
-          "dialogBody": "Het medicijn, de schema's, de innamegeschiedenis, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
+          "dialogBody": "Het medicijn, de schema's, de innamegeschiedenis, bijwerkingen, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
           "toast": "Medicijn verwijderd",
           "failed": "Het medicijn kon niet worden verwijderd."
         }
@@ -2870,6 +2853,7 @@
       "countsForLate": "Telt voor de dosis van {time}, als te laat.",
       "countsForEarly": "Telt voor de dosis van {time}, eerder ingenomen.",
       "countNearLabel": "Laten tellen voor de dosis van {time}",
+      "timeOnDay": "{time} op {date}",
       "skips": "Slaat de dosis van {time} over.",
       "extraDose": "Telt niet mee voor de therapietrouw.",
       "scheduleLoading": "Controleren welke doses die dag gepland zijn…",
@@ -3158,7 +3142,11 @@
         "STATE_OF_MIND_VALENCE": "vastgelegde gemoedstoestand",
         "INDOOR_CO2": "CO2 binnen",
         "INDOOR_TEMPERATURE": "binnentemperatuur",
-        "INDOOR_HUMIDITY": "luchtvochtigheid binnen"
+        "INDOOR_HUMIDITY": "luchtvochtigheid binnen",
+        "SCREEN_TIME": "schermtijd",
+        "SCREEN_TIME_EVENING": "schermtijd na 21:00",
+        "MOVEMENT_AWAY": "tijd buitenshuis",
+        "MOVEMENT_DISTANCE": "afgelegde afstand"
       },
       "daily": {
         "high": "Bij hogere waarden voor {behaviour} ligt {outcome} de volgende dag in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",
@@ -6090,6 +6078,7 @@
             "busy": "Er loopt al een import voor je account. Wacht tot die klaar is.",
             "rowsSoFar": "Tot nu toe {count, plural, one {# waarde} other {# waarden}} opgeslagen",
             "doneNothing": "De import is voltooid, maar er was niets nieuws om toe te voegen.",
+            "unsaved": "{count, plural, one {# waarde kon niet worden opgeslagen.} other {# waarden konden niet worden opgeslagen.}} Importeer het bestand opnieuw.",
             "workouts": "Trainingen",
             "leftOutConnected": "{count, plural, one {# record van een app die je al rechtstreeks koppelt, is overgeslagen.} other {# gegevens van apps die je al rechtstreeks koppelt, zijn overgeslagen.}}",
             "nutrientsModuleOff": "Totalen voor water en voedingsstoffen zijn niet geïmporteerd, omdat de module Voedingsstoffen is uitgeschakeld.",
@@ -6544,7 +6533,7 @@
     "telegramStep1": "Maak in Telegram een bot aan via @BotFather en kopieer de token.",
     "telegramStep2": "Stuur /start naar je bot om de chat te activeren.",
     "telegramStep3": "Zoek je Chat-ID op via @userinfobot of de Bot API.",
-    "telegramSendOnly": "Alleen verzenden: antwoorden vereisen een openbaar adres",
+    "telegramSendOnly": "Alleen verzenden: antwoorden bereiken deze server niet",
     "ntfy": "ntfy",
     "ntfyEnable": "ntfy inschakelen",
     "ntfyServer": "Server-URL",
@@ -8628,7 +8617,6 @@
       "backups": {
         "title": "Back-ups",
         "subtitle": "Accountkopieën in de database van deze server, om één account hier terug te zetten.",
-        "description": "Elk account heeft één wekelijkse kopie, die elke zondag wordt vervangen, plus kopieën die hier zijn geüpload en de kopie die vóór 'Alle gegevens verwijderen' wordt gemaakt.",
         "runNow": "Nu back-up maken",
         "runEnqueued": "Back-uptaak in de wachtrij gezet",
         "runFailed": "Back-up in de wachtrij zetten mislukt",
@@ -8774,6 +8762,7 @@
         "restoreFailureOwnerMissing": "Het account waar deze back-up bij hoort bestaat niet meer.",
         "restoreFailureSectionMissing": "Het bestand is onvolledig: het manifest noemt een sectie die er niet in staat.",
         "restoreFailureDocument": "Het bestand bevat documenten zonder hun inhoud, zoals een draagbare export. Gebruik in plaats daarvan een van de accountkopieën van deze server of een kopie buiten de server.",
+        "restoreFailureCopy": "De huidige gegevens van het account konden niet eerst worden bewaard, dus er is niets gewijzigd. Het auditlog noemt de fout.",
         "restoreFailureTimeBudget": "Deze back-up is te groot om binnen de tijdslimiet van de achtergrondtaak terug te zetten.",
         "restoreFailureTransaction": "De database weigerde het terugzetten halverwege, dus alles is teruggedraaid. In het serverlog staat de fout.",
         "restoreFailureCauseTimeout": "Het terugzetten duurde langer dan de database toestond, dus alles is teruggedraaid. Als de databasehost druk was, start het terugzetten dan opnieuw wanneer het rustiger is. In het serverlog staat de stap.",
@@ -8798,6 +8787,7 @@
         "restoreSkippedVaccinationCiphertext": "Vaccinatienotitie versleuteld met een sleutel die deze server niet heeft (dosis behouden zonder)",
         "restoreSkippedEnvironmentLocationCiphertext": "Locatie van een omgevingsperiode of -dag versleuteld met een sleutel die deze server niet heeft (versleuteld behouden, die dagen worden niet bijgewerkt)",
         "typePreWipe": "Voor het verwijderen van alle gegevens",
+        "typePreRestore": "Voor het terugzetten",
         "database": {
           "title": "Databasedump",
           "lastGood": "Laatste geldige dump {when}, {size}, {where}.",
@@ -11139,7 +11129,6 @@
       "refLowLabel": "Referentie ondergrens",
       "refHighLabel": "Referentie bovengrens",
       "newBiomarker": "Nieuwe biomarker, wordt aangemaakt",
-      "linksExisting": "Wordt gekoppeld aan bestaande {name}",
       "duplicateWarning": "Er bestaat al een overeenkomende meting",
       "lowConfidence": "Controleer deze waarde nog eens",
       "lowConfidenceBadge": "Lage betrouwbaarheid",
@@ -11205,6 +11194,7 @@
     },
     "match": {
       "chooseLabel": "Hoort bij",
+      "suggestionsTitle": "Suggesties",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "Een nieuwe biomarker"
     },
@@ -13640,7 +13630,7 @@
     "leafMedicationList": "Medicatielijst",
     "leafMedicationAdministrations": "Elke geregistreerde dosis",
     "leafMedicationCompliance": "Therapietrouw",
-    "leafGlp1Therapy": "GLP-1-therapie (dosisgeschiedenis, bijwerkingen)",
+    "leafGlp1Therapy": "GLP-1-therapie (dosisgeschiedenis, gewicht)",
     "leafAllergies": "Allergieën en intoleranties",
     "leafIllnessEpisodes": "Ziekte-episodes",
     "leafFamilyHistory": "Familiegeschiedenis",
@@ -13658,6 +13648,7 @@
     "leafImmunizations": "Vaccinaties",
     "leafEmergency": "Noodinformatie (bloedgroep, contactpersonen, wilsverklaringen)",
     "leafMedicationEffect": "Verandering rond de start van elk medicijn (vereist de medicatielijst)",
+    "leafMedicationSideEffects": "Bijwerkingen per medicijn",
     "leafWorkouts": "Trainingen (overzicht per sport)",
     "leafSeizures": "Aanvalsdagboek",
     "leafImagingExams": "Beeldvormingsonderzoeken"
