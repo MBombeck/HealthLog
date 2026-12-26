@@ -173,6 +173,8 @@ export interface ImportHealthConnectOptions {
   /** Injectable clock for the 90-day raw heart-rate window. */
   now?: Date;
   onProgress?: (snapshot: HealthConnectImportProgress) => Promise<void>;
+  /** Told what was written when the import breaks off, before it throws. */
+  onBrokenOff?: (partial: HealthConnectImportResult) => Promise<void>;
 }
 
 /**
@@ -188,7 +190,12 @@ export async function importHealthConnectExport(
   const hc = await openHealthConnectDb(options.dbPath);
   try {
     const run = new ImportRun(hc, options, startedAt);
-    await run.execute();
+    try {
+      await run.execute();
+    } catch (err: unknown) {
+      await options.onBrokenOff?.(run.result());
+      throw err;
+    }
     return run.result();
   } finally {
     await hc.close();
@@ -1018,8 +1025,8 @@ class ImportRun {
     );
     outcomes.forEach((o, i) => {
       if (o.status === "skipped") {
-        this.nutrients.outOfRange += 1;
-        this.skip("out_of_range", 1, `nutrient:${entries[i]!.code}`);
+        if (o.reason === "out_of_range") this.nutrients.outOfRange += 1;
+        this.skip(o.reason, 1, `nutrient:${entries[i]!.code}`);
       } else if (o.status === "unchanged") {
         this.nutrients.unchanged += 1;
       } else {

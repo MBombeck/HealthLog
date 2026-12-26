@@ -728,6 +728,60 @@ describe("Health Connect import, worker", () => {
     expect(extractedDbs().filter((n) => !before.has(n))).toEqual([]);
   });
 
+  it.each(["meal_entries", "nutrient_intake_days"])(
+    "folds what landed before it broke off at %s, and the next import brings the rest",
+    async (table) => {
+      const prisma = getPrismaClient();
+      const { path } = fixtureDb(`broken-${table}`, {
+        days: 5,
+        endUtc: today,
+      });
+      const counts = async (userId: string) => ({
+        readings: await prisma.measurement.count({ where: { userId } }),
+        rollups: await prisma.measurementRollup.count({ where: { userId } }),
+        meals: await prisma.mealEntry.count({ where: { userId } }),
+        totals: await prisma.nutrientIntakeDay.count({ where: { userId } }),
+      });
+      const run = async (name: string, userId?: string) => {
+        const { user, job, uploadPath } = await stagedJob(name, (zip) =>
+          zipHealthConnectDb(path, zip),
+        );
+        const owner = userId ?? user.id;
+        await prisma.importJob.update({
+          where: { id: job.id },
+          data: { userId: owner },
+        });
+        const outcome = await runHealthConnectImport({
+          userId: owner,
+          importJobId: job.id,
+          uploadPath,
+        });
+        return { userId: owner, ok: outcome.ok };
+      };
+      const clean = await run("clean");
+      expect(clean.ok).toBe(true);
+
+      await prisma.$executeRawUnsafe(`
+        CREATE FUNCTION test_busy() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'busy' USING ERRCODE = '55P03'; END $$`);
+      await prisma.$executeRawUnsafe(
+        `CREATE TRIGGER test_busy BEFORE INSERT OR UPDATE ON "${table}"
+           FOR EACH ROW EXECUTE FUNCTION test_busy()`,
+      );
+      let broken: { userId: string; ok: boolean };
+      try {
+        broken = await run("broken");
+      } finally {
+        await prisma.$executeRawUnsafe("DROP FUNCTION test_busy() CASCADE");
+      }
+      expect(broken.ok).toBe(false);
+      expect((await counts(broken.userId)).meals).toBe(0);
+
+      expect((await run("again", broken.userId)).ok).toBe(true);
+      expect(await counts(broken.userId)).toEqual(await counts(clean.userId));
+    },
+  );
+
   it("fails a file that is not an export, with a reason, and still removes it", async () => {
     const prisma = getPrismaClient();
     const { job, user, uploadPath } = await stagedJob("bad", (zip) =>
