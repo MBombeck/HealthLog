@@ -3,7 +3,8 @@
  *
  *   - it works while cycle tracking is off, because switching tracking off
  *     leaves the data stored;
- *   - `GET /api/auth/me/cycle-prefs` says whether there is anything to delete;
+ *   - `GET /api/auth/me/cycle-prefs` says whether there is anything to delete,
+ *     and `cycleDataDeletedAt` whether a deletion went through;
  *   - it takes the model-written text that was written from the cycle with it;
  *   - no sync brings a deleted day back (Apple Health, Health Connect, a
  *     watch), while the person can still write or import that day.
@@ -37,6 +38,24 @@ vi.mock("next/headers", async () => {
       set: (name: string, value: string) => cookieJar.set(name, value),
       delete: (name: string) => cookieJar.delete(name),
     })),
+  };
+});
+
+// The last write of the deletion's transaction, made to fail on demand.
+const failSyncReset = vi.hoisted(() => ({ next: false }));
+vi.mock("@/lib/sync/reset", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/sync/reset")>();
+  return {
+    ...actual,
+    stampSyncReset: async (
+      ...args: Parameters<typeof actual.stampSyncReset>
+    ) => {
+      if (failSyncReset.next) {
+        failSyncReset.next = false;
+        throw new Error("sync reset failed");
+      }
+      return actual.stampSyncReset(...args);
+    },
   };
 });
 
@@ -91,11 +110,25 @@ async function purge(): Promise<Response> {
   return DELETE(request("/api/cycle/all", "DELETE"));
 }
 
-async function hasCycleData(): Promise<unknown> {
+async function readPrefs(): Promise<{
+  hasCycleData: boolean;
+  cycleDataDeletedAt: string | null;
+}> {
   const { GET } = await import("@/app/api/auth/me/cycle-prefs/route");
   const res = await GET();
   expect(res.status).toBe(200);
-  return (await res.json()).data.hasCycleData;
+  return (await res.json()).data;
+}
+
+async function hasCycleData(): Promise<unknown> {
+  return (await readPrefs()).hasCycleData;
+}
+
+/** The published mark, as a number a later one is greater than. */
+async function mark(): Promise<number> {
+  const { cycleDataDeletedAt } = await readPrefs();
+  expect(cycleDataDeletedAt).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
+  return Date.parse(cycleDataDeletedAt!);
 }
 
 async function storedDays(): Promise<string[]> {
@@ -153,6 +186,73 @@ describe("GET /api/auth/me/cycle-prefs says whether cycle data is stored", () =>
       },
     });
     expect(await hasCycleData()).toBe(true);
+  });
+});
+
+describe("cycleDataDeletedAt tells a client whether its deletion went through", () => {
+  const AHEAD = new Date(Date.now() + 86_400_000);
+
+  it("is null before the first deletion, data or not", async () => {
+    expect((await readPrefs()).cycleDataDeletedAt).toBeNull();
+    await logDay({ date: dayKey(-3), flow: "LIGHT" });
+    expect((await readPrefs()).cycleDataDeletedAt).toBeNull();
+  });
+
+  it("rises on a record that shows no data, and again on the next one", async () => {
+    // Only a goal is stored: `hasCycleData` is false before and after.
+    await getPrismaClient().cycleProfile.create({
+      data: { userId: USER_ID, goal: "AVOID_PREGNANCY" },
+    });
+    expect(await hasCycleData()).toBe(false);
+    expect((await purge()).status).toBe(200);
+    const first = await mark();
+    expect((await purge()).status).toBe(200);
+    expect(await mark()).toBeGreaterThan(first);
+  });
+
+  it("rises past a mark that lies ahead of the clock", async () => {
+    await getPrismaClient().cycleProfile.create({
+      data: {
+        userId: USER_ID,
+        dataDeletedAt: AHEAD,
+        dataDeletionMark: AHEAD,
+      },
+    });
+    await purge();
+    expect(await mark()).toBe(AHEAD.getTime() + 1);
+  });
+
+  it("rises for each of several deletions at once", async () => {
+    await getPrismaClient().cycleProfile.create({
+      data: { userId: USER_ID, dataDeletionMark: AHEAD },
+    });
+    const answers = await Promise.all([purge(), purge(), purge()]);
+    expect(answers.map((a) => a.status)).toEqual([200, 200, 200]);
+    expect(await mark()).toBe(AHEAD.getTime() + 3);
+  });
+
+  it("keeps the old value and the data when the deletion fails", async () => {
+    await purge();
+    const before = await mark();
+    await logDay({ date: dayKey(-3), flow: "LIGHT" });
+    failSyncReset.next = true;
+    expect((await purge()).status).toBe(500);
+    expect(await mark()).toBe(before);
+    expect(await storedDays()).toEqual([dayKey(-3)]);
+  });
+
+  it("does not rise when a backup is restored", async () => {
+    const prisma = getPrismaClient();
+    const { buildCycleBackupSection, restoreCycleData } =
+      await import("@/lib/cycle/backup");
+    await purge();
+    const before = await mark();
+    const section = await buildCycleBackupSection(prisma, USER_ID);
+    section.cycleProfile!.dataDeletedAt = AHEAD.toISOString();
+    await prisma.$transaction((tx) =>
+      restoreCycleData(tx, USER_ID, section as never, []),
+    );
+    expect(await mark()).toBe(before);
   });
 });
 
@@ -268,6 +368,23 @@ describe("a sync after DELETE /api/cycle/all", () => {
       "inserted",
     );
     expect(await storedDays()).toEqual([OLD]);
+  });
+
+  it("drops nothing new when the stored purge lies ahead of the clock", async () => {
+    const ahead = new Date(Date.now() + 86_400_000);
+    await getPrismaClient().cycleProfile.create({
+      data: { userId: USER_ID, dataDeletedAt: ahead, dataDeletionMark: ahead },
+    });
+    const { createSubordinatePeriodDays } =
+      await import("@/lib/cycle/subordinate-period-days");
+    expect(await createSubordinatePeriodDays(USER_ID, "GARMIN", [OLD])).toBe(1);
+
+    // A purge now leaves the mark ahead, and the limit at the clock.
+    await purge();
+    const after = new Date(Date.now() + 1_000).toISOString();
+    expect((await sendHealthConnect([flowRecord(5, after)]))[0]?.status).toBe(
+      "inserted",
+    );
   });
 
   it("takes a Health Connect record that does not say when it was written", async () => {

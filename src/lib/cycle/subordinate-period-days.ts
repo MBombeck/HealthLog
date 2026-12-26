@@ -22,6 +22,7 @@ import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import type { FlowLevel } from "@/generated/prisma/client";
 
 import { ensureCycleForBleedingDay } from "./cycle-boundaries";
+import { purgeLimit } from "./stored-data";
 import { findOwningCycleId } from "./cycle-attribution";
 
 /** The wearables that write period days under this rule. */
@@ -63,7 +64,7 @@ export async function createSubordinatePeriodDays(
     },
   });
   const tz = user?.timezone ?? null;
-  const deletedAt = user?.cycleProfile?.dataDeletedAt;
+  const deletedAt = purgeLimit(user?.cycleProfile?.dataDeletedAt);
   const firstDay = deletedAt
     ? userDayKey(deletedAt, tz ?? DEFAULT_TIMEZONE)
     : null;

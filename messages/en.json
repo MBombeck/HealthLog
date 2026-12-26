@@ -10241,7 +10241,8 @@
       "confirmTitle": "Delete all cycle data?",
       "confirmBody": "All days, cycles, predictions, notes, your own symptoms and pregnancy details are deleted. Backups and conversations with the Coach stay. This cannot be undone.",
       "success": "Cycle data deleted",
-      "error": "Couldn't delete the cycle data."
+      "error": "Couldn't delete the cycle data.",
+      "unclear": "No clear answer from the server. Reload the page in a minute to see whether the cycle data is gone."
     },
     "symptomCategory": {
       "physical": "Physical",

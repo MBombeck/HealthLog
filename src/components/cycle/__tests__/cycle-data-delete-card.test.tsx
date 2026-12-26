@@ -40,7 +40,10 @@ function render(ui: React.ReactNode, hasCycleData?: boolean, caps = OWN) {
   state.caps = caps;
   const client = new QueryClient();
   if (hasCycleData !== undefined) {
-    client.setQueryData(queryKeys.cyclePrefs(), { hasCycleData });
+    client.setQueryData(queryKeys.cyclePrefs(), {
+      hasCycleData,
+      cycleDataDeletedAt: null,
+    });
   }
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>

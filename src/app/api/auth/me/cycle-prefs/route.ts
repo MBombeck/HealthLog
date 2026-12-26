@@ -4,7 +4,9 @@
  *  GET   /api/auth/me/cycle-prefs   — current resolved CycleProfileDTO, plus
  *                                      `hasCycleData`: whether there is
  *                                      anything for `DELETE /api/cycle/all`
- *                                      to delete, tracking on or off.
+ *                                      to delete, tracking on or off, and
+ *                                      `cycleDataDeletedAt`, which rises with
+ *                                      every such deletion.
  *  PATCH /api/auth/me/cycle-prefs   — body `{ enabled?, goal?, rawChartMode?,
  *                                      predictionEnabled?, discreetNotifications?,
  *                                      sensitiveCategoryEncryption?,
@@ -69,6 +71,7 @@ export const GET = apiHandler(async () => {
   return apiSuccess({
     ...toCycleProfileDTO(profile, resolved, ownerToday(user.timezone)),
     hasCycleData: await hasStoredCycleData(prisma, user.id, profile),
+    cycleDataDeletedAt: profile.dataDeletionMark?.toISOString() ?? null,
   });
 });
 

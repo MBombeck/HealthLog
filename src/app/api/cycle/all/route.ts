@@ -27,7 +27,6 @@
  */
 import { NextRequest } from "next/server";
 
-import { prisma } from "@/lib/db";
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
@@ -36,7 +35,9 @@ import { apiSuccess, getClientIp } from "@/lib/api-response";
 import { purgeHealthContextAiText } from "@/lib/consent/withdrawal";
 import { PREGNANCY_CLEARED } from "@/lib/cycle/pregnancy-store";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
+import { cycleDeletionMark, nextDeletionMark } from "@/lib/cycle/stored-data";
 import { stampSyncReset } from "@/lib/sync/reset";
+import { withUserRowLock } from "@/lib/user-row-lock";
 
 export const DELETE = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAuth();
@@ -44,7 +45,9 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
   // Hard delete in a transaction. Symptom links cascade off the day-log
   // delete (the schema's onDelete: Cascade). Order child-before-parent for
   // the rows that don't cascade.
-  const cleared = await prisma.$transaction(async (tx) => {
+  // Under the account's row lock: two purges at once take turns, so each
+  // leaves a later mark than the one before.
+  const cleared = await withUserRowLock(user.id, async (tx) => {
     const dayLogs = await tx.cycleDayLog.deleteMany({
       where: { userId: user.id },
     });
@@ -89,9 +92,13 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
     // pregnancy or postpartum state goes with it: left behind it kept the
     // emergency card, the report and the Coach saying "pregnant".
     const dataDeletedAt = new Date();
+    const dataDeletionMark = nextDeletionMark(
+      await cycleDeletionMark(tx, user.id),
+      dataDeletedAt,
+    );
     await tx.cycleProfile.upsert({
       where: { userId: user.id },
-      create: { userId: user.id, dataDeletedAt },
+      create: { userId: user.id, dataDeletedAt, dataDeletionMark },
       update: {
         goal: "GENERAL_HEALTH",
         typicalCycleLength: null,
@@ -99,6 +106,7 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
         lutealPhaseLength: null,
         ...PREGNANCY_CLEARED,
         dataDeletedAt,
+        dataDeletionMark,
       },
     });
     const aiText = await purgeHealthContextAiText(tx, user.id);

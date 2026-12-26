@@ -24,7 +24,40 @@ import type { PrismaClient } from "@/generated/prisma/client";
 
 import { pregnancyFieldsOf, type StoredPregnancyRow } from "./pregnancy-store";
 
-/** When the person last deleted all cycle data, or null. */
+/**
+ * The next `dataDeletionMark`: now, or just past the previous mark when the
+ * clock has not moved beyond it. Call it with the account row locked.
+ */
+export function nextDeletionMark(previous: Date | null, now: Date): Date {
+  if (previous === null || previous < now) return now;
+  return new Date(previous.getTime() + 1);
+}
+
+/** The account's `dataDeletionMark`, or null before the first deletion. */
+export async function cycleDeletionMark(
+  db: Pick<PrismaClient, "cycleProfile">,
+  userId: string,
+): Promise<Date | null> {
+  const profile = await db.cycleProfile.findUnique({
+    where: { userId },
+    select: { dataDeletionMark: true },
+  });
+  return profile?.dataDeletionMark ?? null;
+}
+
+/**
+ * The purge as a limit for a sync. One that lies ahead was written by a clock
+ * that has since been set back; it says nothing about what came before, and
+ * holding entries against it would drop new ones.
+ */
+export function purgeLimit(
+  deletedAt: Date | null | undefined,
+  now: Date = new Date(),
+): Date | null {
+  return deletedAt && deletedAt <= now ? deletedAt : null;
+}
+
+/** The limit a sync is held against, or null. */
 export async function cycleDataDeletedAt(
   db: Pick<PrismaClient, "cycleProfile">,
   userId: string,
@@ -33,7 +66,7 @@ export async function cycleDataDeletedAt(
     where: { userId },
     select: { dataDeletedAt: true },
   });
-  return profile?.dataDeletedAt ?? null;
+  return purgeLimit(profile?.dataDeletedAt);
 }
 
 /**

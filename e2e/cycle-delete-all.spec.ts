@@ -9,7 +9,11 @@ import { STORAGE_STATE_PATH } from "./setup/global-setup";
  * read behind the card are mocked, so the shared account keeps its rows; the
  * route is held by `tests/integration/cycle-purge.test.ts`.
  */
-async function mockCycleData(page: Page, deleteStatus: number) {
+async function mockCycleData(
+  page: Page,
+  deleteStatus: number,
+  wentThrough: boolean,
+) {
   const calls = { deletes: 0 };
   let stored = true;
   await page.route("**/api/auth/me", async (route) => {
@@ -24,12 +28,20 @@ async function mockCycleData(page: Page, deleteStatus: number) {
     });
   });
   await page.route("**/api/auth/me/cycle-prefs", (route) =>
-    route.fulfill({ json: { data: { hasCycleData: stored }, error: null } }),
+    route.fulfill({
+      json: {
+        data: {
+          hasCycleData: stored,
+          cycleDataDeletedAt: stored ? null : "2026-01-02T03:04:05.678Z",
+        },
+        error: null,
+      },
+    }),
   );
   await page.route("**/api/cycle/all", (route) => {
     calls.deletes += 1;
-    // The rows are gone either way: a gateway can time out after the delete.
-    stored = false;
+    // A gateway can time out before the delete or after it.
+    if (wentThrough) stored = false;
     return route.fulfill({
       status: deleteStatus,
       json:
@@ -48,7 +60,7 @@ test.describe("delete all cycle data with tracking off", () => {
     test(`asks first, deletes once, and the card goes (answer ${status})`, async ({
       page,
     }) => {
-      const calls = await mockCycleData(page, status);
+      const calls = await mockCycleData(page, status, true);
       await page.goto("/settings/advanced");
       const card = page.locator('[data-slot="cycle-data-delete-card"]');
       await card.locator('[data-slot="cycle-data-delete-trigger"]').click();
@@ -60,6 +72,23 @@ test.describe("delete all cycle data with tracking off", () => {
       await expect(dialog).toBeHidden();
       await expect(card).toHaveCount(0);
       expect(calls.deletes).toBe(1);
+      await expect(page.getByText("Cycle data deleted")).toBeVisible();
     });
   }
+
+  test("says so when the answer leaves it open, and does not repeat it", async ({
+    page,
+  }) => {
+    const calls = await mockCycleData(page, 504, false);
+    await page.goto("/settings/advanced");
+    await page.locator('[data-slot="cycle-data-delete-trigger"]').click();
+    await page.locator('[data-slot="cycle-data-delete-confirm"]').click();
+    await expect(
+      page.getByText("No clear answer from the server"),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-slot="cycle-data-delete-card"]'),
+    ).toBeVisible();
+    expect(calls.deletes).toBe(1);
+  });
 });
