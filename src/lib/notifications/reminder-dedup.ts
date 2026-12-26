@@ -55,6 +55,11 @@ export const CONFIG_NOTICE_EVENT_TYPE = "ADMIN_CONFIG_NOTICE";
  * different doses. Over-suppression is the failure mode this whole change
  * risks introducing, so the key stays at least as fine as the ledger it
  * replaces.
+ *
+ * `snoozedAt` is the instant of the snooze that answered this slot's
+ * reminder, when one did. "Remind me later" asks for the reminder again, so
+ * each snooze opens a claim of its own: the phase the dose is in then goes
+ * out once more, and once only. Null leaves the key unchanged.
  */
 export function medicationReminderDedupKey(input: {
   medicationId: string;
@@ -62,6 +67,7 @@ export function medicationReminderDedupKey(input: {
   slotTime: string;
   phase: string;
   localDate: string;
+  snoozedAt?: Date | null;
 }): string {
   return [
     "med",
@@ -70,6 +76,7 @@ export function medicationReminderDedupKey(input: {
     input.slotTime,
     input.phase,
     input.localDate,
+    ...(input.snoozedAt ? [`snooze-${input.snoozedAt.getTime()}`] : []),
   ].join(":");
 }
 

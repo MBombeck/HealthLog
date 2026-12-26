@@ -151,16 +151,19 @@ export async function markMedicationTaken(
     // and compliance punished a dose the user explicitly confirmed.
     // Prefer the reminder's own slot (the message names the dose it fired
     // for); fall back to band attribution on the tap instant.
-    let canonicalSlot: Date | null = reminderSlot;
-    if (canonicalSlot === null) {
-      const attribution = await resolveSlotForWriteByBand({
-        userId,
-        medicationId: medication.id,
-        userTz: tz,
-        takenAt,
-      });
-      canonicalSlot = attribution.slotInstant;
-    }
+    const { slotInstant: bandSlot } = await resolveSlotForWriteByBand({
+      userId,
+      medicationId: medication.id,
+      userTz: tz,
+      takenAt,
+    });
+    const canonicalSlot = reminderSlot ?? bandSlot;
+    // "Missed" is said after the dose's window has closed, so a tap on it
+    // lies outside that window, in none or in the next dose's. Pinned, the
+    // take stays on the dose the message named; unpinned, the ledger and the
+    // reminders would place it by its clock time.
+    const attributionSource =
+      canonicalSlot?.getTime() === bandSlot?.getTime() ? "AUTO" : "USER_PIN";
 
     // The intake write and the snooze reset commit atomically — a
     // recorded dose must never leave the medication snoozed-out of its
@@ -191,7 +194,7 @@ export async function markMedicationTaken(
           isExplicitSkip: false,
           idempotencyKey,
           createSource: "REMINDER",
-          attributionSource: "AUTO",
+          attributionSource,
           takenVia: "TELEGRAM",
         });
         slotScheduledFor = applied.row.scheduledFor;
