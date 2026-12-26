@@ -26,6 +26,7 @@ import type {
 import { assertInstantSql } from "@/lib/analytics/request-clock-sql";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import {
   getSourceLadder,
   parseSourcePriority,
@@ -68,6 +69,7 @@ export const RANKED_TYPES: readonly MeasurementType[] = [
   "BASAL_ENERGY_BURNED",
   "WALKING_RUNNING_DISTANCE",
   "FLIGHTS_CLIMBED",
+  ...PAP_TYPES,
 ];
 
 /** Whether `type` carries a source ladder a day read can pick by. */

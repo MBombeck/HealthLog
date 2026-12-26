@@ -49,6 +49,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useTranslations } from "@/lib/i18n/context";
+import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import { MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS } from "@/lib/i18n/source-labels";
 import { queryKeys, refetchInactiveDailyReads } from "@/lib/query-keys";
 import {
@@ -139,6 +140,7 @@ const METRIC_LABEL_KEYS: Record<SourcePriorityMetricKey, string> = {
   stressLevel: "settings.sections.sources.metrics.stressLevel",
   trainingReadiness: "settings.sections.sources.metrics.trainingReadiness",
   acuteTrainingLoad: "settings.sections.sources.metrics.acuteTrainingLoad",
+  sleepApnea: "reportSelection.groupSleepApnea",
 };
 
 /**
@@ -174,6 +176,7 @@ const METRIC_TYPES: Record<
   stressLevel: ["STRESS_LEVEL"],
   trainingReadiness: ["TRAINING_READINESS"],
   acuteTrainingLoad: ["ACUTE_TRAINING_LOAD"],
+  sleepApnea: [...PAP_TYPES],
 };
 
 const DEVICE_TYPE_LABEL_KEYS: Record<DeviceType, string> = {
