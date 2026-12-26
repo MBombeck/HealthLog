@@ -1,12 +1,14 @@
 /**
  * Apple's own workout zones, against real Postgres: sent with a new workout,
  * attached to a stored one, read back in the same shape, refused per entry
- * when they are malformed, and carried by a backup.
+ * when they are malformed, and carried by a backup. A batch the database
+ * refuses one workout of is written entry by entry, and the zones land there
+ * too.
  */
 import { gzipSync } from "node:zlib";
 
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.ENCRYPTION_KEY =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -297,5 +299,78 @@ describe("Apple's workout zones", () => {
       ((await bomb.json()) as { meta?: { errorCode?: string } }).meta
         ?.errorCode,
     ).toBe("workout.batch.payload_too_large");
+  });
+});
+
+describe("zones in a batch the database refuses a workout of", () => {
+  const allow = () =>
+    prisma.$executeRawUnsafe(
+      `DROP FUNCTION IF EXISTS test_refuse_workout() CASCADE`,
+    );
+  /** Fail every write of the workout `bad` with `sqlstate`. */
+  async function refuse(sqlstate: string) {
+    await prisma.$executeRawUnsafe(`
+      CREATE FUNCTION test_refuse_workout() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      BEGIN
+        IF NEW.external_id = 'bad' THEN
+          RAISE EXCEPTION 'refused' USING ERRCODE = '${sqlstate}';
+        END IF;
+        RETURN NEW;
+      END $fn$`);
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER test_refuse_workout BEFORE INSERT OR UPDATE ON "workouts"
+         FOR EACH ROW EXECUTE FUNCTION test_refuse_workout()`,
+    );
+  }
+  beforeEach(allow);
+  afterEach(allow);
+
+  const batch = [
+    run("bad", { heartRateZones: ZONES }, 11),
+    run("old", { heartRateZones: ZONES }, 12),
+    run("new", { heartRateZones: ZONES }, 13),
+    run("had", { heartRateZones: { ...ZONES, source: "system" } }, 14),
+  ];
+
+  it("attaches them to the stored neighbour and says so", async () => {
+    await post(run("old", {}, 12), run("had", { heartRateZones: ZONES }, 14));
+    await refuse("23514");
+    expect(await post(...batch)).toEqual([
+      "skipped:unwritable",
+      "enriched",
+      "inserted",
+      "duplicate",
+    ]);
+    for (const id of ["old", "new", "had"]) {
+      expect((await stored(id)).heartRateZones).toEqual(STORED);
+    }
+    expect(await prisma.workout.count({ where: { userId } })).toBe(3);
+  });
+
+  it("leaves out only the workout whose late zones are refused", async () => {
+    await post(run("bad", {}, 11), run("old", {}, 12));
+    await refuse("23514");
+    expect(await post(batch[0], batch[1])).toEqual([
+      "skipped:unwritable",
+      "enriched",
+    ]);
+    expect((await stored("bad")).heartRateZones).toBeNull();
+    expect((await stored("old")).heartRateZones).toEqual(STORED);
+  });
+
+  it("answers 5xx on a passing failure and lands them on the next send", async () => {
+    await post(run("old", {}, 12), run("had", { heartRateZones: ZONES }, 14));
+    await refuse("40P01");
+    const failed = await send(JSON.stringify({ workouts: batch }));
+    expect(failed.status).toBeGreaterThanOrEqual(500);
+    expect((await stored("old")).heartRateZones).toBeNull();
+    await allow();
+    expect(await post(...batch)).toEqual([
+      "inserted",
+      "enriched",
+      "inserted",
+      "duplicate",
+    ]);
+    expect((await stored("old")).heartRateZones).toEqual(STORED);
   });
 });
