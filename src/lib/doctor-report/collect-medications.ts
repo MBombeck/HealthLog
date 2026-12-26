@@ -13,7 +13,10 @@ import {
   medicationCourseOverWhere,
   pauseErasInCourse,
 } from "@/lib/medications/medication-active";
-import { readRollingAnchors } from "@/lib/medications/adherence";
+import {
+  dosesOfWindowWhere,
+  readRollingAnchors,
+} from "@/lib/medications/adherence";
 import { lastDayEnd } from "@/lib/doctor-report-range";
 import { dateOnlyAtNoonUtc, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
@@ -78,8 +81,10 @@ export async function findReportMedications(
               intakeEvents: {
                 some: {
                   deletedAt: null,
-                  scheduledFor: { gte: start, lte: end },
-                  OR: [{ takenAt: { not: null } }, { skipped: true }],
+                  AND: [
+                    dosesOfWindowWhere(start, end),
+                    { OR: [{ takenAt: { not: null } }, { skipped: true }] },
+                  ],
                 },
               },
             },
@@ -102,7 +107,7 @@ export async function findReportMedications(
           intakeEvents: {
             some: {
               deletedAt: null,
-              scheduledFor: { gte: start, lte: end },
+              ...dosesOfWindowWhere(start, end),
             },
           },
         },
@@ -218,13 +223,13 @@ function stoppedWithoutDate(
   );
 }
 
-/** The window's scheduled doses with the medication fields the report prints. */
+/** The window's doses with the medication fields the report prints. */
 export function findReportIntakeEvents(userId: string, start: Date, end: Date) {
   return prisma.medicationIntakeEvent.findMany({
     where: {
       userId,
       deletedAt: null,
-      scheduledFor: { gte: start, lte: end },
+      ...dosesOfWindowWhere(start, end),
     },
     include: {
       medication: {

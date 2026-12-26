@@ -348,19 +348,9 @@ function composeDoseLedger(input: {
   // its real time, but the ledger reads `scheduledFor` for the membership
   // partition, so filter on the stored anchor (a take snapped to an
   // out-of-window slot is excluded, matching the compliance read).
-  const historyIntakes: HistoryIntake[] = mapped
-    .filter((e) => e.scheduledFor >= from && e.scheduledFor <= horizon)
-    .map((e) => ({
-      id: e.id,
-      scheduledFor: e.scheduledFor,
-      takenAt: e.takenAt,
-      skipped: e.skipped,
-      autoMissed: e.autoMissed,
-      pinned: e.pinned,
-      doseTaken: e.doseTaken,
-      source: e.source,
-      autoRecorded: e.autoRecorded,
-    }));
+  const historyIntakes: HistoryIntake[] = mapped.filter(
+    (e) => e.scheduledFor >= from && e.scheduledFor <= horizon,
+  );
 
   const ledger = buildExpectedLedger({
     medicationId: medication.id,
@@ -378,7 +368,7 @@ function composeDoseLedger(input: {
       .map((e) => e.takenAt as Date)
       .concat(anchorBefore ? [anchorBefore] : [])
       .sort((a, b) => a.getTime() - b.getTime()),
-    intakes: historyIntakes,
+    intakes: mapped,
   });
 
   // A skip on the open rolling dose, or a recorded miss, answers it.

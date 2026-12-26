@@ -12,7 +12,10 @@
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
-import { readRollingAnchors } from "@/lib/medications/adherence";
+import {
+  dosesOfWindowWhere,
+  readRollingAnchors,
+} from "@/lib/medications/adherence";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import {
   COURSES_COMPLIANCE_SELECT,
@@ -226,7 +229,7 @@ async function readComplianceMedications(userId: string, cutoff: Date) {
       courses: COURSES_COMPLIANCE_SELECT,
       intakeEvents: {
         // Tombstoned intake rows must never reach the Coach snapshot.
-        where: { deletedAt: null, scheduledFor: { gte: cutoff } },
+        where: { deletedAt: null, ...dosesOfWindowWhere(cutoff) },
         orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
         select: {
           scheduledFor: true,

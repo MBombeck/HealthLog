@@ -54,7 +54,10 @@ export interface ExpectedLedgerInput {
   now: Date;
   /** Non-skipped takes a rolling grid anchors on, ascending. */
   intakeInstants: Date[];
-  /** The rows to place on the slots. */
+  /**
+   * The rows to place on the slots. Those due outside the range are left out,
+   * except a rolling dose due before it and taken in it.
+   */
   intakes: HistoryIntake[];
 }
 
@@ -114,13 +117,22 @@ export function buildExpectedLedger(
     intakeInstants,
   }).filter((g) => g.hasExpectedSlots);
   const bands = expectedBands(groups);
+  // A rolling plan's slot is the take itself, also when the dose was due
+  // before the range: without its row the slot would read as missed.
+  const slotInstants = new Set(bands.map((b) => b.at.getTime()));
+  const inRange = (i: HistoryIntake) =>
+    i.scheduledFor <= to &&
+    (i.scheduledFor >= from ||
+      (i.takenAt !== null && slotInstants.has(i.takenAt.getTime())));
 
   const rows = reconstructDoseHistory(
     bands,
     // A placeholder or an automatic miss on a paused slot records nothing;
     // without its slot it would come back as an off-schedule row.
     intakes.filter(
-      (i) => i.takenAt !== null || i.skipped || !paused(i.scheduledFor),
+      (i) =>
+        inRange(i) &&
+        (i.takenAt !== null || i.skipped || !paused(i.scheduledFor)),
     ),
     now,
     plan.createdAt,

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
-const { COMPLIANCE_MEDICATION_INCLUDE } =
+const { COMPLIANCE_MEDICATION_INCLUDE, countRecentDoses } =
   await import("@/lib/medications/adherence");
 const { buildCompliancePayload } =
   await import("@/lib/medications/compliance-payload");
@@ -33,10 +33,30 @@ afterEach(() => {
 });
 
 it.each([
-  // [days since the last weekly injection, taken and missed over 30 days]
-  [33, { taken: 0, missed: 1 }],
-  [20, { taken: 2, missed: 1 }],
-])("a weekly injection last given %i days ago", async (gap, expected) => {
+  // [days since each weekly injection, taken and missed over 30 days]
+  [[33, 40, 47, 54], { taken: 0, missed: 1 }],
+  [[20, 27, 34, 41], { taken: 2, missed: 1 }],
+])("a weekly injection given %j days ago", async (given, expected) => {
+  await expectOneRate(
+    given.map((d) => ({ due: d, given: d })),
+    expected,
+  );
+});
+
+it("a weekly injection due before the window and given inside it", async () => {
+  await expectOneRate(
+    [45, 38, 31, 22, 15, 8, 1].map((due) => ({
+      due,
+      given: due === 31 ? 29 : due,
+    })),
+    { taken: 5, missed: 0 },
+  );
+});
+
+async function expectOneRate(
+  doses: Array<{ due: number; given: number }>,
+  expected: { taken: number; missed: number },
+) {
   const prisma = getPrismaClient();
   const user = await prisma.user.create({
     data: {
@@ -46,9 +66,8 @@ it.each([
       locale: "en",
     },
   });
-  const takes = [0, 7, 14, 21].map(
-    (d) => new Date(Date.parse("2026-07-27T07:00:00Z") - (gap + d) * DAY),
-  );
+  const daysAgo = (days: number) =>
+    new Date(Date.parse("2026-07-27T07:00:00Z") - days * DAY);
   const medication = await prisma.medication.create({
     data: {
       userId: user.id,
@@ -67,10 +86,10 @@ it.each([
         },
       },
       intakeEvents: {
-        create: takes.map((at) => ({
+        create: doses.map(({ due, given }) => ({
           userId: user.id,
-          scheduledFor: at,
-          takenAt: at,
+          scheduledFor: daysAgo(due),
+          takenAt: daysAgo(given),
           source: "WEB" as const,
         })),
       },
@@ -93,12 +112,20 @@ it.each([
   const report = await collectDoctorReportData(
     user.id,
     { start: new Date(NOW.getTime() - 30 * DAY), end: NOW, days: 30 },
-    selectionFromLeaves(["MEDICATION_LIST", "MEDICATION_COMPLIANCE"]),
+    selectionFromLeaves([
+      "MEDICATION_LIST",
+      "MEDICATION_COMPLIANCE",
+      "MEDICATION_ADMINISTRATIONS",
+    ]),
   );
   expect(report.compliance).toMatchObject({ [medication.id]: expected });
+  expect(report.medicationAdministrations).toHaveLength(expected.taken);
+  expect(
+    await countRecentDoses({ userId: user.id, userTz: TZ, now: NOW, days: 30 }),
+  ).toEqual(expected);
 
   const { sections } = await buildCoachSnapshot(user.id, {
     window: "last30days",
   });
   expect(sections.compliance).toMatchObject({ scheduled: [expected] });
-});
+}

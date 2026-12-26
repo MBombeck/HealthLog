@@ -112,6 +112,29 @@ export async function readAdherence(input: {
 }
 
 /**
+ * The intake rows of a window: the doses due in it, and of a rolling plan
+ * also one due before it and taken in it. That plan's slot is the take, so
+ * the card counts the dose on the day it was taken.
+ */
+export function dosesOfWindowWhere(
+  from: Date,
+  to?: Date,
+): Prisma.MedicationIntakeEventWhereInput {
+  return {
+    OR: [
+      { scheduledFor: { gte: from, lte: to } },
+      {
+        scheduledFor: { lt: from },
+        takenAt: { gte: from, lte: to },
+        medication: {
+          schedules: { some: { rollingIntervalDays: { not: null } } },
+        },
+      },
+    ],
+  };
+}
+
+/**
  * The last take before `before` of each medication on a rolling plan. The plan
  * counts from it, so a reader of a shorter window needs it beside the
  * window's own rows: without it the first dose due inside the window is not
