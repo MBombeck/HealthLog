@@ -39,6 +39,16 @@ describe("countBatchResults", () => {
     });
   });
 
+  it("adds up the rows refused inside items that landed", () => {
+    const refusedRows = { count: 3, reason: "unwritable" };
+    const counts = countBatchResults([
+      { ...result("inserted"), refusedRows },
+      { ...result("updated"), refusedRows },
+      result("inserted"),
+    ]);
+    expect(counts.rowsRefused).toBe(6);
+  });
+
   it("keeps every key at zero for an empty batch", () => {
     const counts = countBatchResults([]);
     expect(Object.keys(counts.byStatus).sort()).toEqual(

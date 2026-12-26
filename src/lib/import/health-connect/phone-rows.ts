@@ -11,6 +11,7 @@ import type {
 import {
   otherPhones,
   settlePhoneFigures,
+  type SettledFigures,
   type PhoneFigure,
   type SendingPhone,
   type ShownFigure,
@@ -79,7 +80,7 @@ export class PhoneRows {
    * phones (`phone-figures.ts`), or why the day keeps what it holds. A total
    * the server does not take (out of range, or kept out by the person) passes
    * through as sent and is refused below. `stored` is each day's row, a
-   * tombstone included.
+   * tombstone included. The caller `keep`s the figures once it wrote the rows.
    */
   async settledDayTotals(
     tx: Prisma.TransactionClient,
@@ -87,9 +88,13 @@ export class PhoneRows {
     days: readonly DayTotal[],
     measuredAt: readonly Date[],
     stored: ReadonlyArray<StoredDayTotal | undefined>,
-  ): Promise<Array<ReadTotal | { reason: DayTotalRefusal }>> {
+  ): Promise<{
+    days: Array<ReadTotal | { reason: DayTotalRefusal }>;
+    keep: SettledFigures["keep"];
+  }> {
     const out: Array<ReadTotal | { reason: DayTotalRefusal }> = [...days];
-    if (days.every((d) => d.settled)) return out;
+    if (days.every((d) => d.settled))
+      return { days: out, keep: async () => {} };
     const { excluded } = await withoutExcludedReadings(
       tx,
       measuredAt,
@@ -115,7 +120,7 @@ export class PhoneRows {
         live: row.deletedAt === null,
       });
     }
-    const settled = await settlePhoneFigures(
+    const { figures, keep } = await settlePhoneFigures(
       tx,
       this.userId,
       this.phone,
@@ -124,7 +129,7 @@ export class PhoneRows {
       shown,
     );
     taken.forEach((i, at) => {
-      const { value, computedAt, refusal } = settled[at]!;
+      const { value, computedAt, refusal } = figures[at]!;
       const { dayKey, replaces } = days[i]!;
       out[i] = refusal
         ? { reason: refusal }
@@ -137,6 +142,6 @@ export class PhoneRows {
             emptied: value === 0 && replaces !== undefined,
           };
     });
-    return out;
+    return { days: out, keep };
   }
 }

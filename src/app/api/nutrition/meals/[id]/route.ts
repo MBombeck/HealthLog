@@ -19,6 +19,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import { mealDeletionByPerson } from "@/lib/nutrition/meals/import-keys";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
@@ -43,9 +44,9 @@ export const DELETE = apiHandler(
       });
     }
     // A Health Connect day total is derived from its meals: the day the meal
-    // was eaten is computed again without it, in the same transaction, so a
-    // failed refresh leaves the meal in place and the delete can be retried.
-    const changed = await prisma.$transaction(async (tx) => {
+    // was eaten is computed again without it, in the same transaction and
+    // under the lock the meals are written with, so a failed refresh leaves the meal in place and the delete can be retried.
+    const changed = await underMeasurementLock(prisma, user.id, async (tx) => {
       await tx.mealEntry.updateMany({
         where: { id, userId: user.id, deletedAt: null },
         data: mealDeletionByPerson(),

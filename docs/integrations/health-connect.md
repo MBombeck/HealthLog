@@ -647,6 +647,14 @@ The remembered totals belong to the phone that sent them. The app keeps them
 out of every backup and device transfer; on a new or restored phone there are
 none, and it sends `null`.
 
+A meal follows the same thought. When `state` lists `meal-replaces`, every
+`NutritionRecord` carries `replaces`, and the result of a stored one then
+carries the meal's `state`, an opaque name for what it holds. `replaces` is the
+`state` this phone last got for the record, a list of at most four after a lost
+answer, or `null`. A record that would take a nutrient or part of one out of
+the stored meal without naming its state is answered `skipped`, reason
+`would_lose_nutrients`, and the meal and the day's total stay as they are.
+
 An answer in a 200 is final for the app, so a record the server turned away
 does not come again by itself. When the server wants it after all, `state`
 says so under `rereads`: per record type or aggregate metric a `key` and
@@ -656,7 +664,7 @@ where it is. The server asks after a Health Connect exclusion is removed
 (what it kept out), after a backup is restored (what arrived since the backup)
 and, once with the update to 1.51, for the meals sent before it took all of
 their nutrients. Old meals are asked for 75 days back at most, because
-HealthLog remembers a deleted meal no longer than that. It never asks a phone for something from before it was
+until 1.51 HealthLog remembered a deleted meal no longer than that. It never asks a phone for something from before it was
 paired, because that phone reads its whole history anyway, and an app that
 does not know the field ignores it.
 

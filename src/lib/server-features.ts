@@ -90,6 +90,7 @@ export const SERVER_FEATURES = [
   "dashboard.saved-tile-order",
   "care.treatment-series-conditions",
   "nutrition.meal-source-deletions",
+  "nutrition.meal-replaces",
   "measurements.stats-deletion-computed-at",
   "nutrients.computed-at",
   "nutrients.replaces",
@@ -283,6 +284,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/labs/ocr/commit rows take printedName, the name the report prints when analyte was retyped; the marker the row goes to (biomarkerId, or an existing marker analyte names) remembers it as another spelling. PATCH /api/documents/inbound/{id}/facts/{factId} keeps the same name of a retyped OBSERVATION as data.printedLabel (read-only), and the confirm remembers it by the same rule. A printed name is never remembered when it says less than the marker's own name (pH for a marker pH (urine), Bilirubin for Bilirubin, direct), is another marker's own name, is another analyte in the catalog or already reaches another marker through it, or goes to two markers in one save, and neither is one that already answered to a marker when no biomarkerId was chosen; rememberAlias false switches it off per row. The answer does not say whether a name was remembered: read aliases on GET /api/biomarkers.",
   "nutrition.meal-source-deletions":
     "A meal deleted through deletes of POST /api/nutrition/meals/batch comes back when the same source sends it again: it answers updated with its old id, instead of skipped deleted. A meal deleted in HealthLog (DELETE /api/nutrition/meals/{id}) still answers skipped deleted for good. Meals deleted through deletes before the server kept the origin come back too where its audit log proves who deleted them.",
+  "nutrition.meal-replaces":
+    "Every result of POST /api/nutrition/meals/batch but skipped carries state, an opaque name for what the meal now holds, and an entry takes an optional replaces: the state this device last got for the meal, a list of up to four when an answer got lost, or null when it holds none. An entry that would take a nutrient or part of one out of the stored meal answers skipped with reason would_lose_nutrients unless it names the stored state; settled for the device, which neither sends it again nor remembers it as sent. Without the field an entry replaces the meal whole and the reason never comes.",
   "measurements.stats-deletion-computed-at":
     "DELETE /api/measurements/by-external-ids takes an optional computedAt (ISO 8601): when the phone found the stats: rows of the list empty. A stats: total or heart-rate window sent later with an earlier computedAt answers skipped with reason stale instead of bringing the row back, and a row computed after it is not deleted. Without the key the field is refused with 422.",
   "nutrients.computed-at":

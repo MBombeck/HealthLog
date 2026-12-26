@@ -310,6 +310,43 @@ describe("a day's total with two phones", () => {
   });
 });
 
+describe("a total the database does not take for the day's row", () => {
+  it.each([
+    ["steps", "measurements", "value = 9000", () => steps(9000)],
+    ["water", "nutrient_intake_days", "amount = 3000", () => water(3)],
+  ] as const)(
+    "is not remembered as the phone's either: %s",
+    async (_name, table, refused, tooMuch) => {
+      const a = await account();
+      await withNutrients(a);
+      const main = await pairPhone(a, "Main");
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "${table}" ADD CONSTRAINT test_refused CHECK (NOT (${refused}))`,
+      );
+      try {
+        expect(await send(main, tooMuch())).toEqual(["unwritable"]);
+      } finally {
+        await prisma.$executeRawUnsafe(
+          `ALTER TABLE "${table}" DROP CONSTRAINT test_refused`,
+        );
+      }
+      expect(
+        await prisma.healthConnectPhoneFigure.count({
+          where: { userId: a.user.id },
+        }),
+      ).toBe(0);
+      // Another phone's smaller day is the day, not the figure never shown.
+      const spare = await pairPhone(a, "Spare");
+      expect(await send(spare, steps(400), water(0.4))).toEqual([
+        "inserted",
+        "inserted",
+      ]);
+      expect(await shown(a, "ACTIVITY_STEPS")).toEqual([400]);
+      expect(await waterShown(a)).toEqual([400]);
+    },
+  );
+});
+
 describe("an hourly mean with two phones", () => {
   const hour = (avg: number) => ({
     metric: "HEART_RATE_BPM",
