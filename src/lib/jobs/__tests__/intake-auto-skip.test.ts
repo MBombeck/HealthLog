@@ -51,6 +51,7 @@ interface FakeIntakeRow {
 interface FakeScheduleRow {
   rrule: string | null;
   rollingIntervalDays: number | null;
+  daysOfWeek: string | null;
   doseWindows: unknown;
 }
 
@@ -164,7 +165,12 @@ const DAY_MS = 24 * HOUR_MS;
 const DAILY_MED: FakeMedication = {
   id: "med-daily",
   schedules: [
-    { rrule: "FREQ=DAILY", rollingIntervalDays: null, doseWindows: null },
+    {
+      rrule: "FREQ=DAILY",
+      rollingIntervalDays: null,
+      daysOfWeek: null,
+      doseWindows: null,
+    },
   ],
 };
 const WEEKLY_MED: FakeMedication = {
@@ -173,13 +179,21 @@ const WEEKLY_MED: FakeMedication = {
     {
       rrule: "FREQ=WEEKLY;BYDAY=MO",
       rollingIntervalDays: null,
+      daysOfWeek: null,
       doseWindows: null,
     },
   ],
 };
 const ROLLING_MED: FakeMedication = {
   id: "med-rolling",
-  schedules: [{ rrule: null, rollingIntervalDays: 7, doseWindows: null }],
+  schedules: [
+    {
+      rrule: null,
+      rollingIntervalDays: 7,
+      daysOfWeek: null,
+      doseWindows: null,
+    },
+  ],
 };
 const WINDOWED_DAILY_MED: FakeMedication = {
   id: "med-windowed",
@@ -187,6 +201,7 @@ const WINDOWED_DAILY_MED: FakeMedication = {
     {
       rrule: "FREQ=DAILY",
       rollingIntervalDays: null,
+      daysOfWeek: null,
       doseWindows: [{ timeOfDay: "08:00", start: "07:00", end: "10:00" }],
     },
   ],
@@ -243,10 +258,30 @@ describe("medicationAutoMissDelayMs", () => {
     );
   });
 
+  it("waits out the days of a plan that names its weekdays or its interval", () => {
+    // The reminders and the card call these doses overdue for days; the pass
+    // closed them after one.
+    for (const plan of [
+      { rrule: null, daysOfWeek: "1" },
+      { rrule: "FREQ=DAILY;INTERVAL=3", daysOfWeek: null },
+    ]) {
+      expect(
+        medicationAutoMissDelayMs([
+          { ...plan, rollingIntervalDays: null, doseWindows: null },
+        ]),
+      ).toBe(5 * DAY_MS + HOUR_MS);
+    }
+  });
+
   it("treats a ≤1-day rolling interval as minute-scale (24 h floor)", () => {
     expect(
       medicationAutoMissDelayMs([
-        { rrule: null, rollingIntervalDays: 1, doseWindows: null },
+        {
+          rrule: null,
+          rollingIntervalDays: 1,
+          daysOfWeek: null,
+          doseWindows: null,
+        },
       ]),
     ).toBe(24 * HOUR_MS);
   });
