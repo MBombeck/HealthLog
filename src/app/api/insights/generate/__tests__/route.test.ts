@@ -163,6 +163,8 @@ import { NextRequest } from "next/server";
 
 import { GET, POST, resolveInsightsRateLimit } from "../route";
 import { enqueueStatusRefillForUser } from "@/lib/insights/comprehensive-generate";
+import { buildBriefingIllnessCycleContext } from "@/lib/insights/illness-cycle-briefing";
+import { pregnancyContext } from "@/lib/insights/__tests__/pregnancy-context-fixture";
 import { resolveProviderChain } from "@/lib/ai/provider";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/db";
@@ -525,6 +527,22 @@ describe("POST /api/insights/generate — cache write (v1.16.8)", () => {
     // The cache row records the language it was written in, so a reader
     // in another language is never served this text.
     expect(args.data.insightsCachedLocale).toBe("en");
+  });
+
+  it("fingerprints a recorded pregnancy", async () => {
+    const fingerprint = async () => {
+      vi.mocked(prisma.user.updateMany).mockClear();
+      makeWorkingProvider();
+      await POST(new NextRequest(jsonRequest({ force: true })));
+      const [args] = vi.mocked(prisma.user.updateMany).mock.calls[0];
+      return args.data.insightsSnapshotHash;
+    };
+    const without = await fingerprint();
+    vi.mocked(buildBriefingIllnessCycleContext).mockResolvedValueOnce(
+      pregnancyContext("PREGNANT"),
+    );
+    expect(await fingerprint()).not.toBe(without);
+    expect(await fingerprint()).toBe(without);
   });
 
   it("serialises the feature set in the reader's units", async () => {

@@ -13,7 +13,8 @@
  *     Idempotency-Key, stores every entry once.
  *
  * The lock is real: another connection holds the entries' table against
- * writers past a statement timeout of one second. A batch gives up on the
+ * writers past a statement timeout of one second, which stands only while the
+ * table is held: under load a healthy batch can take that long. A batch gives up on the
  * first wait: with four entries each waiting its own second it would take
  * four, and with the timeout of production, minutes.
  */
@@ -27,15 +28,18 @@ import {
   vi,
 } from "vitest";
 
-const TIMEOUT_MS = vi.hoisted(() => {
+/** The statement timeout while a table is held, and at any other time. */
+const TIMEOUT_MS = 1_000;
+const CALM_TIMEOUT_MS = vi.hoisted(() => {
   // Read once, when `@/lib/db` builds its pool; hoisted above every import.
-  process.env.DATABASE_STATEMENT_TIMEOUT_MS = "1000";
-  return 1000;
+  process.env.DATABASE_STATEMENT_TIMEOUT_MS = "5000";
+  return 5_000;
 });
 
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
+import { getPrismaPoolMax, prisma } from "@/lib/db";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
@@ -64,6 +68,18 @@ const other = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
 });
 
+/** Set the app's statement timeout on every connection of its pool. */
+async function setStatementTimeout(ms: number) {
+  // Each statement keeps its connection busy, so each one gets another.
+  await Promise.all(
+    Array.from(
+      { length: getPrismaPoolMax() },
+      () =>
+        prisma.$queryRaw`SELECT set_config('statement_timeout', ${String(ms)}, false), pg_sleep(0.2)::text`,
+    ),
+  );
+}
+
 /** Keep writers off `table` while `during` runs. */
 async function whileLocked<T>(
   table: string,
@@ -72,7 +88,12 @@ async function whileLocked<T>(
   return other.$transaction(
     async (tx) => {
       await tx.$executeRawUnsafe(`LOCK TABLE "${table}" IN SHARE MODE`);
-      return during();
+      await setStatementTimeout(TIMEOUT_MS);
+      try {
+        return await during();
+      } finally {
+        await setStatementTimeout(CALM_TIMEOUT_MS);
+      }
     },
     { timeout: 50_000 },
   );
@@ -152,9 +173,13 @@ function expectSentAgain(
 describe.each(PHONE_BATCH_CASES)("$name", (c) => {
   it("is sent again after a lock timeout, and stored once", async () => {
     const { user, send } = await phone(c);
-    const started = Date.now();
-    const waited = await whileLocked(c.table, () => send(true));
-    const took = Date.now() - started;
+    let took = 0;
+    const waited = await whileLocked(c.table, async () => {
+      const started = Date.now();
+      const answer = await send(true);
+      took = Date.now() - started;
+      return answer;
+    });
     expectSentAgain(c, waited);
     expect(took).toBeGreaterThanOrEqual(TIMEOUT_MS);
     if (c.entries > 1) expect(took).toBeLessThan(3 * TIMEOUT_MS);

@@ -55,9 +55,11 @@ export interface OcrCommitRowInput {
   takenAt: string;
   /**
    * v1.43 — the marker the person chose on the review screen; the server then
-   * remembers the analyte as its alias. Absent for an automatic match.
+   * remembers the printed name as its alias. Absent for an automatic match.
    */
   biomarkerId?: string;
+  /** The name the report prints, when the person typed over it. */
+  printedName?: string;
 }
 
 export interface OcrCommitResult extends OcrCommitResponseDto {

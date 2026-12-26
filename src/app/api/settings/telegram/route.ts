@@ -8,9 +8,9 @@ import {
   sanitiseZodIssues,
 } from "@/lib/api-response";
 import { decrypt, encrypt } from "@/lib/crypto";
-import { deleteTelegramWebhook } from "@/lib/telegram";
 import {
   registerTelegramWebhook,
+  releaseTelegramWebhook,
   telegramWebhookState,
   webhookColumnsFor,
   type TelegramWebhookOutcome,
@@ -185,7 +185,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     });
 
     if (!enabled && currentTokenPlain) {
-      await deleteTelegramWebhook(currentTokenPlain).catch(() => {});
+      await releaseTelegramWebhook(currentTokenPlain).catch(() => {});
     }
 
     annotate({
@@ -290,7 +290,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   });
 
   if (!enabled && tokenForWebhook) {
-    await deleteTelegramWebhook(tokenForWebhook).catch(() => {});
+    await releaseTelegramWebhook(tokenForWebhook).catch(() => {});
   }
 
   annotate({

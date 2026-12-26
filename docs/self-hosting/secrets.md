@@ -35,7 +35,7 @@ out of `docker inspect` and out of the platform's environment editor.
 | `BACKUP_S3_SECRET_KEY`            | Bucket secret key                                |
 | `WITHINGS_WEBHOOK_SECRET`         | Withings webhook secret                          |
 | `WHOOP_WEBHOOK_SECRET`            | WHOOP webhook secret                             |
-| `TELEGRAM_WEBHOOK_SECRET`         | Telegram webhook secret                          |
+| `TELEGRAM_WEBHOOK_SECRET`         | Telegram webhook secret (optional)               |
 | `DEPLOY_WEBHOOK_SECRET`           | Deploy webhook secret                            |
 | `POLAR_CLIENT_SECRET`             | Polar OAuth client secret                        |
 | `OURA_CLIENT_SECRET`              | Oura OAuth client secret                         |
