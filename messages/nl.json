@@ -287,7 +287,11 @@
       "practitioner-not-found": "Deze praktijk of arts bestaat niet meer. Kies een andere of geen.",
       "reminder-not-found": "Deze controle bestaat niet meer. Kies een andere of geen.",
       "reminder-conflict": "Een gepland bezoek kan geen controle afsluiten, want het heeft nog niet plaatsgevonden.",
-      "series-not-found": "Deze behandelreeks bestaat niet meer. Kies een andere of geen."
+      "series-not-found": "Deze behandelreeks bestaat niet meer. Kies een andere of geen.",
+      "question-not-found": "Deze vraag bestaat niet meer. Laad het bezoek opnieuw.",
+      "questions-changed": "De vragen zijn gewijzigd sinds je het bezoek opende. Laad het opnieuw en probeer het nog eens.",
+      "questions-limit": "Een bezoek bevat hoogstens 50 vragen.",
+      "questions-locked": "Vragen kun je alleen wijzigen zolang het bezoek gepland is."
     },
     "vaccination": {
       "invalid": "Controleer de gegevens van de vaccinatie en probeer het opnieuw.",
@@ -13943,6 +13947,7 @@
       "illnessEpisodeRestore": "{name} heeft een ziekteregistratie hersteld",
       "encounterVisitCreate": "{name} heeft een bezoek toegevoegd",
       "encounterVisitUpdate": "{name} heeft een bezoek bewerkt",
+      "encounterQuestionsUpdate": "{name} heeft de vragen bij een bezoek gewijzigd",
       "encounterVisitDelete": "{name} heeft een bezoek verwijderd",
       "encounterVisitRestore": "{name} heeft een bezoek hersteld",
       "vaccinationRecordCreate": "{name} heeft een vaccinatie toegevoegd",
@@ -14218,6 +14223,12 @@
       "linkLabResults": "Labuitslagen",
       "linkConditions": "Aandoeningen",
       "linkNothingToOffer": "Nog niets om te koppelen."
+    },
+    "questions": {
+      "title": "Vragen voor het bezoek",
+      "add": "Vraag toevoegen",
+      "saveFailed": "De vraag kon niet worden opgeslagen.",
+      "none": "Geen"
     },
     "deleteTitle": "Dit bezoek verwijderen?",
     "deleteDescription": "De registratie wordt verwijderd. Als het bezoek gepland is, stopt ook de bijbehorende herinnering.",

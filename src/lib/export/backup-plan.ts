@@ -177,6 +177,7 @@ export const BACKED_UP_MODELS = [
   "TreatmentSeries",
   "TreatmentSeriesConditionLink",
   "Encounter",
+  "EncounterQuestion",
   "EncounterDocumentLink",
   "EncounterLabLink",
   "EncounterConditionLink",
@@ -283,6 +284,8 @@ export const BACKUP_WRITER_FILES: readonly string[] = [
   // relation-shaped proof would be attributed to whichever one a matcher found
   // first — the `symptomLinks` confusion, avoided by construction.
   "src/lib/export/visits-backup.ts",
+  // The questions of a visit, riding inside it both ways.
+  "src/lib/export/visit-questions-backup.ts",
   // Treatment series, the visits section's second half, same arrangement.
   "src/lib/export/treatment-series-backup.ts",
   // The immunization log and its document link, same arrangement for the same
@@ -437,6 +440,7 @@ export const TWO_ENDED_MODELS = [
   "TreatmentSeries",
   "TreatmentSeriesConditionLink",
   "Encounter",
+  "EncounterQuestion",
   "EncounterDocumentLink",
   "EncounterLabLink",
   "EncounterConditionLink",

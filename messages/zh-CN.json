@@ -287,7 +287,11 @@
       "practitioner-not-found": "该诊所或医生已不存在。请选择其他项或不选择。",
       "reminder-not-found": "该体检提醒已不存在。请选择其他项或不选择。",
       "reminder-conflict": "计划中的就诊无法结束一条体检提醒，因为它还没有发生。",
-      "series-not-found": "该治疗序列已不存在。请选择其他项或不选择。"
+      "series-not-found": "该治疗序列已不存在。请选择其他项或不选择。",
+      "question-not-found": "该问题已不存在。请重新加载这次就诊。",
+      "questions-changed": "打开这次就诊后，问题已有变化。请重新加载后重试。",
+      "questions-limit": "一次就诊最多可记录50个问题。",
+      "questions-locked": "只有在就诊处于计划中时才能修改问题。"
     },
     "vaccination": {
       "invalid": "请检查疫苗接种详情后重试。",
@@ -13943,6 +13947,7 @@
       "illnessEpisodeRestore": "{name} 恢复了一条疾病记录",
       "encounterVisitCreate": "{name} 添加了一次就诊",
       "encounterVisitUpdate": "{name} 编辑了一次就诊",
+      "encounterQuestionsUpdate": "{name} 修改了一次就诊的问题",
       "encounterVisitDelete": "{name} 删除了一次就诊",
       "encounterVisitRestore": "{name} 恢复了一次就诊",
       "vaccinationRecordCreate": "{name} 添加了一次疫苗接种",
@@ -14218,6 +14223,12 @@
       "linkLabResults": "化验结果",
       "linkConditions": "病症",
       "linkNothingToOffer": "目前没有可关联的内容。"
+    },
+    "questions": {
+      "title": "就诊要问的问题",
+      "add": "添加问题",
+      "saveFailed": "无法保存问题。",
+      "none": "无"
     },
     "deleteTitle": "删除这次就诊？",
     "deleteDescription": "该记录将被移除。若这次就诊已预约，其提醒也会随之停止。",

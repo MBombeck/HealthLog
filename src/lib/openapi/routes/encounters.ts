@@ -37,12 +37,17 @@ import {
 import { bodySiteQuerySchema } from "@/lib/validations/body-sites";
 import { PREPARATION_BASES } from "@/lib/encounters/preparation";
 import {
+  encounterQuestionCreateSchema,
+  encounterQuestionUpdateSchema,
+} from "@/lib/validations/encounter-questions";
+import {
   illnessLifecycleEnum,
   illnessTypeEnum,
 } from "@/lib/validations/illness";
 
 import {
   dataEnvelope,
+  deletedInHealthLogResponse,
   errorEnvelope,
   idempotencyKeyParameter,
   idempotentWrite,
@@ -66,7 +71,7 @@ const createEncounterRequest = encounterCreateSchema.meta({
 const updateEncounterRequest = encounterUpdateSchema.meta({
   id: "UpdateEncounterRequest",
   description:
-    "Partial edit of a visit; an omitted key leaves the column untouched, and a body naming nothing is a 422. Moving `occurredAt` re-anchors the appointment reminder the visit already owns and never mints a second. Moving `status` to DONE closes the checkup named by `reminderId`, on the transition only. CANCELLED and NO_SHOW stop the reminder without deleting the row. A present id array replaces that link family, empty array included. Switching an existing visit to `kind: PROCEDURE` is an ordinary edit of this kind; nothing has to be entered again.",
+    "Partial edit of a visit; an omitted key leaves the column untouched, and a body naming nothing is a 422. Moving `occurredAt` re-anchors the appointment reminder the visit already owns and never mints a second. Moving `status` to DONE closes the checkup named by `reminderId`, on the transition only. CANCELLED and NO_SHOW stop the reminder without deleting the row. A present id array replaces that link family, empty array included. Switching an existing visit to `kind: PROCEDURE` is an ordinary edit of this kind; nothing has to be entered again. `questions` replaces the whole list in order: an entry keeps its row by `id`, or without one by exactly the same text, and a question left out is removed. `questionsRevision`, the list it was edited from, is required with it: `questions` alone is a 422 `encounter.invalid`, a stale revision a 409 `encounter.questions-changed`, and nothing of the edit is saved either way. The list is writable while the visit is PLANNED before or after the edit, else 409 `encounter.questions-locked`, unless it is the stored list unchanged.",
 });
 
 const listEncountersQuery = encounterListQuerySchema.meta({
@@ -251,6 +256,51 @@ const encounterSeriesRef = z
       'The treatment series a visit is one session of (v1.50), resolved: its title (decrypted, null on a key-rotation gap), the session\'s number and the planned count, so a client renders "session 3 of 6" without counting.',
   });
 
+const questionItem = z
+  .object({
+    id: z.string(),
+    text: z.string(),
+    done: z.boolean(),
+  })
+  .meta({
+    id: "EncounterQuestion",
+    description:
+      "One question the person wrote down for a visit. `id` stays the same for as long as the question exists.",
+  });
+
+const encounterQuestions = z
+  .array(questionItem)
+  .describe("In the person's order, at most 50.");
+const questionsRevision = z
+  .string()
+  .describe(
+    "Opaque; compare for equality only. Changes with every change of the list.",
+  );
+
+const encounterQuestionList = z
+  .object({ questions: encounterQuestions, questionsRevision })
+  .meta({ id: "EncounterQuestionList" });
+
+const encounterQuestionResult = encounterQuestionList
+  .extend({ question: questionItem })
+  .meta({
+    id: "EncounterQuestionResult",
+    description:
+      "The written question and the whole list after the write, which is how the questions of another device arrive.",
+  });
+
+const createQuestionRequest = encounterQuestionCreateSchema.meta({
+  id: "CreateEncounterQuestionRequest",
+  description:
+    "One question: `text` of 1 to 500 UTF-16 units after trimming, line breaks kept. `index` places it (0 is first); without one, or past the end, it goes last. `externalId` is the client's own stable id for the question, at most once per visit.",
+});
+
+const updateQuestionRequest = encounterQuestionUpdateSchema.meta({
+  id: "UpdateEncounterQuestionRequest",
+  description:
+    "Any of `text`, `done` and `index`, at least one. What is left out stays, so two devices changing different fields of one question both keep their change. `index` moves this question only.",
+});
+
 export const encounter = z
   .object({
     id: z.string(),
@@ -263,6 +313,8 @@ export const encounter = z
     bodySite: z.string().nullable(),
     laterality: lateralityEnum.nullable(),
     reminderNextDueAt: z.string().nullable(),
+    questions: encounterQuestions.optional(),
+    questionsRevision: questionsRevision.optional(),
     links: encounterLinks.optional(),
     skipped: skipReport.optional(),
     preparation: encounterPreparation
@@ -283,7 +335,7 @@ export const encounter = z
   .meta({
     id: "Encounter",
     description:
-      "One contact with the healthcare system: a visit that happened, or one that is booked. `practitioner` is resolved rather than an id. `reason`, `outcome` and `bodySite` are the decrypted free text (null on a key-rotation gap). `kind: PROCEDURE` marks a procedure or surgery, and `bodySite` with `laterality` say where; both are carried on every kind so switching a visit's kind away and back loses nothing. `reminderNextDueAt` is the server-computed instant a booked appointment next nudges, and is null for a visit that already happened or whose one-shot reminder is spent.",
+      "One contact with the healthcare system: a visit that happened, or one that is booked. `practitioner` is resolved rather than an id. `reason`, `outcome` and `bodySite` are the decrypted free text (null on a key-rotation gap). `kind: PROCEDURE` marks a procedure or surgery, and `bodySite` with `laterality` say where; both are carried on every kind so switching a visit's kind away and back loses nothing. `reminderNextDueAt` is the server-computed instant a booked appointment next nudges, and is null for a visit that already happened or whose one-shot reminder is spent. `questions` and `questionsRevision` are on the list, the detail and every write response, and absent on the procedure history and a series' sessions: absent means not loaded, not that there are none.",
   });
 
 const encounterList = z
@@ -434,6 +486,16 @@ const practitionerNotFound = {
 } as const;
 
 const idPath = { path: z.object({ id: z.string() }) };
+const questionPath = {
+  path: z.object({ id: z.string(), questionId: z.string() }),
+};
+const questionsLocked = {
+  "409": {
+    description:
+      "The visit is not PLANNED (`encounter.questions-locked`): its questions stay as they are.",
+    content: { "application/json": { schema: errorEnvelope } },
+  },
+} as const;
 
 export const encounterPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/encounters": {
@@ -598,6 +660,11 @@ export const encounterPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        "409": {
+          description:
+            "The body names `questions` and the list changed since `questionsRevision` (`encounter.questions-changed`), or the visit is not PLANNED before or after the edit (`encounter.questions-locked`). Nothing was saved.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         ...encounterNotFound,
         ...stdResponses,
       },
@@ -621,6 +688,111 @@ export const encounterPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...encounterNotFound,
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/encounters/{id}/questions": {
+    post: {
+      parameters: [idempotencyKeyParameter],
+      tags: ["Records"],
+      summary: "Add a question to a planned visit",
+      description:
+        "Writes down one question the person wants to ask. The app and the server never write one themselves, and no language model reads them. The text is encrypted at rest. A 51st question is a 422 `encounter.questions-limit`. Honours `Idempotency-Key`, whose cached answer lasts a day. A body with an `externalId` the visit already holds stores nothing, however late it comes, and is a 200 with the question and the list as they stand now, also on a visit that is over or full. One that names a question deleted since is a 410 `encounter.question.deleted_in_healthlog` and stores nothing. Audits as `encounter.questions.update` with ids and a count, never the text. MANAGE on the health background, like the visit edit.",
+      requestParams: idPath,
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: createQuestionRequest } },
+      },
+      responses: {
+        ...recordRefusal(),
+        "409": {
+          ...idempotentWrite()["409"],
+          description:
+            "The visit is not PLANNED (`encounter.questions-locked`), or a request with this `Idempotency-Key` is still in progress (`X-Idempotent-Replay: false`; retry shortly). A refusal is replayed under its key for a day, so a new try takes a new key.",
+        },
+        ...deletedInHealthLogResponse(
+          "encounter.question.deleted_in_healthlog",
+        ),
+        "200": {
+          description:
+            "The visit already held a question with this `externalId`; nothing was written.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                encounterQuestionResult,
+                "RepeatEncounterQuestionEnvelope",
+              ),
+            },
+          },
+        },
+        "201": {
+          description: "Question added.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                encounterQuestionResult,
+                "CreateEncounterQuestionEnvelope",
+              ),
+            },
+          },
+        },
+        ...encounterNotFound,
+        ...stdResponses,
+        ...recordWriteRateLimitResponse,
+      },
+    },
+  },
+  "/api/encounters/{id}/questions/{questionId}": {
+    patch: {
+      tags: ["Records"],
+      summary: "Change one question of a planned visit",
+      description:
+        "Changes the named fields of one question. Two devices changing different questions, or different fields of one, both keep their change; for the same field the last write wins. A question removed elsewhere is a 404 `encounter.question-not-found`.",
+      requestParams: questionPath,
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: updateQuestionRequest } },
+      },
+      responses: {
+        ...recordRefusal(),
+        "200": {
+          description: "Question changed.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                encounterQuestionResult,
+                "UpdateEncounterQuestionEnvelope",
+              ),
+            },
+          },
+        },
+        ...questionsLocked,
+        ...encounterNotFound,
+        ...stdResponses,
+      },
+    },
+    delete: {
+      tags: ["Records"],
+      summary: "Remove one question of a planned visit",
+      description:
+        "Removes the question for good. One that is already gone answers 200 with the list, so a repeat is safe.",
+      requestParams: questionPath,
+      responses: {
+        ...recordRefusal(),
+        "200": {
+          description: "The questions that remain.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                encounterQuestionList,
+                "DeleteEncounterQuestionEnvelope",
+              ),
+            },
+          },
+        },
+        ...questionsLocked,
         ...encounterNotFound,
         ...stdResponses,
       },

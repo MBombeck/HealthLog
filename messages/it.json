@@ -287,7 +287,11 @@
       "practitioner-not-found": "Questo studio o medico non esiste più. Scegline un altro o nessuno.",
       "reminder-not-found": "Questo controllo non esiste più. Scegline un altro o nessuno.",
       "reminder-conflict": "Una visita prevista non può chiudere un controllo, perché non è ancora avvenuta.",
-      "series-not-found": "Questo ciclo di trattamento non esiste più. Scegline un altro o nessuno."
+      "series-not-found": "Questo ciclo di trattamento non esiste più. Scegline un altro o nessuno.",
+      "question-not-found": "Questa domanda non esiste più. Ricarica la visita.",
+      "questions-changed": "Le domande sono cambiate da quando hai aperto la visita. Ricaricala e riprova.",
+      "questions-limit": "Una visita può contenere al massimo 50 domande.",
+      "questions-locked": "Le domande si possono modificare solo finché la visita è prevista."
     },
     "vaccination": {
       "invalid": "Controlla i dati della vaccinazione e riprova.",
@@ -13943,6 +13947,7 @@
       "illnessEpisodeRestore": "{name} ha ripristinato una malattia",
       "encounterVisitCreate": "{name} ha aggiunto una visita medica",
       "encounterVisitUpdate": "{name} ha modificato una visita medica",
+      "encounterQuestionsUpdate": "{name} ha modificato le domande di una visita medica",
       "encounterVisitDelete": "{name} ha eliminato una visita medica",
       "encounterVisitRestore": "{name} ha ripristinato una visita medica",
       "vaccinationRecordCreate": "{name} ha aggiunto una vaccinazione",
@@ -14218,6 +14223,12 @@
       "linkLabResults": "Esami di laboratorio",
       "linkConditions": "Malattie",
       "linkNothingToOffer": "Per ora non c'è nulla da collegare."
+    },
+    "questions": {
+      "title": "Domande per la visita",
+      "add": "Aggiungi una domanda",
+      "saveFailed": "Non è stato possibile salvare la domanda.",
+      "none": "Nessuna"
     },
     "deleteTitle": "Eliminare questa visita?",
     "deleteDescription": "La voce viene rimossa. Se la visita è prenotata, anche il promemoria sparisce.",

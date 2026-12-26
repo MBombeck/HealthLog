@@ -287,7 +287,11 @@
       "practitioner-not-found": "Ce cabinet ou ce médecin n'existe plus. Choisissez-en un autre ou aucun.",
       "reminder-not-found": "Cet examen n'existe plus. Choisissez-en un autre ou aucun.",
       "reminder-conflict": "Un rendez-vous prévu ne peut pas clore un examen, car il n'a pas encore eu lieu.",
-      "series-not-found": "Cette série de soins n’existe plus. Choisissez-en une autre ou aucune."
+      "series-not-found": "Cette série de soins n’existe plus. Choisissez-en une autre ou aucune.",
+      "question-not-found": "Cette question n'existe plus. Rechargez le rendez-vous.",
+      "questions-changed": "Les questions ont changé depuis que vous avez ouvert le rendez-vous. Rechargez-le et réessayez.",
+      "questions-limit": "Un rendez-vous peut contenir au maximum 50 questions.",
+      "questions-locked": "Les questions ne peuvent être modifiées que tant que le rendez-vous est prévu."
     },
     "vaccination": {
       "invalid": "Vérifiez les informations de la vaccination et réessayez.",
@@ -13943,6 +13947,7 @@
       "illnessEpisodeRestore": "{name} a restauré une maladie",
       "encounterVisitCreate": "{name} a ajouté un rendez-vous",
       "encounterVisitUpdate": "{name} a modifié un rendez-vous",
+      "encounterQuestionsUpdate": "{name} a modifié les questions d'un rendez-vous",
       "encounterVisitDelete": "{name} a supprimé un rendez-vous",
       "encounterVisitRestore": "{name} a restauré un rendez-vous",
       "vaccinationRecordCreate": "{name} a ajouté une vaccination",
@@ -14218,6 +14223,12 @@
       "linkLabResults": "Résultats de laboratoire",
       "linkConditions": "Maladies",
       "linkNothingToOffer": "Rien à lier pour le moment."
+    },
+    "questions": {
+      "title": "Questions pour le rendez-vous",
+      "add": "Ajouter une question",
+      "saveFailed": "La question n'a pas pu être enregistrée.",
+      "none": "Aucune"
     },
     "deleteTitle": "Supprimer ce rendez-vous ?",
     "deleteDescription": "L'entrée est supprimée. Si le rendez-vous est pris, son rappel disparaît avec elle.",

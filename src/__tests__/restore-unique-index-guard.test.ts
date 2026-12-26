@@ -83,6 +83,9 @@ const DECISIONS: Record<string, Decision> = {
   imaging_exam_document_links_exam_id_document_id_key: {
     reason: CAME_WITH_TABLE,
   },
+  encounter_questions_encounter_id_external_id_key: {
+    reason: CAME_WITH_TABLE,
+  },
   meal_entries_user_id_source_external_id_key: { reason: CAME_WITH_TABLE },
   screen_time_days_user_id_day_key: { reason: CAME_WITH_TABLE },
   // The restore also keeps the first of two spellings of one unit

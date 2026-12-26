@@ -287,7 +287,11 @@
       "practitioner-not-found": "This practice or doctor no longer exists. Choose another or none.",
       "reminder-not-found": "This check-up no longer exists. Choose another or none.",
       "reminder-conflict": "A planned visit cannot close a check-up, because it has not happened yet.",
-      "series-not-found": "This treatment series no longer exists. Choose another or none."
+      "series-not-found": "This treatment series no longer exists. Choose another or none.",
+      "question-not-found": "This question no longer exists. Reload the visit.",
+      "questions-changed": "The questions have changed since you opened the visit. Reload it and try again.",
+      "questions-limit": "A visit holds at most 50 questions.",
+      "questions-locked": "Questions can only be changed while the visit is planned."
     },
     "vaccination": {
       "invalid": "Check the vaccination details and try again.",
@@ -13943,6 +13947,7 @@
       "illnessEpisodeRestore": "{name} restored an illness entry",
       "encounterVisitCreate": "{name} added a visit",
       "encounterVisitUpdate": "{name} edited a visit",
+      "encounterQuestionsUpdate": "{name} changed the questions for a visit",
       "encounterVisitDelete": "{name} deleted a visit",
       "encounterVisitRestore": "{name} restored a visit",
       "vaccinationRecordCreate": "{name} added a vaccination",
@@ -14218,6 +14223,12 @@
       "linkLabResults": "Lab results",
       "linkConditions": "Conditions",
       "linkNothingToOffer": "Nothing here to link yet."
+    },
+    "questions": {
+      "title": "Questions for the visit",
+      "add": "Add a question",
+      "saveFailed": "The question could not be saved.",
+      "none": "None"
     },
     "deleteTitle": "Delete this visit?",
     "deleteDescription": "The entry is removed. If the visit is booked, its reminder stops with it.",

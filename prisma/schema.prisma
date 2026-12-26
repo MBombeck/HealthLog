@@ -1266,6 +1266,7 @@ model User {
   // book, and the three link tables are what the visit produced. No
   // module gate: a visit is core, like the checkups page it lives on.
   encounters                                Encounter[]
+  encounterQuestions                        EncounterQuestion[]
   practitioners                             Practitioner[]
   encounterDocumentLinks                    EncounterDocumentLink[]
   encounterLabLinks                         EncounterLabLink[]
@@ -8523,6 +8524,11 @@ model ClinicianShareLink {
   /// mint, never widened. A blob this build cannot read resolves to the empty
   /// selection, so a drifted row serves nothing rather than defaulting open.
   sectionsJson Json      @map("sections_json")
+  /// The visit this link was made for, frozen like the rest of the scope. The
+  /// questions leaf then serves that visit's open questions and no other's.
+  /// NULL serves none. Not a relation on purpose: a dangling id serves nothing
+  /// and still says what the link was made for.
+  encounterId  String?   @map("encounter_id")
   /// v1.28.16 — the authoritative "documents-only" flag, frozen write-once at
   /// create. When true the public view serves ONLY the attached documents and
   /// the aggregator is never called, INDEPENDENT of `sectionsJson`. Decoupling
@@ -11372,6 +11378,12 @@ model Encounter {
   /// Doses administered at this visit. SetNull on the far side: deleting the
   /// visit leaves the immunization history intact.
   vaccinations     VaccinationRecord[]
+  /// What the person wants to ask at this visit, in their order.
+  questions        EncounterQuestion[]
+  /// Questions deleted from this visit, "<row id> <externalId>" each, the
+  /// newest 200: a create that comes again late does not bring one back
+  /// (`src/lib/encounters/question-writes.ts`). Ids only, never the words.
+  deletedQuestions String[]            @default([]) @map("deleted_questions")
 
   @@index([userId, deletedAt, occurredAt])
   @@index([userId, status, occurredAt])
@@ -11552,6 +11564,38 @@ model Practitioner {
   // migration 0361 for the encryption backfill's discovery scan. Raw SQL only
   // (partial predicate not expressible in Prisma).
   @@map("practitioners")
+}
+
+/// One question the person wrote down for a visit.
+///
+/// A row per question rather than one sealed list on the visit, so two devices
+/// change different questions without overwriting each other. Writable while
+/// the visit is PLANNED and kept as it was afterwards
+/// (`src/lib/encounters/questions.ts`). The app never writes one itself, and
+/// no language model reads this table
+/// (`encounter-question-readers-guard.test.ts`).
+model EncounterQuestion {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  encounterId   String   @map("encounter_id")
+  /// The question in the person's words, AES-256-GCM like the visit reason.
+  textEncrypted Bytes    @map("text_encrypted")
+  done          Boolean  @default(false)
+  /// Place in the list, from 0. Rewritten under the visit's row lock.
+  position      Int
+  /// The app's own id for the question. One sent again after a lost answer
+  /// finds its row by it, however late (`addQuestion`).
+  externalId    String?  @map("external_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+
+  @@unique([encounterId, externalId])
+  @@index([encounterId, position])
+  @@index([userId])
+  @@map("encounter_questions")
 }
 
 /// Visit ↔ stored document. Never mandatory: a visit saves without one,

@@ -51,6 +51,7 @@ export type StructuredLeafId =
   | "ILLNESS_EPISODES"
   | "SEIZURES"
   | "VISITS"
+  | "VISIT_QUESTIONS"
   | "SURGICAL_HISTORY"
   | "IMMUNIZATIONS"
   | "IMAGING_EXAMS"
@@ -265,6 +266,9 @@ export const STRUCTURED_LEAF_GROUP: Record<StructuredLeafId, ReportGroupId> = {
   ILLNESS_EPISODES: "history",
   SEIZURES: "history",
   VISITS: "history",
+  // What the person wants to ask at a booked visit. Its own leaf, so nothing
+  // that carries VISITS today starts to show it.
+  VISIT_QUESTIONS: "history",
   SURGICAL_HISTORY: "history",
   IMMUNIZATIONS: "history",
   // Its own group beside the labs, the section it belongs to: an exam is a
@@ -293,6 +297,7 @@ export const STRUCTURED_LEAF_LABEL_KEYS: Record<StructuredLeafId, string> = {
   ILLNESS_EPISODES: "reportSelection.leafIllnessEpisodes",
   SEIZURES: "reportSelection.leafSeizures",
   VISITS: "reportSelection.leafVisits",
+  VISIT_QUESTIONS: "encounters.questions.title",
   SURGICAL_HISTORY: "reportSelection.leafSurgicalHistory",
   IMMUNIZATIONS: "reportSelection.leafImmunizations",
   IMAGING_EXAMS: "reportSelection.leafImagingExams",
@@ -436,7 +441,7 @@ export const LEAF_MODULE: Partial<Record<ReportLeafId, ModuleKey>> = {
   // no module of its own — it is core, like the checkups page it lives on —
   // and the whole report is already gated by `doctorReport`. Reading the
   // absence as an oversight is the mistake this comment exists to prevent.
-  // SURGICAL_HISTORY is absent for the same reason: a procedure is a visit.
+  // SURGICAL_HISTORY and VISIT_QUESTIONS are absent for the same reason.
 };
 
 /** Every measurement leaf id, in enum order. */

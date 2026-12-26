@@ -287,7 +287,11 @@
       "practitioner-not-found": "Ten gabinet lub lekarz już nie istnieje. Wybierz inny wpis albo „Nie podano”.",
       "reminder-not-found": "To badanie już nie istnieje. Wybierz inne albo pozostaw pole puste.",
       "reminder-conflict": "Zaplanowana wizyta nie może zamknąć badania, bo jeszcze się nie odbyła.",
-      "series-not-found": "Ta seria zabiegów już nie istnieje. Wybierz inną lub żadną."
+      "series-not-found": "Ta seria zabiegów już nie istnieje. Wybierz inną lub żadną.",
+      "question-not-found": "To pytanie już nie istnieje. Wczytaj wizytę ponownie.",
+      "questions-changed": "Pytania zmieniły się od otwarcia wizyty. Wczytaj ją ponownie i spróbuj jeszcze raz.",
+      "questions-limit": "Wizyta może mieć najwyżej 50 pytań.",
+      "questions-locked": "Pytania można zmieniać tylko, dopóki wizyta jest zaplanowana."
     },
     "vaccination": {
       "invalid": "Sprawdź dane szczepienia i spróbuj ponownie.",
@@ -13943,6 +13947,7 @@
       "illnessEpisodeRestore": "{name} przywrócił wpis o chorobie",
       "encounterVisitCreate": "{name} dodał wizytę lekarską",
       "encounterVisitUpdate": "{name} zmienił wizytę lekarską",
+      "encounterQuestionsUpdate": "{name} zmienił pytania na wizytę lekarską",
       "encounterVisitDelete": "{name} usunął wizytę lekarską",
       "encounterVisitRestore": "{name} przywrócił wizytę lekarską",
       "vaccinationRecordCreate": "{name} dodał szczepienie",
@@ -14218,6 +14223,12 @@
       "linkLabResults": "Wyniki badań",
       "linkConditions": "Choroby",
       "linkNothingToOffer": "Na razie nie ma nic do powiązania."
+    },
+    "questions": {
+      "title": "Pytania na wizytę",
+      "add": "Dodaj pytanie",
+      "saveFailed": "Nie udało się zapisać pytania.",
+      "none": "Brak"
     },
     "deleteTitle": "Usunąć tę wizytę?",
     "deleteDescription": "Wpis zostanie usunięty. Jeśli wizyta jest umówiona, przypomnienie o niej też zniknie.",

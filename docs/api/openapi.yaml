@@ -2043,6 +2043,19 @@ paths:
         version. Every list is derived server-side from the canonical registry it documents, so a client can gate its UI
         / decoder against what the server actually ships rather than a hand-maintained copy. Auth via cookie or Bearer
         (not admin).
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `encounters.questions` among them this route
+              leaves out the report section `VISIT_QUESTIONS` (in `share.leaves`, `share.groups` and `share.labels`),
+              which prints only when the request names `encounterId`, which apps released before 1.51 cannot name. The
+              web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `encounters.questions` among them this route
+            leaves out the report section `VISIT_QUESTIONS` (in `share.leaves`, `share.groups` and `share.labels`),
+            which prints only when the request names `encounterId`, which apps released before 1.51 cannot name. The web
+            always gets them.
       responses:
         "200":
           description: Capability snapshot.
@@ -22331,7 +22344,7 @@ paths:
             schema:
               $ref: "#/components/schemas/OcrTextExtractRequest"
       responses:
-        "202": &a62
+        "202": &a63
           description: Queued for the background worker. Every refusal the route can answer quickly (capability, provider, rate
             limit, budget, validation) has already been answered; anything that goes wrong from here is reported on the
             run.
@@ -23018,6 +23031,13 @@ paths:
         "401": *a1
         "403": *a22
         "404": *a53
+        "409":
+          description: The body names `questions` and the list changed since `questionsRevision` (`encounter.questions-changed`),
+            or the visit is not PLANNED before or after the edit (`encounter.questions-locked`). Nothing was saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413": *a4
         "415": *a5
         "422": *a7
@@ -23045,6 +23065,147 @@ paths:
         "401": *a1
         "403": *a22
         "404": *a53
+        "422": *a7
+        "429": *a8
+  /api/encounters/{id}/questions:
+    post:
+      tags:
+        - Records
+      summary: Add a question to a planned visit
+      description: Writes down one question the person wants to ask. The app and the server never write one themselves, and no
+        language model reads them. The text is encrypted at rest. A 51st question is a 422 `encounter.questions-limit`.
+        Honours `Idempotency-Key`, whose cached answer lasts a day. A body with an `externalId` the visit already holds
+        stores nothing, however late it comes, and is a 200 with the question and the list as they stand now, also on a
+        visit that is over or full. One that names a question deleted since is a 410
+        `encounter.question.deleted_in_healthlog` and stores nothing. Audits as `encounter.questions.update` with ids
+        and a count, never the text. MANAGE on the health background, like the visit edit.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEncounterQuestionRequest"
+      responses:
+        "200":
+          description: The visit already held a question with this `externalId`; nothing was written.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RepeatEncounterQuestionEnvelope"
+        "201":
+          description: Question added.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateEncounterQuestionEnvelope"
+        "400": *a3
+        "401": *a1
+        "403": *a22
+        "404": *a53
+        "409":
+          description: "The visit is not PLANNED (`encounter.questions-locked`), or a request with this `Idempotency-Key` is still
+            in progress (`X-Idempotent-Replay: false`; retry shortly). A refusal is replayed under its key for a day, so
+            a new try takes a new key."
+          headers:
+            X-Idempotent-Replay: *a23
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "410":
+          description: "The `externalId` names an entry the person deleted in HealthLog. Nothing was written, and a re-post gets
+            the same answer: treat it as final and drop the entry from the outbox. `meta.errorCode` =
+            `encounter.question.deleted_in_healthlog`, `meta.reason` = `deleted_in_healthlog` (the word the bulk routes
+            use per entry), `meta.id` = the deleted row. An entry the app reported deleted in Apple Health (`DELETE
+            …/by-external-ids`) is written again instead."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413": *a4
+        "415": *a5
+        "422": *a7
+        "429": *a16
+  /api/encounters/{id}/questions/{questionId}:
+    patch:
+      tags:
+        - Records
+      summary: Change one question of a planned visit
+      description: Changes the named fields of one question. Two devices changing different questions, or different fields of
+        one, both keep their change; for the same field the last write wins. A question removed elsewhere is a 404
+        `encounter.question-not-found`.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - in: path
+          name: questionId
+          schema:
+            type: string
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEncounterQuestionRequest"
+      responses:
+        "200":
+          description: Question changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateEncounterQuestionEnvelope"
+        "400": *a3
+        "401": *a1
+        "403": *a22
+        "404": *a53
+        "409": &a54
+          description: "The visit is not PLANNED (`encounter.questions-locked`): its questions stay as they are."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413": *a4
+        "415": *a5
+        "422": *a7
+        "429": *a8
+    delete:
+      tags:
+        - Records
+      summary: Remove one question of a planned visit
+      description: Removes the question for good. One that is already gone answers 200 with the list, so a repeat is safe.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - in: path
+          name: questionId
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: The questions that remain.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteEncounterQuestionEnvelope"
+        "401": *a1
+        "403": *a22
+        "404": *a53
+        "409": *a54
         "422": *a7
         "429": *a8
   /api/encounters/{id}/restore:
@@ -23251,7 +23412,7 @@ paths:
                 $ref: "#/components/schemas/GetPractitionerEnvelope"
         "401": *a1
         "403": *a22
-        "404": &a54
+        "404": &a55
           description: Practitioner not found (or owned by another user).
           content:
             application/json:
@@ -23286,7 +23447,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a54
+        "404": *a55
         "413": *a4
         "415": *a5
         "422": *a7
@@ -23313,7 +23474,7 @@ paths:
                 $ref: "#/components/schemas/DeletePractitionerEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a54
+        "404": *a55
         "422": *a7
         "429": *a8
   /api/practitioners/{id}/restore:
@@ -23339,7 +23500,7 @@ paths:
                 $ref: "#/components/schemas/RestorePractitionerEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a54
+        "404": *a55
         "422": *a7
         "429": *a8
   /api/treatment-series:
@@ -23422,7 +23583,7 @@ paths:
                 $ref: "#/components/schemas/GetTreatmentSeriesEnvelope"
         "401": *a1
         "403": *a22
-        "404": &a55
+        "404": &a56
           description: Treatment series not found (or owned by another user).
           content:
             application/json:
@@ -23457,7 +23618,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a55
+        "404": *a56
         "413": *a4
         "415": *a5
         "422": *a7
@@ -23483,7 +23644,7 @@ paths:
                 $ref: "#/components/schemas/DeleteTreatmentSeriesEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a55
+        "404": *a56
         "422": *a7
         "429": *a8
   /api/treatment-series/{id}/restore:
@@ -23507,7 +23668,7 @@ paths:
                 $ref: "#/components/schemas/RestoreTreatmentSeriesEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a55
+        "404": *a56
         "422": *a7
         "429": *a8
   /api/vaccinations/custom:
@@ -23552,7 +23713,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "409": &a56
+        "409": &a57
           description: A live definition on the record already carries this name, compared without case
             (`vaccination.custom.name-taken`).
           content:
@@ -23592,13 +23753,13 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": &a57
+        "404": &a58
           description: No live definition with this id on the record (`vaccination.custom.not-found`).
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "409": *a56
+        "409": *a57
         "413": *a4
         "415": *a5
         "422": *a7
@@ -23625,7 +23786,7 @@ paths:
                 $ref: "#/components/schemas/DeleteCustomVaccineEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a57
+        "404": *a58
         "422": *a7
         "429": *a8
   /api/vaccinations:
@@ -23740,7 +23901,7 @@ paths:
                 $ref: "#/components/schemas/GetVaccinationEnvelope"
         "401": *a1
         "403": *a22
-        "404": &a58
+        "404": &a59
           description: Vaccination not found (or owned by another user).
           content:
             application/json:
@@ -23776,7 +23937,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a58
+        "404": *a59
         "413": *a4
         "415": *a5
         "422": *a7
@@ -23803,7 +23964,7 @@ paths:
                 $ref: "#/components/schemas/DeleteVaccinationEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a58
+        "404": *a59
         "422": *a7
         "429": *a8
   /api/vaccinations/{id}/restore:
@@ -23828,7 +23989,7 @@ paths:
                 $ref: "#/components/schemas/RestoreVaccinationEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a58
+        "404": *a59
         "422": *a7
         "429": *a8
   /api/vaccinations/{id}/booster:
@@ -23897,7 +24058,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "404": *a58
+        "404": *a59
         "413": *a4
         "415": *a5
         "422": *a7
@@ -23961,7 +24122,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a12
-        "404": *a58
+        "404": *a59
         "413": *a4
         "415": *a5
         "422": *a7
@@ -23994,7 +24155,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a12
-        "404": *a58
+        "404": *a59
         "413": *a4
         "415": *a5
         "422": *a7
@@ -24120,7 +24281,7 @@ paths:
                 $ref: "#/components/schemas/GetIllnessEpisodeEnvelope"
         "401": *a1
         "403": *a22
-        "404": &a59
+        "404": &a60
           description: Illness episode not found (or owned by another user).
           content:
             application/json:
@@ -24156,7 +24317,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a59
+        "404": *a60
         "413": *a4
         "415": *a5
         "422": *a7
@@ -24182,7 +24343,7 @@ paths:
                 $ref: "#/components/schemas/DeleteIllnessEpisodeEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a59
+        "404": *a60
         "422": *a7
         "429": *a8
   /api/illness/episodes/{id}/restore:
@@ -24210,7 +24371,7 @@ paths:
                 $ref: "#/components/schemas/RestoreIllnessEpisodeEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a59
+        "404": *a60
         "409": *a10
         "422": *a7
         "429": *a8
@@ -24244,7 +24405,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a59
+        "404": *a60
         "413": *a4
         "415": *a5
         "422": *a7
@@ -24297,7 +24458,7 @@ paths:
                 $ref: "#/components/schemas/GetIllnessDayLogEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a59
+        "404": *a60
         "422": *a7
         "429": *a8
     post:
@@ -24335,7 +24496,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a59
+        "404": *a60
         "413": *a4
         "415": *a5
         "422": *a7
@@ -24365,7 +24526,7 @@ paths:
                 $ref: "#/components/schemas/IllnessCorrelationEnvelope"
         "401": *a1
         "403": *a12
-        "404": *a59
+        "404": *a60
         "422": *a7
         "429": *a8
   /api/illness/insights:
@@ -24640,7 +24801,7 @@ paths:
                 $ref: "#/components/schemas/GetAllergyEnvelope"
         "401": *a1
         "403": *a22
-        "404": &a60
+        "404": &a61
           description: Allergy not found (or owned by another user).
           content:
             application/json:
@@ -24675,7 +24836,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a60
+        "404": *a61
         "413": *a4
         "415": *a5
         "422": *a7
@@ -24701,7 +24862,7 @@ paths:
                 $ref: "#/components/schemas/DeleteAllergyEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a60
+        "404": *a61
         "422": *a7
         "429": *a8
   /api/family-history:
@@ -24778,7 +24939,7 @@ paths:
                 $ref: "#/components/schemas/GetFamilyHistoryEnvelope"
         "401": *a1
         "403": *a22
-        "404": &a61
+        "404": &a62
           description: Family history entry not found (or owned by another user).
           content:
             application/json:
@@ -24813,7 +24974,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a61
+        "404": *a62
         "413": *a4
         "415": *a5
         "422": *a7
@@ -24839,7 +25000,7 @@ paths:
                 $ref: "#/components/schemas/DeleteFamilyHistoryEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a61
+        "404": *a62
         "422": *a7
         "429": *a8
   /api/documents/inbound:
@@ -25691,7 +25852,7 @@ paths:
           required: true
           schema:
             type: string
-        - &a63
+        - &a64
           name: Prefer
           in: header
           required: false
@@ -25716,10 +25877,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InboundExtractEnvelope"
-        "202": *a62
+        "202": *a63
         "400": *a3
         "401": *a1
-        "403": &a64
+        "403": &a65
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: AI refusal: the `documentAi`
@@ -25771,7 +25932,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "502": &a65
+        "502": &a66
           description: "The AI provider could not be reached or answered with an error. `meta.errorCode` =
             `documents.inbound.extractFailed`; the stored document is untouched. Only without `Prefer: respond-async`: a
             background run fails with this code instead."
@@ -25779,7 +25940,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "503": &a66
+        "503": &a67
           description: "`ai.unavailable` — the inputs behind the AI capability could not be read, and the answer failed closed.
             Nothing was sent. Retry later."
           content:
@@ -25984,7 +26145,7 @@ paths:
           required: true
           schema:
             type: string
-        - *a63
+        - *a64
       requestBody:
         required: false
         content:
@@ -26020,10 +26181,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DocumentSuggestEnvelope"
-        "202": *a62
+        "202": *a63
         "400": *a3
         "401": *a1
-        "403": *a64
+        "403": *a65
         "404":
           description: Document not found. `meta.errorCode` = `documents.inbound.notFound`.
           content:
@@ -26034,8 +26195,8 @@ paths:
         "415": *a5
         "422": *a7
         "429": *a8
-        "502": *a65
-        "503": *a66
+        "502": *a66
+        "503": *a67
   /api/documents/inbound/{id}/summary:
     post:
       tags:
@@ -26085,7 +26246,7 @@ paths:
             type: boolean
             default: false
           description: With `persist=true`, explicitly replace an existing stored summary.
-        - *a63
+        - *a64
       requestBody:
         required: false
         content:
@@ -26121,10 +26282,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DocumentSummaryEnvelope"
-        "202": *a62
+        "202": *a63
         "400": *a3
         "401": *a1
-        "403": *a64
+        "403": *a65
         "404":
           description: Document not found. `meta.errorCode` = `documents.inbound.notFound`.
           content:
@@ -26135,8 +26296,8 @@ paths:
         "415": *a5
         "422": *a7
         "429": *a8
-        "502": *a65
-        "503": *a66
+        "502": *a66
+        "503": *a67
   /api/documents/inbound/{id}/index:
     post:
       tags:
@@ -26164,7 +26325,7 @@ paths:
           required: true
           schema:
             type: string
-        - *a63
+        - *a64
       requestBody:
         required: false
         content:
@@ -26200,10 +26361,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DocumentIndexEnvelope"
-        "202": *a62
+        "202": *a63
         "400": *a3
         "401": *a1
-        "403": *a64
+        "403": *a65
         "404":
           description: Document not found. `meta.errorCode` = `documents.inbound.notFound`.
           content:
@@ -26214,8 +26375,8 @@ paths:
         "415": *a5
         "422": *a7
         "429": *a8
-        "502": *a65
-        "503": *a66
+        "502": *a66
+        "503": *a67
   /api/documents/inbound/{id}/chat:
     post:
       tags:
@@ -26256,7 +26417,7 @@ paths:
                 description: "SSE frames: `data: <json>\\n\\n`. See the operation description for the per-`type` frame shapes."
         "400": *a3
         "401": *a1
-        "403": *a64
+        "403": *a65
         "404":
           description: The document, or the conversation the body continues not found. `meta.errorCode` =
             `documents.inbound.notFound`.
@@ -26268,7 +26429,7 @@ paths:
         "415": *a5
         "422": *a7
         "429": *a8
-        "503": *a66
+        "503": *a67
     get:
       tags:
         - Documents
@@ -26339,10 +26500,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentReindexEnvelope"
         "401": *a1
-        "403": *a64
+        "403": *a65
         "422": *a7
         "429": *a8
-        "503": *a66
+        "503": *a67
   /api/documents/inbound/{id}/facts/{factId}:
     patch:
       tags:
@@ -26481,7 +26642,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a12
-        "409": &a68
+        "409": &a69
           description: A custom metric with this name already exists for the caller.
           content:
             application/json:
@@ -26512,7 +26673,7 @@ paths:
                 $ref: "#/components/schemas/GetCustomMetricResponse"
         "401": *a1
         "403": *a22
-        "404": &a67
+        "404": &a68
           description: Custom metric not found (or owned by another user).
           content:
             application/json:
@@ -26548,8 +26709,8 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a12
-        "404": *a67
-        "409": *a68
+        "404": *a68
+        "409": *a69
         "413": *a4
         "415": *a5
         "422": *a7
@@ -26575,7 +26736,7 @@ paths:
                 $ref: "#/components/schemas/DeleteCustomMetricResponse"
         "401": *a1
         "403": *a12
-        "404": *a67
+        "404": *a68
         "422": *a7
         "429": *a8
   /api/custom-metrics/{id}/entries:
@@ -26619,7 +26780,7 @@ paths:
                 $ref: "#/components/schemas/ListCustomMetricEntriesEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a67
+        "404": *a68
         "422": *a7
         "429": *a8
     post:
@@ -26662,7 +26823,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a12
-        "404": *a67
+        "404": *a68
         "409": *a10
         "413": *a4
         "415": *a5
@@ -26702,7 +26863,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a12
-        "404": &a69
+        "404": &a70
           description: Custom metric entry not found (or owned by another user).
           content:
             application/json:
@@ -26738,7 +26899,7 @@ paths:
                 $ref: "#/components/schemas/DeleteCustomMetricEntryResponse"
         "401": *a1
         "403": *a12
-        "404": *a69
+        "404": *a70
         "422": *a7
         "429": *a8
   /api/custom-metrics/{id}/entries/restore:
@@ -27107,7 +27268,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/NutrientCatalogEnvelope"
         "401": *a1
-        "403": &a70
+        "403": &a71
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: The opt-in `nutrients` module is
@@ -27256,7 +27417,7 @@ paths:
                 $ref: "#/components/schemas/NutrientBatchEnvelope"
         "400": *a3
         "401": *a1
-        "403": &a71
+        "403": &a72
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: The opt-in `nutrients` module is
             off for this account (errorCode `module.disabled`). Stop syncing and do not retry; offer the
@@ -27304,7 +27465,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/NutrientOverviewEnvelope"
         "401": *a1
-        "403": *a70
+        "403": *a71
         "422": *a7
         "429": *a8
   /api/nutrients/daily:
@@ -27344,7 +27505,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/NutrientDailySeriesEnvelope"
         "401": *a1
-        "403": *a70
+        "403": *a71
         "422": *a7
         "429": *a8
   /api/nutrients/energy-balance:
@@ -27375,7 +27536,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/EnergyBalanceEnvelope"
         "401": *a1
-        "403": *a70
+        "403": *a71
         "422": *a7
         "429": *a8
   /api/nutrients/water:
@@ -27405,7 +27566,7 @@ paths:
                 $ref: "#/components/schemas/NutrientWaterWriteEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a70
+        "403": *a71
         "409": *a10
         "413": *a4
         "415": *a5
@@ -27428,7 +27589,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/NutrientTargetsEnvelope"
         "401": *a1
-        "403": *a71
+        "403": *a72
         "422": *a7
         "429": *a8
     patch:
@@ -27453,7 +27614,7 @@ paths:
                 $ref: "#/components/schemas/NutrientTargetsPatchEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a71
+        "403": *a72
         "413": *a4
         "415": *a5
         "422": *a7
@@ -27500,7 +27661,7 @@ paths:
                 $ref: "#/components/schemas/MealBatchEnvelope"
         "400": *a3
         "401": *a1
-        "403": &a72
+        "403": &a73
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: The opt-in `nutrients` module is
             off for this account (errorCode `module.disabled`). Stop syncing meals and do not retry."
@@ -27548,7 +27709,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MealListEnvelope"
         "401": *a1
-        "403": &a73
+        "403": &a74
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: The opt-in `nutrients` module is
@@ -27592,8 +27753,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteMealEnvelope"
         "401": *a1
-        "403": *a72
-        "404": &a74
+        "403": *a73
+        "404": &a75
           description: "`nutrition.meals.notFound`: no live meal with this id on the record."
           content:
             application/json:
@@ -27632,8 +27793,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/MealAfterEnvelope"
         "401": *a1
-        "403": *a73
-        "404": *a74
+        "403": *a74
+        "404": *a75
         "422": *a7
         "429": *a8
   /api/integrations/sync-exclusions:
@@ -28459,7 +28620,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/WithingsCredentialsUpdateEnvelope"
-        "400": &a75
+        "400": &a76
           description: Body is not parseable JSON.
           content:
             application/json:
@@ -28467,19 +28628,19 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
         "403": *a12
-        "413": &a76
+        "413": &a77
           description: Body exceeds 64 KiB.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "415": &a77
+        "415": &a78
           description: Content-Type is not `application/json`.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "422": &a78
+        "422": &a79
           description: "`clientId` and `clientSecret` are both required and each must be 1–200 characters. The envelope carries a
             single fixed message, not per-field issues."
           content:
@@ -28670,12 +28831,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GoogleHealthCredentialsUpdateEnvelope"
-        "400": *a75
+        "400": *a76
         "401": *a1
         "403": *a12
-        "413": *a76
-        "415": *a77
-        "422": *a78
+        "413": *a77
+        "415": *a78
+        "422": *a79
         "429": *a8
     delete:
       tags:
@@ -28841,12 +29002,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OuraCredentialsUpdateEnvelope"
-        "400": *a75
+        "400": *a76
         "401": *a1
         "403": *a12
-        "413": *a76
-        "415": *a77
-        "422": *a78
+        "413": *a77
+        "415": *a78
+        "422": *a79
         "429": *a8
     delete:
       tags:
@@ -28926,21 +29087,21 @@ paths:
                 $ref: "#/components/schemas/OuraTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": &a79
+        "422": &a80
           description: No usable connection for this provider — nothing stored, or the stored grant could no longer be resolved
             into an access token. `meta.errorCode` = `not_configured`.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "429": &a80
+        "429": &a81
           description: More than 5 requests in 60 s from this user. `meta.errorCode` = `rate_limited_self` — this is the local
             limiter, distinct from a `rate_limited` 502 which is the provider's.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "502": &a81
+        "502": &a82
           description: "The probe did not complete. `meta.errorCode` names the class: `credentials_rejected` (the provider
             answered 401/403 — the stored grant is gone), `rate_limited` (the PROVIDER answered 429, which is not this
             endpoint's own limiter), `upstream_error` (5xx), `timeout` (no answer within 5 s), `connection_failed`
@@ -28986,12 +29147,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PolarCredentialsUpdateEnvelope"
-        "400": *a75
+        "400": *a76
         "401": *a1
         "403": *a12
-        "413": *a76
-        "415": *a77
-        "422": *a78
+        "413": *a77
+        "415": *a78
+        "422": *a79
         "429": *a8
     delete:
       tags:
@@ -29071,9 +29232,9 @@ paths:
                 $ref: "#/components/schemas/PolarTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": *a79
-        "429": *a80
-        "502": *a81
+        "422": *a80
+        "429": *a81
+        "502": *a82
   /api/strava/credentials:
     get:
       tags:
@@ -29110,12 +29271,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StravaCredentialsUpdateEnvelope"
-        "400": *a75
+        "400": *a76
         "401": *a1
         "403": *a12
-        "413": *a76
-        "415": *a77
-        "422": *a78
+        "413": *a77
+        "415": *a78
+        "422": *a79
         "429": *a8
     delete:
       tags:
@@ -29197,9 +29358,9 @@ paths:
                 $ref: "#/components/schemas/StravaTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": *a79
-        "429": *a80
-        "502": *a81
+        "422": *a80
+        "429": *a81
+        "502": *a82
   /api/integrations/overview:
     get:
       tags:
@@ -29298,7 +29459,7 @@ paths:
         "401": *a1
         "403": *a12
         "422": *a7
-        "429": *a80
+        "429": *a81
   /api/integrations/google-health/test:
     post:
       tags:
@@ -29332,9 +29493,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "422": *a79
-        "429": *a80
-        "502": *a81
+        "422": *a80
+        "429": *a81
+        "502": *a82
   /api/integrations/whoop/resume:
     post:
       tags:
@@ -29352,7 +29513,7 @@ paths:
         "401": *a1
         "403": *a12
         "422": *a7
-        "429": *a80
+        "429": *a81
   /api/integrations/whoop/test:
     post:
       tags:
@@ -29370,9 +29531,9 @@ paths:
                 $ref: "#/components/schemas/WhoopIntegrationTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": *a79
-        "429": *a80
-        "502": *a81
+        "422": *a80
+        "429": *a81
+        "502": *a82
   /api/integrations/withings/resume:
     post:
       tags:
@@ -29391,7 +29552,7 @@ paths:
         "401": *a1
         "403": *a12
         "422": *a7
-        "429": *a80
+        "429": *a81
   /api/integrations/withings/test:
     post:
       tags:
@@ -29410,8 +29571,8 @@ paths:
                 $ref: "#/components/schemas/WithingsIntegrationTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": *a79
-        "429": *a80
+        "422": *a80
+        "429": *a81
         "502":
           description: "The probe did not complete. The shared codes apply (`credentials_rejected`, `rate_limited`,
             `upstream_error`, `timeout`, `connection_failed`) and this path adds one of its own:
@@ -29875,7 +30036,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/RecordActivityEnvelope"
         "401": *a1
-        "403": &a82
+        "403": &a83
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Refused. `meta.errorCode` is
             `sharing.not_permitted` when the request was made while acting on another account (grant management is never
@@ -29902,7 +30063,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AccountGrantListEnvelope"
         "401": *a1
-        "403": *a82
+        "403": *a83
         "422": *a7
         "429": *a8
     post:
@@ -30009,7 +30170,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AcceptedAccountGrantEnvelope"
         "401": *a1
-        "403": *a82
+        "403": *a83
         "404":
           description: No such invitation for this account.
           content:
@@ -30053,7 +30214,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/RevokedAccountGrantEnvelope"
         "401": *a1
-        "403": *a82
+        "403": *a83
         "404":
           description: No such grant on this account's record.
           content:
@@ -30094,7 +30255,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/RenouncedAccountGrantEnvelope"
         "401": *a1
-        "403": *a82
+        "403": *a83
         "404":
           description: No such grant held by this account.
           content:
@@ -30539,7 +30700,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
-        "403": *a82
+        "403": *a83
         "409":
           description: "The record this browser session is on is not the record the request asserted. `meta.errorCode` is
             `sharing.session.changed`. It is not a refusal of access — the caller may well be entitled to both records —
@@ -30932,7 +31093,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectionListEnvelope"
         "401": *a1
-        "403": &a83
+        "403": &a84
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: The operator has disabled the API
             instance-wide. Every route in this module refuses while that setting is off, for a cookie session as well as
@@ -30966,7 +31127,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectionRevokeEnvelope"
         "401": *a1
-        "403": *a83
+        "403": *a84
         "404":
           description: No live connection with this id for this caller — also the answer for an already-revoked one, so a repeat
             revoke is 404 rather than an idempotent 200.
@@ -30993,7 +31154,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectorTokenListEnvelope"
         "401": *a1
-        "403": *a83
+        "403": *a84
         "422": *a7
         "429": *a8
     post:
@@ -31030,7 +31191,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
-        "403": *a83
+        "403": *a84
         "413":
           description: Body exceeds 16 KiB.
           content:
@@ -31073,7 +31234,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectorTokenRevokeEnvelope"
         "401": *a1
-        "403": *a83
+        "403": *a84
         "404":
           description: No `health:read` token with this id for this caller. An already-revoked token is still found, so a repeat
             revoke answers 200.
@@ -31134,7 +31295,7 @@ paths:
         the record has no provider app of its own and the deployment has none, the Guardian's own app is copied onto the
         record (audited). Cookie session, while acting on a managed record the caller guards."
       parameters:
-        - &a84
+        - &a85
           name: provider
           in: path
           required: true
@@ -31194,7 +31355,7 @@ paths:
         Audited against the record with the Guardian as the actor. Cookie session or Bearer, while acting on a managed
         record the caller guards."
       parameters:
-        - *a84
+        - *a85
       responses:
         "200":
           description: The provider is disconnected.
@@ -31220,7 +31381,7 @@ paths:
       description: Returns the named family's resolved settings for the record the session is acting on. Cookie session or
         Bearer, while acting on a managed record the caller guards.
       parameters:
-        - &a85
+        - &a86
           name: family
           in: path
           required: true
@@ -31264,7 +31425,7 @@ paths:
         ride the audit row. Body capped at 64 KiB. Cookie session or Bearer, while acting on a managed record the caller
         guards.
       parameters:
-        - *a85
+        - *a86
       requestBody:
         required: true
         content:
@@ -32275,13 +32436,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminBackupDocument"
-        "403": &a86
+        "403": &a87
           description: Caller is not an admin. `requireAdmin()` is cookie-only, so a Bearer token lands here whatever its scope.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "404": &a87
+        "404": &a88
           description: No stored copy with this id.
           content:
             application/json:
@@ -32356,8 +32517,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "403": *a86
-        "404": *a87
+        "403": *a87
+        "404": *a88
         "409":
           description: A restore of the same account is already queued or running (`meta.errorCode` = `backup.restore.active`,
             `meta.jobId` names it), the stored copy was replaced by a newer one while it was being checked
@@ -32402,7 +32563,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminBackupRestoreJobListResponse"
-        "403": *a86
+        "403": *a87
   /api/admin/backups/restores/{jobId}:
     get:
       tags:
@@ -32426,7 +32587,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminBackupRestoreJobResponse"
-        "403": *a86
+        "403": *a87
         "404":
           description: No restore job with this id.
           content:
@@ -32454,7 +32615,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourcesStatusEnvelope"
         "401": *a1
-        "403": &a88
+        "403": &a89
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Refused before any request to the
             source: `documents.sources.browserOnly` for a Bearer caller, `sharing.not_permitted` while acting on another
@@ -32481,7 +32642,7 @@ paths:
         Ten saves and tests a minute per person. Cookie session only; not delegable."
       security: *a13
       parameters:
-        - &a89
+        - &a90
           name: system
           in: path
           required: true
@@ -32521,8 +32682,8 @@ paths:
                 $ref: "#/components/schemas/DocumentSourceConnectionEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a88
-        "404": &a90
+        "403": *a89
+        "404": &a91
           description: "`documents.sources.unavailable`: the operator has not listed any origin in `DOCUMENT_SOURCE_ORIGINS`, so
             the picker is off. `documents.sources.notConnected`: no connection is saved for this system.
             `documents.sources.notFound`: the source has no such document, or (Papra) no such organization, including
@@ -32543,7 +32704,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a8
-        "502": &a91
+        "502": &a92
           description: "The source could not answer usefully, with the reason in `meta.errorCode` and, when the source answered at
             all, its HTTP status in `meta.upstreamStatus` (its body is never passed on): `documents.sources.unreachable`
             (no connection, timeout, or a destination refused at dial time), `documents.sources.redirected` (the source
@@ -32564,7 +32725,7 @@ paths:
         was nothing to delete. Cookie session only; not delegable.
       security: *a13
       parameters:
-        - *a89
+        - *a90
       responses:
         "200":
           description: Removed, or there was nothing to remove.
@@ -32573,7 +32734,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceDisconnectEnvelope"
         "401": *a1
-        "403": *a88
+        "403": *a89
         "404":
           description: Document system not found.
           content:
@@ -32592,7 +32753,7 @@ paths:
         only; not delegable.
       security: *a13
       parameters:
-        - *a89
+        - *a90
       responses:
         "200":
           description: The source answered.
@@ -32601,9 +32762,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceTestEnvelope"
         "401": *a1
-        "403": *a88
-        "404": *a90
-        "422": &a92
+        "403": *a89
+        "404": *a91
+        "422": &a93
           description: "`documents.sources.originNotAllowed`: the base address's origin is not on the operator's list (checked on
             every request, so a connection saved earlier is cut off once its origin is removed), or another validation
             failure."
@@ -32612,7 +32773,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a8
-        "502": *a91
+        "502": *a92
   /api/documents/sources/{system}/tags:
     get:
       tags:
@@ -32622,7 +32783,7 @@ paths:
         search allowance of sixty a minute. Cookie session only; not delegable.
       security: *a13
       parameters:
-        - *a89
+        - *a90
       responses:
         "200":
           description: The tags.
@@ -32631,11 +32792,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceTagsEnvelope"
         "401": *a1
-        "403": *a88
-        "404": *a90
-        "422": *a92
+        "403": *a89
+        "404": *a91
+        "422": *a93
         "429": *a8
-        "502": *a91
+        "502": *a92
   /api/documents/sources/{system}/search:
     get:
       tags:
@@ -32651,7 +32812,7 @@ paths:
         read. Cookie session only; not delegable."
       security: *a13
       parameters:
-        - *a89
+        - *a90
         - name: q
           in: query
           required: false
@@ -32692,11 +32853,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceSearchEnvelope"
         "401": *a1
-        "403": *a88
-        "404": *a90
-        "422": *a92
+        "403": *a89
+        "404": *a91
+        "422": *a93
         "429": *a8
-        "502": *a91
+        "502": *a92
   /api/documents/sources/{system}/import:
     post:
       tags:
@@ -32720,7 +32881,7 @@ paths:
         document, 200 otherwise. Cookie session only; not delegable."
       security: *a13
       parameters:
-        - *a89
+        - *a90
       requestBody:
         required: true
         content:
@@ -32782,7 +32943,7 @@ paths:
                 $ref: "#/components/schemas/DocumentSourceImportEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a88
+        "403": *a89
         "404":
           description: "`documents.sources.unavailable`: the operator has not listed any origin in `DOCUMENT_SOURCE_ORIGINS`, so
             the picker is off. `documents.sources.notConnected`: no connection is saved for this system.
@@ -32813,7 +32974,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "422": *a92
+        "422": *a93
         "429":
           description: "`documents.inbound.rateLimited` (the person's hourly upload allowance, with the rate-limit headers) or
             `documents.inbound.uploadBusy` (too many uploads in progress; `Retry-After: 1`)."
@@ -32821,7 +32982,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "502": *a91
+        "502": *a92
   /api/symptoms/definitions:
     get:
       tags:
@@ -32845,7 +33006,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSymptomDefinitionsEnvelope"
         "401": *a1
-        "403": &a93
+        "403": &a94
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `illness.disabled`: the record
@@ -32890,7 +33051,7 @@ paths:
                 $ref: "#/components/schemas/CreateSymptomDefinitionEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a93
+        "403": *a94
         "409": *a10
         "413": *a4
         "415": *a5
@@ -32923,8 +33084,8 @@ paths:
                 $ref: "#/components/schemas/UpdateSymptomDefinitionEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a93
-        "404": &a94
+        "403": *a94
+        "404": &a95
           description: "`symptoms.definition.notFound`: no definition with this id on the record."
           content:
             application/json:
@@ -32963,8 +33124,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSymptomDefinitionEnvelope"
         "401": *a1
-        "403": *a93
-        "404": *a94
+        "403": *a94
+        "404": *a95
         "422": *a7
         "429": *a8
   /api/symptoms/events:
@@ -33013,7 +33174,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSymptomEventsEnvelope"
         "401": *a1
-        "403": *a93
+        "403": *a94
         "422": *a7
         "429": *a8
     post:
@@ -33040,8 +33201,8 @@ paths:
                 $ref: "#/components/schemas/CreateSymptomEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a93
-        "404": *a94
+        "403": *a94
+        "404": *a95
         "409": *a10
         "413": *a4
         "415": *a5
@@ -33124,8 +33285,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/GetSymptomEventEnvelope"
         "401": *a1
-        "403": *a93
-        "404": &a95
+        "403": *a94
+        "404": &a96
           description: "`symptoms.event.notFound`: no occurrence with this id on the record."
           content:
             application/json:
@@ -33161,8 +33322,8 @@ paths:
                 $ref: "#/components/schemas/UpdateSymptomEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a93
-        "404": *a95
+        "403": *a94
+        "404": *a96
         "413": *a4
         "415": *a5
         "422": *a7
@@ -33187,8 +33348,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSymptomEventEnvelope"
         "401": *a1
-        "403": *a93
-        "404": *a95
+        "403": *a94
+        "404": *a96
         "422": *a7
         "429": *a8
   /api/day/index:
@@ -33380,7 +33541,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimelineEnvelope"
         "401": *a1
-        "403": &a96
+        "403": &a97
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `module.disabled` with
@@ -33419,7 +33580,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimelineReadinessEnvelope"
         "401": *a1
-        "403": *a96
+        "403": *a97
         "422": *a7
         "429": *a8
   /api/life-events:
@@ -33437,7 +33598,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/LifeEventListEnvelope"
         "401": *a1
-        "403": &a97
+        "403": &a98
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Owner-only in v1.42: no share
@@ -33480,7 +33641,7 @@ paths:
                 $ref: "#/components/schemas/CreateLifeEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a97
+        "403": *a98
         "409": *a10
         "413": *a4
         "415": *a5
@@ -33514,8 +33675,8 @@ paths:
                 $ref: "#/components/schemas/UpdateLifeEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a97
-        "404": &a98
+        "403": *a98
+        "404": &a99
           description: No such life event on this account.
           content:
             application/json:
@@ -33544,8 +33705,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteLifeEventEnvelope"
         "401": *a1
-        "403": *a97
-        "404": *a98
+        "403": *a98
+        "404": *a99
         "422": *a7
         "429": *a8
   /api/search:
@@ -33757,7 +33918,7 @@ paths:
               required:
                 - file
       responses:
-        "202": *a62
+        "202": *a63
         "400":
           description: The multipart body could not be read.
           content:
@@ -34444,7 +34605,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureDiaryEnvelope"
         "401": *a1
-        "403": &a99
+        "403": &a100
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `seizures.disabled`: the record
@@ -34490,7 +34651,7 @@ paths:
                 $ref: "#/components/schemas/CreateSeizureEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -34524,7 +34685,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureEventEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -34559,7 +34720,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -34590,7 +34751,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureEventEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -34628,7 +34789,7 @@ paths:
                 $ref: "#/components/schemas/CreateSeizureRescueDoseEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -34671,7 +34832,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureRescueDoseEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.rescue.notFound`: no rescue dose with this id on the record."
           content:
@@ -34706,7 +34867,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureRescueDoseEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.rescue.notFound`: no rescue dose with this id on the record."
           content:
@@ -34728,7 +34889,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSeizureTypesEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a100
         "422": *a7
         "429": *a8
     post:
@@ -34751,7 +34912,7 @@ paths:
                 $ref: "#/components/schemas/CreateSeizureTypeEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.rescue.medicationNotFound`: no medication with this id on the record."
           content:
@@ -34788,7 +34949,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureTypeEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -34818,7 +34979,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureTypeEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a100
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -34846,7 +35007,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureSettingsEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a100
         "422": *a7
         "429": *a8
     patch:
@@ -34869,7 +35030,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureSettingsEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a100
         "413": *a4
         "415": *a5
         "422": *a7
@@ -34941,7 +35102,7 @@ paths:
                 $ref: "#/components/schemas/ImagingExamEnvelope"
         "401": *a1
         "403": *a22
-        "404": &a100
+        "404": &a101
           description: "`imaging.notFound`: no imaging exam with this id on the record."
           content:
             application/json:
@@ -34977,7 +35138,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a100
+        "404": *a101
         "413": *a4
         "415": *a5
         "422": *a7
@@ -35002,7 +35163,7 @@ paths:
                 $ref: "#/components/schemas/DeleteImagingExamEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a100
+        "404": *a101
         "422": *a7
         "429": *a8
   /api/screen-time:
@@ -35054,7 +35215,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentFoldersStatusEnvelope"
         "401": *a1
-        "403": &a101
+        "403": &a102
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `documents.folders.browserOnly`
             for a Bearer caller, `sharing.not_permitted` while acting on another person's record, `module.disabled` when
@@ -35080,7 +35241,7 @@ paths:
         folder. Ten saves an hour per person. Cookie session only; not delegable."
       security: *a13
       parameters:
-        - &a102
+        - &a103
           name: kind
           in: path
           required: true
@@ -35132,7 +35293,7 @@ paths:
                 $ref: "#/components/schemas/DocumentFolderSourceEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a101
+        "403": *a102
         "404":
           description: Unknown kind, or `documents.folders.serverUnavailable` when the operator has not set `DOCUMENT_FOLDER_ROOT`.
           content:
@@ -35173,7 +35334,7 @@ paths:
         only; not delegable.
       security: *a13
       parameters:
-        - *a102
+        - *a103
       responses:
         "200":
           description: Removed, or there was nothing to remove.
@@ -35182,7 +35343,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentFolderDeleteEnvelope"
         "401": *a1
-        "403": *a101
+        "403": *a102
         "404":
           description: Unknown kind.
           content:
@@ -35200,7 +35361,7 @@ paths:
         `more_pending` and is due again in an hour. Six reads an hour per person. Cookie session only; not delegable.
       security: *a13
       parameters:
-        - *a102
+        - *a103
       responses:
         "202":
           description: Queued.
@@ -35209,7 +35370,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentFolderReadQueuedEnvelope"
         "401": *a1
-        "403": *a101
+        "403": *a102
         "404":
           description: Unknown kind, `documents.folders.notConfigured` (no folder of this kind), or
             `documents.folders.serverUnavailable`.
@@ -36440,7 +36601,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 146
+              maxItems: 147
               type: array
               items:
                 type: string
@@ -36450,6 +36611,10 @@ components:
             - v
             - leaves
           additionalProperties: false
+        encounterId:
+          type: string
+          minLength: 1
+          maxLength: 64
         locale:
           type: string
           enum:
@@ -36477,8 +36642,12 @@ components:
       additionalProperties: false
       description: "v1.7.0 — health-record / doctor-handover export selection. `format` picks PDF, FHIR R4 document Bundle, or
         a combined zip package. `selection` is REQUIRED and carries the leaf inclusion list — membership is inclusion,
-        absence is exclusion, and there is no server-side default; the retired grouped `sections` shape is a 422. No
-        `userId` field — the user is always narrowed from the session/Bearer. The route is strict: unknown keys 422."
+        absence is exclusion, and there is no server-side default; the retired grouped `sections` shape is a 422.
+        `encounterId` names the visit the report is made for: with the `VISIT_QUESTIONS` leaf it prints that visit's
+        open questions and no other's, whatever the range, while the visit is PLANNED and until its day is over; an id
+        that is no live visit of the record is a 422 `export.encounter.unknown`. Without it the leaf prints nothing, and
+        the saved selection never keeps the leaf: it was ticked for one visit. No `userId` field — the user is always
+        narrowed from the session/Bearer. The route is strict: unknown keys 422."
     CreateShareLinkRequest:
       type: object
       properties:
@@ -36503,7 +36672,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 146
+              maxItems: 147
               type: array
               items:
                 type: string
@@ -36513,6 +36682,10 @@ components:
             - v
             - leaves
           additionalProperties: false
+        encounterId:
+          type: string
+          minLength: 1
+          maxLength: 64
         documentIds:
           maxItems: 50
           type: array
@@ -36535,12 +36708,14 @@ components:
         (absolute ISO instant) and capped at 90 days. `rangeStart`/`rangeEnd` freeze the reporting window (rangeEnd null
         = rolling). `selection` freezes which record leaves the link may serve, and omitting it means an empty scope
         rather than a default one. The `INSURANCE` leaf is refused outright (422, naming it): the share view has never
-        decrypted the insurance number, and refusing it here makes that structural. `documentIds` freezes the documents
-        the link carries; `documentOnly` mints a share that serves those documents and no record scope at all. A share
-        link serves the rendered page, the documents frozen onto it, and the same record as a PDF or FHIR Bundle
-        download under the token (`/c/{token}/report.pdf`, `/c/{token}/fhir`) — all behind the same gate and the same
-        frozen selection. A share token is not a Bearer credential and reaches no other route. Strict: unknown keys
-        422."
+        decrypted the insurance number, and refusing it here makes that structural. `encounterId` freezes the visit the
+        link is made for: with the `VISIT_QUESTIONS` leaf it serves that visit's open questions and no other's, while
+        the visit is PLANNED and until its day is over; an id that is no live visit of the caller is a 422
+        `share-link.encounter.unknown`. Without it the leaf serves nothing. `documentIds` freezes the documents the link
+        carries; `documentOnly` mints a share that serves those documents and no record scope at all. A share link
+        serves the rendered page, the documents frozen onto it, and the same record as a PDF or FHIR Bundle download
+        under the token (`/c/{token}/report.pdf`, `/c/{token}/fhir`) — all behind the same gate and the same frozen
+        selection. A share token is not a Bearer credential and reaches no other route. Strict: unknown keys 422."
     EncryptedExportRequest:
       type: object
       properties:
@@ -40545,7 +40720,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 146
+          maxItems: 147
           type: array
           items:
             type: string
@@ -45984,13 +46159,80 @@ components:
             type: string
             minLength: 1
             maxLength: 40
+        questions:
+          maxItems: 50
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                minLength: 1
+                maxLength: 40
+              text:
+                type: string
+                minLength: 1
+                maxLength: 500
+              done:
+                type: boolean
+            required:
+              - text
+              - done
+            additionalProperties: false
+        questionsRevision:
+          type: string
+          minLength: 1
+          maxLength: 64
       additionalProperties: false
       description: "Partial edit of a visit; an omitted key leaves the column untouched, and a body naming nothing is a 422.
         Moving `occurredAt` re-anchors the appointment reminder the visit already owns and never mints a second. Moving
         `status` to DONE closes the checkup named by `reminderId`, on the transition only. CANCELLED and NO_SHOW stop
         the reminder without deleting the row. A present id array replaces that link family, empty array included.
         Switching an existing visit to `kind: PROCEDURE` is an ordinary edit of this kind; nothing has to be entered
-        again."
+        again. `questions` replaces the whole list in order: an entry keeps its row by `id`, or without one by exactly
+        the same text, and a question left out is removed. `questionsRevision`, the list it was edited from, is required
+        with it: `questions` alone is a 422 `encounter.invalid`, a stale revision a 409 `encounter.questions-changed`,
+        and nothing of the edit is saved either way. The list is writable while the visit is PLANNED before or after the
+        edit, else 409 `encounter.questions-locked`, unless it is the stored list unchanged."
+    CreateEncounterQuestionRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+        done:
+          type: boolean
+        index:
+          type: integer
+          minimum: 0
+          maximum: 49
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+        - text
+      additionalProperties: false
+      description: "One question: `text` of 1 to 500 UTF-16 units after trimming, line breaks kept. `index` places it (0 is
+        first); without one, or past the end, it goes last. `externalId` is the client's own stable id for the question,
+        at most once per visit."
+    UpdateEncounterQuestionRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+        done:
+          type: boolean
+        index:
+          type: integer
+          minimum: 0
+          maximum: 49
+      additionalProperties: false
+      description: Any of `text`, `done` and `index`, at least one. What is left out stays, so two devices changing different
+        fields of one question both keep their change. `index` moves this question only.
     EncounterLinkRequest:
       type: object
       properties:
@@ -52655,37 +52897,39 @@ components:
                 documents.sources.permissionMissing, documents.sources.rateLimited, documents.sources.redirected,
                 documents.sources.tokenRequired, documents.sources.unavailable, documents.sources.unreachable,
                 documents.sources.versionTooOld; encounter — encounter.invalid, encounter.link.invalid,
-                encounter.practitioner-not-found, encounter.reminder-conflict, encounter.reminder-not-found,
-                encounter.series-not-found; emergency-card — emergency-card.api_disabled, emergency-card.cookie_only,
-                emergency-card.exists, emergency-card.none, emergency-card.rateLimited, emergency-card.wallet.consent,
-                emergency-card.wallet.exists, emergency-card.wallet.none, emergency-card.wallet.signer_unavailable,
-                emergency-card.wallet.token, emergency-card.wallet.unavailable; encryption — encryption.key_mismatch;
-                environment — environment.backfill_pending, environment.backfill_rate_limited, environment.home.active,
+                encounter.practitioner-not-found, encounter.question-not-found, encounter.question.deleted_in_healthlog,
+                encounter.questions-changed, encounter.questions-limit, encounter.questions-locked,
+                encounter.reminder-conflict, encounter.reminder-not-found, encounter.series-not-found; emergency-card —
+                emergency-card.api_disabled, emergency-card.cookie_only, emergency-card.exists, emergency-card.none,
+                emergency-card.rateLimited, emergency-card.wallet.consent, emergency-card.wallet.exists,
+                emergency-card.wallet.none, emergency-card.wallet.signer_unavailable, emergency-card.wallet.token,
+                emergency-card.wallet.unavailable; encryption — encryption.key_mismatch; environment —
+                environment.backfill_pending, environment.backfill_rate_limited, environment.home.active,
                 environment.home.limit_reached, environment.home.not_found, environment.home.rate_limited,
                 environment.invalid, environment.no_home, environment.range_too_large, environment.travel.not_found,
-                environment.travel_suggestion.not_found; export — export.selection.empty, export.selection.unknown_leaf;
-                familyHistory — familyHistory.invalid; feedback — feedback.body.invalid; garmin — garmin.key_refused,
-                garmin.not_connected, garmin.rate_limited, garmin.unreachable; glp1 — glp1.doseChange.deleted;
-                health_score_config — health_score_config.invalid, health_score_config.too_narrow; health-card —
-                health-card.empty-result, health-card.invalid, health-card.issuer-unavailable,
-                health-card.item-not-found, health-card.name-missing, health-card.rate-limited; health-connect —
-                health-connect.batch.encoding_unsupported, health-connect.batch.gzip_invalid,
-                health-connect.batch.idempotency_key_required, health-connect.batch.invalid,
-                health-connect.batch.too_large, health-connect.device_token_required, health-connect.device_unpaired,
-                health-connect.pair.api_disabled, health-connect.pair.code_invalid, health-connect.pair.install_taken,
-                health-connect.pair.invalid; http — http.bad_gateway, http.bad_request, http.client_error,
-                http.conflict, http.forbidden, http.gateway_timeout, http.gone, http.internal, http.invalid,
-                http.method_not_allowed, http.not_found, http.payload_too_large, http.rate_limited, http.server_error,
-                http.unauthenticated, http.unavailable, http.unsupported_media_type; illness — illness.day-log.invalid,
-                illness.disabled, illness.episode.chronic-no-resolve, illness.episode.invalid,
-                illness.episode.invalid-window, illness.episode.parent-not-found, illness.insights.invalid; imaging —
-                imaging.invalid, imaging.notFound; screen_time — screen_time.list.invalid; nutrition —
-                nutrition.meals.after.invalid, nutrition.meals.batch.invalid, nutrition.meals.batch.too_large,
-                nutrition.meals.list.invalid, nutrition.meals.notFound; import — import.apple_health.busy,
-                import.csv.content_type, import.csv.empty, import.csv.too_large, import.file.too_large,
-                import.health_connect.remote.https_required, import.health_connect.remote.invalid_url,
-                import.health_connect.remote.not_configured, import.health_connect.remote.origin_config_invalid,
-                import.health_connect.remote.password_required,
+                environment.travel_suggestion.not_found; export — export.encounter.unknown, export.selection.empty,
+                export.selection.unknown_leaf; familyHistory — familyHistory.invalid; feedback — feedback.body.invalid;
+                garmin — garmin.key_refused, garmin.not_connected, garmin.rate_limited, garmin.unreachable; glp1 —
+                glp1.doseChange.deleted; health_score_config — health_score_config.invalid,
+                health_score_config.too_narrow; health-card — health-card.empty-result, health-card.invalid,
+                health-card.issuer-unavailable, health-card.item-not-found, health-card.name-missing,
+                health-card.rate-limited; health-connect — health-connect.batch.encoding_unsupported,
+                health-connect.batch.gzip_invalid, health-connect.batch.idempotency_key_required,
+                health-connect.batch.invalid, health-connect.batch.too_large, health-connect.device_token_required,
+                health-connect.device_unpaired, health-connect.pair.api_disabled, health-connect.pair.code_invalid,
+                health-connect.pair.install_taken, health-connect.pair.invalid; http — http.bad_gateway,
+                http.bad_request, http.client_error, http.conflict, http.forbidden, http.gateway_timeout, http.gone,
+                http.internal, http.invalid, http.method_not_allowed, http.not_found, http.payload_too_large,
+                http.rate_limited, http.server_error, http.unauthenticated, http.unavailable,
+                http.unsupported_media_type; illness — illness.day-log.invalid, illness.disabled,
+                illness.episode.chronic-no-resolve, illness.episode.invalid, illness.episode.invalid-window,
+                illness.episode.parent-not-found, illness.insights.invalid; imaging — imaging.invalid, imaging.notFound;
+                screen_time — screen_time.list.invalid; nutrition — nutrition.meals.after.invalid,
+                nutrition.meals.batch.invalid, nutrition.meals.batch.too_large, nutrition.meals.list.invalid,
+                nutrition.meals.notFound; import — import.apple_health.busy, import.csv.content_type, import.csv.empty,
+                import.csv.too_large, import.file.too_large, import.health_connect.remote.https_required,
+                import.health_connect.remote.invalid_url, import.health_connect.remote.not_configured,
+                import.health_connect.remote.origin_config_invalid, import.health_connect.remote.password_required,
                 import.health_connect.remote.private_origin_not_approved, import.mood_tags.too_many,
                 import.rate_limited, import.rows.too_many, import.write_failed; ingest — ingest.idempotencyKey.reused,
                 ingest.medication.notFound, ingest.rate_limited; integrations — integrations.sync-exclusions.invalid,
@@ -52752,19 +52996,19 @@ components:
                 seizures.rescue.medicationRequired, seizures.rescue.notAsNeeded, seizures.rescue.notFound,
                 seizures.type.inUse, seizures.type.limit, seizures.type.notFound; setup — setup.demo, setup.invalid,
                 setup.rateLimited; share-link — share-link.document.decryptFailed, share-link.document.notFound,
-                share-link.document.rateLimited, share-link.documents.invalid, share-link.report.notFound,
-                share-link.report.rateLimited, share-link.selection.forbidden_leaf, share-link.selection.unknown_leaf;
-                sharing — sharing.accept.expired, sharing.accept.not_found, sharing.accept.not_pending,
-                sharing.accept.revoked, sharing.access.denied, sharing.invite.duplicate, sharing.invite.invalid,
-                sharing.invite.invalid_scope, sharing.invite.manage_browser_only, sharing.invite.no_account,
-                sharing.invite.refused, sharing.invite.self, sharing.not_permitted, sharing.renounce.already_ended,
-                sharing.renounce.not_found, sharing.revoke.already_ended, sharing.revoke.not_found,
-                sharing.session.changed, sharing.switch.invalid, sharing.switch.wrong_transport; source-priority —
-                source-priority.body.invalid_json, source-priority.body.invalid_shape; sleep —
-                sleep.rating.future_night, sleep.rating.too_old; symptoms — symptoms.batch.invalid,
-                symptoms.batch.too_large, symptoms.definition.limitReached, symptoms.definition.notFound,
-                symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; telegram —
-                telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
+                share-link.document.rateLimited, share-link.documents.invalid, share-link.encounter.unknown,
+                share-link.report.notFound, share-link.report.rateLimited, share-link.selection.forbidden_leaf,
+                share-link.selection.unknown_leaf; sharing — sharing.accept.expired, sharing.accept.not_found,
+                sharing.accept.not_pending, sharing.accept.revoked, sharing.access.denied, sharing.invite.duplicate,
+                sharing.invite.invalid, sharing.invite.invalid_scope, sharing.invite.manage_browser_only,
+                sharing.invite.no_account, sharing.invite.refused, sharing.invite.self, sharing.not_permitted,
+                sharing.renounce.already_ended, sharing.renounce.not_found, sharing.revoke.already_ended,
+                sharing.revoke.not_found, sharing.session.changed, sharing.switch.invalid,
+                sharing.switch.wrong_transport; source-priority — source-priority.body.invalid_json,
+                source-priority.body.invalid_shape; sleep — sleep.rating.future_night, sleep.rating.too_old; symptoms —
+                symptoms.batch.invalid, symptoms.batch.too_large, symptoms.definition.limitReached,
+                symptoms.definition.notFound, symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid;
+                telegram — telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
                 telegram.user.notFound, telegram.webhook.invalidToken; timeline — timeline.invalid; treatment_series —
                 treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
                 tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
@@ -56216,6 +56460,7 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - encounters.questions
               - nutrients.meal-codes
               - mental-health.wording
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
@@ -56562,17 +56807,30 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token can
-            bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
-            (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
-            X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
-            show it as given, never the code. `mental-health.wording`: GET /api/mental-health/wording?locale= (an app
-            language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI
-            word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by
-            group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked
-            for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and
-            the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9
-            items[8] shows the crisis card whatever the total."
+            X-HealthLog-Hero-Item-Kinds. `encounters.questions`: A visit carries questions ([{ id, text, done }], in
+            order, at most 50 of 500 UTF-16 units) and questionsRevision on GET /api/encounters, GET
+            /api/encounters/{id} and every visit write response. Write one at a time (POST
+            /api/encounters/{id}/questions, PATCH and DELETE /api/encounters/{id}/questions/{questionId}), which keeps
+            what another device wrote, or replace the list on PATCH /api/encounters/{id} with the questionsRevision it
+            was edited from (required with questions, else 422; 409 encounter.questions-changed when stale). Writable
+            while the visit is PLANNED, kept afterwards (409 encounter.questions-locked). The report leaf
+            VISIT_QUESTIONS prints open questions at the start of the PDF, the FHIR document, the package and a share
+            link: those of the visit named by encounterId on POST /api/export/health-record and POST /api/share-links,
+            and without encounterId it prints none; no stored selection carries the leaf. externalId (optional, 1 to
+            128, the client's own key, unique per visit) on the POST makes a repeat answer 200 with the question already
+            there, however late it comes, and 410 encounter.question.deleted_in_healthlog when that question was deleted
+            since. A native client is offered VISIT_QUESTIONS in GET /api/meta/capabilities once it names this key in
+            X-HealthLog-Hero-Item-Kinds on that request. `nutrients.meal-codes`: The nutrient codes a Health Connect
+            meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and
+            energy_from_fat (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key
+            in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response
+            language: show it as given, never the code. `mental-health.wording`: GET /api/mental-health/wording?locale=
+            (an app language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5
+            and SCI word for word, each with validated, source (validated entries only), attribution, stems, items,
+            anchors (by group, then by score) and, for PHQ9, functional. language is the language the text is in, not
+            the one asked for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show
+            the text and the attribution as given, and say so beside an entry with validated false. An answer above 0 on
+            PHQ9 items[8] shows the crisis card whatever the total."
       required:
         - version
         - buildSha
@@ -62688,6 +62946,50 @@ components:
                 type:
                   - string
                   - "null"
+              questions:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      minLength: 1
+                    textEncrypted:
+                      anyOf:
+                        - type: string
+                          minLength: 1
+                        - type: "null"
+                    text:
+                      type:
+                        - string
+                        - "null"
+                    done:
+                      type: boolean
+                    position:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    externalId:
+                      type:
+                        - string
+                        - "null"
+                    createdAt:
+                      type: string
+                      minLength: 1
+                    updatedAt:
+                      type: string
+                      minLength: 1
+                  required:
+                    - id
+                    - done
+                    - position
+                    - createdAt
+                    - updatedAt
+                  additionalProperties: {}
+              deletedQuestions:
+                type: array
+                items:
+                  type: string
               createdAt:
                 type: string
                 minLength: 1
@@ -89524,8 +89826,9 @@ components:
           description: An enabled preventive-care reminder, or a planned visit within the next 14 days.
         records:
           description: Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications,
-            allergies, illness episodes, seizures, visits, completed procedures, vaccinations, family history, cycle
-            days, mood entries of any age). The report picker offers a section only with one.
+            allergies, illness episodes, seizures, visits, open questions for a planned visit, completed procedures,
+            vaccinations, family history, cycle days, mood entries of any age). The report picker offers a section only
+            with one.
           type: object
           properties:
             labs:
@@ -89541,6 +89844,8 @@ components:
             seizures:
               type: boolean
             visits:
+              type: boolean
+            visitQuestions:
               type: boolean
             surgeries:
               type: boolean
@@ -89560,6 +89865,7 @@ components:
             - illness
             - seizures
             - visits
+            - visitQuestions
             - surgeries
             - immunizations
             - familyHistory
@@ -102280,6 +102586,14 @@ components:
           type:
             - string
             - "null"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterQuestion"
+          description: In the person's order, at most 50.
+        questionsRevision:
+          type: string
+          description: Opaque; compare for equality only. Changes with every change of the list.
         links:
           $ref: "#/components/schemas/EncounterLinks"
         skipped:
@@ -102319,7 +102633,9 @@ components:
         key-rotation gap). `kind: PROCEDURE` marks a procedure or surgery, and `bodySite` with `laterality` say where;
         both are carried on every kind so switching a visit's kind away and back loses nothing. `reminderNextDueAt` is
         the server-computed instant a booked appointment next nudges, and is null for a visit that already happened or
-        whose one-shot reminder is spent."
+        whose one-shot reminder is spent. `questions` and `questionsRevision` are on the list, the detail and every
+        write response, and absent on the procedure history and a series' sessions: absent means not loaded, not that
+        there are none."
     Practitioner:
       type: object
       properties:
@@ -102364,6 +102680,21 @@ components:
       additionalProperties: false
       description: One entry in the caller's address book. `note` is the decrypted free text, or null on a key-rotation gap —
         fail-soft, never a 500.
+    EncounterQuestion:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        done:
+          type: boolean
+      required:
+        - id
+        - text
+        - done
+      additionalProperties: false
+      description: One question the person wrote down for a visit. `id` stays the same for as long as the question exists.
     EncounterLinks:
       type: object
       properties:
@@ -102974,6 +103305,108 @@ components:
       required:
         - data
         - error
+      additionalProperties: false
+    RepeatEncounterQuestionEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/EncounterQuestionResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    EncounterQuestionResult:
+      type: object
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterQuestion"
+          description: In the person's order, at most 50.
+        questionsRevision:
+          type: string
+          description: Opaque; compare for equality only. Changes with every change of the list.
+        question:
+          $ref: "#/components/schemas/EncounterQuestion"
+      required:
+        - questions
+        - questionsRevision
+        - question
+      additionalProperties: false
+      description: The written question and the whole list after the write, which is how the questions of another device arrive.
+    CreateEncounterQuestionEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/EncounterQuestionResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    UpdateEncounterQuestionEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/EncounterQuestionResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    DeleteEncounterQuestionEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/EncounterQuestionList"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    EncounterQuestionList:
+      type: object
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterQuestion"
+          description: In the person's order, at most 50.
+        questionsRevision:
+          type: string
+          description: Opaque; compare for equality only. Changes with every change of the list.
+      required:
+        - questions
+        - questionsRevision
       additionalProperties: false
     RestoreEncounterEnvelope:
       type: object

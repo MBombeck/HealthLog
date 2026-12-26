@@ -27,7 +27,10 @@ import {
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma, toJson } from "@/lib/db";
-import { savedReportProfileSchema } from "@/lib/report-selection/profile-shape";
+import {
+  rememberedLeaves,
+  savedReportProfileSchema,
+} from "@/lib/report-selection/profile-shape";
 import { selectionFromRequest } from "@/lib/report-selection/selection";
 
 export const dynamic = "force-dynamic";
@@ -101,7 +104,7 @@ export const PUT = apiHandler(async (req: Request) => {
   // that chose the same scope store the same bytes.
   const profile = {
     v: parsed.data.v,
-    leaves: [...minted.selection.leaves],
+    leaves: rememberedLeaves(minted.selection.leaves),
     format: parsed.data.format,
     rangeDays: parsed.data.rangeDays,
     includeCharts: parsed.data.includeCharts,

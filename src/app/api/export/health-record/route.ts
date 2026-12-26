@@ -44,9 +44,17 @@ import {
   normaliseDateRange,
   sanitisePracticeName,
 } from "@/lib/doctor-report-data";
+import { isOwnVisit } from "@/lib/doctor-report/visit-questions";
 import { GERMAN_ATC_DEFAULT_LOCALES } from "@/lib/fhir/build-bundle";
-import { exportSelectionSchema } from "@/lib/validations/health-record-export";
-import { selectionFromRequest } from "@/lib/report-selection/selection";
+import {
+  exportSelectionSchema,
+  type ExportSelection,
+} from "@/lib/validations/health-record-export";
+import { rememberedLeaves } from "@/lib/report-selection/profile-shape";
+import {
+  selectionFromRequest,
+  type ReportSelection,
+} from "@/lib/report-selection/selection";
 import {
   buildBundleJson,
   buildPackageZip,
@@ -82,9 +90,52 @@ async function rememberChoices(
     where: { id: userId },
     data: {
       lastReportPracticeName: practiceName,
-      reportSelectionJson: toJson(profile),
+      reportSelectionJson: toJson({
+        ...profile,
+        leaves: rememberedLeaves(profile.leaves),
+      }),
     },
   });
+}
+
+/** What the report may carry: the chosen leaves and, when named, the visit. */
+async function resolveScope(
+  userId: string,
+  input: ExportSelection,
+): Promise<{ selection: ReportSelection } | { refusal: Response }> {
+  const minted = selectionFromRequest(input.selection);
+  if (!minted.ok) {
+    annotate({ meta: { unknownLeaves: minted.error.unknownLeaves } });
+    return {
+      refusal: apiError(
+        `Unknown selection leaf: ${minted.error.unknownLeaves.join(", ")}`,
+        422,
+        { errorCode: "export.selection.unknown_leaf" },
+      ),
+    };
+  }
+  const { selection } = minted;
+  // A selection that admits nothing would render an empty report and still
+  // spend a rate-limit slot on it. The panel disables its own submit button
+  // in that state; a hand-built request has to be refused here, because this
+  // route has no documents-only mode that would make an empty leaf list a
+  // legitimate scope (the share-link route, which does, mints EMPTY itself).
+  if (selection.leaves.length === 0) {
+    annotate({ meta: { empty_selection: true } });
+    return {
+      refusal: apiError("Select at least one section to export", 422, {
+        errorCode: "export.selection.empty",
+      }),
+    };
+  }
+  if (input.encounterId && !(await isOwnVisit(userId, input.encounterId))) {
+    return {
+      refusal: apiError("Visit not found", 422, {
+        errorCode: "export.encounter.unknown",
+      }),
+    };
+  }
+  return { selection };
 }
 
 export const POST = apiHandler(async (request: NextRequest) => {
@@ -127,27 +178,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
   if (!parsed.ok) return parsed.error;
   const input = parsed.data;
 
-  const minted = selectionFromRequest(input.selection);
-  if (!minted.ok) {
-    annotate({ meta: { unknownLeaves: minted.error.unknownLeaves } });
-    return apiError(
-      `Unknown selection leaf: ${minted.error.unknownLeaves.join(", ")}`,
-      422,
-      { errorCode: "export.selection.unknown_leaf" },
-    );
-  }
-  const selection = minted.selection;
-  // A selection that admits nothing would render an empty report and still
-  // spend a rate-limit slot on it. The panel disables its own submit button
-  // in that state; a hand-built request has to be refused here, because this
-  // route has no documents-only mode that would make an empty leaf list a
-  // legitimate scope (the share-link route, which does, mints EMPTY itself).
-  if (selection.leaves.length === 0) {
-    annotate({ meta: { empty_selection: true } });
-    return apiError("Select at least one section to export", 422, {
-      errorCode: "export.selection.empty",
-    });
-  }
+  const scope = await resolveScope(user.id, input);
+  if ("refusal" in scope) return scope.refusal;
+  const { selection } = scope;
+  const { encounterId } = input;
 
   const userTz = await resolveUserTimezone(user.id);
   const range = normaliseDateRange(input.range, undefined, userTz);
@@ -168,7 +202,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
     (GERMAN_ATC_DEFAULT_LOCALES as readonly string[]).includes(locale);
 
   const [data, userRow, allergyRows, familyHistoryRows] = await Promise.all([
-    collectDoctorReportData(user.id, range, selection, { practiceName }),
+    collectDoctorReportData(user.id, range, selection, {
+      practiceName,
+      encounterId,
+    }),
     prisma.user.findUnique({
       where: { id: user.id },
       select: {
@@ -247,6 +284,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       charts: includeCharts,
       // The chosen leaf ids — never the values behind them.
       leaves: profile.leaves,
+      ...(encounterId ? { encounterId } : {}),
     },
   });
 

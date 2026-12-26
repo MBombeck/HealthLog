@@ -286,6 +286,10 @@ export const SINGLE_ROUTE_EXTERNAL_ID_RULES = {
     reason:
       "a screener has no delete route, so the person cannot delete one; a replay answers the stored entry",
   },
+  "encounters/[id]/questions": {
+    rule: "refuse",
+    files: ["app/api/encounters/[id]/questions/route.ts"],
+  },
   medications: {
     rule: "exempt",
     reason:

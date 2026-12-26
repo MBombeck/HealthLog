@@ -146,9 +146,9 @@ export async function loadShareViewData(
   //
   // The whole map is resolved rather than the one key, because the per-leaf
   // verdicts below come off the same read. It is NOT handed to the aggregator:
-  // the third argument is the frozen selection and there is deliberately no
-  // fourth, so this surface cannot grow an options object that widens what it
-  // asks for. `resolveModuleMap` memoises its DB reads per request, so the
+  // the third argument is the frozen selection, and the only option beside it
+  // is the visit the link was made for, which narrows one leaf and can widen
+  // nothing. `resolveModuleMap` memoises its DB reads per request, so the
   // aggregator resolving its own map again costs no round-trip.
   const moduleMap = await resolveModuleMap(context.ownerUserId);
   const documentOnly =
@@ -167,7 +167,9 @@ export async function loadShareViewData(
   const [report, documents] = await Promise.all([
     documentOnly
       ? Promise.resolve(null)
-      : collectDoctorReportData(context.ownerUserId, range, selection),
+      : collectDoctorReportData(context.ownerUserId, range, selection, {
+          encounterId: context.encounterId,
+        }),
     // With the documents module off, the link lists no document, and the
     // serve route (`/c/[token]/d/[id]`) answers 404 for each of them.
     moduleMap.inboundDocuments === false

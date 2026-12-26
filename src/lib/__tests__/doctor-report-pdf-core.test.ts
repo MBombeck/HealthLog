@@ -890,6 +890,70 @@ describe("doctor-report surgical history section", () => {
   });
 });
 
+// The open questions of the visit the report is made for: on the first page,
+// between the person's details and the summary, behind the emergency sheet
+// when there is one.
+//
+// Mutation checks (each run, each seen red): draw them after the summary, and
+// draw them before the header, in `header-profile-section.ts`.
+describe("doctor-report questions for the visit", () => {
+  const options = {
+    timeFormat: "AUTO" as const,
+    dateFormat: "AUTO" as const,
+    t: getServerTranslator("en").t,
+    locale: "en" as const,
+    now: FIXED_NOW,
+  };
+  const visitQuestions: DoctorReportData["visitQuestions"] = [
+    {
+      day: "2026-05-12",
+      occurredAt: "2026-05-12T07:30:00.000Z",
+      kind: "SPECIALIST",
+      practitionerName: "Sample clinic",
+      questions: ["Can I travel by plane?", "Is a new blood test needed?"],
+    },
+  ];
+  const print = (data: DoctorReportData) =>
+    extractText(renderDoctorReportPdfBytes(data, options));
+
+  it("opens the report with them, before the summary", async () => {
+    const text = await print(makeData({ visitQuestions }));
+    const order = [
+      "testuser",
+      "Questions for the visit",
+      "Sample clinic",
+      "Can I travel by plane?",
+      "Is a new blood test needed?",
+      getServerTranslator("en").t("doctorReport.summaryTitle"),
+    ].map((needle) => text.indexOf(needle));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("keeps every line of fifty long questions on a page", async () => {
+    const many = Array.from(
+      { length: 50 },
+      (_, i) => `Question ${i} ${"word ".repeat(95)}end${i}.`,
+    );
+    const doc = buildDoctorReportPdfDocument(
+      makeData({
+        visitQuestions: [{ ...visitQuestions![0], questions: many }],
+      }),
+      options,
+    );
+    const text = await extractText(new Uint8Array(doc.output("arraybuffer")));
+    expect(doc.getNumberOfPages()).toBeGreaterThan(5);
+    for (const i of [0, 24, 49]) expect(text).toContain(`end${i}.`);
+  });
+
+  it("draws no heading without an open question", async () => {
+    for (const none of [null, undefined, []]) {
+      const text = await print(makeData({ visitQuestions: none }));
+      expect(text).not.toContain("Questions for the visit");
+    }
+  });
+});
+
 // v1.39.2 — the body site on conditions. A column of its own, present only
 // when at least one condition in the window names a site, so a report without
 // any keeps the table it always had.

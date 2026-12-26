@@ -37,7 +37,7 @@ import { encounterKindLabel } from "@/lib/encounters/kind-label";
 import { toEncounterDTO, type EncounterListDTO } from "@/lib/encounters/dto";
 import { loadVisitPreparations } from "@/lib/encounters/preparation-read";
 import {
-  ENCOUNTER_INCLUDE,
+  ENCOUNTER_WITH_QUESTIONS_INCLUDE,
   applyEncounterLinks,
   loadEncounterLinksForMany,
   closeCheckupForVisit,
@@ -126,7 +126,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
           orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
           take: overTake,
           skip,
-          include: ENCOUNTER_INCLUDE,
+          include: ENCOUNTER_WITH_QUESTIONS_INCLUDE,
         }),
       ),
       listPage(take, (overTake) =>
@@ -138,7 +138,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
           orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
           take: overTake,
           skip,
-          include: ENCOUNTER_INCLUDE,
+          include: ENCOUNTER_WITH_QUESTIONS_INCLUDE,
         }),
       ),
     ]);
@@ -304,7 +304,7 @@ async function postEncounter(request: NextRequest): Promise<Response> {
 
     return tx.encounter.findUniqueOrThrow({
       where: { id: row.id },
-      include: ENCOUNTER_INCLUDE,
+      include: ENCOUNTER_WITH_QUESTIONS_INCLUDE,
     });
   });
 

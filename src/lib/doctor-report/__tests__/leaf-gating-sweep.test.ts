@@ -30,7 +30,7 @@
  *   - `collect.ts`: drop the `identityOn` guard on `patient` → the sweep goes
  *     red naming PATIENT_IDENTITY.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { calls, rows, prismaMock } = vi.hoisted(() => {
   const calls: string[] = [];
@@ -87,6 +87,9 @@ vi.mock("@/lib/cycle/export-data", () => ({
   })),
 }));
 
+process.env.ENCRYPTION_KEY ??= "0123456789abcdef".repeat(4);
+
+import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { collectDoctorReportData } from "../collect";
 import { filterMeasurementKeys, resolveReportGate } from "../selection-gate";
 import { MODULE_KEYS } from "@/lib/modules/gate";
@@ -234,6 +237,15 @@ function seed() {
       outcomeEncrypted: null,
       practitioner: { name: "Sample practice", specialty: "Cardiology" },
       conditionLinks: [],
+      // An open question, for the leaf that opens the report.
+      questions: [
+        {
+          id: "question-1",
+          textEncrypted: encryptToBytes("Can I travel by plane?"),
+          done: false,
+          position: 0,
+        },
+      ],
     },
   ];
   rows.allergy = [
@@ -338,6 +350,13 @@ function same(a: DoctorReportData, b: DoctorReportData): boolean {
 beforeEach(() => {
   calls.length = 0;
   seed();
+  // Before the visit's day is over: its questions are printed until its day
+  // has passed.
+  vi.setSystemTime(new Date("2026-02-20T12:00:00.000Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("per-leaf gating sweep", () => {
@@ -345,6 +364,7 @@ describe("per-leaf gating sweep", () => {
     const all = selectionFromLeaves(ALL_LEAF_IDS);
     const allPayload = await collectDoctorReportData("u1", RANGE, all, {
       moduleMap: moduleMap(),
+      encounterId: "visit",
     });
 
     // Positive control: the fixture really does populate the payload, so a
@@ -380,6 +400,7 @@ describe("per-leaf gating sweep", () => {
       );
       const payload = await collectDoctorReportData("u1", RANGE, without, {
         moduleMap: moduleMap(),
+        encounterId: "visit",
       });
       if (same(allPayload, payload)) inert.push(leaf);
     }
@@ -610,6 +631,7 @@ describe("zero read for unchosen leaves", () => {
     ["LAB_RESULTS", "labResult"],
     ["ILLNESS_EPISODES", "illnessEpisode"],
     ["VISITS", "encounter"],
+    ["VISIT_QUESTIONS", "encounter"],
     ["SURGICAL_HISTORY", "encounter"],
     ["IMMUNIZATIONS", "vaccinationRecord"],
     ["IMAGING_EXAMS", "imagingExam"],
@@ -630,7 +652,7 @@ describe("zero read for unchosen leaves", () => {
     userHealthProfile: ["ANAMNESIS", "EMERGENCY"],
     // The visits in the window and the lifetime surgical history both read
     // the encounter table, under their own leaves.
-    encounter: ["VISITS", "SURGICAL_HISTORY"],
+    encounter: ["VISITS", "VISIT_QUESTIONS", "SURGICAL_HISTORY"],
   };
 
   it.each(gated)(

@@ -48,6 +48,7 @@ import {
   imagingReportsFromReportData,
   medicationStatementsFromReportData,
   medicationAdministrationsFromReportData,
+  visitQuestionsCompositionSection,
 } from "@/lib/fhir/resources";
 import type {
   FhirBundle,
@@ -259,8 +260,7 @@ export function buildFhirDocumentBundle(
   // the past across `Appointment` and `Encounter`, which is a serialisation
   // question this release does not answer. `FHIR_REST_RESOURCE_TYPES` stays
   // untouched for the same reason — a capability statement naming a type with
-  // no route module lies. The PDF carries the visits; the Bundle does not, and
-  // a reader who notices the gap should find this comment rather than a bug.
+  // no route module lies. The PDF carries the visits; the Bundle does not.
   //
   // No vaccinations either, on the same terms. FHIR has
   // `Immunization` and the model would map cleanly, but a resource type in
@@ -393,6 +393,7 @@ export function buildFhirDocumentBundle(
       div: `<div xmlns="http://www.w3.org/1999/xhtml">${escapeXml(narrativeText)}</div>`,
     },
     section: [
+      ...visitQuestionsCompositionSection(data, escapeXml),
       {
         // Vital-signs section carries the narrative + every Observation ref.
         // NOT the Patient: `Composition.subject` above already names the

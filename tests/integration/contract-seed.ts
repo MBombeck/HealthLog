@@ -887,6 +887,28 @@ export async function seedContractAccount(
   // for the ones that cannot have one here, with the reason).
   if (ids.encounter) {
     const visit = { id: ids.encounter };
+    // Questions are writable while a visit is planned, and kept afterwards.
+    await write(
+      "encounter-planned",
+      "PATCH",
+      "api/encounters/[id]",
+      { status: "PLANNED" },
+      visit,
+    );
+    await write(
+      "encounter-question",
+      "POST",
+      "api/encounters/[id]/questions",
+      { text: "Is a new blood test needed?" },
+      visit,
+    );
+    await write(
+      "encounter-attended",
+      "PATCH",
+      "api/encounters/[id]",
+      { status: "DONE" },
+      visit,
+    );
     const links: Array<[string, string | undefined]> = [
       ["labResult", ids.lab],
       ["conditionEpisode", ids.illness],

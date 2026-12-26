@@ -32,6 +32,7 @@ import {
   parseReminderAnchor,
   type ReminderScheduleInput,
 } from "@/lib/measurement-reminders/scheduling";
+import { lockVisitsOfReminders } from "@/lib/encounters/visit-lock";
 import { reminderKindNotIn } from "@/lib/measurement-reminders/kind-where";
 import { toMeasurementReminderDto } from "@/lib/measurement-reminders/dto";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
@@ -352,7 +353,11 @@ export const DELETE = apiHandler(
     // table references it, and every read already filters `deletedAt: null`.
     // The tombstone bought parity with tables that need one and cost the
     // dialog its accuracy, so the row goes.
-    await prisma.measurementReminder.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      // A visit filed against this checkup lets go of it with the delete.
+      await lockVisitsOfReminders(tx, user.id, [id]);
+      await tx.measurementReminder.delete({ where: { id } });
+    });
 
     await auditLog("measurementReminder.delete", {
       userId: user.id,

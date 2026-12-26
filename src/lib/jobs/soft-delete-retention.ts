@@ -37,6 +37,7 @@
 // account-deletion(file): a retention sweep over rows already deleted, with its own retention clock; it does no work for an account.
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { TOMBSTONE_RETENTION_DAYS } from "@/lib/auth/native-client";
+import { lockVisitsOfReminders } from "@/lib/encounters/visit-lock";
 import { getCoachMessageRetentionDays } from "@/lib/jobs/coach-message-cleanup";
 import { DOCUMENT_PURGE_GRACE_DAYS } from "@/lib/jobs/document-purge-queue";
 import { retireLabImportKeys } from "@/lib/labs/fhir-import/import-keys";
@@ -134,10 +135,19 @@ export const SOFT_DELETE_RETENTION: Readonly<
   },
 
   MentalHealthAssessment: standard("mental_health_assessments"),
-  MeasurementReminder: standard("measurement_reminders", [
-    live("encounters", "reminder_id"),
-    live("vaccination_records", "reminder_id"),
-  ]),
+  MeasurementReminder: {
+    kind: "purge",
+    table: "measurement_reminders",
+    days: () => TOMBSTONE_RETENTION_DAYS,
+    referencedBy: [
+      live("encounters", "reminder_id"),
+      live("vaccination_records", "reminder_id"),
+    ],
+    // A deleted visit still names its reminder, and restoring that visit
+    // locks the two in this order.
+    beforePurge: (tx, { ids, userId }) =>
+      lockVisitsOfReminders(tx, userId, ids),
+  },
   LabResult: {
     kind: "purge",
     table: "lab_results",

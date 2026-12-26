@@ -287,7 +287,11 @@
       "practitioner-not-found": "Esta consulta o este médico ya no existe. Elige otro o ninguno.",
       "reminder-not-found": "Esta revisión ya no existe. Elige otra o ninguna.",
       "reminder-conflict": "Una cita prevista no puede cerrar una revisión, porque todavía no ha tenido lugar.",
-      "series-not-found": "Esta serie de tratamiento ya no existe. Elige otra o ninguna."
+      "series-not-found": "Esta serie de tratamiento ya no existe. Elige otra o ninguna.",
+      "question-not-found": "Esta pregunta ya no existe. Vuelve a cargar la cita.",
+      "questions-changed": "Las preguntas han cambiado desde que abriste la cita. Vuelve a cargarla e inténtalo de nuevo.",
+      "questions-limit": "Una cita admite como máximo 50 preguntas.",
+      "questions-locked": "Las preguntas solo se pueden cambiar mientras la cita está prevista."
     },
     "vaccination": {
       "invalid": "Comprueba los datos de la vacuna e inténtalo de nuevo.",
@@ -13943,6 +13947,7 @@
       "illnessEpisodeRestore": "{name} restauró una enfermedad",
       "encounterVisitCreate": "{name} añadió una cita",
       "encounterVisitUpdate": "{name} editó una cita",
+      "encounterQuestionsUpdate": "{name} cambió las preguntas de una cita",
       "encounterVisitDelete": "{name} eliminó una cita",
       "encounterVisitRestore": "{name} restauró una cita",
       "vaccinationRecordCreate": "{name} añadió una vacuna",
@@ -14218,6 +14223,12 @@
       "linkLabResults": "Resultados de laboratorio",
       "linkConditions": "Enfermedades",
       "linkNothingToOffer": "Todavía no hay nada que vincular."
+    },
+    "questions": {
+      "title": "Preguntas para la cita",
+      "add": "Añadir una pregunta",
+      "saveFailed": "No se pudo guardar la pregunta.",
+      "none": "Ninguna"
     },
     "deleteTitle": "¿Eliminar esta cita?",
     "deleteDescription": "Se elimina la entrada. Si la cita está reservada, su recordatorio también desaparece.",

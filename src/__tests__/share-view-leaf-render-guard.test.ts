@@ -450,6 +450,21 @@ const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
     },
     marker: "Palpitations",
   },
+  VISIT_QUESTIONS: {
+    kind: "rendered",
+    data: {
+      visitQuestions: [
+        {
+          day: "2026-02-18",
+          occurredAt: "2026-02-18T09:30:00.000Z",
+          kind: "SPECIALIST",
+          practitionerName: "Sample clinic",
+          questions: ["Can I travel by plane?"],
+        },
+      ],
+    },
+    marker: "Can I travel by plane?",
+  },
   SURGICAL_HISTORY: {
     kind: "rendered",
     data: {
@@ -572,7 +587,7 @@ describe("clinician view — every catalogue leaf has a renderer or a reason", (
   it("reads a plausible catalogue", () => {
     // Sanity floor: a degraded import would satisfy every loop below
     // vacuously, which is the failure mode a pair guard dies of.
-    expect(STRUCTURED_LEAF_IDS).toHaveLength(22);
+    expect(STRUCTURED_LEAF_IDS).toHaveLength(23);
     expect(Object.keys(DISPOSITIONS).sort()).toEqual(
       [...STRUCTURED_LEAF_IDS].sort(),
     );
@@ -631,7 +646,11 @@ describe("clinician view — an absence names itself", () => {
     // `LeafSection` on `empty` and every one of these goes red.
     const html = render(emptyReport(), ALL_LEAF_IDS);
     const present = renderedLeaves(html);
+    // The one leaf that belongs to a single visit on a single day: on every
+    // other day "nothing is recorded" would be said of questions that exist.
+    expect(present.has("VISIT_QUESTIONS")).toBe(false);
     for (const leaf of RENDERED) {
+      if (leaf === "VISIT_QUESTIONS") continue;
       expect(present.has(leaf), `${leaf} renders no card at all`).toBe(true);
       expect(cardFor(html, leaf), `${leaf} renders a blank card`).toContain(
         EMPTY_COPY,

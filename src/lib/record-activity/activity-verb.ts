@@ -294,6 +294,8 @@ function visitVerb(t: Translator, action: string, name: string): string | null {
       return t("recordSharing.activityVerb.treatmentSeriesCreate", { name });
     case "encounter.visit.update":
       return t("recordSharing.activityVerb.encounterVisitUpdate", { name });
+    case "encounter.questions.update":
+      return t("recordSharing.activityVerb.encounterQuestionsUpdate", { name });
     case "encounter.visit.delete":
       return t("recordSharing.activityVerb.encounterVisitDelete", { name });
     case "encounter.visit.restore":

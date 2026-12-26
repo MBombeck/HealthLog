@@ -89,6 +89,7 @@ import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
+import { loadVisitQuestions } from "./visit-questions";
 import { reportBmi } from "./report-bmi";
 import {
   findReportIntakeEvents,
@@ -603,16 +604,13 @@ export async function collectDoctorReportData(
     gate.admits("VISITS")
       ? loadTreatmentSeriesReport(userId, start, end, reportTz)
       : Promise.resolve(null),
-    // Reference data, not windowed, like the immunization history below.
     gate.admits("SURGICAL_HISTORY")
       ? loadSurgicalHistory(userId)
       : Promise.resolve(null),
-    // Reference data, not windowed — the immunization history is a lifetime
-    // document, so the whole live set rides when the leaf and module admit it.
+    // Reference data like the surgical history above: the whole live set.
     gate.admits("IMMUNIZATIONS")
       ? loadImmunizations(userId)
       : Promise.resolve(null),
-    // Reference data, not windowed, like the surgical history.
     gate.admits("IMAGING_EXAMS")
       ? loadImagingExams(userId)
       : Promise.resolve(null),
@@ -677,6 +675,9 @@ export async function collectDoctorReportData(
     labResults,
     illnessEpisodes,
     seizureDiary,
+    visitQuestions: gate.admits("VISIT_QUESTIONS")
+      ? await loadVisitQuestions(userId, reportTz, options.encounterId)
+      : null,
     visits,
     treatmentSeries,
     surgicalHistory,

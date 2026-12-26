@@ -287,7 +287,11 @@
       "practitioner-not-found": "이 병원 또는 의사가 더 이상 없어요. 다른 항목을 고르거나 '지정 안 함'을 선택해 주세요.",
       "reminder-not-found": "이 건강검진이 더 이상 없어요. 다른 검진을 고르거나 선택을 비워 두세요.",
       "reminder-conflict": "예정된 진료는 아직 이루어지지 않았기 때문에 건강검진을 완료할 수 없어요.",
-      "series-not-found": "이 치료 과정은 더 이상 없습니다. 다른 과정을 선택하거나 선택하지 마세요."
+      "series-not-found": "이 치료 과정은 더 이상 없습니다. 다른 과정을 선택하거나 선택하지 마세요.",
+      "question-not-found": "이 질문이 더 이상 없어요. 진료를 다시 불러와 주세요.",
+      "questions-changed": "진료를 연 뒤에 질문이 바뀌었어요. 다시 불러온 뒤 시도해 주세요.",
+      "questions-limit": "진료 하나에는 질문을 최대 50개까지 적을 수 있어요.",
+      "questions-locked": "질문은 진료가 예정된 동안에만 바꿀 수 있어요."
     },
     "vaccination": {
       "invalid": "예방접종 정보를 확인하고 다시 시도해 주세요.",
@@ -13943,6 +13947,7 @@
       "illnessEpisodeRestore": "{name} 님이 아픈 날 기록을 복원했어요",
       "encounterVisitCreate": "{name} 님이 진료를 추가했어요",
       "encounterVisitUpdate": "{name} 님이 진료를 수정했어요",
+      "encounterQuestionsUpdate": "{name} 님이 진료 질문을 수정했어요",
       "encounterVisitDelete": "{name} 님이 진료를 삭제했어요",
       "encounterVisitRestore": "{name} 님이 진료를 복원했어요",
       "vaccinationRecordCreate": "{name} 님이 예방접종을 추가했어요",
@@ -14218,6 +14223,12 @@
       "linkLabResults": "검사 결과",
       "linkConditions": "질환",
       "linkNothingToOffer": "아직 연결할 항목이 없어요."
+    },
+    "questions": {
+      "title": "진료 때 물어볼 질문",
+      "add": "질문 추가",
+      "saveFailed": "질문을 저장하지 못했어요.",
+      "none": "없음"
     },
     "deleteTitle": "이 진료를 삭제할까요?",
     "deleteDescription": "기록이 삭제돼요. 예약된 진료라면 알림도 함께 사라져요.",

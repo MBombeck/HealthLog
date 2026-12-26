@@ -287,7 +287,11 @@
       "practitioner-not-found": "Esta clínica ou médico não existe mais. Escolha outro ou nenhum.",
       "reminder-not-found": "Este check-up não existe mais. Escolha outro ou nenhum.",
       "reminder-conflict": "Uma consulta planejada não pode fechar um check-up, porque ainda não aconteceu.",
-      "series-not-found": "Esta série de tratamento não existe mais. Escolha outra ou nenhuma."
+      "series-not-found": "Esta série de tratamento não existe mais. Escolha outra ou nenhuma.",
+      "question-not-found": "Esta pergunta não existe mais. Recarregue a consulta.",
+      "questions-changed": "As perguntas mudaram desde que você abriu a consulta. Recarregue e tente novamente.",
+      "questions-limit": "Uma consulta comporta no máximo 50 perguntas.",
+      "questions-locked": "As perguntas só podem ser alteradas enquanto a consulta está planejada."
     },
     "vaccination": {
       "invalid": "Verifique os dados da vacina e tente novamente.",
@@ -13943,6 +13947,7 @@
       "illnessEpisodeRestore": "{name} restaurou uma entrada de doença",
       "encounterVisitCreate": "{name} adicionou uma consulta",
       "encounterVisitUpdate": "{name} editou uma consulta",
+      "encounterQuestionsUpdate": "{name} alterou as perguntas de uma consulta",
       "encounterVisitDelete": "{name} excluiu uma consulta",
       "encounterVisitRestore": "{name} restaurou uma consulta",
       "vaccinationRecordCreate": "{name} adicionou uma vacina",
@@ -14218,6 +14223,12 @@
       "linkLabResults": "Resultados laboratoriais",
       "linkConditions": "Condições",
       "linkNothingToOffer": "Nada aqui para vincular ainda."
+    },
+    "questions": {
+      "title": "Perguntas para a consulta",
+      "add": "Adicionar uma pergunta",
+      "saveFailed": "Não foi possível salvar a pergunta.",
+      "none": "Nenhuma"
     },
     "deleteTitle": "Excluir esta consulta?",
     "deleteDescription": "A entrada é removida. Se a consulta estiver agendada, seu lembrete para junto com ela.",

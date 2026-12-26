@@ -28,6 +28,7 @@ import {
   createShareLinkSchema,
   SHARE_LINK_FORBIDDEN_LEAVES,
 } from "@/lib/validations/clinician-share-link";
+import { isOwnVisit } from "@/lib/doctor-report/visit-questions";
 import {
   EMPTY_REPORT_SELECTION,
   reportSelectionSchema,
@@ -168,6 +169,14 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
   }
 
+  // A documents-only link serves no report, so it has no visit either.
+  const encounterId = documentOnly ? null : (input.encounterId ?? null);
+  if (encounterId && !(await isOwnVisit(user.id, encounterId))) {
+    return apiError("Visit not found", 422, {
+      errorCode: "share-link.encounter.unknown",
+    });
+  }
+
   const sectionsJson = selectionToBlob(selection);
   annotate({
     meta: { documentOnly, leafCount: selection.leaves.length },
@@ -216,6 +225,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       rangeEnd: input.rangeEnd ? new Date(input.rangeEnd) : null,
       sectionsJson: sectionsJson as Prisma.InputJsonValue,
       documentOnly,
+      encounterId,
       expiresAt: new Date(input.expiresAt),
       documents:
         documentIds.length > 0
@@ -231,6 +241,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     details: {
       shareLinkId: created.id,
       documentCount: created._count.documents,
+      ...(encounterId ? { encounterId } : {}),
       expiresAt: created.expiresAt.toISOString(),
     },
   });

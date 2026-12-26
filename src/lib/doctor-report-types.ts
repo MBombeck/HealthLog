@@ -14,7 +14,10 @@ import type { SeizureReportSection } from "@/lib/seizures/report-types";
 import type { LifeClinicalSummary } from "@/lib/profile/life-derived";
 import type { GlucoseUnit } from "@/lib/glucose";
 import type { GlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
-import type { MeasurementSource } from "@/generated/prisma/client";
+import type {
+  EncounterKind,
+  MeasurementSource,
+} from "@/generated/prisma/client";
 import type { ModuleKey } from "@/lib/modules/gate";
 import type { EfficacySegmented } from "@/lib/medications/efficacy/segmented-effect";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
@@ -350,6 +353,23 @@ export interface DoctorReportData {
    * the section. Optional so pre-v1.18.1 fixtures still typecheck.
    */
   /**
+   * The open questions of the visit the report names (`encounterId`), while it
+   * is PLANNED and its day is today or ahead. Null without the VISIT_QUESTIONS
+   * leaf, without a named visit or without an open question; every
+   * format then leaves the section out. The one part of the record in here
+   * the person wrote for this reader, so it opens the report. No language
+   * model reads it (`doctor-visit-summary.ts`).
+   */
+  visitQuestions?: Array<{
+    /** The visit's day in the record's timezone, `YYYY-MM-DD`. */
+    day: string;
+    occurredAt: string;
+    kind: EncounterKind;
+    practitionerName: string | null;
+    /** The text of each open question, in the person's order. */
+    questions: string[];
+  }> | null;
+  /**
    * Visits inside the window — the contacts with the healthcare system this
    * period held. Null when the leaf was not selected or none fell inside the
    * window; both builders then skip the section. Optional so pre-v1.38
@@ -659,6 +679,12 @@ export interface DoctorReportRange {
 export interface CollectDoctorReportOptions {
   /** Free-text practice/clinic name to print on the cover. Optional. */
   practiceName?: string | null;
+  /**
+   * The visit the report is made for: the questions leaf prints that visit's
+   * open questions and no other's, and without one it prints none. It admits
+   * nothing the selection does not.
+   */
+  encounterId?: string | null;
   /**
    * v1.18.0 — resolved per-user module enable/disable map. When omitted the
    * aggregator resolves it itself via `resolveModuleMap(userId)`. A disabled
