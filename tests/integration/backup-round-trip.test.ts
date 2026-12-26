@@ -247,6 +247,7 @@ const COUNT_BACK: Record<
   NutrientIntakeDay: (p, userId) =>
     p.nutrientIntakeDay.count({ where: { userId } }),
   MealEntry: (p, userId) => p.mealEntry.count({ where: { userId } }),
+  BpHomeWeek: (p, userId) => p.bpHomeWeek.count({ where: { userId } }),
   SyncExclusion: (p, userId) => p.syncExclusion.count({ where: { userId } }),
   DocumentFolderSource: (p, userId) =>
     p.documentFolderSource.count({ where: { userId } }),

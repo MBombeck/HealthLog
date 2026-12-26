@@ -361,6 +361,12 @@
       "mood_tags": {
         "too_many": "Este archivo superaría el número de etiquetas propias que permite una importación."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "Ya hay una semana de presión arterial en curso.",
+      "notActive": "Esta semana de presión arterial ya ha terminado.",
+      "notFound": "Esta semana de presión arterial ya no existe.",
+      "invalid": "Revisa el día de inicio y las horas de los recordatorios."
     }
   },
   "doctorReport": {
@@ -5383,6 +5389,35 @@
         "accessibility": "Accesibilidad",
         "other": "Otras"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Semana de presión arterial",
+      "startMeta": "7 días, dos mediciones por la mañana y por la noche",
+      "prepare": "Antes, siéntate cinco minutos en calma. Por la mañana, mide antes de tomar tus pastillas.",
+      "dayOf": "Día {day} de {days}",
+      "startsOn": "Empieza el {date}",
+      "overall": "En conjunto",
+      "notEnough": "No hay mediciones suficientes para un promedio",
+      "today": "Hoy: mañana {morning}, noche {evening}",
+      "slot": {
+        "upcoming": "más tarde",
+        "open": "pendiente",
+        "one": "1 de 2",
+        "complete": "hecho",
+        "missed": "sin medir"
+      },
+      "reference": "{home} en casa equivale a {office} en la consulta ({source})",
+      "readingsOf": "Mediciones: {count} de {planned}",
+      "medicationTaken": "{name}, {taken} tomadas",
+      "medicationTakenOf": "{name}, {taken} de {planned} tomadas",
+      "pushTitleMorning": "Presión arterial de la mañana",
+      "pushTitleEvening": "Presión arterial de la noche",
+      "pushBody": "Es hora de dos mediciones, con un minuto entre ellas",
+      "end": "Terminar la semana",
+      "endTitle": "¿Terminar esta semana?",
+      "endBody": "Tus mediciones se conservan.",
+      "again": "Nueva semana",
+      "error": "No se pudo cargar la semana de presión arterial."
     }
   },
   "thresholds": {
@@ -13376,7 +13411,9 @@
       "viewSteps": "Ver pasos",
       "openSource": "Abrir",
       "add": "Añadir",
-      "rate": "Valorar"
+      "rate": "Valorar",
+      "start": "Empezar",
+      "no": "No"
     },
     "ask": {
       "medication": "Medicamento",
@@ -13400,7 +13437,9 @@
       "relayMeta": "Cifrado",
       "walletTitle": "Tarjeta SOS",
       "walletMeta": "Añadir a Wallet",
-      "sleepTitle": "Anoche"
+      "sleepTitle": "Anoche",
+      "bpWeekTitle": "Presión",
+      "bpWeekMeta": "Medir 7 días"
     },
     "today": {
       "deltaShort": "{delta} vs referencia",
@@ -14079,7 +14118,9 @@
       "imagingExamUpdate": "{name} editó un estudio de imagen",
       "imagingExamDelete": "{name} eliminó un estudio de imagen",
       "measurementDeleteMatching": "{name} eliminó todas las mediciones de un filtro",
-      "sleepRatingSave": "{name} valoró una noche de sueño"
+      "sleepRatingSave": "{name} valoró una noche de sueño",
+      "bpHomeWeekStart": "{name} empezó una semana de presión arterial",
+      "bpHomeWeekCancel": "{name} terminó una semana de presión arterial"
     },
     "section": {
       "measurements": {

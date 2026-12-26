@@ -149,6 +149,7 @@ export const BACKED_UP_MODELS = [
   "WorkoutTombstone", // Deleted workouts' keys: `workouts-backup.ts`.
   "NutrientIntakeDay",
   "MealEntry",
+  "BpHomeWeek", // When a guided week ran: `bp-home-weeks-backup.ts`.
   "SyncExclusion", // What an integration keeps out: `sync-exclusions-backup.ts`.
   // The folders documents are read from (#1617), without their keys:
   // `document-folders-backup.ts`.
@@ -260,6 +261,7 @@ export const BACKUP_WRITER_FILES: readonly string[] = [
   "src/lib/export/family-history-backup.ts",
   "src/lib/export/workouts-backup.ts",
   "src/lib/export/nutrients-backup.ts",
+  "src/lib/export/bp-home-weeks-backup.ts",
   "src/lib/export/sync-exclusions-backup.ts",
   "src/lib/export/document-folders-backup.ts",
   "src/lib/export/screen-time-backup.ts",
@@ -424,6 +426,7 @@ export const TWO_ENDED_MODELS = [
   "WorkoutTombstone",
   "NutrientIntakeDay",
   "MealEntry",
+  "BpHomeWeek",
   "SyncExclusion",
   "DocumentFolderSource",
   "ScreenTimeDay",

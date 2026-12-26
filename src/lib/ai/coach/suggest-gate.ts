@@ -22,6 +22,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { CadencePreset } from "./suggest-reminder";
 import type { CoachReminderSuggestionPrefs } from "@/lib/validations/coach-prefs";
 import { DEFAULT_REMINDER_SUGGESTION_PREFS } from "@/lib/validations/coach-prefs";
+import { hasActiveBpHomeWeek } from "@/lib/bp-home-week/service";
 import { isModuleEnabled } from "@/lib/modules/gate";
 
 /**
@@ -110,6 +111,14 @@ export async function gateSuggestion(args: {
     select: { id: true },
   });
   if (existing) return { surface: false, reason: "duplicate" };
+
+  // The guided week is the same protocol with its own reminders.
+  if (
+    args.cadence.measurementType === "BLOOD_PRESSURE_SYS" &&
+    (await hasActiveBpHomeWeek(args.userId, now, args.prisma))
+  ) {
+    return { surface: false, reason: "duplicate" };
+  }
 
   return { surface: true };
 }

@@ -168,7 +168,8 @@
         "mealEntries": 0,
         "syncExclusions": 0,
         "screenTimeDays": 0,
-        "documentFolderSources": 0
+        "documentFolderSources": 0,
+        "bpHomeWeeks": 0
       }
     }
   },
@@ -395,7 +396,8 @@
           "mealEntries": 0,
           "syncExclusions": 0,
           "screenTimeDays": 0,
-          "documentFolderSources": 0
+          "documentFolderSources": 0,
+          "bpHomeWeeks": 0
         },
         "accountSettingsApplied": 71,
         "skipped": {
@@ -1815,6 +1817,41 @@
         "updatedAt": "2026-05-04T16:12:01.000Z"
       }
     ],
+    "BpHomeWeek": [
+      {
+        "id": "bp-week-cancelled",
+        "userId": "round-trip-owner",
+        "startDay": "2026-04-06T00:00:00.000Z",
+        "plannedDays": 3,
+        "timeZone": "America/New_York",
+        "zoneChanges": [],
+        "morningHour": 6,
+        "eveningHour": 21,
+        "reminders": false,
+        "cancelledAt": "2026-04-08T09:30:00.000Z",
+        "createdAt": "2026-04-05T18:00:00.000Z",
+        "updatedAt": "2026-05-04T17:51:00.000Z"
+      },
+      {
+        "id": "bp-week-ran",
+        "userId": "round-trip-owner",
+        "startDay": "2026-06-01T00:00:00.000Z",
+        "plannedDays": 7,
+        "timeZone": "Europe/Berlin",
+        "zoneChanges": [
+          {
+            "at": "2026-06-03T10:00:00.000Z",
+            "timeZone": "America/New_York"
+          }
+        ],
+        "morningHour": 7,
+        "eveningHour": 20,
+        "reminders": true,
+        "cancelledAt": null,
+        "createdAt": "2026-05-31T18:00:00.000Z",
+        "updatedAt": "2026-05-04T17:51:01.000Z"
+      }
+    ],
     "SyncExclusion": [
       {
         "id": "<id:62>",
@@ -1823,7 +1860,7 @@
         "type": "SLEEP_DURATION",
         "fromAt": "2026-06-10T00:00:00.000Z",
         "toAt": "2026-06-12T23:59:59.999Z",
-        "createdAt": "2026-05-04T17:46:01.000Z"
+        "createdAt": "2026-05-04T19:26:01.000Z"
       },
       {
         "id": "<id:63>",
@@ -1832,7 +1869,7 @@
         "type": "VO2_MAX",
         "fromAt": null,
         "toAt": null,
-        "createdAt": "2026-05-04T17:46:00.000Z"
+        "createdAt": "2026-05-04T19:26:00.000Z"
       }
     ],
     "DocumentFolderSource": [
@@ -1850,7 +1887,7 @@
         "lastImportedCount": 0,
         "lastExportChecksum": null,
         "consecutiveFailures": 0,
-        "createdAt": "2026-05-04T19:33:00.000Z",
+        "createdAt": "2026-05-04T21:13:00.000Z",
         "updatedAt": "<now>"
       }
     ],
@@ -1867,8 +1904,8 @@
           "social": 42
         },
         "appsEncrypted": "<sealed:v2:[{\"package\":\"org.example.chat\",\"label\":\"Chat\",\"category\":\"social\",\"minutes\":42}]>",
-        "createdAt": "2026-05-04T21:07:00.000Z",
-        "updatedAt": "2026-05-04T21:08:00.000Z",
+        "createdAt": "2026-05-04T22:47:00.000Z",
+        "updatedAt": "2026-05-04T22:48:00.000Z",
         "deviceId": null
       },
       {
@@ -1881,8 +1918,8 @@
           "productivity": 15
         },
         "appsEncrypted": null,
-        "createdAt": "2026-05-04T21:07:01.000Z",
-        "updatedAt": "2026-05-04T21:08:01.000Z",
+        "createdAt": "2026-05-04T22:47:01.000Z",
+        "updatedAt": "2026-05-04T22:48:01.000Z",
         "deviceId": null
       }
     ],
@@ -1899,8 +1936,8 @@
         "locationEncrypted": "<sealed:v2:rt-Practitioner-locationEncrypted>",
         "phoneEncrypted": "<sealed:v2:rt-Practitioner-phoneEncrypted>",
         "noteEncrypted": "<sealed:v2:ring the upper bell>",
-        "createdAt": "2026-05-05T00:30:00.000Z",
-        "updatedAt": "2026-05-05T00:31:00.000Z",
+        "createdAt": "2026-05-05T02:10:00.000Z",
+        "updatedAt": "2026-05-05T02:11:00.000Z",
         "deletedAt": null
       }
     ],
@@ -1918,8 +1955,8 @@
         "performerId": "<id:67>",
         "episodeId": null,
         "noteEncrypted": "<sealed:v2:bring a towel>",
-        "createdAt": "2026-05-05T02:12:00.000Z",
-        "updatedAt": "2026-05-05T02:13:00.000Z",
+        "createdAt": "2026-05-05T03:52:00.000Z",
+        "updatedAt": "2026-05-05T03:53:00.000Z",
         "deletedAt": null
       }
     ],
@@ -1929,7 +1966,7 @@
         "seriesId": "<id:68>",
         "episodeId": "<id:32>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-05T03:44:00.000Z"
+        "createdAt": "2026-05-05T05:24:00.000Z"
       }
     ],
     "Encounter": [
@@ -1946,8 +1983,8 @@
         "laterality": "LEFT",
         "reminderId": "<id:71>",
         "seriesId": "<id:68>",
-        "createdAt": "2026-05-05T05:32:00.000Z",
-        "updatedAt": "2026-05-05T05:33:00.000Z",
+        "createdAt": "2026-05-05T07:12:00.000Z",
+        "updatedAt": "2026-05-05T07:13:00.000Z",
         "deletedAt": null
       }
     ],
@@ -1958,7 +1995,7 @@
         "encounterId": "<id:70>",
         "labResultId": "<id:26>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-05T08:44:00.000Z"
+        "createdAt": "2026-05-05T10:24:00.000Z"
       }
     ],
     "EncounterConditionLink": [
@@ -1967,7 +2004,7 @@
         "encounterId": "<id:70>",
         "episodeId": "<id:32>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-05T10:24:00.000Z"
+        "createdAt": "2026-05-05T12:04:00.000Z"
       }
     ],
     "VaccinationRecord": [
@@ -1987,8 +2024,8 @@
         "reminderId": "<id:71>",
         "customVaccineId": "<id:75>",
         "noteEncrypted": "<sealed:v2:sore arm for a day, nothing else>",
-        "createdAt": "2026-05-05T12:15:00.000Z",
-        "updatedAt": "2026-05-05T12:16:00.000Z",
+        "createdAt": "2026-05-05T13:55:00.000Z",
+        "updatedAt": "2026-05-05T13:56:00.000Z",
         "deletedAt": null
       }
     ],
@@ -2005,8 +2042,8 @@
         "typicalSeriesDoses": 2,
         "boosterIntervalMonths": 36,
         "deletedAt": null,
-        "createdAt": "2026-05-05T15:27:00.000Z",
-        "updatedAt": "2026-05-05T15:28:00.000Z"
+        "createdAt": "2026-05-05T17:07:00.000Z",
+        "updatedAt": "2026-05-05T17:08:00.000Z"
       }
     ],
     "MeasurementReminder": [
@@ -2030,8 +2067,8 @@
         "lastSkippedAt": "2026-06-24T06:00:00.000Z",
         "skipCount": 2,
         "lastNotifiedAt": null,
-        "createdAt": "2026-05-05T17:19:00.000Z",
-        "updatedAt": "2026-05-05T17:20:00.000Z",
+        "createdAt": "2026-05-05T18:59:00.000Z",
+        "updatedAt": "2026-05-05T19:00:00.000Z",
         "deletedAt": null
       }
     ],
@@ -2044,7 +2081,7 @@
         "occurredAt": "2026-07-01T06:05:00.000Z",
         "onTime": true,
         "source": "manual",
-        "createdAt": "2026-05-05T18:47:00.000Z"
+        "createdAt": "2026-05-05T20:27:00.000Z"
       },
       {
         "id": "<id:77>",
@@ -2054,7 +2091,7 @@
         "occurredAt": "2026-06-24T06:00:00.000Z",
         "onTime": false,
         "source": "skip",
-        "createdAt": "2026-05-05T18:47:01.000Z"
+        "createdAt": "2026-05-05T20:27:01.000Z"
       }
     ],
     "CoachConversation": [
@@ -2063,8 +2100,8 @@
         "userId": "round-trip-owner",
         "title": null,
         "titleEncrypted": "<sealed:v2:About my June labs>",
-        "createdAt": "2026-05-05T20:24:01.000Z",
-        "updatedAt": "2026-05-05T20:25:01.000Z",
+        "createdAt": "2026-05-05T22:04:01.000Z",
+        "updatedAt": "2026-05-05T22:05:01.000Z",
         "summaryEncrypted": null,
         "summaryUpdatedAt": null,
         "summaryTurnCount": 0,
@@ -2076,8 +2113,8 @@
         "userId": "round-trip-owner",
         "title": null,
         "titleEncrypted": "<sealed:v2:How is my blood pressure trending?>",
-        "createdAt": "2026-05-05T20:24:00.000Z",
-        "updatedAt": "2026-05-05T20:25:00.000Z",
+        "createdAt": "2026-05-05T22:04:00.000Z",
+        "updatedAt": "2026-05-05T22:05:00.000Z",
         "summaryEncrypted": "<sealed:v2:earlier turns: weight trend and evening walks>",
         "summaryUpdatedAt": "2026-07-20T10:00:00.000Z",
         "summaryTurnCount": 4,
@@ -2138,8 +2175,8 @@
         "category": "constraint",
         "confidence": 80,
         "sourceConversationId": "<id:79>",
-        "createdAt": "2026-05-06T01:26:00.000Z",
-        "updatedAt": "2026-05-06T01:27:00.000Z",
+        "createdAt": "2026-05-06T03:06:00.000Z",
+        "updatedAt": "2026-05-06T03:07:00.000Z",
         "deletedAt": null,
         "source": "user",
         "lastUsedAt": "2026-07-20T10:00:00.000Z",
@@ -2158,8 +2195,8 @@
         "reviewDate": "2026-10-01T00:00:00.000Z",
         "outcomeEncrypted": "<sealed:v2:rt-CoachPlan-outcomeEncrypted>",
         "sourceConversationId": "<id:79>",
-        "createdAt": "2026-05-06T03:10:00.000Z",
-        "updatedAt": "2026-05-06T03:11:00.000Z",
+        "createdAt": "2026-05-06T04:50:00.000Z",
+        "updatedAt": "2026-05-06T04:51:00.000Z",
         "deletedAt": null
       }
     ],
@@ -2178,8 +2215,8 @@
         "sourceConversationId": "<id:79>",
         "lastSurfacedAt": "2026-06-30T12:34:56.789Z",
         "surfaceCount": 2,
-        "createdAt": "2026-05-06T04:53:00.000Z",
-        "updatedAt": "2026-05-06T04:54:00.000Z",
+        "createdAt": "2026-05-06T06:33:00.000Z",
+        "updatedAt": "2026-05-06T06:34:00.000Z",
         "deletedAt": null
       }
     ],
@@ -2200,8 +2237,8 @@
         "doseStrength": "10 mg",
         "notes": null,
         "notesEncrypted": "<sealed:v2:second pack, kept in the kitchen drawer>",
-        "createdAt": "2026-05-06T06:35:00.000Z",
-        "updatedAt": "2026-05-06T06:36:00.000Z"
+        "createdAt": "2026-05-06T08:15:00.000Z",
+        "updatedAt": "2026-05-06T08:16:00.000Z"
       },
       {
         "id": "<id:87>",
@@ -2219,8 +2256,8 @@
         "doseStrength": null,
         "notes": null,
         "notesEncrypted": null,
-        "createdAt": "2026-05-06T06:35:01.000Z",
-        "updatedAt": "2026-05-06T06:36:01.000Z"
+        "createdAt": "2026-05-06T08:15:01.000Z",
+        "updatedAt": "2026-05-06T08:16:01.000Z"
       }
     ],
     "MedicationInventoryEvent": [
@@ -2255,7 +2292,7 @@
       {
         "userId": "round-trip-owner",
         "moodTagId": "mt_grateful",
-        "createdAt": "2026-05-06T11:22:00.000Z"
+        "createdAt": "2026-05-06T13:02:00.000Z"
       }
     ],
     "ReminderPhaseConfig": [
@@ -2299,7 +2336,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-10km",
-        "createdAt": "2026-05-06T23:11:02.000Z"
+        "createdAt": "2026-05-07T00:51:02.000Z"
       },
       {
         "id": "<id:93>",
@@ -2313,7 +2350,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-5km",
-        "createdAt": "2026-05-06T23:11:01.000Z"
+        "createdAt": "2026-05-07T00:51:01.000Z"
       },
       {
         "id": "<id:94>",
@@ -2327,7 +2364,7 @@
         "sourceMeasurementId": "<id:6>",
         "source": "MANUAL",
         "externalId": null,
-        "createdAt": "2026-05-06T23:11:00.000Z"
+        "createdAt": "2026-05-07T00:51:00.000Z"
       }
     ],
     "UserAchievement": [
@@ -2336,14 +2373,14 @@
         "userId": "round-trip-owner",
         "achievementId": "intake-total-10",
         "unlockedAt": "2026-02-21T10:15:00.000Z",
-        "createdAt": "2026-05-07T00:44:00.000Z"
+        "createdAt": "2026-05-07T02:24:00.000Z"
       },
       {
         "id": "<id:96>",
         "userId": "round-trip-owner",
         "achievementId": "retired-badge-from-an-older-release",
         "unlockedAt": "2025-11-05T08:00:00.000Z",
-        "createdAt": "2026-05-07T00:44:01.000Z"
+        "createdAt": "2026-05-07T02:24:01.000Z"
       }
     ],
     "EnvironmentContext": [
@@ -2388,8 +2425,8 @@
         "aqHours": 3,
         "aqFetchedAt": "2026-06-30T12:34:56.789Z",
         "fetchedAt": "2026-06-16T03:15:00.000Z",
-        "createdAt": "2026-05-07T03:00:00.000Z",
-        "updatedAt": "2026-05-07T03:01:00.000Z"
+        "createdAt": "2026-05-07T04:40:00.000Z",
+        "updatedAt": "2026-05-07T04:41:00.000Z"
       },
       {
         "id": "<id:98>",
@@ -2432,8 +2469,8 @@
         "aqHours": null,
         "aqFetchedAt": null,
         "fetchedAt": "2026-07-02T03:15:00.000Z",
-        "createdAt": "2026-05-07T03:00:01.000Z",
-        "updatedAt": "2026-05-07T03:01:01.000Z"
+        "createdAt": "2026-05-07T04:40:01.000Z",
+        "updatedAt": "2026-05-07T04:41:01.000Z"
       }
     ],
     "EnvironmentTravelLocation": [
@@ -2443,8 +2480,8 @@
         "startDate": "2026-06-10",
         "endDate": "2026-06-20",
         "locationEncrypted": "<sealed:v2:{\"lat\":41.4,\"lon\":2.2,\"label\":\"Barcelona\"}>",
-        "createdAt": "2026-05-07T04:05:00.000Z",
-        "updatedAt": "2026-05-07T04:06:00.000Z"
+        "createdAt": "2026-05-07T05:45:00.000Z",
+        "updatedAt": "2026-05-07T05:46:00.000Z"
       }
     ],
     "EnvironmentHome": [
@@ -2454,7 +2491,7 @@
         "locationEncrypted": "<sealed:v2:{\"lat\":53.6,\"lon\":10,\"label\":\"Hamburg\"}>",
         "timezone": "Europe/Berlin",
         "createdAt": "2026-01-01T09:00:00.000Z",
-        "updatedAt": "2026-05-07T05:45:01.000Z"
+        "updatedAt": "2026-05-07T07:25:01.000Z"
       },
       {
         "id": "<id:101>",
@@ -2462,7 +2499,7 @@
         "locationEncrypted": "<sealed:v2:{\"lat\":52.5,\"lon\":13.4,\"label\":\"Berlin\"}>",
         "timezone": "Europe/Berlin",
         "createdAt": "2026-03-01T09:00:00.000Z",
-        "updatedAt": "2026-05-07T05:45:00.000Z"
+        "updatedAt": "2026-05-07T07:25:00.000Z"
       }
     ],
     "EnvironmentHomeDay": [
@@ -2474,8 +2511,8 @@
         "locationEncrypted": "<sealed:v2:{\"lat\":53.6,\"lon\":10,\"label\":\"Hamburg\"}>",
         "timezone": "Europe/Berlin",
         "activatedAt": "2026-01-01T09:00:00.000Z",
-        "createdAt": "2026-05-07T07:27:00.000Z",
-        "updatedAt": "2026-05-07T07:28:00.000Z"
+        "createdAt": "2026-05-07T09:07:00.000Z",
+        "updatedAt": "2026-05-07T09:08:00.000Z"
       },
       {
         "id": "<id:103>",
@@ -2485,8 +2522,8 @@
         "locationEncrypted": "<sealed:v2:{\"lat\":52.5,\"lon\":13.4,\"label\":\"Berlin\"}>",
         "timezone": "Europe/Berlin",
         "activatedAt": "2026-06-21T18:30:00.000Z",
-        "createdAt": "2026-05-07T07:27:01.000Z",
-        "updatedAt": "2026-05-07T07:28:01.000Z"
+        "createdAt": "2026-05-07T09:07:01.000Z",
+        "updatedAt": "2026-05-07T09:08:01.000Z"
       }
     ],
     "DawarichDay": [
@@ -2502,8 +2539,8 @@
         "countryCodeEncrypted": "<sealed:v2:country:ES>",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-07T09:11:00.000Z",
-        "updatedAt": "2026-05-07T09:12:00.000Z"
+        "createdAt": "2026-05-07T10:51:00.000Z",
+        "updatedAt": "2026-05-07T10:52:00.000Z"
       }
     ],
     "MedicationScheduleRevision": [
@@ -2521,7 +2558,7 @@
         ],
         "source": "ARCHIVED",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-07T10:47:00.000Z"
+        "createdAt": "2026-05-07T12:27:00.000Z"
       },
       {
         "id": "<id:106>",
@@ -2537,7 +2574,7 @@
         ],
         "source": "ARCHIVED",
         "supersededByRevisionId": "<id:107>",
-        "createdAt": "2026-05-07T10:47:02.000Z"
+        "createdAt": "2026-05-07T12:27:02.000Z"
       },
       {
         "id": "<id:107>",
@@ -2553,7 +2590,7 @@
         ],
         "source": "MANUAL",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-07T10:47:01.000Z"
+        "createdAt": "2026-05-07T12:27:01.000Z"
       }
     ],
     "MedicationEfficacyTarget": [
@@ -2582,8 +2619,8 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:2>",
-        "createdAt": "2026-05-07T14:13:00.000Z",
-        "updatedAt": "2026-05-07T14:14:00.000Z"
+        "createdAt": "2026-05-07T15:53:00.000Z",
+        "updatedAt": "2026-05-07T15:54:00.000Z"
       }
     ],
     "OnboardingRecord": [
@@ -2690,7 +2727,7 @@
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T19:06:00.000Z"
+        "mergedAt": "2026-05-07T20:46:00.000Z"
       }
     ],
     "BiomarkerUnit": [
@@ -2712,7 +2749,7 @@
         "encounterId": "<id:70>",
         "medicationId": "<id:9>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-08T00:04:00.000Z"
+        "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "EncounterVaccinationLink": [
@@ -2721,7 +2758,7 @@
         "encounterId": "<id:70>",
         "vaccinationId": "<id:74>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-08T01:44:00.000Z"
+        "createdAt": "2026-05-08T03:24:00.000Z"
       }
     ],
     "MedicationDocumentLink": [],
@@ -2731,7 +2768,7 @@
         "medicationId": "<id:9>",
         "episodeId": "<id:32>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-08T05:04:00.000Z"
+        "createdAt": "2026-05-08T06:44:00.000Z"
       }
     ],
     "AccountGrant": [
@@ -3458,8 +3495,8 @@
             "purchasedAt": "2026-06-30T12:34:56.789Z",
             "manufacturer": "Fixture Pharma",
             "doseStrength": "10 mg",
-            "createdAt": "2026-05-06T06:35:00.000Z",
-            "updatedAt": "2026-05-06T06:36:00.000Z"
+            "createdAt": "2026-05-06T08:15:00.000Z",
+            "updatedAt": "2026-05-06T08:16:00.000Z"
           },
           {
             "notes": null,
@@ -3473,8 +3510,8 @@
             "purchasedAt": null,
             "manufacturer": null,
             "doseStrength": null,
-            "createdAt": "2026-05-06T06:35:01.000Z",
-            "updatedAt": "2026-05-06T06:36:01.000Z"
+            "createdAt": "2026-05-06T08:15:01.000Z",
+            "updatedAt": "2026-05-06T08:16:01.000Z"
           }
         ],
         "phaseConfig": {
@@ -3512,7 +3549,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": null,
-            "createdAt": "2026-05-07T10:47:00.000Z"
+            "createdAt": "2026-05-07T12:27:00.000Z"
           },
           {
             "validFrom": "2026-02-01T00:00:00.000Z",
@@ -3526,7 +3563,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": 2,
-            "createdAt": "2026-05-07T10:47:02.000Z"
+            "createdAt": "2026-05-07T12:27:02.000Z"
           },
           {
             "validFrom": "2026-03-01T00:00:00.000Z",
@@ -3540,7 +3577,7 @@
             ],
             "source": "MANUAL",
             "supersededByIndex": null,
-            "createdAt": "2026-05-07T10:47:01.000Z"
+            "createdAt": "2026-05-07T12:27:01.000Z"
           }
         ],
         "efficacyTargets": [
@@ -3684,7 +3721,7 @@
     "hiddenMoodTags": [
       {
         "key": "grateful",
-        "createdAt": "2026-05-06T11:22:00.000Z"
+        "createdAt": "2026-05-06T13:02:00.000Z"
       }
     ],
     "customMoodTags": [
@@ -3825,7 +3862,7 @@
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T19:06:00.000Z"
+        "mergedAt": "2026-05-07T20:46:00.000Z"
       }
     ],
     "labResultImportKeys": [
@@ -4229,8 +4266,8 @@
         "location": "rt-Practitioner-locationEncrypted",
         "phone": "rt-Practitioner-phoneEncrypted",
         "note": "ring the upper bell",
-        "createdAt": "2026-05-05T00:30:00.000Z",
-        "updatedAt": "2026-05-05T00:31:00.000Z"
+        "createdAt": "2026-05-05T02:10:00.000Z",
+        "updatedAt": "2026-05-05T02:11:00.000Z"
       }
     ],
     "treatmentSeries": [
@@ -4245,15 +4282,15 @@
         "performerId": "<id:21>",
         "title": "Physiotherapy, left knee",
         "note": "bring a towel",
-        "createdAt": "2026-05-05T02:12:00.000Z",
-        "updatedAt": "2026-05-05T02:13:00.000Z"
+        "createdAt": "2026-05-05T03:52:00.000Z",
+        "updatedAt": "2026-05-05T03:53:00.000Z"
       }
     ],
     "treatmentSeriesConditionLinks": [
       {
         "seriesId": "<id:22>",
         "targetId": "<id:16>",
-        "createdAt": "2026-05-05T03:44:00.000Z"
+        "createdAt": "2026-05-05T05:24:00.000Z"
       }
     ],
     "encounters": [
@@ -4269,8 +4306,8 @@
         "laterality": "LEFT",
         "reminderId": "<id:24>",
         "seriesId": "<id:22>",
-        "createdAt": "2026-05-05T05:32:00.000Z",
-        "updatedAt": "2026-05-05T05:33:00.000Z"
+        "createdAt": "2026-05-05T07:12:00.000Z",
+        "updatedAt": "2026-05-05T07:13:00.000Z"
       }
     ],
     "encounterDocumentLinks": [],
@@ -4278,14 +4315,14 @@
       {
         "encounterId": "<id:23>",
         "targetId": "<id:13>",
-        "createdAt": "2026-05-05T08:44:00.000Z"
+        "createdAt": "2026-05-05T10:24:00.000Z"
       }
     ],
     "encounterConditionLinks": [
       {
         "encounterId": "<id:23>",
         "targetId": "<id:16>",
-        "createdAt": "2026-05-05T10:24:00.000Z"
+        "createdAt": "2026-05-05T12:04:00.000Z"
       }
     ],
     "customVaccines": [
@@ -4298,8 +4335,8 @@
         ],
         "typicalSeriesDoses": 2,
         "boosterIntervalMonths": 36,
-        "createdAt": "2026-05-05T15:27:00.000Z",
-        "updatedAt": "2026-05-05T15:28:00.000Z"
+        "createdAt": "2026-05-05T17:07:00.000Z",
+        "updatedAt": "2026-05-05T17:08:00.000Z"
       }
     ],
     "vaccinations": [
@@ -4318,8 +4355,8 @@
         "reminderId": "<id:24>",
         "customVaccineId": "<id:25>",
         "note": "sore arm for a day, nothing else",
-        "createdAt": "2026-05-05T12:15:00.000Z",
-        "updatedAt": "2026-05-05T12:16:00.000Z"
+        "createdAt": "2026-05-05T13:55:00.000Z",
+        "updatedAt": "2026-05-05T13:56:00.000Z"
       }
     ],
     "vaccinationDocumentLinks": [],
@@ -4357,8 +4394,8 @@
         "snoozedUntil": "2026-07-08T06:00:00.000Z",
         "lastSkippedAt": "2026-06-24T06:00:00.000Z",
         "skipCount": 2,
-        "createdAt": "2026-05-05T17:19:00.000Z",
-        "updatedAt": "2026-05-05T17:20:00.000Z"
+        "createdAt": "2026-05-05T18:59:00.000Z",
+        "updatedAt": "2026-05-05T19:00:00.000Z"
       }
     ],
     "measurementReminderEvents": [
@@ -4369,7 +4406,7 @@
         "occurredAt": "2026-06-24T06:00:00.000Z",
         "onTime": false,
         "source": "skip",
-        "createdAt": "2026-05-05T18:47:01.000Z"
+        "createdAt": "2026-05-05T20:27:01.000Z"
       },
       {
         "id": "<id:29>",
@@ -4378,7 +4415,7 @@
         "occurredAt": "2026-07-01T06:05:00.000Z",
         "onTime": true,
         "source": "manual",
-        "createdAt": "2026-05-05T18:47:00.000Z"
+        "createdAt": "2026-05-05T20:27:00.000Z"
       }
     ],
     "coachConversations": [
@@ -4394,8 +4431,8 @@
           "startedAt": "2026-06-29T06:00:00.000Z",
           "externalId": "rt-Workout-externalId"
         },
-        "createdAt": "2026-05-05T20:24:00.000Z",
-        "updatedAt": "2026-05-05T20:25:00.000Z",
+        "createdAt": "2026-05-05T22:04:00.000Z",
+        "updatedAt": "2026-05-05T22:05:00.000Z",
         "messages": [
           {
             "id": "<id:31>",
@@ -4434,8 +4471,8 @@
         "summaryUpdatedAt": null,
         "summaryTurnCount": 0,
         "workout": null,
-        "createdAt": "2026-05-05T20:24:01.000Z",
-        "updatedAt": "2026-05-05T20:25:01.000Z",
+        "createdAt": "2026-05-05T22:04:01.000Z",
+        "updatedAt": "2026-05-05T22:05:01.000Z",
         "messages": [
           {
             "id": "<id:34>",
@@ -4464,8 +4501,8 @@
         "source": "user",
         "lastUsedAt": "2026-07-20T10:00:00.000Z",
         "sourceMessageId": "<id:32>",
-        "createdAt": "2026-05-06T01:26:00.000Z",
-        "updatedAt": "2026-05-06T01:27:00.000Z"
+        "createdAt": "2026-05-06T03:06:00.000Z",
+        "updatedAt": "2026-05-06T03:07:00.000Z"
       }
     ],
     "coachPlans": [
@@ -4479,8 +4516,8 @@
         "status": "active",
         "reviewDate": "2026-10-01T00:00:00.000Z",
         "sourceConversationId": "<id:30>",
-        "createdAt": "2026-05-06T03:10:00.000Z",
-        "updatedAt": "2026-05-06T03:11:00.000Z"
+        "createdAt": "2026-05-06T04:50:00.000Z",
+        "updatedAt": "2026-05-06T04:51:00.000Z"
       }
     ],
     "coachReminders": [
@@ -4497,8 +4534,8 @@
         "sourceConversationId": "<id:30>",
         "lastSurfacedAt": "2026-06-30T12:34:56.789Z",
         "surfaceCount": 2,
-        "createdAt": "2026-05-06T04:53:00.000Z",
-        "updatedAt": "2026-05-06T04:54:00.000Z"
+        "createdAt": "2026-05-06T06:33:00.000Z",
+        "updatedAt": "2026-05-06T06:34:00.000Z"
       }
     ],
     "mentalHealthAssessments": [],
@@ -4524,7 +4561,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-5km",
-        "createdAt": "2026-05-06T23:11:01.000Z"
+        "createdAt": "2026-05-07T00:51:01.000Z"
       },
       {
         "metricType": "WALKING_RUNNING_DISTANCE",
@@ -4536,7 +4573,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-10km",
-        "createdAt": "2026-05-06T23:11:02.000Z"
+        "createdAt": "2026-05-07T00:51:02.000Z"
       },
       {
         "metricType": "WEIGHT",
@@ -4548,19 +4585,19 @@
         "sourceMeasurementId": "<id:5>",
         "source": "MANUAL",
         "externalId": null,
-        "createdAt": "2026-05-06T23:11:00.000Z"
+        "createdAt": "2026-05-07T00:51:00.000Z"
       }
     ],
     "userAchievements": [
       {
         "achievementId": "retired-badge-from-an-older-release",
         "unlockedAt": "2025-11-05T08:00:00.000Z",
-        "createdAt": "2026-05-07T00:44:01.000Z"
+        "createdAt": "2026-05-07T02:24:01.000Z"
       },
       {
         "achievementId": "intake-total-10",
         "unlockedAt": "2026-02-21T10:15:00.000Z",
-        "createdAt": "2026-05-07T00:44:00.000Z"
+        "createdAt": "2026-05-07T02:24:00.000Z"
       }
     ],
     "environmentContexts": [
@@ -4605,8 +4642,8 @@
         "aqHours": 3,
         "aqFetchedAt": "2026-06-30T12:34:56.789Z",
         "fetchedAt": "2026-06-16T03:15:00.000Z",
-        "createdAt": "2026-05-07T03:00:00.000Z",
-        "updatedAt": "2026-05-07T03:01:00.000Z"
+        "createdAt": "2026-05-07T04:40:00.000Z",
+        "updatedAt": "2026-05-07T04:41:00.000Z"
       },
       {
         "date": "2026-07-01",
@@ -4649,8 +4686,8 @@
         "aqHours": null,
         "aqFetchedAt": null,
         "fetchedAt": "2026-07-02T03:15:00.000Z",
-        "createdAt": "2026-05-07T03:00:01.000Z",
-        "updatedAt": "2026-05-07T03:01:01.000Z"
+        "createdAt": "2026-05-07T04:40:01.000Z",
+        "updatedAt": "2026-05-07T04:41:01.000Z"
       }
     ],
     "environmentTravelLocations": [
@@ -4660,8 +4697,8 @@
         "lat": 41.4,
         "lon": 2.2,
         "label": "Barcelona",
-        "createdAt": "2026-05-07T04:05:00.000Z",
-        "updatedAt": "2026-05-07T04:06:00.000Z"
+        "createdAt": "2026-05-07T05:45:00.000Z",
+        "updatedAt": "2026-05-07T05:46:00.000Z"
       }
     ],
     "dawarichDays": [
@@ -4675,8 +4712,8 @@
         "countryCode": "ES",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-07T09:11:00.000Z",
-        "updatedAt": "2026-05-07T09:12:00.000Z"
+        "createdAt": "2026-05-07T10:51:00.000Z",
+        "updatedAt": "2026-05-07T10:52:00.000Z"
       }
     ],
     "environmentHomes": [
@@ -4688,7 +4725,7 @@
         "timezone": "Europe/Berlin",
         "active": false,
         "createdAt": "2026-01-01T09:00:00.000Z",
-        "updatedAt": "2026-05-07T05:45:01.000Z"
+        "updatedAt": "2026-05-07T07:25:01.000Z"
       },
       {
         "id": "<id:39>",
@@ -4698,7 +4735,7 @@
         "timezone": "Europe/Berlin",
         "active": true,
         "createdAt": "2026-03-01T09:00:00.000Z",
-        "updatedAt": "2026-05-07T05:45:00.000Z"
+        "updatedAt": "2026-05-07T07:25:00.000Z"
       }
     ],
     "environmentHomeDays": [
@@ -4710,8 +4747,8 @@
         "label": "Hamburg",
         "timezone": "Europe/Berlin",
         "activatedAt": "2026-01-01T09:00:00.000Z",
-        "createdAt": "2026-05-07T07:27:00.000Z",
-        "updatedAt": "2026-05-07T07:28:00.000Z"
+        "createdAt": "2026-05-07T09:07:00.000Z",
+        "updatedAt": "2026-05-07T09:08:00.000Z"
       },
       {
         "date": "2026-06-21",
@@ -4721,8 +4758,8 @@
         "label": "Berlin",
         "timezone": "Europe/Berlin",
         "activatedAt": "2026-06-21T18:30:00.000Z",
-        "createdAt": "2026-05-07T07:27:01.000Z",
-        "updatedAt": "2026-05-07T07:28:01.000Z"
+        "createdAt": "2026-05-07T09:07:01.000Z",
+        "updatedAt": "2026-05-07T09:08:01.000Z"
       }
     ],
     "ecgRecordings": [
@@ -4747,8 +4784,8 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:6>",
-        "createdAt": "2026-05-07T14:13:00.000Z",
-        "updatedAt": "2026-05-07T14:14:00.000Z"
+        "createdAt": "2026-05-07T15:53:00.000Z",
+        "updatedAt": "2026-05-07T15:54:00.000Z"
       }
     ],
     "symptomDefinitions": [
@@ -4953,14 +4990,14 @@
       {
         "encounterId": "<id:23>",
         "medicationId": "<id:7>",
-        "createdAt": "2026-05-08T00:04:00.000Z"
+        "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
         "encounterId": "<id:23>",
         "vaccinationId": "<id:26>",
-        "createdAt": "2026-05-08T01:44:00.000Z"
+        "createdAt": "2026-05-08T03:24:00.000Z"
       }
     ],
     "medicationDocumentLinks": [],
@@ -4968,7 +5005,7 @@
       {
         "medicationId": "<id:7>",
         "episodeId": "<id:16>",
-        "createdAt": "2026-05-08T05:04:00.000Z"
+        "createdAt": "2026-05-08T06:44:00.000Z"
       }
     ],
     "mealEntries": [
@@ -5023,14 +5060,14 @@
         "type": "SLEEP_DURATION",
         "fromAt": "2026-06-10T00:00:00.000Z",
         "toAt": "2026-06-12T23:59:59.999Z",
-        "createdAt": "2026-05-04T17:46:01.000Z"
+        "createdAt": "2026-05-04T19:26:01.000Z"
       },
       {
         "source": "GARMIN",
         "type": "VO2_MAX",
         "fromAt": null,
         "toAt": null,
-        "createdAt": "2026-05-04T17:46:00.000Z"
+        "createdAt": "2026-05-04T19:26:00.000Z"
       }
     ],
     "documentFolderSources": [
@@ -5039,7 +5076,7 @@
         "folderRef": "1AbCdEfGhIjKlMnOpQrStUv",
         "serviceAccountEmail": "reader@example-project.iam.gserviceaccount.com",
         "enabled": false,
-        "createdAt": "2026-05-04T19:33:00.000Z"
+        "createdAt": "2026-05-04T21:13:00.000Z"
       }
     ],
     "screenTimeDays": [
@@ -5051,8 +5088,8 @@
           "productivity": 15
         },
         "apps": null,
-        "createdAt": "2026-05-04T21:07:01.000Z",
-        "updatedAt": "2026-05-04T21:08:01.000Z"
+        "createdAt": "2026-05-04T22:47:01.000Z",
+        "updatedAt": "2026-05-04T22:48:01.000Z"
       },
       {
         "day": "2026-07-01",
@@ -5071,8 +5108,41 @@
             "minutes": 42
           }
         ],
-        "createdAt": "2026-05-04T21:07:00.000Z",
-        "updatedAt": "2026-05-04T21:08:00.000Z"
+        "createdAt": "2026-05-04T22:47:00.000Z",
+        "updatedAt": "2026-05-04T22:48:00.000Z"
+      }
+    ],
+    "bpHomeWeeks": [
+      {
+        "id": "bp-week-ran",
+        "startDay": "2026-06-01",
+        "plannedDays": 7,
+        "timeZone": "Europe/Berlin",
+        "zoneChanges": [
+          {
+            "at": "2026-06-03T10:00:00.000Z",
+            "timeZone": "America/New_York"
+          }
+        ],
+        "morningHour": 7,
+        "eveningHour": 20,
+        "reminders": true,
+        "cancelledAt": null,
+        "createdAt": "2026-05-31T18:00:00.000Z",
+        "updatedAt": "2026-05-04T17:51:01.000Z"
+      },
+      {
+        "id": "bp-week-cancelled",
+        "startDay": "2026-04-06",
+        "plannedDays": 3,
+        "timeZone": "America/New_York",
+        "zoneChanges": [],
+        "morningHour": 6,
+        "eveningHour": 21,
+        "reminders": false,
+        "cancelledAt": "2026-04-08T09:30:00.000Z",
+        "createdAt": "2026-04-05T18:00:00.000Z",
+        "updatedAt": "2026-05-04T17:51:00.000Z"
       }
     ]
   }

@@ -645,13 +645,20 @@ function imagingVerb(
   }
 }
 
-/** The measurement reminders, or null when `action` is not one of theirs. */
+/**
+ * The measurement reminders and the guided blood pressure week that reminds
+ * beside them, or null when `action` is not one of theirs.
+ */
 function measurementReminderVerb(
   t: Translator,
   action: string,
   name: string,
 ): string | null {
   switch (action) {
+    case "measurement.bp-home-week.start":
+      return t("recordSharing.activityVerb.bpHomeWeekStart", { name });
+    case "measurement.bp-home-week.cancel":
+      return t("recordSharing.activityVerb.bpHomeWeekCancel", { name });
     case "measurementReminder.create":
       return t("recordSharing.activityVerb.measurementReminderCreate", {
         name,

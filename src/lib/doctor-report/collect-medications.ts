@@ -2,8 +2,15 @@
  * The doctor report's two medication reads and the list rows made from them,
  * apart from the collector that assembles the report around them.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { courseStatusOn, dayKeyOfDate } from "@/lib/medications/course-window";
+import { buildLedgerCompliance } from "@/lib/doctor-report-helpers";
+import {
+  courseStatusOn,
+  dayKeyOfDate,
+  medicationWindow,
+} from "@/lib/medications/course-window";
+import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import {
   COURSES_COMPLIANCE_SELECT,
   SCHEDULE_COMPLIANCE_SELECT,
@@ -12,12 +19,38 @@ import {
 /**
  * The medications the report window holds: active, and with a course, a
  * logged dose or (without courses) their own dates overlapping the window.
+ *
+ * `active` is today's switch. With `stoppedSince` a medication that is off
+ * now belongs too when it was still in use inside the window: its running
+ * pause began after the window did, or a dose was taken or skipped in it.
  */
 export function findReportMedications(
   userId: string,
-  window: { start: Date; end: Date; firstDay: Date; lastDay: Date },
+  window: {
+    start: Date;
+    end: Date;
+    firstDay: Date;
+    lastDay: Date;
+    stoppedSince?: boolean;
+  },
 ) {
-  const { start, end, firstDay, lastDay } = window;
+  const { start, end, firstDay, lastDay, stoppedSince } = window;
+  const inUse: Prisma.MedicationWhereInput[] = [
+    { active: true },
+    { pausedAt: { gte: start } },
+    {
+      pauseEras: { some: { resumedAt: null, pausedAt: { gte: start } } },
+    },
+    {
+      intakeEvents: {
+        some: {
+          deletedAt: null,
+          scheduledFor: { gte: start, lte: end },
+          OR: [{ takenAt: { not: null } }, { skipped: true }],
+        },
+      },
+    },
+  ];
   return prisma.medication.findMany({
     // The report describes its window, and a link can pin that window
     // in the past: a medication whose course had not begun by the
@@ -33,7 +66,7 @@ export function findReportMedications(
     // the rule above.
     where: {
       userId,
-      active: true,
+      AND: [stoppedSince ? { OR: inUse } : { active: true }],
       OR: [
         {
           courses: {
@@ -132,6 +165,49 @@ export function findReportIntakeEvents(userId: string, start: Date, end: Date) {
     },
     orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
   });
+}
+
+/**
+ * Medication compliance through the dose-ledger authority: the same engine
+ * the detail page uses, not a raw-row tally. As-needed medications are
+ * excluded: no schedule, no expected dose, no fabricated 100 % on a clinical
+ * report. The medication itself stays on the list. A medication with intake
+ * tracking off is excluded the same way (`expectsDoses`).
+ */
+export function reportCompliance(
+  medications: Awaited<ReturnType<typeof findReportMedications>>,
+  intakeEvents: Awaited<ReturnType<typeof findReportIntakeEvents>>,
+  timezone: string,
+  start: Date,
+  end: Date,
+) {
+  return buildLedgerCompliance(
+    medications.map((m) => ({
+      id: m.id,
+      name: m.name,
+      asNeeded: m.asNeeded,
+      trackIntake: m.trackIntake,
+      ...medicationWindow(m),
+      oneShot: m.oneShot,
+      createdAt: m.createdAt,
+      schedules: m.schedules,
+      scheduleRevisions: m.scheduleRevisions,
+      pauseEras: pauseErasInCourse(m.pauseEras, m, timezone),
+      courses: m.courses,
+    })),
+    intakeEvents.map((e) => ({
+      medicationId: e.medicationId,
+      scheduledFor: e.scheduledFor,
+      takenAt: e.takenAt,
+      skipped: e.skipped,
+      autoMissed: e.autoMissed ?? false,
+      attributionSource: e.attributionSource ?? undefined,
+    })),
+    timezone,
+    start,
+    end,
+    end,
+  );
 }
 
 /** The medication list rows: each medication with the courses inside the window. */

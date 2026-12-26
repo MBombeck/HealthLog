@@ -76,6 +76,7 @@ import { exportPaths } from "./export";
 import { familyHistoryPaths } from "./family-history";
 import { healthRecordPaths } from "./health-record";
 import { encounterPaths } from "./encounters";
+import { bpHomeWeekPaths } from "./bp-home-week";
 import { treatmentSeriesPaths } from "./treatment-series";
 import { vaccinationPaths } from "./vaccinations";
 import { illnessPaths } from "./illness";
@@ -174,6 +175,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...aiRunPaths,
   ...biomarkerPaths,
   ...encounterPaths,
+  ...bpHomeWeekPaths,
   ...treatmentSeriesPaths,
   ...vaccinationPaths,
   ...illnessPaths,

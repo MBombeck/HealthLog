@@ -14,6 +14,8 @@ import {
   invalidateUserMedications,
   invalidateUserProfile,
 } from "@/lib/cache/invalidate";
+import { noteBpWeekZone } from "@/lib/bp-home-week/zone-history";
+import { prisma } from "@/lib/db";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
 import { invalidateUserTimezone } from "@/lib/tz/resolver";
 
@@ -39,6 +41,9 @@ export async function afterIdentityFieldsChanged(
   if (changed.timezone) {
     // The resolved zone is cached for a minute in process.
     invalidateUserTimezone(userId);
+    // A running blood pressure week reads each reading on the zone that held
+    // when it was taken, so it has to know when this one began to.
+    await noteBpWeekZone(prisma, userId, new Date());
     // The medication payloads are computed in the zone but keyed by the
     // user alone, so the next read would serve the old zone's day grid.
     invalidateUserMedications(userId);

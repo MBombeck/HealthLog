@@ -455,6 +455,13 @@ export interface NotificationPayload {
    */
   suppressActions?: boolean;
   /**
+   * The iOS push category in place of the event's own, for a dispatch that
+   * shares an event type but not its actions. Wins over `suppressActions`,
+   * which would otherwise send none; never sent to a Guardian or in discreet
+   * mode.
+   */
+  apnsCategory?: string;
+  /**
    * Where tapping the notification leads, resolved once per delivery by the
    * dispatcher from `NOTIFICATION_TAP_PATHS` (`tap-target.ts`). Producers
    * never set it; a producer that knows a more precise path says so in

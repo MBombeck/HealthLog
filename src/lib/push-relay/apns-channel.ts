@@ -50,7 +50,10 @@ import {
 } from "@/lib/notifications/apns-idle-reasons";
 import type { SendOutcome } from "@/lib/notifications/retry-policy";
 import { sendViaApns } from "@/lib/notifications/senders/apns";
-import { iosMetadataFor } from "@/lib/notifications/senders/ios-metadata";
+import {
+  apnsCategoryFor,
+  iosMetadataFor,
+} from "@/lib/notifications/senders/ios-metadata";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
 import { CLIENT_MANAGED_APNS_EVENTS } from "@/lib/notifications/client-managed-apns";
 import { plainPushText } from "@/lib/notifications/strip-emoji";
@@ -119,6 +122,7 @@ export function alertMessage(payload: ApnsChannelPayload): EnvelopeMessage {
       TIME_SENSITIVE_WHEN_URGENT.has(payload.eventType));
   // No URL rides an envelope: the app derives its target from `t` and `d`.
   const data = iosMetadataFor(payload, managed);
+  const category = apnsCategoryFor(payload, managed);
   delete data.url;
   return {
     pushClass: "alert",
@@ -140,7 +144,7 @@ export function alertMessage(payload: ApnsChannelPayload): EnvelopeMessage {
           }),
     },
     ui: {
-      ...(managed || payload.suppressActions ? {} : { category: kind }),
+      ...(category ? { category } : {}),
       thread: kind,
       level: timeSensitive ? "time-sensitive" : "active",
       sound: "default",

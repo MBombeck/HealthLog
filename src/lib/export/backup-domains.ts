@@ -27,6 +27,10 @@ import {
 import { restoreAppSettings } from "@/lib/export/app-settings-backup";
 import { restoreAwardsData } from "@/lib/export/awards-backup";
 import {
+  clearBpHomeWeeks,
+  restoreBpHomeWeeks,
+} from "@/lib/export/bp-home-weeks-backup";
+import {
   restoreCoachData,
   restoreCoachMemoryData,
 } from "@/lib/export/coach-backup";
@@ -132,6 +136,7 @@ export const RESTORE_CLEAR_STEPS: readonly RestoreStep[] = [
   { name: "biomarkers", run: clearBiomarkers },
   { name: "nutrient days", run: clearNutrientDays },
   { name: "meal entries", run: clearMealEntries },
+  { name: "blood pressure weeks", run: clearBpHomeWeeks },
   { name: "sync exclusions", run: clearSyncExclusions },
   { name: "screen-time days", run: clearScreenTimeDays },
 ];
@@ -283,6 +288,7 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
   { name: "workouts", run: restoreWorkouts },
   { name: "nutrient days", run: restoreNutrientDays },
   { name: "meal entries", run: restoreMealEntries },
+  { name: "blood pressure weeks", run: restoreBpHomeWeeks },
   { name: "sync exclusions", run: restoreSyncExclusions },
   // The folders documents are read from, without their keys (a stored key
   // for the same folder stays).

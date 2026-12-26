@@ -361,6 +361,12 @@
       "mood_tags": {
         "too_many": "This file would take you past the number of own tags an import may reach."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "A blood pressure week is already running.",
+      "notActive": "This blood pressure week is already over.",
+      "notFound": "This blood pressure week no longer exists.",
+      "invalid": "Check the start day and the reminder hours."
     }
   },
   "doctorReport": {
@@ -5383,6 +5389,35 @@
         "accessibility": "Accessibility",
         "other": "Other"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Blood pressure week",
+      "startMeta": "7 days, two readings morning and evening",
+      "prepare": "Sit quietly for five minutes first. In the morning, measure before your tablets.",
+      "dayOf": "Day {day} of {days}",
+      "startsOn": "Starts {date}",
+      "overall": "Overall",
+      "notEnough": "Not enough readings for an average",
+      "today": "Today: morning {morning}, evening {evening}",
+      "slot": {
+        "upcoming": "later",
+        "open": "open",
+        "one": "1 of 2",
+        "complete": "done",
+        "missed": "missing"
+      },
+      "reference": "{home} at home corresponds to {office} at the doctor’s office ({source})",
+      "readingsOf": "Readings: {count} of {planned}",
+      "medicationTaken": "{name}, {taken} taken",
+      "medicationTakenOf": "{name}, {taken} of {planned} taken",
+      "pushTitleMorning": "Morning blood pressure",
+      "pushTitleEvening": "Evening blood pressure",
+      "pushBody": "Time for two readings, one minute apart",
+      "end": "End week",
+      "endTitle": "End this week?",
+      "endBody": "Your readings stay in your record.",
+      "again": "New week",
+      "error": "The blood pressure week could not be loaded."
     }
   },
   "thresholds": {
@@ -13376,7 +13411,9 @@
       "viewSteps": "View steps",
       "openSource": "Open",
       "add": "Add",
-      "rate": "Rate"
+      "rate": "Rate",
+      "start": "Start",
+      "no": "No"
     },
     "ask": {
       "medication": "Medication",
@@ -13400,7 +13437,9 @@
       "relayMeta": "Encrypted",
       "walletTitle": "Emergency card",
       "walletMeta": "Add to Wallet",
-      "sleepTitle": "Last night"
+      "sleepTitle": "Last night",
+      "bpWeekTitle": "Blood pressure",
+      "bpWeekMeta": "Measure a week"
     },
     "today": {
       "deltaShort": "{delta} vs baseline",
@@ -14079,7 +14118,9 @@
       "imagingExamUpdate": "{name} edited an imaging exam",
       "imagingExamDelete": "{name} deleted an imaging exam",
       "measurementDeleteMatching": "{name} removed every reading that matched a filter",
-      "sleepRatingSave": "{name} rated a night's sleep"
+      "sleepRatingSave": "{name} rated a night's sleep",
+      "bpHomeWeekStart": "{name} started a blood pressure week",
+      "bpHomeWeekCancel": "{name} ended a blood pressure week"
     },
     "section": {
       "measurements": {

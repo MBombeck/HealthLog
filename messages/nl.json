@@ -361,6 +361,12 @@
       "mood_tags": {
         "too_many": "Met dit bestand kom je boven het aantal eigen tags dat een import mag bereiken."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "Er loopt al een bloeddrukweek.",
+      "notActive": "Deze bloeddrukweek is al voorbij.",
+      "notFound": "Deze bloeddrukweek bestaat niet meer.",
+      "invalid": "Controleer de begindag en de herinneringstijden."
     }
   },
   "doctorReport": {
@@ -5383,6 +5389,35 @@
         "accessibility": "Toegankelijkheid",
         "other": "Overig"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Bloeddrukweek",
+      "startMeta": "7 dagen, twee metingen in de ochtend en avond",
+      "prepare": "Ga eerst vijf minuten rustig zitten en meet ’s ochtends vóór je tabletten.",
+      "dayOf": "Dag {day} van {days}",
+      "startsOn": "Begint op {date}",
+      "overall": "Totaal",
+      "notEnough": "Te weinig metingen voor een gemiddelde",
+      "today": "Vandaag: ochtend {morning}, avond {evening}",
+      "slot": {
+        "upcoming": "later",
+        "open": "open",
+        "one": "1 van 2",
+        "complete": "klaar",
+        "missed": "niet gemeten"
+      },
+      "reference": "{home} thuis komt overeen met {office} in de spreekkamer ({source})",
+      "readingsOf": "Metingen: {count} van {planned}",
+      "medicationTaken": "{name}, {taken} ingenomen",
+      "medicationTakenOf": "{name}, {taken} van {planned} ingenomen",
+      "pushTitleMorning": "Bloeddruk in de ochtend",
+      "pushTitleEvening": "Bloeddruk in de avond",
+      "pushBody": "Tijd voor twee metingen, met een minuut ertussen",
+      "end": "Week beëindigen",
+      "endTitle": "Deze week beëindigen?",
+      "endBody": "Je metingen blijven bewaard.",
+      "again": "Nieuwe week",
+      "error": "De bloeddrukweek kon niet worden geladen."
     }
   },
   "thresholds": {
@@ -13376,7 +13411,9 @@
       "viewSteps": "Stappen bekijken",
       "openSource": "Openen",
       "add": "Voeg toe",
-      "rate": "Beoordeel"
+      "rate": "Beoordeel",
+      "start": "Start",
+      "no": "Nee"
     },
     "ask": {
       "medication": "Medicijn",
@@ -13400,7 +13437,9 @@
       "relayMeta": "Versleuteld",
       "walletTitle": "Noodkaart",
       "walletMeta": "In Wallet zetten",
-      "sleepTitle": "Vannacht"
+      "sleepTitle": "Vannacht",
+      "bpWeekTitle": "Bloeddruk",
+      "bpWeekMeta": "Meet 7 dagen"
     },
     "today": {
       "deltaShort": "{delta} t.o.v. basislijn",
@@ -14079,7 +14118,9 @@
       "imagingExamUpdate": "{name} heeft een beeldvormingsonderzoek bewerkt",
       "imagingExamDelete": "{name} heeft een beeldvormingsonderzoek verwijderd",
       "measurementDeleteMatching": "{name} heeft alle metingen van een filter verwijderd",
-      "sleepRatingSave": "{name} heeft een nacht beoordeeld"
+      "sleepRatingSave": "{name} heeft een nacht beoordeeld",
+      "bpHomeWeekStart": "{name} heeft een bloeddrukweek gestart",
+      "bpHomeWeekCancel": "{name} heeft een bloeddrukweek beëindigd"
     },
     "section": {
       "measurements": {

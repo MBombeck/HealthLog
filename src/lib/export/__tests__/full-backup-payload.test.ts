@@ -395,6 +395,7 @@ function makePrisma() {
       ]),
     },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    bpHomeWeek: { findMany: async () => [] },
     syncExclusion: { findMany: async () => [] },
     documentFolderSource: { findMany: async () => [] },
     screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },

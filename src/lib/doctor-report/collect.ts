@@ -15,9 +15,9 @@
  *
  * Pure data assembly — no auth, no rate limit, no audit. Idempotent.
  */
+import { loadBpHomeWeekReport } from "@/lib/bp-home-week/report";
 import { loadImagingExams } from "@/lib/doctor-report/imaging";
 import { recoveryLadder } from "@/lib/insights/derived/recovery-resolve";
-import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma } from "@/lib/db";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import {
@@ -51,7 +51,6 @@ import {
   type DoctorReportStats,
 } from "@/lib/doctor-report-types";
 import {
-  buildLedgerCompliance,
   collapseMeasurementsToCanonical,
   minMaxOf,
   sanitisePracticeName,
@@ -85,7 +84,6 @@ import {
 } from "./clinical-records";
 import { loadSeizureReport } from "@/lib/seizures/report";
 import { dateOfBirthKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
-import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
@@ -93,6 +91,7 @@ import { reportBmi } from "./report-bmi";
 import {
   findReportIntakeEvents,
   findReportMedications,
+  reportCompliance,
   toReportMedicationRows,
 } from "./collect-medications";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
@@ -376,36 +375,11 @@ export async function collectDoctorReportData(
   }
   Object.assign(stats, denseSummary.stats);
 
-  // Medication compliance through the dose-ledger authority — the same engine
-  // the detail page uses, not a raw-row tally. As-needed medications are
-  // excluded: no schedule, no expected dose, no fabricated 100 % on a
-  // clinical report. The medication itself stays on the list. A medication
-  // with intake tracking off is excluded the same way (`expectsDoses`).
-  const compliance = buildLedgerCompliance(
-    medications.map((m) => ({
-      id: m.id,
-      name: m.name,
-      asNeeded: m.asNeeded,
-      trackIntake: m.trackIntake,
-      ...medicationWindow(m),
-      oneShot: m.oneShot,
-      createdAt: m.createdAt,
-      schedules: m.schedules,
-      scheduleRevisions: m.scheduleRevisions,
-      pauseEras: pauseErasInCourse(m.pauseEras, m, reportTz),
-      courses: m.courses,
-    })),
-    intakeEvents.map((e) => ({
-      medicationId: e.medicationId,
-      scheduledFor: e.scheduledFor,
-      takenAt: e.takenAt,
-      skipped: e.skipped,
-      autoMissed: e.autoMissed ?? false,
-      attributionSource: e.attributionSource ?? undefined,
-    })),
+  const compliance = reportCompliance(
+    medications,
+    intakeEvents,
     reportTz,
     start,
-    end,
     end,
   );
 
@@ -547,6 +521,7 @@ export async function collectDoctorReportData(
     seizureDiary,
     visits,
     treatmentSeries,
+    bpHomeWeeks,
     surgicalHistory,
     immunizations,
     imagingExams,
@@ -603,6 +578,12 @@ export async function collectDoctorReportData(
     gate.admits("VISITS")
       ? loadTreatmentSeriesReport(userId, start, end, reportTz)
       : Promise.resolve(null),
+    // The guided blood pressure weeks; the loader asks the gate for its leaves.
+    loadBpHomeWeekReport(
+      userId,
+      { firstDay, lastDay, timezone: reportTz },
+      gate,
+    ),
     // Reference data, not windowed, like the immunization history below.
     gate.admits("SURGICAL_HISTORY")
       ? loadSurgicalHistory(userId)
@@ -679,6 +660,7 @@ export async function collectDoctorReportData(
     seizureDiary,
     visits,
     treatmentSeries,
+    bpHomeWeeks,
     surgicalHistory,
     immunizations,
     imagingExams,

@@ -60,7 +60,7 @@ import {
   MeasurementFormFooter,
   PairedGlucoseField,
 } from "./measurement-form-parts";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 interface MeasurementFormProps {
   onSuccess?: () => void;
@@ -93,6 +93,18 @@ interface MeasurementFormProps {
 
 /** What the create route answers: the stored row, or the rows of a batch. */
 type SavedRows = { id: string } | Array<{ id: string }>;
+
+/**
+ * The instant an entry is saved at. The field knows minutes only; an entry
+ * left at "now" keeps its seconds, so a second blood-pressure reading in the
+ * same minute is never refused as the same instant.
+ */
+function entryInstant(field: string): string {
+  return (
+    instantFromField(field, new Date().toISOString()) ??
+    new Date(field).toISOString()
+  );
+}
 
 export function MeasurementForm({
   onSuccess,
@@ -224,7 +236,7 @@ export function MeasurementForm({
 
     try {
       let created: SavedRows;
-      const timestamp = new Date(measuredAt).toISOString();
+      const timestamp = entryInstant(measuredAt);
 
       if (isBpMode) {
         // Batch: Sys + Dia + optional Pulse

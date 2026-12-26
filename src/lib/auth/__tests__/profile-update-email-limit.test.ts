@@ -22,6 +22,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: { findUnique: vi.fn(), update: vi.fn() },
+    // A zone change is noted on a running blood pressure week.
+    $executeRaw: vi.fn(),
   },
 }));
 

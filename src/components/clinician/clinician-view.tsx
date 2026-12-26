@@ -42,6 +42,7 @@ import type { ShareViewDocument } from "@/lib/clinician-share/share-view-data";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import type { ReportSelection } from "@/lib/report-selection/selection";
 import { PageHeader } from "@/components/ui/page-header";
+import { BpHomeWeekSection } from "./bp-home-week-section";
 import { DocumentEntry } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
 import { EmergencySection, PatientIdentitySection } from "./identity-sections";
@@ -70,8 +71,8 @@ import {
   GlucoseSection,
   MeasurementGroups,
   MedicationsSection,
+  BmiSection,
   Section,
-  StatRow,
   WellnessSection,
   makeLeafScope,
 } from "./report-sections";
@@ -223,19 +224,13 @@ export function ClinicianView({
               scope={scope}
               fmtDigits={fmt.number}
             />
-            {report.bmi !== null &&
-            report.bmi !== undefined &&
-            scope.admits("BODY_MASS_INDEX") ? (
-              <Section
-                title={t("clinicianView.bmiSection")}
-                leaves={["BODY_MASS_INDEX"]}
-              >
-                <StatRow
-                  label={t("clinicianView.bmi")}
-                  value={fmtNum(report.bmi)}
-                />
-              </Section>
-            ) : null}
+            <BpHomeWeekSection
+              t={t}
+              report={report}
+              scope={scope}
+              fmtCalendarDate={calendarDateIn(dateFormat, locale)}
+            />
+            <BmiSection t={t} report={report} scope={scope} fmtNum={fmtNum} />
 
             <WorkoutsSection
               t={t}

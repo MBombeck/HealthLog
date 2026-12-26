@@ -10,6 +10,7 @@
  * `doctor-report-data.ts`.
  */
 
+import type { BpHomeWeekView } from "@/lib/bp-home-week/rule";
 import type { SeizureReportSection } from "@/lib/seizures/report-types";
 import type { LifeClinicalSummary } from "@/lib/profile/life-derived";
 import type { GlucoseUnit } from "@/lib/glucose";
@@ -394,6 +395,29 @@ export interface DoctorReportData {
     /** Labels of the conditions the series treats, in link order. */
     conditionLabels: string[];
   }> | null;
+  /**
+   * The guided home blood pressure weeks the period touches, newest first,
+   * cancelled ones left out. Rides both blood-pressure leaves; `medications`
+   * holds the medicines of exactly those seven days, empty unless
+   * MEDICATION_LIST is selected and without doses unless
+   * MEDICATION_COMPLIANCE is. A week with too few readings has counts and no
+   * means. Null when no week touches the period.
+   */
+  bpHomeWeeks?: Array<
+    Pick<
+      BpHomeWeekView,
+      "startDay" | "endDay" | "timeZone" | "status" | "progress" | "summary"
+    > & {
+      medications: Array<{
+        name: string;
+        /** Null where the record cannot say what the dose was that week. */
+        dose: string | null;
+        taken?: number;
+        /** Absent for a medicine taken as needed: nothing was planned. */
+        planned?: number;
+      }>;
+    }
+  > | null;
   /**
    * The surgical history (v1.39.1): every visit of kind PROCEDURE that
    * happened, oldest first. Reference data, not time-windowed, like the

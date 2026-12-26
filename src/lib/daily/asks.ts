@@ -77,7 +77,7 @@ import {
   SLEEP_RATING_ASK_KIND,
   sleepRatingAskFor,
 } from "@/lib/daily/sleep-rating-ask";
-import { buildEmergencyWalletAsk } from "@/lib/daily/emergency-wallet-ask";
+import { featureAsksFor } from "@/lib/daily/feature-asks";
 
 export { ASK_INTENT, OPTIONAL_ASK_KINDS };
 import type {
@@ -182,11 +182,10 @@ export const SOURCE_ASK_KINDS = ["source_stalled"] as const;
 export type SourceAskKind = (typeof SOURCE_ASK_KINDS)[number];
 
 /**
- * The asks that offer a feature the person has not used yet. Each is offered
- * once: its "Later" sets it aside for good, and using the feature ends it.
- * They follow one switch on Settings › Dashboard, {@link FEATURE_ASK_CATEGORY}.
+ * The asks that offer a feature the person has not used yet; using it ends
+ * them. One switch on Settings › Dashboard, {@link FEATURE_ASK_CATEGORY}.
  */
-export const FEATURE_ASK_KINDS = ["emergency_wallet"] as const;
+export const FEATURE_ASK_KINDS = ["emergency_wallet", "bp_week_offer"] as const;
 
 /** The start-page switch the feature asks follow. */
 export const FEATURE_ASK_CATEGORY = "feature_offer" as const;
@@ -204,7 +203,7 @@ export type DailyAskKind = (typeof DAILY_ASK_KINDS)[number];
 export const REST_MODE_PAUSED_ASK_KINDS: readonly DailyAskKind[] = [
   "preventive_care",
   "coach_checkin",
-  "emergency_wallet",
+  ...FEATURE_ASK_KINDS,
 ];
 
 /** A visit of today asks until this long after its start (running late). */
@@ -272,6 +271,8 @@ export interface AskLoadInputs {
   snoozedDoseItemKeys?: ReadonlySet<string>;
   /** Offer the emergency card for Wallet (`readEmergencyWalletAsk`). */
   emergencyWalletAsk?: boolean;
+  /** The blood pressure week's offer key while it stands (`bp-week-ask.ts`). */
+  bpWeekOffer?: string | null;
   /**
    * The loader found last night unrated, the question not paused, and this
    * reader one it may be put to (`readSleepAskOpen`); absent asks nothing.
@@ -723,9 +724,7 @@ export function asksFromDigest(
       ? buildAdminAsk(input.adminAsk, t, input.todayLocalDate)
       : null,
     sourceAsks: sourceStalledAsks(input, t),
-    featureAsks: input.emergencyWalletAsk
-      ? [buildEmergencyWalletAsk(t, input.todayLocalDate)]
-      : [],
+    featureAsks: featureAsksFor(input, t),
     sleepAsk: sleepRatingAskFor(input, t),
     enabledKinds: input.enabledHeroItemKinds,
     snoozedItemKeys: input.snoozedDoseItemKeys ?? new Set(),
@@ -883,6 +882,7 @@ export function wordAsk(
     case "push_relay":
     case "server_setup":
     case "emergency_wallet":
+    case "bp_week_offer":
     case "sleep_rating":
       return { title: ask.title, body: ask.body };
   }

@@ -153,6 +153,7 @@ export default async function DashboardPage() {
           grantId: null,
           declared: null,
         }),
+        bpWeekAsk: true,
       }).catch(() => undefined);
       const morningWork = loadDailyMorning(user, now).catch(() => undefined);
       const seriesWork =

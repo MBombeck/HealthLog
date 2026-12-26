@@ -42,6 +42,7 @@ vi.mock("@/lib/db", () => ({
     illnessEpisode: { findMany: vi.fn() },
     encounter: { findMany: vi.fn() },
     treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
+    bpHomeWeek: { findMany: vi.fn().mockResolvedValue([]) },
     allergy: { findMany: vi.fn() },
     vaccinationRecord: { findMany: vi.fn() },
     seizureTypeProfile: { findMany: vi.fn(), findFirst: vi.fn() },

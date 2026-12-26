@@ -23342,6 +23342,112 @@ paths:
         "404": *a54
         "422": *a7
         "429": *a8
+  /api/measurements/blood-pressure/home-week:
+    get:
+      tags:
+        - Measurements
+      summary: The guided home blood pressure week
+      description: "The newest week that was not cancelled: while it is planned or running, and for 30 days after its last
+        day; else `week` is null. Seven days of two readings each morning and evening after the home monitoring schedule
+        of the ESH position paper (Parati et al., J Hypertens 2021;39:1742). Which readings count, the state of each
+        window and the means are worked out here on every read, so a corrected or late reading changes them at once; a
+        client renders them as given. The rules: the windows are those of the time-of-day read (04:00 to 11:59 and 18:00
+        to 03:59, a reading at 01:00 is the evening before), on the reading's own zone when it has one, else the zone
+        the profile was set to when it was taken; a reading is a systolic with the nearest diastolic of the same source
+        within five minutes; a watch, band or ring never counts unless the reading was typed in by hand, and any other
+        device is taken for a cuff; one source a window, the best on the record's source order that has a pair there,
+        else the best whose reading waits for its second, else the best with a reading, so a synced cuff in the morning
+        and typed readings in the evening both count; day 1 never counts (the app's own rule, which the paper leaves
+        open); the first reading with another 45 seconds to 10 minutes after it makes the pair of its window, and
+        readings typed in by hand have no minimum distance. Behind the feature key `measurements.bp-home-week`. Auth via
+        cookie or Bearer."
+      responses:
+        "200":
+          description: The week, or null.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetBpHomeWeekResponse"
+        "401": *a1
+        "403": *a22
+        "422": *a7
+        "429": *a8
+    post:
+      tags:
+        - Measurements
+      summary: Start a home blood pressure week
+      description: Starts a week of seven days in the record's time zone. With `reminders` the server sends at most one
+        MEASUREMENT_REMINDER push per window, in the hour chosen, and none once the window has its pair; its iOS
+        category is `BP_HOME_WEEK` and it carries `bpHomeWeekId` and `bpHomeWeekSlot`. Honours `Idempotency-Key`. Needs
+        MANAGE on a shared record. Audits as `measurement.bp-home-week.start`.
+      parameters:
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BpHomeWeekStart"
+      responses:
+        "201":
+          description: The started week.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StartBpHomeWeekResponse"
+        "400": *a3
+        "401": *a1
+        "403": *a22
+        "409":
+          description: "A week is already planned or running (`bpHomeWeek.alreadyActive`); read it with GET. Or: A request with
+            this `Idempotency-Key` is already in progress. Nothing was written by this call. Retry after a short delay;
+            the response carries `X-Idempotent-Replay: false` to separate it from a replay."
+          headers:
+            X-Idempotent-Replay: *a23
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413": *a4
+        "415": *a5
+        "422": *a7
+        "429": *a16
+  /api/measurements/blood-pressure/home-week/{id}/cancel:
+    post:
+      tags:
+        - Measurements
+      summary: End a home blood pressure week early
+      description: The week then stands as it stood and no reminder follows; every reading stays. A repeat answers the same
+        cancelled week. Audits as `measurement.bp-home-week.cancel`.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: The cancelled week.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CancelBpHomeWeekResponse"
+        "401": *a1
+        "403": *a22
+        "404":
+          description: No such week on this record (`bpHomeWeek.notFound`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: The week is already over (`bpHomeWeek.notActive`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a7
+        "429": *a16
   /api/treatment-series:
     get:
       tags:
@@ -46089,6 +46195,34 @@ components:
       additionalProperties: false
       description: Partial edit; an omitted key leaves the column untouched, an explicit null clears it, and a body naming
         nothing is a 422.
+    BpHomeWeekStart:
+      type: object
+      properties:
+        startDay:
+          type: string
+          enum:
+            - today
+            - tomorrow
+          description: Day 1, in the record's time zone. A day changes at 04:00 like the windows, so at 01:00 today is still the
+            day before and its evening is running. Day 1 never counts, so an evening start is fine.
+        morningHour:
+          type: integer
+          minimum: 4
+          maximum: 11
+          description: Local hour of the morning reminder. It sets the reminder only; which readings count is decided by the
+            morning window, 04:00 to 11:59.
+        eveningHour:
+          type: integer
+          minimum: 18
+          maximum: 23
+          description: Local hour of the evening reminder. The evening window is 18:00 to 03:59.
+        reminders:
+          type: boolean
+      required:
+        - startDay
+        - morningHour
+        - eveningHour
+        - reminders
     CreateTreatmentSeriesRequest:
       type: object
       properties:
@@ -52602,8 +52736,9 @@ components:
                 ai.unavailable, ai.usage.aboveCeiling, ai.usage.defaultAboveCeiling, ai.usage.invalid,
                 ai.usage.levelTooLow, ai.usage.rateLimited; ai_provider — ai_provider.invalid, ai_provider.no_fields,
                 ai_provider.private_host; aiRuns — aiRuns.failed, aiRuns.notFound, aiRuns.readerBusy, aiRuns.timedOut,
-                aiRuns.workerUnavailable; allergy — allergy.invalid; analytics — analytics.invalid_query; anamnesis —
-                anamnesis.auditC.deleted_in_healthlog, anamnesis.auditC.invalid, anamnesis.auditC.notFound,
+                aiRuns.workerUnavailable; allergy — allergy.invalid; bpHomeWeek — bpHomeWeek.alreadyActive,
+                bpHomeWeek.invalid, bpHomeWeek.notActive, bpHomeWeek.notFound; analytics — analytics.invalid_query;
+                anamnesis — anamnesis.auditC.deleted_in_healthlog, anamnesis.auditC.invalid, anamnesis.auditC.notFound,
                 anamnesis.auditC.rateLimited, anamnesis.fact.conflict, anamnesis.fact.currentExists,
                 anamnesis.fact.invalidValue, anamnesis.lifeConfirm.invalid, anamnesis.lifeSections.invalid; auth —
                 auth.account.deletion_pending, auth.admin.required, auth.already_authenticated, auth.mfa.already_active,
@@ -56216,6 +56351,7 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - measurements.bp-home-week
               - nutrients.meal-codes
               - mental-health.wording
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
@@ -56562,17 +56698,27 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token can
-            bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
-            (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
-            X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
-            show it as given, never the code. `mental-health.wording`: GET /api/mental-health/wording?locale= (an app
-            language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI
-            word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by
-            group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked
-            for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and
-            the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9
-            items[8] shows the crisis card whatever the total."
+            X-HealthLog-Hero-Item-Kinds. `measurements.bp-home-week`: The guided home blood pressure week, seven days of
+            two readings each morning and evening: GET and POST /api/measurements/blood-pressure/home-week ({ startDay:
+            today | tomorrow, morningHour 4 to 11, eveningHour 18 to 23, reminders }) and POST .../home-week/{id}/cancel
+            answer data.week with every window's state and readings (counted, or the reason not), progress, nextStep
+            while a second reading is due, and summary, whose means are present only once enough readings count; no
+            overall.systolic means not enough yet. Show the values as given, never compare them with reference.
+            Reminders are MEASUREMENT_REMINDER pushes with the iOS category BP_HOME_WEEK, bpHomeWeekId and
+            bpHomeWeekSlot, no reminderId; plan none locally. GET /api/daily/digest asks may carry kind bp_week_offer
+            (actions bp_week.start and ask.later:bp_week_offer:<id>, a no for 90 days), over Bearer only when the
+            request names bp_week_offer in X-HealthLog-Hero-Item-Kinds. The doctor report carries bpHomeWeeks in every
+            format while both blood-pressure leaves are selected. `nutrients.meal-codes`: The nutrient codes a Health
+            Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat
+            (g) and energy_from_fat (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names
+            this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the
+            response language: show it as given, never the code. `mental-health.wording`: GET
+            /api/mental-health/wording?locale= (an app language, required; 422 otherwise) answers { language,
+            instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated, source (validated
+            entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9, functional.
+            language is the language the text is in, not the one asked for: zh-CN answers en. Behind the mentalHealth
+            module, READ on mind for a shared record. Show the text and the attribution as given, and say so beside an
+            entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever the total."
       required:
         - version
         - buildSha
@@ -61579,6 +61725,70 @@ components:
               - fromAt
               - toAt
             additionalProperties: false
+        bpHomeWeeks:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                minLength: 1
+              startDay:
+                type: string
+              plannedDays:
+                type: integer
+                minimum: 1
+                maximum: 7
+              timeZone:
+                type: string
+              zoneChanges:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    at:
+                      type: string
+                      minLength: 1
+                    timeZone:
+                      type: string
+                  required:
+                    - at
+                    - timeZone
+                  additionalProperties: false
+              morningHour:
+                type: integer
+                minimum: 0
+                maximum: 23
+              eveningHour:
+                type: integer
+                minimum: 0
+                maximum: 23
+              reminders:
+                type: boolean
+              cancelledAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              createdAt:
+                type: string
+                minLength: 1
+              updatedAt:
+                type: string
+                minLength: 1
+            required:
+              - id
+              - startDay
+              - plannedDays
+              - timeZone
+              - zoneChanges
+              - morningHour
+              - eveningHour
+              - reminders
+              - cancelledAt
+              - createdAt
+            additionalProperties: false
         documentFolderSources:
           default: []
           type: array
@@ -64542,6 +64752,7 @@ components:
         - nutrientDays
         - mealEntries
         - syncExclusions
+        - bpHomeWeeks
         - documentFolderSources
         - screenTimeDays
         - healthProfile
@@ -103209,6 +103420,329 @@ components:
         - data
         - error
       additionalProperties: false
+    GetBpHomeWeekResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/BpHomeWeekResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    BpHomeWeekResponse:
+      type: object
+      properties:
+        week:
+          anyOf:
+            - $ref: "#/components/schemas/BpHomeWeek"
+            - type: "null"
+      required:
+        - week
+      additionalProperties: false
+    BpHomeWeek:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+            - active
+            - completed
+            - cancelled
+          description: active from the start on, a planned week included; completed once the last evening's pair is there, at
+            04:00 after day 7 at the latest. A week stays completed once a newer one has been started.
+        plannedDays:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        startDay:
+          type: string
+          description: "`YYYY-MM-DD`"
+        endDay:
+          type: string
+          description: "`YYYY-MM-DD`"
+        dayIndexToday:
+          description: 1 to 7, changing at 04:00, so it stays 7 through the night after day 7. Absent before the start and once
+            the week is over.
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        timeZone:
+          type: string
+          description: "IANA zone, taken from the profile when the week started: the clock of every reading that carries no zone
+            of its own, until the profile moves to another zone; from then on such a reading is read in the zone the
+            profile was set to when it was taken, whenever it arrives. Slot states, dayIndexToday, the end of the week
+            and the reminders follow the zone the profile is set to now."
+        morningHour:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        eveningHour:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        reminders:
+          type: boolean
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/BpHomeWeekDay"
+        progress:
+          $ref: "#/components/schemas/BpHomeWeekProgress"
+        summary:
+          $ref: "#/components/schemas/BpHomeWeekSummary"
+        nextStep:
+          description: "Present exactly while a window waits for its second reading: after is a minute past the first, until ten
+            minutes past it or the window's end."
+          type: object
+          properties:
+            kind:
+              type: string
+              const: second_reading
+            slot:
+              type: string
+              enum:
+                - morning
+                - evening
+            after:
+              type: string
+            until:
+              type: string
+          required:
+            - kind
+            - slot
+            - after
+            - until
+          additionalProperties: false
+      required:
+        - id
+        - status
+        - plannedDays
+        - startDay
+        - endDay
+        - timeZone
+        - morningHour
+        - eveningHour
+        - reminders
+        - days
+        - progress
+        - summary
+      additionalProperties: false
+    BpHomeWeekDay:
+      type: object
+      properties:
+        day:
+          type: string
+          description: "`YYYY-MM-DD`"
+        dayIndex:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        morning:
+          $ref: "#/components/schemas/BpHomeWeekSlot"
+        evening:
+          $ref: "#/components/schemas/BpHomeWeekSlot"
+      required:
+        - day
+        - dayIndex
+        - morning
+        - evening
+      additionalProperties: false
+    BpHomeWeekSlot:
+      type: object
+      properties:
+        state:
+          type: string
+          enum:
+            - upcoming
+            - open
+            - one
+            - complete
+            - missed
+          description: upcoming (not begun), open (running, nothing waiting), one (a reading waits for its second, for ten
+            minutes), complete (the pair is there), missed (over without a pair; a late reading can still complete it).
+        readings:
+          type: array
+          items:
+            $ref: "#/components/schemas/BpHomeWeekReading"
+          description: Oldest first, at most 20, the counting pair always among them.
+      required:
+        - state
+        - readings
+      additionalProperties: false
+    BpHomeWeekReading:
+      type: object
+      properties:
+        measurementId:
+          type: string
+          description: The systolic row's id.
+        at:
+          type: string
+          description: ISO 8601, UTC.
+        systolic:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        diastolic:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        pulse:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        counted:
+          type: boolean
+          description: Part of the means.
+        reason:
+          description: "Why the reading does not count, first match in this order: cuffless (taken by a watch, band or ring; never
+            a reading typed in by hand, and any other deviceType, `unknown` and `other` included, is taken for a cuff),
+            duplicate (another source is used for this window), day_one, too_close (between the pair, under 45 s after
+            its first), extra (after the pair), outside_pair (before the pair, or left without a second). Absent on a
+            counting reading, and on one still waiting for its second."
+          type: string
+          enum:
+            - cuffless
+            - duplicate
+            - day_one
+            - too_close
+            - extra
+            - outside_pair
+      required:
+        - measurementId
+        - at
+        - systolic
+        - diastolic
+        - counted
+      additionalProperties: false
+    BpHomeWeekProgress:
+      type: object
+      properties:
+        countedReadings:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        plannedReadings:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - countedReadings
+        - plannedReadings
+      additionalProperties: false
+    BpHomeWeekSummary:
+      type: object
+      properties:
+        overall:
+          $ref: "#/components/schemas/BpHomeWeekMean"
+        morning:
+          $ref: "#/components/schemas/BpHomeWeekMean"
+        evening:
+          $ref: "#/components/schemas/BpHomeWeekMean"
+        pulse:
+          description: Beats per minute; only beside the overall mean, from 12 counting readings with a pulse.
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        minReadings:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        minPartReadings:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        reference:
+          description: The threshold the cited paper names for home readings of adults, shown beside the mean; the paper puts it
+            level with 140/90 mmHg at the doctor's office. The server compares nothing with it. Absent without an
+            overall mean, under 18 and during a pregnancy.
+          type: object
+          properties:
+            systolic:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            diastolic:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            citationId:
+              type: string
+          required:
+            - systolic
+            - diastolic
+            - citationId
+          additionalProperties: false
+      required:
+        - overall
+        - morning
+        - evening
+        - minReadings
+        - minPartReadings
+      additionalProperties: false
+      description: Whole mmHg. A part carries its mean from minPartReadings on, overall once both parts do. No
+        overall.systolic means not enough readings yet.
+    BpHomeWeekMean:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        systolic:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        diastolic:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - count
+      additionalProperties: false
+    StartBpHomeWeekResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/BpHomeWeekResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    CancelBpHomeWeekResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/BpHomeWeekResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
     ListTreatmentSeriesEnvelope:
       type: object
       properties:
@@ -113079,19 +113613,24 @@ components:
             - push_relay
             - server_setup
             - emergency_wallet
+            - bp_week_offer
             - sleep_rating
           description: What is asked. `dose_window`, `coach_checkin`, `preventive_care`, `upcoming_visit` and `sync_issue` (a
             reconnect only, never a quiet source) are the rail's own kinds; `source_stalled` is a source the
             SYNC_STALLED rule holds quiet now, one per source (`itemKey` `source_stalled:<source>`), never beside a
             reconnect ask for the same source (feature `daily.asks-source-stalled`); `emergency_wallet` offers the
             reader's emergency card for Apple Wallet once (`itemKey` `emergency_wallet:offer`, follows the
-            `feature_offer` switch, feature `daily.ask-emergency-wallet`); `sleep_rating` asks for the reader's own
-            rating of last night once it is in and not rated (`itemKey` `sleep_rating:<today>`, follows the
-            `sleep_rating` switch; only on the reader's own record, over Bearer only when the request names
-            `sleep_rating` in `X-HealthLog-Hero-Item-Kinds`; three mornings left unanswered within 14 days (Later, or
-            put and not rated that day) with no night rated since pause it; feature `sleep.night-rating`); `push_relay`
-            and `server_setup` are the admin question the admin start page asks (only on a browser session on the
-            admin's own record, never on a Bearer request).
+            `feature_offer` switch, feature `daily.ask-emergency-wallet`); `bp_week_offer` offers a guided blood
+            pressure week for 14 days after a hypertension notification, which its text does not name (`itemKey`
+            `bp_week_offer:<id>`, only on the reader's own record and, over Bearer, only when the request names
+            `bp_week_offer` in `X-HealthLog-Hero-Item-Kinds`; follows the `feature_offer` switch, ranked last, paused in
+            Rest mode; feature `measurements.bp-home-week`); `sleep_rating` asks for the reader's own rating of last
+            night once it is in and not rated (`itemKey` `sleep_rating:<today>`, follows the `sleep_rating` switch; only
+            on the reader's own record, over Bearer only when the request names `sleep_rating` in
+            `X-HealthLog-Hero-Item-Kinds`; three mornings left unanswered within 14 days (Later, or put and not rated
+            that day) with no night rated since pause it; feature `sleep.night-rating`); `push_relay` and `server_setup`
+            are the admin question the admin start page asks (only on a browser session on the admin's own record, never
+            on a Bearer request).
         tier:
           type: string
           enum:
@@ -113101,8 +113640,8 @@ components:
           description: "Why it is asked, in the order asks are ranked: `safety` (a dose past its on-time window), `decision` (a
             question only the reader can answer: the admin question, a coach check-in), `due` (a dose takeable now,
             check-ups due now, a visit today or tomorrow, a source whose sign-in expired or was refused and that has
-            delivered nothing for a day, a source that went quiet, last night to rate (`sleep_rating`), and last a
-            feature offer such as `emergency_wallet`)."
+            delivered nothing for a day, a source that went quiet, last night to rate (`sleep_rating`), and last the
+            feature offers `emergency_wallet` and `bp_week_offer`)."
         itemKey:
           type: string
           description: Stable identity, namespaced `<kind>:...`; the rail item's own key for the rail kinds.
@@ -113146,9 +113685,12 @@ components:
                   day: `POST /api/daily/digest/dismiss` with that key, `ask-later:<YYYY-MM-DD>:<itemKey>`; for
                   `emergency_wallet` the key is `emergency_wallet:offer`, which names no day and sets the offer aside
                   for good), `emergency_wallet.add` (with `href` the card's Wallet section: the web opens the card's
-                  Wallet section, the app its own add flow), `sleep.rate` (no `href`: rate last night with `PUT
-                  /api/sleep/rating`, the web in a sheet of five faces, the app in its own). Labels are the short verbs
-                  under `daily.action.*`. A consent row (`push_relay`) carries exactly No and Yes, never a later."
+                  Wallet section, the app its own add flow), `bp_week.start` (with `href` the blood pressure page on the
+                  web, the app opens its own start; the second action of `bp_week_offer` is a no,
+                  `ask.later:bp_week_offer:<id>`, which holds for 90 days, further notifications included), `sleep.rate`
+                  (no `href`: rate last night with `PUT /api/sleep/rating`, the web in a sheet of five faces, the app in
+                  its own). Labels are the short verbs under `daily.action.*`. A consent row (`push_relay`) carries
+                  exactly No and Yes, never a later."
               href:
                 description: Deep-link when navigational.
                 type: string
