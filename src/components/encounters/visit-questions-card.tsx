@@ -61,9 +61,9 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
   const visit = useEncounterDetail(encounter.id).data ?? encounter;
   const write = useQuestionWrite(encounter.id);
   const [added, setAdded] = useState("");
-  const [editing, setEditing] = useState<{ id: string; text: string } | null>(
-    null,
-  );
+  // One draft per question: a refused edit keeps its field while another
+  // question is edited.
+  const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
   const titleId = useId();
 
   const { questions } = visit;
@@ -71,21 +71,38 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
   if (!questions) return null;
   const writable = visit.status === "PLANNED";
   const full = questions.length >= ENCOUNTER_QUESTIONS_MAX;
-  const edited = questions.find((question) => question.id === editing?.id);
+  const draft = (id: string, text: string) =>
+    setDrafts((open) => ({ ...open, [id]: text }));
+  /** Close a question's field; with `sent`, only while it still holds that. */
+  const drop = (id: string, sent?: string) =>
+    setDrafts((open) => {
+      if (sent !== undefined && open[id]?.trim() !== sent) return open;
+      const { [id]: _closed, ...rest } = open;
+      return rest;
+    });
 
   // Typed words that no field can take any more, and why.
-  const stranded: Array<{ text: string; why: string; clear: () => void }> = [];
-  if (editing && !(writable && edited) && editing.text !== edited?.text) {
+  const stranded: Array<{
+    id: string;
+    text: string;
+    why: string;
+    clear: () => void;
+  }> = [];
+  for (const [id, text] of Object.entries(drafts)) {
+    const stored = questions.find((question) => question.id === id);
+    if ((writable && stored) || text === stored?.text) continue;
     stranded.push({
-      text: editing.text,
-      why: edited
+      id,
+      text,
+      why: stored
         ? "apiErrors.encounter.questions-locked"
         : "apiErrors.encounter.question-not-found",
-      clear: () => setEditing(null),
+      clear: () => drop(id),
     });
   }
   if (added.trim() && (!writable || full)) {
     stranded.push({
+      id: "add",
       text: added,
       why: writable
         ? "apiErrors.encounter.questions-limit"
@@ -117,23 +134,20 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
       </p>
       <ListGroup aria-labelledby={titleId}>
         {questions.map((question, index) =>
-          writable && editing?.id === question.id ? (
+          writable && drafts[question.id] !== undefined ? (
             <EditRow
               key={question.id}
               question={question}
-              text={editing.text}
-              onText={(text) => setEditing({ id: question.id, text })}
-              onCancel={() => setEditing(null)}
+              text={drafts[question.id]}
+              onText={(text) => draft(question.id, text)}
+              onCancel={() => drop(question.id)}
               onSave={async (text) => {
                 const saved = await send({
                   kind: "change",
                   id: question.id,
                   text,
                 });
-                if (saved)
-                  setEditing((open) =>
-                    open?.id === question.id ? null : open,
-                  );
+                if (saved) drop(question.id, text);
               }}
             />
           ) : (
@@ -148,11 +162,7 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
               }
               // After the menu let go of the focus, or it would take it
               // back from the field that opens and close it again.
-              onEdit={() =>
-                setTimeout(() =>
-                  setEditing({ id: question.id, text: question.text }),
-                )
-              }
+              onEdit={() => setTimeout(() => draft(question.id, question.text))}
               onMove={(by) =>
                 void send({
                   kind: "change",
@@ -172,8 +182,8 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
             onAdd={(text) => send({ kind: "add", text })}
           />
         ) : null}
-        {stranded.map((row) => (
-          <StrandedRow key={row.why} {...row} />
+        {stranded.map(({ id, ...row }) => (
+          <StrandedRow key={`stranded-${id}`} {...row} />
         ))}
       </ListGroup>
     </div>
@@ -289,7 +299,11 @@ function StrandedRow({
     clear();
   };
   return (
-    <li className="space-y-2 px-4 py-3" data-slot="visit-question-stranded">
+    <li
+      className="space-y-2 px-4 py-3"
+      data-slot="visit-question-stranded"
+      data-unsaved
+    >
       <p className="text-sm break-words whitespace-pre-wrap">{text}</p>
       <p role="status" className="text-muted-foreground text-xs">
         {`${t("encounters.questions.saveFailed")} ${t(why)}`}
@@ -331,7 +345,7 @@ function EditRow({
     else void onSave(next);
   };
   return (
-    <li>
+    <li data-unsaved={text === question.text ? undefined : true}>
       <form
         className="flex px-4 py-2"
         onSubmit={(event) => {
@@ -384,7 +398,7 @@ function AddRow({
       onText((next) => (next ? `${text} ${next}` : text));
   };
   return (
-    <li>
+    <li data-unsaved={text.trim() ? true : undefined}>
       <form
         className="flex min-h-14 items-center gap-2 px-4 py-2"
         onSubmit={(event) => {

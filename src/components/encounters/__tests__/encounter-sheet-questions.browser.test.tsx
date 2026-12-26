@@ -138,4 +138,43 @@ describe("<EncounterSheet> with a question under way", () => {
     await userEvent.click(save());
     await expect.poll(() => onOpenChange.mock.calls).toEqual([[false]]);
   });
+
+  it("asks before it closes over a question that is not stored", async () => {
+    const { net } = server({ down: 1 });
+    const onOpenChange = vi.fn();
+    await renderWithApp(
+      <EncounterSheet open onOpenChange={onOpenChange} encounter={visit} />,
+    );
+    const field = page.getByRole("textbox", { name: "Add a question" });
+    const asked = page.getByRole("alertdialog");
+    await field.fill(PLANE);
+    await userEvent.keyboard("{Enter}");
+    // Still on its way: the field is empty and nothing is stored yet.
+    await userEvent.keyboard("{Escape}");
+    await expect.element(asked).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(asked).not.toBeInTheDocument();
+    // Refused: the words are back in the field.
+    await expect.element(field).toHaveValue(PLANE);
+    expect(net.calls("POST", "/api/encounters/v1/questions")).toHaveLength(1);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(asked).toBeVisible();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("closes at once when every question is stored", async () => {
+    const { questions } = server();
+    const onOpenChange = vi.fn();
+    await renderWithApp(
+      <EncounterSheet open onOpenChange={onOpenChange} encounter={visit} />,
+    );
+    await page.getByRole("textbox", { name: "Add a question" }).fill(PLANE);
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .element(page.getByRole("checkbox", { name: PLANE }))
+      .toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => onOpenChange.mock.calls).toEqual([[false]]);
+    expect(questions).toHaveLength(1);
+  });
 });

@@ -301,6 +301,54 @@ describe("<VisitQuestionsCard>", () => {
     });
   });
 
+  it("keeps a refused edit while another question is edited", async () => {
+    const net = server(visit());
+    let down = true;
+    const stored = visit().questions!;
+    net.on("PATCH", "/api/encounters/v1/questions/b", ({ body }) => {
+      if (down) return { status: 503, error: "later" };
+      const { text } = body as { text: string };
+      return {
+        data: {
+          questions: [stored[0], { ...stored[1], text }],
+          questionsRevision: "r9",
+        },
+      };
+    });
+    await render(visit());
+    const edit = async (row: number) => {
+      await userEvent.click(
+        page.getByRole("button", { name: "More options" }).nth(row),
+      );
+      await userEvent.click(page.getByRole("menuitem", { name: "Edit" }));
+    };
+    const fields = page.getByRole("textbox", {
+      name: "Questions for the visit",
+    });
+    await edit(1);
+    await fields.fill("Blood test before breakfast?");
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .poll(() => net.calls("PATCH", "/api/encounters/v1/questions/b").length)
+      .toBe(1);
+    // The one menu left belongs to the other question.
+    await edit(0);
+    await expect.element(fields.nth(0)).toHaveValue(LONG);
+    await expect
+      .element(fields.nth(1))
+      .toHaveValue("Blood test before breakfast?");
+
+    down = false;
+    await userEvent.click(fields.nth(1));
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .poll(
+        () => net.calls("PATCH", "/api/encounters/v1/questions/b").at(-1)?.body,
+      )
+      .toEqual({ text: "Blood test before breakfast?" });
+    await expect.element(fields).not.toBeInTheDocument();
+  });
+
   it("sends a question deleted since as a new one on the next try", async () => {
     const net = server(visit());
     await render(visit());

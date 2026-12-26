@@ -20,6 +20,10 @@
  * `FOR NO KEY UPDATE`, the lock an ordinary update takes: writers of one visit
  * still take turns, and filing a dose, a document or a question against the
  * visit, whose foreign key only asks that the visit exists, never waits.
+ * What that leaves open: a dose filed at a visit that then settles the visit's
+ * own reminder can still meet a wipe or a restore, and one of the two rolls
+ * back. `FOR UPDATE` in `lockAccountVisits` would close it, and would make
+ * every row filed at a visit wait for the whole wipe and then fail.
  */
 import type { EncounterStatus, Prisma } from "@/generated/prisma/client";
 

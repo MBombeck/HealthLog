@@ -155,7 +155,9 @@ export function EncounterSheet({
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      dirty={JSON.stringify(draft) !== JSON.stringify(seed)}
+      dirty={() =>
+        questions.unsaved() || JSON.stringify(draft) !== JSON.stringify(seed)
+      }
       title={t(isEdit ? "encounters.editTitle" : "encounters.createTitle")}
       footer={
         <>

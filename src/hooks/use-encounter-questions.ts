@@ -95,7 +95,22 @@ export function useQuestionsStored(encounterId: string | undefined) {
     stranded?.scrollIntoView({ block: "nearest" });
     return all && !stranded;
   };
-  return { waiting, stored };
+  /**
+   * For the sheet's question before it closes: whether the card holds words
+   * the server does not, in a field, stranded or still on their way.
+   */
+  const unsaved = () =>
+    document.querySelector('[data-slot="visit-questions"] [data-unsaved]') !==
+      null ||
+    (encounterId !== undefined &&
+      qc
+        .getMutationCache()
+        .findAll({
+          mutationKey: queryKeys.encounterQuestions(encounterId),
+          status: "pending",
+        })
+        .some(({ state }) => "text" in (state.variables as QuestionWrite)));
+  return { waiting, stored, unsaved };
 }
 
 export function useQuestionWrite(encounterId: string) {
