@@ -34,6 +34,7 @@ import {
   type ReadingWriter,
   type SkippedReading,
 } from "@/lib/measurements/create/create-readings";
+import { writeOnlyAnswer } from "@/lib/measurements/write-only-answer";
 import { createNamedSleepStage } from "@/lib/measurements/create/create-sleep-stage";
 import {
   isNamedSleepStageBody,
@@ -356,17 +357,7 @@ function answerRow(
   sent: z.output<typeof createMeasurementSchema>,
 ) {
   if (scoped && isPapType(row.type)) {
-    return {
-      id: row.id,
-      type: row.type,
-      value: sent.value,
-      unit: row.unit,
-      measuredAt: sent.measuredAt,
-      source: row.source,
-      notes: sent.notes ?? null,
-      glucoseContext: null,
-      deviceType: sent.deviceType ?? null,
-    };
+    return writeOnlyAnswer(row, sent);
   }
   return withAppleHealthMirror(shapeMeasurementNotes(row));
 }
