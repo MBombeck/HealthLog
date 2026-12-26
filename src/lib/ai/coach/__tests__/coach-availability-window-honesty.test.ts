@@ -154,7 +154,23 @@ function recentRow(type: string, daysAgo: number, now: Date): GroupRow {
 
 const NOW = new Date("2026-07-26T09:00:00Z");
 
-function snapshot(sections: Record<string, unknown>): CoachSnapshotResult {
+/** What the builder always stamps: which areas it let in, and the window. */
+const ALL_ADMITTED = {
+  sources: [
+    "weight",
+    "pulse",
+    "bp",
+    "glucose",
+    "workouts",
+    "sleep",
+    "hrv",
+    "compliance",
+  ],
+  window: "last30days",
+};
+
+function snapshot(given: Record<string, unknown>): CoachSnapshotResult {
+  const sections = { scope: ALL_ADMITTED, ...given };
   return {
     snapshotJson: JSON.stringify(sections),
     sections,
@@ -291,7 +307,9 @@ describe("the reported case: a metric whose whole history is outside the window"
 
   it("does not call rows inside the window 'outside' it", async () => {
     measurementRows = [recentRow("PULSE", 2, NOW)];
-    buildCoachSnapshot.mockResolvedValue(snapshot({}));
+    buildCoachSnapshot.mockResolvedValue(
+      snapshot({ scope: { sources: ["bp"], window: "last30days" } }),
+    );
 
     const result = await executeCoachTool({
       userId: "u1",
@@ -302,8 +320,8 @@ describe("the reported case: a metric whose whole history is outside the window"
     // Rows exist, recent, and the builder did not admit the source (the
     // snapshot's scope does not list it): a module is off or the person
     // excluded it. Widening would not help, and neither would telling the
-    // person they have no pulse readings.
-    // Not shared: neither how many there are nor when.
+    // person they have no pulse readings. How many there are, and when,
+    // stays out of the answer.
     expect(result.reason).toBe("unavailable_in_scope");
     expect(result.available).toBeUndefined();
   });
