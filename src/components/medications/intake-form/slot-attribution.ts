@@ -37,7 +37,6 @@ import {
   takeReach,
   type TakeReach,
 } from "@/lib/medications/dose-state/take-rule";
-import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 
 /** A ledger row as `GET /api/medications/[id]/dose-history` sends it. */
 export interface DayLedgerRow {
@@ -45,6 +44,8 @@ export interface DayLedgerRow {
   at: string;
   timeOfDay: string | null;
   state?: string | null;
+  /** The last instant the dose can be taken; missed from there on. */
+  missedAfter?: string;
 }
 
 /** What the form reads of a day's ledger. */
@@ -54,9 +55,9 @@ export interface DayLedger {
    * The day's slots from before the medication was added that no dose
    * answers. The ledger leaves them out of `rows`, a dose can fill them.
    */
-  earlierSlots?: ReadonlyArray<{ at: string; timeOfDay: string }>;
-  /** The cadence family: a daily dose is missed after hours, a weekly not. */
-  family?: string;
+  earlierSlots?: ReadonlyArray<
+    Pick<DayLedgerRow, "at" | "missedAfter"> & { timeOfDay: string }
+  >;
   /** When the medication was added; sent beside `earlierSlots`. */
   addedAt?: string;
 }
@@ -90,27 +91,6 @@ export function takeWindow(day: LocalDay): { from: Date; to: Date } {
     from: new Date(day.dayStart.getTime() - REACH_MS),
     to: new Date(day.dayEnd.getTime() + REACH_MS),
   };
-}
-
-/** After this long an unanswered daily dose is missed: four hours. */
-const DAILY_MISSED_MS =
-  (DOSE_WINDOW_DEFAULTS.dailyOnTimeMinutes +
-    DOSE_WINDOW_DEFAULTS.dailyOverdueMinutes) *
-  60_000;
-
-/**
- * Whether a dose at `slot` could no longer be taken at `taken`. The ledger's
- * state is the one of now: a dose still open now was open at any time before,
- * one missed by now may not have been at the typed time.
- */
-function missedAt(
-  slot: Date,
-  taken: number,
-  state: string | null | undefined,
-  family: string | undefined,
-): boolean {
-  if (state === "due" || state === "overdue") return false;
-  return family === "daily" && taken - slot.getTime() > DAILY_MISSED_MS;
 }
 
 /**
@@ -151,8 +131,10 @@ export function openSlotsOf(
     if (ms < from.getTime() || ms > to.getTime()) continue;
     const standsBehind =
       row.standsBehind ||
+      // Its `state` says how it stands now, not at the chosen time.
       (instant < day.dayStart &&
-        missedAt(instant, taken, row.state, ledger.family));
+        row.missedAfter !== undefined &&
+        taken > new Date(row.missedAfter).getTime());
     slots.push({
       slotHm: row.timeOfDay,
       instant,
@@ -218,16 +200,21 @@ export function slotForTake(
   );
 }
 
+/** A slot with its distance from the take. */
+function measured(taken: number, { slotHm, instant }: DaySlot): SlotForTake {
+  const ahead = (instant.getTime() - taken) / 60_000;
+  return { slotHm, instant, gapMinutes: Math.abs(ahead), early: ahead > 0 };
+}
+
 function meantSlot(
   taken: number,
   slots: readonly DaySlot[],
 ): SlotForTake | null {
   let past: SlotForTake | null = null;
   let next: SlotForTake | null = null;
-  for (const { slotHm, instant } of slots) {
-    const ahead = (instant.getTime() - taken) / 60_000;
-    const gapMinutes = Math.abs(ahead);
-    const slot = { slotHm, instant, gapMinutes, early: ahead > 0 };
+  for (const daySlot of slots) {
+    const slot = measured(taken, daySlot);
+    const { gapMinutes } = slot;
     if (slot.early) {
       if (!next || gapMinutes < next.gapMinutes) next = slot;
     } else if (!past || gapMinutes < past.gapMinutes) past = slot;
@@ -267,10 +254,21 @@ export function attributeIntake(input: {
   slots: readonly DaySlot[];
   skipped: boolean;
   countNear: boolean;
+  /** The dose the form was opened from: it is meant, not the nearest one. */
+  chosen?: DaySlot | null;
 }): SlotAttribution {
-  const slot = slotForTake(input.takenAt, input.slots);
-  if (input.skipped) return slot ? { kind: "skip", slot } : { kind: "none" };
+  const { takenAt, chosen } = input;
+  const slot = chosen
+    ? measured(new Date(takenAt).getTime(), chosen)
+    : slotForTake(takenAt, input.slots);
   const how = classifyTake(slot);
+  // A dose out of reach is not skipped either: 10:20 answers no 21:15 dose,
+  // unless the person came from that very dose.
+  if (input.skipped) {
+    return slot && (chosen || how !== "extra")
+      ? { kind: "skip", slot }
+      : { kind: "none" };
+  }
   if (!slot || how === "extra") return { kind: "extra", nearSlot: null };
   if (how === "exact") return { kind: "slot", slot };
   return input.countNear

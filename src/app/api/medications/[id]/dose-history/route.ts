@@ -29,6 +29,7 @@ import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { isoDateTime } from "@/lib/validations/datetime";
 import {
+  doseInstantsOfBand,
   resolveLedgerSlot,
   wireDoseState,
   type WireDoseState,
@@ -77,6 +78,8 @@ interface SerializedDoseHistoryRow {
   state: WireDoseState | null;
   /** True for a take after the on-time window (`state` is then `taken`). */
   takenLate: boolean;
+  /** The last instant the slot's dose can be taken; with `earlierSlots`. */
+  missedAfter?: string;
   /** v1.15.20 — slot served by a deliberate user pin ("zugeordnet"). */
   pinned?: boolean;
   /** v1.15.20 — due-context for an ad-hoc take: the nearest slot it could
@@ -102,6 +105,7 @@ interface SerializedDoseHistoryRow {
 function serializeRow(
   row: DoseHistoryRow,
   wire: { state: WireDoseState | null; takenLate: boolean },
+  missedAfter: Date | undefined,
 ): SerializedDoseHistoryRow {
   return {
     kind: row.kind,
@@ -110,6 +114,7 @@ function serializeRow(
     status: row.status,
     state: wire.state,
     takenLate: wire.takenLate,
+    ...(missedAfter && { missedAfter: missedAfter.toISOString() }),
     ...(row.pinned && { pinned: true }),
     ...(row.nearestSlot && {
       nearestSlot: {
@@ -198,12 +203,19 @@ export const GET = apiHandler(
       now,
     });
 
+    // A form that logs a dose for an earlier time needs to know how the slot
+    // stood then; `state` is the one of now.
+    const withEarlier = parsed.data.earlierSlots === "true";
     const serialized: SerializedDoseHistoryRow[] = rows.map((row) => {
       const resolved = resolveLedgerSlot(row, now);
       const wire = resolved
         ? wireDoseState(resolved.state)
         : { state: null, takenLate: false };
-      return serializeRow(row, wire);
+      return serializeRow(
+        row,
+        wire,
+        withEarlier ? resolved?.missedAfter : undefined,
+      );
     });
 
     // The rows leave out a slot from before the medication was added that no
@@ -213,15 +225,17 @@ export const GET = apiHandler(
     const slotRows = new Set(
       rows.filter((r) => r.kind === "slot").map((r) => r.at.getTime()),
     );
-    const earlierSlots =
-      parsed.data.earlierSlots === "true"
-        ? bands
-            .filter(
-              (b) =>
-                b.at >= from && b.at <= to && !slotRows.has(b.at.getTime()),
-            )
-            .map((b) => ({ at: b.at.toISOString(), timeOfDay: b.timeOfDay }))
-        : undefined;
+    const earlierSlots = withEarlier
+      ? bands
+          .filter(
+            (b) => b.at >= from && b.at <= to && !slotRows.has(b.at.getTime()),
+          )
+          .map((b) => ({
+            at: b.at.toISOString(),
+            timeOfDay: b.timeOfDay,
+            missedAfter: doseInstantsOfBand(b).missedAfter.toISOString(),
+          }))
+      : undefined;
 
     annotate({
       action: {

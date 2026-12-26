@@ -6,7 +6,7 @@
  * Mutation check: give `instantFromField` the browser's zone in any of the
  * forms below and its case turns red.
  */
-import { act } from "react";
+import { act, useEffect } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
@@ -15,6 +15,11 @@ import { stubFetch } from "../../../tests/browser/fetch-stub";
 import { renderWithApp } from "../../../tests/browser/render";
 import { MeasurementForm } from "@/components/measurements/measurement-form";
 import { IntakeEditDialog } from "@/components/medications/intake-edit-dialog";
+import {
+  IntakeFormFields,
+  intakeWriteOf,
+  useIntakeFormState,
+} from "@/components/medications/intake-form/intake-form";
 import { LogIntakeDialog } from "@/components/medications/log-intake-dialog";
 import { storeTimezone } from "@/lib/timezone-mirror";
 
@@ -118,6 +123,54 @@ it("counts a dose typed at its scheduled time for that dose", async () => {
   expect(
     api.calls("POST", "/api/medications/med/intake")[0].body,
   ).toMatchObject({ takenAt: slot, scheduledFor: slot });
+});
+
+it("skips the dose it was opened from until the time is changed", async () => {
+  // 10:20 in New York, with 21:15 to come.
+  pinDate("2026-12-25T15:20:00.000Z");
+  const evening = "2026-12-26T02:15:00.000Z";
+  stubFetch()
+    .on("GET", /.*/, { data: [] })
+    .on("GET", "/api/medications/med/dose-history", {
+      data: {
+        rows: [
+          { kind: "slot", at: evening, timeOfDay: "21:15", state: "upcoming" },
+        ],
+      },
+    });
+  const medication = { id: "med", name: "M", dose: "5 mg", schedules: [] };
+  let write: unknown;
+  function Opened() {
+    const form = useIntakeFormState({ medication, initialSlotAt: evening });
+    useEffect(() => {
+      write = intakeWriteOf(form);
+    });
+    return (
+      <IntakeFormFields form={form} medication={medication} idPrefix="t" />
+    );
+  }
+  const { screen } = await renderWithApp(<Opened />, NEW_YORK);
+  const line = () =>
+    document.querySelector('[data-slot="intake-form-counts-for"]');
+
+  await screen.getByRole("button", { name: "Skipped", exact: true }).click();
+  await expect.poll(() => line()?.getAttribute("data-kind")).toBe("skip");
+  expect(line()?.textContent).toContain("09:15 PM");
+  expect(write).toMatchObject({ skipped: true, scheduledFor: evening });
+
+  await userEvent.fill(
+    document.querySelector<HTMLInputElement>(
+      '[data-slot="time-field"] input[type="text"]',
+    )!,
+    "09:20",
+  );
+  await userEvent.keyboard("{Enter}");
+  // The free rule: nothing in reach, so nothing to skip.
+  await expect.poll(() => line()?.getAttribute("data-kind")).toBe("extra");
+  expect(
+    document.querySelector('[data-slot="intake-form-outcome"]'),
+  ).toBeNull();
+  expect(write).toMatchObject({ skipped: false, extraDose: true });
 });
 
 it("opens a recorded dose at the time the history shows", async () => {

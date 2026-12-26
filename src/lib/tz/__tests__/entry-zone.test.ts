@@ -72,6 +72,10 @@ describe("dayBoundaryIso", () => {
   it("has no bound for an empty or unreadable day", () => {
     expect(dayBoundaryIso("", "start", "UTC")).toBeUndefined();
     expect(dayBoundaryIso("2026-12", "end", "UTC")).toBeUndefined();
+    // Typed into the address by hand.
+    for (const day of ["2026-99-99", "2026-02-31", "0000-00-00"]) {
+      expect(() => dayBoundaryIso(day, "start", "UTC")).not.toThrow();
+    }
   });
 });
 

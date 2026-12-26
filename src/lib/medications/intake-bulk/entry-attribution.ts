@@ -69,10 +69,9 @@ async function attributePin(
     // batch.
     return { reason: "force_slot_invalid" };
   }
-  // Refuse to pin onto a slot another recorded action
-  // already serves: the explicit-write last-write-wins rule would
-  // silently overwrite that dose record. Per-entry skip, mirroring
-  // the single route's 422 `medications.intake.force_slot.occupied`.
+  // Refuse to pin onto a slot that holds a recorded take; a skip, a missed
+  // dose and an automatic record give way (`pin-conflict.ts`). Per-entry skip,
+  // mirroring the single route's 422 `medications.intake.force_slot.occupied`.
   const held = await findPinConflictRow({
     userId: user.id,
     medicationId: entry.medicationId,
@@ -99,7 +98,8 @@ async function attributeTake(ctx: EntryContext): Promise<EntryAttribution> {
     takenAt,
   });
   // A named slot binds the way it does on the single route: behind the take
-  // however late, ahead of it from the slot's window on (`named-slot.ts`).
+  // however late, ahead of it within the hour or from the slot's window on
+  // (`named-slot.ts`).
   const bound = await bindNamedTake({
     userId: user.id,
     medicationId: entry.medicationId,

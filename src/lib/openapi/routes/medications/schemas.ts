@@ -8,6 +8,10 @@
 import { leafletSearchResource, leafletUrlResourceField } from "./leaflet";
 import { relatedList } from "../relation-links";
 import { medicationIngredient } from "./ingredients";
+import {
+  doseHistoryMissedAfter,
+  earlierSlotsFields,
+} from "./dose-history-slots";
 import { z } from "zod/v4";
 import { baseUpdatedAtField } from "../shared";
 import {
@@ -1267,7 +1271,7 @@ export const doseHistoryQuery = z.object({
     .enum(["true", "false"])
     .optional()
     .describe(
-      "Since v1.51.0. `true` adds `earlierSlots` to the answer, for a form that offers the slots of a day. Announced by the key `medication.dose-history-earlier-slots` in `features` on `GET /api/version`.",
+      "Since v1.51.0. `true` adds `earlierSlots` to the answer and `missedAfter` to every slot, for a form that offers the slots of a day. Announced by the key `medication.dose-history-earlier-slots` in `features` on `GET /api/version`.",
     ),
 });
 
@@ -1304,6 +1308,7 @@ const doseHistoryRow = z
       .describe(
         "True when the take came after the on-time window; `state` is then `taken`.",
       ),
+    missedAfter: doseHistoryMissedAfter,
     pinned: z
       .boolean()
       .optional()
@@ -1361,17 +1366,7 @@ export const doseHistoryResponse = z
       .describe("Cadence family the window's slots were minted under."),
     hasExpectedSlots: z.boolean(),
     rows: z.array(doseHistoryRow),
-    earlierSlots: z
-      .array(z.object({ at: isoDateTime(), timeOfDay: z.string() }))
-      .optional()
-      .describe(
-        "Since v1.51.0, only with `earlierSlots=true`: the scheduled slots in the window from before the medication's `createdAt` that no recorded row answers. They are not in `rows`, because nobody was expected to record them, and they are never missed. A dose logged afterwards for such a slot counts for it like any other: send it with `scheduledFor` (or `forceSlotInstant`).",
-      ),
-    addedAt: isoDateTime()
-      .optional()
-      .describe(
-        "Since v1.51.0, beside `earlierSlots`: the medication's `createdAt`. For a dose logged at a later time than this the `earlierSlots` stand behind the regular slots; for an earlier time they count like any other.",
-      ),
+    ...earlierSlotsFields,
   })
   .meta({
     id: "DoseHistoryResponse",

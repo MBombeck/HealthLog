@@ -113,10 +113,8 @@ async function attributePin(
       errorCode: "medications.intake.force_slot.invalid",
     };
   }
-  // Refuse to pin onto a slot another recorded action already
-  // serves: the explicit-write last-write-wins rule would silently
-  // overwrite that dose record. The ledger UI only offers the pin for
-  // unserved slots, so this only fires for stale clients / raw API calls.
+  // Refuse to pin onto a slot that holds a recorded take; a skip, a missed
+  // dose and an automatic record give way (`pin-conflict.ts`).
   const held = await findPinConflictRow({
     userId: user.id,
     medicationId: id,
@@ -161,8 +159,8 @@ async function attributeTake(
   // The client can NAME the dose it is recording (the Verlauf ledger's
   // "Genommen", the card's take of an open dose, the app on every write), and
   // a named real slot outranks the band when the take counts for it: behind
-  // the take however late, ahead of it only from the slot's window on. The
-  // one rule both intake routes share (`named-slot.ts`).
+  // the take however late, ahead of it within the hour or from the slot's
+  // window on. The one rule both intake routes share (`named-slot.ts`).
   const bound = await bindNamedTake({
     userId: user.id,
     medicationId: id,
