@@ -33,6 +33,7 @@ async function refusalFor(description: string, errorCode?: number) {
   return setTelegramWebhook(
     "token",
     "https://health.example/api/telegram/webhook",
+    "test-value",
   );
 }
 
@@ -47,6 +48,7 @@ describe("setTelegramWebhook names Telegram's reason", () => {
       await setTelegramWebhook(
         "token",
         "https://health.example/api/telegram/webhook",
+        "test-value",
       ),
     ).toEqual({ ok: true });
   });
@@ -133,6 +135,7 @@ describe("setTelegramWebhook names Telegram's reason", () => {
     const result = await setTelegramWebhook(
       "token",
       "https://health.example/api/telegram/webhook",
+      "test-value",
     );
     expect(result).toEqual({ ok: false, reason: null });
   });

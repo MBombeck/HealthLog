@@ -100,7 +100,7 @@ describe("the list", () => {
 
 describe("the forms", () => {
   it("accepts an own vaccine as the dose's only identity and sends it", () => {
-    const draft = emptyDraft({ customVaccineId: "cv-1" });
+    const draft = emptyDraft("2026-06-01", { customVaccineId: "cv-1" });
     expect(draftHasIdentity(draft)).toBe(true);
     expect(draftToBody(draft)).toMatchObject({
       customVaccineId: "cv-1",

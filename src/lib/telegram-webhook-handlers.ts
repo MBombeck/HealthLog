@@ -1,8 +1,6 @@
 import { textEquals } from "@/lib/db-like";
-import { activeAccount } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
 import { isP2025 } from "@/lib/prisma-errors";
-import { decrypt } from "@/lib/crypto";
 import {
   answerTelegramCallbackQuery,
   deleteMessage,
@@ -31,6 +29,8 @@ import {
 } from "@/lib/telegram-dose-medications";
 import { answerMoodTap } from "@/lib/telegram-mood-callback";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
+import { linkedAccount } from "@/lib/telegram-linked-account";
+import { unlinkedChatReply } from "@/lib/telegram-unlinked-chat";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
 import {
   markMedicationSkipped,
@@ -39,12 +39,11 @@ import {
 
 /**
  * Telegram webhook update handlers, split out of
- * `src/app/api/telegram/webhook/route.ts` (v1.28.26 file-size split —
- * pure code motion, no behaviour change) so the route stays a thin
+ * `src/app/api/telegram/webhook/route.ts` so the route stays a thin
  * shell: rate limit, shared-secret check, JSON parse, dispatch. The
  * callback (button-tap) and free-text paths plus their medication /
  * mood / measurement helpers live here. The userId is always resolved
- * from the linked chat via `findTelegramUser` — never from the payload.
+ * from the linked chat via `linkedAccount` — never from the payload.
  */
 
 /**
@@ -70,10 +69,12 @@ export interface TelegramUpdate {
   callback_query?: {
     id: string;
     data?: string;
-    from?: { id?: number | string };
+    from?: { id?: number | string; language_code?: string };
     message?: {
       message_id?: number;
       chat?: { id: number | string };
+      /** The bot that sent the message; absent once Telegram dropped it. */
+      from?: { id?: number | string };
     };
   };
 }
@@ -155,24 +156,6 @@ async function scheduleAutoDelete(
   await scheduleTelegramAutoDelete(userId, chatId, messageIds);
 }
 
-async function findTelegramUser(chatId: string) {
-  return prisma.user.findFirst({
-    where: activeAccount({
-      telegramEnabled: true,
-      telegramChatId: chatId,
-      telegramBotToken: { not: null },
-    }),
-    select: {
-      id: true,
-      telegramBotToken: true,
-      locale: true,
-      // Pulled into the select so the post-write dose-day refresh can
-      // anchor the user's local day.
-      timezone: true,
-    },
-  });
-}
-
 export async function handleCallback(update: TelegramUpdate) {
   const callback = update.callback_query;
   if (!callback) return;
@@ -181,9 +164,9 @@ export async function handleCallback(update: TelegramUpdate) {
     toChatId(callback.message?.chat?.id) ?? toChatId(callback.from?.id);
   if (!chatId) return;
 
-  const user = await findTelegramUser(chatId);
-  if (!user?.telegramBotToken) return;
-  const botToken = decrypt(user.telegramBotToken);
+  const linked = await linkedAccount(chatId, callback.message?.from?.id);
+  if (!linked) return unlinkedChatReply(callback);
+  const { user, botToken } = linked;
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
 
@@ -558,9 +541,9 @@ export async function handleTextMessage(update: TelegramUpdate) {
   const chatId = toChatId(message?.chat?.id);
   if (!text || !chatId) return;
 
-  const user = await findTelegramUser(chatId);
-  if (!user?.telegramBotToken) return;
-  const botToken = decrypt(user.telegramBotToken);
+  const linked = await linkedAccount(chatId);
+  if (!linked) return;
+  const { user, botToken } = linked;
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
 

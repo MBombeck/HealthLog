@@ -44,6 +44,7 @@ export function MeasurementEntryFields({
   inputMode = "decimal",
   autoFocus,
   glucoseContext,
+  timeZone,
   measuredAt,
   onMeasuredAtChange,
   maxMeasuredAt,
@@ -70,6 +71,8 @@ export function MeasurementEntryFields({
     onChange: (next: GlucoseContextValue | null) => void;
     allowNone?: boolean;
   } | null;
+  /** The zone `measuredAt` is written in. */
+  timeZone: string;
   measuredAt: string;
   onMeasuredAtChange: (next: string) => void;
   maxMeasuredAt: string;
@@ -140,6 +143,7 @@ export function MeasurementEntryFields({
         label={t("measurements.timestamp")}
       >
         <DateTimeField
+          timeZone={timeZone}
           id={id("measuredAt")}
           value={measuredAt}
           onChange={onMeasuredAtChange}

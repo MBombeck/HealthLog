@@ -122,7 +122,8 @@ access token (60 minutes, with a refresh token) behind the scenes.
    say?") and it searches your record and fetches the matching item with a
    citation deep-link back into the app. Search covers metrics,
    medications, lab values, visits and procedures, conditions, documents
-   and vaccinations. Developer mode exposes the full tool catalogue.
+   and vaccinations. A fetched metric quotes its latest day and its 30-day
+   mean. Developer mode exposes the full tool catalogue.
 
 ### Claude Desktop (stdio)
 

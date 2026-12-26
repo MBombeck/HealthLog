@@ -6,6 +6,8 @@
  * this list grows with every source the scan learns to read.
  */
 
+import { NEWER_NUTRIENT_CODES } from "@/lib/nutrients/catalog";
+
 /** Namespace prefix for a RATED-mood-factor discovery channel (v1.14.0). */
 export const FACTOR_CHANNEL_PREFIX = "FACTOR:";
 
@@ -93,6 +95,37 @@ export const EXTENDED_BEHAVIOUR_TYPES = [
   "SCREEN_TIME",
   "SCREEN_TIME_EVENING",
 ] as const;
+
+/**
+ * Channels no shipped app has a name for in its own table. A pair carries
+ * their translated name as `behaviourLabel`, so an app shows that instead of
+ * a word made from the key.
+ */
+const SERVER_NAMED_CHANNELS: ReadonlySet<string> = new Set([
+  MOVEMENT_AWAY_CHANNEL_KEY,
+  MOVEMENT_DISTANCE_CHANNEL_KEY,
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+  ...NEWER_NUTRIENT_CODES.map((code) => `${NUTRIENT_CHANNEL_PREFIX}${code}`),
+]);
+
+/**
+ * The name a pair publishes for `key`, worded as the sentence words it, or
+ * undefined when apps have one.
+ */
+export function publishedChannelName(
+  key: string,
+  t: (key: string, params?: Record<string, string>) => string,
+): string | undefined {
+  if (!SERVER_NAMED_CHANNELS.has(key)) return undefined;
+  if (!key.startsWith(NUTRIENT_CHANNEL_PREFIX)) {
+    return t(`insights.correlation.channel.${key}`);
+  }
+  const code = key.slice(NUTRIENT_CHANNEL_PREFIX.length);
+  return t("insights.correlation.channelNutrient", {
+    nutrient: t(`nutrients.names.${code}`),
+  });
+}
 
 /** Apple Health readings read as outcomes. */
 export const EXTENDED_OUTCOME_TYPES = ["STATE_OF_MIND_VALENCE"] as const;

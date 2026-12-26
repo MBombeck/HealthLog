@@ -19,6 +19,20 @@ import {
   DOCUMENT_SOURCE_SYSTEMS,
 } from "@/lib/validations/inbound-documents";
 
+/**
+ * The text read out of a document. The streamed reader checks each one against
+ * this as it goes and leaves it out of the parsed file
+ * (`streamed-backup.ts`), so it is checked on the way in either way.
+ */
+export const documentTextBackupSchema = z.object({
+  textEncrypted: base64BytesSchema,
+  verbatimTextEncrypted: base64BytesSchema.nullable(),
+  source: z.string().min(1),
+  providerType: z.string().nullable(),
+  createdAt: isoDateTime,
+  updatedAt: isoDateTime,
+});
+
 export const documentBackupSchema = z
   .object({
     id: z.string().min(1),
@@ -60,6 +74,9 @@ export const documentBackupSchema = z
       .optional(),
     aiReadDeferred: z.boolean().optional(),
     extractionIncomplete: z.boolean().optional(),
+    // Absent from a file written before it was carried, null for a document
+    // without text.
+    contentIndex: documentTextBackupSchema.nullable().optional(),
     summary: z.string().nullable().optional(),
     createdAt: isoDateTime.optional(),
     updatedAt: isoDateTime.optional(),

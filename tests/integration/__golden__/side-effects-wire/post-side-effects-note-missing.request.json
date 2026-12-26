@@ -1,0 +1,14 @@
+{
+  "method": "POST",
+  "route": "/api/medications/{id}/side-effects",
+  "params": {
+    "id": "cm4med01"
+  },
+  "headers": {
+    "accept-language": "en"
+  },
+  "body": {
+    "entry": "OTHER",
+    "severity": 2
+  }
+}

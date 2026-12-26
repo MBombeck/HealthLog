@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "cm4se002",
+      "deleted": true
+    },
+    "error": null
+  }
+}

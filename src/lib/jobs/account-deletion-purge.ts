@@ -5,10 +5,10 @@
  * (`User.deletionPurgeAt`) exactly as the immediate deletion did before v1.46
  * (`eraseAccount`): the row goes, everything it owns cascades, and the
  * off-host purge request commits with it and is kicked at once. It also
- * deletes the copies data wipes took (`PRE_WIPE_<ms>`) whose window has
- * ended. The off-host purge a wipe asked for needs nothing from here: its
- * request carries the same date (`notBefore`) and the off-host purge job
- * picks it up once that has passed.
+ * deletes the copies data wipes and restores took first (`PRE_WIPE_<ms>`,
+ * `PRE_RESTORE_<ms>`) whose window has ended. The off-host purge a wipe asked
+ * for needs nothing from here: its request carries the same date (`notBefore`)
+ * and the off-host purge job picks it up once that has passed.
  *
  * Each account is decided again inside its own transaction, under the row
  * lock the admin's undo takes, so an undo that lands while this runs either
@@ -28,7 +28,7 @@
  * so an account that failed or was refused is taken after every other due
  * account in the following runs, the longest-waiting first. The run stops
  * starting accounts once its time budget is spent; the sweep of expired
- * pre-wipe copies and the off-host kick run whatever happened before them.
+ * copies and the off-host kick run whatever happened before them.
  */
 import type { Job } from "pg-boss";
 
@@ -54,11 +54,15 @@ import {
   eraseAccount,
   lockPendingAccount,
 } from "@/lib/account-deletion/lifecycle";
-import { preWipeCopyCutoff } from "@/lib/account-deletion/grace";
+import {
+  preRestoreCopyDays,
+  preWipeCopyCutoff,
+} from "@/lib/account-deletion/grace";
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import { auditLog } from "@/lib/auth/audit";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
 import { PRE_WIPE_BACKUP_TYPE_PREFIX } from "@/lib/account-deletion/pre-wipe-type";
+import { PRE_RESTORE_BACKUP_TYPE_PREFIX } from "@/lib/export/pre-restore-copy-type";
 import { ACCOUNT_DELETION_PURGE_QUEUE } from "./account-deletion-purge-queue";
 
 /**
@@ -81,7 +85,8 @@ interface AccountDeletionPurgeReport {
   firstFailure: unknown;
   /** Due accounts the run left for the next one when its budget ran out. */
   deferred: number;
-  preWipeCopiesDeleted: number;
+  /** Expired copies taken before a wipe or a restore. */
+  expiredCopiesDeleted: number;
 }
 
 /** Thrown inside an erasure transaction to roll it back without erasing. */
@@ -143,10 +148,11 @@ async function purgeAccount(
 }
 
 /**
- * Delete the `PRE_WIPE_<ms>` copies whose window has ended, except one an
- * unfinished restore is reading: that restore is the window being used.
+ * Delete the `PRE_WIPE_<ms>` and `PRE_RESTORE_<ms>` copies whose window has
+ * ended, except one an unfinished restore is reading: that restore is the
+ * window being used.
  */
-async function deleteExpiredPreWipeCopies(now: Date): Promise<number> {
+async function deleteExpiredCopies(now: Date): Promise<number> {
   // account-deletion: restore jobs, not accounts.
   const active = await prisma.backupRestoreJob.findMany({
     where: { status: { in: ["queued", "running"] } },
@@ -155,8 +161,16 @@ async function deleteExpiredPreWipeCopies(now: Date): Promise<number> {
   // account-deletion: the purge's own sweep; a copy's window ends whatever its account's state.
   const { count } = await prisma.dataBackup.deleteMany({
     where: {
-      type: { startsWith: PRE_WIPE_BACKUP_TYPE_PREFIX },
-      createdAt: { lt: preWipeCopyCutoff(now) },
+      OR: [
+        {
+          type: { startsWith: PRE_WIPE_BACKUP_TYPE_PREFIX },
+          createdAt: { lt: preWipeCopyCutoff(now) },
+        },
+        {
+          type: { startsWith: PRE_RESTORE_BACKUP_TYPE_PREFIX },
+          createdAt: { lt: preWipeCopyCutoff(now, preRestoreCopyDays()) },
+        },
+      ],
       id: { notIn: active.map((job) => job.backupId) },
     },
   });
@@ -247,7 +261,7 @@ export async function processDueAccountDeletions(
     failed: 0,
     firstFailure: null,
     deferred: 0,
-    preWipeCopiesDeleted: 0,
+    expiredCopiesDeleted: 0,
   };
   try {
     // account-deletion: the purge's own query: exactly the accounts pending deletion.
@@ -293,8 +307,8 @@ export async function processDueAccountDeletions(
       }
     }
   } finally {
-    // The window of a pre-wipe copy ends whatever happened to the accounts.
-    report.preWipeCopiesDeleted = await deleteExpiredPreWipeCopies(now);
+    // The window of a copy ends whatever happened to the accounts.
+    report.expiredCopiesDeleted = await deleteExpiredCopies(now);
     // The off-host copies of every erased account, now rather than at the
     // nightly slot. The requests committed with the erasures.
     if (report.purged > 0) await kickOffhostPurge();
@@ -315,7 +329,7 @@ export async function handleAccountDeletionPurge(
       evt.addMeta("account_deletions_refused", report.refused);
       evt.addMeta("account_deletions_failed", report.failed);
       evt.addMeta("account_deletions_deferred", report.deferred);
-      evt.addMeta("pre_wipe_copies_deleted", report.preWipeCopiesDeleted);
+      evt.addMeta("pre_wipe_copies_deleted", report.expiredCopiesDeleted);
       if (report.failed > 0) {
         const cause =
           report.firstFailure instanceof Error
@@ -342,7 +356,7 @@ export async function handleAccountDeletionPurge(
         account_deletions_refused: report.refused,
         account_deletions_failed: report.failed,
         account_deletions_deferred: report.deferred,
-        pre_wipe_copies_deleted: report.preWipeCopiesDeleted,
+        pre_wipe_copies_deleted: report.expiredCopiesDeleted,
       });
     } catch (err) {
       evt.addWarning(`account-deletion-purge failed: ${err}`);

@@ -1,3 +1,4 @@
+import { emergencySheet } from "../doctor-report/emergency-sheet";
 import { PDF_FONT_FAMILY } from "./fonts";
 import {
   pdfCursorState,
@@ -10,9 +11,10 @@ import {
  * clinician reads first in an acute situation.
  *
  * Rendered before the header profile and followed by an explicit page break, so
- * whatever a first responder needs — blood type, severe allergies, the current
- * drug list, chronic conditions, implants, the advance-directive and
- * organ-donor declarations, who to call — sits alone on the opening page.
+ * whatever a first responder needs — blood type, allergies, the current drug
+ * list, chronic conditions, implants, the advance-directive and organ-donor
+ * declarations, who to call — sits alone on the opening page. The rows come
+ * from `emergencySheet`, the ones the clinician view shows.
  *
  * The section only renders when `data.emergency` is present; the aggregator
  * returns null unless the EMERGENCY leaf was admitted AND the profile holds
@@ -23,9 +25,9 @@ export function buildEmergencyFirstPageSection(
   context: DoctorReportPdfRenderContext,
   state: DoctorReportPdfCursorState,
 ): DoctorReportPdfCursorState {
-  const { doc, data, t, margin, pageWidth, contentMaxY } = context;
-  const emergency = data.emergency;
-  if (!emergency) return state;
+  const { doc, data, t, locale, margin, pageWidth, contentMaxY } = context;
+  if (!data.emergency) return state;
+  const sheet = emergencySheet(data.emergency, t, locale);
 
   const contentWidth = pageWidth - 2 * margin;
   let y = state.y;
@@ -50,11 +52,11 @@ export function buildEmergencyFirstPageSection(
   doc.setFontSize(8);
   doc.setFont(PDF_FONT_FAMILY, "normal");
   y += 5;
-  doc.text(t("doctorReport.emergency.subtitle"), margin, y);
+  doc.text(`${t("doctorReport.emergency.subtitle")} ${sheet.asOf}`, margin, y);
   y += 6;
 
   // A labelled paragraph block: bold label, wrapped body beneath. `emphasise`
-  // draws the value darker (blood type, severe allergies) so it carries.
+  // draws the value darker (blood type, allergies) so it carries.
   const block = (label: string, body: string, emphasise = false) => {
     ensureRoom(5 + 4.8);
     doc.setFontSize(10);
@@ -77,83 +79,9 @@ export function buildEmergencyFirstPageSection(
     y += 3;
   };
 
-  const notRecorded = t("doctorReport.emergency.none");
-
-  // Blood type.
-  const bloodType =
-    emergency.bloodType && emergency.bloodType !== "UNKNOWN"
-      ? t(`doctorReport.emergency.bloodTypeValues.${emergency.bloodType}`)
-      : emergency.bloodType === "UNKNOWN"
-        ? t("doctorReport.emergency.bloodTypeUnknown")
-        : notRecorded;
-  block(t("doctorReport.emergency.bloodType"), bloodType, true);
-
-  // Severe allergies — reuse the report's allergy collection, filter SEVERE.
-  const severe = (data.allergies ?? []).filter((a) => a.severity === "SEVERE");
-  if (severe.length > 0) {
-    const lines = severe.map((a) => {
-      const reaction = a.reactionUnreadable
-        ? t("doctorReport.emergency.unreadable")
-        : a.reaction;
-      return reaction ? `${a.substance} (${reaction})` : a.substance;
-    });
-    block(t("doctorReport.emergency.severeAllergies"), lines.join("; "), true);
-  } else {
-    block(t("doctorReport.emergency.severeAllergies"), notRecorded);
-  }
-
-  // Active medications — reuse the report's medication list.
-  const meds = data.medications ?? [];
-  const medLine =
-    meds.length > 0
-      ? meds.map((m) => (m.dose ? `${m.name} ${m.dose}` : m.name)).join("; ")
-      : notRecorded;
-  block(t("doctorReport.emergency.activeMedications"), medLine);
-
-  // Chronic conditions — ongoing illness episodes plus the anamnesis free text.
-  const chronic = (data.illnessEpisodes ?? [])
-    .filter((e) => e.lifecycle === "CHRONIC_ONGOING")
-    .map((e) => e.label);
-  const anamnesisConditions = data.anamnesis?.conditions ?? null;
-  const conditionParts = [...chronic];
-  if (anamnesisConditions) conditionParts.push(anamnesisConditions);
-  block(
-    t("doctorReport.emergency.chronicConditions"),
-    conditionParts.length > 0 ? conditionParts.join("; ") : notRecorded,
-  );
-
-  // Implants / devices.
-  const implants = emergency.implantsUnreadable
-    ? t("doctorReport.emergency.unreadable")
-    : (emergency.implants ?? notRecorded);
-  block(t("doctorReport.emergency.implants"), implants);
-
-  // Advance directive + organ donor.
-  const advanceDirective = emergency.advanceDirective
-    ? t(
-        `doctorReport.emergency.advanceDirectiveValues.${emergency.advanceDirective}`,
-      )
-    : notRecorded;
-  block(t("doctorReport.emergency.advanceDirective"), advanceDirective);
-
-  const organDonor = emergency.organDonor
-    ? t(`doctorReport.emergency.organDonorValues.${emergency.organDonor}`)
-    : notRecorded;
-  block(t("doctorReport.emergency.organDonor"), organDonor);
-
-  // Emergency contacts.
-  const contacts = emergency.contactsUnreadable
-    ? t("doctorReport.emergency.unreadable")
-    : (emergency.contacts ?? notRecorded);
-  block(t("doctorReport.emergency.contacts"), contacts, true);
-
-  // ICE note.
-  const note = emergency.noteUnreadable
-    ? t("doctorReport.emergency.unreadable")
-    : emergency.note;
-  if (note) {
-    block(t("doctorReport.emergency.notes"), note);
-  }
+  // Blood type, allergies, conditions, medications, implants, contacts and the
+  // declarations, in the emergency card's own order and words.
+  for (const row of sheet.rows) block(row.label, row.value, row.emphasise);
 
   return pdfCursorState(doc, y);
 }

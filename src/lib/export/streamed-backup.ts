@@ -11,10 +11,10 @@
  * The documents are the other one: a stored document is up to a hundred
  * megabytes, and a vault of 190 MB held whole cost more heap than a 524 MB
  * process has (#1239). The first read keeps each document without its stored
- * bytes (`DOCUMENT_CONTENT_LEFT_OUT` in their place), and
- * `forEachDocumentContent` reads them again one document at a time. The ECG
- * strips are kept without their traces the same way, and `forEachEcgTrace`
- * reads those again one strip at a time.
+ * bytes (`DOCUMENT_CONTENT_LEFT_OUT` in their place) and without the text read
+ * out of it, and `forEachDocumentContent` reads both again one document at a
+ * time. The ECG strips are kept without their traces the same way, and
+ * `forEachEcgTrace` reads those again one strip at a time.
  *
  * The other sections that grow with a record (`BACKUP_STREAMED_SECTIONS`) are
  * read an element at a time too and kept as they are, so no section of the
@@ -39,6 +39,7 @@
  * validation; together that is the whole-file check.
  */
 import { BackupKeyIdCollector } from "@/lib/export/backup-key-ids";
+import type { DocumentTextBackupEntry } from "@/lib/export/document-text-backup";
 import { scanBackupJson } from "@/lib/export/backup-json-scan";
 import type {
   BackupMeasurement,
@@ -56,6 +57,9 @@ type MeasurementSchema = typeof backupMeasurementSchema;
 async function loadMeasurementSchema(): Promise<MeasurementSchema> {
   return (await import("@/lib/validations/backup")).backupMeasurementSchema;
 }
+
+type DocumentTextSchema =
+  (typeof import("@/lib/export/documents-backup-schema"))["documentTextBackupSchema"];
 
 /** The file's bytes, from the start, every time it is called. */
 export type BackupSource = () => AsyncIterable<Uint8Array>;
@@ -151,11 +155,16 @@ export interface StreamedBackup {
   /**
    * Read the file again and hand over each document's `contentEncrypted`
    * (the base64 the first read left out of `raw`, or undefined where the
-   * file carries none) with the document's position, one document at a time.
-   * Awaits `fn` before reading further.
+   * file carries none) with the document's position and its text (undefined
+   * in a file that does not carry any), one document at a time. Awaits `fn`
+   * before reading further.
    */
   forEachDocumentContent(
-    fn: (content: string | undefined, index: number) => Promise<void>,
+    fn: (
+      content: string | undefined,
+      index: number,
+      text: DocumentTextBackupEntry | null | undefined,
+    ) => Promise<void>,
   ): Promise<void>;
   /**
    * Read the file again and hand over each ECG strip's trace (the stored
@@ -204,6 +213,8 @@ export async function readStreamedBackup(
   options: ReadStreamedBackupOptions = {},
 ): Promise<StreamedBackup> {
   const schema = await loadMeasurementSchema();
+  const { documentTextBackupSchema: textSchema } =
+    await import("@/lib/export/documents-backup-schema");
   let firstWithoutId: number | null = null;
   let bytes = 0;
   const keys = new BackupKeyIdCollector();
@@ -229,7 +240,7 @@ export async function readStreamedBackup(
       if (!section) kept.set(key, (section = []));
       section.push(
         key === DOCUMENTS
-          ? withoutContent(element, index, keys)
+          ? withoutContent(element, index, keys, textSchema)
           : key === ECG_RECORDINGS
             ? withoutTrace(element, index, keys)
             : element,
@@ -290,9 +301,17 @@ export async function readStreamedBackup(
         streamKeys: DOCUMENTS_ONLY,
         skipKeys: documentSkipKeys,
         onElement: async (_key, element, index) => {
-          const content = (element as { contentEncrypted?: unknown })
-            ?.contentEncrypted;
-          await fn(typeof content === "string" ? content : undefined, index);
+          const { contentEncrypted: content, contentIndex } = (element ??
+            {}) as {
+            contentEncrypted?: unknown;
+            // Checked on the first read (`withoutContent`).
+            contentIndex?: DocumentTextBackupEntry | null;
+          };
+          await fn(
+            typeof content === "string" ? content : undefined,
+            index,
+            contentIndex,
+          );
         },
       });
     },
@@ -368,16 +387,35 @@ function withoutTrace(
  * A document as `raw` keeps it: its stored bytes replaced by
  * `DOCUMENT_CONTENT_LEFT_OUT`, after the key they were written under is
  * recorded and their form is checked, since the whole-file schema only sees
- * the stand-in.
+ * the stand-in. The text read out of it is left out the same way.
  */
 function withoutContent(
   element: unknown,
   index: number,
   keys: BackupKeyIdCollector,
+  textSchema: DocumentTextSchema,
 ): unknown {
   if (!element || typeof element !== "object") return element;
-  const { contentEncrypted, ...rest } = element as Record<string, unknown>;
-  if (typeof contentEncrypted !== "string") return element;
+  const { contentEncrypted, contentIndex, ...rest } = element as Record<
+    string,
+    unknown
+  >;
+  if (contentIndex != null) {
+    const text = textSchema.safeParse(contentIndex);
+    if (!text.success) {
+      const issue = text.error.issues[0];
+      throw new StreamedBackupInvalidError(
+        [DOCUMENTS, index, "contentIndex", ...(issue?.path ?? [])].join("."),
+        issue?.message ?? "invalid document text",
+      );
+    }
+    keys.visit(contentIndex, DOCUMENTS);
+  }
+  if (typeof contentEncrypted !== "string") {
+    return contentEncrypted === undefined
+      ? rest
+      : { ...rest, contentEncrypted };
+  }
   if (contentEncrypted.length % 4 !== 0 || !BASE64.test(contentEncrypted)) {
     throw new StreamedBackupInvalidError(
       `${DOCUMENTS}.${index}.contentEncrypted`,

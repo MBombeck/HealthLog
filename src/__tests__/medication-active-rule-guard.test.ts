@@ -66,7 +66,6 @@ const ASKS_THE_RULE = /\b(?:isMedicationActiveAt|medicationActiveWhere)\s*\(/;
 const SWITCH_ONLY = [
   "src/app/api/insights/presence/route.ts",
   "src/lib/analytics/schedule-anchored-compliance.ts",
-  "src/lib/doctor-report/collect-medications.ts",
   "src/lib/insights/derived/adherence-storyline.ts",
   "src/lib/insights/glp1-plateau.ts",
   "src/lib/medications/adherence.ts",
@@ -141,7 +140,7 @@ describe("the one medication active rule", () => {
       "src/lib/day/day-index.ts",
       "src/lib/day/visit-preparation.ts",
       "src/lib/timeline/lanes.ts",
-      "src/lib/doctor-report/collect.ts",
+      "src/lib/doctor-report/collect-medications.ts",
     ];
     const CLAMP = /\bpauseEras?(?:Span|InCourse)\s*\(/;
     // Every day or timeline file that reads pause eras is in the list.

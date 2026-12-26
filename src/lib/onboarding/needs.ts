@@ -31,7 +31,7 @@ import { ONBOARDING_AREA_KEYS } from "@/lib/modules/registry";
 import {
   MEDICINE_REGISTRY_CHOICES,
   type MedicineRegistryChoice,
-} from "@/lib/medications/leaflet-registries";
+} from "@/lib/medications/medicine-registry-choices";
 import { isValidTimezone } from "@/lib/tz/format";
 
 /**
