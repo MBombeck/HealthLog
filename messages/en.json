@@ -5896,6 +5896,7 @@
               "marker_unit_unset": "marker has values without a unit, set its unit first",
               "text_too_long": "text too long",
               "write_failed": "could not be saved",
+              "unwritable": "could not be saved",
               "over_limit": "over the archive limit",
               "bad_reference": "unreadable file reference",
               "member_too_large": "file too large",
