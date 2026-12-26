@@ -43,6 +43,11 @@ export interface EntryResult {
    * a settled workout was left out; `omitted` then names every such part.
    */
   reason?: string;
+  /**
+   * Only on a refused entry (`skipped`, `unwritable`): whether a workout is
+   * stored under its id, so that only the part or edit sent now is missing.
+   */
+  workoutStored?: boolean;
   omitted?: WorkoutPart[];
 }
 

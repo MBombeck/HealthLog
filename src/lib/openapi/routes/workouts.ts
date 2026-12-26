@@ -51,6 +51,12 @@ const workoutBatchEntryResult = z
       .describe(
         "On a `skipped` entry, why it was refused: `unstable_external_id` for an id that does not survive a client restart, `deleted_in_healthlog` for a workout the person deleted in HealthLog (a resend of it is dropped for good), `unwritable` for one the database refused. Beside any other status (since v1.51.0), why a part of the workout was left out: `invalid_samples` for the heart-rate series, `invalid_route` for the GPS track; the workout itself is settled as the status says, and with several parts left out this is the first of `omitted`. `unwritable` beside `updated` or `enriched`: a hand-entered workout was sent with other values and a part it lacked, and the database refused one of the two; the status names the one that was stored. Up to v1.50.x an entry with an invalid series was `skipped` with `invalid_samples`, and one with an invalid track failed the whole batch.",
       ),
+    workoutStored: z
+      .boolean()
+      .optional()
+      .describe(
+        'Since v1.51.0, only with `reason: "unwritable"` on a `skipped` entry, or on the `duplicate` an older iPhone app hears for it (`X-HealthLog-Final-Reasons`); absent on every other entry. `true`: a workout is stored under this `externalId` and source, and only what this entry would have added or changed was refused. `false`: no workout is stored under it. Read after the batch was written, so a workout another entry or request stored in the meantime counts.',
+      ),
     omitted: z
       .array(z.enum(["samples", "route"]))
       .optional()

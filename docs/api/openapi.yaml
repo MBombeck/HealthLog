@@ -70691,6 +70691,13 @@ components:
             to v1.50.x an entry with an invalid series was `skipped` with `invalid_samples`, and one with an invalid
             track failed the whole batch."
           type: string
+        workoutStored:
+          description: 'Since v1.51.0, only with `reason: "unwritable"` on a `skipped` entry, or on the `duplicate` an older
+            iPhone app hears for it (`X-HealthLog-Final-Reasons`); absent on every other entry. `true`: a workout is
+            stored under this `externalId` and source, and only what this entry would have added or changed was refused.
+            `false`: no workout is stored under it. Read after the batch was written, so a workout another entry or
+            request stored in the meantime counts.'
+          type: boolean
         omitted:
           description: "Since v1.51.0: the parts of this entry that failed validation and were left out, each as a whole; absent
             when none were. What is stored of them stays. Sent again under the same `externalId` with a part that can be

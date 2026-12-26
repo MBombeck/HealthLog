@@ -578,7 +578,11 @@ describe("a batch written one by one", () => {
     await allow();
   });
 
-  const unwritable = { status: "skipped", reason: "unwritable" };
+  const unwritable = {
+    status: "skipped",
+    reason: "unwritable",
+    workoutStored: false,
+  };
 
   it("hands parts over and attaches them beside a refused workout", async () => {
     await post([run("hk-lacks", 13), hand({ route: BAD_TRACK })]);
@@ -690,7 +694,9 @@ describe("a batch written one by one", () => {
     const res = await post([
       hand({ samples: GOOD_CURVE, totalDistanceM: 7000 }),
     ]);
-    expect(res.data.entries).toEqual([{ index: 0, ...unwritable }]);
+    expect(res.data.entries).toEqual([
+      { index: 0, ...unwritable, workoutStored: true },
+    ]);
     expect(res.data).toMatchObject({
       duplicates: 0,
       skipped: [{ index: 0, reason: "unwritable" }],

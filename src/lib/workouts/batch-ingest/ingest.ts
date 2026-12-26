@@ -42,6 +42,7 @@ import {
   type WorkoutEntry,
 } from "./entries";
 import { handOverParts } from "./hand-over";
+import { sayWhetherStored } from "./stored-beside-refusal";
 import { planWorkoutWrites } from "./plan";
 import { adoptStoredTwins } from "./twins";
 import { writeWorkoutPlan, type WriteOutcome } from "./write";
@@ -298,6 +299,7 @@ async function ingestBatch(
   );
   const { insertedCount, enrichedCount, updatedCount } = written;
 
+  await sayWhetherStored(userId, prepared, results);
   nameOmittedParts(results, input.omittedParts);
 
   const skipped = results

@@ -94,6 +94,7 @@ interface Entry {
   index: number;
   status: string;
   reason?: string;
+  workoutStored?: boolean;
   omitted?: string[];
 }
 interface Answer {
@@ -175,7 +176,12 @@ describe("a workout the database refuses", () => {
       skipped: [],
       // Exactly these fields: nothing names a stored row that does not exist.
       entries: [
-        { index: 0, status: "duplicate", reason: "unwritable" },
+        {
+          index: 0,
+          status: "duplicate",
+          reason: "unwritable",
+          workoutStored: false,
+        },
         { index: 1, status: "inserted" },
       ],
     });
@@ -219,7 +225,12 @@ describe("a workout the database refuses", () => {
       duplicates: 0,
       skipped: [{ index: 0, reason: "unwritable" }],
       entries: [
-        { index: 0, status: "skipped", reason: "unwritable" },
+        {
+          index: 0,
+          status: "skipped",
+          reason: "unwritable",
+          workoutStored: false,
+        },
         { index: 1, status: "inserted" },
       ],
     });
@@ -242,6 +253,7 @@ describe("a workout the database refuses", () => {
       index: 0,
       status: "duplicate",
       reason: "unwritable",
+      workoutStored: false,
     });
   });
 
@@ -253,6 +265,122 @@ describe("a workout the database refuses", () => {
       reason: "unstable_external_id",
     });
     expect(data.skipped).toHaveLength(1);
+  });
+});
+
+/**
+ * `workoutStored` beside `unwritable`: whether a workout is there under the
+ * entry's id, so the app knows if only a later part is missing.
+ */
+describe("a refused entry says whether its workout is stored", () => {
+  /** The database takes no curve, or no workout of 7000 metres. */
+  async function refuseChange(table: "workout_samples" | "workouts") {
+    const when = table === "workouts" ? "NEW.total_distance_m = 7000" : "true";
+    await prisma.$executeRawUnsafe(`
+      CREATE FUNCTION test_refuse_workout() RETURNS trigger
+      LANGUAGE plpgsql AS $fn$
+      BEGIN
+        IF ${when} THEN
+          RAISE EXCEPTION 'refused' USING ERRCODE = '23514';
+        END IF;
+        RETURN NEW;
+      END $fn$`);
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER test_refuse_workout BEFORE INSERT OR UPDATE ON "${table}"
+         FOR EACH ROW EXECUTE FUNCTION test_refuse_workout()`,
+    );
+  }
+  const curve = [
+    { t: "2026-05-11T06:30:00.000Z", hr: 120 },
+    { t: "2026-05-11T06:30:05.000Z", hr: 125 },
+  ];
+  const HAND = "manual:0f9e8d7c-1111-4222-8333-444455556671";
+  /** Refused by its content: Postgres stores no NUL in a JSON column. */
+  const NUL = { metadata: { note: "a\u0000b" } };
+
+  const callers = [
+    { who: "an older app", headers: IPHONE, status: "duplicate" },
+    {
+      who: "an app that names the reason",
+      headers: { ...IPHONE, [REASONS]: "unwritable" },
+      status: "skipped",
+    },
+  ];
+
+  it.each(callers)("no, for a new workout, to $who", async (c) => {
+    await refuse();
+    const data = await post([run("hk-refused", 11)], c.headers);
+    expect(data.entries).toEqual([
+      {
+        index: 0,
+        status: c.status,
+        reason: "unwritable",
+        workoutStored: false,
+      },
+    ]);
+  });
+
+  it.each(callers)("yes, when a curve is refused, to $who", async (c) => {
+    await post([run("hk-stored", 11)], {});
+    await refuseChange("workout_samples");
+    const data = await post(
+      [run("hk-stored", 11, { samples: curve })],
+      c.headers,
+      c.status === "skipped"
+        ? "workouts-batch.unwritable-part-named"
+        : "workouts-batch.unwritable-part-older-app",
+    );
+    expect(data.entries).toEqual([
+      { index: 0, status: c.status, reason: "unwritable", workoutStored: true },
+    ]);
+  });
+
+  it.each(callers)("yes, when an edit is refused, to $who", async (c) => {
+    const hand = { source: "MANUAL", totalDistanceM: 5000 };
+    await post([run(HAND, 11, hand)], {});
+    await refuseChange("workouts");
+    const data = await post(
+      [run(HAND, 11, { ...hand, totalDistanceM: 7000 })],
+      c.headers,
+    );
+    expect(data.entries).toEqual([
+      { index: 0, status: c.status, reason: "unwritable", workoutStored: true },
+    ]);
+  });
+
+  it("yes, when another entry of the batch stored it under the same id", async () => {
+    const data = await post([run("hk-a", 11, NUL), run("hk-a", 12)], IPHONE);
+    expect(data.entries).toEqual([
+      {
+        index: 0,
+        status: "duplicate",
+        reason: "unwritable",
+        workoutStored: true,
+      },
+      { index: 1, status: "inserted" },
+    ]);
+  });
+
+  it("no, for one without an id beside a stored one", async () => {
+    const { externalId: _none, ...bare } = run("unused", 12, NUL);
+    const data = await post([run("hk-a", 11), bare], IPHONE);
+    expect(data.entries[1]).toEqual({
+      index: 1,
+      status: "duplicate",
+      reason: "unwritable",
+      workoutStored: false,
+    });
+  });
+
+  it("nothing about any other entry", async () => {
+    await post([run("hk-stored", 11)], {});
+    const data = await post(
+      [run("hk-stored", 11), run("hk-new", 12), run("   ", 13)],
+      IPHONE,
+    );
+    for (const entry of data.entries) {
+      expect(entry).not.toHaveProperty("workoutStored");
+    }
   });
 });
 
