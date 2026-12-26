@@ -75,6 +75,11 @@ export interface HealthChartProps {
    */
   overlayControls?: boolean;
   /**
+   * Offer the switch that hides the resting line in the overlay dropdown.
+   * The page that sets it drops the type from `types` when it is off.
+   */
+  restingLineToggle?: boolean;
+  /**
    * Storyboard annotations: a vertical reference line and label on the point
    * whose day key matches `date` (`YYYY-MM-DD`). The series and tooltip are
    * untouched; an annotation outside the visible window drops.

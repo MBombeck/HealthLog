@@ -2158,7 +2158,7 @@
     "sideEffectTagHeartburn": "속쓰림",
     "sideEffectTagHeadache": "두통",
     "phaseConfig": "알림 시점",
-    "phaseConfigDescription": "각 알림이 언제 오고 언제 놓친 것으로 기록되는지 정해요.",
+    "phaseConfigDescription": "각 알림이 언제 오는지 정해요.",
     "phaseGreen": "복용 시간",
     "phaseYellow": "아직 복용 시간",
     "phaseOrange": "시간 지남",
@@ -2880,7 +2880,7 @@
     "phaseGreenHint": "복용 범위가 끝나기 이만큼 전에 첫 알림을 보내요.",
     "phaseYellowHint": "복용 범위가 끝나기 이만큼 전에 한 번 더 알려요.",
     "phaseOrangeHint": "복용 범위가 끝난 뒤 이만큼 지나면 복용이 늦었다고 알려요.",
-    "phaseRedHint": "복용 범위가 끝나고 이만큼 지나면 놓친 것으로 기록해요.",
+    "phaseRedHint": "복용을 놓쳤다고 알려요. 빨라도 복용 범위가 끝나고 이만큼 지난 뒤예요.",
     "filter": {
       "searchPlaceholder": "약물 검색",
       "searchLabel": "약물 검색",
@@ -8434,7 +8434,6 @@
     "authTokenRefresh": "토큰 갱신됨",
     "authTokenRevoke": "토큰 취소됨",
     "medicationReminders": "복약 알림",
-    "medicationRemindersDescription": "약 카드의 알림 배지 색이 바뀌는 기준선이에요.",
     "notificationHealth": {
       "title": "알림 상태",
       "description": "최근 24시간 동안 모든 사용자의 발송 결과예요.",
@@ -8445,10 +8444,8 @@
       "autoDisabled": "자동으로 꺼진 채널",
       "loadError": "전송 상태를 불러오지 못했습니다."
     },
-    "reminderLateMinutes": "지연 기준선 (분)",
-    "reminderLateMinutesDescription": "복용 시간대가 끝난 뒤 배지가 노랑에서 주황으로 바뀌기까지의 분이에요.",
-    "reminderMissedMinutes": "놓침 기준선 (분)",
-    "reminderMissedMinutesDescription": "복용 시간대가 끝난 뒤 복용을 놓친 것으로 보기까지의 분이에요.",
+    "reminderLateMinutes": "iPhone 앱의 지연 기준선 (분)",
+    "reminderMissedMinutes": "iPhone 앱의 놓침 기준선 (분)",
     "notificationTestSend": "테스트 발송",
     "notificationTestSuccess": "테스트 알림을 보냈어요",
     "notificationTestFailed": "테스트 알림을 보내지 못했어요",
@@ -9770,10 +9767,6 @@
       "deployFailedBody": "{application} (#{deployment}) 배포 중 오류가 발생했어요: {error}. 로그 보기: {logsUrl}",
       "testNotificationTitle": "HealthLog 테스트 알림",
       "testNotificationBody": "관리자 패널에서 보낸 테스트 알림이에요. 이 알림이 보이면 채널이 정상 작동해요.",
-      "reminderCheckMissedTitle": "알림 놓침: {medication}",
-      "reminderCheckMissedBody": "{window} 구간에 {medication} ({dose}) 복용 기록이 없어요.",
-      "reminderCheckOverdueTitle": "복용 지연: {medication}",
-      "reminderCheckOverdueBody": "{window} 구간의 {medication} ({dose}) 복용이 {minutes, plural, other {#분}} 지났어요.",
       "offlineGeoUnavailableTitle": "오프라인 위치 데이터베이스가 로드되지 않았어요",
       "offlineGeoUnavailableBody": "HealthLog가 {host}의 온라인 조회로 로그인 위치를 확인하고 있어서, 모든 로그인 IP 주소가 이 서버를 벗어나요. 로컬에서 확인하려면 무료 MaxMind 계정으로 GeoLite2-City와 GeoLite2-ASN 데이터베이스를 내려받아 그 디렉터리를 컨테이너에 마운트하고 GEOLITE2_DIR가 이를 가리키게 하세요. 절차: {docsUrl}",
       "tlsPinChangedTitle": "TLS 리프 인증서 변경: {host}",
@@ -10125,11 +10118,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 복용 시간: {medName}",
-    "phaseGreenMessage": "🟢 복용 시간:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{minutes}분 후 복용 시간이 끝나요.",
+    "phaseGreenMessage": "🟢 복용 시간:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{duration} 후 복용 시간이 끝나요.",
     "phaseYellowTitle": "🟡 아직 복용 시간: {medName}",
-    "phaseYellowMessage": "🟡 아직 복용 시간:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n복용 시간이 {minutes}분 남았어요.",
+    "phaseYellowMessage": "🟡 아직 복용 시간:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n복용 시간이 {duration} 남았어요.",
     "phaseOrangeTitle": "🟠 시간 지남: {medName}",
-    "phaseOrangeMessage": "🟠 시간 지남:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{minutes}분 지났어요.",
+    "phaseOrangeMessage": "🟠 시간 지남:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n{duration} 지났어요.",
     "phaseRedTitle": "🔴 놓침: {medName}",
     "phaseRedMessage": "🔴 놓침:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\n지금 복용해도 늦게 복용한 것으로 기록돼요.",
     "buttonTaken": "✅ 복용",
@@ -14662,7 +14655,26 @@
       "fahrenheit": "{value}°F",
       "millimetres": "{value}mm",
       "inches": "{value}in",
-      "hectopascals": "{value}hPa"
+      "hectopascals": "{value}hPa",
+      "airEuropean": "유럽 대기 지수",
+      "airUs": "미국 대기 지수",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "좋음",
+        "fair": "양호",
+        "moderate": "보통",
+        "poor": "나쁨",
+        "veryPoor": "매우 나쁨",
+        "extremelyPoor": "극히 나쁨"
+      },
+      "usBand": {
+        "good": "좋음",
+        "moderate": "보통",
+        "unhealthySensitive": "민감군에 해로움",
+        "unhealthy": "해로움",
+        "veryUnhealthy": "매우 해로움",
+        "hazardous": "위험"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "미량영양소 {count}개 기록됨",

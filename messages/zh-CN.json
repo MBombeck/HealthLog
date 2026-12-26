@@ -2158,7 +2158,7 @@
     "sideEffectTagHeartburn": "烧心",
     "sideEffectTagHeadache": "头痛",
     "phaseConfig": "提醒时间",
-    "phaseConfigDescription": "每次提醒何时发出，以及何时算作漏服。",
+    "phaseConfigDescription": "每次提醒何时发出。",
     "phaseGreen": "到期",
     "phaseYellow": "到期未过",
     "phaseOrange": "已逾期",
@@ -2880,7 +2880,7 @@
     "phaseGreenHint": "第一次提醒，在窗口结束前这么久发出。",
     "phaseYellowHint": "第二次提醒，在窗口结束前这么久发出。",
     "phaseOrangeHint": "提醒这次服药已逾期，即窗口结束后这么久。",
-    "phaseRedHint": "超过窗口这么久之后，这次服药算作漏服。",
+    "phaseRedHint": "提醒这次服药已漏服，最早在窗口结束后这么久发出。",
     "filter": {
       "searchPlaceholder": "搜索药物",
       "searchLabel": "搜索药物",
@@ -8459,7 +8459,6 @@
     "authTokenRefresh": "令牌已刷新",
     "authTokenRevoke": "令牌已撤销",
     "medicationReminders": "用药提醒",
-    "medicationRemindersDescription": "用药卡片上提醒徽标变色阈值的设定。",
     "notificationHealth": {
       "title": "通知健康",
       "description": "最近 24小时内所有用户的投递结果。",
@@ -8470,10 +8469,8 @@
       "autoDisabled": "已自动停用的渠道",
       "loadError": "无法加载投递健康状况。"
     },
-    "reminderLateMinutes": "迟服阈值（分钟）",
-    "reminderLateMinutesDescription": "时段结束后多少分钟，徽标由黄色变为橙色。",
-    "reminderMissedMinutes": "遗漏阈值（分钟）",
-    "reminderMissedMinutesDescription": "时段结束后多少分钟，该次服药视为遗漏。",
+    "reminderLateMinutes": "iPhone 应用的迟服阈值（分钟）",
+    "reminderMissedMinutes": "iPhone 应用的遗漏阈值（分钟）",
     "notificationTestSend": "发送测试",
     "notificationTestSuccess": "测试通知已发送",
     "notificationTestFailed": "无法发送测试通知",
@@ -9770,10 +9767,6 @@
       "deployFailedBody": "部署 {application}（#{deployment}）时出错：{error}。查看日志：{logsUrl}",
       "testNotificationTitle": "HealthLog 测试通知",
       "testNotificationBody": "此测试通知由管理面板触发。如果你能看到它，说明该渠道工作正常。",
-      "reminderCheckMissedTitle": "漏掉提醒：{medication}",
-      "reminderCheckMissedBody": "{medication}（{dose}）未在 {window}时段内记录。",
-      "reminderCheckOverdueTitle": "服药逾期：{medication}",
-      "reminderCheckOverdueBody": "{medication}（{dose}）在 {window}时段内已逾期 {minutes, plural, other {#分钟}}。",
       "offlineGeoUnavailableTitle": "离线地理定位数据库未加载",
       "offlineGeoUnavailableBody": "HealthLog 正在通过 {host} 的在线查询解析登录位置，因此每个登录 IP 地址都会离开这台服务器。若要改为本地解析，请用免费的 MaxMind 账户下载 GeoLite2-City 与 GeoLite2-ASN 数据库，把该目录挂载到容器中，并将 GEOLITE2_DIR 指向它。步骤：{docsUrl}",
       "tlsPinChangedTitle": "TLS 叶证书已变更：{host}",
@@ -10125,11 +10118,11 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 到期：{medName}",
-    "phaseGreenMessage": "🟢 到期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段将在 {minutes}分钟后结束。",
+    "phaseGreenMessage": "🟢 到期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段将在 {duration}后结束。",
     "phaseYellowTitle": "🟡 到期未过：{medName}",
-    "phaseYellowMessage": "🟡 到期未过：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段还剩 {minutes}分钟。",
+    "phaseYellowMessage": "🟡 到期未过：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段还剩 {duration}。",
     "phaseOrangeTitle": "🟠 已逾期：{medName}",
-    "phaseOrangeMessage": "🟠 已逾期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n已逾期 {minutes}分钟。",
+    "phaseOrangeMessage": "🟠 已逾期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n已逾期 {duration}。",
     "phaseRedTitle": "🔴 漏服：{medName}",
     "phaseRedMessage": "🔴 漏服：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n现在服用仍会计入，算作迟服。",
     "buttonTaken": "✅ 服用",
@@ -14662,7 +14655,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "欧盟空气指数",
+      "airUs": "美国空气指数",
+      "airValue": "{value}，{band}",
+      "europeanBand": {
+        "good": "良好",
+        "fair": "尚可",
+        "moderate": "中等",
+        "poor": "差",
+        "veryPoor": "极差",
+        "extremelyPoor": "极端恶劣"
+      },
+      "usBand": {
+        "good": "良好",
+        "moderate": "中等",
+        "unhealthySensitive": "对敏感人群不健康",
+        "unhealthy": "不健康",
+        "veryUnhealthy": "非常不健康",
+        "hazardous": "危险"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "记录了 {count} 种微量营养素",
