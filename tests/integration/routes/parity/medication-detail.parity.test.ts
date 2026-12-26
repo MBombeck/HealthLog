@@ -531,6 +531,7 @@ describe("medication-detail parity walk", { shuffle: false }, () => {
       await put("21c-course-end", med.course, { endsOn: "2026-12-31" });
     });
 
+    // The days before the change keep the sums they had: no recompute.
     it("22 a units change on a medication with a composition", async () => {
       await put("22-composition-units", med.rolling, { unitsPerDose: 2 });
     });

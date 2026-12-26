@@ -37,7 +37,11 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { toJson } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
+import {
+  slotDosesAt,
+  SLOT_DOSE_MEDICATION_SELECT,
+} from "@/lib/medications/scheduling/slot-dose";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   drawDose,
   type InventoryConsumptionEntry,
@@ -60,52 +64,6 @@ type TxClient = Pick<
   "medication" | "medicationIntakeEvent" | "medicationInventoryItem"
 > &
   Partial<Pick<PrismaClient, "$queryRaw">>;
-
-/** The per-schedule fields the units resolver needs. */
-export interface ScheduleUnitsInput {
-  timesOfDay: string[];
-  windowStart: string;
-  unitsPerDose: Prisma.Decimal | null;
-}
-
-/**
- * v1.37.10 (#219) — resolve the inventory units ONE taken intake consumes.
- *
- * A medication owns N schedules, and each may now carry its own
- * `unitsPerDose` (a whole tablet in the morning, a half at noon). An intake
- * event has no schedule foreign key; it binds to its slot by `scheduledFor`.
- * We match the intake's wall-clock time-of-day in the user's zone against
- * each schedule's `timesOfDay` (falling back to the legacy `windowStart`
- * when a schedule has no times) and read the FIRST matching schedule's
- * `unitsPerDose`. A NULL per-slot value, or no slot match at all, inherits
- * the medication-level `medicationUnitsPerDose` — so a medication whose
- * schedules all leave the column NULL (every pre-#219 row) resolves exactly
- * as it did before.
- */
-export function resolveUnitsPerDose(input: {
-  scheduledFor: Date;
-  timeZone: string | null | undefined;
-  medicationUnitsPerDose: Prisma.Decimal;
-  schedules: readonly ScheduleUnitsInput[];
-}): number {
-  const { scheduledFor, timeZone, medicationUnitsPerDose, schedules } = input;
-  const wall = wallClockInTz(scheduledFor, timeZone ?? undefined);
-  const hhmm = `${String(wall.hour).padStart(2, "0")}:${String(
-    wall.minute,
-  ).padStart(2, "0")}`;
-  for (const schedule of schedules) {
-    if (schedule.unitsPerDose === null) continue;
-    const times =
-      schedule.timesOfDay.length > 0
-        ? schedule.timesOfDay
-        : [schedule.windowStart];
-    if (times.includes(hhmm)) {
-      const perSlot = Number(schedule.unitsPerDose);
-      if (perSlot > 0) return perSlot;
-    }
-  }
-  return Number(medicationUnitsPerDose);
-}
 
 /**
  * Run `fn` atomically. When the caller hands us the base client we
@@ -338,15 +296,8 @@ async function consumeClaimedEvents(
   const medication = await tx.medication.findFirst({
     where: { id: medicationId, userId },
     select: {
-      unitsPerDose: true,
+      ...SLOT_DOSE_MEDICATION_SELECT,
       user: { select: { timezone: true } },
-      schedules: {
-        select: {
-          timesOfDay: true,
-          windowStart: true,
-          unitsPerDose: true,
-        },
-      },
     },
   });
   if (!medication) {
@@ -355,9 +306,8 @@ async function consumeClaimedEvents(
   if (strict && !(Number(medication.unitsPerDose) > 0)) {
     throw new Error("Imported intake medication has an invalid dose size");
   }
-  // v1.37.10 (#219) — each dose binds to its slot by
-  // `scheduledFor`, so a per-slot `unitsPerDose` decrements the right
-  // unit count on both paths. Load the anchors once.
+  // Each dose binds to its slot by `scheduledFor`, and the plan that has that
+  // slot says how many units it takes (`slot-dose.ts`). Load the anchors once.
   const scheduledForById = new Map<string, Date>(
     (
       await tx.medicationIntakeEvent.findMany({
@@ -367,22 +317,28 @@ async function consumeClaimedEvents(
     ).map((row) => [row.id, row.scheduledFor]),
   );
 
+  const doses = slotDosesAt(
+    medication,
+    medication.user.timezone || DEFAULT_TIMEZONE,
+    [...scheduledForById.values()],
+  );
+  let ambiguous = 0;
+
   const items = await loadOpenStock(tx, userId, medicationId);
   const stamps = new Map<string, InventoryConsumptionEntry[]>();
   const nowMs = Date.now();
   let autoOpened = 0;
   for (const event of events) {
     const scheduledFor = scheduledForById.get(event.eventId);
+    // Two plans that disagree about one instant take the medication's own
+    // units: neither their sum nor a pick between them.
+    const amount = scheduledFor
+      ? doses.units(scheduledFor, event.intakeAt)
+      : null;
+    if (amount?.ambiguous) ambiguous += 1;
     const { stamp, opened } = drawDose(items, {
       takenAt: event.intakeAt,
-      units: scheduledFor
-        ? resolveUnitsPerDose({
-            scheduledFor,
-            timeZone: medication.user.timezone,
-            medicationUnitsPerDose: medication.unitsPerDose,
-            schedules: medication.schedules,
-          })
-        : Number(medication.unitsPerDose),
+      units: amount?.units ?? Number(medication.unitsPerDose),
       timeZone: medication.user.timezone,
       nowMs,
     });
@@ -406,6 +362,7 @@ async function consumeClaimedEvents(
       item_ids: itemIds,
       auto_opened: autoOpened,
       event_count: events.length,
+      ...(ambiguous > 0 && { ambiguous_doses: ambiguous }),
     },
   });
 }

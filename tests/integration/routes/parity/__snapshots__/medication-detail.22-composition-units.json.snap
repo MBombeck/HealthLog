@@ -107,14 +107,7 @@
       "error": null
     }
   ],
-  "effects": [
-    {
-      "effect": "enqueueSupplementNutrientRecompute",
-      "args": [
-        "<id:2>"
-      ]
-    }
-  ],
+  "effects": [],
   "stored": {
     "medications": [
       {
