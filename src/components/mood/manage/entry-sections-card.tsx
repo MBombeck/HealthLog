@@ -89,8 +89,10 @@ export function EntrySectionsCard({ catalog }: { catalog: ManageCatalog }) {
     },
     onError: (err) => {
       if (isConflict(err)) {
-        // The draft stays; without the stale token the next Save goes through.
+        // The draft goes with the stale token: Save writes both lists whole, so
+        // a kept draft would undo what the other device just saved.
         queryClient.removeQueries({ queryKey: queryKeys.moodTagLayout() });
+        setDraft(null);
         toast.message(t("common.conflictReloaded"));
         return;
       }

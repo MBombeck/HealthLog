@@ -14,6 +14,7 @@ import {
 } from "../../../../tests/browser/fetch-stub";
 import { renderWithApp } from "../../../../tests/browser/render";
 import { EntrySectionsCard } from "@/components/mood/manage/entry-sections-card";
+import { useMoodTagManage } from "@/components/mood/manage/use-mood-tag-manage";
 import { MoodForm } from "@/components/mood/mood-form";
 import { MoodList } from "@/components/mood/mood-list";
 import { resolveMoodEntryLayout } from "@/lib/mood/entry-layout";
@@ -218,6 +219,77 @@ it("gathers changes in a draft and writes both lists on Save", async () => {
   ]);
   expect(body.entrySliders).toHaveLength(5);
   expect(Object.keys(body).sort()).toEqual(["entrySections", "entrySliders"]);
+});
+
+/** The card over the live catalogue read, as the settings page mounts it. */
+function LiveEntrySectionsCard() {
+  const { data } = useMoodTagManage(true);
+  return data ? <EntrySectionsCard catalog={data} /> : null;
+}
+
+it("shows what another device saved after a conflict, and the next Save keeps it", async () => {
+  let stored: Stored = {};
+  let otherDeviceWrote = false;
+  const api = stubFetch()
+    .on("GET", /^\/api\/mood\/tags\?/, () => ({
+      data: { categories: [], ...resolveMoodEntryLayout(stored) },
+    }))
+    .on("PUT", "/api/mood/tags/layout", ({ body }) => {
+      if (otherDeviceWrote) {
+        otherDeviceWrote = false;
+        return {
+          status: 409,
+          error: "The layout changed",
+          meta: { errorCode: "mood_tag_layout_conflict" },
+        };
+      }
+      stored = body as Stored;
+      return {
+        data: {
+          groupOrder: [],
+          placements: {},
+          ...resolveMoodEntryLayout(stored),
+          updatedAt: "2026-10-01T08:00:00.000Z",
+        },
+      };
+    });
+  const { screen } = await renderWithApp(<LiveEntrySectionsCard />);
+  const save = screen.getByRole("button", { name: "Save", exact: true });
+  const writes = () => api.calls("PUT", "/api/mood/tags/layout");
+
+  await screen.getByRole("switch", { name: "Work" }).click();
+  await save.click();
+  await expect.poll(() => writes().length).toBe(1);
+  await expect.element(save).not.toBeInTheDocument();
+
+  // Elsewhere: Work back on, Contact off.
+  stored = { entrySections: hide("contacts") };
+  otherDeviceWrote = true;
+  await screen.getByRole("switch", { name: "Free time" }).click();
+  await save.click();
+  await expect.poll(() => writes().length).toBe(2);
+
+  await expect.element(save).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("switch", { name: "Contact" }))
+    .not.toBeChecked();
+  await expect
+    .element(screen.getByRole("switch", { name: "Work" }))
+    .toBeChecked();
+  await expect
+    .element(screen.getByRole("switch", { name: "Free time" }))
+    .toBeChecked();
+
+  await screen.getByRole("switch", { name: "Free time" }).click();
+  await save.click();
+  await expect.poll(() => writes().length).toBe(3);
+  const sent = writes()[2]!.body as Required<NonNullable<Stored>>;
+  expect(
+    sent.entrySections.filter((part) => !part.visible).map((part) => part.key),
+  ).toEqual(expect.arrayContaining(["contacts", "leisure"]));
+  expect(sent.entrySections.find((part) => part.key === "work")?.visible).toBe(
+    true,
+  );
 });
 
 it("hides the sliders' switches while state of mind is off", async () => {
