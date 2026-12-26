@@ -3159,7 +3159,11 @@
         "STATE_OF_MIND_VALENCE": "logged state of mind",
         "INDOOR_CO2": "indoor CO2",
         "INDOOR_TEMPERATURE": "room temperature",
-        "INDOOR_HUMIDITY": "room humidity"
+        "INDOOR_HUMIDITY": "room humidity",
+        "SCREEN_TIME": "screen time",
+        "SCREEN_TIME_EVENING": "screen time after 21:00",
+        "MOVEMENT_AWAY": "time away from home",
+        "MOVEMENT_DISTANCE": "distance traveled"
       },
       "daily": {
         "high": "Higher {behaviour} tends to go with {direction} next-day {outcome} in your data. It is a pattern to watch, not a cause.",

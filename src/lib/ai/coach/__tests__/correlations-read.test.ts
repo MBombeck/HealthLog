@@ -116,6 +116,32 @@ describe("readCoachCorrelations", () => {
     discoverCorrelations.mockReset();
   });
 
+  it("keeps its own English words for a channel the server names for the apps", async () => {
+    const pair = { outcome: "SLEEP_DURATION", n: 42, r: 0.3, lagDays: 1 };
+    discoverCorrelations.mockReturnValue({
+      discovered: [
+        {
+          ...pair,
+          behaviour: "NUTRIENT:trans_fat",
+          behaviourLabel: "die Zufuhr von Transfette",
+        },
+        {
+          ...pair,
+          behaviour: "MOVEMENT_DISTANCE",
+          behaviourLabel: "die zurückgelegte Strecke",
+        },
+      ],
+      pairsTested: 18,
+      fdrQ: 0.1,
+      minPairs: 20,
+    });
+    const { drivers } = await readCoachCorrelations("u1", "de");
+    expect(drivers?.map((d) => d.behaviour)).toEqual([
+      "trans fat intake",
+      "distance traveled",
+    ]);
+  });
+
   it("returns descriptive drivers when pairs survive", async () => {
     discoverCorrelations.mockReturnValue({
       discovered: [

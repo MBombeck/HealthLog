@@ -64,3 +64,20 @@ export type CoachProvenanceMetric =
   | "screen_time"
   | "screen_time_evening"
   | "workouts";
+
+/** `provenance` without the topics in `held`, in `metrics` and in `counts`. */
+export function withoutHeldMetrics<
+  T extends {
+    metrics: ReadonlyArray<CoachProvenanceMetric>;
+    counts?: Partial<Record<CoachProvenanceMetric, number>>;
+  },
+>(provenance: T, held: readonly CoachProvenanceMetric[]): T {
+  if (held.length === 0) return provenance;
+  const counts = provenance.counts && { ...provenance.counts };
+  for (const metric of held) delete counts?.[metric];
+  return {
+    ...provenance,
+    metrics: provenance.metrics.filter((m) => !held.includes(m)),
+    ...(counts ? { counts } : {}),
+  };
+}

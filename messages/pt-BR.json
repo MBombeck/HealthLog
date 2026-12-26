@@ -3159,7 +3159,11 @@
         "STATE_OF_MIND_VALENCE": "estado mental registrado",
         "INDOOR_CO2": "CO2 interno",
         "INDOOR_TEMPERATURE": "temperatura do ambiente",
-        "INDOOR_HUMIDITY": "umidade do ambiente"
+        "INDOOR_HUMIDITY": "umidade do ambiente",
+        "SCREEN_TIME": "tempo de tela",
+        "SCREEN_TIME_EVENING": "tempo de tela após as 21h",
+        "MOVEMENT_AWAY": "tempo fora de casa",
+        "MOVEMENT_DISTANCE": "distância percorrida"
       },
       "daily": {
         "high": "Maior {behaviour} tende a vir com {direction} {outcome} no dia seguinte nos seus dados. É um padrão para observar, não uma causa.",

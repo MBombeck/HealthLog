@@ -3159,7 +3159,11 @@
         "STATE_OF_MIND_VALENCE": "记录的心境",
         "INDOOR_CO2": "室内 CO₂",
         "INDOOR_TEMPERATURE": "室温",
-        "INDOOR_HUMIDITY": "室内湿度"
+        "INDOOR_HUMIDITY": "室内湿度",
+        "SCREEN_TIME": "屏幕使用时间",
+        "SCREEN_TIME_EVENING": "21:00 后的屏幕使用时间",
+        "MOVEMENT_AWAY": "离家在外的时间",
+        "MOVEMENT_DISTANCE": "出行距离"
       },
       "daily": {
         "high": "在你的数据中，较高的{behaviour}往往伴随次日{direction}的{outcome}。这是值得留意的规律，不是因果。",

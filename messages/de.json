@@ -3159,7 +3159,11 @@
         "STATE_OF_MIND_VALENCE": "die erfasste Gemütslage",
         "INDOOR_CO2": "der CO2-Wert im Raum",
         "INDOOR_TEMPERATURE": "die Raumtemperatur",
-        "INDOOR_HUMIDITY": "die Luftfeuchtigkeit im Raum"
+        "INDOOR_HUMIDITY": "die Luftfeuchtigkeit im Raum",
+        "SCREEN_TIME": "die Bildschirmzeit",
+        "SCREEN_TIME_EVENING": "die Bildschirmzeit nach 21 Uhr",
+        "MOVEMENT_AWAY": "die Zeit außer Haus",
+        "MOVEMENT_DISTANCE": "die zurückgelegte Strecke"
       },
       "daily": {
         "high": "Wenn {behaviour} höher liegt, fällt {outcome} am Folgetag in deinen Daten tendenziell {direction} aus. Das ist ein Muster, das Beachtung verdient, keine Ursache.",

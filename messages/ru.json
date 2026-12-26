@@ -3159,7 +3159,11 @@
         "STATE_OF_MIND_VALENCE": "записанное состояние души",
         "INDOOR_CO2": "CO2 в помещении",
         "INDOOR_TEMPERATURE": "температура в комнате",
-        "INDOOR_HUMIDITY": "влажность в комнате"
+        "INDOOR_HUMIDITY": "влажность в комнате",
+        "SCREEN_TIME": "экранное время",
+        "SCREEN_TIME_EVENING": "экранное время после 21:00",
+        "MOVEMENT_AWAY": "время вне дома",
+        "MOVEMENT_DISTANCE": "пройденное расстояние"
       },
       "daily": {
         "high": "Более высокий показатель «{behaviour}» в ваших данных обычно связан с {direction} {outcome} на следующий день. Это закономерность для наблюдения, а не причина.",

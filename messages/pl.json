@@ -3159,7 +3159,11 @@
         "STATE_OF_MIND_VALENCE": "zapisany stan ducha",
         "INDOOR_CO2": "CO2 w pomieszczeniu",
         "INDOOR_TEMPERATURE": "temperatura w pomieszczeniu",
-        "INDOOR_HUMIDITY": "wilgotność w pomieszczeniu"
+        "INDOOR_HUMIDITY": "wilgotność w pomieszczeniu",
+        "SCREEN_TIME": "czas przed ekranem",
+        "SCREEN_TIME_EVENING": "czas przed ekranem po 21:00",
+        "MOVEMENT_AWAY": "czas poza domem",
+        "MOVEMENT_DISTANCE": "przebyty dystans"
       },
       "daily": {
         "high": "Gdy {behaviour} rośnie, {outcome} następnego dnia zwykle wykazuje tendencję do {direction} w Twoich danych. To wzorzec wart obserwacji, nie przyczyna.",
