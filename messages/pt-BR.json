@@ -109,14 +109,15 @@
         "notFound": "Sua conta não foi encontrada. Entre novamente."
       },
       "webhook": {
+        "deliveryFailed": "O Telegram não consegue chegar a este servidor; verifique o firewall e o proxy reverso.",
         "hostUnresolved": "O Telegram não consegue resolver o host de APP_URL; verifique o registro DNS público.",
         "invalidToken": "O Telegram não aceita o token do bot; verifique-o no BotFather.",
         "localhost": "APP_URL aponta para localhost, que o Telegram não alcança.",
         "notHttps": "O Telegram precisa de um endereço HTTPS em APP_URL.",
+        "otherServer": "Outro servidor recebe as respostas a este bot; use um bot próprio em cada servidor.",
         "portNotAllowed": "O Telegram aceita apenas as portas 443, 80, 88 e 8443 em APP_URL.",
         "privateAddress": "O host de APP_URL aponta para um endereço privado; verifique o registro DNS público.",
         "registrationFailed": "O Telegram recusou o endereço do servidor; verifique o token do bot e APP_URL.",
-        "secretMissing": "Falta TELEGRAM_WEBHOOK_SECRET, então este servidor não responde ao Telegram.",
         "tls": "O Telegram recusou o certificado HTTPS de APP_URL; verifique a cadeia de certificados."
       }
     },
@@ -6522,7 +6523,7 @@
     "telegramStep1": "Crie um bot via @BotFather no Telegram e copie o token.",
     "telegramStep2": "Envie /start ao seu bot para ativar o chat.",
     "telegramStep3": "Encontre seu ID de chat via @userinfobot ou pela API de bots.",
-    "telegramSendOnly": "Só envio: respostas precisam de um endereço público",
+    "telegramSendOnly": "Só envio: as respostas não chegam a este servidor",
     "ntfy": "ntfy",
     "ntfyEnable": "Ativar ntfy",
     "ntfyServer": "URL do servidor",

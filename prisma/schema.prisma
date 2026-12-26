@@ -6196,12 +6196,12 @@ model NotificationChannel {
   // this channel after a transient failure. NULL = no cooldown.
   // Hard rejects flip `enabled=false` instead of writing this.
   nextRetryAt              DateTime? @map("next_retry_at")
-  // Telegram only: when registering the webhook last failed, so the bot
-  // sends but nothing comes back (no buttons, no replies). NULL = the webhook
-  // is registered. Set and cleared by `src/lib/telegram-webhook-state.ts`.
+  // Telegram only: when the webhook last failed, at registration or at
+  // delivery, so the bot sends but nothing comes back (no buttons, no
+  // replies). NULL = the webhook works. Set and cleared by `src/lib/telegram-webhook-state.ts`.
   webhookUnreachableAt     DateTime? @map("webhook_unreachable_at")
-  // Why: the `apiErrors` code of the address or secret this server checked,
-  // or of Telegram's refusal. Read by the admin status and support report.
+  // Why: the `apiErrors` code of the address this server checked, of
+  // Telegram's refusal, of failing deliveries, or of another server holding the bot. Read by the admin status and support report.
   webhookUnreachableReason String?   @map("webhook_unreachable_reason")
 
   user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)

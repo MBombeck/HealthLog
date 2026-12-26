@@ -109,14 +109,15 @@
         "notFound": "找不到你的账户，请重新登录。"
       },
       "webhook": {
+        "deliveryFailed": "Telegram 无法连接到此服务器，请检查防火墙和反向代理。",
         "hostUnresolved": "Telegram 无法解析 APP_URL 的主机，请检查其公共 DNS 记录。",
         "invalidToken": "Telegram 不接受该机器人令牌，请在 BotFather 中核对。",
         "localhost": "APP_URL 指向 localhost，Telegram 无法访问。",
         "notHttps": "Telegram 需要 APP_URL 中的 HTTPS 地址。",
+        "otherServer": "另一台服务器正在接收发给此机器人的回复，请为每台服务器使用单独的机器人。",
         "portNotAllowed": "Telegram 在 APP_URL 中只接受端口 443、80、88 和 8443。",
         "privateAddress": "APP_URL 的主机解析到私有地址，请检查其公共 DNS 记录。",
         "registrationFailed": "Telegram 拒绝了服务器地址，请检查机器人令牌和 APP_URL。",
-        "secretMissing": "未设置 TELEGRAM_WEBHOOK_SECRET，此服务器无法响应 Telegram。",
         "tls": "Telegram 拒绝了 APP_URL 的 HTTPS 证书，请检查证书链。"
       }
     },
@@ -6522,7 +6523,7 @@
     "telegramStep1": "在 Telegram 中通过 @BotFather 创建机器人，并复制令牌。",
     "telegramStep2": "向你的机器人发送 /start 以激活会话。",
     "telegramStep3": "通过 @userinfobot 或 Bot API 获取你的 Chat ID。",
-    "telegramSendOnly": "仅发送：接收回复需要公网地址",
+    "telegramSendOnly": "仅发送：回复无法到达此服务器",
     "ntfy": "ntfy",
     "ntfyEnable": "开启 ntfy",
     "ntfyServer": "服务器地址",

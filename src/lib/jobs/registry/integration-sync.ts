@@ -401,6 +401,13 @@ const discovery: readonly BootDiscovery[] = [
       await import("@/lib/jobs/lab-biomarker-backfill")
     ).enqueueBootTimeLabBiomarkerBackfill(stagger),
   ),
+  {
+    name: "telegram-webhook-refresh",
+    run: async () =>
+      (
+        await import("@/lib/jobs/reminder/telegram-webhooks-at-boot")
+      ).startTelegramWebhookRefresh(),
+  },
 ];
 
 /**

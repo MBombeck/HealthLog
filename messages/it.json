@@ -109,14 +109,15 @@
         "notFound": "Account non trovato. Accedi di nuovo."
       },
       "webhook": {
+        "deliveryFailed": "Telegram non riesce a raggiungere questo server: controlla il firewall e il reverse proxy.",
         "hostUnresolved": "Telegram non riesce a risolvere l'host di APP_URL: controlla il record DNS pubblico.",
         "invalidToken": "Telegram non accetta il token del bot: controllalo in BotFather.",
         "localhost": "APP_URL punta a localhost, che Telegram non può raggiungere.",
         "notHttps": "Telegram richiede un indirizzo HTTPS in APP_URL.",
+        "otherServer": "Un altro server riceve le risposte a questo bot: usa un bot diverso per ogni server.",
         "portNotAllowed": "Telegram accetta solo le porte 443, 80, 88 e 8443 in APP_URL.",
         "privateAddress": "L'host di APP_URL punta a un indirizzo privato: controlla il record DNS pubblico.",
         "registrationFailed": "Telegram ha rifiutato l'indirizzo del server: controlla token del bot e APP_URL.",
-        "secretMissing": "Manca TELEGRAM_WEBHOOK_SECRET, quindi questo server non può rispondere a Telegram.",
         "tls": "Telegram rifiuta il certificato HTTPS di APP_URL: controlla la catena dei certificati."
       }
     },
@@ -6522,7 +6523,7 @@
     "telegramStep1": "Crea un bot tramite @BotFather su Telegram e copia il token.",
     "telegramStep2": "Invia /start al tuo bot per attivare la chat.",
     "telegramStep3": "Trova il tuo ID chat tramite @userinfobot o l’API del bot.",
-    "telegramSendOnly": "Solo invio: le risposte richiedono un indirizzo pubblico",
+    "telegramSendOnly": "Solo invio: le risposte non arrivano a questo server",
     "ntfy": "ntfy",
     "ntfyEnable": "Attiva ntfy",
     "ntfyServer": "URL del server",

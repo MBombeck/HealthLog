@@ -10,6 +10,7 @@ import {
   handleTextMessage,
   type TelegramUpdate,
 } from "@/lib/telegram-webhook-handlers";
+import { telegramWebhookSecret } from "@/lib/telegram-webhook-secret";
 
 /**
  * Telegram bot webhook. Thin shell over
@@ -20,11 +21,7 @@ import {
  */
 
 function hasValidSecret(request: NextRequest): boolean {
-  const expected = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (!expected) {
-    getEvent()?.addWarning("TELEGRAM_WEBHOOK_SECRET not configured");
-    return false;
-  }
+  const expected = telegramWebhookSecret();
   const received = request.headers.get("x-telegram-bot-api-secret-token");
   if (!received) return false;
   const a = Buffer.from(expected, "utf8");
@@ -83,8 +80,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
   annotate({ meta: { update_id: update.update_id } });
 
   if (update.callback_query) {
-    await handleCallback(update);
-    return NextResponse.json({ status: "ok" }, { status: 200 });
+    const reply = await handleCallback(update);
+    return NextResponse.json(reply ?? { status: "ok" }, { status: 200 });
   }
 
   if (update.message?.text) {
