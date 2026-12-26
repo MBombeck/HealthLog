@@ -81,6 +81,20 @@ describe("stripChartTokens", () => {
 // stripper with two additional matchers: (1) `Metric <Word>` capitalised
 // phrase, (2) bare upper-snake-case enum identifiers from the
 // MeasurementType list (including the v1.4.23 Apple-Health additions).
+describe("stripChartTokens over more than one line", () => {
+  it("keeps paragraphs, list indentation and tables", () => {
+    const text =
+      "Your week:\n\n| Day | Sleep |\n| --- | ---: |\n| Mon | 7.5 h |\n\n- one\n  - two";
+    expect(stripChartTokens(text)).toBe(text);
+  });
+
+  it("closes the gap a token leaves on its own line or at a line's end", () => {
+    expect(
+      stripChartTokens("Up metric:WEIGHT\n\nmetric:PULSE\n\nand  down ."),
+    ).toBe("Up\n\nand down.");
+  });
+});
+
 describe("stripChartTokens — v1.4.25 W5b capitalised + orphan-enum leaks", () => {
   it("strips the capitalised `Metric Pressure_Sys` phrase the maintainer reported", () => {
     expect(

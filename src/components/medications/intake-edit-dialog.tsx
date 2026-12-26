@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { invalidateMedicationReads } from "@/lib/query-keys";
 import { apiPut } from "@/lib/api/api-fetch";
@@ -61,14 +62,14 @@ export interface IntakeEditDialogProps {
  * cannot pass silently. */
 const FAR_FROM_SLOT_MS = 48 * 60 * 60 * 1000;
 
-/** True when the picked local datetime sits more than 48h from the
+/** True when the picked instant sits more than 48h from the
  * row's scheduled slot. Unparseable or absent values never warn. */
 export function isFarFromSlot(
-  takenAtLocal: string,
+  takenAt: string | null,
   scheduledFor: string | null | undefined,
 ): boolean {
-  if (!takenAtLocal || !scheduledFor) return false;
-  const taken = new Date(takenAtLocal);
+  if (!takenAt || !scheduledFor) return false;
+  const taken = new Date(takenAt);
   const slot = new Date(scheduledFor);
   if (Number.isNaN(taken.getTime()) || Number.isNaN(slot.getTime()))
     return false;
@@ -90,18 +91,20 @@ function IntakeEditDialogBody({
 }: IntakeEditDialogProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const timeZone = useFormTimezone();
   const queryClient = useQueryClient();
   const formId = useId();
   const [takenAt, setTakenAt] = useState(() =>
-    event?.takenAt ? instantFieldValue(event.takenAt) : "",
+    event?.takenAt ? instantFieldValue(event.takenAt, timeZone) : "",
   );
   const [skipped, setSkipped] = useState(() => event?.skipped ?? false);
   const [busy, setBusy] = useState(false);
 
   if (!event) return null;
 
+  const takenAtInstant = instantFromField(takenAt, timeZone, event.takenAt);
   const scheduledFor = event.scheduledFor ?? null;
-  const showFarHint = !skipped && isFarFromSlot(takenAt, scheduledFor);
+  const showFarHint = !skipped && isFarFromSlot(takenAtInstant, scheduledFor);
 
   async function save() {
     if (!event || busy) return;
@@ -109,7 +112,7 @@ function IntakeEditDialogBody({
     try {
       const body = {
         skipped,
-        takenAt: instantFromField(takenAt, event.takenAt),
+        takenAt: takenAtInstant,
       };
       await apiPut(`/api/medications/${medicationId}/intake/${event.id}`, body);
       toast.success(t("medications.detail.intake.edit.savedToast"));
@@ -174,9 +177,10 @@ function IntakeEditDialogBody({
             label={t("medications.detail.intake.edit.takenAtLabel")}
           >
             <DateTimeField
+              timeZone={timeZone}
               id="intake-edit-taken-at"
               value={takenAt}
-              max={nowFieldValue()}
+              max={nowFieldValue(timeZone)}
               onChange={(value) => setTakenAt(value)}
               disabled={skipped}
             />

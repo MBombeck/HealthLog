@@ -29,7 +29,6 @@
  */
 import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { FlaskConical, Loader2 } from "lucide-react";
 
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
@@ -40,12 +39,11 @@ import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LabUnitInput } from "@/components/labs/lab-unit-input";
+import type { MarkerIndexRead } from "@/components/labs/marker-index";
 import { MarkerMatchField } from "@/components/labs/marker-match-field";
-import type { BiomarkerListResponse } from "@/components/labs/types";
-import { apiGet } from "@/lib/api/api-fetch";
+import { useMarkerIndex } from "@/components/labs/use-marker-index";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 import { useTranslations } from "@/lib/i18n/context";
-import { queryKeys } from "@/lib/query-keys";
 import type {
   ConditionFactData,
   ExtractedFactDto,
@@ -205,6 +203,44 @@ function draftFor(fact: ExtractedFactDto): VerifyDraft {
   };
 }
 
+/** The marker a lab value goes to; nothing for the other kinds of fact. */
+function FactMarker({
+  fact,
+  markers,
+  chosenId,
+  onChoose,
+}: {
+  fact: ExtractedFactDto;
+  markers: MarkerIndexRead;
+  chosenId: string | null;
+  onChoose: (biomarkerId: string | null) => void;
+}) {
+  if (fact.factType !== "OBSERVATION") return null;
+  // An older server names neither a match nor suggestions.
+  if (fact.biomarkerId === undefined && !fact.suggestions?.length) return null;
+  const { label } = fact.data as ObservationFactData;
+  const id = fact.biomarkerId;
+  return (
+    <MarkerMatchField
+      matched={
+        id
+          ? {
+              id,
+              name:
+                markers.index?.markers.find((m) => m.id === id)?.name ?? label,
+            }
+          : null
+      }
+      analyte={label}
+      suggestions={fact.suggestions ?? []}
+      markers={markers}
+      chosenId={chosenId}
+      onChoose={(choice) => onChoose(choice?.biomarkerId ?? null)}
+      slot="document-fact-marker"
+    />
+  );
+}
+
 /** One pending fact: include-toggle, stated values, and the edit control when it is low-confidence or its last save was refused. */
 export function FactRow({
   documentId,
@@ -214,7 +250,7 @@ export function FactRow({
   failure,
   chosenBiomarkerId,
   onChooseBiomarker,
-  markerName,
+  markers,
 }: {
   documentId: string;
   fact: ExtractedFactDto;
@@ -222,11 +258,10 @@ export function FactRow({
   onCheckedChange: (checked: boolean) => void;
   /** A per-fact commit refusal from the last confirm attempt, or null. */
   failure: string | null;
-  /** The suggestion the person picked for a lab value, or null. */
+  /** The marker the person picked for a lab value, or null. */
   chosenBiomarkerId: string | null;
   onChooseBiomarker: (biomarkerId: string | null) => void;
-  /** The account's marker name by id, for the matched marker. */
-  markerName: (biomarkerId: string) => string | null;
+  markers: MarkerIndexRead;
 }) {
   const { t } = useTranslations();
   const calendarDate = useCalendarDate();
@@ -251,6 +286,10 @@ export function FactRow({
       {
         onSuccess: () => {
           setVerifying(false);
+          // A marker picked for the old name no longer applies to a new one.
+          if (draft.label.trim() !== draftFor(fact).label) {
+            onChooseBiomarker(null);
+          }
           // Include it: the refetched fact clears needsReview, as asserted.
           onCheckedChange(true);
         },
@@ -281,25 +320,12 @@ export function FactRow({
             {typeLabel}
             {date ? `, ${calendarDate(date)}` : ""}
           </p>
-          {isObservation &&
-          (fact.biomarkerId !== undefined ||
-            (fact.suggestions?.length ?? 0) > 0) ? (
-            <MarkerMatchField
-              matchedName={
-                fact.biomarkerId
-                  ? (markerName(fact.biomarkerId) ??
-                    (fact.data as ObservationFactData).label)
-                  : null
-              }
-              analyte={(fact.data as ObservationFactData).label}
-              suggestions={fact.suggestions ?? []}
-              chosenId={chosenBiomarkerId}
-              onChoose={(suggestion) =>
-                onChooseBiomarker(suggestion?.biomarkerId ?? null)
-              }
-              slot="document-fact-marker"
-            />
-          ) : null}
+          <FactMarker
+            fact={fact}
+            markers={markers}
+            chosenId={chosenBiomarkerId}
+            onChoose={onChooseBiomarker}
+          />
           {isObservation && (fact.data as ObservationFactData).referenceText ? (
             <p className="text-muted-foreground text-xs break-words">
               {t("documents.review.statedRange", {
@@ -531,13 +557,7 @@ export function DocumentFactsSection({
   const hasObservations = doc.facts.some(
     (fact) => fact.factType === "OBSERVATION" && fact.status === "PENDING",
   );
-  const markers = useQuery({
-    queryKey: queryKeys.biomarkers(),
-    queryFn: () => apiGet<BiomarkerListResponse>("/api/biomarkers"),
-    enabled: canManage && hasObservations && open,
-  });
-  const markerName = (id: string) =>
-    markers.data?.biomarkers.find((m) => m.id === id)?.name ?? null;
+  const markers = useMarkerIndex(canManage && hasObservations && open);
 
   const pending = doc.facts.filter((fact) => fact.status === "PENDING");
   const approvedCount = doc.facts.filter(
@@ -663,7 +683,7 @@ export function DocumentFactsSection({
                     onChooseBiomarker={(id) =>
                       setChosen((prev) => ({ ...prev, [fact.id]: id }))
                     }
-                    markerName={markerName}
+                    markers={markers}
                   />
                 ))}
               </ul>

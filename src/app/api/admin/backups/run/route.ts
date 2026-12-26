@@ -3,7 +3,8 @@
  *
  * The pg-boss `data-backup` queue is also driven by a weekly cron in the
  * worker (Sundays 03:00 Europe/Berlin); this route lets an admin force a
- * snapshot now. Returns the boss job id so the UI can show feedback.
+ * snapshot now, kept beside the weekly copy rather than in its place. Returns
+ * the boss job id so the UI can show feedback.
  *
  * If the worker isn't running (no global boss instance) the route returns
  * 503 — the caller can then route the user to the system-status page.
@@ -18,6 +19,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import {
   DATA_BACKUP_QUEUE,
   DATA_BACKUP_SEND_OPTIONS,
+  type DataBackupPayload,
 } from "@/lib/jobs/data-backup-policy";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +66,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // 15-minute queue default the cron was rescued from.
   const jobId = await boss.send(
     DATA_BACKUP_QUEUE,
-    { triggeredAt: new Date().toISOString() },
+    {
+      triggeredAt: new Date().toISOString(),
+      manual: true,
+    } satisfies DataBackupPayload,
     DATA_BACKUP_SEND_OPTIONS,
   );
 

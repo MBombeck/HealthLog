@@ -51,7 +51,7 @@ import {
   MAIN_SCROLL_CLASS,
   SHELL_ROOT_CLASS,
 } from "./shell-metrics";
-import { isOnboardingPathname } from "@/lib/onboarding/wizard-steps";
+import { isOnboardingPathname } from "@/lib/onboarding/pathname";
 import { RecordScopeHydrationGate } from "./record-scope-hydration-gate";
 import { SidebarNav } from "./sidebar-nav";
 import { TopBar } from "./top-bar";

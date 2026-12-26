@@ -9,12 +9,18 @@
  *
  *   - the slot lies behind the take (a late take, a backfill from an earlier
  *     day): it counts, however late, because the person named that dose;
- *   - the slot lies ahead of the take, and the take sits inside the slot's
- *     window (from its early grace on): it counts. That is the dose the
- *     today read shows as `due` before its time, taken half an hour early;
- *   - the slot lies ahead and the take sits before its window: it does not
- *     count. A late-morning take must never consume the evening slot; a take
- *     meant for a dose that is not open yet names it as `forceSlotInstant`.
+ *   - the slot lies at most an hour ahead of the take: it counts. With own
+ *     dose windows the late tail of the previous dose can reach up to the
+ *     slot itself and leave it no early grace, so the window alone would hand
+ *     a dose named for 11:15 to the one at 09:30 (#2279);
+ *   - the slot lies further ahead, and the take sits inside the slot's window
+ *     (from its early grace on): it counts;
+ *   - the slot lies further ahead and the take sits before its window: it
+ *     does not count. A late-morning take must never consume the evening
+ *     slot; a take meant for a dose that is not open yet names it as
+ *     `forceSlotInstant`.
+ *
+ * A slot that already holds a take keeps it (`slot-upsert.ts`).
  *
  * The bulk route bound by the band alone, so the same take answered a slot on
  * one route and an extra dose on the other, and two doses whose windows
@@ -22,16 +28,17 @@
  * tapped.
  */
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
-import {
-  resolveForcedSlotBandForWrite,
-  TAKEN_SLOT_FORWARD_GRACE_MS,
-} from "@/lib/medications/scheduling/slot-upsert";
+import { ON_TIME_MINUTES } from "@/lib/medications/dose-state/take-rule";
+import { resolveForcedSlotBandForWrite } from "@/lib/medications/scheduling/slot-upsert";
 
 /**
  * A named instant this close to the band's slot names that slot: the minute
  * of slop the pin validation allows for a client-echoed anchor.
  */
 const SAME_SLOT_MS = 60_000;
+
+/** How far ahead of the take a named slot counts whatever its window. */
+const NAMED_AHEAD_MS = ON_TIME_MINUTES * 60_000;
 
 /** Whether a take at `takenAt` counts for the named slot's band. */
 export function namedSlotCountsForTake(
@@ -40,7 +47,7 @@ export function namedSlotCountsForTake(
 ): boolean {
   const take = takenAt.getTime();
   return (
-    band.at.getTime() <= take + TAKEN_SLOT_FORWARD_GRACE_MS ||
+    band.at.getTime() <= take + NAMED_AHEAD_MS ||
     take >= band.earlyStart.getTime()
   );
 }

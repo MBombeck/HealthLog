@@ -44,12 +44,12 @@ import {
   draftFromSeries,
   emptySeriesDraft,
   seriesDraftToBody,
-  todayKey,
   type TreatmentSeriesDraft,
 } from "./treatment-series-draft";
 import { TreatmentSeriesFields } from "./treatment-series-fields";
 import { undoAction } from "@/lib/undo-toast";
 import { TreatmentSeriesSessions } from "./treatment-series-sessions";
+import { useTodayKey } from "@/components/day/use-today-key";
 
 export function TreatmentSeriesSheet({
   open,
@@ -68,6 +68,7 @@ export function TreatmentSeriesSheet({
   onOpenSession?: (visit: Encounter) => void;
 }) {
   const { t } = useTranslations();
+  const today = useTodayKey();
   const { create, update, remove, restore } = useTreatmentSeriesMutations();
   const isEdit = series !== null;
   const detail = useTreatmentSeries(open && series ? series.id : null);
@@ -75,7 +76,7 @@ export function TreatmentSeriesSheet({
 
   // Seeded once, at mount; the caller remounts the sheet on every open.
   const [seed] = useState<TreatmentSeriesDraft>(() =>
-    series ? draftFromSeries(series) : emptySeriesDraft(),
+    series ? draftFromSeries(series) : emptySeriesDraft(today),
   );
   const [draft, setDraft] = useState<TreatmentSeriesDraft>(seed);
   const [error, setError] = useState<string | null>(null);
@@ -179,7 +180,7 @@ export function TreatmentSeriesSheet({
               className="min-h-11"
               data-slot="treatment-series-end"
               disabled={update.isPending}
-              onClick={() => void setEnded(ended ? null : todayKey())}
+              onClick={() => void setEnded(ended ? null : today)}
             >
               {t(ended ? "treatmentSeries.reopen" : "treatmentSeries.end")}
             </Button>

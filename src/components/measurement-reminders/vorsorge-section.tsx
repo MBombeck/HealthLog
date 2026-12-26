@@ -20,7 +20,7 @@ import {
   type MeasurementReminder,
 } from "@/hooks/use-measurement-reminders";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { changedReminderFields } from "@/lib/measurement-reminders/edit-body";
 import { isScreeningReminderType } from "@/lib/measurement-reminders/screening";
 import { applyOrder, useModuleListPrefs } from "@/lib/module-list-prefs";
@@ -97,11 +97,10 @@ export function VorsorgeSection({
     null,
   );
 
-  // Wall-clock anchor for the relative-due labels, captured once at mount
-  // via a lazy state initializer so the impure Date.now() stays out of
-  // render. The relative labels are coarse (day granularity), so a
-  // mount-time snapshot is plenty fresh.
+  // The anchor of the relative-due labels, read once at mount: they name
+  // days, so that is fresh enough and render stays pure.
   const [now] = useState(() => Date.now());
+  const timeZone = useDisplayTimezone();
 
   const sheetOpen = editing !== null;
   const isEdit = editing !== null && editing !== "new";
@@ -113,7 +112,7 @@ export function VorsorgeSection({
   }
 
   function openEdit(reminder: MeasurementReminder) {
-    const opened = formFromReminder(reminder, t);
+    const opened = formFromReminder(reminder, t, timeZone);
     setForm(opened);
     setInitialForm(opened);
     setEditing(reminder);
