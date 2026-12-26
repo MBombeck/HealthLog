@@ -67,6 +67,17 @@ export async function findPinConflictRow(
   };
 }
 
+/**
+ * How a take pinned onto `slot` is bound. `USER_PIN` on a row stored on its
+ * own instant is the mark of a dose let go of its slot, so a take at the very
+ * minute of the slot is stored as an ordinary dose of it (`AUTO`, which the
+ * clock binds there anyway). Marked as a pin it read as an extra dose, and the
+ * slot as missed.
+ */
+export function pinSource(slot: Date, takenAt: Date | null) {
+  return slot.getTime() === takenAt?.getTime() ? "AUTO" : "USER_PIN";
+}
+
 /** The wire form of an occupied pin, for a 422 `meta` or a bulk entry. */
 export function pinConflictWire(conflict: PinConflict) {
   return {

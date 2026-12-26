@@ -32,6 +32,7 @@ import {
 import {
   findPinConflictRow,
   pinConflictWire,
+  pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
 import { resolveTakeSlotForExistingRow } from "@/lib/medications/scheduling/existing-row-slot";
 import { moveRowToSlot } from "@/lib/medications/scheduling/slot-move";
@@ -264,7 +265,7 @@ async function resolveEditAttribution(
         };
       }
       resolvedScheduledFor = forced;
-      attributionSource = "USER_PIN";
+      attributionSource = pinSource(forced, nextSkipped ? null : nextTakenAt);
     } else if (
       (data.forceSlotInstant === null || takenOrSkippedChanged) &&
       nextTakenAt !== null &&
@@ -304,6 +305,14 @@ async function resolveEditAttribution(
       attributionSource = "AUTO";
     }
     // skip / pending edits leave `scheduledFor` on the existing anchor.
+  } else if (
+    !nextSkipped &&
+    resolvedScheduledFor.getTime() === nextTakenAt?.getTime() &&
+    ctx.event.scheduledFor.getTime() !== ctx.event.takenAt?.getTime()
+  ) {
+    // A pinned dose corrected to the minute it names is no released one
+    // (`pinSource`); one released before stays so.
+    attributionSource = "AUTO";
   }
   return { ok: true, resolvedScheduledFor, attributionSource };
 }

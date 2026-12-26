@@ -15,6 +15,8 @@ import {
   TZ,
   eventPut,
   perMedPost,
+  readLedger,
+  statusPost,
 } from "./medication-dose-state-fixtures";
 
 vi.mock("@/lib/notifications/medication-intake-sync", () => ({
@@ -101,6 +103,7 @@ async function store(
     autoRecorded?: boolean;
     takenVia?: "WEB" | "AUTO" | "INTEGRATION";
     deletedAt?: Date;
+    attributionSource?: "USER_PIN";
   },
 ) {
   const prisma = getPrismaClient();
@@ -359,4 +362,87 @@ it("two takes at once onto one skipped slot leave one dose and one unit gone", a
   expect(rows).toHaveLength(1);
   expect(rows[0].takenAt).toEqual(won[0].takenAt);
   expect(await stock(s)).toBe(STOCK - 1);
+});
+
+/**
+ * A pin stored on its own instant reads as a dose let go of its slot. A take
+ * at the very minute of the slot it is pinned to is an ordinary dose of that
+ * slot, or the slot would read as missed beside an extra dose.
+ */
+describe("a take pinned at the minute of its slot", () => {
+  const ON_THE_MINUTE = {
+    takenAt: MORNING.toISOString(),
+    forceSlotInstant: MORNING.toISOString(),
+  };
+  const lateTake = { takenAt: TAKEN_AT, takenVia: "WEB" as const };
+
+  const writes: Array<[string, (s: Setup) => Promise<unknown>]> = [
+    ["the single route", (s) => perMedPost(s.medId, ON_THE_MINUTE)],
+    ["the batch", (s) => bulk({ medicationId: s.medId, ...ON_THE_MINUTE })],
+    [
+      "an edit that moves an extra dose",
+      async (s) => {
+        const extra = await store(s, { scheduledFor: TAKEN_AT, ...lateTake });
+        return eventPut(s.medId, extra.id, ON_THE_MINUTE);
+      },
+    ],
+    [
+      "an edit of the dose on the slot",
+      async (s) => {
+        const late = await store(s, { scheduledFor: MORNING, ...lateTake });
+        return eventPut(s.medId, late.id, ON_THE_MINUTE);
+      },
+    ],
+    [
+      "an edit that names the slot as scheduledFor",
+      async (s) => {
+        const late = await store(s, {
+          scheduledFor: MORNING,
+          attributionSource: "USER_PIN",
+          ...lateTake,
+        });
+        return eventPut(s.medId, late.id, {
+          takenAt: MORNING.toISOString(),
+          scheduledFor: MORNING.toISOString(),
+        });
+      },
+    ],
+    [
+      "the status route",
+      async (s) => {
+        const open = await store(s, { scheduledFor: MORNING });
+        return statusPost({
+          intakeId: open.id,
+          status: "taken",
+          ...ON_THE_MINUTE,
+        });
+      },
+    ],
+  ];
+
+  it.each(writes)("counts for the slot through %s", async (_route, write) => {
+    const s = await setup();
+    await write(s);
+    const today = (await readLedger(s.medId, MORNING)).filter(
+      (r) => Math.abs(new Date(r.at).getTime() - MORNING.getTime()) < 60_000,
+    );
+    expect(today).toEqual([
+      expect.objectContaining({ kind: "slot", status: "taken_on_time" }),
+    ]);
+    expect(await liveRows(s)).toHaveLength(1);
+  });
+
+  it("an extra dose let go at that minute stays an extra dose", async () => {
+    const s = await setup();
+    const res = await perMedPost(s.medId, {
+      takenAt: MORNING.toISOString(),
+      extraDose: true,
+    });
+    expect(res.status).toBe(201);
+    const kinds = (await readLedger(s.medId, MORNING))
+      .filter((r) => r.at === MORNING.toISOString())
+      .map((r) => r.kind)
+      .sort();
+    expect(kinds).toEqual(["ad_hoc", "slot"]);
+  });
 });

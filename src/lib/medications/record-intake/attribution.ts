@@ -23,6 +23,7 @@ import type { SessionUser } from "@/lib/auth/session-user";
 import {
   findPinConflictRow,
   pinConflictWire,
+  pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
 import {
   resolveForcedSlotForWrite,
@@ -133,7 +134,8 @@ async function attributePin(
       meta: pinConflictWire(held),
     };
   }
-  return { kind: "attributed", canonicalSlot, attributionSource: "USER_PIN" };
+  const attributionSource = pinSource(canonicalSlot, resolvedTakenAt ?? null);
+  return { kind: "attributed", canonicalSlot, attributionSource };
 }
 
 async function attributeTake(

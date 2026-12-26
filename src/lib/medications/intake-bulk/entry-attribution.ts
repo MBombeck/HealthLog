@@ -12,6 +12,7 @@ import type { SessionUser } from "@/lib/auth/session-user";
 import {
   findPinConflictRow,
   pinConflictWire,
+  pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
 import {
   resolveForcedSlotForWrite,
@@ -83,7 +84,7 @@ async function attributePin(
   }
   return {
     canonicalSlot,
-    attributionSource: "USER_PIN",
+    attributionSource: pinSource(canonicalSlot, entry.takenAt ?? null),
     heldByAnotherDose: false,
   };
 }
