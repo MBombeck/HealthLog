@@ -112,7 +112,7 @@ describe("<DeviceScoreTile> gating", () => {
     const html = render(
       <DeviceScoreTile
         type="SLEEP_EFFICIENCY"
-        summary={summary({ count: 12, latest: 91, mean: 88 })}
+        summary={summary({ count: 12, latest: 91, avg30: 88 })}
         title="Sleep efficiency"
         icon={() => null}
         unit="%"
@@ -130,7 +130,7 @@ describe("<DeviceScoreTile> gating", () => {
     const html = render(
       <DeviceScoreTile
         type="DAY_STRAIN"
-        summary={summary({ count: 2, latest: 9, mean: 8 })}
+        summary={summary({ count: 2, latest: 9, avg30: 8 })}
         title="Day strain"
         icon={() => null}
       />,
@@ -175,9 +175,9 @@ describe("<SleepApneaSection>", () => {
   it("shows only what the device reports: use as a duration, the rest with its unit", () => {
     analyticsMock.mockReturnValue(
       analyticsWith({
-        PAP_USAGE: summary({ count: 9, latest: 432, mean: 401 }),
-        PAP_AHI: summary({ count: 9, latest: 1.84, mean: 2.2 }),
-        PAP_PRESSURE: summary({ count: 1, latest: 9.8, mean: 9.8 }),
+        PAP_USAGE: summary({ count: 9, latest: 432, avg30: 401 }),
+        PAP_AHI: summary({ count: 9, latest: 1.84, avg30: 2.2 }),
+        PAP_PRESSURE: summary({ count: 1, latest: 9.8, avg30: 9.8 }),
       }),
     );
     const html = render(<SleepApneaSection />);
@@ -188,6 +188,33 @@ describe("<SleepApneaSection>", () => {
     expect(html).toContain("1.8");
     expect(html).toContain("cmH₂O");
     expect(html).not.toContain('data-metric="PAP_LEAK"');
+  });
+});
+
+describe("the 30-day average of a tile", () => {
+  it("is the last 30 days, not every reading there is", () => {
+    const html = render(
+      <DeviceScoreTile
+        type="PAP_USAGE"
+        title="CPAP usage"
+        icon={() => null}
+        summary={summary({ count: 8, latest: 480, mean: 300, avg30: 480 })}
+      />,
+    );
+    expect(html).toContain("30-day average 8h");
+    expect(html).not.toContain("5h");
+  });
+
+  it("is left out without a reading in the last 30 days", () => {
+    const html = render(
+      <DeviceScoreTile
+        type="PAP_USAGE"
+        title="CPAP usage"
+        icon={() => null}
+        summary={summary({ count: 8, latest: 480, mean: 300 })}
+      />,
+    );
+    expect(html).not.toContain('data-slot="device-score-mean"');
   });
 });
 
@@ -203,7 +230,7 @@ describe("<SleepQualitySection> data-gating", () => {
   it("renders only the metrics that have readings", () => {
     analyticsMock.mockReturnValue(
       analyticsWith({
-        SLEEP_EFFICIENCY: summary({ count: 20, latest: 92, mean: 90 }),
+        SLEEP_EFFICIENCY: summary({ count: 20, latest: 92, avg30: 90 }),
         SLEEP_SCORE: summary({ count: 0 }),
       }),
     );
@@ -243,8 +270,8 @@ describe("<RecoverySection> data-gating", () => {
   it("renders a canonical chart block for the present signal", () => {
     analyticsMock.mockReturnValue(
       analyticsWith({
-        DAY_STRAIN: summary({ count: 14, latest: 12, mean: 11 }),
-        RECOVERY_SCORE: summary({ count: 14, latest: 66, mean: 60 }),
+        DAY_STRAIN: summary({ count: 14, latest: 12, avg30: 11 }),
+        RECOVERY_SCORE: summary({ count: 14, latest: 66, avg30: 60 }),
         ANS_CHARGE: summary({ count: 0 }),
       }),
     );
@@ -270,7 +297,7 @@ describe("<ResilienceTile> on the recovery surface", () => {
   it("stays hidden when there is no resilience reading", () => {
     analyticsMock.mockReturnValue(
       analyticsWith({
-        DAY_STRAIN: summary({ count: 14, latest: 12, mean: 11 }),
+        DAY_STRAIN: summary({ count: 14, latest: 12, avg30: 11 }),
         RESILIENCE: summary({ count: 0 }),
       }),
     );
@@ -282,7 +309,7 @@ describe("<ResilienceTile> on the recovery surface", () => {
     analyticsMock.mockReturnValue(
       analyticsWith({
         // latest ordinal 4 → "strong"; mean 3 → above the recent average.
-        RESILIENCE: summary({ count: 9, latest: 4, mean: 3 }),
+        RESILIENCE: summary({ count: 9, latest: 4, avg30: 3 }),
       }),
     );
     const html = render(<RecoverySection />);
@@ -298,7 +325,7 @@ describe("<ResilienceTile> on the recovery surface", () => {
   it("shows the calm learning note while the series is still sparse", () => {
     analyticsMock.mockReturnValue(
       analyticsWith({
-        RESILIENCE: summary({ count: 2, latest: 3, mean: 3 }),
+        RESILIENCE: summary({ count: 2, latest: 3, avg30: 3 }),
       }),
     );
     const html = render(<RecoverySection />);
@@ -312,7 +339,7 @@ describe("<ResilienceTile> on the recovery surface", () => {
     analyticsMock.mockReturnValue(
       analyticsWith({
         SLEEP_DURATION: summary({ count: 10 }),
-        RESILIENCE: summary({ count: 9, latest: 2, mean: 2 }),
+        RESILIENCE: summary({ count: 9, latest: 2, avg30: 2 }),
       }),
     );
     const html = render(<RecoverySection />);

@@ -25,7 +25,7 @@ import { TileHeader } from "@/components/insights/tile-header";
  * but no page renders it. These metrics are deliberately OUTSIDE the
  * `metric-status-registry` (they're vendor-rolled-up scores, not signals the
  * app re-derives), so they carry no `<MetricStatusCard>`. This tile is the
- * surface for them: a title, the latest reading, the trailing-window mean, and
+ * surface for them: a title, the latest reading, the mean of the last 30 days, and
  * a small sparkline — server-authoritative throughout (it reads the stored
  * `summaries[type]` slice; it never recomputes).
  *
@@ -45,7 +45,7 @@ import { TileHeader } from "@/components/insights/tile-header";
 export interface DeviceScoreTileProps {
   /** The MeasurementType backing the readout + sparkline. */
   type: string;
-  /** The stored summary slice for `type` (count / latest / mean). */
+  /** The stored summary slice for `type` (count / latest / avg30). */
   summary: DataSummary | null | undefined;
   /** Localized tile title (e.g. the `measurements.type*` label). */
   title: string;
@@ -98,7 +98,7 @@ export function DeviceScoreTile({
   if (count === 0) return null;
 
   const latest = summary?.latest ?? null;
-  const mean = summary?.mean ?? null;
+  const average = summary?.avg30 ?? null;
   const isLearning = count < learningThreshold;
 
   const fmt = (value: number) => {
@@ -167,12 +167,12 @@ export function DeviceScoreTile({
                 userTimezone={user?.timezone}
               />
             </div>
-            {mean != null ? (
+            {average != null ? (
               <p
                 data-slot="device-score-mean"
                 className="text-muted-foreground text-xs"
               >
-                {t("insights.deviceScore.average", { value: fmt(mean) })}
+                {t("insights.deviceScore.average", { value: fmt(average) })}
                 {resolvedUnit ? ` ${resolvedUnit}` : ""}
               </p>
             ) : null}
