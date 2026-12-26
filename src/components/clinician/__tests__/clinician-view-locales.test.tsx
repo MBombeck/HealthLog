@@ -374,8 +374,10 @@ describe("<ClinicianView> numbers follow the owner's locale", () => {
 
   it("says of a paused injection that it is paused, not a current dose", () => {
     // The last drug of the block, up to the side effects under it.
-    const row =
-      text("en").match(/Liraglutide([^]*?)Side effects logged/)?.[1] ?? "";
+    const tally = getServerTranslator("en").t(
+      "doctorReport.glp1SideEffectsTitle",
+    );
+    const row = text("en").split("Liraglutide")[1]?.split(tally)[0] ?? "";
     expect(row).toMatch(/Course since[^]*Paused since/);
     expect(row).not.toContain("Current dose");
   });
