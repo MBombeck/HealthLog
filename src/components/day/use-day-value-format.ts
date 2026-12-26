@@ -8,6 +8,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { measurementUnitLabel } from "@/lib/measurements/unit-label";
+import { durationEntryUnit } from "@/lib/measurements/entry-units";
 import { getUnitForType } from "@/lib/measurements/unit-map";
 import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 
@@ -62,8 +63,8 @@ export function useDayValueFormat() {
     (row: Pick<DayValue, "type" | "unit">, raw: number): string => {
       const canonical = isCanonicalUnit(row);
       const shown = canonical ? units.toDisplay(row.type, raw) : raw;
-      if (row.type === "SLEEP_DURATION" && canonical) {
-        return formatDurationMinutes(shown, t);
+      if (durationEntryUnit(row.type) !== null && canonical) {
+        return formatDurationMinutes(raw, t);
       }
       if (isWholeNumberMetric(row.type)) {
         return fmt.number(Math.round(shown), 0);
@@ -80,7 +81,7 @@ export function useDayValueFormat() {
 
   const unitFor = useCallback(
     (row: Pick<DayValue, "type" | "unit">): string => {
-      if (row.type === "SLEEP_DURATION") return "";
+      if (durationEntryUnit(row.type) !== null) return "";
       // A device score reads in points, as on its chart.
       if (row.unit === "score") return t("insights.deviceScore.unitScore");
       return isCanonicalUnit(row)

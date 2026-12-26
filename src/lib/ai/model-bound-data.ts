@@ -18,6 +18,9 @@
  *     form, recomposed from the other pillars
  *     (`analytics/score/model-bound.ts`).
  *
+ * What a sleep apnea device reports for a night (`PAP_TYPES`) is on the list
+ * so that no model comments on a pressure or a mask.
+ *
  * Life events sit in the day section list for the same reason
  * (`MODEL_EXCLUDED_DAY_SECTIONS`). AUDIT-C is not on this list: it belongs to
  * the life circumstances, whose sections reach the Coach only when the person
@@ -31,13 +34,19 @@
  * `model-bound-data-guard.test.ts` holds both.
  */
 import { MODEL_EXCLUDED_DAY_SECTIONS } from "@/lib/day/contract";
+import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import { INSTRUMENT_MEASUREMENT_TYPE } from "@/lib/mental-health/instruments";
 import type { ScorePillarId } from "@/lib/analytics/score/types";
 
-/** Measurement types that never reach a model: the questionnaire totals. */
-export const MODEL_EXCLUDED_MEASUREMENT_TYPES: ReadonlySet<string> = new Set(
-  Object.values(INSTRUMENT_MEASUREMENT_TYPE),
-);
+/**
+ * Measurement types that never reach a model: the questionnaire totals, and
+ * what a sleep apnea device reports. A model handed a pressure or a residual
+ * index would comment on the therapy, and that is not HealthLog's to do.
+ */
+export const MODEL_EXCLUDED_MEASUREMENT_TYPES: ReadonlySet<string> = new Set([
+  ...Object.values(INSTRUMENT_MEASUREMENT_TYPE),
+  ...PAP_TYPES,
+]);
 
 /**
  * Health score pillars that never reach a model, in a score or on their own:

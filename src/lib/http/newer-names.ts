@@ -1,6 +1,6 @@
 /**
  * Names 1.51 added to lists that shipped apps already draw: readiness parts,
- * nutrient codes, screen-time measurement types. A released app has no word
+ * nutrient codes, screen-time and sleep apnea measurement types. A released app has no word
  * for them and shows the raw id ("sleepDebt", "trans_fat") or "Unknown
  * metric", and no later server release can teach it one.
  *
@@ -13,6 +13,7 @@ import {
   namedByClient,
 } from "@/lib/dashboard/widgets/held-kinds";
 import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
+import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import type { ServerFeature } from "@/lib/server-features";
 
 /** The feature keys a client names to get the newer rows of each list. */
@@ -20,6 +21,7 @@ export const NEWER_NAME_FEATURES = [
   "insights.readiness-night-parts",
   "nutrients.meal-codes",
   "health-connect.screen-time",
+  "sleep.pap-nights",
 ] as const satisfies readonly ServerFeature[];
 
 export type NewerNameFeature = (typeof NEWER_NAME_FEATURES)[number];
@@ -38,14 +40,18 @@ export function readsNewerNames(
 
 /**
  * The measurement types the caller has no word for: it would list them as
- * "Unknown metric", three rows a day. The list, its aggregate and "delete all
- * matching" leave the same ones out, so a delete takes only what was shown.
+ * "Unknown metric", several rows a day. The list, its aggregate and "delete
+ * all matching" leave the same ones out, so a delete takes only what was
+ * shown.
  */
 export function heldMeasurementTypes(
   auth: { authMethod: "cookie" | "bearer" },
   request: Request,
-): (typeof SCREEN_TIME_FIGURES)[number][] {
-  return readsNewerNames(auth, request, "health-connect.screen-time")
-    ? []
-    : [...SCREEN_TIME_FIGURES];
+): ((typeof SCREEN_TIME_FIGURES)[number] | (typeof PAP_TYPES)[number])[] {
+  return [
+    ...(readsNewerNames(auth, request, "health-connect.screen-time")
+      ? []
+      : SCREEN_TIME_FIGURES),
+    ...(readsNewerNames(auth, request, "sleep.pap-nights") ? [] : PAP_TYPES),
+  ];
 }

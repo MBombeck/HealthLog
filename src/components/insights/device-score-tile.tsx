@@ -7,6 +7,8 @@ import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useTranslations } from "@/lib/i18n/context";
 import { resolveIntlLocale } from "@/lib/format-locale";
+import { formatDurationMinutes } from "@/lib/i18n/duration";
+import { durationEntryUnit } from "@/lib/measurements/entry-units";
 import type { DataSummary } from "@/lib/analytics/trends";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { LearningGate } from "@/components/ui/learning-gate";
@@ -82,7 +84,15 @@ export function DeviceScoreTile({
   const transform = unitDisplay.isTransformed(type)
     ? unitDisplay.transformFor(type)
     : null;
-  const resolvedUnit = transform ? transform.displayUnit : unit;
+  // Without a unit of its own a tile names the type's, in the reader's words.
+  const chartUnit = unit ?? unitDisplay.unitFor(type);
+  // A type typed in as a duration reads as one ("7 h 32 min").
+  const isDuration = durationEntryUnit(type) !== null;
+  const resolvedUnit = isDuration
+    ? undefined
+    : transform
+      ? transform.displayUnit
+      : chartUnit;
 
   const count = summary?.count ?? 0;
   if (count === 0) return null;
@@ -91,14 +101,15 @@ export function DeviceScoreTile({
   const mean = summary?.mean ?? null;
   const isLearning = count < learningThreshold;
 
-  const fmt = (value: number) =>
-    (transform ? unitDisplay.toDisplay(type, value) : value).toLocaleString(
-      resolveIntlLocale(locale),
-      {
-        minimumFractionDigits: fractionDigits,
-        maximumFractionDigits: fractionDigits,
-      },
-    );
+  const fmt = (value: number) => {
+    if (isDuration) return formatDurationMinutes(value, t);
+    return (
+      transform ? unitDisplay.toDisplay(type, value) : value
+    ).toLocaleString(resolveIntlLocale(locale), {
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    });
+  };
 
   return (
     <Card
@@ -149,7 +160,7 @@ export function DeviceScoreTile({
                 embedded
                 types={[type]}
                 title={title}
-                unit={resolvedUnit ?? ""}
+                unit={transform ? transform.displayUnit : chartUnit}
                 mini
                 valueScale={transform ? transform.factor : undefined}
                 valueOffset={transform ? (transform.offset ?? 0) : undefined}

@@ -855,13 +855,21 @@ export function deletedInHealthLogResponse(errorCode: string) {
  * The header a native client names the newer rows it can show in
  * (`http/newer-names.ts`), documented on each route that holds some back.
  */
-export function newerNamesHeader(feature: NewerNameFeature, rows: string) {
+export function newerNamesHeader(
+  feature: NewerNameFeature,
+  rows: string,
+  /** A second key the route asks for, with the rows it holds back. */
+  also?: readonly [feature: NewerNameFeature, rows: string],
+) {
+  const second = also
+    ? ` Without \`${also[0]}\` it leaves out ${also[1]}, for the same reason.`
+    : "";
   return z.object({
     [HERO_ITEM_KINDS_HEADER]: z
       .string()
       .optional()
       .describe(
-        `Bearer only. Comma-separated names the client knows. Without \`${feature}\` among them this route leaves out ${rows}, which apps released before 1.51 cannot name. The web always gets them.`,
+        `Bearer only. Comma-separated names the client knows. Without \`${feature}\` among them this route leaves out ${rows}, which apps released before 1.51 cannot name.${second} The web always gets them.`,
       ),
   });
 }

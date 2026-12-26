@@ -159,6 +159,9 @@ export const SOURCE_PRIORITY_METRIC_KEYS = [
   "stressLevel",
   "trainingReadiness",
   "acuteTrainingLoad",
+  // The four figures of a sleep apnea device. A night can be typed in, sent
+  // by the person's own script and read from a file; it counts once.
+  "sleepApnea",
 ] as const;
 
 export type SourcePriorityMetricKey =
@@ -546,6 +549,9 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
   // producer, and a hand-typed correction outranks it like everywhere else.
   trainingReadiness: ["MANUAL", "EXTERNAL", "MCP", "TELEGRAM"],
   acuteTrainingLoad: ["MANUAL", "EXTERNAL", "MCP", "TELEGRAM"],
+  // The hand entry says what the person means the night to hold; the script
+  // brings it every morning, a file now and then.
+  sleepApnea: ["MANUAL", "EXTERNAL", "MCP", "TELEGRAM", "IMPORT"],
 };
 
 /**

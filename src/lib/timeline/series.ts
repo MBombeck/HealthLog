@@ -44,6 +44,7 @@ import type { TimelineBucket, TimelineSeries } from "@/lib/day/contract";
 import { prisma } from "@/lib/db";
 import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import { readCanonicalRollupBuckets } from "@/lib/rollups/measurement-read";
+import { isPapType } from "@/lib/sleep/pap-nights";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -341,7 +342,8 @@ async function measurementSeries(args: {
   const start = startOfLocalDayKey(args.from, args.tz);
   const end = startOfLocalDayKey(shiftDateKey(args.to, 1), args.tz);
   let points: SeriesPoint[];
-  // Sleep reads its nights at every length. Weeks and days never read the
+  // Sleep reads its nights at every length, and so do the sleep apnea figures,
+  // one row a night: the rollups may hold one night on two UTC days. Weeks and days never read the
   // rollups: their windows are short (a `day` range is under six weeks), and
   // the rollups cut at UTC midnight.
   if (args.type === "SLEEP_DURATION") {
@@ -349,6 +351,7 @@ async function measurementSeries(args: {
   } else if (
     args.bucket !== "week" &&
     args.bucket !== "day" &&
+    !isPapType(args.type) &&
     readsRollups(args.from, args.to)
   ) {
     const bucket = args.bucket;

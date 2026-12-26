@@ -38,6 +38,7 @@ import {
   SLEEP_RATING_TYPE,
   sleepRatingExternalId,
 } from "@/lib/sleep/rating-levels";
+import { papNightExternalId } from "@/lib/sleep/pap-nights";
 import { userDayKey } from "@/lib/tz/format";
 
 /** Both unique identities of a row, as it would be filed under `HRV_RMSSD`. */
@@ -269,7 +270,8 @@ async function restoredTimeZone(ctx: RestoreContext): Promise<string> {
 }
 
 /**
- * The person's own night ratings keep their key.
+ * Readings keyed on their night keep their key: the person's own night
+ * ratings, and what a sleep apnea device reports (`pap-nights.ts`).
  *
  * A rating is a MANUAL `SLEEP_QUALITY_SELF` row keyed on its night
  * (`sleep-rating:<wake day>`, `src/lib/sleep/rating.ts`), and the night card,
@@ -283,24 +285,40 @@ async function restoredTimeZone(ctx: RestoreContext): Promise<string> {
  * second row of the same night keeps no key rather than colliding with the
  * first on the unique index.
  */
-function ratingKeyRestorer(
+function nightKeyRestorer(
   tz: string,
 ): (measurement: BackupMeasurement) => BackupMeasurement {
   const keyed = new Set<string>();
   return (measurement) => {
-    if (
-      measurement.type !== SLEEP_RATING_TYPE ||
-      (measurement.source ?? "MANUAL") !== "MANUAL" ||
-      measurement.externalId !== undefined ||
-      measurement.deletedAt != null
-    ) {
+    if (measurement.externalId !== undefined || measurement.deletedAt != null) {
       return measurement;
     }
-    const externalId = sleepRatingExternalId(
-      userDayKey(new Date(measurement.measuredAt), tz),
-    );
-    if (keyed.has(externalId)) return measurement;
-    keyed.add(externalId);
+    const source = measurement.source ?? "MANUAL";
+    const measuredAt = new Date(measurement.measuredAt);
+    const externalId =
+      measurement.type === SLEEP_RATING_TYPE && source === "MANUAL"
+        ? sleepRatingExternalId(userDayKey(measuredAt, tz))
+        : papNightExternalId(
+            {
+              type: measurement.type,
+              measuredAt,
+              timeZone: measurement.timeZone,
+            },
+            tz,
+          );
+    if (externalId === null) return measurement;
+    const key = `${measurement.type}|${source}|${externalId}`;
+    if (keyed.has(key)) {
+      // After a journey two nights can end on days of one name; the store
+      // tells them apart by the instant (`pap-night-store.ts`).
+      return measurement.type === SLEEP_RATING_TYPE
+        ? measurement
+        : {
+            ...measurement,
+            externalId: `${externalId}:${measuredAt.toISOString()}`,
+          };
+    }
+    keyed.add(key);
     return { ...measurement, externalId };
   };
 }
@@ -465,7 +483,7 @@ export async function restoreMeasurements(ctx: RestoreContext): Promise<void> {
   const measurementBatchSize = 1_000;
   const isExpiredTombstone = await expiredTombstoneFilter(ctx);
   const { isShadowedLegacyRmssd } = ctx.measurementPrepass;
-  const withRatingKey = ratingKeyRestorer(await restoredTimeZone(ctx));
+  const withRatingKey = nightKeyRestorer(await restoredTimeZone(ctx));
   // Tokens are not part of a backup; the ones the account holds now decide
   // which token links come back.
   const ownTokenIds = new Set(

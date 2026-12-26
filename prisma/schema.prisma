@@ -2124,6 +2124,14 @@ enum MeasurementType {
   MODERATE_ACTIVITY_MINUTES // minutes — the day's moderate-intensity minutes: Garmin `intensityMinutes.moderate`, Withings `getactivity` moderate. One row per day and source, never summed across sources.
   VIGOROUS_ACTIVITY_MINUTES // minutes — the day's vigorous-intensity minutes: Garmin `intensityMinutes.vigorous`, Withings `getactivity` intense. One row per day and source.
   SLEEP_QUALITY_SELF // score — the person's own rating of a night, 1 (very poor) to 5 (very good), the quality item of the Consensus Sleep Diary. One MANUAL row per wake day, `externalId` `sleep-rating:<YYYY-MM-DD>`, overwritten by a new rating (`src/lib/sleep/rating.ts`). Never part of a score.
+  // Sleep apnea therapy: what the device (CPAP, APAP, bilevel) reports for a
+  // night, never derived here. One row per night, type and source under
+  // `externalId` `pap-night:<YYYY-MM-DD>`, the day of waking
+  // (`src/lib/sleep/pap-nights.ts`). A missing row is an unknown night.
+  PAP_USAGE // minutes — how long the device delivered therapy that night. 0 only when the device says so.
+  PAP_AHI // events/h — the device's own apnea-hypopnea index, counted from its flow signal per hour of use, not a sleep-lab AHI.
+  PAP_LEAK // L/min — the leak the device reports; makers differ (unintended or total leak, median or 95th percentile).
+  PAP_PRESSURE // cmH2O — the pressure the device reports for the night (set, median or 95th percentile, as the maker shows it).
 
   @@map("measurement_type")
 }

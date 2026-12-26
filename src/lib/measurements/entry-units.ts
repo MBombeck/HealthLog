@@ -37,6 +37,7 @@ export const MINUTES_PER_HOUR = 60;
  */
 const DURATION_ENTRY_UNIT: Readonly<Record<string, DurationFieldUnit>> = {
   SLEEP_DURATION: "h",
+  PAP_USAGE: "h",
 };
 
 /** The duration unit a type's entry field asks in, or null for a plain number. */
@@ -50,6 +51,7 @@ export function durationEntryUnit(type: string): DurationFieldUnit | null {
  */
 const ENTRY_TO_CANONICAL_FACTOR: Readonly<Record<string, number>> = {
   SLEEP_DURATION: MINUTES_PER_HOUR,
+  PAP_USAGE: MINUTES_PER_HOUR,
 };
 
 /**

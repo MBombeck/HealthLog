@@ -206,6 +206,10 @@ hand-authored.
 | `SLEEP_CONSISTENCY`              | percent (0–100)      |
 | `SLEEP_DISTURBANCE_COUNT`        | count                |
 | `BREATHING_DISTURBANCES`         | count                |
+| `PAP_USAGE`                      | minutes              |
+| `PAP_AHI`                        | events/h             |
+| `PAP_LEAK`                       | L/min                |
+| `PAP_PRESSURE`                   | cmH2O                |
 | `ACTIVITY_STEPS`                 | count                |
 | `FLIGHTS_CLIMBED`                | count                |
 | `WALKING_RUNNING_DISTANCE`       | metres               |

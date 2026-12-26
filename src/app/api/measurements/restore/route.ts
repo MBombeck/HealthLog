@@ -29,6 +29,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { bloodPressureSiblings } from "@/lib/measurements/blood-pressure-reading";
+import { GAVE_UP_ITS_NIGHT } from "@/lib/sleep/pap-night-store";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 const MAX_IDS_PER_BATCH = 200;
@@ -82,7 +83,13 @@ async function postRestore(request: NextRequest): Promise<Response> {
   // at another moment, stays deleted.
   const { affected, count } = await prisma.$transaction(async (tx) => {
     const selected = await tx.measurement.findMany({
-      where: { id: { in: ids }, userId: user.id, deletedAt: { not: null } },
+      where: {
+        id: { in: ids },
+        userId: user.id,
+        deletedAt: { not: null },
+        // A sleep apnea value whose night has another entry by now stays gone.
+        NOT: GAVE_UP_ITS_NIGHT,
+      },
       select: {
         id: true,
         type: true,

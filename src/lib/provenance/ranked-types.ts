@@ -31,6 +31,10 @@ export const PROVENANCE_TYPES = [
   "BASAL_ENERGY_BURNED",
   "WALKING_RUNNING_DISTANCE",
   "FLIGHTS_CLIMBED",
+  "PAP_USAGE",
+  "PAP_AHI",
+  "PAP_LEAK",
+  "PAP_PRESSURE",
 ] as const;
 
 export type ProvenanceType = (typeof PROVENANCE_TYPES)[number];

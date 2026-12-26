@@ -216,6 +216,11 @@ export const measurementTypeEnum = z.enum([
   "SCREEN_TIME",
   "SCREEN_TIME_EVENING",
   "PHONE_UNLOCKS",
+  // What a sleep apnea device reports for a night (`@/lib/sleep/pap-nights`).
+  "PAP_USAGE",
+  "PAP_AHI",
+  "PAP_LEAK",
+  "PAP_PRESSURE",
 ]);
 
 /**

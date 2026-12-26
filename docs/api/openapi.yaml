@@ -6386,6 +6386,10 @@ paths:
               - SCREEN_TIME
               - SCREEN_TIME_EVENING
               - PHONE_UNLOCKS
+              - PAP_USAGE
+              - PAP_AHI
+              - PAP_LEAK
+              - PAP_PRESSURE
         - in: query
           name: from
           schema:
@@ -6517,13 +6521,15 @@ paths:
           schema:
             description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
               route leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
-              given (from the rows, an `aggregate` and `meta.total`), which apps released before 1.51 cannot name. The
-              web always gets them.
+              given (from the rows, an `aggregate` and `meta.total`), which apps released before 1.51 cannot name.
+              Without `sleep.pap-nights` it leaves out `PAP_USAGE`, `PAP_AHI`, `PAP_LEAK` and `PAP_PRESSURE` in the same
+              way, for the same reason. The web always gets them.
             type: string
           description: Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
             route leaves out the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is given
-            (from the rows, an `aggregate` and `meta.total`), which apps released before 1.51 cannot name. The web
-            always gets them.
+            (from the rows, an `aggregate` and `meta.total`), which apps released before 1.51 cannot name. Without
+            `sleep.pap-nights` it leaves out `PAP_USAGE`, `PAP_AHI`, `PAP_LEAK` and `PAP_PRESSURE` in the same way, for
+            the same reason. The web always gets them.
       responses:
         "200":
           description: Measurement page.
@@ -6553,6 +6559,19 @@ paths:
         `NamedSleepStageEntry`.
 
 
+        Sleep apnea nights (since v1.51): `PAP_USAGE` (minutes), `PAP_AHI` (events/h), `PAP_LEAK` (L/min) and
+        `PAP_PRESSURE` (cmH2O) hold one value per night and source. `measuredAt` is the end of the therapy, and its
+        local day, the day of waking, is the night; the row carries it as `externalId` `pap-night:<YYYY-MM-DD>`. Sending
+        the same night again replaces the value and answers 200, not 409. A stored night keeps its key and its day when
+        the account changes its time zone. A note stays unless the entry brings one, and under a `measurements:write`
+        token a stored note is never replaced. A night the person corrected by hand (`recordingMethod` `MANUAL` on an
+        `EXTERNAL` row) is not written over by such a token: the answer is 200 with the row as it stands. A night the
+        person deleted answers 409 to a token; inside an array it is left out, named in `meta.skipped`, and the rest is
+        written, with 409 only when nothing is left. Two sources of one night count once, by the source order
+        `sleepApnea` (a hand entry first by default). A night that was never sent is unknown, not a night without the
+        mask; send a usage of 0 only when the device reports it.
+
+
         Also reachable with a narrow `measurements:write` Bearer, which is the supported way to push readings from a
         scale, a watch bridge or a home-automation rule. That credential is confined to its owner's own record — a
         request carrying the account selector is refused 403 before any sharing grant is read, however the record is
@@ -6576,8 +6595,10 @@ paths:
                     $ref: "#/components/schemas/CreateMeasurementRequest"
       responses:
         "200":
-          description: "Named sleep-stage body only: the segment was already stored (`status: duplicate`) or a stored one was
-            corrected in place (`status: updated`). Every other body answers 201 or an error, as before."
+          description: "Nothing new was added. For a named sleep-stage body the segment was already stored (`status: duplicate`)
+            or a stored one was corrected in place (`status: updated`). For sleep apnea figures (`PAP_*`) every night in
+            the body was stored before and holds the new value or, corrected by hand, the value it had; the answer has
+            the shape of the 201. Every other body answers 201 or an error."
           content:
             application/json:
               schema:
@@ -6679,11 +6700,14 @@ paths:
       summary: Update a measurement
       description: "Edits a row. A value change on a row owned by a connected source is refused with 409
         `measurement.update.server_owned_source`; a timestamp collision with an existing row is refused with 409
-        `measurement.duplicate_timestamp`. `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE` reading from
-        any source, and `null` clears it; sent for any other type it is refused with 422
-        `measurement.update.glucose_context_not_glucose`. A `SLEEP_QUALITY_SELF` row (the night rating) takes another
-        whole level only: a fractional value or a new `measuredAt` is refused with 422
-        `measurement.update.night_rating`; another night is rated through `PUT /api/sleep/rating`."
+        `measurement.duplicate_timestamp`. A sleep apnea figure (`PAP_*`) keeps its night until `measuredAt` leaves that
+        day; moved to a night with a live value it is refused with the same 409, and a deleted value gives its night up.
+        A changed value or time on a `PAP_*` row of a script or a file sets `recordingMethod` to `MANUAL`.
+        `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE` reading from any source, and `null` clears it;
+        sent for any other type it is refused with 422 `measurement.update.glucose_context_not_glucose`. A
+        `SLEEP_QUALITY_SELF` row (the night rating) takes another whole level only: a fractional value or a new
+        `measuredAt` is refused with 422 `measurement.update.night_rating`; another night is rated through `PUT
+        /api/sleep/rating`."
       parameters:
         - in: path
           name: id
@@ -6918,12 +6942,14 @@ paths:
             description: "Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
               route leaves out readings of `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
               given (never counted, never deleted: the list did not show them), which apps released before 1.51 cannot
-              name. The web always gets them."
+              name. Without `sleep.pap-nights` it leaves out `PAP_USAGE`, `PAP_AHI`, `PAP_LEAK` and `PAP_PRESSURE` in
+              the same way, for the same reason. The web always gets them."
             type: string
           description: "Bearer only. Comma-separated names the client knows. Without `health-connect.screen-time` among them this
             route leaves out readings of `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is
             given (never counted, never deleted: the list did not show them), which apps released before 1.51 cannot
-            name. The web always gets them."
+            name. Without `sleep.pap-nights` it leaves out `PAP_USAGE`, `PAP_AHI`, `PAP_LEAK` and `PAP_PRESSURE` in the
+            same way, for the same reason. The web always gets them."
         - *a9
       requestBody:
         required: true
@@ -7788,6 +7814,10 @@ paths:
               - SCREEN_TIME
               - SCREEN_TIME_EVENING
               - PHONE_UNLOCKS
+              - PAP_USAGE
+              - PAP_AHI
+              - PAP_LEAK
+              - PAP_PRESSURE
             description: The metric.
           required: true
           description: The metric.
@@ -7960,6 +7990,10 @@ paths:
               - SCREEN_TIME
               - SCREEN_TIME_EVENING
               - PHONE_UNLOCKS
+              - PAP_USAGE
+              - PAP_AHI
+              - PAP_LEAK
+              - PAP_PRESSURE
             description: The metric.
           required: true
           description: The metric.
@@ -12403,6 +12437,29 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                sleepApnea:
+                  maxItems: 17
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - MANUAL
+                      - WITHINGS
+                      - IMPORT
+                      - APPLE_HEALTH
+                      - COMPUTED
+                      - WHOOP
+                      - FITBIT
+                      - NIGHTSCOUT
+                      - POLAR
+                      - OURA
+                      - TELEGRAM
+                      - MCP
+                      - GOOGLE_HEALTH
+                      - STRAVA
+                      - EXTERNAL
+                      - HEALTH_CONNECT
+                      - GARMIN
                 metricPriority:
                   type: object
                   properties:
@@ -12936,6 +12993,29 @@ paths:
                           - HEALTH_CONNECT
                           - GARMIN
                     acuteTrainingLoad:
+                      maxItems: 17
+                      type: array
+                      items:
+                        type: string
+                        enum:
+                          - MANUAL
+                          - WITHINGS
+                          - IMPORT
+                          - APPLE_HEALTH
+                          - COMPUTED
+                          - WHOOP
+                          - FITBIT
+                          - NIGHTSCOUT
+                          - POLAR
+                          - OURA
+                          - TELEGRAM
+                          - MCP
+                          - GOOGLE_HEALTH
+                          - STRAVA
+                          - EXTERNAL
+                          - HEALTH_CONNECT
+                          - GARMIN
+                    sleepApnea:
                       maxItems: 17
                       type: array
                       items:
@@ -36440,7 +36520,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 146
+              maxItems: 150
               type: array
               items:
                 type: string
@@ -36503,7 +36583,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 146
+              maxItems: 150
               type: array
               items:
                 type: string
@@ -37508,6 +37588,10 @@ components:
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
+            - PAP_USAGE
+            - PAP_AHI
+            - PAP_LEAK
+            - PAP_PRESSURE
         value:
           type: number
         measuredAt:
@@ -37987,6 +38071,10 @@ components:
         - SCREEN_TIME
         - SCREEN_TIME_EVENING
         - PHONE_UNLOCKS
+        - PAP_USAGE
+        - PAP_AHI
+        - PAP_LEAK
+        - PAP_PRESSURE
       description: DB-stored measurement category. v1.4.23 added 7 Apple Health values (HRV, resting HR, active energy,
         flights, walking/running distance, VO2 max, body temperature).
     MeasurementSource:
@@ -39963,6 +40051,10 @@ components:
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
+            - PAP_USAGE
+            - PAP_AHI
+            - PAP_LEAK
+            - PAP_PRESSURE
         biomarkerId:
           type: string
           minLength: 1
@@ -40545,7 +40637,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 146
+          maxItems: 150
           type: array
           items:
             type: string
@@ -56216,6 +56308,7 @@ components:
               - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
+              - sleep.pap-nights
               - nutrients.meal-codes
               - mental-health.wording
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
@@ -56562,17 +56655,26 @@ components:
             sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
             follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
             included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a token can
-            bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
-            (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names this key in the
-            X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response language:
-            show it as given, never the code. `mental-health.wording`: GET /api/mental-health/wording?locale= (an app
-            language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI
-            word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by
-            group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked
-            for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and
-            the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9
-            items[8] shows the crisis card whatever the total."
+            X-HealthLog-Hero-Item-Kinds. `sleep.pap-nights`: What a sleep apnea device (CPAP, APAP, bilevel) reports for
+            a night, four measurement types with one value a night each: PAP_USAGE (minutes), PAP_AHI (events/h, the
+            device's own index), PAP_LEAK (L/min) and PAP_PRESSURE (cmH2O). POST /api/measurements takes them alone or
+            as an array with measuredAt at the end of the therapy; its local day names the night, the row carries
+            externalId pap-night:<YYYY-MM-DD>, and the same night sent again replaces the value (200 instead of 201). A
+            night without a row is unknown, never a night without the mask. The report leaves form their own group
+            sleepApnea, GET /api/measurement-categories their own category sleepApnea. Over Bearer GET /api/measurements
+            without a type (rows, aggregate and total) and POST /api/measurements/delete-matching leave the four types
+            out unless the request names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they
+            always come. No model and no MCP client receives them. `nutrients.meal-codes`: The nutrient codes a Health
+            Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat
+            (g) and energy_from_fat (kcal). Over Bearer GET /api/nutrients sends their rows only when the request names
+            this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the
+            response language: show it as given, never the code. `mental-health.wording`: GET
+            /api/mental-health/wording?locale= (an app language, required; 422 otherwise) answers { language,
+            instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated, source (validated
+            entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9, functional.
+            language is the language the text is in, not the one asked for: zh-CN answers en. Behind the mentalHealth
+            module, READ on mind for a shared record. Show the text and the attribution as given, and say so beside an
+            entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever the total."
       required:
         - version
         - buildSha
@@ -57557,6 +57659,10 @@ components:
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
                   - SLEEP_QUALITY_SELF
+                  - PAP_USAGE
+                  - PAP_AHI
+                  - PAP_LEAK
+                  - PAP_PRESSURE
               value:
                 type: number
               valueMin:
@@ -58408,6 +58514,10 @@ components:
                             - MODERATE_ACTIVITY_MINUTES
                             - VIGOROUS_ACTIVITY_MINUTES
                             - SLEEP_QUALITY_SELF
+                            - PAP_USAGE
+                            - PAP_AHI
+                            - PAP_LEAK
+                            - PAP_PRESSURE
                         - type: "null"
                     biomarkerName:
                       anyOf:
@@ -61560,6 +61670,10 @@ components:
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
                   - SLEEP_QUALITY_SELF
+                  - PAP_USAGE
+                  - PAP_AHI
+                  - PAP_LEAK
+                  - PAP_PRESSURE
               fromAt:
                 anyOf:
                   - type: string
@@ -62240,6 +62354,10 @@ components:
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
                   - SLEEP_QUALITY_SELF
+                  - PAP_USAGE
+                  - PAP_AHI
+                  - PAP_LEAK
+                  - PAP_PRESSURE
               dateKey:
                 type: string
                 pattern: ^\d{4}-\d{2}-\d{2}$
@@ -63629,6 +63747,10 @@ components:
                       - MODERATE_ACTIVITY_MINUTES
                       - VIGOROUS_ACTIVITY_MINUTES
                       - SLEEP_QUALITY_SELF
+                      - PAP_USAGE
+                      - PAP_AHI
+                      - PAP_LEAK
+                      - PAP_PRESSURE
                   - type: "null"
               intervalDays:
                 anyOf:
@@ -63888,6 +64010,10 @@ components:
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
                   - SLEEP_QUALITY_SELF
+                  - PAP_USAGE
+                  - PAP_AHI
+                  - PAP_LEAK
+                  - PAP_PRESSURE
               metricSlot:
                 type:
                   - string
@@ -68339,7 +68465,12 @@ components:
       type: object
       properties:
         data:
-          $ref: "#/components/schemas/NamedSleepStageMeasurement"
+          anyOf:
+            - $ref: "#/components/schemas/NamedSleepStageMeasurement"
+            - $ref: "#/components/schemas/MeasurementResource"
+            - type: array
+              items:
+                $ref: "#/components/schemas/MeasurementResource"
         error:
           type: "null"
         meta:
@@ -68347,6 +68478,29 @@ components:
           properties:
             requestId:
               type: string
+            skipped:
+              description: "Values of an array body that were not written because the person deleted them in HealthLog (`PAP_*` only).
+                Final: do not send them again. `data` holds the written rows in request order, without these."
+              type: array
+              items:
+                type: object
+                properties:
+                  index:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                    description: Place of the value in the request array.
+                  type:
+                    $ref: "#/components/schemas/MeasurementType"
+                  reason:
+                    type: string
+                    enum:
+                      - deleted_in_healthlog
+                required:
+                  - index
+                  - type
+                  - reason
+                additionalProperties: false
           additionalProperties: false
       required:
         - data
@@ -68551,6 +68705,29 @@ components:
           properties:
             requestId:
               type: string
+            skipped:
+              description: "Values of an array body that were not written because the person deleted them in HealthLog (`PAP_*` only).
+                Final: do not send them again. `data` holds the written rows in request order, without these."
+              type: array
+              items:
+                type: object
+                properties:
+                  index:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                    description: Place of the value in the request array.
+                  type:
+                    $ref: "#/components/schemas/MeasurementType"
+                  reason:
+                    type: string
+                    enum:
+                      - deleted_in_healthlog
+                required:
+                  - index
+                  - type
+                  - reason
+                additionalProperties: false
           additionalProperties: false
       required:
         - data
@@ -71355,6 +71532,10 @@ components:
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
+            - PAP_USAGE
+            - PAP_AHI
+            - PAP_LEAK
+            - PAP_PRESSURE
         date:
           type: string
           format: date
@@ -71668,6 +71849,10 @@ components:
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
+            - PAP_USAGE
+            - PAP_AHI
+            - PAP_LEAK
+            - PAP_PRESSURE
         from:
           type: string
           format: date
@@ -80790,6 +80975,29 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+        sleepApnea:
+          maxItems: 17
+          type: array
+          items:
+            type: string
+            enum:
+              - MANUAL
+              - WITHINGS
+              - IMPORT
+              - APPLE_HEALTH
+              - COMPUTED
+              - WHOOP
+              - FITBIT
+              - NIGHTSCOUT
+              - POLAR
+              - OURA
+              - TELEGRAM
+              - MCP
+              - GOOGLE_HEALTH
+              - STRAVA
+              - EXTERNAL
+              - HEALTH_CONNECT
+              - GARMIN
         metricPriority:
           type: object
           properties:
@@ -81323,6 +81531,29 @@ components:
                   - HEALTH_CONNECT
                   - GARMIN
             acuteTrainingLoad:
+              maxItems: 17
+              type: array
+              items:
+                type: string
+                enum:
+                  - MANUAL
+                  - WITHINGS
+                  - IMPORT
+                  - APPLE_HEALTH
+                  - COMPUTED
+                  - WHOOP
+                  - FITBIT
+                  - NIGHTSCOUT
+                  - POLAR
+                  - OURA
+                  - TELEGRAM
+                  - MCP
+                  - GOOGLE_HEALTH
+                  - STRAVA
+                  - EXTERNAL
+                  - HEALTH_CONNECT
+                  - GARMIN
+            sleepApnea:
               maxItems: 17
               type: array
               items:

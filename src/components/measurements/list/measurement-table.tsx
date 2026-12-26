@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { durationEntryUnit } from "@/lib/measurements/entry-units";
 
 import { MEASUREMENT_TYPE_COLORS as TYPE_COLORS } from "../measurement-list-meta";
 
@@ -141,6 +142,8 @@ function MeasurementTableRow({
   // A sleep night is grouped (its chevron opens the stage segments) but
   // reads as a duration with a nap caption, not as a daily total.
   const isSleep = m.type === "SLEEP_DURATION";
+  // Sleep and the use of a sleep apnea device read as a duration.
+  const isDuration = durationEntryUnit(m.type) !== null;
   const reading = rowReading(m, fmt, t, isGrouped);
   // A stable id, so the chevron's `aria-controls` names the panel it opens.
   const drilldownId = `drilldown-desktop-${m.dayKey ?? m.id}`;
@@ -190,10 +193,10 @@ function MeasurementTableRow({
           {/* A reading keeps its native precision (78.4 kg stays 78.4); a
               day total of a cumulative type is a whole number; a night
               reads as a duration ("8h 12m") with its nap caption. */}
-          {isSleep ? (
+          {isDuration ? (
             <>
               {formatDurationMinutes(m.value, t)}
-              <SleepNightCaption m={m} />
+              {isSleep ? <SleepNightCaption m={m} /> : null}
             </>
           ) : (
             <>

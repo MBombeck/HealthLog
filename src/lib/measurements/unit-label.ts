@@ -45,6 +45,8 @@ const TOKEN_UNIT_LABEL_KEYS: Readonly<Record<string, string>> = {
 /** Spelled-out tokens whose symbol every locale reads. */
 const TOKEN_SYMBOLS: Readonly<Record<string, string>> = {
   celsius: "°C",
+  "events/h": "/h",
+  cmH2O: "cmH₂O",
 };
 
 /**

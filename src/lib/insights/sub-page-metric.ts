@@ -51,6 +51,7 @@
 // never considered. `pulse`, `bmi` and `workouts` were flat by historical
 // accident only — they now collapse into their correct group (`heart`,
 // `body`, `activity`) like every sibling metric.
+import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 const SUB_PAGE_METRIC = {
@@ -120,7 +121,8 @@ const SUB_PAGE_METRIC = {
   // cluster as a manual / device physical-fitness signal.
   "grip-strength": ["GRIP_STRENGTH"],
   // ── sleep ──
-  sleep: ["SLEEP_DURATION"],
+  // What a sleep apnea device reports has its section on the sleep page.
+  sleep: ["SLEEP_DURATION", ...PAP_TYPES],
   // v1.10.0 — sleep breathing-disturbance index joins the sleep cluster.
   "breathing-disturbances": ["BREATHING_DISTURBANCES"],
   // ── cardiovascular ──

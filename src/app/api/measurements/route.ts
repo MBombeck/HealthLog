@@ -7,6 +7,7 @@ import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
 import { annotate } from "@/lib/logging/context";
 import {
   apiSuccess,
+  apiSuccessWithMeta,
   apiError,
   getClientIp,
   returnAllZodIssues,
@@ -269,7 +270,11 @@ async function postMeasurement(request: NextRequest) {
     if ("excluded" in created) {
       return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
     }
-    return apiSuccess(created.rows.map(answerRow), 201);
+    const rows = created.rows.map(answerRow);
+    const status = created.replaced ? 200 : 201;
+    return created.skipped.length > 0
+      ? apiSuccessWithMeta(rows, { skipped: created.skipped }, status)
+      : apiSuccess(rows, status);
   }
 
   // Single mode (existing behavior)
@@ -312,7 +317,7 @@ async function postMeasurement(request: NextRequest) {
   if ("excluded" in created) {
     return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
   }
-  return apiSuccess(answerRow(created.row), 201);
+  return apiSuccess(answerRow(created.row), created.replaced ? 200 : 201);
 }
 
 /** A written row as it is answered: the note readable, the write-back resolved. */

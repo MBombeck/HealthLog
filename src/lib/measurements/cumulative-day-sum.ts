@@ -202,6 +202,11 @@ export function metricKeyForType(
       return "trainingReadiness";
     case "ACUTE_TRAINING_LOAD":
       return "acuteTrainingLoad";
+    case "PAP_USAGE":
+    case "PAP_AHI":
+    case "PAP_LEAK":
+    case "PAP_PRESSURE":
+      return "sleepApnea";
     default:
       return cumulativeMetricKey(type);
   }
