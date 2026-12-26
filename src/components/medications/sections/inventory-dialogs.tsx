@@ -382,7 +382,7 @@ function RemainingUnitsField({
         min={0}
         max={item.unitsTotal ?? undefined}
         step="any"
-        required
+        required={item.unitsRemaining != null}
         autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -434,9 +434,9 @@ export function AdjustInventoryDialog({
   const queryClient = useQueryClient();
   // v1.18.3 (iOS#31) — an unknown remaining count (null) pre-fills empty,
   // not the literal "null"; the operator types the corrected figure.
-  const [value, setValue] = useState(
-    item.unitsRemaining == null ? "" : String(item.unitsRemaining),
-  );
+  const initialValue =
+    item.unitsRemaining == null ? "" : String(item.unitsRemaining);
+  const [value, setValue] = useState(initialValue);
   const initialExpiry = toLocalDayInput(item.printedExpiry);
   const initialOpened = toLocalDayInput(item.firstUseAt);
   const [expiry, setExpiry] = useState(initialExpiry);
@@ -451,8 +451,10 @@ export function AdjustInventoryDialog({
   const parsed = Number(value);
   // v1.16.12 — fractional remaining allowed (a ½-tablet dose leaves 29.5).
   // v1.18.3 — when capacity is unknown (null) the only ceiling is finiteness.
+  // An unknown count left empty stays unknown and holds nothing else back.
   const valid =
     unmeasured ||
+    value === initialValue ||
     (value.trim() !== "" &&
       Number.isFinite(parsed) &&
       parsed >= 0 &&
@@ -468,7 +470,7 @@ export function AdjustInventoryDialog({
         // that is not used up after all is a full one again: how much is in
         // it was never known.
         ...(!unmeasured
-          ? { unitsRemaining: parsed }
+          ? value !== initialValue && { unitsRemaining: parsed }
           : usedUp !== wasUsedUp &&
             (usedUp
               ? { markAsUsedUp: true }

@@ -45,6 +45,8 @@ const EDIT_SELECT = {
   startsOn: true,
   oneShot: true,
   _count: { select: { schedules: true } },
+  // A plan's dose sent back unchanged stays as it is stored.
+  schedules: { select: { dose: true } },
 } satisfies Prisma.MedicationSelect;
 
 export type EditableMedication = Prisma.MedicationGetPayload<{

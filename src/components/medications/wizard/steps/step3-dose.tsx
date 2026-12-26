@@ -26,7 +26,7 @@ import { DOSE_UNIT_KEYS, isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
 import { useTranslations } from "@/lib/i18n/context";
 
-import { countedUnits, doseChoice } from "../dose-choice";
+import { countedUnits, doseChoice, formChoice } from "../dose-choice";
 import type { StepProps } from "./step1-name";
 import { OptionalMark } from "@/components/ui/optional-mark";
 
@@ -138,7 +138,7 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
 
       <DeliveryFormField
         value={payload.deliveryForm}
-        onChange={(deliveryForm) => applyPartial({ deliveryForm })}
+        onChange={(deliveryForm) => applyPartial(formChoice(deliveryForm))}
       />
 
       {/* Nobody counts what is in a pack taken by the application. */}

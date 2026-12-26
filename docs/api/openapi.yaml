@@ -11090,6 +11090,16 @@ paths:
           schema:
             type: string
           required: true
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+              leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+              cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+            leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+            cannot name. The web always gets them.
       responses:
         "200":
           description: Era list.
@@ -39793,9 +39803,10 @@ components:
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         unitsRemaining:
-          description: Absolute remaining-unit correction (0–1000, fractional allowed). Clamped server-side to the item's
+          description: "Absolute remaining-unit correction (0–1000, fractional allowed). Clamped server-side to the item's
             `unitsTotal`, or, for a pack of unknown contents (`unitsTotal` null) under a dose that counts, taken as
-            both; the canonical state machine re-derives the state (0 ⇒ USED_UP).
+            both. Under a dose in `applications` a number above 0 only says that it is not empty: a used-up pack is a
+            full one again, any other keeps its count. The canonical state machine re-derives the state (0 ⇒ USED_UP)."
           type: number
           minimum: 0
           maximum: 1000
@@ -56607,11 +56618,12 @@ components:
             null, GET /api/medications/{id}/inventory carries summary null and items with unitsRemaining null until the
             pack is used up (0; send markAsUsedUp true). A pack is recorded without unitsTotal, and its contents stay
             unknown (unitsTotal null, and no stock figure, no days, no notice) also once the dose counts again, until a
-            PATCH sends unitsRemaining, which then counts as both; unitsTotal is served only where a request gave it.
-            Over Bearer all of this comes only when the request names this key in the X-HealthLog-Hero-Item-Kinds
-            header: without it deliveryForm is OTHER, dose (also in GET /api/emergency-card and GET
-            /api/insights/comprehensive) and the dose of each schedule are worded in the response language, unitsTotal
-            is null too, and a PUT that sends deliveryForm OTHER back keeps TOPICAL."
+            PATCH sends unitsRemaining, which then counts as both; under applications a number above 0 only takes a
+            used-up pack back, as a full one; unitsTotal is served only where a request gave it. Over Bearer all of this
+            comes only when the request names this key in the X-HealthLog-Hero-Item-Kinds header: without it
+            deliveryForm is OTHER, dose (also in GET /api/emergency-card and GET /api/insights/comprehensive) and the
+            dose of each schedule and each archived plan are worded in the response language, unitsTotal is null too,
+            and a PUT that sends deliveryForm OTHER back keeps TOPICAL."
       required:
         - version
         - buildSha

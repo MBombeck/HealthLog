@@ -24,10 +24,20 @@ import {
 
 import { GET as readCard } from "@/app/api/emergency-card/route";
 import { GET as readOverview } from "@/app/api/insights/comprehensive/route";
+import { GET as readEras } from "@/app/api/medications/[id]/schedule-revisions/route";
 import { collectDoctorReportData } from "@/lib/doctor-report-data";
 import { buildFhirDocumentBundle } from "@/lib/fhir/build-bundle";
 import { importRecordResource } from "@/lib/import/fhir-bundle/records";
 import { runMedicationLowStockTick } from "@/lib/jobs/medication-low-stock";
+import { textToStream } from "@/lib/import/csv-stream";
+import { importMedicationsCsv } from "@/lib/import/medications-csv";
+import { medicationsCsvQuerySchema } from "@/lib/validations/record-import";
+import type { MedicationDetailSnapshot } from "@/components/medications/detail/medication-detail-tabs";
+import { snapshotToWizardPayload } from "@/components/medications/detail/snapshot-wizard-payload";
+import {
+  buildCreateBody,
+  hydrateWizardPayload,
+} from "@/components/medications/wizard/wizard-payload";
 import { selectionFromLeaves } from "@/lib/report-selection/selection";
 import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 
@@ -211,6 +221,138 @@ describe("an edit", () => {
   });
 });
 
+/**
+ * A dose somebody typed as "1 Anwendung" before the unit existed counts one
+ * unit from the pack. Only a text that says something else is read as the
+ * unit; the stored one sent back with every save is not.
+ */
+describe("a dose typed in words before the unit existed", () => {
+  const plan = { windowStart: "08:00", windowEnd: "09:00" };
+  const supply = {
+    stockUnitsRemaining: 30,
+    stockDosesRemaining: 30,
+    runwayDays: 30,
+  };
+
+  async function createTyped() {
+    const { id } = await createCream({
+      dose: "1 tube",
+      schedules: [{ ...plan, dose: "1 tube" }],
+    });
+    // What 1.50 stored; a new entry is read as the unit.
+    const dose = "1 Anwendung";
+    await prisma.medication.update({ where: { id }, data: { dose } });
+    await prisma.medicationSchedule.updateMany({
+      where: { medicationId: id },
+      data: { dose },
+    });
+    await call(addPack, "POST", PACKS, "web", { id }, { unitsTotal: 30 });
+    return id;
+  }
+
+  it.each(["web", "currentApp", "olderApp"] as const)(
+    "stays as stored when the %s sends it back with a new name",
+    async (reader) => {
+      const id = await createTyped();
+      const shown = await read(id, reader);
+      expect(shown).toMatchObject({ dose: "1 Anwendung", ...supply });
+
+      const saved = await save(id, reader, {
+        name: "Renamed",
+        dose: shown.dose,
+        schedules: [{ ...plan, dose: shown.schedules[0].dose }],
+      });
+      expect(saved.status).toBe(200);
+      expect(await read(id, "web")).toMatchObject({
+        name: "Renamed",
+        dose: "1 Anwendung",
+        schedules: [{ dose: "1 Anwendung" }],
+        ...supply,
+      });
+      // The same plan opens no new era.
+      expect(
+        await prisma.medicationScheduleRevision.count({
+          where: { medicationId: id },
+        }),
+      ).toBe(0);
+    },
+  );
+
+  it("stays when the wizard saves its whole form", async () => {
+    const id = await createTyped();
+    const { data } = await call<MedicationDetailSnapshot>(
+      readMedication,
+      "GET",
+      ONE,
+      "web",
+      { id },
+    );
+    const form = hydrateWizardPayload(snapshotToWizardPayload(data), "UTC");
+    const body = buildCreateBody({ ...form, name: "Renamed" });
+    expect(body.dose).toBe("1 Anwendung");
+    expect((await save(id, "web", { ...body })).status).toBe(200);
+    expect(await read(id, "web")).toMatchObject({
+      name: "Renamed",
+      dose: "1 Anwendung",
+      ...supply,
+    });
+  });
+
+  it("is read as the unit once the text changes", async () => {
+    const id = await createTyped();
+    await save(id, "web", {
+      dose: "2 Anwendungen",
+      schedules: [{ ...plan, dose: "3 Anwendungen" }],
+    });
+    expect(await read(id, "web")).toMatchObject({
+      dose: "2 applications",
+      schedules: [{ dose: "3 applications" }],
+      stockUnitsRemaining: null,
+    });
+  });
+
+  it("is the same medication to a CSV file that names it so", async () => {
+    await createTyped();
+    const { id: userId } = await prisma.user.findFirstOrThrow();
+    const report = await importMedicationsCsv({
+      userId,
+      tz: "UTC",
+      stream: textToStream("name,dose,times\nTest cream,1 Anwendung,08:00"),
+      maxBytes: 10_000,
+      query: medicationsCsvQuerySchema.parse({
+        name: "0",
+        dose: "1",
+        times: "2",
+        dryRun: "0",
+      }),
+    });
+    expect(report).toMatchObject({ inserted: 0, duplicates: 1 });
+  });
+});
+
+describe("the archived plans", () => {
+  it("word the dose for an older app", async () => {
+    const { id } = await createCream();
+    await save(id, "web", {
+      schedules: [{ windowStart: "20:00", windowEnd: "21:00" }],
+    });
+    const doses = async (reader: Reader) =>
+      (
+        await call<{ revisions: { entries: { dose: string }[] }[] }>(
+          readEras,
+          "GET",
+          "/api/medications/{id}/schedule-revisions",
+          reader,
+          { id },
+        )
+      ).data.revisions.flatMap((era) => era.entries.map((entry) => entry.dose));
+    expect(await doses("olderApp")).toEqual(["2\u00a0Anwendungen"]);
+    for (const reader of ["web", "currentApp"] as const) {
+      expect(await doses(reader)).toEqual(["2 applications"]);
+    }
+  });
+});
+
 describe("the supply of a medication dosed in applications", () => {
   it("claims nothing it does not know, before and after a dose", async () => {
     const { id } = await createCream();
@@ -284,6 +426,42 @@ describe("the supply of a medication dosed in applications", () => {
       { markAsUsedUp: true },
     );
     expect(edited.data).toMatchObject({ state: "USED_UP", unitsRemaining: 0 });
+  });
+
+  it("takes a used-up pack back as a full one, whatever number says so", async () => {
+    const { id } = await createCream();
+    const { data: pack } = await call<Pack>(
+      addPack,
+      "POST",
+      PACKS,
+      "web",
+      { id },
+      { unitsTotal: 30 },
+    );
+    const patch = (body: Record<string, unknown>) =>
+      call<Pack>(
+        editPack,
+        "PATCH",
+        "/api/medications/{id}/inventory/{itemId}",
+        "currentApp",
+        { id, itemId: pack.id },
+        body,
+      );
+    await patch({ markAsUsedUp: true });
+    expect((await patch({ unitsRemaining: 1 })).data).toMatchObject({
+      state: "ACTIVE",
+      unitsRemaining: null,
+    });
+    // Once the dose counts, that 1 must not read as one gram left.
+    await save(id, "web", { dose: "2 g", unitsPerDose: 2 });
+    expect(await read(id, "web")).toMatchObject({
+      stockUnitsRemaining: 30,
+      stockDosesRemaining: 15,
+      runwayDays: 15,
+    });
+    const dispatch = vi.fn();
+    await runMedicationLowStockTick(prisma, new Date(), { dispatch });
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("asks for the contents of a pack recorded without any", async () => {

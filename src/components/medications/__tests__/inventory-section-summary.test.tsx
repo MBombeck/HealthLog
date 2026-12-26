@@ -123,6 +123,8 @@ describe("<InventorySection> — summary availability", () => {
     expect(html).toContain("1 Packung");
     expect(html).toContain("Unbekannt");
     expect(html).not.toMatch(/0 von|Dosen übrig/);
+    // No notice comes while the stock is unknown, so none is announced.
+    expect(html).not.toContain('data-slot="inventory-low-stock-link"');
   });
 
   it("only expired stock ⇒ the headline says so instead of '0 of 0'", () => {

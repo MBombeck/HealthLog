@@ -179,8 +179,9 @@ export function medicationCreateBody(
   };
 }
 
+/** A stored "1 Anwendung" is the dose the file's "1 Anwendung" is read as. */
 const identity = (name: string, dose: string) =>
-  `${foldForMatch(name)}|${foldForMatch(dose).replace(/\s+/g, "")}`;
+  `${foldForMatch(name)}|${foldForMatch(storedDoseText(dose)).replace(/\s+/g, "")}`;
 
 export async function importMedicationsCsv(args: {
   userId: string;

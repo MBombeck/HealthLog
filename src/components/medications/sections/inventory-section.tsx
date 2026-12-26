@@ -413,7 +413,7 @@ export function InventorySection({
         {/* `/settings` is not a shared-record destination, so the cross-link
             is withheld under a switch rather than opening onto the "not part
             of what was shared" panel. */}
-        {!inSharedRecord && !unmeasured && (
+        {!inSharedRecord && !countPacks && (
           <div className="py-2">
             <InlineAction asChild tone="muted">
               <Link

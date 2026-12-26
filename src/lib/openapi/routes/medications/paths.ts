@@ -2307,6 +2307,10 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "Returns every archived schedule era (newest first) plus `currentSince`, the instant the live plan took over. The dose-history ledger and compliance tallies already mint past days against these eras; this read powers the Zeitplan-tab history timeline.",
       requestParams: {
         path: z.object({ id: z.string() }),
+        header: newerNamesHeader(
+          "medication.topical",
+          "the dose unit `applications` (worded in the response language)",
+        ),
       },
       responses: {
         ...recordRefusal(),

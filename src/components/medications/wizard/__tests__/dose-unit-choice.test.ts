@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { doseChoice } from "../dose-choice";
+import { doseChoice, formChoice } from "../dose-choice";
 import { extractorToWizardPartial } from "../nl-bridge";
 import { emptyWizardPayload, type WizardPayload } from "../wizard-payload";
 import { stepBlocker } from "../wizard-step-gate";
@@ -29,6 +29,25 @@ describe("the unit application", () => {
     }
     expect(doseChoice(base(), "2", "tablets")).not.toHaveProperty(
       "deliveryForm",
+    );
+  });
+
+  it("takes the skin back with the unit, unless it was chosen", () => {
+    const cream = { ...base(), ...doseChoice(base(), "1", "applications") };
+    const back = { ...cream, ...doseChoice(cream, "1", "tablets") };
+    expect(back.deliveryForm).toBe("ORAL");
+    // Chosen in the field, or stored so: it stays.
+    const chosen = { ...cream, ...formChoice("TOPICAL") };
+    const stored = base({ deliveryForm: "TOPICAL", doseUnit: "applications" });
+    for (const held of [chosen, stored]) {
+      expect({ ...held, ...doseChoice(held, "2", "g") }.deliveryForm).toBe(
+        "TOPICAL",
+      );
+    }
+    // Picked again after the way back, it is somebody's choice as well.
+    const again = { ...back, ...formChoice("TOPICAL") };
+    expect({ ...again, ...doseChoice(again, "2", "g") }.deliveryForm).toBe(
+      "TOPICAL",
     );
   });
 
@@ -58,5 +77,20 @@ describe("the unit application", () => {
     expect(
       extractorToWizardPartial(read, base({ deliveryForm: "OTHER" })),
     ).not.toHaveProperty("deliveryForm");
+  });
+
+  it("keeps the amount a sentence leaves out, or takes one", () => {
+    const read = { doseUnit: "applications" } as const;
+    expect(extractorToWizardPartial(read, base()).doseAmount).toBe("1");
+    expect(
+      extractorToWizardPartial(read, base({ doseAmount: "2" })).doseAmount,
+    ).toBe("2");
+  });
+
+  it("takes the skin back for a sentence that names another unit", () => {
+    const cream = { ...base(), ...doseChoice(base(), "1", "applications") };
+    expect(
+      extractorToWizardPartial({ dose: "2", doseUnit: "tablets" }, cream),
+    ).toMatchObject({ doseUnit: "tablets", deliveryForm: "ORAL" });
   });
 });

@@ -117,7 +117,7 @@ export const updateInventoryItemSchema = z
       .max(1000)
       .optional()
       .describe(
-        "Absolute remaining-unit correction (0–1000, fractional allowed). Clamped server-side to the item's `unitsTotal`, or, for a pack of unknown contents (`unitsTotal` null) under a dose that counts, taken as both; the canonical state machine re-derives the state (0 ⇒ USED_UP).",
+        "Absolute remaining-unit correction (0–1000, fractional allowed). Clamped server-side to the item's `unitsTotal`, or, for a pack of unknown contents (`unitsTotal` null) under a dose that counts, taken as both. Under a dose in `applications` a number above 0 only says that it is not empty: a used-up pack is a full one again, any other keeps its count. The canonical state machine re-derives the state (0 ⇒ USED_UP).",
       ),
     /** Carton labelling — free text, see the schema comment on the model
      *  for why neither is parsed into a structured value. */

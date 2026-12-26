@@ -337,7 +337,7 @@ function medicationUpdateData(edit: MedicationEditWrite) {
   const noteEncrypted = sealMedicationNote(note);
   return {
     ...(name !== undefined && { name }),
-    ...(dose !== undefined && { dose: storedDoseText(dose) }),
+    ...(dose !== undefined && { dose: storedDoseText(dose, [existing.dose]) }),
     ...(treatmentClass !== undefined && { treatmentClass }),
     ...(dosesPerUnit !== undefined && { dosesPerUnit }),
     // Units consumed per dose. Field-by-field; the stamp on

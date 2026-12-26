@@ -291,6 +291,8 @@ export interface WizardPayload extends WizardExtras {
    * selection so the common case needs no extra tap.
    */
   deliveryForm: MedicationDeliveryForm;
+  /** The unit moved the form to the skin; nobody chose it. */
+  formFromUnit?: boolean;
   /**
    * v1.6.0 — doses per pen / vial for inventory math. Empty string =
    * inventory tracking off (maps to `undefined` / NULL on the wire).

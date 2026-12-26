@@ -48,12 +48,19 @@ export function correctedUnits(
   said: number,
   unmeasured: boolean,
 ): { unitsTotal: number; unitsRemaining: number } {
+  if (unmeasured && said > 0) {
+    // Applications do not count, so a number says no more than "not empty".
+    // An emptied pack is a full one again: taken at its word, a "1" would
+    // announce low stock the day the dose names an amount.
+    return stored.unitsRemaining > 0
+      ? stored
+      : { ...stored, unitsRemaining: stored.unitsTotal };
+  }
   if (stored.unitsTotal > 0) {
     return {
       unitsTotal: stored.unitsTotal,
       unitsRemaining: Math.min(said, stored.unitsTotal),
     };
   }
-  // Applications do not count, so a number says no more than "not empty".
   return unmeasured ? stored : { unitsTotal: said, unitsRemaining: said };
 }
