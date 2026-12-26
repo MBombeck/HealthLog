@@ -1645,6 +1645,7 @@ describe("POST /api/medications/intake/bulk — sync checkpoint", () => {
     );
     vi.mocked(prisma.medicationIntakeEvent.create).mockResolvedValue({
       id: "row-1",
+      scheduledFor: new Date("2026-06-15T05:02:00.000Z"),
     } as never);
   });
 
