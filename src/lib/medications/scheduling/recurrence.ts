@@ -192,9 +192,7 @@ export interface Occurrence {
    */
   at: Date;
   /**
-   * The grace-window end instant. Computed from
-   * `reminderGraceMinutes` when set, otherwise from the legacy
-   * `windowEnd - windowStart` span.
+   * The grace-window end instant, by the one rule in `grace.ts`.
    */
   graceUntil: Date;
   /**

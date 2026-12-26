@@ -426,6 +426,7 @@ describe("GET /api/export/medications", () => {
           {
             windowStart: "08:00",
             windowEnd: "09:00",
+            timesOfDay: ["08:00"],
             label: "Morning",
             dose: null,
           },

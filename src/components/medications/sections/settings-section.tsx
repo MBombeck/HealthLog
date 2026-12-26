@@ -79,9 +79,12 @@ export function GraceRow({
   const { t } = useTranslations();
   const fmt = useFormatters();
   const queryClient = useQueryClient();
-  const [graceValue, setGraceValue] = useState(() =>
-    effectiveGraceMinutes(schedules[0] ?? {}),
-  );
+  const [graceValue, setGraceValue] = useState(() => {
+    const primary = schedules[0];
+    return effectiveGraceMinutes(
+      primary ? { ...primary, timesOfDay: primary.timesOfDay } : {},
+    );
+  });
   const [graceBusy, setGraceBusy] = useState(false);
 
   const multiSchedule = schedules.length > 1;

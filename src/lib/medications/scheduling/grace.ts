@@ -17,24 +17,41 @@ import { hhmmToMinutesOrNull } from "@/lib/medications/scheduling/hhmm";
 export const DEFAULT_GRACE_MINUTES = 60;
 
 /**
+ * What the rule reads. A window comes only together with the times of day it
+ * spans, so a caller that leaves them out does not compile.
+ */
+type GraceSchedule = { reminderGraceMinutes?: number | null } & (
+  | { windowStart?: undefined; windowEnd?: undefined }
+  | {
+      windowStart: string | null | undefined;
+      windowEnd: string | null | undefined;
+      timesOfDay: readonly string[] | null | undefined;
+    }
+);
+
+/**
  * The schedule's on-time window in minutes:
  *
  *   - `reminderGraceMinutes` when set on the schedule;
- *   - else the legacy `windowEnd - windowStart` span (an overnight window
- *     wraps to the next day);
+ *   - else, for a schedule with one time of day, the legacy
+ *     `windowEnd - windowStart` span (an overnight window wraps to the next
+ *     day);
  *   - else `DEFAULT_GRACE_MINUTES` (a missing literal, or a single-time
  *     window like "08:00..08:00").
+ *
+ * With several times of day the window only runs from the first to the last:
+ * 08:00 and 20:00 in one row are stored as "08:00..20:00", which says nothing
+ * about how long either dose stays on time.
  */
-export function effectiveGraceMinutes(schedule: {
-  reminderGraceMinutes?: number | null;
-  windowStart?: string | null;
-  windowEnd?: string | null;
-}): number {
+export function effectiveGraceMinutes(schedule: GraceSchedule): number {
   if (
     schedule.reminderGraceMinutes !== null &&
     schedule.reminderGraceMinutes !== undefined
   ) {
     return schedule.reminderGraceMinutes;
+  }
+  if ("timesOfDay" in schedule && new Set(schedule.timesOfDay ?? []).size > 1) {
+    return DEFAULT_GRACE_MINUTES;
   }
   const startMin = hhmmToMinutesOrNull(schedule.windowStart ?? "");
   const endMin = hhmmToMinutesOrNull(schedule.windowEnd ?? "");

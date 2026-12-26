@@ -39292,7 +39292,7 @@ components:
             type: string
             pattern: ^([01]\d|2[0-3]):([0-5]\d)$
         reminderGraceMinutes:
-          description: Reminder grace window in minutes. Caps at 24h. NULL falls back to the legacy `windowEnd - windowStart` span.
+          description: Reminder grace window in minutes. Caps at 24h. NULL falls back to the `windowEnd - windowStart` span of a schedule with one time of day; with several times of day, or without a span, it is 60 minutes.
           type: integer
           minimum: 1
           maximum: 1440
@@ -52599,7 +52599,7 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
-          description: Reminder grace window in minutes. NULL falls back to the legacy `windowEnd - windowStart` span.
+          description: Reminder grace window in minutes. NULL falls back to the `windowEnd - windowStart` span of a schedule with one time of day; with several times of day, or without a span, it is 60 minutes.
         rrule:
           description: RFC 5545 RRULE string (subset). Used for calendar-anchored cadences. **Mutually exclusive with
             `rollingIntervalDays`** — exactly one of the two is non-null on any v1.5+ schedule (or both are null on
@@ -125799,7 +125799,7 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
-          description: Reminder grace window in minutes. NULL falls back to the legacy `windowEnd - windowStart` span.
+          description: Reminder grace window in minutes. NULL falls back to the `windowEnd - windowStart` span of a schedule with one time of day; with several times of day, or without a span, it is 60 minutes.
         rrule:
           description: RFC 5545 RRULE string (subset). Used for calendar-anchored cadences. **Mutually exclusive with
             `rollingIntervalDays`** — exactly one of the two is non-null on any v1.5+ schedule (or both are null on
