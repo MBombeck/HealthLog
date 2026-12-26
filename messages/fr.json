@@ -14649,7 +14649,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "Indice de l’air UE",
+      "airUs": "Indice de l’air É.-U.",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "bon",
+        "fair": "correct",
+        "moderate": "modéré",
+        "poor": "mauvais",
+        "veryPoor": "très mauvais",
+        "extremelyPoor": "extrêmement mauvais"
+      },
+      "usBand": {
+        "good": "bon",
+        "moderate": "modéré",
+        "unhealthySensitive": "mauvais pour les personnes sensibles",
+        "unhealthy": "mauvais pour la santé",
+        "veryUnhealthy": "très mauvais pour la santé",
+        "hazardous": "dangereux"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "{count} micronutriment enregistré",

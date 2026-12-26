@@ -14649,7 +14649,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} mm",
       "inches": "{value} in",
-      "hectopascals": "{value} hPa"
+      "hectopascals": "{value} hPa",
+      "airEuropean": "Luchtindex EU",
+      "airUs": "Luchtindex VS",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "goed",
+        "fair": "redelijk",
+        "moderate": "matig",
+        "poor": "slecht",
+        "veryPoor": "zeer slecht",
+        "extremelyPoor": "extreem slecht"
+      },
+      "usBand": {
+        "good": "goed",
+        "moderate": "matig",
+        "unhealthySensitive": "ongezond voor gevoelige groepen",
+        "unhealthy": "ongezond",
+        "veryUnhealthy": "zeer ongezond",
+        "hazardous": "gevaarlijk"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "{count} micronutriënt vastgelegd",

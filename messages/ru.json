@@ -14649,7 +14649,26 @@
       "fahrenheit": "{value} °F",
       "millimetres": "{value} мм",
       "inches": "{value} дюйм.",
-      "hectopascals": "{value} гПа"
+      "hectopascals": "{value} гПа",
+      "airEuropean": "Индекс воздуха ЕС",
+      "airUs": "Индекс воздуха США",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "хороший",
+        "fair": "приемлемый",
+        "moderate": "умеренный",
+        "poor": "плохой",
+        "veryPoor": "очень плохой",
+        "extremelyPoor": "крайне плохой"
+      },
+      "usBand": {
+        "good": "хороший",
+        "moderate": "умеренный",
+        "unhealthySensitive": "вредный для чувствительных групп",
+        "unhealthy": "вредный",
+        "veryUnhealthy": "очень вредный",
+        "hazardous": "опасный"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "Записан {count} микронутриент",

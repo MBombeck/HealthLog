@@ -142,6 +142,26 @@ describe("PUT /api/dashboard/chart-overlay-prefs — 422 multi-issue (v1.4.43 W6
   });
 });
 
+describe("PUT /api/dashboard/chart-overlay-prefs — resting line (#1943)", () => {
+  it("refuses a value that is no switch, and an unknown field", async () => {
+    const base = {
+      showTrendIndicator: false,
+      showTrendArrow: false,
+      showTargetRange: false,
+    };
+    for (const extra of [
+      { showRestingHeartRate: "no" },
+      { showRestingLine: false },
+    ]) {
+      const res = await PUT(
+        putReq({ chartKey: "pulse", prefs: { ...base, ...extra } }),
+      );
+      expect(res.status).toBe(422);
+    }
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
 describe("PUT /api/dashboard/chart-overlay-prefs — night timeline lines (#1419)", () => {
   const BASE = {
     showTrendIndicator: false,

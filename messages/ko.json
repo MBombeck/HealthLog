@@ -14649,7 +14649,26 @@
       "fahrenheit": "{value}°F",
       "millimetres": "{value}mm",
       "inches": "{value}in",
-      "hectopascals": "{value}hPa"
+      "hectopascals": "{value}hPa",
+      "airEuropean": "유럽 대기 지수",
+      "airUs": "미국 대기 지수",
+      "airValue": "{value}, {band}",
+      "europeanBand": {
+        "good": "좋음",
+        "fair": "양호",
+        "moderate": "보통",
+        "poor": "나쁨",
+        "veryPoor": "매우 나쁨",
+        "extremelyPoor": "극히 나쁨"
+      },
+      "usBand": {
+        "good": "좋음",
+        "moderate": "보통",
+        "unhealthySensitive": "민감군에 해로움",
+        "unhealthy": "해로움",
+        "veryUnhealthy": "매우 해로움",
+        "hazardous": "위험"
+      }
     },
     "nutrients": {
       "micronutrientsOne": "미량영양소 {count}개 기록됨",
