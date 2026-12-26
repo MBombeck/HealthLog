@@ -48,7 +48,7 @@ const ctx: McpAuthContext = {
 
 describe("a failing tool", () => {
   it("tells the model a fixed sentence, a code and the request id, and logs the cause", async () => {
-    const server = createMcpServer(ctx);
+    const server = createMcpServer(ctx, "UTC");
     const client = new Client({ name: "failure-test", version: "1.0.0" });
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(serverSide), client.connect(clientSide)]);

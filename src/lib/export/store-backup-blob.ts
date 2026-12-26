@@ -70,7 +70,7 @@ const STORE_IDLE_TIMEOUT = "10min";
 
 export interface StoreBackupBlobInput {
   userId: string;
-  /** `DataBackup.type`: `WEEKLY_AUTO` for the scheduled and manual pass. */
+  /** `DataBackup.type`; the pass writes the two in `data-backup-policy.ts`. */
   type: string;
   /**
    * The account the copy belongs to, when it is known only once the producer

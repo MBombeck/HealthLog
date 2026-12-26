@@ -1,10 +1,10 @@
 /**
  * The one writer of an in-database account copy.
  *
- * The weekly pass and the copy a data wipe takes first both store the whole
- * record through here, so the two cannot drift into different shapes: what an
- * admin restores after a wipe is exactly what the weekly copy would have been
- * at that moment.
+ * The backup pass and the copies a data wipe and a restore take first all
+ * store the whole record through here, so they cannot drift into different
+ * shapes: what an admin restores after a wipe is exactly what the weekly copy
+ * would have been at that moment.
  *
  * Streamed, compressed, then encrypted (the record contains sensitive health
  * information), and stored a piece at a time. Nothing between the database

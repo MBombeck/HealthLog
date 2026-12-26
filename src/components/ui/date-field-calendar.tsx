@@ -21,6 +21,7 @@ export function DateFieldCalendar({
   selected,
   onSelect,
   disabled,
+  today,
   defaultMonth,
   span,
 }: {
@@ -28,6 +29,8 @@ export function DateFieldCalendar({
   selected: Date | undefined;
   onSelect: (date: Date | undefined) => void;
   disabled: Matcher[] | undefined;
+  /** The day the calendar marks as today, as a local date. */
+  today: Date | undefined;
   defaultMonth: Date;
   /** The months a month and year select may jump between; none pages only. */
   span?: { startMonth: Date; endMonth: Date };
@@ -40,6 +43,7 @@ export function DateFieldCalendar({
       selected={selected}
       onSelect={onSelect}
       disabled={disabled}
+      today={today}
       defaultMonth={defaultMonth}
       locale={resolveDateFnsLocale(appLocale)}
       captionLayout={span ? "dropdown" : "label"}

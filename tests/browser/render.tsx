@@ -5,7 +5,8 @@
  * real TanStack `QueryClient`. The signed-in account is seeded into that
  * client under `queryKeys.authMe()`, exactly where `useAuth` reads it once
  * `/api/auth/me` has answered, so a component that asks for the account gets
- * it without a request. Everything else a component fetches goes through the
+ * it without a request, and its zone is mirrored as `fetchMe` mirrors it, so
+ * times show and are read in the zone of the profile. Everything else a component fetches goes through the
  * network and is answered by `stubFetch()` from `./fetch-stub`.
  *
  * The app stylesheet is loaded by `setup.ts` for every browser test, so
@@ -26,6 +27,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/context";
 import { loadMessages } from "@/lib/i18n/load-locale";
 import { queryKeys } from "@/lib/query-keys";
+import { storeTimezone } from "@/lib/timezone-mirror";
 
 /** A signed-in account with every preference at its default. */
 export function authUser(overrides: Partial<AuthUser> = {}): AuthUser {
@@ -96,7 +98,11 @@ export async function renderWithApp(
   { locale = "en", user = {}, queryClient }: RenderWithAppOptions = {},
 ): Promise<AppRender> {
   const client = queryClient ?? testQueryClient();
-  if (user !== null) client.setQueryData(queryKeys.authMe(), authUser(user));
+  if (user !== null) {
+    const account = authUser(user);
+    client.setQueryData(queryKeys.authMe(), account);
+    storeTimezone(account.timezone);
+  }
   if (locale !== "en") await loadMessages(locale);
   const screen = await render(
     <QueryClientProvider client={client}>

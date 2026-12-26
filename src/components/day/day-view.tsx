@@ -7,9 +7,9 @@ import { ChevronLeft, ChevronRight, MessageCircle, X } from "lucide-react";
 
 import {
   CAPTURE_KIND_ORDER,
-  CapturePicker,
   visibleCaptureKinds,
-} from "@/components/layout/capture-picker";
+} from "@/components/layout/capture-kinds";
+import { CapturePicker } from "@/components/layout/capture-picker.lazy";
 import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";

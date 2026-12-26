@@ -7,7 +7,7 @@
  *     is idempotent on a replay, and refuses an implausible / out-of-range pair
  *     without persisting anything.
  *   - the rich-read explicit `{from,to}` date range reads the rollup tier the
- *     trailing windows use and filters to the requested span — exercised end to
+ *     trailing windows use, by the days it names — exercised end to
  *     end through `compareMetric` (which seeds real DAY rollups via the measure
  *     write core).
  *   - v1.39.3: `search` finds visits, conditions and documents through the
@@ -268,8 +268,44 @@ describe("compareMetric — explicit {from,to} range over real rollups", () => {
     expect(res.mode).toBe("window_vs_window");
     expect(res.a?.mean).toBe(82);
     expect(res.b?.mean).toBe(84);
-    expect(res.a?.from).toBe(from);
+    // The span read: the whole day `from` names, onwards.
+    expect(res.a?.from).toBe(`${from.slice(0, 10)}T00:00:00.000Z`);
     expect(res.delta?.mean).toBe(2);
+  });
+
+  it("reads the days of a range that ended long ago, and only those", async () => {
+    const user = await makeUser("old-range");
+    const dayMs = 24 * 60 * 60 * 1000;
+    const at = (daysAgo: number) => {
+      const d = new Date(Date.now() - daysAgo * dayMs);
+      d.setUTCHours(12, 0, 0, 0);
+      return d;
+    };
+    // One reading a day for forty days, each a tenth above the day before.
+    const value = (daysAgo: number) => 80 + (340 - daysAgo) / 10;
+    for (let daysAgo = 340; daysAgo > 300; daysAgo -= 1) {
+      await logMcpMeasurement({
+        userId: user.id,
+        type: "WEIGHT",
+        value: value(daysAgo),
+        measuredAt: at(daysAgo),
+        idempotencyKey: `old-${daysAgo}`,
+      });
+    }
+    const range = {
+      from: `${at(330).toISOString().slice(0, 10)}T00:00:00Z`,
+      to: `${at(326).toISOString().slice(0, 10)}T23:59:59Z`,
+    };
+    const res = await compareMetric(user.id, {
+      metric: "weight",
+      range,
+      rangeB: range,
+    });
+    expect(res.a?.count).toBe(5);
+    expect(res.a?.windowDays).toBe(5);
+    expect(res.a?.mean).toBeCloseTo(value(328), 6);
+    expect(res.a?.min).toBeCloseTo(value(330), 6);
+    expect(res.a?.max).toBeCloseTo(value(326), 6);
   });
 });
 

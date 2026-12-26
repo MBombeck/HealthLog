@@ -4,6 +4,7 @@ import { CUMULATIVE_DAY_SUM_TYPES } from "@/lib/measurements/cumulative-day-sum"
 import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
 import { formatReadingOrigin } from "@/lib/measurements/reading-origin";
 import { MEASUREMENT_SOURCES } from "@/lib/measurements/sources";
+import { localDayWindow } from "@/lib/tz/local-day";
 
 type Translate = ReturnType<typeof useTranslations>["t"];
 
@@ -158,23 +159,20 @@ export function measurementOriginDetail(
 export const MEASUREMENT_SOURCE_OPTIONS = MEASUREMENT_SOURCES;
 
 /**
- * A date input's `YYYY-MM-DD` as the offset-bearing ISO datetime the list's
- * `from` / `to` params need: `from` at the local start of the day, `to` at
- * its local end, so a single-day range returns the whole day.
+ * A date input's `YYYY-MM-DD` as the ISO datetime the `from` / `to` params
+ * need: the first and the last millisecond of that day in `timeZone`, the
+ * zone the rows are shown in, so a single-day range is that whole day.
  */
 export function dayBoundaryIso(
   day: string,
   boundary: "start" | "end",
+  timeZone: string,
 ): string | undefined {
-  if (!day) return undefined;
-  const [y, m, d] = day.split("-").map(Number);
-  if (!y || !m || !d) return undefined;
-  const date =
-    boundary === "start"
-      ? new Date(y, m - 1, d, 0, 0, 0, 0)
-      : new Date(y, m - 1, d, 23, 59, 59, 999);
-  if (Number.isNaN(date.getTime())) return undefined;
-  return date.toISOString();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return undefined;
+  const { dayStart, dayEnd } = localDayWindow(day, timeZone);
+  return (
+    boundary === "start" ? dayStart : new Date(dayEnd.getTime() - 1)
+  ).toISOString();
 }
 
 /**

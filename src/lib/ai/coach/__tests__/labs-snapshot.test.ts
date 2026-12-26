@@ -184,6 +184,23 @@ describe("buildLabsSnapshotBlock with a named marker", () => {
       biomarker: { ...altMarker },
     });
 
+  it("puts the asked marker first, whatever else its name is part of", async () => {
+    prismaMock.biomarker.findMany.mockResolvedValue([altMarker]);
+    const ratio = panelRow(1, true);
+    prismaMock.labResult.findMany.mockResolvedValue([
+      // Same day and out of range, which leads every other list.
+      { ...ratio, biomarker: { ...ratio.biomarker, name: "ALT/AST ratio" } },
+      altRow(30, "2026-06-01T06:04:00.000Z"),
+    ]);
+    const block = await buildLabsSnapshotBlock("user_1", NOW, undefined, {
+      analyte: "ALT",
+    });
+    expect(block!.recent.map((r) => r.analyte)).toEqual([
+      "ALT",
+      "ALT/AST ratio",
+    ]);
+  });
+
   it("reads 'ALT (GPT)' as the account's marker 'ALT', with its history", async () => {
     prismaMock.biomarker.findMany.mockResolvedValue([altMarker]);
     prismaMock.labResult.findMany.mockResolvedValue([

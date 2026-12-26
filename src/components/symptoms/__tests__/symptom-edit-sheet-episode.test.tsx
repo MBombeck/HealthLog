@@ -152,18 +152,18 @@ describe("<EditSymptomEventSheet> illness link", () => {
 
 describe("linkableEpisodes / effectiveEpisodeId", () => {
   it("admits open episodes and resolved ones whose span holds the time", () => {
-    const ids = (at: string, keep: string | null = null) =>
+    const ids = (at: string | null, keep: string | null = null) =>
       linkableEpisodes([MIGRAINE, COLD, FLU], at, keep).map((e) => e.id);
-    expect(ids("2026-08-05T09:00")).toEqual(["migraine", "cold"]);
-    expect(ids("2026-09-01T09:00")).toEqual(["migraine"]);
+    expect(ids("2026-08-05T09:00:00Z")).toEqual(["migraine", "cold"]);
+    expect(ids("2026-09-01T09:00:00Z")).toEqual(["migraine"]);
     // Before the cold began: not the cold's.
-    expect(ids("2026-07-31T09:00")).toEqual(["migraine"]);
-    expect(ids("2026-09-01T09:00", "flu")).toEqual(["migraine", "flu"]);
-    expect(ids("not a time")).toEqual([]);
+    expect(ids("2026-07-31T09:00:00Z")).toEqual(["migraine"]);
+    expect(ids("2026-09-01T09:00:00Z", "flu")).toEqual(["migraine", "flu"]);
+    expect(ids(null)).toEqual([]);
   });
 
   it("drops a choice the time has moved away from", () => {
-    const options = linkableEpisodes([MIGRAINE, COLD], "2026-09-01T09:00");
+    const options = linkableEpisodes([MIGRAINE, COLD], "2026-09-01T09:00:00Z");
     expect(effectiveEpisodeId("cold", options)).toBeNull();
     expect(effectiveEpisodeId("migraine", options)).toBe("migraine");
     expect(effectiveEpisodeId(null, options)).toBeNull();

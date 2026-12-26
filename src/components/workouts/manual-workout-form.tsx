@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAuth } from "@/hooks/use-auth";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
@@ -32,7 +32,6 @@ import {
   refetchInactiveDailyReads,
   workoutDependentKeys,
 } from "@/lib/query-keys";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   buildManualWorkoutEntry,
   emptyManualWorkoutDraft,
@@ -84,10 +83,15 @@ interface ManualWorkoutFormProps {
 }
 
 /** A past day's start for the draft: that day at the current clock time. */
-function pastDayStart(defaultDate: string | undefined): string {
+function pastDayStart(
+  timeZone: string,
+  defaultDate: string | undefined,
+): string {
   if (!defaultDate) return "";
-  const value = localDateTimeValue(defaultDate);
-  return value.slice(0, 10) === localDateTimeValue().slice(0, 10) ? "" : value;
+  const value = localDateTimeValue(timeZone, defaultDate);
+  return value.slice(0, 10) === localDateTimeValue(timeZone).slice(0, 10)
+    ? ""
+    : value;
 }
 
 interface BatchResult {
@@ -145,22 +149,21 @@ export function ManualWorkoutForm({
 }: ManualWorkoutFormProps) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
   const { preference } = useUnitDisplay();
-  const timezone = user?.timezone || DEFAULT_TIMEZONE;
+  const timezone = useFormTimezone();
 
-  // Minted once per opened form and sent with every submit, so a second tap
-  // or a retried request lands as a duplicate rather than a second row, and
-  // a submit after an edit updates the row the first submit stored.
-  // An edit sends the stored row's own id instead.
+  // One id per opened form, so a second tap lands as a duplicate and not as a
+  // second row. An edit sends the stored row's own id instead.
   const [externalId] = useState(
     () => edit?.externalId ?? newManualWorkoutExternalId(),
   );
+  // Held with the zone: its text is only the stored start in that zone.
+  const [original] = useState(edit?.original);
   const [initialDraft] = useState<ManualWorkoutDraft>(
     () =>
-      edit?.original.draft ?? {
+      original?.draft ?? {
         ...emptyManualWorkoutDraft(),
-        start: pastDayStart(defaultDate),
+        start: pastDayStart(timezone, defaultDate),
       },
   );
   const [draft, setDraft] = useState<ManualWorkoutDraft>(initialDraft);
@@ -210,7 +213,7 @@ export function ManualWorkoutForm({
       unitPreference: preference,
       externalId,
       now: new Date(),
-      original: edit?.original,
+      original,
     });
     if (!built.ok) {
       setErrors(built.errors);
@@ -321,6 +324,7 @@ export function ManualWorkoutForm({
         label={t("insights.workouts.manual.startLabel")}
       >
         <DateTimeField
+          timeZone={timezone}
           id={ids.start}
           value={draft.start}
           onChange={(value) => update("start", value)}

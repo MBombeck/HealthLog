@@ -3,6 +3,7 @@ import {
   isLabDateOnly,
   labReadingDay,
   labReadingDaySearchRange,
+  labReadingsUntil,
 } from "../reading-day";
 
 describe("isLabDateOnly", () => {
@@ -13,6 +14,26 @@ describe("isLabDateOnly", () => {
     expect(isLabDateOnly("2026-06-10T00:00:00.000Z")).toBe(true);
     expect(isLabDateOnly("2026-06-10T12:00:01.000Z")).toBe(false);
     expect(isLabDateOnly(new Date("2026-06-10T07:30:00.000Z"))).toBe(false);
+  });
+});
+
+describe("labReadingsUntil", () => {
+  it("lets a report dated today in before noon UTC, in every zone", () => {
+    for (const [now, tz, today] of [
+      ["2026-06-10T06:00:00.000Z", "Europe/Berlin", "2026-06-10"],
+      ["2026-06-09T20:00:00.000Z", "Pacific/Auckland", "2026-06-10"],
+      ["2026-06-11T03:00:00.000Z", "America/Los_Angeles", "2026-06-10"],
+    ] as const) {
+      const until = labReadingsUntil(new Date(now), tz);
+      const noon = (day: string) => new Date(`${day}T12:00:00.000Z`);
+      expect(noon(today) <= until, tz).toBe(true);
+      expect(noon("2026-06-11") <= until, tz).toBe(false);
+    }
+  });
+
+  it("is the instant itself once noon UTC is past", () => {
+    const now = new Date("2026-06-10T15:00:00.000Z");
+    expect(labReadingsUntil(now, "Europe/Berlin")).toEqual(now);
   });
 });
 

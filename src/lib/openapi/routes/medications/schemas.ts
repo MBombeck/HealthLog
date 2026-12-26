@@ -8,6 +8,10 @@
 import { leafletSearchResource, leafletUrlResourceField } from "./leaflet";
 import { relatedList } from "../relation-links";
 import { medicationIngredient } from "./ingredients";
+import {
+  doseHistoryMissedAfter,
+  earlierSlotsFields,
+} from "./dose-history-slots";
 import { z } from "zod/v4";
 import { baseUpdatedAtField } from "../shared";
 import {
@@ -29,6 +33,7 @@ import {
 import { MEDICATION_IMPORT_SKIP_REASONS } from "@/lib/jobs/medication-intake-import";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { locales } from "@/lib/i18n/config";
+import { DOSE_DESCRIPTION } from "@/lib/medications/dose-units";
 
 // ── Medications (v1.5 scheduling) ────────────────────────────────────
 //
@@ -256,7 +261,7 @@ export const medicationResource = z
     id: z.string(),
     userId: z.string().optional().describe("The record the row belongs to."),
     name: z.string(),
-    dose: z.string(),
+    dose: z.string().describe(DOSE_DESCRIPTION),
     treatmentClass: medicationTreatmentClassEnum,
     deliveryForm: z
       .enum(["ORAL", "INJECTION", "OTHER"])
@@ -1263,6 +1268,12 @@ export const doseHistoryQuery = z.object({
     .describe(
       "Window end (inclusive). Defaults to now. Must be ≥ `from`. A dose recorded ahead of its slot (the slot's time within a day after `to`) is still returned.",
     ),
+  earlierSlots: z
+    .enum(["true", "false"])
+    .optional()
+    .describe(
+      "Since v1.51.0. `true` adds `earlierSlots` to the answer and `missedAfter` to every slot, for a form that offers the slots of a day. Announced by the key `medication.dose-history-earlier-slots` in `features` on `GET /api/version`.",
+    ),
 });
 
 const doseHistoryRow = z
@@ -1298,6 +1309,7 @@ const doseHistoryRow = z
       .describe(
         "True when the take came after the on-time window; `state` is then `taken`.",
       ),
+    missedAfter: doseHistoryMissedAfter,
     pinned: z
       .boolean()
       .optional()
@@ -1355,6 +1367,7 @@ export const doseHistoryResponse = z
       .describe("Cadence family the window's slots were minted under."),
     hasExpectedSlots: z.boolean(),
     rows: z.array(doseHistoryRow),
+    ...earlierSlotsFields,
   })
   .meta({
     id: "DoseHistoryResponse",
@@ -2197,9 +2210,19 @@ export const medicationSideEffect = z
     category: z
       .string()
       .describe(
-        "Derived SERVER-side from `entry` through the authoritative taxonomy. Never accepted from a client — a category sent on the wire is dropped, so a row cannot be stamped with one that contradicts its entry.",
+        "Where the entry is filed (`GI`, `METABOLIC`, `INJECTION_SITE`, `COGNITIVE`, `GLP1_SPECIFIC`, `GENERAL`); an open string. Derived SERVER-side from `entry` through the authoritative taxonomy. Never accepted from a client — a category sent on the wire is dropped, so a row cannot be stamped with one that contradicts its entry.",
       ),
-    entry: z.string().describe("The catalogue entry. Closed Prisma enum."),
+    entry: z
+      .string()
+      .describe(
+        "The entry's code. Read it as an open string: the server adds codes, and `entryLabel` names one a client does not know yet.",
+      ),
+    entryLabel: z
+      .string()
+      .min(1)
+      .describe(
+        "The entry in words, in the reader's language: an app's `Accept-Language`, else the account's language. Announced by the `medication.side-effect-taxonomy` feature key.",
+      ),
     severity: z.number().int().min(1).max(5),
     notes: z
       .string()
@@ -2207,12 +2230,74 @@ export const medicationSideEffect = z
       .describe(
         "The free-text note, decrypted on read. Stored encrypted; the ciphertext column is stripped before the row leaves the server.",
       ),
+    notesUnreadable: z
+      .boolean()
+      .describe(
+        "True when a note is stored and could not be decrypted: `notes` is then null, and the row and the rest of the answer stay. False on a row without a note.",
+      ),
     createdAt: isoDateTime(),
   })
   .meta({
     id: "MedicationSideEffect",
     description:
       "One logged side effect. Not a clinical record — the account owns it, and it stays deletable at any time rather than locking after a retraction window.",
+  });
+
+export const sideEffectTaxonomy = z
+  .object({
+    set: z
+      .enum(["general", "glp1"])
+      .describe(
+        "`glp1` exactly when the medication's `treatmentClass` is `GLP1`, tablet or injection.",
+      ),
+    groups: z
+      .array(
+        z.object({
+          key: z
+            .string()
+            .describe(
+              "A stable id for the UI, an open string. NOT the category of its entries: `NAUSEA` sits in `COMMON` and is stored as `GI`.",
+            ),
+          label: z.string().nullable().describe("Null: draw no group header."),
+          entries: z
+            .array(
+              z.object({
+                entry: z
+                  .string()
+                  .describe(
+                    "Send it back as it is, also when the client does not know it.",
+                  ),
+                label: z.string().min(1),
+                noteRequired: z
+                  .boolean()
+                  .describe(
+                    "True: the POST refuses the entry without a note (`medication.sideEffect.noteRequired`).",
+                  ),
+              }),
+            )
+            .min(1),
+        }),
+      )
+      .min(1)
+      .describe("In display order; no entry appears twice."),
+    severity: z
+      .array(
+        z.object({
+          value: z.number().int().min(1).max(5),
+          label: z.string().min(1),
+        }),
+      )
+      .length(5)
+      .describe("The five steps in ascending order."),
+    noteMaxLength: z
+      .number()
+      .int()
+      .describe("The longest note the POST takes, in UTF-16 code units."),
+  })
+  .meta({
+    id: "MedicationSideEffectTaxonomy",
+    description:
+      "The side effects one medication offers, with their words in the reader's language. The general list has ten entries, plus the injection-site group for an injection; a GLP-1 medication offers its own 22 in five groups, then skin reaction and Other. It names what a picker shows, not what the POST accepts: every entry is taken for every medication.",
   });
 
 /**

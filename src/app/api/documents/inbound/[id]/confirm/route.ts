@@ -28,7 +28,11 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
-import { commitApprovedFact, FactCommitError } from "@/lib/documents/commit";
+import {
+  commitApprovedFact,
+  FactCommitError,
+  factsWithSharedNames,
+} from "@/lib/documents/commit";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
 import type { ShareDomain } from "@/lib/sharing/scope";
 import { annotate } from "@/lib/logging/context";
@@ -80,6 +84,26 @@ async function confirmDocument(
   const needsReview: string[] = [];
   const failed: { factId: string; reason: string }[] = [];
 
+  // A name this confirm files under more than one marker teaches it to none.
+  const approvals = parsed.data.decisions.filter((d) => d.action === "approve");
+  const sharedNames = await factsWithSharedNames(
+    user.id,
+    await prisma.extractedFact.findMany({
+      where: {
+        id: { in: approvals.map((d) => d.factId) },
+        documentId: document.id,
+        userId: user.id,
+        factType: "OBSERVATION",
+        status: "PENDING",
+      },
+    }),
+    new Map(
+      approvals.flatMap((d) =>
+        d.biomarkerId ? [[d.factId, d.biomarkerId] as const] : [],
+      ),
+    ),
+  );
+
   for (const decision of parsed.data.decisions) {
     const fact = await prisma.extractedFact.findFirst({
       where: {
@@ -117,13 +141,14 @@ async function confirmDocument(
 
     try {
       // v1.43 — an OBSERVATION may name the marker the person chose
-      // on the review screen; the label is then remembered as its alias.
+      // on the review screen; the printed name is then remembered as its alias.
       const ref = await commitApprovedFact(
         user.id,
         fact,
         {
           biomarkerId: decision.biomarkerId,
-          rememberAlias: decision.rememberAlias,
+          rememberAlias:
+            decision.rememberAlias !== false && !sharedNames.has(fact.id),
         },
         document,
       );

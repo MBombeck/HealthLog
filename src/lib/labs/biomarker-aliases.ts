@@ -12,6 +12,11 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
+import { catalogKeyForName } from "./analyte-match";
+import { loadMarkerIndex, resolveInIndex } from "./biomarker-resolve";
+import { addsToName } from "./marker-name-match";
+import { leavesSpecimenOut } from "./specimen";
+
 type AliasClient = Pick<PrismaClient, "biomarkerAlias" | "biomarker">;
 type AliasTx = Prisma.TransactionClient;
 
@@ -139,22 +144,57 @@ export async function replaceAliases(
   }
 }
 
+/** Whether the catalog knows the name and the marker, and not as one analyte. */
+function namesAnotherAnalyte(
+  marker: { name: string; analyteKey: string | null },
+  name: string,
+): boolean {
+  const printed = catalogKeyForName(name);
+  const own = catalogKeyForName(marker.name) ?? marker.analyteKey;
+  return printed !== null && own !== null && printed !== own;
+}
+
 /**
  * Remember a name the person mapped to a marker on a review screen, so the
  * next report with the same spelling resolves without asking. A spelling
  * already attached to another marker moves to this one: the choice is the
- * person's latest word on it. The marker's own name is not stored.
- * Returns whether an alias was written.
+ * person's latest word on it. The marker's own name is not stored, and neither
+ * is another marker's: a name always resolves before an alias, so such an
+ * alias could never answer, and it would block the next edit of the marker's
+ * aliases as taken. A name the catalog knows for another analyte is not stored
+ * either: "Natrium" filed under Potassium is a misread that was put right, and
+ * as a spelling it would send every later sodium value there, in the same
+ * unit. For the same reason a name stays unlearned when the catalog already
+ * brings it to another marker of the account ("Bilirubin" to the total one,
+ * though this value went to the direct one), and when the marker's name is
+ * this name with something added. Returns whether an alias was written.
  */
 export async function rememberImportAlias(
-  client: Pick<PrismaClient, "biomarkerAlias">,
+  client: AliasClient,
   userId: string,
-  marker: { id: string; name: string },
+  marker: { id: string; name: string; analyteKey: string | null },
   printedName: string,
 ): Promise<boolean> {
   const name = printedName.trim().slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
   const nameFolded = foldForMatch(name).slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
   if (!nameFolded || nameFolded === foldForMatch(marker.name)) return false;
+  if (namesAnotherAnalyte(marker, name)) return false;
+  // "pH" picked once for "pH (urine)" must not send the next blood pH there.
+  if (addsToName(name, marker.name) || leavesSpecimenOut(marker.name, name)) {
+    return false;
+  }
+  const { markers, aliases } = await loadMarkerIndex(client, userId);
+  const others = markers.filter((other) => other.id !== marker.id);
+  if (others.some((other) => foldForMatch(other.name) === nameFolded)) {
+    return false;
+  }
+  // Where the name goes without the spelling this choice may move. Read
+  // without a unit: once learned, it answers whatever the unit is.
+  const today = resolveInIndex(
+    { markers, aliases: aliases.filter((a) => a.nameFolded !== nameFolded) },
+    name,
+  );
+  if (today && today.marker.id !== marker.id) return false;
   await client.biomarkerAlias.upsert({
     where: { userId_nameFolded: { userId, nameFolded } },
     create: {
@@ -167,4 +207,23 @@ export async function rememberImportAlias(
     update: { biomarkerId: marker.id, name, source: "IMPORT_CHOICE" },
   });
   return true;
+}
+
+/**
+ * The names, folded, that one review files under more than one marker: a
+ * report that prints "pH" for the blood and for the urine. Such a name says
+ * nothing about the marker, so it is not remembered for either.
+ */
+export function namesOfSeveralMarkers(
+  rows: Iterable<{ printed: string; marker: string }>,
+): ReadonlySet<string> {
+  const first = new Map<string, string>();
+  const several = new Set<string>();
+  for (const { printed, marker } of rows) {
+    const name = foldForMatch(printed.trim());
+    const known = first.get(name);
+    if (known === undefined) first.set(name, marker);
+    else if (known !== marker) several.add(name);
+  }
+  return several;
 }

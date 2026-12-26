@@ -23,40 +23,18 @@
  * entry's own. No caller can supply a host.
  */
 
-/** The registries a person can pick, as ISO 3166 alpha-2 codes plus `EU`. */
-export const MEDICINE_REGISTRIES = [
-  "PL",
-  "DE",
-  "ES",
-  "FR",
-  "GB",
-  "BE",
-  "NL",
-  "US",
-  "CA",
-  "AU",
-  "BR",
-  "EU",
-] as const;
+import type {
+  MedicineRegistry,
+  MedicineRegistryChoice,
+} from "./medicine-registry-choices";
 
-export type MedicineRegistry = (typeof MEDICINE_REGISTRIES)[number];
-
-/** What the setting stores: a registry, or `NONE` for no leaflet search. */
-export const MEDICINE_REGISTRY_CHOICES = [
-  ...MEDICINE_REGISTRIES,
-  "NONE",
-] as const;
-
-export type MedicineRegistryChoice = (typeof MEDICINE_REGISTRY_CHOICES)[number];
-
-export function isMedicineRegistryChoice(
-  value: unknown,
-): value is MedicineRegistryChoice {
-  return (
-    typeof value === "string" &&
-    (MEDICINE_REGISTRY_CHOICES as readonly string[]).includes(value)
-  );
-}
+export {
+  isMedicineRegistryChoice,
+  MEDICINE_REGISTRIES,
+  MEDICINE_REGISTRY_CHOICES,
+  type MedicineRegistry,
+  type MedicineRegistryChoice,
+} from "./medicine-registry-choices";
 
 /**
  * How much of the medication the registry's search address carries:

@@ -64,6 +64,7 @@ import {
   NUTRIENT_CHANNEL_PREFIX,
   WORKOUT_MINUTES_CHANNEL_KEY,
   TRAINING_LOAD_CHANNEL_KEY,
+  publishedChannelName,
 } from "./correlation-channels";
 
 /**
@@ -446,9 +447,8 @@ function interpret(
  *
  * Every other channel (measurement types, MOOD, medication compliance, symptom
  * severity, and the ENV_* exposure channels) resolves through a stable
- * `insights.correlation.channel.<KEY>` label, translated in all six locales.
- * An unknown key falls back to its prettified form so a newly-added channel
- * never blanks.
+ * `insights.correlation.channel.<KEY>` label, held in every locale by
+ * `correlation-channel-names.test.ts`. An unknown key reads prettified.
  */
 function humanise(key: string, t: Translate): string {
   if (key.startsWith(FACTOR_CHANNEL_PREFIX)) {
@@ -535,7 +535,7 @@ export function discoverCorrelations(
         r: result.r,
         pValue: result.pValue,
         lagDays: pairLag,
-        behaviourLabel: b.label,
+        behaviourLabel: b.label ?? publishedChannelName(b.key, translate),
         outcomeLabel: o.label,
         ...(b.phrasing ? { phrasing: b.phrasing } : {}),
       });

@@ -63,7 +63,7 @@ beforeEach(() => {
 
 describe("write-tool registration gating", () => {
   it("a read-only session sees NO write tools", () => {
-    createMcpServer(ctx(false));
+    createMcpServer(ctx(false), "UTC");
     for (const name of MCP_WRITE_TOOL_NAMES) {
       expect(registered).not.toContain(name);
     }
@@ -72,7 +72,7 @@ describe("write-tool registration gating", () => {
   });
 
   it("a write-scoped session sees the write tools", () => {
-    createMcpServer(ctx(true));
+    createMcpServer(ctx(true), "UTC");
     for (const name of MCP_WRITE_TOOL_NAMES) {
       expect(registered).toContain(name);
     }

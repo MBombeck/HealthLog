@@ -115,14 +115,14 @@ describe("toIngredientDtos", () => {
     expect(dtos[1].label).toBe("DHA (Omega-3)");
   });
 
-  it("keeps a code the catalogue no longer knows under its raw code", () => {
+  it("keeps a code the catalogue no longer knows, without a name", () => {
     const dtos = toIngredientDtos(
       [{ ...rows[0], nutrient: "retired_code" }],
       "en",
     );
     expect(dtos[0]).toMatchObject({
       nutrient: "retired_code",
-      label: "retired_code",
+      label: null,
     });
   });
 

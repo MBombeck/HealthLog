@@ -138,7 +138,7 @@ function seededFacts(): SupportReportFacts {
         topReasons: [[`http_500 ${SEEDS.ids}`, 2]],
       },
     ],
-    telegramSendOnly: [{ reason: "telegram.webhook.secretMissing", count: 2 }],
+    telegramSendOnly: [{ reason: "telegram.webhook.deliveryFailed", count: 2 }],
     backups: {
       newestLocalAt: "2026-10-12T03:00:00.000Z",
       localCopies: 2,
@@ -203,7 +203,7 @@ describe("support report redaction", () => {
     expect(text).toContain("0410_relation_links");
     expect(text).toContain("environment-fetch");
     expect(text).toContain(
-      "Telegram send only (webhook unreachable): telegram.webhook.secretMissing 2",
+      "Telegram send only (webhook unreachable): telegram.webhook.deliveryFailed 2",
     );
   });
 

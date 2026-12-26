@@ -330,7 +330,7 @@ async function runTurn(
   // v1.12.0 — yield to the event loop between token frames so each one flushes
   // as its own network chunk; the visible cadence reads like a live chat reply.
   const stream = createSseStream(async (controller) => {
-    const emitter = createTurnEmitter(controller);
+    const emitter = createTurnEmitter(controller, input.heldMetrics);
     const stopHeartbeat = startHeartbeat(controller);
     try {
       let outcome: ReplyOutcome;

@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import {
   CAPTURE_KIND_ORDER,
   visibleCaptureKinds,
-} from "@/components/layout/capture-picker";
+} from "@/components/layout/capture-kinds";
 import { useAiCapability } from "@/hooks/use-ai-capability";
 import { useAuth } from "@/hooks/use-auth";
 import { useModuleEnabledState } from "@/hooks/use-module-toggle";

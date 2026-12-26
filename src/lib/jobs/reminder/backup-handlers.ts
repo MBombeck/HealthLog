@@ -27,7 +27,12 @@ import {
   orderInterruptedLast,
   readAccountsToTakeLast,
 } from "@/lib/jobs/backup-pass-attempts";
-import { DATA_BACKUP_QUEUE } from "@/lib/jobs/data-backup-policy";
+import {
+  DATA_BACKUP_QUEUE,
+  MANUAL_COPY_TYPE,
+  WEEKLY_COPY_TYPE,
+  type DataBackupPayload,
+} from "@/lib/jobs/data-backup-policy";
 
 /**
  * The nightly whole-database dump (`database-backup`).
@@ -58,10 +63,6 @@ export async function handleDatabaseBackup(
       ? jobFailed("database dump failed", report.error ?? undefined, did)
       : jobDone(did);
   });
-}
-
-export interface DataBackupPayload {
-  triggeredAt: string;
 }
 
 export interface OffhostBackupPayload {
@@ -165,10 +166,11 @@ export async function handleOffhostBackup(
 }
 
 /**
- * The weekly on-host copy of every account.
+ * The on-host copy of every account: the weekly one, or the separate one
+ * "Backup now" keeps (`data-backup-policy.ts`).
  *
  * The pass serialises each account's whole record, so on a large instance it
- * can outlast its job. It walks the accounts whose weekly copy is oldest
+ * can outlast its job. It walks the accounts whose copy of that kind is oldest
  * first and stops between accounts once the job's budget is spent
  * (`jobBudget`), reporting `stopped_early`. The accounts it did not reach have
  * the oldest copies, so they lead the next pass (the weekly cron or the
@@ -176,8 +178,11 @@ export async function handleOffhostBackup(
  * The binding holds a lock (`lockedPass`), so a retry never runs beside it.
  */
 export async function handleDataBackup(
-  jobs: Job<DataBackupPayload>[],
+  jobs: Job<DataBackupPayload | null>[],
 ): Promise<JobOutcome> {
+  const type = jobs.some((job) => job.data?.manual)
+    ? MANUAL_COPY_TYPE
+    : WEEKLY_COPY_TYPE;
   const shouldStop = jobBudget(jobs);
   return withBackgroundEvent("job.data_backup", async (evt) => {
     const prisma = getWorkerPrisma();
@@ -189,7 +194,7 @@ export async function handleDataBackup(
         }),
         // account-deletion: copy ages, read against the filtered accounts beside it.
         prisma.dataBackup.findMany({
-          where: { type: "WEEKLY_AUTO" },
+          where: { type },
           select: { userId: true, createdAt: true },
         }),
         readAccountsToTakeLast(prisma, DATA_BACKUP_QUEUE),
@@ -243,7 +248,7 @@ export async function handleDataBackup(
           const { bytes: storedBytes } = await writeAccountCopy(
             prisma,
             user.id,
-            "WEEKLY_AUTO",
+            type,
           );
           largestBlobBytes = Math.max(largestBlobBytes, storedBytes);
           backed++;

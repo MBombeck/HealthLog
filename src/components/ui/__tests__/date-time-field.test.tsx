@@ -35,7 +35,12 @@ function render(node: React.ReactNode, locale: "de" | "en" = "en"): string {
 describe("<DateTimeField>", () => {
   it("keeps the combined local datetime value on a hidden input carrying name", () => {
     const html = render(
-      <DateTimeField id="ts" name="ts" value="2026-12-31T14:05" />,
+      <DateTimeField
+        timeZone="Europe/Berlin"
+        id="ts"
+        name="ts"
+        value="2026-12-31T14:05"
+      />,
     );
     expect(html).toMatch(
       /<input[^>]*type="hidden"[^>]*value="2026-12-31T14:05"/,
@@ -44,26 +49,39 @@ describe("<DateTimeField>", () => {
   });
 
   it("paints the AUTO-locale display (de → dd.MM.yyyy + 24h time)", () => {
-    const html = render(<DateTimeField value="2026-12-31T14:05" />, "de");
+    const html = render(
+      <DateTimeField timeZone="Europe/Berlin" value="2026-12-31T14:05" />,
+      "de",
+    );
     expect(html).toContain('value="31.12.2026"');
     expect(html).toContain('value="14:05"');
   });
 
   it("paints the AUTO-locale display (en → MM/dd/yyyy + 12h time)", () => {
-    const html = render(<DateTimeField value="2026-12-31T14:05" />, "en");
+    const html = render(
+      <DateTimeField timeZone="Europe/Berlin" value="2026-12-31T14:05" />,
+      "en",
+    );
     expect(html).toContain('value="12/31/2026"');
     // en-US default hour cycle is AM/PM.
     expect(html).toMatch(/value="02:05\s?PM"/);
   });
 
   it("threads the supplied placeholder onto the date half", () => {
-    const html = render(<DateTimeField value="" placeholder="Pick a moment" />);
+    const html = render(
+      <DateTimeField
+        timeZone="Europe/Berlin"
+        value=""
+        placeholder="Pick a moment"
+      />,
+    );
     expect(html).toContain('placeholder="Pick a moment"');
   });
 
   it("threads disabled onto both halves; min/max ride the calendar matcher", () => {
     const html = render(
       <DateTimeField
+        timeZone="Europe/Berlin"
         value="2026-12-31T14:05"
         disabled
         min="2020-01-01T00:00"
@@ -81,13 +99,17 @@ describe("<DateTimeField>", () => {
   });
 
   it("ships the WCAG target-size + height-parity classes on both halves", () => {
-    const html = render(<DateTimeField value="2026-12-31T14:05" />);
+    const html = render(
+      <DateTimeField timeZone="Europe/Berlin" value="2026-12-31T14:05" />,
+    );
     expect(html).toContain("min-h-11");
     expect(html).toContain("sm:h-(--control-h)");
   });
 
   it("exposes both the calendar and the time picker affordances", () => {
-    const html = render(<DateTimeField value="2026-12-31T14:05" />);
+    const html = render(
+      <DateTimeField timeZone="Europe/Berlin" value="2026-12-31T14:05" />,
+    );
     expect(html).toContain('aria-label="Open date picker"');
     expect(html).toContain('aria-label="Open time picker"');
   });

@@ -58,7 +58,9 @@ const { caches } = await import("@/lib/cache/server-cache");
 
 const OLD_SLOT = "2026-11-23T20:16:00.000Z"; // 21:16 Berlin
 const NEW_SLOT = "2026-11-23T10:30:00.000Z"; // 11:30 Berlin
-const TOMORROW_PAST_SLOT = "2026-11-24T08:00:00.000Z"; // 09:00 Berlin
+// The MCP tool answers in the wall clock of the profile, with its offset.
+const NEW_SLOT_LOCAL = "2026-11-23T11:30:00+01:00";
+const TOMORROW_PAST_SLOT_LOCAL = "2026-11-24T09:00:00+01:00";
 
 type Handler = (
   r: NextRequest,
@@ -276,7 +278,7 @@ describe("a dose time moved during the day", () => {
     // The schedule-derived readers name 11:30 before any projection ran.
     expect(await resolvedSlotsToday(med.id)).toEqual([NEW_SLOT]);
     expect(await doseHistoryToday(med.id)).toEqual([NEW_SLOT]);
-    expect(await mcpNextDue(user.id, med.id)).toBe(NEW_SLOT);
+    expect(await mcpNextDue(user.id, med.id)).toBe(NEW_SLOT_LOCAL);
 
     // The today list projects, and the row table follows.
     const after = await readToday();
@@ -306,7 +308,7 @@ describe("a dose time moved during the day", () => {
 
     expect(await resolvedSlotsToday(med.id)).toEqual([]);
     expect(await doseHistoryToday(med.id)).toEqual([]);
-    expect(await mcpNextDue(user.id, med.id)).toBe(TOMORROW_PAST_SLOT);
+    expect(await mcpNextDue(user.id, med.id)).toBe(TOMORROW_PAST_SLOT_LOCAL);
 
     const after = await readToday();
     expect(after.filter((r) => r.medicationId === med.id)).toEqual([]);

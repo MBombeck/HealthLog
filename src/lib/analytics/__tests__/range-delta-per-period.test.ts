@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  readCanonicalRollupBuckets: vi.fn(),
   readDayTotals: vi.fn(),
   findMany: vi.fn(),
 }));
@@ -13,10 +14,7 @@ vi.mock("@/lib/measurements/cumulative-day-totals", () => ({
 }));
 vi.mock("@/lib/rollups/measurement-read", () => ({
   loadUserSourcePriority: vi.fn(async () => null),
-}));
-vi.mock("@/lib/rollups/measurement-read-wmy", () => ({
-  aggregateWmyBuckets: vi.fn(),
-  readBestGranularityRollups: vi.fn(async () => null),
+  readCanonicalRollupBuckets: mocks.readCanonicalRollupBuckets,
 }));
 vi.mock("@/lib/tz/resolver", () => ({
   resolveUserTimezone: vi.fn(async () => "UTC"),
@@ -68,6 +66,34 @@ describe("computeRangeDelta — per-day and per-night metrics", () => {
       fromDateKey: "2026-06-16",
       toDateKey: "2026-06-29",
     });
+  });
+
+  it("counts each day of a reading toward the half it lies in", async () => {
+    // Two years of daily readings, the last 365 days ten higher. On month
+    // buckets the month over the boundary counted whole as the year before,
+    // and lifted its mean with days that belong to this one.
+    mocks.readCanonicalRollupBuckets.mockResolvedValue(
+      Array.from({ length: 730 }, (_, i) => {
+        const daysAgo = 729 - i;
+        const value = daysAgo < 365 ? 90 : 80;
+        return {
+          bucketStart: new Date(Date.UTC(2026, 5, 30) - daysAgo * DAY_MS),
+          count: 1,
+          mean: value,
+          minValue: value,
+          maxValue: value,
+          sumValue: value,
+          days: 1,
+        };
+      }),
+    );
+    const result = await computeRangeDelta("u", "WEIGHT", "1y", NOW);
+    expect(mocks.readCanonicalRollupBuckets).toHaveBeenCalledWith(
+      expect.objectContaining({ granularity: "DAY" }),
+    );
+    expect(result.current).toMatchObject({ count: 365, mean: 90 });
+    expect(result.previous).toMatchObject({ count: 365, mean: 80 });
+    expect(result.delta).toBe(10);
   });
 
   it.each([

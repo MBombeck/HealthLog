@@ -307,6 +307,22 @@ ask for this schema:
   (`pg_basebackup`, incremental backups) that you run yourself beside them:
   start a new full one after the update.
 
+### v1.51.0 notes
+
+- Rollback to v1.50.x: the way back is the pre-migration dump (see "Job queue
+  schema 48 to 49" below), which loses what was entered since the update. If
+  you switch only the image back and keep the migrated database, look at the
+  side effects before you do. `0721` adds two entries, `SKIN_REACTION` and
+  `OTHER`, that a v1.50 image cannot read: the side-effect list of a
+  medication that has one fails, and so does every full backup of that
+  account, the weekly copy included. Nothing is deleted and the nightly
+  database dump still works, but the account gets no copy of its own until
+  you update again. Before switching back, count them:
+  `SELECT user_id, count(*) FROM medication_side_effects WHERE entry IN ('SKIN_REACTION','OTHER') GROUP BY user_id`.
+  If any exist, stay on v1.51, restore the dump, or move those rows aside
+  (copy them to a side table, then delete them) and put them back after the
+  next update. With none, these two values change nothing for v1.50.
+
 ### v1.50.3 notes
 
 - `0585` adds the function `audit_logs_erase_all`, which the admin's "Delete

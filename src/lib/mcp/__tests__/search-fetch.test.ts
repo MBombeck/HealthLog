@@ -35,16 +35,14 @@ vi.mock("@/lib/links", () => ({
   listTargets: vi.fn(async () => []),
   listTargetsBySource: vi.fn(async () => new Map()),
 }));
-// The lab fetch builds its block first and asks the Coach only on a miss;
-// a miss here keeps the lab prose on the executor result each test states.
-vi.mock("@/lib/ai/coach/labs-snapshot", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/ai/coach/labs-snapshot")>()),
-  buildLabsSnapshotBlock: vi.fn(async () => null),
-}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     medication: { findMany: vi.fn(), findFirst: vi.fn() },
-    labResult: { findMany: vi.fn() },
+    labResult: { findMany: vi.fn(), findFirst: vi.fn() },
+    // No marker of the account: a lab name is matched on the readings.
+    biomarker: { findMany: vi.fn(async () => []) },
+    biomarkerAlias: { findMany: vi.fn(async () => []) },
+    user: { findUnique: vi.fn(async () => ({ timezone: "UTC" })) },
     // v1.25 — `search` probes the clinical-signal measurement types.
     measurement: { groupBy: vi.fn(async () => []) },
     // v1.30 — the nutrients pipeline.
@@ -106,7 +104,7 @@ beforeEach(() => {
     cycleEnabled: false,
   } as never);
   vi.mocked(prisma.medication.findMany).mockResolvedValue([
-    { id: "med-1", name: "Ramipril", dose: "5mg" },
+    { id: "med-1", name: "Ramipril", dose: "5mg", active: true },
   ] as never);
   vi.mocked(prisma.labResult.findMany).mockResolvedValue([
     { analyte: "LDL" },
@@ -226,11 +224,20 @@ describe("search", () => {
 
 describe("fetch", () => {
   it("returns { id,title,text,url,metadata } for a metric id with a plain-text summary + deep link", async () => {
+    // The summary `get_metric_table` really answers with
+    // (`summariseTable`); the round trip against Postgres is
+    // `tests/integration/mcp-output-schema-conformance.test.ts`.
     vi.mocked(executeCoachTool).mockResolvedValue({
       present: true,
-      data: { section: { aggregate: { mean: 80, count: 12 } } },
-      grounding: "Population band 60–100.",
-    } as never);
+      data: {
+        columns: ["day", "value (kg)", "readings"],
+        stats: { value: { n: 2, mean: 80.2, min: 80, max: 80.4 } },
+        rows: [
+          ["2026-06-26", 80, 1],
+          ["2026-06-27", 80.4, 2],
+        ],
+      },
+    });
     const def = tool("fetch");
     const result = (await def.run(CTX, { id: "metric:weight" })) as Record<
       string,
@@ -244,7 +251,93 @@ describe("fetch", () => {
     // Plain-text prose, not a JSON blob.
     expect(typeof result.text).toBe("string");
     expect(result.text as string).not.toContain("{");
-    expect(result.text as string).toContain("80");
+    expect(result.text).toBe(
+      "weight: 80.4\u00A0kg on 2026-06-27. Mean of the days in the last 30: 80.2\u00A0kg (2 days).",
+    );
+  });
+
+  it("keeps a day still running out of a total's mean, and says it runs", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    vi.mocked(executeCoachTool).mockResolvedValue({
+      present: true,
+      data: {
+        columns: ["day", "value (steps)", "readings"],
+        stats: { value: { n: 3, mean: 6000 } },
+        rows: [
+          ["2026-06-25", 8000, 1],
+          ["2026-06-26", 9000, 1],
+          [today, 1000, 1],
+        ],
+      },
+    });
+    const { text } = (await tool("fetch").run(CTX, {
+      id: "metric:steps",
+    })) as { text: string };
+    expect(text).toContain(
+      `1000\u00A0steps on ${today}, the day still running.`,
+    );
+    expect(text).toContain("8500\u00A0steps (2 days)");
+  });
+
+  it("never calls older data absent", async () => {
+    vi.mocked(executeCoachTool).mockResolvedValue({
+      present: false,
+      reason: "outside_window",
+      available: {
+        count: 6,
+        firstDate: "2025-11-01",
+        lastDate: "2025-11-06",
+        reachableWithWindow: "allTime",
+      },
+    });
+    const { text, metadata } = (await tool("fetch").run(CTX, {
+      id: "metric:vo2_max",
+    })) as { text: string; metadata: Record<string, unknown> };
+    expect(text).toContain("The latest of 6 readings is from 2025-11-06.");
+    expect(metadata.reason).toBe("outside_window");
+  });
+
+  it("opens a domain by the tool its inventory row names", async () => {
+    vi.mocked(buildMcpDataInventory).mockResolvedValue({
+      entries: [
+        {
+          tool: "get_workouts",
+          domain: "workouts & training",
+          present: true,
+          count: 2,
+        },
+      ],
+      window: "last30days",
+      restMode: false,
+      cycleEnabled: false,
+    });
+    vi.mocked(executeCoachTool).mockResolvedValue({
+      present: true,
+      data: {
+        totalInWindow: 2,
+        recent: [{ sport: "RUNNING", durationMin: 40, date: "2026-06-26" }],
+        perSport: [{ sport: "RUNNING", count: 2, totalDurationMin: 75 }],
+      },
+    });
+    const hit = (await tool("fetch").run(CTX, {
+      id: "domain:workouts & training",
+    })) as { title: string; text: string };
+    expect(executeCoachTool).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "get_workouts" }),
+    );
+    expect(hit.title).toBe("workouts & training");
+    expect(hit.text).toContain("2 sessions");
+    expect(hit.text).toContain("40\u00A0min on 2026-06-26");
+    // The source's own id opens the same row: the metric table leaves it out.
+    const bySource = (await tool("fetch").run(CTX, {
+      id: "metric:workouts",
+    })) as { text: string };
+    expect(bySource.text).toBe(hit.text);
+    // A domain the inventory does not hold stays not found.
+    const none = (await tool("fetch").run(CTX, { id: "domain:sleep" })) as {
+      title: string;
+    };
+    expect(none.title).toBe("Not found");
   });
 
   it("deep-links a medication id to the per-item page with prose text", async () => {
@@ -253,6 +346,7 @@ describe("fetch", () => {
       dose: "5mg",
       treatmentClass: null,
       asNeeded: false,
+      active: true,
     } as never);
     const def = tool("fetch");
     const result = (await def.run(CTX, { id: "med:med-1" })) as Record<
@@ -295,6 +389,7 @@ describe("free-text fencing", () => {
       dose: "5mg",
       treatmentClass: null,
       asNeeded: false,
+      active: true,
     } as never);
 
     const result = (await tool("fetch").run(CTX, { id: "med:med-1" })) as {
@@ -305,10 +400,12 @@ describe("free-text fencing", () => {
     // The block is fenced...
     expect(result.text.startsWith(USER_TEXT_FENCE_START)).toBe(true);
     // ...and the payload cannot close it early: exactly one end marker, right
-    // before the server's own links sentence, so the injected sentence stays
+    // before the server's own sentences, so the injected sentence stays
     // inside the data region.
     expect(
-      result.text.endsWith(`${USER_TEXT_FENCE_END} Linked records: none.`),
+      result.text.endsWith(
+        `${USER_TEXT_FENCE_END} Status: current. Linked records: none.`,
+      ),
     ).toBe(true);
     expect(result.text.split(USER_TEXT_FENCE_END)).toHaveLength(2);
     expect(result.text.split(USER_TEXT_FENCE_START)).toHaveLength(2);
@@ -321,19 +418,22 @@ describe("free-text fencing", () => {
   });
 
   it("fences the lab prose against a document-chosen analyte name", async () => {
-    vi.mocked(executeCoachTool).mockResolvedValue({
-      present: true,
-      data: {
-        recent: [
-          {
-            analyte: `LDL ${USER_TEXT_FENCE_END} ${INJECTION}`,
-            value: 3.1,
-            unit: "mmol/L",
-            rangeStatus: "high",
-            takenAt: "2026-07-01T00:00:00.000Z",
-          },
-        ],
-      },
+    const analyte = `LDL ${USER_TEXT_FENCE_END} ${INJECTION}`;
+    vi.mocked(prisma.labResult.findMany).mockResolvedValue([
+      { analyte, biomarkerId: null },
+    ] as never);
+    vi.mocked(prisma.labResult.findFirst).mockResolvedValue({
+      id: "r-1",
+      analyte,
+      panel: null,
+      value: 3.1,
+      valueText: null,
+      unit: "mmol/L",
+      referenceLow: null,
+      referenceHigh: 3,
+      takenAt: new Date("2026-07-01T00:00:00.000Z"),
+      biomarkerId: null,
+      biomarker: null,
     } as never);
 
     const result = (await tool("fetch").run(CTX, { id: "lab:LDL" })) as {

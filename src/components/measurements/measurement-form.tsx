@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { showEntrySavedToast } from "@/components/forms/entry-saved-toast";
 import { removeSavedMeasurements } from "@/components/forms/entry-undo";
+import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { useAuth } from "@/hooks/use-auth";
@@ -60,7 +61,7 @@ import {
   MeasurementFormFooter,
   PairedGlucoseField,
 } from "./measurement-form-parts";
-import { nowFieldValue } from "@/lib/tz/instant-field";
+import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 interface MeasurementFormProps {
   onSuccess?: () => void;
@@ -104,18 +105,16 @@ export function MeasurementForm({
   autoFocus = true,
 }: MeasurementFormProps) {
   const { t } = useTranslations();
+  const timeZone = useFormTimezone();
   const { canManageDomain } = useRecordCapabilities();
   const recordName = useActiveRecordName();
   const queryClient = useQueryClient();
   const post = useIdempotentPost();
   const unitDisplay = useUnitDisplay();
   const { user } = useAuth();
-  // Glucose is its own display axis, separate from metric/imperial: it is
-  // stored in mg/dL and rendered in whichever of mg/dL and mmol/L the
-  // account chose. The form has to ask in the same unit it labels, and
-  // invert on the way out, or a reader on mmol/L would file "5.5" as five
-  // and a half mg/dL — a number the plausibility band happily accepts and
-  // every surface then reads back as a severe hypo.
+  // Stored in mg/dL, asked and shown in the unit the account chose. Without
+  // the way back "5.5" mmol/L would be filed as mg/dL, which the plausibility
+  // band accepts and every surface reads as a severe hypo.
   const glucoseUnit = resolveGlucoseUnit(user?.glucoseUnit);
 
   // Normalize legacy BP types to combined mode
@@ -141,7 +140,7 @@ export function MeasurementForm({
   const [pairedGlucose, setPairedGlucose] = useState("");
   const [notes, setNotes] = useState("");
   const [measuredAt, setMeasuredAt] = useState(() =>
-    localDateTimeValue(defaultDate),
+    localDateTimeValue(timeZone, defaultDate),
   );
   // Null until the person picks one: the shown context is then the default
   // for the reading's time (`defaultGlucoseContext`), not a fixed "fasting".
@@ -152,10 +151,7 @@ export function MeasurementForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // v1.4.27 — wire `aria-describedby` on every required field so
-  // screen readers announce the form-level error banner the moment it
-  // surfaces. The banner already carries `role="alert"`, so the
-  // descriptor relationship is purely additive.
+  // Links the error banner to every required field for screen readers.
   const errorId = useId();
   const errorDescriptor = error ? errorId : undefined;
 
@@ -176,7 +172,7 @@ export function MeasurementForm({
   const offeredTypes = orderByRecent(moduleTypes, assist.recent);
   const glucoseContext =
     pickedGlucoseContext ??
-    defaultGlucoseContext(new Date(measuredAt), assist.history);
+    defaultGlucoseContext(measuredAt, timeZone, assist.history);
   const nextType = chain ? nextUsualType(assist.recent, type) : null;
 
   const typeInfo = MEASUREMENT_TYPES.find((t) => t.value === type);
@@ -209,7 +205,7 @@ export function MeasurementForm({
     setPulse("");
     setPairedGlucose("");
     setNotes("");
-    setMeasuredAt(localDateTimeValue(defaultDate));
+    setMeasuredAt(localDateTimeValue(timeZone, defaultDate));
     setGlucoseContext(null);
     setError(null);
     setValueError(null);
@@ -224,7 +220,11 @@ export function MeasurementForm({
 
     try {
       let created: SavedRows;
-      const timestamp = new Date(measuredAt).toISOString();
+      const timestamp = instantFromField(measuredAt, timeZone);
+      if (timestamp === null) {
+        setError(t("measurements.invalidTimestamp"));
+        return;
+      }
 
       if (isBpMode) {
         // Batch: Sys + Dia + optional Pulse
@@ -440,9 +440,10 @@ export function MeasurementForm({
               }
             : null
         }
+        timeZone={timeZone}
         measuredAt={measuredAt}
         onMeasuredAtChange={setMeasuredAt}
-        maxMeasuredAt={nowFieldValue()}
+        maxMeasuredAt={nowFieldValue(timeZone)}
         notes={notes}
         onNotesChange={setNotes}
         invalid={!!error}

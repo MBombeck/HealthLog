@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { reportRouterSearch, writeUrlState } from "@/lib/url-state";
@@ -24,15 +23,12 @@ import {
   ShellStrip,
   useLingering,
 } from "@/components/layout/shell-dock";
+import { onDemand, OnDemandPart } from "@/components/layout/on-demand";
+import { SheetLoading } from "@/components/layout/sheet-loading";
 import { ShellSidePanel } from "@/components/layout/shell-side-panel";
 import { SHELL_HEADER_BAND } from "@/components/layout/shell-metrics";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/use-auth";
+import { useIdlePreload } from "@/hooks/use-idle-preload";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { DAY_QUERY_PARAM, type DateKey } from "@/lib/day/contract";
 import {
@@ -53,6 +49,7 @@ import {
   peekDayTriggerAt,
   publishOpenDay,
   registerDayToggle,
+  returnFocus,
   stepDay,
   takeDayTrigger,
   takeDayYield,
@@ -60,6 +57,7 @@ import {
 } from "./day-layer-controller";
 import { parseDayParam, stripDayOf } from "./day-url";
 import { useLongDayLabel } from "./day-label";
+import type { DaySheetProps } from "./day-sheet";
 import type { DayViewProps } from "./day-view";
 import { usePrefetchDay } from "./use-day";
 import { useTodayKey } from "./use-today-key";
@@ -103,21 +101,49 @@ export const DAY_PANEL_ID = "day-docked-panel";
  * sections are no part of a page until a day is open. Until it arrives the
  * frame shows its header band and nothing else.
  */
-const loadDayView = () => import("./day-view").then((m) => m.DayView);
-function preloadDayView() {
-  void loadDayView();
-}
-const DayView = dynamic(loadDayView, {
-  ssr: false,
-  loading: () => (
-    <div
-      data-slot="day-view-loading"
-      className={cn(SHELL_HEADER_BAND, "border-border shrink-0")}
+const dayViewPart = onDemand<DayViewProps>(() =>
+  import("./day-view").then((m) => m.DayView),
+);
+
+function DayView(props: DayViewProps) {
+  return (
+    <OnDemandPart
+      part={dayViewPart}
+      props={props}
+      loading={
+        <div
+          data-slot="day-view-loading"
+          className={cn(SHELL_HEADER_BAND, "border-border shrink-0")}
+        />
+      }
+      onFailed={props.onClose}
     />
-  ),
-});
+  );
+}
+
+/**
+ * The sheet frame for the widths below the docked column. Loaded once the
+ * page is idle, so an opening day finds it; the content is asked for beside
+ * it, not after it.
+ */
+const daySheetPart = onDemand<DaySheetProps>(() =>
+  import("./day-sheet").then((m) => m.DaySheet),
+);
+
+function DaySheet(props: DaySheetProps) {
+  useEffect(() => dayViewPart.preload(), []);
+  return (
+    <OnDemandPart
+      part={daySheetPart}
+      props={props}
+      loading={<SheetLoading />}
+      onFailed={props.onDismiss}
+    />
+  );
+}
 
 export function DayLayerMount() {
+  useIdlePreload(daySheetPart.load);
   // `useSearchParams` suspends a statically rendered route until the client
   // has the URL; the boundary keeps that from blanking the page around it.
   return (
@@ -491,7 +517,7 @@ function DayLayer() {
             }
             icon={CalendarDays}
             onToggle={toggle}
-            onPreload={preloadDayView}
+            onPreload={dayViewPart.preload}
             data={{ "data-day": stripDay }}
           />
         </ShellStrip>
@@ -509,7 +535,7 @@ function DayLayer() {
         panelRef={panelRef}
         focusTitle={focusTitle}
         onDismiss={closeByPerson}
-        render={(extra) => view(date, SheetTitle, extra)}
+        render={(Title, extra) => view(date, Title, extra)}
       />
     </>
   );
@@ -628,102 +654,4 @@ function useTitleFocus() {
     pending.current = false;
   }, []);
   return { attachTitle, focusTitle, cancelTitleFocus };
-}
-
-/**
- * Return focus to whatever opened the day; failing that, to `fallback` (the
- * collapsed edge's control), or to the page.
- */
-function returnFocus(fallback?: HTMLElement | null) {
-  const trigger = takeDayTrigger();
-  if (trigger && trigger.isConnected) {
-    trigger.focus({ preventScroll: true });
-    return;
-  }
-  if (fallback && fallback.isConnected) {
-    fallback.focus({ preventScroll: true });
-    return;
-  }
-  document.getElementById("main-content")?.focus({ preventScroll: true });
-}
-
-/**
- * The modal frames. On a phone the bottom sheet opens at a bit over half the
- * height, so the chart stays in view above it, and grows to the full 90 dvh
- * when it is pulled up or its grip is tapped (the sheet primitive's preview
- * step). Pulled down it closes, from either height.
- */
-function DaySheet({
-  shell,
-  panelRef,
-  focusTitle,
-  onDismiss,
-  render,
-}: {
-  shell: "sheet" | "bottom";
-  panelRef: React.RefObject<HTMLElement | null>;
-  /** Focus the day's heading, now or as soon as it has loaded. */
-  focusTitle: () => void;
-  /** The person closed the sheet (a swipe down, Escape, the overlay). */
-  onDismiss: () => void;
-  render: (extra: Partial<DayViewProps>) => React.ReactNode;
-}) {
-  const { t } = useTranslations();
-  const bottom = shell === "bottom";
-
-  return (
-    <Sheet
-      open
-      onOpenChange={(open) => {
-        if (!open) onDismiss();
-      }}
-    >
-      <SheetContent
-        ref={panelRef as React.Ref<HTMLDivElement>}
-        side={bottom ? "bottom" : "right"}
-        preview={bottom ? "58dvh" : undefined}
-        previewLabels={
-          bottom
-            ? { expand: t("day.sheetExpand"), shrink: t("day.sheetShrink") }
-            : undefined
-        }
-        showCloseButton={false}
-        data-slot="day-panel"
-        data-shell={shell}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          focusTitle();
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          returnFocus();
-        }}
-        onEscapeKeyDown={(event) => {
-          // A dialog opened from inside the day (the date's calendar) is
-          // portaled out of the panel. For a moment after it opens, until
-          // Radix has re-rendered both layers, the panel still holds the
-          // Escape listener: an Escape aimed at the calendar then closed the
-          // whole day. Escape from inside another dialog is never the day's.
-          const owner =
-            event.target instanceof Element
-              ? event.target.closest('[role="dialog"]')
-              : null;
-          if (owner && owner !== panelRef.current) event.preventDefault();
-        }}
-        className={cn(
-          "bg-card gap-0 p-0",
-          bottom
-            ? "rounded-t-2xl"
-            : // Quicker than the primitive's 500 ms, which read as lag on a
-              // layer opened from a tap; no slide at all under reduced motion.
-              "w-105 max-w-[90vw] data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-reduce:animate-none sm:max-w-105",
-        )}
-      >
-        <SheetDescription className="sr-only">
-          {t("day.description")}
-        </SheetDescription>
-        {render({ headerClassName: bottom ? undefined : "py-3" })}
-      </SheetContent>
-    </Sheet>
-  );
 }

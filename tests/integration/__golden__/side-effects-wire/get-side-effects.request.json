@@ -1,0 +1,13 @@
+{
+  "method": "GET",
+  "route": "/api/medications/{id}/side-effects",
+  "params": {
+    "id": "cm4med01"
+  },
+  "query": {
+    "limit": 50
+  },
+  "headers": {
+    "accept-language": "en"
+  }
+}

@@ -90,28 +90,44 @@ describe("deviatesFromLast", () => {
 });
 
 describe("defaultGlucoseContext", () => {
-  const local = (h: number, m = 0) => new Date(2026, 10, 21, h, m);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const local = (h: number, m = 0) => `2026-11-21T${pad(h)}:${pad(m)}`;
   it("starts on fasting before ten and after a meal from then on", () => {
-    expect(defaultGlucoseContext(local(7, 30))).toBe("FASTING");
-    expect(defaultGlucoseContext(local(9, 59))).toBe("FASTING");
-    expect(defaultGlucoseContext(local(10))).toBe("POSTPRANDIAL");
-    expect(defaultGlucoseContext(local(20))).toBe("POSTPRANDIAL");
+    expect(defaultGlucoseContext(local(7, 30), "America/New_York")).toBe(
+      "FASTING",
+    );
+    expect(defaultGlucoseContext(local(9, 59), "America/New_York")).toBe(
+      "FASTING",
+    );
+    expect(defaultGlucoseContext(local(10), "America/New_York")).toBe(
+      "POSTPRANDIAL",
+    );
+    expect(defaultGlucoseContext(local(20), "America/New_York")).toBe(
+      "POSTPRANDIAL",
+    );
   });
 
   it("follows the person's own context at a similar hour", () => {
+    // 21:00 and 07:00 in New York.
     const history = [
       {
-        measuredAt: new Date(2026, 10, 19, 21, 0).toISOString(),
+        measuredAt: "2026-11-20T02:00:00.000Z",
         glucoseContext: "BEDTIME",
       },
       {
-        measuredAt: new Date(2026, 10, 18, 7, 0).toISOString(),
+        measuredAt: "2026-11-18T12:00:00.000Z",
         glucoseContext: "RANDOM",
       },
     ];
-    expect(defaultGlucoseContext(local(22), history)).toBe("BEDTIME");
-    expect(defaultGlucoseContext(local(7, 45), history)).toBe("RANDOM");
+    expect(defaultGlucoseContext(local(22), "America/New_York", history)).toBe(
+      "BEDTIME",
+    );
+    expect(
+      defaultGlucoseContext(local(7, 45), "America/New_York", history),
+    ).toBe("RANDOM");
     // Nothing near noon in the history: the hour decides.
-    expect(defaultGlucoseContext(local(12), history)).toBe("POSTPRANDIAL");
+    expect(defaultGlucoseContext(local(12), "America/New_York", history)).toBe(
+      "POSTPRANDIAL",
+    );
   });
 });

@@ -16,10 +16,10 @@ import { type ReportLeafId } from "./catalogue";
 /**
  * Identity and insurer (the cover page a practice files the document under),
  * the three classic vitals, weight and BMI, the glucose series and its panel,
- * labs, the drug list, adherence and the effect around each start, sleep,
- * both heart-rate-variability statistics, daily steps and the workout summary,
- * allergies, past illness episodes, the surgical history and the immunization
- * record.
+ * labs, the drug list, adherence, the effect around each start and the side
+ * effects noted per medication, sleep, both heart-rate-variability statistics,
+ * daily steps and the workout summary, allergies, past illness episodes, the
+ * surgical history and the immunization record.
  *
  * The wearable picks (v1.44) are the four a general visit reads: sleep
  * duration, SDNN and RMSSD as two labelled rows, steps and the per-sport
@@ -47,6 +47,7 @@ export const STANDARD_TEMPLATE_LEAVES: readonly ReportLeafId[] = [
   "MEDICATION_LIST",
   "MEDICATION_COMPLIANCE",
   "MEDICATION_EFFECT",
+  "MEDICATION_SIDE_EFFECTS",
   "SLEEP_DURATION",
   "HEART_RATE_VARIABILITY",
   "HRV_RMSSD",

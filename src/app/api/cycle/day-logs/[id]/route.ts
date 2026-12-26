@@ -27,7 +27,10 @@ import {
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
-import { replaceSymptomLinks } from "@/lib/cycle/day-log-write";
+import {
+  claimChangedDay,
+  replaceSymptomLinks,
+} from "@/lib/cycle/day-log-links";
 import { cycleDayLogPatchSchema } from "@/lib/validations/cycle";
 import { toCycleDayLogDTO, dayLogSymptomInclude } from "@/lib/cycle/dto";
 import { cycleDeleteOutcome } from "@/lib/cycle/delete-outcome";
@@ -46,18 +49,7 @@ export const PATCH = apiHandler(
 
     const existing = await prisma.cycleDayLog.findFirst({
       where: { id, deletedAt: null },
-      select: {
-        id: true,
-        userId: true,
-        // v1.37.0 — the day the audit row names.
-        date: true,
-        sexualActivity: true,
-        protectedSex: true,
-        pregnancyTest: true,
-        progesteroneTest: true,
-        contraceptive: true,
-        sensitiveEncrypted: true,
-      },
+      include: dayLogSymptomInclude,
     });
     if (!existing || existing.userId !== user.id) {
       return apiError("Day-log not found", 404);
@@ -159,10 +151,7 @@ export const PATCH = apiHandler(
       await replaceSymptomLinks(user.id, id, body.symptoms);
     }
 
-    const row = await prisma.cycleDayLog.findUniqueOrThrow({
-      where: { id },
-      include: dayLogSymptomInclude,
-    });
+    const row = await claimChangedDay(existing);
 
     // An edit that turns a day into a first bleeding day opens the cycle it
     // starts, and an edit that takes the bleeding back off it removes the

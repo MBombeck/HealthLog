@@ -47,7 +47,7 @@ export interface TenantEdge {
  */
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 
-interface ForeignKeyRow {
+export interface ForeignKeyRow {
   child: string;
   child_col: string;
   parent: string;
@@ -68,7 +68,8 @@ export class ForeignReferenceError extends Error {
   }
 }
 
-export async function listTenantEdges(db: Db): Promise<TenantEdge[]> {
+/** Every single-column foreign key of the schema, identifiers checked. */
+export async function listForeignKeys(db: Db): Promise<ForeignKeyRow[]> {
   const rows = await db.$queryRaw<ForeignKeyRow[]>`
     SELECT
       child.relname AS child,
@@ -109,7 +110,11 @@ export async function listTenantEdges(db: Db): Promise<TenantEdge[]> {
       "Tenant check: a foreign key has an identifier outside [a-z0-9_]",
     );
   }
+  return safe;
+}
 
+export async function listTenantEdges(db: Db): Promise<TenantEdge[]> {
+  const safe = await listForeignKeys(db);
   const edges: TenantEdge[] = [];
   for (const fk of safe) {
     if (!fk.child_owned || !fk.parent_owned) continue;

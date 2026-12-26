@@ -1,7 +1,7 @@
 import type { MeasurementReminder } from "@/hooks/use-measurement-reminders";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 import type { ReminderEditBody } from "@/lib/measurement-reminders/edit-body";
-import { detectBrowserTimezone, userDayKey } from "@/lib/tz/format";
+import { userDayKey } from "@/lib/tz/format";
 
 // The active-measurement set, grouped so the dropdown
 // doesn't read as a flat 15-item list. Mirrors the Zod allow-list in
@@ -76,12 +76,12 @@ export function resolveReminderLabel(
   return reminder.label;
 }
 
-/** ISO instant → the `<input type="date">` value (YYYY-MM-DD), local. */
-export function toDateInputValue(iso: string | null): string {
+/** ISO instant → the `<input type="date">` value (YYYY-MM-DD) in the profile's zone. */
+export function toDateInputValue(iso: string | null, timeZone: string): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return userDayKey(d, detectBrowserTimezone());
+  return userDayKey(d, timeZone);
 }
 
 /**
@@ -125,6 +125,7 @@ export const EMPTY_FORM: FormState = {
 export function formFromReminder(
   reminder: MeasurementReminder,
   t: (key: string) => string,
+  timeZone: string,
 ): FormState {
   // A preset value if it matches one, otherwise the custom-interval or RRULE
   // branch.
@@ -145,7 +146,7 @@ export function formFromReminder(
     customIntervalDays:
       cadenceChoice === CADENCE_CUSTOM && interval != null ? interval : 30,
     rrule: reminder.rrule ?? "FREQ=YEARLY",
-    anchorDate: toDateInputValue(reminder.anchorDate),
+    anchorDate: toDateInputValue(reminder.anchorDate, timeZone),
     notifyHour: reminder.notifyHour,
     location: reminder.location ?? "",
   };

@@ -216,7 +216,7 @@ describe("<MeasurementForm> units on the way out", () => {
         value: 104,
         measuredAt: NOW,
         // The context follows the hour of the reading, not a fixed default.
-        glucoseContext: defaultGlucoseContext(new Date(NOW)),
+        glucoseContext: defaultGlucoseContext(NOW, "UTC"),
       },
     ]);
   });

@@ -41,8 +41,22 @@ vi.mock("@/components/ui/query-error-card", async () => {
 
 import { SideEffectsSection } from "@/components/medications/side-effects-section";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
+import type { MedicationSideEffectEntry } from "@/generated/prisma/enums";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
+import {
+  resolveSideEffectTaxonomy,
+  sideEffectEntryLabel,
+} from "@/lib/medications/side-effects/resolve-taxonomy";
 
 primeLocales("de");
+
+/** What the server sends beside the rows, in the reader's language. */
+function served(locale: "en" | "de" = "en", treatmentClass = "GLP1") {
+  return resolveSideEffectTaxonomy(
+    { treatmentClass, deliveryForm: "INJECTION" },
+    getServerTranslator(locale).t,
+  );
+}
 
 /**
  * v1.4.25 — SideEffectsSection SSR smoke tests.
@@ -60,7 +74,8 @@ primeLocales("de");
  *   3. Recent-30-days timeline renders entries with category badge,
  *      entry label, severity label, and notes.
  *   4. Severity translation passes through the Likert ladder.
- *   5. Category badge translation uses the i18n category key.
+ *   5. Category badge translation uses the i18n category key, and only a
+ *      GLP-1 medication, whose picker has the categories, shows it.
  */
 
 function makeClient() {
@@ -83,17 +98,26 @@ function seedSideEffects(
   rows: Array<{
     id: string;
     category: string;
-    entry: string;
+    entry: MedicationSideEffectEntry;
     severity: number;
     occurredAt: string;
     notes: string | null;
   }>,
+  locale: "en" | "de" = "en",
+  treatmentClass = "GLP1",
 ) {
-  client.setQueryData(queryKeys.medicationSideEffects(medId), {
+  client.setQueryData(queryKeys.medicationSideEffects(medId, locale), {
     pages: [
       {
-        items: rows,
-        meta: { total: rows.length },
+        items: rows.map((row) => ({
+          ...row,
+          entryLabel: sideEffectEntryLabel(
+            row.entry,
+            getServerTranslator(locale).t,
+          ),
+          notesUnreadable: row.id === "se-unreadable",
+        })),
+        taxonomy: served(locale, treatmentClass),
         from: "2026-01-01T00:00:00.000Z",
       },
     ],
@@ -125,7 +149,7 @@ afterEach(() => {
 function emptySideEffectsResponse(): Response {
   return new Response(
     JSON.stringify({
-      data: { items: [], meta: { total: 0 } },
+      data: { items: [], meta: { total: 0 }, taxonomy: served() },
       error: null,
     }),
     {
@@ -139,7 +163,7 @@ async function executeSideEffectsQuery(
   client: QueryClient,
   medicationId: string,
 ): Promise<void> {
-  const queryKey = queryKeys.medicationSideEffects(medicationId);
+  const queryKey = queryKeys.medicationSideEffects(medicationId, "en");
   const options = client.getQueryCache().find({ queryKey, exact: true })
     ?.options as
     | {
@@ -170,7 +194,7 @@ async function waitForQueryStatus(
 ): Promise<void> {
   await vi.waitFor(() => {
     expect(
-      client.getQueryState(queryKeys.medicationSideEffects(medicationId))
+      client.getQueryState(queryKeys.medicationSideEffects(medicationId, "en"))
         ?.status,
     ).toBe(status);
   });
@@ -275,7 +299,7 @@ describe("<SideEffectsSection> — surface render", () => {
 
   it("renders the section heading and add-CTA in German", () => {
     const client = makeClient();
-    seedSideEffects(client, "med-1", []);
+    seedSideEffects(client, "med-1", [], "de");
     const html = render(
       <SideEffectsSection medicationId="med-1" />,
       client,
@@ -290,7 +314,7 @@ describe("<SideEffectsSection> — surface render", () => {
     const client = makeClient();
     seedSideEffects(client, "med-1", []);
     const html = render(<SideEffectsSection medicationId="med-1" />, client);
-    expect(html).toContain("No side effects logged yet");
+    expect(html).toContain("Nothing logged in the last 30 days");
   });
 });
 
@@ -312,6 +336,48 @@ describe("<SideEffectsSection> — timeline rows", () => {
     expect(html).toContain("Gastrointestinal");
     expect(html).toContain("Moderate");
   });
+
+  it.each(["en", "de"] as const)(
+    "names no category on a medication whose picker has none (%s)",
+    (locale) => {
+      const client = makeClient();
+      const row = {
+        severity: 2,
+        occurredAt: "2026-05-13T08:00:00.000Z",
+        notes: null,
+      };
+      seedSideEffects(
+        client,
+        "med-1",
+        [
+          { ...row, id: "a", category: "COGNITIVE", entry: "HEADACHE" },
+          { ...row, id: "b", category: "GENERAL", entry: "SKIN_REACTION" },
+          { ...row, id: "c", category: "GI", entry: "NAUSEA" },
+          {
+            ...row,
+            id: "d",
+            category: "INJECTION_SITE",
+            entry: "INJECTION_REDNESS",
+          },
+        ],
+        locale,
+        "OTHER",
+      );
+      const html = render(
+        <SideEffectsSection medicationId="med-1" />,
+        client,
+        locale,
+      );
+      const rows = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
+      expect(rows).toHaveLength(4);
+      // The severity is the only badge of a row.
+      for (const markup of rows) {
+        expect(markup.match(/data-slot="badge"/g)).toHaveLength(1);
+      }
+      expect(html).toContain(locale === "en" ? "Headache" : "Kopfschmerzen");
+      expect(html).not.toContain(locale === "en" ? "Cognitive" : "Kognition");
+    },
+  );
 
   it("renders multi-category rows independently", () => {
     const client = makeClient();
@@ -340,6 +406,23 @@ describe("<SideEffectsSection> — timeline rows", () => {
     expect(html).toContain("GLP-1 specific");
     expect(html).toContain("Severe");
     expect(html).toContain("felt full after two bites");
+  });
+
+  it("says that a note cannot be read, instead of showing none", () => {
+    const client = makeClient();
+    seedSideEffects(client, "med-1", [
+      {
+        id: "se-unreadable",
+        category: "GENERAL",
+        entry: "OTHER",
+        severity: 2,
+        occurredAt: "2026-05-13T08:00:00.000Z",
+        notes: null,
+      },
+    ]);
+    const html = render(<SideEffectsSection medicationId="med-1" />, client);
+    expect(html).toContain("Other");
+    expect(html).toContain("Stored value could not be read");
   });
 
   it("shows the recent-30-days label when items are present", () => {
@@ -420,16 +503,21 @@ describe("<SideEffectsSection> — timeline rows", () => {
 
   it("renders German entry and category labels when locale=de", () => {
     const client = makeClient();
-    seedSideEffects(client, "med-1", [
-      {
-        id: "se-1",
-        category: "INJECTION_SITE",
-        entry: "INJECTION_REDNESS",
-        severity: 2,
-        occurredAt: "2026-05-13T08:00:00.000Z",
-        notes: null,
-      },
-    ]);
+    seedSideEffects(
+      client,
+      "med-1",
+      [
+        {
+          id: "se-1",
+          category: "INJECTION_SITE",
+          entry: "INJECTION_REDNESS",
+          severity: 2,
+          occurredAt: "2026-05-13T08:00:00.000Z",
+          notes: null,
+        },
+      ],
+      "de",
+    );
     const html = render(
       <SideEffectsSection medicationId="med-1" />,
       client,
@@ -453,10 +541,12 @@ describe("<SideEffectsSection> — paging", () => {
             ...row,
             category: "GI",
             entry: "NAUSEA",
+            entryLabel: "Nausea",
             severity: 2,
             notes: null,
           })),
           meta: { total: items.length },
+          taxonomy: served(),
         },
         error: null,
         // The route's cap on the envelope: a row past this page exists.
@@ -517,7 +607,7 @@ describe("<SideEffectsSection> — paging", () => {
     await client
       .getQueryCache()
       .find({
-        queryKey: queryKeys.medicationSideEffects("med-paged"),
+        queryKey: queryKeys.medicationSideEffects("med-paged", "en"),
         exact: true,
       })
       ?.fetch(undefined, { meta: { fetchMore: { direction: "forward" } } });

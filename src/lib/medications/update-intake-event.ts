@@ -32,6 +32,7 @@ import {
 import {
   findPinConflictRow,
   pinConflictWire,
+  pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
 import { resolveTakeSlotForExistingRow } from "@/lib/medications/scheduling/existing-row-slot";
 import { moveRowToSlot } from "@/lib/medications/scheduling/slot-move";
@@ -242,11 +243,8 @@ async function resolveEditAttribution(
           errorCode: "medications.intake.force_slot.invalid",
         };
       }
-      // Refuse to pin onto a slot another recorded action already serves
-      // (excluding the row being edited): the explicit-write last-write-wins
-      // rule would silently overwrite that dose record. The ledger UI only
-      // offers the pin for unserved slots, so this only fires for stale
-      // clients / raw API calls.
+      // Refuse to pin onto a slot that holds another recorded take; a skip, a
+      // missed dose and an automatic record give way (`pin-conflict.ts`).
       const held = await findPinConflictRow({
         userId: user.id,
         medicationId: id,
@@ -267,7 +265,7 @@ async function resolveEditAttribution(
         };
       }
       resolvedScheduledFor = forced;
-      attributionSource = "USER_PIN";
+      attributionSource = pinSource(forced, nextSkipped ? null : nextTakenAt);
     } else if (
       (data.forceSlotInstant === null || takenOrSkippedChanged) &&
       nextTakenAt !== null &&
@@ -307,6 +305,14 @@ async function resolveEditAttribution(
       attributionSource = "AUTO";
     }
     // skip / pending edits leave `scheduledFor` on the existing anchor.
+  } else if (
+    !nextSkipped &&
+    resolvedScheduledFor.getTime() === nextTakenAt?.getTime() &&
+    ctx.event.scheduledFor.getTime() !== ctx.event.takenAt?.getTime()
+  ) {
+    // A pinned dose corrected to the minute it names is no released one
+    // (`pinSource`); one released before stays so.
+    attributionSource = "AUTO";
   }
   return { ok: true, resolvedScheduledFor, attributionSource };
 }
@@ -432,6 +438,7 @@ async function moveIntakeToSlot(
         // The converged row keeps the ORIGINAL's provenance: an Apple Health
         // dose whose time was corrected is still an Apple Health dose.
         createSource: event.source,
+        takenVia: event.takenVia ?? undefined,
         attributionSource,
         // A slot move is a re-binding, not a new dose: the recorded site and
         // dose override ride along unless the same edit sets a new site (#169).
@@ -549,10 +556,18 @@ export async function updateIntakeEvent(
     };
   }
   if (updated === "occupied") {
+    const held = await findPinConflictRow({
+      userId: user.id,
+      medicationId: id,
+      canonicalSlot: targetScheduledFor,
+      incomingTakenAt: null,
+      excludeEventId: eventId,
+    });
     return {
       ok: false as const,
       message: "The slot the dose would move to already holds a take",
       errorCode: "medications.intake.force_slot.occupied",
+      ...(held && { meta: pinConflictWire(held) }),
     };
   }
 

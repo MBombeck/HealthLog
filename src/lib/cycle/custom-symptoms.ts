@@ -12,7 +12,7 @@ import { CUSTOM_SYMPTOM_KEY_PREFIX } from "@/lib/cycle/custom-symptoms-shared";
  * Custom symptoms live in the same `cycle_symptoms` table as the seeded
  * catalogue, distinguished by a non-null `userId`. Their key carries a
  * reserved `custom:` prefix so it never collides with a bare catalogue slug,
- * and the write path (`day-log-write.ts:resolveSymptomIds`) already resolves a
+ * and the write path (`day-log-links.ts:resolveSymptomIds`) already resolves a
  * key against the catalogue rows (userId NULL) PLUS the caller's own rows —
  * so a `custom:` key routes to the user's symptom by construction. The label
  * is held AES-256-GCM-encrypted at rest (`labelEncrypted`): a symptom name is

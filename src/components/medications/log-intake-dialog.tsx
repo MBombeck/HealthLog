@@ -103,7 +103,7 @@ export function LogIntakeDialog({
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (!selected || busy) return;
+    if (!selected || busy || !form.takenAtInstant) return;
     setBusy(true);
     setError(null);
     const write = intakeWriteOf(form);

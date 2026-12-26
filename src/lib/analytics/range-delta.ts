@@ -14,16 +14,18 @@
  * Single metric, two reads, no fan-out
  * ------------------------------------
  * The route this backs is single-metric (the metric page is single-metric),
- * so the cost is one `readBestGranularityRollups` call covering the trailing
- * `2N` days, sliced into the current and previous halves. No per-type fan-out,
- * no Prisma-pool burst — the opposite of the deleted 15-way live walk.
+ * so the cost is one DAY-rollup read covering the trailing `2N` days (two
+ * years at most), sliced into the current and previous halves. By day, not by
+ * the router's coarser buckets: the week or month over the boundary counted
+ * whole toward the previous half, days of the current one included. No
+ * per-type fan-out, no Prisma-pool burst.
  *
  * Compositional contract
  * ----------------------
  * `count / min / max / mean / sum` are linearly composable across buckets
  * (the rollup tier's compositional contract — `measurement-read-wmy.ts`), so
- * a window aggregate built from WEEK / MONTH buckets equals the per-row
- * aggregate over the same span. SD / slope / r² are intentionally NOT part of
+ * a window aggregate built from DAY buckets equals the per-row aggregate over
+ * the same span. SD / slope / r² are intentionally NOT part of
  * the delta — they do not compose, matching the rest of the WMY reader tier.
  *
  * Two kinds of metric are not averaged per reading (`period-values.ts`
@@ -52,9 +54,9 @@ import {
 } from "@/lib/analytics/period-values";
 import {
   aggregateWmyBuckets,
-  readBestGranularityRollups,
   type RollupBucketRow,
 } from "@/lib/rollups/measurement-read-wmy";
+import { readCanonicalRollupBuckets } from "@/lib/rollups/measurement-read";
 import { shiftDateKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
@@ -178,9 +180,8 @@ export function composeDelta(
 
 /**
  * Read the current vs previous window for one `(userId, type)` and compose
- * the delta. Reads a single `2N`-day window through the granularity router so
- * both halves resolve at the same granularity (the comparison stays
- * apples-to-apples). Returns a zeroed result on a coverage miss — the route
+ * the delta. Reads a single `2N`-day window of DAY buckets, so each day counts
+ * toward the half it lies in. Returns a zeroed result on a coverage miss — the route
  * still answers 200 with empty windows so the UI shows "no prior-period
  * data" rather than erroring.
  */
@@ -243,16 +244,15 @@ export async function computeRangeDelta(
     };
   }
 
-  // Read the full 2N span in one go so the current and previous halves share
-  // a granularity; the router picks the coarsest tier that resolves 2N.
-  const resolved = await readBestGranularityRollups(
+  const days = await readCanonicalRollupBuckets({
     userId,
     type,
-    windowDays * 2,
-    known.priorityJson,
-    new Date(now),
-  );
-  if (!resolved) {
+    granularity: "DAY",
+    from: new Date(now - 2 * windowDays * DAY_MS),
+    to: null,
+    userPriorityJson: known.priorityJson,
+  });
+  if (days.length === 0) {
     const empty: WindowAggregate = {
       count: 0,
       min: null,
@@ -272,7 +272,7 @@ export async function computeRangeDelta(
     };
   }
   const { current, previous } = sliceWindowDelta(
-    resolved.rows,
+    days,
     windowDays,
     now,
     windowWeighting(type),
@@ -281,7 +281,7 @@ export async function computeRangeDelta(
   return {
     range,
     windowDays,
-    granularity: resolved.granularity,
+    granularity: "DAY",
     current,
     previous,
     delta,

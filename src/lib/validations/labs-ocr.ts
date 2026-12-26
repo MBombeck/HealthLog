@@ -303,11 +303,34 @@ export const ocrCommitRowSchema = (timeZone: string) =>
        */
       biomarkerId: z.string().trim().min(1).max(64).optional(),
       /**
-       * With `biomarkerId`: remember `analyte` as another spelling of that
-       * marker, so the next report with the same name matches on its own.
-       * Default true. Ignored when the name is the marker's own.
+       * The name as the report prints it, when the person retyped
+       * `analyte` on the review screen.
        */
-      rememberAlias: z.boolean().optional(),
+      printedName: z
+        .string()
+        .trim()
+        .min(1)
+        .max(OCR_ANALYTE_MAX)
+        .optional()
+        .describe(
+          "The name as the report prints it, when `analyte` was retyped on the review screen. The marker the row goes to (the chosen `biomarkerId`, or an existing marker `analyte` names) remembers it as another spelling, unless the printed name already answers to a marker or the catalog knows it as another analyte (a corrected misread). Leave it out when the name was not changed.",
+        ),
+      /**
+       * Remember the printed name (`printedName`, else the `analyte` a
+       * `biomarkerId` was chosen for) as another spelling of the marker, so
+       * the next report with the same name matches on its own. Default true.
+       * Not remembered: the marker's own name, another marker's own name, a
+       * name the catalog knows for another analyte than the marker's or brings
+       * to another marker, a name the marker's own only adds to, a
+       * `printedName` that answered to a marker before, and a name the same
+       * commit files under more than one marker.
+       */
+      rememberAlias: z
+        .boolean()
+        .optional()
+        .describe(
+          "Default true; false keeps the printed name from becoming another spelling of the marker. Whatever is sent, a printed name that says less than the marker's own name is not remembered (`pH` for a marker `pH (urine)`, while `U-pH` is; `Bilirubin` for `Bilirubin, direct`), nor is one the catalog already brings to another marker of the record.",
+        ),
     })
     // Numeric XOR qualitative: exactly one of value / valueText.
     .refine((d) => (d.value !== undefined) !== (d.valueText !== undefined), {

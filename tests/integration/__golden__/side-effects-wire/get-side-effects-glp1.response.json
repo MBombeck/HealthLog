@@ -1,0 +1,200 @@
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [],
+      "meta": {
+        "total": 0
+      },
+      "taxonomy": {
+        "set": "glp1",
+        "groups": [
+          {
+            "key": "GI",
+            "label": "Gastrointestinal",
+            "entries": [
+              {
+                "entry": "NAUSEA",
+                "label": "Nausea",
+                "noteRequired": false
+              },
+              {
+                "entry": "VOMITING",
+                "label": "Vomiting",
+                "noteRequired": false
+              },
+              {
+                "entry": "DIARRHEA",
+                "label": "Diarrhea",
+                "noteRequired": false
+              },
+              {
+                "entry": "CONSTIPATION",
+                "label": "Constipation",
+                "noteRequired": false
+              },
+              {
+                "entry": "ABDOMINAL_PAIN",
+                "label": "Abdominal pain",
+                "noteRequired": false
+              }
+            ]
+          },
+          {
+            "key": "METABOLIC",
+            "label": "Metabolic",
+            "entries": [
+              {
+                "entry": "HYPOGLYCEMIA_SYMPTOMS",
+                "label": "Low-glucose symptoms",
+                "noteRequired": false
+              },
+              {
+                "entry": "DEHYDRATION",
+                "label": "Dehydration",
+                "noteRequired": false
+              },
+              {
+                "entry": "ANOREXIA",
+                "label": "Decreased appetite",
+                "noteRequired": false
+              },
+              {
+                "entry": "ELECTROLYTE_FATIGUE",
+                "label": "Electrolyte-imbalance fatigue",
+                "noteRequired": false
+              }
+            ]
+          },
+          {
+            "key": "INJECTION_SITE",
+            "label": "Injection site",
+            "entries": [
+              {
+                "entry": "INJECTION_REDNESS",
+                "label": "Injection site redness",
+                "noteRequired": false
+              },
+              {
+                "entry": "INJECTION_SWELLING",
+                "label": "Injection site swelling",
+                "noteRequired": false
+              },
+              {
+                "entry": "INJECTION_BRUISING",
+                "label": "Injection site bruising",
+                "noteRequired": false
+              },
+              {
+                "entry": "INJECTION_INDURATION",
+                "label": "Injection site induration",
+                "noteRequired": false
+              }
+            ]
+          },
+          {
+            "key": "COGNITIVE",
+            "label": "Cognitive",
+            "entries": [
+              {
+                "entry": "BRAIN_FOG",
+                "label": "Brain fog",
+                "noteRequired": false
+              },
+              {
+                "entry": "DIZZINESS",
+                "label": "Dizziness",
+                "noteRequired": false
+              },
+              {
+                "entry": "HEADACHE",
+                "label": "Headache",
+                "noteRequired": false
+              },
+              {
+                "entry": "LOW_MOOD",
+                "label": "Low mood",
+                "noteRequired": false
+              },
+              {
+                "entry": "LOW_ENERGY",
+                "label": "Low energy",
+                "noteRequired": false
+              }
+            ]
+          },
+          {
+            "key": "GLP1_SPECIFIC",
+            "label": "GLP-1 specific",
+            "entries": [
+              {
+                "entry": "EARLY_SATIETY",
+                "label": "Early satiety",
+                "noteRequired": false
+              },
+              {
+                "entry": "GASTROPARESIS_LIKE",
+                "label": "Slow stomach emptying",
+                "noteRequired": false
+              },
+              {
+                "entry": "DYSGEUSIA",
+                "label": "Taste change",
+                "noteRequired": false
+              },
+              {
+                "entry": "GALLBLADDER_DISCOMFORT",
+                "label": "Gallbladder discomfort",
+                "noteRequired": false
+              }
+            ]
+          },
+          {
+            "key": "GENERAL",
+            "label": "General",
+            "entries": [
+              {
+                "entry": "SKIN_REACTION",
+                "label": "Skin reaction",
+                "noteRequired": false
+              },
+              {
+                "entry": "OTHER",
+                "label": "Other",
+                "noteRequired": true
+              }
+            ]
+          }
+        ],
+        "severity": [
+          {
+            "value": 1,
+            "label": "Mild"
+          },
+          {
+            "value": 2,
+            "label": "Moderate"
+          },
+          {
+            "value": 3,
+            "label": "Significant"
+          },
+          {
+            "value": 4,
+            "label": "Severe"
+          },
+          {
+            "value": 5,
+            "label": "Very severe"
+          }
+        ],
+        "noteMaxLength": 280
+      }
+    },
+    "error": null,
+    "meta": {
+      "truncated": false,
+      "limit": 50
+    }
+  }
+}

@@ -10,7 +10,13 @@ import {
   MCP_CLINICAL_SIGNALS,
   MCP_METRIC_STATUS_DISCOVERY,
 } from "@/lib/mcp/rich-reads";
+import {
+  MEDICATION_STATUS_SELECT,
+  medicationStatusAt,
+  withMedicationStatus,
+} from "@/lib/mcp/medication-status";
 import { NUTRIENT_LABELS } from "@/lib/mcp/nutrients-read";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { NUTRIENT_CODES } from "@/lib/nutrients/catalog";
 import { encodeOffsetCursor, decodeOffsetCursor } from "@/lib/mcp/pagination";
 import { capped, cappedOutput } from "@/lib/mcp/capped";
@@ -90,6 +96,8 @@ async function addInventoryCandidates(
   });
   for (const entry of inventory.entries) {
     if (!entry.present) continue;
+    // Not a record but a tool that takes a date: nothing `fetch` could open.
+    if (entry.tool === "get_day") continue;
     // Per-item deep-link where a metric id exists (mirrors `fetch`),
     // else the generic insights landing for a whole-domain row.
     legacy(
@@ -120,7 +128,12 @@ async function addMedicationAndLabCandidates(
     ? await capped(SEARCH_RESULT_SCAN_CAP, (take) =>
         prisma.medication.findMany({
           where: { userId: ctx.userId },
-          select: { id: true, name: true, dose: true },
+          select: {
+            id: true,
+            name: true,
+            dose: true,
+            ...MEDICATION_STATUS_SELECT,
+          },
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           take,
         }),
@@ -129,6 +142,7 @@ async function addMedicationAndLabCandidates(
         return rows;
       })
     : [];
+  const timezone = meds.length > 0 ? await resolveUserTimezone(ctx.userId) : "";
   for (const med of meds) {
     legacy(
       `med:${med.id}`,
@@ -136,7 +150,12 @@ async function addMedicationAndLabCandidates(
       // so it is scrubbed rather than fenced — wrapping it would leak
       // markers into the host's UI. Scrubbing still denies a hostile
       // name the ability to forge a boundary around neighbouring text.
-      scrubFenceMarkers(med.dose ? `${med.name} ${med.dose}` : med.name),
+      // A course that is over or paused is named so, never left out: the
+      // history stays findable. The words are not matched on.
+      withMedicationStatus(
+        scrubFenceMarkers(med.dose ? `${med.name} ${med.dose}` : med.name),
+        medicationStatusAt(med, timezone),
+      ),
       // Per-item deep-link to the medication detail page (mirrors `fetch`).
       `${origin}/medications/${encodeURIComponent(med.id)}`,
       med.name,
@@ -302,7 +321,7 @@ export const searchTool: McpToolDefinition = {
   name: "search",
   title: "Search your health records",
   description:
-    "Search the user's own health record for items matching a free-text query (English or the user's language). Covers metric domains, medications, lab biomarkers, and the clinical records: doctor visits including procedures and surgeries (`visit:<id>`, matched on visit kind, reason, outcome, body site and side, practitioner name and specialty), conditions (`condition:<id>`, matched on label, type, body site and side), documents (`document:<id>`, matched on title, file name, kind such as discharge letter, and whole words of the document's own indexed text where one is stored; a document the user held back from AI reading is matched on its title and details only) and vaccinations (`vaccination:<id>`, matched on vaccine name and catalogue name). Condition and vaccination notes are never searched or returned. A kind whose module the user has switched off (conditions, documents, vaccinations, medications, labs) never appears. Results are ranked by how many query words match, then newest first; record results are capped at 50. Returns { results: [{ id, title, url }], nextCursor? }; pass an id to the `fetch` tool to hydrate it. Each `url` deep-links into the HealthLog web app for citation. When more results exist, pass the opaque `nextCursor` back as `cursor` for the next page. Returns an empty list when nothing matches.",
+    "Search the user's own health record for items matching a free-text query (English or the user's language). Covers metric domains, medications (one that is planned, paused or ended says so in its title), lab biomarkers, and the clinical records: doctor visits including procedures and surgeries (`visit:<id>`, matched on visit kind, reason, outcome, body site and side, practitioner name and specialty), conditions (`condition:<id>`, matched on label, type, body site and side), documents (`document:<id>`, matched on title, file name, kind such as discharge letter, and whole words of the document's own indexed text where one is stored; a document the user held back from AI reading is matched on its title and details only) and vaccinations (`vaccination:<id>`, matched on vaccine name and catalogue name). Condition and vaccination notes are never searched or returned. A kind whose module the user has switched off (conditions, documents, vaccinations, medications, labs) never appears. Results are ranked by how many query words match, then newest first; record results are capped at 50. Returns { results: [{ id, title, url }], nextCursor? }; pass an id to the `fetch` tool to hydrate it. Each `url` deep-links into the HealthLog web app for citation. When more results exist, pass the opaque `nextCursor` back as `cursor` for the next page. Returns an empty list when nothing matches.",
   inputShape: {
     query: z.string().max(200),
     cursor: z

@@ -787,7 +787,8 @@ describe("delete all data with a grace window", () => {
     expect(after.measurements).toBe(before.measurements);
     expect(after.medications).toBe(before.medications);
 
-    // When the window ends, the purge job deletes the copies.
+    // When the window ends, the purge job deletes the copies: one per wipe,
+    // and the one the restore took first.
     await prisma.dataBackup.updateMany({
       where: { userId: user.id },
       data: { createdAt: new Date(Date.now() - 15 * DAY_MS) },
@@ -795,7 +796,7 @@ describe("delete all data with a grace window", () => {
     const { processDueAccountDeletions } =
       await import("@/lib/jobs/account-deletion-purge");
     const report = await processDueAccountDeletions(new Date());
-    expect(report.preWipeCopiesDeleted).toBe(2);
+    expect(report.expiredCopiesDeleted).toBe(3);
     expect(await prisma.dataBackup.count({ where: { userId: user.id } })).toBe(
       0,
     );

@@ -14,7 +14,10 @@ import type { SeizureReportSection } from "@/lib/seizures/report-types";
 import type { LifeClinicalSummary } from "@/lib/profile/life-derived";
 import type { GlucoseUnit } from "@/lib/glucose";
 import type { GlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
-import type { MeasurementSource } from "@/generated/prisma/client";
+import type {
+  MeasurementSource,
+  MedicationSideEffectEntry,
+} from "@/generated/prisma/client";
 import type { ModuleKey } from "@/lib/modules/gate";
 import type { EfficacySegmented } from "@/lib/medications/efficacy/segmented-effect";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
@@ -29,11 +32,7 @@ import type {
   ShiftScheduleValue,
   SmokingStatusValue,
 } from "@/lib/validations/health-profile-facts";
-import type {
-  AdvanceDirectiveStatusValue,
-  EmergencyBloodTypeValue,
-  OrganDonorStatusValue,
-} from "@/lib/validations/emergency-profile";
+import type { EmergencyCardView } from "@/lib/emergency-card/card-data";
 
 export interface DoctorReportStats {
   avg: number;
@@ -72,6 +71,15 @@ export interface DoctorReportMood {
   count: number;
   distribution: Record<number, number>;
 }
+
+/**
+ * How a medication stood on the report's last day when it was not running:
+ * paused (`since` null when the record does not say since when), or a
+ * one-time dose that was taken. Calendar days in the report zone.
+ */
+export type ReportMedicationState =
+  | { kind: "PAUSED"; since: string | null }
+  | { kind: "ONE_TIME_TAKEN"; on: string };
 
 export interface DoctorReportData {
   /**
@@ -150,6 +158,10 @@ export interface DoctorReportData {
       windowEnd: string;
       label: string | null;
     }>;
+    /** Taken as needed, so no fixed plan. Optional for older fixtures. */
+    asNeeded?: boolean;
+    /** How it stood at the window's end; null or absent while it ran. */
+    state?: ReportMedicationState | null;
     /**
      * v1.40 (#1024) — the courses that overlap the report window, ascending
      * (`YYYY-MM-DD`, both ends inclusive; `endsOn` null = open), with where
@@ -205,7 +217,7 @@ export interface DoctorReportData {
   mood: DoctorReportMood | null;
   /**
    * v1.4.25 — GLP-1 therapy section. Populated when the user has at
-   * least one active GLP-1 medication. Null/absent when the user has no
+   * least one GLP-1 medication in the period. Null/absent when the user has no
    * GLP-1 prescription (the vast majority of accounts). When set the
    * PDF gains a "GLP-1 Therapy" section listing dose history, weight
    * change over the therapy window, side-effect counts, and compliance.
@@ -216,7 +228,11 @@ export interface DoctorReportData {
   glp1?: {
     medications: Array<{
       name: string;
+      /** Null as well once the drug was no longer taken at the window's end. */
       currentDose: { value: number; unit: string; since: string } | null;
+      /** Set with `courses` only then: why there is no current dose. */
+      state?: ReportMedicationState | null;
+      courses?: DoctorReportData["medications"][number]["courses"];
       doseHistory: Array<{
         value: number;
         unit: string;
@@ -354,6 +370,10 @@ export interface DoctorReportData {
    * period held. Null when the leaf was not selected or none fell inside the
    * window; both builders then skip the section. Optional so pre-v1.38
    * fixtures still typecheck.
+   *
+   * Attended visits and ones still marked as planned (`status` DONE or
+   * PLANNED); the renderers name the second as planned. Never one that was
+   * called off or missed.
    *
    * `kind` rides as the enum constant: the renderer names it in the REPORT's
    * language, which is the reading clinician's, not whoever generated it.
@@ -506,6 +526,8 @@ export interface DoctorReportData {
     severity: string | null;
     /** Status (ACTIVE / INACTIVE / RESOLVED). */
     status: string;
+    /** ISO onset, or null when not stated. Optional for older fixtures. */
+    onsetAt?: string | null;
     /** Decrypted reaction description, or null (genuinely unset). */
     reaction: string | null;
     /**
@@ -555,24 +577,15 @@ export interface DoctorReportData {
     life?: LifeClinicalSummary;
   } | null;
   /**
-   * Emergency ("Notfalldaten") facts for the page-one section. Present only
-   * when the `EMERGENCY` leaf was admitted AND at least one field holds a
-   * value; null otherwise, and the PDF then emits no emergency page. The three
-   * enums cross as constants (the renderer names them in the report's language);
-   * the free text decrypts fail-soft, an `*Unreadable` flag distinguishing a
-   * key-rotation gap from a genuinely unset field.
+   * Emergency ("Notfalldaten") facts for the page-one section: the emergency
+   * card's own view, read by its loader for the leaves this report carries
+   * (`loadReportEmergency`), so the two never describe one record by two
+   * rules. Present only when the `EMERGENCY` leaf was admitted AND the
+   * emergency profile holds a value; null otherwise, and the PDF then emits
+   * no emergency page. An item outside `fields` is not part of this report
+   * and gets no row.
    */
-  emergency?: {
-    bloodType: EmergencyBloodTypeValue | null;
-    organDonor: OrganDonorStatusValue | null;
-    advanceDirective: AdvanceDirectiveStatusValue | null;
-    contacts: string | null;
-    contactsUnreadable: boolean;
-    implants: string | null;
-    implantsUnreadable: boolean;
-    note: string | null;
-    noteUnreadable: boolean;
-  } | null;
+  emergency?: EmergencyCardView | null;
   /**
    * Workouts over the window, summed per sport (v1.44). Null when the
    * WORKOUTS leaf was not selected, the `workouts` module is off, or no
@@ -589,6 +602,31 @@ export interface DoctorReportData {
    * Null when either leaf was not selected or nothing qualified.
    */
   medicationEffects?: DoctorReportMedicationEffect[] | null;
+  /**
+   * The side effects the person noted inside the window (v1.51), per
+   * medication, newest first; a medication stopped since still appears. Free
+   * text rides along, so the block has a leaf of its own
+   * (`MEDICATION_SIDE_EFFECTS`) and never comes with another one. Not the
+   * GLP-1 block's tally, which counts mood tags. `truncation` names the cut
+   * when the window holds more than the report carries. Null when the leaf
+   * was not selected or nothing was noted.
+   */
+  medicationSideEffects?: {
+    medications: Array<{
+      id: string;
+      name: string;
+      entries: Array<{
+        occurredAt: string;
+        entry: MedicationSideEffectEntry;
+        /** 1 (mild) to 5 (very severe), as the person chose it. */
+        severity: number;
+        note: string | null;
+        /** A note is stored and could not be decrypted. */
+        noteUnreadable: boolean;
+      }>;
+    }>;
+    truncation: { total: number; included: number } | null;
+  } | null;
 }
 
 /** The report's workout block: totals plus one row per sport. */

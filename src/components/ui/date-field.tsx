@@ -6,7 +6,12 @@ import dynamic from "next/dynamic";
 import type { Matcher } from "react-day-picker";
 
 import { cn } from "@/lib/utils";
-import { useTranslations, useDateFormatPreference } from "@/lib/i18n/context";
+import {
+  useDateFormatPreference,
+  useDisplayTimezone,
+  useTranslations,
+} from "@/lib/i18n/context";
+import { todayFieldValue } from "@/lib/tz/instant-field";
 import { formatDate, parseIsoDate } from "@/lib/date-format";
 import {
   Popover,
@@ -145,6 +150,8 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
   ) {
     const { locale, t } = useTranslations();
     const dateFormat = useDateFormatPreference();
+    // Today on the profile's calendar, like every other day the app names.
+    const today = isoToDate(todayFieldValue(useDisplayTimezone()));
 
     // Track the ISO value so the overlay reflects controlled + uncontrolled
     // updates. Controlled `value` always wins on render.
@@ -272,10 +279,11 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
               setOpen(false);
             }}
             disabled={disabledMatchers.length ? disabledMatchers : undefined}
-            defaultMonth={selectedDate ?? new Date()}
+            today={today}
+            defaultMonth={selectedDate ?? today ?? new Date()}
             span={
               range
-                ? calendarSpan(range, { minDate, maxDate, selectedDate })
+                ? calendarSpan(range, { minDate, maxDate, selectedDate }, today)
                 : undefined
             }
             appLocale={locale}

@@ -33,6 +33,7 @@ export const ACCOUNT_SEED_FIELDS = [
   "heightCm",
   "gender",
   "timezone",
+  "timezoneSet",
   "onboardingCompletedAt",
   "onboardingTourCompleted",
   "onboarding",

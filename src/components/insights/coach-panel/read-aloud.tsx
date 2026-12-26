@@ -11,7 +11,7 @@ import { Volume2, VolumeX } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/i18n/context";
-import { stripChartTokens } from "@/lib/insights/chart-tokens";
+import { spokenProse } from "@/components/insights/prose-runs";
 
 /**
  * Read-aloud + capability detection for the Coach message thread, split
@@ -239,8 +239,8 @@ export const COACH_ICON_BUTTON = cn(
 
 /**
  * v1.22 — read-aloud toggle for a settled assistant turn. Hidden when
- * the browser has no Speech Synthesis support. Speaks `stripChartTokens`
- * (the same text the prose shows), so stray tokens are never voiced.
+ * the browser has no Speech Synthesis support. Speaks `spokenProse`:
+ * the text the bubble shows, with a table read value by value.
  */
 export function ReadAloudButton({ content }: { content: string }) {
   const { t, locale } = useTranslations();
@@ -253,7 +253,7 @@ export function ReadAloudButton({ content }: { content: string }) {
     <button
       type="button"
       data-slot="coach-read-aloud"
-      onClick={() => toggle(stripChartTokens(content), locale)}
+      onClick={() => toggle(spokenProse(content), locale)}
       aria-label={label}
       aria-pressed={speaking}
       title={label}

@@ -16,9 +16,14 @@
 import { lifeReportRows } from "@/lib/profile/life-report-rows";
 import { Fragment } from "react";
 
-import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { DoctorReportData } from "@/lib/doctor-report-data";
+import {
+  medicationCourseLines,
+  medicationDoseText,
+  medicationStateText,
+} from "@/lib/doctor-report/medication-lines";
+import type { Locale } from "@/lib/i18n/config";
 import {
   reportStatFractionDigits,
   reportStatUnit,
@@ -370,21 +375,18 @@ export function GlucoseSection({
 }
 
 /** The medication list with the adherence rate beside each drug. */
-/** A course day at noon UTC, so no viewer zone shifts it to a neighbour. */
-function courseNoon(dayKey: string): string {
-  return dateOnlyAtNoonUtc(dayKey).toISOString();
-}
-
 export function MedicationsSection({
   t,
   report,
   scope,
+  locale,
   fmtDate,
   fmtPct,
 }: {
   t: Translate;
   report: DoctorReportData;
   scope: LeafScope;
+  locale: Locale;
   /** Formats a calendar date for the viewer. */
   fmtDate: (iso: string) => string;
   /** Formats a share in percent points for the viewer. */
@@ -408,6 +410,7 @@ export function MedicationsSection({
     >
       {medications.map((med) => {
         const comp = report.compliance[med.id];
+        const dose = medicationDoseText(med, t, locale);
         const rate =
           complianceOn && comp && comp.total > 0
             ? fmtPct(Math.round((comp.taken / comp.total) * 100))
@@ -415,28 +418,25 @@ export function MedicationsSection({
         return (
           <Fragment key={med.id}>
             <StatRow
-              label={med.dose ? `${med.name} ${med.dose}` : med.name}
+              label={dose ? `${med.name} ${dose}` : med.name}
               value={
-                rate
-                  ? t("clinicianView.adherence", { rate })
-                  : t("clinicianView.noAdherence")
+                [
+                  medicationStateText(med, t, fmtDate),
+                  rate ? t("clinicianView.adherence", { rate }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ") || t("clinicianView.noAdherence")
               }
             />
             {/* v1.40 (#1024) — one row per course inside the window. */}
-            {(med.courses ?? []).map((course, index) => (
+            {medicationCourseLines(med, fmtDate, {
+              range: (days) => t("clinicianView.courseRange", days),
+              since: (days) => t("clinicianView.courseSince", days),
+            }).map((line, index) => (
               <StatRow
-                key={`${med.id}-course-${course.startsOn}`}
+                key={line}
                 label={t("clinicianView.course", { n: index + 1 })}
-                value={
-                  course.endsOn
-                    ? t("clinicianView.courseRange", {
-                        start: fmtDate(courseNoon(course.startsOn)),
-                        end: fmtDate(courseNoon(course.endsOn)),
-                      })
-                    : t("clinicianView.courseSince", {
-                        start: fmtDate(courseNoon(course.startsOn)),
-                      })
-                }
+                value={line}
               />
             ))}
           </Fragment>

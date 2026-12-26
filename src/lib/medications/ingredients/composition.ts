@@ -92,20 +92,23 @@ export interface MedicationIngredientDto {
   enteredAmount: number | null;
   enteredUnit: string | null;
   labelKey: string;
-  label: string;
+  /** Null for a code without a name; the reader shows its own fallback. */
+  label: string | null;
 }
 
-/** The nutrient's name in `locale`, falling back to the code itself. */
-export function nutrientLabel(code: string, locale: string | null): string {
+/** The nutrient's name in `locale`, or null when it has none: never the code. */
+export function nutrientLabel(
+  code: string,
+  locale: string | null,
+): string | null {
   const entry = catalogEntryFor(code);
-  if (!entry) return code;
-  return labelIn(coerceLocale(locale), entry.labelKey) ?? code;
+  return entry ? labelIn(coerceLocale(locale), entry.labelKey) : null;
 }
 
 /**
  * Publish stored rows in catalogue order, each labelled in the account's
- * language. A stored code the catalogue no longer knows still travels, under
- * its raw code, rather than vanishing from the person's medication.
+ * language. A stored code the catalogue no longer knows still travels,
+ * without a name, rather than vanishing from the person's medication.
  */
 export function toIngredientDtos(
   rows: ReadonlyArray<{

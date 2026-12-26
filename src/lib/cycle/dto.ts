@@ -70,7 +70,7 @@ export interface MenstrualCycleDTO {
   updatedAt: string;
 }
 
-type DayLogWithLinks = CycleDayLog & {
+export type DayLogWithLinks = CycleDayLog & {
   symptomLinks?: (CycleSymptomLink & { symptom: Pick<CycleSymptom, "key"> })[];
 };
 

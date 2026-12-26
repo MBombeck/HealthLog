@@ -26,6 +26,14 @@ import type {
 } from "@/lib/links/link-service";
 import { isModuleEnabled, type ModuleKey } from "@/lib/modules/gate";
 import {
+  medicationStatusById,
+  withMedicationStatus,
+  type MedicationStatus,
+} from "@/lib/mcp/medication-status";
+import { dateOnlyInstantKey } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
+import {
   toDocumentSourceSystem,
   type DocumentSourceSystemValue,
 } from "@/lib/validations/inbound-documents";
@@ -78,8 +86,23 @@ const TARGET_LINK: Record<
   vaccination: { kind: "vaccination", prefix: "vaccination" },
 };
 
-function linkDate(iso: string | null): string | null {
-  return iso ? iso.slice(0, 10) : null;
+/** The targets dated by a point in time; the others can hold a plain date. */
+const DATED_BY_INSTANT: ReadonlySet<LinkTargetKind> = new Set([
+  "encounter",
+  "conditionEpisode",
+]);
+
+/** The day of a target, the one the record itself is titled with. */
+function linkDate(
+  targetKind: LinkTargetKind,
+  iso: string | null,
+  timezone: string,
+): string | null {
+  if (!iso) return null;
+  const at = new Date(iso);
+  return DATED_BY_INSTANT.has(targetKind)
+    ? userDayKey(at, timezone)
+    : dateOnlyInstantKey(at, timezone);
 }
 
 /** A linked visit is labelled by its kind, in English on this wire. */
@@ -100,6 +123,7 @@ export function labResultFetchId(labResultId: string): string {
 async function labLinks(
   userId: string,
   targets: readonly LinkedTarget[],
+  timezone: string,
 ): Promise<Map<string, RecordLink>> {
   // Asked here as well as by every caller: an analyte name is lab data. The
   // link service has already narrowed the targets to this account's live rows.
@@ -111,7 +135,7 @@ async function labLinks(
         id: labResultFetchId(target.id),
         kind: "lab",
         label: scrubFenceMarkers(target.label),
-        date: linkDate(target.date),
+        date: linkDate("labResult", target.date, timezone),
       },
     ]),
   );
@@ -146,22 +170,34 @@ async function resolveLinks(
   targets: readonly LinkedTarget[],
 ): Promise<Map<string, RecordLink>> {
   if (targets.length === 0) return new Map();
-  if (targetKind === "labResult") return labLinks(userId, targets);
+  const timezone = await resolveUserTimezone(userId);
+  if (targetKind === "labResult") return labLinks(userId, targets, timezone);
   const { kind, prefix } = TARGET_LINK[targetKind];
   const sources =
     targetKind === "document"
       ? await documentSources(userId, targets)
       : new Map<string, Pick<RecordLink, "sourceSystem" | "sourceId">>();
+  // A linked medication that is over or paused says so.
+  const statuses =
+    targetKind === "medication"
+      ? await medicationStatusById(
+          userId,
+          targets.map((t) => t.id),
+        )
+      : new Map<string, MedicationStatus>();
+  const labelOf = (target: LinkedTarget): string => {
+    if (targetKind === "encounter") return visitLinkLabel(target);
+    const status = statuses.get(target.id);
+    return status ? withMedicationStatus(target.label, status) : target.label;
+  };
   return new Map(
     targets.map((target) => [
       target.id,
       {
         id: `${prefix}:${target.id}`,
         kind,
-        label: scrubFenceMarkers(
-          targetKind === "encounter" ? visitLinkLabel(target) : target.label,
-        ),
-        date: linkDate(target.date),
+        label: scrubFenceMarkers(labelOf(target)),
+        date: linkDate(targetKind, target.date, timezone),
         ...sources.get(target.id),
       },
     ]),

@@ -109,14 +109,15 @@
         "notFound": "Account non trovato. Accedi di nuovo."
       },
       "webhook": {
+        "deliveryFailed": "Telegram non riesce a raggiungere questo server: controlla il firewall e il reverse proxy.",
         "hostUnresolved": "Telegram non riesce a risolvere l'host di APP_URL: controlla il record DNS pubblico.",
         "invalidToken": "Telegram non accetta il token del bot: controllalo in BotFather.",
         "localhost": "APP_URL punta a localhost, che Telegram non può raggiungere.",
         "notHttps": "Telegram richiede un indirizzo HTTPS in APP_URL.",
+        "otherServer": "Un altro server riceve le risposte a questo bot: usa un bot diverso per ogni server.",
         "portNotAllowed": "Telegram accetta solo le porte 443, 80, 88 e 8443 in APP_URL.",
         "privateAddress": "L'host di APP_URL punta a un indirizzo privato: controlla il record DNS pubblico.",
         "registrationFailed": "Telegram ha rifiutato l'indirizzo del server: controlla token del bot e APP_URL.",
-        "secretMissing": "Manca TELEGRAM_WEBHOOK_SECRET, quindi questo server non può rispondere a Telegram.",
         "tls": "Telegram rifiuta il certificato HTTPS di APP_URL: controlla la catena dei certificati."
       }
     },
@@ -244,6 +245,11 @@
       },
       "event": {
         "notFound": "Questa voce non esiste più."
+      }
+    },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Scrivi una nota per questa voce."
       }
     },
     "medications": {
@@ -401,7 +407,8 @@
     "glp1WeightSummary": "Peso nel periodo del referto: da {start} kg a {end} kg ({delta} kg)",
     "glp1CurrentDose": "Dose attuale:{value} {unit} (since {since})",
     "glp1Compliance": "Aderenza:{taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "Effetti collaterali registrati",
+    "glp1SideEffectsTitle": "Effetti collaterali nelle voci dell'umore",
+    "sideEffectsShowing": "I {shown} più recenti su {total}.",
     "colGlp1Date": "Data",
     "colGlp1Dose": "Dose",
     "colGlp1Note": "Nota",
@@ -541,38 +548,9 @@
     "emergency": {
       "title": "Informazioni di emergenza",
       "subtitle": "Da usare in situazioni acute. Autodichiarato; confermare se possibile.",
-      "none": "Non registrato",
       "unreadable": "Impossibile leggere il valore salvato",
-      "bloodType": "Gruppo sanguigno",
-      "bloodTypeUnknown": "Sconosciuto",
-      "bloodTypeValues": {
-        "A_POS": "A positivo",
-        "A_NEG": "A negativo",
-        "B_POS": "B positivo",
-        "B_NEG": "B negativo",
-        "AB_POS": "AB positivo",
-        "AB_NEG": "AB negativo",
-        "O_POS": "0 positivo",
-        "O_NEG": "0 negativo"
-      },
-      "severeAllergies": "Allergie gravi",
       "activeMedications": "Farmaci attuali",
-      "chronicConditions": "Malattie croniche",
-      "implants": "Impianti e dispositivi",
-      "advanceDirective": "Disposizioni anticipate di trattamento",
-      "advanceDirectiveValues": {
-        "EXISTS": "Presenti",
-        "NONE": "Nessuna",
-        "UNKNOWN": "Non indicato"
-      },
-      "organDonor": "Donatore di organi",
-      "organDonorValues": {
-        "YES": "Sì",
-        "NO": "No",
-        "UNKNOWN": "Non indicato"
-      },
-      "contacts": "Contatti di emergenza",
-      "notes": "Note aggiuntive"
+      "chronicConditions": "Malattie croniche"
     },
     "courseRange": "Ciclo dal {start} al {end}",
     "courseSince": "Ciclo dal {start}",
@@ -1765,10 +1743,10 @@
         "verySevere": "Molto grave"
       },
       "notesLabel": "Note (facoltativo)",
+      "notesLabelRequired": "Note",
       "notesPlaceholder": "Qualcosa che vale la pena ricordare, max 280 caratteri",
       "submitCta": "Salva",
-      "cancelCta": "Annulla",
-      "emptyState": "Nessun effetto collaterale registrato. Tracciarli può aiutare il medico e far emergere schemi nel tempo.",
+      "emptyState": "Nulla di registrato negli ultimi 30 giorni",
       "recentTitle": "Ultimi 30 giorni",
       "loading": "Caricamento…",
       "loadMore": "Carica altri",
@@ -1781,7 +1759,8 @@
         "metabolic": "Metabolico",
         "injectionSite": "Sito di iniezione",
         "cognitive": "Cognitivo",
-        "glp1Specific": "Specifico GLP-1"
+        "glp1Specific": "Specifico GLP-1",
+        "general": "Generale"
       },
       "entries": {
         "nausea": "Nausea",
@@ -1805,7 +1784,9 @@
         "earlySatiety": "Sazietà precoce",
         "gastroparesisLike": "Svuotamento gastrico lento",
         "dysgeusia": "Alterazione del gusto",
-        "gallbladderDiscomfort": "Fastidio alla cistifellea"
+        "gallbladderDiscomfort": "Fastidio alla cistifellea",
+        "skinReaction": "Reazione cutanea",
+        "other": "Altro"
       },
       "deleteConfirmTitle": "Eliminare questa voce?",
       "deleteConfirmBody": "Questa voce di effetto collaterale verrà rimossa definitivamente.",
@@ -1957,9 +1938,11 @@
             "g": "g",
             "tablets": "compressa/e",
             "capsules": "capsula/e",
+            "sachets": "bustina/e",
             "drops": "gocce",
             "puffs": "spruzzo",
             "sprays": "spruzzo",
+            "pumps": "erogazione/i",
             "pieces": "pezzi",
             "other": "altro"
           },
@@ -2350,7 +2333,7 @@
           "helper": "Rimuove il farmaco e tutti i record correlati.",
           "button": "Elimina",
           "dialogTitle": "Eliminare {name}?",
-          "dialogBody": "Il farmaco, i suoi programmi, lo storico delle assunzioni, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
+          "dialogBody": "Il farmaco, i suoi programmi, lo storico delle assunzioni, gli effetti collaterali, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
           "toast": "Farmaco eliminato",
           "failed": "Impossibile eliminare il farmaco."
         }
@@ -2870,6 +2853,7 @@
       "countsForLate": "Conta per la dose delle {time}, come in ritardo.",
       "countsForEarly": "Conta per la dose delle {time}, assunta in anticipo.",
       "countNearLabel": "Contala per la dose delle {time}",
+      "timeOnDay": "{time} del {date}",
       "skips": "Salta la dose delle {time}.",
       "extraDose": "Non conta per l’aderenza.",
       "scheduleLoading": "Verifica delle dosi previste quel giorno…",
@@ -3158,7 +3142,11 @@
         "STATE_OF_MIND_VALENCE": "lo stato d'animo registrato",
         "INDOOR_CO2": "la CO2 interna",
         "INDOOR_TEMPERATURE": "la temperatura interna",
-        "INDOOR_HUMIDITY": "l'umidità interna"
+        "INDOOR_HUMIDITY": "l'umidità interna",
+        "SCREEN_TIME": "il tempo schermo",
+        "SCREEN_TIME_EVENING": "il tempo schermo dopo le 21:00",
+        "MOVEMENT_AWAY": "il tempo fuori casa",
+        "MOVEMENT_DISTANCE": "la distanza percorsa"
       },
       "daily": {
         "high": "Quando {behaviour} sale, {outcome} del giorno dopo tende a {direction} nei tuoi dati. È un andamento da osservare, non una causa.",
@@ -6090,6 +6078,7 @@
             "busy": "Per il tuo account è già in corso un'importazione. Attendi che finisca.",
             "rowsSoFar": "{count, plural, one {# valore salvato} other {# valori salvati}} finora",
             "doneNothing": "L'importazione è terminata, ma non c'era nulla di nuovo da aggiungere.",
+            "unsaved": "{count, plural, one {Non è stato possibile salvare # valore.} other {Non è stato possibile salvare # valori.}} Importa di nuovo il file.",
             "workouts": "Allenamenti",
             "leftOutConnected": "{count, plural, one {# dato da app che colleghi già direttamente è stato escluso.} other {# dati da app che colleghi già direttamente sono stati esclusi.}}",
             "nutrientsModuleOff": "I totali di acqua e nutrienti non sono stati importati perché il modulo Nutrienti è disattivato.",
@@ -6544,7 +6533,7 @@
     "telegramStep1": "Crea un bot tramite @BotFather su Telegram e copia il token.",
     "telegramStep2": "Invia /start al tuo bot per attivare la chat.",
     "telegramStep3": "Trova il tuo ID chat tramite @userinfobot o l’API del bot.",
-    "telegramSendOnly": "Solo invio: le risposte richiedono un indirizzo pubblico",
+    "telegramSendOnly": "Solo invio: le risposte non arrivano a questo server",
     "ntfy": "ntfy",
     "ntfyEnable": "Attiva ntfy",
     "ntfyServer": "URL del server",
@@ -8628,7 +8617,6 @@
       "backups": {
         "title": "Backup",
         "subtitle": "Copie degli account nel database di questo server, per ripristinare un account qui.",
-        "description": "Ogni account ha una copia settimanale, sostituita ogni domenica, più le copie caricate qui e la copia presa prima di «Elimina tutti i dati».",
         "runNow": "Esegui backup ora",
         "runEnqueued": "Processo di backup messo in coda",
         "runFailed": "Impossibile mettere in coda il backup",
@@ -8774,6 +8762,7 @@
         "restoreFailureOwnerMissing": "L'account a cui appartiene questo backup non esiste più.",
         "restoreFailureSectionMissing": "Il file è incompleto: il suo manifesto nomina una sezione che non contiene.",
         "restoreFailureDocument": "Il file contiene documenti senza il loro contenuto, come un’esportazione portabile. Usa invece una delle copie dell’account di questo server o una copia fuori dal server.",
+        "restoreFailureCopy": "Non è stato possibile conservare prima i dati attuali dell’account, quindi nulla è stato modificato. Il registro di audit indica l’errore.",
         "restoreFailureTimeBudget": "Questo backup è troppo grande per essere ripristinato entro il tempo concesso al processo in background.",
         "restoreFailureTransaction": "Il database ha rifiutato il ripristino a metà, quindi tutto è stato annullato. Il log del server indica l'errore.",
         "restoreFailureCauseTimeout": "Il ripristino è durato più di quanto il database consente, quindi tutto è stato annullato. Se l'host del database era sotto carico, riavvialo quando è più tranquillo. Il log del server indica il passaggio.",
@@ -8798,6 +8787,7 @@
         "restoreSkippedVaccinationCiphertext": "Nota di vaccinazione cifrata con una chiave che questo server non possiede (dose mantenuta senza)",
         "restoreSkippedEnvironmentLocationCiphertext": "Luogo di un periodo o giorno ambientale cifrato con una chiave che questo server non possiede (mantenuto cifrato, quei giorni non vengono aggiornati)",
         "typePreWipe": "Prima dell’eliminazione di tutti i dati",
+        "typePreRestore": "Prima di un ripristino",
         "database": {
           "title": "Dump del database",
           "lastGood": "Ultimo dump valido {when}, {size}, {where}.",
@@ -11139,7 +11129,6 @@
       "refLowLabel": "Riferimento inferiore",
       "refHighLabel": "Riferimento superiore",
       "newBiomarker": "Nuovo biomarcatore, verrà creato",
-      "linksExisting": "Collegato a {name} esistente",
       "duplicateWarning": "Esiste già un valore corrispondente",
       "lowConfidence": "Controlla questo valore",
       "lowConfidenceBadge": "Bassa attendibilità",
@@ -11205,6 +11194,7 @@
     },
     "match": {
       "chooseLabel": "Appartiene a",
+      "suggestionsTitle": "Proposte",
       "suggestionOption": "{name} ({unit})",
       "newMarkerOption": "Un nuovo biomarcatore"
     },
@@ -13640,7 +13630,7 @@
     "leafMedicationList": "Elenco dei farmaci",
     "leafMedicationAdministrations": "Ogni dose registrata",
     "leafMedicationCompliance": "Aderenza",
-    "leafGlp1Therapy": "Terapia GLP-1 (storico dosi, effetti collaterali)",
+    "leafGlp1Therapy": "Terapia GLP-1 (storico dosi, peso)",
     "leafAllergies": "Allergie e intolleranze",
     "leafIllnessEpisodes": "Episodi di malattia",
     "leafFamilyHistory": "Anamnesi familiare",
@@ -13658,6 +13648,7 @@
     "leafImmunizations": "Vaccinazioni",
     "leafEmergency": "Informazioni di emergenza (gruppo sanguigno, contatti, disposizioni)",
     "leafMedicationEffect": "Variazione intorno all'inizio di ogni farmaco (richiede l'elenco dei farmaci)",
+    "leafMedicationSideEffects": "Effetti collaterali per farmaco",
     "leafWorkouts": "Allenamenti (riepilogo per sport)",
     "leafSeizures": "Diario delle crisi",
     "leafImagingExams": "Esami di diagnostica per immagini"

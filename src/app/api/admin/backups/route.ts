@@ -28,7 +28,10 @@ import { prisma } from "@/lib/db";
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
-import { DATA_BACKUP_QUEUE } from "@/lib/jobs/data-backup-policy";
+import {
+  DATA_BACKUP_QUEUE,
+  PASS_COPY_TYPES,
+} from "@/lib/jobs/data-backup-policy";
 import {
   readLastQueueRun,
   readQueueRunningSince,
@@ -61,8 +64,11 @@ import type {
 
 export const dynamic = "force-dynamic";
 
-/** The type the weekly worker writes; anything else was uploaded by hand. */
-const SCHEDULED_BACKUP_TYPE = "WEEKLY_AUTO";
+/**
+ * What the backup pass writes, by schedule or on request. Anything else was
+ * uploaded, or taken before a wipe or a restore.
+ */
+const PASS_TYPES: ReadonlySet<string> = new Set(PASS_COPY_TYPES);
 
 interface BackupMetaRow {
   id: string;
@@ -220,13 +226,14 @@ export const GET = apiHandler(async () => {
   const payload: BackupsList = {
     rows: list,
     // What ages these copies out, and nothing more: no job prunes stored
-    // copies by age. The weekly copy is replaced in place, a pre-wipe copy
-    // is deleted by the account-deletion purge when its window ends, and an
+    // copies by age. The weekly and the manual copy are each replaced in
+    // place, a copy taken before a wipe or a restore is deleted by the
+    // account-deletion purge when its window ends, and an
     // uploaded copy stays until its account is erased.
     preWipeCopyDays: accountDeletionGraceDays(),
     schedule: summariseBackupSchedule({
       scheduledCreatedAt: rows
-        .filter((row) => row.type === SCHEDULED_BACKUP_TYPE)
+        .filter((row) => PASS_TYPES.has(row.type))
         .map((row) => row.created_at),
       lastRun: await readLastQueueRun(DATA_BACKUP_QUEUE),
       now,

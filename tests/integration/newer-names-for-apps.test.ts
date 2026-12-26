@@ -9,11 +9,13 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { GET as readCorrelations } from "@/app/api/insights/correlations/route";
 import { GET as readBatch } from "@/app/api/insights/derived/batch/route";
 import { GET as readDerived } from "@/app/api/insights/derived/route";
 import { POST as deleteMatching } from "@/app/api/measurements/delete-matching/route";
 import { GET as readMeasurements } from "@/app/api/measurements/route";
 import { GET as readNutrients } from "@/app/api/nutrients/route";
+import { GET as readTimeline } from "@/app/api/timeline/route";
 import { NEWER_NAME_FEATURES } from "@/lib/http/newer-names";
 import { settleBackgroundTasks } from "@/lib/logging/background-tasks";
 
@@ -380,6 +382,149 @@ it("leaves out for a guest on an older app what the grant hides and what the app
   // By type: the grant's fence holds, the app's own question is answered.
   expect((await list({ type: "PHQ9_SCORE" }, olderGuest)).total).toBe(0);
   expect((await list({ type: "SCREEN_TIME" }, olderGuest)).total).toBe(1);
+});
+
+describe("screen time beside the list", () => {
+  type Pair = { behaviour: string; behaviourLabel?: string };
+  let owner: Record<"session" | "token", RouteAuth>;
+  let ownerId: string;
+
+  beforeAll(async () => {
+    const user = await makeUser({
+      timezone: "UTC",
+      locale: "de",
+      modulePreferencesJson: { timeline: true },
+    });
+    ownerId = user.id;
+    owner = { session: await makeSession(user), token: await makeToken(user) };
+    // Ninety days on which more evening screen time goes with a lighter
+    // weight the next day: a pair no threshold drops.
+    const noise = (i: number) => {
+      const x = Math.sin(i * 12.9898) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    const at = (i: number) =>
+      new Date(NOW.getTime() - (90 - i) * 24 * 60 * 60 * 1000);
+    await prisma.measurement.createMany({
+      data: Array.from({ length: 90 }, (_, i) => [
+        {
+          userId: ownerId,
+          type: "SCREEN_TIME_EVENING" as const,
+          value: 30 + 60 * noise(i),
+          unit: "minutes",
+          source: "HEALTH_CONNECT" as const,
+          measuredAt: at(i),
+        },
+        {
+          userId: ownerId,
+          type: "WEIGHT" as const,
+          value: 80 - 5 * noise(i),
+          unit: "kg",
+          source: "MANUAL" as const,
+          measuredAt: at(i + 1),
+        },
+      ]).flat(),
+    });
+  });
+
+  const ask = <T>(
+    handler: Parameters<typeof callRoute>[0],
+    route: string,
+    reader: Reader,
+    opts: { query?: Record<string, string>; guest?: RouteAuth } = {},
+  ) =>
+    callRoute<T>(handler, {
+      method: "GET",
+      route,
+      query: opts.query ?? {},
+      auth: opts.guest ?? (reader === "web" ? owner.session : owner.token),
+      headers: {
+        ...headersOf(reader),
+        ...(opts.guest && { "X-HealthLog-Account": ownerId }),
+      },
+    });
+
+  it("leaves its pairs out of an older app's correlations", async () => {
+    const pairs = async (reader: Reader) => {
+      const res = await ask<{
+        discovered: Pair[];
+        emerging: { emerging: Pair[] };
+        pairsTested: number;
+      }>(readCorrelations, "/api/insights/correlations", reader);
+      await settleBackgroundTasks();
+      expect(res.status).toBe(200);
+      return res.data;
+    };
+    // The older app first and last: the cached body is never its copy.
+    const older = await pairs("olderApp");
+    const web = await pairs("web");
+    const found = web.discovered.find(
+      (p) => p.behaviour === "SCREEN_TIME_EVENING",
+    );
+    expect(found).toBeDefined();
+    const current = await pairs("currentApp");
+    expect(current.discovered.map((p) => p.behaviour)).toContain(
+      "SCREEN_TIME_EVENING",
+    );
+    for (const answer of [older, await pairs("olderApp")]) {
+      expect(
+        [...answer.discovered, ...answer.emerging.emerging].filter((p) =>
+          SCREEN_TYPES.includes(p.behaviour),
+        ),
+      ).toEqual([]);
+      expect(answer.pairsTested).toBe(web.pairsTested);
+    }
+  });
+
+  it("is not offered on an older app's timeline, a guest's included, and drawn when named", async () => {
+    type Timeline = {
+      availableSeries: string[];
+      series: { key: string }[];
+    };
+    const guest = await makeUser({ timezone: "UTC", locale: "en" });
+    await makeGrant({ id: ownerId }, { id: guest.id }, { access: "READ" });
+    const guestAuth = await makeToken(guest);
+    for (const who of [{}, { guest: guestAuth }]) {
+      const offered = async (reader: Reader) => {
+        const res = await ask<Timeline>(
+          readTimeline,
+          "/api/timeline",
+          reader,
+          who,
+        );
+        expect(res.status).toBe(200);
+        return res.data.availableSeries;
+      };
+      expect(await offered("olderApp")).toEqual(["WEIGHT"]);
+      expect((await offered("currentApp")).sort()).toEqual([
+        "SCREEN_TIME_EVENING",
+        "WEIGHT",
+      ]);
+    }
+    expect(
+      (await ask<Timeline>(readTimeline, "/api/timeline", "web")).data
+        .availableSeries,
+    ).toContain("SCREEN_TIME_EVENING");
+    const named = await ask<Timeline>(
+      readTimeline,
+      "/api/timeline",
+      "olderApp",
+      { query: { values: "SCREEN_TIME_EVENING" } },
+    );
+    expect(named.data.series).toHaveLength(1);
+
+    // What a grant hides never gets here: the page takes the whole record.
+    const scoped = await makeUser({ timezone: "UTC", locale: "en" });
+    await makeGrant(
+      { id: ownerId },
+      { id: scoped.id },
+      { access: "READ", scopeJson: ["measurements"] },
+    );
+    const refused = await ask(readTimeline, "/api/timeline", "olderApp", {
+      guest: await makeToken(scoped),
+    });
+    expect(refused.status).toBe(403);
+  });
 });
 
 it("deletes for an older app only what its list showed", async () => {

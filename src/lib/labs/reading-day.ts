@@ -9,7 +9,11 @@
  * put a morning draw east of UTC on the previous day, so a scan of the same
  * report wrote the reading a second time.
  */
-import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import {
+  dateOnlyAtNoonUtc,
+  dateOnlyKey,
+  dayKeyAsUtcMidnight,
+} from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 const DAY_MS = 86_400_000;
@@ -34,6 +38,16 @@ export function labReadingDay(
   const instant = new Date(takenAt);
   if (isLabDateOnly(instant)) return dateOnlyKey(instant);
   return userDayKey(instant, tz);
+}
+
+/**
+ * The latest `takenAt` a reading taken by `now` can carry. A report dated
+ * today is stored at noon UTC, which is still ahead for half the day; a read
+ * bounded by the instant left this morning's report out until then.
+ */
+export function labReadingsUntil(now: Date, tz: string): Date {
+  const today = dateOnlyAtNoonUtc(userDayKey(now, tz));
+  return today > now ? today : now;
 }
 
 /**

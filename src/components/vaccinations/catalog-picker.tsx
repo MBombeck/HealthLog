@@ -24,17 +24,9 @@
  * clearing calls `onChange(null)` and empties both.
  */
 import { useMemo, useState } from "react";
-import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { SearchSelect } from "@/components/ui/search-select";
 import { useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 import {
   VACCINE_CATALOG,
   type VaccineSeed,
@@ -69,7 +61,6 @@ export function CatalogPicker({
   disabled?: boolean;
 }) {
   const { t } = useTranslations();
-  const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
 
   const name = (slug: string) => t(`vaccinations.catalog.${slug}`);
@@ -109,156 +100,56 @@ export function CatalogPicker({
         customLookupOf([selectedCustom]),
       )
     : null;
-  const hasPick = Boolean(selected || selectedCustom);
-  const nothingMatches = matches.length === 0 && customMatches.length === 0;
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              role="combobox"
-              aria-expanded={open}
-              // `role="combobox"` is not a name-from-content role, so the
-              // visible placeholder span does not name the control for a screen
-              // reader and the wrapping field label targets an id this button
-              // does not carry. Name it explicitly with the field's own label.
-              aria-label={t("vaccinations.form.catalogLabel")}
-              disabled={disabled}
-              data-slot="vaccination-catalog-trigger"
-              className="min-h-11 min-w-0 flex-1 justify-between font-normal"
-            >
-              <span
-                className={cn(
-                  "truncate",
-                  hasPick ? "text-foreground" : "text-muted-foreground",
-                )}
-              >
-                {selected
-                  ? name(selected.slug)
-                  : selectedCustom
-                    ? selectedCustom.name
-                    : t("vaccinations.form.catalogNone")}
-              </span>
-              <ChevronsUpDown
-                className="size-4 shrink-0 opacity-50"
-                aria-hidden
-              />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-(--radix-popover-trigger-width) max-w-none p-2">
-            <Input
-              value={term}
-              onChange={(event) => setTerm(event.target.value)}
-              placeholder={t("vaccinations.form.catalogSearch")}
-              aria-label={t("vaccinations.form.catalogSearch")}
-              data-slot="vaccination-catalog-search"
-            />
-            <div className="mt-2 max-h-56 space-y-1 overflow-y-auto overscroll-contain">
-              {customMatches.length > 0 ? (
-                <>
-                  <p className="text-muted-foreground px-2 pt-1 text-xs font-medium">
-                    {t("vaccinations.custom.title")}
-                  </p>
-                  {customMatches.map((custom) => (
-                    <button
-                      key={custom.id}
-                      type="button"
-                      data-slot="vaccination-custom-option"
-                      data-custom-vaccine-id={custom.id}
-                      onClick={() => {
-                        onCustomChange?.(custom.id);
-                        setOpen(false);
-                      }}
-                      className="hover:bg-muted/60 flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm"
-                    >
-                      <Check
-                        className={cn(
-                          "size-4 shrink-0",
-                          custom.id === customValue && !selected
-                            ? "opacity-100"
-                            : "opacity-0",
-                        )}
-                        aria-hidden
-                      />
-                      <span className="text-foreground min-w-0 flex-1 truncate">
-                        {custom.name}
-                      </span>
-                    </button>
-                  ))}
-                  {matches.length > 0 ? (
-                    <p className="text-muted-foreground px-2 pt-2 text-xs font-medium">
-                      {t("vaccinations.custom.catalogGroup")}
-                    </p>
-                  ) : null}
-                </>
-              ) : null}
-              {nothingMatches ? (
-                <p className="text-muted-foreground px-2 py-3 text-sm">
-                  {t("vaccinations.form.catalogNoMatch")}
-                </p>
-              ) : (
-                matches.map((entry) => (
-                  <button
-                    key={entry.slug}
-                    type="button"
-                    data-slot="vaccination-catalog-option"
-                    data-catalog-slug={entry.slug}
-                    onClick={() => {
-                      onChange(entry.slug);
-                      setOpen(false);
-                    }}
-                    className="hover:bg-muted/60 flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm"
-                  >
-                    <Check
-                      className={cn(
-                        "size-4 shrink-0",
-                        entry.slug === value ? "opacity-100" : "opacity-0",
-                      )}
-                      aria-hidden
-                    />
-                    <span className="text-foreground min-w-0 flex-1 truncate">
-                      {name(entry.slug)}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-            {onAddCustom ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="mt-1 min-h-11 w-full justify-start"
-                data-slot="vaccination-custom-add"
-                onClick={() => {
-                  setOpen(false);
-                  onAddCustom();
-                }}
-              >
-                <Plus className="size-4" aria-hidden />
-                {t("vaccinations.custom.add")}
-              </Button>
-            ) : null}
-          </PopoverContent>
-        </Popover>
-
-        {hasPick ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-11 shrink-0"
-            aria-label={t("vaccinations.form.catalogClear")}
-            onClick={() => onChange(null)}
-          >
-            <X className="size-4" aria-hidden />
-          </Button>
-        ) : null}
-      </div>
+      <SearchSelect
+        slot="vaccination-catalog"
+        label={t("vaccinations.form.catalogLabel")}
+        value={selected?.slug ?? selectedCustom?.id ?? null}
+        selected={
+          selected ? name(selected.slug) : (selectedCustom?.name ?? null)
+        }
+        placeholder={t("vaccinations.form.catalogNone")}
+        term={term}
+        onTermChange={setTerm}
+        searchLabel={t("vaccinations.form.catalogSearch")}
+        emptyLabel={t("vaccinations.form.catalogNoMatch")}
+        groups={[
+          {
+            heading: t("vaccinations.custom.title"),
+            optionSlot: "vaccination-custom-option",
+            options: customMatches.map((custom) => ({
+              id: custom.id,
+              label: custom.name,
+            })),
+            onSelect: (id) => onCustomChange?.(id),
+          },
+          {
+            heading:
+              customMatches.length > 0
+                ? t("vaccinations.custom.catalogGroup")
+                : undefined,
+            options: matches.map((entry) => ({
+              id: entry.slug,
+              label: name(entry.slug),
+            })),
+            onSelect: onChange,
+          },
+        ]}
+        onClear={() => onChange(null)}
+        clearLabel={t("vaccinations.form.catalogClear")}
+        action={
+          onAddCustom
+            ? {
+                label: t("vaccinations.custom.add"),
+                slot: "vaccination-custom-add",
+                onSelect: onAddCustom,
+              }
+            : undefined
+        }
+        disabled={disabled}
+      />
 
       {/* Rung 1: the catalogue's sourced sentences for the chosen entry, or
           the person's own definition read back in the same words. */}

@@ -66,7 +66,12 @@ const nutrientCatalogEntry = z
     code: z.string(),
     unit: z.string().describe("The canonical unit amounts are stored in."),
     labelKey: z.string(),
-    label: z.string().describe("The nutrient's name in the account language."),
+    label: z
+      .string()
+      .nullable()
+      .describe(
+        "The nutrient's name in the response language, null for a code without one. Never the code: show your own name then.",
+      ),
     syncable: z
       .boolean()
       .describe(

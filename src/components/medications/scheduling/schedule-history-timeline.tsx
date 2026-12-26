@@ -57,10 +57,16 @@ import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 import { TimesOfDayChips } from "@/components/medications/scheduling/times-of-day-chips";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
+import { userDayKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 interface RevisionEntrySummary {
   timesOfDay: string[];
@@ -391,13 +397,6 @@ function TimelineRow({
   );
 }
 
-/** ISO instant → the local calendar date a `DateInput` understands. */
-function toLocalDateInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
 /**
  * "Frühere Ära ergänzen" / "Ära bearbeiten" — collects daily dose times
  * + the Von/Bis date pair. Without a `target` it POSTs a MANUAL
@@ -425,21 +424,19 @@ function EraDialog({
   onSaved: () => void;
 }) {
   const { t } = useTranslations();
+  const timeZone = useDisplayTimezone();
   const queryClient = useQueryClient();
-  // v1.30 mobile audit (M-4) — the footer's submit Button lives outside the
-  // form's DOM subtree once the sheet swaps to `ResponsiveSheet` (the
-  // Sheet/Dialog primitive owns the footer slot), so it associates via the
-  // native `form` attribute rather than nesting inside `<form>` — the same
-  // pattern `log-intake-dialog.tsx` uses.
+  // The submit button sits in the sheet's footer, outside the form's subtree,
+  // and is tied to it by the native `form` attribute.
   const formId = useId();
   const [times, setTimes] = useState<string[]>(() =>
     target ? eraTimes(target.entries) : [],
   );
   const [fromDate, setFromDate] = useState(() =>
-    target ? toLocalDateInput(target.validFrom) : "",
+    target ? userDayKey(new Date(target.validFrom), timeZone) : "",
   );
   const [untilDate, setUntilDate] = useState(() =>
-    target ? toLocalDateInput(target.validUntil) : "",
+    target ? userDayKey(new Date(target.validUntil), timeZone) : "",
   );
   const [validationKey, setValidationKey] = useState<
     "timesMissing" | "rangeMissing" | "rangeOrder" | null
@@ -447,8 +444,10 @@ function EraDialog({
 
   function reset() {
     setTimes(target ? eraTimes(target.entries) : []);
-    setFromDate(target ? toLocalDateInput(target.validFrom) : "");
-    setUntilDate(target ? toLocalDateInput(target.validUntil) : "");
+    setFromDate(target ? userDayKey(new Date(target.validFrom), timeZone) : "");
+    setUntilDate(
+      target ? userDayKey(new Date(target.validUntil), timeZone) : "",
+    );
     setValidationKey(null);
   }
 
@@ -499,10 +498,10 @@ function EraDialog({
       setValidationKey("rangeMissing");
       return;
     }
-    // Local-midnight instants: the era bounds follow the user's wall
+    // Midnight in the profile's zone: the era bounds follow its wall
     // clock, the same way every schedule time input does.
-    const from = new Date(`${fromDate}T00:00:00`);
-    const until = new Date(`${untilDate}T00:00:00`);
+    const from = startOfLocalDayKey(fromDate, timeZone);
+    const until = startOfLocalDayKey(untilDate, timeZone);
     if (from.getTime() >= until.getTime()) {
       setValidationKey("rangeOrder");
       return;

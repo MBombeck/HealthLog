@@ -1,0 +1,19 @@
+{
+  "status": 201,
+  "body": {
+    "data": {
+      "id": "cm4se003",
+      "userId": "cm4usr01",
+      "medicationId": "cm4med01",
+      "occurredAt": "2026-12-23T19:15:00.000Z",
+      "category": "GENERAL",
+      "entry": "SKIN_REACTION",
+      "severity": 3,
+      "notes": "Left forearm",
+      "createdAt": "2026-12-24T09:00:00.000Z",
+      "notesUnreadable": false,
+      "entryLabel": "Skin reaction"
+    },
+    "error": null
+  }
+}

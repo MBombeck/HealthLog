@@ -10,6 +10,13 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+// The state is sealed at rest and read behind the cycle module's gate.
+process.env.ENCRYPTION_KEY ??=
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+vi.mock("@/lib/cycle/gate", () => ({
+  isCycleAvailableForUser: vi.fn(async () => true),
+}));
+
 // The crosstab reads per-source day aggregates; the fake groups the mocked
 // `measurement.findMany` rows with the same rules.
 vi.mock("@/lib/measurements/day-aggregates", async () => ({
@@ -18,7 +25,11 @@ vi.mock("@/lib/measurements/day-aggregates", async () => ({
   ).fakeReadSourceDayAggregates,
 }));
 
-import { buildCycleSnapshotBlock } from "../cycle-snapshot";
+import {
+  buildCycleSnapshotBlock,
+  buildPregnancyOnlyCycleBlock,
+} from "../cycle-snapshot";
+import { pregnancyWriteData } from "@/lib/cycle/pregnancy-store";
 import { prisma } from "@/lib/db";
 
 const prismaMock = prisma as unknown as {
@@ -30,6 +41,20 @@ const prismaMock = prisma as unknown as {
 };
 
 const NOW = new Date("2026-03-22T12:00:00.000Z");
+
+/** The profile columns of a recorded state. */
+const recorded = (
+  fields: Partial<Parameters<typeof pregnancyWriteData>[0]>,
+) => ({
+  ...pregnancyWriteData({
+    reproductiveState: null,
+    pregnancyStartDate: null,
+    pregnancyDueDate: null,
+    deliveryDate: null,
+    postpartumWeeks: 12,
+    ...fields,
+  }),
+});
 
 function profile(overrides: Record<string, unknown> = {}) {
   return {
@@ -113,6 +138,58 @@ describe("buildCycleSnapshotBlock", () => {
     prismaMock.cycleProfile.findUnique.mockResolvedValue(profile());
     prismaMock.menstrualCycle.findMany.mockResolvedValue([]);
     expect(await buildCycleSnapshotBlock("u1", "FEMALE", NOW)).toBeNull();
+  });
+
+  // A recorded pregnancy or postpartum state pauses the forecast, which left
+  // the block with "nothing to say" and dropped the state with it.
+  for (const [state, fields, expected] of [
+    [
+      "PREGNANT",
+      { reproductiveState: "PREGNANT", pregnancyDueDate: "2026-09-01" },
+      { state: "PREGNANT", dueDate: "2026-09-01" },
+    ],
+    [
+      "POSTPARTUM",
+      { reproductiveState: "POSTPARTUM", deliveryDate: "2026-03-01" },
+      { state: "POSTPARTUM", deliveryDate: "2026-03-01" },
+    ],
+  ] as const) {
+    for (const logged of [true, false]) {
+      it(`carries ${state} ${logged ? "with" : "without"} logged cycles and no phase finding`, async () => {
+        prismaMock.cycleProfile.findUnique.mockResolvedValue(
+          profile(recorded(fields)),
+        );
+        prismaMock.menstrualCycle.findMany.mockResolvedValue(
+          logged ? cycles() : [],
+        );
+        const block = await buildCycleSnapshotBlock("u1", "FEMALE", NOW);
+        expect(block).toMatchObject({
+          phase: null,
+          dayOfCycle: null,
+          nextEvent: null,
+          upcoming: [],
+          phaseInsight: null,
+          cyclesObserved: logged ? 3 : 0,
+          pregnancy: expected,
+        });
+      });
+    }
+  }
+
+  it("carries the state alone under a lookback limit, null without one", async () => {
+    prismaMock.cycleProfile.findUnique.mockResolvedValue(
+      profile(
+        recorded({
+          reproductiveState: "PREGNANT",
+          pregnancyDueDate: "2026-09-01",
+        }),
+      ),
+    );
+    expect(await buildPregnancyOnlyCycleBlock("u1", "UTC", NOW)).toEqual({
+      pregnancy: expect.objectContaining({ state: "PREGNANT" }),
+    });
+    prismaMock.cycleProfile.findUnique.mockResolvedValue(profile());
+    expect(await buildPregnancyOnlyCycleBlock("u1", "UTC", NOW)).toBeNull();
   });
 
   it("reports the current phase, day-of-cycle and next predicted event", async () => {

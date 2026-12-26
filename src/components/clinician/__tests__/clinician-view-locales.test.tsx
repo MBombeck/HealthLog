@@ -60,7 +60,30 @@ const FULL_RECORD = {
   glucoseUnit: "mg/dL",
   bmi: 24.5,
   compliance: { Metformin: { total: 60, taken: 57, skipped: 1, missed: 2 } },
-  medications: [{ name: "Ramipril", dose: "5 mg", schedules: [] }],
+  medications: [
+    { id: "m1", name: "Ramipril", dose: "5 mg", schedules: [] },
+    {
+      id: "m2",
+      name: "Metoprolol",
+      dose: "1 pieces",
+      schedules: [],
+      state: { kind: "PAUSED", since: "2026-01-20" },
+    },
+    {
+      id: "m3",
+      name: "Fosfomycin",
+      dose: "3 g",
+      schedules: [],
+      state: { kind: "ONE_TIME_TAKEN", on: "2026-01-12" },
+    },
+    {
+      id: "m4",
+      name: "Ibuprofen",
+      dose: "400 mg",
+      schedules: [],
+      asNeeded: true,
+    },
+  ],
   medicationAdministrations: [
     {
       medicationName: "Ramipril",
@@ -91,8 +114,20 @@ const FULL_RECORD = {
             note: null,
           },
         ],
-        lastInjection: { date: "2026-01-28T00:00:00.000Z", site: "ABDOMEN" },
+        lastInjection: {
+          date: "2026-01-28T00:00:00.000Z",
+          site: "ABDOMEN_LEFT",
+        },
         compliance: { taken: 4, total: 4 },
+      },
+      {
+        name: "Liraglutide",
+        currentDose: null,
+        state: { kind: "PAUSED", since: "2026-01-04" },
+        courses: [{ startsOn: "2025-06-01", endsOn: null, status: "CURRENT" }],
+        doseHistory: [],
+        lastInjection: null,
+        compliance: { taken: 0, total: 0 },
       },
     ],
     weightDeltaKg: -3,
@@ -156,6 +191,16 @@ const FULL_RECORD = {
       outcome: "Follow up in three months",
       conditionLabels: ["Sinusitis"],
     },
+    {
+      occurredAt: "2026-01-30T08:30:00.000Z",
+      kind: "ROUTINE",
+      status: "PLANNED",
+      practitionerName: null,
+      practitionerSpecialty: null,
+      reason: null,
+      outcome: null,
+      conditionLabels: [],
+    },
   ],
   immunizations: [
     {
@@ -191,15 +236,38 @@ const FULL_RECORD = {
     unreadableFacts: [],
   },
   emergency: {
+    fields: [
+      "BLOOD_TYPE",
+      "ALLERGIES",
+      "CONDITIONS",
+      "MEDICATIONS",
+      "IMPLANTS",
+      "CONTACTS",
+      "ADVANCE_DIRECTIVE",
+      "ORGAN_DONOR",
+      "NOTE",
+    ],
+    name: null,
     bloodType: "O_NEG",
-    organDonor: "YES",
-    advanceDirective: "EXISTS",
+    allergies: [
+      {
+        substance: "Penicillin",
+        severity: "SEVERE",
+        reaction: null,
+        reactionUnreadable: true,
+      },
+    ],
+    conditions: null,
+    medications: [{ name: "Ramipril", dose: "5 mg" }],
+    pregnancy: null,
+    implants: null,
     contacts: "Next of kin, 555 0100",
-    contactsUnreadable: false,
-    implants: "Pacemaker",
-    implantsUnreadable: false,
+    advanceDirective: "EXISTS",
+    organDonor: "YES",
     note: "Carries an emergency card",
-    noteUnreadable: false,
+    dateOfBirth: null,
+    asOf: "2026-01-31",
+    unreadable: ["IMPLANTS"],
   },
   wellnessScores: [
     {
@@ -253,6 +321,34 @@ describe("<ClinicianView> resolves every label in every locale", () => {
   }
 });
 
+/**
+ * The GLP-1 section counts tags on mood entries; the side-effect log has a
+ * section of its own. The tally's heading says where its numbers come from, or
+ * the two read as one log with two different answers.
+ */
+const TALLY_SOURCE: Record<(typeof locales)[number], string> = {
+  de: "Stimmungseinträgen",
+  en: "mood entries",
+  fr: "entrées d’humeur",
+  es: "entradas de ánimo",
+  it: "voci dell'umore",
+  pl: "wpisach nastroju",
+  nl: "stemmingsregistraties",
+  "pt-BR": "registros de humor",
+  ru: "записях настроения",
+  ko: "기분 기록",
+  "zh-CN": "心情记录",
+};
+
+describe("the GLP-1 side-effect tally names the mood entries it counts", () => {
+  it.each(locales)("in %s", (locale) => {
+    const title = getServerTranslator(locale).t(
+      "doctorReport.glp1SideEffectsTitle",
+    );
+    expect(title).toContain(TALLY_SOURCE[locale]);
+  });
+});
+
 describe("<ClinicianView> numbers follow the owner's locale", () => {
   function text(locale: "de" | "en") {
     const { t } = getServerTranslator(locale);
@@ -274,6 +370,16 @@ describe("<ClinicianView> numbers follow the owner's locale", () => {
     // BMI 24.5 in the fixture.
     expect(text("de")).toContain("24,5");
     expect(text("de")).not.toContain("24.5");
+  });
+
+  it("says of a paused injection that it is paused, not a current dose", () => {
+    // The last drug of the block, up to the side effects under it.
+    const tally = getServerTranslator("en").t(
+      "doctorReport.glp1SideEffectsTitle",
+    );
+    const row = text("en").split("Liraglutide")[1]?.split(tally)[0] ?? "";
+    expect(row).toMatch(/Course since[^]*Paused since/);
+    expect(row).not.toContain("Current dose");
   });
 
   it("keeps the point for an English reader", () => {

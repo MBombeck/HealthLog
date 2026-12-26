@@ -1228,6 +1228,7 @@ model User {
   // by default; the ingest route refuses while the module is off.
   nutrientIntakeDays                        NutrientIntakeDay[]
   mealEntries                               MealEntry[]
+  mealImportKeys                            MealImportKey[]
   syncExclusions                            SyncExclusion[]
   screenTimeDays                            ScreenTimeDay[]
   healthConnectPhoneFigures                 HealthConnectPhoneFigure[]
@@ -4328,13 +4329,11 @@ model MedicationInventoryItem {
   @@map("medication_inventory_items")
 }
 
-/// v1.4.25 — structured GLP-1 side-effect log.
+/// v1.4.25 — structured side-effect log, for every medication.
 ///
-/// Categorical 21-entry × 5-category taxonomy derived from EMA EPAR
-/// §4.8 ("Undesirable effects") clustered into the five surfaces the
-/// HealthLog UI uses (GI / METABOLIC / INJECTION_SITE / COGNITIVE /
-/// GLP1_SPECIFIC). Severity is a 1-5 Likert — chosen over the EMA
-/// 3-level (mild / moderate / severe) convention to give the user
+/// Categorical taxonomy derived from EMA EPAR §4.8 ("Undesirable
+/// effects"), plus GENERAL for what no other category holds. Severity
+/// is a 1-5 Likert — chosen over the EMA 3-level (mild / moderate / severe) convention to give the user
 /// finer-grained signal for trend charting; the UI maps each integer
 /// to a translated semantic label (mild → moderate → significant →
 /// severe → very-severe).
@@ -4346,11 +4345,9 @@ model MedicationInventoryItem {
 /// to surface patterns ("nausea has clustered around day 2-3 post-shot
 /// for the last 4 weeks") without making a clinical claim.
 ///
-/// Surface gating: the medication detail page mounts the logbook only
-/// for `Medication.treatmentClass = GLP1`. The schema deliberately
-/// allows non-GLP-1 medications to carry side-effect rows for future
-/// drug classes (e.g. insulin hypoglycaemia symptoms) without a
-/// migration; UI gating keeps the v1.4.25 release scope tight.
+/// Every medication has the log. Which entries it offers follows its
+/// treatment class and delivery form (`resolveSideEffectTaxonomy`); the
+/// POST takes every entry for every medication.
 ///
 /// Indexes:
 ///   - (userId, medicationId, occurredAt DESC) — drug-detail timeline
@@ -4393,7 +4390,7 @@ model MedicationSideEffect {
   @@map("medication_side_effects")
 }
 
-/// Five rolled-up surface categories. The pure-mapping helper at
+/// Six rolled-up surface categories. The pure-mapping helper at
 /// src/lib/medications/side-effects/taxonomy.ts is the single source
 /// of truth for which `MedicationSideEffectEntry` belongs to which
 /// `MedicationSideEffectCategory`; the DB stores the category
@@ -4404,13 +4401,16 @@ enum MedicationSideEffectCategory {
   INJECTION_SITE
   COGNITIVE
   GLP1_SPECIFIC
+  // Appended in v1.51: what belongs to no organ system.
+  GENERAL
 
   @@map("medication_side_effect_category")
 }
 
-/// 22 entries grouped by surface category: 21 derived from EMA EPAR §4.8,
-/// plus HEADACHE (v1.50, under COGNITIVE). The picker order lives in the
-/// taxonomy module; rename / reorder here is a breaking change for
+/// 24 entries grouped by surface category: 21 derived from EMA EPAR §4.8,
+/// plus HEADACHE (v1.50, under COGNITIVE), SKIN_REACTION and OTHER (v1.51,
+/// under GENERAL). Which medication offers which entry, and the picker order,
+/// live in the taxonomy module; rename / reorder here is a breaking change for
 /// serialised rows. New entries append.
 enum MedicationSideEffectEntry {
   // GI (5)
@@ -4441,6 +4441,9 @@ enum MedicationSideEffectEntry {
   GALLBLADDER_DISCOMFORT
   // Appended in v1.50 (category COGNITIVE)
   HEADACHE
+  // Appended in v1.51 (category GENERAL); OTHER carries its text in the note.
+  SKIN_REACTION
+  OTHER
 
   @@map("medication_side_effect_entry")
 }
@@ -6196,12 +6199,12 @@ model NotificationChannel {
   // this channel after a transient failure. NULL = no cooldown.
   // Hard rejects flip `enabled=false` instead of writing this.
   nextRetryAt              DateTime? @map("next_retry_at")
-  // Telegram only: when registering the webhook last failed, so the bot
-  // sends but nothing comes back (no buttons, no replies). NULL = the webhook
-  // is registered. Set and cleared by `src/lib/telegram-webhook-state.ts`.
+  // Telegram only: when the webhook last failed, at registration or at
+  // delivery, so the bot sends but nothing comes back (no buttons, no
+  // replies). NULL = the webhook works. Set and cleared by `src/lib/telegram-webhook-state.ts`.
   webhookUnreachableAt     DateTime? @map("webhook_unreachable_at")
-  // Why: the `apiErrors` code of the address or secret this server checked,
-  // or of Telegram's refusal. Read by the admin status and support report.
+  // Why: the `apiErrors` code of the address this server checked, of
+  // Telegram's refusal, of failing deliveries, or of another server holding the bot. Read by the admin status and support report.
   webhookUnreachableReason String?   @map("webhook_unreachable_reason")
 
   user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -11181,7 +11184,7 @@ model DocumentThumbnailFailure {
 // (refuse-ingest-when-off).
 
 model NutrientIntakeDay {
-  userId                String   @map("user_id")
+  userId                String    @map("user_id")
   /// YYYY-MM-DD anchored to the user's IANA timezone (iOS-computed —
   /// the same day-key contract as the `stats:` externalIds).
   day                   String
@@ -11200,11 +11203,16 @@ model NutrientIntakeDay {
   /// next Apple last-writer-wins sync. Apple owns its row (LWW on
   /// re-post); manual owns its row (increment/set via
   /// `POST /api/nutrients/water`); reads SUM across sources per day.
-  source                String   @default("APPLE_HEALTH")
-  externalSourceVersion String?  @map("external_source_version")
-  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source                String    @default("APPLE_HEALTH")
+  externalSourceVersion String?   @map("external_source_version")
+  /// When the client computed the total (`computedAt` on the batch entry); an
+  /// entry computed earlier is refused (`stale`). Null for a total sent
+  /// without one, which the next write replaces whatever it carries. Reader:
+  /// `writeNutrientDayTotals`.
+  computedAt            DateTime? @map("computed_at") @db.Timestamptz(3)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day, nutrient, source])
   @@index([userId, nutrient, day(sort: Desc)])
@@ -11220,44 +11228,73 @@ model NutrientIntakeDay {
 /// derived from its meals (`@/lib/nutrition/meals/day-totals`), one app per
 /// day, and the reads count the largest day total across sources.
 model MealEntry {
-  id            String    @id @default(cuid())
-  userId        String    @map("user_id")
+  id                String    @id @default(cuid())
+  userId            String    @map("user_id")
   /// When the meal was eaten (HealthKit `startDate`, Health Connect
   /// `startTime`).
-  occurredAt    DateTime  @map("occurred_at")
+  occurredAt        DateTime  @map("occurred_at")
   /// The end of the meal where the source records one later than the start.
-  endedAt       DateTime? @map("ended_at")
+  endedAt           DateTime? @map("ended_at")
   /// The food or meal name as the tracker wrote it, sealed at rest.
-  nameEncrypted Bytes?    @map("name_encrypted")
+  nameEncrypted     Bytes?    @map("name_encrypted")
   /// "breakfast" | "lunch" | "dinner" | "snack" | "unknown" (closed set in
   /// `@/lib/nutrition/meals/shared`, not a DB enum).
-  mealType      String    @default("unknown") @map("meal_type")
+  mealType          String    @default("unknown") @map("meal_type")
   /// The app that logged the meal, where the source names it (the Health
   /// Connect `dataOrigin` package). The Android sync derives the day totals
   /// from one app per day, as the export import does, so two apps mirroring
   /// the same meals are not added up.
-  sourceApp     String?   @map("source_app")
+  sourceApp         String?   @map("source_app")
   /// "APPLE_HEALTH" | "HEALTH_CONNECT" | "EXTERNAL", resolved from the
   /// credential, never from the body.
-  source        String
+  source            String
   /// The source's own id: the HealthKit sample or correlation UUID, `hc:<uuid>`
   /// for Health Connect, a bridge's own key. Unique per user and source; a
   /// re-post of the same id updates the row.
-  externalId    String    @map("external_id")
+  externalId        String    @map("external_id")
   /// `{ "<catalog code>": amount }` in the catalog's canonical unit
   /// (`@/lib/nutrients/catalog`), syncable codes only.
-  nutrients     Json
+  nutrients         Json
   /// Deleted in HealthLog, or deleted at the source. A tombstone: a re-post
-  /// of the same id does not bring a meal back.
-  deletedAt     DateTime? @map("deleted_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  /// of the same id brings the meal back only when the source deleted it.
+  deletedAt         DateTime? @map("deleted_at")
+  /// The same instant as `deletedAt` when the source reported the deletion
+  /// (the batch's `deletes`, the Health Connect sync); null or unequal when
+  /// the person deleted the meal in HealthLog. Reader: `writeMeals`, which
+  /// lets the source bring back only its own deletions (`deletedAtSource`).
+  sourceDeletedAt   DateTime? @map("source_deleted_at")
+  /// The same instant as `deletedAt` when the person deleted the meal in
+  /// HealthLog. Reader: the tombstone purge, which moves the key of such a
+  /// meal into `MealImportKey` before the row goes. A tombstone with neither
+  /// column is refused while it stands, and forgotten with it.
+  deletedByPersonAt DateTime? @map("deleted_by_person_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, source, externalId])
   @@index([userId, occurredAt])
   @@map("meal_entries")
+}
+
+/// The key of a meal the person deleted, kept once its row is gone: the purge
+/// of an old tombstone would otherwise take the only memory of the deletion,
+/// and the tracker's next full send would write the meal again. No name, no
+/// amounts. A file the person imports takes the key out again. Backed up with
+/// the meals. The lab results' ledger is `LabResultImportKey`.
+model MealImportKey {
+  userId     String   @map("user_id")
+  /// As on `MealEntry`.
+  source     String
+  externalId String   @map("external_id")
+  /// When the person deleted the meal.
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, source, externalId])
+  @@map("meal_import_keys")
 }
 
 // ─── Visits: encounters and practitioners (v1.38.0) ────────────────
