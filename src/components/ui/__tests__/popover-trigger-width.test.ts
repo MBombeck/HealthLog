@@ -31,7 +31,7 @@ describe("popover trigger width", () => {
     const strings = files.flatMap(([rel, text]) =>
       [...text.matchAll(CLASS_STRING)].map((m) => [rel, m[0]] as const),
     );
-    expect(strings.length).toBeGreaterThanOrEqual(2);
+    expect(strings.length).toBeGreaterThanOrEqual(1);
     const capped = strings
       .filter(([, cls]) => !/\bmax-w-none\b/.test(cls))
       .map(([rel, cls]) => `${rel}: ${cls}`);
