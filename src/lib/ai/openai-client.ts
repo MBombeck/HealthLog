@@ -12,6 +12,7 @@ import {
   isCanonicalOpenAIEndpoint,
   isOpenAIGatewayEntry,
   refusesSeed,
+  refusesTemperature,
   selectOpenAIChatCompletionsCapabilities,
   type OpenAIChatCompletionsCapabilities,
 } from "./openai-capabilities";
@@ -305,11 +306,10 @@ export class OpenAIClient implements AIProvider {
     );
 
     if (!res.ok) {
-      const { sendSeed } = sampling;
       return this.failed(res, params, hops, {
         sent,
         sendJsonFormat,
-        sendSeed,
+        sampling,
         caps,
       });
     }
@@ -527,7 +527,7 @@ export class OpenAIClient implements AIProvider {
     sent: {
       sent: string | null;
       sendJsonFormat: boolean;
-      sendSeed: boolean;
+      sampling: { sendSeed: boolean; sendTemperature: boolean };
       caps: OpenAIChatCompletionsCapabilities;
     },
   ): Promise<CompletionResult> {
@@ -558,7 +558,10 @@ export class OpenAIClient implements AIProvider {
         sent.caps.tokenBudgetField === "max_tokens"
           ? { endpoint: this.config.baseUrl }
           : null,
-      seed: sent.sendSeed ? { endpoint: this.config.baseUrl } : null,
+      seed: sent.sampling.sendSeed ? { endpoint: this.config.baseUrl } : null,
+      temperature: sent.sampling.sendTemperature
+        ? { endpoint: this.config.baseUrl }
+        : null,
     });
     if (lesson && hops.canSend) return this.generateCompletion(params, hops);
     const modelNotServed = await this.modelNoLongerServed(res.status);
@@ -584,29 +587,38 @@ export class OpenAIClient implements AIProvider {
 
   /**
    * The token budget and, where the wire takes them, the sampling controls.
-   * An endpoint that refused `seed` (Gemini's OpenAI-compatible endpoint has
-   * no such field) is asked without it from then on.
+   * An endpoint that refused `seed` or `temperature` is asked without it.
    */
   private samplingParams(
     params: CompletionParams,
     caps: OpenAIChatCompletionsCapabilities,
     tokenBudget: number,
-  ): { capabilityParams: Record<string, unknown>; sendSeed: boolean } {
+  ): {
+    capabilityParams: Record<string, unknown>;
+    sendSeed: boolean;
+    sendTemperature: boolean;
+  } {
     if (!caps.supportsSamplingControls) {
       return {
         capabilityParams: { [caps.tokenBudgetField]: tokenBudget },
         sendSeed: false,
+        sendTemperature: false,
       };
     }
     const sendSeed =
       params.seed !== undefined && !refusesSeed(this.config.baseUrl);
+    const sendTemperature = !refusesTemperature(
+      this.config.baseUrl,
+      this.config.model,
+    );
     return {
       capabilityParams: {
         [caps.tokenBudgetField]: tokenBudget,
-        temperature: params.temperature ?? 0.3,
+        ...(sendTemperature ? { temperature: params.temperature ?? 0.3 } : {}),
         ...(sendSeed ? { seed: params.seed } : {}),
       },
       sendSeed,
+      sendTemperature,
     };
   }
 

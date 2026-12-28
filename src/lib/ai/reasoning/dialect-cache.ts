@@ -175,7 +175,7 @@ const REPLAY_ERROR =
 
 /** Wording an endpoint uses when it refuses a parameter or one of its values. */
 const PARAMETER_REFUSAL =
-  /unsupported|not supported|does not support|doesn't support|unrecognized|unrecognised|unknown (?:parameter|field|argument|key)|extra (?:inputs|fields|arguments)|not permitted|not allowed|invalid value|does not match any of the expected|does not accept|not accepted|cannot be used|unexpected (?:keyword|field|parameter|argument)/i;
+  /unsupported|not supported|no longer supported|does not support|doesn't support|deprecated|unrecognized|unrecognised|unknown (?:parameter|field|argument|key)|extra (?:inputs|fields|arguments)|not permitted|not allowed|invalid value|does not match any of the expected|does not accept|not accepted|cannot be used|cannot be set|unexpected (?:keyword|field|parameter|argument)/i;
 
 /**
  * True when `status` and `body` say the endpoint refused a reasoning (or
