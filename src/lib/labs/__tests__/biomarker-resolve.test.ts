@@ -406,7 +406,39 @@ describe("unitFitsMarker", () => {
     expect(
       unitFitsMarker({ unit: "mg/dL", analyteKey: null }, "U/L", null),
     ).toBe(false);
+    expect(
+      unitFitsMarker({ unit: "mIU/L", analyteKey: null }, "MIU/L", null),
+    ).toBe(false);
+    expect(unitFitsMarker({ unit: "g/L", analyteKey: null }, "G/L", null)).toBe(
+      false,
+    );
+    expect(unitFitsMarker({ unit: "mg", analyteKey: null }, "Mg", null)).toBe(
+      false,
+    );
   });
+
+  it.each([
+    ["Mittleres Zellvolumen", "fl*", "MCV", "fL"],
+    ["Hb", "g/dl*", "Hemoglobin", "g/dL"],
+    ["C-reactive protein", "µg/mL", "CRP", "mg/L"],
+    ["Liczba leukocytow", "tys./µl", "WBC", "10^9/L"],
+    ["Liczba leukocytow", "mln/ml", "WBC", "10^9/L"],
+    ["Liczba erytrocytow", "mln/µl", "RBC", "10^12/L"],
+    ["PLT", "10^3/mL", "Platelets", "10^6/L"],
+    ["PLT", "tys/ml", "Platelets", "10^6/L"],
+  ])(
+    "matches a scanned reading (%s in %s) to an existing %s (%s) marker (#2312)",
+    (scannedName, scannedUnit, existingName, existingUnit) => {
+      const existing = marker(existingName, existingUnit);
+      expect(unitFitsMarker(existing, scannedUnit, null)).toBe(true);
+      expect(
+        matchForReview(index([existing]), scannedName, scannedUnit).match,
+      ).toEqual({
+        marker: existing,
+        matchKind: "catalog",
+      });
+    },
+  );
 
   it("finds a text-only marker of the catalog analyte for a numeric reading", () => {
     const text = marker("Glucose", "");
