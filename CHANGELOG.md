@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- A lab import recognises more ways to print the same unit, so it joins your existing marker instead of offering a new one: a footnote asterisk at the end (`g/dl*`), `fl` and `fL`, `sek.` and `s`, `10⁶/µL` and `10^6/µL`, `µg/ml` and `mg/L`, `10^3/mL` and `10^6/L`, and the Polish `mln` and `tys` for cell counts. Where the scale differs, the value and its reference range are converted (#2312).
 - Lab readings in IU/L link to markers tracked in U/L, and the reverse, with the value and reference range kept at 1:1.
 - An eGFR reading printed in mL/min/1.73 matches a marker in mL/min/1.73m², including plain m2 and UCUM spellings of the surface area.
 - Lab scans recognise more US names for free T4, calculated LDL cholesterol, red and white blood cell counts and platelet counts, so those readings join existing markers instead of being offered as new ones.

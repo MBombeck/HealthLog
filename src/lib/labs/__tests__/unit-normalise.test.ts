@@ -37,6 +37,26 @@ describe("sameLabUnit — spellings of one unit", () => {
     ["x10^3/µL", "x10*3/uL"],
     ["ng/mL (FEU)", "ng/ml (FEU)"],
     ["mg/L (FEU)", "mg/l (FEU)"],
+    // #2312: trailing footnote asterisks, fl/fL, sek/sec/s, superscript powers.
+    ["fL", "fl"],
+    ["fL", "fl*"],
+    ["fL", "fl**"],
+    ["g/dL", "g/dl*"],
+    ["pg", "pg*"],
+    ["10^9/L", "10*9/L*"],
+    ["s", "sek"],
+    ["s", "sec"],
+    ["s", "sek."],
+    ["s", "sec."],
+    ["s", "Sek."],
+    ["s", "sek.*"],
+    ["sek", "sec"],
+    ["10^6/µL", "10⁶/µL"],
+    ["10^9/L", "10⁹/L"],
+    ["10^12/L", "10¹²/L"],
+    ["10^3/µL", "10³/µL"],
+    ["10^9/L", "10⁹/l"],
+    ["10^6/µL", "10⁶/uL"],
   ])("%s = %s", (a, b) => {
     expect(sameLabUnit(a, b)).toBe(true);
     expect(sameLabUnit(b, a)).toBe(true);
@@ -58,9 +78,16 @@ describe("sameLabUnit — never merges units of different magnitude or kind", ()
     // Case that carries meaning stays significant.
     ["mIU/L", "MIU/L"],
     ["g/L", "G/L"],
+    ["mg", "Mg"],
+    ["s", "S"],
     ["u/L", "U/L"],
     ["mmol/L", "Mmol/L"],
     ["pmol/L", "Pmol/L"],
+    // Whole-unit matches do not leak into compound units or stray dots/stars.
+    ["fl/s", "fL/s"],
+    ["sek/L", "s/L"],
+    ["s", "s."],
+    ["*", ""],
     // A unit the module does not know compares exactly, so it cannot be guessed.
     ["mg/dL", "mg/dl."],
     ["mg/dL", "mg per dL"],
@@ -101,6 +128,14 @@ describe("normaliseLabUnit", () => {
       " x10^3 / uL ",
       "mIU/L",
       "G/L",
+      "fl*",
+      "g/dl*",
+      "pg*",
+      "sek.",
+      "sec.",
+      "10⁶/µL",
+      "10⁹/L",
+      "10¹²/L",
     ]) {
       const once = normaliseLabUnit(unit);
       expect(normaliseLabUnit(once)).toBe(once);
@@ -111,6 +146,18 @@ describe("normaliseLabUnit", () => {
     expect(normaliseLabUnit("mmol/l")).toBe("mmol/L");
     expect(normaliseLabUnit("ug/l")).toBe("µg/L");
     expect(normaliseLabUnit("MG/DL")).toBe("mg/dL");
+    expect(normaliseLabUnit("fl*")).toBe("fL");
+    expect(normaliseLabUnit("g/dl*")).toBe("g/dL");
+    expect(normaliseLabUnit("pg*")).toBe("pg");
+    expect(normaliseLabUnit("sek.")).toBe("s");
+    expect(normaliseLabUnit("10⁹/L")).toBe("10^9/L");
+    expect(normaliseLabUnit("10¹²/L")).toBe("10^12/L");
+  });
+
+  it("leaves trailing footnote asterisks on the printed unit", () => {
+    expect(withoutLabUnitAnnotation("fl*")).toBe("fl*");
+    expect(withoutLabUnitAnnotation("g/dl*")).toBe("g/dl*");
+    expect(withoutLabUnitAnnotation("pg*")).toBe("pg*");
   });
 });
 
