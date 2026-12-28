@@ -12,6 +12,10 @@
 - Lab scans recognise more US names for free T4, calculated LDL cholesterol, red and white blood cell counts and platelet counts, so those readings join existing markers instead of being offered as new ones.
 - A custom metric you just added is in the list when you go back to Measurements. It was missing there until you reloaded the page (#2324).
 
+### Security
+
+- node-forge moves to 1.5.0 for CVE-2026-161164 and CVE-2026-159117. It arrives with the Apple push client; HealthLog signs push requests with a token key and does not use the certificate and host name checks concerned.
+
 ## [1.50.3] - 2026-12-26
 
 ### Fixed
