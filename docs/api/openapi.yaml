@@ -46448,7 +46448,7 @@ components:
           maxLength: 100
         components:
           minItems: 1
-          maxItems: 28
+          maxItems: 29
           type: array
           items:
             type: string
@@ -46481,6 +46481,7 @@ components:
               - cholera
               - dengue
               - tuberculosis
+              - mpox
         typicalSeriesDoses:
           anyOf:
             - type: integer
@@ -46509,7 +46510,7 @@ components:
           maxLength: 100
         components:
           minItems: 1
-          maxItems: 28
+          maxItems: 29
           type: array
           items:
             type: string
@@ -46542,6 +46543,7 @@ components:
               - cholera
               - dengue
               - tuberculosis
+              - mpox
         typicalSeriesDoses:
           anyOf:
             - type: integer
