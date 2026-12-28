@@ -12,3 +12,9 @@ contact_links:
   - name: Discussions
     url: https://github.com/MBombeck/HealthLog/discussions
     about: Open-ended questions, ideas you want to brainstorm, and "is this the right approach?" threads.
+  - name: Android app
+    url: https://github.com/MBombeck/healthlog-android/issues
+    about: Bugs and wishes for the native Android app. Problems with the server or the web app belong here.
+  - name: iPhone app
+    url: https://github.com/MBombeck/healthlog-iOS/issues
+    about: Bugs and wishes for the iPhone, iPad and Apple Watch app.

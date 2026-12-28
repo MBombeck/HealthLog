@@ -53,14 +53,14 @@ The [live demo](https://demo.healthlog.dev) is a working install with sample dat
 
 ## What it does
 
-| Area     | What is there                                                                                                                                                                                |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Track    | Weight, blood pressure, pulse, glucose, sleep with a night timeline, workouts, meals, mood, symptoms, cycle, and medications with reminders on every device.                                 |
-| Record   | Labs, vaccinations, allergies, conditions, visits, imaging and an encrypted document vault.                                                                                                  |
+| Area     | What is there                                                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Track    | Weight, blood pressure, pulse, glucose, sleep with a night timeline, workouts, meals, mood, symptoms, cycle, and medications with reminders on every device.                                |
+| Record   | Labs, vaccinations, allergies, conditions, visits, imaging and an encrypted document vault.                                                                                                 |
 | Sync     | Withings, WHOOP, Oura, Polar, Strava, Garmin, Google Health and Nightscout; Apple Health through the iOS app, Health Connect through the Android app or Android sync app; and file imports. |
-| Share    | A doctor-report PDF, an emergency card, time-limited links for a clinician, a calendar feed, a read-only FHIR R4 API and an MCP server.                                                      |
-| Insights | Scores, trends and correlations computed on your server. A daily briefing and a coach are optional, with your own key, a ChatGPT subscription or a local model.                              |
-| Host     | Two containers, the app and Postgres 18, for `amd64` and `arm64`. No telemetry, no HealthLog cloud, no subscription.                                                                         |
+| Share    | A doctor-report PDF, an emergency card, time-limited links for a clinician, a calendar feed, a read-only FHIR R4 API and an MCP server.                                                     |
+| Insights | Scores, trends and correlations computed on your server. A daily briefing and a coach are optional, with your own key, a ChatGPT subscription or a local model.                             |
+| Host     | Two containers, the app and Postgres 18, for `amd64` and `arm64`. No telemetry, no HealthLog cloud, no subscription.                                                                        |
 
 A household shares one install: invites for people with their own login, and managed profiles for someone without one, such as a child or a parent.
 
@@ -128,9 +128,13 @@ App 1.7 adds an iPad layout with a sidebar, a timeline with a lane each for medi
 
 The App Store price is there to cover Apple's yearly developer fee. TestFlight is free and gets new builds first, and you can build the app from source.
 
-On Android, the native [HealthLog for Android](https://github.com/MBombeck/healthlog-android) app brings the full client to Android 9 and later: Health Connect sync for 35 data types, medication schedules with exact local reminders, charts and scores, the document vault, doctor reports and the optional coach, talking directly to your own server. It is currently in testing ahead of Google Play; testers for the closed test track are welcome.
+On Android, the native [HealthLog for Android](https://github.com/MBombeck/healthlog-android) app brings the full client to Android 9 and later: Health Connect sync for 35 data types, medication schedules with exact local reminders, charts and scores, the document vault, doctor reports and the optional coach, talking directly to your own server.
 
 If you only want background Health Connect syncing while keeping everything else in the web app, [HealthLog Sync](https://github.com/MBombeck/healthlog-android-sync) stays available as a small sync-only companion. It is installed as an APK from its [GitHub releases](https://github.com/MBombeck/healthlog-android-sync/releases/latest), and needs Android 9 or later and a server from 1.50.0 on. It syncs weight, blood pressure, heart rate and HRV, oxygen saturation, glucose, sleep with its stages, workouts, steps, hydration, cycle days and meals with their nutrients. To pair, you open Settings, Integrations in HealthLog on the web and scan the QR code it shows; the app gets a token that can only send Health Connect data and read the sync settings. It has no charts of its own, so you look at your data in the web app.
+
+### Help us get HealthLog on Google Play
+
+Google wants at least 12 testers for 14 days before an app can go public. If you have an Android phone, please join the [test group](https://groups.google.com/g/healthlog-android-beta) with the Google account you use in the Play Store. HealthLog Sync comes first. I'll post the install link in the group as soon as Google has approved the test. Until then you can use the APK from the releases page of [HealthLog Sync](https://github.com/MBombeck/healthlog-android-sync/releases/latest) or [HealthLog for Android](https://github.com/MBombeck/healthlog-android/releases/latest).
 
 ## Help and contributing
 
