@@ -38,6 +38,7 @@ import {
   INSTRUMENT_MEASUREMENT_TYPE,
   INSTRUMENT_ORDER,
 } from "@/lib/mental-health/instruments";
+import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import { getSignal } from "@/lib/signals/registry";
 
 import { readSource, readSourceFolder } from "./helpers/source-files";
@@ -107,7 +108,9 @@ const PROMISES: Record<string, () => void> = {
       expect(signal!.surfaces.mcp, type).toBe(false);
       expect(signal!.surfaces.correlationEligible, type).toBe(false);
     }
-    expect(MODEL_EXCLUDED_MEASUREMENT_TYPES.size).toBe(INSTRUMENT_ORDER.length);
+    expect(MODEL_EXCLUDED_MEASUREMENT_TYPES.size).toBe(
+      INSTRUMENT_ORDER.length + PAP_TYPES.length,
+    );
     expect(MODEL_EXCLUDED_SCORE_PILLARS.has("WELLBEING")).toBe(true);
     expect(
       modelBoundComposite({

@@ -7,6 +7,8 @@ import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useTranslations } from "@/lib/i18n/context";
 import { resolveIntlLocale } from "@/lib/format-locale";
+import { formatDurationMinutes } from "@/lib/i18n/duration";
+import { durationEntryUnit } from "@/lib/measurements/entry-units";
 import type { DataSummary } from "@/lib/analytics/trends";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { LearningGate } from "@/components/ui/learning-gate";
@@ -23,7 +25,7 @@ import { TileHeader } from "@/components/insights/tile-header";
  * but no page renders it. These metrics are deliberately OUTSIDE the
  * `metric-status-registry` (they're vendor-rolled-up scores, not signals the
  * app re-derives), so they carry no `<MetricStatusCard>`. This tile is the
- * surface for them: a title, the latest reading, the trailing-window mean, and
+ * surface for them: a title, the latest reading, the mean of the last 30 days, and
  * a small sparkline — server-authoritative throughout (it reads the stored
  * `summaries[type]` slice; it never recomputes).
  *
@@ -43,7 +45,7 @@ import { TileHeader } from "@/components/insights/tile-header";
 export interface DeviceScoreTileProps {
   /** The MeasurementType backing the readout + sparkline. */
   type: string;
-  /** The stored summary slice for `type` (count / latest / mean). */
+  /** The stored summary slice for `type` (count / latest / avg30). */
   summary: DataSummary | null | undefined;
   /** Localized tile title (e.g. the `measurements.type*` label). */
   title: string;
@@ -82,23 +84,32 @@ export function DeviceScoreTile({
   const transform = unitDisplay.isTransformed(type)
     ? unitDisplay.transformFor(type)
     : null;
-  const resolvedUnit = transform ? transform.displayUnit : unit;
+  // Without a unit of its own a tile names the type's, in the reader's words.
+  const chartUnit = unit ?? unitDisplay.unitFor(type);
+  // A type typed in as a duration reads as one ("7 h 32 min").
+  const isDuration = durationEntryUnit(type) !== null;
+  const resolvedUnit = isDuration
+    ? undefined
+    : transform
+      ? transform.displayUnit
+      : chartUnit;
 
   const count = summary?.count ?? 0;
   if (count === 0) return null;
 
   const latest = summary?.latest ?? null;
-  const mean = summary?.mean ?? null;
+  const average = summary?.avg30 ?? null;
   const isLearning = count < learningThreshold;
 
-  const fmt = (value: number) =>
-    (transform ? unitDisplay.toDisplay(type, value) : value).toLocaleString(
-      resolveIntlLocale(locale),
-      {
-        minimumFractionDigits: fractionDigits,
-        maximumFractionDigits: fractionDigits,
-      },
-    );
+  const fmt = (value: number) => {
+    if (isDuration) return formatDurationMinutes(value, t);
+    return (
+      transform ? unitDisplay.toDisplay(type, value) : value
+    ).toLocaleString(resolveIntlLocale(locale), {
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    });
+  };
 
   return (
     <Card
@@ -149,19 +160,19 @@ export function DeviceScoreTile({
                 embedded
                 types={[type]}
                 title={title}
-                unit={resolvedUnit ?? ""}
+                unit={transform ? transform.displayUnit : chartUnit}
                 mini
                 valueScale={transform ? transform.factor : undefined}
                 valueOffset={transform ? (transform.offset ?? 0) : undefined}
                 userTimezone={user?.timezone}
               />
             </div>
-            {mean != null ? (
+            {average != null ? (
               <p
                 data-slot="device-score-mean"
                 className="text-muted-foreground text-xs"
               >
-                {t("insights.deviceScore.average", { value: fmt(mean) })}
+                {t("insights.deviceScore.average", { value: fmt(average) })}
                 {resolvedUnit ? ` ${resolvedUnit}` : ""}
               </p>
             ) : null}

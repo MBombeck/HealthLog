@@ -155,6 +155,11 @@ const LADDER_TYPES = [
   "BASAL_ENERGY_BURNED",
   "WALKING_RUNNING_DISTANCE",
   "FLIGHTS_CLIMBED",
+  // One night typed in, sent by a script and read from a file.
+  "PAP_USAGE",
+  "PAP_AHI",
+  "PAP_LEAK",
+  "PAP_PRESSURE",
 ] as const;
 
 const DEFAULT_PULSE = getSourceLadder(parseSourcePriority(null), "pulse");

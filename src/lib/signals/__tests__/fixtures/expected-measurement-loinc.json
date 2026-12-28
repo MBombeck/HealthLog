@@ -412,5 +412,29 @@
     "display": "Distance wheelchair",
     "unit": "m",
     "category": "activity"
+  },
+  "PAP_USAGE": {
+    "loinc": "69988-4",
+    "display": "Positive airway pressure device usage 24 hour",
+    "unit": "min",
+    "category": "activity"
+  },
+  "PAP_AHI": {
+    "loinc": "69990-0",
+    "display": "Apnea hypopnea index 24 hour",
+    "unit": "{events}/h",
+    "category": "activity"
+  },
+  "PAP_LEAK": {
+    "loinc": null,
+    "display": "Leak reported by the positive airway pressure device",
+    "unit": "L/min",
+    "category": "activity"
+  },
+  "PAP_PRESSURE": {
+    "loinc": null,
+    "display": "Pressure reported by the positive airway pressure device",
+    "unit": "cm[H2O]",
+    "category": "activity"
   }
 }

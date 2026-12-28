@@ -1282,6 +1282,97 @@ export const SIGNALS: Record<string, SignalDefinition> = {
       category: "vital-signs",
     },
   },
+  // Sleep apnea therapy, as the device reports it. No band and no direction
+  // that means anything: `target-band` with no range leaves every reading
+  // unrated, and no model reads them (`model-bound-data.ts`).
+  // LOINC: the terms of the positive airway pressure panel (69999-1). Its
+  // leak and pressure terms each name one statistic (mean, median, 95 %), and
+  // a stored figure does not say which one its device shows, so those two go
+  // out as text.
+  PAP_USAGE: {
+    key: "PAP_USAGE",
+    kind: "measurement",
+    source: { measurementType: "PAP_USAGE" },
+    displayName: "PAP usage",
+    unit: "min",
+    direction: "target-band",
+    archetype: "sleep",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: false,
+    },
+    fhir: {
+      loinc: "69988-4",
+      display: "Positive airway pressure device usage 24 hour",
+      unit: "min",
+      category: "activity",
+    },
+  },
+  PAP_AHI: {
+    key: "PAP_AHI",
+    kind: "measurement",
+    source: { measurementType: "PAP_AHI" },
+    displayName: "AHI reported by the PAP device",
+    unit: "events/h",
+    direction: "target-band",
+    archetype: "sleep",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: false,
+    },
+    fhir: {
+      loinc: "69990-0",
+      display: "Apnea hypopnea index 24 hour",
+      unit: "{events}/h",
+      category: "activity",
+    },
+  },
+  PAP_LEAK: {
+    key: "PAP_LEAK",
+    kind: "measurement",
+    source: { measurementType: "PAP_LEAK" },
+    displayName: "PAP leak",
+    unit: "L/min",
+    direction: "target-band",
+    archetype: "sleep",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: false,
+    },
+    fhir: {
+      loinc: null,
+      display: "Leak reported by the positive airway pressure device",
+      unit: "L/min",
+      category: "activity",
+    },
+  },
+  PAP_PRESSURE: {
+    key: "PAP_PRESSURE",
+    kind: "measurement",
+    source: { measurementType: "PAP_PRESSURE" },
+    displayName: "PAP pressure",
+    unit: "cmH2O",
+    direction: "target-band",
+    archetype: "sleep",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: false,
+    },
+    fhir: {
+      loinc: null,
+      display: "Pressure reported by the positive airway pressure device",
+      unit: "cm[H2O]",
+      category: "activity",
+    },
+  },
   SLEEP_SCORE: {
     key: "SLEEP_SCORE",
     kind: "measurement",

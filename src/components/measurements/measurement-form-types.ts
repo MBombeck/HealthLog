@@ -40,6 +40,27 @@ export const MEASUREMENT_TYPES = [
     labelKey: "measurements.typeSleep",
     unitKey: "measurements.unitHours",
   },
+  // One night as the sleep apnea device shows it.
+  {
+    value: "PAP_USAGE",
+    labelKey: "measurements.typePapUsage",
+    unitKey: "measurements.unitHours",
+  },
+  {
+    value: "PAP_AHI",
+    labelKey: "measurements.typePapAhi",
+    unit: "/h",
+  },
+  {
+    value: "PAP_LEAK",
+    labelKey: "measurements.typePapLeak",
+    unit: "L/min",
+  },
+  {
+    value: "PAP_PRESSURE",
+    labelKey: "measurements.typePapPressure",
+    unit: "cmH₂O",
+  },
   {
     value: "ACTIVITY_STEPS",
     labelKey: "measurements.typeSteps",

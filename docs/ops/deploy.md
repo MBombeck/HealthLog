@@ -322,6 +322,13 @@ ask for this schema:
   If any exist, stay on v1.51, restore the dump, or move those rows aside
   (copy them to a side table, then delete them) and put them back after the
   next update. With none, these two values change nothing for v1.50.
+  `0733` adds four measurement types for sleep apnea therapy that a v1.50
+  image does not know either: a read that meets such a row can fail, the
+  account's own full backup included. Check, deleted rows too:
+  `SELECT user_id, type, count(*) FROM measurements WHERE type IN ('PAP_USAGE','PAP_AHI','PAP_LEAK','PAP_PRESSURE') GROUP BY user_id, type`.
+  If any exist, stay on v1.51, restore the dump, or move those rows aside and
+  back in the same way. Stop scripts that send these values first; v1.50
+  refuses them.
 
 ### v1.50.3 notes
 

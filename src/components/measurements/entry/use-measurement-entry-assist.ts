@@ -48,7 +48,10 @@ export function canonicalEntryValue(
       ? Math.round(inverted * 100) / 100
       : inverted;
   }
-  return entryValueToCanonical(type, value);
+  // A type with a display transform is already in its stored unit here.
+  return unitDisplay.isTransformed(type)
+    ? value
+    : entryValueToCanonical(type, value);
 }
 
 /**
