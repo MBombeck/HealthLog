@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2737,
-  "total": 8272,
+  "total": 8270,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -349,7 +349,7 @@
     "app/api/integrations/healthkit/__tests__/route.test.ts": 4,
     "app/api/integrations/healthkit/route.ts": 3,
     "app/api/integrations/status/__tests__/route.test.ts": 2,
-    "app/api/integrations/status/route.ts": 6,
+    "app/api/integrations/status/route.ts": 5,
     "app/api/integrations/withings/resume/__tests__/route.test.ts": 1,
     "app/api/integrations/withings/resume/route.ts": 1,
     "app/api/internal/deploy-webhook/__tests__/route.test.ts": 2,
@@ -2142,7 +2142,7 @@
     "lib/integrations/healthkit-type-sync.ts": 4,
     "lib/integrations/http-status-classifier.ts": 1,
     "lib/integrations/metric-freshness.ts": 1,
-    "lib/integrations/status.ts": 16,
+    "lib/integrations/status.ts": 15,
     "lib/intl/__tests__/formatter-cache.test.ts": 1,
     "lib/jobs/__tests__/apple-health-import-reconcile.test.ts": 1,
     "lib/jobs/__tests__/coach-nudge.test.ts": 3,
