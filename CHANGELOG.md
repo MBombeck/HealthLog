@@ -188,9 +188,13 @@
 - Importing an Apple Health export again keeps what the integration's sheet keeps out. Readings of an ignored range, which the range had deleted, came back from the export, and a metric switched off for Apple Health was overwritten with the export's values. The import now leaves both alone, as every sync does.
 - The hourly sums the iPhone sends for steps, active energy, distance and flights follow the integration's sheet too. A metric switched off for Apple Health kept filling the hourly profile behind the same-time comparison, which then drew a curve for a metric that was off, and an ignored range left its days in that profile, pulling the four-week median. Those hours are now answered `skipped` with reason `excluded`, and saving a range removes the profile of every day it touches.
 - Two buttons that do not fit beside each other also stack when the app's font loads after the page, and when the device asks for reduced motion. In the German day view on a desktop, "Für diesen Tag erfassen" ran past the panel's edge.
+- A lab import recognises more ways to print the same unit, so it joins your existing marker instead of offering a new one: a footnote asterisk at the end (`g/dl*`), `fl` and `fL`, `sek.` and `s`, `10⁶/µL` and `10^6/µL`, `µg/ml` and `mg/L`, `10^3/mL` and `10^6/L`, and the Polish `mln` and `tys` for cell counts. Where the scale differs, the value and its reference range are converted (#2312).
+- "Suggest details" stays in a document's menu when documents are read automatically with AI. The automatic reading fills in neither the title nor the date, so the entry was missing exactly where it helps (#2266).
+- Claude 4.7 and newer work through an OpenAI-compatible gateway. These models refuse the `temperature` setting that HealthLog always sent, so every request failed with an error. HealthLog now asks again without it and remembers that for the endpoint and model (#2325).
 - Lab readings in IU/L link to markers tracked in U/L, and the reverse, with the value and reference range kept at 1:1.
 - An eGFR reading printed in mL/min/1.73 matches a marker in mL/min/1.73m², including plain m2 and UCUM spellings of the surface area.
 - Lab scans recognise more US names for free T4, calculated LDL cholesterol, red and white blood cell counts and platelet counts, so those readings join existing markers instead of being offered as new ones.
+- A custom metric you just added is in the list when you go back to Measurements. It was missing there until you reloaded the page (#2324).
 
 ### Security
 

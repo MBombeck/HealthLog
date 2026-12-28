@@ -421,3 +421,88 @@ describe("a unit the person added to the marker (#1785)", () => {
     ).toBe(false);
   });
 });
+
+describe("equivalent spellings and scale pairs (#2312)", () => {
+  it.each([
+    // Trailing footnotes, whole-unit spellings.
+    ["fl*", "fL", 88.5, 80, 96, 1],
+    ["fl", "fL", 88.5, 80, 96, 1],
+    ["g/dl*", "g/dL", 14.2, 12, 16, 1],
+    ["pg*", "pg", 29.4, 27, 33, 1],
+    ["sek.", "s", 31.2, 26, 36, 1],
+    ["sec.", "s", 31.2, 26, 36, 1],
+    ["sek", "s", 31.2, 26, 36, 1],
+    ["sec", "s", 31.2, 26, 36, 1],
+    // Scale pairs, derived from prefixes.
+    ["µg/mL", "mg/L", 3.5, 0.5, 5, 1],
+    ["µg/mL", "mg/dL", 12, 5, 20, 0.1],
+    ["10^3/mL", "10^6/L", 450, 150, 400, 1],
+    ["10⁶/L", "10^3/mL", 450, 150, 400, 1],
+    ["mln/ml", "10^6/mL", 5.4, 4, 10, 1],
+    ["mln/ml", "tys/µl", 5.4, 4, 10, 1],
+    ["mln/ml", "10^9/L", 5.4, 4, 10, 1],
+    ["mln./ml", "10^9/L", 5.4, 4, 10, 1],
+    ["mln/µl", "10^6/µL", 4.8, 4.2, 5.4, 1],
+    ["mln./µl", "10^12/L", 4.8, 4.2, 5.4, 1],
+    ["mln/µl", "mln/ml", 4.8, 4.2, 5.4, 1000],
+    ["tys/µl", "10^3/µL", 6.2, 4, 10, 1],
+    ["tys./µl", "10^9/L", 6.2, 4, 10, 1],
+    ["tys/ml", "10^3/mL", 500, 200, 800, 1],
+    ["tys/ml", "10^6/L", 500, 200, 800, 1],
+    ["tys./ml", "tys./µl", 6200, 4000, 10000, 0.001],
+  ])(
+    "converts value and reference range in both directions: %s <-> %s",
+    (from, to, value, low, high, factor) => {
+      const forwardValue = ok(convert(null, value, from, to));
+      expect(forwardValue.via).toBe("scale");
+      expect(forwardValue.value).toBeCloseTo(value * factor, 9);
+
+      const forwardRange = convertLabRange({
+        analyteKey: null,
+        low,
+        high,
+        from,
+        to,
+      });
+      expect(forwardRange.ok).toBe(true);
+      if (forwardRange.ok) {
+        expect(forwardRange.low).toBeCloseTo(low * factor, 9);
+        expect(forwardRange.high).toBeCloseTo(high * factor, 9);
+      }
+
+      const reverseValue = ok(convert(null, value * factor, to, from));
+      expect(reverseValue.via).toBe("scale");
+      expect(reverseValue.value).toBeCloseTo(value, 9);
+
+      const reverseRange = convertLabRange({
+        analyteKey: null,
+        low: low * factor,
+        high: high * factor,
+        from: to,
+        to: from,
+      });
+      expect(reverseRange.ok).toBe(true);
+      if (reverseRange.ok) {
+        expect(reverseRange.low).toBeCloseTo(low, 9);
+        expect(reverseRange.high).toBeCloseTo(high, 9);
+      }
+    },
+  );
+
+  it.each([
+    ["mIU/L", "MIU/L"],
+    ["g/L", "G/L"],
+    ["mg", "Mg"],
+  ])("refuses case-distinct pairs in both directions: %s vs %s", (a, b) => {
+    expect(convert(null, 5, a, b).ok).toBe(false);
+    expect(convert(null, 5, b, a).ok).toBe(false);
+    expect(
+      convertLabRange({ analyteKey: null, low: 1, high: 10, from: a, to: b })
+        .ok,
+    ).toBe(false);
+    expect(
+      convertLabRange({ analyteKey: null, low: 1, high: 10, from: b, to: a })
+        .ok,
+    ).toBe(false);
+  });
+});
