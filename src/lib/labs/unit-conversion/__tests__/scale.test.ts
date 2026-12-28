@@ -24,6 +24,8 @@ describe("scale families", () => {
     expect(scaleUnitOf("g/L")?.exponent).toBe(0);
     expect(scaleUnitOf("g/dL")?.exponent).toBe(1);
     expect(scaleUnitOf("mg/dL")?.exponent).toBe(-2);
+    expect(scaleUnitOf("µg/mL")?.exponent).toBe(-3);
+    expect(scaleUnitOf("µg/mL")).toEqual(scaleUnitOf("mg/L"));
     expect(scaleUnitOf("ng/mL")?.exponent).toBe(-6);
     expect(scaleUnitOf("ng/dL")?.exponent).toBe(-8);
     expect(scaleUnitOf("pg/mL")?.exponent).toBe(-9);
@@ -92,6 +94,32 @@ describe("blood counts printed another way", () => {
       expect(scaleUnitOf(unit), unit).toEqual(thousandPerMicrolitre);
     }
     for (const unit of ["Mio./µl", "Mio/ul", "million/mm³", "Million/uL"]) {
+      expect(scaleUnitOf(unit), unit).toEqual(millionPerMicrolitre);
+    }
+  });
+
+  it("reads 10^3/mL, 10^6/L and Polish cell counts from their prefixes (#2312)", () => {
+    const millionPerLitre = scaleUnitOf("10^6/L");
+    expect(millionPerLitre).toEqual({ family: "count", exponent: 6 });
+    expect(scaleUnitOf("10^3/mL")).toEqual(millionPerLitre);
+    expect(scaleUnitOf("tys/ml")).toEqual(millionPerLitre);
+    expect(scaleUnitOf("tys./ml")).toEqual(millionPerLitre);
+
+    // 1 mln/ml = 1 tys/µl = 1 x 10^9/L (exponent 9).
+    const billionPerLitre = scaleUnitOf("10^9/L");
+    expect(billionPerLitre).toEqual({ family: "count", exponent: 9 });
+    for (const unit of [
+      "10^6/mL",
+      "mln/ml",
+      "mln./ml",
+      "tys/µl",
+      "tys./µl",
+      "tys/uL",
+    ]) {
+      expect(scaleUnitOf(unit), unit).toEqual(billionPerLitre);
+    }
+
+    for (const unit of ["mln/µl", "mln./µl", "mln/uL"]) {
       expect(scaleUnitOf(unit), unit).toEqual(millionPerMicrolitre);
     }
   });
