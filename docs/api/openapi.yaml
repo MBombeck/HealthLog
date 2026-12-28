@@ -56456,6 +56456,7 @@ components:
               - nutrients.meal-codes
               - mental-health.wording
               - medication.dose-history-earlier-slots
+              - health-connect.pair-link
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -56853,7 +56854,11 @@ components:
             earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's createdAt
             that no recorded row answers, never one before a course began. They stay out of rows and are never missed; a
             dose logged for one with scheduledFor or forceSlotInstant counts for it. Without the parameter the field is
-            absent."
+            absent. `health-connect.pair-link`: On an Android browser the web page
+            /settings/integrations#health-connect-app offers the pairing link itself to tap (Open app), beside the QR
+            code, the server address and the one-time code. An app on the same phone can send the person to that page
+            and is opened by the link with the code from POST /api/health-connect/pairing. Without this key the page
+            shows the code only as a picture."
       required:
         - version
         - buildSha

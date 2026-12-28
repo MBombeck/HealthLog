@@ -39,9 +39,6 @@ export const HC_SYNC_MAX_BYTES = 4 * 1024 * 1024;
 /** The largest `ExerciseSessionRecord` exercise type code accepted. */
 export const HC_MAX_EXERCISE_TYPE_CODE = 10_000;
 
-/** The one-time pairing code: `hcp_` and 32 lowercase hex characters. */
-export const HC_PAIRING_CODE_PATTERN = /^hcp_[0-9a-f]{32}$/;
-
 /** A Health Connect record id (`metadata.id`), a UUID. */
 const HC_UUID =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -678,53 +675,6 @@ export const hcBatchResultSchema = z
     description:
       "One result per item, index-aligned per kind. Neither `rejected` nor a skip holds a change token back; only a non-2xx answer does.",
   });
-
-export const hcPairRequestSchema = z
-  .object({
-    // The web shows the code in groups, so it may be typed with their spaces.
-    code: z
-      .string()
-      .overwrite((typed) => typed.replace(/\s+/g, "").toLowerCase())
-      .regex(HC_PAIRING_CODE_PATTERN)
-      .meta({
-        description:
-          "The one-time code, `hcp_` and 32 hex. Spaces and capitals are ignored, so a typed code works as shown.",
-      }),
-    installId: z
-      .string()
-      .regex(/^[A-Za-z0-9_-]{16,128}$/)
-      .meta({
-        description:
-          "A random id the app generates once per install. It names the device in every later `X-Device-Id` header.",
-      }),
-    deviceModel: z.string().trim().min(1).max(128).optional(),
-    appVersion: z.string().trim().min(1).max(32).optional(),
-  })
-  .strict()
-  .meta({ id: "HealthConnectPairRequest" });
-
-export const hcPairResultSchema = z
-  .object({
-    token: z.string().meta({
-      description:
-        "An `hlk_` Bearer token with the single scope `health-connect:write`. Shown once.",
-    }),
-    tokenExpiresAt: isoDateTime(),
-    deviceId: z.string(),
-    server: z.object({ version: z.string() }),
-  })
-  .meta({ id: "HealthConnectPairResult" });
-
-export const hcPairingResultSchema = z
-  .object({
-    code: z.string().regex(HC_PAIRING_CODE_PATTERN),
-    expiresAt: isoDateTime(),
-    link: z.string().meta({
-      description:
-        "`healthlog-sync://pair?server=<origin>&code=<code>`, the payload of the QR code.",
-    }),
-  })
-  .meta({ id: "HealthConnectPairingResult" });
 
 export const hcStateResultSchema = z
   .object({

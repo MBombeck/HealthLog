@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { hcPairRequestSchema } from "../health-connect-sync";
+import { hcPairRequestSchema } from "../health-connect-pairing";
 
 const CODE = "hcp_0123456789abcdef0123456789abcdef";
 const GROUPED = "hcp_ 0123 4567 89ab cdef 0123 4567 89ab cdef";

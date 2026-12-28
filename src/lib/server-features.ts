@@ -100,6 +100,7 @@ export const SERVER_FEATURES = [
   "nutrients.meal-codes",
   "mental-health.wording",
   "medication.dose-history-earlier-slots",
+  "health-connect.pair-link",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -244,6 +245,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count included), and the published layout switches every other tile off, so tiles.order is that set; null once the owner chose (tilesCustomized, or any tile switched on or off against the default), and a chosen set shows whole. The layout carries tilesCustomized: send true with a save that changes a tile; the server marks an unmarked tile change too and keeps the stored tiles when a save sends the served set back. Show every tile in tiles.order (two to a row on a phone); there is no All values switch.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
+  "health-connect.pair-link":
+    "On an Android browser the web page /settings/integrations#health-connect-app offers the pairing link itself to tap (Open app), beside the QR code, the server address and the one-time code. An app on the same phone can send the person to that page and is opened by the link with the code from POST /api/health-connect/pairing. Without this key the page shows the code only as a picture.",
   "health-connect.screen-time":
     "Screen time from the Android sync: GET /api/health-connect/state lists SCREEN_TIME_DAY in wantedAggregates, and POST /api/health-connect/batch takes one SCREEN_TIME_DAY aggregate per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner only, the apps. Over Bearer GET /api/measurements without a type leaves these three types out of its rows, its total and its aggregates, POST /api/measurements/delete-matching out of what it matches, GET /api/insights/correlations out of its pairs, GET /api/timeline out of availableSeries, and POST /api/insights/chat and GET /api/insights/chat/{id} leave screen_time and screen_time_evening out of metricSource.metrics and metricSource.counts, unless the request names this key in the X-HealthLog-Hero-Item-Kinds header; asked for by type they always come.",
   "nutrients.meal-codes":

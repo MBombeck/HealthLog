@@ -6,11 +6,13 @@
 import type { ZodOpenApiObject } from "zod-openapi";
 
 import {
-  hcBatchRequestSchema,
-  hcBatchResultSchema,
   hcPairRequestSchema,
   hcPairResultSchema,
   hcPairingResultSchema,
+} from "@/lib/validations/health-connect-pairing";
+import {
+  hcBatchRequestSchema,
+  hcBatchResultSchema,
   hcStateResultSchema,
 } from "@/lib/validations/health-connect-sync";
 
