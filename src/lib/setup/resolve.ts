@@ -102,6 +102,7 @@ interface AccountRow {
   stravaAccessTokenEncrypted: string | null;
   garminApiKeyEncrypted: string | null;
   nightscoutUrlEncrypted: string | null;
+  sparkyfitnessUrlEncrypted: string | null;
   onboardingCompletedAt: Date | null;
   timezone: string | null;
 }
@@ -123,6 +124,7 @@ const ACCOUNT_SELECT = {
   stravaAccessTokenEncrypted: true,
   garminApiKeyEncrypted: true,
   nightscoutUrlEncrypted: true,
+  sparkyfitnessUrlEncrypted: true,
   onboardingCompletedAt: true,
   timezone: true,
 } as const;
@@ -251,6 +253,7 @@ async function personTasks(
       account.stravaAccessTokenEncrypted !== null ||
       account.garminApiKeyEncrypted !== null ||
       account.nightscoutUrlEncrypted !== null ||
+      account.sparkyfitnessUrlEncrypted !== null ||
       presence.connection;
     tasks.push(task("source", sourceConnected ? "done" : "todo"));
     tasks.push(

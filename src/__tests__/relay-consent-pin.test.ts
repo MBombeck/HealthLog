@@ -162,6 +162,13 @@ const PINS: ReadonlyArray<{
     covered:
       "Check-up, appointment, treatment-series and cycle reminders travel over the relay; only the mood reminder stays off it, because it is the only one of them the app plans itself. No new class, lifetime, sender file or occasion: each is an alert to the person's own device, which `seesWhen` names (an alert, when and of which kind), sealed, so neither the relay nor Apple can tell a cycle reminder from a check-up. They go out at an hour the person or the server set, so their timing says less than the medication reminder's, which `seesTiming` describes. The docs named these reminders as staying on the phone and say now that they travel.",
   },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "07930d93756bc202e05877e09ce118f4418525f81bb8fcc20baeb06c84f8a558",
+    covered:
+      "The manual SparkyFitness sync route (`app/api/sparkyfitness/sync/route.ts`) wraps its run in `withDataChangeOrigin` so the existing `DATA_CHANGED` silent nutrition wake does not fire back to the device that triggered the sync, matching every sibling provider sync route. No new push kind, class, lifetime or sender file: it uses the existing silent sync wake (`seesWhen`, a silent sync and when) already sent for server-side nutrition syncs.",
+  },
 ];
 
 /**

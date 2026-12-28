@@ -7929,6 +7929,34 @@
       "notConnected": "Dawarich가 연결되어 있지 않습니다.",
       "generic": "실패했습니다. 다시 시도하세요."
     },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "영양",
+    "sparkyfitnessDescription": "SparkyFitness 인스턴스에서 식사, 영양소, 일일 물 섭취량을 가져옵니다.",
+    "sparkyfitnessViewData": "영양 보기",
+    "sparkyfitnessUrl": "SparkyFitness 주소",
+    "sparkyfitnessUrlSavedPlaceholder": "저장됨. 교체하려면 새 주소를 입력하세요",
+    "sparkyfitnessApiKey": "읽기 전용 API 키",
+    "sparkyfitnessApiKeySavedPlaceholder": "저장됨. 교체하려면 새 API 키를 입력하세요",
+    "sparkyfitnessPrivateOperatorTitle": "사설 네트워크의 SparkyFitness는 서버 관리자의 승인이 필요합니다.",
+    "sparkyfitnessPrivateOperatorDescription": "서버 관리자에게 이 정확한 SparkyFitness 출처의 승인을 요청하세요.",
+    "sparkyfitnessConnect": "연결",
+    "sparkyfitnessUpdate": "변경사항 저장",
+    "sparkyfitnessConnected": "SparkyFitness가 연결되었습니다. 최근 90일 데이터가 곧 동기화됩니다.",
+    "sparkyfitnessSync": "지금 동기화",
+    "sparkyfitnessSyncResult": "항목 {count, plural, other {#개를}} 동기화했어요",
+    "sparkyfitnessSyncFailed": "동기화 실패",
+    "sparkyfitnessDisconnect": "연결 해제",
+    "sparkyfitnessDisconnectTitle": "SparkyFitness 연결을 해제할까요?",
+    "sparkyfitnessDisconnectDescription": "앞으로의 동기화가 중단됩니다. 이미 가져온 식사와 영양소는 그대로 남습니다.",
+    "sparkyfitnessErrors": {
+      "invalid": "자격 증명이 포함되지 않은 올바른 SparkyFitness 주소를 입력하세요.",
+      "privateOrigin": "이 SparkyFitness 인스턴스는 사설 네트워크에 있어 관리자 승인이 필요합니다.",
+      "credentials": "SparkyFitness가 읽기 전용 API 키를 거부했습니다.",
+      "unreachable": "SparkyFitness에 연결할 수 없습니다. 주소와 인스턴스 상태를 확인하세요.",
+      "rateLimited": "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
+      "notConnected": "SparkyFitness가 연결되어 있지 않습니다.",
+      "generic": "SparkyFitness를 저장하지 못했습니다."
+    },
     "passkeyAddedToast": "패스키를 추가했어요.",
     "passkeyRemovedToast": "패스키를 삭제했어요.",
     "integrationDisconnected": "{provider} 연결을 해제했어요.",
@@ -8049,6 +8077,7 @@
         "strava": "활동을 운동으로",
         "nightscout": "연속 혈당",
         "dawarich": "맥락을 위한 장소와 경로",
+        "sparkyfitness": "식사, 영양소, 물 섭취량",
         "healthConnectFolder": "WebDAV 또는 Nextcloud의 Health Connect 내보내기",
         "documentSources": "Paperless-ngx, Papra, Google 드라이브 또는 서버 폴더의 문서",
         "telegram": "내 봇을 통한 Telegram 채팅",
@@ -13185,7 +13214,8 @@
       "IU": "IU"
     },
     "sources": {
-      "SUPPLEMENT": "보충제"
+      "SUPPLEMENT": "보충제",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "다량영양소",

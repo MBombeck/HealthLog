@@ -58,6 +58,13 @@ describe("SSRF requirePublicHost pin inventory", () => {
     );
   });
 
+  it("SparkyFitness routes exact operator-approved private origins through the private pin", () => {
+    const src = read("sparkyfitness/client.ts");
+    expect(src).toMatch(/operatorApprovedPrivateOrigin:\s*target\.origin/);
+    expect(src).toMatch(/requirePublicHost:\s*!target\.privateOriginApproved/);
+    expect(src).not.toMatch(/requirePublicHost:\s*(?:true|false)\b/);
+  });
+
   // v1.11.2 locked the ntfy pin as an unconditional `true`. Since #947 both
   // user-supplied notification targets carry the same conditional shape as
   // Nightscout: the public pin unless the operator listed the exact origin

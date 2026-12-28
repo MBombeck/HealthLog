@@ -7929,6 +7929,34 @@
       "notConnected": "Dawarich is not connected.",
       "generic": "That did not work. Try again."
     },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "Nutrition",
+    "sparkyfitnessDescription": "Meals, nutrients and daily water from your SparkyFitness instance.",
+    "sparkyfitnessViewData": "View nutrition",
+    "sparkyfitnessUrl": "SparkyFitness address",
+    "sparkyfitnessUrlSavedPlaceholder": "Saved. Enter a new SparkyFitness address to replace it",
+    "sparkyfitnessApiKey": "Read-only API key",
+    "sparkyfitnessApiKeySavedPlaceholder": "Saved. Enter a new API key to replace it",
+    "sparkyfitnessPrivateOperatorTitle": "Private SparkyFitness access requires server operator approval.",
+    "sparkyfitnessPrivateOperatorDescription": "Ask your server operator to approve this exact SparkyFitness origin.",
+    "sparkyfitnessConnect": "Connect",
+    "sparkyfitnessUpdate": "Save changes",
+    "sparkyfitnessConnected": "SparkyFitness connected. The last 90 days will sync shortly.",
+    "sparkyfitnessSync": "Sync now",
+    "sparkyfitnessSyncResult": "{count, plural, one {# entry synchronized} other {# entries synchronized}}",
+    "sparkyfitnessSyncFailed": "Sync failed",
+    "sparkyfitnessDisconnect": "Disconnect",
+    "sparkyfitnessDisconnectTitle": "Disconnect SparkyFitness?",
+    "sparkyfitnessDisconnectDescription": "Future syncs stop. Meals and nutrient totals already imported stay.",
+    "sparkyfitnessErrors": {
+      "invalid": "Enter a valid SparkyFitness address without embedded credentials.",
+      "privateOrigin": "This SparkyFitness instance is on a private network and needs operator approval.",
+      "credentials": "SparkyFitness rejected the read-only API key.",
+      "unreachable": "SparkyFitness could not be reached. Check the address and instance.",
+      "rateLimited": "Too many SparkyFitness requests. Wait a moment and try again.",
+      "notConnected": "SparkyFitness is not connected.",
+      "generic": "Could not save SparkyFitness."
+    },
     "passkeyAddedToast": "Passkey added.",
     "passkeyRemovedToast": "Passkey removed.",
     "integrationDisconnected": "{provider} disconnected.",
@@ -8049,6 +8077,7 @@
         "strava": "Activities as workouts",
         "nightscout": "Continuous glucose",
         "dawarich": "Places and routes for context",
+        "sparkyfitness": "Meals, nutrients and water",
         "healthConnectFolder": "Health Connect export from WebDAV or Nextcloud",
         "documentSources": "Documents from Paperless-ngx, Papra, Google Drive or a server folder",
         "telegram": "A Telegram chat through your bot",
@@ -13185,7 +13214,8 @@
       "IU": "IU"
     },
     "sources": {
-      "SUPPLEMENT": "Supplements"
+      "SUPPLEMENT": "Supplements",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "Macronutrients",

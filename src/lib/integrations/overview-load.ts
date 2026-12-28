@@ -48,6 +48,7 @@ export async function loadIntegrationOverview(
     stravaAvailable,
     environmentOn,
     documentsOn,
+    nutrientsOn,
   ] = await Promise.all([
     loadConnectionFacts(userId),
     prisma.user.findUnique({
@@ -86,6 +87,7 @@ export async function loadIntegrationOverview(
     getStravaClientCredentials(userId).then((c) => !!c),
     isModuleEnabled(userId, "environment"),
     isModuleEnabled(userId, "inboundDocuments"),
+    isModuleEnabled(userId, "nutrients"),
   ]);
 
   const storedPair = {
@@ -133,6 +135,8 @@ export async function loadIntegrationOverview(
       input.needsOwnCredentials = !sharedApp[key];
     } else if (key === "dawarich") {
       input.offered = environmentOn;
+    } else if (key === "sparkyfitness") {
+      input.offered = nutrientsOn;
     } else if (key === "health-connect-app") {
       // A paired Android device is the whole setup; there is nothing short of it.
       input.configured = input.connected;

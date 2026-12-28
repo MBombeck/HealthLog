@@ -39,6 +39,7 @@ const DOCS_SITE_PAGES: readonly string[] = [
   "guides/connect-nightscout/",
   "guides/connect-oura/",
   "guides/connect-polar/",
+  "guides/connect-sparkyfitness/",
   "guides/connect-strava/",
   "guides/connect-whoop/",
   "guides/connect-withings/",

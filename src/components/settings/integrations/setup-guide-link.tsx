@@ -34,7 +34,8 @@ export type IntegrationDocsProvider =
   | "google-health"
   | "strava"
   | "dawarich"
-  | "garmin";
+  | "garmin"
+  | "sparkyfitness";
 
 export function integrationDocsHref(provider: IntegrationDocsProvider): string {
   return `${DOCS_GUIDES_BASE}/connect-${provider}/`;

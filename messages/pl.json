@@ -7929,6 +7929,34 @@
       "notConnected": "Dawarich nie jest połączony.",
       "generic": "Nie udało się. Spróbuj ponownie."
     },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "Odżywianie",
+    "sparkyfitnessDescription": "Posiłki, składniki odżywcze i dzienna woda z Twojej instancji SparkyFitness.",
+    "sparkyfitnessViewData": "Zobacz odżywianie",
+    "sparkyfitnessUrl": "Adres SparkyFitness",
+    "sparkyfitnessUrlSavedPlaceholder": "Zapisano. Wpisz nowy adres, aby go zastąpić",
+    "sparkyfitnessApiKey": "Klucz API tylko do odczytu",
+    "sparkyfitnessApiKeySavedPlaceholder": "Zapisano. Wpisz nowy klucz, aby go zastąpić",
+    "sparkyfitnessPrivateOperatorTitle": "Prywatny dostęp do SparkyFitness wymaga zgody administratora serwera.",
+    "sparkyfitnessPrivateOperatorDescription": "Poproś administratora serwera o zatwierdzenie dokładnie tego adresu źródłowego SparkyFitness.",
+    "sparkyfitnessConnect": "Połącz",
+    "sparkyfitnessUpdate": "Zapisz zmiany",
+    "sparkyfitnessConnected": "Połączono ze SparkyFitness. Ostatnie 90 dni zsynchronizują się wkrótce.",
+    "sparkyfitnessSync": "Synchronizuj teraz",
+    "sparkyfitnessSyncResult": "Zsynchronizowano {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+    "sparkyfitnessSyncFailed": "Synchronizacja nie powiodła się",
+    "sparkyfitnessDisconnect": "Rozłącz",
+    "sparkyfitnessDisconnectTitle": "Rozłączyć SparkyFitness?",
+    "sparkyfitnessDisconnectDescription": "Przyszłe synchronizacje ustaną. Już zaimportowane posiłki i składniki pozostaną.",
+    "sparkyfitnessErrors": {
+      "invalid": "Wpisz poprawny adres SparkyFitness bez danych logowania.",
+      "privateOrigin": "Ta instancja SparkyFitness działa w sieci prywatnej i wymaga zgody administratora.",
+      "credentials": "SparkyFitness odrzucił klucz API tylko do odczytu.",
+      "unreachable": "Nie udało się połączyć ze SparkyFitness. Sprawdź adres i instancję.",
+      "rateLimited": "Zbyt wiele prób połączenia ze SparkyFitness. Odczekaj chwilę i spróbuj ponownie.",
+      "notConnected": "SparkyFitness nie jest połączony.",
+      "generic": "Nie udało się zapisać SparkyFitness."
+    },
     "passkeyAddedToast": "Dodano passkey.",
     "passkeyRemovedToast": "Usunięto passkey.",
     "integrationDisconnected": "Rozłączono {provider}.",
@@ -8049,6 +8077,7 @@
         "strava": "Aktywności jako treningi",
         "nightscout": "Ciągły pomiar glukozy",
         "dawarich": "Miejsca i trasy jako kontekst",
+        "sparkyfitness": "Posiłki, składniki odżywcze i woda",
         "healthConnectFolder": "Eksport Health Connect z WebDAV lub Nextcloud",
         "documentSources": "Dokumenty z Paperless-ngx, Papra, Google Drive lub folderu serwera",
         "telegram": "Czat Telegram przez twojego bota",
@@ -13185,7 +13214,8 @@
       "IU": "j.m."
     },
     "sources": {
-      "SUPPLEMENT": "Suplementy"
+      "SUPPLEMENT": "Suplementy",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "Makroskładniki",

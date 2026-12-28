@@ -37,6 +37,8 @@ import {
   OURA_SYNC_QUEUE,
   POLAR_SYNC_CRON,
   POLAR_SYNC_QUEUE,
+  SPARKYFITNESS_SYNC_CRON,
+  SPARKYFITNESS_SYNC_QUEUE,
   STRAVA_SYNC_CRON,
   STRAVA_SYNC_QUEUE,
   WHOOP_CYCLE_SYNC_CRON,
@@ -316,6 +318,14 @@ const jobs: readonly JobDefinition[] = [
     work: { localConcurrency: 1 },
     load: async () =>
       (await import("@/lib/jobs/reminder/strava-sync")).handleStravaSync,
+  }),
+  defineJob({
+    queue: SPARKYFITNESS_SYNC_QUEUE,
+    cron: SPARKYFITNESS_SYNC_CRON,
+    work: { localConcurrency: 1 },
+    load: async () =>
+      (await import("@/lib/jobs/reminder/sparkyfitness-sync"))
+        .handleSparkyFitnessSync,
   }),
   backfillSource(
     STRAVA_BACKFILL_QUEUE,

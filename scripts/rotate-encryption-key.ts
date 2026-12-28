@@ -305,6 +305,8 @@ async function main() {
     "nightscoutTokenEncrypted",
     "dawarichUrlEncrypted",
     "dawarichApiKeyEncrypted",
+    "sparkyfitnessUrlEncrypted",
+    "sparkyfitnessApiKeyEncrypted",
     "garminApiKeyEncrypted",
     "polarAccessTokenEncrypted",
     "polarUserIdEncrypted",

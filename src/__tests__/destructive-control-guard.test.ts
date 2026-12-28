@@ -873,6 +873,14 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["ConfirmDialog"],
   },
   {
+    file: "components/settings/integrations/sparkyfitness-card.tsx",
+    destroys:
+      "the stored SparkyFitness address and read-only API key — reconnecting means entering them again; meals and nutrient day totals stay",
+    triggers: ["components/settings/integrations/integration-card-parts.tsx"],
+    recovery: "permanent",
+    confirm: ["ConfirmDialog"],
+  },
+  {
     file: "components/settings/integrations/garmin-card.tsx",
     destroys:
       "the stored Garmin Personal API key — reconnecting means pasting a key again, and a key Garmin showed only once may mean creating a new one",

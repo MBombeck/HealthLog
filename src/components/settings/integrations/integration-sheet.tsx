@@ -66,6 +66,7 @@ import {
   INTEGRATION_REASON_KEY,
 } from "./integration-registry";
 import { NightscoutCard } from "./nightscout-card";
+import { SparkyFitnessCard } from "./sparkyfitness-card";
 import {
   OAUTH_INTEGRATIONS,
   OAuthIntegrationCard,
@@ -426,6 +427,15 @@ function IntegrationController({
         return viewModel ? <IntegrationFallbackRow status={viewModel} /> : null;
       }
       return <DawarichCard viewModel={viewModel} />;
+    }
+    case "sparkyfitness": {
+      const viewModel = pickStatus(envelope, "sparkyfitness");
+      // Behind the nutrients module: while it is off, show any stored
+      // connection read-only.
+      if (user?.modules?.nutrients !== true) {
+        return viewModel ? <IntegrationFallbackRow status={viewModel} /> : null;
+      }
+      return <SparkyFitnessCard viewModel={viewModel} />;
     }
     case "health-connect-remote": {
       const viewModel = pickStatus(envelope, "health-connect-remote");

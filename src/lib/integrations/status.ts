@@ -54,14 +54,11 @@ export type IntegrationKey =
   | "nightscout"
   | "polar"
   | "oura"
-  // Google Health (Fitbit devices), the successor of the Fitbit Web API.
   | "google-health"
   | "strava"
-  // v1.43 — Dawarich movement context (daily values, nightly).
   | "dawarich"
-  // Garmin Personal API (a pasted key, hourly poll).
   | "garmin"
-  // The Health Connect export fetched from a WebDAV folder (remote-fetch.ts).
+  | "sparkyfitness"
   | "health-connect-remote";
 
 /**
@@ -1281,6 +1278,7 @@ const INTEGRATION_LABELS: Record<IntegrationKey, string> = {
   dawarich: "Dawarich",
   garmin: "Garmin",
   "health-connect-remote": "Health Connect folder",
+  sparkyfitness: "SparkyFitness",
 };
 
 const FAILURE_KIND_COPY: Record<

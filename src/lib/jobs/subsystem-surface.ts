@@ -39,6 +39,7 @@ const subsystemSurface = {
   "polar-sync": { audience: "account" },
   "oura-sync": { audience: "account" },
   "strava-sync": { audience: "account" },
+  "sparkyfitness-sync": { audience: "account" },
   "integration-watchdog-hourly": { audience: "system" },
   "integration-watchdog-daily": { audience: "system" },
   "strava-backfill": { audience: "system" },

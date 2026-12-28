@@ -35,6 +35,9 @@ export function pageHref(page: AppPage): string {
 /** The workouts page, a domain page the Insights shell hosts. */
 export const WORKOUTS_HREF = `${PAGES.insights}/workouts`;
 
+/** The nutrients page, a domain page the Insights shell hosts. */
+export const NUTRIENTS_HREF = `${PAGES.insights}/nutrients`;
+
 /**
  * The SMART Health Card page (#1437), opened from the foot of Labs or
  * Vaccinations; `?from=` names the page its back link returns to. Here, in

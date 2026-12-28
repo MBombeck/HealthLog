@@ -81,7 +81,12 @@ export interface NutrientPersonalTargetDto {
 /** An amount split by the sources that counted; any other is absent. */
 export type NutrientAmountBySource = Partial<
   Record<
-    "APPLE_HEALTH" | "HEALTH_CONNECT" | "EXTERNAL" | "MANUAL" | "SUPPLEMENT",
+    | "APPLE_HEALTH"
+    | "HEALTH_CONNECT"
+    | "EXTERNAL"
+    | "SPARKYFITNESS"
+    | "MANUAL"
+    | "SUPPLEMENT",
     number
   >
 >;

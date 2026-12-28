@@ -41,6 +41,7 @@ export const INTEGRATION_DISPLAY_NAMES: Record<IntegrationKey, string> = {
   dawarich: "Dawarich",
   garmin: "Garmin",
   "health-connect-remote": "Health Connect",
+  sparkyfitness: "SparkyFitness",
 };
 
 /**

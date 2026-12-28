@@ -334,10 +334,11 @@ export async function writeNutrientDayTotals(
       await settleFailedGroup(outcome, toUpdate, err, writeAlone);
     }
   }
-  // A bridge's day totals wake the owner's iOS devices (DATA_CHANGED); the
-  // phone's own Apple Health totals do not.
+  // A bridge's or server-pulled connector's day totals wake the owner's iOS
+  // devices (DATA_CHANGED); the phone's own Apple Health totals do not.
   if (
-    source === NUTRIENT_SOURCE.EXTERNAL &&
+    (source === NUTRIENT_SOURCE.EXTERNAL ||
+      source === NUTRIENT_SOURCE.SPARKYFITNESS) &&
     outcome.inserted + outcome.updated > 0
   ) {
     fireAndForget(() => noteDataChanged(userId, ["nutrition"]), {

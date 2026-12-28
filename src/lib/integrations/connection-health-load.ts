@@ -118,6 +118,29 @@ async function newestDawarichDayAt(userId: string): Promise<Date | null> {
   return localDayWindow(row.date, await resolveUserTimezone(userId)).dayStart;
 }
 
+/**
+ * SparkyFitness stores meals and daily nutrient totals (including water):
+ * newest data is the newer of the latest live meal and the latest nutrient day.
+ */
+async function newestSparkyFitnessDataAt(userId: string): Promise<Date | null> {
+  const [meal, day] = await Promise.all([
+    prisma.mealEntry.findFirst({
+      where: { userId, source: "SPARKYFITNESS", deletedAt: null },
+      orderBy: { occurredAt: "desc" },
+      select: { occurredAt: true },
+    }),
+    prisma.nutrientIntakeDay.findFirst({
+      where: { userId, source: "SPARKYFITNESS" },
+      orderBy: { day: "desc" },
+      select: { day: true },
+    }),
+  ]);
+  const dayStart = day
+    ? localDayWindow(day.day, await resolveUserTimezone(userId)).dayStart
+    : null;
+  return newestOf(meal?.occurredAt, dayStart);
+}
+
 function newestOf(...values: Array<Date | null | undefined>): Date | null {
   let max: Date | null = null;
   for (const v of values) {
@@ -184,6 +207,8 @@ export async function loadConnectionFacts(
         nightscoutUrlEncrypted: true,
         dawarichUrlEncrypted: true,
         garminApiKeyEncrypted: true,
+        sparkyfitnessUrlEncrypted: true,
+        sparkyfitnessApiKeyEncrypted: true,
         healthConnectRemoteSource: { select: { enabled: true } },
         healthKitLastSyncedAt: true,
       },
@@ -226,7 +251,6 @@ export async function loadConnectionFacts(
   const silence = new Map<string, Date | null>(
     watchRows.map((row) => [row.integration, row.silentSince]),
   );
-
   const connected: Record<ConnectionKey, boolean> = {
     withings: !!withingsConn,
     whoop: !!whoopConn?.whoopUserId,
@@ -237,10 +261,11 @@ export async function loadConnectionFacts(
     nightscout: !!dbUser?.nightscoutUrlEncrypted,
     dawarich: !!dbUser?.dawarichUrlEncrypted,
     garmin: !!dbUser?.garminApiKeyEncrypted,
+    sparkyfitness: Boolean(
+      dbUser?.sparkyfitnessUrlEncrypted && dbUser?.sparkyfitnessApiKeyEncrypted,
+    ),
     "health-connect-remote": !!dbUser?.healthConnectRemoteSource?.enabled,
-    // Apple Health is "connected" once the phone has delivered anything.
     "apple-health": false,
-    // Resolved from its paired devices below.
     "health-connect-app": false,
   };
   const legacyLastSyncedAt: Partial<Record<ConnectionKey, Date | null>> = {
@@ -248,9 +273,7 @@ export async function loadConnectionFacts(
     whoop: whoopConn?.whoopUserId ? (whoopConn.lastSyncedAt ?? null) : null,
     "google-health": googleHealthConn?.lastSyncedAt ?? null,
   };
-
   const lastData = await newestDataPerKey(userId, wanted, connected);
-
   const out = new Map<ConnectionKey, ConnectionFacts>();
   const nowMs = now.getTime();
 
@@ -501,6 +524,10 @@ async function newestDataPerKey(
       if (key === "health-connect-app" || !connected[key]) return;
       if (key === "dawarich") {
         lastData.set(key, await newestDawarichDayAt(userId));
+        return;
+      }
+      if (key === "sparkyfitness") {
+        lastData.set(key, await newestSparkyFitnessDataAt(userId));
         return;
       }
       const mSource = INTEGRATION_MEASUREMENT_SOURCE[key as IntegrationKey];

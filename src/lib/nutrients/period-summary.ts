@@ -59,10 +59,12 @@ export function isNutrientDayLogged(
   const sources = Object.keys(fold.bySource);
   if (sources.length === 0) return false;
   if (fold.total > 0) return true;
-  const onlyHealthConnect = sources.every(
-    (s) => s === NUTRIENT_SOURCE.HEALTH_CONNECT,
+  const onlyMealDerived = sources.every(
+    (s) =>
+      s === NUTRIENT_SOURCE.HEALTH_CONNECT ||
+      s === NUTRIENT_SOURCE.SPARKYFITNESS,
   );
-  return !onlyHealthConnect || energyLogged;
+  return !onlyMealDerived || energyLogged;
 }
 
 /** Days with energy logged: the nutrition days coverage counts against. */

@@ -44,7 +44,12 @@ import { PAGES, type AppPage } from "@/lib/links/pages";
 
 /* ─── Pages ──────────────────────────────────────────────────────────────── */
 
-export { pageHref, WORKOUTS_HREF, type AppPage } from "@/lib/links/pages";
+export {
+  NUTRIENTS_HREF,
+  pageHref,
+  WORKOUTS_HREF,
+  type AppPage,
+} from "@/lib/links/pages";
 
 /** The cycle page on its settings tab (`?tab=` is read by the cycle page). */
 export const CYCLE_SETTINGS_HREF = `${PAGES.cycle}?tab=settings`;
