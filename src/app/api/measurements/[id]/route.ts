@@ -376,7 +376,7 @@ async function writeEdit(
   data: z.infer<typeof updateMeasurementSchema>,
   storedTimezone: string | null,
 ) {
-  const write = (
+  const updateRow = (
     client: Prisma.TransactionClient,
     night: Prisma.MeasurementUpdateInput = {},
   ) =>
@@ -401,11 +401,11 @@ async function writeEdit(
       },
       include: APPLE_HEALTH_MIRROR_INCLUDE,
     });
-  if (!isPapType(existing.type)) return write(prisma);
+  if (!isPapType(existing.type)) return updateRow(prisma);
   const tz = await resolveStoredTimezone(storedTimezone);
   return prisma.$transaction(async (tx) => {
     const night = await papNightColumns(tx, existing, data, tz);
-    return night === "taken" ? null : write(tx, night);
+    return night === "taken" ? null : updateRow(tx, night);
   });
 }
 
