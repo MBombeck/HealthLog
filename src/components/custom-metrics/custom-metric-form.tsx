@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -20,6 +21,7 @@ import {
   isUnreadableEntry,
   parseDecimalEntry,
 } from "@/lib/measurements/entry-units";
+import { queryKeys } from "@/lib/query-keys";
 
 import type { CustomMetricDto } from "./types";
 
@@ -35,14 +37,19 @@ function parseInteger(raw: string): number | null {
 
 /**
  * Update the metric, or define a new one under one Idempotency-Key until the
- * create lands, so a retry after a timeout is not a second metric.
+ * create lands, so a retry after a timeout is not a second metric. Either way
+ * every cached list of metrics is stale afterwards, whoever mounted the form.
  */
-function useSaveCustomMetric(existing: CustomMetricDto | undefined) {
+export function useSaveCustomMetric(existing: CustomMetricDto | undefined) {
   const post = useIdempotentPost();
-  return (body: unknown) =>
-    existing
+  const queryClient = useQueryClient();
+  return async (body: unknown) => {
+    const saved = await (existing
       ? apiPatch<CustomMetricDto>(`/api/custom-metrics/${existing.id}`, body)
-      : post<CustomMetricDto>("/api/custom-metrics", body);
+      : post<CustomMetricDto>("/api/custom-metrics", body));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.customMetrics() });
+    return saved;
+  };
 }
 
 interface CustomMetricFormProps {
