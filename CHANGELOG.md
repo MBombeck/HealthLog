@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- "Suggest details" stays in a document's menu when documents are read automatically with AI. The automatic reading fills in neither the title nor the date, so the entry was missing exactly where it helps (#2266).
 - Claude 4.7 and newer work through an OpenAI-compatible gateway. These models refuse the `temperature` setting that HealthLog always sent, so every request failed with an error. HealthLog now asks again without it and remembers that for the endpoint and model (#2325).
 - Lab readings in IU/L link to markers tracked in U/L, and the reverse, with the value and reference range kept at 1:1.
 - An eGFR reading printed in mL/min/1.73 matches a marker in mL/min/1.73m², including plain m2 and UCUM spellings of the surface area.
