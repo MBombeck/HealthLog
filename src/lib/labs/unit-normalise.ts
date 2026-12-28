@@ -10,10 +10,16 @@
  * only where no reading of either could mean a different quantity:
  *
  *   - whitespace around the slash (`mg / dL`),
+ *   - trailing footnote asterisks (`fl*`, `g/dl*`, `pg*`) when something
+ *     precedes them, while leaving an asterisk inside a power of ten (`10*9/L`)
+ *     or inside a unit intact,
  *   - the micro prefix (`µg/L`, `μg/L` with the Greek mu, `ug/L`, `mcg/L`),
  *   - the case of the litre in the denominator (`mmol/l`, `mg/dl`, `mg/DL`),
  *     also before a bracketed qualifier (`ng/ml (FEU)`),
- *   - an asterisk for the caret in a power of ten (`10*9/L` is `10^9/L`),
+ *   - whole-unit spellings of femtolitre (`fl`, `fL`) and second (`sek`,
+ *     `sek.`, `sec`, `sec.`, `s`),
+ *   - an asterisk or superscript digits in a power of ten (`10*9/L` and
+ *     `10⁹/L` are `10^9/L`),
  *   - a unit printed entirely in capitals (`MG/DL`, `MMOL/L`), but only for the
  *     short list of units where capitals cannot denote another real unit.
  *
@@ -73,12 +79,23 @@ const MICRO_SIGNS = /[µμ]/g;
 /** What may follow a spelled-out micro prefix: g, mol, IU, U, L, kat, Eq. */
 const MICRO_BEFORE = "(?=g|mol|IU|U|L|l|kat|Eq|eq)";
 const MICRO_BEFORE_LOWER = "(?=g|mol|iu|u|l|kat|eq)";
+const SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 
 function foldSpacing(raw: string): string {
   return raw
     .trim()
     .replace(/\s+/g, " ")
     .replace(/\s*\/\s*/g, "/");
+}
+
+/**
+ * Strip one or more trailing footnote asterisks (`fl*`, `g/dl*`, `pg*`) for
+ * comparison only, leaving the printed unit untouched. Only stripped when
+ * something precedes them, so a lone `*` does not collapse to an empty unit.
+ */
+function stripTrailingFootnote(text: string): string {
+  const bare = text.replace(/\s*\*+$/, "");
+  return bare || text;
 }
 
 function foldMicro(text: string, lookahead: string): string {
@@ -103,13 +120,23 @@ function foldLitre(text: string): string {
 }
 
 /**
- * A power of ten written with an asterisk, as some lab systems print it
- * (`10*9/L`, UCUM's own spelling), reads with a caret: `10^9/L`. Only a `10`
- * that starts the unit (or follows an `x`) and is followed by digits is
- * touched, so no other unit changes.
+ * A power of ten written with an asterisk (`10*9/L`, UCUM's own spelling) or
+ * Unicode superscript digits (`10⁶/µL`, `10⁹/L`, `10¹²/L`) reads with a caret:
+ * `10^9/L`. Only a `10` that starts the unit (or follows an `x`) and is
+ * followed by digits is touched, so no other unit changes.
  */
 function foldPowerOfTen(text: string): string {
-  return text.replace(/^(x?)10\*(\d+)/i, "$110^$2");
+  return text
+    .replace(
+      /^(x ?)?10\*(\d+)/i,
+      (_, prefix: string | undefined, exp: string) =>
+        `${prefix ?? ""}10^${exp}`,
+    )
+    .replace(
+      /^(x ?)?10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/i,
+      (_, prefix: string | undefined, exp: string) =>
+        `${prefix ?? ""}10^${[...exp].map((d) => SUPERSCRIPT_DIGITS.indexOf(d)).join("")}`,
+    );
 }
 
 /**
@@ -117,12 +144,24 @@ function foldPowerOfTen(text: string): string {
  * means the same thing, and the (trimmed) string itself otherwise.
  */
 export function normaliseLabUnit(raw: string): string {
-  const spaced = foldSpacing(withoutLabUnitAnnotation(raw));
+  const spaced = stripTrailingFootnote(
+    foldSpacing(withoutLabUnitAnnotation(stripTrailingFootnote(raw.trim()))),
+  );
 
   // eGFR reports may omit the surface-area suffix or use a plain/UCUM m2.
   // Match the whole unit so no other rate or surface area is changed.
   if (/^mL\/min\/(?:1\.73(?: ?m2|\.m2)?|\{1\.73_m2\})$/u.test(spaced)) {
     return "mL/min/1.73m²";
+  }
+
+  // Whole-unit matches for femtolitre (`fl`/`fL`) and second (`sek`/`sec`,
+  // optionally with a trailing abbreviation dot). Capital `S` (siemens) and
+  // compound units stay untouched.
+  if (spaced === "fl" || spaced === "fL") {
+    return "fL";
+  }
+  if (/^(?:sek|sec)\.?$/i.test(spaced)) {
+    return "s";
   }
 
   const hasLowercase = /[a-zµμ]/.test(spaced);
