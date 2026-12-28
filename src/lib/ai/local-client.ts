@@ -19,6 +19,7 @@ import {
   type JsonModeDialect,
 } from "./json-dialect";
 import { emptyReplyError, withStrictJsonPrefix } from "./local-wire";
+import { refusesTemperature } from "./openai-capabilities";
 import { RequestHops } from "./request-hops";
 import { learnFromRefusal } from "./wire-refusal";
 import type { ReasoningEffort } from "./reasoning-effort";
@@ -120,10 +121,15 @@ export class LocalOpenAICompatibleClient implements AIProvider {
     jsonDialect: LocalJsonDialect;
     /** The ceiling holds room for reasoning on top of the answer. */
     room: boolean;
+    temperature: boolean;
   } {
     const url = `${this.config.baseUrl.replace(/\/$/, "")}/chat/completions`;
     // v1.28.28 (#470) — per-endpoint JSON dialect (see json-dialect.ts).
     const jsonDialect = jsonModeDialectFor(this.config.baseUrl);
+    const temperature = !refusesTemperature(
+      this.config.baseUrl,
+      this.config.model,
+    );
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -160,7 +166,7 @@ export class LocalOpenAICompatibleClient implements AIProvider {
     const body = JSON.stringify({
       model: this.config.model,
       messages,
-      temperature: params.temperature ?? 0.3,
+      ...(temperature ? { temperature: params.temperature ?? 0.3 } : {}),
       max_tokens: (params.maxTokens ?? 1000) + thinkingTokens,
       // Deterministic seed for reproducible reference output. Ollama +
       // most OpenAI-compatible local servers honour it; servers that
@@ -204,6 +210,7 @@ export class LocalOpenAICompatibleClient implements AIProvider {
       body,
       jsonDialect,
       room: thinkingTokens > 0,
+      temperature,
     };
   }
 
@@ -310,18 +317,21 @@ export class LocalOpenAICompatibleClient implements AIProvider {
   }
 
   /**
-   * A non-2xx reply. A refused reasoning field or JSON flag is learned and
-   * the call asked once more without it (`wire-refusal.ts`), and a refused
-   * stream (`streamed`; some servers 400 on `stream` / `stream_options`)
-   * once more buffered, while the call's request budget allows. Otherwise
-   * the structured error; local endpoints and their proxies commonly leak
-   * bearer tokens in error envelopes, so the excerpt is stripped first.
+   * A non-2xx reply. A refused field (reasoning, temperature, JSON flag) is
+   * learned and the call asked once more without it (`wire-refusal.ts`),
+   * keeping the stream when one was requested; a non-learned stream refusal
+   * degrades to buffered while the budget allows.
    */
   private async failed(
     res: Response,
     params: CompletionParams,
     hops: RequestHops,
-    sent: { effort: string | null; json: boolean; streamed: boolean },
+    sent: {
+      effort: string | null;
+      json: boolean;
+      temperature: boolean;
+      onDelta?: (delta: string) => void;
+    },
   ): Promise<CompletionResult> {
     const bodyExcerpt = sanitiseBodyExcerpt(await res.text().catch(() => ""));
     const lesson = learnFromRefusal({
@@ -341,8 +351,12 @@ export class LocalOpenAICompatibleClient implements AIProvider {
         : null,
       // Local runtimes take `max_tokens`; this wire has no other field.
       budget: null,
+      temperature: sent.temperature ? { endpoint: this.config.baseUrl } : null,
     });
-    if ((lesson || sent.streamed) && hops.canSend) {
+    if (lesson && sent.onDelta && hops.canSend) {
+      return this.generateCompletionStream(params, sent.onDelta, hops);
+    }
+    if ((lesson || sent.onDelta) && hops.canSend) {
       return this.generateCompletion(params, hops);
     }
     throw Object.assign(new Error(`Local AI request failed (${res.status})`), {
@@ -355,50 +369,30 @@ export class LocalOpenAICompatibleClient implements AIProvider {
     });
   }
 
-  /**
-   * `hops` is the call's request budget (`request-hops.ts`): a caller never
-   * passes it, every repeat inside the call hands it on.
-   */
+  /** `hops` is the call's request budget (`request-hops.ts`). */
   async generateCompletion(
     params: CompletionParams,
     hops: RequestHops = new RequestHops(),
   ): Promise<CompletionResult> {
-    const { url, headers, body, jsonDialect, room } = this.buildRequest(
-      params,
-      false,
-    );
+    const { url, headers, body, jsonDialect, room, temperature } =
+      this.buildRequest(params, false);
 
-    // safeFetch defaults: no redirect-follow (the local endpoint is the
-    // most exploitable on this surface — a user-controlled baseUrl that
-    // 302s to 169.254.169.254 would otherwise leak the bearer on the
-    // redirected hop into the visible error envelope via `bodyExcerpt`)
-    // and an explicit 60 s ceiling so a stalled GPU or tar-pit proxy
-    // can't pin a worker indefinitely. `requirePublicHost` gates the
-    // baseUrl against the input-time SSRF allowlist; the dispatcher
-    // pin (issue #217) extends the same flag with a connect-time
-    // resolved-IP check to also defeat DNS rebinding. Operators who
-    // legitimately point at a self-hosted Ollama / LM Studio on an
-    // RFC1918 address opt in via `AI_PRIVATE_ORIGINS` (exact origins) or the
-    // legacy host list. A granted origin is dialled through the pinned
-    // operator-approved dispatcher, never unpinned, so the metadata range and
-    // link-local stay unreachable even for a granted name (v1.39.3). Enforced
-    // at write-time in /api/user/ai-provider too.
+    // No redirect-follow: a user-controlled baseUrl that 302s to
+    // 169.254.169.254 would leak the bearer into the visible error excerpt.
+    // `aiEgressPolicyFor` pins the resolved IP against DNS rebinding (#217);
+    // a private address needs `AI_PRIVATE_ORIGINS` or the legacy host list,
+    // and even then metadata and link-local stay unreachable (v1.39.3).
+    // Enforced at write-time in /api/user/ai-provider too.
     const egress = aiEgressPolicyFor(url, {
       operatorTrusted: this.config.operatorTrusted,
     });
     const res = await hops.fetch(
       url,
+      { method: "POST", headers, body },
       {
-        method: "POST",
-        headers,
-        body,
-      },
-      // v1.20.1 — compose the caller's cancel signal (Coach SSE disconnect) so
-      // a mid-generation abort tears the upstream call down early.
-      {
-        // The record owner's response-timeout setting, else the surface value, else 60 s.
         timeoutMs: callTimeoutMs(params, this.responseTimeoutSeconds),
         ...egress,
+        // The caller's cancel (Coach disconnect) ends the upstream call early.
         signal: params.signal,
       },
     );
@@ -408,7 +402,7 @@ export class LocalOpenAICompatibleClient implements AIProvider {
         effort: this.sentReasoningEffort(params),
         json:
           params.responseFormat === "json" && jsonDialect === "response_format",
-        streamed: false,
+        temperature,
       });
     }
 
@@ -580,10 +574,8 @@ export class LocalOpenAICompatibleClient implements AIProvider {
     onDelta: (delta: string) => void,
     hops: RequestHops = new RequestHops(),
   ): Promise<CompletionResult> {
-    const { url, headers, body, jsonDialect, room } = this.buildRequest(
-      params,
-      true,
-    );
+    const { url, headers, body, jsonDialect, room, temperature } =
+      this.buildRequest(params, true);
     const egress = aiEgressPolicyFor(url, {
       operatorTrusted: this.config.operatorTrusted,
     });
@@ -623,7 +615,8 @@ export class LocalOpenAICompatibleClient implements AIProvider {
         effort: this.sentReasoningEffort(params),
         json:
           params.responseFormat === "json" && jsonDialect === "response_format",
-        streamed: true,
+        temperature,
+        onDelta,
       });
     }
 
