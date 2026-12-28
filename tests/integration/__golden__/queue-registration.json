@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 142,
+  "registeredQueueCount": 143,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
@@ -115,6 +115,7 @@
     "rollup-recompute",
     "sleep-timeline-backfill",
     "soft-delete-purge",
+    "sparkyfitness-sync",
     "step-consolidation-repair",
     "step-up-elevation-cleanup",
     "strain-score-compute",
@@ -1860,6 +1861,21 @@
       "deletion_seconds": 604800,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
+      "name": "sparkyfitness-sync",
+      "notify": true,
+      "partition": false,
+      "policy": "standard",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
       "name": "step-consolidation-repair",
       "notify": true,
       "partition": false,
@@ -3142,6 +3158,17 @@
       "timezone": "Europe/Berlin"
     },
     {
+      "cron": "29 * * * *",
+      "data": {},
+      "key": "",
+      "kind": "cron",
+      "name": "sparkyfitness-sync",
+      "options": {
+        "tz": "Europe/Berlin"
+      },
+      "timezone": "Europe/Berlin"
+    },
+    {
       "cron": "*/15 * * * *",
       "data": {},
       "key": "",
@@ -4097,6 +4124,12 @@
       "options": {
         "localConcurrency": 1,
         "pollingIntervalSeconds": 30
+      }
+    },
+    {
+      "queue": "sparkyfitness-sync",
+      "options": {
+        "localConcurrency": 1
       }
     },
     {
