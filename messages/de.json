@@ -7935,7 +7935,7 @@
     "sparkyfitnessViewData": "Ernährung ansehen",
     "sparkyfitnessUrl": "SparkyFitness-Adresse",
     "sparkyfitnessUrlSavedPlaceholder": "Gespeichert. Neue Adresse eingeben zum Ersetzen",
-    "sparkyfitnessApiKey": "Schreibgeschützter API-Schlüssel",
+    "sparkyfitnessApiKey": "API-Schlüssel (nur Lesen)",
     "sparkyfitnessApiKeySavedPlaceholder": "Gespeichert. Neuen Schlüssel eingeben zum Ersetzen",
     "sparkyfitnessPrivateOperatorTitle": "Für ein privates SparkyFitness ist eine Freigabe der Serveradministration nötig.",
     "sparkyfitnessPrivateOperatorDescription": "Bitte die Serveradministration, genau diesen SparkyFitness-Ursprung freizugeben.",
