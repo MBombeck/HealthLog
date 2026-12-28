@@ -41,6 +41,7 @@ export const CVX_BY_SLUG: Readonly<Record<string, string>> = {
   "japanese-encephalitis": "129",
   cholera: "26",
   dengue: "330",
+  mpox: "325",
   td: "139",
   tdap: "115",
   "dtap-ipv": "130",

@@ -56,11 +56,26 @@ export async function buildDocumentFoldersBackupPart(
  * Replace the account's folders with the file's. A Drive folder that names the
  * same folder and service account as the one stored keeps its stored key;
  * every other one arrives without a key.
+ *
+ * A folder a former guardian had read ended with the claim: a copy that holds
+ * their setup puts none back, and the person's own folders stay.
  */
 export async function restoreDocumentFolders(
   ctx: RestoreContext,
 ): Promise<void> {
   const { tx, ownerId, payload } = ctx;
+  if (ctx.links.guardianSetupEndedAt) {
+    ctx.cleared.documentFolderSources = 0;
+    const links = payload.documentFolderSources.length;
+    if (links > 0) {
+      ctx.skips.push({
+        catalogue: "accountSetting",
+        key: "documentFolderSources",
+        links,
+      });
+    }
+    return;
+  }
   const held = await tx.documentFolderSource.findMany({
     where: { userId: ownerId },
     select: {

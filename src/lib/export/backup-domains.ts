@@ -91,6 +91,7 @@ import type { RestoreContext } from "@/lib/export/restore-context";
 import { restoreSensitiveData } from "@/lib/export/sensitive-backup";
 import { restoreSymptomsData } from "@/lib/export/symptoms-backup";
 import { restoreSeizuresData } from "@/lib/export/seizures-backup";
+import { guardianSetupEndedAt } from "@/lib/managed-profiles/handover-standing-access";
 import { restoreVaccinationsData } from "@/lib/export/vaccinations-backup";
 import { restoreImagingData } from "@/lib/export/imaging-backup";
 import {
@@ -202,6 +203,19 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
     },
   },
   {
+    // Whether the copy holds what a former guardian set up. Before every step
+    // that would write such a thing back, and after the readings: it locks
+    // the account row for the rest of the transaction.
+    name: "guardian setup",
+    run: async (ctx) => {
+      ctx.links.guardianSetupEndedAt = await guardianSetupEndedAt(
+        ctx.tx,
+        ctx.ownerId,
+        ctx.payload,
+      );
+    },
+  },
+  {
     // The account's own settings, onto the account row, column by column.
     // Only a setting can be written; identity, credentials and this host's
     // bookkeeping stay as the receiving account has them. A value this host
@@ -214,6 +228,7 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
         ctx.payload,
         {
           retargeted: ctx.retargeted,
+          guardianSetupEnded: ctx.links.guardianSetupEndedAt !== null,
           medicationCategoryKeyBySourceKey:
             ctx.links.medicationCategoryKeyBySourceKey,
         },
@@ -452,7 +467,12 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
       ctx.reportSection("sensitive");
       Object.assign(
         ctx.cleared,
-        await restoreSensitiveData(ctx.tx, ctx.ownerId, ctx.payload),
+        await restoreSensitiveData(
+          ctx.tx,
+          ctx.ownerId,
+          ctx.payload,
+          ctx.links.guardianSetupEndedAt,
+        ),
       );
     },
   },

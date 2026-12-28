@@ -8,6 +8,12 @@ A live sync through a small Android app, HealthLog Sync, is in early
 preview (see the last section). Rows from this path carry the source
 `HEALTH_CONNECT`.
 
+[HealthLog for Android](https://github.com/MBombeck/healthlog-android),
+the native app, has the same sync built in, next to charts, medication
+reminders and the rest of the record. Install one of the two: the full app,
+or HealthLog Sync if you use HealthLog in the browser and only want the
+background sync. Both need Android 9 or later.
+
 ## What you need
 
 - An Android phone with Health Connect and its export feature. The

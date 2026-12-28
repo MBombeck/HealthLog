@@ -782,7 +782,10 @@ describe("destroyAllSessions", () => {
       data: { revokedAt: expect.any(Date) },
     });
     expect(prisma.clinicianShareLink.updateMany).toHaveBeenCalledWith({
-      where: { userId: "user-rotated", revokedAt: null },
+      where: {
+        OR: [{ userId: "user-rotated" }, { createdById: "user-rotated" }],
+        revokedAt: null,
+      },
       data: { revokedAt: expect.any(Date) },
     });
     // The calendar feeds on the record and the ones this account minted on a
