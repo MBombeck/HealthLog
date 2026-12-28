@@ -79,6 +79,7 @@ export const ANTIGEN_SLUGS = [
   "cholera",
   "dengue",
   "tuberculosis",
+  "mpox",
 ] as const;
 
 export type AntigenSlug = (typeof ANTIGEN_SLUGS)[number];
@@ -389,6 +390,19 @@ export const VACCINE_CATALOG: readonly VaccineSeed[] = [
     category: "indication",
     source: STIKO,
     synonyms: ["lyssa"],
+  },
+  {
+    // Two doses at least 28 days apart, for people at raised risk of
+    // exposure. No routine booster is established after them, so null. ATC
+    // files smallpox and mpox vaccines under this one code.
+    slug: "mpox",
+    atc: "J07BX01",
+    components: ["mpox"],
+    typicalSeriesDoses: 2,
+    boosterIntervalMonths: null,
+    category: "indication",
+    source: STIKO,
+    synonyms: ["monkeypox"],
   },
 
   // ── Monovalent: by destination ──────────────────────────────────────────
