@@ -206,6 +206,7 @@
 
 - The readiness HealthLog computes each night is now part of a share of the entire record only. It blends in the mood, but it is stored next to the recovery a watch or ring measures, so somebody with "Readings" alone found it in the list, the charts, the day and the source comparison. The recovery from WHOOP, Oura or Polar stays with "Readings".
 - FHIR files no longer carry your private notes on allergies and on family members. They went out in every FHIR export and to every app you gave FHIR access, and nothing in the selection said so. The PDF and the shared page never had them.
+- node-forge moves to 1.5.0 for CVE-2026-161164 and CVE-2026-159117. It arrives with the Apple push client; HealthLog signs push requests with a token key and does not use the certificate and host name checks concerned.
 
 ### Updating
 
