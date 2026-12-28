@@ -25,7 +25,11 @@ import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 import { mealReplacesSchema } from "@/lib/validations/nutrition-meals";
 import { hcDay, hcInstant } from "@/lib/validations/health-connect-values";
 import { plainText } from "@/lib/validations/plain-text";
-import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
+import {
+  HC_SESSION_PARTS,
+  hcWorkoutDetailFields,
+} from "@/lib/validations/health-connect-workout-detail";
+import { HC_SKIP_REASONS } from "@/lib/validations/health-connect-skip-reasons";
 
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
@@ -586,52 +590,6 @@ export const HC_ITEM_STATUSES = [
 
 export type HcItemStatus = (typeof HC_ITEM_STATUSES)[number];
 
-/**
- * Every reason a batch result can carry on `skipped` or `rejected`. The phone
- * counts per type what the server did not store and shows the reason, so the
- * list is the contract it maps from; `hc-skip-reasons.test.ts` holds it
- * against every reason the write path emits, in both directions.
- */
-export const HC_SKIP_REASONS = [
-  // A reading HealthLog already has, from this or another source.
-  "same_reading_other_source",
-  "same_instant_exists",
-  "profile_height_set",
-  "hour_already_raw",
-  "folded_window",
-  "stale",
-  "lower_than_stored",
-  "would_lose_nutrients",
-  "day_logged_elsewhere",
-  "heavier_flow_same_day",
-  // Removed in HealthLog; a sync does not bring it back.
-  "deleted_in_healthlog",
-  "excluded",
-  "deleted",
-  // Switched off, or arriving through a direct integration.
-  "type_not_wanted",
-  "cycle_module_off",
-  "nutrients_module_off",
-  "skipped_package",
-  // Not usable as sent.
-  "out_of_range",
-  "malformed",
-  "no_value",
-  "unknown_stage",
-  "out_of_bed",
-  "unmapped_stage",
-  "meal_record",
-  "unit_mismatch",
-  "unknown_nutrient",
-  "value_out_of_range",
-  "time_invalid",
-  "empty",
-  "unwritable",
-  // The write failed on the server.
-  "write_failed",
-  "upsert_failed",
-] as const;
-
 export const hcBatchResultSchema = z
   .object({
     accepted: z
@@ -652,8 +610,12 @@ export const hcBatchResultSchema = z
               description:
                 "Why an item was skipped or rejected: " +
                 HC_SKIP_REASONS.map((r) => `\`${r}\``).join(", ") +
-                ".",
+                ". `invalid_samples`, `invalid_route` and `invalid_totals` (v1.51) stand beside `inserted`, `updated` or `unchanged`: the exercise session is stored without the part named in `omitted`.",
             }),
+          omitted: z.array(z.enum(HC_SESSION_PARTS)).optional().meta({
+            description:
+              "v1.51: the parts of an exercise session that failed validation and were left out whole; what is stored of them stays. The session itself is settled as `status` says. Sent again with a part that can be read, the session takes it.",
+          }),
           state: z.string().optional().meta({
             description:
               "On a stored `NutritionRecord` that carried `replaces`: names what the meal holds now, for `replaces` of its next send. Opaque.",

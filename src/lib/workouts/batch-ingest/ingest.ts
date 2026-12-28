@@ -10,12 +10,16 @@ import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { refusalFigures, type BatchCaller } from "@/lib/http/final-reasons";
 import { enqueuePrDetection } from "@/lib/jobs/pr-detection";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { unstableExternalIdMeta } from "@/lib/validations/external-id";
 import { prisma } from "@/lib/db";
-import { batchWorkoutIndicesToKeep } from "@/lib/workouts/batch-dedup";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import type { OmittedParts } from "@/lib/workouts/batch-ingest-parse";
+import { omittedAnswer } from "@/lib/workouts/omit-invalid-parts";
+import { batchWorkoutTwins } from "@/lib/workouts/batch-dedup";
 import {
   adoptExportTypes,
   isHealthKitWorkout,
@@ -37,6 +41,8 @@ import {
   type PreparedWorkout,
   type WorkoutEntry,
 } from "./entries";
+import { handOverParts } from "./hand-over";
+import { sayWhetherStored } from "./stored-beside-refusal";
 import { planWorkoutWrites } from "./plan";
 import { adoptStoredTwins } from "./twins";
 import { writeWorkoutPlan, type WriteOutcome } from "./write";
@@ -62,8 +68,11 @@ export interface WorkoutBatchInput {
   /** `User.sourcePriorityJson`, the ladder the write-time picker walks. */
   sourcePriorityJson: unknown;
   workouts: WorkoutEntry[];
-  refusedSampleIndices: ReadonlySet<number>;
+  /** The parts the parse left out of an entry, for its answer to name. */
+  omittedParts?: OmittedParts;
   ipAddress: string | null;
+  /** The client behind the request, for the figures of refused entries. */
+  caller?: BatchCaller;
   /**
    * Server-side importers only. The source every entry is written under;
    * see `prepareWorkouts`.
@@ -144,6 +153,97 @@ async function settleHealthKitTypes(
   );
 }
 
+/** The workout is settled as ever; its answer says what it was stored without. */
+function nameOmittedParts(
+  results: readonly EntryResult[],
+  omittedParts: OmittedParts | undefined,
+): void {
+  if (!omittedParts || omittedParts.size === 0) return;
+  for (const [index, parts] of omittedParts) {
+    const result = results[index];
+    if (result && result.status !== "skipped") {
+      // A change the database refused is named before a part left out.
+      const { reason } = result;
+      Object.assign(result, omittedAnswer(parts), reason && { reason });
+    }
+  }
+  annotate({ meta: { parts_omitted: omittedParts.size } });
+}
+
+/**
+ * Pick, plan and write these entries, their answers going into `results`.
+ *
+ * An entry dropped for a twin of the batch is only a duplicate while that
+ * twin is stored. When the database refused the twin (`unwritable`), the
+ * dropped entries are settled again without it.
+ */
+async function settleEntries(
+  input: WorkoutBatchInput,
+  entries: readonly PreparedWorkout[],
+  results: EntryResult[],
+): Promise<{ written: WriteOutcome; duplicates: number }> {
+  const { userId } = input;
+  const priorityJson = input.sourcePriorityJson ?? null;
+  // Write-time cross-source dedup through the one workout clustering the
+  // reads use (see `batchWorkoutTwins`): one logical workout from two
+  // sources in one batch, or one HealthKit session re-sent under a new id,
+  // lands once. Rows hidden here surface to the client as `duplicate`, so the
+  // sync cursor advances past them like the externalId case below.
+  const twinOf = await batchWorkoutTwins(userId, entries, priorityJson);
+  for (const index of twinOf.keys()) {
+    results[index] = { index, status: "duplicate" };
+  }
+  handOverParts(entries, twinOf);
+  const survivors = entries.filter((p) => !twinOf.has(p.index));
+  if (survivors.length === 0)
+    return { written: NOTHING_WRITTEN, duplicates: 0 };
+
+  const plan = await planWorkoutWrites(userId, survivors, results);
+  if (input.twins === "adopt") {
+    await adoptStoredTwins(userId, plan, results, priorityJson);
+  }
+  if (input.enrichOnly) {
+    for (const p of plan.toInsert) {
+      results[p.index] = {
+        index: p.index,
+        status: "skipped",
+        reason: NO_STORED_WORKOUT_REASON,
+      };
+    }
+    plan.toInsert = [];
+  }
+  const written = await writeWorkoutPlan(userId, plan, results);
+  const duplicates = twinOf.size + plan.duplicates + written.duplicates;
+
+  const orphans = entries.filter((p) => {
+    const kept = results[twinOf.get(p.index) ?? -1];
+    return kept?.status === "skipped" && kept.reason === UNWRITABLE_REASON;
+  });
+  if (orphans.length === 0) return { written, duplicates };
+  const again = await settleEntries(input, orphans, results);
+  return {
+    written: {
+      insertedCount: written.insertedCount + again.written.insertedCount,
+      enrichedCount: written.enrichedCount + again.written.enrichedCount,
+      updatedCount: written.updatedCount + again.written.updatedCount,
+      duplicates: written.duplicates + again.written.duplicates,
+      insertedIdByIndex: new Map([
+        ...written.insertedIdByIndex,
+        ...again.written.insertedIdByIndex,
+      ]),
+      overwrittenIdByIndex: new Map([
+        ...written.overwrittenIdByIndex,
+        ...again.written.overwrittenIdByIndex,
+      ]),
+      foldedExportIndices: new Set([
+        ...written.foldedExportIndices,
+        ...again.written.foldedExportIndices,
+      ]),
+    },
+    duplicates: duplicates - orphans.length + again.duplicates,
+  };
+}
+
 async function ingestBatch(
   input: WorkoutBatchInput,
 ): Promise<WorkoutBatchResult> {
@@ -192,56 +292,20 @@ async function ingestBatch(
   }
   const prepared = live;
   await settleHealthKitTypes(userId, prepared);
-  let duplicateCount = 0;
-
-  // Write-time cross-source dedup through the one workout clustering the
-  // reads use (see `batchWorkoutIndicesToKeep`): one logical workout from two
-  // sources in one batch, or one HealthKit session re-sent under a new id,
-  // lands once. Rows hidden here surface to the client as `duplicate`, so the
-  // sync cursor advances past them like the externalId case below.
-  const survivingIndices = await batchWorkoutIndicesToKeep(
-    userId,
+  const { written, duplicates: duplicateCount } = await settleEntries(
+    input,
     prepared,
-    input.sourcePriorityJson ?? null,
+    results,
   );
-  for (const p of prepared) {
-    if (!survivingIndices.has(p.index)) {
-      results[p.index] = { index: p.index, status: "duplicate" };
-      duplicateCount += 1;
-    }
-  }
-  const survivors = prepared.filter((p) => survivingIndices.has(p.index));
-
-  let written = NOTHING_WRITTEN;
-  if (survivors.length > 0) {
-    const plan = await planWorkoutWrites(userId, survivors, results);
-    if (input.twins === "adopt") {
-      await adoptStoredTwins(
-        userId,
-        plan,
-        results,
-        input.sourcePriorityJson ?? null,
-      );
-    }
-    if (input.enrichOnly) {
-      for (const p of plan.toInsert) {
-        results[p.index] = {
-          index: p.index,
-          status: "skipped",
-          reason: NO_STORED_WORKOUT_REASON,
-        };
-      }
-      plan.toInsert = [];
-    }
-    duplicateCount += plan.duplicates;
-    written = await writeWorkoutPlan(userId, plan, results);
-    duplicateCount += written.duplicates;
-  }
   const { insertedCount, enrichedCount, updatedCount } = written;
+
+  await sayWhetherStored(userId, prepared, results);
+  nameOmittedParts(results, input.omittedParts);
 
   const skipped = results
     .filter((r) => r.status === "skipped")
     .map((r) => ({ index: r.index, reason: r.reason ?? "unknown" }));
+  const refusals = refusalFigures(input.caller, skipped);
 
   await auditLog(auditAction, {
     userId,
@@ -253,6 +317,7 @@ async function ingestBatch(
       enriched: enrichedCount,
       updated: updatedCount,
       skipped: skipped.length,
+      ...refusals,
     },
   });
 
@@ -288,6 +353,7 @@ async function ingestBatch(
       enriched: enrichedCount,
       updated: updatedCount,
       skipped: skipped.length,
+      ...refusals,
       // HealthKit workouts that took over an export row of their session.
       export_rows_folded: written.foldedExportIndices.size,
       // Tracks the body carried but the opt-in told us not to keep.
