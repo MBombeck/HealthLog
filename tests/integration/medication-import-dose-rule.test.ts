@@ -265,7 +265,7 @@ describe("a history file and the doses already there", () => {
     expect(await unitsLeft()).toBe(30);
   });
 
-  it("leaves a dose the person deleted deleted", async () => {
+  it("leaves a dose the person deleted deleted when no person sent the file", async () => {
     await importFile([{ day: 9, takenAt: at(9, 8, 10) }]);
     await prisma().medicationIntakeEvent.updateMany({
       where: { medicationId },

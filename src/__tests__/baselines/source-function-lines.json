@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 279,
-  "total": 84717,
+  "count": 277,
+  "total": 84289,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 211,
@@ -247,8 +247,6 @@
     "lib/jobs/insight-pregenerate.ts :: runInsightPregenerate": 378,
     "lib/jobs/insight-pregenerate.ts :: runInsightPregenerate > pregenerateCandidate": 225,
     "lib/jobs/measurement-reminder.ts :: runMeasurementReminderTick": 284,
-    "lib/jobs/medication-intake-import.ts :: processNextChunk": 218,
-    "lib/jobs/medication-intake-import.ts :: processNextChunk > client.$transaction(arg)": 210,
     "lib/jobs/medication-low-stock.ts :: runMedicationLowStockTick": 283,
     "lib/jobs/oura-backfill.ts :: runOuraBackfillForUser": 234,
     "lib/jobs/reaction-line.ts :: runReactionLine": 337,

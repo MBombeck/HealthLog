@@ -9,17 +9,25 @@
  * took, and never touches a recorded take.
  */
 import type { Prisma } from "@/generated/prisma/client";
-import type { MedicationImportEntry } from "@/lib/jobs/medication-intake-import";
 import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
 import { lockMedicationInventory } from "@/lib/medications/inventory/consumption";
-import { replacedKeys } from "@/lib/medications/scheduling/replaced-outcome";
 import { lockSlots } from "@/lib/medications/scheduling/slot-lock";
 import { applyCanonicalSlotWrite } from "@/lib/medications/scheduling/slot-upsert";
 
-interface LandedDose {
+/** One dose of the file, its medication resolved. */
+export interface ImportedIntake {
+  medicationId: string;
+  scheduledFor: string;
+  /** `null` for a deliberate skip. */
+  takenAt: string | null;
+  idempotencyKey: string;
+  doseTaken?: string;
+}
+
+export interface LandedDose {
   id: string;
   idempotencyKey: string | null;
   medicationId: string;
@@ -34,32 +42,24 @@ const slotOf = (row: { medicationId: string; scheduledFor: Date }) =>
  * The locks of a chunk before its first write, in the order every writer takes
  * them (`slot-lock.ts`): all slots, then the stock of each medication. Taking
  * the stock of one dose and waiting for the slot of the next deadlocked with a
- * take of that slot. Answers the entries to write: without the doses imported
- * before and corrected since, which stay so.
+ * take of that slot.
  */
-export async function claimChunk(
+export async function lockChunk(
   tx: Prisma.TransactionClient,
-  input: {
-    userId: string;
-    entries: readonly MedicationImportEntry[];
-    medicationIdOf: (entry: MedicationImportEntry) => string;
-  },
-): Promise<MedicationImportEntry[]> {
-  const { userId, entries, medicationIdOf } = input;
+  userId: string,
+  entries: readonly ImportedIntake[],
+): Promise<void> {
   await lockSlots(
     tx,
     entries.map((entry) => ({
       userId,
-      medicationId: medicationIdOf(entry),
+      medicationId: entry.medicationId,
       slot: new Date(entry.scheduledFor),
     })),
   );
-  for (const id of [...new Set(entries.map(medicationIdOf))].sort()) {
+  for (const id of [...new Set(entries.map((e) => e.medicationId))].sort()) {
     await lockMedicationInventory(tx, id);
   }
-  const keys = entries.map((entry) => entry.idempotencyKey);
-  const replaced = await replacedKeys(tx, userId, keys);
-  return entries.filter((entry) => !replaced.has(entry.idempotencyKey));
 }
 
 /**
@@ -70,20 +70,18 @@ export async function answerHeldSlots(
   tx: Prisma.TransactionClient,
   input: {
     userId: string;
-    entries: readonly MedicationImportEntry[];
+    entries: readonly ImportedIntake[];
     /** The rows the bulk insert wrote. */
     inserted: readonly LandedDose[];
-    medicationIdOf: (entry: MedicationImportEntry) => string;
   },
 ): Promise<LandedDose[]> {
-  const { userId, medicationIdOf } = input;
+  const { userId } = input;
   const landed = [...input.inserted];
   const written = new Set(landed.map((dose) => dose.idempotencyKey));
   const doses = input.entries
     .filter((entry) => !written.has(entry.idempotencyKey))
     .map((entry) => ({
       ...entry,
-      medicationId: medicationIdOf(entry),
       scheduledFor: new Date(entry.scheduledFor),
       takenAt: entry.takenAt === null ? null : new Date(entry.takenAt),
     }));

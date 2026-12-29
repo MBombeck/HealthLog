@@ -6,11 +6,8 @@ import { prisma, toJson } from "@/lib/db";
 import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { jobBudget } from "@/lib/jobs/job-budget";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
-import {
-  answerHeldSlots,
-  claimChunk,
-} from "@/lib/medications/intake-import-converge";
-import { consumeImportedIntakesBatch } from "@/lib/medications/inventory/consumption";
+import { writeImportedIntakes } from "@/lib/medications/intake-import-write";
+import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 export const MEDICATION_INTAKE_IMPORT_CHUNK_SIZE = 100;
 export const MEDICATION_INTAKE_IMPORT_STALE_AFTER_MS = 15 * 60_000;
@@ -55,6 +52,11 @@ export interface MedicationImportEntry {
 
 export interface MedicationImportPayload {
   entries: MedicationImportEntry[];
+  /**
+   * Who sent the list ({@link intakeImportOrigin}), for the rule on deleted
+   * doses. Absent on a job queued before v1.51, which brings none back.
+   */
+  origin?: RecordWriteOrigin;
 }
 
 /**
@@ -362,7 +364,10 @@ function parsePayload(value: Prisma.JsonValue): MedicationImportPayload {
         : { sourceLine: entry.sourceLine }),
     };
   });
-  return { entries };
+  return {
+    entries,
+    origin: value.origin === "file-import" ? "file-import" : "sync",
+  };
 }
 
 /**
@@ -599,48 +604,14 @@ async function processNextChunk(
         return medicationId;
       };
 
-      const newEntries = await claimChunk(tx, {
+      const landed = await writeImportedIntakes(tx, {
         userId: row.recordUserId,
-        entries: uniqueEntries,
-        medicationIdOf: resolveMedicationId,
-      });
-      const created = await tx.medicationIntakeEvent.createManyAndReturn({
-        data: newEntries.map((entry) => {
-          const scheduledFor = new Date(entry.scheduledFor);
-          const takenAt =
-            entry.takenAt === null ? null : new Date(entry.takenAt);
-          return {
-            userId: row.recordUserId,
-            medicationId: resolveMedicationId(entry),
-            // Two facts, and the export states both: the take in both columns
-            // would say every dose landed exactly on time.
-            scheduledFor,
-            takenAt,
-            // A null take on an imported row is a deliberate skip: the source
-            // recorded that the person chose not to take that dose.
-            skipped: takenAt === null,
-            source: "IMPORT" as const,
-            idempotencyKey: entry.idempotencyKey,
-            ...(entry.doseTaken === undefined
-              ? {}
-              : { doseTaken: entry.doseTaken }),
-          };
-        }),
-        skipDuplicates: true,
-        select: {
-          id: true,
-          medicationId: true,
-          takenAt: true,
-          scheduledFor: true,
-          idempotencyKey: true,
-        },
-      });
-      // A slot nobody answered has a row too; its dose is written onto it.
-      const landed = await answerHeldSlots(tx, {
-        userId: row.recordUserId,
-        entries: newEntries,
-        inserted: created,
-        medicationIdOf: resolveMedicationId,
+        origin: payload.origin ?? "sync",
+        submittedAt: row.createdAt,
+        entries: uniqueEntries.map((entry) => ({
+          ...entry,
+          medicationId: resolveMedicationId(entry),
+        })),
       });
       const landedKeys = new Set(landed.map((event) => event.idempotencyKey));
       const alreadyRecordedDetails = uniqueEntries.flatMap(
@@ -649,29 +620,6 @@ async function processNextChunk(
             ? []
             : [{ line, reason: "already_recorded" }],
       );
-
-      // Inventory is per medication, so the landed rows are grouped, without the
-      // ones that owe no stock: `consumeImportedIntakesBatch` asserts it claimed
-      // every event handed to it, which only holds for rows that carry a take.
-      const consumedByMedication = new Map<
-        string,
-        Array<{ eventId: string; intakeAt: Date }>
-      >();
-      for (const event of landed) {
-        if (event.takenAt === null) continue;
-        const bucket = consumedByMedication.get(event.medicationId);
-        const entry = { eventId: event.id, intakeAt: event.takenAt };
-        if (bucket) bucket.push(entry);
-        else consumedByMedication.set(event.medicationId, [entry]);
-      }
-      for (const [medicationId, events] of consumedByMedication) {
-        await consumeImportedIntakesBatch({
-          client: tx,
-          userId: row.recordUserId,
-          medicationId,
-          events,
-        });
-      }
 
       // Two different facts, counted apart: entries of this submission that
       // resolve to the same instant, and doses the ledger already holds.

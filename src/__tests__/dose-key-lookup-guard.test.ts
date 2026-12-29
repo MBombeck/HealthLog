@@ -28,7 +28,6 @@ const ASKS_FOR_CALLER = [
   "app/api/ingest/medication/route.ts#replayAnswer",
   "lib/medications/intake-bulk/entry.ts#answerKnownKey",
   "lib/medications/intake-bulk/entry.ts#screenEntry",
-  "lib/medications/intake-import-converge.ts#claimChunk",
   "lib/medications/record-intake/record-intake.ts#answerKnownKey",
   "lib/medications/update-intake-status/update-intake-status.ts#findRepeatedStatusUpdate",
 ];

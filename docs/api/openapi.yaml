@@ -9735,14 +9735,17 @@ paths:
       description: "Accepts 1..1000 `{ datum, uhrzeit }` rows and enqueues a background import, answering 202 with a job id
         and the URL to poll. The body may be the bare array or an object carrying one — the first array-valued property
         is taken. Identity comes from the INSTANT, which is also the grain the database enforces, so a re-import of the
-        same file dedups. It did not always: an optional third field decided the replay key while presenting itself as a
-        quantity, and a file that repeated one value down that column collapsed a month of history onto a single key.
-        The field is gone from the contract rather than accepted-and-ignored, and a payload still carrying it imports
-        unchanged. Timestamps are bounded on the FUTURE side only — importing years of history is the point, so the past
-        side is open back to 1900. Only one import may run per medication at a time. Rate-limited 60/min keyed on the
-        ACTOR. Delegable at MANAGE level over the `medications` section: the import is additive with duplicates skipped,
-        every written row tombstones, and the `IMPORT` provenance it stamps stays true under delegation because it
-        describes where the data came from and not who typed it. Body capped at 1 MiB. Cookie or Bearer auth."
+        same file dedups. Since v1.51.0 an import sent with a session brings back the doses it holds that were deleted
+        before it was submitted. One sent with a Bearer token leaves every deleted dose deleted and counts it as
+        `already_recorded`. The key was not always the instant: an optional third field decided the replay key while
+        presenting itself as a quantity, and a file that repeated one value down that column collapsed a month of
+        history onto a single key. The field is gone from the contract rather than accepted-and-ignored, and a payload
+        still carrying it imports unchanged. Timestamps are bounded on the FUTURE side only — importing years of history
+        is the point, so the past side is open back to 1900. Only one import may run per medication at a time.
+        Rate-limited 60/min keyed on the ACTOR. Delegable at MANAGE level over the `medications` section: the import is
+        additive with duplicates skipped, every written row tombstones, and the `IMPORT` provenance it stamps stays true
+        under delegation because it describes where the data came from and not who typed it. Body capped at 1 MiB.
+        Cookie or Bearer auth."
       parameters:
         - in: path
           name: id
@@ -11385,9 +11388,11 @@ paths:
         export shape always refuses at 422 (`json_carries_no_intake_time`): it has no field for when a dose was actually
         taken, and inferring one from the scheduled time would manufacture an on-time history the file never claimed.
         Body capped at 16 MB and 30 000 importable rows. `?dryRun=1` parses, matches, and returns the file verdict
-        WITHOUT writing. A real submission queues the write onto the same background job the per-medication import uses
-        (chunked, heartbeated, resumable) and returns 202 with a `statusUrl` to poll. Shares the `import:` rate bucket
-        with every other bulk import surface, 5 an hour by default, set by the operator through
+        WITHOUT writing. Since v1.51.0 an import sent with a session brings back the doses it holds that were deleted
+        before it was submitted. One sent with a Bearer token leaves every deleted dose deleted and counts it as
+        `already_recorded`. A real submission queues the write onto the same background job the per-medication import
+        uses (chunked, heartbeated, resumable) and returns 202 with a `statusUrl` to poll. Shares the `import:` rate
+        bucket with every other bulk import surface, 5 an hour by default, set by the operator through
         `IMPORT_RATE_LIMIT_PER_HOUR` (a whole number from 1 to 1000; anything else falls back to 5); the 429 message
         names the value in force. Auth via cookie or Bearer."
       parameters:
@@ -39147,7 +39152,7 @@ components:
             description: "`YYYY-MM-DD`. Strict; no other form parses."
           uhrzeit:
             type: string
-            description: "`HH:MM:SS`. Strict; no other form parses."
+            description: "`HH:MM:SS`. Strict; no other form parses. The pair is read in the record owner's time zone."
         required:
           - datum
           - uhrzeit
