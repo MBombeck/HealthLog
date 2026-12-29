@@ -26,7 +26,7 @@ import {
   type WorkoutBatchResult,
 } from "@/lib/workouts/batch-ingest/ingest";
 import type { WorkoutEntry } from "@/lib/workouts/batch-ingest/entries";
-import { createWorkoutSchema } from "@/lib/validations/workout";
+import { parseWorkoutBatch } from "@/lib/workouts/batch-ingest-parse";
 
 import { unwrapFitUpload, type FitContainer } from "./container";
 import { mapFitActivity, type FitWorkoutDraft } from "./map";
@@ -62,10 +62,10 @@ export function fitExternalId(
 }
 
 /**
- * Validate the drafts through the workout schema. A draft the schema refuses
- * is dropped and counted; the map has already range-checked every field, so
- * this is the gate that keeps the FIT path from ever storing what the batch
- * route would not.
+ * Validate the drafts as the batch route validates its entries: a series or
+ * track it cannot read is left out, a draft it refuses is dropped and counted.
+ * The map has already range-checked every field, so this is the gate that
+ * keeps the FIT path from ever storing what the batch route would not.
  */
 export function validateFitDrafts(drafts: readonly FitWorkoutDraft[]): {
   entries: WorkoutEntry[];
@@ -74,8 +74,8 @@ export function validateFitDrafts(drafts: readonly FitWorkoutDraft[]): {
   const entries: WorkoutEntry[] = [];
   let invalid = 0;
   for (const draft of drafts) {
-    const parsed = createWorkoutSchema.safeParse(draft);
-    if (parsed.success) entries.push(parsed.data);
+    const parsed = parseWorkoutBatch({ workouts: [draft] });
+    if (parsed.ok) entries.push(...parsed.data.workouts);
     else invalid += 1;
   }
   return { entries, invalid };
@@ -134,7 +134,6 @@ export async function importFitUpload(input: {
     keepRoutes,
     sourcePriorityJson: user?.sourcePriorityJson ?? null,
     workouts: entries,
-    refusedSampleIndices: new Set(),
     ipAddress: null,
     sourceOverride: "IMPORT",
     // The person's own file: it lifts the deletions of what it holds.

@@ -719,3 +719,32 @@ describe("the empty selection serves nothing", () => {
     expect(payload.glucoseClinical.readingCount).toBe(0);
   });
 });
+
+describe("the side effects tagged in mood entries", () => {
+  // The count is mood data about side effects, printed inside the GLP-1
+  // section. Each of the three leaves names one part of that, so a selection
+  // that leaves one out must not carry the count.
+  const parts: ReportLeafId[] = [
+    "GLP1_THERAPY",
+    "MOOD",
+    "MEDICATION_SIDE_EFFECTS",
+  ];
+  const tally = async (leaves: ReportLeafId[]) => {
+    seed();
+    const report = await collectDoctorReportData(
+      "u1",
+      RANGE,
+      selectionFromLeaves(leaves),
+      { moduleMap: moduleMap() },
+    );
+    return report.glp1?.sideEffects ?? [];
+  };
+
+  it("are counted when all three leaves are chosen", async () => {
+    expect(await tally(parts)).toEqual([{ tag: "nausea", count: 1 }]);
+  });
+
+  it.each(parts)("are left out without %s", async (missing) => {
+    expect(await tally(parts.filter((leaf) => leaf !== missing))).toEqual([]);
+  });
+});

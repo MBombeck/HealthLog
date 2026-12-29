@@ -8,6 +8,7 @@ import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { formatRelativeShort } from "@/lib/i18n/relative-time";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
+import { durationEntryUnit } from "@/lib/measurements/entry-units";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { ShortName } from "@/components/ui/short-name";
 
@@ -76,6 +77,8 @@ function MeasurementRow({
   const { rowReading, rowIdentityAttrs } = display;
   const Icon = TYPE_ICONS[m.type];
   const isSleep = m.type === "SLEEP_DURATION";
+  // Sleep and the use of a sleep apnea device read as a duration.
+  const isDuration = durationEntryUnit(m.type) !== null;
   const drilldownId = `drilldown-mobile-${m.dayKey ?? m.id}`;
   const name = metricName(m.type, t);
   const editable = !isGrouped && !isServerComputed(m) && canManage;
@@ -83,7 +86,7 @@ function MeasurementRow({
   const selectable = editable && !!selecting;
   // The unit stands with its value, muted; a night reads as a duration and
   // has none.
-  const reading = isSleep ? null : rowReading(m, fmt, t, isGrouped);
+  const reading = isDuration ? null : rowReading(m, fmt, t, isGrouped);
   const unit = reading?.unit ?? null;
   const value = reading?.value ?? formatDurationMinutes(m.value, t);
   const when = formatRelativeShort(m.measuredAt, t, locale, fmt);

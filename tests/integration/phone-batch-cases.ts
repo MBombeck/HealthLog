@@ -497,7 +497,6 @@ export const PHONE_BATCH_CASES: PhoneBatchCase[] = [
     }),
     isEntryOne: `NEW.day = '${day(1)}'`,
     stored: (userId) => prisma.screenTimeDay.count({ where: { userId } }),
-    neverRefused: true,
   }),
   healthConnect({
     name: "heights",

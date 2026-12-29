@@ -7,7 +7,7 @@
  */
 import type { NextRequest } from "next/server";
 
-import { apiHandler, HttpError, requireAuth } from "@/lib/api-handler";
+import { apiHandler, HttpError, requireSelfAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
@@ -26,7 +26,7 @@ type RouteParams = { params: Promise<{ kind: string }> };
 
 export const POST = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     const kind = await folderKindParam(params);
     if (kind instanceof Response) return kind;
     const refused = await admitFolderCaller(auth, kind);

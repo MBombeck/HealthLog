@@ -34,6 +34,9 @@ export const DOCTOR_REPORT_TYPE_UNIT_KEYS: Record<string, string | null> = {
   PULSE: "bpm",
   BODY_FAT: "%",
   SLEEP_DURATION: "h",
+  PAP_USAGE: "h",
+  PAP_AHI: "/h",
+  PAP_PRESSURE: "cmH2O",
   ACTIVITY_STEPS: null, // translated unit
   TOTAL_BODY_WATER: "kg",
   BONE_MASS: "kg",
@@ -75,7 +78,7 @@ export function reportStatValue(
   value: number,
   glucoseUnit: GlucoseUnit,
 ): number {
-  if (type === "SLEEP_DURATION") return value / 60;
+  if (type === "SLEEP_DURATION" || type === "PAP_USAGE") return value / 60;
   if (type === "BLOOD_GLUCOSE") return convertGlucose(value, glucoseUnit);
   return value;
 }
@@ -111,7 +114,7 @@ export function reportStatFractionDigits(
     return getReadingTransform(type, { system: "metric", glucoseUnit })
       .decimals;
   }
-  if (type === "SLEEP_DURATION") return 1;
+  if (type === "SLEEP_DURATION" || type === "PAP_USAGE") return 1;
   const needed = [stat.latest, stat.min, stat.max].map((raw) => {
     const value = reportStatValue(type, raw, glucoseUnit);
     if (value === 0 || !Number.isFinite(value)) return 0;

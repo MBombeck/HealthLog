@@ -140,6 +140,11 @@ const unitMap: Record<string, string> = {
   // Recommended sleep duration in minutes (WHOOP reports ms; mapper ÷60000).
   SLEEP_NEED: "minutes",
   SLEEP_QUALITY_SELF: "score",
+  // Sleep apnea therapy, one value a night in the units the devices show.
+  PAP_USAGE: "minutes",
+  PAP_AHI: "events/h",
+  PAP_LEAK: "L/min",
+  PAP_PRESSURE: "cmH2O",
   // The share of that need a device attributes to sleep debt, in minutes.
   SLEEP_DEBT: "minutes",
   SCREEN_TIME: "minutes",

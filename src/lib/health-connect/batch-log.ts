@@ -20,22 +20,29 @@ export interface HcBatchLogCounts {
   skippedByReason: Record<string, number>;
   /** Rows not usable inside items of several rows (`refusedRows`). */
   rowsRefused: number;
+  /** Stored exercise sessions that lost a part (`omitted`). */
+  partsOmitted: number;
 }
 
 export function countBatchResults(
-  results: readonly Pick<HcItemResult, "status" | "reason" | "refusedRows">[],
+  results: readonly Pick<
+    HcItemResult,
+    "status" | "reason" | "refusedRows" | "omitted"
+  >[],
 ): HcBatchLogCounts {
   const byStatus = Object.fromEntries(
     HC_ITEM_STATUSES.map((s) => [s, 0]),
   ) as Record<HcItemStatus, number>;
   const skippedByReason = ownRecord<number>();
   let rowsRefused = 0;
+  let partsOmitted = 0;
   for (const r of results) {
     byStatus[r.status] += 1;
     rowsRefused += r.refusedRows?.count ?? 0;
+    if (r.omitted) partsOmitted += 1;
     if (r.status !== "skipped") continue;
     const reason = r.reason ?? "unknown";
     skippedByReason[reason] = (skippedByReason[reason] ?? 0) + 1;
   }
-  return { byStatus, skippedByReason, rowsRefused };
+  return { byStatus, skippedByReason, rowsRefused, partsOmitted };
 }

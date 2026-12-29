@@ -32,6 +32,7 @@ import {
   oneExternalWriterPerHourSql,
 } from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
+import { isPapType } from "@/lib/sleep/pap-nights";
 import { isValidTimezone } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type {
@@ -111,7 +112,9 @@ export async function readDailySeries(opts: {
   // recovery without the stored readiness, which that pick may have chosen.
   const withoutReadiness =
     opts.withoutReadiness && type === COMPUTED_READINESS.type;
-  if (sourceEq || withoutReadiness) {
+  // And so is a sleep apnea night: two sources' rows of one night may lie on
+  // two UTC days, which the rollups would count as two nights.
+  if (sourceEq || withoutReadiness || isPapType(type)) {
     const weekly = windowDaysFull > cap;
     return readLiveBuckets({
       userId,

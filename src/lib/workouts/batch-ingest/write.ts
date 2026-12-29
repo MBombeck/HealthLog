@@ -64,19 +64,18 @@ export async function writeWorkoutPlan(
   }
 
   const landed = nothingLanded();
-  /** Batch indices of the entries the database refused. */
+  /** Batch indices the database refused: a manual edit, or anything else. */
   const refused = new Set<number>();
+  const refusedEdits = new Set<number>();
   await prisma.$transaction(async (tx) => {
     if (await writeTogether(tx, userId, plan, landed)) return;
     // The database refused one of them: each is written by itself, in the
     // same transaction, so only that one is left out.
     for (const { index, alone } of eachAlone(plan)) {
-      if (!(await writeTogether(tx, userId, alone, landed))) refused.add(index);
+      if (await writeTogether(tx, userId, alone, landed)) continue;
+      (alone.toOverwrite.length > 0 ? refusedEdits : refused).add(index);
     }
   });
-  for (const index of refused) {
-    results[index] = { index, status: "skipped", reason: UNWRITABLE_REASON };
-  }
   const {
     insertedIdByIndex,
     seriesLanded,
@@ -89,8 +88,13 @@ export async function writeWorkoutPlan(
 
   outcome.insertedCount = insertedIdByIndex.size;
   for (const p of toInsert) {
-    if (refused.has(p.index)) continue;
-    if (insertedIdByIndex.has(p.index)) {
+    if (refused.has(p.index)) {
+      results[p.index] = {
+        index: p.index,
+        status: "skipped",
+        reason: UNWRITABLE_REASON,
+      };
+    } else if (insertedIdByIndex.has(p.index)) {
       results[p.index] = { index: p.index, status: "inserted" };
     } else {
       results[p.index] = { index: p.index, status: "duplicate" };
@@ -98,38 +102,45 @@ export async function writeWorkoutPlan(
     }
   }
 
-  // An enriched entry is still a duplicate of the workout row: the
-  // top-level counters count rows, and no row was inserted for it.
-  // The per-entry status carries what happened to the series and the
-  // track: one `enriched` when either (or both) landed.
+  // What a stored workout gained: a part it lacked, a manual edit, or both
+  // from one entry, which is answered and counted once. No row was inserted,
+  // so it is still a duplicate for the top-level counters. When only one of
+  // the two landed, the status names it and the reason says the other was
+  // refused.
+  const attached = new Set<number>();
   for (const e of toEnrich) {
-    if (refused.has(e.index)) continue;
-    const landed =
+    if (
       seriesLanded.has(e.workoutId) ||
       routesLanded.has(e.workoutId) ||
-      figuresLanded.has(e.workoutId);
-    results[e.index] = {
-      index: e.index,
-      status: landed ? "enriched" : "duplicate",
-    };
-    if (landed) outcome.enrichedCount += 1;
-    outcome.duplicates += 1;
+      figuresLanded.has(e.workoutId)
+    ) {
+      attached.add(e.index);
+    }
   }
-
-  // Like an enrichment, an edit inserts no row, so it counts towards
-  // `duplicates`; the per-entry status says the stored row changed.
   for (const o of toOverwrite) {
-    if (refused.has(o.index)) continue;
-    const landed = overwritten.has(o.index);
-    results[o.index] = {
-      index: o.index,
-      status: landed ? "updated" : "duplicate",
-    };
-    if (landed) {
-      outcome.updatedCount += 1;
+    if (overwritten.has(o.index)) {
       outcome.overwrittenIdByIndex.set(o.index, o.workoutId);
     }
-    outcome.duplicates += 1;
+  }
+  for (const index of new Set(
+    [...toEnrich, ...toOverwrite].map((change) => change.index),
+  )) {
+    const left = refused.has(index) || refusedEdits.has(index);
+    const status = overwritten.has(index)
+      ? "updated"
+      : attached.has(index)
+        ? "enriched"
+        : left
+          ? "skipped"
+          : "duplicate";
+    results[index] = {
+      index,
+      status,
+      ...(left && { reason: UNWRITABLE_REASON }),
+    };
+    if (status === "updated") outcome.updatedCount += 1;
+    if (status === "enriched") outcome.enrichedCount += 1;
+    if (status !== "skipped") outcome.duplicates += 1;
   }
   return outcome;
 }

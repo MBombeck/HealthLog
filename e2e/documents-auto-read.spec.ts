@@ -266,10 +266,11 @@ test.describe("automatic AI reading — vault per-document contract", () => {
     page,
   }) => {
     // Auto-read reads every upload with no per-document tap, so once a
-    // document IS read the manual Read / Suggest actions are redundant and
-    // the WHOLE block collapses (v1.28.22 — no status chrome; provenance
-    // lives on the vault card). `CONTENT_DOC_ID` ships with a content index,
-    // so it is the read-document case.
+    // document IS read the manual Read action is redundant and the block
+    // collapses (no status chrome; provenance lives on the vault card).
+    // Suggest stays in the menu: the automatic read fills in neither the
+    // title nor the date. `CONTENT_DOC_ID` ships with a content index, so it
+    // is the read-document case.
     await mockDocumentCapability(page, { egress: "external", autoRead: true });
 
     await page.goto(`/documents?doc=${CONTENT_DOC_ID}`);
@@ -287,7 +288,7 @@ test.describe("automatic AI reading — vault per-document contract", () => {
     ).toHaveCount(0);
     const menu = await openDocumentMenu(page, sheet);
     await expect(menu.locator('[data-slot="document-read-ai"]')).toHaveCount(0);
-    await expect(menu.locator('[data-slot="assist-suggest"]')).toHaveCount(0);
+    await expect(menu.locator('[data-slot="assist-suggest"]')).toBeVisible();
   });
 
   test("with auto-read ON an unread document keeps its read action", async ({

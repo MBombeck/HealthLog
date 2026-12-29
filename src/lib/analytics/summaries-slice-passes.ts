@@ -18,7 +18,7 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
-import { wireSummary } from "@/lib/analytics/trends";
+import { summarize, wireSummary } from "@/lib/analytics/trends";
 import {
   readNightHistory,
   type NightHistory,
@@ -41,6 +41,8 @@ import {
 } from "@/lib/rollups/measurement-read";
 import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
 import { roundStable2 } from "@/lib/stats/central";
+import { readPapNightPoints } from "@/lib/sleep/pap-night-winners";
+import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import { userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -110,6 +112,11 @@ export function startSlicePasses(
           ),
         )
       : null;
+  const readPap = () =>
+    tz().then((z) => readPapNightPoints(userId, z, priorityJson));
+  const papNights = PAP_TYPES.some((type) => coverage.has(type))
+    ? settle(readPap())
+    : null;
   let dayValues: Promise<Settled<Map<string, number | null>>> | null = null;
 
   return {
@@ -139,6 +146,14 @@ export function startSlicePasses(
         summary.avg7 = roundStable2(means.avg7);
         summary.avg30 = roundStable2(means.avg30);
         summary.avg30LastMonth = roundStable2(means.avg30LastMonth);
+      }
+      // Sleep apnea figures per night, so a night two sources reported counts
+      // once wherever its two instants lie.
+      if (PAP_TYPES.some((type) => slice.summaries[type]?.count > 0)) {
+        const points = papNights ? unwrap(await papNights) : await readPap();
+        for (const [type, nightly] of points) {
+          slice.summaries[type] = wireSummary(summarize(nightly));
+        }
       }
       // The latest day of an hourly-mean type: for a type whose slice entry
       // carries a latest reading and a last-seen instant.

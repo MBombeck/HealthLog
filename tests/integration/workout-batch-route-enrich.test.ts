@@ -351,7 +351,6 @@ describe("POST /api/workouts/batch — track enrichment (real Postgres)", () => 
           workout("hk-route-enrich-gap", { route: { geometry: TRACK } }),
         ],
       }).workouts,
-      refusedSampleIndices: new Set(),
     });
     const plan = await planWorkoutWrites(TEST_USER_ID, prepared, results);
     expect(plan.toEnrich).toHaveLength(1);
