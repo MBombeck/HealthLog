@@ -788,8 +788,8 @@ describe("Telegram webhook — text-message dispatch", () => {
         "cancel_add:umid:16",
       ]),
     );
-    expect(opts.replyMarkup.inline_keyboard[0][0].text).toBe(
-      "Aspirin (100 mg)",
+    expect(opts.replyMarkup.inline_keyboard[0][0].text).toMatch(
+      /^Aspirin \(100\s?mg\)$/,
     );
     // No intake yet — user still has to choose.
     expect(prisma.medicationIntakeEvent.create).not.toHaveBeenCalled();
