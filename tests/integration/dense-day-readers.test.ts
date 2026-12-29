@@ -112,8 +112,9 @@ const INTRADAY_BUDGET = 12;
 /**
  * Statements the daily digest sends on a dense account after a sync. 95 → 96:
  * the day's projection reads the pauses, one statement for all medications.
+ * 96 → 97: the newest day totals of the summed types, one statement.
  */
-const DIGEST_AFTER_SYNC_BUDGET = 96;
+const DIGEST_AFTER_SYNC_BUDGET = 97;
 
 function lastNoonInZone(from: Date, timeZone: string): Date {
   const noon = localHmAsUtc(from, timeZone, 12, 0);
