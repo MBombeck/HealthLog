@@ -205,7 +205,8 @@ async function dayTotals(): Promise<Record<string, number>> {
     userId,
     priority: null,
     timezone: "UTC",
-    asOf: new Date(`${DAY}T23:00:00.000Z`),
+    // The day after: the pillar leaves a day that is still running out.
+    asOf: new Date(Date.parse(`${DAY}T00:00:00.000Z`) + 36 * 60 * 60 * 1000),
     workouts: false,
   });
 
