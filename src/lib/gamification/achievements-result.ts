@@ -89,6 +89,8 @@ const BADGE_MEDICATION_SELECT = {
   endsOn: true,
   endedAt: true,
   oneShot: true,
+  active: true,
+  pausedAt: true,
   ...COMPLIANCE_MEDICATION_INCLUDE,
 } satisfies Prisma.MedicationSelect;
 

@@ -97,7 +97,9 @@ const BUDGET = {
   // so the summary shows the figure the sleep page shows.
   // 38 → 40: a pulse and an oxygen card read the mean of the latest day, as
   // the tile does (`readLatestDayValues`: the days and their zone).
-  dashboardSummary: 40,
+  // 40 → 41: the day's projection reads the pauses, one statement for all
+  // medications, so a dose that fell into one is not asked for.
+  dashboardSummary: 41,
   // 101 → 89 (1.49.0): the summaries slice reads the source ladder and the
   // zone once instead of four and two times, and the year-ago baseline of
   // every type in one statement instead of one per type.
@@ -108,7 +110,8 @@ const BUDGET = {
   // 86 → 87: the account's HRV measure (`readPrimaryHrvMeasure`), one
   // statement per read, so no client picks between RMSSD and SDNN.
   // 87 → 89: the slice's means of the completed days (`readCompletedDayMeans`).
-  dashboardSnapshot: 89,
+  // 89 → 90: the pauses in the day's projection (see the summary).
+  dashboardSnapshot: 90,
   // The digest composes the snapshot (its own cell, rebuilt here) and adds
   // its rail's reads; 143 before the slice change above.
   // 133 → 134, targets 21 → 22 (1.49.0): the 90-day window aggregate folds
@@ -140,7 +143,8 @@ const BUDGET = {
   // runs (a bare count; the full snooze read only when one does).
   // 133 → 134: the snapshot's HRV measure (`readPrimaryHrvMeasure`).
   // 134 → 136: the snapshot's completed-day means.
-  dailyDigest: 136,
+  // 136 → 137: the pauses in the day's projection (see the summary).
+  dailyDigest: 137,
   // The morning read (1.50.0): the snapshot (its own cell, rebuilt here, 88
   // of them), the coincident engine, readiness and the sleep score in one day
   // cell, the floor ledger, the quiet-source stamps and the day's first

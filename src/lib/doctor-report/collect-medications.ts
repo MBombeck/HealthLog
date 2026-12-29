@@ -13,10 +13,17 @@ import {
   medicationCourseOverWhere,
   pauseErasInCourse,
 } from "@/lib/medications/medication-active";
+import {
+  dosesOfWindowWhere,
+  readRollingAnchors,
+} from "@/lib/medications/adherence";
 import { lastDayEnd } from "@/lib/doctor-report-range";
 import { dateOnlyAtNoonUtc, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
-import type { ReportMedicationState } from "@/lib/doctor-report-types";
+import type {
+  DoctorReportComplianceIntake,
+  ReportMedicationState,
+} from "@/lib/doctor-report-types";
 import {
   COURSES_COMPLIANCE_SELECT,
   SCHEDULE_COMPLIANCE_SELECT,
@@ -74,8 +81,10 @@ export async function findReportMedications(
               intakeEvents: {
                 some: {
                   deletedAt: null,
-                  scheduledFor: { gte: start, lte: end },
-                  OR: [{ takenAt: { not: null } }, { skipped: true }],
+                  AND: [
+                    dosesOfWindowWhere(start, end),
+                    { OR: [{ takenAt: { not: null } }, { skipped: true }] },
+                  ],
                 },
               },
             },
@@ -98,7 +107,7 @@ export async function findReportMedications(
           intakeEvents: {
             some: {
               deletedAt: null,
-              scheduledFor: { gte: start, lte: end },
+              ...dosesOfWindowWhere(start, end),
             },
           },
         },
@@ -214,13 +223,13 @@ function stoppedWithoutDate(
   );
 }
 
-/** The window's scheduled doses with the medication fields the report prints. */
+/** The window's doses with the medication fields the report prints. */
 export function findReportIntakeEvents(userId: string, start: Date, end: Date) {
   return prisma.medicationIntakeEvent.findMany({
     where: {
       userId,
       deletedAt: null,
-      scheduledFor: { gte: start, lte: end },
+      ...dosesOfWindowWhere(start, end),
     },
     include: {
       medication: {
@@ -237,6 +246,20 @@ export function findReportIntakeEvents(userId: string, start: Date, end: Date) {
     },
     orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
   });
+}
+
+/**
+ * The doses the adherence is counted from: the window's own, and before them
+ * the last take a rolling plan counts from.
+ */
+export async function reportLedgerDoses(
+  userId: string,
+  medications: readonly ReportMedication[],
+  intakeEvents: Awaited<ReturnType<typeof findReportIntakeEvents>>,
+  start: Date,
+): Promise<DoctorReportComplianceIntake[]> {
+  const anchors = await readRollingAnchors(userId, medications, start);
+  return [...anchors, ...intakeEvents];
 }
 
 type ReportMedication = Awaited<

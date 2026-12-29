@@ -23,6 +23,8 @@ const TODAY = "2026-07-21";
 
 const medication: BadgeMedication = {
   id: "med-1",
+  active: true,
+  pausedAt: null,
   createdAt: new Date(NOW.getTime() - 90 * DAY),
   startsOn: null,
   endsOn: null,
@@ -127,6 +129,30 @@ describe("80 % adherence badge from the compliance ledger", () => {
     expect(source).toMatch(
       /getDoseDays\(\{\s*medications,\s*events: ledgerIntakeEvents\b/,
     );
+  });
+});
+
+describe("a medication switched off before its pauses were recorded", () => {
+  const off: BadgeMedication = {
+    ...medication,
+    id: "med-off",
+    active: false,
+    pausedAt: new Date(NOW.getTime() - 40 * DAY),
+    // Off since then, with no pause on record.
+    pauseEras: [],
+  };
+  const events = Array.from({ length: 26 }, (_, n) => dose(n, "taken"));
+  const read = (medications: BadgeMedication[]) =>
+    getDoseDays({ medications, events, from: START, now: NOW, tz: TZ });
+
+  it("expects nothing from the day it was switched off", () => {
+    expect(read([medication, off])).toEqual(read([medication]));
+    expect(read([medication, off]).missFree).toHaveLength(26);
+  });
+
+  it("still counts the doses it missed before that", () => {
+    const recent = { ...off, pausedAt: new Date(NOW.getTime() - 3 * DAY) };
+    expect(read([medication, recent]).missFree).toHaveLength(3);
   });
 });
 

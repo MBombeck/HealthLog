@@ -55,6 +55,14 @@ const FAHRENHEIT_ALIASES: ReadonlySet<string> = new Set([
   "fahrenheit",
 ]);
 const CELSIUS_ALIASES: ReadonlySet<string> = new Set(["c", "°c", "celsius"]);
+/** Hours of use, a leak per second (LOINC's unit), a pressure in hPa or mbar. */
+const HOUR_ALIASES: ReadonlySet<string> = new Set(["h", "hr", "hours"]);
+const HPA_ALIASES: ReadonlySet<string> = new Set(["hpa", "mbar"]);
+/** 1 hPa = 1.0197162 cmH2O (1 cmH2O = 98.0665 Pa). */
+const HPA_TO_CMH2O = 100 / 98.0665;
+/** To a hundredth, so a converted figure carries no arithmetic noise. */
+const hundredth = (n: number): number => Math.round(n * 100) / 100;
+
 const MMOL_ALIASES: ReadonlySet<string> = new Set(["mmol/l", "mmol"]);
 
 export interface CanonicalUnitResult {
@@ -112,6 +120,21 @@ export function resolveToCanonicalUnit(
     if (CELSIUS_ALIASES.has(lower)) {
       return { value, unit: canonical };
     }
+  }
+
+  // Sleep apnea therapy, in the units device reports are written in.
+  if (type === "PAP_USAGE") {
+    if (HOUR_ALIASES.has(lower)) {
+      return { value: hundredth(value * 60), unit: canonical };
+    }
+    if (lower === "min") return { value, unit: canonical };
+  }
+  if (type === "PAP_AHI" && lower === "/h") return { value, unit: canonical };
+  if (type === "PAP_LEAK" && lower === "l/s") {
+    return { value: hundredth(value * 60), unit: canonical };
+  }
+  if (type === "PAP_PRESSURE" && HPA_ALIASES.has(lower)) {
+    return { value: hundredth(value * HPA_TO_CMH2O), unit: canonical };
   }
 
   return null;

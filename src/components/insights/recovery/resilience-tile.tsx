@@ -22,7 +22,7 @@ import { TileHeader } from "@/components/insights/tile-header";
  * this tile reads the stored latest ordinal, names its band, and gives a calm
  * one-line description plus a quiet "vs the recent average" cue. It is
  * server-authoritative throughout — it reads the shared
- * `["analytics", "summaries"]` slice (`latest` + `mean`, both computed
+ * `["analytics", "summaries"]` slice (`latest` + `avg30`, both computed
  * server-side) and never re-derives the value.
  *
  * Calm posture (the maintainer's standing card rule): one neutral card, no
@@ -69,7 +69,7 @@ export function ResilienceTile() {
   if (count === 0) return null;
 
   const latest = summary?.latest ?? null;
-  const mean = summary?.mean ?? null;
+  const mean = summary?.avg30 ?? null;
   // The ordinal lands as a number; clamp into the known 1–5 band range so a
   // future Oura level the ingest does not yet recognise can never index out
   // of the label table (ingest already drops unknown levels, this is belt).
@@ -77,7 +77,7 @@ export function ResilienceTile() {
     latest != null ? Math.min(5, Math.max(1, Math.round(latest))) : null;
   const bandKey = ordinal != null ? BAND_KEYS[ordinal] : null;
 
-  // Quiet trend: today's level against the rounded trailing-window mean. Calm
+  // Quiet trend: today's level against the rounded 30-day mean. Calm
   // wording (above / steady / below the recent average), never a colour. Both
   // operands are server-computed; nothing is recomputed from raw rows here.
   let trendKey: "above" | "steady" | "below" | null = null;

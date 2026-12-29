@@ -170,7 +170,6 @@ describe("workout tombstones", () => {
         keepRoutes: false,
         sourcePriorityJson: null,
         workouts: [entry] as never,
-        refusedSampleIndices: new Set(),
         ipAddress: null,
         sourceOverride: "IMPORT",
         ...(origin ? { origin } : {}),

@@ -913,6 +913,7 @@ describe("GET /api/dashboard/summary", () => {
         endsOn: null,
         oneShot: false,
         createdAt: new Date("2026-01-01T00:00:00Z"),
+        pauseEras: [],
         schedules: [
           {
             id: "sched-morgens",
@@ -1008,6 +1009,7 @@ describe("GET /api/dashboard/summary", () => {
         endsOn: null,
         oneShot: false,
         createdAt: new Date("2026-01-01T00:00:00Z"),
+        pauseEras: [],
         schedules: [
           {
             id: "sched-bid",
@@ -1069,6 +1071,7 @@ describe("GET /api/dashboard/summary", () => {
         endsOn: null,
         oneShot: false,
         createdAt: new Date("2026-01-01T00:00:00Z"),
+        pauseEras: [],
         schedules: [
           {
             id: "sched-morgens",

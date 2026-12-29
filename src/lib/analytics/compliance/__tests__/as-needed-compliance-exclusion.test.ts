@@ -16,11 +16,8 @@ import { describe, expect, it } from "vitest";
 const CALL_SITES: Array<{ file: string; surface: string }> = [
   {
     file: "src/lib/medications/adherence.ts",
-    surface: "the read behind the overview, the features and the status texts",
-  },
-  {
-    file: "src/lib/targets/build-response.ts",
-    surface: "insight targets",
+    surface:
+      "the read behind the goals, the overview, the features and the status texts",
   },
   // The Coach's read is not listed: it reads as-needed medication on purpose,
   // to state how often it was taken, and keeps it out of the rate in the

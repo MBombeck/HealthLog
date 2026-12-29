@@ -22,6 +22,7 @@ import {
   type ComplianceReportDays,
   type ComplianceResult,
   type DailyComplianceEntry,
+  type MedicationPauseEraLike,
 } from "@/lib/analytics/compliance";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { userDayKey } from "@/lib/tz/format";
@@ -107,10 +108,10 @@ export interface ComplianceMedicationInput {
   scheduleRevisions?: Parameters<
     typeof buildComplianceMedicationContext
   >[0]["scheduleRevisions"];
+  active: boolean;
+  pausedAt: Date | null;
   /** v1.25 — pause eras so paused days drop out of the denominator. */
-  pauseEras?: Parameters<
-    typeof buildComplianceMedicationContext
-  >[0]["pauseEras"];
+  pauseEras: MedicationPauseEraLike[];
 }
 
 /**

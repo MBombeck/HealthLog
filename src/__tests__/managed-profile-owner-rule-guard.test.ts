@@ -132,6 +132,18 @@ const SELF_ROUTES: Record<string, Reason> = {
     kind: "identity",
     why: "Minting a documents token, a credential.",
   },
+  "documents/folders": {
+    kind: "identity",
+    why: "The caller's own document folders, each read with a credential to a system outside HealthLog.",
+  },
+  "documents/folders/[kind]": {
+    kind: "identity",
+    why: "Storing or removing the caller's service account key and folder.",
+  },
+  "documents/folders/[kind]/read": {
+    kind: "identity",
+    why: "Reading a folder with the caller's own service account key.",
+  },
   "tokens/environment-home": {
     kind: "identity",
     why: "Minting a home-switch token, a credential.",

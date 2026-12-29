@@ -55,7 +55,7 @@ export const CREDENTIAL_REVOCATION_STATEMENTS = Object.freeze([
   },
   {
     table: "clinician_share_links",
-    owners: ["user_id"],
+    owners: ["user_id", "created_by_id"],
     live: { revoked_at: null },
     set: { revoked_at: NOW },
   },

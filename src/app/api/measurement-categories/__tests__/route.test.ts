@@ -60,7 +60,7 @@ describe("GET /api/measurement-categories", () => {
 
     expect(body.error).toBeNull();
     expect(body.data.version).toBe(1);
-    expect(body.data.categories.length).toBe(8);
+    expect(body.data.categories.length).toBe(9);
     // Stable order — vitals first, metabolic last.
     expect(body.data.categories[0]).toEqual({
       id: "vitals",
@@ -70,7 +70,7 @@ describe("GET /api/measurement-categories", () => {
     expect(body.data.categories.at(-1)).toEqual({
       id: "metabolic",
       labelKey: "categories.metabolic",
-      order: 7,
+      order: 8,
     });
     // Every category carries a `categories.<id>` translation key.
     for (const entry of body.data.categories) {

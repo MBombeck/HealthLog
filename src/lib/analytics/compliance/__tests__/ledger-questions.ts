@@ -16,7 +16,6 @@ import {
   type ComplianceSchedule,
   type IntakeEvent,
 } from "@/lib/analytics/compliance";
-import { streaksFromLedger } from "@/lib/analytics/compliance/streaks";
 
 /** A stored row; a test names the outcome flags only when it is about them. */
 export type TestIntake = Omit<IntakeEvent, "autoMissed" | "attributionSource"> &
@@ -64,7 +63,8 @@ export function complianceOver(
     missed: tally.missed,
     rate: tally.rate,
     scored: tally.taken + tally.missed > 0,
-    streak: streaksFromLedger(rows, now, ctx.timeZone).current,
+    streak: buildMedicationComplianceBundle(intakes, schedules, ctx, now)
+      .compliance7.streak,
   };
 }
 

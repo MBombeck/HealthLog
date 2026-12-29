@@ -123,6 +123,7 @@ describe("the sweep reads a dose's own state", () => {
     snoozedUntil: null,
     snooze: null,
     scheduleRevisions: [],
+    pauseEras: [],
     schedules: [
       {
         id: "s1",

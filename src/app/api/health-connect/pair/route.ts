@@ -34,7 +34,7 @@ import {
   hcDeviceToken,
   revokePairedToken,
 } from "@/lib/health-connect/pairing";
-import { hcPairRequestSchema } from "@/lib/validations/health-connect-sync";
+import { hcPairRequestSchema } from "@/lib/validations/health-connect-pairing";
 import { appVersion as serverVersion } from "@/lib/build-info";
 
 /** Exchanges per IP per window. A person pairs a phone, not a fleet. */

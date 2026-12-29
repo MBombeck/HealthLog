@@ -370,7 +370,9 @@ describe("pairing", () => {
     });
     expect(minted.data.code).toMatch(/^hcp_[0-9a-f]{32}$/);
     expect(minted.data.link).toMatch(/^healthlog-sync:\/\/pair\?server=/);
-    const body = { code: minted.data.code, installId: "abcdefghijklmnop" };
+    // As a person types it from the web, in groups and with capitals.
+    const typed = minted.data.code.replace(/.{4}/g, "$& ").toUpperCase();
+    const body = { code: typed, installId: "abcdefghijklmnop" };
     const first = await callRoute<{
       token: string;
       tokenExpiresAt: string;

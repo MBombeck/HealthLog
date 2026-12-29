@@ -71,6 +71,9 @@ for (const tz of ["Asia/Kolkata", "America/New_York"]) {
         oneShot: false,
         asNeeded: false,
         trackIntake: true,
+        active: true,
+        pausedAt: null,
+        pauseEras: [],
         schedules: [
           {
             windowStart: "09:00",

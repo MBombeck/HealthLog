@@ -38,6 +38,7 @@ import {
 } from "@/lib/medications/scheduling/worker-helpers";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
 import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
 import {
   isBeforeLiveEra,
@@ -106,6 +107,7 @@ export async function expectedSlots(
   input: ProjectTodayInput & { medicationId?: string },
 ): Promise<ExpectedSlot[]> {
   const { userId, userTz, todayStart, todayEnd, until, medicationId } = input;
+  const now = new Date();
 
   // With the Medications module off no dose is expected, whoever asks. The
   // dashboard is a second caller beside the reminder worker, and used to mint
@@ -132,6 +134,8 @@ export async function expectedSlots(
       // tracking back on at 15:00, or moving a dose time at 14:30, therefore
       // never puts a dose from earlier that day on the card.
       scheduleRevisions: LIVE_ERA_REVISION_ARGS,
+      // Nor one that fell into a pause: the ledger expects nothing there.
+      pauseEras: { select: { pausedAt: true, resumedAt: true } },
       schedules: {
         select: {
           id: true,
@@ -197,6 +201,7 @@ export async function expectedSlots(
     });
 
     for (const schedule of med.schedules) {
+      const rolling = schedule.rollingIntervalDays !== null;
       // The slots come from the engine as they are, never rebuilt from the
       // schedule's times: a rebuilt time landed an hour off on the day the
       // clocks change, and put Monday's midnight dose on Sunday.
@@ -209,12 +214,9 @@ export async function expectedSlots(
       for (const { at: scheduledFor } of slots) {
         if (until && scheduledFor > until) continue;
         if (isBeforeLiveEra(scheduledFor, eraStart)) continue;
+        if (predatesMedication(scheduledFor, med, rolling)) continue;
         if (
-          predatesMedication(
-            scheduledFor,
-            med,
-            schedule.rollingIntervalDays !== null,
-          )
+          pauseTookSlot(scheduledFor, med, { rolling, timeZone: userTz, now })
         ) {
           continue;
         }

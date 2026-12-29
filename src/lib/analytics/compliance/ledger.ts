@@ -90,17 +90,15 @@ export function buildComplianceLedgerRows(
     to,
     now,
     intakeInstants: intakeInstantsAtOrBefore(events, to),
-    intakes: events
-      .filter((e) => e.scheduledFor >= from && e.scheduledFor <= to)
-      .map((e) => ({
-        scheduledFor: e.scheduledFor,
-        takenAt: e.takenAt,
-        skipped: e.skipped,
-        autoMissed: e.autoMissed,
-        // A pinned take binds by anchor and tallies as taken-late (slot
-        // served, no on-time gain) instead of ad_hoc + missed.
-        pinned: e.attributionSource === "USER_PIN",
-      })),
+    intakes: events.map((e) => ({
+      scheduledFor: e.scheduledFor,
+      takenAt: e.takenAt,
+      skipped: e.skipped,
+      autoMissed: e.autoMissed,
+      // A pinned take binds by anchor and tallies as taken-late (slot
+      // served, no on-time gain) instead of ad_hoc + missed.
+      pinned: e.attributionSource === "USER_PIN",
+    })),
   }).rows;
 }
 

@@ -203,6 +203,7 @@ describe("GET /api/medications/intake", () => {
         endsOn: null,
         oneShot: false,
         createdAt: new Date("2026-01-01T00:00:00Z"),
+        pauseEras: [],
         schedules: [
           {
             id: "sched-morgens",
@@ -286,6 +287,7 @@ describe("GET /api/medications/intake", () => {
         endsOn: null,
         oneShot: false,
         createdAt: new Date("2026-01-01T00:00:00Z"),
+        pauseEras: [],
         schedules: [
           {
             id: "sched-morgens",
@@ -683,6 +685,7 @@ describe("v1.15.9 — schedule-anchored compliance buckets (BUG #1)", () => {
       endsOn: null,
       oneShot: false,
       createdAt,
+      pauseEras: [],
       schedules: [
         {
           windowStart: "08:00",

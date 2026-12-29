@@ -3,12 +3,6 @@ import type {
   MeasurementType,
 } from "@/generated/prisma/client";
 import type { SleepStageRow } from "@/lib/analytics/sleep-night";
-import type {
-  ComplianceSchedule,
-  IntakeEvent,
-  MedicationPauseEraLike,
-} from "@/lib/analytics/compliance";
-import type { ScheduleRevisionLike } from "@/lib/medications/scheduling/schedule-eras";
 import type { ThresholdOverridesJson } from "@/lib/analytics/effective-range";
 import type { TrendSentiment, TrendVerdict } from "./trend-verdict";
 
@@ -71,26 +65,6 @@ export interface TargetMeasurement {
 }
 
 export type TargetValueByType = Partial<Record<MeasurementType, number | null>>;
-
-export interface TargetMedication {
-  id: string;
-  name: string;
-  createdAt: Date;
-  startsOn: Date | null;
-  endsOn: Date | null;
-  /** #1280 — the instant "End course" ended the latest course. */
-  endedAt: Date | null;
-  oneShot: boolean;
-  schedules: ComplianceSchedule[];
-  scheduleRevisions?: ScheduleRevisionLike[];
-  pauseEras?: MedicationPauseEraLike[];
-  /** v1.40 (#1024) — the courses, so a gap between two expects nothing. */
-  courses?: { startsOn: Date; endsOn: Date | null; endedAt: Date | null }[];
-}
-
-export interface TargetIntakeEvent extends IntakeEvent {
-  medicationId: string;
-}
 
 export interface TargetMoodRollup {
   bucketStart: Date;

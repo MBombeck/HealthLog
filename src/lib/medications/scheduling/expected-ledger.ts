@@ -31,7 +31,7 @@ import {
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
-import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
+import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
 import {
   buildBandsForSchedulesWithEras,
   withStartAsTimeOfDay,
@@ -54,7 +54,10 @@ export interface ExpectedLedgerInput {
   now: Date;
   /** Non-skipped takes a rolling grid anchors on, ascending. */
   intakeInstants: Date[];
-  /** The rows to place on the slots. */
+  /**
+   * The rows to place on the slots. Those due outside the range are left out,
+   * except a rolling dose due before it and taken in it.
+   */
   intakes: HistoryIntake[];
 }
 
@@ -90,8 +93,9 @@ export function buildExpectedLedger(
     withStartAsTimeOfDay(buildCanonicalSchedule(s), plan.oneShot),
   );
 
-  const pauseEras = plan.pauseEras ?? [];
-  const paused = (at: Date) => isInPauseEra(at, pauseEras, now);
+  const pauses = { oneShot: plan.oneShot, pauseEras: plan.pauseEras ?? [] };
+  const paused = (at: Date) =>
+    pauseTookSlot(at, pauses, { rolling: false, timeZone: plan.timeZone, now });
   const expected = (band: SlotBand) =>
     slotInsideCourses(plan, band.at) && !paused(band.at);
 
@@ -113,13 +117,24 @@ export function buildExpectedLedger(
     intakeInstants,
   }).filter((g) => g.hasExpectedSlots);
   const bands = expectedBands(groups);
+  // A rolling plan's slot is the take itself, also when the dose was due
+  // before the range: without its row the slot would read as missed.
+  const rollingSlots = new Set(
+    expectedBands(groups.filter((g) => g.rolling)).map((b) => b.at.getTime()),
+  );
+  const inRange = (i: HistoryIntake) =>
+    i.scheduledFor <= to &&
+    (i.scheduledFor >= from ||
+      (i.takenAt !== null && rollingSlots.has(i.takenAt.getTime())));
 
   const rows = reconstructDoseHistory(
     bands,
     // A placeholder or an automatic miss on a paused slot records nothing;
     // without its slot it would come back as an off-schedule row.
     intakes.filter(
-      (i) => i.takenAt !== null || i.skipped || !paused(i.scheduledFor),
+      (i) =>
+        inRange(i) &&
+        (i.takenAt !== null || i.skipped || !paused(i.scheduledFor)),
     ),
     now,
     plan.createdAt,

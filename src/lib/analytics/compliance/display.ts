@@ -177,12 +177,6 @@ export function buildMedicationComplianceBundle(
     now.getTime() - COMPLIANCE_LEDGER_WINDOW_DAYS * ONE_DAY_MS,
   );
   const ledgerRows = trailingComplianceLedger(events, schedules, ctx, now);
-  const streak = streaksFromLedger(ledgerRows, now, ctx.timeZone).current;
-  const resultForWindow = (days: number): ComplianceResult => ({
-    ...windowResult(trailingComplianceTally(ledgerRows, days, now)),
-    streak,
-  });
-
   const expectedOver = (days: number): number => {
     const from = now.getTime() - days * ONE_DAY_MS;
     let count = 0;
@@ -207,11 +201,6 @@ export function buildMedicationComplianceBundle(
     expectedLong: expectedOver(longDays),
   };
 
-  const compliance7 = resultForWindow(7);
-  const compliance30 = resultForWindow(30);
-  const short = resultForWindow(selection.shortDays);
-  const long = resultForWindow(selection.longDays);
-
   const currentCycle = buildCurrentCycle(
     schedules,
     ctx,
@@ -219,6 +208,20 @@ export function buildMedicationComplianceBundle(
     selection.expectedShort,
     events,
   );
+  const streak = streaksFromLedger(
+    ledgerRows,
+    now,
+    ctx.timeZone,
+    currentCycle.nextDueAt,
+  ).current;
+  const resultForWindow = (days: number): ComplianceResult => ({
+    ...windowResult(trailingComplianceTally(ledgerRows, days, now)),
+    streak,
+  });
+  const compliance7 = resultForWindow(7);
+  const compliance30 = resultForWindow(30);
+  const short = resultForWindow(selection.shortDays);
+  const long = resultForWindow(selection.longDays);
   const currentDose = currentDoseOf(
     currentCycle.nextDueAt,
     now,

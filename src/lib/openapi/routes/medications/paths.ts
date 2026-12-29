@@ -7,6 +7,7 @@ import { z } from "zod/v4";
 import type { ZodOpenApiObject } from "zod-openapi";
 
 import { aiExtractionRefusalDescription } from "../ai-extraction-refusals";
+import { finalReasonsHeader } from "../final-reasons";
 import {
   createMedicationSchema,
   updateMedicationSchema,
@@ -228,7 +229,7 @@ const bulkIntakeEntryResult = z
     status: z
       .enum(["inserted", "updated", "duplicate", "alreadyTaken", "skipped"])
       .describe(
-        "`inserted`/`updated`/`duplicate` — the row landed (advance the cursor); `duplicate` is an idempotent replay of an entry already stored, and since v1.51 also an Apple Health skip of a dose recorded in HealthLog: the recorded take or skip stays, nothing was written, and `id` is its row. An Apple Health entry never answers `alreadyTaken`. An Apple Health take of a dose already taken in HealthLog answers `updated` and since v1.51 only adds its `externalId`; the recorded `takenAt` and `takenVia` stay. That needs a `scheduledFor` naming the slot, or a time within five minutes of the recorded take; any other unscheduled Apple Health take is a dose of its own (`inserted`). A dose the phone reported deleted through `DELETE /api/medications/intake/by-external-ids` is the other case: posted again, it is back in Apple Health and lands as a new dose (`inserted`). `alreadyTaken` — the slot already holds a take recorded by another writer or another key, and this entry was a take or a skip: no dose was added, no stock consumed or refunded; `intake` is the recorded row, `takenAt` and `takenVia` say when and how it was taken. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves it. Advance the cursor and warn before a second dose. `skipped` — not stored; see `reason`. Since v1.49.0 that includes the re-post of an Apple Health dose (`externalId`) the person deleted in HealthLog, `deleted_in_healthlog`: it stays deleted, nothing was written and no stock was taken.",
+        "`inserted`/`updated`/`duplicate` — the row landed (advance the cursor); `duplicate` is an idempotent replay of an entry already stored, and since v1.51 also an Apple Health skip of a dose recorded in HealthLog: the recorded take or skip stays, nothing was written, and `id` is its row. With reason `unwritable` on an `APPLE_HEALTH` entry it is not stored (see `X-HealthLog-Final-Reasons`). An Apple Health entry never answers `alreadyTaken`. An Apple Health take of a dose already taken in HealthLog answers `updated` and since v1.51 only adds its `externalId`; the recorded `takenAt` and `takenVia` stay. That needs a `scheduledFor` naming the slot, or a time within five minutes of the recorded take; any other unscheduled Apple Health take is a dose of its own (`inserted`). A dose the phone reported deleted through `DELETE /api/medications/intake/by-external-ids` is the other case: posted again, it is back in Apple Health and lands as a new dose (`inserted`). `alreadyTaken` — the slot already holds a take recorded by another writer or another key, and this entry was a take or a skip: no dose was added, no stock consumed or refunded; `intake` is the recorded row, `takenAt` and `takenVia` say when and how it was taken. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves it. Advance the cursor and warn before a second dose. `skipped` — not stored; see `reason`. Since v1.49.0 that includes the re-post of an Apple Health dose (`externalId`) the person deleted in HealthLog, `deleted_in_healthlog`: it stays deleted, nothing was written and no stock was taken.",
       ),
     reason: z
       .string()
@@ -1153,6 +1154,12 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/medications/intake/bulk": {
     post: {
       parameters: [idempotencyKeyParameter],
+      requestParams: {
+        header: finalReasonsHeader(
+          ["unwritable"],
+          ", for an entry with `source: APPLE_HEALTH` only (any other dose is `skipped` for every client)",
+        ),
+      },
       tags: ["Medications"],
       summary: "Bulk medication-intake backfill (iOS SyncMode)",
       description:

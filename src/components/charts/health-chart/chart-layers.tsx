@@ -17,6 +17,7 @@ import {
 } from "recharts";
 
 import { OPEN_DAY_LINE } from "@/components/day/chart-day-links";
+import { breaksAtMissingDays } from "@/lib/charts/missing-nights";
 import type { ComparisonBaseline } from "@/lib/dashboard/chart-overlay-prefs";
 
 import { PHASE_HUE } from "@/components/cycle/phase-tokens";
@@ -389,7 +390,7 @@ export function seriesLayers({
         strokeWidth={2}
         dot={{ r: 3, fill: colors[i % colors.length] }}
         activeDot={{ r: 5 }}
-        connectNulls
+        connectNulls={!breaksAtMissingDays(type)}
         isAnimationActive={animationsEnabled}
         animationDuration={animationsEnabled ? 600 : 0}
         animationEasing="ease-out"
