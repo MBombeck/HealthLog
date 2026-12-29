@@ -251,6 +251,7 @@
 - On the night the clocks go forward, two times of one schedule that fall on the same moment (02:30 and 03:30 in Berlin) are one dose. Only one of the two could be recorded, so the other always counted as missed. A plan whose only time is skipped that night takes its own number of tablets from the stock, not the medication's.
 - A dose due at a time the clocks repeat in autumn, such as 02:30 in Berlin or Sydney, is one dose. East of UTC the list for today placed it an hour later than the history and the next dose did, so after it was taken a second 02:30 stayed open and asked for the tablet again. Every part of the server now means the first of the two. A dose skipped or missed at 02:30 on 25 October 2026 no longer shows twice in the history, and importing a file again does not double what an earlier version stored an hour later.
 - An invitation that lapses on a day whose last hour repeats, as in Chile, lasts to the end of that day instead of ending an hour early.
+- Every page names itself in the browser tab, history and bookmarks, and a screen reader announces the new page after a navigation. All pages were titled "HealthLog", so moving between them was silent; they now carry the name the navigation, the Settings or Admin section or the Insights page gives them, in the account's language. The page of one medication, lab marker, condition or workout is titled by its kind, so the browser's history lists no medication, lab marker or condition by name; the names of the areas you open, such as "Blood pressure", do appear there.
 
 ### Security
 
