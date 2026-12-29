@@ -155,11 +155,15 @@ interface LinkedRow {
   deviceType: string | null;
   ingestTokenId: string | null;
   externalId: string | null;
+  /** The reading's own zone; the day it counts on is that zone's. */
+  timeZone?: string | null;
 }
 
 /** A read row: a stage row also carries what the night's writer is keyed by. */
 type LinkedReadRow = LinkedRow &
-  Pick<SleepStageRow, "sleepStage" | "externalId" | "ingestTokenId">;
+  Pick<SleepStageRow, "sleepStage" | "externalId" | "ingestTokenId"> & {
+    timeZone: string | null;
+  };
 
 /**
  * One day's rows for one metric, collapsed to a single source.
@@ -258,13 +262,9 @@ function localDayWindow(day: string): { from: Date; to: Date } {
   return { from, to };
 }
 
-/** Keep only the rows whose own local day is the one asked for. */
-function onDay<T extends { measuredAt: Date }>(
-  rows: readonly T[],
-  day: string,
-  tz: string,
-): T[] {
-  return rows.filter((r) => moodDateKey(r.measuredAt, tz) === day);
+/** The local day a reading counts on: its own zone's, else the entry's. */
+function dayOfRow(row: LinkedReadRow, tz: string): string {
+  return moodDateKey(row.measuredAt, row.timeZone ?? tz);
 }
 
 /**
@@ -352,6 +352,7 @@ export async function resolveLinkedDayContext(
       source: true,
       deviceType: true,
       ingestTokenId: true,
+      timeZone: true,
     },
     // The canonical-source picker's determinism precondition: it keeps
     // insertion order inside a bucket, so a stable read order is what makes
@@ -360,7 +361,7 @@ export async function resolveLinkedDayContext(
     orderBy: [{ measuredAt: "asc" }, { id: "asc" }],
   });
 
-  const dayRows = onDay(measurements, day, tz);
+  const dayRows = measurements.filter((row) => dayOfRow(row, tz) === day);
 
   let sleep: LinkedBlock<LinkedSleep> = MODULE_OFF;
   if (typeAvailable("SLEEP_DURATION", enabled)) {
@@ -520,6 +521,7 @@ export async function resolveLinkedDayFigures(
       source: true,
       deviceType: true,
       ingestTokenId: true,
+      timeZone: true,
     },
     // The canonical-source picker keeps insertion order inside a bucket, so a
     // stable read order is what makes its device-type tie-break reproducible
@@ -532,7 +534,7 @@ export async function resolveLinkedDayFigures(
   // the fit's data preparation.
   const byDay = new Map<string, LinkedRow[]>();
   for (const row of measurements) {
-    const key = moodDateKey(row.measuredAt, tz);
+    const key = dayOfRow(row, tz);
     const bucket = byDay.get(key);
     if (bucket) bucket.push(row);
     else byDay.set(key, [row]);

@@ -7825,11 +7825,12 @@ paths:
         - Measurements
       summary: Which source a metric's day value comes from
       description: >-
-        For one metric and one UTC day: every source with readings, its day value (the total for a cumulative metric,
-        sleep counting asleep stages only, the mean otherwise), its rank on the person's source-priority ladder, and
-        which source the canonical readers use, with the reason. Computed by the same rank SQL the charts, rollups and
-        summaries pick with, so the answer is what they show. A metric without a ladder reports `ranked: false` and no
-        pick: every source counts there. Read-only.
+        For one metric and one day (a UTC day, or for a summed metric such as steps the local day its totals are named
+        by): every source with readings, its day value (the total for a cumulative metric, sleep counting asleep stages
+        only, the mean otherwise), its rank on the person's source-priority ladder, and which source the canonical
+        readers use, with the reason. Computed by the same rank SQL the charts, rollups and summaries pick with, so the
+        answer is what they show. A metric without a ladder reports `ranked: false` and no pick: every source counts
+        there. Read-only.
 
 
         Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
@@ -7981,11 +7982,13 @@ paths:
             type: string
             format: date
             pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
-            description: The UTC day (`YYYY-MM-DD`). The source ladder picks one source per UTC day, so this is the day the pick is
-              explained for.
+            description: "The day (`YYYY-MM-DD`) the pick is explained for. A summed metric (steps, energy, distance) is picked per
+              local day, the day its totals are named by: the day of the zone a reading was taken in, else of the
+              profile. Every other metric is picked per UTC day."
           required: true
-          description: The UTC day (`YYYY-MM-DD`). The source ladder picks one source per UTC day, so this is the day the pick is
-            explained for.
+          description: "The day (`YYYY-MM-DD`) the pick is explained for. A summed metric (steps, energy, distance) is picked per
+            local day, the day its totals are named by: the day of the zone a reading was taken in, else of the profile.
+            Every other metric is picked per UTC day."
       responses:
         "200":
           description: The day's sources and the pick.
@@ -8003,9 +8006,10 @@ paths:
         - Measurements
       summary: Two sources of one metric side by side
       description: >-
-        Per UTC day over up to 366 days: the day value from source `a` and from source `b`, and which source the ladder
-        picked that day among all of the day's sources. The summary averages only the days both sources cover. Without
-        `a` / `b` the two sources covering the most days are compared. Read-only.
+        Per day (cut as in `GET /api/measurements/provenance`) over up to 366 days: the day value from source `a` and
+        from source `b`, and which source the ladder picked that day among all of the day's sources. The summary
+        averages only the days both sources cover. Without `a` / `b` the two sources covering the most days are
+        compared. Read-only.
 
 
         Under a grant over some sections, the kinds of measurement that belong to another section are answered as if the
@@ -8157,18 +8161,18 @@ paths:
             type: string
             format: date
             pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
-            description: First UTC day, inclusive.
+            description: First day, inclusive, cut as in `GET /api/measurements/provenance`.
           required: true
-          description: First UTC day, inclusive.
+          description: First day, inclusive, cut as in `GET /api/measurements/provenance`.
         - in: query
           name: to
           schema:
             type: string
             format: date
             pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
-            description: Last UTC day, inclusive.
+            description: Last day, inclusive.
           required: true
-          description: Last UTC day, inclusive.
+          description: Last day, inclusive.
         - in: query
           name: a
           schema:
@@ -11390,11 +11394,14 @@ paths:
       tags:
         - Medications
       summary: Correct a recorded schedule era
-      description: "Replaces an era's bounds and daily times. A `MANUAL` era updates in place; an `ARCHIVED` era stays as the
-        immutable audit record and the correction is minted as a superseding `MANUAL` revision that takes its place in
-        every historical surface (the response carries the correction's id). Validation mirrors the sibling POST: the
-        era must end at or before the start of the live plan and must not overlap another active era; violations return
-        422. An era that has already been corrected refuses with 409. Audits as `medication.schedule_revision.updated`."
+      description: "Corrects an era's bounds and, when sent, its dose times. The era keeps its rhythm, dose and label. New
+        times are refused with 422 and `meta.errorCode: medications.scheduleRevision.timesNotEditable` on an era of
+        several entries or an as-needed one, and more than one time on a rolling or one-time plan; leave `timesOfDay`
+        out to correct the period alone. A `MANUAL` era updates in place; an `ARCHIVED` era stays as the immutable audit
+        record and the correction is minted as a superseding `MANUAL` revision that takes its place in every historical
+        surface (the response carries the correction's id). Validation mirrors the sibling POST: the era must end at or
+        before the start of the live plan and must not overlap another active era; violations return 422. An era that
+        has already been corrected refuses with 409. Audits as `medication.schedule_revision.updated`."
       parameters:
         - in: path
           name: id
@@ -18371,7 +18378,9 @@ paths:
       summary: GLP-1 weight-plateau detection
       description: "Deterministic (non-LLM) weight-plateau read for users on an active GLP-1 medication: flags a stable dose
         held for at least the trailing window with no weight loss beyond the threshold. `plateau` is null whenever the
-        condition does not hold, so clients hide the note cleanly. Association only — no verdict, no dose advice.
+        condition does not hold, so clients hide the note cleanly. At most one finding: of several GLP-1 medications
+        being taken, the one whose dose changed last is judged (the smaller id on a tie), and `plateau.medicationId`
+        names it; a medication whose course is over is left out. Association only — no verdict, no dose advice.
         Delegable at read level over the whole record. Auth via cookie or Bearer."
       responses:
         "200":
@@ -40587,8 +40596,33 @@ components:
         - timesOfDay
       description: "Manual schedule-era payload: era bounds plus the daily dose times that were live during the era."
     UpdateScheduleRevisionRequest:
-      description: "Corrected schedule-era payload: replacement era bounds plus the daily dose times that were live during the era."
-      $ref: "#/components/schemas/CreateScheduleRevisionRequest"
+      type: object
+      properties:
+        validFrom:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: Inclusive start instant of the manual era (ISO 8601).
+        validUntil:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: Exclusive end instant of the manual era (ISO 8601). Must precede the current plan.
+        timesOfDay:
+          description: New dose times (HH:mm, user local), 1 to 8, duplicates collapsed. Left out, the times stay. Refused with
+            `medications.scheduleRevision.timesNotEditable` when they differ from the era's on an era of several entries
+            or an as-needed one, and when more than one is sent for a rolling or one-time plan.
+          minItems: 1
+          maxItems: 8
+          type: array
+          items:
+            type: string
+            pattern: ^([01]\d|2[0-3]):([0-5]\d)$
+      required:
+        - validFrom
+        - validUntil
+      description: "Corrected schedule-era payload: the era's bounds and, when they change, its dose times. The era keeps its
+        rhythm, dose and label."
     AiTestRequest:
       type: object
       properties:
@@ -56934,6 +56968,9 @@ components:
               - sleep.night-rating
               - sleep.pap-nights
               - labs.ocr-printed-name
+              - insights.glp1-plateau-medication
+              - medication.schedule-revision-rhythm
+              - measurements.series-day-totals
               - nutrients.meal-codes
               - measurements.batch-gzip
               - apple-health.record-origin
@@ -57347,37 +57384,50 @@ components:
             marker's own name, is another analyte in the catalog or already reaches another marker through it, or goes
             to two markers in one save, and neither is one that already answered to a marker when no biomarkerId was
             chosen; rememberAlias false switches it off per row. The answer does not say whether a name was remembered:
-            read aliases on GET /api/biomarkers. `nutrients.meal-codes`: The nutrient codes a Health Connect meal or a
-            token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and
-            energy_from_fat (kcal). POST /api/nutrients/batch takes them; a server without the key refuses the whole
-            batch for one of them. Over Bearer GET /api/nutrients sends their rows only when the request names this key
-            in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's name in the response
-            language, or null for a code without one: show it as given, else the app's own name, never the code.
-            `measurements.batch-gzip`: POST /api/measurements/batch and POST /api/workouts/batch take a body with
-            Content-Encoding: gzip; the byte limit (4 MiB, 5 MiB) holds for the decompressed body too. 413
-            <surface>.payload_too_large, 400 <surface>.gzip_invalid, 415 <surface>.encoding_unsupported with surface
-            measurement.batch or workout.batch. The Idempotency-Key is compared over the bytes as sent.
-            `apple-health.record-origin`: POST /api/measurements/batch entries take sourceBundleId, deviceManufacturer,
-            deviceModel (each at most 120 characters) and recordingMethod (AUTOMATIC, MANUAL, ACTIVE). The app and
-            device are stored in externalSourceVersion as <app>|<device>; a duplicate completes a stored row that lacks
-            them and never replaces a known part. An entry whose app belongs to a direct integration that already
-            delivered the same reading answers duplicate with reason same_reading_other_source; when the sample came
-            first, the integration's write retires it. A value the server cannot read is dropped, never refused.
-            `apple-health.glucose-meal-time`: POST /api/measurements/batch blood glucose entries take glucoseMealTime:
-            postprandial is stored as glucoseContext POSTPRANDIAL, preprandial is accepted and stored without a context
-            (just before a meal is not FASTING). A duplicate fills a stored context that is empty and unedited.
-            `workout.heart-rate-zones`: POST /api/workouts/batch APPLE_HEALTH entries take heartRateZones { source:
-            system | user | app, zones: [{ zone, lowBpm?, highBpm?, seconds }] } with 3 to 9 zones, and GET
-            /api/workouts/{id} returns them in the same shape, null without. A re-post attaches them to a stored workout
-            that has none (enriched); invalid ones are left out, the workout is stored and its entry carries reason
-            invalid_heart_rate_zones. Show them in place of zones when present. `day.weather`: GET /api/day/{date}
-            carries weather (DayWeather) for the record's owner while the environment module is on and the day has a
-            stored row: temperature { unit, min, max }, precipitation { unit, total }, pressureSwingHpa, airQuality {
-            european, us } (each { value, band } or null; absent while air quality is off or the day was not covered)
-            and flags { hotNight, veryPoorAir, highPollen }, in the account's units. Absent otherwise; hide a null
-            figure, never show it as zero. `vaccinations.lot-expiry`: The vaccination routes take and return
-            lotExpiresOn, the expiry date of the batch as printed beside the lot number (YYYY-MM-DD, null clears it; an
-            expired batch is accepted). A server without the key refuses the request with 422.
+            read aliases on GET /api/biomarkers. `insights.glp1-plateau-medication`: GET /api/insights/glp1-plateau
+            names the medication the finding is about as plateau.medicationId (never null while plateau is not): show it
+            on that medication's page only. At most one finding, for the GLP-1 medication whose dose changed last; a
+            medication whose course is over has none. `medication.schedule-revision-rhythm`: Every entries[] element of
+            GET and POST /api/medications/{id}/schedule-revisions and PATCH .../{revisionId} carries the phase's rhythm
+            beside its times: rrule, rollingIntervalDays, daysOfWeek, cyclicOnWeeks and cyclicOffWeeks, each present and
+            null when not set, in the names and encoding of the medication's schedules, and rhythmUnreadable: every
+            field null means every day only while it is false; when true say the rhythm cannot be read. PATCH keeps the
+            phase's rhythm, dose and label and takes the period alone when timesOfDay is left out; POST adds a daily
+            phase. `measurements.series-day-totals`: GET /api/measurements/series with kind steps (or steps among kinds)
+            carries dayTotals: { day, value, source } per local day, oldest first, exactly days local days with today
+            included, one source per day by the person's source order, a day without a reading absent, a source whose
+            day adds up to 0 giving way to one that counted something. Build day values from it, never by adding up
+            points. change compares the first and the last finished day, today left out. `nutrients.meal-codes`: The
+            nutrient codes a Health Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug),
+            trans_fat (g), unsaturated_fat (g) and energy_from_fat (kcal). POST /api/nutrients/batch takes them; a
+            server without the key refuses the whole batch for one of them. Over Bearer GET /api/nutrients sends their
+            rows only when the request names this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries
+            label, the nutrient's name in the response language, or null for a code without one: show it as given, else
+            the app's own name, never the code. `measurements.batch-gzip`: POST /api/measurements/batch and POST
+            /api/workouts/batch take a body with Content-Encoding: gzip; the byte limit (4 MiB, 5 MiB) holds for the
+            decompressed body too. 413 <surface>.payload_too_large, 400 <surface>.gzip_invalid, 415
+            <surface>.encoding_unsupported with surface measurement.batch or workout.batch. The Idempotency-Key is
+            compared over the bytes as sent. `apple-health.record-origin`: POST /api/measurements/batch entries take
+            sourceBundleId, deviceManufacturer, deviceModel (each at most 120 characters) and recordingMethod
+            (AUTOMATIC, MANUAL, ACTIVE). The app and device are stored in externalSourceVersion as <app>|<device>; a
+            duplicate completes a stored row that lacks them and never replaces a known part. An entry whose app belongs
+            to a direct integration that already delivered the same reading answers duplicate with reason
+            same_reading_other_source; when the sample came first, the integration's write retires it. A value the
+            server cannot read is dropped, never refused. `apple-health.glucose-meal-time`: POST /api/measurements/batch
+            blood glucose entries take glucoseMealTime: postprandial is stored as glucoseContext POSTPRANDIAL,
+            preprandial is accepted and stored without a context (just before a meal is not FASTING). A duplicate fills
+            a stored context that is empty and unedited. `workout.heart-rate-zones`: POST /api/workouts/batch
+            APPLE_HEALTH entries take heartRateZones { source: system | user | app, zones: [{ zone, lowBpm?, highBpm?,
+            seconds }] } with 3 to 9 zones, and GET /api/workouts/{id} returns them in the same shape, null without. A
+            re-post attaches them to a stored workout that has none (enriched); invalid ones are left out, the workout
+            is stored and its entry carries reason invalid_heart_rate_zones. Show them in place of zones when present.
+            `day.weather`: GET /api/day/{date} carries weather (DayWeather) for the record's owner while the environment
+            module is on and the day has a stored row: temperature { unit, min, max }, precipitation { unit, total },
+            pressureSwingHpa, airQuality { european, us } (each { value, band } or null; absent while air quality is off
+            or the day was not covered) and flags { hotNight, veryPoorAir, highPollen }, in the account's units. Absent
+            otherwise; hide a null figure, never show it as zero. `vaccinations.lot-expiry`: The vaccination routes take
+            and return lotExpiresOn, the expiry date of the batch as printed beside the lot number (YYYY-MM-DD, null
+            clears it; an expired batch is accepted). A server without the key refuses the request with 422.
             `workouts.delete-any-source`: DELETE /api/workouts/{id} removes a workout of any source and HealthLog
             remembers it: a later sync or batch of the same workout answers skipped with reason deleted_in_healthlog. A
             server without the key refuses a synced workout with 409 workout.delete.synced_source.
@@ -68814,6 +68864,35 @@ components:
               - value
               - secondary
             additionalProperties: false
+        dayTotals:
+          description: "`kind=steps` only, always there for it (possibly empty): the authoritative total per local day, oldest
+            first, over exactly `days` local days with today included and still running. Today is the profile's, or the
+            later day the newest reading was taken on when its zone is ahead of the profile's, so the last `day` can be
+            the profile's tomorrow. One source per day, the first in the person's order, never a sum of two; the per-day
+            chart shows the same number. `source` is where the day's total comes from; tolerate a value you do not know.
+            A day without a reading is absent, not zero. Use it instead of adding up `points`, which start in the middle
+            of the first day. `change` is formed from its finished days and is null under two of them; today stays out,
+            and so does a day that is not over where its readings were taken. A source whose day adds up to 0 gives way
+            to one that counted something. Feature key `measurements.series-day-totals`."
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: string
+                description: Local day, `YYYY-MM-DD`, in the zone of the reading when it carries one, else the profile's.
+              value:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+                description: The day's total, rounded on the server.
+              source:
+                $ref: "#/components/schemas/MeasurementSource"
+            required:
+              - day
+              - value
+              - source
+            additionalProperties: false
         stats:
           type: object
           properties:
@@ -72569,6 +72648,8 @@ components:
                 - HEALTH_CONNECT
                 - GARMIN
             - type: "null"
+          description: "The source the day is read from: the first of `sources`. It can stand below another on the ladder when
+            that one's summed day is 0. Null on a day without readings and for a metric without a ladder."
         pickReason:
           anyOf:
             - type: string
@@ -72577,9 +72658,11 @@ components:
                 - highest_on_ladder
                 - name_tiebreak
                 - not_ranked
-              description: "`only_source`: one source that day. `highest_on_ladder`: it stands highest on the ladder among the day's
-                sources. `name_tiebreak`: none of them is on the ladder, the source name decided. `not_ranked`: this
-                metric has no ladder, every source counts."
+              description: "Why `picked` was picked, among the day's sources that counted something: on a summed metric (steps,
+                energy, distance) a source whose day adds up to 0 stands behind every source above 0 and takes no part.
+                `only_source`: one source counted that day; `sources` may still list others whose day is 0.
+                `highest_on_ladder`: it stands highest on the ladder among them. `name_tiebreak`: none of them is on the
+                ladder, the source name decided. `not_ranked`: this metric has no ladder, every source counts."
             - type: "null"
         sources:
           type: array
@@ -72651,7 +72734,9 @@ components:
                       - not_on_ladder
                       - name_tiebreak
                   - type: "null"
-                description: Why this source was not the one picked; null for the picked one.
+                description: Why this source was not the one picked. Null for the picked one, for a source passed over because its
+                  summed day is 0 while another counted something, and for every source of a metric without a ladder.
+                  Read the picked source off `picked`, never off a null here.
             required:
               - source
               - rank
@@ -80275,7 +80360,8 @@ components:
           type: array
           items:
             type: string
-          description: Daily dose times (HH:mm, user local) the era ran at.
+          description: Dose times (HH:mm, user local) the era ran at. An old row that names none carries its window start, the
+            time its doses were expected at.
         label:
           type:
             - string
@@ -80287,14 +80373,60 @@ components:
         scheduleType:
           type: string
           description: Schedule-type discriminator of the archived row (SCHEDULED / PRN / CYCLIC).
+        rrule:
+          description: Calendar rule (RFC 5545) as stored, e.g. `FREQ=WEEKLY;INTERVAL=2;BYDAY=WE`; an old row may carry a part the
+            schedule form does not write (`WKST`, `BYDAY=1MO`). Null when not set.
+          type:
+            - string
+            - "null"
+        rollingIntervalDays:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            - type: "null"
+          description: Days after the last intake. Null when not set.
+        daysOfWeek:
+          description: "Weekdays in the encoding of `MedicationSchedule.daysOfWeek`: `1,3,5`, or `i2;1,3,5` for every second week
+            (0 = Sunday). It may stand beside `rrule`, which wins."
+          type:
+            - string
+            - "null"
+        cyclicOnWeeks:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            - type: "null"
+          description: Weeks on; only with `scheduleType` CYCLIC, else null.
+        cyclicOffWeeks:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+          description: Weeks off; only with `scheduleType` CYCLIC, else null.
+        rhythmUnreadable:
+          type: boolean
+          description: True when the archive holds a rhythm that cannot be read. Say so then and show no rhythm; every field null
+            means `every day` only while this is false.
       required:
         - timesOfDay
         - label
         - dose
         - scheduleType
+        - rrule
+        - rollingIntervalDays
+        - daysOfWeek
+        - cyclicOnWeeks
+        - cyclicOffWeeks
+        - rhythmUnreadable
       additionalProperties: false
-      description: Display summary of one archived schedule row inside an era. The full snapshot (windows, rrule, doseWindows,
-        …) stays server-side; this projection carries what the timeline renders.
+      description: "Summary of one archived schedule row inside an era: its times and its rhythm, in the names and encoding of
+        the medication's own schedule. Read the rhythm in this order: PRN and a one-shot medication have none;
+        `rollingIntervalDays`; `rrule`; `daysOfWeek`; all null means every day, but only while `rhythmUnreadable` is
+        false. CYCLIC adds the weeks on and off. The rows of one era may differ. Do not derive dose dates from it: the
+        day the count starts from is not part of the answer. The dose windows stay server-side."
     CreateScheduleRevisionResponse:
       type: object
       properties:
@@ -91391,6 +91523,9 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
         latest:
+          description: "The headline value: of the newest day, the reading of the source the person's order puts first. For a
+            summed type (steps, energy, distance) the total of the newest local day, today's still running, the last
+            entry of `dayTotals` on the series."
           type:
             - number
             - "null"
@@ -91413,6 +91548,8 @@ components:
             - number
             - "null"
         avg7:
+          description: Mean of the trailing seven days. A summed type is averaged per day, over the local days that have ended; so
+            are `avg30`, `avg30LastMonth` and `avg30LastYear`.
           type:
             - number
             - "null"
@@ -91435,8 +91572,9 @@ components:
             - number
             - "null"
         avg30LastYear:
-          description: Mean over the 30-day window that ended 365 days ago. Populated only for types whose WEEK/MONTH/YEAR rollup
-            tier reaches that far back; null otherwise, which is not the same as 'the year-ago window was empty'.
+          description: Mean over the 30-day window that ended 365 days ago. A summed type is averaged over that window's local day
+            totals, any other type over its daily rollups; null when there is none, so for the latter null is not the
+            same as 'the year-ago window was empty'.
           type:
             - number
             - "null"
@@ -94905,6 +95043,9 @@ components:
           anyOf:
             - type: object
               properties:
+                medicationId:
+                  type: string
+                  description: Id of the medication the finding is about. Show it on that medication's page only; `drug` is not unique.
                 drug:
                   type: string
                   description: Display drug name ("Mounjaro").
@@ -94931,6 +95072,7 @@ components:
                   maximum: 9007199254740991
                   description: Number of weight readings considered.
               required:
+                - medicationId
                 - drug
                 - doseValue
                 - doseUnit
@@ -115267,9 +115409,10 @@ components:
           description: i18n key for the metric's title (e.g. `dashboard.metric.title.weight`). The wire is language-neutral —
             resolve the key against your own bundle.
         latestValue:
-          description: Most recent reading regardless of age, systolic for `bloodPressure`, the statistic `pulseMeasure` names for
-            `pulse`, last night's time asleep in HOURS for `sleep`, the latest daily mean for `mood`, and the derived
-            figure for `bmi`. Null when the card is alive on history alone.
+          description: Most recent reading regardless of age, the total of the newest local day for `steps` (the last entry of
+            `dayTotals` on the steps series, today's still running), systolic for `bloodPressure`, the statistic
+            `pulseMeasure` names for `pulse`, last night's time asleep in HOURS for `sleep`, the latest daily mean for
+            `mood`, and the derived figure for `bmi`. Null when the card is alive on history alone.
           type:
             - number
             - "null"
@@ -115357,9 +115500,10 @@ components:
           type: array
           items:
             type: number
-          description: "Up to seven points: the last seven DAY rollup buckets for a measured metric regardless of age (daily sum
-            for cumulative metrics such as steps, daily mean otherwise), the trailing nights' asleep hours for `sleep`,
-            the last seven daily means for `mood`, and the trailing derived series for `bmi`. May be empty."
+          description: "Up to seven points: the daily means of the last seven days with a reading for a measured metric regardless
+            of age, the last seven local days' totals for `steps` (it ends on `latestValue`), the trailing nights'
+            asleep hours for `sleep`, the last seven daily means for `mood`, and the trailing derived series for `bmi`.
+            May be empty."
         updatedAt:
           anyOf:
             - type: string

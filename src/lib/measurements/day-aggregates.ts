@@ -35,6 +35,7 @@ import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import {
   oneExternalWriterPerHourSql,
   sourceRankOfTypeSql,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 
 export interface DayAggregateRow {
@@ -111,7 +112,7 @@ const LOCAL_CLOCK = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 /**
  * The keep-this-row predicate of the canonical source pick, over the rows of
  * `alias`: true for the readings of the day's first source in ladder order
- * (rank, then source name, the order `canonicalMeasurementsCte` uses), the
+ * (`canonicalSourceOrderSql`, the order `canonicalMeasurementsCte` uses), the
  * day cut by `day`. `TRUE` when no pick was asked for or the type has no
  * ladder. The rank CASE names this one type's ladder, closed-enum literals
  * asserted against a fixed pattern before they are spliced.
@@ -129,10 +130,17 @@ function canonicalSourceKeep(
   );
   if (rankSql === null) return Prisma.sql`TRUE`;
   const a = Prisma.raw(alias);
-  const rank = Prisma.raw(rankSql);
+  const pickOrder = Prisma.raw(
+    canonicalSourceOrderSql({
+      rank: rankSql,
+      alias,
+      value: `${alias}."value"`,
+      onlyType: opts.type,
+    }),
+  );
   return Prisma.sql`(${a}."source" = FIRST_VALUE(${a}."source") OVER (
     PARTITION BY ${day}
-    ORDER BY (${rank}), ${a}."source"::text
+    ORDER BY ${pickOrder}
   ))`;
 }
 

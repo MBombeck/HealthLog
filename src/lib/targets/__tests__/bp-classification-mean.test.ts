@@ -6,6 +6,7 @@ const NOW = new Date("2026-07-21T12:00:00.000Z");
 
 const base = {
   recentMeasurements: [],
+  stepDays: [],
   restingPulseProxy: [],
   latestByType: {},
   average30ByType: {},

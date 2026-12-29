@@ -27,12 +27,13 @@ export interface CumulativeRow {
 }
 
 export interface DaySumPoint {
+  day: string;
   date: Date;
   value: number;
 }
 
 /**
- * Bucket `rows` by `dayKey(measuredAt)` and sum each bucket's `value`.
+ * Bucket `rows` by `dayKey(measuredAt, row)` and sum each bucket's `value`.
  * The returned points are sorted ascending by date, with each
  * bucket's `date` set to the latest `measuredAt` seen in that
  * bucket (matches the SLEEP_DURATION branch's contract).
@@ -41,20 +42,21 @@ export interface DaySumPoint {
  */
 export function pickCumulativeDaySum<T extends CumulativeRow>(
   rows: readonly T[],
-  dayKey: (d: Date) => string,
+  dayKey: (d: Date, row: T) => string,
 ): DaySumPoint[] {
   if (rows.length === 0) return [];
 
   const byDay = new Map<string, { total: number; date: Date }>();
   for (const row of rows) {
-    const key = dayKey(row.measuredAt);
+    const key = dayKey(row.measuredAt, row);
     const slot = byDay.get(key) ?? { total: 0, date: row.measuredAt };
     slot.total += row.value;
     if (row.measuredAt > slot.date) slot.date = row.measuredAt;
     byDay.set(key, slot);
   }
 
-  const out: DaySumPoint[] = Array.from(byDay.values()).map((s) => ({
+  const out: DaySumPoint[] = Array.from(byDay, ([day, s]) => ({
+    day,
     date: s.date,
     value: s.total,
   }));

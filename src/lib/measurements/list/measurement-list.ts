@@ -33,11 +33,13 @@ import {
 import { dayGroupedListResponse } from "@/lib/measurements/list/day-grouped";
 import { sleepListResponse } from "@/lib/measurements/list/sleep-list";
 import { measurementFilterWhere } from "@/lib/measurements/list/filter-where";
+import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
+import { readingWallSql } from "@/lib/tz/reading-zone-sql";
 import { resolveStoredTimezone, resolveUserTimezone } from "@/lib/tz/resolver";
-import type {
-  MeasurementSource,
-  MeasurementType,
+import {
   Prisma,
+  type MeasurementSource,
+  type MeasurementType,
 } from "@/generated/prisma/client";
 import type { BpPartOfDay } from "@/lib/analytics/bp-time-of-day";
 import type { HiddenMeasurements } from "@/lib/sharing/acting-domains";
@@ -241,14 +243,24 @@ async function drillDownResponse(
   // spanning exactly 24 h. Works for every IANA offset including
   // sub-half-hour zones (Asia/Kathmandu UTC+5:45, Pacific/Chatham UTC+12:45).
   const { dayStart, dayEnd } = localDayWindow(dayKey, tz);
+  // A reading that carries its own zone belongs to the day there, as the
+  // row's sum files it; the window is widened so such a reading is found.
+  const ids = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT m."id"
+    FROM measurements m
+    WHERE m."user_id" = ${user.id}
+      AND m."type" = ${type}::measurement_type
+      AND m."deleted_at" IS NULL
+      AND m."measured_at" >= ${new Date(dayStart.getTime() - READING_ZONE_SLACK_MS)}
+      AND m."measured_at" < ${new Date(dayEnd.getTime() + READING_ZONE_SLACK_MS)}
+      AND to_char(${readingWallSql("m", tz)}, 'YYYY-MM-DD') = ${dayKey}
+    ORDER BY m."measured_at" ${sortDir === "asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`},
+      m."id" ${sortDir === "asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`}
+    LIMIT ${limit}
+  `;
   // dense-take: a list page of the requested size, not a fold; the validator bounds it.
   const samples = await prisma.measurement.findMany({
-    where: {
-      userId: user.id,
-      type,
-      measuredAt: { gte: dayStart, lt: dayEnd },
-      deletedAt: null,
-    },
+    where: { userId: user.id, id: { in: ids.map((row) => row.id) } },
     // Same tiebreaker as the paged list. This one slices in memory rather
     // than with `skip`, so there is no page drift to prevent — but two
     // identical requests would still be free to render a tied block in

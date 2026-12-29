@@ -100,6 +100,9 @@ export const SERVER_FEATURES = [
   "sleep.night-rating",
   "sleep.pap-nights",
   "labs.ocr-printed-name",
+  "insights.glp1-plateau-medication",
+  "medication.schedule-revision-rhythm",
+  "measurements.series-day-totals",
   "nutrients.meal-codes",
   "measurements.batch-gzip",
   "apple-health.record-origin",
@@ -343,4 +346,10 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/nutrients/batch accepts an optional replaces per entry: the total this device last sent for the day, a list of up to four when an answer got lost and either may be stored, or null when it never sent one. An entry lower than the stored total answers skipped with reason lower_than_stored unless the stored one equals one of them; settled for the device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the reason never comes.",
   "mutations.create-retry":
     "These ten writes honour Idempotency-Key: POST /api/mood/tags/custom, POST /api/mood/tags/groups, POST /api/seizures/types, POST /api/coach/reminders, POST /api/coach/suggested-actions, POST /api/environment/travel, POST /api/managed-profiles, POST /api/measurement-reminders/{id}/satisfy, POST /api/measurement-reminders/{id}/complete and POST /api/measurement-reminders/{id}/skip. A repeat with the same key and body within 24 hours writes nothing and gets the first answer again, with X-Idempotent-Replay: true; a different body is a new write; while the first request still runs the repeat answers 409 with X-Idempotent-Replay: false. One key per action of the person, kept over its retries: the three reminder actions have no body, so a key per reminder would swallow the next real one. Two creates behave differently, because their answer holds a secret that is never stored: a repeat of POST /api/share-links or POST /api/mcp/tokens creates nothing and answers 409 idempotency.already_created with meta.id, the row that exists, and X-Idempotent-Replay: true; do not send it again, load the list.",
+  "insights.glp1-plateau-medication":
+    "GET /api/insights/glp1-plateau names the medication the finding is about as plateau.medicationId (never null while plateau is not): show it on that medication's page only. At most one finding, for the GLP-1 medication whose dose changed last; a medication whose course is over has none.",
+  "medication.schedule-revision-rhythm":
+    "Every entries[] element of GET and POST /api/medications/{id}/schedule-revisions and PATCH .../{revisionId} carries the phase's rhythm beside its times: rrule, rollingIntervalDays, daysOfWeek, cyclicOnWeeks and cyclicOffWeeks, each present and null when not set, in the names and encoding of the medication's schedules, and rhythmUnreadable: every field null means every day only while it is false; when true say the rhythm cannot be read. PATCH keeps the phase's rhythm, dose and label and takes the period alone when timesOfDay is left out; POST adds a daily phase.",
+  "measurements.series-day-totals":
+    "GET /api/measurements/series with kind steps (or steps among kinds) carries dayTotals: { day, value, source } per local day, oldest first, exactly days local days with today included, one source per day by the person's source order, a day without a reading absent, a source whose day adds up to 0 giving way to one that counted something. Build day values from it, never by adding up points. change compares the first and the last finished day, today left out.",
 };

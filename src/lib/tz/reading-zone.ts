@@ -33,6 +33,12 @@ import { isValidTimezone, userDayKey } from "./format";
  */
 export const READING_ZONE_SLACK_MS = 26 * 60 * 60 * 1000;
 
+/**
+ * How far before an instant the readings of its local day can lie: one day
+ * lasts 50 hours between its first midnight on earth and its last.
+ */
+export const READING_DAY_REACH_MS = READING_ZONE_SLACK_MS + 24 * 60 * 60 * 1000;
+
 /** IANA names are ASCII letters, digits, `_`, `-`, `+` and `/`. */
 const ZONE_SHAPE = /^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$/;
 
@@ -71,4 +77,20 @@ export function readingDayKeyIn(
   profileZone: string,
 ): (at: Date, row: { timeZone?: string | null }) => string {
   return (at, row) => readingDayKey(at, row.timeZone, profileZone);
+}
+
+/**
+ * `rows`, read from {@link READING_DAY_REACH_MS} before `since`, narrowed to
+ * the whole local days that reach into the window. A rolling window starts at
+ * the clock's hour, and a day total added up from there is a part of a day.
+ * The days are the ones the window alone would show; only their readings from
+ * before it join.
+ */
+export function wholeDaysFrom<
+  T extends { measuredAt: Date; timeZone: string | null },
+>(rows: readonly T[], since: Date, profileZone: string): T[] {
+  const dayOf = (row: T) =>
+    readingDayKey(row.measuredAt, row.timeZone, profileZone);
+  const days = new Set(rows.filter((r) => r.measuredAt >= since).map(dayOf));
+  return rows.filter((row) => days.has(dayOf(row)));
 }

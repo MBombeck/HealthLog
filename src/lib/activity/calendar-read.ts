@@ -8,12 +8,10 @@
  * minutes, one source a day, so a day that earns exercise points shows its
  * minutes here.
  *
- * Steps follow the same rule as the steps chart: each UTC day resolves to the
- * source the person's priority ladder picks (`seriesRowsFrom`, the helper the
- * series route reads through), and the picked rows are then cut at the
- * person's own midnight. A calendar day and the chart's day therefore show
- * the same number. Workouts go through the cross-source collapse the workout
- * list applies, so a session recorded by two devices counts once.
+ * Steps are the day totals the steps chart shows
+ * (`readCanonicalCumulativeDayTotals`), so a calendar day and the chart's day
+ * show the same number. Workouts go through the cross-source collapse the
+ * workout list applies, so a session recorded by two devices counts once.
  *
  * Bounded: aggregate queries returning at most one row per day of the
  * window (about 220 days for a month), the device minute rows (about one a
@@ -25,10 +23,12 @@ import {
   canonicalWorkoutsInRange,
   readWorkoutsAroundRange,
 } from "@/lib/workouts/canonical-read";
+import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
 import { seriesRowsFrom } from "@/lib/measurements/series-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { READING_ZONE_SLACK_MS, readingDayKeyIn } from "@/lib/tz/reading-zone";
 import {
   canonicalDeviceMinuteRows,
   DEVICE_EXERCISE_MINUTE_TYPES,
@@ -77,7 +77,7 @@ async function dailyAggregate(
       )                               AS day,
       SUM(m."value")::double precision AS total,
       COUNT(*)::int                    AS n
-    FROM ${seriesRowsFrom(priorityJson, type, from)}
+    FROM ${seriesRowsFrom(priorityJson, type, from, tz)}
     WHERE m."measured_at" >= $3
       AND m."measured_at" < $4
     GROUP BY 1
@@ -103,7 +103,12 @@ async function exerciseMinutesByDay(
       userId,
       type: { in: [...DEVICE_EXERCISE_MINUTE_TYPES] },
       deletedAt: null,
-      measuredAt: { gte: from, lt: to },
+      // Widened, so a reading whose own zone files it under one of these
+      // days is found; the caller keeps the days it asked for.
+      measuredAt: {
+        gte: new Date(from.getTime() - READING_ZONE_SLACK_MS),
+        lt: new Date(to.getTime() + READING_ZONE_SLACK_MS),
+      },
     },
     select: {
       type: true,
@@ -113,9 +118,10 @@ async function exerciseMinutesByDay(
       deviceType: true,
       ingestTokenId: true,
       externalId: true,
+      timeZone: true,
     },
   });
-  const dayOf = (date: Date) => userDayKey(date, tz);
+  const dayOf = readingDayKeyIn(tz);
   const days = deviceExerciseDays(
     canonicalDeviceMinuteRows(rows, priorityJson, dayOf),
     dayOf,
@@ -149,7 +155,14 @@ export async function readActivityDays(args: {
   const priorityJson = await loadUserSourcePriority(userId);
 
   const [steps, exercise, loads, workoutRows] = await Promise.all([
-    dailyAggregate(userId, tz, priorityJson, "ACTIVITY_STEPS", from, to),
+    readCanonicalCumulativeDayTotals({
+      userId,
+      type: "ACTIVITY_STEPS",
+      timeZone: tz,
+      fromDateKey: fromKey,
+      toDateKey: toKey,
+      priorityJson,
+    }).then((days) => new Map(days.map((day) => [day.dateKey, day.total]))),
     exerciseMinutesByDay(userId, tz, priorityJson, from, to),
     Promise.all(
       LOAD_TYPES.map((type) =>
@@ -212,7 +225,7 @@ export async function readActivityDays(args: {
       const w = workoutsByDay.get(date);
       return {
         date,
-        steps: steps.get(date)?.total ?? null,
+        steps: steps.get(date) ?? null,
         exerciseMinutes: exercise.get(date) ?? null,
         workoutMinutes: w ? Math.round(w.minutes) : 0,
         workoutCount: w?.count ?? 0,

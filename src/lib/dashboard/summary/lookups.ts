@@ -3,7 +3,6 @@
  * the sparkline points and the all-time metadata of each measurement type.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
-import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import type {
   readAllTimeCounts,
   readLatestEver,
@@ -55,21 +54,10 @@ export function summaryLookups(reads: {
       at: new Date(row.measured_at),
     });
   }
-  // Cumulative tiles paint the daily SUM; spot tiles keep the daily MEAN.
-  // Reading `sum_value` directly off the rollup row avoids a `mean * count`
-  // reconstruction; the fallback covers rollup rows written before the sum
-  // column existed, during the boot-backfill convergence window.
   const sparkByType = new Map<MeasurementType, number[]>();
   for (const row of sparkBuckets) {
     const list = sparkByType.get(row.type) ?? [];
-    const cumulativePoint =
-      row.sum_value !== null
-        ? Number(row.sum_value)
-        : Number(row.mean) * Number(row.count);
-    const point = CUMULATIVE_HK_TYPES.has(row.type)
-      ? cumulativePoint
-      : Number(row.mean);
-    list.push(point);
+    list.push(Number(row.value));
     sparkByType.set(row.type, list);
   }
 

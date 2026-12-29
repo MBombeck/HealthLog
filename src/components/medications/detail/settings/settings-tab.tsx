@@ -470,6 +470,7 @@ function SettingsSheetView({
           <ScheduleHistoryTimeline
             medicationId={medication.id}
             currentTimes={times}
+            oneShot={medication.oneShot === true}
           />
         )}
         {sheet === "export" && (

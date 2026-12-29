@@ -47,6 +47,15 @@ vi.mock("@/lib/rollups/measurement-read", () => ({
   loadUserSourcePriority: vi.fn(async () => []),
 }));
 
+// Steps are averaged over day totals, read by their own reader.
+const readDailyTotals = vi.fn();
+vi.mock("@/lib/analytics/period-values", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/analytics/period-values")>()),
+  readDailyTotals: (...a: unknown[]) => readDailyTotals(...a),
+}));
+
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+
 import { buildComparisonSnapshotForUser } from "../comprehensive-generate";
 
 const DAY = 86_400_000;
@@ -111,6 +120,7 @@ beforeEach(() => {
   });
   // No sleep rows by default; the raw findMany path only serves SLEEP_DURATION.
   measurementFindMany.mockResolvedValue([]);
+  readDailyTotals.mockResolvedValue([]);
   // No measurements by default; individual tests override per call.
   answerWindows(() => null);
 });
@@ -144,10 +154,19 @@ describe("buildComparisonSnapshotForUser — windows", () => {
       expect(w.lte!.getTime()).toBeGreaterThanOrEqual(before - 30 * DAY);
       expect(w.lte!.getTime()).toBeLessThanOrEqual(after - 30 * DAY);
     }
-    // Six non-sleep types, one read per window.
-    expect(new Set(current.map((w) => w.type)).size).toBe(6);
-    expect(current).toHaveLength(6);
-    expect(baseline).toHaveLength(6);
+    // Five types measured in readings, one read per window.
+    expect(new Set(current.map((w) => w.type)).size).toBe(5);
+    expect(current).toHaveLength(5);
+    expect(baseline).toHaveLength(5);
+    // Steps over the same windows in whole days, today still running left out.
+    const back = (days: number) =>
+      shiftDateKey(userDayKey(new Date(), "Europe/Berlin"), -days);
+    expect(
+      readDailyTotals.mock.calls.map(([, type, from, to]) => [type, from, to]),
+    ).toEqual([
+      ["ACTIVITY_STEPS", back(30), back(1)],
+      ["ACTIVITY_STEPS", back(60), back(31)],
+    ]);
   });
 
   it("reads SLEEP_DURATION through the raw ~400-day findMany, never aggregate", async () => {
@@ -171,7 +190,7 @@ describe("buildComparisonSnapshotForUser — windows", () => {
     await buildComparisonSnapshotForUser("u1"); // default baseline = lastYear
     const after = Date.now();
     const baseline = windows().filter((w) => w.lte);
-    expect(baseline).toHaveLength(6);
+    expect(baseline).toHaveLength(5);
     for (const w of baseline) {
       expect(w.gt.getTime()).toBeGreaterThanOrEqual(before - 395 * DAY);
       expect(w.gt.getTime()).toBeLessThanOrEqual(after - 395 * DAY);

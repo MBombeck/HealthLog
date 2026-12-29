@@ -28,12 +28,14 @@ import { withoutReadinessSql } from "@/lib/measurements/computed-readiness";
 import { COMPUTED_READINESS } from "@/lib/sharing/scope";
 import { readTieredRollupSeries } from "@/lib/rollups/measurement-read-wmy";
 import {
-  buildSourceRankCase,
   oneExternalWriterPerHourSql,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
 import { isPapType } from "@/lib/sleep/pap-nights";
-import { isValidTimezone } from "@/lib/tz/format";
+import { isValidTimezone, userDayKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
+import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type {
   MeasurementSource,
@@ -266,6 +268,33 @@ function localClockSql(
   };
 }
 
+/**
+ * A window that starts at a local midnight starts with that day, wherever its
+ * readings were taken: the scan reaches back for a reading whose own zone
+ * files it there and leaves out one of the day before. Any other start is an
+ * instant and stays one, and a part of the day keeps its own day start.
+ */
+function firstDayEdge(
+  from: Date,
+  timeZone: string,
+  partOfDay: BpPartOfDay | undefined,
+): { scanFrom: Date; edge: Prisma.Sql } {
+  const day = userDayKey(from, timeZone);
+  if (
+    partOfDay ||
+    startOfLocalDayKey(day, timeZone).getTime() !== from.getTime()
+  ) {
+    return { scanFrom: from, edge: Prisma.empty };
+  }
+  return {
+    scanFrom: new Date(from.getTime() - READING_ZONE_SLACK_MS),
+    edge: Prisma.sql`AND (
+          m."measured_at" >= ${new Date(from.getTime() + READING_ZONE_SLACK_MS)}
+          OR ${readingWallSql("m", timeZone)} >= ${day}::date
+        )`,
+  };
+}
+
 /** The shortest bucket of a live grain, in days (a month is at least 28). */
 const GRAIN_MIN_DAYS: Record<Exclude<AggregateGrain, "raw">, number> = {
   daily: 1,
@@ -414,17 +443,19 @@ export async function readLiveBuckets(opts: {
   // Cumulative types SUM per bucket, every other type averages. The type list
   // is the closed code constant, spliced as literals; `m."type"` is a GROUP BY
   // column, so choosing the aggregate per group is legal.
-  const cumulativeList = [...CUMULATIVE_HK_TYPES]
-    .map((t) => `'${t}'`)
-    .join(",");
+  const cumulativeList = [...CUMULATIVE_HK_TYPES].map((t) => `'${t}'`).join();
   const isCumulative = Prisma.raw(`c."type"::text IN (${cumulativeList})`);
   // Types whose day is the mean of its per-local-hour means (see
   // `day-statistic.ts`). Closed code constants, spliced as enum literals.
   const hourlyMeanList = Prisma.raw(
     [...HOURLY_MEAN_DAY_TYPES].map((t) => `'${t}'::measurement_type`).join(","),
   );
-  const rankRaw = Prisma.raw(
-    buildSourceRankCase(priorityJson, 'p."type"', 'p."source"'),
+  const pickOrder = Prisma.raw(
+    canonicalSourceOrderSql({
+      priorityJson,
+      alias: "p",
+      value: "p.total",
+    }),
   );
   // The day of an hourly-mean type: its hours' means, each hour weighed by the
   // active pulse day-mean method (`day-mean.ts`). Code-built SQL, no input.
@@ -442,6 +473,7 @@ export async function readLiveBuckets(opts: {
     ? Prisma.sql`AND m."source" = ${opts.sourceEq}::measurement_source`
     : Prisma.empty;
   const clock = localClockSql(timeZone, opts.partOfDay);
+  const { scanFrom, edge } = firstDayEdge(from, timeZone, opts.partOfDay);
   // measured_at is a UTC wall-clock timestamp: pin it to UTC, re-read it in
   // the user's zone and truncate there.
   //
@@ -490,9 +522,10 @@ export async function readLiveBuckets(opts: {
         MAX(m."value") AS max_value
       FROM measurements m
       WHERE m."user_id" = ${userId}
-        AND m."measured_at" >= ${from}
+        AND m."measured_at" >= ${scanFrom}
         AND m."measured_at" <= ${to}
         AND m."deleted_at" IS NULL
+        ${edge}
         ${typeFilter}
         ${sourceFilter}
         ${withoutReadinessSql(opts.withoutReadiness)}
@@ -500,7 +533,7 @@ export async function readLiveBuckets(opts: {
         AND ${oneExternalWriterPerHourSql({
           alias: "m",
           scope: Prisma.sql`m."user_id" = ${userId}
-            AND m."measured_at" >= ${from}
+            AND m."measured_at" >= ${scanFrom}
             AND m."measured_at" <= ${to}
             ${typeFilter}
             ${sourceFilter}
@@ -526,7 +559,7 @@ export async function readLiveBuckets(opts: {
       SELECT DISTINCT ON (p."type", p.day)
         p."type", p.day, p.total, p.cnt, p.min_value, p.max_value, p.day_mean
       FROM per_source p
-      ORDER BY p."type", p.day, (${rankRaw}), p."source"::text
+      ORDER BY p."type", p.day, ${pickOrder}
     ),
     folded AS (
       SELECT

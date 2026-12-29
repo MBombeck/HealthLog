@@ -267,6 +267,7 @@ describe("targets fold equals the raw-reading fold", () => {
         recentMeasurements: recent.filter(
           (r) => r.type === "RESTING_HEART_RATE",
         ),
+        stepDays: [],
         restingPulseProxy: deriveRestingProxyFromPulse(
           recent.filter((r) => r.type === "PULSE"),
           (d) => userDayKey(d, TZ),

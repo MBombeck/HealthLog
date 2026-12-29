@@ -24,7 +24,7 @@
     "lib/ai/provider.ts": 1364,
     "lib/analytics/score/reader.ts": 898,
     "lib/analytics/sleep-night.ts": 1351,
-    "lib/analytics/summaries-slice.ts": 888,
+    "lib/analytics/summaries-slice.ts": 880,
     "lib/cache/server-cache.ts": 843,
     "lib/cycle/prediction.ts": 883,
     "lib/daily/asks.ts": 889,

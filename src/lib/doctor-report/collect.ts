@@ -19,7 +19,7 @@ import { loadImagingExams } from "@/lib/doctor-report/imaging";
 import { recoveryLadder } from "@/lib/insights/derived/recovery-resolve";
 import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma } from "@/lib/db";
-import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import {
   dayValueReadings,
   type DayValueSourceRow,
@@ -71,7 +71,8 @@ import { buildAdministrationLedger, buildGlp1Block } from "./medications";
 import { loadReportWorkouts } from "./workouts";
 import { loadReportMedicationEffects } from "./medication-effects";
 import { loadReportSideEffects } from "./side-effects";
-import { validTimezoneOr, DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { userDayKey, validTimezoneOr, DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { READING_DAY_REACH_MS, readingDayKey } from "@/lib/tz/reading-zone";
 import {
   loadAllergies,
   loadAnamnesis,
@@ -351,7 +352,7 @@ export async function collectDoctorReportData(
     }
   }
 
-  foldCumulativeDays(byType, measurements, reportTz, userProfile);
+  await foldSummedDays(byType, measurements, userId, start, end, userProfile);
   const stats: Record<string, DoctorReportStats> = {};
   for (const [type, entries] of Object.entries(byType)) {
     const values = entries.map((e) => e.value);
@@ -726,19 +727,55 @@ function meanOfMoodDays(
  * (`day-series.ts`), so the report's average is the mean day and its latest
  * the last day's total, not the mean and the last of the chunks. A dense
  * type's rows came from its own summary and are left alone.
+ *
+ * The days are the local ones from the range's first to its last, each whole:
+ * a rolling range starts at the clock's hour, and on a journey a day begins
+ * and ends hours beside the profile's, so the read reaches past both ends. A
+ * range that ends today also holds the day that already runs where a reading
+ * was taken, as the tile does.
  */
-function foldCumulativeDays(
+async function foldSummedDays(
   byType: Record<string, Array<{ value: number; measuredAt: string }>>,
   measurements: ReadonlyArray<DayValueSourceRow & { type: string }>,
-  tz: string,
-  profile: { sourcePriorityJson?: unknown } | null | undefined,
-): void {
-  for (const type of Object.keys(byType)) {
-    if (!CUMULATIVE_HK_TYPES.has(type as MeasurementType)) continue;
-    const rows = measurements.filter((m) => m.type === type);
-    if (rows.length === 0) continue;
-    byType[type] = dayValueReadings(
-      type as MeasurementType,
+  userId: string,
+  start: Date,
+  end: Date,
+  profile: { timezone: string | null; sourcePriorityJson: unknown } | null,
+): Promise<void> {
+  const tz = validTimezoneOr(profile?.timezone, DEFAULT_TIMEZONE);
+  const types = Object.keys(byType).filter(
+    (type) =>
+      isCumulativeDaySumType(type) && measurements.some((m) => m.type === type),
+  ) as MeasurementType[];
+  if (types.length === 0) return;
+  const reach = (at: Date, ms: number) => new Date(at.getTime() + ms);
+  const beside = await prisma.measurement.findMany({
+    where: {
+      userId,
+      type: { in: types },
+      deletedAt: null,
+      OR: [
+        { measuredAt: { gte: reach(start, -READING_DAY_REACH_MS), lt: start } },
+        { measuredAt: { gt: end, lte: reach(end, READING_DAY_REACH_MS) } },
+      ],
+    },
+    select: REPORT_MEASUREMENT_SELECT,
+  });
+  const now = new Date();
+  const firstDay = userDayKey(start, tz);
+  const lastDay = userDayKey(end, tz);
+  const endsToday = lastDay >= userDayKey(now, tz);
+  const inRange = (row: DayValueSourceRow) => {
+    const day = readingDayKey(row.measuredAt, row.timeZone, tz);
+    const last = endsToday ? readingDayKey(now, row.timeZone, tz) : lastDay;
+    return day >= firstDay && day <= last;
+  };
+  for (const type of types) {
+    const rows = [...beside, ...measurements].filter(
+      (m) => m.type === type && inRange(m),
+    );
+    const days = dayValueReadings(
+      type,
       rows,
       tz,
       profile?.sourcePriorityJson ?? null,
@@ -746,5 +783,8 @@ function foldCumulativeDays(
       value: day.value,
       measuredAt: day.measuredAt.toISOString(),
     }));
+    // Every reading belonged to a day beside the range: no line of zeros.
+    if (days.length > 0) byType[type] = days;
+    else delete byType[type];
   }
 }

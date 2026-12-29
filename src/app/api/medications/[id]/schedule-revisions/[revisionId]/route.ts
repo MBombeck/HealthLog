@@ -13,7 +13,8 @@
  * stays untouched as the audit record: the correction is minted as a
  * new MANUAL revision and the original's `supersededByRevisionId`
  * points at it, so every era consumer reads the correction while the
- * recorded history remains inspectable. Validation mirrors the sibling
+ * recorded history remains inspectable. The rhythm, dose and label of the
+ * era stay (`correctedRevisionPayload`). Validation mirrors the sibling
  * POST (bounds order, live-plan ceiling, no overlap with other active
  * eras); the check-then-write runs under a `FOR UPDATE` lock on the
  * medication row so concurrent era writes serialise.
@@ -36,10 +37,10 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { scheduleRevisionUpdateSchema } from "@/lib/validations/schedule-revision";
-import {
-  toRevisionPayloadEntry,
-  type ScheduleRevisionEntry,
-} from "@/lib/medications/scheduling/schedule-eras";
+import { summariseRevisionEntries } from "@/lib/medications/scheduling/revision-entries";
+import { correctedRevisionPayload } from "@/lib/medications/scheduling/revision-correction";
+import { REVISION_TIMES_NOT_EDITABLE } from "@/lib/medications/scheduling/revision-times";
+import type { ScheduleRevisionEntry } from "@/lib/medications/scheduling/schedule-eras";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -57,7 +58,7 @@ export const PATCH = apiHandler(
 
     const med = await prisma.medication.findUnique({
       where: { id },
-      select: { createdAt: true },
+      select: { createdAt: true, oneShot: true },
     });
     if (!med) {
       return apiError("Medication not found", 404);
@@ -76,26 +77,6 @@ export const PATCH = apiHandler(
     if (validFrom.getUTCFullYear() < 1900) {
       return apiError("validFrom must be a date after 1900", 422);
     }
-
-    // Corrected snapshot, shaped exactly like the POST path: daily
-    // recurrence at the (schema-deduped, sorted) times, window pulled
-    // to their min/max.
-    const times = parsed.data.timesOfDay;
-    const entry = toRevisionPayloadEntry({
-      timesOfDay: times,
-      windowStart: times[0],
-      windowEnd: times[times.length - 1],
-      daysOfWeek: null,
-      rrule: "FREQ=DAILY",
-      rollingIntervalDays: null,
-      scheduleType: "SCHEDULED",
-      cyclicOnWeeks: null,
-      cyclicOffWeeks: null,
-      doseWindows: null,
-      label: null,
-      dose: null,
-      reminderGraceMinutes: null,
-    });
 
     // Validate-then-write under the per-medication row lock — the same
     // serialisation as the sibling POST, so a concurrent era write can
@@ -117,6 +98,7 @@ export const PATCH = apiHandler(
           validUntil: true,
           // v1.37.0 — the pre-image the audit row carries.
           validFrom: true,
+          payload: true,
         },
       });
       if (!target || target.medicationId !== id) {
@@ -131,6 +113,22 @@ export const PATCH = apiHandler(
           ok: false as const,
           status: 409 as const,
           error: "This era has already been corrected",
+        };
+      }
+
+      // The phase keeps its rhythm, dose and label; only the period and,
+      // where the phase has one row to put them on, the times are corrected.
+      const payload = correctedRevisionPayload(
+        target.payload,
+        parsed.data.timesOfDay,
+        med,
+      );
+      if (payload === null) {
+        return {
+          ok: false as const,
+          status: 422 as const,
+          error: "The dose times of this era cannot be changed",
+          errorCode: REVISION_TIMES_NOT_EDITABLE,
         };
       }
 
@@ -193,13 +191,14 @@ export const PATCH = apiHandler(
           data: {
             validFrom,
             validUntil,
-            payload: [entry] as unknown as Prisma.InputJsonValue,
+            payload: payload as Prisma.InputJsonValue,
           },
           select: revisionSelect,
         });
         return {
           ok: true as const,
           revision,
+          payload,
           mode: "in_place" as const,
           previousBounds,
         };
@@ -213,7 +212,7 @@ export const PATCH = apiHandler(
           validFrom,
           validUntil,
           source: "MANUAL",
-          payload: [entry] as unknown as Prisma.InputJsonValue,
+          payload: payload as Prisma.InputJsonValue,
         },
         select: revisionSelect,
       });
@@ -224,13 +223,18 @@ export const PATCH = apiHandler(
       return {
         ok: true as const,
         revision,
+        payload,
         mode: "supersede" as const,
         previousBounds,
       };
     });
 
     if (!outcome.ok) {
-      return apiError(outcome.error, outcome.status);
+      return apiError(
+        outcome.error,
+        outcome.status,
+        outcome.errorCode ? { errorCode: outcome.errorCode } : undefined,
+      );
     }
 
     await auditLog("medication.schedule_revision.updated", {
@@ -286,14 +290,7 @@ export const PATCH = apiHandler(
       validFrom: outcome.revision.validFrom.toISOString(),
       validUntil: outcome.revision.validUntil.toISOString(),
       source: outcome.revision.source,
-      entries: [
-        {
-          timesOfDay: times,
-          label: null,
-          dose: null,
-          scheduleType: "SCHEDULED",
-        },
-      ],
+      entries: summariseRevisionEntries(outcome.payload),
     });
   },
 );

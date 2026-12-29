@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { MeasurementSource } from "@/generated/prisma/client";
+
 import { pickCanonicalSourceRows } from "../source-priority";
 
 /**
@@ -42,6 +44,62 @@ describe("pickCanonicalSourceRows — single-axis cumulative-metric picker", () 
     const out = pickCanonicalSourceRows(rows, "steps", null, isoDayKey);
     expect(out.canonicalRows).toHaveLength(2);
     expect(out.pickedByDay.get("2026-05-12")).toBe("WITHINGS");
+  });
+
+  it("passes over a source whose day adds up to 0 while another counted", () => {
+    const at = (day: string, source: MeasurementSource, value: number) => ({
+      measuredAt: new Date(`${day}T12:00:00Z`),
+      source,
+      ingestTokenId: null,
+      externalId: null,
+      value,
+    });
+    const rows = [
+      // The phone lay at home and says 0; the watch counted.
+      at("2026-05-12", "APPLE_HEALTH", 0),
+      at("2026-05-12", "GARMIN", 8_000),
+      // One reading of 0 among others is no empty day.
+      at("2026-05-13", "APPLE_HEALTH", 0),
+      at("2026-05-13", "APPLE_HEALTH", 300),
+      at("2026-05-13", "GARMIN", 8_000),
+      // Nobody counted anything: the ladder decides.
+      at("2026-05-14", "GARMIN", 0),
+      at("2026-05-14", "APPLE_HEALTH", 0),
+    ];
+    const { pickedByDay } = pickCanonicalSourceRows(
+      rows,
+      "steps",
+      null,
+      isoDayKey,
+    );
+    expect([...pickedByDay.values()]).toEqual([
+      "GARMIN",
+      "APPLE_HEALTH",
+      "APPLE_HEALTH",
+    ]);
+    // The ladder's source is empty and two others beside it counted: one of
+    // them, by name, and never their sum (the order the SQL readers use).
+    const beside = pickCanonicalSourceRows(
+      [
+        at("2026-05-15", "APPLE_HEALTH", 0),
+        at("2026-05-15", "NIGHTSCOUT", 5_000),
+        at("2026-05-15", "IMPORT", 4_000),
+      ],
+      "steps",
+      null,
+      isoDayKey,
+    );
+    expect(beside.canonicalRows.map((row) => row.value)).toEqual([4_000]);
+    expect(beside.pickedByDay.get("2026-05-15")).toBe("IMPORT");
+    // A 0 of a type that is not summed is a reading like any other.
+    expect(
+      pickCanonicalSourceRows(
+        [at("2026-05-12", "WITHINGS", 0), at("2026-05-12", "APPLE_HEALTH", 80)],
+        "weight",
+        null,
+        isoDayKey,
+      ).pickedByDay.get("2026-05-12"),
+    ).toBe("WITHINGS");
   });
 
   it("picks APPLE_HEALTH over WITHINGS for cumulative steps (default priority)", () => {

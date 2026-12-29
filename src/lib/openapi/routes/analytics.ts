@@ -60,7 +60,12 @@ const trendSlope = z
 const dataSummary = z
   .object({
     count: z.number().int(),
-    latest: z.number().nullable(),
+    latest: z
+      .number()
+      .nullable()
+      .describe(
+        "The headline value: of the newest day, the reading of the source the person's order puts first. For a summed type (steps, energy, distance) the total of the newest local day, today's still running, the last entry of `dayTotals` on the series.",
+      ),
     min: z.number().nullable(),
     max: z.number().nullable(),
     mean: z.number().nullable(),
@@ -70,7 +75,12 @@ const dataSummary = z
       .describe(
         "50th percentile over the trailing 90 days on this route (the SQL summaries path fixes that window). Linear-interpolated midpoint.",
       ),
-    avg7: z.number().nullable(),
+    avg7: z
+      .number()
+      .nullable()
+      .describe(
+        "Mean of the trailing seven days. A summed type is averaged per day, over the local days that have ended; so are `avg30`, `avg30LastMonth` and `avg30LastYear`.",
+      ),
     avg30: z.number().nullable(),
     slope7: trendSlope.nullable(),
     slope30: trendSlope.nullable(),
@@ -86,7 +96,7 @@ const dataSummary = z
       .nullable()
       .optional()
       .describe(
-        "Mean over the 30-day window that ended 365 days ago. Populated only for types whose WEEK/MONTH/YEAR rollup tier reaches that far back; null otherwise, which is not the same as 'the year-ago window was empty'.",
+        "Mean over the 30-day window that ended 365 days ago. A summed type is averaged over that window's local day totals, any other type over its daily rollups; null when there is none, so for the latter null is not the same as 'the year-ago window was empty'.",
       ),
   })
   .meta({

@@ -186,6 +186,7 @@ function queriesFor(
         { kind: "bloodPressure" },
         { kind: "sleep" },
         { kind: "glucose" },
+        { kind: "steps" },
       ];
     case "/api/medications/intake":
       return [{ scope: "today" }, { scope: "compliance" }];

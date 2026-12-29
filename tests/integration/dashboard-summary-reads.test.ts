@@ -61,14 +61,12 @@ function legacyLatestEver(userId: string): Promise<LatestEverRow[]> {
 /** The pre-v1.38.5 sparkline read, without the `type` predicate. */
 function legacySparkBuckets(userId: string): Promise<SparklineRow[]> {
   return getPrismaClient().$queryRaw<SparklineRow[]>`
-    SELECT type, bucket_start, mean, count, sum_value
+    SELECT type, bucket_start, value
     FROM (
       SELECT
         r."type"                                  AS type,
         r."bucket_start"                          AS bucket_start,
-        r."mean"::double precision                AS mean,
-        r."count"::int                            AS count,
-        r."sum_value"::double precision           AS sum_value,
+        r."mean"::double precision                AS value,
         ROW_NUMBER() OVER (
           PARTITION BY r."type"
           ORDER BY r."bucket_start" DESC
@@ -219,10 +217,18 @@ describe("dashboard summary reads — parity with the pre-v1.38.5 SQL", () => {
       readSparkBuckets(getPrismaClient(), userId, TYPES, SPARK_DAYS, null),
     ]);
 
-    expect(shipped).toEqual(legacy);
+    // A summed type's points are its local days' totals, not rollup buckets
+    // (`steps-day-one-rule.test.ts`): here one live reading a day.
+    const steps = (row: SparklineRow) => row.type === "ACTIVITY_STEPS";
+    expect(shipped.filter((row) => !steps(row))).toEqual(
+      legacy.filter((row) => !steps(row)),
+    );
+    expect(shipped.filter(steps).map((row) => row.value)).toEqual([
+      85, 86, 87, 88, 89, 90, 91,
+    ]);
     // Five types × the trailing SPARK_DAYS buckets, and nothing coarser.
     expect(shipped.length).toBe(5 * SPARK_DAYS);
-    expect(shipped.every((r) => r.mean < 1000)).toBe(true);
+    expect(shipped.every((r) => r.value < 1000)).toBe(true);
   });
 
   it("orders both reads the way the callers' per-type maps expect", async () => {

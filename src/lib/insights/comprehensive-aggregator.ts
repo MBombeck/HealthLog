@@ -128,6 +128,7 @@ import {
   readCanonicalWindow,
   type CanonicalWindowRow,
 } from "@/lib/analytics/canonical-window";
+import { averageFinishedDays } from "@/lib/measurements/cumulative-day-totals";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import {
   SESSION_DAY_FRAME,
@@ -259,6 +260,8 @@ export async function buildComprehensiveAggregate(
   const result = isFullyCovered(coverage)
     ? await buildFromRollups(userId, now, ninetyDaysAgo, timings)
     : await buildFromLiveAggregate(userId, now, ninetyDaysAgo, timings);
+  // A step-like total is averaged per finished day, as on the tile.
+  await averageFinishedDays(userId, result.summaries, now);
 
   annotate({ meta: timings });
   return result;

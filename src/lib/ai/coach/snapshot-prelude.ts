@@ -273,6 +273,7 @@ export function resolveSnapshotCutoffs(
  * their rows per day and per week, and an average of raw steps rows is a
  * mean chunk, not a day's steps. Two sources of one day are never added.
  * When the cap cut a cumulative type, its oldest day is partial and left out.
+ * The first day is a whole one, though `cutoff` lies at the clock's hour.
  *
  * One statement for all measurement types, each type read newest-first up to
  * its own cap (`readNewestRowsPerType`), so a dense stream cannot push a
@@ -328,6 +329,8 @@ export async function readSnapshotMeasurementRows(
     for (const day of dayValueReadings(type, list, timeZone, priorityJson, {
       capped: cappedTypes.includes(type) && !isSourceRankedType(type),
     })) {
+      // A first day whose counted source wrote only before the window opened.
+      if (day.measuredAt < cutoff) continue;
       out.push({ type, ...day, glucoseContext: null });
     }
   }

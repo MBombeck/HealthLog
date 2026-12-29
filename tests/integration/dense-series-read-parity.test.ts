@@ -268,7 +268,12 @@ describe("dense-series read parity", () => {
             readDenseSeries(args),
             legacyDenseSeries({
               ...args,
-              seriesRows: seriesRowsFrom(priorityJson, type, since),
+              seriesRows: seriesRowsFrom(
+                priorityJson,
+                type,
+                since,
+                "Europe/Berlin",
+              ),
             }),
           ]);
           expect(before.bucketRows.length).toBeGreaterThan(10);
@@ -305,7 +310,7 @@ describe("dense-series read parity", () => {
       readDenseSeries({ ...args, priorityJson: null }),
       legacyDenseSeries({
         ...args,
-        seriesRows: seriesRowsFrom(null, "PULSE", since),
+        seriesRows: seriesRowsFrom(null, "PULSE", since, "Europe/Berlin"),
       }),
     ]);
     expect(now).toEqual(before);

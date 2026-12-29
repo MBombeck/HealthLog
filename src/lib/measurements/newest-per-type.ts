@@ -35,7 +35,9 @@
  * series) passes `ladder`: each local day of a type with a source ladder keeps
  * only the rows of the source the person's order puts first
  * (`narrowToSourceLadder`). The headline (`readLatestCanonical`) cuts UTC
- * days, so a reading near local midnight can fall on another day here.
+ * days, so a reading near local midnight can fall on another day here. A
+ * summed type's first day is then read whole, from before `since`: a day total
+ * added up from the clock's hour is a part of a day (`wholeDaysFrom`).
  */
 import { prisma } from "@/lib/db";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
@@ -46,7 +48,11 @@ import {
   keepOneExternalWriterPerHour,
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
-import { readingDayKeyIn } from "@/lib/tz/reading-zone";
+import {
+  READING_DAY_REACH_MS,
+  readingDayKeyIn,
+  wholeDaysFrom,
+} from "@/lib/tz/reading-zone";
 import {
   Prisma,
   type GlucoseContext,
@@ -104,7 +110,14 @@ export async function readNewestRowsPerType(
       );
     }
   }
-  const since = options.since ?? null;
+  const { ladder } = options;
+  const windowStart = options.since ?? null;
+  const readsWholeDays =
+    ladder !== undefined && distinct.some(isCumulativeDaySumType);
+  const since =
+    windowStart && readsWholeDays
+      ? new Date(windowStart.getTime() - READING_DAY_REACH_MS)
+      : windowStart;
   // With a total, each row's rank within its type orders the cut, and the
   // count per type says whether the cut reached it.
   const fairShare = totalCap !== undefined;
@@ -163,7 +176,7 @@ export async function readNewestRowsPerType(
 
   const kept = new Map<string, number>();
   const read = new Map<string, number>();
-  const rows = raw.map((r) => {
+  const fetched = raw.map((r) => {
     kept.set(r.type, (kept.get(r.type) ?? 0) + 1);
     read.set(r.type, Number(r.read));
     return {
@@ -179,12 +192,23 @@ export async function readNewestRowsPerType(
       timeZone: r.time_zone,
     };
   });
-  // Capped: the type filled its own cap, or the total cut it short.
+  const rows =
+    windowStart && ladder && readsWholeDays
+      ? firstDayWhole(fetched, windowStart, ladder.timeZone)
+      : fetched;
+  // Capped: the type filled its own cap, or the total cut it short. When its
+  // oldest row lies before the window, the cut took nothing from the window.
+  const oldest = new Map<string, NewestPerTypeRow>();
+  for (const row of fetched) {
+    if (!oldest.has(row.type)) oldest.set(row.type, row);
+  }
+  const inWindow = new Set(rows);
   const cappedTypes = distinct.filter((t) => {
     const n = kept.get(t) ?? 0;
-    return n >= perTypeCap || n < (read.get(t) ?? 0);
+    const cut = n >= perTypeCap || n < (read.get(t) ?? 0);
+    const first = oldest.get(t);
+    return cut && (first === undefined || inWindow.has(first));
   });
-  const { ladder } = options;
   return {
     rows: ladder
       ? narrowToSourceLadder(
@@ -201,6 +225,28 @@ export async function readNewestRowsPerType(
 export interface SourceLadder {
   priorityJson: unknown;
   timeZone: string;
+}
+
+/** Summed types by whole days, every other type from `windowStart` on. */
+function firstDayWhole(
+  rows: readonly NewestPerTypeRow[],
+  windowStart: Date,
+  timeZone: string,
+): NewestPerTypeRow[] {
+  const summed = new Map<string, NewestPerTypeRow[]>();
+  for (const row of rows) {
+    if (!isCumulativeDaySumType(row.type)) continue;
+    const list = summed.get(row.type);
+    if (list) list.push(row);
+    else summed.set(row.type, [row]);
+  }
+  const whole = new Set<NewestPerTypeRow>();
+  for (const list of summed.values()) {
+    for (const row of wholeDaysFrom(list, windowStart, timeZone)) {
+      whole.add(row);
+    }
+  }
+  return rows.filter((row) => row.measuredAt >= windowStart || whole.has(row));
 }
 
 /**
