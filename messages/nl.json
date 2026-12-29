@@ -16023,6 +16023,10 @@
     "relayConsentMissing": "Een medicijn heeft een Live Activity, maar de relay mist de toestemming van deze iPhone."
   },
   "serverText": {
+    "alreadyCreated": {
+      "shareLink": "Er is al een link gemaakt, maar het adres kan niet meer worden getoond. Laad de lijst opnieuw en trek de link in als je die niet nodig hebt.",
+      "token": "Er is al een token gemaakt, maar het kan niet meer worden getoond. Laad de lijst opnieuw en trek het token in als je het niet nodig hebt."
+    },
     "alerts": {
       "bmiBelowNormal": {
         "title": "BMI onder het normale bereik",

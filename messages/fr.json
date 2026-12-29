@@ -16023,6 +16023,10 @@
     "relayConsentMissing": "Un médicament a une Activité en direct, mais le relais a perdu l'accord de cet iPhone."
   },
   "serverText": {
+    "alreadyCreated": {
+      "shareLink": "Un lien a déjà été créé, mais son adresse ne peut plus être affichée. Rechargez la liste et révoquez le lien si vous n’en avez pas besoin.",
+      "token": "Un jeton a déjà été créé, mais il ne peut plus être affiché. Rechargez la liste et révoquez le jeton si vous n’en avez pas besoin."
+    },
     "alerts": {
       "bmiBelowNormal": {
         "title": "IMC en dessous de la normale",

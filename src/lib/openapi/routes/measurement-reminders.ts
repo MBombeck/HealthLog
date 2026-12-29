@@ -165,10 +165,11 @@ export const measurementReminderPaths: NonNullable<ZodOpenApiObject["paths"]> =
     },
     "/api/measurement-reminders/{id}/satisfy": {
       post: {
+        parameters: [idempotencyKeyParameter],
         tags: ["MeasurementReminders"],
         summary: "Mark a Vorsorge reminder done (v1.17.1)",
         description:
-          "Manual 'Erledigt': stamps lastSatisfiedAt = now and recomputes nextDueAt past now. Free-text reminders resolve only through this path; typed reminders also auto-resolve in the cron when a matching reading lands.",
+          "Manual 'Erledigt': stamps lastSatisfiedAt = now and recomputes nextDueAt past now. Free-text reminders resolve only through this path; typed reminders also auto-resolve in the cron when a matching reading lands. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.",
         requestParams: { path: z.object({ id: z.string() }) },
         responses: {
           ...recordRefusal(),
@@ -187,7 +188,7 @@ export const measurementReminderPaths: NonNullable<ZodOpenApiObject["paths"]> =
           ...stdResponses,
           "409": {
             description:
-              "A screening reminder resolves from a completed check-in and cannot be closed by hand.",
+              "A screening reminder resolves from a completed check-in and cannot be closed by hand, or a request with this `Idempotency-Key` is still in progress (`X-Idempotent-Replay: false`; retry shortly).",
             content: { "application/json": { schema: errorEnvelope } },
           },
         },
@@ -195,10 +196,11 @@ export const measurementReminderPaths: NonNullable<ZodOpenApiObject["paths"]> =
     },
     "/api/measurement-reminders/{id}/complete": {
       post: {
+        parameters: [idempotencyKeyParameter],
         tags: ["MeasurementReminders"],
         summary: "Complete a Vorsorge reminder (v1.18.6)",
         description:
-          "Explicit user-action completion (iOS #23): the app marks a reminder done server-side instead of only dismissing it locally. Routes through the same satisfaction primitive as the cron auto-resolve — stamps lastSatisfiedAt = now, re-anchors nextDueAt, fires no notification. Idempotent: completing an already-completed / auto-satisfied reminder returns 200 with completed=false. Owner-scoped.",
+          "Explicit user-action completion (iOS #23): the app marks a reminder done server-side instead of only dismissing it locally. Routes through the same satisfaction primitive as the cron auto-resolve — stamps lastSatisfiedAt = now, re-anchors nextDueAt, fires no notification. Idempotent: completing an already-completed / auto-satisfied reminder returns 200 with completed=false. Owner-scoped. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.",
         requestParams: { path: z.object({ id: z.string() }) },
         responses: {
           ...recordRefusal(),
@@ -218,7 +220,7 @@ export const measurementReminderPaths: NonNullable<ZodOpenApiObject["paths"]> =
           ...stdResponses,
           "409": {
             description:
-              "A screening reminder resolves from a completed check-in and cannot be closed by hand.",
+              "A screening reminder resolves from a completed check-in and cannot be closed by hand, or a request with this `Idempotency-Key` is still in progress (`X-Idempotent-Replay: false`; retry shortly).",
             content: { "application/json": { schema: errorEnvelope } },
           },
         },
@@ -226,12 +228,14 @@ export const measurementReminderPaths: NonNullable<ZodOpenApiObject["paths"]> =
     },
     "/api/measurement-reminders/{id}/skip": {
       post: {
+        parameters: [idempotencyKeyParameter],
         tags: ["MeasurementReminders"],
         summary: "Skip the current due cycle (v1.37.20)",
         description:
-          "Honestly skips the current due cycle — no body; the skip instant is the server clock. The interval restarts from the skip (rolling: skip + N days at the notify hour; rrule: next occurrence strictly after the skip), lastSkippedAt is stamped, skipCount incremented, any snooze cleared, and a SKIPPED row lands in the completion ledger. lastSatisfiedAt is never touched: a skip is not a completion. Screening reminders are skippable (the satisfy-side 409 guards claimed fulfilment; a skip claims the opposite). Owner-scoped; an appointment (encounter) reminder 404s.",
+          "Honestly skips the current due cycle — no body; the skip instant is the server clock. The interval restarts from the skip (rolling: skip + N days at the notify hour; rrule: next occurrence strictly after the skip), lastSkippedAt is stamped, skipCount incremented, any snooze cleared, and a SKIPPED row lands in the completion ledger. lastSatisfiedAt is never touched: a skip is not a completion. Screening reminders are skippable (the satisfy-side 409 guards claimed fulfilment; a skip claims the opposite). Owner-scoped; an appointment (encounter) reminder 404s. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.",
         requestParams: { path: z.object({ id: z.string() }) },
         responses: {
+          ...idempotentWrite(),
           ...recordRefusal(),
           "200": {
             description:

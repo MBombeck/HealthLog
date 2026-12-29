@@ -16023,6 +16023,10 @@
     "relayConsentMissing": "Ein Medikament hat eine Live-Aktivität, aber dem Relay fehlt die Zustimmung des iPhones."
   },
   "serverText": {
+    "alreadyCreated": {
+      "shareLink": "Es ist schon ein Link entstanden, seine Adresse lässt sich aber nicht mehr anzeigen. Lade die Liste neu und widerrufe den Link, wenn du ihn nicht brauchst.",
+      "token": "Es ist schon ein Token entstanden, es lässt sich aber nicht mehr anzeigen. Lade die Liste neu und widerrufe das Token, wenn du es nicht brauchst."
+    },
     "alerts": {
       "bmiBelowNormal": {
         "title": "BMI unter dem Normalbereich",

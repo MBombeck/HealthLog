@@ -116,6 +116,7 @@ export const SERVER_FEATURES = [
   "mental-health.wording",
   "medication.dose-history-earlier-slots",
   "health-connect.pair-link",
+  "mutations.create-retry",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -340,4 +341,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/nutrients/batch accepts an optional computedAt (ISO 8601) per entry; a day total computed earlier than the stored one answers skipped with reason stale, and without computedAt the last write wins.",
   "nutrients.replaces":
     "POST /api/nutrients/batch accepts an optional replaces per entry: the total this device last sent for the day, a list of up to four when an answer got lost and either may be stored, or null when it never sent one. An entry lower than the stored total answers skipped with reason lower_than_stored unless the stored one equals one of them; settled for the device, which neither sends it again nor remembers it as sent. Without the field the last write wins and the reason never comes.",
+  "mutations.create-retry":
+    "These ten writes honour Idempotency-Key: POST /api/mood/tags/custom, POST /api/mood/tags/groups, POST /api/seizures/types, POST /api/coach/reminders, POST /api/coach/suggested-actions, POST /api/environment/travel, POST /api/managed-profiles, POST /api/measurement-reminders/{id}/satisfy, POST /api/measurement-reminders/{id}/complete and POST /api/measurement-reminders/{id}/skip. A repeat with the same key and body within 24 hours writes nothing and gets the first answer again, with X-Idempotent-Replay: true; a different body is a new write; while the first request still runs the repeat answers 409 with X-Idempotent-Replay: false. One key per action of the person, kept over its retries: the three reminder actions have no body, so a key per reminder would swallow the next real one. Two creates behave differently, because their answer holds a secret that is never stored: a repeat of POST /api/share-links or POST /api/mcp/tokens creates nothing and answers 409 idempotency.already_created with meta.id, the row that exists, and X-Idempotent-Replay: true; do not send it again, load the list.",
 };

@@ -357,6 +357,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "health-connect.pair.invalid",
     ],
     http: [...new Set(Object.values(DEFAULT_ERROR_CODES))].sort(),
+    idempotency: ["idempotency.already_created"],
     illness: [
       "illness.day-log.invalid",
       "illness.disabled",

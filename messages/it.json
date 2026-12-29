@@ -16023,6 +16023,10 @@
     "relayConsentMissing": "Un farmaco ha un'Attività Live, ma il relay ha perso il consenso di questo iPhone."
   },
   "serverText": {
+    "alreadyCreated": {
+      "shareLink": "È già stato creato un link, ma il suo indirizzo non può più essere mostrato. Ricarica l’elenco e revoca il link se non ti serve.",
+      "token": "È già stato creato un token, ma non può più essere mostrato. Ricarica l’elenco e revoca il token se non ti serve."
+    },
     "alerts": {
       "bmiBelowNormal": {
         "title": "IMC sotto l’intervallo normale",

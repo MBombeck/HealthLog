@@ -7,6 +7,7 @@ import {
 } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
+import { withIdempotency } from "@/lib/idempotency";
 import { auditLog } from "@/lib/auth/audit";
 import { createManagedProfile } from "@/lib/managed-profiles/create";
 import { toManagedProfileView } from "@/lib/managed-profiles/lifecycle";
@@ -30,9 +31,15 @@ const CREATE_WINDOW_MS = 60 * 60 * 1000;
 /**
  * Create a record a Guardian administers. This deliberately uses the
  * cookie-only fresh-MFA gate: a Bearer token cannot mint a credential-less
- * person and persistent management relationship.
+ * person and persistent management relationship. A repeat under the same
+ * `Idempotency-Key` is answered from the stored first answer, ahead of that
+ * gate: it creates nothing and returns only the profile this caller made.
  */
-export const POST = apiHandler(async (request: NextRequest) => {
+export const POST = apiHandler(
+  withIdempotency<[NextRequest]>(postManagedProfile),
+);
+
+async function postManagedProfile(request: NextRequest): Promise<Response> {
   const { user } = await requireFreshMfa(MFA_STEP_UP_MAX_AGE_SECONDS);
   // Before the body is read, exactly as the guardian route does it: the cheap
   // refusal comes first so a flood costs a bucket lookup rather than a parse.
@@ -73,4 +80,4 @@ export const POST = apiHandler(async (request: NextRequest) => {
   });
 
   return apiSuccess(toManagedProfileView(profile), 201);
-});
+}

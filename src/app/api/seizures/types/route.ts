@@ -16,6 +16,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
+import { withIdempotency } from "@/lib/idempotency";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -51,7 +52,9 @@ export const GET = apiHandler(async () => {
   return apiSuccess({ types });
 });
 
-export const POST = apiHandler(async (request: NextRequest) => {
+export const POST = apiHandler(withIdempotency<[NextRequest]>(postSeizureType));
+
+async function postSeizureType(request: NextRequest): Promise<Response> {
   const { user } = await requireRecordAuth("manage", "illness");
 
   const gate = await requireSeizuresEnabled(user.id);
@@ -117,4 +120,4 @@ export const POST = apiHandler(async (request: NextRequest) => {
   });
 
   return apiSuccess(toSeizureTypeDTO(created), 201);
-});
+}

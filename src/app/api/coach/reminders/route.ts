@@ -24,6 +24,7 @@
 import { apiHandler, requireAuth, requireRecordAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, returnAllZodIssues } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
+import { withIdempotency } from "@/lib/idempotency";
 import { annotate } from "@/lib/logging/context";
 import { prisma } from "@/lib/db";
 import { requireModuleEnabled } from "@/lib/modules/gate";
@@ -128,7 +129,9 @@ export const GET = apiHandler(async (req: Request) => {
   return apiSuccess({ reminders });
 });
 
-export const POST = apiHandler(async (req: Request) => {
+export const POST = apiHandler(withIdempotency<[Request]>(postReminder));
+
+async function postReminder(req: Request): Promise<Response> {
   // Deliberately still bare, so it refuses under a switch. Writing into
   // somebody else's Coach memory is not adding a reading to their record: the
   // note is what the Coach reads back to the OWNER in their own conversation,
@@ -208,7 +211,7 @@ export const POST = apiHandler(async (req: Request) => {
     { reminder: toDto(created as ReminderRow, parsed.data.note) },
     201,
   );
-});
+}
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

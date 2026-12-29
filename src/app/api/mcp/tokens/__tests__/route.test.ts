@@ -203,6 +203,7 @@ describe("POST /api/mcp/tokens — scope minting", () => {
     expect(res.status).toBe(201);
     expect(issueApiToken).toHaveBeenCalledWith(
       expect.objectContaining({ permissions: ["health:read"] }),
+      prisma,
     );
   });
 
@@ -213,6 +214,7 @@ describe("POST /api/mcp/tokens — scope minting", () => {
       expect.objectContaining({
         permissions: ["health:read", "health:write"],
       }),
+      prisma,
     );
   });
 
