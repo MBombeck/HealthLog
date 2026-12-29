@@ -81,7 +81,7 @@ function callArgs(src: string, names: readonly string[]): string[] {
 function scopesIn(src: string): string[] {
   return callArgs(src, ["requireAuth", "requireRecordAuth"]).flatMap((args) => [
     ...(args.match(/\b[A-Z][A-Z_]*_SCOPE\b|\bSCOPE_[A-Z_]+\b/g) ?? []),
-    ...(args.match(/["'`][a-z][\w-]*(?::[^\s"'`]+)+["'`]/g) ?? []),
+    ...(args.match(/["'`][a-z][\w-]*:[^\s"'`]+["'`]/g) ?? []),
   ]);
 }
 
