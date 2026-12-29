@@ -21,6 +21,7 @@ const sampleTokens = [
     expiresAt: null,
     createdAt: "2026-05-01T08:00:00Z",
     revoked: false,
+    state: "active",
   },
   {
     id: "tok-revoked",
@@ -30,6 +31,7 @@ const sampleTokens = [
     expiresAt: null,
     createdAt: "2026-04-20T08:00:00Z",
     revoked: true,
+    state: "revoked",
   },
 ];
 

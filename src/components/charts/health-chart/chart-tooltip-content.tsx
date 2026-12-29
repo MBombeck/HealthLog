@@ -145,7 +145,7 @@ export function makeTooltipContent({
         Number.isFinite(compareValue)
       ) {
         rows.push({
-          name: `${item.name ?? dataKey} · ${t("comparison.tooltipPrior")}`,
+          name: `${item.name ?? dataKey}, ${t("comparison.tooltipPrior")}`,
           value: `${formatValue(compareValue)}${unitSuffix}`,
           color: item.color ?? "var(--chart-1)",
         });

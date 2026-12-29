@@ -459,7 +459,6 @@ export function MedicationDetailTabs({
         <TabsList
           // One row on a phone, scrolling sideways when a locale runs long.
           ref={scrollActiveTabIntoRow}
-          className="scroll-touch w-full max-w-full justify-start overflow-x-auto"
           aria-label={t("medications.detail.shell.tablistLabel")}
         >
           {availableTabs.map((slug) => (
@@ -467,7 +466,7 @@ export function MedicationDetailTabs({
               key={slug}
               value={slug}
               data-slot={`medication-tab-${slug}`}
-              className="flex-none max-sm:px-2"
+              className="max-sm:px-2"
             >
               {t(TAB_LABEL_KEYS[slug])}
             </TabsTrigger>
@@ -475,7 +474,7 @@ export function MedicationDetailTabs({
         </TabsList>
 
         {/* ÜBERSICHT */}
-        <TabsContent value="overview" className="space-y-6 pt-2">
+        <TabsContent value="overview" className="space-y-6">
           <div
             className={
               hasEfficacyTarget
@@ -541,7 +540,7 @@ export function MedicationDetailTabs({
 
         {/* WIRKUNG */}
         {hasEfficacyTarget && (
-          <TabsContent value="effect" className="space-y-6 pt-2">
+          <TabsContent value="effect" className="space-y-6">
             <EfficacyTab
               medicationId={id}
               active={activeTab === "effect"}
@@ -553,7 +552,7 @@ export function MedicationDetailTabs({
         )}
 
         {/* VERLAUF — the dose history (90 days) or the full intake list. */}
-        <TabsContent value="history" className="space-y-6 pt-2">
+        <TabsContent value="history" className="space-y-6">
           <div className="space-y-6" data-slot="medication-verlauf-section">
             {historyView === "recent" ? (
               <DoseHistoryLedger
@@ -578,7 +577,7 @@ export function MedicationDetailTabs({
 
         {/* INJEKTION — injectable routes only. */}
         {isInjectable && (
-          <TabsContent value="injection" className="space-y-6 pt-2">
+          <TabsContent value="injection" className="space-y-6">
             <TitrationTimeline medicationId={id} />
             {isGlp1 && (
               <div className="space-y-6">
@@ -598,7 +597,7 @@ export function MedicationDetailTabs({
         )}
 
         {/* EINSTELLUNGEN */}
-        <TabsContent value="settings" className="pt-2">
+        <TabsContent value="settings">
           <MedicationSettingsTab
             medication={medication}
             recordOnly={recordOnly}

@@ -11,8 +11,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
  *     one — including switching a visit already on file — and one action;
  *   - a history lists what the server sent, in the server's order, each row
  *     naming its body site with the side;
- *   - the body sites are offered as filter choices, with "All" pressed while
- *     nothing is filtered;
+ *   - the body sites are offered as one pill of the shared filter bar, at
+ *     rest while nothing is filtered;
  *   - a failed read is an error with a retry, never the empty state.
  *
  * Mutation checks (each run, each seen red):
@@ -169,7 +169,7 @@ describe("<ProceduresSection>", () => {
     expect(html.match(/Meniscus repair/g)).toHaveLength(1);
   });
 
-  it("offers every body site as a filter, with All pressed while nothing is filtered", () => {
+  it("offers the body sites as a filter pill, at rest while nothing is filtered", () => {
     const html = render({
       procedures: [
         procedure({ id: "p1", bodySite: "Knee", laterality: "LEFT" }),
@@ -178,12 +178,16 @@ describe("<ProceduresSection>", () => {
       total: 1,
     });
     expect(html).toContain('data-slot="procedures-filter"');
-    expect(html).toMatch(
-      /data-slot="procedures-site-all"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-slot="procedures-site-all"/,
+    const at = html.indexOf('data-slot="procedures-site"');
+    expect(at).toBeGreaterThan(-1);
+    const pillAt = html.indexOf('data-slot="filter-bar-pill"', at);
+    const pill = html.slice(
+      html.lastIndexOf("<", pillAt),
+      html.indexOf(">", pillAt) + 1,
     );
-    expect(html).toMatch(
-      /aria-pressed="false"[^>]*>Knee \(Left\)|data-slot="procedures-site"[^>]*aria-pressed="false"/,
-    );
+    expect(pill).toContain('aria-label="Body sites"');
+    expect(pill).toContain('data-active="false"');
+    expect(html).toContain('id="procedures-search"');
   });
 
   it("keeps the filter when nothing matches, and offers to clear it", () => {

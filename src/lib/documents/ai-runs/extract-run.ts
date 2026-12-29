@@ -56,11 +56,14 @@ import {
   pdfRenderFailed,
   readerBusyFailure,
   runFailure,
+  providerReadFailure,
   unreadableDocument,
   type DocumentTextPick,
   type DocumentVisionPick,
   type RunOrigin,
+  readWasStopped,
 } from "./run-support";
+import { RUN_STOPPED } from "./store";
 import {
   AI_RUN_ERROR_CODES,
   type AiRunBudget,
@@ -284,6 +287,7 @@ export async function executeDocumentExtract(args: {
     userId,
     budget,
     servedBy,
+    { stillWanted: origin.stillWanted },
   );
   // A miss before any provider dispatch: the reservation and the slot go back.
   const refused = async (outcome: AiRunOutcome<never>) => {
@@ -330,9 +334,10 @@ export async function executeDocumentExtract(args: {
       action: { name: "documents.inbound.extractFailed" },
       meta: { reason: "provider_error", mode: input.mode },
     });
-    return unreadableDocument(false);
+    return providerReadFailure(err, unreadableDocument(false));
   }
   await settle(true);
+  if (await readWasStopped(origin)) return { ok: false, ...RUN_STOPPED };
   const incomplete = result.incomplete || plan.partial;
 
   let staged: StagedDocument;

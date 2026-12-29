@@ -47,6 +47,7 @@ import {
   type TreatmentSeriesDraft,
 } from "./treatment-series-draft";
 import { TreatmentSeriesFields } from "./treatment-series-fields";
+import { undoAction } from "@/lib/undo-toast";
 import { TreatmentSeriesSessions } from "./treatment-series-sessions";
 import { useTodayKey } from "@/components/day/use-today-key";
 
@@ -218,9 +219,9 @@ export function TreatmentSeriesSheet({
                         onSuccess: () => {
                           onOpenChange(false);
                           toast.success(t("treatmentSeries.deleted"), {
-                            action: {
-                              label: t("common.undo"),
-                              onClick: () =>
+                            ...undoAction(
+                              t,
+                              () =>
                                 void restore.mutateAsync(id).catch((failure) =>
                                   showErrorToast(
                                     t("treatmentSeries.saveFailed"),
@@ -229,7 +230,7 @@ export function TreatmentSeriesSheet({
                                     },
                                   ),
                                 ),
-                            },
+                            ),
                           });
                         },
                         onError: (failure) =>

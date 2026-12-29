@@ -23,6 +23,9 @@
  *      summary that is to be stored marks the document PENDING while queued,
  *      READY when it lands and UNAVAILABLE when the run fails; a transient one
  *      leaves the state alone and never attaches to a stored one.
+ *   9. A stop ends every live read of the document: what the call in flight
+ *      still returns is thrown away, no failure is left behind, and nobody
+ *      else's stop reaches it (#1403).
  */
 import { Buffer } from "node:buffer";
 
@@ -124,6 +127,7 @@ vi.mock("@/lib/documents/auto-stage-labs", () => ({
 }));
 
 import { runDocumentAssist } from "@/lib/documents/assist";
+import { maybeAutoStageLabFacts } from "@/lib/documents/auto-stage-labs";
 import {
   runDocumentSummary,
   transcribeDocument,
@@ -276,6 +280,20 @@ async function poll(runId: string) {
   };
 }
 
+async function stop(runId: string) {
+  const { DELETE } = await import("@/app/api/ai-runs/[id]/route");
+  const res = await DELETE(
+    new Request(`http://localhost/api/ai-runs/${runId}`, {
+      method: "DELETE",
+    }) as never,
+    { params: Promise.resolve({ id: runId }) } as never,
+  );
+  return {
+    status: res.status,
+    body: (await res.json()) as Envelope<{ stopped: boolean } | null>,
+  };
+}
+
 async function work(runId: string) {
   const { runDocumentAiRun } = await import("@/lib/jobs/document-ai-run");
   return runDocumentAiRun(runId, Date.now() + 45 * 60_000);
@@ -292,6 +310,7 @@ beforeEach(async () => {
   vi.mocked(runDocumentSummary).mockClear();
   vi.mocked(runDocumentAssist).mockClear();
   vi.mocked(runInboundExtraction).mockClear();
+  vi.mocked(maybeAutoStageLabFacts).mockClear();
 });
 
 describe("Read with AI in the background", () => {
@@ -469,6 +488,121 @@ describe("whose run it is", () => {
 
     await signIn(owner.id);
     expect((await poll(runId)).status).toBe(200);
+  });
+});
+
+describe("stopping a read (#1403)", () => {
+  async function queuedIndex() {
+    const user = await makeUser();
+    await grantConsent(user.id);
+    const document = await storeDocument(user.id);
+    await signIn(user.id);
+    const queued = await postIndex(document.id, true);
+    const { runId } = queued.body.data as { runId: string };
+    return { user, document, runId };
+  }
+
+  it("throws the running call's answer away and writes nothing to the document", async () => {
+    const { document, runId } = await queuedIndex();
+    vi.mocked(transcribeDocument).mockImplementationOnce(async () => {
+      expect((await stop(runId)).body.data).toEqual({ stopped: true });
+      return { text: "Hemoglobin 13.9 g/dL reference range 12-16" };
+    });
+    expect(await work(runId)).toBe("failed");
+
+    expect((await poll(runId)).body.data).toMatchObject({
+      status: "FAILED",
+      result: null,
+      error: { code: "aiRuns.stopped", status: 409 },
+    });
+    const prisma = getPrismaClient();
+    expect(
+      await prisma.documentContentIndex.count({
+        where: { documentId: document.id },
+      }),
+    ).toBe(0);
+    expect(maybeAutoStageLabFacts).not.toHaveBeenCalled();
+    expect(
+      await prisma.inboundDocument.findUniqueOrThrow({
+        where: { id: document.id },
+        select: {
+          status: true,
+          lastIndexAttemptAt: true,
+          lastIndexOutcome: true,
+        },
+      }),
+    ).toEqual({
+      status: "STORED",
+      lastIndexAttemptAt: null,
+      lastIndexOutcome: null,
+    });
+    expect((await stop(runId)).body.data).toEqual({ stopped: false });
+  });
+
+  it("leaves no failure note when the call failed after the stop", async () => {
+    const { document, runId } = await queuedIndex();
+    vi.mocked(transcribeDocument).mockImplementationOnce(async () => {
+      await stop(runId);
+      throw new Error("provider down");
+    });
+    expect(await work(runId)).toBe("failed");
+    const prisma = getPrismaClient();
+    expect(await prisma.aiJobFailure.count()).toBe(0);
+    expect(
+      (
+        await prisma.inboundDocument.findUniqueOrThrow({
+          where: { id: document.id },
+        })
+      ).lastIndexOutcome,
+    ).toBeNull();
+  });
+
+  it("ends every live read of the document and hands their reservations back", async () => {
+    const { user, document, runId } = await queuedIndex();
+    const summary = await postDocumentAi(
+      document.id,
+      "summary?mode=summary&persist=true",
+      true,
+    );
+    const summaryRun = (summary.body.data as { runId: string }).runId;
+    expect((await summaryState(document.id)).state).toBe("PENDING");
+
+    expect((await stop(summaryRun)).body.data).toEqual({ stopped: true });
+    for (const id of [runId, summaryRun]) {
+      expect((await poll(id)).body.data).toMatchObject({
+        status: "FAILED",
+        error: { code: "aiRuns.stopped" },
+      });
+      expect(await work(id)).toBe("skipped");
+    }
+    expect(await summaryState(document.id)).toEqual({
+      state: "NONE",
+      stored: false,
+    });
+    expect((await documentDetail(document.id)).body.data).toMatchObject({
+      aiRun: null,
+    });
+    const { readDailySpend, buildDateKey } =
+      await import("@/lib/ai/coach/budget");
+    expect(
+      (await readDailySpend(user.id, await buildDateKey(user.id))).total,
+    ).toBe(0);
+  });
+
+  it("is a 404 for another account, whose stop changes nothing", async () => {
+    const { runId } = await queuedIndex();
+    const other = await makeUser();
+    await signIn(other.id);
+    const refused = await stop(runId);
+    expect(refused.status).toBe(404);
+    expect(refused.body.meta?.errorCode).toBe("aiRuns.notFound");
+    expect(
+      (
+        await getPrismaClient().documentAiRun.findUniqueOrThrow({
+          where: { id: runId },
+        })
+      ).status,
+    ).toBe("QUEUED");
   });
 });
 

@@ -26,9 +26,6 @@ const ALLOWED: Readonly<Record<string, string>> = {
     "the disable confirm asks for a current code and stays open until the server answers; both actions wear the destructive style",
 };
 
-/** Owned by the integration cards, which follow their own card kit. */
-const ALLOWED_PREFIXES: readonly string[] = ["integrations/"];
-
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -54,11 +51,7 @@ describe("settings confirm style", () => {
       .filter((rel) =>
         IMPORTS_ALERT_DIALOG.test(readFileSync(join(ROOT, rel), "utf8")),
       )
-      .filter(
-        (rel) =>
-          !(rel in ALLOWED) &&
-          !ALLOWED_PREFIXES.some((prefix) => rel.startsWith(prefix)),
-      );
+      .filter((rel) => !(rel in ALLOWED));
     expect(
       offenders,
       "Confirm a destructive act through ConfirmButton / ConfirmDialog, or list the file here with the reason",

@@ -221,9 +221,7 @@ export function MeasurementMaintenanceCard() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>
-                {t("admin.section.maintenance.cancel")}
-              </AlertDialogCancel>
+              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
               <AlertDialogAction onClick={() => start.mutate()}>
                 {t("admin.section.maintenance.confirm")}
               </AlertDialogAction>

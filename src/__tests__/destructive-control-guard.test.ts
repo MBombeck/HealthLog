@@ -155,20 +155,23 @@ const REGISTRY: DestructiveEntry[] = [
   {
     file: "components/settings/api-section.tsx",
     destroys: "an API token — revoked, and the secret is never shown again",
+    triggers: ["components/ui/row-menu.tsx"],
     recovery: "permanent",
     confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/mcp-section.tsx",
     destroys: "an MCP client grant or an MCP token",
+    triggers: ["components/ui/row-menu.tsx"],
     recovery: "permanent",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/sharing-section.tsx",
     destroys: "a clinician share link — the URL stays dead once revoked",
+    triggers: ["components/ui/row-menu.tsx"],
     recovery: "permanent",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/account-section/avatar-section.tsx",
@@ -220,11 +223,11 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/insights/coach-panel/use-coach-facts.ts",
     destroys: "one remembered Coach fact",
     triggers: [
-      "components/settings/coach-memory-section.tsx",
+      "components/ui/row-menu.tsx",
       "components/insights/coach-panel/memory-note.tsx",
     ],
     recovery: "tombstoned-no-restore",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
     unconfirmed: [
       {
         control: "Undo on the memory note under an answer — memory-note.tsx",
@@ -234,11 +237,24 @@ const REGISTRY: DestructiveEntry[] = [
     ],
   },
   {
+    file: "components/documents/use-stop-document-read.ts",
+    destroys: "nothing stored: a background AI read of a document, in flight",
+    recovery: "restorable",
+    confirm: [],
+    unconfirmed: [
+      {
+        control: "Stop reading in the document's menu — detail-sections.tsx",
+        reason:
+          "It ends work, not data: the file, its index and its facts stay as they are, and Read with AI starts the same read again. A question in front of it would let the model go on while the person answers.",
+      },
+    ],
+  },
+  {
     file: "hooks/use-coach-reminders.ts",
     destroys: "a Coach reminder",
-    triggers: ["components/settings/coach-reminders-section.tsx"],
+    triggers: ["components/ui/row-menu.tsx"],
     recovery: "tombstoned-no-restore",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "hooks/use-coach-plans.ts",
@@ -317,7 +333,10 @@ const REGISTRY: DestructiveEntry[] = [
   },
   {
     file: "components/settings/dashboard-layout/use-dashboard-layout-draft.ts",
-    triggers: ["components/settings/dashboard-layout-section.tsx"],
+    triggers: [
+      "components/settings/dashboard-layout-section.tsx",
+      "components/settings/_arrange-actions.tsx",
+    ],
     destroys:
       "the dashboard arrangement: tile order, hidden tiles, ring choice",
     recovery: "permanent",
@@ -325,6 +344,7 @@ const REGISTRY: DestructiveEntry[] = [
   },
   {
     file: "components/insights/insights-edit-mode.tsx",
+    triggers: ["components/settings/_arrange-actions.tsx"],
     destroys: "the Insights overview arrangement: section order and visibility",
     recovery: "permanent",
     confirm: ["ConfirmButton"],
@@ -405,7 +425,7 @@ const REGISTRY: DestructiveEntry[] = [
     destroys: "an illness episode with its day logs and notes",
     triggers: ["components/illness/episode-menu.tsx"],
     recovery: "restorable",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/symptoms/use-symptoms.ts",
@@ -485,13 +505,15 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/labs/biomarker-header-actions.tsx",
     destroys: "a biomarker AND every lab reading recorded against it",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    triggers: ["components/ui/row-menu.tsx"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/custom-metrics/custom-metric-detail.tsx",
     destroys: "a custom metric definition",
     recovery: "tombstoned-no-restore",
-    confirm: ["DeleteButton"],
+    triggers: ["components/ui/row-menu.tsx"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/custom-metrics/custom-metric-history-list.tsx",
@@ -653,7 +675,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/medications/side-effects-section.tsx",
     destroys: "one side-effect log entry",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/medications/sections/inventory-section.tsx",
@@ -665,7 +687,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/medications/scheduling/schedule-history-timeline.tsx",
     destroys: "one schedule revision, re-segmenting the dosing history",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/medications/use-medication-categories.ts",
@@ -823,7 +845,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/admin/invite-tokens-section.tsx",
     destroys: "an unredeemed invite token — the link stays dead",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/admin/user-management-section.tsx",
@@ -893,7 +915,7 @@ const REGISTRY: DestructiveEntry[] = [
     destroys:
       "the stored Paperless-ngx or Papra address and API token; documents already imported stay in the vault — reconnecting means typing the token again",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmButton"],
   },
   {
     file: "components/settings/integrations/document-folders-card.tsx",

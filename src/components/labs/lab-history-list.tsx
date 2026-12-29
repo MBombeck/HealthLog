@@ -53,6 +53,7 @@ import {
 import type { LabResultDto } from "./types";
 import { LabDayLink, useLabDate, useLabNumber } from "./use-lab-format";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
+import { undoAction } from "@/lib/undo-toast";
 import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
@@ -159,10 +160,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
     onSuccess: (_data, id) => {
       invalidate();
       toast.success(t("labs.deletedToast"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () => void restore(id),
-        },
+        ...undoAction(t, () => void restore(id)),
       });
     },
     onError: (failure) =>

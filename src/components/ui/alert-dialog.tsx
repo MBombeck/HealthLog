@@ -45,25 +45,60 @@ function AlertDialogOverlay({
   );
 }
 
-function AlertDialogContent({
+/**
+ * The control a question was raised from. A menu item is gone once the
+ * question stands, so its place is the menu's button.
+ */
+function askingControl(): HTMLElement | null {
+  const active = document.activeElement;
+  const button = active
+    ?.closest('[role="menu"]')
+    ?.getAttribute("aria-labelledby");
+  const control = (button && document.getElementById(button)) || active;
+  return control instanceof HTMLElement && control !== document.body
+    ? control
+    : null;
+}
+
+function AlertDialogPanel({
   className,
   size = "default",
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm";
 }) {
+  // Radix returns focus to the dialog's own trigger only. A question raised
+  // from state (a menu item, a switch, a link) has none, and closing it left
+  // the keyboard at the top of the page. Read while the panel first renders:
+  // the menu that asked closes in the same commit.
+  const [asking] = React.useState(askingControl);
+  return (
+    <AlertDialogPrimitive.Content
+      data-slot="alert-dialog-content"
+      data-size={size}
+      className={cn(
+        "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg",
+        className,
+      )}
+      onCloseAutoFocus={(event) => {
+        onCloseAutoFocus?.(event);
+        if (event.defaultPrevented || !asking?.isConnected) return;
+        event.preventDefault();
+        asking.focus();
+      }}
+      {...props}
+    />
+  );
+}
+
+function AlertDialogContent(
+  props: React.ComponentProps<typeof AlertDialogPanel>,
+) {
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
-      <AlertDialogPrimitive.Content
-        data-slot="alert-dialog-content"
-        data-size={size}
-        className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg",
-          className,
-        )}
-        {...props}
-      />
+      <AlertDialogPanel {...props} />
     </AlertDialogPortal>
   );
 }

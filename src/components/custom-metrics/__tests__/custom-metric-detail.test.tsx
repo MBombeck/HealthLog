@@ -114,8 +114,9 @@ describe("<CustomMetricDetail>", () => {
     expect(html).toContain('data-slot="skeleton"');
   });
 
-  it("offers the edit + delete controls with hover tooltips", () => {
-    expect(html).toContain('title="Edit"');
-    expect(html).toContain('title="Delete"');
+  it("keeps Edit, All values and Delete in one overflow menu", () => {
+    expect(html).toContain('data-testid="custom-metric-more-actions-menu"');
+    expect(html).not.toContain('title="Edit"');
+    expect(html).not.toContain('title="Delete"');
   });
 });

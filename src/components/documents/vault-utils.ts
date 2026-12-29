@@ -166,9 +166,12 @@ export function isRecentlyUploaded(
  * yet — the vault card's "Processing…" chip condition.
  */
 export function isDocumentProcessing(
-  doc: Pick<InboundDocumentDto, "createdAt" | "hasContentIndex">,
+  doc: Pick<InboundDocumentDto, "createdAt" | "hasContentIndex"> &
+    Partial<Pick<InboundDocumentDto, "aiRun">>,
   now: number = Date.now(),
 ): boolean {
+  // A read asked for later says so through its run, however old the upload.
+  if (doc.aiRun) return true;
   return !doc.hasContentIndex && isRecentlyUploaded(doc.createdAt, now);
 }
 

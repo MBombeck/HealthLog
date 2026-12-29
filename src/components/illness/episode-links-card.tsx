@@ -278,7 +278,7 @@ function useEpisodeVisitChips(episodeId: string, enabled: boolean) {
         href: careVisitPath(visit.id),
       }),
     ),
-    ...(series.data ?? []).map((row) => ({
+    ...(series.data?.series ?? []).map((row) => ({
       kind: "encounter" as const,
       id: row.id,
       label: row.title ?? t("treatmentSeries.untitled"),

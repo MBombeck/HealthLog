@@ -58,7 +58,7 @@ import { GarminCard } from "./garmin-card";
 import { GoogleHealthCard } from "./google-health-card";
 import { IntegrationCard } from "./integration-card";
 import { IntegrationFallbackRow } from "./integration-fallback-row";
-import { formatHealthInstant } from "./integration-health-copy";
+import { formatInstant } from "@/lib/i18n/relative-time";
 import {
   INTEGRATION_BRINGS_KEY,
   INTEGRATION_ICON,
@@ -179,7 +179,7 @@ function IntegrationFacts({ item }: { item: IntegrationOverviewItem }) {
           }
         >
           {item.lastAt
-            ? formatHealthInstant(item.lastAt, t, fmt)
+            ? formatInstant(item.lastAt, t, fmt)
             : t("settings.integrationList.never")}
         </FactRow>
       ) : null}
@@ -263,10 +263,10 @@ function ChannelFailureRow({ channelKey }: { channelKey: OverviewChannelKey }) {
     <FactRow label={t("settings.integrationList.facts.lastFailure")}>
       {row.lastFailureReason
         ? t("settings.integrationList.facts.lastFailureWith", {
-            when: formatHealthInstant(row.lastFailureAt, t, fmt),
+            when: formatInstant(row.lastFailureAt, t, fmt),
             reason: row.lastFailureReason,
           })
-        : formatHealthInstant(row.lastFailureAt, t, fmt)}
+        : formatInstant(row.lastFailureAt, t, fmt)}
     </FactRow>
   );
 }

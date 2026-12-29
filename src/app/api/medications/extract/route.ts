@@ -66,6 +66,8 @@ import {
   type NoProviderRefusal,
 } from "@/lib/ai/capabilities/refusal";
 import { AI_PROVIDER_NONE_ERROR_CODE } from "@/lib/ai/capabilities/types";
+import { codeForProviderError } from "@/lib/ai/job-failure/classify";
+import { aiFailureErrorCode } from "@/lib/ai/job-failure/types";
 
 import {
   AllProvidersFailedError,
@@ -282,12 +284,17 @@ async function handleExtract(request: NextRequest): Promise<Response> {
       0,
       { servedBy: null, reservedOwner: reservation.owner },
     ).catch(() => {});
+    // The status stays 503 (a shipped client reads it); the code names why
+    // the chain gave nothing, from the classifier every AI surface shares.
     if (err instanceof AllProvidersFailedError) {
+      const code = codeForProviderError(err) ?? "provider_error";
       annotate({
         action: { name: "medications.extract.provider-failed" },
-        meta: { attempts: err.attempts.length },
+        meta: { attempts: err.attempts.length, code },
       });
-      return apiError("AI provider unavailable", 503);
+      return apiError("AI provider unavailable", 503, {
+        errorCode: aiFailureErrorCode(code),
+      });
     }
     throw err;
   }
@@ -303,12 +310,9 @@ async function handleExtract(request: NextRequest): Promise<Response> {
     reservedOwner: reservation.owner,
   });
 
+  // The chain's answer rule already refused an empty reply, as a chain
+  // failure above; anything left that is not JSON is refused here.
   const reply = completion.result.content?.trim() ?? "";
-  if (!reply) {
-    annotate({ action: { name: "medications.extract.empty-reply" } });
-    return apiError("AI provider returned an empty response", 502);
-  }
-
   const json = parseModelJson(reply);
   if (json === null) {
     annotate({

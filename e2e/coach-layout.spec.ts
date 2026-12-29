@@ -731,6 +731,8 @@ test.describe("Coach page frame", () => {
   test("1440: rename by keyboard and delete with undo from the row menu", async ({
     page,
   }, testInfo) => {
+    // The commit runs 15 seconds after the delete, and it is waited out twice.
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     const mock = await mockCoach(page);
     await openCoach(page);
@@ -780,7 +782,7 @@ test.describe("Coach page frame", () => {
     await shot(page, testInfo, "coach-frame-1440-delete-toast");
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(renamed).toHaveCount(1);
-    await page.waitForTimeout(6_500);
+    await page.waitForTimeout(16_000);
     expect(mock.deletes).toEqual([]);
 
     // Delete left alone commits once, after the undo window.
@@ -789,7 +791,7 @@ test.describe("Coach page frame", () => {
     await page.getByRole("menuitem", { name: "Delete" }).click();
     await expect(renamed).toHaveCount(0);
     await expect
-      .poll(() => mock.deletes, { timeout: 10_000 })
+      .poll(() => mock.deletes, { timeout: 25_000 })
       .toEqual(["frame-sleep"]);
   });
 

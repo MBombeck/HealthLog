@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTranslations } from "@/lib/i18n/context";
+import { guardPopState } from "@/lib/navigation/popstate-guard";
 
 type CloseRequest = () => void;
 
@@ -110,7 +111,8 @@ type InterceptablePopStateEvent = {
 };
 
 export type SeededFormHistoryTraversalGuard = {
-  handlePopState(event: InterceptablePopStateEvent): void;
+  /** `true` for the step the person confirmed: no other guard may ask. */
+  handlePopState(event: InterceptablePopStateEvent): boolean;
   cancelPendingTraversal(): void;
   dispose(): void;
 };
@@ -220,7 +222,7 @@ export function createSeededFormHistoryTraversalGuard({
     handlePopState(event) {
       if (allowNextTraversal) {
         allowNextTraversal = false;
-        return;
+        return true;
       }
 
       if (restoringRoute) {
@@ -231,10 +233,10 @@ export function createSeededFormHistoryTraversalGuard({
           allowNextTraversal = true;
           history.go(confirmedTraversalDelta);
         }
-        return;
+        return false;
       }
 
-      if (!shouldBlock()) return;
+      if (!shouldBlock()) return false;
 
       event.stopImmediatePropagation();
       const traversedIndex = currentIndex();
@@ -248,11 +250,12 @@ export function createSeededFormHistoryTraversalGuard({
       restoringRoute = true;
       history.go(restorationDelta);
 
-      if (promptOpen) return;
+      if (promptOpen) return false;
       promptOpen = true;
       if (!requestClose(continueTraversal)) {
         promptOpen = false;
       }
+      return false;
     },
     cancelPendingTraversal() {
       promptOpen = false;
@@ -346,13 +349,11 @@ export function useSeededFormDismissal<T>({
       requestClose,
     });
     historyTraversalGuardRef.current = historyTraversalGuard;
-    const handlePopState = (event: PopStateEvent) => {
-      historyTraversalGuard.handlePopState(event);
-    };
-
-    window.addEventListener("popstate", handlePopState, true);
+    const release = guardPopState((event) =>
+      historyTraversalGuard.handlePopState(event),
+    );
     return () => {
-      window.removeEventListener("popstate", handlePopState, true);
+      release();
       historyTraversalGuard.dispose();
       if (historyTraversalGuardRef.current === historyTraversalGuard) {
         historyTraversalGuardRef.current = null;

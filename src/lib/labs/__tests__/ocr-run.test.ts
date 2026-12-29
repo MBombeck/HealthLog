@@ -567,6 +567,27 @@ describe("text mode", () => {
       }),
     );
   });
+
+  it("names a reply that held nothing, instead of blaming the report", async () => {
+    vi.mocked(runOcrExtraction).mockRejectedValue(
+      Object.assign(new Error("empty"), {
+        upstream: "local",
+        httpStatus: 0,
+        kind: "empty_response",
+      }),
+    );
+    const out = await executeOcrExtraction({
+      userId: "u1",
+      input: text(),
+      budget,
+      schedule: noDeadline(),
+    });
+    expect(out).toMatchObject({
+      ok: false,
+      status: 502,
+      errorCode: "ai.failure.provider_empty",
+    });
+  });
 });
 
 describe("vision mode", () => {

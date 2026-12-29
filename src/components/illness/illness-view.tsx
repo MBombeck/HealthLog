@@ -23,7 +23,7 @@ import {
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Plus, Stethoscope, Wrench } from "lucide-react";
+import { Plus, Stethoscope } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ListGroup, ListItem } from "@/components/ui/list-row";
+import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
+import { PageCustomizeButton } from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -342,13 +343,8 @@ function EpisodeGroup({
 }) {
   if (parents.length === 0) return null;
   return (
-    <section className="space-y-2" data-slot="illness-group">
-      <h2 className="flex items-baseline gap-2 text-sm font-semibold">
-        {title}
-        <span className="text-muted-foreground font-normal tabular-nums">
-          {parents.length}
-        </span>
-      </h2>
+    <section className="space-y-3" data-slot="illness-group">
+      <ListHeading title={title} count={parents.length} />
       {resolved ? (
         <ListGroup>
           {parents.map((episode) => (
@@ -441,20 +437,7 @@ export function IllnessView() {
                 Illness settings page (view + reorder). `/settings` is the
                 caller's, not the record's, so no grant reaches it. */}
             {!inSharedRecord && (
-              <Button
-                asChild
-                variant="ghost"
-                size="icon"
-                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              >
-                <Link
-                  href="/settings/layout/illness"
-                  aria-label={t("illness.customize")}
-                  title={t("illness.customize")}
-                >
-                  <Wrench className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
+              <PageCustomizeButton href="/settings/layout/illness" />
             )}
             {/* v1.18.6 — the add button reads "hinzufügen" like every
                 other module, not the bespoke "neue Episode". */}

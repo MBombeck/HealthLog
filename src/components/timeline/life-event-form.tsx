@@ -303,7 +303,7 @@ export function LifeEventForm({
           onClick={onCancel}
           disabled={saving}
         >
-          {t("lifeEvents.cancel")}
+          {t("common.cancel")}
         </Button>
       )}
       <Button

@@ -145,7 +145,7 @@ function IntakeEditDialogBody({
             onClick={onClose}
             disabled={busy}
           >
-            {t("medications.detail.intake.edit.cancel")}
+            {t("common.cancel")}
           </Button>
           <Button
             type="submit"

@@ -45,6 +45,7 @@ vi.mock("@/lib/db", () => {
   };
   return {
     prisma: {
+      documentAiRun: { findMany: vi.fn(async () => []) },
       inboundDocument: {
         create: vi.fn(),
         findMany: vi.fn(),

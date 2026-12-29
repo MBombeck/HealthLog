@@ -48,6 +48,7 @@ function doc(overrides: Partial<InboundDocumentDto> = {}): InboundDocumentDto {
     lastIndexAttemptAt: null,
     lastIndexOutcome: null,
     hasThumbnail: false,
+    aiRun: null,
     sourceSystem: null,
     sourceId: null,
     sourceUrl: null,
@@ -428,6 +429,26 @@ describe("isRecentlyUploaded / isDocumentProcessing / hasProcessingDocument", ()
 
     const atTheEdge = new Date(NOW - RECENT_UPLOAD_WINDOW_MS).toISOString();
     expect(isRecentlyUploaded(atTheEdge, NOW)).toBe(false);
+  });
+
+  it("reads as processing while a read asked for later works on it", () => {
+    const old = "2024-01-01T08:00:00.000Z";
+    const aiRun = { id: "run-1", phase: "running" as const };
+    expect(
+      isDocumentProcessing(
+        { createdAt: old, hasContentIndex: true, aiRun },
+        NOW,
+      ),
+    ).toBe(true);
+    expect(hasProcessingDocument([doc({ createdAt: old, aiRun })], NOW)).toBe(
+      true,
+    );
+    expect(
+      isDocumentProcessing(
+        { createdAt: old, hasContentIndex: true, aiRun: null },
+        NOW,
+      ),
+    ).toBe(false);
   });
 
   it("is never recently-uploaded for a future createdAt (clock skew defensiveness)", () => {

@@ -254,7 +254,7 @@ export function MoodChartPlot(p: MoodChartPlotProps) {
         <ComposedChart
           data={p.chartDataWithCompare ?? p.chartData}
           margin={{ top: 10, right: 8, bottom: 8, left: 8 }}
-          accessibilityLayer
+          accessibilityLayer={false}
           onClick={p.chartDays.onChartClick}
         >
           {/* The mood chart's YAxis is pinned to

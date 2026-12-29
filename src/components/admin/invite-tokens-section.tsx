@@ -32,16 +32,7 @@ import { Ban, Check, Copy, Loader2, Plus, Ticket, Users } from "lucide-react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -70,6 +61,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
@@ -659,34 +651,21 @@ export function InviteTokensSection() {
       </Dialog>
 
       {/* Revoke confirmation */}
-      <AlertDialog
+      <ConfirmDialog
         open={revokeTarget !== null}
         onOpenChange={(open) => {
           if (!open) setRevokeTarget(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("admin.invites.revokeConfirmTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("admin.invites.revokeConfirmBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("admin.invites.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (revokeTarget) revoke.mutate(revokeTarget.id);
-                setRevokeTarget(null);
-              }}
-            >
-              {t("admin.invites.revokeConfirmAction")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={t("admin.invites.revokeConfirmTitle")}
+        body={t("admin.invites.revokeConfirmBody")}
+        confirmLabel={t("admin.invites.revokeConfirmAction")}
+        onConfirm={() => {
+          if (revokeTarget) revoke.mutate(revokeTarget.id);
+          setRevokeTarget(null);
+        }}
+        slot="invite-revoke"
+        destructive
+      />
 
       <SettingsCardActions>
         <Button
@@ -716,7 +695,7 @@ function RedemptionsCell({
   summary: string;
 }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
   if (invite.redemptions.length === 0) {
     return <span className="text-muted-foreground text-sm">—</span>;
   }
@@ -728,7 +707,7 @@ function RedemptionsCell({
           {entry.user?.username ?? t("admin.invites.redeemerDeleted")}
         </div>
         <div className="text-muted-foreground text-xs tabular-nums">
-          {fmt.dateTime(entry.redeemedAt)}
+          {instant(entry.redeemedAt)}
         </div>
       </div>
     );
@@ -768,7 +747,7 @@ function RedemptionsCell({
                 )}
               </div>
               <div className="text-muted-foreground text-xs tabular-nums">
-                {fmt.dateTime(entry.redeemedAt)}
+                {instant(entry.redeemedAt)}
               </div>
             </li>
           ))}

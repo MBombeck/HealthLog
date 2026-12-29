@@ -21,11 +21,11 @@ import zhCN from "../../../../../messages/zh-CN.json";
 
 import {
   diagnosticsText,
-  formatHealthInstant,
   healthStatusTone,
   healthSentence,
   namedItemList,
 } from "../integration-health-copy";
+import { formatInstant } from "@/lib/i18n/relative-time";
 import { healthFixture } from "./health-fixture";
 
 const CATALOGS: Record<Locale, unknown> = {
@@ -73,15 +73,15 @@ afterAll(() => {
 });
 const t = translator("de");
 
-describe("formatHealthInstant", () => {
+describe("formatInstant", () => {
   it("reads today and yesterday with the time, older instants with the date", () => {
-    expect(formatHealthInstant("2026-10-15T05:12:00.000Z", t, fmt, NOW)).toBe(
+    expect(formatInstant("2026-10-15T05:12:00.000Z", t, fmt, NOW)).toBe(
       "heute, 07:12",
     );
-    expect(formatHealthInstant("2026-10-14T16:40:00.000Z", t, fmt, NOW)).toBe(
+    expect(formatInstant("2026-10-14T16:40:00.000Z", t, fmt, NOW)).toBe(
       "gestern, 18:40",
     );
-    expect(formatHealthInstant("2026-10-12T12:00:00.000Z", t, fmt, NOW)).toBe(
+    expect(formatInstant("2026-10-12T12:00:00.000Z", t, fmt, NOW)).toBe(
       "12.10., 14:00",
     );
   });
@@ -90,23 +90,23 @@ describe("formatHealthInstant", () => {
     // Monday 2026-03-30 00:30 CEST, after the 23-hour Sunday: 24 hours back
     // is Saturday.
     const afterSpring = new Date("2026-03-29T22:30:00.000Z");
-    expect(
-      formatHealthInstant("2026-03-29T18:00:00.000Z", t, fmt, afterSpring),
-    ).toBe("gestern, 20:00");
-    expect(
-      formatHealthInstant("2026-03-28T18:00:00.000Z", t, fmt, afterSpring),
-    ).toBe("28.03., 19:00");
+    expect(formatInstant("2026-03-29T18:00:00.000Z", t, fmt, afterSpring)).toBe(
+      "gestern, 20:00",
+    );
+    expect(formatInstant("2026-03-28T18:00:00.000Z", t, fmt, afterSpring)).toBe(
+      "28.03., 19:00",
+    );
     // Sunday 2026-10-25 23:30 CET, late in the 25-hour day: 24 hours back is
     // still the 25th.
     const lateFallBack = new Date("2026-10-25T22:30:00.000Z");
     expect(
-      formatHealthInstant("2026-10-24T18:00:00.000Z", t, fmt, lateFallBack),
+      formatInstant("2026-10-24T18:00:00.000Z", t, fmt, lateFallBack),
     ).toBe("gestern, 20:00");
   });
 
   it("buckets the day in the reader's zone, not UTC", () => {
     // 23:30 UTC on the 14th is already the 15th in Berlin.
-    expect(formatHealthInstant("2026-10-14T23:30:00.000Z", t, fmt, NOW)).toBe(
+    expect(formatInstant("2026-10-14T23:30:00.000Z", t, fmt, NOW)).toBe(
       "heute, 01:30",
     );
   });

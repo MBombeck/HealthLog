@@ -287,6 +287,8 @@ export function serialiseDocument(
       ? null
       : toIndexOutcome(doc.lastIndexOutcome),
     hasThumbnail,
+    // Filled on the list and the detail read (`liveDocumentRuns`).
+    aiRun: null,
     sourceSystem: toDocumentSourceSystem(doc.sourceSystem),
     sourceId: doc.sourceSystem ? doc.sourceId : null,
     // Filled for the owner alone by `attachOwnerSourceUrls`; null everywhere

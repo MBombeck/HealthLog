@@ -55,7 +55,7 @@ const GUARD = "inSharedRecord";
 /**
  * The surfaces that carry a layout shortcut and need no gate.
  *
- * All three are `/insights`, which has no `sharedRecord` flag in the nav model
+ * Both are `/insights`, which has no `sharedRecord` flag in the nav model
  * — Insights and the Coach drop out of a switch entirely, being AI surfaces —
  * so a delegate never renders any of them. They are exempt by construction
  * rather than by permission, and the exemption is written here so that "every
@@ -67,8 +67,6 @@ const NOT_A_SHARED_DESTINATION: Record<string, string> = {
     "The Insights tab strip. `/insights` carries no `sharedRecord` flag, so a switched session never reaches the surface this sits on.",
   "app/insights/page-client.tsx":
     "The Insights page itself. Same flag, same reason.",
-  "components/insights/insights-edit-mode.tsx":
-    "The Insights arrange mode, reachable only from the page above.",
   "components/settings/settings-anchor-forward.tsx":
     "Not a shortcut: the table of old Settings anchors and where they moved, read on a Settings page, which the record gate already answers for.",
 };

@@ -99,7 +99,7 @@ describe("source size ratchet", () => {
     // sync splits, 64 after the medication engines went. It guards the
     // matcher, so it sits under the real count, not at it.
     requireFloor("files over the cap", Object.keys(m.fileLines), 60);
-    requireFloor("functions over the cap", Object.keys(m.functionLines), 270);
+    requireFloor("functions over the cap", Object.keys(m.functionLines), 260);
   });
 
   it(`no file over ${FILE_CAP} lines grows, and none is added`, () => {

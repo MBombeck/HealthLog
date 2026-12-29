@@ -342,9 +342,7 @@ export function PulseDayMeanCard() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>
-                {t("admin.section.pulseDayMean.cancel")}
-              </AlertDialogCancel>
+              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
               <AlertDialogAction onClick={() => run.mutate("apply")}>
                 {t("admin.section.pulseDayMean.confirm")}
               </AlertDialogAction>

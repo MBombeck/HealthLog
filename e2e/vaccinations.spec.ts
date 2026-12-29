@@ -204,7 +204,9 @@ test.describe("vaccinations", () => {
     const [id] = await listVaccinationIds(request);
     expect(id, "the Tdap dose was written").toBeTruthy();
 
-    await page.locator('[data-slot="vaccination-view-none"]').click();
+    await page.locator('[data-slot="page-customize"]').click();
+    await page.getByTestId("vaccination-view").selectOption("none");
+    await page.keyboard.press("Escape");
     const byDate = page.locator('[data-vaccination-view="date"]');
     await expect(byDate).toBeVisible();
     // Once, not once per component, and named rather than grouped.
@@ -228,7 +230,9 @@ test.describe("vaccinations", () => {
     await page.reload();
     await expect(byDate).toBeVisible();
 
-    await page.locator('[data-slot="vaccination-view-category"]').click();
+    await page.locator('[data-slot="page-customize"]').click();
+    await page.getByTestId("vaccination-view").selectOption("category");
+    await page.keyboard.press("Escape");
     await expect(
       page.locator('[data-slot="vaccination-group"]').first(),
     ).toBeVisible();

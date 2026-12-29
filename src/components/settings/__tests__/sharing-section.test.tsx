@@ -103,9 +103,10 @@ describe("<SharingSection> — owner share-link surface (C7)", () => {
 
   it("lists the active link with a revoke control and never a raw token", () => {
     const html = render();
-    expect(html).toContain('data-testid="share-active-list"');
+    expect(html).toContain('data-testid="share-links-table"');
     expect(html).toContain("Cardiology referral");
-    expect(html).toContain("Revoke");
+    // Revoke sits in the row's menu, the same one every token list uses.
+    expect(html).toContain('aria-label="Actions for Cardiology referral"');
     // The list response shape carries no token; the markup must not surface
     // an `hls_` string anywhere.
     expect(html).not.toContain("hls_");
@@ -114,18 +115,18 @@ describe("<SharingSection> — owner share-link surface (C7)", () => {
     expect(html).not.toContain("FHIR");
   });
 
+  it("says how often the link was opened, beside when it last was", () => {
+    const html = render();
+    expect(html).toContain("Views: 3");
+    // Capitalised: it stands on its own in the cell.
+    expect(html).not.toMatch(/>(?:today|yesterday),/);
+  });
+
   it("folds revoked links into the inactive list (not the active list)", () => {
     const html = render();
     // The active list must NOT contain the revoked link's label.
-    const activeListStart = html.indexOf('data-testid="share-active-list"');
-    const activeListEnd = html.indexOf('data-testid="share-inactive-list"');
-    // Inactive list is collapsed by default, so the label only appears once
-    // the disclosure is open — but the active list must never carry it.
-    const activeSlice =
-      activeListEnd > activeListStart
-        ? html.slice(activeListStart, activeListEnd)
-        : html.slice(activeListStart);
-    expect(activeSlice).not.toContain("Old GP link");
+    // Closed links sit behind the toggle, so the label is not rendered.
+    expect(html).not.toContain("Old GP link");
     // The inactive-count disclosure surfaces.
     expect(html).toContain("Revoked and expired");
   });
@@ -154,7 +155,7 @@ describe("<SharingSection> — owner share-link surface (C7)", () => {
     const html = render();
     expect(html).toContain('data-testid="share-doc-count-badge"');
     // The active fixture carries two documents.
-    const activeStart = html.indexOf('data-testid="share-active-list"');
+    const activeStart = html.indexOf('data-testid="share-links-table"');
     const activeSlice = html.slice(activeStart);
     expect(activeSlice).toContain('data-testid="share-doc-count-badge"');
   });

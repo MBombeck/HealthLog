@@ -26,6 +26,7 @@ import {
   requireSelfAuth,
   requireRecentProof,
 } from "@/lib/api-handler";
+import { tokenState } from "@/lib/auth/token-state";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
@@ -73,7 +74,9 @@ export const GET = apiHandler(async () => {
     orderBy: { createdAt: "desc" },
   });
 
-  return apiSuccess(tokens);
+  return apiSuccess(
+    tokens.map((token) => ({ ...token, state: tokenState(token) })),
+  );
 });
 
 // The answer carries the only copy of the token, so it is never stored: a

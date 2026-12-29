@@ -1,10 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,7 +35,7 @@ import { cn } from "@/lib/utils";
  * instead of the per-page rows of large labelled Selects + date inputs
  * that had drifted apart. The grammar:
  *
- *   [Zeitraum] [Typ] [Quelle] … [Zurücksetzen]   [count]
+ *   [Suche] [Zeitraum] [Typ] [Quelle] … [Zurücksetzen]   [count]
  *
  * - Each dimension renders as ONE compact pill that is trigger and
  *   active-filter chip at once: inactive it shows just the dimension
@@ -38,6 +44,10 @@ import { cn } from "@/lib/utils";
  *   state.
  * - Canonical order at the call sites: date range, type, source —
  *   surface-specific dimensions append after.
+ * - The list's search is `FilterBarSearch` in the `search` slot: full width
+ *   above the pills on a phone, a fixed width before them from `sm`. A page
+ *   whose only filter is the search uses `FilterBarSearch` alone. It is the
+ *   one search field over a list (`list-furniture-guard.test.ts`).
  * - Reset appears only while at least one dimension is active.
  * - No leading filter glyph: it named the group and did nothing, and the
  *   pills say what they are by themselves.
@@ -90,6 +100,7 @@ export function FilterBar({
   total,
   count,
   action,
+  search,
   children,
 }: {
   /** True when at least one dimension is active — shows the reset button. */
@@ -107,12 +118,14 @@ export function FilterBar({
   count?: React.ReactNode;
   /** The list's own "⋯" (select, …), at the end of the count's line. */
   action?: React.ReactNode;
-  children: React.ReactNode;
+  /** The list's `FilterBarSearch`, before the pills. */
+  search?: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const { t } = useTranslations();
   if (total === 0 && !isFiltered) return null;
   const shownCount = total === 0 ? null : count;
-  return (
+  const bar = (
     <div
       data-slot="filter-bar"
       className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
@@ -156,11 +169,98 @@ export function FilterBar({
       ) : null}
     </div>
   );
+  if (!search) return bar;
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div className="w-full sm:w-56 sm:shrink-0">{search}</div>
+      <div className="min-w-0 sm:flex-1">{bar}</div>
+    </div>
+  );
+}
+
+/**
+ * The search field over a list: a leading magnifier, the field, and a clear
+ * button once there is text (focus stays in the field). `shortcut` names the
+ * page's `/` key on the field and shows it as a hint from `sm` while empty;
+ * the key handler itself stays with the page.
+ */
+export function FilterBarSearch({
+  value,
+  onChange,
+  label,
+  placeholder,
+  inputRef,
+  shortcut = false,
+  id,
+  slot,
+  maxLength,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** The field's accessible name. */
+  label: string;
+  placeholder: string;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
+  shortcut?: boolean;
+  id?: string;
+  slot?: string;
+  maxLength?: number;
+}) {
+  const { t } = useTranslations();
+  const ownRef = React.useRef<HTMLInputElement | null>(null);
+  const ref = inputRef ?? ownRef;
+  return (
+    <div className="relative w-full">
+      <Search
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+        aria-hidden="true"
+      />
+      <Input
+        ref={ref}
+        id={id}
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={label}
+        aria-keyshortcuts={shortcut ? "/" : undefined}
+        autoComplete="off"
+        maxLength={maxLength}
+        data-slot={slot}
+        className="w-full min-w-0 pr-11 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
+      />
+      {value === "" ? (
+        shortcut ? (
+          <kbd
+            aria-hidden="true"
+            className="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border px-1.5 font-mono text-xs sm:inline-block"
+          >
+            /
+          </kbd>
+        ) : null
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            onChange("");
+            // The button goes away with the text; focus stays in the field.
+            ref.current?.focus();
+          }}
+          aria-label={t("dataList.clearSearch")}
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-0 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] sm:size-(--control-h)"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
 }
 
 export interface FilterBarSelectOption {
   value: string;
   label: string;
+  /** A second, muted line in the menu (never on the pill). */
+  detail?: string;
 }
 
 /** Stands in the Select for the menu's action item; never a filter value. */
@@ -180,6 +280,7 @@ export function FilterBarSelect({
   allValue = "ALL",
   allLabel,
   action,
+  slot,
 }: {
   label: string;
   value: string;
@@ -193,13 +294,15 @@ export function FilterBarSelect({
    * leaves the filter as it was.
    */
   action?: { label: string; onSelect: () => void; slot?: string };
+  /** Names the dimension on its wrapper, for tests and links. */
+  slot?: string;
 }) {
   const active = value !== allValue;
   const activeLabel = active
     ? (options.find((o) => o.value === value)?.label ?? value)
     : null;
   return (
-    <span className="relative inline-flex shrink-0">
+    <span data-slot={slot} className="relative inline-flex shrink-0">
       <Select
         value={value}
         onValueChange={(next) => {
@@ -241,7 +344,16 @@ export function FilterBarSelect({
           <SelectItem value={allValue}>{allLabel}</SelectItem>
           {options.map((opt) => (
             <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
+              {opt.detail ? (
+                <span className="flex min-w-0 flex-col">
+                  <span className="max-w-64 truncate">{opt.label}</span>
+                  <span className="text-muted-foreground max-w-64 truncate text-xs">
+                    {opt.detail}
+                  </span>
+                </span>
+              ) : (
+                opt.label
+              )}
             </SelectItem>
           ))}
           {action ? (
@@ -264,6 +376,78 @@ export function FilterBarSelect({
           onClear={() => onValueChange(allValue)}
         />
       )}
+    </span>
+  );
+}
+
+/**
+ * One dimension that takes several values at once (OR inside it), as a pill
+ * over a menu of checkboxes that stays open while values are toggled. Active
+ * once any value is set; the pill then shows `label: valueLabel` and the
+ * clear ✕ empties the dimension.
+ */
+export function FilterBarMultiSelect({
+  label,
+  values,
+  onToggle,
+  onClear,
+  options,
+  valueLabel,
+  slot,
+}: {
+  label: string;
+  values: ReadonlySet<string>;
+  onToggle: (value: string) => void;
+  onClear: () => void;
+  options: ReadonlyArray<FilterBarSelectOption & { icon?: React.ReactNode }>;
+  /** What the pill shows while active ("Befund", "2 Typen"). */
+  valueLabel: string;
+  slot?: string;
+}) {
+  const active = values.size > 0;
+  return (
+    <span data-slot={slot} className="relative inline-flex shrink-0">
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={active ? `${label}: ${valueLabel}` : label}
+          data-slot="filter-bar-pill"
+          data-active={active ? "true" : "false"}
+          className={cn(
+            PILL_CLASSES,
+            "outline-none",
+            "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
+            active && cn(PILL_ACTIVE_CLASSES, "pr-8"),
+          )}
+        >
+          {active ? (
+            <span className="truncate">
+              <span className="text-muted-foreground">{label}: </span>
+              {valueLabel}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">{label}</span>
+          )}
+          {/* The same chevron the select pills carry. */}
+          <ChevronDown
+            className="text-muted-foreground -me-0.5 size-4 shrink-0"
+            aria-hidden="true"
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" aria-label={label}>
+          {options.map((opt) => (
+            <DropdownMenuCheckboxItem
+              key={opt.value}
+              checked={values.has(opt.value)}
+              onCheckedChange={() => onToggle(opt.value)}
+              onSelect={(event) => event.preventDefault()}
+            >
+              {opt.icon}
+              {opt.label}
+            </DropdownMenuCheckboxItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {active && <ClearPillButton label={label} onClear={onClear} />}
     </span>
   );
 }

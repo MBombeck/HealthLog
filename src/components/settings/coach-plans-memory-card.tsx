@@ -25,8 +25,8 @@ export function CoachPlansMemoryCard({
     filter: { scope: "all" },
     enabled: isAuthenticated,
   });
-  const count = query.data?.length ?? 0;
-  if (count === 0) return null;
+  // After a failed read the row stays: the page behind it shows the error.
+  if (!query.isError && !query.data?.length) return null;
 
   return (
     <SettingsLinkRowsCard

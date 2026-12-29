@@ -19,7 +19,6 @@ import {
   Plus,
   Stethoscope,
   Waves,
-  Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PageCustomizeButton } from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { useTranslations } from "@/lib/i18n/context";
 import { useAuth } from "@/hooks/use-auth";
@@ -84,21 +84,7 @@ export function DashboardHeader({
               touch-target contract the add button also honours, shrinking
               back to the 40 px icon footprint on sm+. */}
           {!inSharedRecord && (
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              data-testid="dashboard-customize-shortcut"
-            >
-              <Link
-                href="/settings/layout/dashboard"
-                aria-label={t("dashboard.customizeDashboard")}
-                title={t("dashboard.customizeDashboard")}
-              >
-                <Wrench className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
+            <PageCustomizeButton href="/settings/layout/dashboard" />
           )}
           {/* Desktop only: on the phone shell the bottom bar's plus opens
               the same capture picker, so the header carries no second

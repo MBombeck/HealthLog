@@ -51,6 +51,17 @@ describe("<InsightsTabStrip> regenerate settling state (#786)", () => {
 });
 
 describe("regenerateToastKind — falling-edge outcome mapping (#786)", () => {
+  it("names a provider failure the server named, with its sentence", () => {
+    expect(regenerateToastKind("provider_reasoning_only")).toEqual({
+      kind: "error",
+      messageKey: "aiRuns.jobFailure.code.provider_reasoning_only",
+    });
+    expect(regenerateToastKind("provider_timeout")).toEqual({
+      kind: "error",
+      messageKey: "aiRuns.jobFailure.code.provider_timeout",
+    });
+  });
+
   it("maps settle-failed to the honest settle error, never success", () => {
     expect(regenerateToastKind("settle-failed")).toEqual({
       kind: "error",

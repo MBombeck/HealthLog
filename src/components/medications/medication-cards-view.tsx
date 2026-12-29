@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { ListHeading } from "@/components/ui/list-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MedicationCard } from "@/components/medications/medication-card";
 import { Glp1MedicationCard } from "@/components/medications/glp1-medication-card";
@@ -104,7 +105,7 @@ export function MedicationCardsView<T extends CardMedication>({
       const open = isOpen(group);
       const panelId = `med-group-${section}-${group.category.key}`;
       return (
-        <section key={group.category.key} className="space-y-3.5">
+        <section key={group.category.key} className="space-y-3">
           <MedicationGroupHeader
             category={group.category}
             count={group.medications.length}
@@ -133,10 +134,8 @@ export function MedicationCardsView<T extends CardMedication>({
           </div>
         )}
         {inactiveGroups.length > 0 && (
-          <div className="space-y-4">
-            <h2 className="text-muted-foreground text-sm font-medium">
-              {inactiveLabel} ({inactiveMeds.length})
-            </h2>
+          <div className="space-y-3">
+            <ListHeading title={inactiveLabel} count={inactiveMeds.length} />
             {renderGroups(inactiveGroups, "inactive")}
           </div>
         )}
@@ -155,10 +154,8 @@ export function MedicationCardsView<T extends CardMedication>({
       )}
 
       {inactiveMeds.length > 0 && (
-        <div className="space-y-3.5">
-          <h2 className="text-muted-foreground text-sm font-medium">
-            {inactiveLabel} ({inactiveMeds.length})
-          </h2>
+        <div className="space-y-3">
+          <ListHeading title={inactiveLabel} count={inactiveMeds.length} />
           <div className="card-grid-2 grid gap-4">
             {inactiveMeds.map(renderCard)}
           </div>

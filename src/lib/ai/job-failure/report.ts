@@ -71,6 +71,11 @@ export interface AiJobScope {
    * reason they need, not a setup state.
    */
   requested?: boolean;
+  /**
+   * False once the person stopped this work (#1403): how its last call ended
+   * is then no failure of theirs to be told about.
+   */
+  stillWanted?: () => Promise<boolean>;
 }
 
 /**
@@ -273,6 +278,7 @@ async function settle(
   thrown?: { error: unknown },
 ): Promise<void> {
   try {
+    if (scope.stillWanted && !(await scope.stillWanted())) return;
     const outcomes = settleWitness(scope, witness);
     if (thrown && (outcomes.get(scope.job)?.state ?? "none") === "none") {
       const reason = refusalOf(thrown.error);

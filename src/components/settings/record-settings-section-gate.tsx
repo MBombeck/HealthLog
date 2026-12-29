@@ -172,7 +172,6 @@ export function RecordSettingsSectionGate({
         icon={CircleSlash}
         title={t("settings.sharedRecord.unavailableTitle")}
         titleId="shared-record-settings-unavailable-title"
-        description={t("settings.sharedRecord.unavailableDescription")}
       />
     </SettingsCard>
   );

@@ -20,8 +20,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAiProviderState } from "@/hooks/use-ai-capability";
 import { useAiRunPhase } from "@/hooks/use-ai-run";
 import { apiGet, ApiError } from "@/lib/api/api-fetch";
+import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
+import { aiFailureReasonKey } from "@/lib/ai/job-failure/types";
 import type {
   DocumentAiCapabilityDto,
   DocumentSuggestionDto,
@@ -177,12 +179,16 @@ export function documentAiRetryMinutes(err: unknown): number | null {
  * Resolve a document-AI error to the user-facing sentence. Rate-limited
  * responses derive their copy from the ACTUAL reset instant ("try again in
  * about N minutes"); everything else maps through `documentAiErrorKey`. The
- * result is final text — callers render or toast it as-is.
+ * result is final text — callers render or toast it as-is. Null for a read the
+ * person stopped themselves (#1403): that is not an error to report.
  */
-export function useDocumentAiErrorText(): (err: unknown) => string {
+export function useDocumentAiErrorText(): (err: unknown) => string | null {
   const { t, tCount } = useTranslations();
   return useCallback(
     (err: unknown) => {
+      if (err instanceof ApiError && err.meta?.errorCode === "aiRuns.stopped") {
+        return null;
+      }
       const minutes = documentAiRetryMinutes(err);
       if (minutes !== null) {
         return tCount("documents.assist.errorRateLimitedWait", minutes);
@@ -190,6 +196,18 @@ export function useDocumentAiErrorText(): (err: unknown) => string {
       return t(documentAiErrorKey(err));
     },
     [t, tCount],
+  );
+}
+
+/** Toast why a document read failed; silent for one the person stopped. */
+export function useDocumentAiErrorToast(): (err: unknown) => void {
+  const text = useDocumentAiErrorText();
+  return useCallback(
+    (err: unknown) => {
+      const message = text(err);
+      if (message !== null) showErrorToast(message, { cause: err });
+    },
+    [text],
   );
 }
 
@@ -207,6 +225,8 @@ export function documentAiErrorKey(err: unknown): string {
   if (err instanceof ApiError) {
     const code =
       typeof err.meta?.errorCode === "string" ? err.meta.errorCode : "";
+    const reason = aiFailureReasonKey(code);
+    if (reason) return reason;
     switch (code) {
       case "documents.inbound.rateLimited":
         return "documents.assist.errorRateLimited";

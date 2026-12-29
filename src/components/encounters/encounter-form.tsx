@@ -204,7 +204,7 @@ export function EncounterForm({
 
   // Shown once there is a series to pick or this visit belongs to one.
   const seriesList = useTreatmentSeriesList();
-  const seriesOptions = (seriesList.data ?? []).filter(
+  const seriesOptions = (seriesList.data?.series ?? []).filter(
     (s) =>
       s.id === draft.seriesId ||
       s.status === "PLANNED" ||

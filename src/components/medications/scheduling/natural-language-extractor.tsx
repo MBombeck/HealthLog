@@ -53,6 +53,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
+import {
+  aiFailureOfErrorCode,
+  aiJobFailureReasonKey,
+  type AiJobFailureCode,
+} from "@/lib/ai/job-failure/types";
 
 import type { MedicationExtractionResult } from "@/lib/ai/coach/medication-extract-prompt";
 
@@ -96,6 +101,7 @@ type DialogError =
   | { kind: "budget" }
   | { kind: "consent" }
   | { kind: "unavailable" }
+  | { kind: "provider"; code: AiJobFailureCode }
   | { kind: "network" };
 
 interface ExtractFailureBody {
@@ -125,6 +131,11 @@ export function classifyExtractFailure(
   ) {
     return { kind: "unavailable" };
   }
+  const failure = aiFailureOfErrorCode(code);
+  // The job sentence for a rate limit promises a retry; nothing retries in
+  // this dialog, so it keeps its own wording.
+  if (failure === "rate_limited") return { kind: "rateLimit" };
+  if (failure) return { kind: "provider", code: failure };
   if (status === 429) return { kind: "rateLimit" };
   if (status === 503) return { kind: "noProvider" };
   return { kind: "network" };
@@ -251,7 +262,7 @@ export function NaturalLanguageExtractor({
             disabled={busy}
             className="min-h-11 sm:min-h-9"
           >
-            {t("medications.scheduling.naturalLanguage.cancel")}
+            {t("common.cancel")}
           </Button>
           <Button
             type="button"
@@ -379,6 +390,8 @@ function resolveErrorMessage(
       return t("medications.scheduling.naturalLanguage.error.consent");
     case "unavailable":
       return t("medications.scheduling.naturalLanguage.error.unavailable");
+    case "provider":
+      return t(aiJobFailureReasonKey(error.code));
     case "network":
     default:
       return t("medications.scheduling.naturalLanguage.error.network");

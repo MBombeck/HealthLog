@@ -12,6 +12,7 @@
  *   - Settings → AI shows the same cards through `<StoredCoachMemory>` while
  *     Settings → Coach is not reachable, and only when rows exist.
  */
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,6 +47,27 @@ import { queryKeys } from "@/lib/query-keys";
 
 import { CoachSection } from "../coach-section";
 import { StoredCoachMemory } from "../coach-memory-section";
+
+// The row menus render open, so static markup shows what they offer.
+vi.mock("@/components/ui/dropdown-menu", () => ({
+  DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
+  DropdownMenuTrigger: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuContent: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuItem: ({
+    children,
+    onSelect: _onSelect,
+    variant: _variant,
+    ...props
+  }: {
+    children: ReactNode;
+    onSelect?: () => void;
+    variant?: string;
+  }) => <div {...props}>{children}</div>,
+}));
 
 const FACT = {
   id: "fact-1",
@@ -122,7 +144,7 @@ describe("Settings → Coach keeps the Coach memory while the Coach is hidden", 
     expect(html).toContain('data-testid="settings-coach-conversations-card"');
     expect(html).toContain("Morning blood pressure");
     // Deletable: the per-row controls are there.
-    expect(html).toContain('data-slot="settings-coach-memory-forget"');
+    expect(html).toContain('data-testid="settings-coach-memory-revoke"');
     expect(html).toContain('data-slot="settings-coach-conversation-delete"');
     // The Coach's tuning stays hidden with the Coach.
     expect(html).not.toContain('id="coach-nudge"');

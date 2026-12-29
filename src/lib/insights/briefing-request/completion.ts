@@ -17,6 +17,12 @@ import {
   briefingFailureFacts,
   recordBriefingFailure,
 } from "@/lib/insights/briefing-failure-marker";
+import {
+  codeForProviderCall,
+  codeForProviderError,
+} from "@/lib/ai/job-failure/classify";
+import { providerFailureKind } from "@/lib/ai/failure-kind";
+import type { AiJobFailureCode } from "@/lib/ai/job-failure/types";
 import { annotate } from "@/lib/logging/context";
 
 import type { BriefingRefusal, GenerationContext } from "./context";
@@ -82,57 +88,60 @@ export type FirstCompletion =
     }
   | { ok: false; refusal: BriefingRefusal };
 
-/** The refusal for a chain on which every provider failed. */
-function chainRefusal(e: AllProvidersFailedError): BriefingRefusal {
-  annotate({
-    meta: {
-      insights_chain_outcome: "all-failed",
-      insights_chain_attempts: e.attempts.length,
-      insights_chain_first_provider: e.attempts[0]?.providerType ?? null,
-      insights_chain_first_status: e.attempts[0]?.httpStatus ?? null,
-    },
-  });
-  // The most specific user-facing message available. Auth-class failures
-  // across the entire chain mean every provider's credential is bad — the
-  // "check your API key" wording tells the user where to act. 429 across the
-  // chain is rate-limit; 5xx is upstream brown-out; transport-only
-  // (ECONNRESET, no httpStatus) maps to the generic connection hint so users
-  // on flaky networks don't see "rate-limited".
-  if (e.attempts.every((a) => a.httpStatus === 401 || a.httpStatus === 403)) {
-    return "provider-rejected";
-  }
-  if (e.attempts.every((a) => a.httpStatus === 429)) {
-    return "provider-rate-limited";
-  }
-  if (e.attempts.some((a) => a.httpStatus !== null && a.httpStatus >= 500)) {
-    return "provider-unavailable";
-  }
-  if (e.attempts.every((a) => a.httpStatus === null || a.httpStatus <= 0)) {
-    return "provider-connection";
-  }
-  return "provider-unavailable";
-}
+/**
+ * The refusal for each reason the shared classifier gives
+ * (`codeForProviderError`, the Coach's too). A reply that held nothing, one
+ * that was reasoning only and a timeout carry no status, so a rule on the
+ * status alone called all three a connection problem.
+ */
+const REFUSAL_FOR: Partial<Record<AiJobFailureCode, BriefingRefusal>> = {
+  credential_expired: "provider-rejected",
+  rate_limited: "provider-rate-limited",
+  provider_empty: "response-empty",
+  provider_reasoning_only: "response-reasoning-only",
+  provider_timeout: "provider-timeout",
+  provider_unreachable: "provider-connection",
+};
 
 /**
- * The refusal for a single provider error that did not cascade (e.g. a
- * custom 4xx from a self-hosted local model). Cloudflare rewrites 5xx to its
- * own HTML error page, which breaks `await res.json()` on the dashboard, so
- * the statuses map onto the ai/test categorisation.
+ * The refusal for a failed call: a chain on which every provider failed, or a
+ * single provider error that did not cascade (e.g. a custom 4xx from a
+ * self-hosted local model, which keeps pointing at the settings). Cloudflare
+ * rewrites 5xx to its own HTML error page, which breaks `await res.json()` on
+ * the dashboard, so no refusal is a 502. Anything else unnamed is an upstream
+ * brown-out.
  */
-function providerRefusal(e: unknown): BriefingRefusal {
+function failureRefusal(e: unknown): BriefingRefusal {
+  if (e instanceof AllProvidersFailedError) {
+    annotate({
+      meta: {
+        insights_chain_outcome: "all-failed",
+        insights_chain_attempts: e.attempts.length,
+        insights_chain_first_provider: e.attempts[0]?.providerType ?? null,
+        insights_chain_first_status: e.attempts[0]?.httpStatus ?? null,
+      },
+    });
+    const code = codeForProviderError(e);
+    return (code && REFUSAL_FOR[code]) ?? "provider-unavailable";
+  }
   const err = e as Error & { httpStatus?: number; bodyExcerpt?: string };
   annotate({
     meta: {
-      insights_provider_error: err.message.slice(0, 500),
-      insights_provider_status: err.httpStatus ?? null,
-      insights_provider_body_excerpt: err.bodyExcerpt?.slice(0, 500) ?? null,
+      insights_provider_error: String(err?.message ?? "").slice(0, 500),
+      insights_provider_status: err?.httpStatus ?? null,
+      insights_provider_body_excerpt: err?.bodyExcerpt?.slice(0, 500) ?? null,
     },
   });
-  const status = err.httpStatus ?? 0;
-  if (status === 401 || status === 403) return "provider-rejected";
-  if (status === 429) return "provider-rate-limited";
-  if (status >= 500) return "provider-unavailable";
-  return "provider-connection";
+  const status = typeof err?.httpStatus === "number" ? err.httpStatus : null;
+  const code = codeForProviderCall({
+    failure: providerFailureKind(e).failure,
+    httpStatus: status,
+  });
+  const named = code ? REFUSAL_FOR[code] : undefined;
+  if (named) return named;
+  return status !== null && status >= 400 && status < 500
+    ? "provider-connection"
+    : "provider-unavailable";
 }
 
 export async function runFirstCompletion(
@@ -180,10 +189,7 @@ export async function runFirstCompletion(
     );
     return {
       ok: false,
-      refusal:
-        e instanceof AllProvidersFailedError
-          ? chainRefusal(e)
-          : providerRefusal(e),
+      refusal: failureRefusal(e),
     };
   }
 }

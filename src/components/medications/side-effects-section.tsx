@@ -13,16 +13,7 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { Badge } from "@/components/ui/badge";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { MedicationSideEffectCategory } from "@/generated/prisma/client";
@@ -300,40 +291,22 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
 
       {/* Themed confirm — replaces the native window.confirm so the delete
           gate matches every other destructive action in the app. */}
-      <AlertDialog
+      <ConfirmDialog
         open={!!pendingDeleteId}
         onOpenChange={(o) => {
           if (!o) setPendingDeleteId(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("medications.sideEffects.deleteConfirmTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("medications.sideEffects.deleteConfirmBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>
-              {t("common.cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                if (pendingDeleteId) deleteMutation.mutate(pendingDeleteId);
-                setPendingDeleteId(null);
-              }}
-              disabled={deleteMutation.isPending}
-              aria-busy={deleteMutation.isPending || undefined}
-              className="bg-destructive dark:bg-destructive/60 hover:bg-destructive/90 text-white"
-            >
-              {t("medications.sideEffects.deleteCta")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={t("medications.sideEffects.deleteConfirmTitle")}
+        body={t("medications.sideEffects.deleteConfirmBody")}
+        confirmLabel={t("medications.sideEffects.deleteCta")}
+        onConfirm={() => {
+          if (pendingDeleteId) deleteMutation.mutate(pendingDeleteId);
+          setPendingDeleteId(null);
+        }}
+        pending={deleteMutation.isPending}
+        slot="side-effect-delete"
+        destructive
+      />
 
       {open && taxonomy && (
         <SideEffectLogSheet

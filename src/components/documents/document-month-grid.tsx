@@ -11,6 +11,7 @@
  * viewport breakpoints, so the virtualizer's row model and the painted grid
  * can never disagree.
  */
+import { ListHeading } from "@/components/ui/list-row";
 import type { InboundDocumentDto } from "@/lib/validations/inbound-documents";
 import { DocumentCard } from "./document-card";
 
@@ -34,7 +35,7 @@ export function listColumnsForWidth(width: number): number {
 }
 
 /** Height the flowing arrangement reserves above each row for month names. */
-export const FLOW_MONTH_LABEL_PX = 24;
+export const FLOW_MONTH_LABEL_PX = 32;
 
 /** Gap between tiles and between rows, in px (`gap-4` / `pb-4`). */
 const GRID_GAP_PX = 16;
@@ -57,15 +58,13 @@ export function estimatedRowHeight(
 }
 
 export function DocumentMonthHeading({ label }: { label: string }) {
-  return (
-    <h2 className="text-muted-foreground pt-2 pb-3 text-xs font-medium">
-      {label}
-    </h2>
-  );
+  // The gap below is the 12 px between a heading and its group.
+  return <ListHeading title={label} className="pt-2 pb-3" />;
 }
 
 /**
- * The flowing arrangement's month marker: the month's name and a hairline
+ * The flowing arrangement's month marker: the month's `ListHeading`, the
+ * same heading the stacked arrangement uses, and a hairline
  * that runs to the edge of its cell, sitting in the space above the first
  * document of that month. It marks where a month begins without taking a row
  * of its own, so the documents keep running across the width.
@@ -74,11 +73,9 @@ function FlowMonthMarker({ label }: { label: string }) {
   return (
     <div
       data-slot="document-flow-month"
-      className="absolute inset-x-0 -top-6 flex h-6 items-center gap-2"
+      className="absolute inset-x-0 -top-8 flex h-6 items-center gap-2"
     >
-      <span className="text-muted-foreground min-w-0 truncate text-xs font-medium">
-        {label}
-      </span>
+      <ListHeading title={label} className="min-w-0" />
       <span aria-hidden className="bg-border h-px flex-1" />
     </div>
   );

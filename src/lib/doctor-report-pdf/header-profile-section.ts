@@ -115,7 +115,7 @@ export function buildHeaderProfileSection(
   const periodStart = data.period.start ?? data.period.since;
   const periodEnd = data.period.end ?? now.toISOString();
   patientInfo.push(
-    `${t("doctorReport.period")}: ${fmtDate(periodStart)} — ${fmtDate(periodEnd)}`,
+    `${t("doctorReport.period")}: ${fmtDate(periodStart)}–${fmtDate(periodEnd)}`,
   );
   patientInfo.push(
     `${t("doctorReport.createdOn")}: ${fmtDate(now.toISOString())}`,

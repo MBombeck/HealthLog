@@ -19,7 +19,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 
-import { resolveAiRun, useAiRunPhase } from "@/hooks/use-ai-run";
+import { useAiRunPhase } from "@/hooks/use-ai-run";
 import { apiPatch, apiPost } from "@/lib/api/api-fetch";
 import type {
   AiRunAccepted,
@@ -39,6 +39,8 @@ import type {
   InboundDocumentDetailDto,
   InboundFactEdit,
 } from "@/lib/validations/inbound-documents";
+
+import { followDocumentRead } from "./document-ai-transport";
 
 /** The confirm route's per-batch outcome (per-fact misses never fail it). */
 export interface ConfirmFactsResult {
@@ -67,8 +69,7 @@ export function useStoredExtract() {
     { documentId: string }
   >({
     mutationFn: async ({ documentId }) =>
-      resolveAiRun<DocumentExtractRunResult>(
-        queryClient,
+      followDocumentRead<DocumentExtractRunResult>(
         await apiPost<DocumentExtractRunResult | AiRunAccepted>(
           `/api/documents/inbound/${documentId}/extract`,
           { mode: "stored" },
@@ -78,7 +79,7 @@ export function useStoredExtract() {
             headers: { Prefer: "respond-async" },
           },
         ),
-        { onQueued, onProgress },
+        { queryClient, onQueued, onProgress },
       ),
     onSettled: reset,
     onSuccess: (_data, { documentId }) => {
