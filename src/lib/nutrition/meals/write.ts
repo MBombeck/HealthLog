@@ -1,6 +1,7 @@
 /**
  * The one write path for meal entries (#1116): the batch route, the Health
- * Connect sync and the Health Connect export import all land here, so a meal
+ * Connect sync and the Health Connect export import { describeError } from "@/lib/logging/describe-error";
+import all land here, so a meal
  * reads the same whichever way it arrived.
  *
  * Per entry, in request order:
@@ -306,7 +307,7 @@ export async function writeMeals(
     });
   } catch (err: unknown) {
     if (onFailure === "throw") throw err;
-    console.error("[meals] batch write failed", err);
+    console.error("[meals] batch write failed", describeError(err));
     settle(checked.map(() => ({ status: "skipped", reason: "upsert_failed" })));
   }
   return results;

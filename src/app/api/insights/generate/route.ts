@@ -107,7 +107,7 @@ const REFUSALS: Record<
   // code is the shared failure vocabulary (`briefingFailureErrorCode`), so the
   // client names the reason from it; the message is the generic fallback.
   "response-reasoning-only": {
-    message: PROVIDER_UNAVAILABLE,
+    message: "AI provider answered without a text. Try regenerating",
     status: 422,
     errorCode: briefingFailureErrorCode("provider_reasoning_only"),
   },

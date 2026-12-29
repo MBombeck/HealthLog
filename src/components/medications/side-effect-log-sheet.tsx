@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
-import { apiPost } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
 import type {
@@ -67,12 +67,13 @@ export function SideEffectLogSheet({
     ? taxonomy.groups.filter((group) => group.key === groupKey)
     : taxonomy.groups;
 
+  const post = useIdempotentPost();
   const create = useMutation({
     mutationFn: (payload: {
       entry: string;
       severity: number;
       notes: string | null;
-    }) => apiPost(`/api/medications/${medicationId}/side-effects`, payload),
+    }) => post(`/api/medications/${medicationId}/side-effects`, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.medicationSideEffects(medicationId),
