@@ -159,6 +159,52 @@ describe("decideLowStockAction — boundary / dedupe / re-arm", () => {
     ).toBe("notify");
   });
 
+  it("a minimum of the person's own: low by either rule, the days still told after the minimum", () => {
+    const told: { notifiedAt: Date; notifiedThresholdDays: number | null } = {
+      notifiedAt: new Date("2026-06-01T09:00:00Z"),
+      notifiedThresholdDays: null,
+    };
+    const decide = (
+      runwayDays: number | null,
+      belowMinimum: boolean,
+      stamp: typeof told | typeof armed,
+    ) =>
+      decideLowStockAction({
+        runwayDays,
+        triggerDays: 7,
+        belowMinimum,
+        ...stamp,
+      });
+    expect(decide(null, true, armed)).toBe("notify");
+    expect(decide(30, true, armed)).toBe("notify");
+    expect(decide(5, false, armed)).toBe("notify");
+    expect(decide(30, false, armed)).toBe("skip_above_threshold");
+    expect(decide(null, true, told)).toBe("skip_already_notified");
+    // Told for the minimum alone: the days rule still has its dates to say.
+    expect(decide(5, true, told)).toBe("notify");
+    // Told by the days rule, against whatever threshold: nothing is left.
+    const dated = { ...told, notifiedThresholdDays: 7 };
+    expect(decide(5, true, dated)).toBe("skip_already_notified");
+    expect(decide(30, true, dated)).toBe("skip_already_notified");
+    expect(decide(5, true, { ...told, notifiedThresholdDays: 11 })).toBe(
+      "skip_already_notified",
+    );
+    expect(decide(30, false, told)).toBe("rearm");
+  });
+
+  it("clears the stamp of a removed minimum where no other rule applies", () => {
+    const at = new Date("2026-06-01T09:00:00Z");
+    const decide = (notifiedThresholdDays: number | null) =>
+      decideLowStockAction({
+        runwayDays: null,
+        triggerDays: 7,
+        notifiedAt: at,
+        notifiedThresholdDays,
+      });
+    expect(decide(null)).toBe("rearm");
+    expect(decide(7)).toBe("skip_no_runway");
+  });
+
   it("never notifies when no runway is derivable", () => {
     expect(
       decideLowStockAction({ runwayDays: null, triggerDays: 7, ...armed }),
@@ -255,6 +301,7 @@ describe("runMedicationLowStockTick", () => {
       // with no reorder lead is UNCHANGED from the pre-v1.17.0 behaviour.
       // The weekly + lead scenarios opt into a non-zero lead explicitly.
       reorderLeadDays: 0,
+      minimumStockDoses: null,
       lowStockNotifiedAt: null,
       lowStockNotifiedThresholdDays: null,
       inventoryItems: [item(5)],

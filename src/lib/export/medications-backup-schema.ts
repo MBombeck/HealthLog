@@ -338,6 +338,8 @@ export const medicationSchema = z
     lowStockNotifiedAt: isoDateTime.nullable().optional(),
     lowStockNotifiedThresholdDays: z.number().int().nullable().optional(),
     reorderLeadDays: z.number().int().nullable().optional(),
+    // #2248: absent in a file written before it existed, restored as none.
+    minimumStockDoses: z.number().int().nullable().optional(),
     externalSource: z.enum(IntakeSource).nullable().optional(),
     externalId: z.string().nullable().optional(),
     createdAt: isoDateTime.optional(),

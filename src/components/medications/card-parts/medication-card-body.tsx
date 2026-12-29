@@ -17,6 +17,7 @@ import {
 import { MedicationCycleStatus } from "@/components/medications/card-parts/medication-cycle-status";
 import { MedicationIntakeActions } from "@/components/medications/card-parts/medication-intake-actions";
 import { MedicationNextLastSlot } from "@/components/medications/card-parts/medication-next-last-slot";
+import { SupplyNotice } from "@/components/medications/card-parts/supply-notice";
 import { MedicationNote } from "@/components/medications/medication-note";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { CurrentCycle } from "@/lib/analytics/compliance";
@@ -154,16 +155,12 @@ export interface MedicationCardBodyProps {
   intakeActionable?: boolean;
 
   /**
-   * v1.16.11 — projected supply runway in whole days, set ONLY while it
-   * sits below the user's low-stock threshold (the variants gate it).
-   * Non-null renders the muted warning-toned "Vorrat: ≈ N Tage" notice on
-   * the compliance bars' meta row (beside the streak flame); null keeps the
-   * card free of stock noise. Never set for as-needed medications (no
-   * consuming schedule, no runway). v1.16.12 moved it off the standalone
-   * line above the bars onto the reserved meta row to stop it shifting the
-   * two-bar baseline across a grid row.
+   * The low-stock line of `useSupplyNotice`, set ONLY while the medication is
+   * low; null keeps the card free of stock noise. It rides the compliance
+   * bars' reserved meta row, so it never shifts the bars across a grid row;
+   * an as-needed medication has no bars and shows it on a row of its own.
    */
-  lowStockRunwayDays?: number | null;
+  supplyNotice?: string | null;
 
   /** "take" | "skip" while the matching request is in flight, else null. */
   intakeLoading: string | null;
@@ -208,7 +205,7 @@ export function MedicationCardBody({
   asNeeded = false,
   recordOnly = false,
   intakeActionable = true,
-  lowStockRunwayDays = null,
+  supplyNotice = null,
   intakeLoading,
   onRecordIntake,
   takeSlot = null,
@@ -319,26 +316,28 @@ export function MedicationCardBody({
             !asNeeded &&
             !recordOnly &&
             (complianceNotApplicable ? (
-              <MedicationComplianceNotApplicable
-                lowStockRunwayDays={lowStockRunwayDays}
-              />
+              <MedicationComplianceNotApplicable supplyNotice={supplyNotice} />
             ) : compliance ? (
               <MedicationComplianceBars
                 rate30={compliance.rate30}
                 streak={compliance.streak}
                 longDays={compliance.longDays}
-                lowStockRunwayDays={lowStockRunwayDays}
+                supplyNotice={supplyNotice}
               />
             ) : complianceError && onRetryCompliance ? (
               <MedicationComplianceError
                 onRetry={onRetryCompliance}
-                lowStockRunwayDays={lowStockRunwayDays}
+                supplyNotice={supplyNotice}
               />
             ) : (
-              <MedicationComplianceSkeleton
-                lowStockRunwayDays={lowStockRunwayDays}
-              />
+              <MedicationComplianceSkeleton supplyNotice={supplyNotice} />
             ))}
+
+          {active && asNeeded && !recordOnly && supplyNotice && (
+            <p className="flex text-xs">
+              <SupplyNotice>{supplyNotice}</SupplyNotice>
+            </p>
+          )}
 
           {/* Open-cycle status line — calm, rate-decoupled. The slot reserves
             one xs text line on every active card: the descriptor rides the

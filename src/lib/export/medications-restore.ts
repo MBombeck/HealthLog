@@ -99,6 +99,21 @@ async function restoreCustomCategories(
   return categoryKeyRemap;
 }
 
+/**
+ * When the low-stock notification was last sent. A portable file leaves it
+ * out; one with a minimum of its own (#2248) then counts as told for it, so
+ * the restore itself does not notify. The next low-stock pass clears that
+ * where the stock is not low.
+ */
+function restoredLowStockNotice(
+  m: BackupMedication,
+  restoreStartedAt: Date,
+): Date | null {
+  if (m.lowStockNotifiedAt) return new Date(m.lowStockNotifiedAt);
+  const unknown = m.lowStockNotifiedAt === undefined;
+  return unknown && m.minimumStockDoses != null ? restoreStartedAt : null;
+}
+
 /** The medication row itself, before the children nested beside it. */
 function medicationRowData(
   m: BackupMedication,
@@ -151,11 +166,10 @@ function medicationRowData(
         ? decodeEncryptedBytes(m.noteEncrypted)
         : (sealMedicationNote(m.note ?? null) ?? null),
     leafletUrl: restoredLeafletUrl(m.leafletUrl),
-    lowStockNotifiedAt: m.lowStockNotifiedAt
-      ? new Date(m.lowStockNotifiedAt)
-      : null,
+    lowStockNotifiedAt: restoredLowStockNotice(m, restoreStartedAt),
     lowStockNotifiedThresholdDays: m.lowStockNotifiedThresholdDays ?? null,
     reorderLeadDays: m.reorderLeadDays ?? null,
+    minimumStockDoses: m.minimumStockDoses ?? null,
     externalSource: m.externalSource ?? null,
     externalId: m.externalId ?? null,
     // A file from before v1.39.1 carries no creation date, and the restore

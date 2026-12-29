@@ -39916,6 +39916,14 @@ components:
           type: integer
           minimum: 0
           maximum: 60
+        minimumStockDoses:
+          description: The minimum stock to keep on hand, in whole doses (1 to 1000). With fewer left the medication reads
+            `belowMinimumStock` until it is refilled, and one notification is sent per refill. Omitted or null = none.
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 1000
+            - type: "null"
         deliveryForm:
           type: string
           enum:
@@ -40405,6 +40413,14 @@ components:
             - type: integer
               minimum: 0
               maximum: 60
+            - type: "null"
+        minimumStockDoses:
+          description: The minimum stock to keep on hand, in whole doses (1 to 1000). null clears it, an omitted field leaves it
+            as it is.
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 1000
             - type: "null"
         deliveryForm:
           type: string
@@ -57365,6 +57381,7 @@ components:
               - medication.side-effect-headache
               - medication.side-effect-taxonomy
               - medication.low-stock-trigger
+              - medication.minimum-stock
               - medication.intake-backfill
               - insights.score-origin
               - integrations.overview
@@ -57576,17 +57593,21 @@ components:
             /api/medications and GET /api/medications/{id} (and the create and edit answers) carry lowStockTriggerDays:
             max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the medication's own lead over the account
             default, null when the alert is off or nothing is consumed on a cadence; a row is low on stock when
-            runwayDays <= lowStockTriggerDays. `medication.intake-backfill`: GET
-            /api/medications/{id}/intake/backfill?from=&to= (local days YYYY-MM-DD, at most 90, ending by today) lists
-            the open scheduled doses of the range, resolved on the server (count, stockUnits, slots[] with slotInstant
-            and dayKey); POST with { from, to } records each as taken at its slot time, stock used once per dose,
-            nothing twice on a repeat, no per-dose push. `insights.score-origin`: RECOVERY_SCORE, STRESS_SCORE and
-            STRAIN_SCORE values on GET /api/insights/derived carry origin (estimate | device | computed) and
-            deviceSource (the measurement source of a device value, else null); the health score composite carries
-            weights (one { id, weight } per counted pillar, summing to 1) and each snapshot healthScore.pillars row its
-            weight (null when it did not count); every scored pillar carries its own band (green | yellow | red),
-            resolved on the server: value.band on the score report's pillars (/api/analytics) and band on each snapshot
-            healthScore.pillars row (null when it did not count). `integrations.overview`: GET
+            runwayDays <= lowStockTriggerDays. `medication.minimum-stock`: POST /api/medications and PUT
+            /api/medications/{id} take minimumStockDoses (whole doses, 1 to 1000; null clears, an omitted field leaves
+            it), and GET /api/medications, GET /api/medications/{id} and the create and edit answers carry it with
+            belowMinimumStock: true while fewer doses are left, until the stock is refilled. The server sends one
+            MEDICATION_LOW_STOCK notification per refill for it, for a scheduled medication together with the days rule.
+            `medication.intake-backfill`: GET /api/medications/{id}/intake/backfill?from=&to= (local days YYYY-MM-DD, at
+            most 90, ending by today) lists the open scheduled doses of the range, resolved on the server (count,
+            stockUnits, slots[] with slotInstant and dayKey); POST with { from, to } records each as taken at its slot
+            time, stock used once per dose, nothing twice on a repeat, no per-dose push. `insights.score-origin`:
+            RECOVERY_SCORE, STRESS_SCORE and STRAIN_SCORE values on GET /api/insights/derived carry origin (estimate |
+            device | computed) and deviceSource (the measurement source of a device value, else null); the health score
+            composite carries weights (one { id, weight } per counted pillar, summing to 1) and each snapshot
+            healthScore.pillars row its weight (null when it did not count); every scored pillar carries its own band
+            (green | yellow | red), resolved on the server: value.band on the score report's pillars (/api/analytics)
+            and band on each snapshot healthScore.pillars row (null when it did not count). `integrations.overview`: GET
             /api/integrations/overview returns one row per data source and delivery channel: key, group (source |
             channel), setUp, status (active | error | off, null when not set up), reason (a connection-health reason, or
             not_connected | paused | switched_off | auto_disabled | sending_paused | delivery_failing), lastAt, offered
@@ -59222,6 +59243,12 @@ components:
                     maximum: 9007199254740991
                   - type: "null"
               reorderLeadDays:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              minimumStockDoses:
                 anyOf:
                   - type: integer
                     minimum: -9007199254740991
@@ -77207,14 +77234,16 @@ components:
             - "null"
         lowStockNotifiedAt:
           description: When the low-stock alert last fired for this medication; null when it has not since the stock was last
-            topped up. Server-written.
+            topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to
+            null. Server-written.
           anyOf:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         lowStockNotifiedThresholdDays:
-          description: The runway threshold, in days, that alert fired at. Server-written.
+          description: The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone.
+            Server-written.
           anyOf:
             - type: integer
               minimum: -9007199254740991
@@ -77243,6 +77272,15 @@ components:
           description: v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger
             by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level
             notificationPrefs.medication.reorderLeadDays default (10).
+        minimumStockDoses:
+          description: The minimum stock the person wants on hand, in whole doses (1 to 1000); null = none set. Written with POST
+            /api/medications and PUT /api/medications/{id}. Absent on older servers (feature key
+            `medication.minimum-stock`).
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
         active:
           type: boolean
           description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
@@ -77508,6 +77546,14 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
+        belowMinimumStock:
+          description: Whether fewer whole doses are left than `minimumStockDoses` (`stockDosesRemaining` below it; exactly the
+            minimum is enough). Show the notice while it is true; it goes once the stock is refilled. False without a
+            minimum or without a recorded pack, and while the medication is paused, its course has ended or its intake
+            is not tracked. It does not depend on the account's low-stock alert, which decides only about the
+            notification. Absent on older servers (feature key `medication.minimum-stock`). Read-only, computed, not
+            stored.
+          type: boolean
         hasIngredients:
           description: v1.43 — whether a composition per unit is stored (`GET /api/medications/{id}` carries it as `ingredients`).
             Absent on older servers.
@@ -77777,14 +77823,16 @@ components:
             - "null"
         lowStockNotifiedAt:
           description: When the low-stock alert last fired for this medication; null when it has not since the stock was last
-            topped up. Server-written.
+            topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to
+            null. Server-written.
           anyOf:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         lowStockNotifiedThresholdDays:
-          description: The runway threshold, in days, that alert fired at. Server-written.
+          description: The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone.
+            Server-written.
           anyOf:
             - type: integer
               minimum: -9007199254740991
@@ -77813,6 +77861,15 @@ components:
           description: v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger
             by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level
             notificationPrefs.medication.reorderLeadDays default (10).
+        minimumStockDoses:
+          description: The minimum stock the person wants on hand, in whole doses (1 to 1000); null = none set. Written with POST
+            /api/medications and PUT /api/medications/{id}. Absent on older servers (feature key
+            `medication.minimum-stock`).
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
         active:
           type: boolean
           description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
@@ -78066,6 +78123,14 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
+        belowMinimumStock:
+          description: Whether fewer whole doses are left than `minimumStockDoses` (`stockDosesRemaining` below it; exactly the
+            minimum is enough). Show the notice while it is true; it goes once the stock is refilled. False without a
+            minimum or without a recorded pack, and while the medication is paused, its course has ended or its intake
+            is not tracked. It does not depend on the account's low-stock alert, which decides only about the
+            notification. Absent on older servers (feature key `medication.minimum-stock`). Read-only, computed, not
+            stored.
+          type: boolean
         ingredients:
           description: v1.43 — the composition per unit, empty when none is stored. Absent on older servers.
           type: array
@@ -128279,14 +128344,16 @@ components:
             - "null"
         lowStockNotifiedAt:
           description: When the low-stock alert last fired for this medication; null when it has not since the stock was last
-            topped up. Server-written.
+            topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to
+            null. Server-written.
           anyOf:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         lowStockNotifiedThresholdDays:
-          description: The runway threshold, in days, that alert fired at. Server-written.
+          description: The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone.
+            Server-written.
           anyOf:
             - type: integer
               minimum: -9007199254740991
@@ -128315,6 +128382,15 @@ components:
           description: v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger
             by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level
             notificationPrefs.medication.reorderLeadDays default (10).
+        minimumStockDoses:
+          description: The minimum stock the person wants on hand, in whole doses (1 to 1000); null = none set. Written with POST
+            /api/medications and PUT /api/medications/{id}. Absent on older servers (feature key
+            `medication.minimum-stock`).
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
         active:
           type: boolean
           description: "The person's switch: false once the medication is paused or archived. It does not end with the course.

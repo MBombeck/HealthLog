@@ -25,8 +25,8 @@ import { parseJsonBody } from "@/lib/api/body";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { createInventoryItemSchema } from "@/lib/validations/medication";
 import {
-  buildCreateInventoryInput,
   buildSupplySummary,
+  registerContainer,
   serializeInventoryItem,
 } from "@/lib/medications/inventory/service";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
@@ -145,21 +145,18 @@ async function postInventoryItem(
     notes,
   } = parsed.data;
 
-  const created = await prisma.medicationInventoryItem.create({
-    // The wire field `unitsTotal` counts UNITS (tablets / ampoules /
-    // puffs) — v1.16.10 renamed the request field to match the
-    // response side.
-    data: buildCreateInventoryInput({
-      userId: user.id,
-      medicationId: id,
-      unitsTotal,
-      containerType: containerType ?? "OTHER",
-      printedExpiry: printedExpiry ?? null,
-      purchasedAt: purchasedAt ?? null,
-      manufacturer: manufacturer ?? null,
-      doseStrength: doseStrength ?? null,
-      notes: notes ?? null,
-    }),
+  // The wire field `unitsTotal` counts UNITS (tablets / ampoules / puffs),
+  // as on the response side.
+  const created = await registerContainer({
+    userId: user.id,
+    medicationId: id,
+    unitsTotal,
+    containerType: containerType ?? "OTHER",
+    printedExpiry: printedExpiry ?? null,
+    purchasedAt: purchasedAt ?? null,
+    manufacturer: manufacturer ?? null,
+    doseStrength: doseStrength ?? null,
+    notes: notes ?? null,
   });
 
   await auditLog("medication.inventory.create", {

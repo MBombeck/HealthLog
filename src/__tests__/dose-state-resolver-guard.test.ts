@@ -70,8 +70,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "the wizard's plain-words window plan, read off the band minter",
   "lib/medications/dose-state/take-rule.ts":
     "how far a take sits from the slot a control names (write side)",
-  "components/medications/sections/inventory-section.tsx":
-    "passes the thresholds to the card it renders",
+  "components/medications/sections/minimum-stock-row.tsx":
+    "names the low-stock days beside the link; types the whole answer",
 };
 
 function files(): string[] {

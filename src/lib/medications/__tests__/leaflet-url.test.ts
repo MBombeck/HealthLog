@@ -78,10 +78,17 @@ describe("the data export", () => {
       schedules: [],
     };
     const [withLink, without] = formatMedicationsForExport([
-      { ...row, leafletUrl: "https://example.org/leaflet.pdf" },
-      { ...row, leafletUrl: null },
+      {
+        ...row,
+        leafletUrl: "https://example.org/leaflet.pdf",
+        minimumStockDoses: 6,
+      },
+      { ...row, leafletUrl: null, minimumStockDoses: null },
     ]);
     expect(withLink.leafletUrl).toBe("https://example.org/leaflet.pdf");
     expect(without.leafletUrl).toBe("");
+    // #2248: the minimum stock, the same way.
+    expect(withLink.minimumStockDoses).toBe(6);
+    expect(without.minimumStockDoses).toBe("");
   });
 });
