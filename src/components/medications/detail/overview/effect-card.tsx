@@ -12,8 +12,13 @@ import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import type { MedicationEfficacyDTO } from "@/lib/medications/efficacy/build-efficacy";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 
 import { OverviewCard } from "./anatomy";
 import { EfficacySparkline } from "./efficacy-sparkline";
@@ -42,6 +47,10 @@ export function EffectCard({
     dto?.targets.find((candidate) => candidate.primary) ?? dto?.targets[0];
   const ba = target?.beforeAfter;
   const series = target?.series ?? [];
+  const timeZone = useDisplayTimezone();
+  // A metric's points are days, a lab's are the instants of its draws.
+  const seriesDate = (at: string) =>
+    fmt.dateShortSmartCalendar(statedOrInstantDayKey(at, timeZone));
 
   return (
     <OverviewCard
@@ -124,7 +133,7 @@ export function EffectCard({
                 aria-hidden="true"
                 className="text-muted-foreground flex justify-between gap-2 text-xs tabular-nums"
               >
-                <span>{fmt.dateShortSmart(series[0].t)}</span>
+                <span>{seriesDate(series[0].t)}</span>
                 {dto?.markers.start &&
                   Date.parse(dto.markers.start) >= Date.parse(series[0].t) && (
                     <span>
@@ -132,7 +141,7 @@ export function EffectCard({
                       {fmt.dateShortSmartCalendar(dto.markers.start)}
                     </span>
                   )}
-                <span>{fmt.dateShortSmart(series[series.length - 1].t)}</span>
+                <span>{seriesDate(series[series.length - 1].t)}</span>
               </div>
             </div>
           )}

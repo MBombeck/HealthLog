@@ -13,7 +13,6 @@ import {
   INJECTION_SITE_KEYS,
   type InjectionSiteKey,
 } from "@/lib/medications/injection-sites";
-import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
 
 type Translate = (
   key: string,
@@ -34,11 +33,6 @@ export function medicationDoseText(
   return med.dose?.trim() ? formatDose(med.dose, t, locale) : null;
 }
 
-/** A calendar day at noon UTC, so no zone shifts it to a neighbour. */
-function calendarDay(key: string, fmtDate: (iso: string) => string): string {
-  return fmtDate(dateOnlyAtNoonUtc(key).toISOString());
-}
-
 /**
  * Why a listed medication was not simply running: paused, a one-time dose, or
  * taken as needed. Null for one that ran on its plan.
@@ -50,11 +44,11 @@ export function medicationStateText(
 ): string | null {
   if (med.state?.kind === "PAUSED") {
     return med.state.since
-      ? `${t("medications.pausedSince")} ${calendarDay(med.state.since, fmtDate)}`
+      ? `${t("medications.pausedSince")} ${fmtDate(med.state.since)}`
       : t("medications.inactive");
   }
   if (med.state?.kind === "ONE_TIME_TAKEN") {
-    return `${t("medications.scheduling.cadence.kind.oneShot")} ${calendarDay(med.state.on, fmtDate)}`;
+    return `${t("medications.scheduling.cadence.kind.oneShot")} ${fmtDate(med.state.on)}`;
   }
   return med.asNeeded ? t("medications.asNeededMarker") : null;
 }
@@ -73,9 +67,9 @@ export function medicationCourseLines(
 ): string[] {
   if (med.state?.kind === "ONE_TIME_TAKEN") return [];
   return (med.courses ?? []).map((c) => {
-    const start = calendarDay(c.startsOn, fmtDate);
+    const start = fmtDate(c.startsOn);
     return c.endsOn
-      ? wording.range({ start, end: calendarDay(c.endsOn, fmtDate) })
+      ? wording.range({ start, end: fmtDate(c.endsOn) })
       : wording.since({ start });
   });
 }

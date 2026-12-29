@@ -5,11 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { DAY_QUERY_PARAM, type DateKey } from "@/lib/day/contract";
 import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
-import {
-  dateOnlyKey,
-  isDateOnlyKey,
-  isNoonUtcAnchor,
-} from "@/lib/tz/date-only";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { cn } from "@/lib/utils";
 
 import { openDay, useOpenDay, type DayFocus } from "./day-layer-controller";
@@ -157,14 +153,7 @@ export function DayLinkStated({
   ...props
 }: Omit<DayLinkProps, "date"> & { at: string | Date }) {
   const timeZone = useDisplayTimezone();
-  if (typeof at === "string" && isDateOnlyKey(at)) {
-    return <DayLink date={at} {...props} />;
-  }
-  const instant = new Date(at);
-  const date = isNoonUtcAnchor(instant)
-    ? dateOnlyKey(instant)
-    : dateKeyOfInstant(instant, timeZone);
-  return <DayLink date={date} {...props} />;
+  return <DayLink date={statedOrInstantDayKey(at, timeZone)} {...props} />;
 }
 
 /**

@@ -85,7 +85,7 @@ export interface BbtChartProps {
 }
 
 function ymdToMs(d: string): number {
-  // Noon UTC so a YYYY-MM-DD never rolls a day across the viewer's tz.
+  // The day's noon-UTC anchor; labels read it back as a calendar date.
   return Date.parse(`${d}T12:00:00Z`);
 }
 
@@ -264,7 +264,7 @@ export function BbtChart({
                     domain={["dataMin", "dataMax"]}
                     ticks={ticks}
                     tickFormatter={(v) =>
-                      fmt.dateShortSmart(new Date(v as number))
+                      fmt.dateShortSmartCalendar(new Date(v as number))
                     }
                     tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                     tickLine={false}
@@ -403,7 +403,7 @@ export function BbtTooltip(props: {
       )}
     >
       <p className="text-muted-foreground">
-        {fmt.dateShortSmart(new Date(p.t))}
+        {fmt.dateShortSmartCalendar(new Date(p.t))}
       </p>
       <p className="text-foreground font-medium tabular-nums">
         {t("cycle.bbt.tooltipTemp", {

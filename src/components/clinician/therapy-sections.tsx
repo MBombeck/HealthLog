@@ -15,6 +15,7 @@ import {
   recentLoggedDoses,
 } from "@/lib/doctor-report/medication-lines";
 import type { Locale } from "@/lib/i18n/config";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { GLP1_SIDE_EFFECT_TAG_LABEL_KEYS } from "@/lib/medications/glp1-side-effect-tags";
 import {
   sideEffectEntryLabel,
@@ -40,6 +41,7 @@ export function Glp1Section({
   t,
   report,
   scope,
+  timeZone,
   fmtDate,
   fmtNum,
   fmtRecorded,
@@ -47,6 +49,7 @@ export function Glp1Section({
   t: Translate;
   report: DoctorReportData;
   scope: LeafScope;
+  timeZone: string;
   fmtDate: (iso: string) => string;
   fmtNum: (n: number) => string;
   /** A dose keeps every digit it was recorded with (0.125 mg, not 0.13). */
@@ -94,7 +97,12 @@ export function Glp1Section({
                     ? t("doctorReport.glp1CurrentDose", {
                         value: fmtRecorded(med.currentDose.value),
                         unit: med.currentDose.unit,
-                        since: fmtDate(med.currentDose.since),
+                        since: fmtDate(
+                          statedOrInstantDayKey(
+                            med.currentDose.since,
+                            timeZone,
+                          ),
+                        ),
                       })
                     : medicationPeriodLines(med, t, fmtDate).join("\n") || "—"
                 }
@@ -113,7 +121,9 @@ export function Glp1Section({
               {med.doseHistory.map((change, index) => (
                 <StatRow
                   key={`${change.effectiveFrom}-${index}`}
-                  label={fmtDate(change.effectiveFrom)}
+                  label={fmtDate(
+                    statedOrInstantDayKey(change.effectiveFrom, timeZone),
+                  )}
                   value={
                     `${fmtRecorded(change.value)} ${change.unit}` +
                     (change.note ? `, ${change.note}` : "")

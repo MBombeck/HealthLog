@@ -1720,8 +1720,6 @@
     "src/lib/charts/__tests__/bucket-caption.test.ts": 0,
     "src/lib/charts/__tests__/bucket-label.test.ts": 0,
     "src/lib/charts/__tests__/bucket-time-series.test.ts": 0,
-    "src/lib/charts/__tests__/comparison-shift-edge-cases.test.ts": 0,
-    "src/lib/charts/__tests__/comparison-shift.test.ts": 0,
     "src/lib/charts/__tests__/data-ready-latch.test.ts": 0,
     "src/lib/charts/__tests__/fetch-window.test.ts": 0,
     "src/lib/charts/__tests__/heatmap-days.test.ts": 0,

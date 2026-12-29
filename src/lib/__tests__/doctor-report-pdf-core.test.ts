@@ -677,16 +677,75 @@ describe("doctor-report recorded precision", () => {
     };
   }
 
-  async function render(data: DoctorReportData): Promise<string> {
+  async function render(
+    data: DoctorReportData,
+    userTz?: string,
+  ): Promise<string> {
     const bytes = renderDoctorReportPdfBytes(data, {
       timeFormat: "AUTO",
-      dateFormat: "AUTO",
+      dateFormat: userTz ? "YMD" : "AUTO",
       t: getServerTranslator("en").t,
       locale: "en",
       now: FIXED_NOW,
+      userTz,
     });
     return extractText(bytes);
   }
+
+  // A value stated by its date stands at noon UTC, the next day from UTC+12
+  // on; one with its time falls on its day in the report's zone.
+  it.each([
+    ["Pacific/Auckland", "2026-06-08"],
+    ["Europe/Berlin", "2026-06-07"],
+    ["America/Los_Angeles", "2026-06-07"],
+  ])(
+    "prints a stated lab and dose day as itself in %s",
+    async (zone, drawn) => {
+      const text = await render(
+        makeData({
+          labResults: [
+            lab({ takenAt: "2026-06-10T12:00:00.000Z" }),
+            lab({ analyte: "Old row", takenAt: "2026-06-03T00:00:00.000Z" }),
+            lab({ analyte: "Timed", takenAt: "2026-06-07T20:30:00.000Z" }),
+          ],
+          glp1: {
+            medications: [
+              {
+                name: "Tirzepatide",
+                currentDose: {
+                  value: 2.5,
+                  unit: "mg",
+                  since: "2026-06-05T12:00:00.000Z",
+                },
+                doseHistory: [
+                  {
+                    effectiveFrom: "2026-06-05T12:00:00.000Z",
+                    value: 2.5,
+                    unit: "mg",
+                    note: null,
+                  },
+                ],
+                lastInjection: null,
+                compliance: { taken: 1, total: 1 },
+              },
+            ],
+            weightDeltaKg: null,
+            weightStartKg: null,
+            weightEndKg: null,
+            sideEffects: [],
+          },
+        }),
+        zone,
+      );
+      const days = [...text.matchAll(/2026-06-\d\d/g)].map(([day]) => day);
+      expect([...new Set(days)].sort()).toEqual([
+        "2026-06-03",
+        "2026-06-05",
+        drawn,
+        "2026-06-10",
+      ]);
+    },
+  );
 
   it("prints a lab value and its range with the digits they were recorded with", async () => {
     const text = await render(

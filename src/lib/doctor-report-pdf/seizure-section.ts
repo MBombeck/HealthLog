@@ -342,7 +342,7 @@ function drawChart(p: Pen): void {
     const lines = section.markers.map((m, i) =>
       t(`seizures.report.marker.${m.kind}`, {
         n: i + 1,
-        date: fmtDate(`${m.date}T12:00:00.000Z`),
+        date: fmtDate(m.date),
         name: m.medicationName,
         dose: m.dose ?? "",
       }),

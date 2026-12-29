@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { makeFormatters } from "@/lib/format-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 
 import {
@@ -85,6 +86,39 @@ describe("when a listed medication was taken", () => {
     ).toEqual(["One-time dose 2026-04-01"]);
   });
 });
+
+describe.each(["Pacific/Auckland", "Europe/Berlin", "America/Los_Angeles"])(
+  "the days of a medication in %s",
+  (timeZone) => {
+    const { date } = makeFormatters("en", timeZone, "AUTO", "YMD");
+
+    it("prints a course, a pause and a one-time dose on their own days", () => {
+      expect(
+        medicationPeriodLines(
+          {
+            courses: [
+              {
+                startsOn: "2026-07-01",
+                endsOn: "2026-07-10",
+                status: "ENDED",
+              },
+            ],
+            state: { kind: "PAUSED", since: "2026-07-10" },
+          },
+          t,
+          date,
+        ),
+      ).toEqual(["Course 2026-07-01 to 2026-07-10", "Paused since 2026-07-10"]);
+      expect(
+        medicationStateText(
+          { state: { kind: "ONE_TIME_TAKEN", on: "2026-07-10" } },
+          t,
+          date,
+        ),
+      ).toBe("One-time dose 2026-07-10");
+    });
+  },
+);
 
 describe("the dose log", () => {
   it("shows the newest doses and counts all of them", () => {

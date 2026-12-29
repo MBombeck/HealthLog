@@ -18,7 +18,7 @@ import { readDayAggregates } from "@/lib/measurements/day-aggregates";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { plausibleMetricRange } from "@/lib/measurements/value-domain";
 import { userDayKey } from "@/lib/tz/format";
-import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { dayKeyAsUtcMidnight, statedOrInstantDayKey } from "@/lib/tz/date-only";
 import {
   buildSegmentedEffect,
   notTakingPredicate,
@@ -102,7 +102,7 @@ async function loadConfounders(
       out.push({
         medicationName: m.name,
         event: "dose_change",
-        date: userDayKey(dc.effectiveFrom, timezone),
+        date: statedOrInstantDayKey(dc.effectiveFrom, timezone),
       });
     }
     for (const p of m.pauseEras) {
@@ -217,7 +217,7 @@ export async function loadSegmentedEffects(params: {
   );
   const notTakingOn = notTakingPredicate(med, timezone);
   const ownDoseChangeDays = med.doseChanges.map((dc) =>
-    userDayKey(dc.effectiveFrom, timezone),
+    statedOrInstantDayKey(dc.effectiveFrom, timezone),
   );
 
   const sourcePriority = await loadUserSourcePriority(userId);

@@ -21,16 +21,9 @@
  * slim slice: the comprehensive endpoint also needs `anomalyCount`,
  * `avg30LastMonth`, `avg30LastYear`, and the 90-day window cap.
  *
- * Read-swap (v1.4.35 → v1.4.36)
- * -----------------------------
- * v1.4.35 landed a partial read-swap that ran both the live aggregate
- * AND the rollup read in parallel, then preferred the rollup-derived
- * values when the count matched. That left the regression intact: the
- * heavy `$queryRaw` over `measurements` still ran on every request,
- * still scanning the 311k-row table on a power-user account.
- *
- * v1.4.36 promotes the rollup table to the canonical source on the
- * happy path:
+ * Read-swap
+ * ---------
+ * The rollup table is the canonical source on the happy path:
  *
  *   - On entry we call `ensureUserRollupsFresh` (warm-on-read populator
  *     for the trailing 90-day DAY window) and then probe the rollup
