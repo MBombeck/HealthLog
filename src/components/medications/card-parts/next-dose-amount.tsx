@@ -12,6 +12,7 @@ import {
   type SlotDose,
 } from "@/lib/medications/slot-dose-text";
 import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
+import { cn } from "@/lib/utils";
 
 export function NextDoseAmount({
   slotDose,
@@ -40,7 +41,14 @@ export function NextDoseAmount({
   return (
     <>
       {amount && (
-        <span className="text-dose-accent hidden font-medium sm:inline">
+        <span
+          className={cn(
+            "text-dose-accent font-medium",
+            // A phone has the usual dose in the chip above. Any other amount
+            // has to stand here, or the chip is read as this dose's.
+            !slotDose.differs && !slotDose.ambiguous && "hidden sm:inline",
+          )}
+        >
           , {amount}
         </span>
       )}
