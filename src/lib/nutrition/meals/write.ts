@@ -1,7 +1,6 @@
 /**
  * The one write path for meal entries (#1116): the batch route, the Health
- * Connect sync and the Health Connect export import { describeError } from "@/lib/logging/describe-error";
-import all land here, so a meal
+ * Connect sync and the Health Connect export import all land here, so a meal
  * reads the same whichever way it arrived.
  *
  * Per entry, in request order:
@@ -25,6 +24,7 @@ import all land here, so a meal
  * for Health Connect, which sends none, the callers derive them from the
  * meals afterwards (`./day-totals`).
  */
+import { describeError } from "@/lib/logging/describe-error";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import {
