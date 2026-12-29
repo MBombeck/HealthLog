@@ -96,6 +96,11 @@ const METRIC_STATUS_MODULE_OWNERS: Partial<Record<MeasurementType, ModuleKey>> =
   {
     SLEEP_SCORE: "sleep",
     BREATHING_DISTURBANCES: "sleep",
+    // Sleep apnea therapy is read on the sleep page and off with it.
+    PAP_USAGE: "sleep",
+    PAP_AHI: "sleep",
+    PAP_LEAK: "sleep",
+    PAP_PRESSURE: "sleep",
     DAY_STRAIN: "workouts",
     WORKOUT_STRAIN: "workouts",
     // A property of one workout, the same domain workout strain belongs to.

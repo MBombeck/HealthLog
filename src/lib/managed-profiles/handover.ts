@@ -52,6 +52,7 @@ import {
   handoverAccessOf,
   type HandoverAccess,
 } from "@/lib/managed-profiles/handover-access";
+import { HANDOVER_REGIVEN_RESET } from "@/lib/managed-profiles/handover-standing-access";
 import {
   settleHandoverGuardianGrant,
   withdrawPendingGrantsOfRecord,
@@ -628,9 +629,7 @@ export async function claimManagedProfile(input: {
             ...(input.oidc
               ? { oidcIssuer: input.oidc.issuer, oidcSub: input.oidc.sub }
               : {}),
-            disclaimerAcknowledgedAt: null,
-            disclaimerAcknowledgedVersion: null,
-            onboardingCompletedAt: null,
+            ...HANDOVER_REGIVEN_RESET,
           },
           select: { username: true, displayName: true },
         });

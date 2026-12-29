@@ -11,9 +11,10 @@ import {
   activeGuardianWhere,
   remainingGuardianWhere,
 } from "@/lib/managed-profiles/guardian-where";
+import { endShareLinksOfGuardian } from "@/lib/managed-profiles/guardian-departure";
+import { endStandingAccessAtHandover } from "@/lib/managed-profiles/handover-standing-access";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
-import { voidWalletPassesWhere } from "@/lib/emergency-card/wallet-pass/void";
 import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
 import { releaseUnbackedClientApps } from "@/lib/integrations/oauth-kit/connect-target";
 import type { Prisma } from "@/generated/prisma/client";
@@ -193,6 +194,7 @@ export async function deleteGuardianAccountWithLifecycle<T>(
         if (!(await keepsAGuardian(tx, grantorId, guardianId))) {
           throw new LastManagedGuardianError();
         }
+        await endShareLinksOfGuardian(tx, grantorId, guardianId);
       });
     }
 
@@ -267,6 +269,10 @@ export async function protectManagedProfilesDuringDataWipe(
 
       if (activeGuardians <= guardiansRemovedByWipe) {
         throw new LastManagedGuardianError();
+      }
+      // The wipe ends this account's guardianship, and its links with it.
+      if (guardiansRemovedByWipe > 0) {
+        await endShareLinksOfGuardian(tx, profile.id, userId);
       }
     });
   }
@@ -577,77 +583,9 @@ export async function clearManagedProfileMarker(
         where: { id: profile.id },
         data: { managedProfileAt: null },
       });
-      // #1350 — a calendar feed a Guardian minted on the profile ends with the
-      // handover. The new owner never saw the disclosure that came with it,
-      // and a Guardian who keeps MANAGE afterwards would otherwise keep a
-      // standing link to a grown-up's cycle dates nobody re-agreed to.
-      const revoked = await client.cycleCalendarFeed.updateMany({
-        where: {
-          userId: profile.id,
-          createdById: { not: profile.id },
-          revokedAt: null,
-        },
-        data: { revokedAt: new Date() },
-      });
-      if (revoked.count > 0) {
-        await auditLog("cycle.feed.revoke.handover", {
-          userId: profile.id,
-          details: { revoked: revoked.count },
-          client,
-        });
-      }
-      // The care calendar feed and the emergency card link a Guardian made
-      // for the profile end the same way: the grown-up decides again who
-      // holds a standing link to their appointments or their card.
-      const guardianMinted = {
-        userId: profile.id,
-        createdById: { not: profile.id },
-        revokedAt: null,
-      };
-      const [careFeeds, cardLinks] = await Promise.all([
-        client.careCalendarFeed.updateMany({
-          where: guardianMinted,
-          data: { revokedAt: new Date() },
-        }),
-        client.emergencyCardLink.updateMany({
-          where: guardianMinted,
-          data: { revokedAt: new Date() },
-        }),
-      ]);
-      if (careFeeds.count > 0) {
-        await auditLog("care.feed.revoke.handover", {
-          userId: profile.id,
-          details: { revoked: careFeeds.count },
-          client,
-        });
-      }
-      // A Wallet pass the guardian made carries one of those links; it is
-      // stamped withdrawn, and the void-push cron tells its devices.
-      await voidWalletPassesWhere(
-        client,
-        { userId: profile.id, createdById: { not: profile.id } },
-        "HANDOVER",
-      );
-      if (cardLinks.count > 0) {
-        await auditLog("emergency-card.link.revoke.handover", {
-          userId: profile.id,
-          details: { revoked: cardLinks.count },
-          client,
-        });
-      }
-      // A document archive connection on the profile holds a Guardian's token
-      // to a system outside HealthLog, stored before a switched session was
-      // refused at those routes. The grown-up does not inherit it.
-      const sources = await client.documentSourceConnection.deleteMany({
-        where: { userId: profile.id },
-      });
-      if (sources.count > 0) {
-        await auditLog("documents.sources.disconnect.handover", {
-          userId: profile.id,
-          details: { removed: sources.count },
-          client,
-        });
-      }
+      // Everything a Guardian set up on the profile that opens the record,
+      // sends from it or feeds it: the grown-up decides again.
+      await endStandingAccessAtHandover(client, profile.id);
     });
   if (tx) {
     await clear(tx);

@@ -11,6 +11,7 @@ import {
   bucketTimeSeries,
   type ChartBucketType,
 } from "@/lib/charts/bucket-time-series";
+import { withMissingNights } from "@/lib/charts/missing-nights";
 import {
   bucketPeriod,
   firstWindowDayUtc,
@@ -81,7 +82,7 @@ function bucketVisibleSeries(
 ): ChartDataPoint[] {
   const bucketed =
     bucketType === "day"
-      ? sliced
+      ? withMissingNights(sliced, types, tzFmt.dateShortSmart)
       : bucketTimeSeries(
           sliced.map((p) => ({
             timestamp: p.timestamp,

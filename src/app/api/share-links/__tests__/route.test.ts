@@ -83,6 +83,7 @@ function validBody(overrides: Record<string, unknown> = {}) {
 function storedRow(overrides: Record<string, unknown> = {}) {
   return {
     id: "link-1",
+    createdById: "user-1",
     label: "Cardiology clinic",
     rangeStart: new Date("2026-01-01T00:00:00Z"),
     rangeEnd: null,

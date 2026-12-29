@@ -55,9 +55,12 @@ const UCUM_ALLOWLIST: ReadonlySet<string> = new Set([
   "kcal",
   "mL",
   "mL/min/kg",
+  "L/min",
+  "{events}/h",
   // Clinical
   "Cel",
   "mm[Hg]",
+  "cm[H2O]",
   "mg/dL",
   "mmol/L",
 ]);

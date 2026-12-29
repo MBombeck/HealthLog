@@ -1,8 +1,8 @@
 /**
  * Whether a standing link a guardian made for a managed profile still holds.
  *
- * A calendar feed or an emergency card link is minted under
- * `requireGuardianAuth`: by the record's owner, or by the guardian of a
+ * A calendar feed, an emergency card link or a clinician share link is minted
+ * under a rule that admits the guardian: by the record's owner, or by the guardian of a
  * managed profile (a live MANAGE grant on a record that carries the
  * managed-profile marker). The link outlives the request that made it, so
  * whatever admitted the guardian is read again every time it is served: the
@@ -14,28 +14,57 @@
  * (`cycle/feed/serve.ts`).
  */
 import { activeAccount } from "@/lib/account-deletion/active-account";
+import { SharingAccessDeniedError } from "@/lib/api-errors";
 import { prisma } from "@/lib/db";
 import { findActiveGrant, grantAllows } from "@/lib/sharing/grant-access";
 
 /** Null when the link still holds, else why it does not. */
 export async function guardianMintRefusal(link: {
   userId: string;
-  createdById: string;
+  /** Null: an older share link whose creator migration 0587 did not find. */
+  createdById: string | null;
 }): Promise<string | null> {
-  if (link.createdById === link.userId) return null;
-  const [subject, carrier, grant] = await Promise.all([
+  const { userId, createdById } = link;
+  if (createdById === userId) return null;
+  const readSubject = () =>
     prisma.user.findFirst({
-      where: activeAccount({ id: link.userId }),
+      where: activeAccount({ id: userId }),
       select: { managedProfileAt: true },
-    }),
+    });
+  if (createdById === null) {
+    // On an ordinary account only the owner makes links. On a managed profile
+    // it may be a former guardian's, and nobody can tell: refused.
+    const subject = await readSubject();
+    return subject?.managedProfileAt === null ? null : "creator_unknown";
+  }
+  const [subject, carrier, grant] = await Promise.all([
+    readSubject(),
     prisma.user.findFirst({
-      where: activeAccount({ id: link.createdById }),
+      where: activeAccount({ id: createdById }),
       select: { id: true },
     }),
-    findActiveGrant({ grantorId: link.userId, granteeId: link.createdById }),
+    findActiveGrant({ grantorId: userId, granteeId: createdById }),
   ]);
   if (!subject || subject.managedProfileAt === null) return "not_managed";
   if (!carrier) return "carrier";
   if (!grant || !grantAllows(grant, "manage")) return "grant";
   return null;
+}
+
+/**
+ * Ask again, right before a write, whether the guardian who sent the request
+ * may still act on the profile. For a route that waits on somebody else's
+ * server between the check and the write: a handover that lands in that wait
+ * has already cleared the profile, and the write would put a guardian's
+ * channel or key back. Costs nothing on the caller's own record.
+ */
+export async function assertStillActing(auth: {
+  user: { id: string };
+  actor: { id: string };
+}): Promise<void> {
+  const refusal = await guardianMintRefusal({
+    userId: auth.user.id,
+    createdById: auth.actor.id,
+  });
+  if (refusal !== null) throw new SharingAccessDeniedError();
 }

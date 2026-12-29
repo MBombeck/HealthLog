@@ -15,6 +15,9 @@ import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { revivalColumns } from "@/lib/sync/tombstone-repost";
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
+import { PapNights } from "@/lib/sleep/pap-night-store";
+import { isPapType } from "@/lib/sleep/pap-nights";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { CsvRowResult } from "@/lib/import/csv-measurements";
 import type { NormalisedMeasurementRow } from "@/lib/import/csv-measurements";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
@@ -34,8 +37,11 @@ const WRITE_CHUNK = 200;
 
 /** A parse-`ok` line with its normalised row. */
 export type CsvOkRow = CsvRowResult & {
-  row: NonNullable<CsvRowResult["row"]>;
+  row: ImportRow;
 };
+
+/** A line's reading; a sleep apnea figure also has the zone of its night. */
+type ImportRow = NormalisedMeasurementRow & { timeZone?: string };
 
 type WriteOutcome = "inserted" | "updated" | "duplicate";
 
@@ -103,7 +109,8 @@ function sameStoredRow(
     stored.measuredAt.getTime() === m.measuredAt.getTime() &&
     stored.glucoseContext ===
       ((m.glucoseContext as GlucoseContext | undefined) ?? null) &&
-    readNote(stored.notesEncrypted, stored.notes) === (m.notes || null)
+    ((isPapType(m.type) && !m.notes) ||
+      readNote(stored.notesEncrypted, stored.notes) === (m.notes || null))
   );
 }
 
@@ -128,8 +135,8 @@ async function planExternalIdRows(
   extRows: CsvOkRow[],
   tally: CsvTally,
 ): Promise<{
-  inserts: Map<string, NormalisedMeasurementRow>;
-  updates: Map<string, NormalisedMeasurementRow>;
+  inserts: Map<string, ImportRow>;
+  updates: Map<string, ImportRow>;
 }> {
   const existing = new Map<string, StoredImportRow>();
   for (const [type, ids] of groupByType(
@@ -162,8 +169,8 @@ async function planExternalIdRows(
   }
 
   const seen = new Set<string>();
-  const inserts = new Map<string, NormalisedMeasurementRow>();
-  const updates = new Map<string, NormalisedMeasurementRow>();
+  const inserts = new Map<string, ImportRow>();
+  const updates = new Map<string, ImportRow>();
   for (const result of extRows) {
     const m = result.row;
     const key = `${m.type}::${m.externalId}`;
@@ -331,8 +338,10 @@ async function writeRows(
             value: m.value,
             unit: m.unit,
             measuredAt: m.measuredAt,
-            notes: null,
-            notesEncrypted: encryptNote(m.notes ?? null),
+            // A night keeps the person's note when the file has none.
+            ...(isPapType(m.type) && !m.notes
+              ? {}
+              : { notes: null, notesEncrypted: encryptNote(m.notes ?? null) }),
             glucoseContext:
               (m.glucoseContext as GlucoseContext | undefined) ?? null,
             // No-op on a live row; a deleted one comes back, without the
@@ -370,7 +379,7 @@ async function importRows(
   ipAddress: string | null,
 ): Promise<void> {
   const buildCreateData = (
-    m: NormalisedMeasurementRow,
+    m: ImportRow,
   ): Prisma.MeasurementCreateManyInput => ({
     userId,
     type: m.type as MeasurementType,
@@ -378,6 +387,7 @@ async function importRows(
     unit: m.unit,
     source: "IMPORT",
     ...(m.externalId ? { externalId: m.externalId } : {}),
+    ...(m.timeZone ? { timeZone: m.timeZone } : {}),
     measuredAt: m.measuredAt,
     notes: null,
     notesEncrypted: encryptNote(m.notes ?? null),
@@ -429,6 +439,32 @@ async function importRows(
 }
 
 /**
+ * A sleep apnea figure is keyed on its night (`pap-night-store.ts`), so a
+ * night that is in the file twice, or in the next file again, stays one value.
+ */
+async function keyedOnNights(
+  userId: string,
+  okRows: CsvOkRow[],
+): Promise<CsvOkRow[]> {
+  if (!okRows.some((r) => isPapType(r.row.type))) return okRows;
+  const readingOf = (row: ImportRow) => ({ ...row, source: "IMPORT" });
+  const nights = await PapNights.load(
+    prisma,
+    userId,
+    await resolveUserTimezone(userId),
+    okRows.map((r) => readingOf(r.row)),
+  );
+  return okRows.map((r) => {
+    if (!isPapType(r.row.type)) return r;
+    const reading = readingOf(r.row);
+    const night = nights.resolve(reading);
+    nights.add(reading, night);
+    const { externalId, timeZone } = night;
+    return { ...r, row: { ...r.row, externalId, timeZone } };
+  });
+}
+
+/**
  * Write (or, with `dryRun`, only project) one parsed CSV file and answer the
  * route's envelope: `{ inserted, updated, skipped, total, dryRun, rows }`.
  */
@@ -449,7 +485,12 @@ export async function runCsvImport(input: {
   };
 
   if (!dryRun) {
-    await importRows(input.userId, okRows, tally, input.ipAddress);
+    await importRows(
+      input.userId,
+      await keyedOnNights(input.userId, okRows),
+      tally,
+      input.ipAddress,
+    );
   } else {
     // Dry-run preview: no write ran, so report the projected outcome: every
     // valid parse-`ok` row would insert (an externalId row could land as an

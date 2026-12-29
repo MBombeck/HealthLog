@@ -7,6 +7,7 @@
 import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
+import type { WorkoutPart } from "@/lib/workouts/omit-invalid-parts";
 
 /** Heart-rate samples and route points per session, each. */
 export const HC_WORKOUT_DETAIL_MAX_POINTS = 2500;
@@ -76,3 +77,13 @@ export const hcWorkoutDetailFields = {
       description: `The session's route, downsampled on the phone. ${sendOnly} Stored encrypted, and only while the account keeps routes (\`storeWorkoutRoutes\`); otherwise dropped and the session still lands. Replaces the stored route; counts toward the batch's sample cap.`,
     }),
 };
+
+/**
+ * The parts of a session that are left out when they fail validation, while
+ * the session is stored (`@/lib/health-connect/parse-record`).
+ */
+export const HC_SESSION_PARTS = [
+  "samples",
+  "route",
+  "totals",
+] as const satisfies readonly WorkoutPart[];
