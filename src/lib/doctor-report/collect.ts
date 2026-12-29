@@ -513,7 +513,7 @@ export async function collectDoctorReportData(
         medications,
         compliance,
         weightSeries: byType.WEIGHT ?? [],
-        moodTagRows: moodEntries,
+        moodTagRows: gate.admits("MEDICATION_SIDE_EFFECTS") ? moodEntries : [],
         stopped: stoppedMedications(medications, reportWindow),
       })
     : null;

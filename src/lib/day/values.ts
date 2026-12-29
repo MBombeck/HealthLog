@@ -22,6 +22,7 @@ import type { DayValue } from "@/lib/day/contract";
 import { readLocalDailyStats } from "@/lib/day/daily-stats";
 import { buildBaselineBand } from "@/lib/insights/derived/baseline";
 import { HIGH_FREQUENCY_MEAN_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { isPapType } from "@/lib/sleep/pap-nights";
 import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import { dayValue } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
@@ -143,7 +144,10 @@ export async function readDayBands(args: {
   withoutReadiness?: boolean;
 }): Promise<Map<MeasurementType, DayValue["band"]>> {
   const out = new Map<MeasurementType, DayValue["band"]>();
-  if (args.types.length === 0) return out;
+  // What a sleep apnea device reports stands without a usual range: beside a
+  // pressure or a leak it would read as a verdict on the therapy.
+  const types = args.types.filter((type) => !isPapType(type));
+  if (types.length === 0) return out;
   const to = startOfLocalDayKey(args.day, args.tz);
   let from = startOfLocalDayKey(
     shiftDateKey(args.day, -BAND_WINDOW_DAYS),
@@ -152,14 +156,14 @@ export async function readDayBands(args: {
   if (args.floor && args.floor > from) from = args.floor;
   const stats = await readLocalDailyStats({
     userId: args.userId,
-    types: args.types,
+    types,
     from,
     to,
     tz: args.tz,
     priorityJson: args.priorityJson,
     withoutReadiness: args.withoutReadiness,
   });
-  for (const type of args.types) {
+  for (const type of types) {
     const days = stats.get(type);
     if (!days || days.size < MIN_BAND_DAYS) continue;
     const band = buildBaselineBand([...days.values()], type);

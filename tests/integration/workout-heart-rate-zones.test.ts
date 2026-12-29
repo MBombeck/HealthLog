@@ -235,7 +235,7 @@ describe("Apple's workout zones", () => {
     expect((await stored("good")).heartRateZones).toEqual(STORED);
     // Sent again they are duplicates, never a reason to stop the sweep.
     expect(await post(bad[0])).toEqual(["duplicate:invalid_heart_rate_zones"]);
-    // A bad curve is still refused, and named for itself.
+    // With a bad curve beside them, the curve is named first.
     expect(
       await post(
         run("both", {
@@ -243,7 +243,17 @@ describe("Apple's workout zones", () => {
           heartRateZones: { source: "user", zones: [] },
         }),
       ),
-    ).toEqual(["skipped:invalid_samples"]);
+    ).toEqual(["inserted:invalid_samples"]);
+    expect((await stored("both")).heartRateZones).toBeNull();
+  });
+
+  it("takes them from the entry of the same workout that is not written", async () => {
+    // The first of one external id is stored, the second only settled.
+    expect(await post(run("a"), run("a", { heartRateZones: ZONES }))).toEqual([
+      "inserted",
+      "duplicate",
+    ]);
+    expect((await stored("a")).heartRateZones).toEqual(STORED);
   });
 
   it("reads a first zone from 0 as open and takes bounds that round onto one", async () => {

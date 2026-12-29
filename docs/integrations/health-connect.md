@@ -8,6 +8,12 @@ A live sync through a small Android app, HealthLog Sync, is in early
 preview (see the last section). Rows from this path carry the source
 `HEALTH_CONNECT`.
 
+[HealthLog for Android](https://github.com/MBombeck/healthlog-android),
+the native app, has the same sync built in, next to charts, medication
+reminders and the rest of the record. Install one of the two: the full app,
+or HealthLog Sync if you use HealthLog in the browser and only want the
+background sync. Both need Android 9 or later.
+
 ## What you need
 
 - An Android phone with Health Connect and its export feature. The
@@ -157,7 +163,15 @@ A value, workout or meal you deleted in HealthLog comes back with an export
 that holds it, since you chose to import that file; the sync from the
 phone leaves it deleted. A day's total the phone has
 synced is never lowered by an export, which may have been written before
-the day was over.
+the day was over. An export can raise it, and then the higher total stands
+until a higher one arrives: a later export with less does not take it back,
+nor does a lower total from a phone whose app sends `replaces`
+([below](#the-wire)). For steps and the
+other day totals among your measurements there is one more way: delete the
+day's value in HealthLog and import an export with the right total. The day
+then takes that total, and the phone can correct it again. Deleting alone
+leaves the day empty, because the phone does not bring it back. A day's water
+cannot be deleted singly, so there only a higher total helps.
 
 Heart rate imported per minute ages the way Apple Health heart rate
 does: once a minute is older than 90 days, the nightly pass folds its
@@ -282,12 +296,14 @@ one row.
 ### Pairing
 
 Under **Settings > Integrations**, "Connect Android device" shows a QR code.
-Scan it with the app. The code is valid for ten minutes and pairs one device
-once; "New code" makes another. The app gets a token that can do exactly two
-things: read the sync state and send batches. It cannot read your data back.
-The token lasts a year and every sync moves that out, so a phone in use never
-expires and a lost one stops within a year. The paired phone is listed in the
-same group; "Disconnect" removes it and its token at once.
+Scan it with the phone's camera. When HealthLog is open on that phone, tap
+"Open app" instead, or copy the server address and the one-time
+code below the QR code into the app. The code is valid for ten minutes and
+pairs one device once; "New code" makes another. The app gets a token that can
+do exactly two things: read the sync state and send batches. It cannot read
+your data back. The token lasts a year and every sync moves that out, so a
+phone in use never expires and a lost one stops within a year. The paired phone
+is listed in the same group; "Disconnect" removes it and its token at once.
 
 A phone that stops syncing is told like a quiet iPhone: the same stall rule,
 the same notice, linked to `/settings/integrations#health-connect-app`.
@@ -446,7 +462,8 @@ Limits worth knowing:
 
 ### The wire
 
-The QR code holds `healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
+The QR code and the button that opens the app hold
+`healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
 
 | Route                              | Auth                                     | What it does                                                                                                                                      |
 | ---------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |

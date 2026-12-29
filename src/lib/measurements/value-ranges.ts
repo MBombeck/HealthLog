@@ -213,6 +213,13 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   // Recommended sleep duration in minutes — 0..1440 covers the 24-hour day.
   SLEEP_NEED: { min: 0, max: 1440 },
   SLEEP_QUALITY_SELF: { min: 1, max: 5 },
+  // Sleep apnea therapy: input guards, never a target. Leak is wide enough
+  // for makers that report the total flow through the mask vent; pressure
+  // spans bilevel and ventilation devices.
+  PAP_USAGE: { min: 0, max: 1440 },
+  PAP_AHI: { min: 0, max: 200 },
+  PAP_LEAK: { min: 0, max: 250 },
+  PAP_PRESSURE: { min: 1, max: 60 },
   // Sleep debt in minutes: 0 is a settled balance, a day is the ceiling.
   SLEEP_DEBT: { min: 0, max: 1440 },
   SCREEN_TIME: { min: 0, max: 1440 },

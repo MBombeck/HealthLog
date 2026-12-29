@@ -6726,6 +6726,246 @@
       }
     },
     {
+      "id": "metric.papUsage",
+      "description": "How long a sleep apnea device ran in a night (PAP_USAGE).",
+      "decision": "CPAP stands for the whole family (CPAP, APAP, bilevel), the word people use for the machine whatever its mode; PAP alone is the smear test in several locales.",
+      "terms": {
+        "de": {
+          "name": "CPAP-Nutzung"
+        },
+        "en": {
+          "name": "CPAP usage"
+        },
+        "fr": {
+          "name": "Utilisation de la PPC"
+        },
+        "es": {
+          "name": "Uso de la CPAP"
+        },
+        "it": {
+          "name": "Uso della CPAP"
+        },
+        "pl": {
+          "name": "Użycie CPAP"
+        },
+        "ko": {
+          "name": "CPAP 사용 시간"
+        },
+        "nl": {
+          "name": "CPAP-gebruik"
+        },
+        "pt-BR": {
+          "name": "Uso do CPAP"
+        },
+        "ru": {
+          "name": "Использование СИПАП"
+        },
+        "zh-CN": {
+          "name": "CPAP 使用时长"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typePapUsage",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.papAhi",
+      "description": "The apnea-hypopnea index the device itself reports (PAP_AHI).",
+      "decision": "The bracket names who counted: the device counts from its airflow per hour of use, a sleep lab per hour of sleep.",
+      "terms": {
+        "de": {
+          "name": "AHI (CPAP-Gerät)"
+        },
+        "en": {
+          "name": "AHI (CPAP device)"
+        },
+        "fr": {
+          "name": "IAH (appareil PPC)"
+        },
+        "es": {
+          "name": "IAH (equipo CPAP)"
+        },
+        "it": {
+          "name": "AHI (dispositivo CPAP)"
+        },
+        "pl": {
+          "name": "AHI (aparat CPAP)"
+        },
+        "ko": {
+          "name": "AHI (CPAP 기기)"
+        },
+        "nl": {
+          "name": "AHI (CPAP-apparaat)"
+        },
+        "pt-BR": {
+          "name": "IAH (aparelho CPAP)"
+        },
+        "ru": {
+          "name": "ИАГ (аппарат СИПАП)"
+        },
+        "zh-CN": {
+          "name": "AHI（CPAP 设备）"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typePapAhi",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.papLeak",
+      "description": "The mask leak the device reports (PAP_LEAK).",
+      "decision": "No word for good or bad: makers count leak differently.",
+      "terms": {
+        "de": {
+          "name": "CPAP-Leckage"
+        },
+        "en": {
+          "name": "CPAP leak"
+        },
+        "fr": {
+          "name": "Fuites de la PPC"
+        },
+        "es": {
+          "name": "Fuga de la CPAP"
+        },
+        "it": {
+          "name": "Perdite della CPAP"
+        },
+        "pl": {
+          "name": "Nieszczelność CPAP"
+        },
+        "ko": {
+          "name": "CPAP 누출"
+        },
+        "nl": {
+          "name": "CPAP-lekkage"
+        },
+        "pt-BR": {
+          "name": "Vazamento do CPAP"
+        },
+        "ru": {
+          "name": "Утечка СИПАП"
+        },
+        "zh-CN": {
+          "name": "CPAP 漏气量"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typePapLeak",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.papPressure",
+      "description": "The pressure the device reports for a night (PAP_PRESSURE).",
+      "decision": "The device's own figure, never a recommendation.",
+      "terms": {
+        "de": {
+          "name": "CPAP-Druck"
+        },
+        "en": {
+          "name": "CPAP pressure"
+        },
+        "fr": {
+          "name": "Pression de la PPC"
+        },
+        "es": {
+          "name": "Presión de la CPAP"
+        },
+        "it": {
+          "name": "Pressione della CPAP"
+        },
+        "pl": {
+          "name": "Ciśnienie CPAP"
+        },
+        "ko": {
+          "name": "CPAP 압력"
+        },
+        "nl": {
+          "name": "CPAP-druk"
+        },
+        "pt-BR": {
+          "name": "Pressão do CPAP"
+        },
+        "ru": {
+          "name": "Давление СИПАП"
+        },
+        "zh-CN": {
+          "name": "CPAP 压力"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typePapPressure",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
       "id": "metric.sleepQualitySelf",
       "description": "The person's own rating of a night (SLEEP_QUALITY_SELF), the Consensus Sleep Diary quality item.",
       "decision": "The full name says it is the person's own rating, apart from every measured sleep figure; the short form names it for one-line headings.",

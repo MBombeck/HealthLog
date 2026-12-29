@@ -25,7 +25,11 @@ import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 import { mealReplacesSchema } from "@/lib/validations/nutrition-meals";
 import { hcDay, hcInstant } from "@/lib/validations/health-connect-values";
 import { plainText } from "@/lib/validations/plain-text";
-import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
+import {
+  HC_SESSION_PARTS,
+  hcWorkoutDetailFields,
+} from "@/lib/validations/health-connect-workout-detail";
+import { HC_SKIP_REASONS } from "@/lib/validations/health-connect-skip-reasons";
 
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
@@ -38,9 +42,6 @@ export const HC_SYNC_MAX_SAMPLES = 5000;
 export const HC_SYNC_MAX_BYTES = 4 * 1024 * 1024;
 /** The largest `ExerciseSessionRecord` exercise type code accepted. */
 export const HC_MAX_EXERCISE_TYPE_CODE = 10_000;
-
-/** The one-time pairing code: `hcp_` and 32 lowercase hex characters. */
-export const HC_PAIRING_CODE_PATTERN = /^hcp_[0-9a-f]{32}$/;
 
 /** A Health Connect record id (`metadata.id`), a UUID. */
 const HC_UUID =
@@ -589,52 +590,6 @@ export const HC_ITEM_STATUSES = [
 
 export type HcItemStatus = (typeof HC_ITEM_STATUSES)[number];
 
-/**
- * Every reason a batch result can carry on `skipped` or `rejected`. The phone
- * counts per type what the server did not store and shows the reason, so the
- * list is the contract it maps from; `hc-skip-reasons.test.ts` holds it
- * against every reason the write path emits, in both directions.
- */
-export const HC_SKIP_REASONS = [
-  // A reading HealthLog already has, from this or another source.
-  "same_reading_other_source",
-  "same_instant_exists",
-  "profile_height_set",
-  "hour_already_raw",
-  "folded_window",
-  "stale",
-  "lower_than_stored",
-  "would_lose_nutrients",
-  "day_logged_elsewhere",
-  "heavier_flow_same_day",
-  // Removed in HealthLog; a sync does not bring it back.
-  "deleted_in_healthlog",
-  "excluded",
-  "deleted",
-  // Switched off, or arriving through a direct integration.
-  "type_not_wanted",
-  "cycle_module_off",
-  "nutrients_module_off",
-  "skipped_package",
-  // Not usable as sent.
-  "out_of_range",
-  "malformed",
-  "no_value",
-  "unknown_stage",
-  "out_of_bed",
-  "unmapped_stage",
-  "meal_record",
-  "unit_mismatch",
-  "unknown_nutrient",
-  "value_out_of_range",
-  "time_invalid",
-  "empty",
-  "unwritable",
-  // The write failed on the server.
-  "write_failed",
-  "upsert_failed",
-] as const;
-
 export const hcBatchResultSchema = z
   .object({
     accepted: z
@@ -655,8 +610,12 @@ export const hcBatchResultSchema = z
               description:
                 "Why an item was skipped or rejected: " +
                 HC_SKIP_REASONS.map((r) => `\`${r}\``).join(", ") +
-                ".",
+                ". `invalid_samples`, `invalid_route` and `invalid_totals` (v1.51) stand beside `inserted`, `updated` or `unchanged`: the exercise session is stored without the part named in `omitted`.",
             }),
+          omitted: z.array(z.enum(HC_SESSION_PARTS)).optional().meta({
+            description:
+              "v1.51: the parts of an exercise session that failed validation and were left out whole; what is stored of them stays. The session itself is settled as `status` says. Sent again with a part that can be read, the session takes it.",
+          }),
           state: z.string().optional().meta({
             description:
               "On a stored `NutritionRecord` that carried `replaces`: names what the meal holds now, for `replaces` of its next send. Opaque.",
@@ -678,45 +637,6 @@ export const hcBatchResultSchema = z
     description:
       "One result per item, index-aligned per kind. Neither `rejected` nor a skip holds a change token back; only a non-2xx answer does.",
   });
-
-export const hcPairRequestSchema = z
-  .object({
-    code: z.string().regex(HC_PAIRING_CODE_PATTERN),
-    installId: z
-      .string()
-      .regex(/^[A-Za-z0-9_-]{16,128}$/)
-      .meta({
-        description:
-          "A random id the app generates once per install. It names the device in every later `X-Device-Id` header.",
-      }),
-    deviceModel: z.string().trim().min(1).max(128).optional(),
-    appVersion: z.string().trim().min(1).max(32).optional(),
-  })
-  .strict()
-  .meta({ id: "HealthConnectPairRequest" });
-
-export const hcPairResultSchema = z
-  .object({
-    token: z.string().meta({
-      description:
-        "An `hlk_` Bearer token with the single scope `health-connect:write`. Shown once.",
-    }),
-    tokenExpiresAt: isoDateTime(),
-    deviceId: z.string(),
-    server: z.object({ version: z.string() }),
-  })
-  .meta({ id: "HealthConnectPairResult" });
-
-export const hcPairingResultSchema = z
-  .object({
-    code: z.string().regex(HC_PAIRING_CODE_PATTERN),
-    expiresAt: isoDateTime(),
-    link: z.string().meta({
-      description:
-        "`healthlog-sync://pair?server=<origin>&code=<code>`, the payload of the QR code.",
-    }),
-  })
-  .meta({ id: "HealthConnectPairingResult" });
 
 export const hcStateResultSchema = z
   .object({

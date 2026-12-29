@@ -56,6 +56,14 @@
  * history sweep is repeatable as often as it likes. See
  * `src/lib/workouts/batch-ingest/plan.ts`.
  *
+ * `samples`, a `route` or `heartRateZones` that fail validation are left out of
+ * their workout, which is stored and settled as usual; the entry names it in
+ * `omitted` and `reason`, and the part can be sent again.
+ *
+ * A workout the database refuses is `skipped` with `unwritable`. An iPhone app
+ * that does not name that reason hears `duplicate` instead, or it would send
+ * the page again without end (`@/lib/http/final-reasons`).
+ *
  * Race reconciliation uses PostgreSQL's `INSERT ... RETURNING` through
  * Prisma's `createManyAndReturn`. The returned composite keys identify the
  * exact rows this request inserted, so per-entry statuses, child rows, and
@@ -69,6 +77,7 @@
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
+import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 import { apiHandler, isScopedCredential, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import {
@@ -77,6 +86,7 @@ import {
   getClientIp,
   safeJson,
 } from "@/lib/api-response";
+import { answerFor, batchCaller } from "@/lib/http/final-reasons";
 import { withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
 import { decodeGzipBody } from "@/lib/ingest/gzip-body";
@@ -236,9 +246,9 @@ async function postBatch(request: NextRequest): Promise<Response> {
     );
   }
 
-  // Strict on every field but `samples` and `heartRateZones`, whose failure
-  // must not take the rest of a history sweep down with it: see
-  // `parseWorkoutBatch`.
+  // Strict on every field but the heart-rate series, the track and Apple's
+  // zones: one that cannot be read is left out and its workout stored
+  // (`parseWorkoutBatch`).
   const parsed = parseWorkoutBatch(rawBody);
   if (!parsed.ok) {
     return apiError(parsed.message, 400, {
@@ -268,18 +278,19 @@ async function postBatch(request: NextRequest): Promise<Response> {
   }
 
   const { workouts } = parsed.data;
+  const caller = batchCaller(request, [UNWRITABLE_REASON]);
   const result = await ingestWorkoutBatch({
     userId: user.id,
     scoped,
     keepRoutes,
     sourcePriorityJson: userPriority?.sourcePriorityJson ?? null,
     workouts,
-    refusedSampleIndices: new Set(parsed.refusedSampleIndices),
-    droppedZoneIndices: parsed.droppedZoneIndices,
+    omittedParts: parsed.omittedParts,
     ipAddress: getClientIp(request),
+    caller,
   });
 
-  return apiSuccess(result);
+  return apiSuccess(answerFor(caller, result));
 }
 
 /** Whether any entry of a raw batch body names a `source` at all. */

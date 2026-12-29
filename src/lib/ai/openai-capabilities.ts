@@ -194,6 +194,34 @@ export function resetSeedRefusals(): void {
 }
 
 /**
+ * #2325 — endpoint and model pairs that refused `temperature` / sampling
+ * controls (such as Claude 4.7+ behind an OpenAI-compatible gateway), for the
+ * process lifetime. Keyed by both, because one gateway serves models that
+ * accept `temperature` beside models that refuse it. Pinned on `globalThis` so
+ * route handlers and background jobs share the lesson.
+ */
+const TEMPERATURE_REFUSED_SLOT = Symbol.for("healthlog.ai.temperatureRefused");
+const temperatureRefused: Set<string> = ((
+  globalThis as Record<symbol, unknown>
+)[TEMPERATURE_REFUSED_SLOT] ??= new Set()) as Set<string>;
+
+export function rememberTemperatureRefused(
+  baseUrl: string,
+  model: string,
+): void {
+  temperatureRefused.add(refusalKey(baseUrl, model));
+}
+
+export function refusesTemperature(baseUrl: string, model: string): boolean {
+  return temperatureRefused.has(refusalKey(baseUrl, model));
+}
+
+/** Test hook — clears the learned `temperature` refusals. */
+export function resetTemperatureRefusals(): void {
+  temperatureRefused.clear();
+}
+
+/**
  * True when a 400 refuses the `seed` field by name: an unknown, unsupported
  * or unrecognised field called `seed`. A complaint about its value
  * ("seed must be an integer") is not a refusal of the field.
