@@ -108,13 +108,13 @@ describe("canonicalMeasurementsCte / canonicalMeasurementsFrom", () => {
 
   it("reads the whole record when neither a window nor a type is given", () => {
     expect(canonicalMeasurementsCte(RANK)).toMatch(
-      /WHERE mm\."user_id" = \$1\s+AND mm\."deleted_at" IS NULL\s+\) w/,
+      /WHERE mm\."user_id" = \$1\s+AND mm\."deleted_at" IS NULL\s+AND \(mm\."source" <> 'EXTERNAL'/,
     );
   });
 
   it("scopes the scan to the one type a series reads", () => {
     expect(canonicalMeasurementsCte(RANK, undefined, "PULSE")).toMatch(
-      /AND mm\."deleted_at" IS NULL\s+AND mm\."type" = 'PULSE'::"measurement_type"\s+\) w/,
+      /AND mm\."deleted_at" IS NULL\s+AND mm\."type" = 'PULSE'::"measurement_type"\s+AND TRUE\s+\) w/,
     );
   });
 
