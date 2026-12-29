@@ -267,6 +267,8 @@ describe("pickCanonicalSourceRows — v1.4.25 W8c two-axis device-type picker", 
     ) => ({
       measuredAt: new Date("2026-05-12T09:00:00Z"),
       source,
+      ingestTokenId: null,
+      externalId: null,
       deviceType,
       type: "ACTIVITY_STEPS" as const,
       value,
