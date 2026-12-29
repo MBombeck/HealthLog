@@ -60,7 +60,7 @@ async function postWeek(request: NextRequest): Promise<Response> {
   await auditLog("measurement.bp-home-week.start", {
     userId: user.id,
     ipAddress: getClientIp(request),
-    details: { weekId: week.id, startDay: week.startDay },
+    details: { weekId: week.id, startsOn: week.startDay },
   });
   annotate({
     action: {
