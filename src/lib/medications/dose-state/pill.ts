@@ -52,6 +52,8 @@ export interface DosePill {
   status: Exclude<MedicationWindowStatus, null>;
   windowStart: string;
   windowEnd: string;
+  /** The amount of the open dose. */
+  slotDose?: SlotDose | null;
 }
 
 function ms(value: Instant | undefined): number | null {
@@ -115,6 +117,7 @@ export function cardWindowPill(
   const window = {
     windowStart: hhmm(dueAt, tz),
     windowEnd: hhmm(overdueSince, tz),
+    slotDose: dose.slotDose,
   };
   if (state === "due") return { status: "in_window", ...window };
   // Past its window an overdue dose names its own time ("Overdue — 08:00"),
@@ -125,7 +128,11 @@ export function cardWindowPill(
     status: now.getTime() >= veryLateFrom ? "very_late" : "late",
     ...(slot === null
       ? window
-      : { windowStart: hhmm(slot, tz), windowEnd: hhmm(slot, tz) }),
+      : {
+          windowStart: hhmm(slot, tz),
+          windowEnd: hhmm(slot, tz),
+          slotDose: dose.slotDose,
+        }),
   };
 }
 

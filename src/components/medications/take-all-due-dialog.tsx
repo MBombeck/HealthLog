@@ -117,7 +117,7 @@ export function TakeAllDueDialog({
             className="flex items-baseline justify-between gap-3 text-sm"
           >
             <span className="min-w-0">
-              <span className="block truncate">
+              <span className="block break-words">
                 <span className="font-medium">{med.name}</span>
                 {med.dose ? (
                   <span className="text-muted-foreground">

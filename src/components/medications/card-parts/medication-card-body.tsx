@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { formatTimeWindowRange } from "@/lib/time-window-format";
 import { MedicationCardHeader } from "@/components/medications/medication-card-header";
+import { NextDoseAmount } from "@/components/medications/card-parts/next-dose-amount";
 import { MedicationStatusPill } from "@/components/medications/card-parts/medication-status-pill";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
 import {
@@ -22,6 +23,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { CurrentCycle } from "@/lib/analytics/compliance";
 import type { DoseState } from "@/lib/medications/dose-state/resolve";
 import type { MedicationWindowStatus } from "@/lib/medications/dose-state/pill";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
 
 /**
  * v1.15.9 — the ONE shared medication-card body.
@@ -88,6 +90,7 @@ export interface MedicationCardBodyProps {
     status: Exclude<MedicationWindowStatus, null>;
     windowStart: string;
     windowEnd: string;
+    slotDose?: SlotDose | null;
   } | null;
 
   /**
@@ -387,7 +390,8 @@ function hasNextDoseValue(
  * guard) suppresses every prompt: the row falls back to the schedule and the
  * "last intake" line below names the recent dose. The escalation keeps the
  * due time beside it: the matched window while one is open, else the card's
- * own next-intake value (the overdue slot time).
+ * own next-intake value (the overdue slot time). An amount other than the
+ * usual one stands behind either: the chip above names the usual one.
  */
 function NextDoseValue({
   windowStatus,
@@ -400,6 +404,9 @@ function NextDoseValue({
 }) {
   const { locale } = useTranslations();
   const fmt = useFormatters();
+  const amount = (
+    <NextDoseAmount slotDose={windowStatus?.slotDose} schedules={[]} />
+  );
   if (escalation) {
     return (
       <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-sm">
@@ -412,6 +419,7 @@ function NextDoseValue({
               locale,
               fmt.wallTime,
             )}
+            {amount}
           </span>
         ) : nextLine !== null ? (
           <span className="text-muted-foreground">{nextLine}</span>
@@ -421,11 +429,14 @@ function NextDoseValue({
   }
   if (windowStatus === null) return null;
   return (
-    <MedicationStatusPill
-      status={windowStatus.status}
-      windowStart={windowStatus.windowStart}
-      windowEnd={windowStatus.windowEnd}
-      inline
-    />
+    <span>
+      <MedicationStatusPill
+        status={windowStatus.status}
+        windowStart={windowStatus.windowStart}
+        windowEnd={windowStatus.windowEnd}
+        inline
+      />
+      {amount}
+    </span>
   );
 }
