@@ -16023,6 +16023,10 @@
     "relayConsentMissing": "Lek ma Aktywność na żywo, ale przekaźnik utracił zgodę tego iPhone'a."
   },
   "serverText": {
+    "alreadyCreated": {
+      "shareLink": "Link już powstał, ale jego adresu nie można ponownie wyświetlić. Odśwież listę i unieważnij link, jeśli go nie potrzebujesz.",
+      "token": "Token już powstał, ale nie można go ponownie wyświetlić. Odśwież listę i unieważnij token, jeśli go nie potrzebujesz."
+    },
     "alerts": {
       "bmiBelowNormal": {
         "title": "BMI poniżej normy",

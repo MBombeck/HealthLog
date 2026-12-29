@@ -1421,15 +1421,17 @@ export const moodPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/mood/tags/custom": {
     post: {
+      parameters: [idempotencyKeyParameter],
       tags: ["Mood"],
       summary: "Create a custom mood tag (v1.13.0 / v1.17.0)",
       description:
-        "Mints a `custom:<uuid>` key, encrypts the label at rest, stores a BINARY tag owned by the caller under the chosen group (default: the seeded `custom` category). 422 over the 50-tag cap or on an unknown / foreign `categoryKey`.",
+        "Mints a `custom:<uuid>` key, encrypts the label at rest, stores a BINARY tag owned by the caller under the chosen group (default: the seeded `custom` category). 422 over the 50-tag cap or on an unknown / foreign `categoryKey`. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: createMoodTagRequest } },
       },
       responses: {
+        ...idempotentWrite(),
         "201": {
           description: "Custom tag created.",
           content: {
@@ -1532,15 +1534,17 @@ export const moodPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/mood/tags/groups": {
     post: {
+      parameters: [idempotencyKeyParameter],
       tags: ["Mood"],
       summary: "Create a custom mood-tag group (v1.17.0)",
       description:
-        "Mints a `customcat:<uuid>` key, encrypts the label at rest, stores a group owned by the caller. 422 over the 12-group cap.",
+        "Mints a `customcat:<uuid>` key, encrypts the label at rest, stores a group owned by the caller. 422 over the 12-group cap. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: createMoodTagGroupRequest } },
       },
       responses: {
+        ...idempotentWrite(),
         "201": {
           description: "Custom group created.",
           content: {

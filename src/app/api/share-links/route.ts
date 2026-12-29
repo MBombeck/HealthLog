@@ -23,6 +23,10 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/db";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { resolveServerLocale } from "@/lib/i18n/server-locale";
+import { refusalsKeepKey, withIdempotency } from "@/lib/idempotency";
+import { createOncePerKey } from "@/lib/idempotency-claim";
 import { resolveOrigin } from "@/lib/http/origin";
 import { guardianMintRefusal } from "@/lib/sharing/guardian-minted";
 import {
@@ -125,147 +129,180 @@ function toSummary(
   };
 }
 
-export const POST = apiHandler(async (request: NextRequest) => {
-  // A share link is a standing credential to the record that works without
-  // signing in, so making one needs a fresh proof on the cookie path, not only
-  // a live session. The shipped app creates links on its token without an
-  // elevation, and reads any 401 here as a dead session, so the Bearer arm
-  // stays on the token until the app sends one (see the iOS note).
-  const { user, actor } = await requireRecentProof({
-    bearer: "token",
-    record: "owner",
-  });
-  annotate({ action: { name: "share-link.create" } });
-
-  const rl = await checkRateLimit(`share-link:${user.id}`, 20, 60 * 60 * 1000);
-  if (!rl.allowed) {
-    return apiError("Maximum 20 share-link operations per hour", 429);
-  }
-
-  const parsed = await parseJsonBody(request, createShareLinkSchema, {
-    maxBytes: 16 * 1024,
-  });
-  if (!parsed.ok) return parsed.error;
-  const input = parsed.data;
-
-  // v1.28.13 — a documents-only share carries NO report scope. Force it empty
-  // here (not just at the client) so a document link can never serve a single
-  // health metric, whatever the body tried to smuggle. "Share this document"
-  // means the document, not the whole record.
-  const documentOnly = input.documentOnly === true;
-
-  let selection = EMPTY_REPORT_SELECTION;
-  if (!documentOnly && input.selection) {
-    const minted = selectionFromRequest(input.selection);
-    if (!minted.ok) {
-      return apiError(
-        `Unknown selection leaf: ${minted.error.unknownLeaves.join(", ")}`,
-        422,
-        { errorCode: "share-link.selection.unknown_leaf" },
-      );
-    }
-    selection = minted.selection;
-  }
-
-  // The insurance leaf is refused on a share link. The share view has never
-  // decrypted the insurance number, and refusing it here makes that structural
-  // rather than incidental: there is no path by which a link could carry it.
-  const forbidden = SHARE_LINK_FORBIDDEN_LEAVES.filter((leaf) =>
-    selection.has(leaf),
-  );
-  if (forbidden.length > 0) {
-    return apiError(`A share link cannot carry: ${forbidden.join(", ")}`, 422, {
-      errorCode: "share-link.selection.forbidden_leaf",
-    });
-  }
-
-  const sectionsJson = selectionToBlob(selection);
-  annotate({
-    meta: { documentOnly, leafCount: selection.leaves.length },
-  });
-
-  // Mint the 192-bit raw token, store only its HMAC hash.
-  const rawToken = `hls_${randomBytes(24).toString("hex")}`;
-  const tokenHash = hashToken(rawToken);
-
-  // v1.18.7 — always mint a passphrase second factor; store only its HMAC
-  // hash. The raw passphrase is returned exactly once below. `normalisePassphrase`
-  // is the canonical store form so the grouped (`XXXX-XXXX-…`) display and the
-  // bare fragment value collide to one hash.
-  const rawPassphrase = generatePassphrase();
-  const passphraseHash = hashPassphrase(normalisePassphrase(rawPassphrase)!);
-
-  // v1.28 — resolve the frozen document set. The ids are deduped (a client
-  // could repeat one, which the unique membership index would otherwise
-  // reject) and then validated as the caller's OWN live documents. A single
-  // foreign / deleted / unknown id seals the whole create as 422 — no share is
-  // ever minted with a document the caller does not own. The rows are
-  // created in the SAME transaction as the link (nested create), so the
-  // membership is frozen write-once atomically with the scope columns.
-  const documentIds = Array.from(new Set(input.documentIds ?? []));
-  if (documentIds.length > 0) {
-    const owned = await prisma.inboundDocument.findMany({
-      where: { id: { in: documentIds }, userId: user.id, deletedAt: null },
-      select: { id: true },
-    });
-    if (owned.length !== documentIds.length) {
-      return apiError("One or more documents are not available to share", 422, {
-        errorCode: "share-link.documents.invalid",
+// The answer carries the only copy of the link, so it is never stored: a
+// repeat under the same key gets a 409 naming the link that exists.
+export const POST = apiHandler(
+  withIdempotency<[NextRequest]>(
+    refusalsKeepKey(async (request: NextRequest) => {
+      // A share link is a standing credential to the record that works without
+      // signing in, so making one needs a fresh proof on the cookie path, not only
+      // a live session. The shipped app creates links on its token without an
+      // elevation, and reads any 401 here as a dead session, so the Bearer arm
+      // stays on the token until the app sends one (see the iOS note).
+      const { user, actor } = await requireRecentProof({
+        bearer: "token",
+        record: "owner",
       });
-    }
-  }
+      annotate({ action: { name: "share-link.create" } });
 
-  // Field-by-field build — no mass assignment. Scope columns are written
-  // exactly once here and never updated.
-  const created = await prisma.clinicianShareLink.create({
-    data: {
-      userId: user.id,
-      // Who is at the keyboard: the owner, or a managed profile's guardian.
-      createdById: actor.id,
-      tokenHash,
-      passphraseHash,
-      label: input.label,
-      rangeStart: new Date(input.rangeStart),
-      rangeEnd: input.rangeEnd ? new Date(input.rangeEnd) : null,
-      sectionsJson: sectionsJson as Prisma.InputJsonValue,
-      documentOnly,
-      expiresAt: new Date(input.expiresAt),
-      documents:
-        documentIds.length > 0
-          ? { create: documentIds.map((documentId) => ({ documentId })) }
-          : undefined,
-    },
-    select: shareLinkSummarySelect,
-  });
+      const rl = await checkRateLimit(
+        `share-link:${user.id}`,
+        20,
+        60 * 60 * 1000,
+      );
+      if (!rl.allowed) {
+        return apiError("Maximum 20 share-link operations per hour", 429);
+      }
 
-  await auditLog("share-link.create", {
-    userId: user.id,
-    ipAddress: getClientIp(request),
-    details: {
-      shareLinkId: created.id,
-      documentCount: created._count.documents,
-      expiresAt: created.expiresAt.toISOString(),
-    },
-  });
+      const parsed = await parseJsonBody(request, createShareLinkSchema, {
+        maxBytes: 16 * 1024,
+      });
+      if (!parsed.ok) return parsed.error;
+      const input = parsed.data;
 
-  // The raw token AND raw passphrase are returned exactly once; both are
-  // unrecoverable thereafter. The QR/deep-link payload carries the passphrase
-  // in the URL FRAGMENT (`#k=`) — never the path or query — so it is never
-  // sent to the server, kept out of logs, referrers, and the access record.
-  const origin = resolveOrigin(request);
-  const shareUrl = `${origin}/c/${rawToken}`;
-  const qrUrl = `${shareUrl}#${PASSPHRASE_FRAGMENT_KEY}=${rawPassphrase}`;
-  return apiSuccess(
-    {
-      ...toSummary(created, true),
-      token: rawToken,
-      passphrase: rawPassphrase,
-      shareUrl,
-      qrUrl,
-    },
-    201,
-  );
-});
+      // v1.28.13 — a documents-only share carries NO report scope. Force it empty
+      // here (not just at the client) so a document link can never serve a single
+      // health metric, whatever the body tried to smuggle. "Share this document"
+      // means the document, not the whole record.
+      const documentOnly = input.documentOnly === true;
+
+      let selection = EMPTY_REPORT_SELECTION;
+      if (!documentOnly && input.selection) {
+        const minted = selectionFromRequest(input.selection);
+        if (!minted.ok) {
+          return apiError(
+            `Unknown selection leaf: ${minted.error.unknownLeaves.join(", ")}`,
+            422,
+            { errorCode: "share-link.selection.unknown_leaf" },
+          );
+        }
+        selection = minted.selection;
+      }
+
+      // The insurance leaf is refused on a share link. The share view has never
+      // decrypted the insurance number, and refusing it here makes that structural
+      // rather than incidental: there is no path by which a link could carry it.
+      const forbidden = SHARE_LINK_FORBIDDEN_LEAVES.filter((leaf) =>
+        selection.has(leaf),
+      );
+      if (forbidden.length > 0) {
+        return apiError(
+          `A share link cannot carry: ${forbidden.join(", ")}`,
+          422,
+          {
+            errorCode: "share-link.selection.forbidden_leaf",
+          },
+        );
+      }
+
+      const sectionsJson = selectionToBlob(selection);
+      annotate({
+        meta: { documentOnly, leafCount: selection.leaves.length },
+      });
+
+      // Mint the 192-bit raw token, store only its HMAC hash.
+      const rawToken = `hls_${randomBytes(24).toString("hex")}`;
+      const tokenHash = hashToken(rawToken);
+
+      // v1.18.7 — always mint a passphrase second factor; store only its HMAC
+      // hash. The raw passphrase is returned exactly once below. `normalisePassphrase`
+      // is the canonical store form so the grouped (`XXXX-XXXX-…`) display and the
+      // bare fragment value collide to one hash.
+      const rawPassphrase = generatePassphrase();
+      const passphraseHash = hashPassphrase(
+        normalisePassphrase(rawPassphrase)!,
+      );
+
+      // v1.28 — resolve the frozen document set. The ids are deduped (a client
+      // could repeat one, which the unique membership index would otherwise
+      // reject) and then validated as the caller's OWN live documents. A single
+      // foreign / deleted / unknown id seals the whole create as 422 — no share is
+      // ever minted with a document the caller does not own. The rows are
+      // created in the SAME transaction as the link (nested create), so the
+      // membership is frozen write-once atomically with the scope columns.
+      const documentIds = Array.from(new Set(input.documentIds ?? []));
+      if (documentIds.length > 0) {
+        const owned = await prisma.inboundDocument.findMany({
+          where: { id: { in: documentIds }, userId: user.id, deletedAt: null },
+          select: { id: true },
+        });
+        if (owned.length !== documentIds.length) {
+          return apiError(
+            "One or more documents are not available to share",
+            422,
+            {
+              errorCode: "share-link.documents.invalid",
+            },
+          );
+        }
+      }
+
+      // Field-by-field build — no mass assignment. Scope columns are written
+      // exactly once here and never updated.
+      const created = await createOncePerKey(request, {
+        create: (db) =>
+          db.clinicianShareLink.create({
+            data: {
+              userId: user.id,
+              // Who is at the keyboard: the owner, or a managed profile's guardian.
+              createdById: actor.id,
+              tokenHash,
+              passphraseHash,
+              label: input.label,
+              rangeStart: new Date(input.rangeStart),
+              rangeEnd: input.rangeEnd ? new Date(input.rangeEnd) : null,
+              sectionsJson: sectionsJson as Prisma.InputJsonValue,
+              documentOnly,
+              expiresAt: new Date(input.expiresAt),
+              documents:
+                documentIds.length > 0
+                  ? {
+                      create: documentIds.map((documentId) => ({ documentId })),
+                    }
+                  : undefined,
+            },
+            select: shareLinkSummarySelect,
+          }),
+        idOf: (row) => row.id,
+        message: async () =>
+          getServerTranslator(
+            await resolveServerLocale({
+              request,
+              userLocale: actor.locale,
+            }),
+          ).t("serverText.alreadyCreated.shareLink"),
+      });
+
+      await auditLog("share-link.create", {
+        userId: user.id,
+        ipAddress: getClientIp(request),
+        details: {
+          shareLinkId: created.id,
+          documentCount: created._count.documents,
+          expiresAt: created.expiresAt.toISOString(),
+        },
+      });
+
+      // The raw token AND raw passphrase are returned exactly once; both are
+      // unrecoverable thereafter. The QR/deep-link payload carries the passphrase
+      // in the URL FRAGMENT (`#k=`) — never the path or query — so it is never
+      // sent to the server, kept out of logs, referrers, and the access record.
+      const origin = resolveOrigin(request);
+      const shareUrl = `${origin}/c/${rawToken}`;
+      const qrUrl = `${shareUrl}#${PASSPHRASE_FRAGMENT_KEY}=${rawPassphrase}`;
+      return apiSuccess(
+        {
+          ...toSummary(created, true),
+          token: rawToken,
+          passphrase: rawPassphrase,
+          shareUrl,
+          qrUrl,
+        },
+        201,
+      );
+    }),
+  ),
+);
 
 export const GET = apiHandler(async () => {
   const { user } = await requireAuth();

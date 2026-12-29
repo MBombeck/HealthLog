@@ -2238,7 +2238,12 @@ paths:
         browser session needs a fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof` within the last
         five minutes (with a second factor, on an account that has one). Without it the answer is 401
         `auth.reproof.required`, with `meta.methods` naming the proofs the account can give. A Bearer caller is not
-        asked for more than its token yet."
+        asked for more than its token yet. Since v1.51.0 the route honours `Idempotency-Key`: a repeat with the same key
+        and body within 24 hours creates nothing and answers 409 `idempotency.already_created` instead of replaying the
+        secret. Only a create that succeeded uses the key up; after a 401, 403, 422, 429 or 5xx that created nothing the
+        same key works again."
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -2255,6 +2260,19 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a12
+        "409":
+          description: "One of two cases, told apart by `meta.errorCode`. `idempotency.already_created`: an earlier request under
+            this `Idempotency-Key` created the share link. This call created nothing and the secret cannot be shown
+            again; `meta.id` is the id of the existing share link, and `error` says so in the reader's language. Do not
+            send the key again: load the list, and revoke the share link if it is not needed. The response carries
+            `X-Idempotent-Replay: true`. Any other code: the earlier request is still in progress. Retry after a short
+            delay; the response carries `X-Idempotent-Replay: false`."
+          headers:
+            X-Idempotent-Replay: *a23
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413": *a4
         "415": *a5
         "422": *a7
@@ -6558,8 +6576,10 @@ paths:
         `ASLEEP`, `AWAKE`, `CORE`, `DEEP` or `REM`, and the segment as `startDate` + `endDate` or as `measuredAt` (its
         end) + `value` (minutes). It is stored and deduplicated exactly as the batch route stores a HealthKit sleep
         sample, so a bridge can send stages without the HealthKit codepoints. A segment whose `externalId` names one the
-        person deleted in HealthLog answers 410 (`measurement.deleted_in_healthlog`) and stays deleted. See
-        `NamedSleepStageEntry`.
+        person deleted in HealthLog answers 410 (`measurement.deleted_in_healthlog`) and stays deleted. Under a
+        `measurements:write` token a segment that was stored before (200) comes back as what the request sent, with the
+        `id`, `source` and `status` of the row: `notes` is null and the fields the request did not carry are absent
+        (since v1.51). See `NamedSleepStageEntry`.
 
 
         Sleep apnea nights (since v1.51): `PAP_USAGE` (minutes), `PAP_AHI` (events/h), `PAP_LEAK` (L/min) and
@@ -16158,7 +16178,10 @@ paths:
       description: v1.22 — create a reminder from the ledger. `note` is the only writable content; `when` is the closed
         grammar (ISO date | +Nd / +Nw | a context cue) resolved into the trigger server-side; `metric` optional. The
         per-user cap returns 409 when the non-terminal set is full. Coach-gated. Auth via cookie or Bearer; the owner is
-        narrowed from the session.
+        narrowed from the session. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an
+        older server ignores the header and writes a second time.
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -16182,7 +16205,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "409":
-          description: The per-user reminder cap is full.
+          description: "The per-user reminder cap is full, or a request with this `Idempotency-Key` is still in progress
+            (`X-Idempotent-Replay: false`; retry shortly)."
           content:
             application/json:
               schema:
@@ -16275,7 +16299,11 @@ paths:
         preventive-care Vorsorge `MeasurementReminder` (free-text label + a closed interval id resolved to an RRULE
         server-side); `reminder.note` builds a `CoachReminder`. Nothing is created without this explicit confirm.
         Coach-gated (`requireModuleEnabled("coach")`); per-user rate-limited (429). Auth via cookie or Bearer; the owner
-        is narrowed from the session, built field-by-field — no mass assignment, no IDOR.
+        is narrowed from the session, built field-by-field — no mass assignment, no IDOR. Since v1.51.0 a repeat under
+        the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second
+        time.
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -16299,7 +16327,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "409":
-          description: The per-user reminder cap is full (reminder.note).
+          description: "The per-user reminder cap is full (reminder.note), or a request with this `Idempotency-Key` is still in
+            progress (`X-Idempotent-Replay: false`; retry shortly)."
           content:
             application/json:
               schema:
@@ -18762,7 +18791,10 @@ paths:
       summary: Create a custom mood tag (v1.13.0 / v1.17.0)
       description: "Mints a `custom:<uuid>` key, encrypts the label at rest, stores a BINARY tag owned by the caller under the
         chosen group (default: the seeded `custom` category). 422 over the 50-tag cap or on an unknown / foreign
-        `categoryKey`."
+        `categoryKey`. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server
+        ignores the header and writes a second time."
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -18779,6 +18811,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a12
+        "409": *a10
         "413": *a4
         "415": *a5
         "422": *a7
@@ -18898,7 +18931,10 @@ paths:
         - Mood
       summary: Create a custom mood-tag group (v1.17.0)
       description: Mints a `customcat:<uuid>` key, encrypts the label at rest, stores a group owned by the caller. 422 over
-        the 12-group cap.
+        the 12-group cap. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older
+        server ignores the header and writes a second time.
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -18915,6 +18951,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a12
+        "409": *a10
         "413": *a4
         "415": *a5
         "422": *a7
@@ -22117,13 +22154,16 @@ paths:
         - MeasurementReminders
       summary: Mark a Vorsorge reminder done (v1.17.1)
       description: "Manual 'Erledigt': stamps lastSatisfiedAt = now and recomputes nextDueAt past now. Free-text reminders
-        resolve only through this path; typed reminders also auto-resolve in the cron when a matching reading lands."
+        resolve only through this path; typed reminders also auto-resolve in the cron when a matching reading lands.
+        Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the
+        header and writes a second time."
       parameters:
         - in: path
           name: id
           schema:
             type: string
           required: true
+        - *a9
       responses:
         "200":
           description: Reminder satisfied; next-due re-anchored.
@@ -22135,7 +22175,8 @@ paths:
         "403": *a22
         "404": *a50
         "409":
-          description: A screening reminder resolves from a completed check-in and cannot be closed by hand.
+          description: "A screening reminder resolves from a completed check-in and cannot be closed by hand, or a request with
+            this `Idempotency-Key` is still in progress (`X-Idempotent-Replay: false`; retry shortly)."
           content:
             application/json:
               schema:
@@ -22150,13 +22191,15 @@ paths:
       description: "Explicit user-action completion (iOS #23): the app marks a reminder done server-side instead of only
         dismissing it locally. Routes through the same satisfaction primitive as the cron auto-resolve — stamps
         lastSatisfiedAt = now, re-anchors nextDueAt, fires no notification. Idempotent: completing an already-completed
-        / auto-satisfied reminder returns 200 with completed=false. Owner-scoped."
+        / auto-satisfied reminder returns 200 with completed=false. Owner-scoped. Since v1.51.0 a repeat under the same
+        `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time."
       parameters:
         - in: path
           name: id
           schema:
             type: string
           required: true
+        - *a9
       responses:
         "200":
           description: Completion applied (completed=true) or already-satisfied no-op (completed=false); reminder carries the
@@ -22169,7 +22212,8 @@ paths:
         "403": *a22
         "404": *a50
         "409":
-          description: A screening reminder resolves from a completed check-in and cannot be closed by hand.
+          description: "A screening reminder resolves from a completed check-in and cannot be closed by hand, or a request with
+            this `Idempotency-Key` is still in progress (`X-Idempotent-Replay: false`; retry shortly)."
           content:
             application/json:
               schema:
@@ -22186,13 +22230,15 @@ paths:
         skip), lastSkippedAt is stamped, skipCount incremented, any snooze cleared, and a SKIPPED row lands in the
         completion ledger. lastSatisfiedAt is never touched: a skip is not a completion. Screening reminders are
         skippable (the satisfy-side 409 guards claimed fulfilment; a skip claims the opposite). Owner-scoped; an
-        appointment (encounter) reminder 404s."
+        appointment (encounter) reminder 404s. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first
+        answer; an older server ignores the header and writes a second time."
       parameters:
         - in: path
           name: id
           schema:
             type: string
           required: true
+        - *a9
       responses:
         "200":
           description: Skip applied (skipped=true) or forward-only no-op (skipped=false); reminder carries the canonical post-skip
@@ -22204,6 +22250,7 @@ paths:
         "401": *a1
         "403": *a22
         "404": *a50
+        "409": *a10
         "422": *a7
         "429": *a8
   /api/measurement-reminders/{id}/snooze:
@@ -30456,8 +30503,11 @@ paths:
         same transaction, so the record is switchable immediately and the caller is never left holding a profile nobody
         administers. Cookie transport only — `requireFreshMfa` resolves through the session cookie, so a Bearer caller
         is refused as unauthenticated; a native client sends the person to a browser rather than surfacing that as an
-        error."
+        error. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores
+        the header and writes a second time."
       security: *a13
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -30483,6 +30533,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "409": *a10
         "413": *a4
         "415": *a5
         "422": *a7
@@ -31341,7 +31392,12 @@ paths:
         minted from a second-factor or passkey proof (`POST /api/auth/step-up`); without one the answer is 401
         `auth.stepup.required` and no token is minted. The elevation is spent right before the mint. A Bearer caller on
         an account holding neither (an SSO-only account, typically) has nothing to prove in the app and mints on its
-        token."
+        token. Since v1.51.0 the route honours `Idempotency-Key`: a repeat with the same key and body within 24 hours
+        creates nothing and answers 409 `idempotency.already_created` instead of replaying the secret. Only a create
+        that succeeded uses the key up; after a 401, 403, 422, 429 or 5xx that created nothing the same key works
+        again."
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -31363,6 +31419,19 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
         "403": *a83
+        "409":
+          description: "One of two cases, told apart by `meta.errorCode`. `idempotency.already_created`: an earlier request under
+            this `Idempotency-Key` created the token. This call created nothing and the secret cannot be shown again;
+            `meta.id` is the id of the existing token, and `error` says so in the reader's language. Do not send the key
+            again: load the list, and revoke the token if it is not needed. The response carries `X-Idempotent-Replay:
+            true`. Any other code: the earlier request is still in progress. Retry after a short delay; the response
+            carries `X-Idempotent-Replay: false`."
+          headers:
+            X-Idempotent-Replay: *a23
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413":
           description: Body exceeds 16 KiB.
           content:
@@ -32224,7 +32293,10 @@ paths:
         them.
 
 
-        Body cap 4 KiB. Module-gated.
+        Body cap 4 KiB. Module-gated. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer;
+        an older server ignores the header and writes a second time.
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -32241,6 +32313,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a28
+        "409": *a10
         "413":
           description: Body exceeds 4 KiB.
           content:
@@ -32325,7 +32398,7 @@ paths:
 
 
         **Replay is by `idempotencyKey`, and the status says which happened.** A key already stored for this token's
-        owner and the same medication, written within the last day, returns the existing row with **200**; a fresh dose
+        owner and the same medication, written within the last day, answers with **200** and the same `id`; a fresh dose
         returns **201**; a key already used for another medication returns **409** without its row. Replay is answered
         only after both scope checks. Nothing else distinguishes them — same body shape, same fields — so branch on the
         status code.
@@ -32354,17 +32427,18 @@ paths:
               $ref: "#/components/schemas/ExternalMedicationIntakeRequest"
       responses:
         "200":
-          description: "Replay: a row with this `idempotencyKey` already exists for the token's owner and is returned unchanged.
+          description: "Replay: a row with this `idempotencyKey` already exists for the token's owner, and its `id` is returned.
             Or a repeat: a dose already holds a take recorded within two hours of it, no later open dose is due or at
-            most an hour ahead and nearer, and the body is that row with `alreadyTaken: true`. A take further from the
-            recorded one is a dose of its own: it answers the nearest open slot within six hours (201), or is recorded
-            ad hoc. Either way nothing was written and no inventory was consumed."
+            most an hour ahead and nearer, and the body names that dose with `alreadyTaken: true`. A token without `*`
+            is not told when, by whom or with what dose it was recorded. A take further from the recorded one is a dose
+            of its own: it answers the nearest open slot within six hours (201), or is recorded ad hoc. Either way no
+            dose was added and no inventory was consumed."
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ExternalMedicationIntakeReplayEnvelope"
         "201":
-          description: The dose was recorded. Body is the created row.
+          description: The dose was recorded. Body is the dose, as `IngestedMedicationDose` says.
           content:
             application/json:
               schema:
@@ -35079,7 +35153,10 @@ paths:
       tags:
         - Seizures
       summary: Set up a seizure type (v1.48)
-      description: Audits as `seizures.type.create` without the label or the plan.
+      description: Audits as `seizures.type.create` without the label or the plan. Since v1.51.0 a repeat under the same
+        `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.
+      parameters:
+        - *a9
       requestBody:
         required: true
         content:
@@ -35102,6 +35179,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "409": *a10
         "413": *a4
         "415": *a5
         "422": *a7
@@ -39658,7 +39736,8 @@ components:
             type: string
             pattern: ^([01]\d|2[0-3]):([0-5]\d)$
         reminderGraceMinutes:
-          description: Reminder grace window in minutes. Caps at 24h. NULL falls back to the legacy `windowEnd - windowStart` span.
+          description: Reminder grace window in minutes. Caps at 24h. NULL falls back to the `windowEnd - windowStart` span of a
+            schedule with one time of day; with several times of day, or without a span, it is 60 minutes.
           type: integer
           minimum: 1
           maximum: 1440
@@ -52972,7 +53051,8 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
-          description: Reminder grace window in minutes. NULL falls back to the legacy `windowEnd - windowStart` span.
+          description: Reminder grace window in minutes. NULL falls back to the `windowEnd - windowStart` span of a schedule with
+            one time of day; with several times of day, or without a span, it is 60 minutes.
         rrule:
           description: RFC 5545 RRULE string (subset). Used for calendar-anchored cadences. **Mutually exclusive with
             `rollingIntervalDays`** — exactly one of the two is non-null on any v1.5+ schedule (or both are null on
@@ -53251,15 +53331,16 @@ components:
                 http.bad_gateway, http.bad_request, http.client_error, http.conflict, http.forbidden,
                 http.gateway_timeout, http.gone, http.internal, http.invalid, http.method_not_allowed, http.not_found,
                 http.payload_too_large, http.rate_limited, http.server_error, http.unauthenticated, http.unavailable,
-                http.unsupported_media_type; illness — illness.day-log.invalid, illness.disabled,
-                illness.episode.chronic-no-resolve, illness.episode.invalid, illness.episode.invalid-window,
-                illness.episode.parent-not-found, illness.insights.invalid; imaging — imaging.invalid, imaging.notFound;
-                screen_time — screen_time.list.invalid; nutrition — nutrition.meals.after.invalid,
-                nutrition.meals.batch.invalid, nutrition.meals.batch.too_large, nutrition.meals.list.invalid,
-                nutrition.meals.notFound; import — import.apple_health.busy, import.csv.content_type, import.csv.empty,
-                import.csv.too_large, import.file.too_large, import.health_connect.remote.https_required,
-                import.health_connect.remote.invalid_url, import.health_connect.remote.not_configured,
-                import.health_connect.remote.origin_config_invalid, import.health_connect.remote.password_required,
+                http.unsupported_media_type; idempotency — idempotency.already_created; illness —
+                illness.day-log.invalid, illness.disabled, illness.episode.chronic-no-resolve, illness.episode.invalid,
+                illness.episode.invalid-window, illness.episode.parent-not-found, illness.insights.invalid; imaging —
+                imaging.invalid, imaging.notFound; screen_time — screen_time.list.invalid; nutrition —
+                nutrition.meals.after.invalid, nutrition.meals.batch.invalid, nutrition.meals.batch.too_large,
+                nutrition.meals.list.invalid, nutrition.meals.notFound; import — import.apple_health.busy,
+                import.csv.content_type, import.csv.empty, import.csv.too_large, import.file.too_large,
+                import.health_connect.remote.https_required, import.health_connect.remote.invalid_url,
+                import.health_connect.remote.not_configured, import.health_connect.remote.origin_config_invalid,
+                import.health_connect.remote.password_required,
                 import.health_connect.remote.private_origin_not_approved, import.mood_tags.too_many,
                 import.rate_limited, import.rows.too_many, import.write_failed; ingest — ingest.idempotencyKey.reused,
                 ingest.medication.notFound, ingest.rate_limited; integrations — integrations.sync-exclusions.invalid,
@@ -56843,6 +56924,7 @@ components:
               - mental-health.wording
               - medication.dose-history-earlier-slots
               - health-connect.pair-link
+              - mutations.create-retry
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -57302,7 +57384,18 @@ components:
             Android browser the web page /settings/integrations#health-connect-app offers the pairing link itself to tap
             (Open app), beside the QR code, the server address and the one-time code. An app on the same phone can send
             the person to that page and is opened by the link with the code from POST /api/health-connect/pairing.
-            Without this key the page shows the code only as a picture."
+            Without this key the page shows the code only as a picture. `mutations.create-retry`: These ten writes
+            honour Idempotency-Key: POST /api/mood/tags/custom, POST /api/mood/tags/groups, POST /api/seizures/types,
+            POST /api/coach/reminders, POST /api/coach/suggested-actions, POST /api/environment/travel, POST
+            /api/managed-profiles, POST /api/measurement-reminders/{id}/satisfy, POST
+            /api/measurement-reminders/{id}/complete and POST /api/measurement-reminders/{id}/skip. A repeat with the
+            same key and body within 24 hours writes nothing and gets the first answer again, with X-Idempotent-Replay:
+            true; a different body is a new write; while the first request still runs the repeat answers 409 with
+            X-Idempotent-Replay: false. One key per action of the person, kept over its retries: the three reminder
+            actions have no body, so a key per reminder would swallow the next real one. Two creates behave differently,
+            because their answer holds a secret that is never stored: a repeat of POST /api/share-links or POST
+            /api/mcp/tokens creates nothing and answers 409 idempotency.already_created with meta.id, the row that
+            exists, and X-Idempotent-Replay: true; do not send it again, load the list."
       required:
         - version
         - buildSha
@@ -120662,7 +120755,7 @@ components:
       type: object
       properties:
         data:
-          $ref: "#/components/schemas/RepeatedMedicationIntakeEvent"
+          $ref: "#/components/schemas/IngestedMedicationDose"
         error:
           type: "null"
         meta:
@@ -120675,7 +120768,7 @@ components:
         - data
         - error
       additionalProperties: false
-    RepeatedMedicationIntakeEvent:
+    IngestedMedicationDose:
       type: object
       properties:
         id:
@@ -120741,13 +120834,19 @@ components:
             - string
             - "null"
         createdAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Null for a token that may only record doses (since v1.51).
         updatedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Null for a token that may only record doses (since v1.51).
         injectionSite:
           anyOf:
             - type: string
@@ -120782,10 +120881,12 @@ components:
             - string
             - "null"
         syncVersion:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
-          description: Monotonic per-row version for incremental sync readers; bumps on every mutation.
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Null for a token that may only record doses (since v1.51).
         deletedAt:
           anyOf:
             - type: string
@@ -120806,11 +120907,8 @@ components:
             - type: "null"
         alreadyTaken:
           type: boolean
-          description: "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a
-            take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia`
-            say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose
-            HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves
-            it. False on a fresh dose (201) and on an idempotency replay (200)."
+          description: True when the dose was recorded before, by the person or another integration. No dose was added and no
+            stock was consumed. False on a fresh dose (201) and on a retry of the same key (200).
       required:
         - id
         - userId
@@ -120834,11 +120932,18 @@ components:
         - deletedAt
         - alreadyTaken
       additionalProperties: false
+      description: "Since v1.51 a token without `*` reads nothing back that it did not send. It gets the `id`, `userId` and
+        `medicationId`, the state (`skipped`, `autoMissed`, `autoRecorded`, `alreadyTaken`), its own `idempotencyKey`
+        and `takenAt` (the time of the call when it sent none), and in `scheduledFor` the dose of the plan its take
+        belongs to, or the time it sent for a take on no slot. `source` is `API`, `attributionSource` is `AUTO`,
+        `takenVia` is `INTEGRATION`. `takenAt` and `takenVia` are null when they would not describe the recorded dose:
+        with `alreadyTaken: true`, and on a retry of a dose that has been skipped, corrected or taken back since. Every
+        other field is null. A `*` token gets the stored row."
     ExternalMedicationIntakeCreatedEnvelope:
       type: object
       properties:
         data:
-          $ref: "#/components/schemas/RepeatedMedicationIntakeEvent"
+          $ref: "#/components/schemas/IngestedMedicationDose"
         error:
           type: "null"
         meta:
@@ -126645,7 +126750,8 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
-          description: Reminder grace window in minutes. NULL falls back to the legacy `windowEnd - windowStart` span.
+          description: Reminder grace window in minutes. NULL falls back to the `windowEnd - windowStart` span of a schedule with
+            one time of day; with several times of day, or without a span, it is 60 minutes.
         rrule:
           description: RFC 5545 RRULE string (subset). Used for calendar-anchored cadences. **Mutually exclusive with
             `rollingIntervalDays`** — exactly one of the two is non-null on any v1.5+ schedule (or both are null on

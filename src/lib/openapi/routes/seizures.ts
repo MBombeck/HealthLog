@@ -467,15 +467,17 @@ export const seizurePaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
     post: {
+      parameters: [idempotencyKeyParameter],
       tags: ["Seizures"],
       summary: "Set up a seizure type (v1.48)",
       description:
-        "Audits as `seizures.type.create` without the label or the plan.",
+        "Audits as `seizures.type.create` without the label or the plan. Since v1.51.0 a repeat under the same `Idempotency-Key` returns the first answer; an older server ignores the header and writes a second time.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: createTypeRequest } },
       },
       responses: {
+        ...idempotentWrite(),
         ...recordRefusal(MODULE_OFF),
         "201": ok("Type created.", seizureType, "CreateSeizureTypeEnvelope"),
         ...notFound("seizures.rescue.medicationNotFound", "medication"),

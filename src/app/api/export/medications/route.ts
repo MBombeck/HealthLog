@@ -72,6 +72,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
           select: {
             windowStart: true,
             windowEnd: true,
+            timesOfDay: true,
             label: true,
             dose: true,
           },

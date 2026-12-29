@@ -16,6 +16,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { cookieJar, headerJar } from "./mock-next-headers";
+import { keepReplacedOutcome } from "@/lib/medications/scheduling/replaced-outcome";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import {
   DAY_MS,
@@ -141,18 +142,16 @@ describe("a take outside every window answers the most recent open slot", () => 
     expect(row).toMatchObject({ status: "taken", takenVia: "INTEGRATION" });
     expect(row?.takenAt).toBe(NOW.toISOString());
 
-    const second = await ingest(
-      raw,
-      "box-2",
-      new Date(NOW.getTime() - 15 * 60_000),
-    );
+    const secondAt = new Date(NOW.getTime() - 15 * 60_000);
+    const second = await ingest(raw, "box-2", secondAt);
     expect(second.status).toBe(200);
     const body = (await second.json()) as {
-      data: { id: string; alreadyTaken?: boolean; takenAt: string };
+      data: { id: string; alreadyTaken?: boolean; takenAt: string | null };
     };
     expect(body.data.alreadyTaken).toBe(true);
     expect(body.data.id).toBe(live[0].id);
-    expect(body.data.takenAt).toBe(NOW.toISOString());
+    // The pill box cannot read when it was taken, and its own time is wrong.
+    expect(body.data.takenAt).toBeNull();
     expect(await liveRows(medId)).toHaveLength(1);
   });
 
@@ -171,6 +170,150 @@ describe("a take outside every window answers the most recent open slot", () => 
     };
     expect(body.data).toMatchObject({ id: live[0].id, alreadyTaken: true });
     expect(await liveRows(medId)).toHaveLength(1);
+  });
+
+  describe("a dose the person recorded or changed", () => {
+    /** Set by hand: another time, another dose, a site. */
+    const BY_HAND = {
+      takenAt: new Date(NOW.getTime() - 47 * 60_000),
+      doseTaken: "2.5 mg",
+      injectionSite: "THIGH_LEFT",
+      takenVia: "WEB",
+      attributionSource: "USER_PIN",
+    } as const;
+
+    const echo = (row: { id: string; userId: string }, medId: string) => ({
+      id: row.id,
+      userId: row.userId,
+      medicationId: medId,
+      scheduledFor: SLOT.toISOString(),
+      skipped: false,
+      autoMissed: false,
+      autoRecorded: false,
+      attributionSource: "AUTO",
+      source: "API",
+      createdAt: null,
+      updatedAt: null,
+      injectionSite: null,
+      doseTaken: null,
+      inventoryConsumption: null,
+      externalId: null,
+      syncVersion: null,
+      deletedAt: null,
+      appleHealthDeletedAt: null,
+    });
+
+    async function changedByHand(medId: string) {
+      const [row] = await liveRows(medId);
+      return getPrismaClient().medicationIntakeEvent.update({
+        where: { id: row.id },
+        data: BY_HAND,
+      });
+    }
+
+    it("is not read back by a repeat or a retry of a write-only token", async () => {
+      const { raw, medId } = await setup();
+      expect((await ingest(raw, "box-1")).status).toBe(201);
+      const row = await changedByHand(medId);
+      for (const [key, alreadyTaken, takenAt, takenVia] of [
+        ["box-2", true, null, null],
+        ["box-1", false, NOW.toISOString(), "INTEGRATION"],
+      ] as const) {
+        const res = await ingest(raw, key);
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as { data: unknown }).data).toEqual({
+          ...echo(row, medId),
+          idempotencyKey: key,
+          takenAt,
+          takenVia,
+          alreadyTaken,
+        });
+      }
+    });
+
+    it("names no time for a retry once the dose was skipped", async () => {
+      const { raw, medId } = await setup();
+      expect((await ingest(raw, "box-1")).status).toBe(201);
+      const [row] = await liveRows(medId);
+      await getPrismaClient().medicationIntakeEvent.update({
+        where: { id: row.id },
+        data: { skipped: true, takenAt: null, takenVia: null },
+      });
+      const res = await ingest(raw, "box-1");
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as { data: unknown }).data).toEqual({
+        ...echo(row, medId),
+        idempotencyKey: "box-1",
+        skipped: true,
+        takenAt: null,
+        takenVia: null,
+        alreadyTaken: false,
+      });
+    });
+
+    it("names no time for a retry once another write corrected the dose", async () => {
+      const { raw, medId } = await setup();
+      expect((await ingest(raw, "box-1")).status).toBe(201);
+      const [row] = await liveRows(medId);
+      await keepReplacedOutcome(getPrismaClient(), row, "web-1");
+      await getPrismaClient().medicationIntakeEvent.update({
+        where: { id: row.id },
+        data: { ...BY_HAND, idempotencyKey: "web-1" },
+      });
+      const res = await ingest(raw, "box-1");
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as { data: unknown }).data).toEqual({
+        ...echo(row, medId),
+        idempotencyKey: "box-1",
+        takenAt: null,
+        takenVia: null,
+        alreadyTaken: false,
+      });
+    });
+
+    it("an ad-hoc dose keeps its edited time to itself", async () => {
+      const { raw, medId } = await setup();
+      await getPrismaClient().medicationSchedule.deleteMany({
+        where: { medicationId: medId },
+      });
+      expect((await ingest(raw, "box-1")).status).toBe(201);
+      const [row] = await liveRows(medId);
+      const edited = new Date(NOW.getTime() - 20_000);
+      await getPrismaClient().medicationIntakeEvent.update({
+        where: { id: row.id },
+        data: { ...BY_HAND, takenAt: edited, scheduledFor: edited },
+      });
+      for (const key of ["box-2", "box-1"]) {
+        const res = await ingest(raw, key);
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as { data: unknown }).data).toMatchObject({
+          id: row.id,
+          alreadyTaken: key === "box-2",
+          scheduledFor: NOW.toISOString(),
+          takenAt: key === "box-2" ? null : NOW.toISOString(),
+          doseTaken: null,
+          injectionSite: null,
+        });
+      }
+    });
+
+    it("comes back whole to a full token", async () => {
+      const { raw, medId } = await setup();
+      await getPrismaClient().apiToken.updateMany({
+        data: { permissions: ["*"] },
+      });
+      expect((await ingest(raw, "box-1")).status).toBe(201);
+      await changedByHand(medId);
+      for (const key of ["box-2", "box-1"]) {
+        const res = await ingest(raw, key);
+        expect(((await res.json()) as { data: unknown }).data).toMatchObject({
+          ...BY_HAND,
+          takenAt: BY_HAND.takenAt.toISOString(),
+          idempotencyKey: "box-1",
+          alreadyTaken: key === "box-2",
+        });
+      }
+    });
   });
 
   it("a fixed key reused the next day is refused by name, not replayed", async () => {

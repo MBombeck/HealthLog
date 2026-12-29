@@ -17,6 +17,8 @@
  */
 import { describe, expect, it } from "vitest";
 
+import type { MeasurementType } from "@/generated/prisma/client";
+
 import { boundInstantSql, instantLiteralSql } from "../request-clock-sql";
 import {
   RANKED_TYPES,
@@ -104,13 +106,32 @@ describe("canonicalMeasurementsCte / canonicalMeasurementsFrom", () => {
     expect(cte).not.toContain("INTERVAL");
   });
 
+  it("reads the whole record when neither a window nor a type is given", () => {
+    expect(canonicalMeasurementsCte(RANK)).toMatch(
+      /WHERE mm\."user_id" = \$1\s+AND mm\."deleted_at" IS NULL\s+AND \(mm\."source" <> 'EXTERNAL'/,
+    );
+  });
+
+  it("scopes the scan to the one type a series reads", () => {
+    expect(canonicalMeasurementsCte(RANK, undefined, "PULSE")).toMatch(
+      /AND mm\."deleted_at" IS NULL\s+AND mm\."type" = 'PULSE'::"measurement_type"\s+AND TRUE\s+\) w/,
+    );
+  });
+
+  it("rejects a type that is not a plain enum name", () => {
+    for (const type of ["PULSE' OR '1'='1", "x' OR mm.\"type\" = 'PULSE"]) {
+      expect(() =>
+        canonicalMeasurementsCte(RANK, undefined, type as MeasurementType),
+      ).toThrow(`unsafe enum literal for SQL splice: ${type}`);
+    }
+  });
+
   it("rejects an unsafe interval splice", () => {
-    expect(() =>
-      canonicalMeasurementsCte(RANK, {
-        from: boundInstantSql(2),
-        interval: "90 days; DROP TABLE",
-      }),
-    ).toThrow(/unsafe interval/);
+    for (const interval of ["90 days; DROP TABLE", "1 day' OR '90 days"]) {
+      expect(() =>
+        canonicalMeasurementsCte(RANK, { from: boundInstantSql(2), interval }),
+      ).toThrow(/unsafe interval/);
+    }
   });
 
   it("rejects an instant that is neither a bound parameter nor a literal it wrote", () => {
@@ -226,6 +247,8 @@ describe("buildSourceRankCase", () => {
       );
     }
     expect(sql).not.toContain("BLOOD_GLUCOSE");
+    // The branches are separate WHENs, not run together.
+    expect(sql.match(/ WHEN t = '/g)).toHaveLength(LADDER_TYPES.length);
   });
 
   it("follows the person's own ladder", () => {

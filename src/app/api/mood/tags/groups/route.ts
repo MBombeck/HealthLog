@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
+import { withIdempotency } from "@/lib/idempotency";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -25,7 +26,9 @@ export const dynamic = "force-dynamic";
  * categories, so no group change can break `tagKeys` / `ratedFactors`
  * ingestion.
  */
-export const POST = apiHandler(async (request: NextRequest) => {
+export const POST = apiHandler(withIdempotency<[NextRequest]>(postCustomGroup));
+
+async function postCustomGroup(request: NextRequest): Promise<Response> {
   const { user } = await requireAuth();
 
   const parsed = await parseJsonBody(request, createCustomGroupSchema, {
@@ -85,4 +88,4 @@ export const POST = apiHandler(async (request: NextRequest) => {
     },
     201,
   );
-});
+}

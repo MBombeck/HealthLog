@@ -208,7 +208,7 @@ export const medicationScheduleResource = z
       .int()
       .nullable()
       .describe(
-        "Reminder grace window in minutes. NULL falls back to the legacy `windowEnd - windowStart` span.",
+        "Reminder grace window in minutes. NULL falls back to the `windowEnd - windowStart` span of a schedule with one time of day; with several times of day, or without a span, it is 60 minutes.",
       ),
     rrule: z
       .string()

@@ -187,7 +187,7 @@ RUN node /tmp/third-party-notices.mjs --bundle-npm /opt/prisma-cli \
 # and Dependabot proposes its next minor the way it does for the bundled
 # database. The libpq file is found through the loader rather than by an
 # architecture path, so the step is the same on amd64 and arm64.
-FROM postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e AS pgclient
+FROM postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8 AS pgclient
 RUN set -eu; \
     mkdir -p /out/bin /out/lib; \
     cp /usr/lib/postgresql/19/bin/pg_dump /usr/lib/postgresql/19/bin/pg_restore /out/bin/; \
@@ -202,7 +202,7 @@ RUN set -eu; \
 # code takes the oldest client whose major is not below the server's, so a
 # 16 server is dumped and restored by this one. It links the same libraries
 # as the newer client and uses that client's libpq.
-FROM postgres:16.16-trixie@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a AS pgclient16
+FROM postgres:16.16-trixie@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084 AS pgclient16
 RUN set -eu; \
     mkdir -p /out/bin; \
     cp /usr/lib/postgresql/16/bin/pg_dump /usr/lib/postgresql/16/bin/pg_restore /out/bin/
