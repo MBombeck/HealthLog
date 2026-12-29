@@ -80,10 +80,12 @@ export type IntakeOutcome = "taken" | "skipped";
 export function useIntakeFormState({
   medication,
   initialTakenAt,
+  initialOutcome = "taken",
   initialSlotAt,
 }: {
   medication: IntakeFormMedication | undefined;
   initialTakenAt?: string;
+  initialOutcome?: IntakeOutcome;
   /**
    * The instant (ISO) of the dose the form is opened from. The form names
    * that dose and can skip it however far ahead it lies; a take still counts
@@ -98,7 +100,7 @@ export function useIntakeFormState({
   );
   const [chosenAt, setChosenAt] = useState(initialSlotAt);
   const takenAtInstant = instantFromField(takenAt, timeZone) ?? "";
-  const [outcome, setOutcome] = useState<IntakeOutcome>("taken");
+  const [outcome, setOutcome] = useState<IntakeOutcome>(initialOutcome);
   const [doseOverride, setDoseOverride] = useState<string | null>(null);
   const [countNear, setCountNear] = useState(true);
   const [injectionSite, setInjectionSite] = useState<InjectionSiteKey | "">("");
@@ -113,9 +115,9 @@ export function useIntakeFormState({
     timeZone,
     chosenAt,
   });
-  // A skip names the slot it skips; without one in reach (or before the day is
-  // read) there is nothing to skip, so the outcome reads taken there.
-  const canSkip =
+  const skipped = outcome === "skipped";
+  // A skip names the slot it skips: none is offered without one in reach.
+  const skippable =
     attributeIntake({
       takenAt: takenAtInstant,
       slots,
@@ -123,9 +125,6 @@ export function useIntakeFormState({
       countNear,
       chosen,
     }).kind === "skip";
-  const effectiveOutcome: IntakeOutcome =
-    outcome === "skipped" && canSkip ? "skipped" : "taken";
-  const skipped = effectiveOutcome === "skipped";
   const attribution = useMemo(
     () =>
       attributeIntake({
@@ -172,9 +171,13 @@ export function useIntakeFormState({
     },
     /** The chosen time as an instant (ISO), "" while it does not read. */
     takenAtInstant,
-    outcome: effectiveOutcome,
+    outcome,
     setOutcome,
-    canSkip,
+    // Without a dose in reach no skip is offered, but one the person asked for
+    // stays a skip: it must never turn into a recorded take by itself.
+    canSkip: skippable || skipped,
+    /** Nothing to save without a readable time, or for a skip without a slot. */
+    canSave: takenAtInstant !== "" && attribution.kind !== "none",
     slotsStatus,
     dose,
     setDose: setDoseOverride,
@@ -265,24 +268,26 @@ function AttributionLine({
       ? t("medications.intakeForm.scheduleLoading")
       : slotsStatus === "error" && attribution.kind === "extra"
         ? t("medications.intakeForm.scheduleUnavailable")
-        : attribution.kind === "slot"
-          ? t("medications.intakeForm.countsFor", {
-              time: timeOf(attribution.slot),
-            })
-          : attribution.kind === "late"
-            ? t(
-                attribution.early
-                  ? "medications.intakeForm.countsForEarly"
-                  : "medications.intakeForm.countsForLate",
-                { time: timeOf(attribution.slot) },
-              )
-            : attribution.kind === "skip"
-              ? t("medications.intakeForm.skips", {
-                  time: timeOf(attribution.slot),
-                })
-              : attribution.kind === "extra"
-                ? t("medications.intakeForm.extraDose")
-                : null;
+        : attribution.kind === "none"
+          ? t("medications.intakeForm.nothingToSkip")
+          : attribution.kind === "slot"
+            ? t("medications.intakeForm.countsFor", {
+                time: timeOf(attribution.slot),
+              })
+            : attribution.kind === "late"
+              ? t(
+                  attribution.early
+                    ? "medications.intakeForm.countsForEarly"
+                    : "medications.intakeForm.countsForLate",
+                  { time: timeOf(attribution.slot) },
+                )
+              : attribution.kind === "skip"
+                ? t("medications.intakeForm.skips", {
+                    time: timeOf(attribution.slot),
+                  })
+                : attribution.kind === "extra"
+                  ? t("medications.intakeForm.extraDose")
+                  : null;
   return (
     <div className="space-y-2" data-slot="intake-form-attribution">
       {nearSlot && (
@@ -338,7 +343,6 @@ export function IntakeFormFields({
 }) {
   const { t, locale } = useTranslations();
   const skipped = form.outcome === "skipped";
-  // A day without an open slot has no dose to skip.
   const canSkip = form.canSkip;
   const sites = offeredSites(medication);
 

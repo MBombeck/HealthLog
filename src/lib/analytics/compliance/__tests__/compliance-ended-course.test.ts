@@ -9,14 +9,12 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  buildMedicationComplianceBundle,
-  calculateCompliance,
-} from "@/lib/analytics/compliance/display";
+import { buildMedicationComplianceBundle } from "@/lib/analytics/compliance/display";
 import {
   buildComplianceMedicationContext,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance/types";
+import { asIntakes } from "./ledger-questions";
 
 const TZ = "Europe/Berlin";
 const DAY = 86_400_000;
@@ -46,6 +44,7 @@ function events(withLastEvening: boolean) {
     takenAt: Date;
     skipped: boolean;
     autoMissed: boolean;
+    attributionSource: "AUTO";
   }> = [];
   for (let d = 19; d >= 0; d -= 1) {
     const key = new Date(Date.UTC(2026, 9, 24 - d)).toISOString().slice(0, 10);
@@ -54,6 +53,7 @@ function events(withLastEvening: boolean) {
       scheduledFor: morning,
       takenAt: morning,
       skipped: false,
+      attributionSource: "AUTO" as const,
       autoMissed: false,
     });
     if (d > 0 || withLastEvening) {
@@ -62,6 +62,7 @@ function events(withLastEvening: boolean) {
         scheduledFor: evening,
         takenAt: evening,
         skipped: false,
+        attributionSource: "AUTO" as const,
         autoMissed: false,
       });
     }
@@ -85,29 +86,14 @@ function context(endedAt: Date | null) {
 
 describe("a course ended at an instant", () => {
   it("does not break the streak on the slot after the end", () => {
-    const ended = calculateCompliance(events(false), schedules, 7, CREATED_AT, {
-      now: NOW,
-      medicationContext: context(ENDED_AT),
-    });
-    // The same course run to the end of its last day with every dose taken.
-    const whole = calculateCompliance(events(true), schedules, 7, CREATED_AT, {
-      now: NOW,
-      medicationContext: context(null),
-    });
-    expect(whole.streak).toBeGreaterThan(0);
-    expect(ended.missed).toBe(0);
-    expect(ended.streak).toBe(whole.streak);
-  });
-
-  it("does not break the bundle's streaks either", () => {
     const ended = buildMedicationComplianceBundle(
-      events(false),
+      asIntakes(events(false)),
       schedules,
       context(ENDED_AT),
       NOW,
     );
     const whole = buildMedicationComplianceBundle(
-      events(true),
+      asIntakes(events(true)),
       schedules,
       context(null),
       NOW,

@@ -14,6 +14,7 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationIntakeEvent: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
@@ -44,6 +45,11 @@ vi.mock("@/lib/db", () => ({
     $queryRaw: vi.fn(),
     $executeRaw: vi.fn().mockResolvedValue(0),
   },
+}));
+
+vi.mock("@/lib/modules/gate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/modules/gate")>()),
+  isModuleEnabled: vi.fn(async () => true),
 }));
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
@@ -197,6 +203,7 @@ describe("GET /api/medications/intake", () => {
         endsOn: null,
         oneShot: false,
         createdAt: new Date("2026-01-01T00:00:00Z"),
+        pauseEras: [],
         schedules: [
           {
             id: "sched-morgens",
@@ -280,6 +287,7 @@ describe("GET /api/medications/intake", () => {
         endsOn: null,
         oneShot: false,
         createdAt: new Date("2026-01-01T00:00:00Z"),
+        pauseEras: [],
         schedules: [
           {
             id: "sched-morgens",
@@ -411,6 +419,7 @@ describe("POST /api/medications/intake", () => {
         id: "e1",
         skipped: true,
         takenAt: null,
+        scheduledFor: new Date("2026-05-18T10:00:00.000Z"),
       } as never,
     );
     const res = await POST(req({ intakeId: "e1", status: "skipped" }));
@@ -423,6 +432,8 @@ describe("POST /api/medications/intake", () => {
       id: "e1",
       userId: "user-1",
       medicationId: "m1",
+      medication: { trackIntake: true },
+      takenAt: null,
       scheduledFor: new Date("2026-05-18T10:00:00.000Z"),
     } as never);
     vi.mocked(prisma.medicationIntakeEvent.findUniqueOrThrow).mockResolvedValue(
@@ -430,6 +441,7 @@ describe("POST /api/medications/intake", () => {
         id: "e1",
         skipped: true,
         takenAt: null,
+        scheduledFor: new Date("2026-05-18T10:00:00.000Z"),
       } as never,
     );
     const res = await POST(req({ intakeId: "e1", status: "skipped" }));
@@ -442,6 +454,8 @@ describe("POST /api/medications/intake", () => {
         skipped: true,
         autoRecorded: false,
         autoMissed: false,
+        // The key names the write the row holds; this request sent none.
+        idempotencyKey: null,
         syncVersion: { increment: 1 },
       },
     });
@@ -463,6 +477,8 @@ describe("POST /api/medications/intake", () => {
       id: "e1",
       userId: "user-1",
       medicationId: "m1",
+      medication: { trackIntake: true },
+      takenAt: null,
       scheduledFor: slot,
     } as never);
     vi.mocked(prisma.medicationIntakeEvent.findUniqueOrThrow).mockResolvedValue(
@@ -568,7 +584,7 @@ describe("POST /api/medications/intake", () => {
       userId: "user-1",
       medicationId: "m1",
       scheduledFor: oldSlot,
-      takenAt: oldSlot,
+      takenAt: null,
       skipped: false,
       injectionSite: null,
       doseTaken: null,
@@ -669,6 +685,7 @@ describe("v1.15.9 — schedule-anchored compliance buckets (BUG #1)", () => {
       endsOn: null,
       oneShot: false,
       createdAt,
+      pauseEras: [],
       schedules: [
         {
           windowStart: "08:00",
@@ -777,7 +794,7 @@ describe("v1.15.9 — schedule-anchored compliance buckets (BUG #1)", () => {
       twiceDaily,
     ] as never);
 
-    // Yesterday: the morning dose taken, the evening dose deliberately
+    // Yesterday (08:00 and 20:00 in Berlin): the morning dose taken, the evening dose deliberately
     // skipped. The skipped slot must drop out of `scheduled` entirely, so the
     // day reads 1 of 1 (100%) — the figure the medication card, the dose
     // history and the doctor report already showed. Counting it as
@@ -785,14 +802,14 @@ describe("v1.15.9 — schedule-anchored compliance buckets (BUG #1)", () => {
     vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         medicationId: "m1",
-        scheduledFor: new Date("2026-06-09T08:00:00.000Z"),
-        takenAt: new Date("2026-06-09T08:05:00.000Z"),
+        scheduledFor: new Date("2026-06-09T06:00:00.000Z"),
+        takenAt: new Date("2026-06-09T06:05:00.000Z"),
         skipped: false,
         autoMissed: false,
       },
       {
         medicationId: "m1",
-        scheduledFor: new Date("2026-06-09T20:00:00.000Z"),
+        scheduledFor: new Date("2026-06-09T18:00:00.000Z"),
         takenAt: null,
         skipped: true,
         autoMissed: false,

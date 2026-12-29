@@ -5,6 +5,7 @@
  */
 import type { z } from "zod/v4";
 
+import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -13,6 +14,7 @@ import {
   type InjectionSiteValue,
   type intakeStatusUpdateSchema,
 } from "@/lib/validations/medication";
+import type { pinConflictWire } from "@/lib/medications/scheduling/pin-conflict";
 import { isRecordOnly } from "@/lib/medications/intake-tracking";
 
 export type IntakeStatusUpdate = z.output<typeof intakeStatusUpdateSchema>;
@@ -23,6 +25,18 @@ export interface IntakeStatusRefusal {
   message: string;
   status: number;
   errorCode: string;
+  /** On an occupied pin: the slot and the take that holds it. */
+  meta?: ReturnType<typeof pinConflictWire>;
+}
+
+/**
+ * What a take or skip did, decided under the slot lock: written, this very
+ * request seen before, a take somebody recorded first, or an edit of a
+ * recorded outcome, which only the owner may make.
+ */
+export interface StatusWrite {
+  kind: "updated" | "existing" | "alreadyTaken" | "edit";
+  row: MedicationIntakeEvent;
 }
 
 /**
@@ -93,52 +107,47 @@ export function refusesUntrackedIntake(existing: StatusUpdateEvent): boolean {
  * recorded is an edit.
  *
  * Both refuse for a delegate and stay open to the owner, who is the only
- * person the snooze and the correction were ever for.
+ * person the snooze and the correction were ever for. A repeated take of a
+ * taken dose changes nothing and is answered `alreadyTaken`.
+ *
+ * Filed under the OWNER. `auditLog` stamps the actor itself from the request's
+ * acting context, which is what puts this on the trail the owner's activity
+ * panel reads: a refused attempt to change their record is worth as much to
+ * them as a successful one.
  */
-export async function refuseDelegatedChange(input: {
-  userId: string;
-  actorId: string;
-  existing: StatusUpdateEvent;
-  intakeId: string;
-  status: IntakeStatusUpdate["status"];
-  ipAddress: string | null;
-}): Promise<IntakeStatusRefusal | null> {
-  const { userId, existing, intakeId, status } = input;
-  if (input.actorId !== userId) {
-    const alreadyResolved = existing.takenAt !== null || existing.skipped;
-    const refusal =
-      status === "snoozed"
-        ? "snooze"
-        : alreadyResolved
-          ? "resolved_event"
-          : null;
-    if (refusal) {
-      annotate({
-        action: { name: "medications.intake.update.refused" },
-        meta: { reason: refusal },
-      });
-      // Filed under the OWNER. `auditLog` stamps the actor itself from the
-      // request's acting context, which is what puts this on the trail the
-      // owner's activity panel reads — a refused attempt to change their
-      // record is worth as much to them as a successful one.
-      await auditLog("medications.intake.update.refused", {
-        userId,
-        ipAddress: input.ipAddress,
-        details: { intakeId, status, reason: refusal },
-      });
-      return {
-        kind: "refused",
-        message:
-          refusal === "snooze"
-            ? "Snoozing a reminder is not part of shared access"
-            : "Changing a dose that is already recorded is not part of shared access",
-        status: 403,
-        errorCode: "sharing.not_permitted",
-      };
-    }
-  }
-  return null;
+export async function refuseDelegatedEdit(
+  attempt: {
+    userId: string;
+    intakeId: string;
+    status: IntakeStatusUpdate["status"];
+    ipAddress: string | null;
+  },
+  reason: "snooze" | "resolved_event",
+): Promise<IntakeStatusRefusal> {
+  const { userId, intakeId, status, ipAddress } = attempt;
+  annotate({
+    action: { name: "medications.intake.update.refused" },
+    meta: { reason },
+  });
+  await auditLog("medications.intake.update.refused", {
+    userId,
+    ipAddress,
+    details: { intakeId, status, reason },
+  });
+  return {
+    kind: "refused",
+    message:
+      reason === "snooze"
+        ? "Snoozing a reminder is not part of shared access"
+        : "Changing a dose that is already recorded is not part of shared access",
+    status: 403,
+    errorCode: "sharing.not_permitted",
+  };
 }
+
+/** Whether the row holds an outcome, the server's own included. */
+export const isAnswered = (row: { takenAt: Date | null; skipped: boolean }) =>
+  row.takenAt !== null || row.skipped;
 
 /**
  * Resolve + server-validate the optional injection site for a "taken"

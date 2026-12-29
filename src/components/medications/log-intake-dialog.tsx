@@ -41,6 +41,7 @@ import {
   IntakeFormFields,
   intakeWriteOf,
   useIntakeFormState,
+  type IntakeOutcome,
 } from "@/components/medications/intake-form/intake-form";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -68,12 +69,18 @@ export interface LogIntakeDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Active medications the user can log against. */
   medications: LogIntakeMedication[];
+  /** What the form starts on; a skip only holds on a day with an open slot. */
+  initialOutcome?: IntakeOutcome;
+  /** The dose the form is opened from (ISO instant of its slot). */
+  initialSlotAt?: string;
 }
 
 export function LogIntakeDialog({
   open,
   onOpenChange,
   medications,
+  initialOutcome,
+  initialSlotAt,
 }: LogIntakeDialogProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
@@ -98,12 +105,16 @@ export function LogIntakeDialog({
     () => medications.find((m) => m.id === medicationId),
     [medications, medicationId],
   );
-  const form = useIntakeFormState({ medication: selected });
+  const form = useIntakeFormState({
+    medication: selected,
+    initialOutcome,
+    initialSlotAt,
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (!selected || busy || !form.takenAtInstant) return;
+    if (!selected || busy || !form.canSave) return;
     setBusy(true);
     setError(null);
     const write = intakeWriteOf(form);
@@ -144,7 +155,7 @@ export function LogIntakeDialog({
           <Button
             type="submit"
             form={formId}
-            disabled={busy || medications.length === 0 || !medicationId}
+            disabled={busy || !medicationId || !form.canSave}
             aria-busy={busy || undefined}
           >
             {busy && (

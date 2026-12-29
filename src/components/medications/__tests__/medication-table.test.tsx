@@ -709,9 +709,7 @@ describe("medication-table — shared mutation/status sources (source guard)", (
   );
 
   it("rides the cards' shared intake hook instead of its own POST", () => {
-    expect(source).toContain(
-      'from "@/components/medications/use-medication-intake"',
-    );
+    expect(source).toContain('from "@/components/medications/use-card-intake"');
     expect(source).not.toContain("/intake");
   });
 
@@ -722,7 +720,7 @@ describe("medication-table — shared mutation/status sources (source guard)", (
   it("reads the server's resolved dose exactly like the cards, with no window math of its own", () => {
     expect(source).toContain("cardWindowPill(currentDose");
     expect(source).toContain("liveDoseState(currentDose");
-    expect(source).toContain("cardTakeSlot(currentDose");
+    expect(source).toContain("cardTakeSlot(currentDose, medication, now)");
     expect(source).not.toContain("window-status");
   });
 });

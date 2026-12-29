@@ -12,23 +12,29 @@
  * The test drives the REAL assembly rather than hand-picking a `scheduledFor`:
  * the write path (`resolveSlotForWriteByBand`, over a fake Prisma holding the
  * real row shapes) decides what the server persists, and the read path
- * (`toResolvedSlotMark` + `computeDisplayDue`, wired with the same feeder
- * queries `list-read.ts` and the MCP schedule tool run) decides what the card
- * announces. Both ends and the pipe between them.
+ * (`loadNextDoses`, behind the list, the dashboard and the MCP schedule
+ * tool) decides what the card announces. Both ends and the pipe between them.
  */
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  computeDisplayDue,
-  OVERDUE_LOOKBACK_MS,
-  toResolvedSlotMark,
-  type ResolvedSlotMark,
-} from "../next-due";
+const db = vi.hoisted(() => ({ rows: [] as unknown[] }));
+
+vi.mock("@/lib/db", () => ({
+  prisma: {
+    medicationIntakeEvent: {
+      findMany: vi.fn(async () => db.rows),
+      findFirst: vi.fn(async () => null),
+    },
+  },
+}));
+
+import type { DoseLedgerMedication } from "@/lib/medications/dose-state/ledger";
+import { loadNextDoses } from "@/lib/medications/dose-state/next-dose";
+
 import { resolveSlotForWriteByBand } from "../slot-upsert";
 import type { WorkerMedicationRow, WorkerScheduleRow } from "../worker-helpers";
 
 const TZ = "Europe/Berlin";
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const medication: WorkerMedicationRow = {
   id: "med-1",
@@ -116,31 +122,34 @@ async function logTake(rows: Row[], takenAt: Date): Promise<Row> {
   return row;
 }
 
-/** The card's verdict, wired exactly as `list-read.ts` / the MCP tool wire it. */
-function readDisplayDue(rows: Row[], now: Date) {
-  const lastIntakeAt =
-    rows.length === 0
-      ? null
-      : rows.reduce((a, b) => (a.takenAt > b.takenAt ? a : b)).takenAt;
-  const windowStart = new Date(now.getTime() - OVERDUE_LOOKBACK_MS);
-  const windowEnd = new Date(now.getTime() + 2 * DAY_MS);
-  const resolvedSlots: ResolvedSlotMark[] = rows
-    .filter(
-      (r) =>
-        r.scheduledFor.getTime() >= windowStart.getTime() &&
-        r.scheduledFor.getTime() <= windowEnd.getTime(),
-    )
-    .map(toResolvedSlotMark);
-
-  return computeDisplayDue({
-    medication,
-    schedules: [schedule],
-    now,
+/** The next dose, read as every surface reads it. */
+async function readNextDose(rows: Row[], now: Date) {
+  db.rows = rows.map((r, i) => ({
+    id: `intake-${i}`,
+    medicationId: medication.id,
+    skipped: false,
+    autoMissed: false,
+    attributionSource: "AUTO",
+    ...r,
+  }));
+  const doses = await loadNextDoses({
+    userId: "u1",
     userTz: TZ,
-    lastIntakeAt,
-    resolvedSlots,
-    eraStart: null,
+    now,
+    medications: [
+      {
+        ...medication,
+        asNeeded: false,
+        trackIntake: true,
+        autoMarkTaken: false,
+        schedules: [schedule],
+        scheduleRevisions: [],
+        courses: [],
+        pauseEras: [],
+      } as unknown as DoseLedgerMedication,
+    ],
   });
+  return doses.get(medication.id);
 }
 
 describe("weekly rolling dose — taken vs missed", () => {
@@ -156,11 +165,11 @@ describe("weekly rolling dose — taken vs missed", () => {
     expect(late.scheduledFor.toISOString()).toBe("2026-07-28T07:00:00.000Z");
 
     // Read the card the next morning.
-    const display = readDisplayDue(rows, new Date("2026-08-02T08:00:00.000Z"));
+    const next = await readNextDose(rows, new Date("2026-08-02T08:00:00.000Z"));
 
-    expect(display?.overdue).toBe(false);
+    expect(next?.state).toBe("pending");
     // Next injection is a full cycle after the shot actually taken.
-    expect(display?.at.toISOString()).toBe("2026-08-08T07:00:00.000Z");
+    expect(next?.slotInstant.toISOString()).toBe("2026-08-08T07:00:00.000Z");
   });
 
   it("still flags a weekly dose the user genuinely missed", async () => {
@@ -169,9 +178,9 @@ describe("weekly rolling dose — taken vs missed", () => {
 
     // Nothing logged since. Two days past the 28 July slot it is open and
     // overdue — inside the four-day catch-up tail, so still takeable.
-    const display = readDisplayDue(rows, new Date("2026-07-30T08:00:00.000Z"));
+    const next = await readNextDose(rows, new Date("2026-07-30T08:00:00.000Z"));
 
-    expect(display?.overdue).toBe(true);
-    expect(display?.at.toISOString()).toBe("2026-07-28T07:00:00.000Z");
+    expect(next?.state).toBe("overdue");
+    expect(next?.slotInstant.toISOString()).toBe("2026-07-28T07:00:00.000Z");
   });
 });

@@ -169,6 +169,7 @@ describe("POST /api/medications/intake/dose-history-import", () => {
               doseTaken: "0.5",
             },
           ],
+          origin: "file-import",
         },
         progress: {
           processed: 0,

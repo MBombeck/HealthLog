@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
@@ -7,6 +8,10 @@ import { parseJsonBody } from "@/lib/api/body";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { bulkDeleteIntakeEventsSchema } from "@/lib/validations/medication";
 import { restoreForIntake } from "@/lib/medications/inventory/consumption";
+import {
+  lockSlots,
+  retryLostRace,
+} from "@/lib/medications/scheduling/slot-lock";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import {
   dayKeyForScheduledFor,
@@ -108,7 +113,6 @@ export const POST = apiHandler(
       select: {
         id: true,
         scheduledFor: true,
-        inventoryConsumption: true,
         takenAt: true,
         skipped: true,
         deletedAt: true,
@@ -124,19 +128,6 @@ export const POST = apiHandler(
       dayKeysToRefresh.add(dayKeyForScheduledFor(row.scheduledFor, tz));
     }
 
-    // v1.16.10 — refund each stamped row's inventory consumption before
-    // the tombstone sweep. Only stamped rows pay the round trip; the
-    // hook is best-effort and never blocks the delete.
-    for (const row of targetRows) {
-      if (row.inventoryConsumption !== null) {
-        await restoreForIntake({
-          client: prisma,
-          userId: user.id,
-          eventId: row.id,
-        });
-      }
-    }
-
     // v1.15.18 — soft-delete to match the single-event DELETE handler
     // and the iOS tombstone contract: an intake is an immutable fact, so a
     // bulk "delete" sets `deletedAt` (+ bumps `syncVersion`) so the
@@ -145,18 +136,41 @@ export const POST = apiHandler(
     // compliance / list read filters `deletedAt: null`, so the rows are
     // invisible to normal reads from here on. Scope `deletedAt: null` so a
     // re-post of already-tombstoned ids counts zero rather than re-bumping.
-    const { count } = await prisma.medicationIntakeEvent.updateMany({
-      where: {
-        id: { in: targetRows.map((r) => r.id) },
-        userId: user.id,
-        medicationId: id,
-        deletedAt: null,
-      },
-      data: {
-        deletedAt: new Date(),
-        syncVersion: { increment: 1 },
-      },
-    });
+    // The stock goes back with the doses, under the locks every dose write
+    // takes, or neither does. Whether a dose drew any is read there too: the
+    // rows above were read before a take that is being written now.
+    const deleteWithStock = async (tx: Prisma.TransactionClient) => {
+      await lockSlots(
+        tx,
+        targetRows.map((row) => ({
+          userId: user.id,
+          medicationId: id,
+          slot: row.scheduledFor,
+        })),
+      );
+      for (const row of targetRows) {
+        await restoreForIntake({
+          client: tx,
+          userId: user.id,
+          eventId: row.id,
+        });
+      }
+      return tx.medicationIntakeEvent.updateMany({
+        where: {
+          id: { in: targetRows.map((r) => r.id) },
+          userId: user.id,
+          medicationId: id,
+          deletedAt: null,
+        },
+        data: {
+          deletedAt: new Date(),
+          syncVersion: { increment: 1 },
+        },
+      });
+    };
+    const { count } = await retryLostRace(() =>
+      prisma.$transaction(deleteWithStock, { timeout: 30_000 }),
+    );
 
     // Best-effort dose-day refresh, one per unique dayKey, so a 14-row
     // delete spanning two days refreshes two days (same contract as the

@@ -459,6 +459,7 @@ interface HarnessProps {
   picker?: boolean;
   medication?: IntakeFormMedication;
   initialSlotAt?: string;
+  initialOutcome?: "taken" | "skipped";
 }
 
 function Harness({
@@ -466,11 +467,13 @@ function Harness({
   picker,
   medication = MED,
   initialSlotAt,
+  initialOutcome,
 }: HarnessProps) {
   const form = useIntakeFormState({
     medication,
     initialTakenAt: instantFieldValue(takenAt, DEFAULT_TIMEZONE),
     initialSlotAt,
+    initialOutcome,
   });
   const write = intakeWriteOf(form);
   return (
@@ -484,6 +487,8 @@ function Harness({
         maxTakenAt="2030-01-01T00:00"
       />
       <output
+        data-write-skipped={write.skipped}
+        data-can-save={form.canSave}
         data-write-scheduled-for={write.scheduledFor ?? ""}
         data-write-force-slot={write.forceSlotInstant ?? ""}
       />
@@ -517,6 +522,30 @@ function render(props: HarnessProps, ledger: Ledger = { rows: [SLOT_0900] }) {
 }
 
 describe("IntakeFormFields", () => {
+  it("opens on skipped when a card's skip opened it, naming the slot", () => {
+    const html = render({
+      takenAt: "2026-06-01T05:10:00.000Z",
+      initialOutcome: "skipped",
+    });
+    expect(html).toContain('data-write-skipped="true"');
+    expect(writeOf(html).scheduledFor).toBe("2026-06-01T07:00:00.000Z");
+  });
+
+  it.each([
+    ["no open dose", { rows: [{ ...SLOT_0900, state: "taken" }] }],
+    ["no dose at all", { rows: [] }],
+  ])("keeps a card's skip a skip on a day with %s", (_day, ledger) => {
+    const html = render(
+      { takenAt: "2026-06-01T09:00:00.000Z", initialOutcome: "skipped" },
+      ledger,
+    );
+    // It used to turn into "taken" by itself and save an extra dose.
+    expect(html).toContain('data-write-skipped="true"');
+    expect(html).toContain('data-can-save="false"');
+    expect(html).toContain('data-slot="intake-form-outcome"');
+    expect(html).toContain("No open dose found to skip");
+  });
+
   it("shows the same fields everywhere: outcome, time, dose, where it counts", () => {
     const html = render({ takenAt: "2026-06-01T07:10", picker: true });
     for (const slot of [

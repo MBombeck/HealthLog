@@ -199,6 +199,7 @@
         "units": 0,
         "item_ids": [],
         "auto_opened": 0,
+        "event_count": 1,
         "processed": 18,
         "inserted": 6,
         "updated": 1,

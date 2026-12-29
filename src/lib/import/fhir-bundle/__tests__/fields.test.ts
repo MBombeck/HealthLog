@@ -41,6 +41,17 @@ describe("firstDated", () => {
     expect(firstDated("Europe/Berlin", "2024-03-05T00:30:00")).toEqual({
       at: new Date("2024-03-04T23:30:00Z"),
       dateKey: "2024-03-05",
+      secondPass: null,
     });
+  });
+
+  it("names the other instant only of a repeated time without an offset", () => {
+    const secondPass = (text: string) =>
+      firstDated("Europe/Berlin", text)?.secondPass;
+    expect(secondPass("2026-10-25T02:30:00")).toEqual(
+      new Date("2026-10-25T01:30:00Z"),
+    );
+    expect(secondPass("2026-10-25T02:30:00+02:00")).toBeNull();
+    expect(secondPass("2026-10-25")).toBeNull();
   });
 });

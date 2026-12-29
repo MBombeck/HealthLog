@@ -1,15 +1,15 @@
 /**
  * The row a dose posted to `POST /api/medications/{id}/intake` lands on: the
  * replay and dedup answers, the canonical slot write, the convergence probe
- * onto a row already on the named instant, or the standalone insert.
+ * onto a row already on the named instant, or the standalone insert. Each
+ * settles the stock of the dose with the row.
  */
-import type { MedicationIntakeEvent } from "@/generated/prisma/client";
+import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import {
-  createAdHocIntake,
-  slotOfStoredRow,
-} from "@/lib/medications/ad-hoc-intake";
+import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
+import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
+import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import {
   applyCanonicalSlotWrite,
   mayConvergeOntoSuppliedSlot,
@@ -51,9 +51,12 @@ export type IntakeWriteResult =
   | {
       kind: "written";
       event: IntakeRow;
-      consumedTransition: boolean;
       slotInstant: Date | null;
     };
+
+/** Where a take posted by this transport came from. */
+export const takenViaOf = (source: IntakeWrite["intakeSource"]) =>
+  source === "WEB" ? "WEB" : "APP";
 
 /** How close to a recorded dose a second one is the same tap: a minute. */
 const REPEAT_TAP_MS = 60_000;
@@ -64,9 +67,9 @@ type ReplayedIntake = Extract<
 >;
 
 /**
- * The dose a write repeats, when it is one: the row its idempotency key
- * already wrote, or, for a dose without a key that no slot answers, the same
- * dose recorded within a minute of it (a double tap, a retried request).
+ * The dose a write without a key repeats, when no slot answers it: the same
+ * dose recorded within a minute of it (a double tap, a retried request). One
+ * with a key is known by its key (`record-intake.ts`).
  *
  * The repeat is judged on what a row records, never on when the row was
  * created: a live take of the same kind with its take time within a minute,
@@ -77,32 +80,16 @@ type ReplayedIntake = Extract<
  * behind a success. An extra dose repeats only an extra dose, a plain take
  * only a plain take, and either only a row on its own instant (no slot).
  *
- * A key replay answers the row as it stands; a repeated take answers
- * `alreadyTaken`, like a repeat the slot write or the new-take rule finds.
+ * A repeated take answers `alreadyTaken`, like a repeat the slot write or the
+ * new-take rule finds, and only while it is there (`claimTake`).
  */
 export async function findReplayedIntake(
   write: IntakeWrite,
 ): Promise<ReplayedIntake | null> {
-  const { userId, medicationId: id, idempotencyKey, skipped } = write;
-  if (idempotencyKey) {
-    const existing = await prisma.medicationIntakeEvent.findFirst({
-      where: {
-        idempotencyKey,
-        userId,
-        medicationId: id,
-      },
-    });
-    return existing
-      ? {
-          kind: "existing",
-          row: existing,
-          slotInstant: slotOfStoredRow(existing),
-        }
-      : null;
-  }
+  const { userId, medicationId: id, skipped } = write;
   // A scheduled dose converges onto its slot row, whose write answers its
   // own repeats under the slot lock.
-  if (write.canonicalSlot) return null;
+  if (write.idempotencyKey || write.canonicalSlot) return null;
   if (skipped) {
     const at = write.incomingScheduledFor.getTime();
     const skip = await prisma.medicationIntakeEvent.findFirst({
@@ -143,10 +130,11 @@ export async function findReplayedIntake(
       row.scheduledFor.getTime() === row.takenAt.getTime() &&
       (row.attributionSource === "USER_PIN") === extra,
   );
-  // A row on its own instant, by the filter above: on no slot.
-  return repeat
-    ? { kind: "alreadyTaken", row: repeat, slotInstant: null }
+  const held = repeat
+    ? await claimTake(prisma, repeat, takenViaOf(write.intakeSource))
     : null;
+  // A row on its own instant, by the filter above: on no slot.
+  return held && { kind: "alreadyTaken", row: held, slotInstant: null };
 }
 
 /**
@@ -187,7 +175,7 @@ async function writeOntoSlot(
     // Per-intake dose override (null unless a taken write
     // carried one).
     doseTaken: write.resolvedDoseTaken,
-    takenVia: write.intakeSource === "WEB" ? "WEB" : "APP",
+    takenVia: takenViaOf(write.intakeSource),
   });
   if (applied.outcomeChangeRefused) return { kind: "outcome_change_refused" };
   const slotInstant = canonicalSlot;
@@ -209,7 +197,6 @@ async function writeOntoSlot(
   return {
     kind: "written",
     event: applied.row,
-    consumedTransition: applied.consumedTransition,
     slotInstant,
   };
 }
@@ -231,7 +218,7 @@ async function insertStandalone(write: IntakeWrite): Promise<IntakeRow> {
     resolvedInjectionSite,
     resolvedDoseTaken,
   } = write;
-  return prisma.$transaction(async (tx) => {
+  const insert = async (tx: Prisma.TransactionClient) => {
     const event = await createAdHocIntake(tx, {
       userId,
       medicationId: id,
@@ -240,7 +227,7 @@ async function insertStandalone(write: IntakeWrite): Promise<IntakeRow> {
       skipped,
       source: write.intakeSource,
       ...(resolvedTakenAt !== null && {
-        takenVia: write.intakeSource === "WEB" ? "WEB" : "APP",
+        takenVia: takenViaOf(write.intakeSource),
       }),
       idempotencyKey: write.idempotencyKey ?? null,
       // An extra dose is a released pin: USER_PIN on its own instant, so no
@@ -265,7 +252,8 @@ async function insertStandalone(write: IntakeWrite): Promise<IntakeRow> {
       });
     }
     return event;
-  });
+  };
+  return retryLostRace(() => prisma.$transaction(insert));
 }
 
 /** Write the dose; the caller already answered a replay. */
@@ -317,12 +305,9 @@ export async function writeIntake(
   if (existingSlotRow) {
     return writeOntoSlot(write, write.incomingScheduledFor);
   }
-  // For the unscheduled/PRN branch a non-skip write always records a fresh
-  // dose, so it consumes when not skipped.
   return {
     kind: "written",
     event: await insertStandalone(write),
-    consumedTransition: !skipped,
     slotInstant: null,
   };
 }

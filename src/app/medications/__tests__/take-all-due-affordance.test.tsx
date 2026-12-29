@@ -139,6 +139,7 @@ const DOSE = {
   overdueSince: "2026-08-04T11:00:00.000Z",
   missedAfter: "2026-08-04T14:00:00.000Z",
   lateTakeCounts: true,
+  pastOpenAt: null,
 };
 const COMPLIANCE = DUE_MEDS.map((m) => ({
   medicationId: m.id,

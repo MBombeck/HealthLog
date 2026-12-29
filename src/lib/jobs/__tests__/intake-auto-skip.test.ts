@@ -23,6 +23,13 @@
  *   * idempotency-by-construction (a second pass finds zero candidates).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+const modules = vi.hoisted(() => ({ medications: true }));
+vi.mock("@/lib/modules/gate", () => ({
+  accountsWithModule: async (ids: Iterable<string>) =>
+    new Set(modules.medications ? ids : []),
+}));
+
 import type { PrismaClient } from "@/generated/prisma/client";
 
 import { caches, __resetAllCachesForTests } from "@/lib/cache/server-cache";
@@ -311,6 +318,21 @@ describe("runIntakeAutoSkipPass", () => {
 
   afterEach(() => {
     __resetAllCachesForTests();
+  });
+
+  it("stamps nothing for an account with the Medications module off", async () => {
+    modules.medications = false;
+    try {
+      const rows = [
+        pendingRow("i-stale", "med-daily", new Date(NOW_MS - 48 * HOUR_MS)),
+      ];
+      const prisma = makeFakePrisma({ rows, medications: [DAILY_MED] });
+      const result = await runIntakeAutoSkipPass(prisma, { nowMs: NOW_MS });
+      expect(result.skippedCount).toBe(0);
+      expect(rows[0].autoMissed).toBe(false);
+    } finally {
+      modules.medications = true;
+    }
   });
 
   it("flips daily pending rows older than 24 h to auto_missed (NOT skipped)", async () => {

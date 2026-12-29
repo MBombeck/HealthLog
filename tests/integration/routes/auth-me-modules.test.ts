@@ -13,8 +13,8 @@
  *   - a core domain, an unknown key or a non-boolean value is a 422, a body
  *     that is not JSON a 400 with `modules.body.invalid_json`, and none of
  *     them touch the row;
- *   - a write evicts the account's cached score, and a refused write does
- *     not;
+ *   - a write evicts the account's cached bodies, the score and the badges
+ *     among them, and a refused write does not;
  *   - the optimistic-concurrency token is stripped before the strict parse,
  *     a stale one answers 409 `modules_conflict` and writes nothing, a
  *     malformed one 422 `invalid_base_updated_at`;
@@ -23,10 +23,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { GET, PATCH } from "@/app/api/auth/me/modules/route";
+import { GET as GET_ACHIEVEMENTS } from "@/app/api/gamification/achievements/route";
 import { caches } from "@/lib/cache/server-cache";
 
 import { anonymous, callRoute } from "../../kit/call-route";
-import { makeSession, makeUser } from "../../kit/factories";
+import { makeMedication, makeSession, makeUser } from "../../kit/factories";
 import { getPrismaClient, truncateAllTables } from "../setup";
 
 const prisma = getPrismaClient();
@@ -267,6 +268,24 @@ describe("PATCH /api/auth/me/modules evicts the cached score", () => {
     expect(caches.analytics.get(`${user.id}|score`)).toBeNull();
     expect(caches.insightsDerived.get(`${user.id}|derived`)).toBeNull();
     expect(caches.analytics.get(`${other.id}|score`)).toEqual({ score: 64 });
+  });
+
+  it("shows no badge of the module on the very next read", async () => {
+    const user = await makeUser();
+    await makeMedication(user);
+    const auth = await makeSession(user);
+    const medicationBadges = async () => {
+      const res = await callRoute<{ achievements: { category: string }[] }>(
+        GET_ACHIEVEMENTS,
+        { method: "GET", route: "/api/gamification/achievements", auth },
+      );
+      expect(res.status).toBe(200);
+      return res.data.achievements.filter((a) => a.category === "medication")
+        .length;
+    };
+    expect(await medicationBadges()).toBeGreaterThan(0);
+    expect((await patch(auth, { medications: false })).status).toBe(200);
+    expect(await medicationBadges()).toBe(0);
   });
 
   it("leaves them when the write never landed", async () => {

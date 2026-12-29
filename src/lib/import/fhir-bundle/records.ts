@@ -84,6 +84,11 @@ type Tx = Prisma.TransactionClient;
 interface Built {
   /** What identifies the resource when it carries no id. */
   fallback: string;
+  /**
+   * `fallback` as an earlier version wrote it for a time without an offset in
+   * a repeated hour: it read the second of the two instants east of UTC.
+   */
+  secondPassFallback?: string | null;
   create(tx: Tx, userId: string): Promise<string>;
   /** The rows, deleted ones included, that say what this resource says. */
   same(userId: string): Promise<string[]>;
@@ -102,13 +107,14 @@ function buildCondition(
   }
   const label = conceptText(r.code, 120);
   if (!label) return { skip: "no_label" };
-  const onsetAt = firstInstant(
+  const onset = firstDated(
     tz,
     r.onsetDateTime,
     obj(r.onsetPeriod)?.start,
     r.recordedDate,
   );
-  if (!onsetAt) return { skip: "no_date" };
+  if (!onset) return { skip: "no_date" };
+  const { at: onsetAt, secondPass } = onset;
   if (onsetAt > now) return { skip: "future_date" };
   const resolvedAt = firstInstant(
     tz,
@@ -120,6 +126,7 @@ function buildCondition(
     !resolvedAt && (clinical === "active" || clinical === "recurrence");
   return {
     fallback: `${label}|${onsetAt.toISOString()}`,
+    secondPassFallback: secondPass && `${label}|${secondPass.toISOString()}`,
     same: async (userId) =>
       ids(
         await prisma.illnessEpisode.findMany({
@@ -230,6 +237,9 @@ function buildMedication(
   const endKey = endDated?.dateKey ?? null;
   return {
     fallback: `${name}|${start?.toISOString() ?? ""}`,
+    secondPassFallback:
+      startDated?.secondPass &&
+      `${name}|${startDated.secondPass.toISOString()}`,
     same: async (userId) =>
       ids(
         await prisma.medication.findMany({
@@ -311,14 +321,17 @@ const ENCOUNTER_CLASS: Record<string, EncounterKind> = {
 function buildEncounter(r: Json, tz: string): Built | { skip: string } {
   const status = ownValue(ENCOUNTER_STATUS, statusCode(r.status) ?? "");
   if (!status) return { skip: "not_a_visit" };
-  const occurredAt = firstInstant(tz, obj(r.period)?.start, obj(r.period)?.end);
-  if (!occurredAt) return { skip: "no_date" };
+  const occurred = firstDated(tz, obj(r.period)?.start, obj(r.period)?.end);
+  if (!occurred) return { skip: "no_date" };
+  const { at: occurredAt, secondPass } = occurred;
   const classCode = str(obj(r.class)?.code, 16)?.toUpperCase() ?? "";
   const reason =
     conceptText(arr(r.reasonCode)[0], 500) ?? conceptText(arr(r.type)[0], 500);
   const kind = ownValue(ENCOUNTER_CLASS, classCode) ?? "OTHER";
   return {
     fallback: `${occurredAt.toISOString()}|${reason ?? ""}`,
+    secondPassFallback:
+      secondPass && `${secondPass.toISOString()}|${reason ?? ""}`,
     same: async (userId) =>
       ids(
         (
@@ -430,6 +443,17 @@ export async function importRecordResource(input: {
   );
   if (await heldUnder(input.userId, input.type, key)) {
     return { status: "duplicate" };
+  }
+  if (built.secondPassFallback) {
+    const old = resourceKey(
+      input.issuer,
+      input.type,
+      input.resource,
+      built.secondPassFallback,
+    );
+    if (await heldUnder(input.userId, input.type, old)) {
+      return { status: "duplicate" };
+    }
   }
   const earlier = input.legacyIssuer
     ? await legacyRecord(input, built, input.legacyIssuer)

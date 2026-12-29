@@ -2,10 +2,11 @@
  * The passes of the summaries slice that run beside its aggregate reads.
  *
  * The slice is one aggregate round (`computeFromRollups` or the live
- * aggregate) followed by three passes: the year-ago baseline of each type,
- * sleep summarised per night, and the latest day of each hourly-mean type.
+ * aggregate) followed by four passes: the year-ago baseline of each type,
+ * sleep summarised per night, the means of a step-like total over the days
+ * that have ended, and the latest day of each hourly-mean type.
  * The passes used to wait for the round and then for each other, and each
- * read the user's ladder and zone again. Two of them need nothing the round
+ * read the user's ladder and zone again. Three of them need nothing the round
  * computes: the night walk needs only to know that the account has sleep,
  * which the coverage map already says, and the latest-day read needs only the
  * latest-per-type read, one statement of the round. They start with the
@@ -28,6 +29,8 @@ import {
   usesHourlyMeanDay,
   windowWeighting,
 } from "@/lib/measurements/day-statistic";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { readCompletedDayMeans } from "@/lib/measurements/cumulative-day-totals";
 import { dayValue } from "@/lib/measurements/day-mean";
 import type { LatestCanonicalRow } from "@/lib/measurements/latest-canonical";
 import { canonicalRowsOfDay } from "@/lib/mood/linked-context";
@@ -37,6 +40,7 @@ import {
   loadUserSourcePriority,
 } from "@/lib/rollups/measurement-read";
 import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
+import { roundStable2 } from "@/lib/stats/central";
 import { readPapNightPoints } from "@/lib/sleep/pap-night-winners";
 import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import { userDayKey } from "@/lib/tz/format";
@@ -93,6 +97,21 @@ export function startSlicePasses(
     tz().then((z) => readNightHistory(userId, z, priorityJson));
   // The coverage map names every type with a live reading.
   const nights = coverage.has("SLEEP_DURATION") ? settle(walkNights()) : null;
+  const summed = [...CUMULATIVE_HK_TYPES].filter((type) => coverage.has(type));
+  const dayMeans =
+    summed.length > 0
+      ? settle(
+          tz().then((timeZone) =>
+            readCompletedDayMeans({
+              userId,
+              types: summed,
+              timeZone,
+              priorityJson,
+              now: new Date(),
+            }),
+          ),
+        )
+      : null;
   const readPap = () =>
     tz().then((z) => readPapNightPoints(userId, z, priorityJson));
   const papNights = PAP_TYPES.some((type) => coverage.has(type))
@@ -119,6 +138,14 @@ export function startSlicePasses(
       if (existing && existing.count > 0) {
         const walked = nights ? unwrap(await nights) : await walkNights();
         if (walked.nightCount > 0) applyNightSummary(slice, walked);
+      }
+      // A step-like total is averaged over the days that have ended.
+      for (const [type, means] of dayMeans ? unwrap(await dayMeans) : []) {
+        const summary = slice.summaries[type];
+        if (!summary) continue;
+        summary.avg7 = roundStable2(means.avg7);
+        summary.avg30 = roundStable2(means.avg30);
+        summary.avg30LastMonth = roundStable2(means.avg30LastMonth);
       }
       // Sleep apnea figures per night, so a night two sources reported counts
       // once wherever its two instants lie.
@@ -156,11 +183,12 @@ export function startSlicePasses(
  * the latest day's value, read through the same canonical-source pick and
  * the same day-mean helper the day view uses, in the person's own zone.
  * Read for every hourly-mean type the latest read found; `apply` keeps the
- * types the slice holds a latest reading for.
+ * types the slice holds a latest reading for. The app's summary takes its
+ * pulse card from here too.
  */
-async function readLatestDayValues(
+export async function readLatestDayValues(
   userId: string,
-  latests: LatestCanonicalRow[],
+  latests: ReadonlyArray<Pick<LatestCanonicalRow, "type" | "measured_at">>,
   priorityJson: unknown,
   tz: () => Promise<string>,
 ): Promise<Map<string, number | null>> {

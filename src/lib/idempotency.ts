@@ -272,7 +272,7 @@ async function fingerprintRequest(
   );
 }
 
-function getIdempotencyKey(request: Request | NextRequest): string | null {
+export function getIdempotencyKey(request: Request): string | null {
   const raw = request.headers.get("idempotency-key");
   if (!raw) return null;
   const trimmed = raw.trim();

@@ -165,12 +165,13 @@ it("skips the dose it was opened from until the time is changed", async () => {
     "09:20",
   );
   await userEvent.keyboard("{Enter}");
-  // The free rule: nothing in reach, so nothing to skip.
+  // The free rule: nothing in reach, so nothing to skip. It never turns into
+  // a take by itself; the person can switch it.
+  await expect.poll(() => line()?.getAttribute("data-kind")).toBe("none");
+  expect(write).toMatchObject({ skipped: true });
+  expect(write).not.toHaveProperty("scheduledFor");
+  await screen.getByRole("button", { name: "Taken", exact: true }).click();
   await expect.poll(() => line()?.getAttribute("data-kind")).toBe("extra");
-  expect(
-    document.querySelector('[data-slot="intake-form-outcome"]'),
-  ).toBeNull();
-  expect(write).toMatchObject({ skipped: false, extraDose: true });
 });
 
 it("opens a recorded dose at the time the history shows", async () => {

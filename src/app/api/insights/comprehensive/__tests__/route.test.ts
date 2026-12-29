@@ -75,6 +75,18 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
+// The day means behind the pulse alert; an account with no pulse by default.
+vi.mock("@/lib/insights/derived/baseline", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/insights/derived/baseline")>()),
+  readDayMeanSeries: vi.fn(),
+}));
+vi.mock("@/lib/rollups/measurement-coverage", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/rollups/measurement-coverage")
+  >()),
+  probeRollupCoverage: vi.fn(),
+}));
+
 // Mock the aggregator so we feed a controlled fixture without going
 // near Postgres. The route's own assembly logic (correlations,
 // classifications, alerts) is what we want to pin.
@@ -106,7 +118,8 @@ vi.mock("@/lib/modules/gate", async (importOriginal) => ({
 
 import { GET } from "../route";
 import { getSession } from "@/lib/auth/session";
-import { requireModuleEnabled } from "@/lib/modules/gate";
+import { requireModuleEnabled, resolveModuleMap } from "@/lib/modules/gate";
+import { readDayMeanSeries } from "@/lib/insights/derived/baseline";
 import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import { probeProviderPresence } from "@/lib/ai/provider";
 import { readRestingPulseProxy } from "@/lib/analytics/resting-pulse-read";
@@ -163,6 +176,10 @@ beforeEach(() => {
   });
   (prisma.moodEntry.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
   vi.mocked(readRestingPulseProxy).mockResolvedValue([]);
+  (resolveModuleMap as ReturnType<typeof vi.fn>).mockResolvedValue({});
+  (readDayMeanSeries as ReturnType<typeof vi.fn>).mockResolvedValue({
+    points: [],
+  });
   // The resting-pulse pairing reads RESTING_HEART_RATE rows straight
   // from the measurement table (the raw-PULSE proxy is mocked above).
   (prisma.measurement.findMany as ReturnType<typeof vi.fn>).mockResolvedValue(
@@ -178,6 +195,14 @@ beforeEach(() => {
     prisma.medicationIntakeEvent.findMany as ReturnType<typeof vi.fn>
   ).mockResolvedValue([]);
 });
+
+/** One reading a day at the same clock time, ending at `at`. */
+function onDays(at: Date, days: number, value: number) {
+  return Array.from({ length: days }, (_, back) => ({
+    measuredAt: new Date(at.getTime() - back * 86_400_000),
+    value,
+  }));
+}
 
 describe("GET /api/insights/comprehensive — envelope shape", () => {
   it("returns 401 when unauthenticated", async () => {
@@ -409,8 +434,8 @@ describe("GET /api/insights/comprehensive — envelope shape", () => {
           },
         },
         bpRawRows: {
-          sys: [{ measuredAt: at, value: 125 }],
-          dia: [{ measuredAt: at, value: 75 }],
+          sys: onDays(at, 5, 125),
+          dia: onDays(at, 5, 75),
         },
         weightRawRows: [],
         dailyByType: {},
@@ -433,6 +458,96 @@ describe("GET /api/insights/comprehensive — envelope shape", () => {
     expect(body.data.bpClassification?.category).toBe("Normal");
   });
 
+  it("says nothing about a share or a mild average from a handful of readings", async () => {
+    (getSession as ReturnType<typeof vi.fn>).mockResolvedValue(SESSION_OK);
+    const read = async (days: number, sys: number, dia: number) => {
+      __resetAllCachesForTests();
+      (
+        buildComprehensiveAggregate as ReturnType<typeof vi.fn>
+      ).mockResolvedValue({
+        summaries: {
+          BLOOD_PRESSURE_SYS: { avg30: sys },
+          BLOOD_PRESSURE_DIA: { avg30: dia },
+        },
+        bpRawRows: {
+          sys: onDays(new Date(), days, sys),
+          dia: onDays(new Date(), days, dia),
+        },
+        weightRawRows: [],
+        dailyByType: {},
+        firstMeasurementAt: new Date(),
+        totalMeasurements: 2 * days,
+      });
+      const body = await (await callGet(makeReq())).json();
+      return {
+        share: body.data.bpPctInTarget as number | null,
+        alerts: (body.data.alerts as { level: string }[]).map((a) => a.level),
+      };
+    };
+    expect(await read(4, 146, 92)).toEqual({ share: null, alerts: [] });
+    expect((await read(5, 146, 92)).share).toBe(0);
+    expect((await read(5, 146, 92)).alerts).toContain("warning");
+    // A dangerous reading is said at once.
+    expect(await read(1, 185, 115)).toEqual({
+      share: null,
+      alerts: ["danger"],
+    });
+  });
+
+  it("counts the days whose mean pulse stands out, not the readings", async () => {
+    (getSession as ReturnType<typeof vi.fn>).mockResolvedValue(SESSION_OK);
+    (buildComprehensiveAggregate as ReturnType<typeof vi.fn>).mockResolvedValue(
+      {
+        // A watch: hundreds of single readings two deviations out.
+        summaries: { PULSE: { avg30: 70, anomalyCount: 412 } },
+        bpRawRows: { sys: [], dia: [] },
+        weightRawRows: [],
+        dailyByType: {},
+        firstMeasurementAt: new Date(),
+        totalMeasurements: 9000,
+      },
+    );
+    const days = (outliers: number) =>
+      Array.from({ length: 60 }, (_, i) => ({
+        day: new Date(Date.UTC(2026, 3, 1 + i)).toISOString().slice(0, 10),
+        mean: i < outliers ? 140 : 68 + (i % 3),
+      }));
+    const alertsWith = async (outliers: number) => {
+      __resetAllCachesForTests();
+      (readDayMeanSeries as ReturnType<typeof vi.fn>).mockResolvedValue({
+        points: days(outliers),
+      });
+      const body = await (await callGet(makeReq())).json();
+      return body.data.alerts as { message: string }[];
+    };
+    expect(await alertsWith(0)).toEqual([]);
+    const [alert] = await alertsWith(3);
+    expect(alert.message).toContain("3");
+  });
+
+  it("carries nothing of a module that is switched off", async () => {
+    (getSession as ReturnType<typeof vi.fn>).mockResolvedValue(SESSION_OK);
+    (resolveModuleMap as ReturnType<typeof vi.fn>).mockResolvedValue({
+      medications: false,
+      mood: false,
+      glucose: false,
+    });
+    (buildComprehensiveAggregate as ReturnType<typeof vi.fn>).mockResolvedValue(
+      {
+        summaries: { BLOOD_GLUCOSE: { count: 3 }, WEIGHT: { count: 3 } },
+        bpRawRows: { sys: [], dia: [] },
+        weightRawRows: [],
+        dailyByType: {},
+        firstMeasurementAt: new Date(),
+        totalMeasurements: 6,
+      },
+    );
+    const { data } = await (await callGet(makeReq())).json();
+    expect(Object.keys(data.summaries)).toEqual(["WEIGHT"]);
+    expect(data.medications).toEqual([]);
+    expect(data.moodSummary).toBeNull();
+  });
+
   // v1.30.3 (QA F7 — completes the "caller has it" pairing-tz fix across
   // every `computeBpInTargetPct` call site, not just the fast-path).
   it("pairs bpPctInTarget on the session user's own tz, not a hardcoded Berlin day", async () => {
@@ -449,8 +564,8 @@ describe("GET /api/insights/comprehensive — envelope shape", () => {
       {
         summaries: {},
         bpRawRows: {
-          sys: [{ measuredAt: new Date("2026-05-14T21:50:00Z"), value: 125 }],
-          dia: [{ measuredAt: new Date("2026-05-14T22:10:00Z"), value: 75 }],
+          sys: onDays(new Date("2026-05-14T21:50:00Z"), 5, 125),
+          dia: onDays(new Date("2026-05-14T22:10:00Z"), 5, 75),
         },
         weightRawRows: [],
         dailyByType: {},
@@ -1090,6 +1205,14 @@ describe("GET /api/insights/comprehensive — BP-medication continuity from the 
     dose: "5mg",
     active: true,
     asNeeded: false,
+    trackIntake: true,
+    startsOn: null,
+    endsOn: null,
+    endedAt: null,
+    oneShot: false,
+    courses: [],
+    pauseEras: [],
+    scheduleRevisions: [],
     createdAt: new Date(Date.now() - 60 * 86_400_000),
     schedules: [
       {
@@ -1107,8 +1230,6 @@ describe("GET /api/insights/comprehensive — BP-medication continuity from the 
         doseWindows: [],
       },
     ],
-    scheduleRevisions: [],
-    pauseEras: [],
   };
 
   function primeBp(

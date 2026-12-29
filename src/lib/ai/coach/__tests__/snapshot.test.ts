@@ -677,13 +677,15 @@ describe("buildCoachSnapshot", () => {
   });
 
   // v1.17 — the coach's headline adherence % must route through the
-  // SAME `calculateCompliance(...).rate` authority the medication card
+  // SAME ledger the medication card
   // shows, never a per-day / per-week denominator of its own. A daily med
   // with 7 of 10 expected doses taken reads 70 % on the card; the coach
   // snapshot must surface the identical figure on `compliance.rate`.
-  it("surfaces a headline compliance rate equal to calculateCompliance().rate", async () => {
-    const { calculateCompliance, buildComplianceMedicationContext } =
-      await import("@/lib/analytics/compliance");
+  it("surfaces a headline compliance rate equal to the card's", async () => {
+    const {
+      buildMedicationComplianceBundle,
+      buildComplianceMedicationContext,
+    } = await import("@/lib/analytics/compliance");
 
     const dayMs = 24 * 60 * 60 * 1000;
     const createdAt = new Date(Date.now() - 40 * dayMs);
@@ -714,6 +716,7 @@ describe("buildCoachSnapshot", () => {
         takenAt: missed ? null : scheduledFor,
         skipped: false,
         autoMissed: missed,
+        attributionSource: "AUTO" as const,
       });
     }
     const medication = {
@@ -756,14 +759,13 @@ describe("buildCoachSnapshot", () => {
       null,
       "Europe/Berlin",
     );
-    const authority = calculateCompliance(
+    const card = buildMedicationComplianceBundle(
       intakeEvents,
       [schedule],
-      30,
-      createdAt,
-      { now, medicationContext: ctx },
+      ctx,
+      now,
     );
-    expect(parsed.compliance.rate).toBe(authority.rate);
+    expect(parsed.compliance.rate).toBe(card.compliance30.rate);
   });
 
   // v1.4.36 — `anthropometrics` exclusion drops the profile

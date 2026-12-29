@@ -108,6 +108,32 @@ export function computeWeekdayAverages(
   return rows;
 }
 
+/** Days a weekday must hold before it can be called the best or the worst. */
+export const WEEKDAY_MIN_SAMPLES = 3;
+
+export interface WeekdayExtremes {
+  best: number;
+  worst: number;
+}
+
+/**
+ * The best and the worst weekday, or null while fewer than two weekdays hold
+ * enough days, or while all of them read the same: the same floor as the part
+ * of the day below.
+ */
+export function weekdayExtremes(rows: WeekdayRow[]): WeekdayExtremes | null {
+  const sorted = rows
+    .filter(
+      (row): row is WeekdayRow & { avgScore: number } =>
+        row.avgScore != null && row.count >= WEEKDAY_MIN_SAMPLES,
+    )
+    .sort((a, b) => b.avgScore - a.avgScore);
+  const best = sorted[0];
+  const worst = sorted.at(-1);
+  if (!best || !worst || best.avgScore === worst.avgScore) return null;
+  return { best: best.weekday, worst: worst.weekday };
+}
+
 // --- Time-of-day pattern (tz-aware part-of-day buckets) ---
 
 /** Part-of-day bucket key. Order is morning → night for stable rendering. */

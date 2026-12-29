@@ -11,11 +11,9 @@ import {
   type ResolvedDose,
   type WireDoseState,
 } from "@/lib/medications/dose-state/resolve";
-import {
-  defaultDoseBand,
-  type DoseStatus,
-  type DoseCadenceFamily,
-} from "./dose-status";
+import type { CadenceFamily } from "@/lib/medications/scheduling/cadence-family";
+import { userDayKey } from "@/lib/tz/format";
+import { defaultDoseBand, type DoseStatus } from "./dose-status";
 
 /**
  * The open dose, resolved by `dose-state/resolve.ts`. `status` is the wire
@@ -35,6 +33,38 @@ export interface CurrentDose {
   overdueSince: Date | null;
   missedAfter: Date | null;
   lateTakeCounts: boolean;
+  /**
+   * The dose behind `now` a take or skip control answers, which is not
+   * always the dose shown (`targetAt`): see {@link latestPastOpenSlot}.
+   */
+  pastOpenAt: Date | null;
+}
+
+/**
+ * The most recent ledger slot at or before now that nobody answered: due or
+ * overdue on any day, or missed on today's local day. A missed dose of an
+ * earlier day is history, not something a tap should record.
+ */
+function latestPastOpenSlot(
+  ledgerRows: DoseHistoryRow[] | undefined,
+  now: Date,
+  timeZone: string,
+): Date | null {
+  const today = userDayKey(now, timeZone);
+  let best: Date | null = null;
+  for (const row of ledgerRows ?? []) {
+    if (row.kind !== "slot" || row.at.getTime() > now.getTime()) continue;
+    if (best && row.at.getTime() <= best.getTime()) continue;
+    const state = resolveLedgerSlot(row, now)?.state;
+    if (
+      state === "due" ||
+      state === "overdue" ||
+      (state === "missed" && userDayKey(row.at, timeZone) === today)
+    ) {
+      best = row.at;
+    }
+  }
+  return best;
 }
 
 /**
@@ -65,11 +95,26 @@ function earliestOpenSlot(
 export function currentDoseOf(
   nextDueAt: Date | null,
   now: Date,
-  cadence: DoseCadenceFamily,
+  cadence: CadenceFamily,
+  timeZone: string,
   ledgerRows?: DoseHistoryRow[],
   /** Mints the slot at an instant the trailing ledger does not reach. */
   forwardSlot?: (at: Date) => DoseHistoryRow | undefined,
 ): CurrentDose {
+  return {
+    ...shownDose(nextDueAt, now, cadence, ledgerRows, forwardSlot),
+    pastOpenAt: latestPastOpenSlot(ledgerRows, now, timeZone),
+  };
+}
+
+/** The dose the card and the apps show: the open one, else the next. */
+function shownDose(
+  nextDueAt: Date | null,
+  now: Date,
+  cadence: CadenceFamily,
+  ledgerRows?: DoseHistoryRow[],
+  forwardSlot?: (at: Date) => DoseHistoryRow | undefined,
+): Omit<CurrentDose, "pastOpenAt"> {
   const open = earliestOpenSlot(ledgerRows, now);
   if (open) return fromResolved(open.at, open.resolved);
   if (!nextDueAt) {
@@ -94,7 +139,10 @@ export function currentDoseOf(
   return fromResolved(nextDueAt, resolved);
 }
 
-function fromResolved(targetAt: Date, resolved: ResolvedDose): CurrentDose {
+function fromResolved(
+  targetAt: Date,
+  resolved: ResolvedDose,
+): Omit<CurrentDose, "pastOpenAt"> {
   return {
     status: legacyDoseStatus(resolved.state),
     targetAt,

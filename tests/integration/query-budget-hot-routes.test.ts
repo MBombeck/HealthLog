@@ -95,7 +95,11 @@ const BUDGET = {
   // 37 → 38: the sleep card reads a device's own sleep debt
   // (`loadNativeSleepDebt`, one bounded read of the two once-a-night types)
   // so the summary shows the figure the sleep page shows.
-  dashboardSummary: 38,
+  // 38 → 40: a pulse and an oxygen card read the mean of the latest day, as
+  // the tile does (`readLatestDayValues`: the days and their zone).
+  // 40 → 41: the day's projection reads the pauses, one statement for all
+  // medications, so a dose that fell into one is not asked for.
+  dashboardSummary: 41,
   // 101 → 89 (1.49.0): the summaries slice reads the source ladder and the
   // zone once instead of four and two times, and the year-ago baseline of
   // every type in one statement instead of one per type.
@@ -105,7 +109,9 @@ const BUDGET = {
   // 88 → 86: one read of the source order per GET request (see the summary).
   // 86 → 87: the account's HRV measure (`readPrimaryHrvMeasure`), one
   // statement per read, so no client picks between RMSSD and SDNN.
-  dashboardSnapshot: 87,
+  // 87 → 89: the slice's means of the completed days (`readCompletedDayMeans`).
+  // 89 → 90: the pauses in the day's projection (see the summary).
+  dashboardSnapshot: 90,
   // The digest composes the snapshot (its own cell, rebuilt here) and adds
   // its rail's reads; 143 before the slice change above.
   // 133 → 134, targets 21 → 22 (1.49.0): the 90-day window aggregate folds
@@ -136,7 +142,9 @@ const BUDGET = {
   // indexed prefix read of the dismiss ledger) and whether a dose snooze
   // runs (a bare count; the full snooze read only when one does).
   // 133 → 134: the snapshot's HRV measure (`readPrimaryHrvMeasure`).
-  dailyDigest: 134,
+  // 134 → 136: the snapshot's completed-day means.
+  // 136 → 137: the pauses in the day's projection (see the summary).
+  dailyDigest: 137,
   // The morning read (1.50.0): the snapshot (its own cell, rebuilt here, 88
   // of them), the coincident engine, readiness and the sleep score in one day
   // cell, the floor ledger, the quiet-source stamps and the day's first
@@ -170,7 +178,9 @@ const BUDGET = {
   // without TOTP. It reads the operator row and, for a covered account, its
   // factor presence, and holds both for a minute in the process (dropped on
   // any write of either), so a warm route pays nothing for it.
-  insightsTargets: 23,
+  // 23 → 27: the goals of switched-off modules are taken out after the cache,
+  // so the module map is read on every request (four reads by key).
+  insightsTargets: 27,
   // 6/5/5 → 5/4/4 (1.50.0): the source ladder comes with the record's
   // profile read instead of a read of its own.
   series30: 5,
@@ -214,7 +224,9 @@ const BUDGET = {
   // active medications with their schedules, schedule eras and courses, the
   // ledgers' anchor and window reads in one batch, and the due check-ups.
   // Fixed, whatever the number of medications.
-  navCounts: 9,
+  // 9 → 13: the check-ups of a switched-off module are not counted, which
+  // takes the module map (four reads by key).
+  navCounts: 13,
   // The sleep page's night timeline (1.50.0, #1419): the session and the
   // user, the instance settings and module reads (cycle included), the
   // source order, the latest-night probe, the night's stage rows (two

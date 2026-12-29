@@ -74,7 +74,7 @@ async function takeAt(clock: string) {
   });
   expect(compliance.status).toBe(200);
   const dose = compliance.data.complianceDisplay.currentDose;
-  const slot = cardTakeSlot(dose, dose.targetAt, now);
+  const slot = cardTakeSlot(dose, { nextDueAt: dose.targetAt }, now);
   expect(slot?.at.toISOString()).toBe(EVENING.toISOString());
 
   const res = await callRoute<{ scheduledFor: string; takenAt: string }>(

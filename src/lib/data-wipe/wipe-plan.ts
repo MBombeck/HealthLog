@@ -72,6 +72,7 @@ export const WIPE_MODELS = [
   "MeasurementReminder",
 
   // ── Medication ──────────────────────────────────────────────────────────
+  "MedicationIntakeReplacedOutcome",
   "MedicationIntakeEvent",
   "MedicationPauseEra",
   "MedicationSideEffect",

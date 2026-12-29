@@ -44,21 +44,13 @@
  * pg-boss job in `src/lib/jobs/recovery-score.ts`.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
-import {
-  computeReadiness,
-  type ReadinessValue,
-} from "@/lib/insights/derived/readiness";
-import {
-  loadBaselineProfile,
-  type BaselineProfile,
-} from "@/lib/insights/derived/baseline";
+import { computeReadiness } from "@/lib/insights/derived/readiness";
+import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
 import {
   scoreExternalId,
   scoreMeasuredAt,
   upsertScoreRow,
 } from "@/lib/insights/score-row";
-import type { Derived } from "@/lib/insights/derived/types";
-import { resolveRestMode, type RestModeContext } from "@/lib/illness/rest-mode";
 
 /** The per-day idempotency-key prefix for a stored Recovery score row. */
 export const RECOVERY_SCORE_EXTERNAL_ID_PREFIX = "recovery:";
@@ -71,62 +63,6 @@ export function recoveryExternalId(now: Date): string {
 /** The canonical timestamp a stored Recovery row carries (noon UTC, scored day). */
 export function recoveryMeasuredAt(now: Date): Date {
   return scoreMeasuredAt(now);
-}
-
-export interface RecoveryComputeResult {
-  /** The readiness blend the score is read from (exposed for the job log + tests). */
-  readiness: Derived<ReadinessValue>;
-  /** The 0..100 score to persist, or null when the blend was insufficient. */
-  score: number | null;
-  /**
-   * v1.18.1 — Rest Mode context as of the scored day. ANNOTATES, never
-   * penalises: the `score` above is the raw recovery blend, unchanged when an
-   * illness episode is active. This context lets the recovery surface frame a
-   * low recovery score as "expected while you're unwell" rather than reading
-   * it as an unexplained drop. Resolved server-side; iOS mirrors it.
-   */
-  restMode: RestModeContext;
-}
-
-/**
- * Compute the Recovery score for one user as of `now`. Pure of persistence —
- * the job calls this, then writes the row. Reuses the READINESS derived
- * engine verbatim (its RHR/HRV/sleep/respiratory deviation blend IS the
- * recovery model) so the two surfaces can never drift.
- */
-export async function computeRecoveryScore(
-  prisma: PrismaClient,
-  userId: string,
-  profile: BaselineProfile,
-  now: Date,
-): Promise<RecoveryComputeResult> {
-  // The derived engine reads `@/lib/db`'s prisma; it does not accept an
-  // injected client. We only pass `prisma` through for the profile read in
-  // the helper below so the job can share one client. `now` is injected so
-  // the result is deterministic for tests.
-  const readiness = await computeReadiness(userId, profile, {
-    now,
-    blendOnly: true,
-  });
-  const score = readiness.status === "ok" ? readiness.value.score : null;
-  // Rest Mode context as of the scored day — annotation only, never folded
-  // into `score`. An active episode frames a low recovery number; it does not
-  // adjust it.
-  const restMode = await resolveRestMode(userId, now, prisma);
-  return { readiness, score, restMode };
-}
-
-/**
- * Build the `BaselineProfile` the readiness blend needs from the user row.
- * Thin alias over the shared `loadBaselineProfile` so the existing callers /
- * tests keep their name; `prisma` is the (worker) client so the job shares one
- * connection.
- */
-export async function loadRecoveryProfile(
-  prisma: PrismaClient,
-  userId: string,
-): Promise<BaselineProfile> {
-  return loadBaselineProfile(prisma, userId);
 }
 
 export interface PersistRecoveryResult {
@@ -147,8 +83,14 @@ export async function persistRecoveryScore(
   userId: string,
   now: Date,
 ): Promise<PersistRecoveryResult> {
-  const profile = await loadRecoveryProfile(prisma, userId);
-  const { score } = await computeRecoveryScore(prisma, userId, profile, now);
+  const profile = await loadBaselineProfile(prisma, userId);
+  // The readiness blend of resting pulse, HRV, sleep and respiratory rate IS
+  // the recovery model, so the two surfaces cannot drift apart.
+  const readiness = await computeReadiness(userId, profile, {
+    now,
+    blendOnly: true,
+  });
+  const score = readiness.status === "ok" ? readiness.value.score : null;
 
   if (score === null) {
     return { outcome: "insufficient", score: null };

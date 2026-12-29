@@ -13,6 +13,8 @@
  * both columns together, so the ad-hoc marker still holds and the slot keeps
  * its own row. A millisecond is below anything a reader shows.
  *
+ * A take draws its stock in the same transaction.
+ *
  * The free instant is probed before the insert, which also works inside an
  * interactive transaction, where a failed insert would abort the transaction.
  * Outside one, a writer that took the instant between the probe and the
@@ -23,6 +25,8 @@
  */
 import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { consumeForIntake } from "@/lib/medications/inventory/consumption";
+import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 
 type Client = Prisma.TransactionClient | typeof prisma;
@@ -95,6 +99,25 @@ function atInstant(data: AdHocIntakeData, instant: number) {
   };
 }
 
+async function insertWithStock(
+  tx: Client,
+  data: AdHocIntakeData,
+  instant: number,
+): Promise<MedicationIntakeEvent> {
+  const dose = atInstant(data, instant);
+  const row = await tx.medicationIntakeEvent.create({ data: dose });
+  if (dose.takenAt !== null && !dose.skipped) {
+    await consumeForIntake({
+      client: tx,
+      userId: data.userId,
+      medicationId: data.medicationId,
+      eventId: row.id,
+      intakeAt: dose.takenAt,
+    });
+  }
+  return row;
+}
+
 /**
  * Insert the ad-hoc row on its own instant, or the next free millisecond.
  * Any other unique conflict (an idempotency key, an external id) is the
@@ -104,15 +127,17 @@ export async function createAdHocIntake(
   client: Client,
   data: AdHocIntakeData,
 ): Promise<MedicationIntakeEvent> {
-  const inTransaction = client !== prisma;
+  if (client !== prisma) {
+    return insertWithStock(client, data, await freeInstant(client, data));
+  }
   for (let attempt = 1; ; attempt += 1) {
     const instant = await freeInstant(client, data);
     try {
-      return await client.medicationIntakeEvent.create({
-        data: atInstant(data, instant),
-      });
+      return await retryLostRace(() =>
+        prisma.$transaction((tx) => insertWithStock(tx, data, instant)),
+      );
     } catch (err) {
-      if (inTransaction || !isP2002(err) || attempt >= MAX_ATTEMPTS) throw err;
+      if (!isP2002(err) || attempt >= MAX_ATTEMPTS) throw err;
       // Retry only when a row took the instant meanwhile; any other unique
       // conflict finds the same instant free again and is thrown.
       if ((await freeInstant(client, data)) === instant) throw err;

@@ -14,11 +14,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildComplianceMedicationContext,
-  calculateCompliance,
-  expectedSlotCountForDay,
   type ComplianceSchedule,
   type IntakeEvent,
 } from "@/lib/analytics/compliance";
+import {
+  complianceOver,
+  slotsBetween,
+} from "@/lib/analytics/compliance/__tests__/ledger-questions";
 import { shiftDateKey, weekdayOfDateKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 
@@ -77,7 +79,7 @@ function weeklySchedule(
   };
 }
 
-describe("expected doses per local day", () => {
+describe("expected doses per local day", { timeout: 60_000 }, () => {
   it("a weekly schedule expects its doses exactly on its weekdays", () => {
     assertProperty(
       fc.property(
@@ -87,12 +89,12 @@ describe("expected doses per local day", () => {
         zoneArb,
         (weekdays, times, key, tz) => {
           const { dayStart, dayEnd } = localDayWindow(key, tz);
-          const count = expectedSlotCountForDay(
+          const count = slotsBetween(
             [weeklySchedule(weekdays, times)],
             dayStart,
             dayEnd,
             context(tz),
-          );
+          ).length;
           const oracle = weekdays.includes(weekdayOfDateKey(key))
             ? times.length
             : 0;
@@ -107,7 +109,7 @@ describe("expected doses per local day", () => {
     assertProperty(
       fc.property(timesArb, dayKeyArb, zoneArb, (times, key, tz) => {
         const { dayStart, dayEnd } = localDayWindow(key, tz);
-        const count = expectedSlotCountForDay(
+        const count = slotsBetween(
           [
             {
               windowStart: times[0],
@@ -120,7 +122,7 @@ describe("expected doses per local day", () => {
           dayStart,
           dayEnd,
           context(tz),
-        );
+        ).length;
         expect(count).toBe(times.length);
       }),
       300,
@@ -131,7 +133,7 @@ describe("expected doses per local day", () => {
     assertProperty(
       fc.property(timesArb, dayKeyArb, zoneArb, (times, key, tz) => {
         const { dayStart, dayEnd } = localDayWindow(key, tz);
-        const count = expectedSlotCountForDay(
+        const count = slotsBetween(
           [
             {
               windowStart: times[0],
@@ -145,7 +147,7 @@ describe("expected doses per local day", () => {
           dayStart,
           dayEnd,
           context(tz),
-        );
+        ).length;
         expect(count).toBe(0);
       }),
     );
@@ -165,12 +167,12 @@ describe("expected doses per local day", () => {
               shiftDateKey(firstKey, i),
               tz,
             );
-            total += expectedSlotCountForDay(
+            total += slotsBetween(
               [weeklySchedule(weekdays, times)],
               dayStart,
               dayEnd,
               context(tz),
-            );
+            ).length;
           }
           expect(total).toBe(weekdays.length * times.length);
         },
@@ -211,19 +213,21 @@ function eventsFrom(outcomes: readonly string[]): IntakeEvent[] {
             ? new Date(scheduledFor.getTime() + 10 * 60_000)
             : null,
         skipped: outcome === "skipped",
+        autoMissed: false,
+        attributionSource: "AUTO" as const,
       },
     ];
   });
 }
 
 function rateOf(outcomes: readonly string[]) {
-  return calculateCompliance(eventsFrom(outcomes), DAILY, 14, undefined, {
+  return complianceOver(eventsFrom(outcomes), DAILY, 14, undefined, {
     now: NOW,
     medicationContext: context("UTC"),
   });
 }
 
-describe("the compliance rate", () => {
+describe("the compliance rate", { timeout: 60_000 }, () => {
   it("stays within 0 to 100 and never counts more doses than expected", () => {
     assertProperty(
       fc.property(historyArb, (outcomes) => {

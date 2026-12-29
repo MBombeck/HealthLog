@@ -81,83 +81,65 @@ export interface WallClockInput {
   second?: number;
 }
 
+/** UTC offset of `tz` at `ms`, in whole minutes, as milliseconds. */
+function offsetMsAt(ms: number, tz: string): number {
+  const at = wallClockInTz(new Date(ms), tz);
+  const asIfUtc = Date.UTC(
+    at.year,
+    at.month - 1,
+    at.day,
+    at.hour,
+    at.minute,
+    at.second,
+  );
+  return Math.round((asIfUtc - ms) / 60_000) * 60_000;
+}
+
+/** Further than any zone's offset, so a probe lies clear of the instant. */
+const PROBE_MS = 14 * 3_600_000;
+
 /**
  * Inverse of `wallClockInTz`: given the wall-clock an observer in `tz` reads
- * (e.g. an offset-less `2020-01-26T03:02:30` Fitbit sleep timestamp), return the
- * UTC instant it denotes. DST-safe via the same two-pass converge as
- * `startOfLocalDayInTz` — the second pass settles the zone offset across a DST
- * transition for every IANA zone. When `tz` is omitted the parts are read as the
+ * (e.g. an offset-less `2020-01-26T03:02:30` Fitbit sleep timestamp), return
+ * the UTC instant it denotes. When `tz` is omitted the parts are read as the
  * host's system-local clock so offset-less callers keep their legacy shape.
+ *
+ * This is the one rule for the two times a clock change makes special:
+ *
+ *   - A time the autumn change repeats (02:30 in Europe/Berlin) is the FIRST
+ *     of its two instants, in every zone.
+ *   - A time the spring change skips moves past the gap: 02:30 becomes 03:30,
+ *     and 00:00 becomes 01:00 where midnight itself is skipped.
+ *
+ * Both follow from reading the clock with the offset in force before the
+ * change. Only a time just after a change needs the offset behind it, so
+ * outside those days one offset and one check settle it.
  */
 export function zonedWallClockToUtc(
   parts: WallClockInput,
   tz: string | undefined,
 ): Date {
-  const second = parts.second ?? 0;
-  if (!tz) {
-    return new Date(
-      parts.year,
-      parts.month - 1,
-      parts.day,
-      parts.hour,
-      parts.minute,
-      second,
-      0,
-    );
-  }
-  // Treat the wall clock as if it were UTC, then correct by the zone offset at
-  // that approximate instant; one extra pass settles the DST boundary.
-  const asIfUtc = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    second,
-    0,
-  );
-  let guess = new Date(asIfUtc);
-  for (let i = 0; i < 2; i++) {
-    const at = wallClockInTz(guess, tz);
-    const guessAsIfUtc = Date.UTC(
-      at.year,
-      at.month - 1,
-      at.day,
-      at.hour,
-      at.minute,
-      at.second,
-      0,
-    );
-    const offsetMin = Math.round((guessAsIfUtc - guess.getTime()) / 60_000);
-    guess = new Date(asIfUtc - offsetMin * 60_000);
-  }
-  const settled = wallClockInTz(guess, tz);
-  if (
-    settled.year === parts.year &&
-    settled.month === parts.month &&
-    settled.day === parts.day &&
-    settled.hour === parts.hour &&
-    settled.minute === parts.minute
-  ) {
-    return guess;
-  }
-  // The wall clock does not exist: a DST change skips it (00:00 on the
-  // spring-forward day in America/Santiago, 02:30 in Europe/Berlin). Read it
-  // with the offset in force BEFORE the gap, which lands the same distance
-  // past the change (00:00 becomes 01:00), the way a wall clock reads when
-  // it is set forward. The converge alone could settle on the previous day.
-  let before = Infinity;
-  for (const delta of [-14, 0, 14]) {
-    const probe = new Date(asIfUtc + delta * 3_600_000);
-    const at = wallClockInTz(probe, tz);
-    const offset = Math.round(
-      (Date.UTC(at.year, at.month - 1, at.day, at.hour, at.minute, at.second) -
-        probe.getTime()) /
-        60_000,
-    );
-    if (offset < before) before = offset;
-  }
-  return new Date(asIfUtc - before * 60_000);
+  const { year, month, day, hour, minute, second = 0 } = parts;
+  if (!tz) return new Date(year, month - 1, day, hour, minute, second, 0);
+  const asIfUtc = Date.UTC(year, month - 1, day, hour, minute, second, 0);
+  const before = asIfUtc - offsetMsAt(asIfUtc - PROBE_MS, tz);
+  if (before + offsetMsAt(before, tz) === asIfUtc) return new Date(before);
+  const after = asIfUtc - offsetMsAt(asIfUtc + PROBE_MS, tz);
+  if (after + offsetMsAt(after, tz) === asIfUtc) return new Date(after);
+  return new Date(Math.max(before, after));
+}
+
+/**
+ * The second instant that reads the same wall clock as `at`, or null when
+ * `at` is not the first pass of a repeated hour. For a reader that has to
+ * reach the end of a repeated time, or to recognise what was stored while the
+ * second pass was meant.
+ */
+export function secondPassOf(at: Date, tz: string): Date | null {
+  const asIfUtc = at.getTime() + offsetMsAt(at.getTime(), tz);
+  const second = asIfUtc - offsetMsAt(asIfUtc + PROBE_MS, tz);
+  if (second <= at.getTime()) return null;
+  return second + offsetMsAt(second, tz) === asIfUtc ? new Date(second) : null;
 }
 
 /**

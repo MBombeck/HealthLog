@@ -38,6 +38,15 @@ function dayKey(at: Date, tz: string): string {
   }).format(at);
 }
 
+/** The local `HH:mm` of `at` in `tz`: the windows the doses below are due in. */
+function clock(at: Date, tz: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(at);
+}
+
 /** The UTC instant `hh:mm` on the day `d` days before `now`. */
 function at(now: Date, d: number, hh: number, mm = 0): Date {
   const base = new Date(now.getTime() - d * DAY_MS);
@@ -225,8 +234,8 @@ export async function seedParityRecord(options: {
         create: [
           {
             id: parityId(`${tag}sch`, 1),
-            windowStart: "08:00",
-            windowEnd: "10:00",
+            windowStart: clock(at(now, 1, 6), tz),
+            windowEnd: clock(at(now, 1, 8), tz),
           },
         ],
       },
@@ -244,8 +253,8 @@ export async function seedParityRecord(options: {
         create: [
           {
             id: parityId(`${tag}sch`, 2),
-            windowStart: "20:00",
-            windowEnd: "21:00",
+            windowStart: clock(at(now, 1, 18), tz),
+            windowEnd: clock(at(now, 1, 19), tz),
           },
         ],
       },

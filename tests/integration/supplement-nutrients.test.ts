@@ -460,13 +460,17 @@ describe("taken doses become the day's SUPPLEMENT micronutrients", () => {
     const { userId, medicationId } = await setUp();
     const intakeId = await logDose(medicationId, earlierToday(2));
     expect(await supplementRows(userId)).toHaveLength(1);
+    const { syncVersion } =
+      await getPrismaClient().medicationIntakeEvent.findUniqueOrThrow({
+        where: { id: intakeId },
+      });
 
     const { POST } = await import("@/app/api/medications/intake/route");
     const undo = await call(
       POST as Handler,
       "POST",
       "/api/medications/intake",
-      { intakeId, status: "skipped" },
+      { intakeId, status: "skipped", expectedSyncVersion: syncVersion },
     );
     expect(undo.status).toBe(200);
     expect(await supplementRows(userId)).toEqual([]);

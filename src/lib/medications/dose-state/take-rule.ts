@@ -41,6 +41,46 @@ export const ON_TIME_MINUTES = DOSE_WINDOW_DEFAULTS.dailyOnTimeMinutes;
  */
 export const NEAR_SLOT_CEILING_MINUTES = 360;
 
+/**
+ * Which dose a take at `at` answers when one is still open behind it and one
+ * lies ahead: the past one, its window closed or not, unless the coming one
+ * is at most an hour ahead and nearer. The one rule of the take controls
+ * (`cardTakeSlot`) and of a take that names no dose (`nearest-open-slot.ts`);
+ * the apps follow the same.
+ */
+export function pastOrComing(
+  past: Date,
+  coming: Date,
+  at: Date,
+): "past" | "coming" {
+  const ahead = coming.getTime() - at.getTime();
+  const behind = at.getTime() - past.getTime();
+  return ahead <= ON_TIME_MINUTES * 60_000 && ahead < behind
+    ? "coming"
+    : "past";
+}
+
+/** Within this many minutes of a take a second tap may be a slip. */
+const JUST_TAKEN_MINUTES = 15;
+
+/**
+ * Whether a tap at `at` on the coming dose `slot` asks first: the medication
+ * was taken in the last 15 minutes and the dose is over an hour ahead. Without
+ * it a second tap at 08:02 books the 12:00 dose. The apps follow the same rule.
+ */
+export function asksBeforeRecording(
+  slot: Date,
+  lastTakenAt: Date | null,
+  at: Date,
+): boolean {
+  if (lastTakenAt === null) return false;
+  const since = Math.abs(at.getTime() - lastTakenAt.getTime());
+  return (
+    since <= JUST_TAKEN_MINUTES * 60_000 &&
+    slot.getTime() - at.getTime() > ON_TIME_MINUTES * 60_000
+  );
+}
+
 /** How far a take sits from the slot it is measured against. */
 export type TakeReach = "exact" | "near" | "extra";
 

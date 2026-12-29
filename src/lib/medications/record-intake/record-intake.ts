@@ -12,14 +12,12 @@ import type { z } from "zod/v4";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { isP2002 } from "@/lib/prisma-errors";
+import { slotOfStoredRow } from "@/lib/medications/ad-hoc-intake";
 import type { SessionUser } from "@/lib/auth/session-user";
 import type { intakeSchema } from "@/lib/validations/medication";
 import { resolveInjectionSiteForWrite } from "@/lib/medications/injection-site-write";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
-import {
-  consumeForIntake,
-  restoreForIntake,
-} from "@/lib/medications/inventory/consumption";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
@@ -27,6 +25,10 @@ import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded"
 import { notifyDelegatedIntake } from "@/lib/notifications/delegated-intake";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
+import {
+  findKeyedIntake,
+  KEY_REUSED,
+} from "@/lib/medications/scheduling/replaced-outcome";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import {
   resolveIntakeAttribution,
@@ -36,6 +38,7 @@ import {
   findReplayedIntake,
   writeIntake,
   type IntakeWriteResult,
+  takenViaOf,
 } from "./write";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -122,39 +125,6 @@ async function resolveInjectionSite(
     resolvedInjectionSite = resolution.site;
   }
   return { kind: "site", site: resolvedInjectionSite };
-}
-
-/**
- * Inventory consumption / restore. A taken write consumes `unitsPerDose`
- * units (the stamp on the event row makes replays and re-posts exactly-once;
- * `consumedTransition` skips the read for the no-op echo cases the slot
- * upsert already classified). An explicit skip can downgrade a
- * previously-taken row (last-write-wins), so it refunds whatever that row's
- * stamp recorded. Both hooks are best-effort and never block the intake
- * write.
- */
-async function settleInventory(
-  ctx: RecordIntakeContext,
-  skipped: boolean,
-  written: WrittenIntake,
-): Promise<void> {
-  const { user, medicationId: id } = ctx;
-  const { event, consumedTransition } = written;
-  if (!skipped && consumedTransition) {
-    await consumeForIntake({
-      client: prisma,
-      userId: user.id,
-      medicationId: id,
-      eventId: event.id,
-      intakeAt: event.takenAt ?? event.scheduledFor,
-    });
-  } else if (skipped) {
-    await restoreForIntake({
-      client: prisma,
-      userId: user.id,
-      eventId: event.id,
-    });
-  }
 }
 
 /** The audit row, the event, the caches, the rollup and the lifecycle. */
@@ -292,6 +262,7 @@ async function bindUnnamedTake(
     userTz: ctx.user.timezone,
     takenAt: data.takenAt ?? new Date(),
     bandSlot: attribution.canonicalSlot,
+    takenVia: takenViaOf(ctx.intakeSource),
   });
   if (resolution.kind === "alreadyTaken") {
     return {
@@ -310,8 +281,43 @@ async function bindUnnamedTake(
   return kept;
 }
 
-/** Record the dose the route parsed. */
+/** The answer to a write whose key the ledger knows, null for a new key. */
+async function answerKnownKey(
+  ctx: RecordIntakeContext,
+  idempotencyKey: string | undefined,
+): Promise<RecordIntakeOutcome | null> {
+  if (!idempotencyKey) return null;
+  const row = await findKeyedIntake(prisma, ctx.user.id, idempotencyKey);
+  if (!row) return null;
+  if (row.medicationId !== ctx.medicationId) {
+    return { kind: "refused", ...KEY_REUSED };
+  }
+  return { kind: "existing", row, slotInstant: slotOfStoredRow(row) };
+}
+
+/**
+ * Record the dose the route parsed. A repeat under a known key writes nothing
+ * and is answered with the row as it stands (`replaced-outcome.ts`).
+ */
 export async function recordIntake(
+  ctx: RecordIntakeContext,
+  data: IntakeInput,
+): Promise<RecordIntakeOutcome> {
+  const known = await answerKnownKey(ctx, data.idempotencyKey);
+  if (known) return known;
+  try {
+    return await recordNewIntake(ctx, data);
+  } catch (err) {
+    // The same key, written by a request that ran beside this one.
+    const raced = isP2002(err)
+      ? await answerKnownKey(ctx, data.idempotencyKey)
+      : null;
+    if (raced) return raced;
+    throw err;
+  }
+}
+
+async function recordNewIntake(
   ctx: RecordIntakeContext,
   data: IntakeInput,
 ): Promise<RecordIntakeOutcome> {
@@ -381,7 +387,6 @@ export async function recordIntake(
   const written = await writeIntake(write);
   if (written.kind !== "written") return written;
 
-  await settleInventory(ctx, skipped, written);
   await recordAfterWrite(ctx, skipped, written.event);
   startTails(ctx, skipped, written.event);
 

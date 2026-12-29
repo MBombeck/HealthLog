@@ -136,7 +136,7 @@ describe.each([
     const s = await setup(reminderRow);
     const { list, dose } = await readPage(s);
     // All three call `cardTakeSlot` with these two reads.
-    const slot = cardTakeSlot(dose, list[0].nextDueAt, JUST_AFTER_MIDNIGHT);
+    const slot = cardTakeSlot(dose, list[0], JUST_AFTER_MIDNIGHT);
     expect(slot?.at.toISOString()).toBe(LAST_EVENING);
     await post(s, cardIntakeBody(false, slot));
     expect(await takenSlots(s)).toEqual([LAST_EVENING]);
@@ -145,7 +145,7 @@ describe.each([
   it("from a card whose dose state has not loaded", async () => {
     const s = await setup(reminderRow);
     const { list } = await readPage(s);
-    const slot = cardTakeSlot(null, list[0].nextDueAt, JUST_AFTER_MIDNIGHT);
+    const slot = cardTakeSlot(null, list[0], JUST_AFTER_MIDNIGHT);
     await post(s, cardIntakeBody(false, slot));
     expect(await takenSlots(s)).toEqual([LAST_EVENING]);
   });
@@ -155,7 +155,7 @@ describe.each([
     vi.setSystemTime(BEFORE_THE_DOSE);
     const { list, dose } = await readPage(s);
     vi.setSystemTime(JUST_AFTER_MIDNIGHT);
-    const slot = cardTakeSlot(dose, list[0].nextDueAt, JUST_AFTER_MIDNIGHT);
+    const slot = cardTakeSlot(dose, list[0], JUST_AFTER_MIDNIGHT);
     await post(s, cardIntakeBody(false, slot));
     expect(await takenSlots(s)).toEqual([LAST_EVENING]);
   });

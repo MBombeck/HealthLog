@@ -1,4 +1,4 @@
-import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
+import { secondPassOf, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
 /**
  * Defensive readers for FHIR JSON. Every value in a Bundle is untrusted;
@@ -126,16 +126,20 @@ export function firstInstant(tz: string, ...values: unknown[]): Date | null {
 /**
  * The first candidate field that parses, as its instant and the calendar day
  * its text states. Both come off the same field: a malformed first field must
- * not lend its day to the instant of the next one.
+ * not lend its day to the instant of the next one. `secondPass` is the other
+ * instant a time without an offset can mean, in the hour a clock change
+ * repeats.
  */
 export function firstDated(
   tz: string,
   ...values: unknown[]
-): { at: Date; dateKey: string } | null {
+): { at: Date; dateKey: string; secondPass: Date | null } | null {
   for (const value of values) {
     const at = fhirInstant(value, tz);
     const dateKey = at ? fhirDateKey(value) : null;
-    if (at && dateKey) return { at, dateKey };
+    if (!at || !dateKey) continue;
+    const zoned = WITH_OFFSET.test(String(value).trim());
+    return { at, dateKey, secondPass: zoned ? null : secondPassOf(at, tz) };
   }
   return null;
 }

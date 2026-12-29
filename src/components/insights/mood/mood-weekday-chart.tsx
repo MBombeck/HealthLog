@@ -2,7 +2,6 @@
 
 import { useWeekStart } from "@/hooks/use-week-start";
 import { weekdayOrder } from "@/lib/i18n/weekdays";
-import { useMemo } from "react";
 import {
   Bar,
   BarChart,
@@ -43,7 +42,14 @@ const WEEKDAY_LABEL_KEYS = [
   "charts.weekdaysFull.sun",
 ] as const;
 
-export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
+export function MoodWeekdayChart({
+  weekday,
+  extremes,
+}: {
+  weekday: MoodWeekdayRow[];
+  /** Best and worst weekday as the server judged them, or null. */
+  extremes: { best: number; worst: number } | null;
+}) {
   const { t } = useTranslations();
   const nf = useFormatters();
 
@@ -59,20 +65,6 @@ export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
     avgScore: row.avgScore,
     count: row.count,
   }));
-
-  const { best, worst } = useMemo(() => {
-    const populated = weekday.filter(
-      (r): r is MoodWeekdayRow & { avgScore: number } => r.avgScore != null,
-    );
-    if (populated.length === 0) return { best: null, worst: null };
-    let bestRow = populated[0];
-    let worstRow = populated[0];
-    for (const row of populated) {
-      if (row.avgScore > bestRow.avgScore) bestRow = row;
-      if (row.avgScore < worstRow.avgScore) worstRow = row;
-    }
-    return { best: bestRow, worst: worstRow };
-  }, [weekday]);
 
   return (
     <div className="space-y-2">
@@ -159,11 +151,11 @@ export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      {best && worst && (
+      {extremes && (
         <p className="text-muted-foreground text-xs">
           {t("insights.mood.weekdayBestWorst", {
-            best: t(WEEKDAY_LABEL_KEYS[best.weekday]),
-            worst: t(WEEKDAY_LABEL_KEYS[worst.weekday]),
+            best: t(WEEKDAY_LABEL_KEYS[extremes.best]),
+            worst: t(WEEKDAY_LABEL_KEYS[extremes.worst]),
           })}
         </p>
       )}

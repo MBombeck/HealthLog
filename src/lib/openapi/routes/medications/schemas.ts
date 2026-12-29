@@ -387,6 +387,12 @@ export const medicationResource = z
       .describe(
         "Present on the READ paths only, alongside `nextDueAt`. True when the dose at `nextDueAt` is `overdue` by the dose resolver: past its on-time window (`currentDose.overdueSince`), before its miss cutoff, with no taken / skipped / auto-missed row on it. The same rule as `currentDose.state`, the today rows and the dashboard's `medsToday.nextDueOverdue`. Since v1.50.0 it stays false while the slot is inside its on-time window even after its anchor has passed (that dose reads `due` everywhere); it used to turn true at the anchor. False for a future next-due and when `nextDueAt` is null. Read-only — computed, not stored.",
       ),
+    lastTakenAt: isoDateTime()
+      .nullable()
+      .optional()
+      .describe(
+        "Since v1.51.0 on the single GET and the create / update answers too, as on the list: the latest live, non-skipped `takenAt`. A tap within 15 minutes of it on a dose more than 60 minutes ahead asks before it records. Read-only, computed, not stored.",
+      ),
     startsOn: isoDateTime()
       .nullable()
       .describe(
@@ -839,7 +845,7 @@ export const medicationCadenceChips = z
       .int()
       .nonnegative()
       .describe(
-        "Consecutive days ending at `asOf` where every expected dose was taken or skipped. Days with no expected dose advance the streak; missed days break it.",
+        "Consecutive days ending at `asOf` where every expected dose was taken or skipped. Days with no expected dose advance the streak; missed days break it. Once the plan holds no dose any more it stops at the last one.",
       ),
     longestStreak: z
       .number()
@@ -907,18 +913,25 @@ export const complianceResult = z
       .min(0)
       .max(100)
       .describe(
-        "Adherence percentage `round(taken / (taken + missed) * 100)` — `skipped` is excluded from the denominator.",
+        "Adherence percentage `round(taken / (taken + missed) * 100)` — `skipped` is excluded from the denominator. Read it only while `scored` is true.",
+      ),
+    scored: z
+      .boolean()
+      .describe(
+        "Whether a decided dose (taken or missed) stands behind `rate`. False for a new, paused or fully skipped window: `rate` is then arithmetic (100, or 0 on a medication without a plan) and no adherence, so show an empty state.",
       ),
     streak: z
       .number()
       .int()
       .nonnegative()
-      .describe("Consecutive days with every due dose taken."),
+      .describe(
+        "Days in a row, up to today, without a missed dose, counted from the first answered dose over the last year. The same number in every window. A day without an expected dose, a paused one included, carries it on. Once the plan holds no dose any more it stops at the last one.",
+      ),
   })
   .meta({
     id: "ComplianceResult",
     description:
-      "Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected' read — clients should display `rate` rather than re-deriving it from the daily map. Its denominator is `taken + missed`; `totalExpected` also counts the skips and is not the rate's denominator.",
+      "Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected' read — clients should display `rate` while `scored` is true rather than re-deriving it from the daily map. Its denominator is `taken + missed`; `totalExpected` also counts the skips and is not the rate's denominator.",
   });
 
 export const dailyComplianceEntry = z
@@ -992,6 +1005,9 @@ export const complianceDisplay = z
         .describe(
           "v1.15.9 doses counted against the rate over the short window — includes forgotten doses the auto-miss cron flipped.",
         ),
+      scored: z
+        .boolean()
+        .describe("Whether a decided dose stands behind `rate`."),
       streak: z.number().int().nonnegative(),
     }),
     long: z.object({
@@ -1011,6 +1027,9 @@ export const complianceDisplay = z
         .describe(
           "v1.15.9 doses counted against the rate over the long window.",
         ),
+      scored: z
+        .boolean()
+        .describe("Whether a decided dose stands behind `rate`."),
     }),
     currentCycle: z
       .object({
@@ -1080,6 +1099,11 @@ export const complianceDisplay = z
           .boolean()
           .describe(
             "A take recorded for this dose now still counts for it (late after `overdueSince`).",
+          ),
+        pastOpenAt: isoDateTime()
+          .nullable()
+          .describe(
+            "The most recent past dose nobody answered, its window closed or not: due or overdue, or missed on today's local day. Can differ from `targetAt`, which names the dose to show. A take or skip control records this one, unless a coming dose is at most 60 minutes ahead and nearer; null when none is open behind now, then the next dose up to six hours ahead. Name it as `scheduledFor`.",
           ),
       })
       .describe(
@@ -1883,7 +1907,7 @@ export const repeatedIntakeEventResource = medicationIntakeEventResource
     alreadyTaken: z
       .boolean()
       .describe(
-        "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a take. Nothing was written and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia` say when and how. False on a fresh dose (201) and on an idempotency replay (200).",
+        "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia` say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves it. False on a fresh dose (201) and on an idempotency replay (200).",
       ),
   })
   .meta({ id: "RepeatedMedicationIntakeEvent" });
@@ -1994,9 +2018,9 @@ export const complianceDayBucket = z
       .number()
       .int()
       .describe(
-        "Doses the SCHEDULE expected that day, from the recurrence engine — not the count of logged rows. That distinction is the point of the field: counting rows made every window read ~100 % because each logged dose was both numerator and denominator.",
+        "Doses that were due that day and are decided: taken plus missed, from the dose ledger the medication card reads. A dose still open, one that is not due yet, a deliberate skip and a paused day do not count, and an extra dose does not fill in for a missed one.",
       ),
-    taken: z.number().int().describe("Doses actually taken that day."),
+    taken: z.number().int().describe("Of those, the doses taken."),
   })
   .meta({
     id: "MedicationComplianceDayBucket",
@@ -2321,5 +2345,5 @@ export const medicationComplianceAggregate = z
   .meta({
     id: "MedicationComplianceAggregate",
     description:
-      "One adherence figure for the whole account in the `ComplianceResult` shape, weighted by expected doses: `taken`, `skipped` and `missed` are summed across every medication with `applicable: true`, and `rate` is recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100, 100 when nothing was expected). Averaging the per-medication rates would let a weekly injection weigh as much as a three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block for a requested `days` is present when `days` was sent and is not 30.",
+      "One adherence figure for the whole account in the `ComplianceResult` shape, weighted by expected doses: `taken`, `skipped` and `missed` are summed across every medication with `applicable: true`, and `rate` is recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100; `scored` is false while nothing was due). Averaging the per-medication rates would let a weekly injection weigh as much as a three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block for a requested `days` is present when `days` was sent and is not 30.",
   });

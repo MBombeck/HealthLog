@@ -50,7 +50,7 @@ import { readsNewerNames } from "@/lib/http/newer-names";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { resolveModuleMap } from "@/lib/modules/gate";
-import { DERIVED_MODULE } from "../route";
+import { derivedModuleOf } from "../route";
 import { ownRecord } from "@/lib/own-key";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { scoreShortLabelOrNull } from "@/lib/scores/registry";
@@ -133,7 +133,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const { user, actor } = auth;
   // Same deterministic compute as the single route: no AI gate, and no
   // `insights` module gate (that module is the AI analysis opt-out). Per-metric
-  // module ownership still applies below through `DERIVED_MODULE`.
+  // module ownership still applies below through `derivedModuleOf`.
 
   // Per-caller limiter, same posture as the compliance routes: the cold
   // build fans out up to 24 rollup walks, so an unthrottled caller could
@@ -223,7 +223,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   });
 
   // v1.18.0 — module gate. A derived score native to a toggleable module
-  // (sleep / recovery, per DERIVED_MODULE — the SAME map the single route
+  // (sleep / recovery, per `derivedModuleOf`, the rule the single route
   // uses, so the two cannot drift) must not reach the client when that
   // module is disabled for the user. Resolved per request (NOT folded into
   // the SWR key) and applied to a NEW object so the cached map is never
@@ -245,8 +245,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const gatedMetrics = Object.fromEntries(
     Object.entries(map)
       .filter(([key]) => {
-        const metric = key.includes(":") ? key.slice(0, key.indexOf(":")) : key;
-        const mod = DERIVED_MODULE[metric as DerivedMetricId];
+        const [metric, type] = key.split(":");
+        const mod = derivedModuleOf(metric as DerivedMetricId, type);
         return !(mod && moduleMap[mod] === false);
       })
       .map(([key, entry]) => [

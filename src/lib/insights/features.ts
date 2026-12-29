@@ -3,10 +3,10 @@
  * Extracts aggregated health metrics from the database.
  * No raw timestamps or exact values are sent in aggregated mode.
  */
+import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
 import { ageInYears } from "@/lib/tz/date-only";
 import { prisma } from "@/lib/db";
-import { readDayValueReadings } from "@/lib/measurements/day-series-read";
 import { summarize } from "@/lib/analytics/trends";
 import type { DataPoint } from "@/lib/analytics/trends";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -66,6 +66,7 @@ import {
   type WeightTargetFeature,
 } from "@/lib/targets/weight-trend";
 import { bmiOf } from "@/lib/analytics/classifications";
+import { readActivityFeature } from "@/lib/insights/activity-feature";
 import { readMedicationFeatures } from "@/lib/insights/feature-medications";
 // The briefing read blocks and the signals-of-day builder moved to
 // sibling modules; re-exported so every existing call site keeps
@@ -682,9 +683,9 @@ export interface AggregatedFeatures {
     name: string;
     dose: string;
     category: string;
-    compliance7: number;
-    compliance30: number;
-    compliance90: number;
+    compliance7: number | null; // null while nothing was due
+    compliance30: number | null;
+    compliance90: number | null;
     streak: number;
     missedLast7: number;
   }>;
@@ -1274,10 +1275,9 @@ export async function extractFeatures(
         // One-sided ceiling with a hypotension floor (`bp-in-target.ts`).
         if (isBpReadingInTarget(sysVal, dia.value, bpTargets)) inTargetCount++;
       }
-      pctInTarget =
-        pairedCount > 0
-          ? Math.round((inTargetCount / pairedCount) * 100)
-          : null;
+      pctInTarget = isWindowSufficient(pairedCount)
+        ? Math.round((inTargetCount / pairedCount) * 100)
+        : null;
     }
 
     features.bloodPressure = {
@@ -1478,20 +1478,15 @@ export async function extractFeatures(
     };
   }
 
-  // Activity Steps, one canonical day total a day (`day-series.ts`)
-  const activityData = await readDayValueReadings(
+  const activity = await readActivityFeature(
     userId,
-    "ACTIVITY_STEPS",
     byType("ACTIVITY_STEPS"),
+    new Date(now),
+    historyFloor,
   );
-  if (activityData.length > 0) {
-    const summary = summarize(toDataPoints(activityData));
-    features.activity = {
-      avg7: summary.avg7,
-      avg30: summary.avg30,
-      latest: summary.latest,
-      coverage: computeCoverage(activityData, now),
-    };
+  if (activity) {
+    const { days, ...means } = activity;
+    features.activity = { ...means, coverage: computeCoverage(days, now) };
   }
 
   // Mood — see `readMoodFeature`.

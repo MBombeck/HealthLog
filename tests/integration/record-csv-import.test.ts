@@ -512,7 +512,7 @@ describe("medication CSV import of a course that already ended (#1215)", () => {
     const list = await buildMedicationsList(ENDED_USER, TZ);
     const meds = await prisma.medication.findMany({
       where: { userId: ENDED_USER },
-      include: { schedules: true },
+      include: { schedules: true, pauseEras: true },
     });
     expect(meds).toHaveLength(2);
     for (const med of meds) {

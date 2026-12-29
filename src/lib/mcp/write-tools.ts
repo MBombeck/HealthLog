@@ -46,6 +46,8 @@
  * The write surface is intentionally the smallest possible: a confirmed,
  * append-only log of a measurement or a mood the user reports themselves.
  */
+import { isModuleEnabled } from "@/lib/modules/gate";
+import { moduleForMeasurementType } from "@/lib/modules/measurement-scope";
 import { z } from "zod/v4";
 
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -163,6 +165,9 @@ function withWriteScope(tool: McpToolDefinition): McpToolDefinition {
   };
 }
 
+/** The answer to a write into a module the person switched off. */
+const MODULE_OFF = { written: false, error: "module_disabled" } as const;
+
 const WRITE_TOOL_DEFINITIONS: McpToolDefinition[] = [
   {
     name: "log_measurement",
@@ -212,6 +217,10 @@ const WRITE_TOOL_DEFINITIONS: McpToolDefinition[] = [
 
       if (!Number.isFinite(value)) {
         return { written: false, error: "invalid_number" };
+      }
+      const owner = moduleForMeasurementType(type);
+      if (owner && !(await isModuleEnabled(ctx.userId, owner))) {
+        return MODULE_OFF;
       }
 
       if (!confirm) {
@@ -326,6 +335,7 @@ const WRITE_TOOL_DEFINITIONS: McpToolDefinition[] = [
       if (!Number.isInteger(score) || score < 1 || score > 5) {
         return { written: false, error: "invalid_score" };
       }
+      if (!(await isModuleEnabled(ctx.userId, "mood"))) return MODULE_OFF;
 
       if (!confirm) {
         annotate({

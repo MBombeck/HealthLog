@@ -6,12 +6,20 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { userDayKey } from "@/lib/tz/format";
+import { holdsTake } from "./holds-take";
 
 /**
  * How far apart two different external dose records may sit and still be one
  * dose entered twice rather than two doses.
  */
 export const DOUBLE_ENTRY_TOLERANCE_MS = 60_000;
+
+/**
+ * How far an unscheduled external record may sit from a take recorded in
+ * HealthLog and still be that dose. Short on purpose: a dose swallowed here is
+ * worse than one shown twice.
+ */
+export const UNSCHEDULED_SAME_DOSE_MS = 5 * 60_000;
 
 /**
  * Is `held` (the take a slot already carries) a different dose from the
@@ -26,13 +34,14 @@ export const DOUBLE_ENTRY_TOLERANCE_MS = 60_000;
  *   - Nothing taken on the slot yet (pending, skipped): not another dose, the
  *     incoming take is the slot's dose.
  *   - The same external record: the same dose.
+ *   - A take the person recorded in HealthLog, not yet joined by an external
+ *     record. A record that names this slot as its scheduled time is this
+ *     slot's dose, however late. One without a scheduled time of its own is
+ *     another dose, unless it sits within {@link UNSCHEDULED_SAME_DOSE_MS} of
+ *     the take. One the server recorded on its own is replaced by either.
  *   - A take on a different local calendar day (the user's zone): another
  *     dose. A slot is one dose a day; the band only reaches across midnight
  *     so a late take still counts for its slot.
- *   - The same local day, and the held take was logged in HealthLog (no
- *     external record): the same dose. A tap at 08:00 and the same dose
- *     recorded in Health at 08:20 converge onto the slot, one dose and one
- *     stock consumption.
  *   - The same local day, two different external records: the record says
  *     which it is. One that names this slot as its scheduled time is the
  *     slot's dose, recorded again: editing a dose in Health replaces it with
@@ -44,7 +53,7 @@ export const DOUBLE_ENTRY_TOLERANCE_MS = 60_000;
  *     entered twice.
  */
 export function isAnotherDose(
-  held: { takenAt: Date | null; externalId: string | null },
+  held: Parameters<typeof holdsTake>[0] & { externalId: string | null },
   incoming: {
     takenAt: Date;
     externalId: string | null;
@@ -57,6 +66,10 @@ export function isAnotherDose(
   if (held.externalId !== null && held.externalId === incoming.externalId) {
     return false;
   }
+  const gap = Math.abs(held.takenAt.getTime() - incoming.takenAt.getTime());
+  if (held.externalId === null && holdsTake(held)) {
+    return !incoming.namesSlot && gap > UNSCHEDULED_SAME_DOSE_MS;
+  }
   if (
     userDayKey(held.takenAt, userTz) !== userDayKey(incoming.takenAt, userTz)
   ) {
@@ -64,8 +77,27 @@ export function isAnotherDose(
   }
   if (held.externalId === null || incoming.externalId === null) return false;
   if (incoming.namesSlot) return false;
-  const gap = Math.abs(held.takenAt.getTime() - incoming.takenAt.getTime());
   return gap > DOUBLE_ENTRY_TOLERANCE_MS;
+}
+
+/** The external dose record a slot is asked about. */
+export interface ExternalDose {
+  canonicalSlot: Date;
+  takenAt: Date;
+  externalId: string;
+  /** The scheduled time the incoming record carries, if any. */
+  scheduledFor: Date | null;
+  userTz: string;
+}
+
+/** {@link isAnotherDose} for one external record and its slot. */
+export function anotherDoseThan(dose: ExternalDose) {
+  const namesSlot =
+    dose.scheduledFor !== null &&
+    Math.abs(dose.scheduledFor.getTime() - dose.canonicalSlot.getTime()) <=
+      DOUBLE_ENTRY_TOLERANCE_MS;
+  return (held: Parameters<typeof isAnotherDose>[0]) =>
+    isAnotherDose(held, { ...dose, namesSlot }, dose.userTz);
 }
 
 /**
@@ -74,17 +106,13 @@ export function isAnotherDose(
  * caller records the incoming take as its own unscheduled dose instead of
  * converging onto the slot.
  */
-export async function slotHeldByAnotherDose(input: {
-  userId: string;
-  medicationId: string;
-  canonicalSlot: Date;
-  takenAt: Date;
-  externalId: string | null;
-  /** The scheduled time the incoming record carries, if any. */
-  scheduledFor: Date | null;
-  userTz: string;
-  client?: Pick<PrismaClient, "medicationIntakeEvent">;
-}): Promise<boolean> {
+export async function slotHeldByAnotherDose(
+  input: ExternalDose & {
+    userId: string;
+    medicationId: string;
+    client?: Pick<PrismaClient, "medicationIntakeEvent">;
+  },
+): Promise<boolean> {
   const client = input.client ?? defaultPrisma;
   const rows = await client.medicationIntakeEvent.findMany({
     where: {
@@ -94,21 +122,13 @@ export async function slotHeldByAnotherDose(input: {
       deletedAt: null,
       takenAt: { not: null },
     },
-    select: { takenAt: true, externalId: true },
+    select: {
+      takenAt: true,
+      externalId: true,
+      skipped: true,
+      autoMissed: true,
+      autoRecorded: true,
+    },
   });
-  const namesSlot =
-    input.scheduledFor !== null &&
-    Math.abs(input.scheduledFor.getTime() - input.canonicalSlot.getTime()) <=
-      DOUBLE_ENTRY_TOLERANCE_MS;
-  return rows.some((row) =>
-    isAnotherDose(
-      row,
-      {
-        takenAt: input.takenAt,
-        externalId: input.externalId,
-        namesSlot,
-      },
-      input.userTz,
-    ),
-  );
+  return rows.some(anotherDoseThan(input));
 }

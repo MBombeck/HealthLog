@@ -22,6 +22,9 @@ const invalidateUserInsights = vi.fn();
 const annotate = vi.fn();
 const getSelfContextTextForUser = vi.fn();
 
+vi.mock("@/lib/ai/coach/history-reach-read", () => ({
+  readCoachExclusions: async () => new Set(),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),

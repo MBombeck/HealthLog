@@ -14,7 +14,7 @@
  * Recording one is a take named for its slot at the slot's own time, through
  * the same attribution and slot write as `POST /api/medications/{id}/intake`,
  * so the result is exactly what taking each dose by hand would store. Stock
- * moves once per newly taken dose (`consumeForIntake`, exactly once per row
+ * moves once per newly taken dose (in the shared slot write, exactly once per row
  * by its stamp). A slot the run finds already taken writes nothing, which
  * makes a repeated run, or two at once, record each dose once.
  *
@@ -27,15 +27,15 @@ import type { SessionUser } from "@/lib/auth/session-user";
 import { annotate } from "@/lib/logging/context";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
-import { isInPauseEra } from "@/lib/medications/auto-take";
 import {
   dayKeyForScheduledFor,
   refreshDoseDay,
 } from "@/lib/medications/dose-day-refresh";
 import {
-  consumeForIntake,
+  loadOpenStock,
   resolveUnitsPerDose,
 } from "@/lib/medications/inventory/consumption";
+import { drawDose } from "@/lib/medications/inventory/draw";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import { writeIntake } from "@/lib/medications/record-intake/write";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -82,37 +82,28 @@ export function backfillRangeRefusal(
 
 /**
  * The open slots among ledger rows: a slot row (never an ad-hoc take) whose
- * time has come, that is neither taken nor skipped, and that lies in no pause
- * era. Pure.
+ * time has come and that is neither taken nor skipped. A paused slot is on
+ * no row: the ledger expects nothing there. Pure.
  */
 export function openBackfillSlots(
   rows: readonly DoseHistoryRow[],
-  input: {
-    now: Date;
-    pauseEras: readonly { pausedAt: Date; resumedAt: Date | null }[];
-  },
+  now: Date,
 ): Date[] {
   const out: Date[] = [];
   for (const row of rows) {
     if (row.kind !== "slot") continue;
-    if (row.at.getTime() > input.now.getTime()) continue;
-    const resolved = resolveLedgerSlot(row, input.now);
+    if (row.at.getTime() > now.getTime()) continue;
+    const resolved = resolveLedgerSlot(row, now);
     if (!resolved || !OPEN_STATES.has(resolved.state)) continue;
-    if (isInPauseEra(row.at, input.pauseEras, input.now)) continue;
     out.push(row.at);
   }
   return out.sort((a, b) => a.getTime() - b.getTime());
 }
 
-const BACKFILL_MEDICATION_INCLUDE = {
-  ...DOSE_LEDGER_MEDICATION_INCLUDE,
-  pauseEras: { select: { pausedAt: true, resumedAt: true } },
-} as const;
-
 export interface BackfillPlan {
   /** The open slots, oldest first. */
   slots: Date[];
-  /** Units the slots take from stock, capped at what is in stock; null without stock. */
+  /** Units the slots take from stock; null when they take none. */
   stockUnits: number | null;
 }
 
@@ -130,7 +121,7 @@ export async function planBackfill(input: {
   const { userId, userTz, medicationId, range, now } = input;
   const medication = await prisma.medication.findFirst({
     where: { id: medicationId, userId },
-    include: BACKFILL_MEDICATION_INCLUDE,
+    include: DOSE_LEDGER_MEDICATION_INCLUDE,
   });
   if (!medication) return null;
   if (medication.asNeeded) return { slots: [], stockUnits: null };
@@ -162,7 +153,7 @@ export async function planBackfill(input: {
           row.at.getTime() >= from.getTime() &&
           row.at.getTime() <= to.getTime(),
       ),
-      { now, pauseEras: medication.pauseEras },
+      now,
     ).filter((at) => !seen.has(at.getTime()));
     if (fresh.length === 0) break;
     for (const at of fresh) {
@@ -175,7 +166,10 @@ export async function planBackfill(input: {
   return { slots, stockUnits: await stockUnitsFor(medication, slots, userTz) };
 }
 
-/** What `slots` take from stock, capped at the stock on hand; null without any. */
+/**
+ * What `slots` take from stock, drawn the way recording them draws it (a pack
+ * registered after a dose gives it nothing); null when they take nothing.
+ */
 async function stockUnitsFor(
   medication: {
     id: string;
@@ -189,29 +183,24 @@ async function stockUnitsFor(
   userTz: string,
 ): Promise<number | null> {
   if (slots.length === 0) return null;
-  const stock = await prisma.medicationInventoryItem.aggregate({
-    where: {
-      userId: medication.userId,
-      medicationId: medication.id,
-      state: { in: ["ACTIVE", "IN_USE"] },
-      unitsRemaining: { gt: 0 },
-    },
-    _sum: { unitsRemaining: true },
-  });
-  const onHand = Number(stock._sum.unitsRemaining ?? 0);
-  if (!(onHand > 0)) return null;
-  const owed = slots.reduce(
-    (sum, at) =>
-      sum +
-      resolveUnitsPerDose({
+  const stock = await loadOpenStock(prisma, medication.userId, medication.id);
+  const nowMs = Date.now();
+  let units = 0;
+  for (const at of slots) {
+    const { stamp } = drawDose(stock, {
+      takenAt: at,
+      units: resolveUnitsPerDose({
         scheduledFor: at,
         timeZone: userTz,
         medicationUnitsPerDose: medication.unitsPerDose,
         schedules: medication.schedules,
       }),
-    0,
-  );
-  return Math.round(Math.min(owed, onHand) * 10_000) / 10_000;
+      timeZone: userTz,
+      nowMs,
+    });
+    for (const entry of stamp) units += entry.units;
+  }
+  return units > 0 ? Math.round(units * 10_000) / 10_000 : null;
 }
 
 /**
@@ -279,15 +268,6 @@ export async function recordBackfill(
     if (written.kind !== "written") {
       outcome.alreadyTaken += 1;
       continue;
-    }
-    if (written.consumedTransition) {
-      await consumeForIntake({
-        client: prisma,
-        userId: user.id,
-        medicationId: id,
-        eventId: written.event.id,
-        intakeAt: slot,
-      });
     }
     outcome.recorded += 1;
     outcome.slots.push(slot);

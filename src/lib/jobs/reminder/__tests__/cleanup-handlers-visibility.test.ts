@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   cleanupExpiredMeasurementTombstones: vi.fn(),
   cleanupExpiredMoodTombstones: vi.fn(),
   cleanupExpiredIntakeTombstones: vi.fn(),
+  cleanupExpiredReplacedOutcomes: vi.fn(),
   meta: {} as Record<string, unknown>,
   warnings: [] as string[],
 }));
@@ -33,6 +34,7 @@ vi.mock("@/lib/jobs/measurement-tombstone-cleanup", () => ({
   cleanupExpiredMeasurementTombstones: h.cleanupExpiredMeasurementTombstones,
   cleanupExpiredMoodTombstones: h.cleanupExpiredMoodTombstones,
   cleanupExpiredIntakeTombstones: h.cleanupExpiredIntakeTombstones,
+  cleanupExpiredReplacedOutcomes: h.cleanupExpiredReplacedOutcomes,
 }));
 vi.mock("../shared", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -72,6 +74,7 @@ beforeEach(() => {
   h.cleanupExpiredMeasurementTombstones.mockResolvedValue(TOMBSTONES_DRAINED);
   h.cleanupExpiredMoodTombstones.mockResolvedValue(TOMBSTONES_DRAINED);
   h.cleanupExpiredIntakeTombstones.mockResolvedValue(TOMBSTONES_DRAINED);
+  h.cleanupExpiredReplacedOutcomes.mockResolvedValue(TOMBSTONES_DRAINED);
 });
 
 describe("audit-log cleanup handler", () => {

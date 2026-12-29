@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   GLP1_DRUG_IDS,
   GLP1_DRUGS,
-  findDrugByBrand,
-  findDrugIdByBrand,
+  findGlp1Drug,
   routeForBrand,
   type Glp1DrugId,
 } from "@/lib/medications/glp1-knowledge";
@@ -231,57 +230,35 @@ describe("glp1-knowledge catalog", () => {
     });
   });
 
-  describe("findDrugByBrand", () => {
-    it("finds tirzepatide by Mounjaro and Zepbound", () => {
-      expect(findDrugByBrand("Mounjaro")?.inn).toBe("Tirzepatide");
-      expect(findDrugByBrand("Zepbound")?.inn).toBe("Tirzepatide");
+  describe("findGlp1Drug", () => {
+    it("reads the drug from the ways its name is typed", () => {
+      for (const [name, id, brand] of [
+        ["Mounjaro", "tirzepatide", "Mounjaro"],
+        ["  zepbound ", "tirzepatide", "Zepbound"],
+        ["Mounjaro KwikPen 5 mg", "tirzepatide", "Mounjaro"],
+        ["MOUNJARO_5MG", "tirzepatide", "Mounjaro"],
+        ["Tirzepatid", "tirzepatide", null],
+        ["Tirzepatide (compounded)", "tirzepatide", null],
+        ["Ozempic 0,5 mg", "semaglutide", "Ozempic"],
+        ["Semaglutyd", "semaglutide", null],
+        ["Bydureon BCise", "exenatide", "Bydureon"],
+      ] as const) {
+        expect(findGlp1Drug(name), name).toEqual({ id, brand });
+      }
     });
 
-    it("is case-insensitive", () => {
-      expect(findDrugByBrand("mounjaro")?.inn).toBe("Tirzepatide");
-      expect(findDrugByBrand("MOUNJARO")?.inn).toBe("Tirzepatide");
-    });
-
-    it("returns null for unknown brand", () => {
-      expect(findDrugByBrand("BogusName")).toBeNull();
-    });
-
-    it("trims whitespace", () => {
-      expect(findDrugByBrand("  Wegovy  ")?.inn).toBe("Semaglutide");
-    });
-  });
-
-  describe("findDrugIdByBrand", () => {
-    it("returns the drug id for a known brand", () => {
-      expect(findDrugIdByBrand("Mounjaro")).toBe("tirzepatide");
-      expect(findDrugIdByBrand("Ozempic")).toBe("semaglutide");
-      expect(findDrugIdByBrand("Saxenda")).toBe("liraglutide");
-    });
-
-    it("is case-insensitive on the brand argument", () => {
-      expect(findDrugIdByBrand("mounjaro")).toBe("tirzepatide");
-      expect(findDrugIdByBrand("OZEMPIC")).toBe("semaglutide");
-    });
-
-    it("returns null for an unknown brand", () => {
-      expect(findDrugIdByBrand("BogusName")).toBeNull();
-    });
-
-    it("returns null for empty input", () => {
-      expect(findDrugIdByBrand("")).toBeNull();
-      expect(findDrugIdByBrand("   ")).toBeNull();
-    });
-
-    it("trims surrounding whitespace before matching", () => {
-      expect(findDrugIdByBrand("  Wegovy  ")).toBe("semaglutide");
-    });
-
-    it("preserves the (id ↔ record) round-trip with findDrugByBrand", () => {
+    it("knows every catalog brand and ingredient", () => {
       for (const id of GLP1_DRUG_IDS) {
-        const record = GLP1_DRUGS[id];
-        const [firstBrand] = record.brands;
-        expect(findDrugIdByBrand(firstBrand)).toBe(id);
-        expect(findDrugByBrand(firstBrand)).toBe(record);
+        for (const brand of GLP1_DRUGS[id].brands) {
+          expect(findGlp1Drug(brand)).toEqual({ id, brand });
+        }
+        expect(findGlp1Drug(GLP1_DRUGS[id].inn)?.id).toBe(id);
+      }
+    });
+
+    it("answers null for another or an empty name", () => {
+      for (const name of ["BogusName", "Metformin", "", "   "]) {
+        expect(findGlp1Drug(name)).toBeNull();
       }
     });
   });

@@ -28,15 +28,13 @@ import {
   attributeIntakeToSlot,
   type SlotBand,
 } from "@/lib/medications/scheduling/attribution";
-import {
-  type BandMinterMedication,
-  type DoseWindowConfig,
-} from "@/lib/medications/scheduling/band-minter";
+import { type BandMinterMedication } from "@/lib/medications/scheduling/band-minter";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import {
   buildBandsForSchedulesWithEras,
   type ScheduleRevisionLike,
 } from "@/lib/medications/scheduling/schedule-eras";
+import { nearestAnchorBand } from "@/lib/medications/scheduling/dose-history";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
@@ -74,8 +72,6 @@ export interface AttributeTakenInput {
    * otherwise.
    */
   intakeInstants?: Date[];
-  /** Per-dose window override; defaults to `DOSE_WINDOW_DEFAULTS`. */
-  windowConfig?: DoseWindowConfig;
   /** Wall-clock reference; defaults to `takenAt`. Injectable for tests. */
   now?: Date;
 }
@@ -105,7 +101,6 @@ export function buildMedicationDayBands(input: {
   around: Date;
   lastIntakeAt?: Date | null;
   intakeInstants?: Date[];
-  windowConfig?: DoseWindowConfig;
   now?: Date;
 }): { bands: SlotBand[]; hasExpectedSlots: boolean } {
   const schedules = input.medication.schedules ?? [];
@@ -145,10 +140,8 @@ export function buildMedicationDayBands(input: {
     to: new Date(input.around.getTime() + ONE_DAY_MS),
   };
   const dayScaleReachDays =
-    (input.windowConfig?.weeklyOnTimeDays ??
-      DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays) +
-    (input.windowConfig?.weeklyOverdueDays ??
-      DOSE_WINDOW_DEFAULTS.weeklyOverdueDays) +
+    DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays +
+    DOSE_WINDOW_DEFAULTS.weeklyOverdueDays +
     1;
   const dayScaleRange = {
     from: new Date(input.around.getTime() - dayScaleReachDays * ONE_DAY_MS),
@@ -167,7 +160,6 @@ export function buildMedicationDayBands(input: {
       userTz: input.userTz,
       range,
       now: input.now ?? input.around,
-      windowConfig: input.windowConfig,
       intakeInstants: input.intakeInstants,
     });
   let groups = mintEras(minuteScaleRange);
@@ -201,7 +193,6 @@ export function attributeTakenToSlot(
     around: input.takenAt,
     lastIntakeAt: input.lastIntakeAt,
     intakeInstants: input.intakeInstants,
-    windowConfig: input.windowConfig,
     now: input.now ?? input.takenAt,
   });
 
@@ -220,21 +211,6 @@ export function attributeTakenToSlot(
   };
 }
 
-/**
- * Validate that `slotInstant` is a real scheduled slot of `medication` on its
- * own local day — the server-side guard behind the "diesem Slot zuordnen?"
- * late-take nudge. A client may pin an off-window take onto a chosen slot, but
- * only onto a slot the schedule actually mints (never an arbitrary instant).
- * Returns the canonical band anchor (which the caller writes as
- * `scheduledFor`) when the instant matches a band anchor within a minute, else
- * `null`.
- */
-export function resolveForcedSlotInstant(
-  input: ResolveForcedSlotBandInput,
-): Date | null {
-  return resolveForcedSlotBand(input)?.at ?? null;
-}
-
 export interface ResolveForcedSlotBandInput {
   medication: AttributeIntakeMedication;
   userTz: string;
@@ -242,14 +218,15 @@ export interface ResolveForcedSlotBandInput {
   slotInstant: Date;
   lastIntakeAt?: Date | null;
   intakeInstants?: Date[];
-  windowConfig?: DoseWindowConfig;
   now?: Date;
 }
 
 /**
- * The band of the real slot `slotInstant` names (its anchor within a minute),
- * or `null` when the instant is not a slot. The band carries the reach a take
- * still counts for the slot in (`earlyStart` to `overdueEnd`).
+ * The band of the real slot `slotInstant` names (its anchor within a minute,
+ * either pass of a repeated clock time), or `null` when the instant is not a
+ * slot: a client echoes the anchor it read, and its clock may drift. The band
+ * carries the reach a take still counts for the slot in (`earlyStart` to
+ * `overdueEnd`).
  */
 export function resolveForcedSlotBand(
   input: ResolveForcedSlotBandInput,
@@ -260,29 +237,9 @@ export function resolveForcedSlotBand(
     around: input.slotInstant,
     lastIntakeAt: input.lastIntakeAt,
     intakeInstants: input.intakeInstants,
-    windowConfig: input.windowConfig,
     now: input.now ?? input.slotInstant,
   });
   if (!hasExpectedSlots) return null;
 
-  const target = input.slotInstant.getTime();
-  let best: { band: SlotBand; dist: number } | null = null;
-  for (const band of bands) {
-    const dist = Math.abs(band.at.getTime() - target);
-    if (
-      dist <= ANCHOR_MATCH_EPSILON_MS &&
-      (best === null || dist < best.dist)
-    ) {
-      best = { band, dist };
-    }
-  }
-  return best?.band ?? null;
+  return nearestAnchorBand(input.slotInstant, bands);
 }
-
-/**
- * Sub-minute slop for matching a client-supplied force-attribute instant to a
- * real band anchor. The client echoes a slot anchor it read from the
- * dose-history / today endpoints; sub-minute iOS-vs-server drift must still
- * resolve, but an arbitrary off-slot instant must not.
- */
-const ANCHOR_MATCH_EPSILON_MS = 60_000;

@@ -48,6 +48,7 @@
       "nextDueAt": null,
       "remindersActive": false,
       "nextDueOverdue": false,
+      "lastTakenAt": null,
       "courseStatus": "CURRENT",
       "intakeActionable": true,
       "canEndCourse": true,

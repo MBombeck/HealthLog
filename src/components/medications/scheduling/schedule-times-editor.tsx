@@ -17,6 +17,7 @@
  * Calm, inset-grouped, AA. No card tint.
  */
 
+import { fieldShapeFamily } from "@/lib/medications/scheduling/cadence-family";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -49,18 +50,9 @@ interface ScheduleEdit {
   doseWindows: DoseWindowEntry[];
 }
 
-/**
- * Classify the cadence scale for the late-tail hint. A weekly / monthly
- * RRULE or any rolling interval is day-scale (the 4-day late rule); a
- * daily / multi-daily med is intraday (the ±1h / +3h minute bands).
- */
+/** Window scale of the late-tail hint: the server's own cadence family. */
 function scaleForSchedule(s: EditableSchedule): DoseWindowScale {
-  if (typeof s.rollingIntervalDays === "number" && s.rollingIntervalDays >= 2) {
-    return "dayScale";
-  }
-  const rrule = s.rrule ?? "";
-  if (/FREQ=(WEEKLY|MONTHLY|YEARLY)/.test(rrule)) return "dayScale";
-  return "intraday";
+  return fieldShapeFamily(s) === "weekly" ? "dayScale" : "intraday";
 }
 
 /** One schedule of the PUT body: the stored one with the edited times. */

@@ -21,7 +21,6 @@ import {
   type DoseWindowEntry,
   type RecurrenceContext,
   type ScheduleType,
-  occurrencesBetween,
 } from "@/lib/medications/scheduling/recurrence";
 import { hhmmToMinutes } from "@/lib/medications/scheduling/hhmm";
 
@@ -183,34 +182,6 @@ export function buildRecurrenceContext(input: {
     // v1.40 (#1024) — a medication: `startsOn` is a course start.
     rollingAnchor: "courseStart",
   };
-}
-
-/**
- * Does the schedule emit at least one occurrence somewhere in
- * `[todayStart, todayEnd]`? The reminder worker calls this once per
- * `(medication, schedule)` pair on each 15-minute tick — replaces the
- * legacy weekday-only filter (`recurrence.daysOfWeek.length > 0 &&
- * !recurrence.daysOfWeek.includes(todayDow)`) at
- * `src/lib/jobs/reminder-worker.ts:514`.
- *
- * Honours every cadence the canonical engine supports:
- *   - one-shot (only true on the medication's `startsOn` day)
- *   - rolling (true when `lastIntakeAt + N days` lands inside today)
- *   - RRULE (true when today is a matching weekday/monthday/etc.)
- *   - legacy `daysOfWeek` string (with `intervalWeeks > 1` honoured —
- *     the pre-v1.5 worker silently dropped this; v1.5 closes the bug)
- *   - `endsOn` cap (false after the course ends)
- *
- * Pure; no DB access. The caller threads `lastIntakeAt` and `userTz`
- * in via `buildRecurrenceContext`.
- */
-export function scheduleEmitsInWindow(
-  schedule: CanonicalSchedule,
-  ctx: RecurrenceContext,
-  windowStart: Date,
-  windowEnd: Date,
-): boolean {
-  return occurrencesBetween(schedule, windowStart, windowEnd, ctx).length > 0;
 }
 
 /**

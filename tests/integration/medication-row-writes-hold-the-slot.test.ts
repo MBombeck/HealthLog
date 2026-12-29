@@ -156,6 +156,7 @@ describe("writes by row id hold the slot", () => {
           ipAddress: null,
           originDeviceToken: null,
           takenVia: "WEB",
+          idempotencyKey: null,
         },
         { intakeId: morningRow.id, status },
       );

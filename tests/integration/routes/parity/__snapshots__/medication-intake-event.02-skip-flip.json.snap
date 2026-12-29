@@ -11,18 +11,13 @@
       "autoMissed": false,
       "autoRecorded": false,
       "attributionSource": "AUTO",
-      "takenVia": null,
+      "takenVia": "WEB",
       "source": "WEB",
       "idempotencyKey": null,
       "createdAt": "<createdAt>",
       "injectionSite": null,
       "doseTaken": null,
-      "inventoryConsumption": [
-        {
-          "units": 1,
-          "itemId": "<id:4>"
-        }
-      ],
+      "inventoryConsumption": null,
       "externalId": null,
       "updatedAt": "<updatedAt>",
       "syncVersion": "<syncVersion>",
@@ -300,7 +295,7 @@
         "autoMissed": false,
         "autoRecorded": false,
         "attributionSource": "AUTO",
-        "takenVia": null,
+        "takenVia": "WEB",
         "source": "WEB",
         "idempotencyKey": null,
         "createdAt": "<createdAt>",

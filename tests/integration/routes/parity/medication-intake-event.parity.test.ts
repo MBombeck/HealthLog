@@ -170,6 +170,7 @@ beforeAll(async () => {
       unitsTotal: 30,
       unitsRemaining: 30,
       purchasedAt: created,
+      createdAt: created,
     },
   });
   const oneShot = await makeMedication(

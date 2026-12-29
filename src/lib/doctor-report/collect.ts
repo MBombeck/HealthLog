@@ -93,6 +93,7 @@ import { reportBmi } from "./report-bmi";
 import {
   findReportIntakeEvents,
   findReportMedications,
+  reportLedgerDoses,
   reportPauseEras,
   reportWindowOf,
   stoppedMedications,
@@ -184,10 +185,9 @@ export async function collectDoctorReportData(
 
   const gate = resolveReportGate(selection, moduleMap);
 
-  // Types read BEFORE the output filter because something else is derived from
-  // them. Weight feeds the BMI figure and the GLP-1 weight delta; the raw
-  // glucose series feeds the clinical panel. Each derived block is gated by its
-  // own leaf, so keeping the rows here widens nothing that leaves the function.
+  // Types read BEFORE the output filter because something is derived from them:
+  // weight feeds the BMI and the GLP-1 weight delta, the raw glucose series the
+  // clinical panel. Each derived block is gated by its own leaf.
   const keepForDerived = new Set<MeasurementType>();
   if (gate.admits("BODY_MASS_INDEX") || gate.admits("GLP1_THERAPY")) {
     keepForDerived.add("WEIGHT");
@@ -375,10 +375,9 @@ export async function collectDoctorReportData(
   }
   Object.assign(stats, denseSummary.stats);
 
-  // Medication compliance through the dose-ledger authority — the same engine
-  // the detail page uses, not a raw-row tally. As-needed medications and
-  // those with intake tracking off (`expectsDoses`) are excluded: no expected
-  // dose, no fabricated 100 % on a clinical report. They stay on the list.
+  // Medication compliance through the detail page's own ledger. As-needed
+  // medications and ones with intake tracking off expect no dose
+  // (`expectsDoses`): no rate for them, but they stay on the list.
   // The last argument is now: a dose is missed once the clock has passed its
   // window, never because the report ends.
   const compliance = buildLedgerCompliance(
@@ -392,17 +391,15 @@ export async function collectDoctorReportData(
       createdAt: m.createdAt,
       schedules: m.schedules,
       scheduleRevisions: m.scheduleRevisions,
+      // The eras are complete: they hold a pause only the switch knows of.
+      active: true,
+      pausedAt: null,
       pauseEras: reportPauseEras(m, reportTz),
       courses: m.courses,
     })),
-    intakeEvents.map((e) => ({
-      medicationId: e.medicationId,
-      scheduledFor: e.scheduledFor,
-      takenAt: e.takenAt,
-      skipped: e.skipped,
-      autoMissed: e.autoMissed ?? false,
-      attributionSource: e.attributionSource ?? undefined,
-    })),
+    wantsIntakeEvents
+      ? await reportLedgerDoses(userId, medications, intakeEvents, start)
+      : [],
     reportTz,
     start,
     end,
@@ -597,6 +594,7 @@ export async function collectDoctorReportData(
           cycle: gate.admits("CYCLE"),
           sleep: gate.admits("SLEEP_DURATION"),
           illness: gate.admits("ILLNESS_EPISODES"),
+          medicationMarkers: gate.admits("MEDICATION_LIST"),
         })
       : Promise.resolve(null),
     gate.admits("VISITS")

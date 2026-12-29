@@ -13,8 +13,6 @@
  * readers. Mirrors `src/lib/dashboard/snapshot-read.ts` for the dashboard.
  */
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
-import { medicationWindow } from "@/lib/medications/course-window";
-import { loadAutoTakeRollingAnchors } from "@/lib/medications/auto-take";
 import { prisma } from "@/lib/db";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { resolveCourseFields } from "@/lib/medications/courses";
@@ -27,12 +25,8 @@ import {
   estimateUnitsRunwayDays,
 } from "@/lib/medications/supply-runway";
 import { serializeScheduleUnitsPerDose } from "@/lib/medications/schedule-units-dto";
-import {
-  computeDisplayDue,
-  OVERDUE_LOOKBACK_MS,
-  toResolvedSlotMark,
-  type ResolvedSlotMark,
-} from "@/lib/medications/scheduling/next-due";
+import { DOSE_LEDGER_MEDICATION_INCLUDE } from "@/lib/medications/dose-state/ledger";
+import { loadNextDoses } from "@/lib/medications/dose-state/next-dose";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import {
   cachedSwr,
@@ -41,15 +35,12 @@ import {
   type ServerCache,
 } from "@/lib/cache/server-cache";
 import {
-  dueSchedules,
   isRecordOnly,
   scheduleWireFields,
 } from "@/lib/medications/intake-tracking";
-import { liveEraStartsByMedication } from "@/lib/medications/scheduling/live-era";
 import { floorWhole } from "@/lib/medications/units-per-dose";
 import { resolveIntakeActionability } from "@/lib/medications/intake-actionable";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { withMedicationNote } from "@/lib/medications/medication-note";
 import { withLowStockTriggers } from "@/lib/medications/low-stock-trigger";
 import { offeredInjectionSites } from "@/lib/medications/injection-sites";
@@ -65,27 +56,10 @@ export async function buildMedicationsList(
     userTz,
   );
 
-  // The slots the user has already acted on near "now" (taken, skipped, or
-  // auto-missed), so the next-due search can skip them. The lookahead only
-  // needs the slots next to now, so the window ends two days past today; the
-  // 60s list cache covers the rest.
-  const resolvedWindowEnd = new Date(
-    todayEndUtc.getTime() + 2 * 24 * 60 * 60 * 1000,
-  );
-  // v1.16.4 — the open-overdue search reaches back as far as the widest
-  // band tail (weekly on-time + overdue), so the resolved-slot read must
-  // cover the same horizon or a long-resolved past slot would resurface
-  // as "overdue".
-  const resolvedWindowStart = new Date(
-    todayStartUtc.getTime() - OVERDUE_LOOKBACK_MS,
-  );
-
   const [
     medications,
     latestIntakes,
     todayEvents,
-    resolvedEvents,
-    eraFloors,
     usableStock,
     inventoryCounts,
     siteOwner,
@@ -94,7 +68,7 @@ export async function buildMedicationsList(
       where: { userId },
       // v1.43 — the ingredient count only, for `hasIngredients`.
       include: {
-        schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
+        ...DOSE_LEDGER_MEDICATION_INCLUDE,
         _count: { select: { ingredients: true } },
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -124,34 +98,6 @@ export async function buildMedicationsList(
         OR: [{ takenAt: { not: null } }, { skipped: true }],
       },
       _count: { id: true },
-    }),
-    prisma.medicationIntakeEvent.findMany({
-      where: {
-        userId,
-        deletedAt: null,
-        scheduledFor: { gte: resolvedWindowStart, lte: resolvedWindowEnd },
-        OR: [
-          { takenAt: { not: null } },
-          { skipped: true },
-          { autoMissed: true },
-        ],
-      },
-      // v1.16.9 — `takenAt` rides along so the ad-hoc shape
-      // (`scheduledFor === takenAt`) is detectable: such a row must not
-      // ±6h-resolve a DIFFERENT slot (a 14:30 ad-hoc take hid tonight's
-      // genuinely-due 20:00 dose).
-      select: { medicationId: true, scheduledFor: true, takenAt: true },
-    }),
-    // v1.16.4 — current-era floor per medication: the newest revision's
-    // `validUntil` is where the LIVE schedule rows became valid. The
-    // open-overdue search mints from the live rows, so it must not reach
-    // past this boundary into a previous era's cadence.
-    prisma.medicationScheduleRevision.groupBy({
-      by: ["medicationId"],
-      // Superseded rows are audit records — a correction may have
-      // shortened the era, so the boundary reads only active rows.
-      where: { medication: { userId }, supersededByRevisionId: null },
-      _max: { validUntil: true },
     }),
     // v1.16.10 — usable stock per medication (one batched aggregate,
     // not per-row): the sum of `unitsRemaining` over ACTIVE / IN_USE
@@ -183,27 +129,11 @@ export async function buildMedicationsList(
     }),
   ]);
 
-  const resolvedSlotsByMedId = new Map<string, ResolvedSlotMark[]>();
-  for (const e of resolvedEvents) {
-    const mark = toResolvedSlotMark(e);
-    const list = resolvedSlotsByMedId.get(e.medicationId);
-    if (list) list.push(mark);
-    else resolvedSlotsByMedId.set(e.medicationId, [mark]);
-  }
-
-  // The live era start per medication (see `live-era.ts`).
-  const eraStartByMedId = liveEraStartsByMedication(eraFloors);
-
   const lastTakenAtByMedicationId = Object.fromEntries(
     latestIntakes.map((entry) => [
       entry.medicationId,
       entry._max.takenAt ? entry._max.takenAt.toISOString() : null,
     ]),
-  );
-  // v1.7.0 — Date-typed last-intake map for the engine
-  // (rolling cadences re-anchor on it). Same groupBy as the ISO map.
-  const lastTakenAtDateByMedicationId = Object.fromEntries(
-    latestIntakes.map((entry) => [entry.medicationId, entry._max.takenAt]),
   );
   const todayEventCountByMedId = Object.fromEntries(
     todayEvents.map(
@@ -238,43 +168,10 @@ export async function buildMedicationsList(
   const now = new Date();
   // v1.40 (#1024) — every medication's courses, two queries for the list.
   const courseFieldsByMed = await resolveCourseFields(medications, now, userTz);
-  // v1.42.2 — a rolling cadence under auto-take stands where the auto-take
-  // job will record next, so the card shows that slot (see `auto-take.ts`).
-  const engineLastIntakeAt = await loadAutoTakeRollingAnchors(prisma, {
-    userId,
-    medicationIds: medications.filter((m) => m.autoMarkTaken).map((m) => m.id),
-    now,
-    userTz,
-    lastIntakeAt: (id) => lastTakenAtDateByMedicationId[id] ?? null,
-  });
+  const nextDoses = await loadNextDoses({ userId, userTz, now, medications });
 
   return medications.map((m) => {
-    // v1.39.1 (#1033) — intake tracking off: the stored rows are a record,
-    // not a dose plan. Nothing is due and no runway derives from them.
-    const liveSchedules = dueSchedules(m);
-    // v1.16.4 — an OPEN passed slot (anchor passed, catch-up band open,
-    // unresolved) surfaces FIRST, else the future next-due. `nextDueOverdue`
-    // is the resolver's `isDoseOverdue` on it: past the on-time window.
-    const display = computeDisplayDue({
-      medication: {
-        id: m.id,
-        ...medicationWindow(m),
-        oneShot: m.oneShot,
-        createdAt: m.createdAt,
-      },
-      schedules: liveSchedules,
-      now,
-      userTz,
-      lastIntakeAt: engineLastIntakeAt(m.id),
-      resolvedSlots: resolvedSlotsByMedId.get(m.id) ?? [],
-      eraStart: eraStartByMedId.get(m.id) ?? null,
-    });
-    const displaySchedule =
-      display?.scheduleId === undefined
-        ? null
-        : (liveSchedules.find(
-            (schedule) => schedule.id === display.scheduleId,
-          ) ?? null);
+    const next = nextDoses.get(m.id) ?? null;
     // A prior-day rolling occurrence can remain the one authoritative
     // actionable dose while today's same HH:mm window has already passed.
     // The client window reducer uses this count to decide whether a passed
@@ -282,12 +179,13 @@ export async function buildMedicationsList(
     // window here so GLP-1/take-all keep the server's prior scheduledFor
     // instead of rebinding it onto today's date. Other sibling windows remain
     // uncovered because the adjustment is only +1.
-    // A display slot before today is always an open one, due or overdue.
+    // A next dose before today is always an open one, due or overdue.
     const carriesPriorRollingOccurrence =
-      display !== null &&
-      display.at.getTime() < todayStartUtc.getTime() &&
-      displaySchedule?.rollingIntervalDays !== null &&
-      displaySchedule?.rollingIntervalDays !== undefined;
+      next !== null &&
+      next.slotInstant.getTime() < todayStartUtc.getTime() &&
+      m.schedules.some(
+        (s) => s.id === next.scheduleId && s.rollingIntervalDays !== null,
+      );
     // v1.16.10 — dose-derived stock for the table view. NULL when the
     // medication has no inventory items at all (tracking off); 0 when
     // tracking is on but every container is used up / expired.
@@ -325,7 +223,14 @@ export async function buildMedicationsList(
             liveSchedulesDto,
             Number(m.unitsPerDose),
           );
-    const { _count: counts, ...row } = m;
+    const {
+      _count: counts,
+      // What the next dose is computed from; no wire fields.
+      scheduleRevisions: _revisions,
+      courses: _courses,
+      pauseEras: _pauseEras,
+      ...row
+    } = m;
     return {
       // The row with its sealed note swapped for the decrypted `note`
       // (#1371); the ciphertext column never reaches the wire or the cache.
@@ -363,11 +268,11 @@ export async function buildMedicationsList(
       todayEventCount:
         (todayEventCountByMedId[m.id] ?? 0) +
         (carriesPriorRollingOccurrence ? 1 : 0),
-      nextDueAt: display ? display.at.toISOString() : null,
+      nextDueAt: next?.slotInstant.toISOString() ?? null,
       // v1.42.2 — the server's own reminder decision, published resolved.
       remindersActive: sendsMedicationReminders(m, { now, timeZone: userTz }),
-      nextDueOverdue: display?.overdue ?? false,
-      nextDueScheduleId: display?.scheduleId ?? null,
+      nextDueOverdue: next?.state === "overdue",
+      nextDueScheduleId: next?.scheduleId ?? null,
       // v1.39.4 (#1040) — whether the card offers taken / skip today, and
       // the course position it derives from. Resolved here so no client
       // re-derives the calendar-day rule.

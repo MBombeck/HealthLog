@@ -25,10 +25,22 @@ describe("isAnotherDose", () => {
     namesSlot,
   });
 
+  const held = (
+    row: { takenAt: Date | null; externalId?: string | null } & {
+      autoRecorded?: boolean;
+    },
+  ) => ({
+    skipped: false,
+    autoMissed: false,
+    autoRecorded: false,
+    externalId: null,
+    ...row,
+  });
+
   it("a slot with nothing taken is never held by another dose", () => {
     expect(
       isAnotherDose(
-        { takenAt: null, externalId: null },
+        held({ takenAt: null, externalId: null }),
         external("hk-2", 600),
         TZ,
       ),
@@ -38,37 +50,60 @@ describe("isAnotherDose", () => {
   it("the same external record is the same dose", () => {
     expect(
       isAnotherDose(
-        { takenAt: t0, externalId: "hk-1" },
+        held({ takenAt: t0, externalId: "hk-1" }),
         external("hk-1", 600),
         TZ,
       ),
     ).toBe(false);
   });
 
-  it("a take on another local day is another dose, whoever recorded either", () => {
+  it("a take of another local day in Apple Health is another dose", () => {
     // 22:00 and 00:30 the next morning in Berlin: an hour and a half apart,
     // two calendar days.
-    for (const held of [
-      { takenAt: t0, externalId: "hk-1" },
-      { takenAt: t0, externalId: null },
-    ]) {
-      expect(isAnotherDose(held, external("hk-2", 150, true), TZ)).toBe(true);
-      expect(isAnotherDose(held, external("hk-2", 24 * 60 + 22), TZ)).toBe(
-        true,
-      );
+    const row = held({ takenAt: t0, externalId: "hk-1" });
+    expect(isAnotherDose(row, external("hk-2", 150, true), TZ)).toBe(true);
+    expect(isAnotherDose(row, external("hk-2", 24 * 60 + 22), TZ)).toBe(true);
+  });
+
+  // A dose swallowed is worse than one shown twice.
+  it.each([
+    [0, false],
+    [5, false],
+    [-5, false],
+    [6, true],
+    [-6, true],
+    [90, true],
+  ])(
+    "an unscheduled record %i minutes off a take in HealthLog: another dose %s",
+    (minutes, another) => {
+      expect(
+        isAnotherDose(held({ takenAt: t0 }), external("hk-2", minutes), TZ),
+      ).toBe(another);
+    },
+  );
+
+  it("a record that names the slot is the dose taken in HealthLog, however late", () => {
+    for (const minutes of [20, 300, 150 + 24 * 60]) {
+      expect(
+        isAnotherDose(
+          held({ takenAt: t0 }),
+          external("hk-2", minutes, true),
+          TZ,
+        ),
+      ).toBe(false);
     }
   });
 
-  it("a take logged in HealthLog converges with an external record of the same day", () => {
-    const held = { takenAt: t0, externalId: null };
-    expect(isAnotherDose(held, external("hk-2", 20), TZ)).toBe(false);
-    expect(isAnotherDose(held, external("hk-2", -90), TZ)).toBe(false);
+  it("a take the server recorded on its own gives way on its day", () => {
+    const auto = held({ takenAt: t0, autoRecorded: true });
+    expect(isAnotherDose(auto, external("hk-2", 90), TZ)).toBe(false);
+    expect(isAnotherDose(auto, external("hk-2", 150), TZ)).toBe(true);
   });
 
   it("a new record that names the slot is the slot's dose recorded again (an edit in Health)", () => {
     expect(
       isAnotherDose(
-        { takenAt: t0, externalId: "hk-1" },
+        held({ takenAt: t0, externalId: "hk-1" }),
         external("hk-1-edited", 30, true),
         TZ,
       ),
@@ -76,11 +111,11 @@ describe("isAnotherDose", () => {
   });
 
   it("an unscheduled record of the same day is another dose beyond a double entry", () => {
-    const held = { takenAt: t0, externalId: "hk-1" };
-    expect(isAnotherDose(held, external("hk-2", 30), TZ)).toBe(true);
+    const row = held({ takenAt: t0, externalId: "hk-1" });
+    expect(isAnotherDose(row, external("hk-2", 30), TZ)).toBe(true);
     expect(
       isAnotherDose(
-        held,
+        row,
         {
           takenAt: new Date(t0.getTime() + DOUBLE_ENTRY_TOLERANCE_MS),
           externalId: "hk-2",

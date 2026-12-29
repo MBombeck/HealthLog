@@ -4,7 +4,7 @@ import {
   GLP1_DRUG_IDS,
   type Glp1DrugId,
 } from "@/lib/medications/glp1-knowledge";
-import { computeOneCompartment, shotPhaseAt } from "@/lib/medications/glp1-pk";
+import { computeOneCompartment } from "@/lib/medications/glp1-pk";
 
 const ASOF = new Date("2026-05-14T12:00:00Z");
 
@@ -131,26 +131,6 @@ describe("computeOneCompartment", () => {
     }
     expect(localMax).toBeGreaterThanOrEqual(1);
     expect(localMin).toBeGreaterThanOrEqual(1);
-  });
-});
-
-describe("shotPhaseAt", () => {
-  it("returns 'none' when no doses are logged", () => {
-    expect(shotPhaseAt("tirzepatide", [], ASOF)).toBe("none");
-  });
-
-  it("classifies the moments after a fresh dose as 'rising'", () => {
-    // Tirzepatide Tmax ≈ 24 h; sampling at 6 h post-dose is well
-    // before the peak, so the curve must still be rising.
-    const doses = [{ takenAt: hoursBefore(ASOF, 6), doseMg: 5 }];
-    expect(shotPhaseAt("tirzepatide", doses, ASOF)).toBe("rising");
-  });
-
-  it("classifies the long tail of a single dose as 'fading'", () => {
-    // 10 days post-dose with tirzepatide t½ ≈ 5 d → well past
-    // peak, monotonically decaying.
-    const doses = [{ takenAt: hoursBefore(ASOF, 10 * 24), doseMg: 5 }];
-    expect(shotPhaseAt("tirzepatide", doses, ASOF)).toBe("fading");
   });
 });
 

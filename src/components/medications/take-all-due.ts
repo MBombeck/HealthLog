@@ -6,8 +6,8 @@
  *
  * Due-set derivation reads the SAME server-resolved open dose a single card
  * reads (`complianceDisplay.currentDose`, through `dose-state/pill.ts`), and
- * records the slot the card's own take button would record
- * (`cardDisplayedSlot`), so the set the dialog lists is, by construction,
+ * records the dose the card shows (`cardDisplayedSlot`), never an earlier
+ * missed one the card's own button may name, so the set the dialog lists is, by construction,
  * the set of cards currently showing a due / overdue / missed state. No new
  * endpoint: the list payload and the batched compliance rows the page
  * already holds carry every input.

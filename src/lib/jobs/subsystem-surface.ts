@@ -73,7 +73,7 @@ const subsystemSurface = {
   "rollup-full-backfill": { audience: "system" },
   "mood-rollup-recompute": { audience: "system" },
   "mood-rollup-full-backfill": { audience: "system" },
-  "step-consolidation-repair": { audience: "system" },
+  "removed-record-repair": { audience: "system" },
   "cumulative-pr-rederive": { audience: "system" },
   "supplement-nutrient-recompute": { audience: "system" },
   "mean-consolidation": { audience: "system" },

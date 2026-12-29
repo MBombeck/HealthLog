@@ -18,6 +18,9 @@ const resolveProviderChain = vi.fn();
 const runRawCompletionWithFallback = vi.fn();
 const extractFeatures = vi.fn();
 
+vi.mock("@/lib/ai/coach/history-reach-read", () => ({
+  readCoachExclusions: async () => new Set(),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     // The briefing path now reserves against the day's token ledger before

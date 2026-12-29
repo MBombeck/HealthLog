@@ -162,6 +162,14 @@ export const listIntakeEventsSchema = z.object({
     .default("all"),
 });
 
+/** The row version a write is based on; readable or refused, never ignored. */
+const expectedSyncVersionSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(999_999_999)
+  .optional();
+
 /**
  * v1.15.19 — `takenAt` plausibility bounds on the edit path.
  * A date typo on an intake edit could park `takenAt` a month before its
@@ -205,6 +213,9 @@ export const updateIntakeEventSchema = z
       .describe(
         "Set the injection site of this dose, or `null` to clear it. Absent keeps it. A site is accepted only on a dose that is taken after the edit, of an INJECTION medication with site tracking on, and inside the medication's effective allowed set (its allowed sites minus the account-wide exclusions); anything else answers 422 `medications.intake.injection_site.disallowed`. Clearing is always allowed.",
       ),
+    expectedSyncVersion: expectedSyncVersionSchema.describe(
+      "Since v1.51.0. The row's `syncVersion` this edit is based on, the same precondition the undo sends on `DELETE /api/medications/{id}/intake/{eventId}`: when somebody changed the dose since, 409 `medications.intake.changedSinceSeen` and nothing is written. Compared under the lock the write takes, also when the dose moves to another slot. Absent means unchecked.",
+    ),
   })
   .meta({
     id: "UpdateMedicationIntakeEventRequest",
@@ -297,6 +308,9 @@ export const intakeStatusUpdateSchema = z.object({
     .describe(
       "Pins a late take onto a named real slot of the medication instead of letting dose-window membership decide. Must BE one of that medication's slots — anything else is refused rather than approximated. Ignored for a skip or snooze.",
     ),
+  expectedSyncVersion: expectedSyncVersionSchema.describe(
+    "Since v1.51.0. The row's `syncVersion` the client saw. When somebody changed the dose since: 409 `medications.intake.changedSinceSeen`, nothing written. A skip that names the version of a recorded take replaces it; without it a skip leaves the take alone (`alreadyTaken`). Not applied to a snooze, which writes the medication.",
+  ),
 });
 
 export type IntakeAggregateQueryInput = z.infer<

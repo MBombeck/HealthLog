@@ -11,6 +11,9 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("@/lib/modules/gate", () => ({
+  resolveModuleMap: async () => ({}),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: { measurementReminder: { findMany: vi.fn() } },
 }));

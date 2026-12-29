@@ -11,7 +11,7 @@
  *
  * Inputs (read-only):
  *   - Drug id resolved from the medication name (catalog lookup via
- *     `findDrugByBrand`); falls back to a gated message when the
+ *     `findGlp1Drug`); falls back to a gated message when the
  *     medication isn't in the GLP-1 catalog.
  *   - Intake events from `GET /api/medications/[id]/intake` — only
  *     non-skipped events with a `takenAt` contribute.
@@ -55,7 +55,7 @@ import {
   type DoseEvent,
 } from "@/lib/medications/glp1-pk";
 import {
-  findDrugIdByBrand,
+  findGlp1Drug,
   GLP1_DRUGS,
   type Glp1DrugId,
 } from "@/lib/medications/glp1-knowledge";
@@ -167,11 +167,8 @@ export interface DrugLevelChartProps {
 export function DrugLevelChart({ medication, asOf }: DrugLevelChartProps) {
   const { t } = useTranslations();
 
-  // Resolve the catalog key via the shared helper. v1.4.25 Fix-N
-  // hoisted `findDrugIdByBrand` so this chart and the titration route
-  // share one implementation.
   const drugId: Glp1DrugId | null = useMemo(
-    () => findDrugIdByBrand(medication.name),
+    () => findGlp1Drug(medication.name)?.id ?? null,
     [medication.name],
   );
 

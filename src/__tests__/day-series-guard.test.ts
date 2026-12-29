@@ -33,7 +33,7 @@ const DAY_VALUE_READERS = [
   "lib/insights/mood-crosstab.ts",
   "lib/ai/coach/snapshot-prelude.ts",
   "lib/doctor-report/collect.ts",
-  "lib/insights/features.ts",
+  "lib/insights/activity-feature.ts",
 ] as const;
 
 /**

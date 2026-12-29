@@ -19,7 +19,7 @@
  *
  * Pure; server and tests alike.
  */
-import { findDrugIdByBrand } from "@/lib/medications/glp1-knowledge";
+import { findGlp1Drug } from "@/lib/medications/glp1-knowledge";
 import { resolveMedicationTargets } from "@/lib/medications/med-target-map";
 
 /** Words that name medication use in general, in the shipped languages. */
@@ -196,7 +196,7 @@ export function healthTermKind(text: string): HealthTermKind | null {
   if (tokens.length === 0) return null;
   for (const token of tokens) {
     if (MEDICATION_SET.has(token)) return "medication";
-    if (token.length >= 4 && findDrugIdByBrand(token) !== null) {
+    if (token.length >= 4 && findGlp1Drug(token) !== null) {
       return "medication";
     }
   }

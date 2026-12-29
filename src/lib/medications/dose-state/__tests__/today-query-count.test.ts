@@ -39,7 +39,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { resolveDosesAt, resolveDosesByRow } from "../today";
+import { resolveDosesByRow } from "../today";
 
 function medicationsOf(count: number) {
   return Array.from({ length: count }, (_, i) => ({
@@ -83,26 +83,6 @@ describe("dose state of many medications", () => {
       expect(calls.length).toBe(3);
       expect(wave).toBe(2);
       expect(calls.some((c) => c.op === "intake.findFirst")).toBe(false);
-    },
-  );
-
-  it.each([5, 15, 30])(
-    "resolveDosesAt reads %i medications in three queries and two waves",
-    async (count) => {
-      medications = medicationsOf(count);
-      await resolveDosesAt({
-        userId: "user-1",
-        userTz: "Europe/Berlin",
-        at: new Map(
-          medications.map((m, i) => [
-            (m as { id: string }).id,
-            new Date(now.getTime() + i * 60_000),
-          ]),
-        ),
-        now,
-      });
-      expect(calls.length).toBe(3);
-      expect(wave).toBe(2);
     },
   );
 });

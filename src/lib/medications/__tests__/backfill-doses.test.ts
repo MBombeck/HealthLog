@@ -13,6 +13,7 @@ const NOW = new Date("2026-11-21T10:00:00.000Z");
 let medication: Record<string, unknown> | null = null;
 let intakes: Array<Record<string, unknown>> = [];
 let stockOnHand: number | null = null;
+let stockSince = new Date("2026-09-01T00:00:00Z");
 
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -22,9 +23,23 @@ vi.mock("@/lib/db", () => ({
       findFirst: vi.fn(async () => null),
     },
     medicationInventoryItem: {
-      aggregate: vi.fn(async () => ({
-        _sum: { unitsRemaining: stockOnHand },
-      })),
+      findMany: vi.fn(async (args: { where: { state: string } }) =>
+        args.where.state === "ACTIVE" && stockOnHand !== null
+          ? [
+              {
+                id: "pack-1",
+                state: "ACTIVE",
+                containerType: "OTHER",
+                unitsTotal: stockOnHand,
+                unitsRemaining: stockOnHand,
+                firstUseAt: null,
+                printedExpiry: null,
+                expiresAt: null,
+                createdAt: stockSince,
+              },
+            ]
+          : [],
+      ),
     },
   },
 }));
@@ -102,6 +117,7 @@ beforeEach(() => {
   medication = null;
   intakes = [];
   stockOnHand = null;
+  stockSince = new Date("2026-09-01T00:00:00Z");
 });
 
 describe("backfillRangeRefusal", () => {
@@ -285,5 +301,14 @@ describe("planBackfill", () => {
     expect((await plan("2026-11-15", "2026-11-21"))!.stockUnits).toBe(5);
     stockOnHand = null;
     expect((await plan("2026-11-15", "2026-11-21"))!.stockUnits).toBeNull();
+  });
+
+  it("counts only the doses from the day the pack was registered", async () => {
+    medication = med({ unitsPerDose: 2 });
+    stockOnHand = 100;
+    // Entered in the evening of the 20th: that day's dose and the next one.
+    stockSince = new Date("2026-11-20T19:00:00Z");
+    expect((await plan("2026-11-15", "2026-11-21"))!.stockUnits).toBe(4);
+    expect((await plan("2026-11-15", "2026-11-19"))!.stockUnits).toBeNull();
   });
 });

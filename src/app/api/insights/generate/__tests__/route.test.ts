@@ -15,6 +15,9 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 
 // Mocks must be hoisted before importing the route.
+vi.mock("@/lib/ai/coach/history-reach-read", () => ({
+  readCoachExclusions: async () => new Set(),
+}));
 vi.mock("@/lib/api-handler", () => ({
   apiHandler: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
   requireAuth: vi.fn(async () => ({

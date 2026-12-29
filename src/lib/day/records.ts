@@ -650,7 +650,7 @@ async function vaccinationsPart(frame: DayFrame): Promise<SectionPart> {
   };
 }
 
-/* ─── check-ups, documents ────────────────────────────────────────────────── */
+/* ─── documents ───────────────────────────────────────────────────────────── */
 
 async function documentsPart(frame: DayFrame): Promise<SectionPart> {
   // A document's date is a calendar date stored at noon UTC (older rows at
