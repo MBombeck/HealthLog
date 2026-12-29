@@ -14,6 +14,8 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { SERVER_FEATURES, SERVER_FEATURE_DOCS } from "@/lib/server-features";
+
 import { readSourceText, walkSourceFiles } from "./helpers/source-files";
 
 const INSERT = /\.(?:create|createMany|createManyAndReturn)\(/;
@@ -80,5 +82,48 @@ describe("a POST that inserts a row handles its own repeat", () => {
         .filter((route) => !unprotected.includes(route))
         .sort(),
     ).toEqual([]);
+  });
+});
+
+/**
+ * The iPhone app retries these creates only when `mutations.create-retry` is
+ * in `features`, and it asks for nothing else. A route that stopped reading
+ * the key while the feature is still published would be written twice again.
+ */
+describe("mutations.create-retry keeps its promise", () => {
+  const REPLAYS = [
+    "coach/reminders",
+    "coach/suggested-actions",
+    "environment/travel",
+    "managed-profiles",
+    "measurement-reminders/{id}/complete",
+    "measurement-reminders/{id}/satisfy",
+    "measurement-reminders/{id}/skip",
+    "mood/tags/custom",
+    "mood/tags/groups",
+    "seizures/types",
+  ];
+  /** The answer holds a secret: the repeat is refused, not replayed. */
+  const REFUSES = ["mcp/tokens", "share-links"];
+
+  const source = (route: string) =>
+    readSourceText(`${root}/${route.replace("{id}", "[id]")}/route.ts`);
+
+  it("is published and names exactly these routes", () => {
+    expect(SERVER_FEATURES).toContain("mutations.create-retry");
+    const named = [
+      ...SERVER_FEATURE_DOCS["mutations.create-retry"].matchAll(
+        /POST \/api\/([a-z/{}-]+)/g,
+      ),
+    ].map((match) => match[1]);
+    expect(named.sort()).toEqual([...REPLAYS, ...REFUSES].sort());
+  });
+
+  it.each([...REPLAYS, ...REFUSES])("POST /api/%s reads the key", (route) => {
+    expect(source(route)).toMatch(WRAPPED_POST);
+  });
+
+  it.each(REFUSES)("POST /api/%s creates once per key", (route) => {
+    expect(source(route)).toMatch(/\bcreateOncePerKey\(/);
   });
 });

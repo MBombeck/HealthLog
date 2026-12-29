@@ -80,12 +80,17 @@ describe.each(CREDENTIALS)("POST $route", ({ route, handler, ...c }) => {
   async function client() {
     const user = await makeUser();
     const auth = await makeToken(user);
-    const send = (key: string | null = KEY, body: unknown = c.body) =>
+    const send = (
+      key: string | null = KEY,
+      body: unknown = c.body,
+      contract?: { skip: string },
+    ) =>
       callRoute<{ token: string }>(handler, {
         method: "POST",
         route,
         body,
         auth,
+        contract,
         headers: {
           "accept-language": "de",
           ...(key === null ? {} : { "idempotency-key": key }),
@@ -164,7 +169,10 @@ describe.each(CREDENTIALS)("POST $route", ({ route, handler, ...c }) => {
   it("creates under the same key after a failure that created nothing", async () => {
     const { send, ids } = await client();
     vi.mocked(resolveServerLocale).mockRejectedValueOnce(new Error("down"));
-    expect((await send()).status).toBe(500);
+    const failed = await send(KEY, c.body, {
+      skip: "a 500 is not part of the published contract",
+    });
+    expect(failed.status).toBe(500);
     expect(await ids()).toEqual([]);
 
     expect((await send()).status).toBe(201);
@@ -189,13 +197,14 @@ describe.each(CREDENTIALS)("POST $route", ({ route, handler, ...c }) => {
 
   it("creates for a new key, a different body and no key", async () => {
     const { send, ids } = await client();
-    for (const args of [
+    const requests: Parameters<typeof send>[] = [
       [KEY],
       [`${KEY}-next`],
       [KEY, c.other],
       [null],
       [null],
-    ] as const) {
+    ];
+    for (const args of requests) {
       expect((await send(...args)).status).toBe(201);
     }
     expect(await ids()).toHaveLength(5);
