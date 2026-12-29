@@ -205,7 +205,7 @@ describe("an undo with the version a read returned", () => {
     ).toMatchObject({ status: 200 });
   });
 
-  it("the ingest hook answers the version and the key the take was sent with", async () => {
+  it("the ingest hook answers a full token the version and the key the take was sent with", async () => {
     const { user, medId } = await setup();
     const { hashToken } = await import("@/lib/auth/hmac");
     const raw = `hlk_undover_${"0".repeat(48)}`;
@@ -214,7 +214,8 @@ describe("an undo with the version a read returned", () => {
         userId: user.id,
         name: "pill box",
         tokenHash: hashToken(raw),
-        permissions: ["medication:ingest", `medication:${medId}:ingest`],
+        // A token that may only record doses is told no version and undoes none.
+        permissions: ["*"],
       },
     });
     const { POST } = await import("@/app/api/ingest/medication/route");
