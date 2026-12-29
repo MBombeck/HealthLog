@@ -79,6 +79,8 @@ const VERDICT_READERS: Record<string, string> = {
     "the one reading of an APNs refusal; its callers act on it",
   "lib/emergency-card/wallet-pass/push-local.ts":
     "classifies Apple's answer to a Wallet push for push.ts",
+  "hooks/use-encounter-questions.ts":
+    "a 410 for a visit question that was stored and deleted since; no push",
   "lib/push-relay/wallet.ts": "reads the relay's answer to a Wallet push",
 };
 

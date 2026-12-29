@@ -47,6 +47,7 @@ describe("deleting a reminder", () => {
         !file.includes("__tests__") &&
         DELETES.test(code(file)),
     );
+    expect(found.length).toBeGreaterThanOrEqual(2);
     expect(found.sort()).toEqual(Object.keys(LOCKED_BY).sort());
   });
 
