@@ -219,6 +219,32 @@ describe("pickCanonicalSourceRows — v1.4.25 W8c two-axis device-type picker", 
     expect(out.pickedByDay.get("2026-05-12")).toBe("APPLE_HEALTH");
   });
 
+  it("keeps every device of the winning source for a source-only pick", () => {
+    // A point value has to equal the dashboard tile's, whose SQL ranks the
+    // day by source alone, so the watch must not push the phone out here.
+    const row = (
+      source: "APPLE_HEALTH" | "WITHINGS",
+      deviceType: string,
+      value: number,
+    ) => ({
+      measuredAt: new Date("2026-05-12T09:00:00Z"),
+      source,
+      deviceType,
+      type: "ACTIVITY_STEPS" as const,
+      value,
+    });
+    const watch = row("APPLE_HEALTH", "watch", 1500);
+    const phone = row("APPLE_HEALTH", "phone", 4100);
+    const rows = [phone, row("WITHINGS", "watch", 900), watch];
+    const pick = (opts?: { sourceOnly: boolean }) =>
+      pickCanonicalSourceRows(rows, "steps", null, isoDayKey, opts);
+
+    const bySource = pick({ sourceOnly: true });
+    expect(bySource.canonicalRows).toEqual([phone, watch]);
+    expect(bySource.pickedByDay.get("2026-05-12")).toBe("APPLE_HEALTH");
+    expect(pick().canonicalRows).toEqual([watch]);
+  });
+
   it("respects a user-level deviceTypePriority default ladder", () => {
     // User explicitly demoted watch in favour of phone — maybe their
     // ScanWatch is currently broken and they trust iPhone.
