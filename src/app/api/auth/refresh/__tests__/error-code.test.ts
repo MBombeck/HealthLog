@@ -58,7 +58,11 @@ function makeRequest(body: unknown): NextRequest {
   });
 }
 
-type Envelope = { error: string; meta?: { errorCode?: string } };
+type Envelope = {
+  data: null;
+  error: string;
+  meta?: { errorCode?: string; reason?: string };
+};
 
 beforeEach(() => {
   vi.mocked(rotateRefreshToken).mockReset();
@@ -118,5 +122,37 @@ describe("POST /api/auth/refresh — stable errorCode (v1.7.0)", () => {
     expect(res.status).toBe(401);
     const json = (await res.json()) as Envelope;
     expect(json.meta?.errorCode).toBe("auth.refresh.invalid");
+  });
+});
+
+describe("POST /api/auth/refresh: meta.reason beside the code", () => {
+  it.each([
+    ["expired", "auth.refresh.invalid", "expired"],
+    ["family_ended", "auth.refresh.invalid", "expired"],
+    ["consumed_expired", "auth.refresh.invalid", "ended"],
+    ["already_used", "auth.refresh.reuse", "ended"],
+    ["revoked", "auth.refresh.revoked", "ended"],
+    ["not_found", "auth.refresh.invalid", "unknown"],
+    ["device_mismatch", "auth.refresh.invalid", "unknown"],
+  ] as const)("%s answers %s, %s", async (internal, errorCode, reason) => {
+    vi.mocked(rotateRefreshToken).mockResolvedValue({
+      ok: false,
+      reason: internal,
+    });
+    const res = await POST(makeRequest({ refreshToken: "presented" }));
+    expect(res.status).toBe(401);
+    const json = (await res.json()) as Envelope;
+    expect(json.data).toBeNull();
+    expect(json.meta).toMatchObject({ errorCode, reason });
+  });
+
+  it("names no reason on the 409: that sign-in is not over", async () => {
+    vi.mocked(rotateRefreshToken).mockResolvedValue({
+      ok: false,
+      reason: "superseded",
+    });
+    const res = await POST(makeRequest({ refreshToken: "presented" }));
+    const json = (await res.json()) as Envelope;
+    expect(json.meta).not.toHaveProperty("reason");
   });
 });

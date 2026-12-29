@@ -44,7 +44,10 @@ const openApiBase: Pick<
       "## Date-time contract\n\n" +
       "Every field marked `format: date-time` is an ISO-8601 instant. The schema pattern accepts both `Z` (UTC) and `±HH:MM` (offset) suffixes; clients must accept either. " +
       "Server responses since v1.4.25 emit timestamps with the requesting user's display-timezone offset when a user context exists (exports, doctor-report PDF). Background-job-authored payloads (backups, admin tools) emit `Z`. " +
-      "Native iOS clients should always parse via a Foundation ISO-8601 formatter with the `withInternetDateTime` + `withTimeZone` options enabled.",
+      "Native iOS clients should always parse via a Foundation ISO-8601 formatter with the `withInternetDateTime` + `withTimeZone` options enabled.\n\n" +
+      "## Refusals\n\n" +
+      "Every 401, 403, 404, 410 and 422 an `/api` route answers has a JSON object as its body in which `data` is present and `null` and `error` is a string, so a client can tell HealthLog's own refusal from the answer of a proxy in front of it; a refused `POST /api/auth/refresh` also carries `meta.errorCode` = `auth.refresh.reuse`, `auth.refresh.revoked` or `auth.refresh.invalid` with its 401, or `auth.refresh.superseded` with its 409. " +
+      "Outside this rule are the surfaces that speak another protocol (FHIR, MCP and its OAuth endpoints, provider webhooks, the Apple Wallet web service, the browser's report and analytics endpoints) and a path or method this server does not serve, which gets the framework's own answer.",
     license: {
       name: "PolyForm-Noncommercial-1.0.0",
       url: "https://github.com/MBombeck/HealthLog/blob/main/LICENSE",

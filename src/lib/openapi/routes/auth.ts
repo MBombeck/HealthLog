@@ -1761,6 +1761,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       description:
         "Reuse of a consumed refresh token revokes every refresh token still active for the originating device (per-device blast radius from v1.4.23). Legacy tokens issued before v1.4.23 with a null deviceId fall back to revoke-all-for-user.\n\n" +
         "On a 401, `meta.errorCode` is a stable machine code so the client can branch terminal re-auth from a transient blip without parsing the prose `error`: `auth.refresh.reuse` (a consumed token was replayed — device family revoked, re-pair required), `auth.refresh.revoked` (family revoked out-of-band — re-pair required), `auth.refresh.invalid` (not found / expired — drop the token and re-authenticate).\n\n" +
+        "`meta.reason` beside the code (v1.51.0) says why the sign-in is over. `expired`: the token only ran out; it was never exchanged and never revoked. `ended`: it was revoked, or presented after it had been exchanged; this wins over `expired`, so an exchanged token that has run out since is `ended`. `unknown`: no such token, or one that belongs to another device; the answer does not say which, nor whether an account exists or was erased. An expired token is kept for 30 days and answers `unknown` after that. Treat a missing or unlisted value as `unknown`.\n\n" +
         "A 409 with `meta.errorCode` = `auth.refresh.superseded` (v1.49.0) answers the loser of two concurrent refreshes with the same token: the other request rotated it, nothing is revoked, and its pair is live. Not terminal: read the credentials the winning request stored and continue. Do not present this refresh token again, since that is a replay and revokes the device family. Before v1.49.0 this case answered 401 `auth.refresh.reuse`.\n\n" +
         "A second-factor policy does not refuse a refresh: a sign-in made before the account's due date keeps refreshing, and `/api/auth/me` `mfaEnrollment` carries the state and the date.",
       requestBody: {
@@ -1784,6 +1785,11 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        "401": {
+          description:
+            "The refresh token was refused and the sign-in is over. `meta.errorCode` = `auth.refresh.reuse`, `auth.refresh.revoked` or `auth.refresh.invalid`; `meta.reason` = `expired`, `ended` or `unknown`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         "409": {
           description:
             "`meta.errorCode` = `auth.refresh.superseded`: a concurrent refresh with the same token won. Nothing is revoked; read the newest stored credentials and do not retry with this token.",
