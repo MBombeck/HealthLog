@@ -381,8 +381,7 @@ export function Glp1MedicationCard({
   // the liked relative-day phrasing ("Samstag 13.7. (in 7 Tagen)") — while
   // the structure / labels live in the shared body. The purple dose accent
   // is byte-equivalent with the generic card's.
-  // An open overdue slot reads "Overdue" + its time until the catch-up band
-  // closes; a same-day anchor shows the clock, an older one weekday + date.
+  // An open overdue slot names its time: the clock today, else weekday + date.
   const overdueLabel =
     medication.nextDueOverdue && next
       ? userDayKey(next.date, userTz) === userDayKey(now, userTz)
@@ -433,6 +432,7 @@ export function Glp1MedicationCard({
       windowStatus={pill}
       doseState={doseState}
       nextLine={nextLine}
+      nextDose={medication.nextDose}
       lastLine={lastLine}
       compliance={
         compliance && !complianceNotApplicable

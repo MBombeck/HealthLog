@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 277,
-  "total": 84241,
+  "total": 84240,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 211,
@@ -122,7 +122,7 @@
     "components/medications/glp1-medication-card.tsx :: Glp1MedicationCard": 241,
     "components/medications/injection-site-picker.tsx :: InjectionSitePicker": 287,
     "components/medications/intake-history-list-v2.tsx :: IntakeHistoryListV2": 401,
-    "components/medications/medication-card.tsx :: MedicationCard": 248,
+    "components/medications/medication-card.tsx :: MedicationCard": 247,
     "components/medications/medication-table.tsx :: MedicationTableRowItem": 289,
     "components/medications/scheduling/natural-language-extractor.tsx :: NaturalLanguageExtractor": 208,
     "components/medications/scheduling/schedule-history-timeline.tsx :: EraDialog": 219,

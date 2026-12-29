@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { formatTimeWindowRange } from "@/lib/time-window-format";
 import { MedicationCardHeader } from "@/components/medications/medication-card-header";
-import { NextDoseAmount } from "@/components/medications/card-parts/next-dose-amount";
+import { OtherDoseAmount } from "@/components/medications/card-parts/next-dose-amount";
 import { MedicationStatusPill } from "@/components/medications/card-parts/medication-status-pill";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
 import {
@@ -101,6 +101,8 @@ export interface MedicationCardBodyProps {
 
   /** Upcoming-intake line value, or null when there is nothing to show. */
   nextLine: ReactNode | null;
+  /** The amount of the dose `nextLine` is about (`medication.nextDose`). */
+  nextDose?: SlotDose | null;
   /** Last-intake line value, or null when the med has never been taken. */
   lastLine: ReactNode | null;
 
@@ -202,6 +204,7 @@ export function MedicationCardBody({
   windowStatus,
   doseState,
   nextLine,
+  nextDose,
   lastLine,
   compliance,
   complianceError = false,
@@ -293,6 +296,11 @@ export function MedicationCardBody({
             row otherwise. */}
           <MedicationNextLastSlot
             next={nextShown}
+            amount={
+              <OtherDoseAmount
+                slotDose={windowStatus ? windowStatus.slotDose : nextDose}
+              />
+            }
             last={lastLine}
             reserve={active}
           />
@@ -390,8 +398,7 @@ function hasNextDoseValue(
  * guard) suppresses every prompt: the row falls back to the schedule and the
  * "last intake" line below names the recent dose. The escalation keeps the
  * due time beside it: the matched window while one is open, else the card's
- * own next-intake value (the overdue slot time). An amount other than the
- * usual one stands behind either: the chip above names the usual one.
+ * own next-intake value (the overdue slot time).
  */
 function NextDoseValue({
   windowStatus,
@@ -404,9 +411,6 @@ function NextDoseValue({
 }) {
   const { locale } = useTranslations();
   const fmt = useFormatters();
-  const amount = (
-    <NextDoseAmount slotDose={windowStatus?.slotDose} schedules={[]} />
-  );
   if (escalation) {
     return (
       <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-sm">
@@ -419,7 +423,6 @@ function NextDoseValue({
               locale,
               fmt.wallTime,
             )}
-            {amount}
           </span>
         ) : nextLine !== null ? (
           <span className="text-muted-foreground">{nextLine}</span>
@@ -429,14 +432,11 @@ function NextDoseValue({
   }
   if (windowStatus === null) return null;
   return (
-    <span>
-      <MedicationStatusPill
-        status={windowStatus.status}
-        windowStart={windowStatus.windowStart}
-        windowEnd={windowStatus.windowEnd}
-        inline
-      />
-      {amount}
-    </span>
+    <MedicationStatusPill
+      status={windowStatus.status}
+      windowStart={windowStatus.windowStart}
+      windowEnd={windowStatus.windowEnd}
+      inline
+    />
   );
 }

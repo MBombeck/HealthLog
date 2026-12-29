@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The amount on a card's next-dose line, said when a plan has an amount of its
+ * The amount of a card's next dose, said when a plan has an amount of its
  * own. It is the server's answer for that very dose (`nextDose`), never the
  * first plan's.
  */
@@ -12,7 +12,32 @@ import {
   type SlotDose,
 } from "@/lib/medications/slot-dose-text";
 import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
-import { cn } from "@/lib/utils";
+
+/** Whether the chip with the medication's own dose would be wrong for it. */
+export function isOtherAmount(slotDose: SlotDose): boolean {
+  return slotDose.differs || slotDose.ambiguous;
+}
+
+/**
+ * An amount other than the usual one, on a line of its own under the next
+ * dose, due or not and on every width: the chip above names the usual one.
+ */
+export function OtherDoseAmount({
+  slotDose,
+}: {
+  slotDose: SlotDose | null | undefined;
+}) {
+  const { t, locale } = useTranslations();
+  if (!slotDose || !isOtherAmount(slotDose)) return null;
+  return (
+    <p
+      className="text-dose-accent text-right text-sm font-medium"
+      data-slot="medication-other-amount"
+    >
+      {slotDoseText(slotDose, t, locale)}
+    </p>
+  );
+}
 
 export function NextDoseAmount({
   slotDose,
@@ -25,11 +50,10 @@ export function NextDoseAmount({
   }>;
 }) {
   const { t, locale } = useTranslations();
-  if (!slotDose) return null;
-  const amount =
-    slotDose.differs || schedules.some((s) => s.dose)
-      ? slotDoseText(slotDose, t, locale)
-      : "";
+  if (!slotDose || isOtherAmount(slotDose)) return null;
+  const amount = schedules.some((s) => s.dose)
+    ? slotDoseText(slotDose, t, locale)
+    : "";
   // A count already says the units ("2 tablets"), and one that disagrees with
   // them says nothing next to them.
   const units =
@@ -41,14 +65,7 @@ export function NextDoseAmount({
   return (
     <>
       {amount && (
-        <span
-          className={cn(
-            "text-dose-accent font-medium",
-            // A phone has the usual dose in the chip above. Any other amount
-            // has to stand here, or the chip is read as this dose's.
-            !slotDose.differs && !slotDose.ambiguous && "hidden sm:inline",
-          )}
-        >
+        <span className="text-dose-accent hidden font-medium sm:inline">
           , {amount}
         </span>
       )}

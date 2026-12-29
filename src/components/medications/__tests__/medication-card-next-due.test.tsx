@@ -345,7 +345,7 @@ describe("<MedicationCard> — a due dose of another amount", () => {
     );
   }
 
-  it("says the amount beside the time", () => {
+  it("says the amount under the time", () => {
     const html = renderDue({
       dose: "50 mcg",
       units: 0.5,
@@ -354,7 +354,7 @@ describe("<MedicationCard> — a due dose of another amount", () => {
       ambiguous: false,
     });
     expect(html).toContain(">Due<");
-    expect(html).toMatch(/, 50\s?(mcg|µg)/);
+    expect(html).toMatch(/medication-other-amount">50\s?(mcg|µg)/);
   });
 
   it("leaves the usual amount to the chip", () => {
@@ -366,7 +366,7 @@ describe("<MedicationCard> — a due dose of another amount", () => {
       ambiguous: false,
     });
     expect(html).toContain(">Due<");
-    expect(html).not.toMatch(/, 100/);
+    expect(html).not.toContain("medication-other-amount");
   });
 });
 

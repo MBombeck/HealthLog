@@ -337,12 +337,10 @@ export function MedicationCard({
                     : fmt.dateWithWeekdaySmart(label.instant);
           }
 
-          // v1.16.1 — the TIME is the canonical next-due instant (the
-          // recurrence engine's timesOfDay-anchored slot), not the legacy
-          // schedule window. A stale `windowStart` / `windowEnd` pair
-          // (e.g. 07:00 / 07:00 while the times moved to 09:00 / 21:00)
-          // used to print "today, 07:00" here. The window range stays as
-          // the fallback for rows the server has no next-due for.
+          // The time is the next-due instant the server resolved from the
+          // plan's times of day, not the row's window, which can be stale
+          // (07:00 while the times are 09:00 and 21:00). The window is the
+          // fallback for rows without a next-due.
           return (
             <>
               {dayLabel && `${dayLabel}, `}
@@ -378,6 +376,7 @@ export function MedicationCard({
       windowStatus={pill}
       doseState={medication.asNeeded ? null : doseState}
       nextLine={asNeededLine ?? nextLine}
+      nextDose={medication.nextDose}
       lastLine={
         medication.lastTakenAt
           ? lastTakenLabel(medication.lastTakenAt, userTz, t)

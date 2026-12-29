@@ -45,6 +45,8 @@ interface MedicationNextLastSlotProps {
    * etc.). The caller owns the gating; this part never prints a placeholder.
    */
   next: React.ReactNode | null;
+  /** A line under the next one, for an amount other than the usual one. */
+  amount?: React.ReactNode;
   /** The last-intake line content, or null when the med has never been taken. */
   last: React.ReactNode | null;
   /**
@@ -57,6 +59,7 @@ interface MedicationNextLastSlotProps {
 
 export function MedicationNextLastSlot({
   next,
+  amount,
   last,
   reserve = true,
 }: MedicationNextLastSlotProps) {
@@ -65,11 +68,14 @@ export function MedicationNextLastSlot({
   return (
     <div className={cn(reserve && "min-h-[3.375rem]", "space-y-3.5 text-sm")}>
       {next && (
-        <div className="text-muted-foreground flex items-baseline justify-between gap-3">
-          <span className="min-w-0 flex-shrink truncate font-medium">
-            {t("medications.nextIntake")}
-          </span>
-          <span className="text-right">{next}</span>
+        <div>
+          <div className="text-muted-foreground flex items-baseline justify-between gap-3">
+            <span className="min-w-0 flex-shrink truncate font-medium">
+              {t("medications.nextIntake")}
+            </span>
+            <span className="text-right">{next}</span>
+          </div>
+          {amount}
         </div>
       )}
       {last && (
