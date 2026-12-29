@@ -746,10 +746,19 @@ describe("Telegram webhook — text-message dispatch", () => {
   });
 
   it("/add with multiple medications sends a keyboard listing them with cancel_add", async () => {
-    vi.mocked(prisma.medication.findMany).mockResolvedValueOnce([
-      { active: true, id: "med-a", name: "Aspirin", dose: "100mg" },
-      { active: true, id: "med-b", name: "Bisoprolol", dose: "5mg" },
-    ] as never);
+    // Read twice: once for the list, once with the plans for the amounts.
+    const listed = [
+      { id: "med-a", name: "Aspirin", dose: "100mg" },
+      { id: "med-b", name: "Bisoprolol", dose: "5mg" },
+    ].map((m) => ({
+      ...m,
+      active: true,
+      unitsPerDose: 1,
+      schedules: [],
+    })) as never;
+    vi.mocked(prisma.medication.findMany)
+      .mockResolvedValueOnce(listed)
+      .mockResolvedValueOnce(listed);
 
     const res = await POST(
       tgRequest({
@@ -765,7 +774,9 @@ describe("Telegram webhook — text-message dispatch", () => {
 
     expect(sendTelegramMessage).toHaveBeenCalledTimes(1);
     const opts = vi.mocked(sendTelegramMessage).mock.calls[0][3] as {
-      replyMarkup: { inline_keyboard: { callback_data: string }[][] };
+      replyMarkup: {
+        inline_keyboard: { text: string; callback_data: string }[][];
+      };
     };
     const flatData = opts.replyMarkup.inline_keyboard
       .flat()
@@ -776,6 +787,9 @@ describe("Telegram webhook — text-message dispatch", () => {
         "add:med-b:umid:16",
         "cancel_add:umid:16",
       ]),
+    );
+    expect(opts.replyMarkup.inline_keyboard[0][0].text).toBe(
+      "Aspirin (100 mg)",
     );
     // No intake yet — user still has to choose.
     expect(prisma.medicationIntakeEvent.create).not.toHaveBeenCalled();
