@@ -20,7 +20,7 @@
  * deselected measure answers its plain text at once, before and after the
  * worker ran, instead of asking the client to wait for a note nobody writes.
  */
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.APP_URL ??= "http://localhost";
 
@@ -245,11 +245,14 @@ async function modelBoundPayloads(): Promise<Array<[string, string]>> {
   return out;
 }
 
-describe("a deselected measure stays out of every model-bound payload", () => {
-  beforeAll(async () => {
-    userId = await seedRecord();
-  });
+// A fresh record for every test: several write to it (a note, a review, a
+// workout with its pulse), and the nightly run shuffles their order.
+beforeEach(async () => {
+  userId = await seedRecord();
+  enqueued.metrics = [];
+});
 
+describe("a deselected measure stays out of every model-bound payload", () => {
   it("the reads carry weight while nothing is deselected", async () => {
     await select([]);
     const carrying = (await modelBoundPayloads())
@@ -362,10 +365,6 @@ describe("a deselected measure stays out of every model-bound payload", () => {
     // Selected again, the same row is recalled, weight included.
     await select([]);
     expect(await recall()).toMatch(/priorNarrative[^}]*your weight/);
-    await prisma.consentReceipt.updateMany({
-      where: { userId },
-      data: { kind: "ai_full" },
-    });
   });
 
   it("the Coach's workout evidence rebuilds no curve from deselected pulse", async () => {
@@ -408,14 +407,12 @@ describe("the card of a deselected measure", () => {
 
   it("waits for a note while weight is not deselected", async () => {
     await select([]);
-    enqueued.metrics = [];
     expect(await read()).toMatchObject({ text: null, preparing: true });
     expect(enqueued.metrics).toEqual(["weight"]);
   });
 
   it("answers its plain text as finished, before and after the worker ran, and queues nothing", async () => {
     await select(["weight"]);
-    enqueued.metrics = [];
     const finished = {
       hasProvider: true,
       cached: true,
