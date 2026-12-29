@@ -98,8 +98,8 @@
             "responseFormat": "json",
             "timeoutMs": 180000
           },
-          "promptChars": 35602,
-          "promptSha256": "47a809f009cb2b70bf808c3f904dbc282739dd1a382bd82e1230cec7c77d0641"
+          "promptChars": 35694,
+          "promptSha256": "fe1db29c4f74748766b982105b024b7501c1a8aaf8850e7f817deb96cacc5cdf"
         }
       ]
     },
