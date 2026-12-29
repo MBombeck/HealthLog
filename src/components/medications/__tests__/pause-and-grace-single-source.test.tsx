@@ -46,6 +46,7 @@ describe("the on-time window has one rule", () => {
         reminderGraceMinutes: 30,
         windowStart: "08:00",
         windowEnd: "10:00",
+        timesOfDay: ["08:00"],
       }),
     ).toBe(30);
     expect(effectiveGraceMinutes({ reminderGraceMinutes: 0 })).toBe(0);
@@ -57,10 +58,15 @@ describe("the on-time window has one rule", () => {
         reminderGraceMinutes: null,
         windowStart: "08:00",
         windowEnd: "10:00",
+        timesOfDay: ["08:00"],
       }),
     ).toBe(120);
     expect(
-      effectiveGraceMinutes({ windowStart: "23:00", windowEnd: "01:00" }),
+      effectiveGraceMinutes({
+        windowStart: "23:00",
+        windowEnd: "01:00",
+        timesOfDay: ["23:00"],
+      }),
     ).toBe(120);
   });
 
@@ -68,7 +74,11 @@ describe("the on-time window has one rule", () => {
     expect(DEFAULT_GRACE_MINUTES).toBe(60);
     expect(effectiveGraceMinutes({})).toBe(60);
     expect(
-      effectiveGraceMinutes({ windowStart: "08:00", windowEnd: "08:00" }),
+      effectiveGraceMinutes({
+        windowStart: "08:00",
+        windowEnd: "08:00",
+        timesOfDay: ["08:00"],
+      }),
     ).toBe(60);
   });
 

@@ -70,7 +70,7 @@ export const scheduleSchema = z
     /**
      * v1.5 — reminder grace window (minutes). Replaces the implicit
      * `windowEnd - windowStart` span for late-classification. NULL
-     * falls back to the legacy span. Capped at 24 hours.
+     * reads as `effectiveGraceMinutes` does. Capped at 24 hours.
      */
     reminderGraceMinutes: z
       .number()
@@ -79,7 +79,7 @@ export const scheduleSchema = z
       .max(24 * 60)
       .optional()
       .describe(
-        "Reminder grace window in minutes. Caps at 24h. NULL falls back to the legacy `windowEnd - windowStart` span.",
+        "Reminder grace window in minutes. Caps at 24h. NULL falls back to the `windowEnd - windowStart` span of a schedule with one time of day; with several times of day, or without a span, it is 60 minutes.",
       ),
     /**
      * v1.5 — RFC 5545 RRULE string for calendar-anchored cadences.

@@ -210,6 +210,7 @@ export function formatMedicationsForExport(
     schedules: Array<{
       windowStart: string;
       windowEnd: string;
+      timesOfDay: string[];
       label: string | null;
       dose: string | null;
     }>;
@@ -223,7 +224,9 @@ export function formatMedicationsForExport(
     schedules: m.schedules
       .map(
         (s) =>
-          `${s.label ? s.label + ": " : ""}${s.windowStart}-${s.windowEnd}${s.dose ? " (" + s.dose + ")" : ""}`,
+          // Several times are named one by one: the window of such a row only
+          // runs from the first to the last, and reads as one long intake.
+          `${s.label ? s.label + ": " : ""}${s.timesOfDay.length > 1 ? s.timesOfDay.join(", ") : `${s.windowStart}-${s.windowEnd}`}${s.dose ? " (" + s.dose + ")" : ""}`,
       )
       .join("; "),
     note: m.note ?? "",

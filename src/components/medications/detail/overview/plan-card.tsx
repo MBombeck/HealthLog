@@ -81,7 +81,10 @@ export function PlanCard({
           date: calendar(medication.startsOn),
         })
     : null;
-  const grace = effectiveGraceMinutes(medication.schedules[0] ?? {});
+  const primary = medication.schedules[0];
+  const grace = effectiveGraceMinutes(
+    primary ? { ...primary, timesOfDay: primary.timesOfDay } : {},
+  );
   const reminder =
     asNeeded || recordOnly
       ? null

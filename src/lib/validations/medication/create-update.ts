@@ -360,8 +360,7 @@ export const updateMedicationSchema = z
      * `schedules` array. The route normalises this value onto the
      * primary schedule's `reminderGraceMinutes` before the Prisma
      * update so the persisted shape stays per-schedule. NULL clears
-     * the override and falls back to the legacy `windowEnd -
-     * windowStart` span.
+     * the override; `effectiveGraceMinutes` says what applies then.
      */
     reminderGraceMinutes: z
       .number()
