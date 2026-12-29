@@ -124,6 +124,7 @@ describe("parseWorkoutBatch", () => {
       samples: "invalid_samples",
       route: "invalid_route",
       totals: "invalid_totals",
+      heartRateZones: "invalid_heart_rate_zones",
     });
     expect(omittedAnswer(undefined)).toEqual({});
     expect(omittedAnswer([])).toEqual({});
