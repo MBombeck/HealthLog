@@ -15,7 +15,34 @@ import {
 import {
   rotateRefreshToken,
   revokeRefreshToken,
+  type RotationFailureReason,
 } from "@/lib/auth/refresh-token";
+
+/**
+ * `meta.reason` on the 401: why the sign-in is over, for the sentence an app
+ * shows and for what it does with entries not sent yet.
+ *
+ *   - `expired`: the token only ran out, never exchanged and never revoked.
+ *   - `ended`: revoked, or presented after it was exchanged. Wins over
+ *     `expired`: an exchanged token that has run out since is `ended`.
+ *   - `unknown`: no such token, or another device's. One word for both, and
+ *     for an account that was erased (its tokens go with it), so the answer
+ *     tells a caller nothing about whether an account exists.
+ *
+ * `superseded` is the 409 and names no reason: that sign-in is not over.
+ */
+const REFUSAL_REASON: Record<
+  Exclude<RotationFailureReason, "superseded">,
+  "expired" | "ended" | "unknown"
+> = {
+  expired: "expired",
+  family_ended: "expired",
+  consumed_expired: "ended",
+  already_used: "ended",
+  revoked: "ended",
+  not_found: "unknown",
+  device_mismatch: "unknown",
+};
 
 export const POST = apiHandler(async (request: NextRequest) => {
   // v1.4.43 — tighter shared bucket on trust-chain misconfig.
@@ -96,18 +123,12 @@ export const POST = apiHandler(async (request: NextRequest) => {
     //     reached its absolute lifetime (`family_ended`,
     //     REFRESH_TOKEN_MAX_LIFETIME_DAYS from its sign-in). The client drops
     //     the token and re-authenticates; the code is the same for both
-    //     because the client's answer is the same.
+    //     because the client's answer is the same. `meta.reason` tells them
+    //     apart (`REFUSAL_REASON` above).
     //   - `auth.refresh.superseded` (409) — a concurrent refresh with the
     //     same token won; nothing is revoked. Not terminal: the client reads
     //     the pair the winner stored and carries on. It must not present
     //     this token again, which would be a replay.
-    if (result.reason === "already_used") {
-      return apiError(
-        "Refresh token reuse detected. Please log in again.",
-        401,
-        { errorCode: "auth.refresh.reuse" },
-      );
-    }
     if (result.reason === "superseded") {
       return apiError(
         "This refresh token was rotated by a concurrent request. Use the newest stored credentials; do not retry with this token.",
@@ -115,15 +136,24 @@ export const POST = apiHandler(async (request: NextRequest) => {
         { errorCode: "auth.refresh.superseded" },
       );
     }
+    const reason = REFUSAL_REASON[result.reason];
+    if (result.reason === "already_used") {
+      return apiError(
+        "Refresh token reuse detected. Please log in again.",
+        401,
+        { errorCode: "auth.refresh.reuse", reason },
+      );
+    }
     if (result.reason === "revoked") {
       return apiError(
         "Refresh token has been revoked. Please log in again.",
         401,
-        { errorCode: "auth.refresh.revoked" },
+        { errorCode: "auth.refresh.revoked", reason },
       );
     }
     return apiError("Invalid refresh token", 401, {
       errorCode: "auth.refresh.invalid",
+      reason,
     });
   }
 

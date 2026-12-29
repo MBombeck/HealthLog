@@ -191,6 +191,46 @@ describe("withIdempotency", () => {
     expect(handler).toHaveBeenCalledTimes(1); // not called again
   });
 
+  it.each([404, 410, 422])(
+    "replays a stored %i that cannot be read back as a refusal, not as null",
+    async (status) => {
+      const handler = vi.fn(async () =>
+        NextResponse.json({ data: null, error: "No" }, { status }),
+      );
+      const wrapped = withIdempotency<[NextRequest]>(
+        handler,
+        async () => "u-1",
+      );
+      const headers = { "idempotency-key": "abc-12345678" };
+      await wrapped(makeRequest("POST", headers));
+      const { requestFingerprint } = (
+        vi.mocked(prisma.idempotencyKey.create).mock.calls[0][0] as {
+          data: { requestFingerprint: string };
+        }
+      ).data;
+      vi.mocked(prisma.idempotencyKey.findUnique).mockResolvedValueOnce({
+        id: "idem-1",
+        userId: "u-1",
+        key: "abc-12345678",
+        method: "POST",
+        path: "/api/example",
+        requestFingerprint,
+        responseStatus: status,
+        responseBody: "sealed under a key that is gone",
+        expiresAt: new Date(Date.now() + 86_400_000),
+        createdAt: new Date(),
+      });
+
+      const replay = await wrapped(makeRequest("POST", headers));
+      expect(replay.headers.get("X-Idempotent-Replay")).toBe("true");
+      expect(replay.status).toBe(status);
+      expect(await replay.json()).toEqual({
+        data: null,
+        error: expect.any(String),
+      });
+    },
+  );
+
   it("does not cache an answer marked not replayable, and takes the mark off", async () => {
     const handler = vi.fn(async () =>
       markNotReplayable(

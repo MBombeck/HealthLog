@@ -38,7 +38,7 @@
     "lib/gamification/achievements.ts": 913,
     "lib/google-health/mappers.ts": 1285,
     "lib/google-health/sync-core.ts": 1593,
-    "lib/idempotency.ts": 886,
+    "lib/idempotency.ts": 885,
     "lib/illness/correlation.ts": 1059,
     "lib/import/health-connect/import.ts": 1289,
     "lib/import/unzip-export-xml.ts": 823,
