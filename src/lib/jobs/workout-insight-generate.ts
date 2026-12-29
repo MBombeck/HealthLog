@@ -72,7 +72,7 @@ import {
 } from "@/lib/workouts/insight-gates";
 import { ageInYears } from "@/lib/tz/date-only";
 import { workoutHrEvidence } from "@/lib/workouts/model-hr-evidence";
-import { computeZones, parseWhoopZoneDurations } from "@/lib/workouts/zones";
+import { zonesOfWorkout } from "@/lib/workouts/recorded-zones";
 
 import {
   WORKOUT_INSIGHT_GENERATE_CONCURRENCY,
@@ -296,6 +296,7 @@ export async function runWorkoutInsightGenerate(
       minHeartRate: true,
       elevationM: true,
       metadata: true,
+      heartRateZones: true,
       samples: { select: { samples: true } },
     },
   });
@@ -369,12 +370,7 @@ export async function runWorkoutInsightGenerate(
     const { hrSeries, hrMax } = await workoutHrEvidence(userId, row, now, () =>
       ageInYears(profile?.dateOfBirth, tz),
     );
-    const zones = computeZones({
-      hrMax,
-      series: hrSeries?.points ?? [],
-      bucketSec: hrSeries?.bucketSec ?? 0,
-      whoopZoneDurations: parseWhoopZoneDurations(row.metadata),
-    });
+    const zones = zonesOfWorkout(row, hrMax, hrSeries);
 
     // The canonical sessions of the sport before this one, without this
     // session's duplicate cluster: a twin a second source recorded a minute

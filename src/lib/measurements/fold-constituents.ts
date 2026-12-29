@@ -249,6 +249,8 @@ export function foldTombstoneWhere(input: {
     type: input.type,
     source: input.source,
     deletedAt: { not: null },
+    // The copy of a direct integration's reading was never folded.
+    replacedByDirectAt: null,
     externalId: denseSampleExternalIdFilter(input.source),
     NOT: [
       { externalId: { startsWith: "stats:" } },

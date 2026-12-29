@@ -24,6 +24,7 @@ import {
   foreignTokenRow,
   heldByAnotherToken,
   isStaleStatsWrite,
+  keepingSampleDetail,
   lockKeys,
   measurementWriteUnchanged,
   reconciledRow,
@@ -320,7 +321,10 @@ async function reconcileOne(
       !redundant &&
       (exactMatch === "duplicate"
         ? canonical.deletedAt === null
-        : measurementWriteUnchanged(canonical, desired))
+        : measurementWriteUnchanged(
+            canonical,
+            keepingSampleDetail(canonical, desired),
+          ))
     ) {
       const unchanged = exactMatch !== "duplicate";
       if (unchanged) {
@@ -341,7 +345,10 @@ async function reconcileOne(
       await retireCollision(tx, redundant);
     }
 
-    const { userId: _ownerId, ...mutable } = desired;
+    const { userId: _ownerId, ...mutable } = keepingSampleDetail(
+      canonical,
+      desired,
+    );
     void _ownerId;
     const updated = await tx.measurement.update({
       where: { id: canonical.id },
@@ -351,6 +358,7 @@ async function reconcileOne(
         deletedAt: null,
         appleHealthDeletedAt: null,
         deletedByPersonAt: null,
+        replacedByDirectAt: null,
         syncVersion: { increment: 1 },
       },
       select: rowSelect,
@@ -475,6 +483,7 @@ const SET_INSERT_FIELDS = new Set<string>([
   "sleepStage",
   "rhythmClassification",
   "deviceType",
+  "recordingMethod",
   "timeZone",
   "notesEncrypted",
   "statsComputedAt",
@@ -519,6 +528,7 @@ async function insertFresh(
         deviceType: desired.deviceType ?? null,
         timeZone: desired.timeZone ?? null,
         notesEncrypted: desired.notesEncrypted ?? null,
+        recordingMethod: desired.recordingMethod ?? null,
         statsComputedAt:
           desired.statsComputedAt instanceof Date
             ? desired.statsComputedAt
@@ -590,11 +600,9 @@ async function settleExactMatches(
         desired.aggregationProvenance != null &&
         aggregationAuthority(desired.aggregationProvenance) <
           aggregationAuthority(row.aggregationProvenance);
+      const write = keepingSampleDetail(row, desired);
       const unchanged =
-        !weaker &&
-        !refused &&
-        !keeps &&
-        measurementWriteUnchanged(row, desired);
+        !weaker && !refused && !keeps && measurementWriteUnchanged(row, write);
       if (unchanged) confirmed.push(confirmation(row, desired));
       if (weaker || refused || keeps || unchanged) {
         settled.push([
@@ -609,7 +617,7 @@ async function settleExactMatches(
         ]);
         continue;
       }
-      const { userId: _ownerId, ...mutable } = desired;
+      const { userId: _ownerId, ...mutable } = write;
       void _ownerId;
       const set = { ...mutable, sleepStage: desired.sleepStage ?? null };
       // A newer total landing since the read leaves the row alone; the entry

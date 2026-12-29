@@ -1,7 +1,7 @@
 /**
  * The one rule for a workout sent with a part that cannot be read: a
- * heart-rate series, a GPS track or a set of figures is an extra beside the
- * session, so a broken one costs only itself. The workout is stored without
+ * heart-rate series, a GPS track, Apple's zones or a set of figures is an
+ * extra beside the session, so a broken one costs only itself. The workout is stored without
  * it and its answer names what was left out. Used by the workout batch
  * (`batch-ingest-parse.ts`), a session of the Health Connect sync
  * (`@/lib/health-connect/parse-record`) and the FIT import.
@@ -19,6 +19,7 @@ export const INVALID_PART_REASONS = {
   samples: "invalid_samples",
   route: "invalid_route",
   totals: "invalid_totals",
+  heartRateZones: "invalid_heart_rate_zones",
 } as const;
 
 export type WorkoutPart = keyof typeof INVALID_PART_REASONS;

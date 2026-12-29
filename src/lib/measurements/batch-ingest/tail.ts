@@ -18,16 +18,16 @@ export async function afterBatchWrite(args: {
   userId: string;
   prepared: PreparedEntry[];
   results: EntryResult[];
-  insertedCount: number;
-  updatedCount: number;
   insertedPrepared: PreparedEntry[];
   writtenIdentities: Identity[];
   hourInsertedCount: number;
   hourUpdatedCount: number;
   /** The types of the hour slots whose value changed. */
   hourTypes: MeasurementType[];
+  /** Stored glucose readings that gained their meal context. */
+  contextsFilled: number;
 }): Promise<void> {
-  const { userId, insertedCount, updatedCount } = args;
+  const { userId } = args;
   const freshlyInsertedRows = args.insertedPrepared.map((p) => ({
     type: p.row.type as MeasurementType,
     measuredAt:
@@ -37,13 +37,18 @@ export async function afterBatchWrite(args: {
   }));
 
   // Bust per-user analytics + achievements + workouts caches when at least
-  // one row landed so the next read picks up the ingested batch. Skipped-only
-  // ingests don't change state, so the invalidation is gated on
-  // `insertedCount > 0 || updatedCount > 0` — overwriting a per-day `stats:*`
-  // row changes the day's reading and must invalidate every consumer that
-  // reads through this user's measurements.
-  if (insertedCount > 0 || updatedCount > 0) {
+  // one row changed so the next read picks up the ingested batch. Skipped-only
+  // ingests don't change state. Overwriting a per-day `stats:*` row does, and
+  // so does retiring the copy of a direct reading, though the batch answers
+  // that entry `duplicate`: every changed row is in `writtenIdentities`.
+  if (args.writtenIdentities.length > 0) {
     await afterMeasurementsWritten({ ...args, freshlyInsertedRows });
+  }
+
+  // A stored reading that gained its meal context reads differently at once,
+  // though the batch counts it as a duplicate.
+  if (args.contextsFilled > 0) {
+    invalidateUserMeasurements(userId, { types: ["BLOOD_GLUCOSE"] });
   }
 
   // The hours are not measurement rows, but the caches that read the

@@ -53,6 +53,7 @@ import { narrowedBackfillWindowDays } from "@/lib/jobs/integration-backfill-retr
 import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
 import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
+import { takeBackReadings } from "@/lib/measurements/relayed-copies";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 
@@ -228,17 +229,14 @@ export async function retireGarminSleepDays(
       select: { id: true, type: true, measuredAt: true },
     });
     if (rows.length === 0) return 0;
-    const res = await prisma.measurement.updateMany({
-      where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
-      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
-    });
-    await afterMeasurementMutation(userId, rows, {
+    const { count, touched } = await takeBackReadings(userId, "GARMIN", rows);
+    await afterMeasurementMutation(userId, touched, {
       source: "sync",
       label: "garmin",
     });
     invalidateUserMeasurements(userId);
-    annotate({ meta: { garmin_sleep_retired_rows: res.count } });
-    return res.count;
+    annotate({ meta: { garmin_sleep_retired_rows: count } });
+    return count;
   } catch (err) {
     getEvent()?.addWarning(
       `garmin: retiring removed nights failed for ${userId}: ${err}`,

@@ -7,7 +7,7 @@
  * entry type here is what that schema parses to, and the route assigns one to
  * the other so the compiler holds them together.
  */
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, RecordingMethod } from "@/generated/prisma/client";
 import type { BatchCaller } from "@/lib/http/final-reasons";
 import type { HealthKitRequestSyncTrigger } from "@/lib/integrations/healthkit-type-sync";
 import { getUnitForType, VALUE_RANGES } from "@/lib/validations/measurement";
@@ -42,6 +42,15 @@ export interface BatchIngestEntry {
    * null (the profile zone), and the entry itself is still written.
    */
   timeZone?: string;
+  /** Bundle id of the app that wrote the sample (`HKSource`). */
+  sourceBundleId?: string;
+  /** `HKDevice.manufacturer` and `.model`. */
+  deviceManufacturer?: string;
+  deviceModel?: string;
+  /** Recorded automatically or typed in (`HKMetadataKeyWasUserEntered`). */
+  recordingMethod?: RecordingMethod;
+  /** `HKMetadataKeyBloodGlucoseMealTime`, read for blood glucose only. */
+  glucoseMealTime?: "preprandial" | "postprandial";
 }
 
 const HK_SAMPLE_UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

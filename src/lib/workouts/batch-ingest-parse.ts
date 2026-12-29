@@ -6,9 +6,9 @@
  * WHERE one kind of failure lands.
  *
  * A malformed field anywhere in the batch fails the whole call with a 400,
- * which is right for a client that got the shape wrong. The heart-rate series
- * and the GPS track are the exception. They are read point by point from a
- * sensor, one odd point fails them, and the client cannot repair that by
+ * which is right for a client that got the shape wrong. The heart-rate series,
+ * the GPS track and Apple's heart-rate zones are the exception. They come from
+ * a sensor or from Apple as they are, one odd value fails them, and the client cannot repair that by
  * retrying. A phone also settles a batch only when every entry of it is
  * settled, so refusing the entry would hold back that workout and every one
  * after it. Such a part is left out, the workout is stored without it, and
@@ -32,6 +32,7 @@ import {
 const BATCH_PARTS = [
   "samples",
   "route",
+  "heartRateZones",
 ] as const satisfies readonly WorkoutPart[];
 
 /** The parts left out of a batch, by the index of their entry. */

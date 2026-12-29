@@ -80,6 +80,8 @@ export interface MeasurementInsertRow {
   appleHealthDeletedAt?: Date | null;
   /** Equal to `deletedAt` when the person deleted the reading. */
   deletedByPersonAt?: Date | null;
+  /** Equal to `deletedAt` on the copy of a direct integration's reading. */
+  replacedByDirectAt?: Date | null;
   /** When the phone computed a `stats:` day total. */
   statsComputedAt?: Date | null;
   createdAt?: Date;
@@ -119,6 +121,7 @@ const COLUMNS: { [K in keyof MeasurementInsertRow]-?: [string, Kind] } = {
   deletedAt: ["deleted_at", "timestamp"],
   appleHealthDeletedAt: ["apple_health_deleted_at", "timestamp"],
   deletedByPersonAt: ["deleted_by_person_at", "timestamp"],
+  replacedByDirectAt: ["replaced_by_direct_at", "timestamp"],
   statsComputedAt: ["stats_computed_at", "timestamp"],
   createdAt: ["created_at", "timestamp"],
   updatedAt: ["updated_at", "timestamp"],
@@ -247,6 +250,7 @@ export type NewMeasurementRow = Omit<
   | "deletedAt"
   | "appleHealthDeletedAt"
   | "deletedByPersonAt"
+  | "replacedByDirectAt"
   | "statsComputedAt"
   | "createdAt"
   | "updatedAt"
@@ -320,6 +324,7 @@ export async function insertNewMeasurementRows(
     deletedAt: null,
     appleHealthDeletedAt: null,
     deletedByPersonAt: null,
+    replacedByDirectAt: null,
     statsComputedAt: row.statsComputedAt ?? null,
     createdAt: now,
     updatedAt: now,
@@ -390,6 +395,7 @@ const OVERWRITE_OWN = new Set<string>([
   "deletedAt",
   "appleHealthDeletedAt",
   "deletedByPersonAt",
+  "replacedByDirectAt",
   "createdAt",
   "updatedAt",
 ]);
@@ -402,6 +408,7 @@ type OverwriteField = Exclude<
   | "deletedAt"
   | "appleHealthDeletedAt"
   | "deletedByPersonAt"
+  | "replacedByDirectAt"
   | "createdAt"
   | "updatedAt"
 >;
@@ -480,7 +487,7 @@ function overwriteStatement(fields: readonly OverwriteField[]): string {
   );
   const sql = `
     UPDATE measurements AS m SET
-      ${[...sets, "deleted_at = NULL", "apple_health_deleted_at = NULL", "deleted_by_person_at = NULL", "sync_version = m.sync_version + 1", `updated_at = $${carried.length + 1}::timestamp(3)`].join(",\n      ")}
+      ${[...sets, "deleted_at = NULL", "apple_health_deleted_at = NULL", "deleted_by_person_at = NULL", "replaced_by_direct_at = NULL", "sync_version = m.sync_version + 1", `updated_at = $${carried.length + 1}::timestamp(3)`].join(",\n      ")}
     FROM unnest(${carried.map(([, k], i) => `$${i + 1}::${typeOf(k)}`).join(", ")})
       AS u(${carried.map(([name]) => `"${name}"`).join(", ")})
     WHERE m.id = u."k_id"

@@ -333,7 +333,7 @@ describe("importing a dose history again after deleting it", () => {
       method: "PUT",
       route: "/api/medications/{id}/intake/{eventId}",
       params: { id: med.id, eventId: imported.id },
-      body: { skipped: true },
+      body: { skipped: true, takenAt: null },
       auth,
     });
     expect(corrected.status).toBe(200);

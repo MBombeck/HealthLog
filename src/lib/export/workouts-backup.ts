@@ -46,6 +46,8 @@ export interface WorkoutBackupEntry {
   pauseDurationSec: number | null;
   source: string;
   externalId: string | null;
+  /** Apple's own effort zones; absent on a workout without them. */
+  heartRateZones?: Prisma.JsonValue;
   /** Canonical DR only; portable workout summaries keep their existing shape. */
   metadata?: Prisma.JsonValue;
   /** Canonical DR only, beside `metadata`: the source's own version marker. */
@@ -130,6 +132,7 @@ export async function buildWorkoutsBackupSlice(
     pauseDurationSec: w.pauseDurationSec,
     source: w.source,
     externalId: w.externalId,
+    ...(w.heartRateZones == null ? {} : { heartRateZones: w.heartRateZones }),
   }));
   return { workouts, workoutTombstones };
 }
@@ -353,6 +356,9 @@ export async function restoreWorkouts(ctx: RestoreContext): Promise<void> {
       ...(workout.metadata == null
         ? {}
         : { metadata: toJson(workout.metadata) }),
+      ...(workout.heartRateZones == null
+        ? {}
+        : { heartRateZones: toJson(workout.heartRateZones) }),
       ...(workout.createdAt ? { createdAt: new Date(workout.createdAt) } : {}),
       ...(workout.updatedAt ? { updatedAt: new Date(workout.updatedAt) } : {}),
     })),

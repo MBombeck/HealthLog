@@ -17,6 +17,10 @@ function handOver(from: PreparedWorkout, to: PreparedWorkout): void {
     // As for a track of its own (`preparedFor`).
     to.row.elevationM ??= routeClimbM(from.route.geometry);
   }
+  // Apple's zones belong to an Apple Health workout only (`preparedFor`).
+  if (to.row.source === "APPLE_HEALTH") {
+    to.row.heartRateZones ??= from.row.heartRateZones;
+  }
 }
 
 /**

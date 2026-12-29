@@ -104,3 +104,19 @@ export function workoutHrAxisDomain(
     Math.ceil(Math.max(...values) + AXIS_PAD_BPM),
   ];
 }
+
+/**
+ * Where a zone's shading runs inside the plotted range, or null when it lies
+ * outside or has no bound at all. An open end reaches the edge of the axis:
+ * left undefined, recharts runs the area to the bottom, so the open top zone
+ * tinted everything below itself.
+ */
+export function zoneBandInDomain(
+  zone: { lowBpm: number | null; highBpm: number | null },
+  [min, max]: readonly [number, number],
+): [number, number] | null {
+  if (zone.lowBpm === null && zone.highBpm === null) return null;
+  const low = Math.max(zone.lowBpm ?? min, min);
+  const high = Math.min(zone.highBpm ?? max, max);
+  return low < high ? [low, high] : null;
+}

@@ -523,8 +523,21 @@ describe("syncUserOura", () => {
         measuredAt: new Date("2026-06-10T15:00:00.000Z"),
       },
     ];
-    findManyMock.mockResolvedValue(stored);
-    updateManyMock.mockResolvedValue({ count: 2 });
+    // No Apple Health copy of either stands by.
+    findManyMock.mockResolvedValueOnce(stored).mockResolvedValue([]);
+    const takeBackMock = vi.fn(async (args: unknown) => {
+      void args;
+      return stored.map(({ type, measuredAt }) => ({ type, measuredAt }));
+    });
+    transactionMock.mockImplementation(async (run: (tx: unknown) => unknown) =>
+      run({
+        $queryRaw: async () => [],
+        measurement: {
+          findMany: findManyMock,
+          updateManyAndReturn: takeBackMock,
+        },
+      }),
+    );
 
     await syncUserOura("u1");
 
@@ -548,11 +561,12 @@ describe("syncUserOura", () => {
       { externalId: { startsWith: "sleep:rec-del:" } },
     ]);
     // ...and soft-deleted by id, then their rollup days recomputed.
-    const retire = updateManyMock.mock.calls
-      .map((c) => c[0] as { where: { id?: { in: string[] } }; data: unknown })
-      .find((a) => a.where.id);
-    expect(retire?.where.id?.in).toEqual(["m1", "m2"]);
-    expect(retire?.data).toEqual({
+    const retire = takeBackMock.mock.calls[0]![0] as {
+      where: { id: { in: string[] } };
+      data: unknown;
+    };
+    expect(retire.where.id.in).toEqual(["m1", "m2"]);
+    expect(retire.data).toEqual({
       deletedAt: expect.any(Date),
       syncVersion: { increment: 1 },
     });

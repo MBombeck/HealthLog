@@ -23,6 +23,9 @@
  *   2. Computed time-in-zone from the HR series, when an HRmax
  *      resolves (a device's, or the profile age's).
  *   3. Neither → `null`, and the caller hides the zones card.
+ *
+ * Zones Apple recorded with the workout stand above all of these; they are a
+ * field of their own and `shownZones` (`shown-zones.ts`) puts them first.
  */
 import { z } from "zod/v4";
 

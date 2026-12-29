@@ -107,6 +107,8 @@ export async function adoptStoredTwins(
         samples,
         route,
         figures,
+        // Apple's zones come from the phone alone, never from a file.
+        zones: null,
       });
     } else {
       results[p.index] = { index: p.index, status: "duplicate" };

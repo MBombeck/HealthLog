@@ -24,6 +24,7 @@ import { ageInYears } from "@/lib/tz/date-only";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import { readNote } from "@/lib/crypto/note-cipher";
 import { buildWorkoutHrSeries } from "@/lib/workouts/hr-series";
+import { readRecordedZones } from "@/lib/workouts/recorded-zones";
 import { computeZones, parseWhoopZoneDurations } from "@/lib/workouts/zones";
 import { userHrMax } from "@/lib/workouts/measured-hr-max";
 import { computeSplits } from "@/lib/workouts/splits";
@@ -159,6 +160,7 @@ async function resolveIdentity(userId: string, row: StoredWorkout) {
         avgHeartRate: true,
         maxHeartRate: true,
         metadata: true,
+        heartRateZones: true,
       },
     });
   const around = await readWorkoutsAroundRange(
@@ -414,6 +416,12 @@ function shapeDetail(
     // #67 enrichment — all additive, all over existing tables.
     hrSeries,
     zones,
+    // Apple's own zones as the phone sent them, the row's or its canonical
+    // twin's. Shown in place of `zones` where present (`shownZones`); `zones`
+    // keeps its five-zone shape for clients that know no other.
+    heartRateZones:
+      readRecordedZones(row.heartRateZones) ??
+      readRecordedZones(canonical?.heartRateZones),
     splits,
     sportContext,
     // The per-workout Activity Insight. A pure READ of a row the

@@ -9,6 +9,8 @@
  * the invalidation it needed. `afterProviderWrite` is that tail, in one fixed
  * order:
  *
+ *   0. a copy of a written reading the provider's own app left in Apple
+ *      Health goes (`relayed-copies.ts`), before the days are refolded;
  *   1. the freshly inserted rows go out on the data-arrival spine
  *      (fire and forget);
  *   2. the touched `(type, day)` buckets are refolded, the read caches are
@@ -31,6 +33,8 @@ import {
   emitInsertedMeasurementArrivals,
   type InsertedMeasurementArrivalRow,
 } from "@/lib/arrivals/measurement-emit";
+import { INTEGRATION_BUNDLES } from "@/lib/integrations/direct-integrations";
+import { retireRelayedCopies } from "@/lib/measurements/relayed-copies";
 import {
   invalidateUserDashboardSnapshot,
   invalidateUserMeasurements,
@@ -80,6 +84,7 @@ export async function afterProviderWrite(
   write: ProviderWrite,
 ): Promise<{ rollupFailed: boolean }> {
   const { userId, provider, touched, arrivals } = write;
+  await withoutRelayedCopies(userId, provider, touched);
   if (arrivals) {
     fireAndForget(
       () =>
@@ -116,6 +121,30 @@ export async function afterProviderWrite(
     );
   }
   return { rollupFailed };
+}
+
+/** Retire the relayed copies of what was written. */
+async function withoutRelayedCopies(
+  userId: string,
+  provider: string,
+  touched: readonly TouchedReading[],
+  untilMs = 0,
+): Promise<void> {
+  const integration = INTEGRATION_BUNDLES.find(
+    (i) => i.connection === provider,
+  );
+  if (!integration || touched.length === 0) return;
+  let from = Infinity;
+  let to = -Infinity;
+  for (const { measuredAt } of touched) {
+    from = Math.min(from, measuredAt.getTime());
+    to = Math.max(to, measuredAt.getTime() + untilMs);
+  }
+  await retireRelayedCopies(userId, integration, {
+    types: touched.map((t) => t.type),
+    from: new Date(from),
+    to: new Date(to),
+  });
 }
 
 /** Re-warm the status cards of `types` after a sync (fire and forget). */
@@ -158,6 +187,13 @@ export async function afterProviderBackfill(input: {
 }): Promise<void> {
   const days = collapseToTypeDayKeys([...input.keys]);
   if (days.length === 0) return;
+  // The keys are day starts, so the last day counts to its end.
+  await withoutRelayedCopies(
+    input.userId,
+    input.provider,
+    days,
+    24 * 60 * 60 * 1000,
+  );
   const types = Array.from(new Set(days.map((key) => key.type)));
   const sorted = days
     .map((key) => key.measuredAt.getTime())
