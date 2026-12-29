@@ -115,6 +115,8 @@ export interface BandMinterResult {
   hasExpectedSlots: boolean;
   /** The band shape chosen — surfaced for diagnostics + the UI label. */
   family: BandFamily;
+  /** Set for a rolling plan, whose past slots are the takes themselves. */
+  rolling?: true;
 }
 
 /** One schedule's band group, for a multi-schedule medication. */
@@ -186,7 +188,7 @@ export function buildBandsForMedication(
     const family: "daily" | "weekly" =
       schedule.rollingIntervalDays >= 2 ? "weekly" : "daily";
     const bands = mintBands(occ, family, userTz, schedule);
-    return { bands, hasExpectedSlots: true, family };
+    return { bands, hasExpectedSlots: true, family, rolling: true };
   }
 
   // Daily / weekly / cyclic / rrule — `occurrencesBetween` already filters

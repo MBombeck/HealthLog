@@ -253,3 +253,54 @@ describe("M-MED3 — the compliance rate honours archived schedule eras", () => 
     expect(tally.denominator).toBeGreaterThan(28);
   });
 });
+
+describe("a late dose from before the window", () => {
+  it("does not stand in for the slot it was taken on", () => {
+    // Twice a day. Yesterday's 20:00 dose was taken today at 08:00 sharp, and
+    // nothing was logged for today's own 08:00 dose.
+    const from = dayUTC(2026, 6, 10);
+    const createdAt = dayUTC(2026, 6, 1);
+    const schedules: ComplianceSchedule[] = [
+      {
+        windowStart: "08:00",
+        windowEnd: "09:00",
+        daysOfWeek: null,
+        rrule: "FREQ=DAILY",
+        rollingIntervalDays: null,
+        timesOfDay: ["08:00", "20:00"],
+        scheduleType: "SCHEDULED",
+        cyclicOnWeeks: null,
+        cyclicOffWeeks: null,
+        doseWindows: null,
+      },
+    ];
+    const at = (day: number, hour: number) =>
+      new Date(Date.UTC(2026, 5, day, hour));
+    const late = {
+      scheduledFor: at(9, 20),
+      takenAt: at(10, 8),
+      skipped: false,
+    };
+    const tally = tallyComplianceFromLedger(
+      asIntakes([late]),
+      schedules,
+      buildComplianceMedicationContext(
+        {
+          startsOn: createdAt,
+          endsOn: null,
+          oneShot: false,
+          createdAt,
+          endedAt: null,
+          active: true,
+          pausedAt: null,
+        },
+        null,
+        TZ,
+      ),
+      from,
+      dayUTC(2026, 6, 11),
+      dayUTC(2026, 6, 12),
+    );
+    expect(tally).toMatchObject({ taken: 0, missed: 2 });
+  });
+});

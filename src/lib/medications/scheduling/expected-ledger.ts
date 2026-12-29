@@ -119,11 +119,13 @@ export function buildExpectedLedger(
   const bands = expectedBands(groups);
   // A rolling plan's slot is the take itself, also when the dose was due
   // before the range: without its row the slot would read as missed.
-  const slotInstants = new Set(bands.map((b) => b.at.getTime()));
+  const rollingSlots = new Set(
+    expectedBands(groups.filter((g) => g.rolling)).map((b) => b.at.getTime()),
+  );
   const inRange = (i: HistoryIntake) =>
     i.scheduledFor <= to &&
     (i.scheduledFor >= from ||
-      (i.takenAt !== null && slotInstants.has(i.takenAt.getTime())));
+      (i.takenAt !== null && rollingSlots.has(i.takenAt.getTime())));
 
   const rows = reconstructDoseHistory(
     bands,

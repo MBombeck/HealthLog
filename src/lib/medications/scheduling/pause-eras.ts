@@ -49,10 +49,11 @@ export function pauseTookSlot(
   opts: { rolling: boolean; timeZone: string; now: Date },
 ): boolean {
   if (opts.rolling) return false;
-  const dayOf = (instant: Date) => userDayKey(instant, opts.timeZone);
+  const day = userDayKey(at, opts.timeZone);
   const eras = medication.oneShot
     ? medication.pauseEras.filter(
-        ({ resumedAt }) => !resumedAt || dayOf(resumedAt) > dayOf(at),
+        ({ resumedAt }) =>
+          !resumedAt || userDayKey(resumedAt, opts.timeZone) > day,
       )
     : medication.pauseEras;
   return isInPauseEra(at, eras, opts.now);
