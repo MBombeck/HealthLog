@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  readSource,
   readSourceText,
   stripComments,
   walkSourceFiles,
@@ -133,12 +134,22 @@ describe("the answer to a write-only token", () => {
   });
 
   it("goes through the helpers where a stored row could come back", () => {
-    const ingest = code("app/api/ingest/medication/route.ts");
+    const ingest = stripComments(
+      readSource(
+        "src/app/api/ingest/medication/route.ts",
+        "alreadyTakenAnswer(",
+      ),
+    );
     const answers = [...ingest.matchAll(/\bapiSuccess\s*\(\s*(\w*)/g)];
     expect(answers.length).toBeGreaterThan(0);
     expect(answers.map((m) => m[1])).toEqual(answers.map(() => "ingestAnswer"));
-    expect(code("lib/measurements/create/create-sleep-stage.ts")).toMatch(
-      /\bwriteOnlyAnswer\s*\(/,
-    );
+    expect(
+      stripComments(
+        readSource(
+          "src/lib/measurements/create/create-sleep-stage.ts",
+          "createNamedSleepStage(",
+        ),
+      ),
+    ).toMatch(/\bwriteOnlyAnswer\s*\(/);
   });
 });
