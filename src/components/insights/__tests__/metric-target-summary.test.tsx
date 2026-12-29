@@ -331,6 +331,7 @@ describe("<MetricTargetSummary>", () => {
       const marker = html.match(/<button[^>]*aria-label="[^"]*56[^"]*"[^>]*>/);
       expect(marker?.[0]).toContain("var(--success)");
       expect(marker?.[0]).not.toMatch(/below/i);
+      expect(html).toContain('data-slot="range-bar-unremarkable"');
     });
 
     it("stays off the raw pulse page, whose readings it does not grade", () => {

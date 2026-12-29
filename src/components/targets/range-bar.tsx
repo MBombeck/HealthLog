@@ -85,6 +85,21 @@ function leftAmberEnd(bar: {
     : Math.max(bar.amberStart, bar.percentOf(bar.unremarkable));
 }
 
+/**
+ * Below the band and unremarkable: a pale in-band tone, opaque so the alarm
+ * tint of the track does not show through.
+ */
+function UnremarkableZone({ from, to }: { from: number; to: number }) {
+  if (to <= from) return null;
+  return (
+    <div
+      data-slot="range-bar-unremarkable"
+      className="absolute top-0 h-full bg-[color-mix(in_oklab,var(--success)_10%,var(--muted))]"
+      style={{ left: `${from}%`, width: `${to - from}%` }}
+    />
+  );
+}
+
 export function RangeBar({
   value,
   min,
@@ -205,8 +220,7 @@ export function RangeBar({
           compact ? "h-2" : "h-3"
         }`}
       >
-        {/* Full-track tint stays muted for lab ranges and alarm-coloured for
-            target ranges; both use semantic theme tokens. */}
+        {/* The track: muted for a lab range, alarm-tinted for a target. */}
         <div
           className={`absolute inset-0 rounded-full ${
             isLab ? "bg-muted/70" : "bg-destructive/10"
@@ -236,6 +250,7 @@ export function RangeBar({
               : `${yellowRightEnd - greenEnd}%`,
           }}
         />
+        <UnremarkableZone from={yellowLeftEnd} to={greenStart} />
         {/* In-band zone — `--success` remains the shared positive signal. */}
         <div
           className={`absolute top-0 h-full ${
