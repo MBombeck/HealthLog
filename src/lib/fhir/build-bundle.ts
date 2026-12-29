@@ -379,10 +379,8 @@ export function buildFhirDocumentBundle(
     section: [
       ...visitQuestionsCompositionSection(data, escapeXml),
       {
-        // Vital-signs section carries the narrative + every Observation ref.
-        // NOT the Patient: `Composition.subject` above already names the
-        // person the whole document is about, and a subject listed as a
-        // section entry reads as a finding.
+        // The narrative and every Observation ref. NOT the Patient, whom
+        // `Composition.subject` names: as an entry it reads as a finding.
         title: "Vital signs",
         text: {
           status: "generated",
