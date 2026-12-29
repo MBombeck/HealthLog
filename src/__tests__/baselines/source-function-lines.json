@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 277,
-  "total": 84278,
+  "total": 84270,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 211,
@@ -173,7 +173,7 @@
     "components/settings/security-section/security-keys-card.tsx :: SecurityKeysCard": 279,
     "components/settings/security-section/totp-card.tsx :: TotpCard": 522,
     "components/settings/security-sessions-card.tsx :: SecuritySessionsCard": 241,
-    "components/settings/settings-shell.tsx :: SettingsShell": 250,
+    "components/settings/settings-shell.tsx :: SettingsShell": 249,
     "components/settings/share-link-create-form.tsx :: ShareLinkCreateForm": 426,
     "components/settings/sharing-section.tsx :: ShareLinksCard": 258,
     "components/settings/sources-section.tsx :: SourcesSection": 558,
