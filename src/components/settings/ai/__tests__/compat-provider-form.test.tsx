@@ -6,7 +6,7 @@ import { I18nProvider } from "@/lib/i18n/context";
 import { CompatProviderForm } from "../compat-provider-form";
 import {
   PROVIDER_TYPES,
-  DEFAULT_CHAIN,
+  defaultChain,
   uiToLegacyProviderEnum,
   type UserAIProvider,
 } from "../shared";
@@ -56,9 +56,20 @@ describe("the gateway is offered in the provider picker", () => {
   });
 
   it("is not in the chain a user starts with", () => {
-    expect(DEFAULT_CHAIN.map((entry) => entry.providerType)).not.toContain(
-      "openai-compatible",
-    );
+    expect(defaultChain(null).map((entry) => entry.providerType)).toEqual([
+      "codex",
+      "openai",
+      "anthropic",
+      "local",
+      "admin-openai",
+    ]);
+  });
+
+  it("stands ahead of the operator's key on reset once it is picked", () => {
+    expect(defaultChain("OPENAI_COMPATIBLE").slice(-2)).toEqual([
+      { providerType: "openai-compatible", enabled: true },
+      { providerType: "admin-openai", enabled: true },
+    ]);
   });
 
   it("maps onto its own persisted provider value", () => {

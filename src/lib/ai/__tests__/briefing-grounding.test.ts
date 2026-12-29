@@ -1,12 +1,22 @@
 import { describe, it, expect } from "vitest";
 
 import {
-  findUngroundedBriefingNumbers,
+  findUngroundedBriefingNumbers as findUngrounded,
   readBriefingBlock,
   buildBriefingGroundingCorrection,
   extractNumbers,
 } from "@/lib/ai/briefing-grounding";
 import type { SignalOfDay } from "@/lib/insights/features";
+
+/** The check for an English reader, whose language these texts are in. */
+function findUngroundedBriefingNumbers(
+  briefing: Parameters<typeof findUngrounded>[0],
+  signals: Parameters<typeof findUngrounded>[1],
+  features?: Parameters<typeof findUngrounded>[2],
+  extra?: unknown,
+) {
+  return findUngrounded(briefing, signals, features, extra, "en");
+}
 
 function signal(partial: Partial<SignalOfDay>): SignalOfDay {
   return {

@@ -48,6 +48,7 @@
         "chainProviderType": "anthropic",
         "fallbackHopCount": 0,
         "include_raw": false,
+        "locale": "en",
         "model": "claude-parity",
         "providerType": "anthropic",
         "scopes": 13,

@@ -5,6 +5,10 @@ import {
   type ProviderHealthLedger,
   type ProviderSkipHint,
 } from "./provider-health-ledger";
+import {
+  applyLastWorkingCache,
+  rememberWorkingProvider,
+} from "./last-working-provider";
 import { annotate } from "@/lib/logging/context";
 import { emitSignal } from "@/lib/logging/signal";
 import {
@@ -35,6 +39,12 @@ import { fireAndForget } from "@/lib/logging/fire-and-forget";
  */
 const NEVER_SKIP: ReadonlySet<ProviderChainType> = new Set(["local"]);
 
+export {
+  clearLastWorkingProviderCache,
+  forgetLastWorkingProvider,
+  getLastWorkingProvider,
+} from "./last-working-provider";
+
 /**
  * The multi-provider redundancy runner: a provider completion with a
  * hard-failure walk across an ordered list of providers, so one provider's
@@ -48,67 +58,11 @@ const NEVER_SKIP: ReadonlySet<ProviderChainType> = new Set(["local"]);
  * enriched system prompt; `outcome.workingProvider.providerType` attributes
  * feedback per provider.
  *
- * The cache: a provider that worked on the last call gets first crack on the
- * next, so a lapsed sign-in does not re-burn its 401 on every request for the
- * next hour. In-process (per worker), keyed by `userId`, TTL 1h. It stays out
- * of the durable health ledger on purpose: the ledger already shares the
- * load-bearing signal across workers (`resolveChainOrder`), and the worst
- * case of this soft reorder is one redundant first hop per worker per hour.
+ * The last-working memo lives in `./last-working-provider.ts`.
  */
-
-const LAST_WORKING_TTL_MS = 60 * 60 * 1000; // 1h
 
 /** The `failureReason` of a hop the operator cost cap refused unsent. */
 const OPERATOR_CAP_REFUSAL = "operator-cost-cap-exhausted";
-
-interface CacheEntry {
-  providerType: ProviderChainType;
-  expiresAt: number;
-}
-
-const lastWorkingCache = new Map<string, CacheEntry>();
-
-/** Test-only entry-point: empty the in-memory cache between cases. */
-export function clearLastWorkingProviderCache(): void {
-  lastWorkingCache.clear();
-}
-
-/**
- * Fetch the cached "last working provider" for the user, or null if
- * none is cached or the entry has expired. Reads consult `Date.now()`
- * so test code can manipulate `vi.useFakeTimers()` to exercise TTL.
- */
-export function getLastWorkingProvider(
-  userId: string,
-): ProviderChainType | null {
-  const entry = lastWorkingCache.get(userId);
-  if (!entry) return null;
-  if (entry.expiresAt < Date.now()) {
-    lastWorkingCache.delete(userId);
-    return null;
-  }
-  return entry.providerType;
-}
-
-/**
- * Drop one user's "last working provider" memo. Called when the person saves
- * a new chain: the memo reorders the chain they just arranged, and a provider
- * they removed or disabled must not keep leading it for up to an hour.
- */
-export function forgetLastWorkingProvider(userId: string): void {
-  lastWorkingCache.delete(userId);
-}
-
-function rememberWorkingProvider(
-  userId: string,
-  { providerType, pinned }: ProviderChainResolved,
-): void {
-  if (pinned) return;
-  lastWorkingCache.set(userId, {
-    providerType,
-    expiresAt: Date.now() + LAST_WORKING_TTL_MS,
-  });
-}
 
 /**
  * Classify whether an error from `generateCompletion()` is a "hard
@@ -264,19 +218,6 @@ export class AllProvidersFailedError extends Error {
   }
 }
 
-/** Try the cached "last working" provider first. A cold cache, an unknown
- *  provider or a capability's pinned chain (#1404) keeps the order. */
-function applyLastWorkingCache(
-  userId: string,
-  providers: ProviderChainResolved[],
-): ProviderChainResolved[] {
-  const cached = getLastWorkingProvider(userId);
-  if (!cached || providers.some((p) => p.pinned)) return providers;
-  const idx = providers.findIndex((p) => p.providerType === cached);
-  if (idx <= 0) return providers; // not present, or already first
-  return [providers[idx], ...providers.filter((_, i) => i !== idx)];
-}
-
 /**
  * Apply the durable negative cache. Providers the ledger reports as
  * skippable (dead credential inside its cooldown, or a sustained hard
@@ -339,8 +280,32 @@ async function resolveChainOrder(
   const { walkable, benched } = background
     ? partitionForBackgroundWork(providers, skips, (t) => NEVER_SKIP.has(t))
     : { walkable: providers, benched: [] };
-  const afterSkips = applyHealthLedgerSkips(walkable, skips);
-  return { ordered: applyLastWorkingCache(userId, afterSkips), benched };
+  return { ordered: orderForServing(userId, walkable, skips), benched };
+}
+
+/** The ledger skips, then the last-working memo on top. */
+function orderForServing(
+  userId: string,
+  providers: ProviderChainResolved[],
+  skips: Map<ProviderChainType, ProviderSkipHint>,
+): ProviderChainResolved[] {
+  return applyLastWorkingCache(
+    userId,
+    applyHealthLedgerSkips(providers, skips),
+  );
+}
+
+/**
+ * The order a request's chain run walks `providers` in, ledger and memo
+ * included, for a surface that names the provider that answers. It reads the
+ * same rule the runner walks by, so it cannot name another one.
+ */
+export async function servingOrder(
+  userId: string,
+  providers: ProviderChainResolved[],
+  ledger: ProviderHealthLedger = postgresProviderHealthLedger,
+): Promise<ProviderChainResolved[]> {
+  return orderForServing(userId, providers, await ledger.getSkipHints(userId));
 }
 
 function summariseError(e: unknown): {
