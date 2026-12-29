@@ -17,7 +17,10 @@ vi.mock("@/lib/db", () => ({
     medicationIntakeEvent: {
       groupBy: vi.fn().mockResolvedValue([]),
       findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
     },
+    // The dose ledgers' anchor read (the newest take before the window).
+    $queryRaw: vi.fn().mockResolvedValue([]),
     medicationScheduleRevision: {
       groupBy: vi.fn().mockResolvedValue([]),
     },
@@ -492,6 +495,7 @@ describe("GET /api/medications — todayEventCount counts only actioned rows (v1
     vi.mocked(prisma.medicationInventoryItem.groupBy).mockResolvedValue(
       [] as never,
     );
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([]);
     // The handler body takes no parameters; `apiHandler` still receives
     // the request through the wrapper's rest args.
     const res = await (
@@ -964,6 +968,7 @@ describe("GET /api/medications — provenance echo (v1.32.25)", () => {
     vi.mocked(prisma.medicationInventoryItem.groupBy).mockResolvedValue(
       [] as never,
     );
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([]);
     // `vi.resetAllMocks()` clears the factory default; the list read reads
     // `categoryMap[m.id]` outside its try/catch, so a non-empty row set
     // needs the category map to resolve to an object.
@@ -985,6 +990,9 @@ describe("GET /api/medications — provenance echo (v1.32.25)", () => {
         endsOn: null,
         oneShot: false,
         schedules: [],
+        scheduleRevisions: [],
+        courses: [],
+        pauseEras: [],
       },
       {
         id: "med-native",
@@ -999,6 +1007,9 @@ describe("GET /api/medications — provenance echo (v1.32.25)", () => {
         endsOn: null,
         oneShot: false,
         schedules: [],
+        scheduleRevisions: [],
+        courses: [],
+        pauseEras: [],
       },
     ]);
 
@@ -1039,6 +1050,7 @@ describe("GET /api/medications — intake actions follow the course (#1040)", ()
     vi.mocked(prisma.medicationInventoryItem.groupBy).mockResolvedValue(
       [] as never,
     );
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([]);
     vi.mocked(getMedicationCategories).mockResolvedValue({} as never);
   }
 
@@ -1078,6 +1090,9 @@ describe("GET /api/medications — intake actions follow the course (#1040)", ()
           dose: null,
         },
       ],
+      scheduleRevisions: [],
+      courses: [],
+      pauseEras: [],
       // v1.43 — the ingredient count the list reads for `hasIngredients`.
       _count: { ingredients: 0 },
       ...over,

@@ -2,7 +2,7 @@
 // (the barrel) for the module map. Pure move — no logic changes.
 
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
-import type { ComplianceSchedule } from "./types";
+import type { CadenceFamily } from "@/lib/medications/scheduling/cadence-family";
 
 /**
  * v1.15.9 — cadence-aware per-dose grace/miss window model.
@@ -11,8 +11,8 @@ import type { ComplianceSchedule } from "./types";
  * (counts when taken), or has slipped past the point where a self-hoster
  * could plausibly still take it (a MISS). The cutoffs differ by cadence:
  * an intraday/daily dose has tight hour-scale windows; a weekly/rolling
- * injectable (the GLP-1 case) follows the clinical "take it within 4 days,
- * otherwise skip to the next scheduled dose" rule.
+ * injectable (the GLP-1 case) is on time within a day of its slot and stays
+ * takeable for four days after that.
  *
  * The defaults below are centralised named constants so a future revision
  * can expose them per-medication without re-deriving the boundaries. Make
@@ -25,10 +25,10 @@ import type { ComplianceSchedule } from "./types";
  *                 starts first (whichever is sooner — adjacent doses never
  *                 overlap).
  *
- * WEEKLY / ROLLING injectable (day-scale windows; the 4-day clinical rule):
+ * WEEKLY / ROLLING injectable (day-scale windows; day-scale):
  *   - on-time:    target day ± 1 day
- *   - overdue:    up to target + 4 days  (late-but-counts)
- *   - missed:     > target + 4 days
+ *   - overdue:    4 more days, so up to target + 5 days  (late-but-counts)
+ *   - missed:     > target + 5 days
  */
 export { DOSE_WINDOW_DEFAULTS };
 
@@ -57,9 +57,6 @@ export type DoseStatus =
   | "taken_late"
   | "skipped";
 
-/** Cadence family the window math keys off. */
-export type DoseCadenceFamily = "daily" | "weekly";
-
 const HOUR_MS = 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * HOUR_MS;
 
@@ -70,7 +67,7 @@ const ONE_DAY_MS = 24 * HOUR_MS;
  */
 export function defaultDoseBand(
   targetAt: Date,
-  cadence: DoseCadenceFamily,
+  cadence: CadenceFamily,
   options?: {
     nextDoseAt?: Date | null;
     windows?: Partial<typeof DOSE_WINDOW_DEFAULTS>;
@@ -91,7 +88,7 @@ export function defaultDoseBand(
   if (cadence === "weekly") {
     onTimeStart = target - w.weeklyOnTimeDays * ONE_DAY_MS;
     onTimeEnd = target + w.weeklyOnTimeDays * ONE_DAY_MS;
-    overdueEnd = target + w.weeklyOverdueDays * ONE_DAY_MS;
+    overdueEnd = onTimeEnd + w.weeklyOverdueDays * ONE_DAY_MS;
   } else {
     onTimeStart = target - w.dailyOnTimeMinutes * 60_000;
     onTimeEnd = target + w.dailyOnTimeMinutes * 60_000;
@@ -113,29 +110,4 @@ export function defaultDoseBand(
     overdueEnd: new Date(overdueEnd),
     earlyStart: new Date(onTimeStart),
   };
-}
-
-/**
- * v1.15.9 — classify a schedule's cadence into the {@link DoseCadenceFamily}
- * the window model uses. A rolling cadence, or any RRULE / legacy weekly
- * cadence that emits less often than daily, is `weekly` (day-scale windows +
- * the 4-day rule); everything denser (daily, intraday multi-dose) is
- * `daily` (minute-scale windows).
- */
-export function doseCadenceFamily(
-  schedule: ComplianceSchedule,
-): DoseCadenceFamily {
-  if (
-    schedule.rollingIntervalDays != null &&
-    schedule.rollingIntervalDays >= 2
-  ) {
-    return "weekly";
-  }
-  const rrule = schedule.rrule ?? "";
-  if (/FREQ=(WEEKLY|MONTHLY|YEARLY)/i.test(rrule)) return "weekly";
-  // A legacy daysOfWeek restriction to specific weekdays (not every day)
-  // dosed once a day is still effectively daily-cadence on the days it
-  // fires; the per-slot window is minute-scale either way. Only the rolling
-  // / calendar-sparse shapes use the day-scale 4-day rule.
-  return "daily";
 }

@@ -173,7 +173,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Insights"],
       summary: "Insight cards (iOS adapter)",
       description:
-        'v1.4.31 — the native-client adapter over the same alert rule engine the web comprehensive surface consumes: measurements, BP-in-target, weight trend, pulse, and cadence-aware medication compliance are fed through `generateAlerts()` and each resulting `HealthAlert` is re-shaped to the iOS Insight card model. Deterministic — no LLM call on this path, so no AI switch, opt-out or module refuses it. Every card is a rule alert: `provider` is `"rules"` and `summary` is never null. Auth via cookie or Bearer.',
+        'The alerts of `/api/insights/comprehensive`, from the same computed body, each re-shaped to the native apps\' insight card. Deterministic: no LLM call on this path, so no AI switch or opt-out refuses it; an alert about medication is left out while the Medications module is off. Every card is a rule alert: `provider` is `"rules"` and `summary` is never null. Shares the analytics read budget (429). Auth via cookie or Bearer.',
       responses: {
         "200": {
           description: "The list of insight cards (possibly empty).",
@@ -1151,6 +1151,12 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Correlation discovery (FDR-controlled)",
       description:
         "v1.10.0 — scans a curated behaviour × outcome matrix (daylight / mood / glucose / BP / steps × sleep / HRV / resting HR / weight), lag-joins each behaviour day to the next day's outcome, runs Pearson with the exact Student-t p-value, and applies Benjamini-Hochberg FDR control across every tested pair. Only statistically-defensible pairs surface, each carrying n, r, p, and the BH-adjusted q. Descriptive, never causal. Statistics, not model output: no AI switch, opt-out or `insights` module gate refuses them. Auth via cookie or Bearer.",
+      requestParams: {
+        header: newerNamesHeader(
+          "health-connect.screen-time",
+          "the pairs with `SCREEN_TIME` or `SCREEN_TIME_EVENING` (`pairsTested` still counts them)",
+        ),
+      },
       responses: {
         ...recordRefusal(),
         "200": {

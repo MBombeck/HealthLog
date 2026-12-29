@@ -203,6 +203,16 @@ function seed() {
       },
     },
   ];
+  rows.medicationSideEffect = [
+    {
+      occurredAt: new Date("2026-02-11T18:00:00.000Z"),
+      entry: "NAUSEA",
+      severity: 2,
+      notes: null,
+      notesEncrypted: null,
+      medication: { id: "m1", name: "Sample drug" },
+    },
+  ];
   rows.moodEntry = [{ score: 4, tags: '["nausea"]' }];
   rows.labResult = [
     {
@@ -358,6 +368,7 @@ describe("per-leaf gating sweep", () => {
     expect(allPayload.visits).not.toBeNull();
     expect(allPayload.surgicalHistory).not.toBeNull();
     expect(allPayload.seizureDiary).not.toBeNull();
+    expect(allPayload.medicationSideEffects).not.toBeNull();
     expect(allPayload.mood).not.toBeNull();
     expect(allPayload.cycle).not.toBeNull();
     expect(allPayload.anamnesis).not.toBeNull();
@@ -614,6 +625,7 @@ describe("zero read for unchosen leaves", () => {
     ["IMMUNIZATIONS", "vaccinationRecord"],
     ["IMAGING_EXAMS", "imagingExam"],
     ["SEIZURES", "seizureEvent"],
+    ["MEDICATION_SIDE_EFFECTS", "medicationSideEffect"],
     ["ANAMNESIS", "userHealthProfile"],
     ["EMERGENCY", "userHealthProfile"],
     ["ANAMNESIS", "healthProfileFactRevision"],
@@ -705,5 +717,34 @@ describe("the empty selection serves nothing", () => {
     expect(payload.glucoseStats).toEqual({});
     expect(payload.glucoseRanges).toEqual({});
     expect(payload.glucoseClinical.readingCount).toBe(0);
+  });
+});
+
+describe("the side effects tagged in mood entries", () => {
+  // The count is mood data about side effects, printed inside the GLP-1
+  // section. Each of the three leaves names one part of that, so a selection
+  // that leaves one out must not carry the count.
+  const parts: ReportLeafId[] = [
+    "GLP1_THERAPY",
+    "MOOD",
+    "MEDICATION_SIDE_EFFECTS",
+  ];
+  const tally = async (leaves: ReportLeafId[]) => {
+    seed();
+    const report = await collectDoctorReportData(
+      "u1",
+      RANGE,
+      selectionFromLeaves(leaves),
+      { moduleMap: moduleMap() },
+    );
+    return report.glp1?.sideEffects ?? [];
+  };
+
+  it("are counted when all three leaves are chosen", async () => {
+    expect(await tally(parts)).toEqual([{ tag: "nausea", count: 1 }]);
+  });
+
+  it.each(parts)("are left out without %s", async (missing) => {
+    expect(await tally(parts.filter((leaf) => leaf !== missing))).toEqual([]);
   });
 });

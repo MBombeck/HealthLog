@@ -9,7 +9,6 @@
  */
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import type { Medication, MedicationSchedule } from "@/generated/prisma/client";
-import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma } from "@/lib/db";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { toIngredientDtos } from "@/lib/medications/ingredients/composition";
@@ -17,12 +16,8 @@ import { annotate } from "@/lib/logging/context";
 import type { SessionUser } from "@/lib/auth/session-user";
 import { resolveMedicationCategories } from "@/lib/medication-category";
 import { resolveCourseFields } from "@/lib/medications/courses";
-import { loadAutoTakeRollingAnchors } from "@/lib/medications/auto-take";
-import {
-  computeDisplayDue,
-  OVERDUE_LOOKBACK_MS,
-  toResolvedSlotMark,
-} from "@/lib/medications/scheduling/next-due";
+import { DOSE_LEDGER_MEDICATION_INCLUDE } from "@/lib/medications/dose-state/ledger";
+import { loadNextDoses } from "@/lib/medications/dose-state/next-dose";
 import {
   effectiveUnitsPerDose,
   estimateUnitsRunwayDays,
@@ -30,7 +25,6 @@ import {
 import { serializeScheduleUnitsPerDose } from "@/lib/medications/schedule-units-dto";
 import { offeredInjectionSites } from "@/lib/medications/injection-sites";
 import {
-  dueSchedules,
   isRecordOnly,
   scheduleWireFields,
 } from "@/lib/medications/intake-tracking";
@@ -56,89 +50,27 @@ type MedicationWithSchedules = Medication & {
 };
 
 /**
- * The server-computed next due instant. Rolling cadences re-anchor on the
- * latest non-skipped intake, so fetch it once (no-op for calendar cadences
- * but cheap + keeps the value correct for rolling injections).
+ * The next dose. Read by id: a create or an edit passes the row it wrote,
+ * which carries neither the archived plans nor the pauses.
  */
-async function loadDisplayDue(
+async function loadNextDose(
   user: ReadUser,
   id: string,
-  medication: MedicationWithSchedules,
+  userTz: string,
+  now: Date,
 ) {
-  const lastIntake = dueSchedules(medication).some(
-    (s) => s.rollingIntervalDays !== null,
-  )
-    ? await prisma.medicationIntakeEvent.findFirst({
-        // A tombstoned intake no longer anchors the rolling-interval
-        // next-due computation.
-        where: {
-          userId: user.id,
-          medicationId: id,
-          deletedAt: null,
-          takenAt: { not: null },
-        },
-        orderBy: [{ takenAt: "desc" }, { id: "desc" }],
-        select: { takenAt: true },
-      })
-    : null;
-  // Slots the user has already acted on near now, so the next-due search
-  // skips them and advances to the next genuinely-open slot. Bound the read
-  // to [now-1d, now+2d] — the lookahead only needs the slots adjacent to now.
-  const now = new Date();
-  // Reach back as far as the widest band tail so a long-resolved past slot
-  // can never resurface as "overdue".
-  const resolvedFrom = new Date(now.getTime() - OVERDUE_LOOKBACK_MS);
-  const resolvedTo = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
-  const resolvedRows = await prisma.medicationIntakeEvent.findMany({
-    where: {
-      userId: user.id,
-      medicationId: id,
-      deletedAt: null,
-      scheduledFor: { gte: resolvedFrom, lte: resolvedTo },
-      OR: [{ takenAt: { not: null } }, { skipped: true }, { autoMissed: true }],
-    },
-    // `takenAt` rides along so an ad-hoc row (`scheduledFor === takenAt`)
-    // cannot ±6h-resolve a different slot.
-    select: { scheduledFor: true, takenAt: true },
+  const medications = await prisma.medication.findMany({
+    where: { id, userId: user.id },
+    include: DOSE_LEDGER_MEDICATION_INCLUDE,
+    orderBy: { id: "asc" },
   });
-  // Current-era floor: the open-overdue search mints from the LIVE schedule
-  // rows, so it must not reach past the newest revision boundary into a
-  // previous era's cadence.
-  const latestRevision = await prisma.medicationScheduleRevision.findFirst({
-    // Superseded rows are audit records — a correction may have
-    // shortened the era, so the boundary reads only active rows.
-    where: { medicationId: id, supersededByRevisionId: null },
-    orderBy: [{ validUntil: "desc" }, { id: "desc" }],
-    select: { validUntil: true },
-  });
-  // Intake tracking off (#1033): nothing is due from the stored rows, and no
-  // runway derives from them.
-  const liveSchedules = dueSchedules(medication);
-  const userTz = user.timezone || DEFAULT_TIMEZONE;
-  // Under auto-take a rolling cadence stands where the job will record next
-  // (see `auto-take.ts`).
-  const engineLastIntakeAt = await loadAutoTakeRollingAnchors(prisma, {
+  const doses = await loadNextDoses({
     userId: user.id,
-    medicationIds: medication.autoMarkTaken ? [id] : [],
-    now,
     userTz,
-    lastIntakeAt: () => lastIntake?.takenAt ?? null,
-  });
-  const display = computeDisplayDue({
-    medication: {
-      id: medication.id,
-      ...medicationWindow(medication),
-      oneShot: medication.oneShot,
-      createdAt: medication.createdAt,
-    },
-    schedules: liveSchedules,
     now,
-    userTz,
-    lastIntakeAt: engineLastIntakeAt(id),
-    resolvedSlots: resolvedRows.map(toResolvedSlotMark),
-    eraStart: latestRevision?.validUntil ?? null,
+    medications,
   });
-  return { display, userTz, now };
+  return doses.get(id) ?? null;
 }
 
 /**
@@ -267,7 +199,9 @@ export async function medicationDetail(input: {
     // Category enrichment is optional
   }
 
-  const { display, userTz, now } = await loadDisplayDue(user, id, medication);
+  const now = new Date();
+  const userTz = user.timezone || DEFAULT_TIMEZONE;
+  const next = await loadNextDose(user, id, userTz, now);
 
   if (input.announce) {
     annotate({
@@ -330,13 +264,13 @@ export async function medicationDetail(input: {
       medication,
       siteOwner?.globalExcludedInjectionSites ?? [],
     ),
-    nextDueAt: display ? display.at.toISOString() : null,
+    nextDueAt: next?.slotInstant.toISOString() ?? null,
     // The server's own reminder decision, published resolved.
     remindersActive: sendsMedicationReminders(medication, {
       now,
       timeZone: userTz,
     }),
-    nextDueOverdue: display?.overdue ?? false,
+    nextDueOverdue: next?.state === "overdue",
     // See `resolveIntakeActionability` (#1040).
     ...resolveIntakeActionability(
       medication,

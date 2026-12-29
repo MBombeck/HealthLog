@@ -6,11 +6,13 @@
 import type { ZodOpenApiObject } from "zod-openapi";
 
 import {
-  hcBatchRequestSchema,
-  hcBatchResultSchema,
   hcPairRequestSchema,
   hcPairResultSchema,
   hcPairingResultSchema,
+} from "@/lib/validations/health-connect-pairing";
+import {
+  hcBatchRequestSchema,
+  hcBatchResultSchema,
   hcStateResultSchema,
 } from "@/lib/validations/health-connect-sync";
 
@@ -182,6 +184,11 @@ export const healthConnectPaths: ZodOpenApiObject["paths"] = {
         "422": {
           description:
             "`health-connect.batch.too_large`: more than 500 items or 5,000 samples (heart-rate samples, and a session's curve and route points together). `health-connect.batch.invalid`: the envelope is malformed (a malformed single item is answered `rejected` at its index instead). Nothing was written.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "500": {
+          description:
+            "A day total (steps, energy, distance, water, screen time and the like) or a meal could not be written for the moment (a timeout, a lock held by a restore). The batch is not settled: send it again under the same `Idempotency-Key`. What it wrote before the failure answers `unchanged` then.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },

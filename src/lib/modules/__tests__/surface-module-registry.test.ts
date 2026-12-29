@@ -40,12 +40,13 @@ vi.mock("@/components/dashboard/medication-intake-quick-add", () => ({
   MedicationIntakeQuickAdd: () => null,
 }));
 
+import { isSentEventType } from "@/lib/notifications/types";
 import {
   walkSourceFiles,
   stripComments,
 } from "@/__tests__/helpers/source-files";
 import { NAV_DESTINATIONS } from "@/components/layout/nav-model";
-import { CAPTURE_KIND_ORDER } from "@/components/layout/capture-picker";
+import { CAPTURE_KIND_ORDER } from "@/components/layout/capture-kinds";
 import { SETTINGS_SECTIONS } from "@/components/settings/settings-shell";
 import { LAYOUT_GROUP_IDS } from "@/components/settings/layout-groups";
 import { MODULE_SETTINGS_PAGE_IDS } from "@/components/settings/module-settings-page-ids";
@@ -197,6 +198,12 @@ describe("every surface id names a surface that exists", () => {
     const keys = new Set<string>(PERSON_TASK_IDS);
     for (const id of localIds("setup-task")) {
       expect(keys.has(id), id).toBe(true);
+    }
+  });
+
+  it("notification: an event a person is shown a switch for", () => {
+    for (const id of localIds("notification")) {
+      expect(isSentEventType(id), id).toBe(true);
     }
   });
 

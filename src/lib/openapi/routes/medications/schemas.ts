@@ -8,6 +8,10 @@
 import { leafletSearchResource, leafletUrlResourceField } from "./leaflet";
 import { relatedList } from "../relation-links";
 import { medicationIngredient } from "./ingredients";
+import {
+  doseHistoryMissedAfter,
+  earlierSlotsFields,
+} from "./dose-history-slots";
 import { z } from "zod/v4";
 import { baseUpdatedAtField } from "../shared";
 import {
@@ -29,6 +33,7 @@ import {
 import { MEDICATION_IMPORT_SKIP_REASONS } from "@/lib/jobs/medication-intake-import";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { locales } from "@/lib/i18n/config";
+import { DOSE_DESCRIPTION } from "@/lib/medications/dose-units";
 
 // ── Medications (v1.5 scheduling) ────────────────────────────────────
 //
@@ -256,7 +261,7 @@ export const medicationResource = z
     id: z.string(),
     userId: z.string().optional().describe("The record the row belongs to."),
     name: z.string(),
-    dose: z.string(),
+    dose: z.string().describe(DOSE_DESCRIPTION),
     treatmentClass: medicationTreatmentClassEnum,
     deliveryForm: z
       .enum(["ORAL", "INJECTION", "OTHER"])
@@ -834,7 +839,7 @@ export const medicationCadenceChips = z
       .int()
       .nonnegative()
       .describe(
-        "Consecutive days ending at `asOf` where every expected dose was taken or skipped. Days with no expected dose advance the streak; missed days break it.",
+        "Consecutive days ending at `asOf` where every expected dose was taken or skipped. Days with no expected dose advance the streak; missed days break it. Once the plan holds no dose any more it stops at the last one.",
       ),
     longestStreak: z
       .number()
@@ -902,18 +907,25 @@ export const complianceResult = z
       .min(0)
       .max(100)
       .describe(
-        "Adherence percentage `round(taken / (taken + missed) * 100)` — `skipped` is excluded from the denominator.",
+        "Adherence percentage `round(taken / (taken + missed) * 100)` — `skipped` is excluded from the denominator. Read it only while `scored` is true.",
+      ),
+    scored: z
+      .boolean()
+      .describe(
+        "Whether a decided dose (taken or missed) stands behind `rate`. False for a new, paused or fully skipped window: `rate` is then arithmetic (100, or 0 on a medication without a plan) and no adherence, so show an empty state.",
       ),
     streak: z
       .number()
       .int()
       .nonnegative()
-      .describe("Consecutive days with every due dose taken."),
+      .describe(
+        "Days in a row, up to today, without a missed dose, counted from the first answered dose over the last year. The same number in every window. A day without an expected dose, a paused one included, carries it on. Once the plan holds no dose any more it stops at the last one.",
+      ),
   })
   .meta({
     id: "ComplianceResult",
     description:
-      "Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected' read — clients should display `rate` rather than re-deriving it from the daily map. Its denominator is `taken + missed`; `totalExpected` also counts the skips and is not the rate's denominator.",
+      "Rolling-window adherence summary. `compliance30` is the authoritative 'last 30 days, taken vs expected' read — clients should display `rate` while `scored` is true rather than re-deriving it from the daily map. Its denominator is `taken + missed`; `totalExpected` also counts the skips and is not the rate's denominator.",
   });
 
 export const dailyComplianceEntry = z
@@ -987,6 +999,9 @@ export const complianceDisplay = z
         .describe(
           "v1.15.9 doses counted against the rate over the short window — includes forgotten doses the auto-miss cron flipped.",
         ),
+      scored: z
+        .boolean()
+        .describe("Whether a decided dose stands behind `rate`."),
       streak: z.number().int().nonnegative(),
     }),
     long: z.object({
@@ -1006,6 +1021,9 @@ export const complianceDisplay = z
         .describe(
           "v1.15.9 doses counted against the rate over the long window.",
         ),
+      scored: z
+        .boolean()
+        .describe("Whether a decided dose stands behind `rate`."),
     }),
     currentCycle: z
       .object({
@@ -1263,6 +1281,12 @@ export const doseHistoryQuery = z.object({
     .describe(
       "Window end (inclusive). Defaults to now. Must be ≥ `from`. A dose recorded ahead of its slot (the slot's time within a day after `to`) is still returned.",
     ),
+  earlierSlots: z
+    .enum(["true", "false"])
+    .optional()
+    .describe(
+      "Since v1.51.0. `true` adds `earlierSlots` to the answer and `missedAfter` to every slot, for a form that offers the slots of a day. Announced by the key `medication.dose-history-earlier-slots` in `features` on `GET /api/version`.",
+    ),
 });
 
 const doseHistoryRow = z
@@ -1298,6 +1322,7 @@ const doseHistoryRow = z
       .describe(
         "True when the take came after the on-time window; `state` is then `taken`.",
       ),
+    missedAfter: doseHistoryMissedAfter,
     pinned: z
       .boolean()
       .optional()
@@ -1355,6 +1380,7 @@ export const doseHistoryResponse = z
       .describe("Cadence family the window's slots were minted under."),
     hasExpectedSlots: z.boolean(),
     rows: z.array(doseHistoryRow),
+    ...earlierSlotsFields,
   })
   .meta({
     id: "DoseHistoryResponse",
@@ -1981,9 +2007,9 @@ export const complianceDayBucket = z
       .number()
       .int()
       .describe(
-        "Doses the SCHEDULE expected that day, from the recurrence engine — not the count of logged rows. That distinction is the point of the field: counting rows made every window read ~100 % because each logged dose was both numerator and denominator.",
+        "Doses that were due that day and are decided: taken plus missed, from the dose ledger the medication card reads. A dose still open, one that is not due yet, a deliberate skip and a paused day do not count, and an extra dose does not fill in for a missed one.",
       ),
-    taken: z.number().int().describe("Doses actually taken that day."),
+    taken: z.number().int().describe("Of those, the doses taken."),
   })
   .meta({
     id: "MedicationComplianceDayBucket",
@@ -2197,9 +2223,19 @@ export const medicationSideEffect = z
     category: z
       .string()
       .describe(
-        "Derived SERVER-side from `entry` through the authoritative taxonomy. Never accepted from a client — a category sent on the wire is dropped, so a row cannot be stamped with one that contradicts its entry.",
+        "Where the entry is filed (`GI`, `METABOLIC`, `INJECTION_SITE`, `COGNITIVE`, `GLP1_SPECIFIC`, `GENERAL`); an open string. Derived SERVER-side from `entry` through the authoritative taxonomy. Never accepted from a client — a category sent on the wire is dropped, so a row cannot be stamped with one that contradicts its entry.",
       ),
-    entry: z.string().describe("The catalogue entry. Closed Prisma enum."),
+    entry: z
+      .string()
+      .describe(
+        "The entry's code. Read it as an open string: the server adds codes, and `entryLabel` names one a client does not know yet.",
+      ),
+    entryLabel: z
+      .string()
+      .min(1)
+      .describe(
+        "The entry in words, in the reader's language: an app's `Accept-Language`, else the account's language. Announced by the `medication.side-effect-taxonomy` feature key.",
+      ),
     severity: z.number().int().min(1).max(5),
     notes: z
       .string()
@@ -2207,12 +2243,74 @@ export const medicationSideEffect = z
       .describe(
         "The free-text note, decrypted on read. Stored encrypted; the ciphertext column is stripped before the row leaves the server.",
       ),
+    notesUnreadable: z
+      .boolean()
+      .describe(
+        "True when a note is stored and could not be decrypted: `notes` is then null, and the row and the rest of the answer stay. False on a row without a note.",
+      ),
     createdAt: isoDateTime(),
   })
   .meta({
     id: "MedicationSideEffect",
     description:
       "One logged side effect. Not a clinical record — the account owns it, and it stays deletable at any time rather than locking after a retraction window.",
+  });
+
+export const sideEffectTaxonomy = z
+  .object({
+    set: z
+      .enum(["general", "glp1"])
+      .describe(
+        "`glp1` exactly when the medication's `treatmentClass` is `GLP1`, tablet or injection.",
+      ),
+    groups: z
+      .array(
+        z.object({
+          key: z
+            .string()
+            .describe(
+              "A stable id for the UI, an open string. NOT the category of its entries: `NAUSEA` sits in `COMMON` and is stored as `GI`.",
+            ),
+          label: z.string().nullable().describe("Null: draw no group header."),
+          entries: z
+            .array(
+              z.object({
+                entry: z
+                  .string()
+                  .describe(
+                    "Send it back as it is, also when the client does not know it.",
+                  ),
+                label: z.string().min(1),
+                noteRequired: z
+                  .boolean()
+                  .describe(
+                    "True: the POST refuses the entry without a note (`medication.sideEffect.noteRequired`).",
+                  ),
+              }),
+            )
+            .min(1),
+        }),
+      )
+      .min(1)
+      .describe("In display order; no entry appears twice."),
+    severity: z
+      .array(
+        z.object({
+          value: z.number().int().min(1).max(5),
+          label: z.string().min(1),
+        }),
+      )
+      .length(5)
+      .describe("The five steps in ascending order."),
+    noteMaxLength: z
+      .number()
+      .int()
+      .describe("The longest note the POST takes, in UTF-16 code units."),
+  })
+  .meta({
+    id: "MedicationSideEffectTaxonomy",
+    description:
+      "The side effects one medication offers, with their words in the reader's language. The general list has ten entries, plus the injection-site group for an injection; a GLP-1 medication offers its own 22 in five groups, then skin reaction and Other. It names what a picker shows, not what the POST accepts: every entry is taken for every medication.",
   });
 
 /**
@@ -2236,5 +2334,5 @@ export const medicationComplianceAggregate = z
   .meta({
     id: "MedicationComplianceAggregate",
     description:
-      "One adherence figure for the whole account in the `ComplianceResult` shape, weighted by expected doses: `taken`, `skipped` and `missed` are summed across every medication with `applicable: true`, and `rate` is recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100, 100 when nothing was expected). Averaging the per-medication rates would let a weekly injection weigh as much as a three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block for a requested `days` is present when `days` was sent and is not 30.",
+      "One adherence figure for the whole account in the `ComplianceResult` shape, weighted by expected doses: `taken`, `skipped` and `missed` are summed across every medication with `applicable: true`, and `rate` is recomputed from the sums by the per-medication rule (round(100 · taken / (taken + missed)), capped at 100; `scored` is false while nothing was due). Averaging the per-medication rates would let a weekly injection weigh as much as a three-times-daily tablet. `streak` is the shortest per-medication streak. The `complianceN` block for a requested `days` is present when `days` was sent and is not 30.",
   });

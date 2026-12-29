@@ -112,6 +112,10 @@ export const ALLOWED_CHART_TOKENS = [
   "metric:SLEEP_NEED",
   "metric:SLEEP_QUALITY_SELF",
   "metric:SLEEP_DEBT",
+  "metric:PAP_USAGE",
+  "metric:PAP_AHI",
+  "metric:PAP_LEAK",
+  "metric:PAP_PRESSURE",
   "metric:SCREEN_TIME",
   "metric:SCREEN_TIME_EVENING",
   "metric:PHONE_UNLOCKS",
@@ -318,7 +322,9 @@ export function parseChartTokens(
 }
 
 /**
- * Strip the chart tokens out of the visible insight text.
+ * Strip the chart tokens out of the visible insight text. Only the gap a
+ * token leaves is closed: line breaks stay, since they carry the paragraphs,
+ * lists and tables of an answer.
  *
  * v1.4.17: same defensive contract as `parseChartTokens()` —
  * non-string input returns the empty string instead of crashing the
@@ -332,8 +338,10 @@ export function stripChartTokens(text: string | null | undefined): string {
     .replace(STRIP_TOKEN_REGEX, "")
     .replace(METRIC_WORD_REGEX, "")
     .replace(ORPHAN_ENUM_REGEX, "")
-    .replace(/\s+([.,;:!?])/g, "$1")
-    .replace(/\s{2,}/g, " ")
+    .replace(/[^\S\n]+([.,;:!?])/g, "$1")
+    .replace(/(\S)[^\S\n]{2,}/g, "$1 ")
+    .replace(/[^\S\n]+$/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 

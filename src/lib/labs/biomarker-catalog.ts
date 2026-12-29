@@ -589,6 +589,9 @@ export const ANALYTE_ALIASES: readonly AnalyteAliases[] = [
       "glucosio",
       "glukoza",
       "glikemia",
+      // The seed's Russian name until 1.51, on markers made from it.
+      "глюкоза",
+      "глюкоза крови",
     ],
   },
   {
@@ -640,6 +643,10 @@ export const ANALYTE_ALIASES: readonly AnalyteAliases[] = [
       "ldl",
       "ldl c",
       "ldl chol",
+      // Labcorp Lipid Panel (303756), result 012065.
+      "ldl chol calc",
+      "ldl chol calc (nih)",
+      "ldl cholesterol calc",
       "ldl cholesterin",
       // v1.43 — Labor Limbach, Medics Labor, gesundheit.gv.at, CHU de Lille,
       // the Korean national screening form.
@@ -908,6 +915,8 @@ export const LAB_NAME_ALIASES: readonly AnalyteAliases[] = [
       "proteina c reattiva",
       "białko c reaktywne",
       "c 반응성 단백",
+      "срб",
+      "с реактивныи белок",
     ],
   },
   {
@@ -931,7 +940,18 @@ export const LAB_NAME_ALIASES: readonly AnalyteAliases[] = [
       "crp wysoko czułe",
       "crp ultra czułe",
       "wysoko czułe białko c reaktywne",
+      "вчсрб",
+      "hs срб",
+      "высокочувствительныи срб",
+      "с реактивныи белок высокочувствительныи",
+      // The seed's Russian name until 1.51, on markers made from it.
+      "срб (с реактивныи белок)",
     ],
+  },
+  {
+    // The seed's Russian name until 1.51, on markers made from it.
+    key: "fasting-insulin",
+    names: ["инсулин"],
   },
   {
     key: "tsh",
@@ -977,6 +997,12 @@ export const LAB_NAME_ALIASES: readonly AnalyteAliases[] = [
       "ft4",
       "free t4",
       "free thyroxine",
+      // Quest T4 Free (866); Labcorp Free T4 Direct (001974).
+      "t4 free",
+      "t4, free",
+      "thyroxine free",
+      "t4,free(direct)",
+      "t4,free (direct)",
       "t4 frei",
       "freies t4",
       "thyroxin frei",
@@ -1065,6 +1091,9 @@ export const LAB_NAME_ALIASES: readonly AnalyteAliases[] = [
     names: [
       "rbc",
       "rbc count",
+      // Quest CBC component 30000100 (LOINC 789-8).
+      "red blood cells",
+      "red blood cell count",
       "erythrocyte count",
       "red count",
       "ery",
@@ -1083,6 +1112,8 @@ export const LAB_NAME_ALIASES: readonly AnalyteAliases[] = [
       "wbc",
       "leukocyte count",
       "white cell count",
+      // Quest CBC component 30000000 (LOINC 6690-2).
+      "white blood cell count",
       "leuko",
       "leukozyten",
       "leuc",
@@ -1097,6 +1128,8 @@ export const LAB_NAME_ALIASES: readonly AnalyteAliases[] = [
     names: [
       "plt",
       "plt count",
+      // Quest CBC component 30000800 (LOINC 777-3).
+      "platelet count",
       "thrombocyte count",
       "thromb",
       "thr",

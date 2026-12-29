@@ -36,7 +36,8 @@
  * Values that legitimately differ between two runs are normalised, never
  * dropped: ids become `<id:N>` in order of first appearance, ciphertext
  * becomes the key id it names and the text it opens to (or its length when no
- * codec opens it), and a timestamp written during the run becomes `<now>`.
+ * codec opens it), a timestamp written during the run becomes `<now>`, and a
+ * limit that depends on how long the run took becomes `<measured>`.
  * Key order is kept, so a file that carries the same values in another order
  * differs.
  *
@@ -306,6 +307,10 @@ class Normaliser {
       }
       return this.text(value);
     }
+    // The limit has room for further copies at the pace the first one took.
+    if (key === "restoreTransactionTimeoutMs") {
+      return Number(value) >= 120_000 ? "<measured>" : value;
+    }
     if (Array.isArray(value)) return value.map((item) => this.json(item, key));
     if (value && typeof value === "object") {
       return Object.fromEntries(
@@ -540,7 +545,9 @@ async function seedMaximalAccount(prisma: PrismaClient) {
       "User",
       { id: OWNER_ID },
       USER_FILL_OVERRIDES,
-      new Set(["username", "role", "email"]),
+      // Not a managed profile: a copy of one leaves its guardian's settings
+      // out of an ordinary account (`handover-standing-access.test.ts`).
+      new Set(["username", "role", "email", "managedProfileAt"]),
     )),
   );
   await prisma.appSettings.upsert({

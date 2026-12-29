@@ -26,6 +26,7 @@ vi.mock("@/lib/logging/context", () => ({
 // that need the gated-off shape override this per-test.
 vi.mock("@/lib/modules/gate", () => ({
   isModuleEnabled: vi.fn(async () => true),
+  resolveModuleMap: vi.fn(async () => ({})),
 }));
 // v1.39.3 — the clinical-record kinds have their own suite
 // (`record-search.test.ts`); here they contribute nothing, and the ranking
@@ -91,13 +92,8 @@ vi.mock("@/lib/dashboard/summary-reads", async (importOriginal) => ({
 }));
 // v1.24 — the operational reads delegate to existing server-authoritative
 // engines; stub them so the registry-wide loops never reach a real engine.
-vi.mock("@/lib/medications/scheduling/next-due", () => ({
-  computeDisplayDue: vi.fn(() => null),
-  OVERDUE_LOOKBACK_MS: 1000,
-  toResolvedSlotMark: vi.fn((e) => ({
-    at: e.scheduledFor,
-    slotAnchored: true,
-  })),
+vi.mock("@/lib/medications/dose-state/next-dose", () => ({
+  loadNextDoses: vi.fn(async () => new Map()),
 }));
 vi.mock("@/lib/integrations/status", () => ({
   getIntegrationStatus: vi.fn(),
@@ -177,7 +173,7 @@ import { getMetricBaseline, metricStatusDiscoveryRows } from "../rich-reads";
 import { executeCoachTool } from "@/lib/ai/coach/tools/executor";
 import { buildMcpDataInventory } from "@/lib/mcp/data-inventory";
 import { prisma } from "@/lib/db";
-import { computeDisplayDue } from "@/lib/medications/scheduling/next-due";
+import { loadNextDoses } from "@/lib/medications/dose-state/next-dose";
 import { getIntegrationStatus } from "@/lib/integrations/status";
 import { toMeasurementReminderDto } from "@/lib/measurement-reminders/dto";
 import { isModuleEnabled } from "@/lib/modules/gate";
@@ -185,6 +181,7 @@ import { getNutrients } from "@/lib/mcp/nutrients-read";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
 import { listTargetsBySource } from "@/lib/links";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
+import { invalidateUserTimezone } from "@/lib/tz/resolver";
 import type { McpAuthContext } from "../auth";
 import { readLatestEver } from "@/lib/dashboard/summary-reads";
 
@@ -775,10 +772,14 @@ describe("get_medication_schedule", () => {
         schedules: [],
       },
     ] as never);
-    vi.mocked(computeDisplayDue).mockReturnValue({
-      at: new Date("2026-06-28T08:00:00Z"),
-      overdue: true,
-    });
+    (loadNextDoses as ReturnType<typeof vi.fn>).mockResolvedValue(
+      new Map([
+        [
+          "m-1",
+          { slotInstant: new Date("2026-06-28T08:00:00Z"), state: "overdue" },
+        ],
+      ]),
+    );
 
     const result = (await tool("get_medication_schedule").run(CTX, {})) as {
       present: boolean;
@@ -803,7 +804,8 @@ describe("get_medication_schedule", () => {
       overdue: true,
       asNeeded: false,
     });
-    expect(result.medications[0].nextDueAt).toBe("2026-06-28T08:00:00.000Z");
+    // The person's clock with its offset, so no client has to guess a zone.
+    expect(result.medications[0].nextDueAt).toBe("2026-06-28T08:00:00+00:00");
   });
 
   it("returns { present: false } when no medications are tracked", async () => {
@@ -1021,6 +1023,7 @@ describe("get_preventive_care", () => {
   ) {
     vi.setSystemTime(Date.parse(now));
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ timezone } as never);
+    invalidateUserTimezone("user-1");
     vi.mocked(prisma.measurementReminder.findMany).mockResolvedValue([
       { id: "r-1" },
     ] as never);
@@ -1090,6 +1093,7 @@ describe("get_preventive_care", () => {
       ).toBe(true);
     } finally {
       vi.useRealTimers();
+      invalidateUserTimezone("user-1");
       vi.mocked(prisma.user.findUnique).mockResolvedValue({
         timezone: "UTC",
       } as never);

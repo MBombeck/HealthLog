@@ -80,10 +80,6 @@ export function complianceDayColor(data: DailyData): string {
     const veryLate = data.veryLate ?? 0;
     const late = data.late ?? 0;
 
-    // v1.4.34 — the v1.4.33 `looksClassifierBug` fallthrough is
-    // gone because the root cause is fixed: `classifyIntakeTiming` now
-    // routes proactive logs into the `early` bucket (counted as
-    // compliant by the API) instead of flushing them to `very_late`.
     // Any missed doses → red
     if (missed > 0) return "var(--scale-low)";
     // Any very late → deep orange

@@ -3,6 +3,7 @@
  * the account row, the cached payload, the scope columns the commit guard
  * matches on, the response timeout, the reader's language and zone.
  */
+import { readCoachExclusions } from "@/lib/ai/coach/history-reach-read";
 import type { NextRequest } from "next/server";
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -73,6 +74,11 @@ export interface GenerationContext {
   dbUser: GenerationUserRow | null;
   cachedText: string | null;
   scope: GenerationScope;
+  /**
+   * What no model reads for this record: the person's selection and the
+   * sources of every switched-off module (`model-exclusions.ts`).
+   */
+  modelExclusions: readonly string[];
   effectiveTimeoutMs: number;
   locale: Locale;
   timezone: string;
@@ -102,10 +108,13 @@ export async function loadGenerationContext(args: {
   userLocale: string | null;
 }): Promise<GenerationContext> {
   const { request, userId } = args;
-  const dbUser = await prisma.user.findUnique({
-    where: { id: userId },
-    select: GENERATION_USER_SELECT,
-  });
+  const [dbUser, exclusions] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: GENERATION_USER_SELECT,
+    }),
+    readCoachExclusions(userId),
+  ]);
   const cachedText = openInsightsCachedText(dbUser);
   const scope: GenerationScope = {
     mode: dbUser?.insightsPrivacyMode ?? "aggregated",
@@ -128,6 +137,9 @@ export async function loadGenerationContext(args: {
   });
   return {
     userId,
+    modelExclusions: [
+      ...new Set([...(dbUser?.insightsExcludeMetrics ?? []), ...exclusions]),
+    ],
     dbUser,
     cachedText,
     scope,

@@ -16,6 +16,7 @@ import type { ReasoningLevel } from "@/lib/ai/reasoning/levels";
 import type { CoachTurn } from "@/lib/ai/coach/chat-request-builder";
 import type { PriorResultTurn } from "@/lib/ai/coach/results/refs";
 import type { LatestMessagesLoader } from "@/lib/ai/coach/latest-messages";
+import type { CoachProvenanceMetric } from "@/lib/ai/coach/provenance-metric";
 import type { CoachSuggestedAction } from "@/lib/ai/coach/suggest-action";
 import type {
   CoachClarification,
@@ -61,6 +62,8 @@ export interface TurnInput {
    * over, however it ended.
    */
   releaseSlot?: () => void;
+  /** Topics the reader's app cannot name (`http/newer-names.ts`). */
+  heldMetrics?: readonly CoachProvenanceMetric[];
   /**
    * The `coach` capability gate, re-run at the egress site. Owned by the
    * route (the capability inventory reads it there); returns the refusal

@@ -111,7 +111,7 @@ describe("dashboard summary reads — the route keeps using them", () => {
     // Both with the person's source order: the cards' headline and the
     // sparkline's day points are the ladder's source.
     expect(route).toMatch(
-      /readLatestEver\(\s*prisma,\s*userId,\s*measurementTypes,\s*null,\s*\{\s*priorityJson\s*\}\s*\)/,
+      /readLatestEver\(\s*prisma,\s*userId,\s*measurementTypes,\s*null,\s*\{\s*priorityJson\s*\},?\s*\)/,
     );
     expect(route).toMatch(
       /readSparkBuckets\(\s*prisma,\s*userId,\s*measurementTypes,\s*SPARK_DAYS,\s*priorityJson,?\s*\)/,

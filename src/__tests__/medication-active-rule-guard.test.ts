@@ -47,9 +47,12 @@ function withoutProjections(text: string): string {
   }
 }
 
-/** A medication query, a relation filter on one, or a named where constant. */
+/**
+ * A medication query, a relation filter on one, or a named where constant. A
+ * constant that only names columns filters nothing.
+ */
 const MEDICATION_READ =
-  /\bmedication\s*\.\s*(?:findMany|findFirst|findFirstOrThrow|count|groupBy|aggregate)\s*\(|\bmedication\s*:\s*\{|\bconst\s+\w*MEDICATION\w*\s*(?::[^=]+)?=\s*\{/g;
+  /\bmedication\s*\.\s*(?:findMany|findFirst|findFirstOrThrow|count|groupBy|aggregate)\s*\(|\bmedication\s*:\s*\{|\bconst\s+(?!\w*_(?:SELECT|INCLUDE)\b)\w*MEDICATION\w*\s*(?::[^=]+)?=\s*\{/g;
 const SWITCH_FILTER = /\bactive\s*:\s*true\b/;
 const ASKS_THE_RULE = /\b(?:isMedicationActiveAt|medicationActiveWhere)\s*\(/;
 
@@ -61,24 +64,17 @@ const ASKS_THE_RULE = /\b(?:isMedicationActiveAt|medicationActiveWhere)\s*\(/;
  * Shrink this list; never grow it without a reason in review.
  */
 const SWITCH_ONLY = [
-  "src/app/api/insights/cards/route.ts",
   "src/app/api/insights/presence/route.ts",
   "src/lib/analytics/schedule-anchored-compliance.ts",
-  "src/lib/doctor-report/collect-medications.ts",
-  "src/lib/insights/blood-pressure-status.ts",
-  "src/lib/insights/comprehensive-overview/medication-compliance.ts",
-  "src/lib/insights/correlation-channel-series.ts",
   "src/lib/insights/derived/adherence-storyline.ts",
-  "src/lib/insights/feature-medications.ts",
   "src/lib/insights/glp1-plateau.ts",
-  "src/lib/insights/medication-compliance-status.ts",
+  "src/lib/medications/adherence.ts",
   "src/lib/medications/dose-state/resolved-slots.ts",
   "src/lib/medications/scheduling/project-today-intakes.ts",
   "src/lib/medications/scheduling/remindable-medications.ts",
   "src/lib/navigation/nav-counts.ts",
   "src/lib/push-relay/activity-slot.ts",
   "src/lib/push-relay/capability.ts",
-  "src/lib/targets/build-response.ts",
 ].sort();
 
 /** The readers that answer "active now" and must ask the rule. */
@@ -114,7 +110,7 @@ describe("the one medication active rule", () => {
       if (reads > 0 && !ASKS_THE_RULE.test(src)) unlisted.push(rel);
     }
     // The matcher must find the switch reads, or this check proves nothing.
-    expect(switchReads).toBeGreaterThanOrEqual(20);
+    expect(switchReads).toBeGreaterThanOrEqual(15);
     expect(unlisted.sort()).toEqual(SWITCH_ONLY);
   });
 
@@ -144,7 +140,7 @@ describe("the one medication active rule", () => {
       "src/lib/day/day-index.ts",
       "src/lib/day/visit-preparation.ts",
       "src/lib/timeline/lanes.ts",
-      "src/lib/doctor-report/collect.ts",
+      "src/lib/doctor-report/collect-medications.ts",
     ];
     const CLAMP = /\bpauseEras?(?:Span|InCourse)\s*\(/;
     // Every day or timeline file that reads pause eras is in the list.

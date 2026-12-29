@@ -247,6 +247,7 @@ const COUNT_BACK: Record<
   NutrientIntakeDay: (p, userId) =>
     p.nutrientIntakeDay.count({ where: { userId } }),
   MealEntry: (p, userId) => p.mealEntry.count({ where: { userId } }),
+  MealImportKey: (p, userId) => p.mealImportKey.count({ where: { userId } }),
   SyncExclusion: (p, userId) => p.syncExclusion.count({ where: { userId } }),
   DocumentFolderSource: (p, userId) =>
     p.documentFolderSource.count({ where: { userId } }),
@@ -311,6 +312,8 @@ const COUNT_BACK: Record<
   DocumentConditionLink: (p, userId) =>
     p.documentConditionLink.count({ where: { userId } }),
   ExtractedFact: (p, userId) => p.extractedFact.count({ where: { userId } }),
+  DocumentContentIndex: (p, userId) =>
+    p.documentContentIndex.count({ where: { userId } }),
   DocumentImportKey: (p, userId) =>
     p.documentImportKey.count({ where: { userId } }),
   PersonalRecord: (p, userId) => p.personalRecord.count({ where: { userId } }),
@@ -2868,6 +2871,7 @@ const PORTABLE_MODEL_ONLY_DR: Readonly<Record<string, string>> = {
   ConsentReceipt:
     "the consent record, disaster-recovery only for the reason in `sensitive-backup.ts`",
   InboundDocument: DOCUMENTS_ONLY_DR,
+  DocumentContentIndex: DOCUMENTS_ONLY_DR,
   ExtractedFact: DOCUMENTS_ONLY_DR,
   DocumentConditionLink: DOCUMENTS_ONLY_DR,
   CoachConversationDocument: DOCUMENTS_ONLY_DR,
@@ -3461,6 +3465,9 @@ describe("the account's own settings survive a real restore", () => {
       where: { id: OWNER_ID },
       data: {
         passwordHash: "target-account-password-hash",
+        // The source was filled as a managed profile, and the copy of one
+        // brings its settings back into a managed profile only.
+        managedProfileAt: new Date("2026-02-02T00:00:00.000Z"),
         aiOpenaiKeyEncrypted: encrypt("target account key"),
         totpSecretEncrypted: encrypt("target account totp"),
       },

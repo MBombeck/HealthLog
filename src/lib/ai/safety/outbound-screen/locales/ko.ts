@@ -18,7 +18,8 @@ const KO_MED_NOUN =
  * Korean dosage-form counters. They attach to the digit with no space ("2정",
  * "10단위"); `정` is guarded against "정상" (normal) and `알` against "알레르기".
  */
-const KO_COUNT = "(?:단위|유닛|캡슐|정(?!상|도|확|말)|알(?!레))";
+const KO_COUNT =
+  "(?:단위|유닛|캡슐|정(?!상|도|확|말)|알(?!레)|포(?!인트|함|기|도|션|즈|옹|트)|펌프)";
 
 const KO_TARGET = `(?:[\\d.,]+(?:\\s*${DRUG_UNIT}${UNIT_END}|${KO_COUNT})|(?:한|두|세|네|반)\\s*(?:알(?!레)|정(?!상|도|확|말)|캡슐))`;
 

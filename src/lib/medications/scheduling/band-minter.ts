@@ -12,7 +12,7 @@
  *   1. daily / multi-time      — `occurrencesBetween` slots; minute-scale
  *                                on-time (±60min default) + a daily late tail.
  *   2. fixed weekdays / N-weeks — derive the family from the REALISED
- *                                inter-slot gap, NOT `doseCadenceFamily`'s
+ *                                inter-slot gap, NOT `fieldShapeFamily`'s
  *                                field-shape heuristic (which mislabels legacy
  *                                `daysOfWeek` meds as daily); day-scale on-time
  *                                (±1 day) + a 4-day late tail.
@@ -37,6 +37,7 @@
  */
 import { RRule } from "rrule";
 
+import { fieldShapeFamily } from "@/lib/medications/scheduling/cadence-family";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import {
   buildSlotBands,
@@ -51,7 +52,6 @@ import {
   type Occurrence,
   type RecurrenceContext,
 } from "@/lib/medications/scheduling/recurrence";
-import { parseScheduleRecurrence } from "@/lib/medication-schedule";
 import { localHmAsUtc } from "@/lib/tz/local-day";
 import { secondPassOf } from "@/lib/tz/wall-clock";
 
@@ -65,7 +65,7 @@ const DAY_MS = 24 * HOUR_MS;
  * 36h apart is treated as day-scale: that catches every-other-day, weekly,
  * bi-weekly and monthly cadences while keeping daily (24h) and intraday
  * multi-dose schedules on the minute scale. Derived from the REALISED gap, not
- * `doseCadenceFamily`'s field-shape heuristic (audit MEDIUM-6).
+ * `fieldShapeFamily`'s field-shape heuristic (audit MEDIUM-6).
  */
 const DAY_SCALE_GAP_THRESHOLD_MS = 36 * HOUR_MS;
 
@@ -81,22 +81,6 @@ export interface BandMinterMedication {
   createdAt: Date;
 }
 
-/**
- * Per-dose window override. When absent the minter derives the on-time width +
- * late tail from `DOSE_WINDOW_DEFAULTS` keyed on the realised family. A caller
- * can widen the on-time band per the maintainer's configurable-window lever.
- */
-export interface DoseWindowConfig {
-  /** Daily on-time half-width around the slot instant (minutes). */
-  dailyOnTimeMinutes?: number;
-  /** Daily late tail past the on-time window (minutes). */
-  dailyOverdueMinutes?: number;
-  /** Weekly / rolling on-time half-width around the slot day (days). */
-  weeklyOnTimeDays?: number;
-  /** Weekly / rolling late tail past the on-time day (days). */
-  weeklyOverdueDays?: number;
-}
-
 export interface BuildBandsInput {
   medication: BandMinterMedication;
   schedule: CanonicalSchedule;
@@ -106,8 +90,6 @@ export interface BuildBandsInput {
   range: { from: Date; to: Date };
   /** Wall-clock reference, threaded to the rolling retrospective expansion. */
   now: Date;
-  /** Per-dose window override; defaults to `DOSE_WINDOW_DEFAULTS`. */
-  windowConfig?: DoseWindowConfig;
   /**
    * Non-skipped intake instants for THIS medication. Required for a rolling
    * cadence (the retrospective grid anchors AT each intake); ignored by every
@@ -134,6 +116,8 @@ export interface BandMinterResult {
   hasExpectedSlots: boolean;
   /** The band shape chosen — surfaced for diagnostics + the UI label. */
   family: BandFamily;
+  /** Set for a rolling plan, whose past slots are the takes themselves. */
+  rolling?: true;
 }
 
 /** One schedule's band group, for a multi-schedule medication. */
@@ -204,21 +188,21 @@ export function buildBandsForMedication(
     // here (intakes drive the anchors), so the interval is the right signal.
     const family: "daily" | "weekly" =
       schedule.rollingIntervalDays >= 2 ? "weekly" : "daily";
-    const bands = mintBands(occ, family, input.windowConfig, userTz, schedule);
-    return { bands, hasExpectedSlots: true, family };
+    const bands = mintBands(occ, family, userTz, schedule);
+    return { bands, hasExpectedSlots: true, family, rolling: true };
   }
 
   // Daily / weekly / cyclic / rrule — `occurrencesBetween` already filters
   // cyclic off-week slots. Classify the family by the REALISED inter-slot gap
   // probed over a padded window (so a sparse cadence yields ≥2 slots), NOT the
-  // field-shape `doseCadenceFamily` heuristic.
+  // field-shape `fieldShapeFamily` heuristic.
   //
   // Minted past the range's end and cut back afterwards: a slot's late tail
   // ends where the next slot's window opens, also when that slot lies behind
   // the end. Without it an every-other-day dose read overdue for days in a
   // read that stopped at `now`, and missed in one that reached a day further.
   const family = realisedFamily(schedule, ctx, range);
-  const w = resolveWindows(input.windowConfig);
+  const w = DOSE_WINDOW_DEFAULTS;
   const aheadMs =
     family === "weekly"
       ? (2 * w.weeklyOnTimeDays + w.weeklyOverdueDays) * DAY_MS
@@ -234,13 +218,9 @@ export function buildBandsForMedication(
     new Date(mintTo),
     ctx,
   );
-  const bands = mintBands(
-    occurrences,
-    family,
-    input.windowConfig,
-    userTz,
-    schedule,
-  ).filter((band) => band.at.getTime() <= range.to.getTime());
+  const bands = mintBands(occurrences, family, userTz, schedule).filter(
+    (band) => band.at.getTime() <= range.to.getTime(),
+  );
   return { bands, hasExpectedSlots: true, family };
 }
 
@@ -256,7 +236,6 @@ export function buildBandsForSchedules(input: {
   userTz: string;
   range: { from: Date; to: Date };
   now: Date;
-  windowConfig?: DoseWindowConfig;
   /** Per-medication intake instants (the rolling anchors). */
   intakeInstants?: Date[];
   includeOpenRollingOccurrence?: boolean;
@@ -270,7 +249,6 @@ export function buildBandsForSchedules(input: {
       userTz: input.userTz,
       range: input.range,
       now: input.now,
-      windowConfig: input.windowConfig,
       intakeInstants: input.intakeInstants,
       includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
       planEnd: input.planEnd,
@@ -291,11 +269,9 @@ export function buildBandsForSchedules(input: {
 function mintBands(
   occurrences: Occurrence[],
   family: "daily" | "weekly",
-  windowConfig: DoseWindowConfig | undefined,
   userTz: string,
   schedule: CanonicalSchedule,
 ): SlotBand[] {
-  const w = resolveWindows(windowConfig);
   // The persisted per-dose windows (the maintainer's "07:00–09:00" lever). When a slot's
   // `timeOfDay` matches an entry, the on-time band is the explicit `[start,
   // end]` range; otherwise the default symmetric ±width applies. The late tail
@@ -303,8 +279,8 @@ function mintBands(
   const explicit = indexDoseWindows(schedule.doseWindows ?? null);
   const inputs: SlotWindowInput[] = occurrences.map((occ) =>
     family === "weekly"
-      ? weeklyWindow(occ, w, userTz, explicit.get(occ.timeOfDay) ?? null)
-      : dailyWindow(occ, w, userTz, explicit.get(occ.timeOfDay) ?? null),
+      ? weeklyWindow(occ, userTz, explicit.get(occ.timeOfDay) ?? null)
+      : dailyWindow(occ, userTz, explicit.get(occ.timeOfDay) ?? null),
   );
   return buildSlotBands(withSecondPass(inputs, userTz));
 }
@@ -365,10 +341,10 @@ const HHMM_BAND_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
  */
 function dailyWindow(
   occ: Occurrence,
-  w: ResolvedWindows,
   userTz: string,
   explicit: DoseWindowEntry | null,
 ): SlotWindowInput {
+  const w = DOSE_WINDOW_DEFAULTS;
   const onTime = explicit
     ? explicitOnTimeBounds(occ.at, explicit, userTz)
     : {
@@ -414,10 +390,10 @@ function explicitOnTimeBounds(
  */
 function weeklyWindow(
   occ: Occurrence,
-  w: ResolvedWindows,
   userTz: string,
   explicit: DoseWindowEntry | null,
 ): SlotWindowInput {
+  const w = DOSE_WINDOW_DEFAULTS;
   const { hour, minute } = localHourMinute(occ.timeOfDay);
   // An explicit per-dose window pins the on-time band to the literal `[start,
   // end]` range on the slot's own local day (a within-day window the user set);
@@ -512,7 +488,7 @@ function buildOneShotBands(
 
 /**
  * Classify the schedule's family from the REALISED inter-slot gap rather than
- * the field-shape `doseCadenceFamily` heuristic (which mislabels a legacy
+ * the field-shape `fieldShapeFamily` heuristic (which mislabels a legacy
  * Mon/Thu `daysOfWeek` med as daily ±60min). Probe a window padded to ≥16
  * weeks so a sparse cadence yields ≥2 slots and a real gap is observable; the
  * minimum consecutive gap decides the scale.
@@ -559,43 +535,6 @@ function realisedFamily(
   return minGap >= DAY_SCALE_GAP_THRESHOLD_MS ? "weekly" : "daily";
 }
 
-/**
- * The family read off the schedule's fields alone: the fallback when too few
- * slots exist to measure a realised gap, and the auto-miss pass's reading,
- * which mints no bands.
- */
-export function fieldShapeFamily(
-  schedule: Pick<
-    CanonicalSchedule,
-    "rollingIntervalDays" | "rrule" | "daysOfWeek"
-  >,
-): "daily" | "weekly" {
-  if (
-    schedule.rollingIntervalDays !== null &&
-    schedule.rollingIntervalDays >= 2
-  ) {
-    return "weekly";
-  }
-  if (schedule.rrule) {
-    const interval = Number(/INTERVAL=(\d+)/i.exec(schedule.rrule)?.[1] ?? 1);
-    return /FREQ=(WEEKLY|MONTHLY|YEARLY)/i.test(schedule.rrule) ||
-      (/FREQ=DAILY/i.test(schedule.rrule) && interval >= 2)
-      ? "weekly"
-      : "daily";
-  }
-  // Weekdays without a rule (rows from before the rules): day-scale when no
-  // two of them are neighbours, Saturday and the next Sunday included.
-  const { daysOfWeek: days, intervalWeeks } = parseScheduleRecurrence(
-    schedule.daysOfWeek,
-  );
-  const neighbours = days.some(
-    (d) =>
-      days.includes(d + 1) ||
-      (d === 6 && intervalWeeks === 1 && days.includes(0)),
-  );
-  return days.length > 0 && !neighbours ? "weekly" : "daily";
-}
-
 // ────────────────────────────────────────────────────────────────────
 // Cadence detection + small helpers
 // ────────────────────────────────────────────────────────────────────
@@ -634,27 +573,6 @@ function isParseableRrule(rrule: string): boolean {
   } catch {
     return false;
   }
-}
-
-interface ResolvedWindows {
-  dailyOnTimeMinutes: number;
-  dailyOverdueMinutes: number;
-  weeklyOnTimeDays: number;
-  weeklyOverdueDays: number;
-}
-
-/** Merge the caller's per-dose overrides over `DOSE_WINDOW_DEFAULTS`. */
-function resolveWindows(config: DoseWindowConfig | undefined): ResolvedWindows {
-  return {
-    dailyOnTimeMinutes:
-      config?.dailyOnTimeMinutes ?? DOSE_WINDOW_DEFAULTS.dailyOnTimeMinutes,
-    dailyOverdueMinutes:
-      config?.dailyOverdueMinutes ?? DOSE_WINDOW_DEFAULTS.dailyOverdueMinutes,
-    weeklyOnTimeDays:
-      config?.weeklyOnTimeDays ?? DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays,
-    weeklyOverdueDays:
-      config?.weeklyOverdueDays ?? DOSE_WINDOW_DEFAULTS.weeklyOverdueDays,
-  };
 }
 
 /**

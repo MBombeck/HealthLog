@@ -382,3 +382,63 @@ describe("a deadline, read in the profile's zone", () => {
     expect(row?.deadlineDate).toBe(day);
   });
 });
+
+describe("what the rows of the card count", () => {
+  const statusOf = async (id: string) =>
+    (await state(await getSetup())).person.tasks.find((t) => t.id === id)
+      ?.status;
+
+  it("closes the profile row on height and date of birth", async () => {
+    const user = await makeUser("USER");
+    await signIn(user.id);
+    expect(await statusOf("about-you")).toBe("todo");
+    await getPrismaClient().user.update({
+      where: { id: user.id },
+      data: { heightCm: 170, dateOfBirth: new Date("1980-01-01T00:00:00Z") },
+    });
+    // The sex stays unanswered: "no answer" is an answer.
+    expect(await statusOf("about-you")).toBe("done");
+  });
+
+  it("counts a paired Android device as a source, until its token goes", async () => {
+    const user = await makeUser("USER");
+    await signIn(user.id);
+    expect(await statusOf("source")).toBe("todo");
+    const token = await getPrismaClient().apiToken.create({
+      data: {
+        userId: user.id,
+        name: "android",
+        tokenHash: hashToken("hlk_android-setup-row"),
+        permissions: [],
+      },
+    });
+    await getPrismaClient().device.create({
+      data: {
+        userId: user.id,
+        platform: "android",
+        token: "android-setup-row",
+        bundleId: "dev.healthlog.sync",
+        apiTokenId: token.id,
+      },
+    });
+    expect(await statusOf("source")).toBe("done");
+    await getPrismaClient().apiToken.update({
+      where: { id: token.id },
+      data: { revoked: true },
+    });
+    expect(await statusOf("source")).toBe("todo");
+  });
+
+  it("counts a Health Connect folder while it is on", async () => {
+    const user = await makeUser("USER");
+    await signIn(user.id);
+    await getPrismaClient().healthConnectRemoteSource.create({
+      data: {
+        userId: user.id,
+        folderUrl: "https://cloud.example.test/remote.php/dav/files/u/hc",
+        credentialsEncrypted: "sealed",
+      },
+    });
+    expect(await statusOf("source")).toBe("done");
+  });
+});

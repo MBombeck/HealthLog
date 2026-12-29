@@ -101,8 +101,6 @@ const ALLOWED: Record<string, string> = {
     "A constant for six-minute-walk distance, written at most daily.",
   "lib/insights/derived/wellness-scores.ts::measurementType":
     "Daily computed / provider scores (recovery, strain, readiness), one row per day.",
-  "lib/jobs/step-consolidation-repair.ts::STEP_TYPE":
-    "Repair job over one user's step rows for a bounded day range; runs once per repair, not per status refresh.",
   'lib/ai/coach/snapshot-blocks/snapshot-reads.ts::"BLOOD_GLUCOSE" as never':
     "Clinical CGM metrics (time in range, SD / CV, J-index, LBGI / HBGI, reading span) are functions of the individual readings, which a per-day aggregate cannot reproduce. 30 days at a sensor's fixed rate (at most one a minute) stays below 45 000 rows.",
   'lib/dashboard/snapshot.ts::"BLOOD_GLUCOSE"':
@@ -145,6 +143,8 @@ const ALLOWED_SQL: Record<string, string> = {
     "Canonical-source blood pressure and weight over 90 days: sparse types, a few rows a day.",
   "lib/measurements/reconcile-external-measurement.ts::1":
     "Row locks (`FOR UPDATE`) on an id list the caller already read; returns those ids only.",
+  "lib/measurements/create/create-readings.ts::1":
+    "Row lock (`FOR UPDATE`) on the one stored night a sleep apnea entry replaces, by its id.",
   "lib/jobs/pulse-day-mean.ts::1":
     "Selects one row per account; `measurements` is read only inside the MIN / MAX scalar subqueries of each row.",
   "lib/jobs/pr-detection.ts::1":

@@ -1,8 +1,10 @@
+import { checkupsWhere } from "@/lib/measurement-reminders/checkups-where";
 import { z } from "zod/v4";
 
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { localInstant } from "@/lib/mcp/record-day";
 import { capped, cappedOutput } from "@/lib/mcp/capped";
 import { toMeasurementReminderDto } from "@/lib/measurement-reminders/dto";
 import { calendarDaysUntil } from "@/lib/measurement-reminders/due-day";
@@ -67,12 +69,15 @@ export const getPreventiveCareTool: McpToolDefinition = {
   name: "get_preventive_care",
   title: "Get preventive-care due-list",
   description:
-    "Fetch what preventive care is coming up: the user's own configured preventive-care (Vorsorge) reminders (upcoming and overdue checkups with their next-due dates) AND the appointments they have booked as future visits. Surfaces only the reminders the user has already set up (it never invents screening recommendations); each checkup carries its label, optional measurement type, next-due instant, an overdue flag, and last-completed date. Each `appointments` entry carries its date, practitioner name + specialty, visit kind, and the visit's own free-text reason. Returns { present: false } only when neither a reminder nor an appointment exists.",
+    "Fetch what preventive care is coming up: the user's own configured preventive-care (Vorsorge) reminders (upcoming and overdue checkups with their next-due dates) AND the appointments they have booked as future visits. Surfaces only the reminders the user has already set up (it never invents screening recommendations); each checkup carries its label, optional measurement type, next-due instant, an overdue flag, and last-completed date. Each `appointments` entry carries its date, practitioner name + specialty, visit kind, and the visit's own free-text reason. Times are in the user's own time zone with the UTC offset. Returns { present: false } only when neither a reminder nor an appointment exists.",
   inputShape: {},
   annotations: READ_ONLY_ANNOTATIONS,
   outputShape: getPreventiveCareOutput,
   async run(ctx) {
     const now = new Date();
+    const timezone = await resolveUserTimezone(ctx.userId);
+    const local = (value: string | null) =>
+      value === null ? null : localInstant(value, timezone);
     // Upcoming appointments ride alongside the Vorsorge due-list, read from
     // `Encounter` (a booked visit in the future). They are a NAMED field on
     // this result, not a second tool, so "what is coming up" is one answer.
@@ -99,7 +104,7 @@ export const getPreventiveCareTool: McpToolDefinition = {
       // entry is deleted, as the web record does.
       const practitioner = r.practitioner;
       return {
-        occurredAt: r.occurredAt.toISOString(),
+        occurredAt: localInstant(r.occurredAt, timezone),
         practitioner: practitioner
           ? scrubFenceMarkers(practitioner.name)
           : null,
@@ -114,17 +119,9 @@ export const getPreventiveCareTool: McpToolDefinition = {
     });
 
     const reminders = await prisma.measurementReminder.findMany({
-      // A booked visit's one-shot reminder rides this same engine with
-      // `origin: ENCOUNTER`. It is not a checkup and must not appear on a
-      // Vorsorge surface, or the list fills with appointments. Four read
-      // sites carry this exclusion; `encounter-reminder-exclusion.test.ts`
-      // proves every one of them, and the DTO mapper refuses such a row
-      // outright so a site that lost its filter fails loudly.
       where: {
-        userId: ctx.userId,
-        deletedAt: null,
+        ...(await checkupsWhere(ctx.userId)),
         enabled: true,
-        origin: { not: "ENCOUNTER" },
       },
       // Most-urgent first; a null next-due (uncomputable) sinks to the end.
       orderBy: [
@@ -148,11 +145,6 @@ export const getPreventiveCareTool: McpToolDefinition = {
     // renders. Comparing the instants said a checkup booked for nine this
     // morning was overdue by ten past, so the tool called something overdue
     // on the very day it is due while the screen next to it read "today".
-    const user = await prisma.user.findUnique({
-      where: { id: ctx.userId },
-      select: { timezone: true },
-    });
-    const timezone = user?.timezone || DEFAULT_TIMEZONE;
     const checkups = reminders.map((r) => {
       const dto = toMeasurementReminderDto(r);
       return {
@@ -161,16 +153,16 @@ export const getPreventiveCareTool: McpToolDefinition = {
         // a reminder cannot impersonate the fence around its neighbours.
         label: fenceUserText(dto.label),
         measurementType: dto.measurementType,
-        nextDueAt: dto.nextDueAt,
+        nextDueAt: local(dto.nextDueAt),
         overdue:
           dto.nextDueAt !== null
             ? calendarDaysUntil(new Date(dto.nextDueAt), now, timezone) < 0
             : false,
         location: dto.location !== null ? fenceUserText(dto.location) : null,
-        lastSatisfiedAt: dto.lastSatisfiedAt,
+        lastSatisfiedAt: local(dto.lastSatisfiedAt),
         // Timestamps + a counter, no free text — nothing to fence here.
-        snoozedUntil: dto.snoozedUntil,
-        lastSkippedAt: dto.lastSkippedAt,
+        snoozedUntil: local(dto.snoozedUntil),
+        lastSkippedAt: local(dto.lastSkippedAt),
         skipCount: dto.skipCount,
       };
     });

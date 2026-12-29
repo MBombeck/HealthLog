@@ -112,6 +112,7 @@ export const RESTORE_CLEARED_KEYS = [
   "seizureEvents",
   "imagingExams",
   "mealEntries",
+  "mealImportKeys",
   "syncExclusions",
   "screenTimeDays",
   "documentFolderSources",
@@ -137,6 +138,11 @@ export interface RestoredIntakeSlot {
  * the step named beside it and read only after that step has run.
  */
 export interface RestoreLinks {
+  /**
+   * Guardian setup: since when what a guardian set up on the record has
+   * ended, or null when the copy may bring back everything it holds.
+   */
+  guardianSetupEndedAt: Date | null;
   /**
    * Measurement ids a personal best or an ECG strip references, among the
    * ones the measurement step actually wrote. Only those are collected.
@@ -211,6 +217,12 @@ export interface RestoreOutputs {
    * commit.
    */
   mergedDoseSlots: { medicationId: string; scheduledFor: Date }[];
+  /**
+   * Documents restored without the text they had: a file from before it
+   * travelled, or text this host cannot open. Read again after the commit, on
+   * this server only.
+   */
+  documentsToRead: string[];
 }
 
 export interface RestoreContext {
@@ -239,6 +251,7 @@ export interface RestoreContext {
 
 export function emptyRestoreLinks(): RestoreLinks {
   return {
+    guardianSetupEndedAt: null,
     writtenReferencedMeasurementIds: new Set(),
     restoredMedicationIds: new Set(),
     medicationIdBySourceId: new Map(),

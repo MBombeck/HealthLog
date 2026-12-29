@@ -45,6 +45,7 @@ export type StructuredLeafId =
   | "MEDICATION_ADMINISTRATIONS"
   | "MEDICATION_COMPLIANCE"
   | "MEDICATION_EFFECT"
+  | "MEDICATION_SIDE_EFFECTS"
   | "GLP1_THERAPY"
   | "WORKOUTS"
   | "ALLERGIES"
@@ -69,6 +70,7 @@ export const REPORT_GROUP_ORDER = [
   "cardio",
   "body",
   "sleepRecovery",
+  "sleepApnea",
   "activity",
   "mobility",
   "environment",
@@ -173,6 +175,12 @@ export const MEASUREMENT_LEAF_GROUP: Record<MeasurementType, ReportGroupId> = {
   WRIST_TEMPERATURE: "sleepRecovery",
   BODY_TEMPERATURE_DEVIATION: "sleepRecovery",
 
+  // ── sleep apnea therapy ──
+  PAP_USAGE: "sleepApnea",
+  PAP_AHI: "sleepApnea",
+  PAP_LEAK: "sleepApnea",
+  PAP_PRESSURE: "sleepApnea",
+
   // ── activity ──
   ACTIVITY_STEPS: "activity",
   WALKING_RUNNING_DISTANCE: "activity",
@@ -259,6 +267,7 @@ export const STRUCTURED_LEAF_GROUP: Record<StructuredLeafId, ReportGroupId> = {
   MEDICATION_ADMINISTRATIONS: "medications",
   MEDICATION_COMPLIANCE: "medications",
   MEDICATION_EFFECT: "medications",
+  MEDICATION_SIDE_EFFECTS: "medications",
   GLP1_THERAPY: "medications",
   WORKOUTS: "activity",
   ALLERGIES: "history",
@@ -287,6 +296,7 @@ export const STRUCTURED_LEAF_LABEL_KEYS: Record<StructuredLeafId, string> = {
   MEDICATION_ADMINISTRATIONS: "reportSelection.leafMedicationAdministrations",
   MEDICATION_COMPLIANCE: "reportSelection.leafMedicationCompliance",
   MEDICATION_EFFECT: "reportSelection.leafMedicationEffect",
+  MEDICATION_SIDE_EFFECTS: "reportSelection.leafMedicationSideEffects",
   GLP1_THERAPY: "reportSelection.leafGlp1Therapy",
   WORKOUTS: "reportSelection.leafWorkouts",
   ALLERGIES: "reportSelection.leafAllergies",
@@ -309,6 +319,7 @@ export const REPORT_GROUP_LABEL_KEYS: Record<ReportGroupId, string> = {
   cardio: "reportSelection.groupCardio",
   body: "reportSelection.groupBody",
   sleepRecovery: "reportSelection.groupSleepRecovery",
+  sleepApnea: "reportSelection.groupSleepApnea",
   activity: "reportSelection.groupActivity",
   mobility: "reportSelection.groupMobility",
   environment: "reportSelection.groupEnvironment",
@@ -389,6 +400,10 @@ export const LEAF_MODULE: Partial<Record<ReportLeafId, ModuleKey>> = {
   SLEEP_DISTURBANCE_COUNT: "sleep",
   BREATHING_DISTURBANCES: "sleep",
   BREATHING_DISTURBANCE_EVENT: "sleep",
+  PAP_USAGE: "sleep",
+  PAP_AHI: "sleep",
+  PAP_LEAK: "sleep",
+  PAP_PRESSURE: "sleep",
   // Environment exposure.
   AUDIO_EXPOSURE_ENV: "environment",
   AUDIO_EXPOSURE_HEADPHONE: "environment",
@@ -425,6 +440,7 @@ export const LEAF_MODULE: Partial<Record<ReportLeafId, ModuleKey>> = {
   MEDICATION_ADMINISTRATIONS: "medications",
   MEDICATION_COMPLIANCE: "medications",
   MEDICATION_EFFECT: "medications",
+  MEDICATION_SIDE_EFFECTS: "medications",
   GLP1_THERAPY: "medications",
   // The immunization log is its own opt-out module: the leaf hides when the
   // `vaccinations` module is off, and the deselected leaf hides regardless of

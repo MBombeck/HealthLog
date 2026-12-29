@@ -1,8 +1,6 @@
 import { textEquals } from "@/lib/db-like";
-import { activeAccount } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
 import { isP2025 } from "@/lib/prisma-errors";
-import { decrypt } from "@/lib/crypto";
 import {
   answerTelegramCallbackQuery,
   deleteMessage,
@@ -13,10 +11,7 @@ import { locales, type Locale } from "@/lib/i18n/config";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import {
-  logTelegramMood,
-  attachTelegramMoodNote,
-} from "@/lib/mood/create-from-telegram";
+import { attachTelegramMoodNote } from "@/lib/mood/create-from-telegram";
 import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import {
   SATISFIABLE_REMINDER_SELECT,
@@ -32,7 +27,10 @@ import {
   findTelegramDoseMedication,
   listTelegramDoseMedications,
 } from "@/lib/telegram-dose-medications";
+import { answerMoodTap } from "@/lib/telegram-mood-callback";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
+import { linkedAccount } from "@/lib/telegram-linked-account";
+import { unlinkedChatReply } from "@/lib/telegram-unlinked-chat";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
 import {
   markMedicationSkipped,
@@ -41,12 +39,11 @@ import {
 
 /**
  * Telegram webhook update handlers, split out of
- * `src/app/api/telegram/webhook/route.ts` (v1.28.26 file-size split —
- * pure code motion, no behaviour change) so the route stays a thin
+ * `src/app/api/telegram/webhook/route.ts` so the route stays a thin
  * shell: rate limit, shared-secret check, JSON parse, dispatch. The
  * callback (button-tap) and free-text paths plus their medication /
  * mood / measurement helpers live here. The userId is always resolved
- * from the linked chat via `findTelegramUser` — never from the payload.
+ * from the linked chat via `linkedAccount` — never from the payload.
  */
 
 /**
@@ -72,10 +69,12 @@ export interface TelegramUpdate {
   callback_query?: {
     id: string;
     data?: string;
-    from?: { id?: number | string };
+    from?: { id?: number | string; language_code?: string };
     message?: {
       message_id?: number;
       chat?: { id: number | string };
+      /** The bot that sent the message; absent once Telegram dropped it. */
+      from?: { id?: number | string };
     };
   };
 }
@@ -157,24 +156,6 @@ async function scheduleAutoDelete(
   await scheduleTelegramAutoDelete(userId, chatId, messageIds);
 }
 
-async function findTelegramUser(chatId: string) {
-  return prisma.user.findFirst({
-    where: activeAccount({
-      telegramEnabled: true,
-      telegramChatId: chatId,
-      telegramBotToken: { not: null },
-    }),
-    select: {
-      id: true,
-      telegramBotToken: true,
-      locale: true,
-      // Pulled into the select so the post-write dose-day refresh can
-      // anchor the user's local day.
-      timezone: true,
-    },
-  });
-}
-
 export async function handleCallback(update: TelegramUpdate) {
   const callback = update.callback_query;
   if (!callback) return;
@@ -183,9 +164,9 @@ export async function handleCallback(update: TelegramUpdate) {
     toChatId(callback.message?.chat?.id) ?? toChatId(callback.from?.id);
   if (!chatId) return;
 
-  const user = await findTelegramUser(chatId);
-  if (!user?.telegramBotToken) return;
-  const botToken = decrypt(user.telegramBotToken);
+  const linked = await linkedAccount(chatId, callback.message?.from?.id);
+  if (!linked) return unlinkedChatReply(callback);
+  const { user, botToken } = linked;
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
 
@@ -374,80 +355,15 @@ export async function handleCallback(update: TelegramUpdate) {
       t("telegram.cancelled"),
     );
   } else if (data.startsWith("mood:")) {
-    // v1.19.0 — log a mood entry 1–5 from a MOOD_REMINDER prompt tap.
-    // The score is the ONLY accepted value; the userId is resolved from
-    // the linked chat above, never from the payload. Confirmation is a
-    // calm callback toast — no chat echo (restraint).
-    const score = parseInt(data.slice("mood:".length).trim(), 10);
-    if (!Number.isInteger(score) || score < 1 || score > 5) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.errorInvalidAction"),
-      );
-      return;
-    }
-
-    const msgId = messageId ?? "na";
-    // Stable per-tap dedup id (Telegram redelivers non-200 updates). The
-    // mood-create helper upserts on `(userId, source, externalId)`.
-    const externalId = `telegram:mood:${chatId}:${msgId}:${score}`.slice(
-      0,
-      120,
-    );
-
-    const moodResult = await logTelegramMood({
-      userId: user.id,
-      score,
-      tz: user.timezone,
-      externalId,
-    });
-
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.moodLogged", { score: String(score) }),
-    );
-    // Delete the prompt immediately on a tap; the unanswered-prompt
-    // scheduled deletion (written at send time) is then a harmless no-op.
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-
-    // Offer an optional note via force_reply. The reply (when it arrives)
-    // is correlated back to this mood entry through TelegramPromptContext.
-    const notePrompt = await sendTelegramMessage(
-      botToken,
+    await answerMoodTap({
+      data,
+      user,
       chatId,
-      t("telegram.moodNotePrompt"),
-      {
-        replyMarkup: {
-          force_reply: true,
-          input_field_placeholder: t("telegram.buttonMoodNote"),
-        },
-      },
-    );
-    if (notePrompt.ok && notePrompt.messageId) {
-      try {
-        await prisma.telegramPromptContext.create({
-          data: {
-            userId: user.id,
-            chatId,
-            promptMsgId: notePrompt.messageId,
-            kind: "mood_note",
-            refId: moodResult.moodEntryId,
-            // Force-reply context lifespan: the same ~30-min window as the
-            // deletion sweep. A reply after this is treated as expired.
-            expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-          },
-        });
-      } catch {
-        // Best-effort — without the context row the note simply can't bind.
-      }
-      // The note prompt itself self-cleans on the ~30-min sweep whether or
-      // not the user replies.
-      await scheduleAutoDelete(user.id, chatId, [notePrompt.messageId]);
-    }
+      messageId,
+      botToken,
+      callbackId: callback.id,
+      t,
+    });
   } else if (data.startsWith("mood_later")) {
     // v1.19.0 — restrained "remind me later" for the mood nudge. Clears
     // today's dispatch ledger so the next cron tick (inside the user's
@@ -625,9 +541,9 @@ export async function handleTextMessage(update: TelegramUpdate) {
   const chatId = toChatId(message?.chat?.id);
   if (!text || !chatId) return;
 
-  const user = await findTelegramUser(chatId);
-  if (!user?.telegramBotToken) return;
-  const botToken = decrypt(user.telegramBotToken);
+  const linked = await linkedAccount(chatId);
+  if (!linked) return;
+  const { user, botToken } = linked;
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
 

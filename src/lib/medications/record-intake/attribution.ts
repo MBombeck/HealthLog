@@ -23,11 +23,12 @@ import type { SessionUser } from "@/lib/auth/session-user";
 import {
   findPinConflictRow,
   pinConflictWire,
+  pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
 import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
-  resolveSlotInstantForWrite,
+  resolveNamedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
 
@@ -66,28 +67,13 @@ interface AttributionInput {
 }
 
 async function attributeSkip(input: AttributionInput): Promise<Date | null> {
-  const { user, medicationId: id, scheduledFor, incomingScheduledFor } = input;
-  if (scheduledFor === undefined) {
-    // A slot-less deliberate skip resolves by band membership
-    // on the skip moment, like a take does. The defaulted-now snap only
-    // reached the tight reminder-grace window, so a skip tapped past it
-    // landed as an orphan ad-hoc row while the slot's pending REMINDER
-    // row stayed open to auto-miss.
-    const attribution = await resolveSlotForWriteByBand({
-      userId: user.id,
-      medicationId: id,
-      userTz: user.timezone,
-      takenAt: incomingScheduledFor,
-    });
-    return attribution.slotInstant;
-  }
-  return resolveSlotInstantForWrite({
-    userId: user.id,
-    medicationId: id,
-    userTz: user.timezone,
-    incoming: incomingScheduledFor,
-    instantIsExplicit: true,
-    isTakenWrite: false,
+  // With no slot named, `incomingScheduledFor` is the moment of the skip,
+  // which finds its dose by the band it falls into, as a take does.
+  return resolveNamedSlotForWrite({
+    userId: input.user.id,
+    medicationId: input.medicationId,
+    userTz: input.user.timezone,
+    instant: input.incomingScheduledFor,
   });
 }
 
@@ -113,10 +99,8 @@ async function attributePin(
       errorCode: "medications.intake.force_slot.invalid",
     };
   }
-  // Refuse to pin onto a slot another recorded action already
-  // serves: the explicit-write last-write-wins rule would silently
-  // overwrite that dose record. The ledger UI only offers the pin for
-  // unserved slots, so this only fires for stale clients / raw API calls.
+  // Refuse to pin onto a slot that holds a recorded take; a skip, a missed
+  // dose and an automatic record give way (`pin-conflict.ts`).
   const held = await findPinConflictRow({
     userId: user.id,
     medicationId: id,
@@ -135,7 +119,8 @@ async function attributePin(
       meta: pinConflictWire(held),
     };
   }
-  return { kind: "attributed", canonicalSlot, attributionSource: "USER_PIN" };
+  const attributionSource = pinSource(canonicalSlot, resolvedTakenAt ?? null);
+  return { kind: "attributed", canonicalSlot, attributionSource };
 }
 
 async function attributeTake(
@@ -161,8 +146,8 @@ async function attributeTake(
   // The client can NAME the dose it is recording (the Verlauf ledger's
   // "Genommen", the card's take of an open dose, the app on every write), and
   // a named real slot outranks the band when the take counts for it: behind
-  // the take however late, ahead of it only from the slot's window on. The
-  // one rule both intake routes share (`named-slot.ts`).
+  // the take however late, ahead of it within the hour or from the slot's
+  // window on. The one rule both intake routes share (`named-slot.ts`).
   const bound = await bindNamedTake({
     userId: user.id,
     medicationId: id,

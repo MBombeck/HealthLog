@@ -685,7 +685,6 @@ function capWithPinned(
  */
 function buildMilestoneItem(
   milestone: Milestone | null | undefined,
-  modules: DigestModuleMap,
   t: Translate,
 ): PriorityItem | null {
   if (!milestone) return null;
@@ -1086,7 +1085,7 @@ export function buildDailyDigest(
   // A freshly-reached milestone is rare and one-per-day — surface it ahead of
   // the ambient sync / check-in items so the calm reward is not buried, but
   // below an overdue dose (the one genuinely time-critical daily action).
-  const milestone = buildMilestoneItem(input.milestone, input.modules, t);
+  const milestone = buildMilestoneItem(input.milestone, t);
   if (milestone) worthALook.push(milestone);
   worthALook.push(...buildSyncIssueItems(input.syncIssues, t));
   worthALook.push(...quietSourceItems(input, t));

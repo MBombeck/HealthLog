@@ -265,19 +265,23 @@ export function useDocumentAiMenuItems({
       </DropdownMenuItem>,
     );
   }
+  // Reading on upload fills in neither the title nor the date, so this entry
+  // stays with auto-read on (#2266).
+  items.push(
+    <DropdownMenuItem
+      key="suggest"
+      data-slot="assist-suggest"
+      disabled={suggestPending || actionsDisabled}
+      onSelect={onSuggest}
+    >
+      <WandSparkles aria-hidden />
+      {suggestPending
+        ? t("documents.assist.suggesting")
+        : t("documents.assist.suggest")}
+    </DropdownMenuItem>,
+  );
   if (!autoReadEnabled) {
     items.push(
-      <DropdownMenuItem
-        key="suggest"
-        data-slot="assist-suggest"
-        disabled={suggestPending || actionsDisabled}
-        onSelect={onSuggest}
-      >
-        <WandSparkles aria-hidden />
-        {suggestPending
-          ? t("documents.assist.suggesting")
-          : t("documents.assist.suggest")}
-      </DropdownMenuItem>,
       <DropdownMenuItem
         key="text"
         data-slot="document-show-text"

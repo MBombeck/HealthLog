@@ -12,6 +12,10 @@
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
+import {
+  dosesOfWindowWhere,
+  readRollingAnchors,
+} from "@/lib/medications/adherence";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import {
   COURSES_COMPLIANCE_SELECT,
@@ -33,7 +37,10 @@ import { buildDerivedSnapshotBlock } from "../derived-snapshot";
 import { buildCorrelationsSnapshotBlock } from "../correlations-snapshot";
 import { buildCoachMemoryBlock } from "../memory-snapshot";
 import { buildTrajectorySnapshotBlock } from "../trajectory-snapshot";
-import { buildCycleSnapshotBlock } from "../cycle-snapshot";
+import {
+  buildCycleSnapshotBlock,
+  buildPregnancyOnlyCycleBlock,
+} from "../cycle-snapshot";
 import { buildIllnessSnapshotBlock } from "../illness-snapshot";
 import { buildLabsSnapshotBlock } from "../labs-snapshot";
 import { buildVisitsSnapshotBlock } from "../visits-snapshot";
@@ -189,8 +196,8 @@ export interface SnapshotReadsContext {
 }
 
 /** The compliance ledger read: each medication's schedules, eras and events. */
-function readComplianceMedications(userId: string, cutoff: Date) {
-  return prisma.medication.findMany({
+async function readComplianceMedications(userId: string, cutoff: Date) {
+  const medications = await prisma.medication.findMany({
     // As-needed (PRN) medications are read too: they expect no dose and
     // enter no rate, and the block states how often and when they were
     // taken. Intake notes are not selected.
@@ -214,13 +221,15 @@ function readComplianceMedications(userId: string, cutoff: Date) {
           supersededByRevisionId: true,
         },
       },
-      // Pause eras so paused days drop out of the denominator.
+      // Pause eras so paused days drop out of the denominator, and the
+      // marker a pause from before the eras stands on.
+      pausedAt: true,
       pauseEras: { select: { pausedAt: true, resumedAt: true } },
       // The courses (#1024), so a gap between two expects nothing.
       courses: COURSES_COMPLIANCE_SELECT,
       intakeEvents: {
         // Tombstoned intake rows must never reach the Coach snapshot.
-        where: { deletedAt: null, scheduledFor: { gte: cutoff } },
+        where: { deletedAt: null, ...dosesOfWindowWhere(cutoff) },
         orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
         select: {
           scheduledFor: true,
@@ -232,6 +241,16 @@ function readComplianceMedications(userId: string, cutoff: Date) {
       },
     },
   });
+  // A rolling plan counts from the last take, also when it lies before the
+  // window: with it the block names the card's rate.
+  const anchors = Map.groupBy(
+    await readRollingAnchors(userId, medications, cutoff),
+    (anchor) => anchor.medicationId,
+  );
+  return medications.map((m) => ({
+    ...m,
+    intakeEvents: [...(anchors.get(m.id) ?? []), ...m.intakeEvents],
+  }));
 }
 
 /** The per-source table reads: mood, compliance, sleep, workouts, glucose. */
@@ -377,11 +396,13 @@ async function startContextReads(ctx: Readonly<SnapshotReadsContext>) {
     wants("cycle") && (await isCycleAvailableForUser(userId));
   // The cycle block predicts from every logged cycle, of any age, so that its
   // "day N, period in M days" matches the calendar. Any lookback limit leaves
-  // it out rather than predicting from a part of the history.
-  const cycleBlockPromise =
-    cycleEnabled && !ctx.bounded
-      ? buildCycleSnapshotBlock(userId, ctx.gender, now, userTz)
-      : null;
+  // it out rather than predicting from a part of the history. A recorded
+  // pregnancy is the state of today, not history, and stays.
+  const cycleBlockPromise = !cycleEnabled
+    ? null
+    : ctx.bounded
+      ? buildPregnancyOnlyCycleBlock(userId, userTz, now)
+      : buildCycleSnapshotBlock(userId, ctx.gender, now, userTz);
 
   // Illness/condition context. Always attempted (the helper is
   // module-gated internally and short-circuits to null for a non-illness
@@ -398,7 +419,7 @@ async function startContextReads(ctx: Readonly<SnapshotReadsContext>) {
   // nothing. It carries the latest reading per biomarker (whole record or the
   // lookback limit, capped) so the Coach can answer "what was my LDL".
   const labsBlockPromise = wants("labs")
-    ? buildLabsSnapshotBlock(userId, now, reach)
+    ? buildLabsSnapshotBlock(userId, now, reach, { timezone: userTz })
     : null;
 
   // The seizure diary: counts, clusters and dates, module-gated inside. Like

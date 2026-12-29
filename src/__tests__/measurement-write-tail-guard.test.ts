@@ -71,6 +71,11 @@ const WRITE_SITES: Record<string, string> = {
   "lib/mental-health/score-projection.ts": TAIL,
   "lib/insights/score-row.ts": TAIL,
   "lib/mcp/writes.ts": TAIL,
+  // Takes a deleted value off its night; the edit that needs the night runs
+  // the tail over the row it moves.
+  "lib/sleep/pap-night-store.ts": TAIL_VIA(
+    "app/api/measurements/[id]/route.ts",
+  ),
   "lib/sleep/rating.ts": TAIL_VIA("app/api/sleep/rating/route.ts"),
   "lib/measurements/create-from-telegram.ts": TAIL,
   "lib/whoop/sync-body.ts": TAIL,
@@ -107,8 +112,10 @@ const WRITE_SITES: Record<string, string> = {
     "the Apple export import's natural-key rescue, inside the import; its worker runs both legs once over the whole import",
   "lib/import/health-connect/sink.ts":
     "the shared Health Connect write path: the export import's worker refolds the import's span and re-warms every imported type, and the live batch runs the tail over the rows it wrote",
-  "lib/health-connect/batch.ts":
-    "runs afterMeasurementMutation over every row the batch wrote or deleted",
+  "lib/health-connect/batch-deletes.ts":
+    "hands every row it deletes to the batch (batch.ts), which runs afterMeasurementMutation over all it wrote or deleted",
+  "lib/health-connect/emptied-days.ts":
+    "answers `updated` for the day total it takes back, which the batch (lib/health-connect/batch.ts) hands to afterMeasurementMutation",
   "lib/import/file-import/write-measurements.ts":
     "the record-file import worker refolds the import's span and re-warms every imported type (afterBulkImport)",
   "lib/export/measurements-restore.ts":
@@ -128,8 +135,8 @@ const WRITE_SITES: Record<string, string> = {
     "removes the samples the retention fold has just taken into its hourly means, inside the fold's transaction; the fold refolds the touched days",
   "lib/jobs/sleep-timeline-backfill.ts":
     "one-shot re-stamp of stored sleep rows onto their timeline; refolds the touched days",
-  "lib/jobs/step-consolidation-repair.ts":
-    "one-shot restore of step rows an old consolidation removed; refolds the touched days",
+  "lib/jobs/removed-record-repair.ts":
+    "one-shot restore of imported step rows an old consolidation removed; refolds the touched days",
   "lib/sleep/sweep-stale-segments.ts":
     "tombstones re-scored sleep segments inside a sync; the calling sync refolds the night",
   // Writes that do not change a reading.

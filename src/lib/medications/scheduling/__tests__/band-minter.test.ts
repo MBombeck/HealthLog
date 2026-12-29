@@ -21,9 +21,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildBandsForMedication,
   buildBandsForSchedules,
-  fieldShapeFamily,
   type BandMinterMedication,
 } from "../band-minter";
+import { fieldShapeFamily } from "../cadence-family";
 import { type CanonicalSchedule, type RecurrenceContext } from "../recurrence";
 import { attributeIntakeToSlot } from "../attribution";
 import { localHmAsUtc } from "@/lib/tz/local-day";

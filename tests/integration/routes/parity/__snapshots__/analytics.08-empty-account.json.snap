@@ -406,7 +406,11 @@
         "VIGOROUS_ACTIVITY_MINUTES": null,
         "SCREEN_TIME": null,
         "SCREEN_TIME_EVENING": null,
-        "PHONE_UNLOCKS": null
+        "PHONE_UNLOCKS": null,
+        "PAP_USAGE": null,
+        "PAP_AHI": null,
+        "PAP_LEAK": null,
+        "PAP_PRESSURE": null
       }
     },
     "error": null

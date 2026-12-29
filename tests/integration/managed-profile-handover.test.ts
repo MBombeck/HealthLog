@@ -527,6 +527,31 @@ describe("minting the link", () => {
 });
 
 describe("claiming the profile", () => {
+  it("drops the document folders a Guardian stored on the profile", async () => {
+    const { creator, profile } = await household();
+    const prisma = getPrismaClient();
+    // Stored before switched sessions were refused: read with a Guardian's
+    // own service account key, which the person must not inherit.
+    await prisma.documentFolderSource.create({
+      data: {
+        userId: profile.id,
+        kind: "GOOGLE_DRIVE",
+        folderRef: "folder-of-a-guardian",
+        serviceAccountEmail: "reader@project.iam.gserviceaccount.com",
+        serviceAccountKeyEncrypted: "sealed",
+      },
+    });
+    signIn(creator);
+    const token = await mintToken(profile.id);
+    signOut();
+    expect((await claim(token)).status).toBe(201);
+    expect(
+      await prisma.documentFolderSource.count({
+        where: { userId: profile.id },
+      }),
+    ).toBe(0);
+  });
+
   it("turns the profile into the person's own account, in one go", async () => {
     const { creator, second, profile, creatorGrant, secondGrant } =
       await household();

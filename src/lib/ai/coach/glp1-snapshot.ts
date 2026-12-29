@@ -37,6 +37,7 @@ import {
   penSupply,
   type RunwaySchedule,
 } from "@/lib/medications/supply-runway";
+import { findGlp1Drug, GLP1_DRUGS } from "@/lib/medications/glp1-knowledge";
 import { readMedicationsListCached } from "@/lib/medications/list-read";
 import {
   DEFAULT_TIMEZONE,
@@ -46,52 +47,17 @@ import {
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
 /**
- * Recommended generic name for the canonical GLP-1 drug brand. The Coach
- * cites the active-ingredient name when discussing pharmacology so
- * users with compounded prescriptions (which carry no brand name)
- * still get a named reply.
- */
-const GLP1_GENERIC_NAMES: Record<string, string> = {
-  mounjaro: "Tirzepatide",
-  zepbound: "Tirzepatide",
-  ozempic: "Semaglutide",
-  wegovy: "Semaglutide",
-  rybelsus: "Semaglutide",
-  saxenda: "Liraglutide",
-  victoza: "Liraglutide",
-  trulicity: "Dulaglutide",
-};
-
-/**
- * Heuristic name normaliser — the Medication.name is free text, so the
- * Coach can encounter "Mounjaro KwikPen 5 mg", "Mounjaro_5mg",
- * "Tirzepatide (compounded)", etc. We surface a display name (first
- * brand-ish token) and the generic active ingredient if we can
- * recognise it. Both fields fall back to the raw row name so the Coach
- * never sees an empty string.
+ * The name the Coach says and the active ingredient behind it, from the
+ * free-text row name. A recognised brand stands for itself, so the prompt
+ * never carries "MOUNJARO_KWIK_5MG"; an unknown name stays as typed.
  */
 function deriveDrugNames(raw: string): { display: string; generic: string } {
   const trimmed = raw.trim();
-  if (!trimmed) return { display: "", generic: "" };
-  const lower = trimmed.toLowerCase();
-  let display = trimmed;
-  let generic = trimmed;
-  for (const [brand, gen] of Object.entries(GLP1_GENERIC_NAMES)) {
-    if (lower.includes(brand)) {
-      // Title-case the brand for display so "MOUNJARO_KWIK_5MG" surfaces
-      // as "Mounjaro" in the prompt — the user shouldn't see DB-shaped
-      // tokens (matches GROUND RULE 8's "no internal identifiers" rule).
-      display = brand.charAt(0).toUpperCase() + brand.slice(1);
-      generic = gen;
-      break;
-    }
-    if (lower.includes(gen.toLowerCase())) {
-      display = trimmed;
-      generic = gen;
-      break;
-    }
-  }
-  return { display, generic };
+  const drug = findGlp1Drug(trimmed);
+  return {
+    display: drug?.brand ?? trimmed,
+    generic: drug ? GLP1_DRUGS[drug.id].inn : trimmed,
+  };
 }
 
 interface DoseHistoryEntry {

@@ -74,6 +74,7 @@ import {
 } from "@/lib/export/mood-backup-schema";
 import {
   mealEntryBackupSchema,
+  mealImportKeyBackupSchema,
   nutrientDaySchema,
 } from "@/lib/export/nutrients-backup-schema";
 import { syncExclusionBackupSchema } from "@/lib/export/sync-exclusions-backup-schema";
@@ -762,6 +763,13 @@ describe("measurements and nutrients", () => {
     nonEmpty: ["id", "mealType", "source", "externalId"],
     wrongType: { nutrients: [32] },
     refuses: [["nutrients", { protein: "32" }]],
+  });
+
+  describeSlice("a deleted meal's key", {
+    schema: mealImportKeyBackupSchema,
+    valid: { source: "APPLE_HEALTH", externalId: "meal-1", createdAt: AT },
+    required: ["source", "externalId", "createdAt"],
+    nonEmpty: ["source", "externalId"],
   });
 });
 

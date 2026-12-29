@@ -231,147 +231,11 @@ export async function consumeForIntake(input: {
       });
       if (claimed.count === 0) return;
 
-      const medication = await tx.medication.findFirst({
-        where: { id: medicationId, userId },
-        select: {
-          unitsPerDose: true,
-          user: { select: { timezone: true } },
-          // v1.37.10 (#219) — the per-slot units resolver needs each
-          // schedule's own units + its slot times to bind the taken
-          // intake to the right dose size.
-          schedules: {
-            select: {
-              timesOfDay: true,
-              windowStart: true,
-              unitsPerDose: true,
-            },
-          },
-        },
-      });
-      if (!medication) return;
-      // v1.37.10 (#219) — the event carries no schedule FK; bind it to its
-      // slot by wall-clock time and read that schedule's `unitsPerDose`,
-      // inheriting the medication-level column on NULL / no match.
-      const event = await tx.medicationIntakeEvent.findFirst({
-        where: { id: eventId, userId },
-        select: { scheduledFor: true },
-      });
-      if (!event) return;
-      // v1.16.12 — Decimal column; a dose may consume a FRACTION of a
-      // unit (½ / ¼ tablet for a split pill). Convert to a JS number for
-      // the arithmetic below (unit counts stay well within double
-      // precision) and gate at > 0, NOT at ≥ 1 — the old `Math.max(1, …)`
-      // clamp would silently turn a half-tablet dose back into a whole one.
-      const unitsPerDose = resolveUnitsPerDose({
-        scheduledFor: event.scheduledFor,
-        timeZone: medication.user.timezone,
-        medicationUnitsPerDose: medication.unitsPerDose,
-        schedules: medication.schedules,
-      });
-      if (!(unitsPerDose > 0)) return;
-
-      // Candidate containers, in consumption order: the open container
-      // first (earliest in-use deadline), then FEFO over unopened
-      // stock. Both lists are loaded inside the transaction so the
-      // updates apply to the rows just read.
-      const inUse = await tx.medicationInventoryItem.findMany({
-        where: {
-          userId,
-          medicationId,
-          state: "IN_USE",
-          unitsRemaining: { gt: 0 },
-        },
-        orderBy: [
-          { expiresAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
-      });
-      const active = await tx.medicationInventoryItem.findMany({
-        where: {
-          userId,
-          medicationId,
-          state: "ACTIVE",
-          unitsRemaining: { gt: 0 },
-        },
-        orderBy: [
-          { printedExpiry: { sort: "asc", nulls: "last" } },
-          { purchasedAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
-      });
-
-      const stamp: InventoryConsumptionEntry[] = [];
-      const itemIds: string[] = [];
-      let autoOpened = 0;
-      let owed = unitsPerDose;
-      // State derives at the WALL clock, not the intake instant: a
-      // backdated take that auto-opens a container starts its in-use
-      // window at the (past) intakeAt, so the container can land
-      // straight in EXPIRED when that window has already lapsed by now
-      // — correct, the daily cron would flip it on the next sweep
-      // anyway.
-      const nowMs = Date.now();
-
-      for (const item of [...inUse, ...active]) {
-        if (owed <= 0) break;
-        const take = Math.min(owed, Number(item.unitsRemaining));
-        if (take <= 0) continue;
-
-        const wasUnopened = item.firstUseAt === null;
-        const nextFirstUseAt = item.firstUseAt ?? intakeAt;
-        const nextUnitsRemaining = Number(item.unitsRemaining) - take;
-        const nextExpiresAt = computeExpiresAt(
-          nextFirstUseAt,
-          item.printedExpiry,
-          item.containerType,
-        );
-        const nextState = computeInventoryState(
-          {
-            state: item.state,
-            containerType: item.containerType,
-            unitsTotal: Number(item.unitsTotal),
-            unitsRemaining: nextUnitsRemaining,
-            firstUseAt: nextFirstUseAt,
-            printedExpiry: item.printedExpiry,
-          },
-          nowMs,
-        );
-
-        await tx.medicationInventoryItem.update({
-          where: { id: item.id },
-          data: {
-            state: nextState,
-            unitsRemaining: nextUnitsRemaining,
-            firstUseAt: nextFirstUseAt,
-            expiresAt: nextExpiresAt,
-          },
-        });
-
-        stamp.push({ itemId: item.id, units: take });
-        itemIds.push(item.id);
-        if (wasUnopened) autoOpened += 1;
-        owed -= take;
-      }
-
-      // Stamp the event even when nothing (or only part) could be
-      // consumed: the stamp is the exactly-once gate, and a dose taken
-      // with no tracked stock must not retro-consume containers
-      // registered later when a sync replay revisits the row.
-      await tx.medicationIntakeEvent.update({
-        where: { id: eventId },
-        data: { inventoryConsumption: toJson(stamp) },
-      });
-
-      annotate({
-        action: { name: "medication.inventory.consumed" },
-        meta: {
-          medication_id: medicationId,
-          units: unitsPerDose - owed,
-          item_ids: itemIds,
-          auto_opened: autoOpened,
-        },
+      await consumeClaimedEvents(tx, {
+        userId,
+        medicationId,
+        events: [{ eventId, intakeAt }],
+        strict: false,
       });
     });
   } catch (err) {
@@ -384,6 +248,181 @@ export async function consumeForIntake(input: {
       },
     });
   }
+}
+
+/**
+ * Take the units of the claimed events from stock and stamp each event with
+ * what it took: the one implementation behind a single dose and an import
+ * chunk. The containers are read once, in consumption order (see
+ * {@link consumeForIntake}), and each one touched is written once.
+ *
+ * State derives at the WALL clock, not the intake instant: a backdated take
+ * that opens a container starts its in-use window at the past `intakeAt`, so
+ * the container can land straight in EXPIRED when that window has lapsed.
+ *
+ * An event is stamped even when nothing, or only part, could be taken: the
+ * stamp is the exactly-once gate, and a dose taken without tracked stock must
+ * not draw on containers registered later.
+ */
+async function consumeClaimedEvents(
+  tx: ConsumptionClient,
+  input: {
+    userId: string;
+    medicationId: string;
+    events: readonly ImportedIntakeConsumption[];
+    /** An import refuses a medication whose dose size is not above zero. */
+    strict: boolean;
+  },
+): Promise<void> {
+  const { userId, medicationId, events, strict } = input;
+  const medication = await tx.medication.findFirst({
+    where: { id: medicationId, userId },
+    select: {
+      unitsPerDose: true,
+      user: { select: { timezone: true } },
+      schedules: {
+        select: {
+          timesOfDay: true,
+          windowStart: true,
+          unitsPerDose: true,
+        },
+      },
+    },
+  });
+  if (!medication) {
+    throw new Error("The medication of a recorded dose no longer exists");
+  }
+  if (strict && !(Number(medication.unitsPerDose) > 0)) {
+    throw new Error("Imported intake medication has an invalid dose size");
+  }
+  // v1.37.10 (#219) — each dose binds to its slot by
+  // `scheduledFor`, so a per-slot `unitsPerDose` decrements the right
+  // unit count on both paths. Load the anchors once.
+  const scheduledForById = new Map<string, Date>(
+    (
+      await tx.medicationIntakeEvent.findMany({
+        where: { id: { in: events.map(({ eventId }) => eventId) }, userId },
+        select: { id: true, scheduledFor: true },
+      })
+    ).map((row) => [row.id, row.scheduledFor]),
+  );
+
+  const [inUse, active] = await Promise.all([
+    tx.medicationInventoryItem.findMany({
+      where: {
+        userId,
+        medicationId,
+        state: "IN_USE",
+        unitsRemaining: { gt: 0 },
+      },
+      orderBy: [
+        { expiresAt: { sort: "asc", nulls: "last" } },
+        { createdAt: "asc" },
+        { id: "asc" },
+      ],
+    }),
+    tx.medicationInventoryItem.findMany({
+      where: {
+        userId,
+        medicationId,
+        state: "ACTIVE",
+        unitsRemaining: { gt: 0 },
+      },
+      orderBy: [
+        { printedExpiry: { sort: "asc", nulls: "last" } },
+        { purchasedAt: { sort: "asc", nulls: "last" } },
+        { createdAt: "asc" },
+        { id: "asc" },
+      ],
+    }),
+  ]);
+
+  const items = [...inUse, ...active].map((item) => ({
+    ...item,
+    unitsRemaining: Number(item.unitsRemaining),
+  }));
+  const changedItems = new Map<string, (typeof items)[number]>();
+  const stamps = new Map<string, InventoryConsumptionEntry[]>();
+  const nowMs = Date.now();
+  let totalConsumed = 0;
+  let autoOpened = 0;
+
+  for (const event of events) {
+    const scheduledFor = scheduledForById.get(event.eventId);
+    let owed = scheduledFor
+      ? resolveUnitsPerDose({
+          scheduledFor,
+          timeZone: medication.user.timezone,
+          medicationUnitsPerDose: medication.unitsPerDose,
+          schedules: medication.schedules,
+        })
+      : Number(medication.unitsPerDose);
+    const stamp: InventoryConsumptionEntry[] = [];
+    for (const item of items) {
+      if (owed <= 0) break;
+      if (item.unitsRemaining <= 0) continue;
+      if (item.state !== "IN_USE" && item.state !== "ACTIVE") continue;
+
+      const take = Math.min(owed, item.unitsRemaining);
+      const wasUnopened = item.firstUseAt === null;
+      const nextFirstUseAt = item.firstUseAt ?? event.intakeAt;
+      item.unitsRemaining -= take;
+      item.firstUseAt = nextFirstUseAt;
+      item.expiresAt = computeExpiresAt(
+        nextFirstUseAt,
+        item.printedExpiry,
+        item.containerType,
+      );
+      item.state = computeInventoryState(
+        {
+          state: item.state,
+          containerType: item.containerType,
+          unitsTotal: Number(item.unitsTotal),
+          unitsRemaining: item.unitsRemaining,
+          firstUseAt: nextFirstUseAt,
+          printedExpiry: item.printedExpiry,
+        },
+        nowMs,
+      );
+      changedItems.set(item.id, item);
+      stamp.push({ itemId: item.id, units: take });
+      totalConsumed += take;
+      owed -= take;
+      if (wasUnopened) autoOpened += 1;
+    }
+    stamps.set(event.eventId, stamp);
+  }
+
+  await Promise.all([
+    ...[...changedItems.values()].map((item) =>
+      tx.medicationInventoryItem.update({
+        where: { id: item.id },
+        data: {
+          state: item.state,
+          unitsRemaining: item.unitsRemaining,
+          firstUseAt: item.firstUseAt,
+          expiresAt: item.expiresAt,
+        },
+      }),
+    ),
+    ...events.map(({ eventId }) =>
+      tx.medicationIntakeEvent.update({
+        where: { id: eventId },
+        data: { inventoryConsumption: toJson(stamps.get(eventId) ?? []) },
+      }),
+    ),
+  ]);
+
+  annotate({
+    action: { name: "medication.inventory.consumed" },
+    meta: {
+      medication_id: medicationId,
+      units: totalConsumed,
+      item_ids: [...changedItems.keys()],
+      auto_opened: autoOpened,
+      event_count: events.length,
+    },
+  });
 }
 
 export interface ImportedIntakeConsumption {
@@ -432,153 +471,11 @@ export async function consumeImportedIntakesBatch(input: {
       throw new Error("Imported intake inventory claim was not exclusive");
     }
 
-    const medication = await tx.medication.findFirst({
-      where: { id: medicationId, userId },
-      select: {
-        unitsPerDose: true,
-        user: { select: { timezone: true } },
-        schedules: {
-          select: {
-            timesOfDay: true,
-            windowStart: true,
-            unitsPerDose: true,
-          },
-        },
-      },
-    });
-    if (!medication) {
-      throw new Error("Imported intake medication no longer exists");
-    }
-    if (!(Number(medication.unitsPerDose) > 0)) {
-      throw new Error("Imported intake medication has an invalid dose size");
-    }
-    // v1.37.10 (#219) — each imported dose binds to its slot by
-    // `scheduledFor`, so a per-slot `unitsPerDose` decrements the right
-    // unit count even on the batch-import path. Load the anchors once.
-    const scheduledForById = new Map<string, Date>(
-      (
-        await tx.medicationIntakeEvent.findMany({
-          where: { id: { in: events.map(({ eventId }) => eventId) }, userId },
-          select: { id: true, scheduledFor: true },
-        })
-      ).map((row) => [row.id, row.scheduledFor]),
-    );
-
-    const [inUse, active] = await Promise.all([
-      tx.medicationInventoryItem.findMany({
-        where: {
-          userId,
-          medicationId,
-          state: "IN_USE",
-          unitsRemaining: { gt: 0 },
-        },
-        orderBy: [
-          { expiresAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
-      }),
-      tx.medicationInventoryItem.findMany({
-        where: {
-          userId,
-          medicationId,
-          state: "ACTIVE",
-          unitsRemaining: { gt: 0 },
-        },
-        orderBy: [
-          { printedExpiry: { sort: "asc", nulls: "last" } },
-          { purchasedAt: { sort: "asc", nulls: "last" } },
-          { createdAt: "asc" },
-          { id: "asc" },
-        ],
-      }),
-    ]);
-
-    const items = [...inUse, ...active].map((item) => ({
-      ...item,
-      unitsRemaining: Number(item.unitsRemaining),
-    }));
-    const changedItems = new Map<string, (typeof items)[number]>();
-    const stamps = new Map<string, InventoryConsumptionEntry[]>();
-    const nowMs = Date.now();
-    let totalConsumed = 0;
-    let autoOpened = 0;
-
-    for (const event of events) {
-      const scheduledFor = scheduledForById.get(event.eventId);
-      let owed = scheduledFor
-        ? resolveUnitsPerDose({
-            scheduledFor,
-            timeZone: medication.user.timezone,
-            medicationUnitsPerDose: medication.unitsPerDose,
-            schedules: medication.schedules,
-          })
-        : Number(medication.unitsPerDose);
-      const stamp: InventoryConsumptionEntry[] = [];
-      for (const item of items) {
-        if (owed <= 0) break;
-        if (item.unitsRemaining <= 0) continue;
-        if (item.state !== "IN_USE" && item.state !== "ACTIVE") continue;
-
-        const take = Math.min(owed, item.unitsRemaining);
-        const wasUnopened = item.firstUseAt === null;
-        const nextFirstUseAt = item.firstUseAt ?? event.intakeAt;
-        item.unitsRemaining -= take;
-        item.firstUseAt = nextFirstUseAt;
-        item.expiresAt = computeExpiresAt(
-          nextFirstUseAt,
-          item.printedExpiry,
-          item.containerType,
-        );
-        item.state = computeInventoryState(
-          {
-            state: item.state,
-            containerType: item.containerType,
-            unitsTotal: Number(item.unitsTotal),
-            unitsRemaining: item.unitsRemaining,
-            firstUseAt: nextFirstUseAt,
-            printedExpiry: item.printedExpiry,
-          },
-          nowMs,
-        );
-        changedItems.set(item.id, item);
-        stamp.push({ itemId: item.id, units: take });
-        totalConsumed += take;
-        owed -= take;
-        if (wasUnopened) autoOpened += 1;
-      }
-      stamps.set(event.eventId, stamp);
-    }
-
-    await Promise.all([
-      ...[...changedItems.values()].map((item) =>
-        tx.medicationInventoryItem.update({
-          where: { id: item.id },
-          data: {
-            state: item.state,
-            unitsRemaining: item.unitsRemaining,
-            firstUseAt: item.firstUseAt,
-            expiresAt: item.expiresAt,
-          },
-        }),
-      ),
-      ...events.map(({ eventId }) =>
-        tx.medicationIntakeEvent.update({
-          where: { id: eventId },
-          data: { inventoryConsumption: toJson(stamps.get(eventId) ?? []) },
-        }),
-      ),
-    ]);
-
-    annotate({
-      action: { name: "medication.inventory.consumed" },
-      meta: {
-        medication_id: medicationId,
-        units: totalConsumed,
-        item_ids: [...changedItems.keys()],
-        auto_opened: autoOpened,
-        event_count: events.length,
-      },
+    await consumeClaimedEvents(tx, {
+      userId,
+      medicationId,
+      events,
+      strict: true,
     });
   });
 }

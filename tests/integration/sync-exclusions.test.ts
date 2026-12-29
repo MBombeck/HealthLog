@@ -17,6 +17,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { dayBoundaryIso } from "@/components/measurements/list/list-model";
 import { GET, POST } from "@/app/api/integrations/sync-exclusions/route";
 import { DELETE } from "@/app/api/integrations/sync-exclusions/[id]/route";
 import { POST as POST_MEASUREMENT } from "@/app/api/measurements/route";
@@ -70,6 +71,55 @@ function garmin(
 }
 
 describe("sync exclusions", () => {
+  // The range the settings page sends for one picked day (#2279): on a device
+  // elsewhere it used to reach hours into a neighbouring day and delete there.
+  it.each(["Asia/Tokyo", "America/Los_Angeles"])(
+    "deletes exactly the profile's day when the device is in %s",
+    async (device) => {
+      const zone = "Europe/Berlin";
+      const user = await makeUser({ timezone: zone });
+      const session = await makeSession(user);
+      const at = async (iso: string) => {
+        const row = await makeMeasurement(user, {
+          type: "SLEEP_DURATION",
+          value: 300,
+          unit: "minutes",
+          source: "GARMIN",
+          externalId: `garmin:SLEEP_DURATION:${iso}`,
+          measuredAt: new Date(iso),
+        });
+        return row.id;
+      };
+      // 11 June in Berlin runs from 22:00Z to 22:00Z.
+      const before = await at("2026-06-10T21:59:59.999Z");
+      const first = await at("2026-06-10T22:00:00.000Z");
+      const last = await at("2026-06-11T21:59:59.999Z");
+      const after = await at("2026-06-11T22:00:00.000Z");
+
+      const suiteZone = process.env.TZ;
+      process.env.TZ = device;
+      const from = dayBoundaryIso("2026-06-11", "start", zone);
+      const to = dayBoundaryIso("2026-06-11", "end", zone);
+      process.env.TZ = suiteZone;
+
+      const res = await add<{ hidden: number }>(
+        { source: "GARMIN", type: "SLEEP_DURATION", from, to },
+        session,
+      );
+      expect(res.data.hidden).toBe(2);
+      const deleted = await prisma.measurement.findMany({
+        where: { userId: user.id, deletedAt: { not: null } },
+        select: { id: true },
+      });
+      expect(deleted.map((r) => r.id).sort()).toEqual([first, last].sort());
+      expect(
+        await prisma.measurement.count({
+          where: { id: { in: [before, after] }, deletedAt: null },
+        }),
+      ).toBe(2);
+    },
+  );
+
   it("hides what an ignored range holds and keeps every later write of it out", async () => {
     const user = await makeUser();
     const session = await makeSession(user);

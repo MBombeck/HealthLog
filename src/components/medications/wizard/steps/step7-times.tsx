@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldShapeFamily } from "@/lib/medications/scheduling/cadence-family";
 import { useState } from "react";
 import {
   ChevronDown,
@@ -36,20 +37,13 @@ const PRESETS = [
   { time: "22:00", icon: Moon, key: "night" },
 ] as const;
 
-/**
- * Window scale for the late-tail hint — a weekly / monthly RRULE or a
- * ≥2-day rolling cadence is day-scale (the 4-day rule); everything else
- * is intraday (the ±1h / +3h minute bands).
- */
+/** Window scale for the late-tail hint: the server's own cadence family. */
 export function scaleForCadence(
   payload: Pick<StepProps["payload"], "cadence">,
 ): DoseWindowScale {
-  const rolling = payload.cadence.rollingIntervalDays;
-  if (typeof rolling === "number" && rolling >= 2) return "dayScale";
-  if (/FREQ=(WEEKLY|MONTHLY|YEARLY)/.test(payload.cadence.rrule ?? "")) {
-    return "dayScale";
-  }
-  return "intraday";
+  return fieldShapeFamily(payload.cadence) === "weekly"
+    ? "dayScale"
+    : "intraday";
 }
 
 export function Step7Times({ payload, applyPartial }: StepProps) {

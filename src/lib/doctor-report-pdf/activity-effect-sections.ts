@@ -1,11 +1,12 @@
 /**
- * Two compact PDF blocks added with the v1.44 report: the per-sport workout
- * summary and the medication effect around each start.
+ * Three compact PDF blocks: the per-sport workout summary, the medication
+ * effect around each start, and the side effects noted per medication.
  *
- * Both render only what the aggregator handed over (the selection and the
- * modules are applied there), and both are tables of a few rows: a workout
- * block is one row per sport, never a session log, and the effect block is
- * one row per medication and target with its caveats as short notes under it.
+ * All render only what the aggregator handed over (the selection and the
+ * modules are applied there), and all are plain tables: a workout block is
+ * one row per sport, never a session log, the effect block is one row per
+ * medication and target with its caveats as short notes under it, and the
+ * side effects are one row per entry with nothing worked out from them.
  */
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -16,6 +17,10 @@ import { formatEstimate } from "@/lib/medications/efficacy/segmented-format";
 import type { EfficacySegmented } from "@/lib/medications/efficacy/segmented-effect";
 import { reportMeasurementLabelKey } from "../report-selection/catalogue";
 import { reportSportLabel } from "../doctor-report/sport-label";
+import {
+  sideEffectEntryLabel,
+  sideEffectSeverityLabel,
+} from "../medications/side-effects/resolve-taxonomy";
 import {
   pdfCursorState,
   type DoctorReportPdfCursorState,
@@ -293,5 +298,64 @@ export function buildMedicationEffectSection(
   y = lastTableY(doc) + 3;
   for (const line of notes) y = note(context, y, line);
   y = note(context, y + 1, t("doctorReport.medicationEffect.method"));
+  return pdfCursorState(doc, y + 5);
+}
+
+/** The side effects the person noted, one row per entry, newest first. */
+export function buildMedicationSideEffectsSection(
+  context: DoctorReportPdfRenderContext,
+  state: DoctorReportPdfCursorState,
+): DoctorReportPdfCursorState {
+  const { doc, data, t, dateTime, margin, tableBottomMargin } = context;
+  const section = data.medicationSideEffects;
+  if (!section) return state;
+
+  let y = heading(
+    context,
+    state.y,
+    t("reportSelection.leafMedicationSideEffects"),
+    24,
+  );
+  autoTable(doc, {
+    startY: y,
+    head: [
+      [
+        t("doctorReport.colMedication"),
+        t("doctorReport.colGlp1Date"),
+        t("doctorReport.colGlp1SideEffect"),
+        t("medications.sideEffects.severityLabel"),
+        t("doctorReport.colGlp1Note"),
+      ],
+    ],
+    body: section.medications.flatMap((medication) =>
+      medication.entries.map((entry) => [
+        medication.name,
+        dateTime(new Date(entry.occurredAt)),
+        sideEffectEntryLabel(entry.entry, t),
+        sideEffectSeverityLabel(entry.severity, t),
+        entry.noteUnreadable
+          ? t("doctorReport.anamnesisUnreadable")
+          : (entry.note ?? ""),
+      ]),
+    ),
+    ...TABLE_STYLES,
+    margin: {
+      left: margin,
+      right: margin,
+      top: margin,
+      bottom: tableBottomMargin,
+    },
+  });
+  y = lastTableY(doc) + 3;
+  if (section.truncation) {
+    y = note(
+      context,
+      y,
+      t("doctorReport.sideEffectsShowing", {
+        shown: section.truncation.included,
+        total: section.truncation.total,
+      }),
+    );
+  }
   return pdfCursorState(doc, y + 5);
 }

@@ -131,7 +131,7 @@ describe("the AI entries of the sheet's menu", () => {
     expect(s).not.toContain("document-read-ai");
   });
 
-  it("with auto-read on and the document read, only summarise is left", () => {
+  it("with auto-read on and the document read, summarise and suggest are left", () => {
     expect(
       slots(
         menu({
@@ -140,7 +140,7 @@ describe("the AI entries of the sheet's menu", () => {
           contentIndexSource: "vision",
         }),
       ),
-    ).toEqual(["document-detail-summary-generate"]);
+    ).toEqual(["document-detail-summary-generate", "assist-suggest"]);
   });
 
   it("keeps the read for an unread document even with auto-read on", () => {
@@ -150,6 +150,7 @@ describe("the AI entries of the sheet's menu", () => {
     expect(slots(menu({ autoReadEnabled: true }))).toEqual([
       "document-read-ai",
       "document-detail-summary-generate",
+      "assist-suggest",
     ]);
   });
 

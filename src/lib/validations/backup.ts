@@ -88,6 +88,7 @@ import {
 } from "@/lib/export/mood-backup-schema";
 import {
   mealEntryBackupSchema,
+  mealImportKeyBackupSchema,
   nutrientDaySchema,
 } from "@/lib/export/nutrients-backup-schema";
 import { screenTimeDayBackupSchema } from "@/lib/export/screen-time-backup-schema";
@@ -161,6 +162,10 @@ export const backupPayloadSchema = z
     schemaVersion: z.string().min(1).default(LEGACY_BACKUP_SCHEMA_VERSION),
     exportedAt: isoDateTime,
     userId: z.string().min(1),
+    // Whether the record was a managed profile when the copy was written, so
+    // its settings are a guardian's. Absent from every file before 1.50.3,
+    // and left that way: the restore then dates the file against the claim.
+    managedProfile: z.boolean().optional(),
     appSettings: appSettingsBackupSchema.nullable().default(null),
     // The account's own settings. Null in every file written before the
     // section existed, and a null restores by leaving the account row alone.
@@ -231,6 +236,9 @@ export const backupPayloadSchema = z
     nutrientDays: z.array(nutrientDaySchema).default([]),
     // Meal entries (#1116). Defaulted: a file from before v1.50 carries no key.
     mealEntries: z.array(mealEntryBackupSchema).default([]),
+    // The keys of meals the person deleted, their tombstones purged. Defaulted:
+    // a file from before v1.51 carries no key.
+    mealImportKeys: z.array(mealImportKeyBackupSchema).default([]),
     // What each integration keeps out of the sync (#1814). Defaulted: an
     // older file carries no key.
     syncExclusions: syncExclusionBackupListSchema.default([]),

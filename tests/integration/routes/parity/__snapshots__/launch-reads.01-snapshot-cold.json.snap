@@ -764,8 +764,8 @@
             "max": 9833,
             "mean": 7808.5,
             "median": 7781.5,
-            "avg7": 7119,
-            "avg30": 7808.5,
+            "avg7": 7492,
+            "avg30": 7870.86,
             "slope7": {
               "slope": -373,
               "direction": "down",
@@ -1021,7 +1021,11 @@
           "VIGOROUS_ACTIVITY_MINUTES": null,
           "SCREEN_TIME": null,
           "SCREEN_TIME_EVENING": null,
-          "PHONE_UNLOCKS": null
+          "PHONE_UNLOCKS": null,
+          "PAP_USAGE": null,
+          "PAP_AHI": null,
+          "PAP_LEAK": null,
+          "PAP_PRESSURE": null
         },
         "mood": {
           "summary": {
@@ -1905,6 +1909,26 @@
             "basis": "metric_default"
           },
           "PHONE_UNLOCKS": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "PAP_USAGE": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "PAP_AHI": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "PAP_LEAK": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "PAP_PRESSURE": {
             "direction": "neutral",
             "targetPosition": null,
             "basis": "metric_default"

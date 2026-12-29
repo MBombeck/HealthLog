@@ -18,6 +18,7 @@
  * NO synchronous request lifecycle: the cron path runs entirely on
  * pg-boss, never inside an HTTP handler.
  */
+import { readCoachExclusions } from "@/lib/ai/coach/history-reach-read";
 import { prisma } from "@/lib/db";
 import {
   extractFeatures,
@@ -70,6 +71,7 @@ import {
   briefingFormForRecord,
   buildBriefingShortFormBlock,
 } from "@/lib/insights/briefing-short-form";
+import { pregnancyStateFingerprint } from "@/lib/ai/pregnancy-context";
 import { hashInsightSnapshot } from "@/lib/insights/snapshot-hash";
 import { annotate } from "@/lib/logging/context";
 import { AI_BUDGETS } from "@/lib/ai/ai-budgets";
@@ -141,6 +143,8 @@ export type GenerateOutcome =
         | "unavailable"
         | "no-provider"
         | "no-consent"
+        /** Nothing recorded that a briefing could speak about. */
+        | "no-data"
         | "budget"
         | "scope-changed"
         | "profile-scope-changed";
@@ -481,7 +485,11 @@ async function buildGenerationPrompt(
     gender: dbUser?.gender ?? null,
     displayName: dbUser?.displayName ?? null,
   };
-  let features = applyInsightsExcludeFilter(extracted, excludeList);
+  // Beside the selection, the sources of every switched-off module.
+  const modelExclusions = [
+    ...new Set([...excludeList, ...(await readCoachExclusions(userId))]),
+  ];
+  let features = applyInsightsExcludeFilter(extracted, modelExclusions);
   // Every figure below the canonical arithmetic is stated in the reader's
   // units: the prompt, the content hash and the grounding check all read the
   // converted set, so they agree with each other and with the reader.
@@ -540,6 +548,13 @@ async function buildGenerationPrompt(
   // fingerprint only when it applies, so every other account keeps its stored
   // hash, and a level change regenerates the briefing once.
   const briefingForm = await briefingFormForRecord(userId);
+  // v1.18.11 — illness + cycle context (same builders as the on-demand
+  // route + the Coach). Module-gated; null for users without either module.
+  const illnessCycleCtx = await buildBriefingIllnessCycleContext(
+    userId,
+    dbUser?.gender ?? null,
+    await resolveUserTimezone(userId),
+  );
   const snapshotHash = hashInsightSnapshot({
     features: compactFeatures,
     aboutMe: aboutMe ?? null,
@@ -552,6 +567,7 @@ async function buildGenerationPrompt(
     ...(planProgressLines.length > 0
       ? { planProgress: planProgressLines }
       : {}),
+    ...pregnancyStateFingerprint(illnessCycleCtx?.cycle?.pregnancy),
   });
   // v1.12.7 — the curated SOURCES block for the metrics present, shared
   // by both the full generation below and the unchanged-data re-roll.
@@ -571,7 +587,7 @@ async function buildGenerationPrompt(
       plateau: await detectGlp1Plateau(userId),
       derived: null,
     },
-    excludeList,
+    modelExclusions,
   );
   const comparisonSnapshot = blocks.comparison;
   // What the grounding gate may admit beyond the features: the comparison
@@ -597,13 +613,6 @@ async function buildGenerationPrompt(
   if (aboutMe) {
     userPrompt += buildAboutMeInsightBlock(aboutMe, locale);
   }
-  // v1.18.11 — illness + cycle context (same builders as the on-demand
-  // route + the Coach). Module-gated; null for users without either module.
-  const illnessCycleCtx = await buildBriefingIllnessCycleContext(
-    userId,
-    dbUser?.gender ?? null,
-    await resolveUserTimezone(userId),
-  );
   if (illnessCycleCtx) {
     userPrompt += buildBriefingIllnessCyclePrompt(illnessCycleCtx, locale);
   }
@@ -671,6 +680,14 @@ async function loadGenerationInputs(
     dbUser,
     extracted.next,
   );
+  // An empty record: only the context block is left, and it counts nothing.
+  const { context, ...blocks } = prompt.features;
+  if (
+    context?.totalMeasurements === 0 &&
+    Object.values(blocks).every((block) => block === undefined)
+  ) {
+    return { stop: { status: "skipped", reason: "no-data" } };
+  }
   return {
     next: {
       userId,

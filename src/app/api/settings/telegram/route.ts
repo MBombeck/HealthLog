@@ -8,9 +8,9 @@ import {
   sanitiseZodIssues,
 } from "@/lib/api-response";
 import { decrypt, encrypt } from "@/lib/crypto";
-import { deleteTelegramWebhook } from "@/lib/telegram";
 import {
   registerTelegramWebhook,
+  releaseTelegramWebhook,
   telegramWebhookState,
   webhookColumnsFor,
   type TelegramWebhookOutcome,
@@ -21,6 +21,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod/v4";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { isChannelGloballyEnabled } from "@/lib/app-settings";
+import { assertStillActing } from "@/lib/sharing/guardian-minted";
 import { annotate } from "@/lib/logging/context";
 
 /**
@@ -115,7 +116,8 @@ async function writeToggleChannelRow(
  * Update Telegram notification settings.
  */
 export const PUT = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireAuth();
+  const auth = await requireAuth();
+  const { user } = auth;
 
   const current = await prisma.user.findUnique({
     where: { id: user.id },
@@ -173,6 +175,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     const columns = webhookColumnsFor(webhook, {
       keepsRunning: current.telegramEnabled,
     });
+    await assertStillActing(auth);
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: user.id },
@@ -185,7 +188,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     });
 
     if (!enabled && currentTokenPlain) {
-      await deleteTelegramWebhook(currentTokenPlain).catch(() => {});
+      await releaseTelegramWebhook(currentTokenPlain).catch(() => {});
     }
 
     annotate({
@@ -264,6 +267,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   const finalToken = trimmedToken ? trimmedToken : currentTokenPlain;
   const finalChatId = trimmedChatId ?? current.telegramChatId;
 
+  await assertStillActing(auth);
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id: user.id }, data });
     if (finalToken && finalChatId) {
@@ -290,7 +294,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   });
 
   if (!enabled && tokenForWebhook) {
-    await deleteTelegramWebhook(tokenForWebhook).catch(() => {});
+    await releaseTelegramWebhook(tokenForWebhook).catch(() => {});
   }
 
   annotate({

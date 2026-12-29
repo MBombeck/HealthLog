@@ -96,7 +96,6 @@ describe("readMedicationCompliance window counts", () => {
 
     const { medCompliance } = await readMedicationCompliance({
       userId: "user-1",
-      since: new Date(NOW.getTime() - 90 * DAY_MS),
       timezone: "UTC",
     });
 

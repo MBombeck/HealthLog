@@ -30,6 +30,8 @@ const VALID_TOKEN = `hls_${"a".repeat(48)}`;
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
+    userId: "owner-1",
+    createdById: "owner-1",
     passphraseHash: "stored-hash",
     revokedAt: null,
     expiresAt: new Date(Date.now() + 86_400_000),

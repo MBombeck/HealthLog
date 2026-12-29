@@ -76,7 +76,7 @@ const notificationPreferencesResponse = z
     eventTypes: z
       .array(z.string())
       .describe(
-        "The event categories this account is shown a switch for, in declaration order: the list a client renders rows for. A category nothing sends is not listed, and `preferences` carries no stored row for it.",
+        "The event categories this account is shown a switch for, in declaration order: the list a client renders rows for. A category nothing sends is not listed. Since v1.51 neither is one of a module the account switched off, unless the module is on for a managed profile the account is guardian of (its reminders reach the guardian). `preferences` carries no stored row for it.",
       ),
     eventDefaults: z
       .record(eventTypeEnum, z.boolean())

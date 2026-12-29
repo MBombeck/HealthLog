@@ -35,7 +35,7 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import {
   CAPTURE_KIND_ORDER,
   visibleCaptureKinds,
-} from "@/components/layout/capture-picker";
+} from "@/components/layout/capture-kinds";
 import type { QuickEntryDialog } from "@/components/dashboard/quick-entry-sheets";
 
 export function DashboardHeader({

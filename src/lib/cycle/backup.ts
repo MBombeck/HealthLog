@@ -55,6 +55,7 @@ import {
   severityOrNull,
   enumOrNull,
 } from "@/lib/cycle/restore-values";
+import { restoredDayOwners } from "@/lib/cycle/restored-day-owner";
 import type { BackupPayload } from "@/lib/validations/backup";
 import {
   recordUnknownKeys,
@@ -468,10 +469,9 @@ function restoredDayLogStamps(
       "deletedAt" | "appleHealthDeletedAt" | "createdAt" | "updatedAt",
       string | null
     >
-  > & { hcRecordRefs?: string[] },
+  >,
 ) {
   return {
-    ...(d.hcRecordRefs?.length ? { hcRecordRefs: d.hcRecordRefs } : {}),
     deletedAt: d.deletedAt ? new Date(d.deletedAt) : null,
     appleHealthDeletedAt: d.appleHealthDeletedAt
       ? new Date(d.appleHealthDeletedAt)
@@ -652,7 +652,8 @@ export async function restoreCycleData(
     return id;
   };
 
-  for (const d of payload.cycleDayLogs) {
+  const owners = restoredDayOwners(payload.cycleDayLogs);
+  for (const [index, d] of payload.cycleDayLogs.entries()) {
     const symptomLinks = dayLogSymptomLinks(d, symptomIdByKey);
     const cycleId =
       d.cycleId !== undefined
@@ -700,8 +701,7 @@ export async function restoreCycleData(
           `cycleDayLogs.${d.date}.notesEncrypted`,
           unopened,
         ),
-        source: enumOrNull(d.source, CYCLE_SOURCES) ?? "MANUAL",
-        externalId: d.externalId ?? null,
+        ...owners[index]!,
         tz: d.tz ?? null,
         syncVersion: d.syncVersion ?? 0,
         ...restoredDayLogStamps(d),

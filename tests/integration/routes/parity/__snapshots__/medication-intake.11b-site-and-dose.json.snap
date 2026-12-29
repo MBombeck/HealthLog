@@ -41,6 +41,7 @@
         "units": 0,
         "item_ids": [],
         "auto_opened": 0,
+        "event_count": 1,
         "skipped": false
       },
       "warnings": null,

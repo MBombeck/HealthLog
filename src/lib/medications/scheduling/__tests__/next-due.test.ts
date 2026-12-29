@@ -12,7 +12,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  computeDisplayDue,
   computeNextDueAt,
   toResolvedSlotMark,
   type ResolvedSlotMark,
@@ -256,163 +255,6 @@ describe("computeNextDueAt — stale degenerate window never wins over timesOfDa
 });
 
 /**
- * v1.16.4 — `computeDisplayDue`: an unresolved slot whose anchor has
- * passed must stay on the card as an OPEN overdue slot while `now` is
- * still inside its catch-up band (`anchor < now ≤ overdueEnd`); only a
- * closed or resolved band advances to the future next-due.
- */
-function makeDailySchedule(
-  overrides: Partial<WorkerScheduleRow> = {},
-): WorkerScheduleRow {
-  return {
-    id: "sched-daily-1",
-    windowStart: "09:00",
-    windowEnd: "21:00",
-    daysOfWeek: null,
-    timesOfDay: ["09:00", "21:00"],
-    reminderGraceMinutes: null,
-    rrule: null,
-    rollingIntervalDays: null,
-    scheduleType: "SCHEDULED",
-    cyclicOnWeeks: null,
-    cyclicOffWeeks: null,
-    ...overrides,
-  };
-}
-
-describe("computeDisplayDue — open overdue slot", () => {
-  // Berlin is UTC+2 in June: the 21:00 local slot on 2026-06-10 is
-  // 19:00Z; its default band is 20:00–22:00 local with a 3 h late tail,
-  // so the catch-up window stays open until 01:00 local (23:00Z).
-  const medication = makeMedication();
-  const schedules = [makeDailySchedule()];
-
-  it("surfaces the unresolved 21:00 slot at 22:30 (inside the catch-up tail) as overdue", () => {
-    const now = d("2026-06-10T20:30:00Z"); // 22:30 Berlin
-    const due = computeDisplayDue({
-      medication,
-      schedules,
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: null,
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(true);
-    expect(due!.at.toISOString()).toBe("2026-06-10T19:00:00.000Z"); // 21:00 Berlin
-  });
-
-  it("keeps the passed 21:00 slot but calls it due, not overdue, inside its on-time window", () => {
-    // The resolver's rule: overdue only past the on-time window (22:00).
-    for (const iso of ["2026-06-10T19:01:00Z", "2026-06-10T20:00:00Z"]) {
-      const due = computeDisplayDue({
-        medication,
-        schedules,
-        now: d(iso),
-        userTz: BERLIN,
-        lastIntakeAt: null,
-      });
-      expect(due).not.toBeNull();
-      expect(due!.at.toISOString()).toBe("2026-06-10T19:00:00.000Z");
-      expect(due!.overdue).toBe(false);
-    }
-    const past = computeDisplayDue({
-      medication,
-      schedules,
-      now: d("2026-06-10T20:00:01Z"),
-      userTz: BERLIN,
-      lastIntakeAt: null,
-    });
-    expect(past!.overdue).toBe(true);
-  });
-
-  it("advances to the next future slot (09:00) once the band closed at 02:00", () => {
-    const now = d("2026-06-11T00:00:00Z"); // 02:00 Berlin — past the 01:00 tail end
-    const due = computeDisplayDue({
-      medication,
-      schedules,
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: null,
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-    expect(due!.at.toISOString()).toBe("2026-06-11T07:00:00.000Z"); // 09:00 Berlin
-  });
-
-  it("treats a slot with a live taken/skipped row on the anchor as resolved", () => {
-    const now = d("2026-06-10T20:30:00Z");
-    const due = computeDisplayDue({
-      medication,
-      schedules,
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: null,
-      resolvedSlots: [mark(d("2026-06-10T19:00:00Z"))],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-    expect(due!.at.toISOString()).toBe("2026-06-11T07:00:00.000Z");
-  });
-
-  it("never claims an overdue anchor from before the current era floor", () => {
-    const now = d("2026-06-10T20:30:00Z");
-    const due = computeDisplayDue({
-      medication,
-      schedules,
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: null,
-      eraStart: d("2026-06-10T19:30:00Z"), // schedules replaced after the slot
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-  });
-});
-
-describe("computeDisplayDue — canonical availability start", () => {
-  const weekly = makeDailySchedule({
-    id: "sched-weekly",
-    windowStart: "08:00",
-    windowEnd: "08:00",
-    timesOfDay: ["08:00"],
-    daysOfWeek: "3",
-    rrule: "FREQ=WEEKLY;BYDAY=WE",
-  });
-
-  it("carries the weekly default band's early start for a future slot", () => {
-    const due = computeDisplayDue({
-      medication: makeMedication(),
-      schedules: [weekly],
-      now: d("2026-06-09T05:30:00Z"),
-      userTz: BERLIN,
-      lastIntakeAt: null,
-    });
-
-    expect(due?.at.toISOString()).toBe("2026-06-10T06:00:00.000Z");
-    expect(due?.overdue).toBe(false);
-    expect(due?.availableFrom?.toISOString()).toBe("2026-06-09T05:00:00.000Z");
-  });
-
-  it("uses an explicit weekly dose-window boundary instead of the default day-scale lead", () => {
-    const due = computeDisplayDue({
-      medication: makeMedication(),
-      schedules: [
-        {
-          ...weekly,
-          doseWindows: [{ timeOfDay: "08:00", start: "06:00", end: "10:00" }],
-        },
-      ],
-      now: d("2026-06-09T05:30:00Z"),
-      userTz: BERLIN,
-      lastIntakeAt: null,
-    });
-
-    expect(due?.at.toISOString()).toBe("2026-06-10T06:00:00.000Z");
-    expect(due?.availableFrom?.toISOString()).toBe("2026-06-10T03:00:00.000Z");
-  });
-});
-
-/**
  * v1.16.9 — an AD-HOC row (`scheduledFor === takenAt`) must never
  * ±6h-resolve a DIFFERENT slot. The proven failure: twice-daily 08:00 /
  * 20:00 Berlin, an ad-hoc take at 14:30 sat within 6h of tonight's 20:00
@@ -459,91 +301,6 @@ describe("resolved-slot marks — ad-hoc rows only match their own anchor", () =
     // resolve it across the radius.
     expect(next!.toISOString()).toBe("2026-06-10T18:00:00.000Z");
   });
-
-  it("a 14:30 ad-hoc take does not suppress the 20:00 overdue pill either", () => {
-    const now = d("2026-06-10T19:30:00Z"); // 21:30 Berlin — inside the late tail
-    const due = computeDisplayDue({
-      medication,
-      schedules: [schedule()],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: ADHOC_1430,
-      resolvedSlots: [
-        mark(d("2026-06-10T06:00:00Z")),
-        toResolvedSlotMark({ scheduledFor: ADHOC_1430, takenAt: ADHOC_1430 }),
-      ],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(true);
-    expect(due!.at.toISOString()).toBe("2026-06-10T18:00:00.000Z");
-  });
-
-  it("a slot-anchored attributed row still resolves its slot across drift", () => {
-    const now = d("2026-06-10T19:00:00Z"); // 21:00 Berlin
-    const due = computeDisplayDue({
-      medication,
-      schedules: [schedule()],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: d("2026-06-10T18:05:00Z"),
-      resolvedSlots: [
-        mark(d("2026-06-10T06:00:00Z")),
-        // Attributed take: scheduledFor on the anchor, takenAt 20:05.
-        toResolvedSlotMark({
-          scheduledFor: d("2026-06-10T18:00:00Z"),
-          takenAt: d("2026-06-10T18:05:00Z"),
-        }),
-      ],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-    // Both today's slots resolved → tomorrow's 08:00 Berlin (06:00Z).
-    expect(due!.at.toISOString()).toBe("2026-06-11T06:00:00.000Z");
-  });
-
-  it("an ad-hoc row sitting exactly on the anchor still resolves that slot", () => {
-    const now = d("2026-06-10T19:00:00Z");
-    const due = computeDisplayDue({
-      medication,
-      schedules: [schedule()],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: d("2026-06-10T18:00:00Z"),
-      resolvedSlots: [
-        mark(d("2026-06-10T06:00:00Z")),
-        // Take recorded at the exact anchor instant — ad-hoc shaped but ON
-        // the slot; the near-exact epsilon keeps it resolving.
-        toResolvedSlotMark({
-          scheduledFor: d("2026-06-10T18:00:00Z"),
-          takenAt: d("2026-06-10T18:00:00Z"),
-        }),
-      ],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-    expect(due!.at.toISOString()).toBe("2026-06-11T06:00:00.000Z");
-  });
-
-  it("behaves identically in a non-European zone (Pacific/Auckland)", () => {
-    const AUCKLAND = "Pacific/Auckland"; // UTC+12 in June (NZST)
-    // 08:00 / 20:00 Auckland on 2026-06-10 = 2026-06-09T20:00Z / 2026-06-10T08:00Z.
-    const adhoc = d("2026-06-10T02:30:00Z"); // 14:30 Auckland
-    const now = d("2026-06-10T09:30:00Z"); // 21:30 Auckland, past on-time
-    const due = computeDisplayDue({
-      medication,
-      schedules: [schedule()],
-      now,
-      userTz: AUCKLAND,
-      lastIntakeAt: adhoc,
-      resolvedSlots: [
-        mark(d("2026-06-09T20:00:00Z")),
-        toResolvedSlotMark({ scheduledFor: adhoc, takenAt: adhoc }),
-      ],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(true);
-    expect(due!.at.toISOString()).toBe("2026-06-10T08:00:00.000Z");
-  });
 });
 
 /**
@@ -566,136 +323,6 @@ describe("as-needed (zero schedules) — never due", () => {
       lastIntakeAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
     });
     expect(next).toBeNull();
-  });
-
-  it("computeDisplayDue returns null — no overdue escalation can ever mint", () => {
-    const now = new Date();
-    const display = computeDisplayDue({
-      medication: makeMedication({
-        createdAt: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
-      }),
-      schedules: [],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
-      resolvedSlots: [],
-    });
-    expect(display).toBeNull();
-  });
-});
-
-describe("Mounjaro rolling weekly — canonical overdue band after day change", () => {
-  const lastTaken = d("2026-07-21T06:00:00.000Z"); // Jul 21 08:00 Berlin
-  const missedOccurrence = d("2026-07-28T06:00:00.000Z"); // Jul 28 08:00
-  const nextOccurrence = d("2026-08-04T06:00:00.000Z"); // Aug 4 08:00
-  const medication = makeMedication({
-    startsOn: d("2026-01-01T00:00:00.000Z"),
-  });
-  const schedule = makeRollingSchedule({
-    id: "mounjaro-weekly",
-    timesOfDay: ["08:00"],
-  });
-  const identifiedMark = (
-    at: Date,
-    identity: Record<string, unknown>,
-  ): ResolvedSlotMark =>
-    ({
-      ...mark(at),
-      ...identity,
-    }) as ResolvedSlotMark;
-
-  it("keeps yesterday's unresolved occurrence overdue on the following local day", () => {
-    const display = computeDisplayDue({
-      medication,
-      schedules: [schedule],
-      now: d("2026-07-29T10:00:00.000Z"),
-      userTz: BERLIN,
-      lastIntakeAt: lastTaken,
-      resolvedSlots: [],
-    });
-
-    expect(display).toMatchObject({
-      at: missedOccurrence,
-      overdue: true,
-    });
-  });
-
-  it("keeps the occurrence through the exact canonical band end, then closes it", () => {
-    const atBandEnd = computeDisplayDue({
-      medication,
-      schedules: [schedule],
-      now: d("2026-08-02T06:00:00.000Z"),
-      userTz: BERLIN,
-      lastIntakeAt: lastTaken,
-      resolvedSlots: [],
-    });
-    expect(atBandEnd).toMatchObject({
-      at: missedOccurrence,
-      overdue: true,
-    });
-
-    const afterBandEnd = computeDisplayDue({
-      medication,
-      schedules: [schedule],
-      now: d("2026-08-02T06:00:00.001Z"),
-      userTz: BERLIN,
-      lastIntakeAt: lastTaken,
-      resolvedSlots: [],
-    });
-    expect(afterBandEnd).toBeNull();
-  });
-
-  it.each(["taken", "skipped", "autoMissed"] as const)(
-    "an exact %s row suppresses only this occurrence and advances",
-    (status) => {
-      const display = computeDisplayDue({
-        medication,
-        schedules: [schedule],
-        now: d("2026-07-29T10:00:00.000Z"),
-        userTz: BERLIN,
-        lastIntakeAt:
-          status === "taken" ? d("2026-07-28T06:10:00.000Z") : lastTaken,
-        resolvedSlots: [
-          identifiedMark(missedOccurrence, {
-            scheduleId: "mounjaro-weekly",
-            status,
-          }),
-        ],
-      });
-
-      expect(display).toMatchObject({
-        at: nextOccurrence,
-        overdue: false,
-      });
-    },
-  );
-
-  it("does not let a sibling schedule's resolved occurrence suppress this schedule", () => {
-    const sibling = makeRollingSchedule({
-      id: "mounjaro-sibling",
-      timesOfDay: ["10:00"],
-      windowStart: "10:00",
-      windowEnd: "10:00",
-    });
-    const display = computeDisplayDue({
-      medication,
-      schedules: [schedule, sibling],
-      now: d("2026-07-29T10:00:00.000Z"),
-      userTz: BERLIN,
-      lastIntakeAt: lastTaken,
-      resolvedSlots: [
-        identifiedMark(missedOccurrence, {
-          scheduleId: "mounjaro-weekly",
-          status: "skipped",
-        }),
-      ],
-    });
-
-    expect(display).toMatchObject({
-      at: d("2026-07-28T08:00:00.000Z"),
-      overdue: true,
-      scheduleId: "mounjaro-sibling",
-    });
   });
 });
 
@@ -739,21 +366,6 @@ describe("resolved-slot marks — a row resolves only its nearest occurrence", (
     });
     expect(next).not.toBeNull();
     expect(next!.toISOString()).toBe("2026-09-10T21:59:00.000Z");
-  });
-
-  it("the card offers the 23:59 slot after the 19:49 take (display due)", () => {
-    const now = d("2026-09-10T18:00:00Z");
-    const due = computeDisplayDue({
-      medication,
-      schedules: [closeSlots(["19:49", "23:59"])],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: d("2026-09-10T17:49:12Z"),
-      resolvedSlots: [mark(d("2026-09-10T17:49:00Z"))],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-    expect(due!.at.toISOString()).toBe("2026-09-10T21:59:00.000Z");
   });
 
   it("08:00 taken, 12:00 pending → next due is 12:00", () => {
@@ -807,40 +419,6 @@ describe("resolved-slot marks — a row resolves only its nearest occurrence", (
     expect(next!.toISOString()).toBe("2026-06-10T18:00:00.000Z"); // 20:00 Berlin
   });
 
-  it("a drifted row an hour off across a DST shift still resolves the slot", () => {
-    // 2026-03-29 Berlin springs forward at 02:00; a 08:00 row computed in
-    // the old offset sits at 07:00Z where the engine now says 06:00Z.
-    const now = d("2026-03-29T07:30:00Z"); // 09:30 Berlin (CEST)
-    const due = computeDisplayDue({
-      medication,
-      schedules: [closeSlots(["08:00", "20:00"])],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: d("2026-03-29T07:00:00Z"),
-      resolvedSlots: [mark(d("2026-03-29T07:00:00Z"))],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-    expect(due!.at.toISOString()).toBe("2026-03-29T18:00:00.000Z"); // 20:00 CEST
-  });
-
-  it("a drifted row nearer the sibling resolves the sibling, not both", () => {
-    // 08:00 + 12:00 Berlin. A skip anchored at 10:30 is nearer 12:00 than
-    // 08:00, so 08:00 stays open overdue at 09:30 (its band runs to 12:00).
-    const now = d("2026-06-10T07:30:00Z"); // 09:30 Berlin
-    const due = computeDisplayDue({
-      medication,
-      schedules: [closeSlots(["08:00", "12:00"])],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: null,
-      resolvedSlots: [mark(d("2026-06-10T08:30:00Z"))], // 10:30 Berlin
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(true);
-    expect(due!.at.toISOString()).toBe("2026-06-10T06:00:00.000Z"); // 08:00 Berlin
-  });
-
   it("an ad-hoc row between two close slots resolves neither", () => {
     const adhoc = d("2026-06-10T08:30:00Z"); // 10:30 Berlin
     const now = d("2026-06-10T09:00:00Z"); // 11:00 Berlin
@@ -859,26 +437,6 @@ describe("resolved-slot marks — a row resolves only its nearest occurrence", (
     expect(next!.toISOString()).toBe("2026-06-10T10:00:00.000Z"); // 12:00 Berlin
   });
 
-  it("an ad-hoc row seconds off a close slot still resolves that slot only", () => {
-    // Only the ad-hoc row is present: at 12:30 the 12:00 band is still open,
-    // so the slot reads resolved through the epsilon path alone.
-    const adhoc = d("2026-06-10T09:59:30Z"); // 11:59:30 Berlin
-    const now = d("2026-06-10T10:30:00Z"); // 12:30 Berlin
-    const due = computeDisplayDue({
-      medication,
-      schedules: [closeSlots(["08:00", "12:00"])],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: adhoc,
-      resolvedSlots: [
-        toResolvedSlotMark({ scheduledFor: adhoc, takenAt: adhoc }),
-      ],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-    expect(due!.at.toISOString()).toBe("2026-06-11T06:00:00.000Z"); // tomorrow 08:00
-  });
-
   it("a row exactly midway between two slots resolves the earlier one", () => {
     // 08:00 + 12:00 Berlin, a row anchored at 10:00: the tie goes to 08:00,
     // so 12:00 stays due.
@@ -893,31 +451,6 @@ describe("resolved-slot marks — a row resolves only its nearest occurrence", (
     });
     expect(next).not.toBeNull();
     expect(next!.toISOString()).toBe("2026-06-10T10:00:00.000Z"); // 12:00 Berlin
-  });
-
-  it("a row on sibling schedule A's 08:00 does not resolve sibling B's 12:00", () => {
-    // Two schedule rows on one medication (08:00 daily plus 12:00 daily), the
-    // wizard's compose shape. Rows carry no schedule identity, so B's slot
-    // must lose to A's nearer occurrence, not be tested against B alone.
-    const a: WorkerScheduleRow = { ...closeSlots(["08:00"]), id: "sched-a" };
-    const b: WorkerScheduleRow = { ...closeSlots(["12:00"]), id: "sched-b" };
-    const now = d("2026-06-10T07:00:00Z"); // 09:00 Berlin
-    const input = {
-      medication,
-      schedules: [a, b],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: d("2026-06-10T06:00:00Z"),
-      resolvedSlots: [mark(d("2026-06-10T06:00:00Z"))], // A's 08:00 exactly
-    };
-    expect(computeNextDueAt(input)?.toISOString()).toBe(
-      "2026-06-10T10:00:00.000Z",
-    );
-    const due = computeDisplayDue(input);
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-    expect(due!.at.toISOString()).toBe("2026-06-10T10:00:00.000Z");
-    expect(due!.scheduleId).toBe("sched-b");
   });
 
   it("on the 25-hour fall-back day a slot across the repeated hour stays due", () => {
@@ -935,37 +468,5 @@ describe("resolved-slot marks — a row resolves only its nearest occurrence", (
     });
     expect(next).not.toBeNull();
     expect(next!.toISOString()).toBe("2026-10-25T02:00:00.000Z");
-  });
-
-  it("on the fall-back day a row anchored in the old offset still resolves 08:00", () => {
-    // 08:00 CET on 2026-10-25 is 07:00Z; a row computed in the CEST offset
-    // sits at 06:00Z, an hour off, and still stands for that slot.
-    const now = d("2026-10-25T07:30:00Z"); // 08:30 CET
-    const due = computeDisplayDue({
-      medication,
-      schedules: [closeSlots(["08:00", "20:00"])],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: d("2026-10-25T06:00:00Z"),
-      resolvedSlots: [mark(d("2026-10-25T06:00:00Z"))],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(false);
-    expect(due!.at.toISOString()).toBe("2026-10-25T19:00:00.000Z"); // 20:00 CET
-  });
-
-  it("the overdue search agrees: 23:59 stays open overdue after midnight", () => {
-    const now = d("2026-09-10T23:30:00Z"); // 01:30 Berlin, next day
-    const due = computeDisplayDue({
-      medication,
-      schedules: [closeSlots(["19:49", "23:59"])],
-      now,
-      userTz: BERLIN,
-      lastIntakeAt: d("2026-09-10T17:49:12Z"),
-      resolvedSlots: [mark(d("2026-09-10T17:49:00Z"))],
-    });
-    expect(due).not.toBeNull();
-    expect(due!.overdue).toBe(true);
-    expect(due!.at.toISOString()).toBe("2026-09-10T21:59:00.000Z");
   });
 });

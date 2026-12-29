@@ -6,6 +6,11 @@ const logMcpBloodPressure = vi.fn();
 const checkMcpMeasurement = vi.fn();
 const checkMcpBloodPressure = vi.fn();
 const resolveMcpMeasurementUnit = vi.fn();
+const modules = vi.hoisted(() => ({ off: [] as string[] }));
+vi.mock("@/lib/modules/gate", () => ({
+  isModuleEnabled: async (_user: string, key: string) =>
+    !modules.off.includes(key),
+}));
 vi.mock("../writes", () => ({
   logMcpMeasurement: (...a: unknown[]) => logMcpMeasurement(...a),
   logMcpMood: (...a: unknown[]) => logMcpMood(...a),
@@ -202,6 +207,42 @@ describe("confirm gate — log_measurement", () => {
     expect(result.error).toBe("out_of_range");
     expect(result.reason).toBe("Timestamp must not be in the future");
     expect(logMcpMeasurement).not.toHaveBeenCalled();
+  });
+});
+
+describe("a module the person switched off", () => {
+  it("takes no entry, previewed or confirmed", async () => {
+    modules.off = ["mood", "glucose"];
+    try {
+      for (const confirm of [false, true]) {
+        const idempotencyKey = `off-${confirm}`;
+        expect(
+          await tool("log_mood").run(CTX, {
+            score: 4,
+            confirm,
+            idempotencyKey,
+          }),
+        ).toEqual({ written: false, error: "module_disabled" });
+        expect(
+          await tool("log_measurement").run(CTX, {
+            type: "BLOOD_GLUCOSE",
+            value: 95,
+            confirm,
+            idempotencyKey,
+          }),
+        ).toEqual({ written: false, error: "module_disabled" });
+      }
+      // A weight belongs to no module.
+      const weight = await tool("log_measurement").run(CTX, {
+        type: "WEIGHT",
+        value: 80,
+        confirm: false,
+        idempotencyKey: "weight",
+      });
+      expect(weight).not.toMatchObject({ error: "module_disabled" });
+    } finally {
+      modules.off = [];
+    }
   });
 });
 

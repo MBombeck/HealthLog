@@ -44,6 +44,8 @@ export async function loadRemindableMedications(
       schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
       phaseConfig: true,
       scheduleRevisions: LIVE_ERA_REVISION_ARGS,
+      // A dose that fell into a pause is not reminded once it is over.
+      pauseEras: { select: { pausedAt: true, resumedAt: true } },
       ...SNOOZE_ANCHOR_INCLUDE,
       user: {
         select: {

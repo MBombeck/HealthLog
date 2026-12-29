@@ -20,6 +20,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const projectTodayIntakesAndRecompute = vi.fn();
 
+const modules = vi.hoisted(() => ({ medications: true }));
+vi.mock("@/lib/modules/gate", () => ({
+  isModuleEnabled: async () => modules.medications,
+}));
+
 vi.mock("@/lib/medications/scheduling/project-today-intakes", () => ({
   projectTodayIntakesAndRecompute: (...a: unknown[]) =>
     projectTodayIntakesAndRecompute(...a),
@@ -292,6 +297,27 @@ describe("buildMedsTodayBlock — tally", () => {
       nextDueMedicationId: null,
       dueCandidates: [],
     });
+  });
+
+  it("plans nothing and reads nothing while the Medications module is off", async () => {
+    modules.medications = false;
+    try {
+      const block = await buildMedsTodayBlock(
+        fakePrisma,
+        "user-1",
+        BERLIN,
+        NOW,
+      );
+      expect(block).toMatchObject({
+        activeCount: 0,
+        scheduledToday: 0,
+        nextDueAt: null,
+        dueCandidates: [],
+      });
+      expect(callOrder).toEqual([]);
+    } finally {
+      modules.medications = true;
+    }
   });
 
   it("reads only ACTIVE medications", async () => {

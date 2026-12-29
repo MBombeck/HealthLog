@@ -111,13 +111,13 @@ const reminderThresholdsResponse = z
       .number()
       .int()
       .describe(
-        "Minutes after the dose anchor at which an open dose tiers 'late' (operator-level singleton; default 120).",
+        "Operator-level singleton, default 120. No server rule reads it: whether a dose is late comes from the dose's own window and is served with the dose. The iPhone app up to 1.7 still grades its medication card, widget and Live Activity by it.",
       ),
     missedMinutes: z
       .number()
       .int()
       .describe(
-        "Minutes after the dose anchor at which an open dose tiers 'missed' (operator-level singleton; default 240).",
+        "Operator-level singleton, default 240. No server rule reads it: whether a dose is missed comes from the dose's own window and is served with the dose. The iPhone app up to 1.7 still grades its medication card, widget and Live Activity by it.",
       ),
     lowStockRunwayDays: z
       .number()
@@ -416,7 +416,7 @@ const telegramSettingsResponse = z
       .enum(["active", "unreachable"])
       .nullable()
       .describe(
-        "Whether the bot's webhook is registered. `active`: Telegram accepted this server's webhook address, so messages carry buttons; it does not prove that updates get through a firewall. `unreachable`: the webhook could not be registered (an `APP_URL` Telegram cannot reach, typically a LAN-only instance, or no `TELEGRAM_WEBHOOK_SECRET`), so the channel is send only and its messages carry no buttons. Registration is retried on every save that keeps the channel on and once a day. Null while the channel is off.",
+        "Whether the bot's webhook is registered. `active`: Telegram accepted this server's webhook address and reported no failing deliveries, so messages carry buttons. `unreachable`: the webhook could not be registered (an `APP_URL` Telegram cannot reach, typically a LAN-only instance) or its deliveries fail (a firewall, a sign-in in front of the server) or another server holds the same bot, so the channel is send only and its messages carry no buttons. Registration is refreshed on every save that keeps the channel on, at server start and every hour. Null while the channel is off.",
       ),
   })
   .meta({
@@ -530,7 +530,7 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Notifications"],
       summary: "Update the caller's Telegram channel config",
       description:
-        'Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail the write. A registration that fails because Telegram cannot reach `APP_URL`, or because `TELEGRAM_WEBHOOK_SECRET` is not set, still switches the channel on, as send only: `GET` then reads `webhook: "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.webhook.invalidToken`) and stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.\n\n' +
+        'Accepts either the toggle-only body or the full config. An enable registers the Telegram webhook of the bot before persisting; a disable deletes it, unless the channel of another account uses the same bot or the webhook stands at the address of another server. Webhook deletion is best-effort and its failure does not fail the write. A registration that fails because Telegram cannot reach `APP_URL` still switches the channel on, as send only: `GET` then reads `webhook: "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.webhook.invalidToken`) and stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.\n\n' +
         "An operator can switch Telegram off for the whole instance. While that switch is off, a body that sets `enabled` to true is refused with 403 before any webhook call and nothing is stored. Disabling the channel keeps working either way. Read the switch from `GET /api/settings/global-services`.",
       requestBody: {
         required: true,
@@ -920,7 +920,7 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Auth"],
       summary: "Erase the record, keeping the account",
       description:
-        "The other half of account deletion: this removes what the account HAS and keeps what signs into it. Ninety-nine models are hard-deleted for this user — measurements and every derived rollup, medications and their intake history, mood, labs, documents, cycle, workouts, nutrients, notification channels, Coach conversations, consent receipts, audit history — with no `deletedAt` filter, so soft-deleted tombstones go too. The account row survives with its personal columns reset: body and identity fields, home location, cached AI output. What is deliberately kept is the credential set (password hash, SSO binding, second-factor secret and enrolment, trusted-device state) and the interface preferences (timezone, locale, units, time and date format, glucose unit), because those are about the account rather than the record.\n\n" +
+        "The other half of account deletion: this removes what the account HAS and keeps what signs into it. Ninety-nine models are hard-deleted for this user — measurements and every derived rollup, medications and their intake history, mood, labs, documents, cycle, workouts, nutrients, notification channels, Coach conversations, consent receipts, audit history — with no `deletedAt` filter, so soft-deleted tombstones go too. The account row survives with its personal columns reset: body and identity fields, home location, cached AI output. What is deliberately kept is that the account began as a managed profile and when it was claimed, if it did (never who took part), the credential set (password hash, SSO binding, second-factor secret and enrolment, trusted-device state) and the interface preferences (timezone, locale, units, time and date format, glucose unit), because those are about the account rather than the record.\n\n" +
         "The model list is not written at the route. It is declared once in the wipe plan and held against the Prisma schema by a completeness test, which exists because this endpoint once deleted thirteen tables out of eighty-odd while telling people it had deleted everything.\n\n" +
         "One transaction, with a two-minute budget: a half-applied wipe is worse than none, because the person is told it succeeded either way. Every cached payload for the account is evicted afterwards so no surface serves pre-wipe data.\n\n" +
         "With a deletion grace window (`ACCOUNT_DELETION_GRACE_DAYS`, 14 days by default) the whole record is first stored as an account copy of its own (`PRE_WIPE_<ms>`), through the writer the weekly copy uses. The wipe leaves that copy in place, an admin can restore it until `restorableUntil`, and the off-host purge waits until then too. A copy that cannot be written stops the wipe before anything is deleted: 503 `data_wipe.copy_failed`.\n\n" +

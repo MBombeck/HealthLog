@@ -21,9 +21,15 @@ import {
   hcHourlyRespiratoryRateSchema,
 } from "@/lib/validations/health-connect-hourly";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
+import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
+import { mealReplacesSchema } from "@/lib/validations/nutrition-meals";
 import { hcDay, hcInstant } from "@/lib/validations/health-connect-values";
 import { plainText } from "@/lib/validations/plain-text";
-import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
+import {
+  HC_SESSION_PARTS,
+  hcWorkoutDetailFields,
+} from "@/lib/validations/health-connect-workout-detail";
+import { HC_SKIP_REASONS } from "@/lib/validations/health-connect-skip-reasons";
 
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
@@ -36,9 +42,6 @@ export const HC_SYNC_MAX_SAMPLES = 5000;
 export const HC_SYNC_MAX_BYTES = 4 * 1024 * 1024;
 /** The largest `ExerciseSessionRecord` exercise type code accepted. */
 export const HC_MAX_EXERCISE_TYPE_CODE = 10_000;
-
-/** The one-time pairing code: `hcp_` and 32 lowercase hex characters. */
-export const HC_PAIRING_CODE_PATTERN = /^hcp_[0-9a-f]{32}$/;
 
 /** A Health Connect record id (`metadata.id`), a UUID. */
 const HC_UUID =
@@ -56,6 +59,11 @@ export const hcRecordId = z
     description:
       "The record's Health Connect `metadata.id`, a UUID. Matched case-insensitively.",
   });
+
+/** The well-formed record ids of a list, in their stored spelling. */
+export function validHcRecordIds(raw: readonly unknown[]): Set<string> {
+  return new Set(raw.flatMap((id) => hcRecordId.safeParse(id).data ?? []));
+}
 
 /** A zone offset in seconds, as Health Connect's `ZoneOffset.totalSeconds`. */
 const zoneOffset = z.number().int().min(-64_800).max(64_800);
@@ -293,6 +301,8 @@ export const hcNutritionRecordSchema = z
         description:
           "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, `trans_fat`, `unsaturated_fat`, `chloride`, `folic_acid`, the vitamins and minerals by their snake_case names) and `energy_from_fat` in small calories. Unknown fields are ignored.",
       }),
+    // Sent only when `state` lists the `meal-replaces` capability.
+    replaces: mealReplacesSchema.optional(),
   })
   .strict()
   .meta({ id: "HealthConnectNutritionRecord" });
@@ -498,12 +508,14 @@ export const hcDailyAggregateSchema = z
     }),
     value: z.number().min(0).meta({
       description:
-        "Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.",
+        "Steps, floors climbed and wheelchair pushes as a count, active and basal energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure; so does a 0 of any other metric that carries `replaces`, while without it a 0 is stored as a total of 0.",
     }),
     computedAt: hcInstant().optional().meta({
       description:
-        "When the phone computed the total. A total computed earlier than the stored one is answered `skipped`, reason `stale`.",
+        "When the phone computed the total. A total computed earlier than the stored one is answered `skipped`, reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead of the server's clock counts as the moment it arrives.",
     }),
+    // Sent only when `state` lists the `day-total-replaces` capability.
+    replaces: dayTotalReplacesSchema.optional(),
   })
   .strict()
   .meta({ id: "HealthConnectDailyAggregate" });
@@ -578,50 +590,6 @@ export const HC_ITEM_STATUSES = [
 
 export type HcItemStatus = (typeof HC_ITEM_STATUSES)[number];
 
-/**
- * Every reason a batch result can carry on `skipped` or `rejected`. The phone
- * counts per type what the server did not store and shows the reason, so the
- * list is the contract it maps from; `hc-skip-reasons.test.ts` holds it
- * against every reason the write path emits, in both directions.
- */
-export const HC_SKIP_REASONS = [
-  // A reading HealthLog already has, from this or another source.
-  "same_reading_other_source",
-  "same_instant_exists",
-  "profile_height_set",
-  "hour_already_raw",
-  "folded_window",
-  "stale",
-  "day_logged_elsewhere",
-  "heavier_flow_same_day",
-  // Removed in HealthLog; a sync does not bring it back.
-  "deleted_in_healthlog",
-  "excluded",
-  "deleted",
-  // Switched off, or arriving through a direct integration.
-  "type_not_wanted",
-  "cycle_module_off",
-  "nutrients_module_off",
-  "skipped_package",
-  // Not usable as sent.
-  "out_of_range",
-  "malformed",
-  "no_value",
-  "unknown_stage",
-  "out_of_bed",
-  "unmapped_stage",
-  "meal_record",
-  "unit_mismatch",
-  "unknown_nutrient",
-  "value_out_of_range",
-  "time_invalid",
-  "empty",
-  "unwritable",
-  // The write failed on the server.
-  "write_failed",
-  "upsert_failed",
-] as const;
-
 export const hcBatchResultSchema = z
   .object({
     accepted: z
@@ -642,7 +610,23 @@ export const hcBatchResultSchema = z
               description:
                 "Why an item was skipped or rejected: " +
                 HC_SKIP_REASONS.map((r) => `\`${r}\``).join(", ") +
-                ".",
+                ". `invalid_samples`, `invalid_route` and `invalid_totals` (v1.51) stand beside `inserted`, `updated` or `unchanged`: the exercise session is stored without the part named in `omitted`.",
+            }),
+          omitted: z.array(z.enum(HC_SESSION_PARTS)).optional().meta({
+            description:
+              "v1.51: the parts of an exercise session that failed validation and were left out whole; what is stored of them stays. The session itself is settled as `status` says. Sent again with a part that can be read, the session takes it.",
+          }),
+          state: z.string().optional().meta({
+            description:
+              "On a stored `NutritionRecord` that carried `replaces`: names what the meal holds now, for `replaces` of its next send. Opaque.",
+          }),
+          refusedRows: z
+            .object({ count: z.number().int().positive(), reason: z.string() })
+            .strict()
+            .optional()
+            .meta({
+              description:
+                "Only on an item that becomes several rows (a heart-rate series, a sleep session, a blood pressure, a period, a screen-time day) and only when some were refused: how many, and why the first was (`out_of_range`, `malformed` or `unwritable`). `status` speaks for the item as a whole and can read `inserted` beside it. Refused rows are final; sending the item again does not store them.",
             }),
         })
         .strict(),
@@ -653,45 +637,6 @@ export const hcBatchResultSchema = z
     description:
       "One result per item, index-aligned per kind. Neither `rejected` nor a skip holds a change token back; only a non-2xx answer does.",
   });
-
-export const hcPairRequestSchema = z
-  .object({
-    code: z.string().regex(HC_PAIRING_CODE_PATTERN),
-    installId: z
-      .string()
-      .regex(/^[A-Za-z0-9_-]{16,128}$/)
-      .meta({
-        description:
-          "A random id the app generates once per install. It names the device in every later `X-Device-Id` header.",
-      }),
-    deviceModel: z.string().trim().min(1).max(128).optional(),
-    appVersion: z.string().trim().min(1).max(32).optional(),
-  })
-  .strict()
-  .meta({ id: "HealthConnectPairRequest" });
-
-export const hcPairResultSchema = z
-  .object({
-    token: z.string().meta({
-      description:
-        "An `hlk_` Bearer token with the single scope `health-connect:write`. Shown once.",
-    }),
-    tokenExpiresAt: isoDateTime(),
-    deviceId: z.string(),
-    server: z.object({ version: z.string() }),
-  })
-  .meta({ id: "HealthConnectPairResult" });
-
-export const hcPairingResultSchema = z
-  .object({
-    code: z.string().regex(HC_PAIRING_CODE_PATTERN),
-    expiresAt: isoDateTime(),
-    link: z.string().meta({
-      description:
-        "`healthlog-sync://pair?server=<origin>&code=<code>`, the payload of the QR code.",
-    }),
-  })
-  .meta({ id: "HealthConnectPairingResult" });
 
 export const hcStateResultSchema = z
   .object({
@@ -727,7 +672,7 @@ export const hcStateResultSchema = z
     }),
     capabilities: z.array(z.string()).meta({
       description:
-        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`.",
+        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`. `day-total-replaces`: a day total may carry `replaces`. `meal-replaces`: a `NutritionRecord` may carry `replaces`, and its result then carries the meal's `state`.",
     }),
     types: z
       .record(

@@ -18,6 +18,7 @@ import type {
 import { resolveMaxMedicationAdministrations } from "@/lib/doctor-report-helpers";
 import { matchGlp1SideEffectTags } from "@/lib/medications/glp1-side-effect-tag-match";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
+import type { stoppedMedications } from "./collect-medications";
 
 /** The medication columns the ledger and the GLP-1 block read. */
 export interface MedicationRowForReport {
@@ -155,6 +156,11 @@ export function buildGlp1Block(params: {
   compliance: Record<string, DoctorReportCompliance>;
   weightSeries: ReadonlyArray<{ value: number; measuredAt: string }>;
   moodTagRows: ReadonlyArray<{ tags: string | null }>;
+  /**
+   * The ones no longer taken at the window's end (`stoppedMedications`): they
+   * keep their dose history and have no current dose.
+   */
+  stopped: ReturnType<typeof stoppedMedications>;
 }): DoctorReportData["glp1"] {
   const glp1Meds = params.medications.filter(
     (m) => m.treatmentClass === "GLP1",
@@ -175,6 +181,8 @@ export function buildGlp1Block(params: {
   // saw "no side effects logged" over a record that had them. A tag outside
   // the catalogue is still never counted — a free-text mood tag must not
   // reach a doctor as an invented symptom.
+  // The caller passes the rows only when the selection holds the mood leaf and
+  // the side-effect leaf: neither name alone announces this count.
   const sideEffectCounts = new Map<Glp1SideEffectTag, number>();
   for (const row of params.moodTagRows) {
     for (const tag of matchGlp1SideEffectTags(row.tags).matched) {
@@ -194,13 +202,15 @@ export function buildGlp1Block(params: {
       };
       return {
         name: m.name,
-        currentDose: latest
-          ? {
-              value: latest.doseValue,
-              unit: latest.doseUnit,
-              since: latest.effectiveFrom.toISOString(),
-            }
-          : null,
+        currentDose:
+          latest && !params.stopped.has(m.id)
+            ? {
+                value: latest.doseValue,
+                unit: latest.doseUnit,
+                since: latest.effectiveFrom.toISOString(),
+              }
+            : null,
+        ...params.stopped.get(m.id),
         doseHistory: m.doseChanges.map((dc) => ({
           value: dc.doseValue,
           unit: dc.doseUnit,

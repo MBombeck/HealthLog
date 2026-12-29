@@ -45,6 +45,10 @@ export {
   seizureCompositionSection,
 } from "@/lib/fhir/resources/seizures";
 export {
+  sideEffectCompositionSection,
+  sideEffectObservationsFromReportData,
+} from "@/lib/fhir/resources/side-effects";
+export {
   medicationStatementsFromReportData,
   medicationAdministrationsFromReportData,
 } from "@/lib/fhir/resources/medications";

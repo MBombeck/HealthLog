@@ -307,6 +307,29 @@ ask for this schema:
   (`pg_basebackup`, incremental backups) that you run yourself beside them:
   start a new full one after the update.
 
+### v1.51.0 notes
+
+- Rollback to v1.50.3: the way back is the pre-migration dump (see "Job queue
+  schema 48 to 49" below), which loses what was entered since the update. If
+  you switch only the image back and keep the migrated database, look at the
+  side effects before you do. `0721` adds two entries, `SKIN_REACTION` and
+  `OTHER`, that a v1.50 image cannot read: the side-effect list of a
+  medication that has one fails, and so does every full backup of that
+  account, the weekly copy included. Nothing is deleted and the nightly
+  database dump still works, but the account gets no copy of its own until
+  you update again. Before switching back, count them:
+  `SELECT user_id, count(*) FROM medication_side_effects WHERE entry IN ('SKIN_REACTION','OTHER') GROUP BY user_id`.
+  If any exist, stay on v1.51, restore the dump, or move those rows aside
+  (copy them to a side table, then delete them) and put them back after the
+  next update. With none, these two values change nothing for v1.50.
+  `0733` adds four measurement types for sleep apnea therapy that a v1.50
+  image does not know either: a read that meets such a row can fail, the
+  account's own full backup included. Check, deleted rows too:
+  `SELECT user_id, type, count(*) FROM measurements WHERE type IN ('PAP_USAGE','PAP_AHI','PAP_LEAK','PAP_PRESSURE') GROUP BY user_id, type`.
+  If any exist, stay on v1.51, restore the dump, or move those rows aside and
+  back in the same way. Stop scripts that send these values first; v1.50
+  refuses them.
+
 ### v1.50.3 notes
 
 - `0585` adds the function `audit_logs_erase_all`, which the admin's "Delete
@@ -316,6 +339,11 @@ ask for this schema:
   v1.37.1 to v1.49.1 did, and later versions where the app runs as the
   database owner. It inserts missing rows only (71 at most) and leaves every
   existing one as it is.
+- `0587` notes who made each clinician share link that is still open, read from
+  the audit log, and revokes three kinds: links on a claimed profile from
+  before the claim, links of a guardian who no longer looks after the profile,
+  and links on a managed profile whose maker the audit log does not name. They
+  stay revoked on an older image too. Links on ordinary accounts stay open.
 - On an HTTPS install a remembered device asks for the second factor once
   more, because its cookie has a new name.
 - Rollback to v1.50.2: switch the image back; it runs on the migrated
@@ -328,7 +356,10 @@ ask for this schema:
   the same file again later does not bring a folded day back: the importer
   takes the deleted row for one you deleted and counts it as a duplicate.
   And archiving a medication in the iPhone app up to 1.7.3 deletes it again,
-  with every dose; pause it on the web instead.
+  with every dose; pause it on the web instead. A share link made after going
+  back is not noted when you update again: on a managed profile it stops
+  opening and a guardian makes a new one, and for a profile claimed in that
+  time, look once through its share links.
 
 ### v1.50.0 notes
 

@@ -17,7 +17,13 @@ const daysAgo = (n: number, hour = 8) =>
   new Date(Date.UTC(2026, 11, 3 - n, hour));
 
 function take(at: Date) {
-  return { scheduledFor: at, takenAt: at, skipped: false, autoMissed: false };
+  return {
+    scheduledFor: at,
+    takenAt: at,
+    skipped: false,
+    autoMissed: false,
+    attributionSource: "AUTO" as const,
+  };
 }
 
 function asNeeded(
@@ -115,6 +121,7 @@ describe("an account with only as-needed intakes", () => {
           scheduledFor: daysAgo(1),
           takenAt: null,
           skipped: false,
+          attributionSource: "AUTO" as const,
           autoMissed: false,
         },
         // Read by its slot, taken before the window opened.

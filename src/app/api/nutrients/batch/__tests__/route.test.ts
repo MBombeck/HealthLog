@@ -8,10 +8,9 @@
  *
  * v1.29 — the probe-then-upsert-per-entry pattern (up to 1000
  * sequential round trips) was replaced by one indexed `findMany` existence
- * read + a bulk `createMany` for new pairs + a `$transaction` of per-row
- * `update` calls for existing pairs. `$transaction` is mocked to actually
- * run the array of promises it's handed so the update path executes for
- * real in these tests.
+ * read + a bulk insert for new pairs + a `$transaction` that locks, compares
+ * and updates the existing ones. `$transaction` is mocked to actually run its
+ * callback so the update path executes for real in these tests.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
@@ -20,10 +19,11 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     nutrientIntakeDay: {
       findMany: vi.fn(),
-      createMany: vi.fn(),
+      createManyAndReturn: vi.fn(),
       update: vi.fn(),
     },
     $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
   },
 }));
 
@@ -107,6 +107,23 @@ interface BatchResponse {
   };
 }
 
+/** The insert writes this nutrient's row for yesterday; any other was taken. */
+const insertLandsOnly = (nutrient: string) =>
+  vi.mocked(prisma.nutrientIntakeDay.createManyAndReturn).mockResolvedValue([
+    {
+      userId: "user-1",
+      day: recentDay(),
+      nutrient,
+      amount: 10,
+      unit: "mg",
+      source: "APPLE_HEALTH",
+      externalSourceVersion: null,
+      computedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+  ]);
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
@@ -116,16 +133,20 @@ beforeEach(() => {
   // No existing (day, nutrient) pairs by default — every valid entry
   // takes the insert path unless a test overrides this.
   vi.mocked(prisma.nutrientIntakeDay.findMany).mockResolvedValue([]);
-  vi.mocked(prisma.nutrientIntakeDay.createMany).mockImplementation(
-    (async (args: { data: unknown[] }) => ({
-      count: args.data.length,
-    })) as never,
+  vi.mocked(prisma.nutrientIntakeDay.createManyAndReturn).mockImplementation(
+    (async (args: { data: unknown[] }) => args.data) as never,
   );
   vi.mocked(prisma.nutrientIntakeDay.update).mockResolvedValue({} as never);
-  // Real Prisma resolves every promise in the `$transaction([...])` array;
-  // the mock does the same so the update path actually runs in these tests.
-  vi.mocked(prisma.$transaction).mockImplementation((async (ops: unknown[]) =>
-    Promise.all(ops)) as never);
+  // The update path runs in an interactive transaction and reads the rows it
+  // locks: the ones the existence read found.
+  vi.mocked(prisma.$transaction).mockImplementation((async (
+    run: (tx: typeof prisma) => unknown,
+  ) => run(prisma)) as never);
+  vi.mocked(prisma.$queryRaw).mockImplementation((async () =>
+    (
+      await vi.mocked(prisma.nutrientIntakeDay.findMany).mock.results.at(-1)!
+        .value
+    ).map((row: object) => ({ ...row, total: 1, computedAt: null }))) as never);
 });
 
 describe("POST /api/nutrients/batch — module gate", () => {
@@ -153,7 +174,7 @@ describe("POST /api/nutrients/batch — module gate", () => {
     expect(body.data).toBeNull();
     expect(body.meta?.errorCode).toBe("module.disabled");
     expect(body.meta?.module).toBe("nutrients");
-    expect(prisma.nutrientIntakeDay.createMany).not.toHaveBeenCalled();
+    expect(prisma.nutrientIntakeDay.createManyAndReturn).not.toHaveBeenCalled();
   });
 });
 
@@ -222,7 +243,7 @@ describe("POST /api/nutrients/batch — per-entry skip guards", () => {
     });
     expect(body.data.skipped).toEqual([{ index: 0, reason: "unit_mismatch" }]);
     expect(prisma.nutrientIntakeDay.findMany).not.toHaveBeenCalled();
-    expect(prisma.nutrientIntakeDay.createMany).not.toHaveBeenCalled();
+    expect(prisma.nutrientIntakeDay.createManyAndReturn).not.toHaveBeenCalled();
   });
 
   it("skips a value above the plausibility cap", async () => {
@@ -237,7 +258,7 @@ describe("POST /api/nutrients/batch — per-entry skip guards", () => {
     const body = (await res.json()) as BatchResponse;
     expect(body.data.entries[0].status).toBe("skipped");
     expect(body.data.entries[0].reason).toBe("value_out_of_range");
-    expect(prisma.nutrientIntakeDay.createMany).not.toHaveBeenCalled();
+    expect(prisma.nutrientIntakeDay.createManyAndReturn).not.toHaveBeenCalled();
   });
 
   it("skips an impossible calendar day and a far-future day as day_invalid", async () => {
@@ -256,7 +277,7 @@ describe("POST /api/nutrients/batch — per-entry skip guards", () => {
       "day_invalid",
       "day_invalid",
     ]);
-    expect(prisma.nutrientIntakeDay.createMany).not.toHaveBeenCalled();
+    expect(prisma.nutrientIntakeDay.createManyAndReturn).not.toHaveBeenCalled();
   });
 
   it("a skipped entry never fails the batch — siblings still land", async () => {
@@ -273,7 +294,9 @@ describe("POST /api/nutrients/batch — per-entry skip guards", () => {
     expect(body.data.inserted).toBe(1);
     expect(body.data.skipped).toHaveLength(1);
     // One bulk createMany call carries the single valid entry.
-    expect(prisma.nutrientIntakeDay.createMany).toHaveBeenCalledTimes(1);
+    expect(prisma.nutrientIntakeDay.createManyAndReturn).toHaveBeenCalledTimes(
+      1,
+    );
   });
 });
 
@@ -309,7 +332,7 @@ describe("POST /api/nutrients/batch — write semantics", () => {
       select: { day: true, nutrient: true },
     });
 
-    expect(prisma.nutrientIntakeDay.createMany).toHaveBeenCalledWith({
+    expect(prisma.nutrientIntakeDay.createManyAndReturn).toHaveBeenCalledWith({
       data: [
         {
           userId: "user-1",
@@ -319,9 +342,11 @@ describe("POST /api/nutrients/batch — write semantics", () => {
           unit: "ug",
           source: "APPLE_HEALTH",
           externalSourceVersion: "yazio-9.9",
+          computedAt: null,
         },
       ],
       skipDuplicates: true,
+      select: { day: true, nutrient: true },
     });
     expect(prisma.nutrientIntakeDay.update).not.toHaveBeenCalled();
   });
@@ -380,7 +405,7 @@ describe("POST /api/nutrients/batch — write semantics", () => {
       body.data.entries.some((e) => e.status === ("duplicate" as string)),
     ).toBe(false);
 
-    expect(prisma.nutrientIntakeDay.createMany).not.toHaveBeenCalled();
+    expect(prisma.nutrientIntakeDay.createManyAndReturn).not.toHaveBeenCalled();
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.nutrientIntakeDay.update).toHaveBeenCalledWith({
       where: {
@@ -391,7 +416,12 @@ describe("POST /api/nutrients/batch — write semantics", () => {
           source: "APPLE_HEALTH",
         },
       },
-      data: { amount: 310, unit: "mg", externalSourceVersion: null },
+      data: {
+        amount: 310,
+        unit: "mg",
+        externalSourceVersion: null,
+        computedAt: null,
+      },
     });
   });
 
@@ -430,7 +460,7 @@ describe("POST /api/nutrients/batch — write semantics", () => {
     vi.mocked(prisma.nutrientIntakeDay.findMany).mockResolvedValue([
       { day, nutrient: "iron" },
     ] as never);
-    vi.mocked(prisma.nutrientIntakeDay.createMany).mockRejectedValue(
+    vi.mocked(prisma.nutrientIntakeDay.createManyAndReturn).mockRejectedValue(
       new Error("boom: sensitive db detail"),
     );
 
@@ -469,10 +499,11 @@ describe("POST /api/nutrients/batch — write semantics", () => {
     expect(description).toMatch(/answers the whole request with a 500/);
   });
 
-  it("a race that drops one createMany row still counts consistently and is observable", async () => {
-    vi.mocked(prisma.nutrientIntakeDay.createMany).mockResolvedValue({
-      count: 1,
-    } as never);
+  it("overwrites a day another request inserted first, and says so", async () => {
+    insertLandsOnly("zinc");
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([
+      { day: recentDay(2), nutrient: "iron", total: 9, computedAt: null },
+    ]);
 
     const res = await POST(
       postReq({
@@ -483,9 +514,12 @@ describe("POST /api/nutrients/batch — write semantics", () => {
       }),
     );
     const body = (await res.json()) as BatchResponse;
-    // Both entries are still labelled inserted (count-only trade-off,
-    // documented at the call site) — the response never fails.
+    expect(body.data.entries.map((e) => e.status)).toEqual([
+      "inserted",
+      "updated",
+    ]);
     expect(body.data.inserted).toBe(1);
+    expect(body.data.updated).toBe(1);
     expect(res.status).toBe(200);
   });
 });

@@ -6,6 +6,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const hrvMeasure = vi.hoisted(() => ({
   read: vi.fn(),
 }));
+const modules = vi.hoisted(() => ({ map: {} as Record<string, boolean> }));
+vi.mock("@/lib/modules/gate", () => ({
+  resolveModuleMap: async () => modules.map,
+}));
+
 vi.mock("@/lib/measurements/hrv-measure-read", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@/lib/measurements/hrv-measure-read")
@@ -171,6 +176,57 @@ describe("computeReadiness gating", () => {
       expect(present.length).toBeGreaterThanOrEqual(READINESS_MIN_COMPONENTS);
       expect(result.value.score).toBeGreaterThanOrEqual(0);
       expect(result.value.score).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it("knows nothing of a part whose module is switched off", async () => {
+    const days = (type: string, base: number) =>
+      Array.from({ length: 10 }, (_, i) => ({
+        value: base,
+        measuredAt: new Date(
+          new Date("2026-06-02T07:00:00Z").getTime() - i * 86_400_000,
+        ),
+        type,
+      }));
+    measurementFindMany.mockImplementation(
+      async (args: { where: { type: string } }) => {
+        const type = args.where.type;
+        if (type === "RESTING_HEART_RATE") return days(type, 58);
+        if (type === "HEART_RATE_VARIABILITY") return days(type, 65);
+        return [];
+      },
+    );
+    const moods = (score: number) =>
+      moodFindMany.mockResolvedValue(
+        Array.from({ length: 10 }, (_, i) => ({
+          score: i % 2 ? score : 5,
+          moodLoggedAt: new Date(Date.UTC(2026, 5, 2 - i, 7)),
+        })),
+      );
+    const read = async () => {
+      const result = await computeReadiness("u1", PROFILE, { now: NOW });
+      if (result.status !== "ok") throw new Error("no readiness");
+      return {
+        score: result.value.score,
+        parts: result.value.components.map((c) => c.key),
+        asked: result.coverage.requiredInputs,
+      };
+    };
+    moods(1);
+    const withMood = await read();
+    expect(withMood.parts).toContain("mood");
+    modules.map = { mood: false, sleep: false, workouts: false };
+    try {
+      const shaky = await read();
+      moods(5);
+      expect(await read()).toEqual(shaky);
+      expect(shaky.score).toBeGreaterThan(withMood.score);
+      expect(shaky.asked).toBe(withMood.asked - 4);
+      for (const part of ["mood", "sleep", "sleepDebt", "load"]) {
+        expect(shaky.parts).not.toContain(part);
+      }
+    } finally {
+      modules.map = {};
     }
   });
 

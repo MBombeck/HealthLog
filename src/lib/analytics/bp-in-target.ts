@@ -44,6 +44,7 @@
  *
  * Pure & deterministic so the unit test suite can pin the exact %.
  */
+import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import type { BpTargets } from "./bp-targets";
 
 export interface BpReading {
@@ -181,6 +182,17 @@ export function computeBpInTargetPct(
     pct: Math.round((inTarget / pairs) * 100),
     pairs,
   };
+}
+
+/**
+ * The share as a statement: null while fewer pairs than a confident
+ * percentage needs stand behind it. One pair out of target is no "0 % of
+ * your readings".
+ */
+export function settledBpShare(
+  share: { pct: number; pairs: number } | null,
+): number | null {
+  return share && isWindowSufficient(share.pairs) ? share.pct : null;
 }
 
 /**

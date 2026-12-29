@@ -195,13 +195,14 @@ describe("medication intake tracking — schedule readers honour the switch", ()
   it("finds the schedule readers it exists to police", () => {
     // An empty match set would agree with any allowlist. Pin the floor and
     // the readers whose silence would matter most.
-    expect(readers.length).toBeGreaterThanOrEqual(30);
+    expect(readers.length).toBeGreaterThanOrEqual(25);
     for (const known of [
       "lib/medications/scheduling/remindable-medications.ts",
       "lib/medications/scheduling/project-today-intakes.ts",
-      // The dashboard tile and the today list read their schedules here.
+      // The list, the dashboard tile and the today list read them here,
       "lib/medications/dose-state/ledger.ts",
-      "lib/medications/list-read.ts",
+      // the overview, the features and the status texts here.
+      "lib/medications/adherence.ts",
       "lib/jobs/intake-auto-skip.ts",
     ]) {
       expect(readers).toContain(known);
@@ -259,7 +260,6 @@ describe("medication intake tracking — intake-row readers honour the switch", 
   it("finds the intake readers it exists to police", () => {
     expect(intakeReaders.length).toBeGreaterThanOrEqual(30);
     for (const known of [
-      "lib/jobs/coach-nudge.ts",
       "lib/insights/general-status.ts",
       "lib/analytics/correlations-fast-path.ts",
     ]) {

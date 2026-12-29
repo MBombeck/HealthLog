@@ -24,6 +24,9 @@ let ledgerTotal = 0;
 /** …and of `coach_usage.operator_tokens`. */
 let ledgerOperator = 0;
 
+vi.mock("@/lib/ai/coach/history-reach-read", () => ({
+  readCoachExclusions: async () => new Set(),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     // `reserveBudget`'s atomic upsert-increment. Tagged-template call shape:

@@ -27,7 +27,6 @@ import type { SessionUser } from "@/lib/auth/session-user";
 import { annotate } from "@/lib/logging/context";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
-import { isInPauseEra } from "@/lib/medications/auto-take";
 import {
   dayKeyForScheduledFor,
   refreshDoseDay,
@@ -82,32 +81,23 @@ export function backfillRangeRefusal(
 
 /**
  * The open slots among ledger rows: a slot row (never an ad-hoc take) whose
- * time has come, that is neither taken nor skipped, and that lies in no pause
- * era. Pure.
+ * time has come and that is neither taken nor skipped. A paused slot is on
+ * no row: the ledger expects nothing there. Pure.
  */
 export function openBackfillSlots(
   rows: readonly DoseHistoryRow[],
-  input: {
-    now: Date;
-    pauseEras: readonly { pausedAt: Date; resumedAt: Date | null }[];
-  },
+  now: Date,
 ): Date[] {
   const out: Date[] = [];
   for (const row of rows) {
     if (row.kind !== "slot") continue;
-    if (row.at.getTime() > input.now.getTime()) continue;
-    const resolved = resolveLedgerSlot(row, input.now);
+    if (row.at.getTime() > now.getTime()) continue;
+    const resolved = resolveLedgerSlot(row, now);
     if (!resolved || !OPEN_STATES.has(resolved.state)) continue;
-    if (isInPauseEra(row.at, input.pauseEras, input.now)) continue;
     out.push(row.at);
   }
   return out.sort((a, b) => a.getTime() - b.getTime());
 }
-
-const BACKFILL_MEDICATION_INCLUDE = {
-  ...DOSE_LEDGER_MEDICATION_INCLUDE,
-  pauseEras: { select: { pausedAt: true, resumedAt: true } },
-} as const;
 
 export interface BackfillPlan {
   /** The open slots, oldest first. */
@@ -130,7 +120,7 @@ export async function planBackfill(input: {
   const { userId, userTz, medicationId, range, now } = input;
   const medication = await prisma.medication.findFirst({
     where: { id: medicationId, userId },
-    include: BACKFILL_MEDICATION_INCLUDE,
+    include: DOSE_LEDGER_MEDICATION_INCLUDE,
   });
   if (!medication) return null;
   if (medication.asNeeded) return { slots: [], stockUnits: null };
@@ -162,7 +152,7 @@ export async function planBackfill(input: {
           row.at.getTime() >= from.getTime() &&
           row.at.getTime() <= to.getTime(),
       ),
-      { now, pauseEras: medication.pauseEras },
+      now,
     ).filter((at) => !seen.has(at.getTime()));
     if (fresh.length === 0) break;
     for (const at of fresh) {
