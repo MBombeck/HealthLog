@@ -419,7 +419,11 @@ describe("POST /api/insights/generate — provider error mapping", () => {
 
   it.each([
     [{ httpStatus: 0, kind: "empty_response" }, /without a text/, "empty"],
-    [{ httpStatus: 0, kind: "reasoning_only" }, /without a text/, "empty"],
+    [
+      { httpStatus: 0, kind: "reasoning_only" },
+      /without a text/,
+      "reasoning_only",
+    ],
     [{ name: "TimeoutError" }, /in time/, "timeout"],
   ])("names %o instead of a failed connection", async (thrown, said, code) => {
     makeProviderThatThrows(Object.assign(new Error("no answer"), thrown));
