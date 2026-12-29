@@ -154,7 +154,11 @@ describe("doctor_visit_summary — grounding + structure", () => {
     expect(weight.unit).toBe("kg");
     expect(weight.referenceBand).toBeNull(); // no universal weight band
     expect(rhr.unit).toBe("bpm");
-    expect(rhr.referenceBand).toEqual({ low: 50, high: 100 });
+    expect(rhr.referenceBand).toEqual({
+      low: 60,
+      high: 100,
+      unremarkableLow: 40,
+    });
 
     // Values are the server-computed ones — no fabrication.
     expect(weight.latest).toBe(80);

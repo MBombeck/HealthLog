@@ -12,6 +12,11 @@ export interface TrafficRange {
   greenMax: number;
   orangeMin: number;
   orangeMax: number;
+  /**
+   * From here up to `greenMin` a value carries no warning tone
+   * (`resting-pulse-range.ts`). Set on the default resting-pulse band alone.
+   */
+  unremarkableMin?: number;
 }
 
 interface TrafficBandOptions {
@@ -134,7 +139,7 @@ export function buildBandsFromTrafficRange(
     },
     {
       min: range.orangeMin,
-      max: range.greenMin,
+      max: range.unremarkableMin ?? range.greenMin,
       color: "var(--warning)",
       opacity: 0.18,
     },

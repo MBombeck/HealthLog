@@ -250,7 +250,7 @@ export interface DashboardSnapshotUser {
  * The dashboard used to derive every chart band + tile range CLIENT-side
  * in `page.tsx` from `user.dateOfBirth` / `gender` / `heightCm`. This
  * block resolves the same numbers server-side from the EXISTING band
- * helpers (`getBpTargets`, `getPersonalizedPulseTarget`,
+ * helpers (`getBpTargets`, `defaultRestingPulseTarget`,
  * `getBodyFatTargetRange`, `buildWeight*FromHeight`,
  * `buildTrafficLightBands`, `buildTrafficRange`) so the client reads them
  * instead of recomputing. Only the NUMERIC structures live here — the

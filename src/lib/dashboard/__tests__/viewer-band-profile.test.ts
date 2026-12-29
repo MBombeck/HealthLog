@@ -76,10 +76,10 @@ describe("the bands that result", () => {
     expect(shared.weightRange).toBeNull();
     expect(shared.weightBands).toBeNull();
 
-    // The pulse and body-fat bands have no null arm — they fall back to the
-    // published population range — so the claim there is that the numbers are
-    // the NEUTRAL ones and not the ones this caller's age and sex produce.
-    expect(shared.pulseDisplayRange).not.toEqual(own.pulseDisplayRange);
+    // The body-fat band has no null arm: it falls back to the published
+    // population range, so the claim there is that the numbers are the
+    // NEUTRAL ones and not the ones this caller's sex produces. The resting
+    // pulse is one range for every adult.
     expect(shared.bodyFatRange).not.toEqual(own.bodyFatRange);
   });
 });

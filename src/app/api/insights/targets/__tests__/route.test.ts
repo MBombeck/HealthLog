@@ -659,29 +659,20 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
             average30: 60,
             trend: "stable",
             unit: "bpm",
-            range: { min: 61, max: 77 },
+            range: { min: 60, max: 100 },
             classification: {
-              category: "Slightly low",
-              color: "var(--warning)",
+              category: "On target",
+              color: "var(--success)",
             },
-            source: "CDC/NCHS",
-            // Below a default band nobody chose, a resting pulse holds: its
-            // lower edge is a convention, not a goal to climb back to, so a
-            // steady reading is the good news and no move is a setback.
+            source: "AHA 2024",
+            unremarkableMin: 40,
             direction: {
               direction: "hold",
-              targetPosition: "below",
+              targetPosition: "inside",
               basis: "profile_default",
             },
             trendSentiment: "positive",
-            daysInRange7d: 0,
-            daysLogged7d: 4,
-            daysInRange30d: 0,
-            daysLogged30d: 4,
-            lastMetGoalAt: null,
-            streakDays: 0,
-            insufficientData: false,
-            consistency7d: [null, null, null, "near", "near", "near", "near"],
+            ...fourDaysInRange,
           },
           {
             type: "SLEEP_DURATION",
@@ -874,7 +865,7 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
           },
         ],
         pageSummary: {
-          targetsMetThisWeek: 9,
+          targetsMetThisWeek: 10,
           totalTargets: 12,
           streakHighlight: { metric: "MOOD_SCORE", days: 5 },
         },

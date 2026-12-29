@@ -16,6 +16,7 @@ import { TargetStatusPill } from "@/components/targets/target-status-pill";
 import { TileHeader } from "@/components/insights/tile-header";
 import { useTargetAdjust } from "@/lib/insights/target-adjust-context";
 import { apiGet } from "@/lib/api/api-fetch";
+import { RESTING_PULSE_WING } from "@/lib/analytics/pulse-targets";
 import { bpOrangeWings } from "@/lib/analytics/bp-targets";
 import { resolveGlucoseUnit, type GlucoseUnit } from "@/lib/glucose";
 
@@ -28,7 +29,7 @@ import { resolveGlucoseUnit, type GlucoseUnit } from "@/lib/glucose";
  * nothing and a cold sub-page warms the cache its siblings reuse. We
  * never recompute the ranges here: the route is the single source of
  * truth for the age-based ESH blood-pressure band, the WHO weight / BMI
- * band, the CDC/NCHS percentile pulse band, the AASM sleep band, the
+ * band, the normal resting-pulse range, the AASM sleep band, the
  * ADA / DDG glucose bands, and the medication / mood targets.
  *
  * The panel is a compact reference panel carrying the full target
@@ -71,6 +72,7 @@ interface TargetItem {
   average30: number | null;
   unit: string;
   range: TargetRange | null;
+  unremarkableMin?: number;
   classification: TargetClassification | null;
   source: string;
   daysInRange7d: number;
@@ -100,7 +102,7 @@ interface TargetsResponse {
  * component renders nothing for them, so the sub-page collapses cleanly.
  *
  * The `PULSE` card carries the resting pulse (its label says so and its
- * band is the CDC/NCHS resting percentile), so it belongs to the resting
+ * band is a resting range), so it belongs to the resting
  * pulse page. On the raw pulse page, which charts every reading including
  * workouts, its current value is a different number from the page's own.
  *
@@ -230,14 +232,22 @@ function pairMean(
 
 /**
  * Where the bar's amber ends, for the metrics that have a rule of their own:
- * adherence, and the age-based blood pressure band, whose bar turns red where
+ * adherence, the resting pulse (whose stretch below the band is
+ * unremarkable), and the age-based blood pressure band, whose bar turns red where
  * the dashboard does. Every other band keeps the bar's default.
  */
 function barWings(
   target: TargetItem,
   component: "sys" | "dia",
   band: TargetRange,
-): { orangeMin?: number; orangeMax?: number } {
+): { orangeMin?: number; orangeMax?: number; unremarkableMin?: number } {
+  if (target.unremarkableMin !== undefined) {
+    return {
+      orangeMin: target.unremarkableMin - RESTING_PULSE_WING,
+      orangeMax: band.max + RESTING_PULSE_WING,
+      unremarkableMin: target.unremarkableMin,
+    };
+  }
   if (target.type === "MEDICATION_COMPLIANCE") {
     return { orangeMin: 70, orangeMax: 100 };
   }

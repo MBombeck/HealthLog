@@ -515,38 +515,39 @@
           "orangeMax": 81.7
         },
         "pulseDisplayRange": {
-          "greenMin": 63,
-          "greenMax": 78,
-          "orangeMin": 57,
-          "orangeMax": 86
+          "greenMin": 60,
+          "greenMax": 100,
+          "orangeMin": 35,
+          "orangeMax": 105,
+          "unremarkableMin": 40
         },
         "pulseBands": [
           {
             "min": 30,
-            "max": 57,
+            "max": 35,
             "color": "var(--destructive)",
             "opacity": 0.16
           },
           {
-            "min": 57,
-            "max": 63,
+            "min": 35,
+            "max": 40,
             "color": "var(--warning)",
             "opacity": 0.18
           },
           {
-            "min": 63,
-            "max": 78,
+            "min": 60,
+            "max": 100,
             "color": "var(--success)",
             "opacity": 0.2
           },
           {
-            "min": 78,
-            "max": 86,
+            "min": 100,
+            "max": 105,
             "color": "var(--warning)",
             "opacity": 0.18
           },
           {
-            "min": 86,
+            "min": 105,
             "max": 220,
             "color": "var(--destructive)",
             "opacity": 0.16
@@ -1947,7 +1948,7 @@
         "attention": {
           "weight": "range",
           "bp": "today",
-          "pulse": "range",
+          "pulse": "today",
           "hrv": "change",
           "oxygenSaturation": "today",
           "bodyFat": "today",
@@ -1988,14 +1989,14 @@
           },
           "pulse": {
             "avg7": {
-              "band": "fair",
-              "side": "below"
+              "band": "good",
+              "side": null
             },
             "avg30": {
-              "band": "fair",
-              "side": "below"
+              "band": "good",
+              "side": null
             },
-            "line": "Below target range"
+            "line": null
           }
         },
         "hrvMeasure": "HEART_RATE_VARIABILITY"

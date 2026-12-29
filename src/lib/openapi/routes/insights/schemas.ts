@@ -5,6 +5,7 @@
  * Schemas come from `src/lib/validations/*` where shared with the
  * runtime request parsing, so the wire contract stays single-source.
  */
+import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
 import { TILE_ATTENTION_REASONS } from "@/lib/dashboard/tile-priority";
 import {
   COMPARISON_BANDS,
@@ -1791,9 +1792,15 @@ export const dashboardSnapshotResponse = z
             greenMax: z.number(),
             orangeMin: z.number(),
             orangeMax: z.number(),
+            unremarkableMin: z
+              .number()
+              .optional()
+              .describe(
+                "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Absent with the user's own target and on a child's record.",
+              ),
           })
           .describe(
-            "Resting-pulse display range: the user's own target where set, else the age / sex percentile band (the AHA reference range with no date of birth). Always present.",
+            `Resting-pulse display range: the user's own target where set, else the normal range for the age: ${ADULT_RESTING_PULSE.low} to ${ADULT_RESTING_PULSE.high} for adults (AHA), the age table for children. Always present.`,
           ),
         pulseBands: z
           .array(
@@ -3466,6 +3473,12 @@ const targetItem = z
       .nullable()
       .describe(
         "The band the tile grades against, resolved from the account's own profile facts and any personal override. Null when no band can be resolved.",
+      ),
+    unremarkableMin: z
+      .number()
+      .optional()
+      .describe(
+        "v1.51 — on the resting-pulse tile without an own target: from here up to `range.min` a value is unremarkable. Draw it without a warning tone and do not call it low.",
       ),
     classification: z
       .object({ category: z.string(), color: z.string() })
