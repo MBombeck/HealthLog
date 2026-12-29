@@ -10,6 +10,7 @@ const db = vi.hoisted(() => ({
   findMany: vi.fn(),
   findFirst: vi.fn(),
   moduleOn: vi.fn(),
+  slot: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -17,11 +18,15 @@ vi.mock("@/lib/db", () => ({
     medication: { findMany: db.findMany, findFirst: db.findFirst },
   },
 }));
+vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
+  resolveSlotForWriteByBand: db.slot,
+}));
 vi.mock("@/lib/modules/gate", () => ({ isModuleEnabled: db.moduleOn }));
 
 import {
   findTelegramDoseMedication,
   listTelegramDoseMedications,
+  telegramDoseButtons,
 } from "@/lib/telegram-dose-medications";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -130,5 +135,52 @@ describe("findTelegramDoseMedication", () => {
       await findTelegramDoseMedication("user-1", null, { id: "chronic" }),
     ).toBeNull();
     expect(db.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("telegramDoseButtons", () => {
+  const plan = {
+    id: "a",
+    timesOfDay: ["08:00"],
+    windowStart: "08:00",
+    windowEnd: "09:00",
+    rrule: "FREQ=DAILY",
+    rollingIntervalDays: null,
+    scheduleType: "SCHEDULED",
+    dose: "2 tablets",
+    unitsPerDose: 2,
+  };
+  const label = async (slotInstant: Date | null) => {
+    db.slot.mockResolvedValue({ slotInstant });
+    db.findMany.mockResolvedValue([
+      {
+        ...CHRONIC,
+        dose: "1 tablets",
+        unitsPerDose: 1,
+        oneShot: false,
+        createdAt: new Date("2025-01-01T00:00:00Z"),
+        schedules: [plan],
+        scheduleRevisions: [],
+        courses: [],
+      },
+    ]);
+    const [row] = await telegramDoseButtons(
+      { id: "user-1", timezone: "Europe/Berlin" },
+      "en",
+      [CHRONIC],
+      ":umid:7",
+    );
+    expect(row![0]!.callback_data).toBe("add:chronic:umid:7");
+    return row![0]!.text.replaceAll("\u00a0", " ");
+  };
+
+  it("names the amount of the slot a tap records", async () => {
+    expect(await label(new Date("2026-01-13T07:00:00Z"))).toBe(
+      "Ramipril (2 tablets)",
+    );
+  });
+
+  it("names the medication's own where a tap lands on no slot", async () => {
+    expect(await label(null)).toBe("Ramipril (1 tablet)");
   });
 });

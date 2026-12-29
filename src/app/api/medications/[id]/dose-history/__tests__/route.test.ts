@@ -201,6 +201,114 @@ describe("GET /api/medications/[id]/dose-history", () => {
     expect(adHoc?.intake?.id).toBe("evt-adhoc");
   });
 
+  it("names the amount of a dose still to record, and of no other", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const medication = await prisma.medication.findUnique({
+      where: { id: "med-1" },
+    });
+    vi.mocked(getSession).mockResolvedValue({
+      ...SESSION_OK,
+      session: { id: "sess-1", expiresAt: new Date("2100-01-01T00:00:00Z") },
+    } as never);
+    const [live] = (medication as unknown as { schedules: object[] }).schedules;
+    vi.mocked(prisma.medication.findUnique).mockResolvedValue({
+      ...medication,
+      dose: "10 mg",
+      unitsPerDose: 1,
+      schedules: [{ ...live, dose: "3 tablets" }],
+      scheduleRevisions: [],
+    } as never);
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
+      {
+        id: "e1",
+        scheduledFor: at(DAY, 7, 0),
+        takenAt: at(DAY, 7, 5),
+        skipped: false,
+        autoMissed: false,
+      },
+    ] as never);
+    const query = new URLSearchParams({
+      from: at(DAY, 0, 0).toISOString(),
+      to: at(DAY, 23, 59).toISOString(),
+    });
+    const amounts = async (now: Date) => {
+      vi.setSystemTime(now);
+      const res = await GET(getReq(`?${query}`), ROUTE_PARAMS);
+      const { rows } = (await res.json()).data as {
+        rows: { timeOfDay: string; slotDose: { dose: string } | null }[];
+      };
+      return ["07:00", "19:00"].map(
+        (time) => rows.find((r) => r.timeOfDay === time)!.slotDose?.dose,
+      );
+    };
+    try {
+      // The evening dose is missed: that day, the night after, two days on.
+      const day = 24 * 60 * 60 * 1000;
+      const evening = at(DAY, 23, 30);
+      expect(await amounts(evening)).toEqual([undefined, "3 tablets"]);
+      expect(await amounts(new Date(evening.getTime() + day / 4))).toEqual([
+        undefined,
+        "3 tablets",
+      ]);
+      expect(await amounts(new Date(evening.getTime() + 2 * day))).toEqual([
+        undefined,
+        undefined,
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("points to the plan for a missed dose of a plan with another amount", async () => {
+    const medication = await prisma.medication.findUnique({
+      where: { id: "med-1" },
+    });
+    const [live] = (medication as unknown as { schedules: object[] }).schedules;
+    const answer = async (dose: string) => {
+      vi.mocked(prisma.medication.findUnique).mockResolvedValue({
+        ...medication,
+        dose: "10 mg",
+        unitsPerDose: 1,
+        schedules: [{ ...live, dose: "3 tablets" }],
+        scheduleRevisions: [
+          {
+            id: "r1",
+            validFrom: new Date("2026-01-01T00:00:00Z"),
+            validUntil: at(DAY, 12, 0),
+            payload: [
+              {
+                timesOfDay: ["07:00", "19:00"],
+                windowStart: "07:00",
+                windowEnd: "07:00",
+                dose,
+              },
+            ],
+          },
+        ],
+      } as never);
+      const query = new URLSearchParams({
+        from: at(DAY, 0, 0).toISOString(),
+        to: at(DAY, 23, 59).toISOString(),
+      });
+      const res = await GET(getReq(`?${query}`), ROUTE_PARAMS);
+      const { rows } = (await res.json()).data as {
+        rows: { timeOfDay: string; status: string; slotDose: unknown }[];
+      };
+      const morning = rows.find((r) => r.timeOfDay === "07:00")!;
+      expect(morning.status).toBe("missed");
+      return morning.slotDose;
+    };
+    expect(await answer("2 tablets")).toEqual({
+      dose: null,
+      units: null,
+      unit: null,
+      differs: true,
+      ambiguous: false,
+    });
+    // The same amount as today, but nobody knows it held on that day.
+    expect(await answer("3 tablets")).toBeNull();
+  });
+
   it("returns each intake's write provenance in `source` (iOS #64)", async () => {
     const from = at(DAY, 0, 0).toISOString();
     const to = at(DAY, 23, 59).toISOString();

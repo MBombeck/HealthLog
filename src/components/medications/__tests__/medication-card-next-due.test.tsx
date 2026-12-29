@@ -427,3 +427,54 @@ describe("<MedicationCard> — ended course (#1040)", () => {
     expect(html).not.toContain('data-slot="medication-course-ended-badge"');
   });
 });
+
+describe("<MedicationCard> names the amount of the dose that is next", () => {
+  const med = {
+    id: "med-split-1",
+    name: "Bisoprolol",
+    dose: "1 tablets",
+    category: "OTHER",
+    treatmentClass: undefined as string | undefined,
+    active: true,
+    notificationsEnabled: true,
+    pausedAt: null,
+    lastTakenAt: null,
+    todayEventCount: 0,
+    nextDueAt: "2026-06-03T01:00:00Z",
+    schedules: [
+      { id: "mo", ...pastWindow, dose: "1 tablets" },
+      { id: "we", ...pastWindow, dose: "0.5 tablets" },
+    ],
+  };
+  const slot = {
+    dose: "0.5 tablets" as string | null,
+    units: 1,
+    unit: null,
+    differs: true,
+    ambiguous: false,
+  };
+  const card = (nextDose: typeof slot | null) => {
+    const client = makeClient();
+    seedCompliance(client, med.id);
+    const html = render(
+      <MedicationCard
+        medication={{ ...med, nextDose }}
+        onEdit={() => {}}
+        onOpenHistory={() => {}}
+      />,
+      client,
+    );
+    return /text-dose-accent[^>]*>([^<]*(?:<!-- -->[^<]*)*)</.exec(html)?.[1];
+  };
+
+  it("takes it from the server, never from the first plan", () => {
+    expect(card(slot)).toContain("½\u00a0tablet");
+    expect(card({ ...slot, dose: null, ambiguous: true })).toContain(
+      "amount unclear, see the plan",
+    );
+  });
+
+  it("names none where the server knows none", () => {
+    expect(card(null)).toBeUndefined();
+  });
+});

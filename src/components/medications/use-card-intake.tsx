@@ -22,7 +22,7 @@ import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 export function useCardIntake(
   medication: Pick<
     LogIntakeMedication,
-    "id" | "name" | "dose" | "schedules"
+    "id" | "name" | "dose" | "unitsPerDose" | "schedules"
   > & {
     note?: string | null;
     offeredInjectionSites?: string[] | null;
@@ -67,6 +67,7 @@ export function useCardIntake(
                 id: medication.id,
                 name: medication.name,
                 dose: medication.dose,
+                unitsPerDose: medication.unitsPerDose,
                 note: medication.note,
                 offeredInjectionSites:
                   medication.offeredInjectionSites ?? undefined,

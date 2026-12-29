@@ -23,7 +23,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useActiveRecordName } from "@/hooks/use-record-capabilities";
 import { MedicationNote } from "@/components/medications/medication-note";
-import { formatDose } from "@/lib/medications/format-dose";
+import { slotDoseText } from "@/lib/medications/slot-dose-text";
 import { formatTimeWindowRange } from "@/lib/time-window-format";
 import {
   runTakeAllDue,
@@ -121,7 +121,7 @@ export function TakeAllDueDialog({
                 <span className="font-medium">{med.name}</span>
                 {med.dose ? (
                   <span className="text-muted-foreground">
-                    , {formatDose(med.dose, t, locale)}
+                    , {slotDoseText(med.dose, t, locale)}
                   </span>
                 ) : null}
               </span>

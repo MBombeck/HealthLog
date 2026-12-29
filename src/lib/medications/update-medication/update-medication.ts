@@ -393,9 +393,10 @@ export async function updateMedication(input: {
 
   await writeCategory(id, write.input.category, input.authMethod);
 
-  // A changed units-per-dose (on the medication or on a slot) changes what
-  // every taken dose added, so a medication with a composition has its doses
-  // recomputed. Cheap and coalesced when nothing moved.
+  // A changed units-per-dose (on the medication or on a slot) corrects what
+  // the taken doses added, so a medication with a composition has them
+  // recomputed. That includes past days: an edit of an amount alone archives
+  // no plan, so a dose of last year counts with today's amount as well.
   if (await medicationHasComposition(user.id, id)) {
     await enqueueSupplementNutrientRecompute(user.id);
   }
