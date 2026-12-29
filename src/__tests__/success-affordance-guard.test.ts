@@ -242,6 +242,11 @@ const PINNED_AFFORDANCES: Record<
     CheckCircle2: 2,
     "toast.success": 1,
   },
+  // A question that no field can take any more: the toast follows a clipboard
+  // write that resolved; nothing is written to the record.
+  "src/components/encounters/visit-questions-card.tsx": {
+    "toast.success": 1,
+  },
   // The Coach message action row: the copy tick after the clipboard write
   // resolved, and the remember icon and toast only for the self-context entry
   // the tap wrote (`adopted`); an entry that was already there gets a neutral

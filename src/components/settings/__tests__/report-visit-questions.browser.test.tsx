@@ -32,6 +32,14 @@ const visit = (id: string, name: string, over: object = {}) => ({
   practitioner: { id: `p-${id}`, name },
   questions: [{ id: `q-${id}`, text: "Why?", done: false }],
   questionsRevision: "r0",
+  // The server sends the report's window with every booked visit.
+  preparation: {
+    from: inDays(-85).toISOString().slice(0, 10),
+    to: inDays(5).toISOString().slice(0, 10),
+    basis: "default",
+    since: null,
+    capped: false,
+  },
   ...over,
 });
 

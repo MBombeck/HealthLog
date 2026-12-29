@@ -58,6 +58,16 @@ const NOT_YET_ARROWS: readonly string[] = [
 ];
 
 /**
+ * Not a list somebody arranges: each question of a visit is stored on its own
+ * the moment it changes, also from a second device, and its row menu moves it
+ * by one place beside edit and delete. A Save for the order would hold back
+ * the ticks.
+ */
+const ROW_MENU_MOVES: readonly string[] = [
+  "components/encounters/visit-questions-card.tsx",
+];
+
+/**
  * A list drawn in a part of a card whose action row the card file renders:
  * part -> the card file and the part's component in it.
  */
@@ -118,7 +128,7 @@ describe("one sortable list", () => {
     expect(
       movers.filter((rel) => rel !== HOME).sort(),
       "Move rows with <ArrangeList>'s arrows instead of up and down buttons of your own.",
-    ).toEqual([...NOT_YET_ARROWS].sort());
+    ).toEqual([...NOT_YET_ARROWS, ...ROW_MENU_MOVES].sort());
   });
 
   it("every editor on ArrangeList saves through ArrangeActions", () => {

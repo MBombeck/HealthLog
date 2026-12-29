@@ -67,6 +67,7 @@ const FIELD_NAMES_WITHHELD = ["cycle.", "mental-health."] as const;
 const PLAIN_KEYS: ReadonlySet<string> = new Set([
   "action",
   "chainProviderType",
+  "change",
   "changed",
   "client",
   "completed",
