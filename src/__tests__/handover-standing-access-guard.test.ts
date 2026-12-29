@@ -112,6 +112,8 @@ const CONNECTION_COLUMNS = [
   "nightscoutUrlEncrypted",
   "nightscoutTokenEncrypted",
   "nightscoutAllowPrivateHost",
+  "sparkyfitnessUrlEncrypted",
+  "sparkyfitnessApiKeyEncrypted",
   "dawarichUrlEncrypted",
   "dawarichApiKeyEncrypted",
   "dawarichPrefsEncrypted",

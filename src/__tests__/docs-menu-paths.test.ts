@@ -20,6 +20,8 @@ const ELSEWHERE: Record<string, readonly string[]> = {
   "self-hosting/document-folders.md": ["Service Accounts"],
   "self-hosting/portainer/README.md": ["App Templates"],
   "self-hosting/unraid.md": ["Docker"],
+  // The medication's own settings.
+  "using/medication-supply.md": ["Supply"],
 };
 
 const title = (key: string): string =>

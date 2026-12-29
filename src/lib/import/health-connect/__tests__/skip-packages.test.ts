@@ -17,6 +17,7 @@ import { describeReadingOrigin } from "@/lib/measurements/reading-origin";
 /** Connections without an app that writes to Health Connect, with why. */
 const NO_PHONE_APP: Record<string, string> = {
   nightscout: "a server the person runs",
+  sparkyfitness: "a server the person runs",
   dawarich: "a location history server",
   "health-connect-remote": "Health Connect's own export",
   "health-connect-app": "HealthLog Sync itself",
