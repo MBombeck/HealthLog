@@ -179,6 +179,25 @@ describe("redactSensitiveFields", () => {
       webhookUrl: "https://example.com/hook",
     });
   });
+
+  it("redacts a document folder's service account key and the private key inside it", () => {
+    const body = {
+      folder: "folder-id",
+      serviceAccountKey: '{"type":"service_account"}',
+      key: { private_key: "pem", private_key_id: "id", client_email: "a@b" },
+      serviceAccountEmail: "a@b",
+    };
+    expect(redactSensitiveFields(body)).toEqual({
+      folder: "folder-id",
+      serviceAccountKey: "[redacted]",
+      key: {
+        private_key: "[redacted]",
+        private_key_id: "id",
+        client_email: "a@b",
+      },
+      serviceAccountEmail: "a@b",
+    });
+  });
 });
 
 describe("redactForExcerpt (v1.25 — note/notes excerpt-only redaction)", () => {

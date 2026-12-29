@@ -724,17 +724,14 @@ describe("what a guardian stored on the profile that sends or feeds data", () =>
     expect(await getPrismaClient().notificationChannel.count()).toBe(0);
   });
 
-  it("a Drive folder saved while the profile changes hands is not written", async () => {
+  it("a guardian who saves a Drive folder is refused before Google is asked", async () => {
     const { first, profile } = await household();
     await signIn(first.id, profile.id);
     const { PUT } = await import("@/app/api/documents/folders/[kind]/route");
-    // The claim lands while the server waits for Google's answer.
+    // No wait on Google means no moment in which a claim could land.
     const check = vi
       .spyOn(DriveClient.prototype, "checkFolder")
-      .mockImplementation(async () => {
-        await handOver(profile.id, first.id);
-        return { name: "Letters" };
-      });
+      .mockResolvedValue({ name: "Letters" });
     try {
       const res = await call(
         PUT,
@@ -746,6 +743,7 @@ describe("what a guardian stored on the profile that sends or feeds data", () =>
         { kind: "drive" },
       );
       expect(res.status).toBe(403);
+      expect(check).not.toHaveBeenCalled();
     } finally {
       check.mockRestore();
     }

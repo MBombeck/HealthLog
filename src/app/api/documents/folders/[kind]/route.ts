@@ -18,7 +18,7 @@
  */
 import type { NextRequest } from "next/server";
 
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
@@ -49,7 +49,6 @@ import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { DOCUMENT_FOLDER_READ_QUEUE } from "@/lib/jobs/registry/maintenance-file-imports";
 import { annotate } from "@/lib/logging/context";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { assertStillActing } from "@/lib/sharing/guardian-minted";
 import {
   driveFolderSaveSchema,
   serverFolderSaveSchema,
@@ -156,7 +155,7 @@ async function prepareServer(
 
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     const kind = await folderKindParam(params);
     if (kind instanceof Response) return kind;
     const refused = await admitFolderCaller(auth, kind);
@@ -185,8 +184,6 @@ export const PUT = apiHandler(
         ? await prepareDrive(request, existing)
         : await prepareServer(request);
     if (prepared instanceof Response) return prepared;
-    // Google was asked in between; a claim may have landed meanwhile.
-    await assertStillActing(auth);
     const { saved, enabled } = prepared;
 
     const moved = !existing || existing.folderRef !== saved.folderRef;
@@ -241,7 +238,7 @@ export const PUT = apiHandler(
 
 export const DELETE = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     const kind: DocumentFolderKind | Response = await folderKindParam(params);
     if (kind instanceof Response) return kind;
     const refused = await admitFolderCaller(auth, kind, { needsModule: false });
