@@ -1,5 +1,6 @@
 import { PDF_FONT_FAMILY } from "./fonts";
 import { buildClinicalSummaryLines } from "./clinical-summary";
+import { drawVisitQuestions } from "./visit-questions-section";
 import {
   pdfCursorState,
   type DoctorReportPdfCursorState,
@@ -125,7 +126,7 @@ export function buildHeaderProfileSection(
     doc.text(line, margin, y);
     y += 4.5;
   }
-  y += 4;
+  y = drawVisitQuestions(context, y + 4);
 
   // v1.7.0 — deterministic clinical-summary block. Pure data (NOT AI),
   // built from the same aggregated stats the tables print. Gives a

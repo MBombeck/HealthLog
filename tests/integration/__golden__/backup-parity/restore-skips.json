@@ -760,6 +760,7 @@
     "TreatmentSeries": [],
     "TreatmentSeriesConditionLink": [],
     "Encounter": [],
+    "EncounterQuestion": [],
     "EncounterDocumentLink": [],
     "EncounterLabLink": [],
     "EncounterConditionLink": [],

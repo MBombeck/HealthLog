@@ -20,6 +20,7 @@ import {
 } from "@/lib/links";
 import type { ShareDomain } from "@/lib/sharing/scope";
 import type { EncounterLinksDTO } from "@/lib/encounters/dto";
+import { ENCOUNTER_QUESTIONS_READ } from "@/lib/encounters/questions";
 import {
   deleteAppointmentReminder,
   disableAppointmentReminder,
@@ -55,6 +56,12 @@ export async function resolveOwnerNotificationContext(
 export const ENCOUNTER_INCLUDE = {
   practitioner: true,
   reminder: { select: { nextDueAt: true } },
+} as const satisfies Prisma.EncounterInclude;
+
+/** The same with the visit's questions: the visit list, detail and writes. */
+export const ENCOUNTER_WITH_QUESTIONS_INCLUDE = {
+  ...ENCOUNTER_INCLUDE,
+  questions: ENCOUNTER_QUESTIONS_READ,
 } as const satisfies Prisma.EncounterInclude;
 
 /**

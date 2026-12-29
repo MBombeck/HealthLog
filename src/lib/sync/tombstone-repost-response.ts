@@ -26,6 +26,7 @@ export const DELETED_IN_HEALTHLOG_ERROR_CODES = {
   measurement: "measurement.deleted_in_healthlog",
   cycleDayLog: "cycle.day-log.deleted_in_healthlog",
   auditC: "anamnesis.auditC.deleted_in_healthlog",
+  encounterQuestion: "encounter.question.deleted_in_healthlog",
 } as const;
 
 export function deletedInHealthLogRefusal(

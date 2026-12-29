@@ -42,6 +42,19 @@ export const practitionerBackupSchema = z
     deletedAt: isoDateTime.nullable().optional(),
   })
   .passthrough();
+/** One question of a visit, inside its visit. */
+const encounterQuestionBackupSchema = z
+  .object({
+    id: z.string().min(1),
+    textEncrypted: base64BytesSchema.nullable().optional(),
+    text: z.string().nullable().optional(),
+    done: z.boolean(),
+    position: z.number().int().min(0),
+    externalId: z.string().nullable().optional(),
+    createdAt: isoDateTime,
+    updatedAt: isoDateTime,
+  })
+  .passthrough();
 export const encounterBackupSchema = z
   .object({
     id: z.string().min(1),
@@ -64,6 +77,10 @@ export const encounterBackupSchema = z
     reminderId: z.string().nullable().optional(),
     // The series this visit is a session of; absent in older files.
     seriesId: z.string().nullable().optional(),
+    // Absent in a file written before 1.51.
+    questions: z.array(encounterQuestionBackupSchema).optional(),
+    // Ids of the questions deleted from this visit; absent when none was.
+    deletedQuestions: z.array(z.string()).optional(),
     createdAt: isoDateTime,
     updatedAt: isoDateTime,
     deletedAt: isoDateTime.nullable().optional(),

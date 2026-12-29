@@ -30,6 +30,7 @@
  * its own lock, which {@link lockAccountReadings} takes beside this one.
  */
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { lockAccountVisits } from "@/lib/encounters/visit-lock";
 
 type LockClient = Pick<Prisma.TransactionClient, "$queryRaw">;
 
@@ -109,6 +110,10 @@ export function underMeasurementLock<T>(
  * each held rows the other needed, and Postgres cancelled one of them. The
  * set inserts of the file imports, the CSV import's updates and the sweeps in
  * which a provider sync retires rows it no longer reports do not take it.
+ *
+ * The account's visits are locked with them: these transactions delete the
+ * reminders before the visits, and an edit of a visit holds the two the other
+ * way round (`visit-lock.ts`).
  */
 export async function lockAccountReadings(
   tx: LockClient,
@@ -116,6 +121,7 @@ export async function lockAccountReadings(
 ): Promise<void> {
   await takeRestoreLock(tx, userId);
   await lockMeasurementUser(tx, userId);
+  await lockAccountVisits(tx, userId);
 }
 
 /** A restore of the account is running; the pass should leave it for now. */

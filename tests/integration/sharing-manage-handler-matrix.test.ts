@@ -280,7 +280,7 @@ const ROUTE_IMPORTS = import.meta.glob<Record<string, unknown>>(
 
 describe("the complete MANAGE handler matrix", () => {
   it("starts with a non-empty, exact handler inventory", () => {
-    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(114);
+    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(117);
   });
 });
 
@@ -536,6 +536,26 @@ async function makeVisit(userId: string) {
       kind: "ROUTINE",
     },
   });
+}
+
+/** A planned visit with one question. */
+async function makePlannedVisit(userId: string) {
+  const row = await getPrismaClient().encounter.create({
+    data: {
+      userId,
+      occurredAt: new Date(ISO),
+      status: "PLANNED",
+      questions: {
+        create: {
+          userId,
+          textEncrypted: encryptToBytes("Can I travel by plane?"),
+          position: 0,
+        },
+      },
+    },
+    include: { questions: true },
+  });
+  return { id: row.id, questionId: row.questions[0].id };
 }
 
 /** One treatment series of six sessions. */
@@ -2090,6 +2110,83 @@ manageContract("DELETE /api/encounters/[id]", {
       ?.deletedAt !== null,
 });
 
+manageContract("POST /api/encounters/[id]/questions", {
+  contract: ADMITTED_MUTATING_HANDLERS.find(
+    (entry) => entry.route === "/api/encounters/[id]/questions",
+  )!,
+  prepare: (ownerId) => makePlannedVisit(ownerId),
+  act: async (row) => {
+    const { POST } = await import("@/app/api/encounters/[id]/questions/route");
+    return call(
+      POST as Handler,
+      "POST",
+      `/api/encounters/${row.id}/questions`,
+      { text: "Is a new blood test needed?" },
+      { id: row.id },
+    );
+  },
+  ok: 201,
+  auditAction: "encounter.questions.update",
+  applied: async (row) =>
+    (await getPrismaClient().encounterQuestion.count({
+      where: { encounterId: row.id },
+    })) === 2,
+});
+
+manageContract("PATCH /api/encounters/[id]/questions/[questionId]", {
+  contract: ADMITTED_MUTATING_HANDLERS.find(
+    (entry) =>
+      entry.route === "/api/encounters/[id]/questions/[questionId]" &&
+      entry.action === "PATCH",
+  )!,
+  prepare: (ownerId) => makePlannedVisit(ownerId),
+  act: async (row) => {
+    const { PATCH } =
+      await import("@/app/api/encounters/[id]/questions/[questionId]/route");
+    return call(
+      PATCH as Handler,
+      "PATCH",
+      `/api/encounters/${row.id}/questions/${row.questionId}`,
+      { done: true },
+      { id: row.id, questionId: row.questionId },
+    );
+  },
+  ok: 200,
+  auditAction: "encounter.questions.update",
+  applied: async (row) =>
+    (
+      await getPrismaClient().encounterQuestion.findUnique({
+        where: { id: row.questionId },
+      })
+    )?.done === true,
+});
+
+manageContract("DELETE /api/encounters/[id]/questions/[questionId]", {
+  contract: ADMITTED_MUTATING_HANDLERS.find(
+    (entry) =>
+      entry.route === "/api/encounters/[id]/questions/[questionId]" &&
+      entry.action === "DELETE",
+  )!,
+  prepare: (ownerId) => makePlannedVisit(ownerId),
+  act: async (row) => {
+    const { DELETE } =
+      await import("@/app/api/encounters/[id]/questions/[questionId]/route");
+    return call(
+      DELETE as Handler,
+      "DELETE",
+      `/api/encounters/${row.id}/questions/${row.questionId}`,
+      undefined,
+      { id: row.id, questionId: row.questionId },
+    );
+  },
+  ok: 200,
+  auditAction: "encounter.questions.update",
+  applied: async (row) =>
+    (await getPrismaClient().encounterQuestion.findUnique({
+      where: { id: row.questionId },
+    })) === null,
+});
+
 manageContract("POST /api/encounters/[id]/restore", {
   contract: ADMITTED_MUTATING_HANDLERS.find(
     (entry) => entry.route === "/api/encounters/[id]/restore",
@@ -3600,7 +3697,7 @@ describe("the conditions the admissions were granted on", () => {
 describe("the complete MANAGE handler matrix", () => {
   it("registers one strict actor-and-effect driver for every admission", () => {
     const expected = ADMITTED_MUTATING_HANDLERS.map(matrixKey).sort();
-    expect(STRICT_DRIVER_KEYS.size).toBe(114);
+    expect(STRICT_DRIVER_KEYS.size).toBe(117);
     expect([...STRICT_DRIVER_KEYS].sort()).toEqual(expected);
   });
 });
@@ -3612,6 +3709,6 @@ describe("the complete MANAGE handler matrix", () => {
 afterAll(() => {
   if (EFFECT_CASES_STARTED.size !== STRICT_DRIVER_KEYS.size) return;
   const expected = ADMITTED_MUTATING_HANDLERS.map(matrixKey).sort();
-  expect(REAL_EFFECT_KEYS.size).toBe(114);
+  expect(REAL_EFFECT_KEYS.size).toBe(117);
   expect([...REAL_EFFECT_KEYS].sort()).toEqual(expected);
 });

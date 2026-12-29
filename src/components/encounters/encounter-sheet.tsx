@@ -54,6 +54,7 @@ import { localizedApiError } from "@/lib/api/localized-error";
 import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { useEncounterMutations, type Encounter } from "@/hooks/use-encounters";
+import { useQuestionsStored } from "@/hooks/use-encounter-questions";
 import type { TreatmentSeries } from "@/hooks/use-treatment-series";
 import {
   EncounterForm,
@@ -64,7 +65,11 @@ import {
 } from "./encounter-form";
 import { EncounterRelatedLinks } from "./encounter-related-links";
 import { undoAction } from "@/lib/undo-toast";
+import { VisitQuestionsCard } from "./visit-questions-card";
 import { instantFromField } from "@/lib/tz/instant-field";
+
+const changed = (draft: EncounterDraft, seed: EncounterDraft) =>
+  JSON.stringify(draft) !== JSON.stringify(seed);
 
 export function EncounterSheet({
   open,
@@ -95,9 +100,7 @@ export function EncounterSheet({
   const { create, update, remove, restore } = useEncounterMutations();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Seeded once, at mount. The caller remounts this component on every open by
-  // varying its `key`, so a second edit never shows the first one's values and
-  // a create after an edit starts empty — without an effect that copies props
-  // into state and briefly renders the stale pair.
+  // varying its `key`, so an edit never shows the values of the one before.
   const [seed] = useState<EncounterDraft>(() =>
     encounter
       ? draftFromEncounter(encounter, timeZone)
@@ -117,14 +120,16 @@ export function EncounterSheet({
   const [error, setError] = useState<string | null>(null);
 
   const isEdit = encounter !== null;
-  const pending = create.isPending || update.isPending;
+  const questions = useQuestionsStored(encounter?.id);
+  const pending = questions.waiting || create.isPending || update.isPending;
   // The one gate. A date that does not parse is not a visit; everything else
   // on this form is optional by design.
   const dateUsable = instantFromField(draft.occurredAt, timeZone) !== null;
 
   const submit = async () => {
     const body = draftToBody(draft, { isEdit, timeZone, reminderId });
-    if (!body) return;
+    // A refused question keeps the sheet open over its text; its card said why.
+    if (!body || !(await questions.stored())) return;
     try {
       const saved = isEdit
         ? await update.mutateAsync({ id: encounter.id, body })
@@ -153,7 +158,7 @@ export function EncounterSheet({
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      dirty={JSON.stringify(draft) !== JSON.stringify(seed)}
+      dirty={() => questions.unsaved() || changed(draft, seed)}
       title={t(isEdit ? "encounters.editTitle" : "encounters.createTitle")}
       footer={
         <>
@@ -177,6 +182,7 @@ export function EncounterSheet({
       }
     >
       <div className="space-y-4">
+        {isEdit ? <VisitQuestionsCard encounter={encounter} /> : null}
         <EncounterForm
           draft={draft}
           onChange={setDraft}

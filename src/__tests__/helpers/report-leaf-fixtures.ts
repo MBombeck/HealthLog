@@ -427,6 +427,21 @@ export const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
     },
     marker: "Palpitations",
   },
+  VISIT_QUESTIONS: {
+    kind: "rendered",
+    data: {
+      visitQuestions: [
+        {
+          day: "2026-02-18",
+          occurredAt: "2026-02-18T09:30:00.000Z",
+          kind: "SPECIALIST",
+          practitionerName: "Sample clinic",
+          questions: ["Can I travel by plane?"],
+        },
+      ],
+    },
+    marker: "Can I travel by plane?",
+  },
   SURGICAL_HISTORY: {
     kind: "rendered",
     data: {

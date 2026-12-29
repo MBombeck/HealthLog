@@ -50,6 +50,7 @@ import {
   sideEffectObservationsFromReportData,
   medicationStatementsFromReportData,
   medicationAdministrationsFromReportData,
+  visitQuestionsCompositionSection,
 } from "@/lib/fhir/resources";
 import type {
   FhirBundle,
@@ -376,6 +377,7 @@ export function buildFhirDocumentBundle(
       div: `<div xmlns="http://www.w3.org/1999/xhtml">${escapeXml(narrativeText)}</div>`,
     },
     section: [
+      ...visitQuestionsCompositionSection(data, escapeXml),
       {
         // Vital-signs section carries the narrative + every Observation ref.
         // NOT the Patient: `Composition.subject` above already names the

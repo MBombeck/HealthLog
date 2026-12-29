@@ -60,6 +60,14 @@ export function selectionFromLeaves(
   return mint(leaves);
 }
 
+/** The same selection without `leaves`, for a surface that may not carry them. */
+export function selectionWithout(
+  selection: ReportSelection,
+  leaves: readonly ReportLeafId[],
+): ReportSelection {
+  return mint(selection.leaves.filter((leaf) => !leaves.includes(leaf)));
+}
+
 /** The empty selection: nothing chosen, so nothing is served. */
 export const EMPTY_REPORT_SELECTION: ReportSelection = mint([]);
 

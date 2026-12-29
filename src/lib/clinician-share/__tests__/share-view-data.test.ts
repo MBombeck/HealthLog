@@ -72,6 +72,7 @@ function ctx(overrides: Partial<ShareContext> = {}): ShareContext {
     rangeStart: new Date("2026-01-01T00:00:00Z"),
     rangeEnd: new Date("2026-02-01T00:00:00Z"),
     sectionsJson: selectionToBlob(selectionFromLeaves(["WEIGHT", "PULSE"])),
+    encounterId: null,
     expiresAt: new Date(Date.now() + 86_400_000),
     ...overrides,
   } as ShareContext;
@@ -96,15 +97,18 @@ describe("loadShareViewData — KVNR default OFF", () => {
   it("never requests an identifier / KVNR opt-in from the aggregator", async () => {
     await loadShareViewData(ctx());
     // The third argument is the link's frozen selection and nothing else — no
-    // includeIdentifiers, no kvnr, no decrypt flag, and no fourth argument at
-    // all. The insurance leaf is refused at create, so it cannot be in there.
+    // includeIdentifiers, no kvnr, no decrypt flag. The one option beside it is
+    // the visit frozen onto the link, which narrows a leaf. The insurance leaf
+    // is refused at create, so it cannot be in there.
     const selection = collect.mock.calls[0]![2] as {
       has: (leaf: string) => boolean;
       leaves: string[];
     };
     expect(selection.leaves).toEqual(["PULSE", "WEIGHT"]);
     expect(selection.has("INSURANCE")).toBe(false);
-    expect(collect.mock.calls[0]![3]).toBeUndefined();
+    expect(collect.mock.calls[0]![3]).toEqual({ encounterId: null });
+    await loadShareViewData(ctx({ encounterId: "visit-1" }));
+    expect(collect.mock.calls[1]![3]).toEqual({ encounterId: "visit-1" });
   });
 
   it("returns a report payload carrying no insurance number", async () => {

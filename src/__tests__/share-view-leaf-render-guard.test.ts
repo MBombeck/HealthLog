@@ -167,7 +167,11 @@ describe("clinician view — an absence names itself", () => {
     // `LeafSection` on `empty` and every one of these goes red.
     const html = render(emptyReport(), ALL_LEAF_IDS);
     const present = renderedLeaves(html);
+    // The one leaf that belongs to a single visit on a single day: on every
+    // other day "nothing is recorded" would be said of questions that exist.
+    expect(present.has("VISIT_QUESTIONS")).toBe(false);
     for (const leaf of RENDERED) {
+      if (leaf === "VISIT_QUESTIONS") continue;
       expect(present.has(leaf), `${leaf} renders no card at all`).toBe(true);
       expect(cardFor(html, leaf), `${leaf} renders a blank card`).toContain(
         EMPTY_COPY,

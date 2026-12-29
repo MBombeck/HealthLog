@@ -60,6 +60,8 @@ export interface ShareContext {
    * `false` here and fall back to the derived all-sections-off check.
    */
   documentOnly: boolean;
+  /** The visit the link was made for; `null` = none, so no questions. */
+  encounterId: string | null;
   /** Absolute expiry instant. */
   expiresAt: Date;
 }
@@ -92,6 +94,7 @@ async function findLiveShareLink(rawToken: string | null | undefined) {
       rangeEnd: true,
       sectionsJson: true,
       documentOnly: true,
+      encounterId: true,
       expiresAt: true,
       revokedAt: true,
     },
@@ -146,6 +149,7 @@ export async function resolveShareToken(
     rangeEnd: row.rangeEnd,
     sectionsJson: row.sectionsJson,
     documentOnly: row.documentOnly,
+    encounterId: row.encounterId,
     expiresAt: row.expiresAt,
   };
 }

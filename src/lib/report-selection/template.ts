@@ -19,7 +19,7 @@ import { type ReportLeafId } from "./catalogue";
  * labs, the drug list, adherence, the effect around each start and the side
  * effects noted per medication, sleep, both heart-rate-variability statistics,
  * daily steps and the workout summary, allergies, past illness episodes, the
- * surgical history and the immunization record.
+ * questions for the visit, the surgical history and the immunization record.
  *
  * The wearable picks (v1.44) are the four a general visit reads: sleep
  * duration, SDNN and RMSSD as two labelled rows, steps and the per-sport
@@ -58,6 +58,9 @@ export const STANDARD_TEMPLATE_LEAVES: readonly ReportLeafId[] = [
   // The seizure diary rides its opt-in module: on the template, absent from
   // the report of every record that never turned the diary on.
   "SEIZURES",
+  // The questions for the visit the report is made for; absent from every
+  // report that is not made for one.
+  "VISIT_QUESTIONS",
   "SURGICAL_HISTORY",
   "IMMUNIZATIONS",
   "IMAGING_EXAMS",

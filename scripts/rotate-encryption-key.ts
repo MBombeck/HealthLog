@@ -906,6 +906,14 @@ async function main() {
   results.push(
     await rotateBytesColumn("Encounter", "bodySiteEncrypted", prisma.encounter),
   );
+  // What the person wants to ask at a visit.
+  results.push(
+    await rotateBytesColumn(
+      "EncounterQuestion",
+      "textEncrypted",
+      prisma.encounterQuestion,
+    ),
+  );
   // A treatment series' title and note.
   results.push(
     await rotateBytesColumn(

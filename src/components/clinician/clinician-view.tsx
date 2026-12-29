@@ -10,10 +10,10 @@
  * the picker a person ticked, the page their doctor opens and the file that
  * doctor files all describe the record in the same sequence: the emergency
  * sheet first (it is page one of the PDF for the same reason) → personal
- * details → the measurement groups → glucose → lab values → medications,
- * GLP-1, the noted side effects and the dose log → conditions, visits,
- * immunizations, allergies → family history, health profile, mood, cycle → a
- * FENCED, muted wellness card
+ * details → the questions for the visit → the measurement groups → glucose →
+ * lab values → medications, GLP-1, the noted side effects and the dose log →
+ * conditions, visits, immunizations, allergies → family history, health
+ * profile, mood, cycle → a FENCED, muted wellness card
  * carrying the load-bearing "descriptive, not a clinical assessment"
  * disclaimer → the attached documents.
  *
@@ -69,14 +69,14 @@ import {
 import {
   AllergiesSection,
   AnamnesisSection,
+  BmiSection,
   GlucoseSection,
   MeasurementGroups,
   MedicationsSection,
-  Section,
-  StatRow,
   WellnessSection,
   makeLeafScope,
 } from "./report-sections";
+import { VisitQuestionsSection } from "./visit-questions-section";
 
 type Translate = (
   key: string,
@@ -221,6 +221,13 @@ export function ClinicianView({
               fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />
 
+            <VisitQuestionsSection
+              t={t}
+              report={report}
+              scope={scope}
+              fmtDate={fmtDate}
+            />
+
             {/* ── measurements ─────────────────────────────────────── */}
             <MeasurementGroups
               t={t}
@@ -228,19 +235,7 @@ export function ClinicianView({
               scope={scope}
               fmtDigits={fmt.number}
             />
-            {report.bmi !== null &&
-            report.bmi !== undefined &&
-            scope.admits("BODY_MASS_INDEX") ? (
-              <Section
-                title={t("clinicianView.bmiSection")}
-                leaves={["BODY_MASS_INDEX"]}
-              >
-                <StatRow
-                  label={t("clinicianView.bmi")}
-                  value={fmtNum(report.bmi)}
-                />
-              </Section>
-            ) : null}
+            <BmiSection t={t} report={report} scope={scope} fmtNum={fmtNum} />
 
             <WorkoutsSection
               t={t}

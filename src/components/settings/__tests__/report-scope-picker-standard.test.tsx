@@ -38,6 +38,7 @@ const noRecords = {
   illness: false,
   seizures: false,
   visits: false,
+  visitQuestions: false,
   surgeries: false,
   immunizations: false,
   familyHistory: false,
