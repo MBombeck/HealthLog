@@ -7,7 +7,6 @@ import {
 } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
-import { isApiGloballyEnabled } from "@/lib/app-settings";
 import { parseJsonBody } from "@/lib/api/body";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { updateMeasurementTokenSchema } from "@/lib/validations/tokens";
@@ -20,19 +19,14 @@ type RouteParams = { params: Promise<{ id: string }> };
 /**
  * Revoke an API token.
  *
- * Still gated on the instance-wide API switch, where the sibling LIST is not.
- * The reasoning for the split lives in `../route.ts`: the list answers which
- * credentials exist on the caller's own account and is never the unsafe half,
- * while this one mutates the token surface the operator has switched off.
+ * Not gated on the instance-wide API switch: a token still signs in while the
+ * switch is off, so its owner can still end it. A revoke asks only whose row
+ * it is.
  */
 export const DELETE = apiHandler(
   async (_request: Request, { params }: RouteParams) => {
     const { user } = await requireSelfAuth();
     annotate({ action: { name: "tokens.revoke" } });
-
-    if (!(await isApiGloballyEnabled())) {
-      return apiError("API is globally disabled", 403);
-    }
 
     const { id } = await params;
     const token = await prisma.apiToken.findUnique({ where: { id } });

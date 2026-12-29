@@ -12,8 +12,8 @@
  *
  * Listing and revoking stay so existing tokens remain visible and revocable.
  *
- * The list is NOT gated on the instance-wide API switch, and the revoke is.
- * The asymmetry is deliberate, and rests on what the switch actually does:
+ * Neither is gated on the instance-wide API switch, for what the switch
+ * actually does:
  * `AppSettings.apiGlobal` gates the surfaces a token is FOR — external
  * medication ingest, the MCP bridge — and not the token's ability to
  * authenticate. Nothing on the `requireAuth` path consults it. So a token
@@ -21,11 +21,8 @@
  * while it is off, and refusing the list hid exactly the credentials their
  * owner most needed to see. Answering "which credentials exist on your own
  * account" is never the unsafe half of this surface: it discloses no token
- * material, and it is how a person finds the row to kill.
- *
- * The revoke keeps the gate as the surface stands. Whether the switch should
- * also stop an owner killing a live token is a question about what the switch
- * means, not a property of the read, so it is left where it was.
+ * material, and it is how a person finds the row to kill, which the switch
+ * does not stop either.
  */
 import { prisma } from "@/lib/db";
 import { apiHandler, requireSelfAuth } from "@/lib/api-handler";

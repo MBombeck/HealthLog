@@ -5,8 +5,8 @@
  * `completed_on + deletion_seconds`, and the admin status reads failures from
  * there over a 72-hour window (`job-failures.ts`). A volume queue kept for
  * less than that window plus a day would let its failures vanish before they
- * were shown, so the floor is pinned here, the list stays the four queues
- * that were decided on, and the registrar applies the value on create and on
+ * were shown, so the floor is pinned here, a queue whose schedule fires every few
+ * minutes gets it on its own, and the registrar applies the value on create and on
  * every boot.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -40,10 +40,9 @@ describe("volume queue retention", () => {
     }
   });
 
-  it("covers exactly the four volume queues", () => {
+  it("names only the volume queues no schedule gives away", () => {
     expect(Object.keys(VOLUME_QUEUE_DELETE_AFTER_SECONDS).sort()).toEqual([
       "__pgboss__send-it",
-      "host-metric-sample",
       "insight-status-generate",
       "rollup-recompute",
     ]);
@@ -57,11 +56,18 @@ describe("volume queue retention", () => {
     };
     await createAndSchedule(
       boss as never,
-      ["host-metric-sample", "some-other-queue"],
-      [["host-metric-sample", "*/5 * * * *"]],
+      ["host-metric-sample", "every-minute", "some-other-queue"],
+      [
+        ["host-metric-sample", "*/5 * * * *"],
+        ["every-minute", "* * * * *"],
+        ["some-other-queue", "*/15 * * * *"],
+      ],
     );
     expect(boss.createQueue).toHaveBeenCalledWith("host-metric-sample", {
       notify: true,
+      deleteAfterSeconds: QUEUE_RETENTION_FLOOR_SECONDS,
+    });
+    expect(boss.updateQueue).toHaveBeenCalledWith("every-minute", {
       deleteAfterSeconds: QUEUE_RETENTION_FLOOR_SECONDS,
     });
     expect(boss.createQueue).toHaveBeenCalledWith("some-other-queue", {

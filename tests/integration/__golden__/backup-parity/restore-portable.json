@@ -320,7 +320,6 @@
       "details": {
         "backupId": "<id:2>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "snapshotExportedAt": "2026-08-01T00:00:00.000Z",
         "restoreInstanceSettings": false
       }
@@ -331,7 +330,6 @@
       "details": {
         "backupId": "<id:2>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": false,
         "preRestoreCopyId": "<id:3>",
         "cleared": {

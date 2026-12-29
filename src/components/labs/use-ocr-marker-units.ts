@@ -13,6 +13,8 @@ import { useCallback, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import type { Locale } from "@/lib/i18n/config";
+import { useTranslations } from "@/lib/i18n/context";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import { normaliseLabUnit, sameLabUnit } from "@/lib/labs/unit-normalise";
 import { queryKeys } from "@/lib/query-keys";
@@ -70,10 +72,11 @@ export function withDraft(
 /** The units each marker gains from the valid drafts. */
 export function pendingUnits(
   drafts: FactorDrafts,
+  locale: Locale,
 ): Map<string, MarkerUnitFactor[]> {
   const out = new Map<string, MarkerUnitFactor[]>();
   for (const draft of drafts.values()) {
-    const factor = parseMarkerFactor(draft.raw);
+    const factor = parseMarkerFactor(draft.raw, locale);
     if (factor === null) continue;
     const list = out.get(draft.biomarkerId) ?? [];
     list.push({ unit: draft.unit, factor });
@@ -161,9 +164,10 @@ export function confirmSameUnit(
 }
 
 export function useOcrMarkerUnits() {
+  const { locale } = useTranslations();
   const queryClient = useQueryClient();
   const [drafts, setDrafts] = useState<FactorDrafts>(() => new Map());
-  const pending = useMemo(() => pendingUnits(drafts), [drafts]);
+  const pending = useMemo(() => pendingUnits(drafts, locale), [drafts, locale]);
 
   const setDraft = useCallback(
     (biomarkerId: string, unit: string, raw: string) =>

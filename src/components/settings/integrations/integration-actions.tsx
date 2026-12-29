@@ -20,11 +20,7 @@ import {
 import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
-import {
-  invalidateKeys,
-  measurementDependentKeys,
-  queryKeys,
-} from "@/lib/query-keys";
+import { invalidateAfterBulkWrite, queryKeys } from "@/lib/query-keys";
 
 import {
   readSyncOutcome,
@@ -92,7 +88,7 @@ export function useStandardSync({
               : t(`${i18nPrefix}SyncResult`, { count: result.imported }),
           ),
         });
-        void invalidateKeys(queryClient, measurementDependentKeys);
+        void invalidateAfterBulkWrite(queryClient);
         if (statusQueryKey) {
           queryClient.invalidateQueries({ queryKey: statusQueryKey });
         }

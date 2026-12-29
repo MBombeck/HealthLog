@@ -7,6 +7,7 @@
 import type { Pool, PoolClient } from "pg";
 
 import { trackBackgroundTask } from "@/lib/logging/background-tasks";
+import { describeError } from "@/lib/logging/describe-error";
 
 /**
  * Whether the app may send the libpq `options` startup parameter at all.
@@ -68,7 +69,10 @@ export function pinTimeZoneOnConnect(pool: Pool): void {
       client.query(SET_SESSION_TIME_ZONE).catch((err: unknown) => {
         // The boot check reports a session that is not in UTC; this names
         // the cause when the statement itself failed.
-        console.error("[db] Could not pin the session time zone:", err);
+        console.error(
+          "[db] Could not pin the session time zone:",
+          describeError(err),
+        );
       }),
     );
   });

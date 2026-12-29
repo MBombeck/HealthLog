@@ -13,8 +13,9 @@
  * rate, one per day for totals, overlapping sessions by the app ranking)
  * needs Health Connect's priority list, which the live API does not expose.
  * The phone sends day totals already deduplicated by Health Connect
- * (`aggregateGroupByPeriod`), and the rest is left to the read-time source
- * ladder.
+ * (`aggregateGroupByPeriod`), one workout from two apps is one workout on the
+ * read (`pick-canonical-workout-rows.ts`), and the rest is left to the
+ * read-time source ladder.
  */
 import { HC_INSTANT_RECORD_TABLES } from "@/lib/validations/health-connect-sync";
 import type {

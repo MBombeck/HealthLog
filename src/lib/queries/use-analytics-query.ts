@@ -5,7 +5,10 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
-import { DASHBOARD_REFETCH_INTERVAL_MS } from "@/lib/queries/refetch-interval";
+import {
+  DASHBOARD_REFETCH_INTERVAL_MS,
+  refetchIfInvalidated,
+} from "@/lib/queries/refetch-interval";
 import type { DataSummary } from "@/lib/analytics/trends";
 import type { GlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
 
@@ -25,8 +28,8 @@ import type { GlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
  *   - centralises the queryKey via `queryKeys.analytics(slice)`,
  *   - sets `staleTime: 60_000` so a route swing within a minute is a
  *     free cache hit,
- *   - sets `refetchOnMount: false` + `refetchOnWindowFocus: false` so
- *     route transitions never trigger a refetch storm,
+ *   - refetches on mount only what a write marked stale, and never on
+ *     window focus, so route transitions trigger no refetch storm,
  *   - sets `refetchInterval: 120_000` + `refetchIntervalInBackground:
  *     false` so an open page (dashboard tile-strip, Insights charts)
  *     picks up freshly-synced Withings / HealthKit readings without a
@@ -138,7 +141,7 @@ export function useAnalyticsQuery(
     queryFn: () => fetchAnalytics(slice),
     enabled,
     staleTime: 60_000,
-    refetchOnMount: false,
+    refetchOnMount: refetchIfInvalidated,
     refetchOnWindowFocus: false,
     refetchInterval: DASHBOARD_REFETCH_INTERVAL_MS,
     refetchIntervalInBackground: false,

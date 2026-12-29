@@ -224,6 +224,41 @@ describe("dispatchNotification — client-managed APNs suppression", () => {
     );
   });
 
+  it.each([
+    "CYCLE_PERIOD_SOON",
+    "CYCLE_PERIOD_CONFIRM",
+    "CYCLE_FERTILE_SOON",
+  ] as const)(
+    "suppresses the APNs leg of %s alone on the cycle flag",
+    async (eventType) => {
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({
+        notificationPrefs: { cycle: { clientManaged: true } },
+      } as Partial<UserRow> as UserRow);
+      vi.mocked(prisma.notificationChannel.findMany).mockResolvedValue(
+        ["APNS", "TELEGRAM"].map((type) => ({
+          id: type,
+          userId: "u-1",
+          type,
+          enabled: true,
+          config: "{}",
+          nextRetryAt: null,
+          preferences: [{ eventType, enabled: true }],
+        })) as unknown as ChannelRows,
+      );
+
+      await dispatchNotification({
+        eventType,
+        userId: "u-1",
+        title: "t",
+        message: "m",
+        metadata: { localDate: "2026-06-15" },
+      });
+
+      expect(sendViaApnsMock).not.toHaveBeenCalled();
+      expect(sendViaTelegramMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("sends over APNs when the flag is unset", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({
       notificationPrefs: null,
@@ -256,6 +291,9 @@ describe("dispatchNotification — client-managed APNs suppression", () => {
 /** The columns the dispatcher selects off these rows. */
 type DeviceRows = Awaited<ReturnType<typeof prisma.device.findMany>>;
 type UserRow = Awaited<ReturnType<typeof prisma.user.findUnique>>;
+type ChannelRows = Awaited<
+  ReturnType<typeof prisma.notificationChannel.findMany>
+>;
 
 describe("deviceDeliversLocally — #179", () => {
   const now = new Date("2026-06-15T08:00:00Z");

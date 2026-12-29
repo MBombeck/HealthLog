@@ -59,7 +59,6 @@ export const GET = apiHandler(
         ...STORED_BACKUP_SELECT,
         type: true,
         createdAt: true,
-        user: { select: { id: true, username: true } },
       },
     });
 
@@ -143,7 +142,6 @@ export const GET = apiHandler(
       details: {
         backupId: id,
         ownerId: backup.userId,
-        ownerUsername: backup.user.username,
         type: backup.type,
         sizeBytes: streamed.bytes,
       },

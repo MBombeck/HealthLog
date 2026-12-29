@@ -14,6 +14,7 @@ import type { AiJobFailureCode } from "@/lib/ai/job-failure/types";
 
 import type { TurnEmitter } from "./types";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { describeError } from "@/lib/logging/describe-error";
 
 /** The suffix of a `coach.provider.*` code. */
 export type CoachProviderCode =
@@ -101,7 +102,7 @@ async function reportCoachStreamDefect(err: unknown): Promise<void> {
   const e =
     err instanceof Error ? err : new Error("Unknown coach stream error");
   const message = redactSecrets(`[insights.coach.stream] ${e.message}`);
-  console.error("[coach-stream]", message, e);
+  console.error("[coach-stream]", message, describeError(e));
   try {
     const [{ getGlitchtipSettings }, { sendGlitchtipEvent }] =
       await Promise.all([

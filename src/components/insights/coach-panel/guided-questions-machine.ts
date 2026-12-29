@@ -2,7 +2,7 @@
  * v1.16.5 — guided clarifying-questions flow, the V2 of the v1.16.0
  * composer chips.
  *
- * After the user saves Settings → AI → "About me", up to 3 pending
+ * After the user saves "About me" in the health profile, up to 3 pending
  * clarifying questions live encrypted on the profile
  * (`/api/coach/about-me/questions`). V1 surfaced them as loose chips
  * the user had to pick apart; V2 walks them one at a time inside the

@@ -40,7 +40,6 @@ export const ALL_IN_RANGE_KEYS = [
   "daily.lead.vitalInRange",
   "daily.todayFact.vitals.allIn",
   "daily.line.allClear",
-  "insights.derived.coincident.allClear",
 ] as const;
 
 /** The Health score fields the flag is read from (digest or snapshot). */

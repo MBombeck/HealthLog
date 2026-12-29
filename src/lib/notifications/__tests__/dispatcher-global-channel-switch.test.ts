@@ -132,6 +132,7 @@ describe.each(["TELEGRAM", "NTFY", "WEB_PUSH"] as const)(
         dispatched: false,
         channelsAttempted: 0,
         channelsSucceeded: 0,
+        channelsResting: 0,
       });
       expect(prisma.pushAttempt.create).toHaveBeenCalledTimes(1);
       expect(

@@ -98,6 +98,8 @@ function DataResetCard() {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ confirm: "DELETE" }),
+            // Erasing a long record takes as long as it takes.
+            signal: null,
           }),
         ),
       );
@@ -242,6 +244,7 @@ function AccountDeleteCard() {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ confirm: "DELETE_ACCOUNT" }),
+            signal: null,
           }),
         ),
       );

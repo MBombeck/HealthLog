@@ -106,6 +106,18 @@ describe("GET /api/whoop/callback custom-scheme redirect", () => {
     connUpsert.mockResolvedValue({} as never);
   });
 
+  it("refuses a state with more bytes than letters like any other wrong one", async () => {
+    const req = {
+      ...makeReq("nonce-abc"),
+      url: "https://app.example/api/whoop/callback?code=auth-code&state=nonce-ab%C3%A4",
+    } as unknown as NextRequest;
+    const res = await GET(req);
+    expect(res.headers.get("location")).toBe(
+      "https://app.example/settings/integrations?whoop=error&reason=csrf1",
+    );
+    expect(stateDelete).not.toHaveBeenCalled();
+  });
+
   it("redirects to the native custom scheme on success when returnScheme is set", async () => {
     stateDelete.mockResolvedValue({
       userId: "ticket-user",

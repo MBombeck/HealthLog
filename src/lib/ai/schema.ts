@@ -508,21 +508,3 @@ export const aiInsightResponseSchema = z
   .passthrough();
 
 export type AIInsightResponse = z.infer<typeof aiInsightResponseSchema>;
-
-/**
- * The strict-contract ENFORCEMENT that used to live here is gone: an
- * `InsightSchemaError` class no caller threw, a `findUncitedRecommendations`
- * cross-check (every recommendation's `metricSource` must appear in
- * `citations[]`) and a `findRecommendationsMissingRationale` legacy-payload
- * detector. All three existed only for `generateInsight()`, whose sole caller
- * `runWithFallback()` had no production caller — so none of them ever ran.
- *
- * The schema above stays because it is not a guard: it is the shape the
- * corrective retry prompt (`retry-correction.ts`) describes to the model, and
- * it is the reference definition for the strict payload. NOTE the live
- * comprehensive path validates against the looser `insightResultSchema` in
- * `types.ts`, which has no `citations[]` and treats `metricSource` as
- * optional — so the retry prompt asks for a stricter shape than the live
- * validator requires. That mismatch predates this cleanup and is left alone
- * deliberately; changing the retry prompt changes model output.
- */

@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   SHARED_RECORD_DOMAIN_ROUTE_FAMILIES,
+  isRecordHrefOpen,
+  isSharedRecordPathOpen,
   resolveSharedRecordNavigation,
 } from "@/lib/navigation/shared-record";
 import { SHARE_DOMAINS } from "@/lib/sharing/scope";
 import {
+  NAV_DESTINATIONS,
   isDestinationInSharedRecord,
   visibleNavDestinations,
 } from "@/components/layout/nav-model";
@@ -28,7 +31,8 @@ describe("shared-record navigation", () => {
   it("offers a scoped grant only its matching doorway", () => {
     const navigation = resolveSharedRecordNavigation(["labs"]);
 
-    expect(navigation.destinationHrefs).toEqual(["/labs"]);
+    // Imaging exams answer to the labs grant; the lab list stays the landing.
+    expect(navigation.destinationHrefs).toEqual(["/labs", "/imaging"]);
     expect(navigation.allowsPath("/labs/panel/7")).toBe(true);
     expect(navigation.allowsPath("/medications")).toBe(false);
 
@@ -36,7 +40,7 @@ describe("shared-record navigation", () => {
       visibleNavDestinations(undefined, true, true, ["labs"]).map(
         (destination) => destination.href,
       ),
-    ).toEqual(["/labs"]);
+    ).toEqual(["/labs", "/imaging"]);
     expect(isDestinationInSharedRecord("/labs/panel/7", ["labs"])).toBe(true);
     expect(isDestinationInSharedRecord("/medications", ["labs"])).toBe(false);
   });
@@ -109,15 +113,15 @@ describe("shared-record navigation", () => {
       visibleNavDestinations({}, true, true, [...scope]).map(
         (destination) => destination.href,
       ),
-    ).toEqual(["/medications", "/labs"]);
+    ).toEqual(["/medications", "/labs", "/imaging"]);
 
-    // The record tracks medications and not labs. Both are in scope; one door
-    // is offered.
+    // The record tracks medications and not labs. Both are in scope; the labs
+    // door is gone, and imaging, a module of its own, keeps its door.
     expect(
       visibleNavDestinations({ labs: false }, true, true, [...scope]).map(
         (destination) => destination.href,
       ),
-    ).toEqual(["/medications"]);
+    ).toEqual(["/medications", "/imaging"]);
 
     // And the scope still binds: a module the record tracks is not a door the
     // grant opens.
@@ -126,6 +130,47 @@ describe("shared-record navigation", () => {
         (destination) => destination.href,
       ),
     ).toEqual(["/medications"]);
+  });
+
+  it("opens every destination it marks as part of a shared record", () => {
+    // A destination the menu offers inside a shared record, and the API serves
+    // there, opens for somebody who was given the whole record to read.
+    const viewer = {
+      inSharedRecord: true,
+      recordKind: "shared",
+      level: "read",
+      sections: null,
+    } as const;
+    const offered = NAV_DESTINATIONS.filter((d) => d.sharedRecord);
+    expect(offered.length).toBeGreaterThan(8);
+    expect(
+      offered
+        .map((d) => d.href)
+        .filter((href) => !isSharedRecordPathOpen(href, viewer)),
+    ).toEqual([]);
+  });
+
+  it("keeps the record's Settings pages open and every other one closed", () => {
+    const viewer = {
+      inSharedRecord: true,
+      recordKind: "shared",
+      level: "manage",
+      sections: null,
+    } as const;
+    expect(isRecordHrefOpen("/settings/anamnesis#allergies", viewer)).toBe(
+      true,
+    );
+    expect(
+      isRecordHrefOpen("/settings/health-record?reportFrom=2026-01-01", viewer),
+    ).toBe(true);
+    expect(isRecordHrefOpen("/settings/security", viewer)).toBe(false);
+    expect(isRecordHrefOpen("/insights#ecg", viewer)).toBe(false);
+    expect(
+      isRecordHrefOpen("/insights#ecg", { ...viewer, recordKind: "managed" }),
+    ).toBe(true);
+    expect(
+      isRecordHrefOpen("/insights", { ...viewer, inSharedRecord: false }),
+    ).toBe(true);
   });
 
   it("keeps whole-record navigation distinct from an all-sections scope", () => {

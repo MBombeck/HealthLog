@@ -1,5 +1,6 @@
 "use client";
 
+import { useOpenHref } from "@/hooks/use-open-href";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import Link from "next/link";
 import { useState } from "react";
@@ -347,6 +348,7 @@ export function DayRunning({
   date: DateKey;
 }) {
   const { t, locale } = useTranslations();
+  const openHref = useOpenHref();
   if (items.length === 0) return null;
   const viewedYear = date.slice(0, 4);
   const intlLocale = resolveIntlLocale(locale);
@@ -368,6 +370,7 @@ export function DayRunning({
           const name = doseInName
             ? `${title} ${formatDose(item.sub, t, locale)}`
             : title;
+          const href = openHref(item.href && webHref(item.href));
           const chip =
             cycleLine === null && item.sub !== null && !doseInName
               ? dayMeta(item.kind, item.sub, t)
@@ -408,7 +411,7 @@ export function DayRunning({
                   </span>
                 ) : null}
               </span>
-              {item.href ? (
+              {href ? (
                 <ChevronRight
                   className="text-muted-foreground size-4 shrink-0"
                   aria-hidden="true"
@@ -418,9 +421,9 @@ export function DayRunning({
           );
           return (
             <li key={`${item.kind}-${item.id}`}>
-              {item.href ? (
+              {href ? (
                 <Link
-                  href={webHref(item.href)}
+                  href={href}
                   data-slot="day-running-item"
                   className="hover:bg-muted/60 focus-visible:ring-ring/50 -mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
                 >
@@ -488,7 +491,7 @@ function ValueTile({
   const lead = tile.values[0];
   // Like a score tile, a value tile leads to its metric's page; a kind
   // without a page of its own stays a plain tile.
-  const href = metricHref(tile.key);
+  const href = useOpenHref()(metricHref(tile.key));
   const body = (
     <>
       <span className="text-muted-foreground truncate text-xs">
@@ -649,6 +652,7 @@ const DOSE_META_EVENT_KINDS: ReadonlySet<DayEventKind> = new Set(["intake"]);
 
 export function DayEvents({ events }: { events: readonly DayEvent[] }) {
   const { t, locale } = useTranslations();
+  const openHref = useOpenHref();
   const fmt = useFormatters();
   if (events.length === 0) return null;
   return (
@@ -657,6 +661,7 @@ export function DayEvents({ events }: { events: readonly DayEvent[] }) {
       <ul className="divide-border divide-y">
         {events.map((event) => {
           const Icon = EVENT_ICON[event.kind];
+          const href = openHref(event.href && webHref(event.href));
           const doseInName =
             !!event.meta && DOSE_META_EVENT_KINDS.has(event.kind);
           const meal =
@@ -681,7 +686,7 @@ export function DayEvents({ events }: { events: readonly DayEvent[] }) {
                 // The time column fits "08:10 AM" and "오전 08:10" on one
                 // line; the time itself never wraps.
                 "relative grid grid-cols-[3.75rem_1.25rem_minmax(0,1fr)_1rem] items-start gap-x-2.5 py-2.5",
-                event.href && "hover:bg-muted/40 rounded-md",
+                href && "hover:bg-muted/40 rounded-md",
               )}
             >
               <span
@@ -695,11 +700,11 @@ export function DayEvents({ events }: { events: readonly DayEvent[] }) {
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                {event.href ? (
+                {href ? (
                   // The whole row is the target; the title carries the link
                   // so the document chips below stay their own targets.
                   <Link
-                    href={webHref(event.href)}
+                    href={href}
                     data-slot="day-event-link"
                     className="focus-visible:ring-ring/50 block text-sm leading-5 font-medium after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-[3px] focus-visible:after:ring-inherit"
                   >
@@ -746,7 +751,7 @@ export function DayEvents({ events }: { events: readonly DayEvent[] }) {
                   </ul>
                 ) : null}
               </div>
-              {event.href ? (
+              {href ? (
                 <ChevronRight
                   className="text-muted-foreground mt-0.5 size-4"
                   aria-hidden="true"

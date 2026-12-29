@@ -198,7 +198,7 @@ export function OcrReviewDialog({
    */
   consentRequired?: boolean;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const pickerId = useId();
   const [stage, setStage] = useState<Stage>("pick");
   const [rows, setRows] = useState<OcrReviewRow[]>([]);
@@ -490,7 +490,7 @@ export function OcrReviewDialog({
                   row.unit ?? "",
                   raw,
                 );
-                if (parseMarkerFactor(raw) !== null) {
+                if (parseMarkerFactor(raw, locale) !== null) {
                   setRows((prev) => confirmSameUnit(prev, row));
                 }
               }}

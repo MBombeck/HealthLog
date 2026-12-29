@@ -71,7 +71,7 @@ beforeEach(() => {
   findUnique.mockResolvedValue({ userId: "user-1" });
   bossSend.mockResolvedValue("job-id");
   findMany.mockResolvedValue([]);
-  afterMutation.mockResolvedValue(undefined);
+  afterMutation.mockResolvedValue({ rollupFailed: false });
 });
 
 describe("processWhoopNotification — fetch-by-id enqueue", () => {

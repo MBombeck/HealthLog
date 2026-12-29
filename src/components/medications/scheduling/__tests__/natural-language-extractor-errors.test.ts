@@ -47,7 +47,7 @@ describe("classifyExtractFailure", () => {
     ).toEqual({ kind: "provider", code: "provider_timeout" });
     expect(
       classifyExtractFailure(503, envelope("ai.failure.not_a_code")).kind,
-    ).toBe("noProvider");
+    ).toBe("network");
   });
 
   it("keeps the dialog's own rate-limit wording for a rate-limited chain", () => {
@@ -56,8 +56,11 @@ describe("classifyExtractFailure", () => {
     ).toBe("rateLimit");
   });
 
-  it("keeps a bare 503 as no provider and anything else as a network failure", () => {
-    expect(classifyExtractFailure(503, null).kind).toBe("noProvider");
+  // A provider that is set up and failed is not a missing one: the person was
+  // sent to connect what they had connected.
+  it("reads a 503 without the code as a provider that did not answer", () => {
+    expect(classifyExtractFailure(503, null).kind).toBe("network");
+    expect(classifyExtractFailure(503, envelope()).kind).toBe("network");
     expect(classifyExtractFailure(500, envelope()).kind).toBe("network");
   });
 });

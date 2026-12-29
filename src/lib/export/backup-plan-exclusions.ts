@@ -123,7 +123,7 @@ export const NOT_IN_BACKUP_MODELS: Readonly<Record<string, string>> = {
   MedicationIntakeReplacedOutcome:
     "Keys of dose writes whose outcome somebody replaced, and the skip an undo may put back. It only answers requests already on their way (`src/lib/medications/scheduling/replaced-outcome.ts`); the dose itself, with what it holds now, is in the backup. After a restore a request sent before the backup and repeated later is judged as a new one, as with `IdempotencyKey`.",
   MedicationIntakeImportJob:
-    "A job record pointing at an uploaded dose-history file that is not carried in the backup, so restoring the job would resurrect a task with nothing to work on.",
+    "A dose import in progress or its counts afterwards. The doses it wrote are in the backup themselves; restoring the job would run a finished import again.",
   TelegramPromptContext:
     "Records which reminder a Telegram reply refers to, keyed by a message id in one chat on one bot. Meaningless against any other chat, and the conversation it belongs to is not carried either.",
 

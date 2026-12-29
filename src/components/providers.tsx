@@ -15,7 +15,8 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider, useTheme } from "@/components/theme-provider";
-import { confirmsSaved } from "@/lib/api/mutation-feedback";
+import { localizedApiError } from "@/lib/api/localized-error";
+import { confirmsSaved, toastsError } from "@/lib/api/mutation-feedback";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { KeyboardInsetBridge } from "@/components/keyboard-inset-bridge";
 import { VersionPoller } from "@/components/version-poller";
@@ -42,16 +43,11 @@ import {
   getRecordScope,
   subscribeToRecordScope,
 } from "@/lib/query-keys/record-scope";
-import {
-  restorePersistedQueryCache,
-  startPersistingQueryCache,
-} from "@/lib/pwa/query-persister";
+import { deleteOldDashboardCopy } from "@/lib/pwa/session-caches";
 import {
   createAppQueryClient,
   subscribeToMeaningfulVisibilityRefresh,
 } from "@/lib/pwa/query-client-options";
-
-const SHELL_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "";
 
 // ── Dashboard snapshot preloader ─────────────────────
 //
@@ -172,37 +168,6 @@ function QueryVisibilityRefreshBridge() {
   return null;
 }
 
-// ── Dashboard snapshot persistence ───────────────────
-//
-// Fill the dashboard reads from the IndexedDB snapshot as a warm start, then
-// debounce-persist them back. The restore waits for `/api/auth/me`: the
-// snapshot belongs to one account, and only a known account can be compared
-// with its owner. Build-version + age gated; cleared at every session end.
-function QueryPersistenceBridge() {
-  const queryClient = useQueryClient();
-  const transition = useRecordSessionTransition();
-  const userId = useAuth().user?.id ?? null;
-  useEffect(() => {
-    if (transition.phase !== "ready" || userId === null) return;
-    let stop: (() => void) | undefined;
-    let cancelled = false;
-    void restorePersistedQueryCache(
-      queryClient,
-      SHELL_VERSION,
-      () => !cancelled,
-    ).finally(() => {
-      if (!cancelled) {
-        stop = startPersistingQueryCache(queryClient, SHELL_VERSION);
-      }
-    });
-    return () => {
-      cancelled = true;
-      stop?.();
-    };
-  }, [queryClient, transition.phase, userId]);
-  return null;
-}
-
 /**
  * Clear tab-local reads immediately whenever the browser-wide transition
  * store enters its hold. The AuthShell consumes the same store synchronously,
@@ -238,7 +203,7 @@ function RecordSessionTransitionBridge() {
   return null;
 }
 
-// ── Offline mutation backstop ────────────────────────
+// ── Failed mutations ─────────────────────────────────
 
 /**
  * F-OFF-1 backstop. With mutations in `always` network mode an offline write
@@ -248,22 +213,24 @@ function RecordSessionTransitionBridge() {
  * de-duplicated toast whenever a mutation errors while the browser is offline,
  * so a write can never vanish silently. Gated on `navigator.onLine === false`
  * so a normal server-side error (which the form already surfaces) is never
- * double-toasted.
+ * double-toasted. A mutation whose call sites show nothing declares
+ * `TOASTS_ERROR`, and its refusal is said here.
  */
-function OfflineMutationToaster() {
+export function FailedMutationToaster() {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
   useEffect(() => {
     const cache = queryClient.getMutationCache();
     const unsubscribe = cache.subscribe((event) => {
-      if (
-        event.type === "updated" &&
-        event.action.type === "error" &&
-        typeof navigator !== "undefined" &&
-        navigator.onLine === false
-      ) {
+      if (event.type !== "updated" || event.action.type !== "error") return;
+      const { error } = event.action;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
         showErrorToast(t("offlineBanner.saveFailed"), {
           id: "offline-mutation-failed",
+        });
+      } else if (toastsError(event.mutation.options.meta)) {
+        showErrorToast(localizedApiError(error, t, "coach.plans.failed"), {
+          cause: error,
         });
       }
     });
@@ -352,16 +319,16 @@ export function Providers({
   // On the server this client lives for one render; `createAppQueryClient`
   // keeps its entries from holding that render past the response.
   const [queryClient] = useState(createAppQueryClient);
+  useEffect(deleteOldDashboardCopy, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <I18nProvider initialLocale={initialLocale}>
-          <QueryPersistenceBridge />
           <RecordSessionTransitionBridge />
           <QueryVisibilityRefreshBridge />
           <DashboardSnapshotPreloader />
-          <OfflineMutationToaster />
+          <FailedMutationToaster />
           <MutationSavedToaster />
           {/* v1.36.0 — a grant that ends while a browser is inside the record
               leaves the session stamped and every read refused. One cache

@@ -73,10 +73,10 @@ function blankStrings(source: string): string {
   );
 }
 
-/** The text between the parentheses of every `annotate(` call. */
-function annotateArguments(source: string): string[] {
+/** The text between the parentheses of every `annotate(` (or `callee(`) call. */
+function annotateArguments(source: string, callee = "annotate"): string[] {
   const out: string[] = [];
-  const opener = /\bannotate\s*\(/g;
+  const opener = new RegExp(`\\b${callee}\\s*\\(`, "g");
   let match: RegExpExecArray | null;
   while ((match = opener.exec(source)) !== null) {
     let depth = 1;
@@ -122,10 +122,13 @@ describe("reproductive state in wide events", () => {
   });
 });
 
-/** The text between the braces of a literal `meta: { ... }` in `args`. */
+/**
+ * The text between the braces of a literal `meta: { ... }` in `args`, both
+ * branches of a `meta: cond ? { ... } : { ... }` included.
+ */
 function metaObjects(args: string): string[] {
   const out: string[] = [];
-  const opener = /\bmeta\s*:\s*\{/g;
+  const opener = /\bmeta\s*:\s*(?:[\w.!]+\s*\?\s*)?\{|\}\s*:\s*\{/g;
   let match: RegExpExecArray | null;
   while ((match = opener.exec(args)) !== null) {
     let depth = 1;
@@ -362,5 +365,84 @@ describe("health classifications in wide events", () => {
       )
       .map((e) => `${e.file}: ${e.key}: ${e.value}`);
     expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * `addWarning` takes prose and `addMeta` a single value, so neither has a key
+ * the builder could redact by for the parts below. Read here instead: what a
+ * template puts into the line, string literals removed.
+ */
+describe("health classifications in warnings and single meta values", () => {
+  const CLASSIFIED_EXPRESSION =
+    /\b(?:classification|substance|analyte|severity|decision\.reason|adherenceRate|(?:med|medication)\.name)\b/;
+  /**
+   * A record's own words set into a log text. An error's, a function's and a
+   * browser event's `name` is code, not a record.
+   */
+  const QUOTED_NAME =
+    /\$\{\s*(?!(?:err|error|e|cause|fn|event)\??\.)[\w.?[\]]+\.(?:name|label|title|substance|analyte|medicationName|displayName)\b/;
+
+  const files = walkSourceFiles(SRC, { floor: 3000 })
+    .filter((p) => !p.startsWith("generated/") && !p.includes("__tests__"))
+    .filter((p) => !/\.test\.tsx?$/.test(p));
+  const lines = (callee: string) =>
+    files.flatMap((file) =>
+      annotateArguments(
+        stripComments(readSourceText(join(SRC, file))),
+        callee,
+      ).map((args) => ({
+        file,
+        // Of the text, only what is filled into it.
+        args: args
+          .replace(/"[^"\n]*"/g, '""')
+          .replace(/`(?:[^`\\]|\\.)*`/g, (template) =>
+            (template.match(/\$\{[^}]*\}/g) ?? []).join(" "),
+          ),
+      })),
+    );
+
+  it.each([
+    ["addWarning", 250],
+    ["addMeta", 200],
+  ])("%s carries none", (callee, floor) => {
+    const calls = lines(callee);
+    requireFloor(`${callee} calls`, calls, floor);
+    expect(
+      calls
+        .filter(({ args }) => CLASSIFIED_EXPRESSION.test(args))
+        .map(({ file, args }) => `${file}: ${args.trim()}`),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["addWarning", 250],
+    ["addMeta", 200],
+    ["annotate", 1000],
+  ])("%s quotes no record's name", (callee, floor) => {
+    const calls = lines(callee);
+    requireFloor(`${callee} calls`, calls, floor);
+    expect(
+      calls
+        // The boot steps are the server's own, not a record's.
+        .filter(({ file }) => file !== "lib/boot/boot-steps.ts")
+        .filter(({ args }) => QUOTED_NAME.test(args))
+        .map(({ file, args }) => `${file}: ${args.trim()}`),
+    ).toEqual([]);
+  });
+
+  it("would catch a planted one", () => {
+    expect(QUOTED_NAME.test("`due ${med.name}:${slot}`")).toBe(true);
+    expect(QUOTED_NAME.test("`failed: ${err.name}`")).toBe(false);
+    const planted = annotateArguments(
+      "getEvent()?.addWarning(`failed (${r.substance}): ${err}`)",
+      "addWarning",
+    );
+    expect(planted.some((args) => CLASSIFIED_EXPRESSION.test(args))).toBe(true);
+    expect(isHealthStateCodeKey("compliance7")).toBe(true);
+    expect(isHealthStateCodeKey("complianceShortDays")).toBe(false);
+    expect(
+      metaObjects("meta: payload.applicable ? { a: 1 } : { b: 2 }"),
+    ).toHaveLength(2);
   });
 });

@@ -4,15 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Upload } from "lucide-react";
 
-import {
-  cycleDependentKeys,
-  invalidateKeys,
-  labDependentKeys,
-  measurementDependentKeys,
-  queryKeys,
-  refetchInactiveDailyReads,
-  workoutDependentKeys,
-} from "@/lib/query-keys";
+import { invalidateAfterBulkWrite, queryKeys } from "@/lib/query-keys";
 import { WrittenOutcomeLine } from "@/components/outcome/written-outcome-line";
 import { classifyWrittenOutcome } from "@/lib/outcome/written-outcome";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -341,9 +333,7 @@ function appleHealthDoneMessage(
 /**
  * The job writes measurements, workouts, cycle days, lab results and ECGs
  * behind the session's back, so every read of those stays on its pre-import
- * answer until its stale time runs out. Once per finished job, evict them the
- * way a write from those surfaces does (the dose-history import card does the
- * same for medication reads).
+ * answer until its stale time runs out. Evict them once per finished job.
  */
 function useRefreshReadsAfterImport(finishedJobId: string | null): void {
   const queryClient = useQueryClient();
@@ -351,12 +341,7 @@ function useRefreshReadsAfterImport(finishedJobId: string | null): void {
   useEffect(() => {
     if (!finishedJobId || refreshedJobRef.current === finishedJobId) return;
     refreshedJobRef.current = finishedJobId;
-    void invalidateKeys(queryClient, [
-      ...measurementDependentKeys,
-      ...workoutDependentKeys,
-      ...cycleDependentKeys,
-      ...labDependentKeys,
-    ]).then(() => refetchInactiveDailyReads(queryClient));
+    void invalidateAfterBulkWrite(queryClient);
   }, [finishedJobId, queryClient]);
 }
 

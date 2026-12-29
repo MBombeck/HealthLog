@@ -392,7 +392,7 @@ describe("sendViaTelegram — tap target", () => {
         url: "https://health.example/medications",
       },
     ]);
-    expect(sent().text).toBe("m");
+    expect(sent().text).toBe("<b>t</b>\nm");
   });
 
   it("creates a keyboard with only the URL button for an event without actions", async () => {
@@ -422,7 +422,7 @@ describe("sendViaTelegram — tap target", () => {
     });
     expect(sent().replyMarkup).toBeUndefined();
     expect(sent().text).toBe(
-      'line\n\n<a href="http://nas.lan/?a=1&amp;b=2">Open &lt;app&gt;</a>',
+      '<b>t</b>\nline\n\n<a href="http://nas.lan/?a=1&amp;b=2">Open &lt;app&gt;</a>',
     );
   });
 
@@ -435,7 +435,7 @@ describe("sendViaTelegram — tap target", () => {
       tap: { path: "/", url: "https://localhost:3000/", label: "Open" },
     });
     expect(sent().replyMarkup).toBeUndefined();
-    expect(sent().text).toBe("line");
+    expect(sent().text).toBe("<b>t</b>\nline");
   });
 
   it("keeps the 1–5 mood keyboard and adds the link row to the mood reminder", async () => {
@@ -572,5 +572,41 @@ describe("sendViaTelegram — send only (Telegram cannot reach the server)", () 
 
     const opts = sendTelegramMessageMock.mock.calls[0][3];
     expect(opts.replyMarkup?.inline_keyboard?.length).toBeGreaterThan(0);
+  });
+});
+
+describe("sendViaTelegram: the text", () => {
+  beforeEach(() => {
+    sendTelegramMessageMock.mockResolvedValue({ ok: true, messageId: 3 });
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("leads with the title and reads a value as text, not as markup", async () => {
+    await sendViaTelegram(config, {
+      eventType: "SYSTEM_ALERT",
+      userId: "user-1",
+      title: "Sync failing <Withings>",
+      message: "Last error: Unexpected token '<', \"<!DOCTYPE\" & more",
+    });
+    expect(sendTelegramMessageMock.mock.calls[0][2]).toBe(
+      "<b>Sync failing &lt;Withings&gt;</b>\n" +
+        "Last error: Unexpected token '&lt;', \"&lt;!DOCTYPE\" &amp; more",
+    );
+  });
+
+  it("says a dose reminder's heading once", async () => {
+    await sendViaTelegram(config, {
+      eventType: "MEDICATION_REMINDER",
+      userId: "user-1",
+      title: "🟢 Due: A <retard>",
+      message: "🟢 Due:\nA <retard> (5 mg, 08:00)\nThe window closes soon.",
+    });
+    expect(sendTelegramMessageMock.mock.calls[0][2]).toBe(
+      "<b>🟢 Due: A &lt;retard&gt;</b>\n" +
+        "A &lt;retard&gt; (5 mg, 08:00)\nThe window closes soon.",
+    );
   });
 });

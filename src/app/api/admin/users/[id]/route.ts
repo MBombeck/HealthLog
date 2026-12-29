@@ -17,6 +17,7 @@ import { z } from "zod/v4";
 import { requestAccountDeletion } from "@/lib/account-deletion/request";
 import { lockPendingAccount } from "@/lib/account-deletion/lifecycle";
 import { LastManagedGuardianError } from "@/lib/managed-profiles/lifecycle";
+import { managedProfileRefusal } from "@/lib/admin/managed-profile-refusal";
 import { adminDeleteUserSchema } from "@/lib/validations/admin";
 import { normaliseAccountEmail } from "@/lib/validations/auth";
 import { isP2002 } from "@/lib/prisma-errors";
@@ -42,6 +43,17 @@ const updateUserSchema = z
   })
   .strict();
 
+/**
+ * Whether the change is about signing in: name, address, role, second factor.
+ * A managed profile has no sign-in, and its Guardians own its name; only its
+ * document quota is the operator's to set.
+ */
+function changesSignIn(data: z.infer<typeof updateUserSchema>): boolean {
+  return (["username", "email", "role", "mfaEnforced"] as const).some(
+    (field) => data[field] !== undefined,
+  );
+}
+
 export const PUT = apiHandler(
   async (
     request: NextRequest,
@@ -65,9 +77,12 @@ export const PUT = apiHandler(
 
     const target = await prisma.user.findUnique({
       where: { id },
-      select: { role: true },
+      select: { role: true, managedProfileAt: true },
     });
     if (!target) return apiError("User not found", 404);
+    if (target.managedProfileAt && changesSignIn(parsed.data)) {
+      return managedProfileRefusal();
+    }
 
     const demoting = parsed.data.role === "USER" && target.role === "ADMIN";
 
@@ -209,7 +224,7 @@ export const DELETE = apiHandler(
 
     const target = await prisma.user.findUnique({
       where: { id },
-      select: { role: true, username: true },
+      select: { role: true },
     });
     if (!target) return apiError("User not found", 404);
 
@@ -227,7 +242,6 @@ export const DELETE = apiHandler(
           if (state.pending) throw new DeletionRefusal("pending");
           const details = {
             targetUserId: id,
-            username: target.username,
             scheduledPurgeAt: scheduledPurgeAt?.toISOString() ?? null,
           };
           await auditLog("admin.user.delete", {

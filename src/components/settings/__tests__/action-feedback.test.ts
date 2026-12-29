@@ -86,7 +86,8 @@ const SITES: Site[] = [
     file: "src/components/measurement-reminders/vorsorge-settings.tsx",
     name: "update",
     shape: "call",
-    needsErrorToast: true,
+    // The hook declares TOASTS_ERROR; the mutation cache says it.
+    needsErrorToast: false,
   },
 ];
 

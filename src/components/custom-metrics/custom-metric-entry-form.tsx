@@ -19,14 +19,15 @@ import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
-import type { CustomMetricEntryDto } from "./types";
+import type { CustomMetricDto, CustomMetricEntryDto } from "./types";
 import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 
 interface CustomMetricEntryFormProps {
   customMetricId: string;
-  unit: string;
+  /** The metric's unit, and its display decimals: 0 makes it a count. */
+  metric: Pick<CustomMetricDto, "unit" | "decimals">;
   onSuccess?: () => void;
   onCancel?: () => void;
   footerSlot?: HTMLElement | null;
@@ -38,12 +39,12 @@ interface CustomMetricEntryFormProps {
  */
 export function CustomMetricEntryForm({
   customMetricId,
-  unit,
+  metric: { unit, decimals },
   onSuccess,
   onCancel,
   footerSlot,
 }: CustomMetricEntryFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const timeZone = useFormTimezone();
   const formId = useId();
   const queryClient = useQueryClient();
@@ -59,7 +60,7 @@ export function CustomMetricEntryForm({
     e.preventDefault();
     setError(null);
 
-    const numeric = parseDecimalEntry(value);
+    const numeric = parseDecimalEntry(value, locale, { whole: decimals === 0 });
     if (numeric === null) {
       setError(t("customMetrics.entry.valueError"));
       return;

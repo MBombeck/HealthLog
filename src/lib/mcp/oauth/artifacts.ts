@@ -23,6 +23,8 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { apiTokenHmacKey } from "@/lib/auth/hmac";
+
 /** Artifact classes, each with a stable prefix + domain-separation label. */
 export const ARTIFACT_KINDS = {
   authCode: { prefix: "hlac_", context: "mcp.oauth.auth_code.v1" },
@@ -31,18 +33,6 @@ export const ARTIFACT_KINDS = {
 } as const;
 
 export type ArtifactKind = keyof typeof ARTIFACT_KINDS;
-
-function signingKey(): string {
-  const key = process.env.API_TOKEN_HMAC_KEY;
-  if (!key || key.length < 32) {
-    // Fail closed — never sign an OAuth artifact off weak / missing key
-    // material (mirrors `hashToken`).
-    throw new Error(
-      "API_TOKEN_HMAC_KEY must be set and at least 32 characters",
-    );
-  }
-  return key;
-}
 
 function b64url(input: Buffer | string): string {
   return Buffer.from(input)
@@ -57,7 +47,7 @@ function b64urlDecode(input: string): Buffer {
 }
 
 function mac(context: string, payloadB64: string): string {
-  return createHmac("sha256", signingKey())
+  return createHmac("sha256", apiTokenHmacKey())
     .update(`${context}.${payloadB64}`)
     .digest("hex");
 }

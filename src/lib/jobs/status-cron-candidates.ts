@@ -1,5 +1,5 @@
 /**
- * User discovery for the nightly 02:00 status batch, which writes every
+ * User discovery for the nightly 01:00 status batch, which writes every
  * per-metric status card (general / blood-pressure / weight / pulse / bmi /
  * medication-compliance / mood).
  *
@@ -12,14 +12,14 @@
  * Division of nightly labour (documented here once, referenced by the
  * handlers):
  *
- *   - 02:00 status batch → users the 04:30 `insight-pregenerate` pass will
+ *   - 01:00 status batch → users the 04:30 `insight-pregenerate` pass will
  *     not reach: a comprehensive cache fresher than `PREGENERATE_STALE_MS`,
  *     so that pass skips them, while their per-status notes still age out
  *     daily and only these crons re-fill them.
  *   - 04:30 insight-pregenerate → the rest: users with a comprehensive cache
  *     older than `PREGENERATE_STALE_MS`. That pass warms every per-status
  *     note whenever `statusText` is available for the user, whatever became
- *     of the briefing, so a 02:00 generation for them would be redone two
+ *     of the briefing, so a 01:00 generation for them would be redone two
  *     hours later.
  *
  * Cheap gates, in SQL and in order (the per-user `statusText` capability
@@ -32,7 +32,7 @@
  *      else.
  *   3. The pregenerate-candidate skip described above, only while the
  *      `briefing` switch is on; when it is off the 04:30 pass no-ops, so the
- *      02:00 batch keeps covering everyone.
+ *      01:00 batch keeps covering everyone.
  */
 import { ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -63,7 +63,7 @@ export async function findStatusCronCandidates(
   if (users.length === 0) return [];
 
   // When the briefing switch is off the 04:30 pregenerate pass no-ops, so no
-  // user has a comprehensive claim and the 02:00 batch keeps all.
+  // user has a comprehensive claim and the 01:00 batch keeps all.
   if (!flags.briefing) {
     return users.map((u) => ({ id: u.id, locale: u.locale }));
   }

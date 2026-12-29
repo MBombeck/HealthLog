@@ -10,6 +10,7 @@
  * The operator switch (`ENVIRONMENT_AIR_QUALITY_DISABLED`) wins either way,
  * and the answer says when it does.
  */
+import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { NextRequest } from "next/server";
 
 import { apiHandler, requireAuth } from "@/lib/api-handler";
@@ -43,6 +44,8 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
     where: { id: user.id },
     data: { environmentAirQualityEnabled: airQualityEnabled },
   });
+  // The switch decides whether the correlations read the air channels.
+  invalidateUserHealthContext(user.id);
 
   const operatorDisabled = isAirQualityOperatorDisabled();
   // Turned on: fetch the recent days now rather than at night. No-ops when

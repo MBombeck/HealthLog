@@ -3,7 +3,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 
 import { apiGet } from "@/lib/api/api-fetch";
-import { queryKeys } from "@/lib/query-keys";
+import { invalidateKeys, queryKeys } from "@/lib/query-keys";
 
 /**
  * v1.17 — shared data layer for the mood-tag management surface
@@ -96,6 +96,14 @@ export function invalidateMoodTagCaches(
   return Promise.allSettled([
     queryClient.invalidateQueries({ queryKey: queryKeys.moodTagCatalog() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.moodTagLayout() }),
+    // A renamed or removed tag is printed on every entry that carries it, on
+    // the mood insights and on the day.
+    invalidateKeys(queryClient, [
+      queryKeys.moodEntries(),
+      queryKeys.moodInsights(),
+      queryKeys.dayRoot(),
+      queryKeys.timelineRoot(),
+    ]),
   ]);
 }
 

@@ -15,18 +15,11 @@
  * `resource` value matches the user-entered URL (a Claude.ai requirement).
  */
 
+import { configuredAppUrls } from "@/lib/http/app-url";
+
 /** The operator-configured origin, env-only — `Host` is never trusted. */
 function configuredOrigin(): string | null {
-  for (const value of [process.env.APP_URL, process.env.NEXT_PUBLIC_APP_URL]) {
-    const trimmed = value?.trim();
-    if (!trimmed) continue;
-    try {
-      return new URL(trimmed).origin;
-    } catch {
-      // try the next candidate
-    }
-  }
-  return null;
+  return configuredAppUrls()[0]?.origin ?? null;
 }
 
 /** Whether the operator has pinned a canonical origin (M1 fail-closed gate). */
@@ -44,21 +37,9 @@ export function isMcpOriginConfigured(): boolean {
  * the `Host`-derived fallback is never reached.
  */
 export function resolveBaseOrigin(requestUrl?: string): string {
-  const candidates = [
-    process.env.APP_URL,
-    process.env.NEXT_PUBLIC_APP_URL,
-    requestUrl,
-  ]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value));
-
-  for (const candidate of candidates) {
-    try {
-      return new URL(candidate).origin;
-    } catch {
-      // try the next candidate
-    }
-  }
+  const configured = configuredOrigin();
+  if (configured) return configured;
+  if (requestUrl && URL.canParse(requestUrl)) return new URL(requestUrl).origin;
   return "http://localhost:3000";
 }
 

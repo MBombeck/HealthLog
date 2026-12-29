@@ -27,6 +27,7 @@ import {
   resolveDailyKeep,
   type BackupDirectoryStatus,
 } from "@/lib/database-backup/dump-core.mjs";
+import { isPlaceholderSecret } from "@/lib/auth/hmac";
 import { readLocalWalletConfig } from "@/lib/emergency-card/wallet-pass/local-signer";
 
 export interface ReadinessLine {
@@ -178,13 +179,18 @@ export function collectReadiness(
     });
   }
 
-  const hmacOk = isValid32ByteKey(env.API_TOKEN_HMAC_KEY);
+  // The loader's own rule (`apiTokenHmacKey`), not the encryption key's: any
+  // text of 32 characters keys an HMAC.
+  const hmacPublic = isPlaceholderSecret(env.API_TOKEN_HMAC_KEY);
+  const hmacOk = (env.API_TOKEN_HMAC_KEY ?? "").length >= 32 && !hmacPublic;
   lines.push({
     label: "API_TOKEN_HMAC_KEY",
     status: hmacOk ? "ok" : "error",
     detail: hmacOk
-      ? "present (64 hex chars)"
-      : "missing or not 64 hex chars — generate with: openssl rand -hex 32",
+      ? "present"
+      : hmacPublic
+        ? "still the example file's text, which anybody can read. Generate one with: openssl rand -hex 32 (changing it ends every sign-in, token, share link and calendar feed)"
+        : "missing or shorter than 32 characters — generate with: openssl rand -hex 32",
   });
 
   const dbOk = (env.DATABASE_URL ?? "").trim().length > 0;

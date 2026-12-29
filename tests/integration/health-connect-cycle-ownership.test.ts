@@ -83,7 +83,7 @@ const phone = async (
       records: batch.records ?? [],
       aggregates: [],
       deletes: batch.deletes ?? [],
-      skipPackages: new Set(),
+      leavesOut: () => false,
     })
   ).results.map((r) => (r.reason ? `${r.status}: ${r.reason}` : r.status));
 
@@ -226,6 +226,7 @@ describe("a day the person changed", () => {
         userId: a.user.id,
         userTimezone: "Europe/Berlin",
         connectedIntegrations: [],
+        origin: "file-import",
       });
     await run();
     const imported = await getPrismaClient().cycleDayLog.findFirstOrThrow({

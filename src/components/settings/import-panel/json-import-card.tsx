@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Download, FileJson, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
+import { invalidateAfterBulkWrite } from "@/lib/query-keys";
 import { translateCode } from "@/lib/i18n/translate-code";
 
 import { ImportSource } from "./import-card-shell";
@@ -151,6 +153,7 @@ export function JsonImportSource() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<JsonImportResult | null>(null);
+  const queryClient = useQueryClient();
   // A write that failed part way: what is already in, so the person knows a
   // retry is safe rather than seeing "failed" alone.
   const [partial, setPartial] = useState<JsonImportResult | null>(null);
@@ -197,6 +200,8 @@ export function JsonImportSource() {
     } catch {
       setError(t("settings.sections.export.import.json.failed"));
     } finally {
+      // A partial import and a lost answer wrote rows too.
+      void invalidateAfterBulkWrite(queryClient);
       setBusy(false);
     }
   }

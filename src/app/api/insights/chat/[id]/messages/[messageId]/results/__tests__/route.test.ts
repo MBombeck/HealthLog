@@ -39,7 +39,7 @@ function call(id = "c1", messageId = "m1") {
 beforeEach(() => {
   vi.clearAllMocks();
   requireAuth.mockResolvedValue({ user: { id: USER_ID } });
-  resolveModuleMap.mockResolvedValue({ sleep: false, mood: true });
+  resolveModuleMap.mockResolvedValue({ sleep: false, mood: true, labs: false });
 });
 
 describe("GET /api/insights/chat/[id]/messages/[messageId]/results", () => {
@@ -73,9 +73,9 @@ describe("GET /api/insights/chat/[id]/messages/[messageId]/results", () => {
     ) => boolean;
     expect(withhold("sleep")).toBe(true);
     expect(withhold("mood")).toBe(false);
-    // No module owns blood pressure or labs: never withheld.
+    // No module owns blood pressure: never withheld.
     expect(withhold("bp")).toBe(false);
-    expect(withhold("labs")).toBe(false);
+    expect(withhold("labs")).toBe(true);
   });
 
   it("refuses an unauthenticated caller before any read", async () => {

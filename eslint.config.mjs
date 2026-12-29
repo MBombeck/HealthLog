@@ -27,7 +27,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     // Hidden top-level folders hold local worktrees and caches, and no
-    // tracked code lives in one (`.github` and `.githooks` hold no JS or
+    // tracked code lives in one (`.github` holds no JS or
     // TS). Without this `pnpm lint` walks every worktree on another commit
     // in the root, which is both slow and poisons the result.
     ".*/**",

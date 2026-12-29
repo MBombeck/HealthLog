@@ -17,12 +17,8 @@
  * entry here — its assessment then stays purely personal-relative (fail-soft),
  * which is the honest posture the KB itself takes for those metrics.
  *
- * The registry feeds two things:
- *   1. `buildInterpretationBlock` (prompts/interpretation-block.ts) renders the
- *      computed band position + table into the per-metric user prompt.
- *   2. `interpretationBandEdges` yields the band-edge numbers so any surface
- *      with a numeric grounding gate can allow-list a quoted guideline
- *      threshold (the v1.25.13 class of bug: an unlisted number strips text).
+ * `buildInterpretationBlock` (prompts/interpretation-block.ts) renders the
+ * computed band position and the table into the per-metric user prompt.
  *
  * The band position is computed HERE, server-side — never left to the model.
  */
@@ -343,13 +339,23 @@ export interface BandPosition {
   nearestEdge: number | null;
 }
 
+/** How close to its one finite edge a value in an open band counts as near. */
+function openBandMargin(edge: number, beyond: number | null): number {
+  return beyond === null
+    ? Math.abs(edge) * 0.15
+    : Math.abs(edge - beyond) * 0.2;
+}
+
 /**
  * Classify a value against an ascending band list. Uses a strict `<` on each
  * `upTo`, so a value exactly on an edge falls into the HIGHER band (25.0 is
  * overweight, not normal — matching the WHO convention). Proximity flags an
- * edge-hugging value (within 20% of the band's finite width, or within 15% of
- * an open band's single finite edge) so the prompt can escalate a trend that
- * approaches a boundary.
+ * edge-hugging value (within 20% of the band's finite width) so the prompt can
+ * escalate a trend that approaches a boundary. An open band has no width: it
+ * takes the closed band on the other side of its edge as the scale, and only
+ * where there is none 15% of the edge itself. Fifteen percent of 95 called
+ * every healthy oxygen saturation "near the lower boundary", and of 38 every
+ * fever.
  */
 export function classifyBandPosition(
   value: number,
@@ -380,42 +386,17 @@ export function classifyBandPosition(
     }
   } else if (upperEdge !== null) {
     nearestEdge = upperEdge;
-    if (upperEdge !== 0 && (upperEdge - value) / Math.abs(upperEdge) <= 0.15) {
+    const beyond = bands[index + 1]?.upTo ?? null;
+    if (upperEdge - value <= openBandMargin(upperEdge, beyond)) {
       proximity = "near-upper-edge";
     }
   } else if (lowerEdge !== null) {
     nearestEdge = lowerEdge;
-    if (lowerEdge !== 0 && (value - lowerEdge) / Math.abs(lowerEdge) <= 0.15) {
+    const beyond = index > 1 ? bands[index - 2].upTo : null;
+    if (value - lowerEdge <= openBandMargin(lowerEdge, beyond)) {
       proximity = "near-lower-edge";
     }
   }
 
   return { index, band, lowerEdge, upperEdge, proximity, nearestEdge };
-}
-
-/**
- * Every finite band edge for a metric, for a numeric grounding allow-set. A
- * surface that injects the interpretation block AND runs a number-grounding
- * gate must feed these into its allow-set so a quoted guideline threshold can
- * never strip the assessment. Returns [] for an uncovered metric.
- */
-export function interpretationBandEdges(
-  metricKey: string,
-  sex?: BinaryReferenceSex | null,
-): number[] {
-  const resolved = resolveInterpretation(metricKey, sex ?? null);
-  if (!resolved) {
-    // Sex-split metric with unknown sex: still surface the union of both sets
-    // so a gate is complete even before a sex is known.
-    const entry = INTERPRETATION_REGISTRY[metricKey];
-    if (!entry?.sexBands) return [];
-    const union = new Set<number>();
-    for (const bands of Object.values(entry.sexBands)) {
-      for (const b of bands) if (b.upTo !== null) union.add(b.upTo);
-    }
-    return [...union];
-  }
-  const edges = new Set<number>();
-  for (const b of resolved.bands) if (b.upTo !== null) edges.add(b.upTo);
-  return [...edges];
 }

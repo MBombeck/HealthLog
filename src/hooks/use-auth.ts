@@ -35,7 +35,7 @@ import type { OnboardingStateDto } from "@/lib/onboarding/needs";
 import type { TourProgress } from "@/lib/onboarding/tour-progress";
 import { clearLastDay } from "@/lib/day/last-day";
 import { clearCoachDeleteJournal } from "@/lib/ai/coach/delete-journal";
-import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/query-persister";
+import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/session-caches";
 import { signOutWithoutWebPush } from "@/lib/notifications/web-push-subscription";
 import {
   setRecordScope,
@@ -180,6 +180,8 @@ export interface AuthUser extends WeekStartFields {
    * count, no `/api/nav/counts` read). `true` against a stale /me payload.
    */
   showNavCounts: boolean;
+  /** The stored notification choices, as far as a surface reads them here. */
+  notificationPrefs?: { medication?: { clientManaged?: boolean } };
   dismissedHints?: string[]; // closed hints, read via `useDismissedHints`
   /**
    * v1.4.47 — the signed-in person's own stored Coach opt-out. It is
@@ -386,8 +388,7 @@ function clearWasAuthenticated(): void {
  * HealthLog did not write. None of these mean "logged out"; only HealthLog's
  * own 401/403 does. Treating them as session end used to redirect an offline
  * relaunch to /auth/login and wipe the offline caches — destroying exactly
- * the installed-PWA-opened-offline scenario the SW + query persister exist
- * for.
+ * the installed-PWA-opened-offline scenario the SW exists for.
  */
 export function isAuthVerdictUnknown(error: unknown): boolean {
   if (error instanceof ApiError) {
@@ -740,11 +741,10 @@ export function useAccountOnceMounted(): AuthUser | null {
  * (`["measurements"]`, `["dashboard","snapshot"]`, `["labs", …]`, `["mood", …]`,
  * `["insights", …]`) are NOT user-scoped — so without this wipe the next account
  * that logs in on the same browser reads the previous account's cached entries
- * before any refetch lands. `clear()` also drops `["auth","me"]`, superseding the
- * former explicit `setQueryData(null)` + `invalidateQueries(["auth"])`.
+ * before any refetch lands. `clear()` also drops `["auth","me"]`.
  *
  * Then `clearOfflineCachesForSessionEnd()` wipes the persisted layers — the
- * IndexedDB query snapshot, the SW page cache (`healthlog-pages-*`, cached
+ * SW page cache (`healthlog-pages-*`, cached
  * navigation HTML) and any API cache an older worker left (`healthlog-data-*`).
  * The static cache (catalogs, icons, fonts, images) carries no PII and stays
  * intact to avoid a needless re-download. Best-effort; never blocks the redirect.

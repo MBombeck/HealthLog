@@ -43,7 +43,12 @@ import type { MarkerIndexRead } from "@/components/labs/marker-index";
 import { MarkerMatchField } from "@/components/labs/marker-match-field";
 import { useMarkerIndex } from "@/components/labs/use-marker-index";
 import { withLabUnit } from "@/lib/labs/dimensionless";
+import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  formatDecimalEntry,
+  readOptionalDecimal,
+} from "@/lib/measurements/entry-units";
 import type {
   ConditionFactData,
   ExtractedFactDto,
@@ -106,6 +111,7 @@ function factDate(fact: ExtractedFactDto): string | null {
 function buildEdit(
   fact: ExtractedFactDto,
   draft: VerifyDraft,
+  locale: Locale,
 ): InboundFactEdit | null {
   if (fact.factType === "OBSERVATION") {
     const data = fact.data as ObservationFactData;
@@ -115,8 +121,8 @@ function buildEdit(
     const qualitative = draft.valueText.trim();
     // Numeric XOR qualitative, mirroring the server schema.
     if (numeric && qualitative) return null;
-    const value = numeric ? Number(numeric.replace(",", ".")) : null;
-    if (numeric && !Number.isFinite(value)) return null;
+    const value = readOptionalDecimal(numeric, locale);
+    if (value === undefined) return null;
     return {
       factType: "OBSERVATION",
       label,
@@ -172,12 +178,15 @@ interface VerifyDraft {
   date: string;
 }
 
-function draftFor(fact: ExtractedFactDto): VerifyDraft {
+function draftFor(fact: ExtractedFactDto, locale: Locale): VerifyDraft {
   if (fact.factType === "OBSERVATION") {
     const data = fact.data as ObservationFactData;
     return {
       label: data.label,
-      value: typeof data.value === "number" ? String(data.value) : "",
+      value:
+        typeof data.value === "number"
+          ? formatDecimalEntry(data.value, locale)
+          : "",
       valueText: data.valueText ?? "",
       unit: data.unit ?? "",
       date: data.effectiveDate ?? "",
@@ -263,11 +272,11 @@ export function FactRow({
   onChooseBiomarker: (biomarkerId: string | null) => void;
   markers: MarkerIndexRead;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const calendarDate = useCalendarDate();
   const editFact = useEditFact();
   const [verifying, setVerifying] = useState(false);
-  const [draft, setDraft] = useState<VerifyDraft>(() => draftFor(fact));
+  const [draft, setDraft] = useState<VerifyDraft>(() => draftFor(fact, locale));
   const [draftInvalid, setDraftInvalid] = useState(false);
 
   const date = factDate(fact);
@@ -275,7 +284,7 @@ export function FactRow({
   const isObservation = fact.factType === "OBSERVATION";
 
   const saveVerification = () => {
-    const edit = buildEdit(fact, draft);
+    const edit = buildEdit(fact, draft, locale);
     if (!edit) {
       setDraftInvalid(true);
       return;
@@ -287,7 +296,7 @@ export function FactRow({
         onSuccess: () => {
           setVerifying(false);
           // A marker picked for the old name no longer applies to a new one.
-          if (draft.label.trim() !== draftFor(fact).label) {
+          if (draft.label.trim() !== draftFor(fact, locale).label) {
             onChooseBiomarker(null);
           }
           // Include it: the refetched fact clears needsReview, as asserted.
@@ -468,7 +477,7 @@ export function FactRow({
               onClick={() => {
                 setVerifying(false);
                 setDraftInvalid(false);
-                setDraft(draftFor(fact));
+                setDraft(draftFor(fact, locale));
               }}
             >
               {t("common.cancel")}

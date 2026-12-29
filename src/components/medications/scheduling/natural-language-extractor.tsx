@@ -137,7 +137,6 @@ export function classifyExtractFailure(
   if (failure === "rate_limited") return { kind: "rateLimit" };
   if (failure) return { kind: "provider", code: failure };
   if (status === 429) return { kind: "rateLimit" };
-  if (status === 503) return { kind: "noProvider" };
   return { kind: "network" };
 }
 

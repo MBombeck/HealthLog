@@ -33,6 +33,13 @@ if [ -n "$missing" ]; then
   exit 1
 fi
 
+# The app refuses a shorter one at the first token it hashes, long after the
+# container looked healthy.
+if [ "${#API_TOKEN_HMAC_KEY}" -lt 32 ]; then
+  echo "HealthLog: ERROR — API_TOKEN_HMAC_KEY must be at least 32 characters. Generate one with: openssl rand -hex 32" >&2
+  exit 1
+fi
+
 # ENCRYPTION_KEYS supersedes the legacy single key, so validate the same
 # fail-closed shape the runtime crypto loader accepts before touching the DB.
 if ! node -e '
@@ -72,6 +79,14 @@ if ! node -e '
 '; then
   echo "HealthLog: ERROR — encryption configuration is invalid." >&2
   echo "HealthLog: set a valid ENCRYPTION_KEY or ENCRYPTION_KEYS with ENCRYPTION_ACTIVE_KEY_ID." >&2
+  exit 1
+fi
+
+# A `#`, `/` or `?` in the database password has to be percent-encoded inside
+# the URL, or it is none. Said here, because the wait below would only report
+# an unreachable database after thirty seconds.
+if ! node -e 'new URL(process.env.DATABASE_URL)' 2>/dev/null; then
+  echo "HealthLog: ERROR — DATABASE_URL is not a valid URL. A # / or ? in the database password must be percent-encoded in it; the simplest fix is a password of letters and digits (openssl rand -hex 32)." >&2
   exit 1
 fi
 

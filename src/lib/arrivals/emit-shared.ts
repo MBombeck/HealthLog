@@ -30,6 +30,7 @@ import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { withBackgroundEvent } from "@/lib/logging/background";
 import { annotate } from "@/lib/logging/context";
 import { resolveModuleMap } from "@/lib/modules/gate";
+import { providerWorkAuthorityForRecord } from "@/lib/sharing/provider-work-authority";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 import { classifyArrival } from "./salience";
@@ -179,7 +180,12 @@ export async function emitDataArrival(input: EmitArrivalInput): Promise<void> {
       });
       return;
     }
-    await withBackgroundEvent(ARRIVAL_EVENT, () => sendSalient(input, tz, now));
+    // Read before the background event below replaces the request's own.
+    const delegated =
+      providerWorkAuthorityForRecord(userId)?.origin === "delegate";
+    await withBackgroundEvent(ARRIVAL_EVENT, () =>
+      sendSalient(input, tz, now, delegated),
+    );
   } catch {
     // Never let a reaction trigger fail an ingest. The data is already written;
     // the reaction is garnish, and the next landing is the catch-net.
@@ -190,6 +196,7 @@ async function sendSalient(
   input: EmitArrivalInput,
   tz: string,
   now: Date,
+  delegated: boolean,
 ): Promise<void> {
   const { userId, kind, newestSampleAt, insertedCount, refId, source } = input;
   try {
@@ -215,6 +222,7 @@ async function sendSalient(
       refId,
       count: insertedCount,
       source,
+      ...(delegated && { delegated }),
     };
 
     const boss = getGlobalBoss();

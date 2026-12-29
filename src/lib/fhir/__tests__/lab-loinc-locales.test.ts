@@ -102,6 +102,15 @@ describe("resolveLabCoding — the existing English and German behaviour", () =>
   });
 });
 
+describe("a name that may mean two analytes", () => {
+  it.each(["Tg", "TG", "GFR", "Apolipoprotein"])(
+    "%s keeps its text and gets no code",
+    (analyte) => {
+      expect(resolveLabCoding(analyte, "ng/mL")).toBeNull();
+    },
+  );
+});
+
 describe("the derived alias index", () => {
   it("contradicts no hand-written alias", () => {
     // A derived name that resolved to a DIFFERENT analyte than a verified

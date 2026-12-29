@@ -35,6 +35,7 @@ import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import { readCoachNudgeStatus } from "@/lib/ai/coach/nudge-status";
 import { evaluateCoachContextReminders } from "@/lib/ai/coach/context-reminders";
 import { prisma } from "@/lib/db";
+import { describeError } from "@/lib/logging/describe-error";
 
 export const GET = apiHandler(async () => {
   // The RECORD's unread signal, not the caller's. The tempting reading is that
@@ -74,7 +75,10 @@ export const GET = apiHandler(async () => {
     try {
       await evaluateCoachContextReminders(prisma, user.id, "app-open");
     } catch (err) {
-      console.warn("[coach] app-open context evaluation failed", err);
+      console.warn(
+        "[coach] app-open context evaluation failed",
+        describeError(err),
+      );
     }
   }
 

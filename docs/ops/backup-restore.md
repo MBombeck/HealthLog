@@ -17,7 +17,7 @@ and the encryption keys. That procedure is in
 | Copy before a data wipe | this database             | right before "Delete all data" deletes anything                | until `ACCOUNT_DELETION_GRACE_DAYS` has passed, then the purge job deletes it |
 | Copy before a restore   | this database             | right before a restore replaces anything                       | as long as the copy before a data wipe, 14 days when that is `0`              |
 | Uploaded copy           | this database             | when an admin uploads a file in Admin > Backups                | until deleted                                                                 |
-| Off-host copy           | your S3-compatible bucket | nightly at 02:30 Europe/Berlin, one object per account per day | as long as the bucket's lifecycle rule keeps it                               |
+| Off-host copy           | your S3-compatible bucket | nightly at 03:10 Europe/Berlin, one object per account per day | as long as the bucket's lifecycle rule keeps it                               |
 | Personal export         | the person's device       | Settings > Export, "Full backup"                               | wherever they keep it                                                         |
 
 The first four and the off-host copy carry the whole record, document files

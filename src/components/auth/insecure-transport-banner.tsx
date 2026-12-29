@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Login-page notice for a page whose session cookie cannot stick (#1097).
+ * Notice for an anonymous page that is about to get a cookie it cannot keep
+ * (#1097): sign-in, the owner setup, registration, a profile's claim.
  *
  * `blocked`: the server sets its sign-in cookie only over https:// and this
  * page is plain http:// on a network address. The browser would drop the
@@ -12,10 +13,12 @@
 
 import { useSyncExternalStore } from "react";
 import { TriangleAlert } from "lucide-react";
+import { useRegistrationStatus } from "@/hooks/use-registration-status";
 import { useTranslations } from "@/lib/i18n/context";
-import type {
-  ClientTransport,
-  TransportVerdict,
+import {
+  transportVerdict,
+  type ClientTransport,
+  type TransportVerdict,
 } from "@/lib/auth/client-transport";
 
 const noopSubscribe = () => () => {};
@@ -33,6 +36,13 @@ export function useClientTransport(): ClientTransport | undefined {
   if (!raw) return undefined;
   const [scheme, host] = raw.split("//");
   return { protocol: scheme === "https:" ? "https" : "http", host };
+}
+
+/** Whether a cookie set on this page can stick, from the server's word on it. */
+export function useTransportVerdict(): TransportVerdict {
+  const transport = useClientTransport();
+  const { data } = useRegistrationStatus();
+  return transportVerdict(data?.sessionCookieSecure === true, transport);
 }
 
 export function InsecureTransportBanner({

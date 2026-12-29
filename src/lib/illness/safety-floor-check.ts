@@ -46,8 +46,16 @@ export interface WrittenReading {
 }
 
 /**
+ * How old a reading may be for the check to ask about it. An old paper log
+ * copied in, or an outbox that drains days later, has nothing urgent left to
+ * say, and its alert would take the day's one slot from a reading that has.
+ */
+const RECENT_READING_MS = 24 * 60 * 60 * 1000;
+
+/**
  * Evaluate the just-written readings against the absolute safety floors and
- * dispatch any confirmed escalation. Best-effort.
+ * dispatch any confirmed escalation. Best-effort. Readings older than
+ * {@link RECENT_READING_MS} are left out, whichever path wrote them.
  *
  * `symptomsPresent` is the transient per-write flag — true lifts a confirmed
  * breach to the symptom-coupled emergency copy. Defaults to false.
@@ -63,7 +71,10 @@ export async function runSafetyFloorCheck(input: {
    */
   timezone?: string;
 }): Promise<void> {
-  const { userId, written } = input;
+  const { userId } = input;
+  const since = Date.now() - RECENT_READING_MS;
+  const written = input.written.filter((r) => r.measuredAt.getTime() >= since);
+  if (written.length === 0) return;
   const symptomCoupled = input.symptomsPresent === true;
   const tz =
     input.timezone && input.timezone.length > 0 ? input.timezone : "UTC";

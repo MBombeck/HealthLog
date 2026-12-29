@@ -15,6 +15,7 @@
 import {
   evaluateOriginGrant,
   INVALID_ORIGIN,
+  needsHttps,
   originOfUrl,
   parsePrivateOrigins,
   type OriginReason,
@@ -90,4 +91,19 @@ export function evaluateDawarichUrl(
     privateOriginApproved: verdict.privateOriginApproved,
     reasonCode: verdict.reasonCode,
   };
+}
+
+/**
+ * Whether connecting `target` would start sending the API key in the clear: a
+ * public address over plain http that the account does not already use. The
+ * connection it has keeps working, and may be given a new key.
+ */
+export function sendsKeyInTheClear(
+  target: DawarichTarget & { baseUrl: string },
+  currentBaseUrl: string | null,
+): boolean {
+  return (
+    target.baseUrl !== currentBaseUrl &&
+    needsHttps(target.baseUrl, target.privateOriginApproved)
+  );
 }

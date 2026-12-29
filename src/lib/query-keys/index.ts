@@ -122,6 +122,17 @@ export const grantDependentKeys = [
 ];
 
 /**
+ * The start page's reads: the dashboard snapshot, the Today digest and the
+ * morning cell behind the score rings. Every write one of them shows evicts
+ * all three, so the rings and the asks never disagree about the same dose.
+ */
+export const dailyReadKeys = [
+  queryKeys.dashboardSnapshot(),
+  queryKeys.dailyDigest(),
+  queryKeys.dailyMorning(),
+];
+
+/**
  * Keys that should be invalidated when a measurement is created, updated or
  * deleted. Kept here so dashboards, insights, and targets always stay in sync.
  *
@@ -148,15 +159,7 @@ export const measurementDependentKeys = [
   queryKeys.insightsRoot(),
   queryKeys.insightsTargets(),
   queryKeys.gamificationAchievements(),
-  queryKeys.dashboardSnapshot(),
-  // v1.29.x — the Today digest reads the same snapshot ingredients a
-  // manual measurement write already hard-evicts server-side; joins the
-  // bundle so the digest's score / rail items refresh in lockstep with
-  // the tile strip. Call sites also force an inactive refetch (see
-  // `refetchInactiveDailyReads` below) since a default invalidation only
-  // refetches MOUNTED queries and the digest is typically unmounted
-  // while the user is on the measurement surface.
-  queryKeys.dailyDigest(),
+  ...dailyReadKeys,
   ["chart-data"] as const,
   // v1.11.4 — refresh the Trends-row deterministic caption series
   // when a reading changes, in lockstep with the chart row above it.
@@ -169,6 +172,10 @@ export const measurementDependentKeys = [
   // write to this one evicts both roots.
   queryKeys.dayRoot(),
   queryKeys.timelineRoot(),
+  // A reading answers the check-up that asks for it, and the navigation
+  // counts the check-ups still due.
+  queryKeys.measurementReminders(),
+  queryKeys.navCounts(),
 ];
 
 /**
@@ -193,12 +200,7 @@ export const moodDependentKeys = [
   queryKeys.insightsRoot(),
   queryKeys.insightsTargets(),
   queryKeys.gamificationAchievements(),
-  queryKeys.dashboardSnapshot(),
-  // v1.29.x — mirrors the measurement fix above: the Today digest reads
-  // the same snapshot mood block a mood write already hard-evicts
-  // server-side. Call sites force an inactive refetch too (see
-  // `refetchInactiveDailyReads`).
-  queryKeys.dailyDigest(),
+  ...dailyReadKeys,
   // v1.42 — an open day and the timeline read every record table, so a
   // write to this one evicts both roots.
   queryKeys.dayRoot(),
@@ -251,8 +253,7 @@ export const medicationDependentKeys = [
   queryKeys.insightsRoot(),
   queryKeys.insightsTargets(),
   queryKeys.gamificationAchievements(),
-  queryKeys.dashboardSnapshot(),
-  queryKeys.dailyDigest(),
+  ...dailyReadKeys,
   ["dashboard-medication-compliance"] as const,
   ["compliance-chart-inline"] as const,
   // v1.42 — an open day and the timeline read every record table, so a
@@ -273,6 +274,7 @@ export const medicationDependentKeys = [
  * on the same rows.
  */
 export const cycleDependentKeys = [
+  ...dailyReadKeys,
   queryKeys.cycle(),
   queryKeys.insightsRoot(),
   // v1.42 — an open day and the timeline read every record table, so a
@@ -295,6 +297,7 @@ export const cycleDependentKeys = [
  * the vertical.
  */
 export const cycleDayWriteKeys = [
+  ...dailyReadKeys,
   queryKeys.cycleCalendarRoot(),
   queryKeys.cycleHistoryRoot(),
   queryKeys.cycleInsightsRoot(),
@@ -317,8 +320,7 @@ export const cycleDayWriteKeys = [
  */
 export const illnessDependentKeys = [
   queryKeys.illness(),
-  queryKeys.dashboardSnapshot(),
-  queryKeys.dailyDigest(),
+  ...dailyReadKeys,
   // v1.39.2 — a condition's body site is half of the body-site view and of
   // the suggestions a body-site field offers.
   queryKeys.bodySitesAll(),
@@ -343,14 +345,9 @@ export const illnessDependentKeys = [
  * together with the writes that need it.
  */
 export const encounterDependentKeys = [
+  ...dailyReadKeys,
   queryKeys.encounters(),
   queryKeys.practitioners(),
-  // A booked / rescheduled / removed appointment is a row the Today digest
-  // surfaces, so it must appear on the rail in the same tick as the visit
-  // list. Pair call sites with `refetchInactiveDailyReads` (or the
-  // `invalidateReminderReads` helper, which carries it) — the digest is
-  // typically unmounted while the user is on the visits surface.
-  queryKeys.dailyDigest(),
   // A visit's form links and unlinks documents, and the document's sheet
   // seeds its replace-set visit picker from its own cached links: left
   // stale, the next tap there would delete the link just made.
@@ -400,8 +397,7 @@ export const vaccinationDependentKeys = [
 export const workoutDependentKeys = [
   queryKeys.workouts(),
   queryKeys.insightsPresence(),
-  queryKeys.dashboardSnapshot(),
-  queryKeys.dailyDigest(),
+  ...dailyReadKeys,
   queryKeys.dayRoot(),
   queryKeys.timelineRoot(),
 ];
@@ -418,6 +414,11 @@ export const labDependentKeys = [
   queryKeys.insightsLabsChanges(),
   queryKeys.dayRoot(),
   queryKeys.timelineRoot(),
+  // A lab value answers the check-up that asks for it, which the start page
+  // and the navigation count.
+  queryKeys.measurementReminders(),
+  queryKeys.navCounts(),
+  ...dailyReadKeys,
 ];
 
 /** Keys invalidated when an allergy is created, edited or deleted. */
@@ -435,6 +436,11 @@ export const documentDependentKeys = [
   queryKeys.documents(),
   queryKeys.dayRoot(),
   queryKeys.timelineRoot(),
+  // A visit, a dose, an exam and a lab value list the documents they carry.
+  queryKeys.encounters(),
+  queryKeys.vaccinations(),
+  queryKeys.imaging(),
+  queryKeys.labResults(),
 ];
 
 /**
@@ -514,13 +520,13 @@ async function invalidateKey(
 }
 
 /**
- * Force the dashboard snapshot AND the Today digest to refetch even while
+ * Force the start page's reads (`dailyReadKeys`) to refetch even while
  * unmounted. `invalidateKeys` (and every `*DependentKeys` bundle above) marks
  * a query stale with the default `refetchType: "active"`, which only
  * refetches MOUNTED queries — so a write made from the measurement / mood /
  * medication surface leaves the dashboard hero and the Today digest (both
- * typically unmounted while the user is elsewhere) stale until a manual
- * remount re-fetches under `refetchOnMount: false`.
+ * typically unmounted while the user is elsewhere) stale until the next mount,
+ * which then paints the pre-write state first.
  *
  * Originates from the v1.16.11 dashboard-snapshot fix and the v1.29.1
  * medication-intake fix (`invalidateMedicationReads` below wraps the pair
@@ -532,16 +538,11 @@ async function invalidateKey(
 export async function refetchInactiveDailyReads(
   queryClient: QueryClient,
 ): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.dashboardSnapshot(),
-      refetchType: "inactive",
-    }),
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.dailyDigest(),
-      refetchType: "inactive",
-    }),
-  ]);
+  await Promise.all(
+    dailyReadKeys.map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey, refetchType: "inactive" }),
+    ),
+  );
 }
 
 /**
@@ -601,3 +602,25 @@ export const imagingDependentKeys = [
   queryKeys.imaging(),
   queryKeys.documents(),
 ];
+
+/** Reads an import or a sync cannot change: account, settings, operator. */
+const NOT_RECORD_DATA: ReadonlySet<unknown> = new Set([
+  queryKeys.authMe()[0],
+  "admin",
+  "settings",
+  "import",
+]);
+
+/**
+ * After an import or a sync wrote an unknown mix of records: mark every read
+ * of the record stale and refetch the start page's cells. The bundles above
+ * name what one kind of write changes; a file can carry all of them.
+ */
+export async function invalidateAfterBulkWrite(
+  queryClient: QueryClient,
+): Promise<void> {
+  await queryClient.invalidateQueries({
+    predicate: ({ queryKey }) => !NOT_RECORD_DATA.has(queryKey[0]),
+  });
+  await refetchInactiveDailyReads(queryClient);
+}

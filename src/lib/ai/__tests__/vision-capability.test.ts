@@ -41,6 +41,8 @@ describe("supportsVisionForConfig", () => {
       "claude-haiku-4-5",
       "claude-fable-5",
       "claude-fable-5-1",
+      "claude-mythos-5",
+      "anthropic/claude-sonnet-4.5",
       "claude-opus-4-8",
     ]) {
       expect(supportsVisionForConfig("anthropic", model)).toBe(true);

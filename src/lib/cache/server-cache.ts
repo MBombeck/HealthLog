@@ -45,6 +45,7 @@ import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { runDetached } from "@/lib/logging/detached";
 import { DEFAULT_TIMEZONE, userDayKey, validTimezoneOr } from "@/lib/tz/format";
 import type { WorkoutsProjection } from "@/lib/workouts/list-read";
+import { redactSecrets } from "@/lib/logging/redact";
 
 /**
  * The key of a cell that may be served stale. It names the reader's zone and
@@ -432,11 +433,10 @@ export class ServerCache<T, K extends string = string> {
         // of re-caching it as fresh.
         // Detached (`runDetached`): the caller does not await the rebuild,
         // and the rebuild cannot rename the caller's event. Its rejection is
-        // handled, but never silently: a refresh that keeps failing serves
-        // an ever-older value until the SWR window lapses. It may outlive
-        // the event, so a structured console.error carries it, the key as
-        // its djb2 hash (the cache-outcome meta convention) so the userId
-        // segment never reaches stdout. Registered so the test suite can
+        // never silent: a refresh that keeps failing serves an ever-older
+        // value until the SWR window lapses. It may outlive the event, so a
+        // structured console.error carries it, the key as its djb2 hash so
+        // the userId never reaches stdout. Registered so the test suite can
         // await it: a console write landing while a vitest worker closes
         // its RPC channel fails the whole run. No-op outside test.
         trackBackgroundTask(
@@ -447,7 +447,7 @@ export class ServerCache<T, K extends string = string> {
               `cache.${this.opts.name ?? "unnamed"}.refresh_failed`,
               JSON.stringify({
                 key_hash: hashCacheKey(key),
-                error: err instanceof Error ? err.message : String(err),
+                error: redactSecrets(String(err)),
               }),
             );
           }),

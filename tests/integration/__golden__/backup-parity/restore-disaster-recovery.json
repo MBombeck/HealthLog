@@ -284,7 +284,6 @@
       "details": {
         "backupId": "<id:1>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "snapshotExportedAt": "2026-08-01T00:00:00.000Z",
         "restoreInstanceSettings": true
       }
@@ -295,7 +294,6 @@
       "details": {
         "backupId": "<id:1>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": true,
         "preRestoreCopyId": "<id:2>",
         "cleared": {

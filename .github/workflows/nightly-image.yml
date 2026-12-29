@@ -59,6 +59,15 @@ jobs:
       version: ${{ steps.branch.outputs.version }}
       date_tag: ${{ steps.branch.outputs.date_tag }}
     steps:
+      # The signature and the workflow file come from the ref the run starts
+      # on, so a run from another branch would sign as somebody the
+      # verification command does not name, or publish that branch's code.
+      - name: Refuse any ref but main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Start this workflow from main: gh workflow run nightly-image.yml --ref main" >&2
+          exit 1
+
       - name: Lowercase image ref
         run: |
           echo "IMAGE_REF=${REGISTRY}/${IMAGE_NAME,,}" >> "$GITHUB_ENV"
@@ -112,7 +121,14 @@ jobs:
             docker buildx imagetools inspect --raw "${IMAGE_REF}:nightly" 2>/dev/null |
               jq -r '.annotations["org.opencontainers.image.revision"] // empty' || true
           )"
-          if [ "$previous" = "$sha" ] && [ "$FORCE" != "true" ]; then
+          # The tag moves before the image is checked, so an image that failed
+          # its check carries the annotation too. After a failed run the same
+          # commit is built again.
+          last_run="$(
+            gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/nightly-image.yml/runs?status=completed&per_page=1" \
+              --jq '.workflow_runs[0].conclusion // empty' || true
+          )"
+          if [ "$previous" = "$sha" ] && [ "$FORCE" != "true" ] && [ "$last_run" != "failure" ]; then
             echo "::notice::$branch is still at ${sha::12}, the commit of the last nightly. Nothing to build."
             echo "build=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -131,7 +147,7 @@ jobs:
             )"
             red=()
             pending=()
-            for gate in "Security & Quality" "Integration tests" "e2e"; do
+            for gate in "Security & Quality" "Integration tests" "e2e" "Migration immutability"; do
               latest="$(printf '%s\n' "$runs" | awk -F'\t' -v g="$gate" '$2 == g' | sort | tail -n 1)"
               if [ -z "$latest" ]; then
                 red+=("$gate has no push run")

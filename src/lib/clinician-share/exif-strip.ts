@@ -63,8 +63,9 @@ export function stripImageMetadata(bytes: Buffer, mimeType: string): Buffer {
 // A JPEG is `FFD8` (SOI) followed by marker segments. Each non-entropy marker
 // is `FF <marker> <len-hi> <len-lo> <payload…>` where `len` counts the two
 // length bytes + payload. We drop the metadata-bearing APP segments and the
-// comment segment, copy every other segment verbatim, and once we hit SOS
-// (`FFDA`) copy the rest of the file (entropy-coded scan data) unchanged.
+// comment segment and copy every other segment and the entropy-coded scans
+// verbatim, up to EOI (`FFD9`). What follows EOI is not the picture: phones
+// append a motion photo's video with its sound, or a second image, there.
 //
 // Dropped: APP1 (`FFE1`, Exif + XMP), APP13 (`FFED`, Photoshop / IPTC), and
 // COM (`FFFE`, free-text comment). Kept: APP0 (`FFE0`, JFIF — some decoders
@@ -91,10 +92,18 @@ function stripJpeg(bytes: Buffer): Buffer {
       return Buffer.concat(out);
     }
     const marker = bytes[offset + 1];
-    // Start Of Scan: everything after is entropy-coded image data. Copy it all.
-    if (marker === 0xda) {
-      out.push(bytes.subarray(offset));
+    // End Of Image: anything after it is not part of the picture.
+    if (marker === 0xd9) {
+      out.push(bytes.subarray(offset, offset + 2));
       return Buffer.concat(out);
+    }
+    // Start Of Scan: its header and entropy-coded data, to the next marker (a
+    // progressive picture has several scans with segments between them).
+    if (marker === 0xda) {
+      const scanEnd = nextJpegMarker(bytes, offset + 2);
+      out.push(bytes.subarray(offset, scanEnd));
+      offset = scanEnd;
+      continue;
     }
     // Standalone markers without a length payload (RSTn, TEM) — copy the 2
     // marker bytes and continue.
@@ -121,6 +130,24 @@ function stripJpeg(bytes: Buffer): Buffer {
     offset = segEnd;
   }
   return Buffer.concat(out);
+}
+
+/**
+ * Where the scan data ends: at the first marker that is neither a stuffed
+ * `FF00`, a restart marker nor a fill byte, or at the end of the buffer.
+ */
+function nextJpegMarker(bytes: Buffer, from: number): number {
+  for (
+    let i = bytes.indexOf(0xff, from);
+    i !== -1 && i + 1 < bytes.length;
+    i = bytes.indexOf(0xff, i + 1)
+  ) {
+    const next = bytes[i + 1];
+    const inScan =
+      next === 0x00 || next === 0xff || (next >= 0xd0 && next <= 0xd7);
+    if (!inScan) return i;
+  }
+  return bytes.length;
 }
 
 // ─── PNG ─────────────────────────────────────────────────────────────────────

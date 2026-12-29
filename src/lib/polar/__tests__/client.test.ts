@@ -497,7 +497,7 @@ describe("mapActivity — distance", () => {
       (m) => m.type === "WALKING_RUNNING_DISTANCE",
     );
     expect(dist?.value).toBe(4590.53);
-    expect(dist?.unit).toBe("meters");
+    expect(dist?.unit).toBe("m");
   });
 });
 

@@ -31,6 +31,7 @@ import {
   type HcCycleDay,
   type HcCycleDetail,
 } from "@/lib/import/health-connect/records";
+import type { LeavesOut } from "@/lib/import/health-connect/skip-packages";
 import { importValue } from "@/lib/integrations/import-value";
 import { sentComputedAt } from "@/lib/measurements/computed-at";
 import {
@@ -76,6 +77,7 @@ import { writeWorkoutRecords, type WorkoutRecord } from "./batch-workouts";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { writeScreenTimeDays } from "@/lib/screen-time/write";
 import type { HcScreenTimeDay } from "@/lib/validations/screen-time-sync";
+import { describeError } from "@/lib/logging/describe-error";
 
 /** Rows per write statement batch, as the export import writes them. */
 const WRITE_BATCH = 500;
@@ -101,8 +103,8 @@ export interface HcBatchInput {
   records: readonly unknown[];
   aggregates: readonly unknown[];
   deletes: readonly unknown[];
-  /** Packages whose records arrive through a direct integration. */
-  skipPackages: ReadonlySet<string>;
+  /** The records that arrive through a direct integration. */
+  leavesOut: LeavesOut;
 }
 
 export interface HcBatchOutcome {
@@ -273,7 +275,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
       return;
     }
     const { record } = parsed;
-    if (record.package && run.input.skipPackages.has(record.package)) {
+    const isWorkout = record.type === "ExerciseSessionRecord";
+    if (record.package && run.input.leavesOut(record.package, isWorkout)) {
       run.results.push({
         kind: "record",
         index,
@@ -524,7 +527,7 @@ async function writeCycleRecords(
         if (!written.existed || written.changed) wrote = true;
       } catch (err: unknown) {
         if (!isContentRefusal(err)) throw err;
-        console.error("[health-connect] cycle day refused", err);
+        console.error("[health-connect] cycle day refused", describeError(err));
         outcomes.push({ status: "skipped", reason: UNWRITABLE_REASON });
       }
     }

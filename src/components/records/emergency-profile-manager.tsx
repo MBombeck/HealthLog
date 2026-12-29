@@ -55,28 +55,23 @@ const ENUM_KEYS: readonly EnumKey[] = [
   "advanceDirective",
 ];
 
+const DRAFT_KEYS = [...ENUM_KEYS, "contacts", "implants", "note"] as const;
+
 /**
- * The PATCH body for a save. A select rides only when it changed, so a save
- * leaves a column it did not touch alone; a changed select that is now empty
- * rides as `null`, which is what clears it. The free-text fields always ride,
- * an emptied one clearing its column server-side.
- *
- * An empty select used to be omitted always, and the select had no empty
- * option to begin with: a blood type, once chosen, could be changed to
- * another one but never taken back to "not recorded".
+ * The PATCH body for a save: the fields that changed, an emptied one as
+ * `null`, which is what clears it. A field that did not change stays out. A
+ * text the server could not decrypt reads as empty here, and sending that
+ * back with an unrelated change erased the stored text for good.
  */
 export function emergencyPatchBody(
   draft: Draft,
   stored: EmergencyProfileDto,
 ): Record<string, string | null> {
   const body: Record<string, string | null> = {};
-  for (const key of ENUM_KEYS) {
+  for (const key of DRAFT_KEYS) {
     const next = draft[key] || null;
     if (next !== (stored[key] ?? null)) body[key] = next;
   }
-  body.contacts = draft.contacts;
-  body.implants = draft.implants;
-  body.note = draft.note;
   return body;
 }
 

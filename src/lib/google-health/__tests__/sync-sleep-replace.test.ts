@@ -8,15 +8,23 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { updateManyMock } = vi.hoisted(() => ({
+const { updateManyMock, findManyMock, afterWrite } = vi.hoisted(() => ({
   updateManyMock: vi.fn(async () => ({ count: 0 })),
+  findManyMock: vi.fn(),
+  afterWrite: vi.fn(async () => ({ rollupFailed: false })),
 }));
 
 vi.mock("@/lib/db", () => ({
-  prisma: { measurement: { updateMany: updateManyMock } },
+  prisma: {
+    measurement: { updateMany: updateManyMock, findMany: findManyMock },
+  },
+}));
+vi.mock("@/lib/integrations/sync-kit/after-write", () => ({
+  afterProviderWrite: afterWrite,
 }));
 vi.mock("@/lib/crypto", () => ({ encrypt: vi.fn(), decrypt: vi.fn() }));
 vi.mock("@/lib/integrations/status", () => ({
+  toFailureKind: (kind: string) => kind,
   isReauthRequired: vi.fn(async () => false),
   recordSyncFailure: vi.fn(async () => {}),
   recordSyncSuccess: vi.fn(async () => {}),
@@ -42,9 +50,15 @@ vi.mock("../oauth", async (importOriginal) => {
 
 import { replaceStaleGoogleHealthSleep } from "../sync-core";
 
+const STALE = {
+  type: "SLEEP_DURATION",
+  measuredAt: new Date("2026-06-02T01:00:00.000Z"),
+};
+
 beforeEach(() => {
-  updateManyMock.mockClear();
+  vi.clearAllMocks();
   updateManyMock.mockResolvedValue({ count: 1 });
+  findManyMock.mockResolvedValue([STALE]);
 });
 
 describe("replaceStaleGoogleHealthSleep — bounded replace-by-window", () => {
@@ -74,6 +88,30 @@ describe("replaceStaleGoogleHealthSleep — bounded replace-by-window", () => {
     // A soft delete — the row is tombstoned, never hard-removed.
     expect(arg.data).toHaveProperty("deletedAt");
     expect(arg.data.deletedAt).toBeInstanceOf(Date);
+    expect(arg.data.syncVersion).toEqual({ increment: 1 });
+    // The night is refolded for the removal alone: the segments that stay
+    // are unchanged, so no write follows that would do it.
+    expect(afterWrite).toHaveBeenCalledWith({
+      userId: "user-1",
+      provider: "google-health",
+      touched: [STALE],
+    });
+  });
+
+  it("leaves the refold of a full backfill to its end, and does nothing for a clean night", async () => {
+    const night = {
+      windowStart: new Date("2026-06-01T22:00:00.000Z"),
+      windowEnd: new Date("2026-06-02T06:00:00.000Z"),
+      keepIds: ["anchor:sleep:a"],
+    };
+    await replaceStaleGoogleHealthSleep("user-1", [night], {
+      deferRollup: true,
+    });
+    expect(updateManyMock).toHaveBeenCalledTimes(1);
+    findManyMock.mockResolvedValue([]);
+    await replaceStaleGoogleHealthSleep("user-1", [night]);
+    expect(updateManyMock).toHaveBeenCalledTimes(1);
+    expect(afterWrite).not.toHaveBeenCalled();
   });
 
   it("skips a session with a null window (never issues an unbounded delete)", async () => {

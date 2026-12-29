@@ -9,7 +9,7 @@
  */
 import { labReadingDay } from "@/lib/labs/reading-day";
 import { dateOnlyKey } from "@/lib/tz/date-only";
-import { normaliseLabUnit } from "@/lib/labs/unit-normalise";
+import { looseLabUnit, normaliseLabUnit } from "@/lib/labs/unit-normalise";
 
 export const LAB_TEXT_LIMITS = {
   analyte: 200,
@@ -112,7 +112,7 @@ export function readingKeys(
     reading.sourceUnit
   ) {
     keys.push(
-      `${who}|${day}|s:${reading.sourceValue}:${reading.sourceUnit.trim().toLowerCase()}`,
+      `${who}|${day}|s:${reading.sourceValue}:${looseLabUnit(reading.sourceUnit)}`,
     );
     keys.push(bounded(reading.sourceValue, reading.sourceUnit));
   }

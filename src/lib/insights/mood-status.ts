@@ -1,3 +1,4 @@
+import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { getMoodSystemPrompt, getMoodUserPrompt } from "@/lib/ai/prompts/mood";
@@ -203,7 +204,7 @@ async function buildMoodSnapshot(
   // comparison + normal-swing verdict instead of asking it to derive them.
   // Mood reads higher-better against the green band.
   const moodSignal = buildMetricSignal({
-    metric: locale === "en" ? "your mood" : "deine Stimmung",
+    metric: instructionLocale(locale) === "en" ? "your mood" : "deine Stimmung",
     unit: "/5",
     direction: "higher-better",
     graded: moodGraded,

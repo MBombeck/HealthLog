@@ -229,7 +229,7 @@ describe("<PaletteBody> in your records", () => {
       loading: false,
       error: false,
     };
-    expect(render()).toContain("Nothing in your records for “schulter”.");
+    expect(render()).toContain("No matches for “schulter”.");
     recordSearch.state = {
       query: "schulter",
       data: undefined,

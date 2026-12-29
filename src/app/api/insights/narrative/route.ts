@@ -16,9 +16,9 @@
  * while the record's `periodNarrative` capability is available (answered from
  * the record's own state, so a delegate reads the owner's narrative exactly
  * when the owner would); otherwise `narrative` is null and `ai` says why. The
- * warm is enqueued only when the capability is available, or when no row
- * exists at all (the worker then writes the deterministic narrative); never
- * for a delegate. The `insights` module is the AI analysis
+ * warm is enqueued only when the capability is available, when no row exists,
+ * or when a deterministic one has aged (the worker then writes the
+ * deterministic narrative); never for a delegate. The `insights` module is the AI analysis
  * opt-out and is folded into the capability, so it no longer refuses the
  * route.
  */

@@ -31,6 +31,7 @@
  * `duplicate`: the externalId lookup ignores `deletedAt`, so a late replay
  * cannot bring a deleted administration back.
  */
+import { describeError } from "@/lib/logging/describe-error";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import { annotate } from "@/lib/logging/context";
@@ -228,7 +229,10 @@ export async function writeAppleHealthAssessments(args: {
     } catch (err: unknown) {
       // The batch's readings are stored by now, so the entry says what became
       // of it instead of failing the request.
-      console.error("[measurements-batch] assessment write failed", err);
+      console.error(
+        "[measurements-batch] assessment write failed",
+        describeError(err),
+      );
       if (isContentRefusal(err)) {
         results.push({
           index: entry.index,

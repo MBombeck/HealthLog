@@ -14,7 +14,7 @@ import { join } from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { Gauge } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ScoreBand } from "@/components/insights/derived/band-tokens";
 import { ScoreRing } from "@/components/insights/derived/score-ring";
@@ -22,6 +22,11 @@ import { ScoreRingTile } from "@/components/insights/derived/score-ring-tile";
 import { I18nProvider } from "@/lib/i18n/context";
 
 import { scanSourceMatches } from "./helpers/source-files";
+
+// The tile's link rule has its tests; these render without a query client.
+vi.mock("@/hooks/use-open-href", () => ({
+  useOpenHref: () => (href: string | null | undefined) => href ?? null,
+}));
 
 const BANDS: ScoreBand[] = ["green", "yellow", "red"];
 // The English band words, higher-better and load.

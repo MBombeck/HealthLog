@@ -54,6 +54,8 @@ const HISTORICAL_SETTINGS_PATHS: readonly string[] = [
   "/settings/sharing",
   "/settings/export",
   "/settings/advanced",
+  // Never a page: the address the iPhone app opens to delete the data.
+  "/settings/data",
   "/settings/privacy",
   "/settings/about",
   // The per-module personalisation slugs before the layout hub.

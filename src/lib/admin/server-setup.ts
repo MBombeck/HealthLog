@@ -2,11 +2,11 @@
  * 1.49 — the first-admin server setup, as data.
  *
  * Short steps an operator meets once, before or beside their own setup,
- * each skippable and each recorded: who may sign up and how, how
- * notifications leave the server, what AI may do, what else leaves the server,
- * and a read-only check of the setup's health. Every step is the existing
- * admin surface for that decision (the setup only puts them in an order), so
- * nothing here is a second writer of a setting.
+ * each skippable and each recorded: the owner's second factor, who may sign
+ * up, how notifications leave the server, what AI may do, how long dense
+ * readings stay, and the recovery kit. Each step writes through the route the
+ * admin area uses for that decision, so nothing here is a second writer of a
+ * setting.
  *
  * State lives on the singleton `AppSettings` row: `serverSetupCompletedAt`
  * and `serverSetupStepsJson`. Migration 0551 stamped every instance that

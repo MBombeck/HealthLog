@@ -25,7 +25,7 @@
  * keeps serving it; this row only stops painting it. A score the
  * record does not produce has no tile.
  */
-import Link from "next/link";
+import { RecordLink } from "@/components/layout/record-link";
 import {
   BatteryCharging,
   Droplets,
@@ -315,18 +315,19 @@ export function TodayScores({
         )}
       >
         {tiles.map((tile) => (
-          <Link
+          <RecordLink
             key={tile.id}
             href={tile.href}
             data-slot="today-score-compact"
             data-score={tile.id}
-            className="focus-visible:ring-ring/50 flex min-w-0 flex-col items-center gap-2 rounded-lg text-center focus-visible:ring-2 focus-visible:outline-none"
+            className="flex min-w-0 flex-col items-center gap-2 rounded-lg text-center"
+            linkClassName="focus-visible:ring-ring/50 focus-visible:ring-2 focus-visible:outline-none"
           >
             {compactRing(tile)}
             <span className="text-foreground text-sm leading-tight font-medium break-words hyphens-auto">
               {tile.shortLabel}
             </span>
-          </Link>
+          </RecordLink>
         ))}
       </TrendTile>
     </section>

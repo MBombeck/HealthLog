@@ -3,6 +3,7 @@ import { apiHandler, requireAdmin } from "@/lib/api-handler";
 import { tokenState } from "@/lib/auth/token-state";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
+import { tokenNameForAdmin } from "@/lib/medications/endpoint-token-name";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,10 @@ export const GET = apiHandler(async () => {
   });
 
   return apiSuccess(
-    tokens.map((token) => ({ ...token, state: tokenState(token) })),
+    tokens.map((token) => ({
+      ...token,
+      name: tokenNameForAdmin(token.name),
+      state: tokenState(token),
+    })),
   );
 });

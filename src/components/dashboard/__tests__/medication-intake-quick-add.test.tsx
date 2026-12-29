@@ -29,6 +29,7 @@ import type { QueryClient as QueryClientType } from "@tanstack/react-query";
 
 import { I18nProvider } from "@/lib/i18n/context";
 import {
+  dailyReadKeys,
   invalidateMedicationReads,
   medicationDependentKeys,
   queryKeys,
@@ -371,7 +372,7 @@ describe("submit invalidation — the quick-add is a capture-picker surface, not
 
   it("forces the inactive Today hero + dashboard reads to refetch after submit", async () => {
     // The helper the submit path calls, asserted directly, same shape as
-    // the take-all-due suite: the bundle fans out (N keys), then the two
+    // the take-all-due suite: the bundle fans out (N keys), then the
     // daily reads are invalidated with `refetchType: "inactive"`, which is
     // what actually refetches them while unmounted.
     const invalidateQueries = vi.fn().mockResolvedValue(undefined);
@@ -383,7 +384,7 @@ describe("submit invalidation — the quick-add is a capture-picker surface, not
     await invalidateMedicationReads(queryClient);
 
     expect(invalidateQueries).toHaveBeenCalledTimes(
-      medicationDependentKeys.length + 2,
+      medicationDependentKeys.length + dailyReadKeys.length,
     );
     const inactive = invalidateQueries.mock.calls.filter(
       ([arg]) =>

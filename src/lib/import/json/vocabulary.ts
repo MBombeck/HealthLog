@@ -15,7 +15,8 @@
  *     overwritten, and named (`keptMoodTagKeys`): the account's name for it
  *     is the one it uses now;
  *   - a tag the file defines and the account lacks is created, under its own
- *     key, in its group (created the same way when missing);
+ *     key and readable name, in its group (created the same way when missing).
+ *     A sealed name is never opened: this file comes from anybody;
  *   - a key another account on this instance holds (keys are unique per
  *     instance, so a file moved between two accounts of one server collides)
  *     comes over under a key derived from the account and the file's key, so
@@ -34,7 +35,6 @@ import { createHash } from "node:crypto";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { sealForRestore } from "@/lib/export/sealed-text";
 import { RecordImportRefusal } from "@/lib/import/record-import-report";
 import {
   countOwnCustomTags,
@@ -45,6 +45,7 @@ import {
   CUSTOM_CATEGORY_KEY_PREFIX,
   CUSTOM_TAG_KEY_PREFIX,
   decryptCustomLabel,
+  encryptCustomLabel,
   MAX_CUSTOM_GROUPS_PER_USER,
 } from "@/lib/mood/custom-tags";
 
@@ -98,23 +99,6 @@ export function derivedVocabularyKey(
   return `${prefix}${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** The file's readable label, or the one its ciphertext opens to here. */
-function fileLabel(item: {
-  label?: string;
-  labelEncrypted?: string;
-}): string | null {
-  if (item.label !== undefined) return item.label;
-  return item.labelEncrypted ? decryptCustomLabel(item.labelEncrypted) : null;
-}
-
-/** The label column for a row written from `item`, sealed under this host's key. */
-function sealedLabel(
-  item: { label?: string; labelEncrypted?: string },
-  path: string,
-): string | null {
-  return sealForRestore(item.labelEncrypted, item.label, path, []);
-}
-
 class Vocabulary {
   private readonly categoryIds = new Map<string, string | null>();
   private ownGroups = 0;
@@ -140,25 +124,29 @@ class Vocabulary {
     return resolved;
   }
 
+  /**
+   * A seeded group of the instance the file came from. Its id is this
+   * instance's only when the file came from here; otherwise the tag goes to
+   * the seeded group made for custom tags.
+   */
+  private async seededCategory(fileCategoryId: string): Promise<string | null> {
+    const seeded =
+      (await prisma.moodTagCategory.findFirst({
+        where: { userId: null, id: fileCategoryId },
+        select: { id: true },
+      })) ??
+      (await prisma.moodTagCategory.findFirst({
+        where: { userId: null, key: FALLBACK_CATEGORY_KEY },
+        select: { id: true },
+      }));
+    return seeded?.id ?? null;
+  }
+
   private async resolveCategory(
     fileCategoryId: string,
   ): Promise<string | null> {
     const own = this.categories.find((c) => c.id === fileCategoryId);
-    if (!own) {
-      // A seeded group of the instance the file came from. Its id is this
-      // instance's only when the file came from here; otherwise the tag goes
-      // to the seeded group made for custom tags.
-      const seeded =
-        (await prisma.moodTagCategory.findFirst({
-          where: { userId: null, id: fileCategoryId },
-          select: { id: true },
-        })) ??
-        (await prisma.moodTagCategory.findFirst({
-          where: { userId: null, key: FALLBACK_CATEGORY_KEY },
-          select: { id: true },
-        }));
-      return seeded?.id ?? null;
-    }
+    if (!own) return this.seededCategory(fileCategoryId);
     const existing = await prisma.moodTagCategory.findUnique({
       where: { key: own.key },
       select: { id: true, userId: true, labelEncrypted: true },
@@ -167,11 +155,10 @@ class Vocabulary {
       existing &&
       (existing.userId === null || existing.userId === this.userId)
     ) {
-      const label = fileLabel(own);
       if (
         existing.userId === this.userId &&
-        label !== null &&
-        decryptCustomLabel(existing.labelEncrypted) !== label
+        own.label !== undefined &&
+        decryptCustomLabel(existing.labelEncrypted) !== own.label
       ) {
         this.tally.keptMoodCategoryKeys.add(own.key);
       }
@@ -185,6 +172,8 @@ class Vocabulary {
       select: { id: true, userId: true },
     });
     if (copy) return copy.userId === this.userId ? copy.id : null;
+    // The file gives the group no readable name.
+    if (!own.label) return this.seededCategory(fileCategoryId);
     if (this.ownGroups >= MAX_CUSTOM_GROUPS_PER_USER) return null;
     const created = await prisma.moodTagCategory.create({
       data: {
@@ -194,7 +183,7 @@ class Vocabulary {
         icon: own.icon ?? null,
         sortOrder: own.sortOrder ?? 0,
         isActive: own.isActive ?? true,
-        labelEncrypted: sealedLabel(own, `customMoodTagCategories.${own.key}`),
+        labelEncrypted: encryptCustomLabel(own.label),
       },
       select: { id: true },
     });
@@ -207,6 +196,10 @@ class Vocabulary {
     tag: JsonImportMoodTag,
     key: string,
   ): Promise<ImportLinkTag | null> {
+    // A tag without a readable name is not made up here: the entries' links to
+    // it are named in the answer, like any other tag the file does not define.
+    const label = tag.label;
+    if (!label) return null;
     const active = tag.isActive ?? true;
     const categoryId = await this.category(tag.categoryId);
     if (categoryId === null) return null;
@@ -229,7 +222,7 @@ class Vocabulary {
           isActive: active,
           icon: tag.icon ?? null,
           sortOrder: tag.sortOrder ?? 0,
-          labelEncrypted: sealedLabel(tag, `customMoodTags.${tag.key}`),
+          labelEncrypted: encryptCustomLabel(label),
           scaleMin: tag.scaleMin ?? 1,
           scaleMax: tag.scaleMax ?? 5,
           inverse: tag.inverse ?? false,
@@ -281,7 +274,7 @@ export async function assertMoodTagRoom(input: {
     const row = byKey.get(key);
     if (row && (row.userId === null || row.userId === userId)) continue;
     if (row && byKey.has(derived.get(key)!)) continue;
-    if (tag.isActive ?? true) fresh += 1;
+    if (tag.label && (tag.isActive ?? true)) fresh += 1;
   }
   if (
     fresh > 0 &&
@@ -323,10 +316,10 @@ export async function resolveMoodVocabulary(input: {
     const definition = definitions.get(key);
     const row = byKey.get(key);
     if (row && (row.userId === null || row.userId === userId)) {
-      const label = definition ? fileLabel(definition) : null;
+      const label = definition?.label;
       if (
         row.userId === userId &&
-        label !== null &&
+        label !== undefined &&
         decryptCustomLabel(row.labelEncrypted) !== label
       ) {
         tally.keptMoodTagKeys.add(key);

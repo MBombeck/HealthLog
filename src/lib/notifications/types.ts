@@ -63,8 +63,8 @@ export const EVENT_TYPES = [
   // framing rule). Fires a few days before `CyclePrediction.fertileWindowStart`
   // and honours discreet mode like the other cycle reminders.
   "CYCLE_FERTILE_SOON",
-  // v1.15.20 — proactive Coach nudge. Fired by the 05:15 Europe/Berlin
-  // cron when a deterministic trigger (7-day compliance < 60 %, BP
+  // v1.15.20 — proactive Coach nudge. Fired in the local seven
+  // o'clock hour when a deterministic trigger (7-day compliance < 60 %, BP
   // weekly mean above target, sharply falling recovery score) warrants
   // pointing the user at /coach. Capped at one nudge per user
   // per rolling week via the `push_attempts` ledger; per-user opt-out
@@ -230,11 +230,10 @@ export const EVENT_DEFAULT_ENABLED: Record<EventType, boolean> = {
   // toggle: this is plumbing that keeps the user's own devices coherent,
   // not a notification the user chooses to receive.
   MEDICATION_INTAKE_SYNC: true,
-  // OFF at the channel layer, ON in effect for an account whose phone keeps
-  // its own medication reminders (`clientManaged`, or a device that asks for
-  // client delivery): those reminders can only be withdrawn by a remote
-  // alert. An explicit per-channel row wins either way
-  // (`medication-intake-sync.ts`, `recordedConfirmationEnabled`).
+  // The constant answers for an account without such a phone; `event-defaults`
+  // turns it ON for one whose phone keeps its own medication reminders
+  // (`clientManaged`, or a device that asks for client delivery): those can
+  // only be withdrawn by a remote alert. An explicit per-channel row wins.
   MEDICATION_INTAKE_RECORDED: false,
   // v1.23 — ON by default; a new-device sign-in is a security event the user
   // needs surfaced. An explicit per-channel `NotificationPreference` row
@@ -271,6 +270,25 @@ export const EVENT_DEFAULT_ENABLED: Record<EventType, boolean> = {
   // app silences it for good.
   EMERGENCY_CARD_WALLET_READY: true,
 };
+
+/**
+ * Event types only the iPhone app can take: a silent sync, a confirmation
+ * that withdraws the phone's own reminder, and "add it to Wallet on this
+ * iPhone". No other channel is sent them, and none shows a switch for them.
+ */
+const APNS_ONLY_EVENT_TYPES: readonly string[] = [
+  "MEDICATION_INTAKE_SYNC",
+  "MEDICATION_INTAKE_RECORDED",
+  "EMERGENCY_CARD_WALLET_READY",
+] satisfies readonly EventType[];
+
+/** Whether a channel can carry an event at all, whatever is switched on. */
+export function channelCarriesEvent(
+  channelType: string,
+  eventType: string,
+): boolean {
+  return channelType === "APNS" || !APNS_ONLY_EVENT_TYPES.includes(eventType);
+}
 
 /** Event types only an admin is ever sent, and only an admin is shown. */
 export const ADMIN_ONLY_EVENT_TYPES: readonly EventType[] = ["BACKUP_HEALTH"];
@@ -395,8 +413,8 @@ export interface NotificationPayload {
   metadata?: Record<string, unknown>;
   /**
    * Internal admission marker for managed-record delivery. It is deliberately
-   * absent from public request contracts: only the four allowlisted producer
-   * paths may set it, and safety-floor is the only SYSTEM_ALERT admission.
+   * absent from public request contracts: only the producers of
+   * `MANAGED_GUARDIAN_FANOUT_EVENTS` may set it, and safety-floor is the only SYSTEM_ALERT admission.
    */
   managedFanoutEvent?: ManagedGuardianFanoutEvent;
   /**

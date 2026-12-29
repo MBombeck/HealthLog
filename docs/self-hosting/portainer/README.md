@@ -24,7 +24,7 @@ PostgreSQL 18 database as one stack from the project `docker-compose.yml`.
      unrecoverable
    - `API_TOKEN_HMAC_KEY`
    - `SESSION_COOKIE_SECURE` — **set to `false` for plain-HTTP / LAN access**, or
-     login silently fails. Set to `true` only behind an HTTPS reverse proxy.
+     the sign-in is refused. Set to `true` only behind an HTTPS reverse proxy.
    - `NEXT_PUBLIC_APP_URL` and `APP_URL` — how you reach the app, e.g.
      `http://nas:3000` or `https://healthlog.example.com`.
 3. **Deploy the stack**. The app waits for PostgreSQL, runs database migrations
@@ -41,8 +41,9 @@ curl -s http://<host>:3000/api/version
 
 ## Notes
 
-- Persistent state lives in one named volume (`postgres-data`, the Postgres data);
-  the app container is stateless. Back up the database to back up everything.
+- Persistent state lives in the named volume `postgres-data`; the app container
+  is stateless. The `backups` volume holds the nightly database dumps, so keep a
+  copy of it elsewhere.
 - Pin a release tag (`HEALTHLOG_IMAGE_REF=:vX.Y.Z`) for deliberate upgrades, or
   track `:latest`. Skim the
   [CHANGELOG](https://github.com/MBombeck/HealthLog/blob/main/CHANGELOG.md) and

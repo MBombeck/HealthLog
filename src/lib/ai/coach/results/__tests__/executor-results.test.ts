@@ -586,6 +586,23 @@ describe("admittedPriorResults", () => {
     ]);
   });
 
+  it("lists no labs table once the labs module is switched off", async () => {
+    resolveModuleMap.mockResolvedValue({ labs: false });
+    const out = await admittedPriorResults({
+      userId: "u1",
+      reach: UNBOUNDED_REACH,
+      prefs: { excludeMetrics: [] },
+      scope: undefined,
+      prior,
+    });
+    expect(
+      out.map((t) => [t.turnIndex, t.results.map((r) => r.source.domain)]),
+    ).toEqual([
+      [2, ["pulse", "steps"]],
+      [4, ["steps"]],
+    ]);
+  });
+
   it("drops a metric whose module is switched off", async () => {
     resolveModuleMap.mockResolvedValue({ mood: false });
     const out = await admittedPriorResults({

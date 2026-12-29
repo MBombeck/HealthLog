@@ -47,7 +47,6 @@ import {
 } from "@/lib/integrations/status";
 import type { InsertedMeasurementArrivalRow } from "@/lib/arrivals/measurement-emit";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 import type { SyncWriteResult } from "@/lib/outcome/written-outcome";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
@@ -648,11 +647,7 @@ export async function retireOuraSleepRecords(
     });
     if (rows.length === 0) return 0;
     const { count, touched } = await takeBackReadings(userId, "OURA", rows);
-    await afterMeasurementMutation(userId, touched, {
-      source: "sync",
-      label: "oura",
-    });
-    invalidateUserMeasurements(userId);
+    await afterProviderWrite({ userId, provider: "oura", touched });
     annotate({ meta: { oura_sleep_retired_rows: count } });
     return count;
   } catch (err) {

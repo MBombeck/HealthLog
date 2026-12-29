@@ -32,7 +32,7 @@ function valencePhrase(valence: BandValence, locale: "en" | "de"): string {
       case "caution":
         return "a range worth keeping an eye on";
       case "unfavourable":
-        return "an elevated range guidelines flag";
+        return "a range guidelines flag";
     }
   }
   switch (valence) {
@@ -43,7 +43,7 @@ function valencePhrase(valence: BandValence, locale: "en" | "de"): string {
     case "caution":
       return "ein Bereich, den man im Blick behalten sollte";
     case "unfavourable":
-      return "ein erhöhter Bereich, den Leitlinien markieren";
+      return "ein Bereich, den Leitlinien markieren";
   }
 }
 

@@ -1,10 +1,10 @@
 # Reverse proxy configuration
 
-The bundled `docker-compose.yml` exposes HealthLog on plain HTTP at
-`localhost:3000`. Production deployments front the container with a
-reverse proxy that terminates TLS, sets the forwarded headers the
-rate-limiter trusts, and passes the Coach's Server-Sent Events stream
-through unbuffered with a generous read timeout.
+The bundled `docker-compose.yml` publishes HealthLog on plain HTTP on port
+3000 of every network interface of the host. Production deployments front
+the container with a reverse proxy that terminates TLS, sets the forwarded
+headers the rate-limiter trusts, and passes the Coach's Server-Sent Events
+stream through unbuffered with a generous read timeout.
 
 This guide gives copy-paste blocks for five common fronts. Pick one;
 the env-var pairing is identical across them.
@@ -14,15 +14,32 @@ of them is required: `tailscale serve` terminates trusted HTTPS on the
 tailnet with no extra container. See
 [`docs/self-hosting/tailscale.md`](tailscale.md).
 
+## Keep port 3000 to the host
+
+With a proxy or `tailscale serve` on the same host, nothing else has to reach
+port 3000 directly, yet the published port answers the whole LAN, and the
+internet on a server with a public address. Bind it to loopback in `.env`
+beside the compose file:
+
+```bash
+APP_BIND="127.0.0.1:3000"
+```
+
+It is the host's side of the published port, an address and a port or a port
+alone. A proxy in its own container
+or on another machine cannot reach the host's loopback: put the container on
+HealthLog's Docker network, or keep the port open and set
+[`TRUSTED_PROXY_CIDRS`](#trusted_proxy_cidrs--name-the-proxy).
+
 ## Pre-flight — env vars the proxy interacts with
 
-| Variable                 | Required for                                   | Notes                                    |
-| ------------------------ | ---------------------------------------------- | ---------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`    | Every public-facing absolute URL the UI emits  | Must match the hostname the proxy serves |
-| `APP_URL`                | Server-side absolute URLs from background jobs | Mirror of the above; both must match     |
-| `TRUST_PROXY_HOPS`       | `X-Forwarded-For` chain trust                  | Defaults to `1` — one trusted hop        |
-| `TRUSTED_PROXY_CIDRS`    | Which connections may report a client address  | Unset: any private address; see below    |
-| `TRUST_CF_CONNECTING_IP` | Reading the visitor address Cloudflare sends   | Off unless `1`; see the warning below    |
+| Variable                 | Required for                                  | Notes                                    |
+| ------------------------ | --------------------------------------------- | ---------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`    | The address people open: sign-in and links    | Must match the hostname the proxy serves |
+| `APP_URL`                | The same address, for links and passkeys      | Set both to the same value               |
+| `TRUST_PROXY_HOPS`       | `X-Forwarded-For` chain trust                 | Defaults to `1` — one trusted hop        |
+| `TRUSTED_PROXY_CIDRS`    | Which connections may report a client address | Unset: any private address; see below    |
+| `TRUST_CF_CONNECTING_IP` | Reading the visitor address Cloudflare sends  | Off unless `1`; see the warning below    |
 
 Set the URL pair to the public origin (`https://your-instance.example.com`)
 and restart the `app` container. The image reads both at startup; no
@@ -44,7 +61,7 @@ to defeat IP-based rate limits.
 
 | Topology                                                  | `TRUST_PROXY_HOPS`                 |
 | --------------------------------------------------------- | ---------------------------------- |
-| App is internet-facing with no proxy                      | `0` (the connection's own address) |
+| No proxy, on a LAN or facing the internet                 | `0` (the connection's own address) |
 | Single proxy in front (Caddy / Traefik / Nginx / Coolify) | `1` (default)                      |
 | Cloudflare > your proxy > app                             | `2`                                |
 | Cloudflare > Coolify-Tunnel > Coolify > app               | `3`                                |
@@ -71,7 +88,7 @@ you run. A request that reaches HealthLog straight from a public
 address carries headers its sender wrote, so HealthLog ignores them and
 uses the connection's own address, and says so once in the log. The log
 line also shows up when the published port is open to the internet beside
-the proxy; bind it to the proxy's network or to `127.0.0.1` then.
+the proxy; [bind it to `127.0.0.1`](#keep-port-3000-to-the-host) then.
 
 That list is the default when `TRUSTED_PROXY_CIDRS` is unset, and it is
 only as good as the network in front of the port. Read the next section
@@ -94,8 +111,7 @@ from the internet if the port is open, passes the private-address check
 and can again choose the address that every per-IP rate limit, the audit
 log and the sign-in notices see, a new one per request if they like.
 Naming your proxy closes that. The default port binding in
-`docker-compose.yml` stays as it is (LAN installs rely on it); this
-variable is the fix.
+`docker-compose.yml` stays open because LAN installs rely on it.
 
 What to set:
 
@@ -104,7 +120,8 @@ What to set:
 | On the same host, proxying to `127.0.0.1:3000` (bare Nginx, Caddy)        | `127.0.0.1/32,::1/128`                                                                                 |
 | In a container on a Docker network with HealthLog (Traefik, NPM, Coolify) | that network's subnet, e.g. `172.18.0.0/16` (`docker network inspect <network>` shows it under `IPAM`) |
 | On another machine that connects from a public address                    | that machine's address, e.g. `198.51.100.7/32`                                                         |
-| No proxy, or `tailscale serve` only                                       | leave it unset                                                                                         |
+| `tailscale serve` only                                                    | leave it unset                                                                                         |
+| No proxy                                                                  | leave it unset, and set `TRUST_PROXY_HOPS=0`                                                           |
 
 At boot the app logs one `[proxy-trust]` line naming the rule in force:
 which connections it reads forwarding headers from and how many hops deep.
@@ -364,10 +381,11 @@ from a public CA (or `tailscale serve` on a tailnet).
 - **Nginx** (and Nginx Proxy Manager's custom configuration): the
   `ssl_protocols` and `ssl_ciphers` lines in the bare Nginx block above.
 
-The app sends `Strict-Transport-Security: max-age=31536000; includeSubDomains;
-preload` on every response. `includeSubDomains` applies to every host under
-the instance's domain: if other services there still need plain HTTP, strip
-or override the header at the proxy.
+The app sends `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+on every response. `includeSubDomains` applies to every host under the
+instance's domain: if other services there still need plain HTTP, strip or
+override the header at the proxy. A domain on the browsers' preload list needs
+`preload` in the header as well: set it at the proxy.
 
 Check the result with `openssl s_client -connect your-instance.example.com:443 -tls1_1`
 (it must fail) or any TLS scanner.
@@ -479,10 +497,9 @@ body for everyone.
 The session cookie carries the `Secure` flag by default under
 `NODE_ENV=production`, which is what the bundled Docker image runs.
 On a plain-HTTP origin that is not `localhost` / `127.0.0.1` / `::1`,
-modern browsers silently drop a `Secure` cookie before sending the
-next request — the login round-trip looks like it succeeds (the
-server returns 200 + `Set-Cookie`) but the very next page load
-401s and bounces back to `/auth/login`.
+browsers drop a `Secure` cookie, so nobody could stay signed in. The
+first page of a new server and the sign-in page say so ("Signing in
+cannot complete on this page") and send nothing.
 
 If you genuinely want to serve HealthLog on `http://10.0.0.42:3000`
 or `http://healthlog.lan:3000` (NAS, homelab, Tailscale-only
@@ -490,9 +507,12 @@ surface) and trust the network the traffic crosses, set:
 
 ```
 SESSION_COOKIE_SECURE=false
+TRUST_PROXY_HOPS=0
 ```
 
-in your `.env`. The session, onboarding-hint, Withings OAuth state,
+in your `.env`. The second line belongs to "no proxy": at the default of
+`1` a device on the LAN can name any address as its own and so step around
+the per-address limits. The session, onboarding-hint, Withings OAuth state,
 and Codex device-OAuth state cookies all stop emitting `Secure` and
 login works over HTTP. The trade-off is explicit: the session
 cookie crosses the wire unencrypted, so the network it traverses

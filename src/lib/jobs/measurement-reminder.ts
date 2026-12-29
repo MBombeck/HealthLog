@@ -38,7 +38,6 @@
  */
 import { ownedByActiveAccount } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
-import type { MeasurementType } from "@/generated/prisma/client";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { coerceLocale, type Locale } from "@/lib/i18n/config";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
@@ -50,8 +49,6 @@ import {
 } from "@/lib/notifications/reminder-dedup";
 import { getEvent } from "@/lib/logging/context";
 import { isModuleEnabled } from "@/lib/modules/gate";
-import { moduleForMeasurementType } from "@/lib/modules/measurement-scope";
-import type { ModuleKey } from "@/lib/modules/registry";
 import {
   byHourTimesOfDay,
   computeReminderNextDueAt,
@@ -59,27 +56,25 @@ import {
 } from "@/lib/measurement-reminders/scheduling";
 import { findSatisfyingEvent } from "@/lib/measurement-reminders/resolve";
 import { satisfyReminder } from "@/lib/measurement-reminders/satisfy";
+import {
+  reminderModule,
+  satisfyDueReminders,
+  type SatisfyDueSummary,
+} from "@/lib/measurement-reminders/satisfy-due";
 import { evaluateCoachContextReminders } from "@/lib/ai/coach/context-reminders";
 import { calendarDaysUntil } from "@/lib/measurement-reminders/due-day";
 import { holdsOpenAfterReminder } from "@/lib/measurement-reminders/holds-open";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import {
+  makeFormatters,
+  type DateFormatPreference,
+  type TimeFormatPreference,
+} from "@/lib/format-locale";
+import {
   APPOINTMENT_REMINDER_ADDRESS_INCLUDE,
   appointmentReminderAddress,
   appointmentReminderVisitPath,
 } from "@/lib/encounters/appointment-reminder";
-
-/**
- * The toggleable module a reminder's `measurementType` belongs to, from the
- * one ownership table (`measurement-scope.ts`): glucose and ketones, sleep,
- * the mental-wellbeing screenings. A reminder of such a type falls silent
- * the moment its module is off. A core vital (weight, blood pressure, pulse,
- * body composition) and a free-text checkup (`null` type) have no module
- * and dispatch regardless: disabling a module never silences them.
- */
-function reminderModule(type: MeasurementType | null): ModuleKey | null {
-  return type === null ? null : moduleForMeasurementType(type);
-}
 
 /**
  * Slack added to `now` when scanning for due reminders, so a `nextDueAt`
@@ -254,13 +249,74 @@ export function buildMeasurementReminderPayload(
   locale: string | null | undefined,
   label: string,
   location: string | null,
+  /** An appointment's day and time in the reader's words; none on a checkup. */
+  appointmentAt?: (locale: Locale) => string,
 ): { title: string; body: string } {
-  const t = getServerTranslator(coerceLocale(locale)).t;
-  const base = t("measurementReminders.pushBody", { label });
+  const reader = coerceLocale(locale);
+  const t = getServerTranslator(reader).t;
+  const base = appointmentAt
+    ? `${label}, ${appointmentAt(reader)}`
+    : t("measurementReminders.pushBody", { label });
   const body = location
     ? `${base} ${t("measurementReminders.pushLocation", { location })}`
     : base;
-  return { title: t("measurementReminders.pushTitle"), body };
+  return {
+    title: t(
+      appointmentAt
+        ? "measurementReminders.appointmentPushTitle"
+        : "measurementReminders.pushTitle",
+    ),
+    body,
+  };
+}
+
+/** The day and time of a visit, as its owner's settings spell them. */
+function appointmentTime(
+  reminder: { origin: string; anchorDate: Date | null },
+  timezone: string,
+  person: {
+    timeFormat: TimeFormatPreference;
+    dateFormat: DateFormatPreference;
+  },
+): ((locale: Locale) => string) | undefined {
+  const { origin, anchorDate } = reminder;
+  if (origin !== "ENCOUNTER" || anchorDate === null) return undefined;
+  return (locale) => {
+    const f = makeFormatters(
+      locale,
+      timezone,
+      person.timeFormat,
+      person.dateFormat,
+    );
+    return `${f.dateWithWeekday(anchorDate)}, ${f.time(anchorDate)}`;
+  };
+}
+
+/**
+ * What a send is claimed under. A checkup goes out once a local day, a
+ * multi-hour rule once for each slot hour, an appointment once for each time
+ * it is booked for: moved after its nudge, it gets one for the new time.
+ */
+function sendClaimKey(
+  reminder: {
+    id: string;
+    origin: string;
+    anchorDate: Date | null;
+    nextDueAt: Date | null;
+    notifyHour: number;
+    rrule: string | null;
+  },
+  timezone: string,
+  now: Date,
+): string {
+  if (reminder.origin === "ENCOUNTER" && reminder.anchorDate !== null) {
+    return `measurement:${reminder.id}:${reminder.anchorDate.toISOString()}`;
+  }
+  const slotSuffix =
+    reminderFireHours(reminder).length > 1
+      ? `T${String(reminderSlotHour(reminder, timezone)).padStart(2, "0")}`
+      : "";
+  return `measurement:${reminder.id}:${userDayKey(now, timezone)}${slotSuffix}`;
 }
 
 /**
@@ -327,6 +383,8 @@ export async function runMeasurementReminderTick(
           id: true,
           timezone: true,
           locale: true,
+          timeFormat: true,
+          dateFormat: true,
         },
       },
       ...APPOINTMENT_REMINDER_ADDRESS_INCLUDE,
@@ -337,6 +395,13 @@ export async function runMeasurementReminderTick(
     summary.candidatesScanned += 1;
     try {
       const timezone = reminder.user.timezone || DEFAULT_TIMEZONE;
+      const appointment = reminder.origin === "ENCOUNTER";
+      // The visit has begun: a nudge would come too late.
+      if (appointment && reminder.anchorDate && now >= reminder.anchorDate) {
+        await rollOn(prisma, reminder, { nextDueAt: null });
+        summary.skippedOutsideWindow += 1;
+        continue;
+      }
 
       // v1.39.2 — a reminder already sent for its current slot stays in
       // this scan every tick until it is satisfied. Outside its notify hour
@@ -401,7 +466,8 @@ export async function runMeasurementReminderTick(
         summary.skippedNotDue += 1;
         continue;
       }
-      if (!decision.inHourWindow) {
+      // An appointment is due at its own lead, whatever hour that is.
+      if (!decision.inHourWindow && !appointment) {
         summary.skippedOutsideWindow += 1;
         continue;
       }
@@ -409,10 +475,7 @@ export async function runMeasurementReminderTick(
       // v1.39.2 — an open check-up stays due after its nudge, so without
       // this it would qualify again at every notify hour. Its interval, at
       // most a week, is the repeat; the per-day claim is not enough alone.
-      if (
-        reminder.origin !== "ENCOUNTER" &&
-        isCheckupRepeatHeld(reminder, timezone, now)
-      ) {
+      if (!appointment && isCheckupRepeatHeld(reminder, timezone, now)) {
         summary.skippedRepeatHeld += 1;
         continue;
       }
@@ -460,17 +523,10 @@ export async function runMeasurementReminderTick(
       // same one the medication tick accepts: a crash mid-dispatch burns
       // the slot for this local day rather than risking a repeat, and the
       // next local day starts clean.
-      const localDate = userDayKey(new Date(now), timezone);
-      // A multi-hour rule sends more than once a day, so its claim is per
-      // slot hour; a single-hour reminder keeps the per-day key.
-      const slotSuffix =
-        reminderFireHours(reminder).length > 1
-          ? `T${String(reminderSlotHour(reminder, timezone)).padStart(2, "0")}`
-          : "";
       const claimed = await claimNotificationEvent(prisma, {
         recordUserId: reminder.user.id,
         eventType: "MEASUREMENT_REMINDER",
-        dedupKey: `measurement:${reminder.id}:${localDate}${slotSuffix}`,
+        dedupKey: sendClaimKey(reminder, timezone, now),
         since: new Date(now.getTime() - REMINDER_DEDUP_LOOKBACK_MS),
       });
       if (!claimed) {
@@ -482,18 +538,15 @@ export async function runMeasurementReminderTick(
       // resolved here; a checkup's is its own free-text column.
       const address = appointmentReminderAddress(reminder);
       const visitUrl = appointmentReminderVisitPath(reminder);
-      const { title, body } = buildMeasurementReminderPayload(
-        await resolveJobLocale(reminder.user.locale),
-        reminder.label,
-        address,
-      );
+      const appointmentAt = appointmentTime(reminder, timezone, reminder.user);
       const renderForRecipient = (locale: Locale) => {
-        const rendered = buildMeasurementReminderPayload(
+        const { title, body } = buildMeasurementReminderPayload(
           locale,
           reminder.label,
           address,
+          appointmentAt,
         );
-        return { title: rendered.title, message: rendered.body };
+        return { title, message: body };
       };
 
       // An appointment nudge is dispatched without its Done / Later
@@ -506,10 +559,9 @@ export async function runMeasurementReminderTick(
       const outcome = await dispatchImpl({
         eventType: "MEASUREMENT_REMINDER",
         userId: reminder.user.id,
-        title,
-        message: body,
+        ...renderForRecipient(await resolveJobLocale(reminder.user.locale)),
         renderForRecipient,
-        ...(reminder.origin === "ENCOUNTER" ? { suppressActions: true } : {}),
+        ...(appointment ? { suppressActions: true } : {}),
         metadata: {
           scheduledAt: now.toISOString(),
           reminderId: reminder.id,
@@ -532,15 +584,7 @@ export async function runMeasurementReminderTick(
       // Dispatch succeeded. Record the delivery; a reminder that stays due
       // keeps its due date (it is still open, and `lastNotifiedAt` holds the
       // repeat), a short calendar rule rolls on past this slot.
-      await prisma.measurementReminder.update({
-        where: { id: reminder.id },
-        data: holdsOpenAfterReminder(reminder, timezone, now)
-          ? { lastNotifiedAt: now }
-          : {
-              nextDueAt: nextSlotAfterReminder(reminder, timezone, now),
-              lastNotifiedAt: now,
-            },
-      });
+      await recordDelivery(prisma, reminder, timezone, now);
       summary.dispatched += 1;
     } catch (err: unknown) {
       summary.failed += 1;
@@ -554,14 +598,9 @@ export async function runMeasurementReminderTick(
   return summary;
 }
 
-export interface ReminderSatisfySummary {
-  candidatesScanned: number;
-  satisfied: number;
-  skippedModuleDisabled: number;
-  skippedNoEvent: number;
+export interface ReminderSatisfySummary extends SatisfyDueSummary {
   /** Coach context-cue reminders the same ingest event surfaced. */
   coachContextSurfaced: number;
-  failed: number;
 }
 
 /**
@@ -587,71 +626,10 @@ export async function runReminderSatisfyForUser(
   now: Date,
   options: { isModuleEnabled?: typeof isModuleEnabled } = {},
 ): Promise<ReminderSatisfySummary> {
-  const moduleGate = options.isModuleEnabled ?? isModuleEnabled;
-
   const summary: ReminderSatisfySummary = {
-    candidatesScanned: 0,
-    satisfied: 0,
-    skippedModuleDisabled: 0,
-    skippedNoEvent: 0,
+    ...(await satisfyDueReminders(prisma, userId, options.isModuleEnabled)),
     coachContextSurfaced: 0,
-    failed: 0,
   };
-
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { timezone: true },
-  });
-  const timezone = user?.timezone || DEFAULT_TIMEZONE;
-
-  const reminders = await prisma.measurementReminder.findMany({
-    where: { userId, deletedAt: null, enabled: true },
-  });
-
-  for (const reminder of reminders) {
-    summary.candidatesScanned += 1;
-    try {
-      // Module toggle — no engine activity for a reminder whose type
-      // belongs to a disabled module. Core-vital + free-text reminders map
-      // to no module and are never gated.
-      const gatedModule = reminderModule(reminder.measurementType);
-      if (gatedModule !== null && !(await moduleGate(userId, gatedModule))) {
-        summary.skippedModuleDisabled += 1;
-        continue;
-      }
-
-      const satisfiedAt = await findSatisfyingEvent(prisma, userId, reminder);
-      if (!satisfiedAt) {
-        summary.skippedNoEvent += 1;
-        continue;
-      }
-
-      const result = await satisfyReminder(
-        prisma,
-        reminder,
-        timezone,
-        satisfiedAt,
-        reminder.measurementType !== null ? "auto_measurement" : "auto_lab",
-      );
-      if (result.satisfied) {
-        summary.satisfied += 1;
-        getEvent()?.addMeta(
-          "measurement_reminder.satisfied_eventful",
-          reminder.id,
-        );
-      } else {
-        // Forward-only no-op — the cron or a prior enqueue already
-        // advanced this row past the event.
-        summary.skippedNoEvent += 1;
-      }
-    } catch (err: unknown) {
-      summary.failed += 1;
-      const message = err instanceof Error ? err.message : String(err);
-      getEvent()?.addWarning(
-        `reminder-satisfy per-reminder resolve failed for ${reminder.id}: ${message}`,
-      );
-    }
-  }
 
   // Coach context-cue reminders ("next time you log X") ride the same
   // eventful hook: the measurement that satisfies a Vorsorge cadence is
@@ -679,6 +657,7 @@ export async function runReminderSatisfyForUser(
 
 type RollableReminder = {
   id: string;
+  nextDueAt: Date | null;
   intervalDays: number | null;
   rrule: string | null;
   anchorDate: Date | null;
@@ -720,6 +699,26 @@ function nextSlotAfterReminder(
   return computeReminderNextDueAt(scheduleInput, timezone, now);
 }
 
+/** Stamp the send, and roll a reminder on that does not stay open after it. */
+async function recordDelivery(
+  prisma: PrismaClient,
+  reminder: Parameters<typeof holdsOpenAfterReminder>[0] & RollableReminder,
+  timezone: string,
+  now: Date,
+): Promise<void> {
+  if (holdsOpenAfterReminder(reminder, timezone, now)) {
+    await prisma.measurementReminder.update({
+      where: { id: reminder.id },
+      data: { lastNotifiedAt: now },
+    });
+    return;
+  }
+  await rollOn(prisma, reminder, {
+    nextDueAt: nextSlotAfterReminder(reminder, timezone, now),
+    lastNotifiedAt: now,
+  });
+}
+
 /**
  * Advance `nextDueAt` past the current slot. Used after a disabled-module
  * skip, where nothing the reminder could deliver is left for this cycle.
@@ -730,9 +729,27 @@ async function advanceNextDue(
   timezone: string,
   now: Date,
 ): Promise<void> {
-  const nextDueAt = nextSlotAfterReminder(reminder, timezone, now);
-  await prisma.measurementReminder.update({
-    where: { id: reminder.id },
-    data: { nextDueAt },
+  await rollOn(prisma, reminder, {
+    nextDueAt: nextSlotAfterReminder(reminder, timezone, now),
+  });
+}
+
+/**
+ * Write the next slot, unless the slot moved since this tick read it. A tick
+ * reads every due reminder once and then sends them one by one; a snooze, an
+ * edit or a removal made meanwhile is the person's, and wins.
+ */
+async function rollOn(
+  prisma: PrismaClient,
+  reminder: RollableReminder,
+  data: { nextDueAt: Date | null; lastNotifiedAt?: Date },
+): Promise<void> {
+  await prisma.measurementReminder.updateMany({
+    where: {
+      id: reminder.id,
+      nextDueAt: reminder.nextDueAt,
+      deletedAt: null,
+    },
+    data,
   });
 }

@@ -205,7 +205,23 @@ const REQUIRED: Partial<Record<string, string[]>> = {
   pl: ["one", "few", "many", "other"],
 };
 
+/** Families whose plural form sets the number apart: "Show earlier eras (3)". */
+const COUNT_IN_BRACKETS = [
+  "insights.coach.attach.documentsAttached",
+  "medications.detail.zeitplan.history.showEras",
+];
+
 describe("count strings agree with their number", () => {
+  // Every check below leaves the One/Few/Other families to `tCount`, and a
+  // family without a Few form says "2 часов" whoever picks its key.
+  it("every One/Other family has the Few form, or is one ICU string", () => {
+    const twoForms = [...en.keys()]
+      .filter((key) => key.endsWith("Other"))
+      .map((key) => key.slice(0, -"Other".length))
+      .filter((base) => en.has(`${base}One`) && !en.has(`${base}Few`));
+    expect(twoForms.sort()).toEqual(COUNT_IN_BRACKETS);
+  });
+
   it("the classifier fails on the strings that shipped wrong", () => {
     const broken = new Map([
       ["a.opened", "Opened {count} times, last {when}."],

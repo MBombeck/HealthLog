@@ -3,6 +3,7 @@ import {
   isRecordSurfacePagePresentable,
   type RecordViewer,
 } from "@/lib/sharing/record-page-surfaces";
+import { isManageDelegateSettingsDestination } from "@/lib/record-settings/classification";
 import {
   ENTIRE_RECORD,
   SHARE_DOMAINS,
@@ -34,7 +35,8 @@ export const SHARED_RECORD_DOMAIN_ROUTE_FAMILIES = {
   // inventory and not an authorization table.
   measurements: ["/measurements", CARE_WEB_PATH],
   medications: ["/medications"],
-  labs: ["/labs"],
+  // Imaging exams answer to the labs grant (`api/imaging`).
+  labs: ["/labs", "/imaging"],
   // `/vaccinations` joins `profile`: an immunization history is health
   // background in the same sense as the visits already listed here, so a
   // delegate scoped to `profile` must be able to present the page the API
@@ -156,6 +158,27 @@ export function isSharedRecordPathOpen(
   return (
     isSharedRecordPathPresentable(pathname, viewer.sections) ||
     isRecordSurfacePagePresentable(pathname, viewer)
+  );
+}
+
+/**
+ * Does this in-app link lead somewhere for the viewer: always in one's own
+ * record; in a shared one, to a page the shell paints there. That is the page
+ * test above, and the small Settings surface a shared record keeps: a managed
+ * profile's whole family, whose record-aware gate refuses per destination,
+ * and for a manager of an ordinary record the destinations classified as
+ * record content. The shell's page gate and every link drawn from data ask
+ * this one question.
+ */
+export function isRecordHrefOpen(href: string, viewer: RecordViewer): boolean {
+  if (!viewer.inSharedRecord) return true;
+  const pathname = href.split(/[?#]/, 1)[0];
+  if (isSharedRecordPathOpen(pathname, viewer)) return true;
+  if (!pathname.startsWith("/settings")) return false;
+  return (
+    viewer.recordKind === "managed" ||
+    (viewer.level === "manage" &&
+      isManageDelegateSettingsDestination(pathname.split("/")[2] ?? ""))
   );
 }
 

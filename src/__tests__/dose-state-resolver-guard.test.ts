@@ -59,7 +59,7 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   // Settings: the configured thresholds themselves.
   "lib/app-settings.ts": "stores the configured thresholds",
   "app/api/admin/notifications/reminder-check/route.ts":
-    "reports the configured threshold back",
+    "admin view of today's doses, reports the configured threshold back",
   "app/api/medications/[id]/cadence/route.ts":
     "publishes the on-time window of each slot, read off its band",
   "lib/openapi/routes/settings.ts": "documents the thresholds",

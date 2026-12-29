@@ -88,17 +88,12 @@ function SignalRow({ signal }: { signal: SetupHealthSignal }) {
  * 1.49 — the setup health check list: encryption keys present, the
  * secure-cookie setting against how this page was reached, the database dump
  * schedule, the public URL. Read-only; each row links to where it is fixed.
- * On Admin → System status for good, and on the server setup's last step.
+ * On Admin → System status, with the way back into the server setup.
  */
-export function SetupHealthCard({
-  showSetupLink = true,
-}: {
-  /** The way back into the server setup; off inside the setup itself. */
-  showSetupLink?: boolean;
-}) {
+export function SetupHealthCard() {
   const { t } = useTranslations();
   const { data, isError, error, refetch } = useSetupHealth();
-  const setup = useServerSetup({ enabled: showSetupLink });
+  const setup = useServerSetup();
   const label: Record<SetupHealthState, string> = {
     ok: t("admin.setupHealth.state.ok"),
     attention: t("admin.setupHealth.state.attention"),
@@ -161,7 +156,7 @@ export function SetupHealthCard({
           ))}
         </ul>
       )}
-      {showSetupLink && setup.data?.offered ? (
+      {setup.data?.offered ? (
         <SettingsCardActions>
           <Button asChild variant="outline" size="sm">
             <Link href="/onboarding/server" data-slot="setup-health-open-setup">

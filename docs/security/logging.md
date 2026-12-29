@@ -6,14 +6,14 @@ part, keeping logs off the host and for how long, is at the end.
 
 ## Inventory
 
-| Layer                           | What                                                                            | Where it goes                                                                            | Who can read it                                                                                                                         | Kept                                                                                                                 |
-| ------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Wide events                     | One JSON object per HTTP request and per background task (web and worker alike) | stdout, always; Loki when `LOKI_ENDPOINT` is set; an in-memory ring per process          | whoever reads the container's output; admins through Admin, App logs (`/api/admin/app-logs`)                                            | stdout: the operator's log driver. Ring: the last 500 events and the last 1,000 warnings and errors, gone on restart |
-| Audit log (`audit_logs`)        | One row per security-relevant or record-changing act                            | the application database                                                                 | admins (Admin, Audit log, `/api/admin/audit-log`); each user sees their own security activity and acts others performed on their record | `AUDIT_LOG_RETENTION_DAYS`, default 365 (job `audit-log-cleanup`, daily)                                             |
-| Push attempts (`push_attempts`) | One row per notification delivery attempt: channel, event type, result, reason  | the application database                                                                 | admins (`/api/admin/notifications/diagnostic`, the caller's own rows)                                                                   | 90 days (job `push-attempt-cleanup`)                                                                                 |
-| GlitchTip                       | Unhandled server errors (500), client errors relayed by signed-in browsers      | the GlitchTip project named by the DSN in Admin, Monitoring; off until set               | that project's members                                                                                                                  | GlitchTip's own retention                                                                                            |
-| CSP reports                     | Browser reports of blocked content                                              | the wide event of `POST /api/monitoring/csp-report` (`csp.violation`); nothing is stored | as wide events                                                                                                                          | as wide events                                                                                                       |
-| Host metrics                    | CPU, memory, event-loop lag samples of the process                              | the application database                                                                 | admins                                                                                                                                  | `HOST_METRIC_RETENTION_DAYS`, default 7                                                                              |
+| Layer                           | What                                                                            | Where it goes                                                                            | Who can read it                                                                                                                              | Kept                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Wide events                     | One JSON object per HTTP request and per background task (web and worker alike) | stdout, always; Loki when `LOKI_ENDPOINT` is set; an in-memory ring per process          | whoever reads the container's output; admins through Admin, App logs (`/api/admin/app-logs`)                                                 | stdout: the operator's log driver. Ring: the last 500 events and the last 1,000 warnings and errors, gone on restart |
+| Audit log (`audit_logs`)        | One row per security-relevant or record-changing act                            | the application database                                                                 | admins (Admin, Sign-in events, `/api/admin/audit-log`); each user sees their own security activity and acts others performed on their record | `AUDIT_LOG_RETENTION_DAYS`, default 365 (job `audit-log-cleanup`, daily)                                             |
+| Push attempts (`push_attempts`) | One row per notification delivery attempt: channel, event type, result, reason  | the application database                                                                 | admins (`/api/admin/notifications/diagnostic`, the caller's own rows)                                                                        | 90 days (job `push-attempt-cleanup`)                                                                                 |
+| GlitchTip                       | Unhandled server errors (500), client errors relayed by signed-in browsers      | the GlitchTip project named by the DSN in Admin, Monitoring; off until set               | that project's members                                                                                                                       | GlitchTip's own retention                                                                                            |
+| CSP reports                     | Browser reports of blocked content                                              | the wide event of `POST /api/monitoring/csp-report` (`csp.violation`); nothing is stored | as wide events                                                                                                                               | as wide events                                                                                                       |
+| Host metrics                    | CPU, memory, event-loop lag samples of the process                              | the application database                                                                 | admins                                                                                                                                       | `HOST_METRIC_RETENTION_DAYS`, default 7                                                                              |
 
 There are no log files. Nothing else receives logs: no third-party analytics
 (Umami, when an admin configures it, is a page-view counter the operator runs,
@@ -71,13 +71,19 @@ Redaction happens once, where an event leaves the process, not at call sites
 - **Identifiers on failed sign-in**: the typed username or e-mail is stored as
   an HMAC (`identifierHash`), never in clear.
 - **Health values**: routes annotate events with ids, counts and action
-  names, not with a measurement, a note or a document's content. This is a
-  convention held by review and by the central denylist above, not by a
-  structural test.
+  names, not with a measurement, a note or a document's content. A key that
+  names a condition, a medication class, an adherence rate and the like is
+  replaced by the event builder whatever wrote it, and
+  `src/__tests__/health-classification-log-guard.test.ts` reads the call sites
+  of `annotate`, `addMeta` and `addWarning` for them, and for a line that
+  quotes the name, label or substance of a record. For a value under a neutral
+  name it stays a convention held by review.
 
 GlitchTip receives the message, the error type, the URL without its query
-string and the request id, after the same redaction
-(`src/lib/monitoring/glitchtip.ts`); the stack is not sent as frames.
+string and fragment and the request id, after the same redaction
+(`src/lib/monitoring/glitchtip.ts`); the stack is not sent as frames. The
+Umami proxy shortens the page address and the referrer the same way
+(`src/lib/monitoring/telemetry-url.ts`) and leaves the page title out.
 
 ## Audit log
 
@@ -126,8 +132,11 @@ act somebody else performed on their record.
 
 The audit actions below are security events. Every other audit action is a
 record change (a measurement, a medication, a note) and is kept under the same
-rules. Admin, Audit log lists the actions present on an instance
-(`/api/admin/audit-log/actions`).
+rules. The admin page **Sign-in events** offers the sign-in, document, sharing
+and medication actions. The others (the administration, export, token and
+backup families below) are read from the API while signed in as an admin:
+`/api/admin/audit-log/actions` lists the actions present on an instance, and
+`/api/admin/audit-log?action=<name>` or `?filter=all` returns the rows.
 
 | Family                      | Actions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -22,9 +22,11 @@ import { NextRequest } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
+import { accountFieldMessage } from "@/lib/auth/account-refusal";
 import { auditLog } from "@/lib/auth/audit";
 import { getSession } from "@/lib/auth/session";
 import { findUserIdByUsername } from "@/lib/auth/identity-lookup";
+import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { annotate } from "@/lib/logging/context";
 import {
   CLAIM_SSO_REDIRECT,
@@ -42,6 +44,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   const parsed = await parseJsonBody(request, claimSsoSchema, {
     maxBytes: 4 * 1024,
+    message: accountFieldMessage(await resolveServerLocale({ request })),
   });
   if (!parsed.ok) return parsed.error;
   const { token, username } = parsed.data;

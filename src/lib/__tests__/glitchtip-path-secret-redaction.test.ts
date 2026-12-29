@@ -1,7 +1,7 @@
 /**
  * The GlitchTip forwarder must redact path-segment secrets in `url`.
  *
- * `reportToGlitchtip` strips the query string, which covers `?secret=…` and
+ * Cutting the query string covers `?secret=…` and
  * `?code=…&state=…`. It does NOT cover a secret carried as a path SEGMENT —
  * `/api/withings/webhook/<secret>`, `/api/whoop/webhook/<secret>` — and those
  * are exactly the shapes `PATH_SECRET_PATHS` exists for. Every other sink (the
@@ -9,9 +9,8 @@
  * was the one gap, and it is the worst one, because the value lands durably in
  * an external incident UI.
  *
- * The fix is in place. This pins it: the assertion is on the wiring, not on
- * `redactSecrets` itself, because the defect was a missing call, not a broken
- * redactor.
+ * Asserted on what is sent: the scrub sits in `sendGlitchtipEvent`, the one
+ * way out, so it holds for every reporter.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -35,11 +34,15 @@ vi.mock("@/lib/monitoring-settings", () => ({
   })),
 }));
 
-const sendGlitchtipEvent = vi.fn<(payload: unknown) => Promise<void>>(
-  async () => {},
-);
-vi.mock("@/lib/monitoring/glitchtip", () => ({
-  sendGlitchtipEvent: (payload: unknown) => sendGlitchtipEvent(payload),
+const safeFetch = vi.fn(async (_url: string, _init: { body: string }) => ({
+  ok: true,
+  status: 200,
+}));
+vi.mock("@/lib/safe-fetch", () => ({
+  safeFetch: (url: string, init: { body: string }) => safeFetch(url, init),
+}));
+vi.mock("@/lib/monitoring/glitchtip-delivery", () => ({
+  recordGlitchtipDelivery: vi.fn(async () => {}),
 }));
 
 vi.mock("next/headers", () => ({
@@ -57,7 +60,7 @@ import { apiHandler } from "../api-handler";
 const WEBHOOK_SECRET = "s3cr3t-webhook-path-segment-value";
 
 beforeEach(() => {
-  sendGlitchtipEvent.mockClear();
+  safeFetch.mockClear();
 });
 
 function throwingHandler(): (request: NextRequest) => Promise<Response> {
@@ -69,15 +72,13 @@ function throwingHandler(): (request: NextRequest) => Promise<Response> {
 async function forwardedPayload(url: string) {
   const GET = throwingHandler();
   await GET(new NextRequest(url, { method: "GET" }));
-  // The forwarder is fire-and-forget inside the handler's catch; let its
-  // dynamic imports and the send settle before asserting.
-  for (let i = 0; i < 20; i++) await Promise.resolve();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(sendGlitchtipEvent).toHaveBeenCalledTimes(1);
-  const call = sendGlitchtipEvent.mock.calls[0]?.[0] as {
-    input: { url: string };
+  // The forwarder is fire-and-forget inside the handler's catch.
+  await vi.waitFor(() => expect(safeFetch).toHaveBeenCalledTimes(1));
+  // The envelope: its header, the item's header, the event.
+  const event = JSON.parse(safeFetch.mock.calls[0][1].body.split("\n")[2]) as {
+    request: { url: string };
   };
-  return call.input;
+  return event.request;
 }
 
 describe("GlitchTip forwarder — path-segment secret redaction", () => {

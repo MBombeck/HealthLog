@@ -78,6 +78,9 @@ export function EmergencyCardPage() {
       apiGet<{ card: EmergencyCardView; targets: EmergencyCardTargets }>(
         "/api/emergency-card",
       ),
+    // Drawn from allergies, conditions, medications and more, each edited on
+    // its own page: coming back from one always reads the card again.
+    staleTime: 0,
   });
   const [busy, setBusy] = useState<"offline" | "wallet" | null>(null);
   const [downloadError, setDownloadError] = useState(false);

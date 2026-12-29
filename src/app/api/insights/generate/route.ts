@@ -106,20 +106,21 @@ const REFUSALS: Record<
   // The provider was reached, or waited on, and gave nothing usable. The
   // code is the shared failure vocabulary (`briefingFailureErrorCode`), so the
   // client names the reason from it; the message is the generic fallback.
-  "provider-timeout": {
-    message: PROVIDER_UNAVAILABLE,
-    status: 422,
-    errorCode: briefingFailureErrorCode("provider_timeout"),
-  },
-  "response-empty": {
-    message: PROVIDER_UNAVAILABLE,
-    status: 422,
-    errorCode: briefingFailureErrorCode("provider_empty"),
-  },
   "response-reasoning-only": {
     message: PROVIDER_UNAVAILABLE,
     status: 422,
     errorCode: briefingFailureErrorCode("provider_reasoning_only"),
+  },
+  "provider-timeout": {
+    message:
+      "AI provider did not answer in time. Raise the response timeout in Settings > AI or pick a faster model",
+    status: 422,
+    errorCode: "ai.failure.provider_timeout",
+  },
+  "response-empty": {
+    message: "AI provider answered without a text. Try regenerating",
+    status: 422,
+    errorCode: "ai.failure.provider_empty",
   },
   "response-truncated": {
     message:

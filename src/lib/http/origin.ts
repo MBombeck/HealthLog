@@ -31,8 +31,10 @@ import {
   peerAddressStampInstalled,
   readPeerAddress,
 } from "./peer-address";
+import { isLocalhostHost } from "@/lib/auth/client-transport";
 import { isPublicUrl } from "@/lib/validations/notifications";
 
+import { configuredAppUrls } from "./app-url";
 import { peerMayForward } from "./proxy-trust";
 
 type Scheme = "http" | "https";
@@ -182,4 +184,17 @@ export function resolveRequestOrigin(
 /** The absolute origin a link the app hands out is built from. */
 export function resolveOrigin(request: Request): string {
   return resolveRequestOrigin(request).origin;
+}
+
+/**
+ * The origin of a link somebody else opens (an invitation, a handover, a
+ * phone's pairing code): the configured public address, and only when none is
+ * set, or the one set is loopback and means nothing on another device, the
+ * address this request was made to.
+ */
+export function publicLinkOrigin(request: RequestLike): string {
+  const [configured] = configuredAppUrls();
+  return configured && !isLocalhostHost(configured.host)
+    ? configured.origin
+    : resolveRequestOrigin(request).origin;
 }

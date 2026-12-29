@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { RowValue } from "@/components/ui/row-value";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -24,6 +25,7 @@ import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api-fetch";
 import { healthCardQrSegments } from "@/lib/health-cards/qr";
 import { useTranslations } from "@/lib/i18n/context";
+import { formatLabReading } from "@/lib/labs/format-value";
 import { PAGES } from "@/lib/links/pages";
 import { queryKeys } from "@/lib/query-keys";
 import { HEALTH_CARD_MAX_ITEMS } from "@/lib/health-cards/limits";
@@ -132,6 +134,26 @@ export function HealthCardPage({ from }: { from: "labs" | "vaccinations" }) {
   );
 }
 
+/** In place of a list that could not be read; the other one stays usable. */
+function FailedList({
+  slot,
+  query,
+}: {
+  slot: "vaccinations" | "labs";
+  query: { error: unknown; refetch: () => unknown };
+}) {
+  return (
+    <li className="px-4 py-3 md:px-6">
+      <QueryErrorRow
+        inset
+        slot={`health-card-${slot}-error`}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    </li>
+  );
+}
+
 function CardCard({
   labsOn,
   vaccinationsOn,
@@ -144,7 +166,7 @@ function CardCard({
   const labDate = useLabDate();
   const labNumber = useLabNumber();
 
-  const doses = useVaccinations();
+  const doses = useVaccinations(null, vaccinationsOn);
   const labs = useQuery({
     queryKey: queryKeys.labResultsForHealthCard(),
     queryFn: () =>
@@ -166,10 +188,7 @@ function CardCard({
         id: r.id,
         title: r.analyte,
         meta: labDate(r.takenAt),
-        value:
-          r.value !== null
-            ? `${labNumber(r.value, r.sourceValue)}${r.unit ? `\u00a0${r.unit}` : ""}`
-            : r.valueText,
+        value: formatLabReading(r, labNumber),
       }))
     : [];
 
@@ -284,6 +303,8 @@ function CardCard({
                   onChange={setDoseIds}
                   full={total >= HEALTH_CARD_MAX_ITEMS}
                 />
+              ) : vaccinationsOn && doses.isError ? (
+                <FailedList slot="vaccinations" query={doses} />
               ) : null}
               {labPicks.length > 0 ? (
                 <PickRow
@@ -294,6 +315,8 @@ function CardCard({
                   onChange={setLabIds}
                   full={total >= HEALTH_CARD_MAX_ITEMS}
                 />
+              ) : labsOn && labs.isError ? (
+                <FailedList slot="labs" query={labs} />
               ) : null}
             </ul>
             {error ? (

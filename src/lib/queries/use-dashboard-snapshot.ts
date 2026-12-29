@@ -41,7 +41,10 @@ import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { getRecordScope } from "@/lib/query-keys/record-scope";
-import { DASHBOARD_REFETCH_INTERVAL_MS } from "@/lib/queries/refetch-interval";
+import {
+  DASHBOARD_REFETCH_INTERVAL_MS,
+  refetchIfInvalidated,
+} from "@/lib/queries/refetch-interval";
 import { retryOnceOnTransientError } from "@/lib/queries/retry-transient";
 import type { DashboardSnapshot } from "@/lib/dashboard/snapshot";
 
@@ -230,13 +233,10 @@ export function useDashboardSnapshot(enabled = true) {
     queryFn: makeSnapshotQueryFn(queryClient),
     enabled,
     staleTime: 60_000,
-    // A remount of a cell that holds live data reads it as it is, but a cell
-    // restored from the offline copy (`restorePersistedQueryCache`) arrives
-    // invalidated and must fetch on its first mount. Plain `false` kept the
-    // restored copy on screen: a page reloaded right after a write, before
-    // the persister had flushed the newer snapshot, painted the pre-write
-    // dashboard until the two-minute poll.
-    refetchOnMount: (query) => query.state.isInvalidated,
+    // A remount of a cell that holds live data reads it as it is, but one a
+    // write invalidated while it was unmounted must fetch on its next mount.
+    // Plain `false` kept the pre-write dashboard until the two-minute poll.
+    refetchOnMount: refetchIfInvalidated,
     // Keep the snapshot and Today digest in lockstep after a background sync.
     // Both are out-of-band reads, so staleTime cannot signal that a worker
     // landed a new arrival while the browser was hidden.

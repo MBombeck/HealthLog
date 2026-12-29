@@ -1,3 +1,15 @@
+/** What a person does when they take over: the scroll no longer pulls back. */
+const TAKES_OVER = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+
+/** The element id a URL hash names, or "" for none (or a malformed one). */
+export function anchorOf(hash: string): string {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Scroll to the element with `id` once it exists, for a link that lands on a
  * card of a page that is still loading (a Settings section is its own lazy
@@ -6,8 +18,9 @@
  * The shell resets the page's scroll on every route change, in an effect
  * that can run after the card has already appeared; the scroll therefore
  * waits two frames, and looks once more a moment later and scrolls again if
- * the card is no longer near the top. It gives up after `timeoutMs` and
- * returns a cancel function.
+ * the card is no longer near the top. It gives up after `timeoutMs`, or as
+ * soon as the person scrolls, taps or presses a key, and returns a cancel
+ * function.
  *
  * With `pathname`, an element only counts once the URL is on that page, so a
  * same-named element on the page being left is never the one scrolled to.
@@ -26,7 +39,11 @@ export function scrollToAnchorWhenReady(
     done = true;
     observer?.disconnect();
     for (const timer of timers) window.clearTimeout(timer);
+    for (const type of TAKES_OVER) {
+      window.removeEventListener(type, finish, true);
+    }
   };
+  for (const type of TAKES_OVER) window.addEventListener(type, finish, true);
 
   const scroll = (el: HTMLElement) => {
     el.scrollIntoView({ block: "start" });

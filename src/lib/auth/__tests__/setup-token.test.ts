@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -112,5 +115,28 @@ describe("logSetupTokenAtBoot", () => {
     vi.stubEnv("SETUP_TOKEN", "short");
     await logSetupTokenAtBoot(prisma(0));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("shorter"));
+  });
+});
+
+describe("a server still on the example file's key", () => {
+  // The value as the example file carries it, commented out or not.
+  const example = /^#?\s*API_TOKEN_HMAC_KEY="?([^"\n]*)"?$/m.exec(
+    readFileSync(join(process.cwd(), ".env.example"), "utf8"),
+  )?.[1];
+
+  it("cannot be claimed, by the derived token or a forged proof", () => {
+    expect(example?.length).toBeGreaterThanOrEqual(32);
+    vi.stubEnv("API_TOKEN_HMAC_KEY", example!);
+    vi.stubEnv("SETUP_TOKEN", "");
+    expect(expectedSetupToken()).toBeNull();
+    expect(isSetupProof(mintSetupProof())).toBe(false);
+  });
+
+  it("says so in the log instead of printing a token", async () => {
+    vi.stubEnv("API_TOKEN_HMAC_KEY", example!);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await logSetupTokenAtBoot({ user: { count: async () => 0 } });
+    expect(String(warn.mock.calls[0]?.[0])).toContain("API_TOKEN_HMAC_KEY");
+    warn.mockRestore();
   });
 });

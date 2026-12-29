@@ -101,7 +101,7 @@ export const POST = apiHandler(async (req: Request) => {
       ...invite,
       // Shown exactly once. Neither value is persisted in plaintext.
       token: rawToken,
-      url: buildInviteUrl(rawToken, req.url),
+      url: buildInviteUrl(rawToken, req),
     },
     201,
   );

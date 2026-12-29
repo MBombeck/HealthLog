@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { defaultLocale, locales, type Locale } from "@/lib/i18n/config";
+import { channelCarriesEvent } from "@/lib/notifications/types";
 import type {
   NotificationPayload,
   TelegramChannelConfig,
@@ -70,6 +71,12 @@ const NO_RECIPIENT_REASONS: ReadonlySet<string> = new Set([
   "email_not_configured",
 ]);
 
+/** What the channel state writers need of a channel and its event. */
+const channelRef = (
+  { id, userId, type }: { id: string; userId: string; type: string },
+  eventType: string,
+) => ({ id, userId, type: type as ChannelType, eventType });
+
 /**
  * Sender outcomes that mean the event was none for this channel: nothing was
  * due there, by design. The sender writes a `skipped` ledger row. Unlike a
@@ -133,6 +140,12 @@ export interface DispatchOutcome {
   channelsAttempted: number;
   /** Subset of attempted channels that returned ok. */
   channelsSucceeded: number;
+  /**
+   * Channels that want the event and were not tried: resting after a failure,
+   * or never reached because the dispatch itself broke off. Not the same as
+   * nobody wanting it; `wentUndelivered` (`delivery-outcome.ts`) reads both.
+   */
+  channelsResting?: number;
 }
 
 function isLocale(value: string | null | undefined): value is Locale {
@@ -155,11 +168,59 @@ async function renderForRecipient(
   return { ...deliveryPayload, ...render(locale) };
 }
 
+/**
+ * The Telegram channel of an account set up before channel rows existed, made
+ * from the config on the account at its first dispatch; null when there is
+ * none to use. A row that is already there was switched off, by its owner or
+ * after failures: the row is the truth, and the account's own Telegram switch
+ * does not turn it back on.
+ */
+async function legacyTelegramChannel(userId: string, eventType: string) {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        telegramBotToken: true,
+        telegramChatId: true,
+        telegramEnabled: true,
+      },
+    });
+    if (
+      !user?.telegramEnabled ||
+      !user.telegramBotToken ||
+      !user.telegramChatId
+    ) {
+      return null;
+    }
+    const botToken = decrypt(user.telegramBotToken);
+    const channel = await prisma.notificationChannel.upsert({
+      where: { userId_type: { userId, type: "TELEGRAM" } },
+      create: {
+        userId,
+        type: "TELEGRAM",
+        enabled: true,
+        config: encrypt(
+          JSON.stringify({ botToken, chatId: user.telegramChatId }),
+        ),
+      },
+      update: {},
+      include: { preferences: { where: { eventType } } },
+    });
+    if (!channel.enabled) return null;
+    getEvent()?.addMeta("telegram_legacy_migration", userId);
+    return channel;
+  } catch (err) {
+    getEvent()?.addWarning(`Legacy Telegram migration failed: ${err}`);
+    return null;
+  }
+}
+
 export async function dispatchNotification(
   payload: NotificationPayload,
 ): Promise<DispatchOutcome> {
   let channelsAttempted = 0;
   let channelsSucceeded = 0;
+  let channelsResting = 0;
 
   try {
     const guardianRecipientIds =
@@ -181,8 +242,15 @@ export async function dispatchNotification(
             aggregate.channelsAttempted + outcome.channelsAttempted,
           channelsSucceeded:
             aggregate.channelsSucceeded + outcome.channelsSucceeded,
+          channelsResting:
+            (aggregate.channelsResting ?? 0) + (outcome.channelsResting ?? 0),
         }),
-        { dispatched: false, channelsAttempted: 0, channelsSucceeded: 0 },
+        {
+          dispatched: false,
+          channelsAttempted: 0,
+          channelsSucceeded: 0,
+          channelsResting: 0,
+        },
       );
     }
 
@@ -211,65 +279,12 @@ export async function dispatchNotification(
       },
     });
 
-    // Check for legacy Telegram config on User model if no TELEGRAM channel exists
-    const hasTelegramChannel = channels.some(
-      (ch: { type: string }) => ch.type === "TELEGRAM",
-    );
-    if (!hasTelegramChannel) {
-      try {
-        const user = await prisma.user.findUnique({
-          where: { id: delivery.recipientUserId },
-          select: {
-            telegramBotToken: true,
-            telegramChatId: true,
-            telegramEnabled: true,
-          },
-        });
-
-        if (
-          user?.telegramEnabled &&
-          user.telegramBotToken &&
-          user.telegramChatId
-        ) {
-          const botToken = decrypt(user.telegramBotToken);
-          const channelConfig = encrypt(
-            JSON.stringify({ botToken, chatId: user.telegramChatId }),
-          );
-
-          // Auto-migrate: create NotificationChannel record
-          const created = await prisma.notificationChannel.upsert({
-            where: {
-              userId_type: {
-                userId: delivery.recipientUserId,
-                type: "TELEGRAM",
-              },
-            },
-            create: {
-              userId: delivery.recipientUserId,
-              type: "TELEGRAM",
-              enabled: true,
-              config: channelConfig,
-            },
-            update: {
-              enabled: true,
-              config: channelConfig,
-            },
-            include: {
-              preferences: {
-                where: { eventType: recipientPayload.eventType },
-              },
-            },
-          });
-
-          channels.push(created);
-          getEvent()?.addMeta(
-            "telegram_legacy_migration",
-            delivery.recipientUserId,
-          );
-        }
-      } catch (err) {
-        getEvent()?.addWarning(`Legacy Telegram migration failed: ${err}`);
-      }
+    if (!channels.some((ch: { type: string }) => ch.type === "TELEGRAM")) {
+      const legacy = await legacyTelegramChannel(
+        delivery.recipientUserId,
+        recipientPayload.eventType,
+      );
+      if (legacy) channels.push(legacy);
     }
 
     // Cascade order: APNs first (if the user paired an iPhone), then
@@ -335,6 +350,9 @@ export async function dispatchNotification(
     };
 
     for (const channel of channels) {
+      if (!channelCarriesEvent(channel.type, recipientPayload.eventType)) {
+        continue;
+      }
       const pref = channel.preferences[0];
       if (pref) {
         if (!pref.enabled) continue;
@@ -382,6 +400,10 @@ export async function dispatchNotification(
           `notification_skip_${channel.type.toLowerCase()}_cooldown`,
           channel.nextRetryAt?.toISOString() ?? "unknown",
         );
+        // A rest for want of a recipient is not a delivery still owed.
+        if (!NO_RECIPIENT_REASONS.has(channel.lastFailureReason ?? "")) {
+          channelsResting += 1;
+        }
         continue;
       }
 
@@ -409,11 +431,7 @@ export async function dispatchNotification(
         continue;
       }
 
-      const ref = {
-        id: channel.id,
-        userId: channel.userId,
-        type: channel.type as ChannelType,
-      };
+      const ref = channelRef(channel, recipientPayload.eventType);
       try {
         const prepared = prepareChannelSend(
           ref.type,
@@ -504,6 +522,7 @@ export async function dispatchNotification(
       }
     }
   } catch (err) {
+    channelsResting += 1;
     getEvent()?.addWarning(`Notification dispatcher error: ${err}`);
   }
 
@@ -511,6 +530,7 @@ export async function dispatchNotification(
     dispatched: channelsSucceeded > 0,
     channelsAttempted,
     channelsSucceeded,
+    channelsResting,
   };
 }
 
@@ -571,7 +591,7 @@ async function resolveApnsTargetsFor(
 function annotateClientManagedSkip(payload: NotificationPayload): void {
   const gate = CLIENT_MANAGED_APNS_EVENTS[payload.eventType];
   if (!gate) return;
-  getEvent()?.addMeta(gate.metaKey, gate.tag(payload.metadata));
+  getEvent()?.addMeta(gate.metaKey, gate.tag(payload.metadata, payload.userId));
   if (gate.detail && gate.detailKey) {
     getEvent()?.addMeta(
       gate.detailKey,

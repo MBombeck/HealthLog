@@ -361,10 +361,10 @@ describe("a deselected measure stays out of every model-bound payload", () => {
       });
       return snapshotJson;
     };
-    expect(await recall()).not.toMatch(/priorNarrative|your weight/);
+    expect(await recall()).not.toMatch(/priorNarrative|Weight \(/);
     // Selected again, the same row is recalled, weight included.
     await select([]);
-    expect(await recall()).toMatch(/priorNarrative[^}]*your weight/);
+    expect(await recall()).toMatch(/priorNarrative[^}]*Weight \(/);
   });
 
   it("the Coach's workout evidence rebuilds no curve from deselected pulse", async () => {

@@ -38,6 +38,11 @@ import type { ServerTranslator } from "@/lib/i18n/server-translator";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { userDayKey, DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
+import {
+  claimNotificationEvent,
+  releaseNotificationEvent,
+  REMINDER_DEDUP_LOOKBACK_MS,
+} from "@/lib/notifications/reminder-dedup";
 import { loadDailyDigest } from "@/lib/daily/load-digest";
 import type { DailyDigest } from "@/lib/daily/digest";
 import { PRIORITY_ITEM_KINDS } from "@/lib/daily/priority-item";
@@ -260,6 +265,19 @@ export async function maybeDispatchDailyBriefing(
       showFigures: notificationsShowFigures(user.notificationPrefs),
     });
 
+    // The ledger check above reads `ok`, which a sealed send books only when
+    // every device took it. The claim answers for the person: told once.
+    const claim = {
+      recordUserId: userId,
+      eventType: "DAILY_BRIEFING",
+      dedupKey: userDayKey(now, tz),
+    };
+    const claimed = await claimNotificationEvent(prisma, {
+      ...claim,
+      since: new Date(now.getTime() - REMINDER_DEDUP_LOOKBACK_MS),
+    });
+    if (!claimed) return "suppressed-frequency";
+
     const outcome = await dispatch({
       // NON-URGENT by construction: no `urgent` flag, and DAILY_BRIEFING is not
       // MEDICATION_REMINDER, so `isUrgentPayload` is false — this never
@@ -277,8 +295,9 @@ export async function maybeDispatchDailyBriefing(
     });
 
     if (!outcome.dispatched) {
-      // No channel delivered — leave the ledger slot free (no `ok` row) so a
-      // later trigger this morning can still succeed once a channel recovers.
+      // No channel delivered — give the day back so a later trigger this
+      // morning can still succeed once a channel recovers.
+      await releaseNotificationEvent(prisma, claim);
       annotate({ action: { name: "daily.briefing_push.no_channel" } });
       return "no-channel";
     }

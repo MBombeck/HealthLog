@@ -276,10 +276,13 @@ function renderGroundRules(
  * Build the native Coach system prompt for a single locale. Pulls all
  * ground rules from the matrix; persona / day-level / evidence /
  * examples / output-format come from the locale-specific tables above.
+ * `furtherRules` are the English rules the matrix lacks; they stand before the
+ * reply-language directive, which has the last word on purpose.
  */
 export function buildNativeCoachPrompt(
   locale: NativeCoachLocale,
   promptVersion: string,
+  furtherRules: string,
 ): string {
   const headers = SECTION_HEADERS[locale];
   const matrix = loadSafetyContracts(locale);
@@ -317,6 +320,8 @@ export function buildNativeCoachPrompt(
     headers.examples,
     "",
     examples,
+    "",
+    furtherRules,
     "",
     headers.language,
     "",
@@ -411,6 +416,15 @@ const OUTPUT_SCHEMA_TEMPLATE = `{
   ],
   "dailyBriefing": {
     "paragraph": "80-200 word narrative grounded in this snapshot's numbers",
+    "signalsOfDay": [
+      {
+        "sourceMetric": "bp | weight | pulse | mood | compliance | hrv | sleep | resting_hr | steps | active_energy | flights | distance | vo2_max | body_temp | glucose",
+        "tone": "good | watch | info",
+        "headline": "present-tense ≤60 char headline of what is happening now",
+        "nudge": "one concrete, doable action tied to the signal",
+        "delta": "optional delta string or null"
+      }
+    ],
     "keyFindings": [
       {
         "tone": "good | watch | info",
@@ -451,6 +465,7 @@ const OUTPUT_SCHEMA_TEMPLATE = `{
 export function buildNativeInsightsPrompt(
   locale: NativeCoachLocale,
   promptVersion: string,
+  furtherRules: string,
 ): string {
   const matrix = loadSafetyContracts(locale);
   const versionLabel: Record<NativeCoachLocale, string> = {
@@ -492,6 +507,8 @@ export function buildNativeInsightsPrompt(
     INSIGHTS_OUTPUT_HEADER[locale],
     "",
     OUTPUT_SCHEMA_TEMPLATE,
+    "",
+    furtherRules,
     "",
     matrix.reply_language_directive,
   ].join("\n");

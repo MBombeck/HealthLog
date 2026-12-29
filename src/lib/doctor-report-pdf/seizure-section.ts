@@ -68,14 +68,11 @@ function lastY(doc: jsPDF): number {
 /** "1:45" or "12 min" style: minutes and seconds under an hour. */
 export function formatSeizureDuration(sec: number | null): string {
   if (sec === null) return "—";
-  if (sec < 3600) {
-    const m = Math.floor(sec / 60);
-    const s = Math.round(sec % 60);
-    return `${m}:${String(s).padStart(2, "0")}`;
-  }
-  const h = Math.floor(sec / 3600);
-  const m = Math.round((sec % 3600) / 60);
-  return `${h}:${String(m).padStart(2, "0")} h`;
+  // Rounded before it is split: a median of 119.5 s is 2:00, not 1:60.
+  const underAnHour = Math.round(sec) < 3600;
+  const whole = Math.round(underAnHour ? sec : sec / 60);
+  const parts = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+  return underAnHour ? parts : `${parts} h`;
 }
 
 /** The drawing state one section render shares between its parts. */

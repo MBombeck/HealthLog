@@ -10,6 +10,7 @@
  * intensity as a neutral `TagChip` ("6/10"), and the same kebab + confirm
  * vocabulary as the episode menu.
  */
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { DayLink } from "@/components/day/day-link";
 import { useState } from "react";
 import {
@@ -198,7 +199,7 @@ function DefinitionMenu({
   onEdit: () => void;
 }) {
   const { t } = useTranslations();
-  const update = useUpdateSymptomDefinition();
+  const update = useUpdateSymptomDefinition(TOASTS_ERROR);
   const del = useDeleteSymptomDefinition();
   const [confirmOpen, setConfirmOpen] = useState(false);
   return (

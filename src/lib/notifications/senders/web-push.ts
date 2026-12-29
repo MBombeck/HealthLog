@@ -12,8 +12,8 @@ import { forgetGoneRegistrations } from "@/lib/notifications/gone-registrations"
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
 import { isPublicUrl } from "@/lib/validations/notifications";
 import { safeFetch } from "@/lib/safe-fetch";
+import { collapseKey } from "@/lib/notifications/collapse-key";
 import { plainPushText } from "@/lib/notifications/strip-emoji";
-import { stripHtml } from "@/lib/notifications/strip-html";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
 import { isSafeAppPath } from "@/lib/notifications/tap-target";
 
@@ -105,23 +105,14 @@ export async function sendViaWebPush(
       };
     }
 
-    // A payload may carry a stable per-slot tag in `metadata.webPushTag`
-    // (a medication dose slot, see `medicationDoseTag`), so a repeated
-    // reminder for the same dose replaces the one on screen instead of
-    // stacking. Discreet mode still wins so no event name leaks.
-    const stableTag =
-      typeof payload.metadata?.webPushTag === "string"
-        ? payload.metadata.webPushTag
-        : undefined;
-
     const pushPayload = JSON.stringify({
       title: plainPushText(payload.title, payload.eventType),
-      body: plainPushText(stripHtml(payload.message), payload.eventType),
+      body: plainPushText(payload.message, payload.eventType),
       // Discreet mode (cycle privacy): the coalescing `tag` must not name the
       // event. Web-Push payloads are VAPID-encrypted (only the SW sees this),
       // but the discreet contract still requires no event name on the wire —
       // mirror the APNs GENERIC_EVENT collapse (QA M-sec3).
-      tag: payload.discreet ? "REMINDER" : (stableTag ?? payload.eventType),
+      tag: collapseKey(payload),
       // v1.15.20 — opt-in deep link: a dispatcher payload may carry a
       // same-origin path in `metadata.url` (e.g. the Coach nudge's
       // `/coach`); everything else keeps the legacy "/" click

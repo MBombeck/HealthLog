@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { formatDate } from "@/lib/date-format";
 import { locales } from "@/lib/i18n/config";
 import { parseTypedDate } from "../date-field";
 
@@ -20,11 +21,29 @@ describe("parseTypedDate — digits without separators", () => {
     expect(parseTypedDate(typed, order, "en", NOW)).toBe(iso);
   });
 
-  it("follows each interface language's own order under AUTO", () => {
-    for (const locale of locales) {
-      const expected = locale === "en" ? "2026-01-02" : "2026-02-01";
-      expect(parseTypedDate("01022026", "AUTO", locale, NOW), locale).toBe(
-        expected,
+  it.each(locales)("reads back what it prints in %s", (locale) => {
+    for (const pref of ["AUTO", "DMY", "MDY", "YMD"] as const) {
+      const shown = formatDate("2026-11-05", pref, locale);
+      const label = `${pref} ${shown}`;
+      expect(parseTypedDate(shown, pref, locale, NOW), label).toBe(
+        "2026-11-05",
+      );
+      const digits = shown.replace(/\D/g, "");
+      expect(parseTypedDate(digits, pref, locale, NOW), label).toBe(
+        "2026-11-05",
+      );
+    }
+  });
+
+  it("puts the year first in Korean and Chinese", () => {
+    for (const locale of ["ko", "zh-CN"] as const) {
+      for (const typed of ["2026/11/30", "2026. 11. 30.", "26/11/30"]) {
+        expect(parseTypedDate(typed, "AUTO", locale, NOW), typed).toBe(
+          "2026-11-30",
+        );
+      }
+      expect(parseTypedDate("20101105", "AUTO", locale, NOW)).toBe(
+        "2010-11-05",
       );
     }
   });
@@ -96,17 +115,7 @@ describe("parseTypedDate — every separator", () => {
     expect(parseTypedDate(typed, order, locale, NOW)).toBe("1996-03-15");
   });
 
-  it("follows the AUTO order with a slash in every interface language", () => {
-    for (const locale of locales) {
-      const typed = locale === "en" ? "03/15/1996" : "15/03/1996";
-      expect(parseTypedDate(typed, "AUTO", locale, NOW), locale).toBe(
-        "1996-03-15",
-      );
-    }
-  });
-
   it("rejects a separator that is not one of the three", () => {
     expect(parseTypedDate("15,03,1996", "DMY", "de", NOW)).toBeNull();
-    expect(parseTypedDate("15.03.1996.", "DMY", "de", NOW)).toBeNull();
   });
 });

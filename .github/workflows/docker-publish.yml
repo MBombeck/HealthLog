@@ -554,7 +554,7 @@ jobs:
       image_tag: ${{ needs.merge.outputs.image_tag }}
       image_digest: ${{ needs.merge.outputs.image_digest }}
       build_sha: ${{ needs.merge.outputs.build_sha }}
-    secrets: inherit
+      expected_channel: release
 
   # ── Release assets ─────────────────────────────────────────────────
   # Every release tag attaches three files to its GitHub release, so the

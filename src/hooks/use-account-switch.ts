@@ -11,9 +11,9 @@
  *      stamps the session. Any client-visible failure stays held until a
  *      fresh `/api/auth/me` resolves the record the server actually kept; it
  *      never restores stale caches.
- *   3. **Empty every cache that survives a reload.** The IndexedDB query
- *      snapshot and the service worker's `healthlog-data-*` cache both answer
- *      reads from disk. Left in place, the first paint on the other side can
+ *   3. **Empty every cache that survives a reload.** The service worker's page
+ *      cache, and the `healthlog-data-*` cache an older worker left, answer
+ *      from disk. Left in place, the first paint on the other side can
  *      be the PREVIOUS record's numbers under a banner naming the new one —
  *      and nothing in the page's own code would be wrong, because the answer
  *      would not have come from the page. Awaited, not fired: a wipe racing
@@ -43,7 +43,7 @@ import {
 } from "@/lib/api/record-fence";
 import { fetchMe } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
-import { clearOfflineCachesForRecordSwitch } from "@/lib/pwa/query-persister";
+import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/session-caches";
 import { queryKeys } from "@/lib/query-keys";
 import {
   beginRecordSessionTransition,
@@ -157,7 +157,7 @@ async function postSwitchWithReconcile(
  * whose order is the safety property.
  */
 async function landOnRecord(destination = "/"): Promise<never> {
-  await clearOfflineCachesForRecordSwitch();
+  await clearOfflineCachesForSessionEnd();
   window.location.assign(destination);
   // The document is being replaced. Nothing after this runs, and the promise
   // deliberately never settles so no caller paints a "done" state over a page

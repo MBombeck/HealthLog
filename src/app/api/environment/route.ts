@@ -32,7 +32,7 @@ import { isAirQualityActive } from "@/lib/environment/service";
 import { readAirQualityHistoryState } from "@/lib/environment/air-quality-history";
 import { readHomes } from "@/lib/environment/homes";
 import { isHotNightOn } from "@/lib/environment/hot-nights";
-import { ENVIRONMENT_FETCH_QUEUE } from "@/lib/jobs/environment-fetch";
+import { ENVIRONMENT_FETCH_QUEUE } from "@/lib/jobs/environment-queues";
 import { readQueueFailureForUser } from "@/lib/jobs/job-failures";
 
 export const dynamic = "force-dynamic";

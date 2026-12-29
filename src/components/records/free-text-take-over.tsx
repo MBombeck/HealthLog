@@ -25,7 +25,8 @@ import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
+import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { useAboutMeSaveTimeoutMs } from "@/hooks/use-ai-capability";
 import { withBaseToken } from "@/lib/api/optimistic-token";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -80,10 +81,11 @@ export function FreeTextTakeOver({
     if (field === "conditions") void refetchInactiveDailyReads(queryClient);
   };
 
+  const post = useIdempotentPost();
   const createCondition = useMutation({
     mutationKey: queryKeys.lifeCircumstances(),
     mutationFn: () =>
-      apiPost("/api/illness/episodes", {
+      post("/api/illness/episodes", {
         label: label.trim(),
         type: "CHRONIC",
         lifecycle: "CHRONIC_ONGOING",

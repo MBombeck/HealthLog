@@ -45,6 +45,61 @@ const FILES = {
   "apple_health_export/clinical-records/Observation-1.json": '{"id":"1"}',
 };
 
+describe("an export packed again by hand", () => {
+  it.each([
+    ["without the folder", ""],
+    ["under another folder", "Export Max/"],
+    ["with the folder inside another", "backup/apple_health_export/"],
+  ])("%s keeps its ECGs, routes and Health Records", async (_, folder) => {
+    const path = write(
+      zip64Archive(
+        Object.fromEntries(
+          Object.entries(FILES).flatMap(([name, body]) => [
+            [name.replace("apple_health_export/", folder), body],
+            // The resource forks macOS packs beside every file are none.
+            [`__MACOSX/${name}`, "junk"],
+          ]),
+        ),
+      ),
+    );
+    const wanted: string[] = [];
+    const names: string[] = [];
+    const limits = {
+      ...LIMITS,
+      maxMembers: 20,
+      maxEcgMembers: 5,
+      maxTotalEcgBytes: 8192,
+      maxRouteMembers: 5,
+      maxTotalRouteBytes: 8192,
+      maxClinicalMembers: 5,
+      maxTotalClinicalBytes: 8192,
+    };
+    const ask = (name: string) => {
+      wanted.push(name);
+      return true;
+    };
+    for (const pass of [
+      streamAppleHealthEcgMembers({ archivePath: path, limits }),
+      streamAppleHealthRouteMembers({ archivePath: path, limits, wanted: ask }),
+      streamAppleHealthClinicalMembers({
+        archivePath: path,
+        limits,
+        wanted: ask,
+      }),
+    ]) {
+      for await (const m of pass) {
+        names.push(m.name);
+        await text(m.stream);
+      }
+    }
+    // Under the names the references in `export.xml` resolve to.
+    expect(names).toEqual(Object.keys(FILES).slice(1));
+    expect(wanted).toContain(
+      clinicalMemberNameFromReference("/clinical-records/Observation-1.json"),
+    );
+  });
+});
+
 describe("archive-stream on a ZIP64 archive", () => {
   it("streams ECG, route and clinical members", async () => {
     const path = write(zip64Archive(FILES));

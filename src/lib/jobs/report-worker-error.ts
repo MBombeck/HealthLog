@@ -19,6 +19,7 @@
  * replace the original handler error.
  */
 import { redactOptional, redactSecrets } from "@/lib/logging/redact";
+import { describeError } from "@/lib/logging/describe-error";
 
 /**
  * Report one worker error. `queue` is the pg-boss queue (or logical
@@ -45,7 +46,7 @@ export async function reportWorkerError(
 
   // Sink 1 — stderr, mirroring `workerLog("error", …)` so the operator
   // keeps the container-log trail even when GlitchTip is disabled.
-  console.error(`[pg-boss] ${message}`, err);
+  console.error(`[pg-boss] ${message}`, describeError(err));
 
   // Sink 2 — GlitchTip, fire-and-forget. Dynamic imports mirror the
   // api-handler forwarder (no startup cost, no import cycle).

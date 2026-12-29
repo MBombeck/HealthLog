@@ -96,6 +96,26 @@ describe("stripImageMetadata — JPEG", () => {
     // Output is strictly smaller (metadata removed).
     expect(out.length).toBeLessThan(jpeg.length);
   });
+
+  it("ends at the picture's end: a motion photo's video stays behind", () => {
+    const eoi = Buffer.from([0xff, 0xd9]);
+    // A stuffed FF00, a restart marker and a second scan are all still picture.
+    const scanData = Buffer.from([0xaa, 0xff, 0x00, 0xd9, 0xff, 0xd0, 0xbb]);
+    const picture = Buffer.concat([
+      soi,
+      app0,
+      sosAndScan,
+      scanData,
+      dqt,
+      sosAndScan,
+      eoi,
+    ]);
+    const motionPhoto = Buffer.concat([
+      picture,
+      Buffer.from("ftypmp42 video with sound"),
+    ]);
+    expect(stripImageMetadata(motionPhoto, "image/jpeg")).toEqual(picture);
+  });
 });
 
 describe("stripImageMetadata — PNG", () => {

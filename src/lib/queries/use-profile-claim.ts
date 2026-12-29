@@ -11,6 +11,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { apiPost } from "@/lib/api/api-fetch";
+import type { ClientTransport } from "@/lib/auth/client-transport";
 import type { HandoverAccess } from "@/lib/managed-profiles/handover-access";
 import type { HandoverMethod } from "@/lib/validations/claim-sso";
 import { queryKeys } from "@/lib/query-keys";
@@ -51,6 +52,7 @@ export interface ProfileClaimInput {
   username: string;
   email: string;
   password: string;
+  clientTransport?: ClientTransport;
 }
 
 export function claimBody(input: ProfileClaimInput): ProfileClaimInput {
@@ -59,6 +61,7 @@ export function claimBody(input: ProfileClaimInput): ProfileClaimInput {
     username: input.username,
     email: input.email,
     password: input.password,
+    clientTransport: input.clientTransport,
   };
 }
 

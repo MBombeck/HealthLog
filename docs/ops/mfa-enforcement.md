@@ -47,7 +47,7 @@ ended.
   the date (`mfaEnrollment`). Holding such a token to the enrolment routes
   waits for an iPhone app build that handles the refusal; it will be
   announced one minor release ahead.
-- **Personal API tokens** (Settings > API tokens) are not sign-ins and are not
+- **Personal API tokens** (Settings > API & tokens) are not sign-ins and are not
   affected; revoke them if an account must lose access now.
 
 Somebody who knows an account's password can enrol a factor of their own

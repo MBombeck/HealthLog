@@ -37,14 +37,14 @@ import { isoDateTime } from "@/lib/validations/datetime";
 import { TOKEN_STATES } from "@/lib/auth/token-state";
 
 /**
- * The operator kill switch. `isApiGloballyEnabled()` gates every route in this
- * module, so an instance with the API turned off refuses connector management
- * as well as connector traffic — a valid session does not get past it.
+ * The operator kill switch. With the API turned off no connector token is
+ * minted and `/mcp` itself refuses, while the lists and the revokes stay open:
+ * what already exists can still be seen and ended.
  */
 const apiDisabledResponse = {
   "403": {
     description:
-      "The operator has disabled the API instance-wide. Every route in this module refuses while that setting is off, for a cookie session as well as for a Bearer token; it is not a per-user permission and retrying will not help.",
+      "The operator has disabled the API instance-wide. No token is minted while that setting is off, for a cookie session as well as for a Bearer token; it is not a per-user permission and retrying will not help. Listing and revoking stay open.",
     content: { "application/json": { schema: errorEnvelope } },
   },
 };
@@ -130,7 +130,6 @@ export const mcpPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       description:
         "Returns the caller's non-revoked OAuth-bridge connections, newest first. `data` is the array itself, not nested under a named key. Auth via cookie or Bearer.",
       responses: {
-        ...apiDisabledResponse,
         "200": {
           description: "Live connections.",
           content: {
@@ -162,7 +161,6 @@ export const mcpPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
       ],
       responses: {
-        ...apiDisabledResponse,
         "200": {
           description: "The connection was revoked.",
           content: {
@@ -190,7 +188,6 @@ export const mcpPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       description:
         "Returns the caller's manually-minted `health:read` tokens, newest first, revoked ones included. Access tokens issued by the OAuth bridge are excluded — they are transient 60-minute rows that would flood the list, and they are surfaced and revoked as connections instead. `data` is the array itself, not nested under a named key. Auth via cookie or Bearer.",
       responses: {
-        ...apiDisabledResponse,
         "200": {
           description: "Connector tokens.",
           content: {
@@ -268,7 +265,6 @@ export const mcpPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
       ],
       responses: {
-        ...apiDisabledResponse,
         "200": {
           description: "The token was revoked.",
           content: {

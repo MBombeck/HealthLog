@@ -13,11 +13,12 @@
  * and the serial number with HMAC-SHA256, one way: a device that holds the
  * pass cannot recover the link from it, and a new link means a new token.
  */
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 
 import { decrypt, encrypt } from "@/lib/crypto";
 
 import { parseCardTokenSegment } from "../token";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 const AUTH_TOKEN_CONTEXT = "hl-wallet-auth-v1\n";
 
@@ -56,7 +57,5 @@ export function walletAuthTokenMatches(
   serial: string,
   presented: string,
 ): boolean {
-  const expected = Buffer.from(walletAuthToken(rawLinkToken, serial));
-  const given = Buffer.from(presented);
-  return given.length === expected.length && timingSafeEqual(given, expected);
+  return safeEqual(walletAuthToken(rawLinkToken, serial), presented);
 }

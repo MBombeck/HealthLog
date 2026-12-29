@@ -152,10 +152,10 @@ describe("OpenAIClient", () => {
 
   it.each([
     ["gpt-5.4-nano", 1000, "https://api.openai.com/v1"],
-    ["gpt-5-2025-08-07", 321, "https://api.openai.com/v1"],
-    ["o1", 321, "https://api.openai.com/v1"],
-    ["o3-mini", 321, "https://api.openai.com/v1"],
-    ["o4-mini-2025-04-16", 321, "https://api.openai.com/v1"],
+    ["gpt-5-2025-08-07", 321 + 1024, "https://api.openai.com/v1"],
+    ["o1", 321 + 1024, "https://api.openai.com/v1"],
+    ["o3-mini", 321 + 1024, "https://api.openai.com/v1"],
+    ["o4-mini-2025-04-16", 321 + 1024, "https://api.openai.com/v1"],
     ["gpt-5.4-mini", 321, "https://API.OPENAI.COM:443/v1/"],
     ["gpt-6-sol", 321, "https://api.openai.com/v1"],
     ["gpt-6-luna", 1000, "https://api.openai.com/v1"],
@@ -184,7 +184,7 @@ describe("OpenAIClient", () => {
           system: "test",
           user: "test",
           temperature: 0.7,
-          ...(expectedBudget === 1000 ? {} : { maxTokens: expectedBudget }),
+          ...(expectedBudget === 1000 ? {} : { maxTokens: 321 }),
           seed: 1234,
         }),
       );

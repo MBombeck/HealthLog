@@ -1,3 +1,4 @@
+import { locales } from "@/lib/i18n/config";
 import { describe, it, expect } from "vitest";
 
 import type { Locale } from "@/lib/i18n/config";
@@ -5,9 +6,6 @@ import type { Locale } from "@/lib/i18n/config";
 import {
   screenCoachReply,
   coachOutboundFallback,
-  COACH_OUTBOUND_DOSE_BLOCK_EN,
-  COACH_OUTBOUND_DOSE_BLOCK_DE,
-  COACH_OUTBOUND_RISK_BLOCK_EN,
 } from "@/lib/ai/coach/outbound-guard";
 
 describe("screenCoachReply — dose-prescription", () => {
@@ -107,21 +105,23 @@ describe("screenCoachReply — clean replies", () => {
 });
 
 describe("coachOutboundFallback", () => {
-  it("returns localised dose-block copy", () => {
-    expect(coachOutboundFallback("dose_prescription", "en")).toBe(
-      COACH_OUTBOUND_DOSE_BLOCK_EN,
-    );
-    expect(coachOutboundFallback("dose_prescription", "de")).toBe(
-      COACH_OUTBOUND_DOSE_BLOCK_DE,
-    );
+  it.each(locales)("%s: answers in the reader's own language", (locale) => {
+    const dose = coachOutboundFallback("dose_prescription", locale);
+    const risk = coachOutboundFallback("risk_score", locale);
+    expect(dose).not.toMatch(/^coach\./);
+    expect(dose).not.toBe(risk);
+    if (locale === "en") return;
+    expect(dose).not.toBe(coachOutboundFallback("dose_prescription", "en"));
+    expect(risk).not.toBe(coachOutboundFallback("risk_score", "en"));
   });
-  it("returns risk-block copy and rides EN for non-de locales", () => {
-    expect(coachOutboundFallback("risk_score", "en")).toBe(
-      COACH_OUTBOUND_RISK_BLOCK_EN,
-    );
-    expect(coachOutboundFallback("risk_score", "fr")).toBe(
-      COACH_OUTBOUND_RISK_BLOCK_EN,
-    );
+
+  it("never trips the screen it stands in for", () => {
+    for (const locale of locales) {
+      for (const reason of ["dose_prescription", "risk_score"] as const) {
+        const copy = coachOutboundFallback(reason, locale);
+        expect(screenCoachReply(copy, locale).block, copy).toBe(false);
+      }
+    }
   });
 });
 

@@ -75,6 +75,7 @@ const HTTP_VERBS = [
 const COMPARISON_NEEDLES = [
   "timingSafeEqual(",
   "timingSafeStringEqual(",
+  "safeEqual(",
 ] as const;
 
 /** The per-source rate limiter, direct or through the shared webhook helper. */

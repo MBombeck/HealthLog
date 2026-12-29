@@ -72,6 +72,7 @@ export async function groundBriefing(
       // reply the card could not render keeps the briefing withheld.
       const retryParsed = parseInsightReply(retry.result.content, {
         briefingRequired: briefingRequiredFor(signals),
+        locale: call.ctx.locale,
       });
       if (retryParsed.ok) {
         ungrounded = findUngroundedBriefingNumbers(

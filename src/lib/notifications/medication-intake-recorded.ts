@@ -50,7 +50,7 @@ import {
   sendApnsRawPush,
 } from "@/lib/notifications/senders/apns";
 import { recordPushAttempt } from "@/lib/notifications/senders/push-attempt-record";
-import { CLIENT_MANAGED_APNS_EVENTS } from "@/lib/notifications/client-managed-apns";
+import { resolveEventDefault } from "@/lib/notifications/event-defaults";
 import { pendingDeletionOf } from "@/lib/account-deletion/pending";
 import {
   loadPushContext,
@@ -220,19 +220,11 @@ export async function recordedConfirmationEnabled(
     },
   });
   if (!channel?.enabled) return false;
-  const pref = channel.preferences[0];
-  if (pref) return pref.enabled;
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { notificationPrefs: true },
-  });
-  const gate = CLIENT_MANAGED_APNS_EVENTS.MEDICATION_REMINDER;
-  if (gate?.isClientManaged(user?.notificationPrefs)) return true;
-  const clientDevice = await prisma.device.findFirst({
-    where: { userId, medicationDelivery: "client", apnsToken: { not: null } },
-    select: { id: true },
-  });
-  return clientDevice !== null;
+  // Without a stored row, the default the preferences read shows.
+  return (
+    channel.preferences[0]?.enabled ??
+    resolveEventDefault(userId, INTAKE_RECORDED_EVENT)
+  );
 }
 
 function localeOf(value: string | null | undefined): Locale {

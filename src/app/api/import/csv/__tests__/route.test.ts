@@ -333,7 +333,11 @@ describe("POST /api/import/csv — batched write + per-row envelope", () => {
 
   it("counts a pre-existing natural-key row as skipped/duplicate", async () => {
     mMeasurement().findMany.mockResolvedValue([
-      { type: "WEIGHT", measuredAt: new Date("2026-05-01T08:00:00Z") },
+      {
+        type: "WEIGHT",
+        measuredAt: new Date("2026-05-01T08:00:00Z"),
+        deletedAt: null,
+      },
     ]);
 
     const res = await POST(

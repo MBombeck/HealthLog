@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 
+import { locales } from "@/lib/i18n/config";
 import {
   buildDeterministicNarrative,
   DETERMINISTIC_PROVIDER_TYPE,
@@ -48,8 +49,8 @@ describe("buildDeterministicNarrative", () => {
       ctx({ metricDeltas: [WEIGHT_DOWN] }),
       "en",
     );
-    expect(text).toContain("the last week");
-    expect(text).toContain("your weight");
+    expect(text).toContain("over the last week");
+    expect(text).toContain("Weight");
     expect(text).toContain("1\u00a0kg");
     expect(text).toContain("1.2%"); // dot decimal mark in English
   });
@@ -60,7 +61,7 @@ describe("buildDeterministicNarrative", () => {
       "de",
     );
     expect(text).toContain("der letzten Woche");
-    expect(text).toContain("dein Gewicht");
+    expect(text).toContain("Gewicht (");
     expect(text).toContain("1,2\u00a0%"); // comma decimal mark
   });
 
@@ -95,11 +96,9 @@ describe("buildDeterministicNarrative", () => {
     );
     // Pulse (+8%) is the strongest mover and must lead; the 0.3% body-fat
     // mover is below the top three and must be dropped.
-    expect(text.indexOf("your pulse")).toBeGreaterThan(-1);
-    expect(text).not.toContain("body fat");
-    expect(text.indexOf("your pulse")).toBeLessThan(
-      text.indexOf("your weight"),
-    );
+    expect(text.indexOf("Pulse (")).toBeGreaterThan(-1);
+    expect(text).not.toContain("Body fat");
+    expect(text.indexOf("Pulse (")).toBeLessThan(text.indexOf("Weight ("));
   });
 
   it("reports a held-steady period when nothing moved", () => {
@@ -129,8 +128,7 @@ describe("buildDeterministicNarrative", () => {
       }),
       "en",
     );
-    expect(text).toContain("systolic blood pressure");
-    expect(text).toContain("above your typical range");
+    expect(text).toContain("Above your usual range: Systolic blood pressure.");
   });
 
   it("mentions associations strictly non-causally and never invents one", () => {
@@ -164,14 +162,16 @@ describe("buildDeterministicNarrative", () => {
       ctx({ metricDeltas: [WEIGHT_DOWN] }),
       "en",
     );
-    expect(en.startsWith("A week of real movement.")).toBe(true);
+    expect(en.startsWith("A week of clear changes.")).toBe(true);
     // The changes sentence + its figures still follow the verdict.
-    expect(en).toContain("your weight");
+    expect(en).toContain("Weight (");
     const de = buildDeterministicNarrative(
       ctx({ metricDeltas: [WEIGHT_DOWN] }),
       "de",
     );
-    expect(de.startsWith("Eine Woche mit echter Bewegung.")).toBe(true);
+    expect(de.startsWith("Eine Woche mit deutlichen Veränderungen.")).toBe(
+      true,
+    );
   });
 
   it("opens with a calm verdict when nothing moved (en/de, month)", () => {
@@ -212,15 +212,13 @@ describe("buildDeterministicNarrative", () => {
       },
     ];
     const de = buildDeterministicNarrative(ctx({ metricDeltas: deltas }), "de");
-    expect(de).toContain("deine Schritte (−2.909\u00a0Schritte, −14,3\u00a0%)");
-    expect(de).toContain(
-      "dein diastolischer Blutdruck (+6\u00a0mmHg, +8,2\u00a0%)",
-    );
-    expect(de).toContain("dein Gewicht (−0,5\u00a0kg, −0,6\u00a0%)");
+    expect(de).toContain("Schritte (−2.909, −14,3\u00a0%)");
+    expect(de).toContain("Diastolischer Blutdruck (+6\u00a0mmHg, +8,2\u00a0%)");
+    expect(de).toContain("Gewicht (−0,5\u00a0kg, −0,6\u00a0%)");
     const en = buildDeterministicNarrative(ctx({ metricDeltas: deltas }), "en");
-    expect(en).toContain("your step count (−2,909\u00a0steps, −14.3%)");
-    expect(en).toContain("your diastolic blood pressure (+6\u00a0mmHg, +8.2%)");
-    expect(en).toContain("your weight (−0.5\u00a0kg, −0.6%)");
+    expect(en).toContain("Steps (−2,909, −14.3%)");
+    expect(en).toContain("Diastolic blood pressure (+6\u00a0mmHg, +8.2%)");
+    expect(en).toContain("Weight (−0.5\u00a0kg, −0.6%)");
     for (const text of [de, en]) {
       // No bracket opens inside another.
       expect(text).not.toMatch(/\([^)]*\(/);
@@ -243,28 +241,49 @@ describe("buildDeterministicNarrative", () => {
       }),
       "en",
     );
-    expect(text).not.toContain("your pulse");
+    expect(text).not.toContain("Pulse");
     expect(text).toContain("held largely steady");
   });
 
-  it("falls back to a prettified label for an unmapped metric type", () => {
-    const text = buildDeterministicNarrative(
-      ctx({
-        metricDeltas: [
+  it.each(locales.filter((locale) => locale !== "en"))(
+    "%s: writes every sentence and name in the reader's language",
+    (locale) => {
+      const full = ctx({
+        metricDeltas: [WEIGHT_DOWN],
+        bandTransitions: (["above", "below"] as const).map((direction) => ({
+          type: "RESTING_HEART_RATE" as const,
+          unit: "bpm",
+          center: 60,
+          bandLow: 50,
+          bandHigh: 58,
+          direction,
+          movedOut: true,
+          baselineDays: 10,
+        })),
+        drivers: [
           {
-            ...WEIGHT_DOWN,
-            // A type with no entry in METRIC_LABELS.
-            type: "SOME_NEW_METRIC" as never,
-            unit: "x",
-            delta: 3,
-            deltaPercent: 4,
+            behaviour: "ACTIVITY_STEPS",
+            outcome: "SLEEP_DURATION",
+            r: 0.4,
+            qValue: 0.02,
+            n: 14,
+            interpretation: "x",
           },
         ],
-      }),
-      "en",
-    );
-    expect(text).toContain("your some new metric");
-  });
+      });
+      for (const context of [
+        full,
+        { ...full, period: "month" as const },
+        ctx(),
+        ctx({ period: "month" }),
+      ]) {
+        const own = buildDeterministicNarrative(context, locale).split(". ");
+        const english = buildDeterministicNarrative(context, "en").split(". ");
+        expect(own.join(" ")).not.toMatch(/serverText|measurements\./);
+        for (const sentence of own) expect(english).not.toContain(sentence);
+      }
+    },
+  );
 });
 
 describe("narrativeMayWarm", () => {

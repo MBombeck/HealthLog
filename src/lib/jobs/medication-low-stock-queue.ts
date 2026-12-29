@@ -6,9 +6,10 @@
 /** Pg-boss queue + cron — imported by the reminder worker's bootstrap. */
 export const MEDICATION_LOW_STOCK_QUEUE = "medication-low-stock";
 
+/** Once an hour; `MEDICATION_LOW_STOCK_LOCAL_HOUR` picks whose turn it is. */
+export const MEDICATION_LOW_STOCK_CRON = "11 * * * *";
 /**
- * 09:00 Europe/Berlin — a supply alert is an errand prompt ("order a
- * refill"), not a night signal; it fires once daily at a time the user
- * can act on it.
+ * The person's local hour the alert goes out in: "order a refill" is an
+ * errand, so it comes when a pharmacy opens and never at night.
  */
-export const MEDICATION_LOW_STOCK_CRON = "0 9 * * *";
+export const MEDICATION_LOW_STOCK_LOCAL_HOUR = 9;

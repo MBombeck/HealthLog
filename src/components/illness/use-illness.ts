@@ -8,6 +8,7 @@
  * invalidate the whole `["illness"]` prefix so the episode history list and
  * an open day-log sheet repaint in lockstep after a log.
  */
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -189,6 +190,7 @@ export function useUpdateEpisode(id?: string) {
 export function useResolveEpisode() {
   const invalidate = useInvalidateIllness();
   return useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: (id: string) =>
       apiPatch<IllnessEpisodeDTO>(`/api/illness/episodes/${id}/resolve`, {}),
     onSuccess: invalidate,

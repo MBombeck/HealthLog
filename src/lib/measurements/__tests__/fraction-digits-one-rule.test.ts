@@ -54,7 +54,7 @@ describe("fraction digits follow one rule", () => {
 });
 
 describe("no second whole-number list", () => {
-  it("no source file other than value-domain lists the whole-number types", () => {
+  it("no source file other than integer-types lists the whole-number types", () => {
     // Two lists of the same answer drift; the third one (`vital-precision`)
     // had pulse oximetry whole while the dashboard printed one decimal. The
     // one list itself is the floor: the scan must find it.
@@ -70,11 +70,11 @@ describe("no second whole-number list", () => {
       },
     );
     expect(lists.map((m) => m.file)).toEqual([
-      "lib/measurements/value-domain.ts",
+      "lib/measurements/integer-types.ts",
     ]);
   });
 
-  it("no set named for precision lists a whole-number type outside value-domain", () => {
+  it("no set named for precision lists a whole-number type outside its two homes", () => {
     // A list of vitals alone (pulse, SpO2) would slip the steps-first match
     // above; what every such list had in common is its name.
     const named = scanSourceMatches(
@@ -92,7 +92,8 @@ describe("no second whole-number list", () => {
         isWholeNumberMetric(type),
       ),
     );
-    expect([...new Set(named.map((m) => m.file))]).toEqual([
+    expect([...new Set(named.map((m) => m.file))].sort()).toEqual([
+      "lib/measurements/integer-types.ts",
       "lib/measurements/value-domain.ts",
     ]);
   });

@@ -4,7 +4,7 @@
  *
  * Pre-fix, ANY auth-probe error read as "logged out": an airplane-mode
  * relaunch redirected to /auth/login and `clearCachesForSessionEnd()` wiped
- * the SW data/page caches and the IndexedDB query snapshot — destroying
+ * the SW data/page caches — destroying
  * exactly the installed-PWA-opened-offline scenario the offline plumbing
  * exists for. These tests pin the classification (`isAuthVerdictUnknown`),
  * the last-known-state fallback (`readWasAuthenticated` marker), and the
@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 
 const clearOfflineCachesForSessionEnd = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/pwa/query-persister", () => ({
+vi.mock("@/lib/pwa/session-caches", () => ({
   clearOfflineCachesForSessionEnd: () => clearOfflineCachesForSessionEnd(),
 }));
 

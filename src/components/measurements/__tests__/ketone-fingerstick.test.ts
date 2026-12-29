@@ -19,6 +19,7 @@ function batch(
     glucoseContext: "FASTING",
     measuredAt: AT,
     notes: "",
+    locale: "de",
     ...overrides,
   });
 }

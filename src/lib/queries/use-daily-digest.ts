@@ -25,7 +25,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
-import { DASHBOARD_REFETCH_INTERVAL_MS } from "@/lib/queries/refetch-interval";
+import {
+  DASHBOARD_REFETCH_INTERVAL_MS,
+  refetchIfInvalidated,
+} from "@/lib/queries/refetch-interval";
 import { retryOnceOnTransientError } from "@/lib/queries/retry-transient";
 import type { DailyDigest } from "@/lib/daily/digest";
 
@@ -41,7 +44,7 @@ export function useDailyDigest(enabled = true) {
     // could use to invalidate this cache. The 120 s foreground poll remains the
     // fallback while the tab stays open.
     staleTime: 60_000,
-    refetchOnMount: false,
+    refetchOnMount: refetchIfInvalidated,
     refetchOnWindowFocus: "always",
     // B-4 (INTENDED, not a bug): a dose logged on ANOTHER device (iOS, a
     // Telegram intake, a background sync) has no web invalidation channel, so

@@ -550,10 +550,12 @@ describe("the other dense-day readers", () => {
       })),
     });
     notifySafetyFloor.mockClear();
+    // The check asks about recent readings only.
+    vi.setSystemTime(candidateAt);
     await runSafetyFloorCheck({
       userId: user,
       written: [{ type: "BLOOD_GLUCOSE", value: 58, measuredAt: candidateAt }],
-    });
+    }).finally(() => vi.setSystemTime(NOW));
     expect(notifySafetyFloor).toHaveBeenCalledOnce();
     const [{ decision }] = notifySafetyFloor.mock.calls[0] as unknown as [
       { decision: { reason: string } | null },
@@ -581,6 +583,7 @@ describe("the other dense-day readers", () => {
       });
     }
     notifyIllnessRedFlag.mockClear();
+    vi.setSystemTime(new Date("2026-03-03T10:00:00.000Z"));
     await runSafetyFloorCheck({
       userId: user,
       timezone: "UTC",
@@ -591,7 +594,7 @@ describe("the other dense-day readers", () => {
           measuredAt: new Date("2026-03-03T10:00:00.000Z"),
         },
       ],
-    });
+    }).finally(() => vi.setSystemTime(NOW));
     expect(notifyIllnessRedFlag).toHaveBeenCalledOnce();
   });
 });

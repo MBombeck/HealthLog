@@ -75,7 +75,7 @@ export async function createSubordinatePeriodDays(
       // source's earlier write. A wearable never overwrites.
       if (isUniqueViolation(err)) continue;
       getEvent()?.addWarning(
-        `${source.toLowerCase()}: cycle day-log create failed for ${userId} ${day}: ${err}`,
+        `${source.toLowerCase()}: cycle day-log create failed for ${userId}: ${err}`,
       );
       continue;
     }

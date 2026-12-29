@@ -5,15 +5,14 @@ import { FENCE_OFFLINE_STORAGE_STATE_PATH } from "./setup/test-helpers";
 
 /**
  * FENCE-AC-07: no record's API answers are kept in CacheStorage, before or
- * after a record switch, and the one per-account layer on disk, the IndexedDB
- * dashboard snapshot, still belongs to the caller inside another record.
+ * after a record switch, and the dashboard copy older releases kept in
+ * IndexedDB is gone after the first page.
  *
  * Runs in the `chromium-service-worker` project with the worker allowed and
  * no route mocks, because the claim is about what the worker itself stores.
  * The worker passes every `/api/` request to the network and keeps none of
- * them. The snapshot refuses to write or restore inside another record
- * (unit-tested in `query-persister-shared-record.test.ts`); here it is read
- * off the disk after the record's pages were opened.
+ * them. The old copy is planted before the pages are opened, so its absence
+ * afterwards is a deletion and not an empty browser.
  *
  * The positive control is the static cache (install precache): it proves the
  * worker installed and that the cache read works, so "no API entry" is not
@@ -102,40 +101,29 @@ async function cacheState(page: Page) {
   });
 }
 
-/**
- * The owner the IndexedDB dashboard snapshot records, or `absent`. Opens the
- * store the way the app does, so a database this read creates has the shape
- * the app expects.
- */
-async function snapshotOwner(page: Page): Promise<string | null | "absent"> {
-  return page.evaluate(
-    () =>
-      new Promise<string | null | "absent">((resolve) => {
-        const request = indexedDB.open("healthlog-query-cache", 1);
+const OLD_COPY = "healthlog-query-cache";
+
+/** Leave the database an older release would have left. */
+async function plantOldCopy(page: Page) {
+  await page.evaluate(
+    (name) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(name, 1);
         request.onupgradeneeded = () => {
-          request.result.createObjectStore("kv");
+          request.result.createObjectStore("kv").put("a copy", "react-query");
         };
-        request.onerror = () => resolve("absent");
+        request.onerror = () => reject(request.error);
         request.onsuccess = () => {
-          const db = request.result;
-          const read = db
-            .transaction("kv", "readonly")
-            .objectStore("kv")
-            .get("react-query");
-          read.onsuccess = () => {
-            db.close();
-            const payload = read.result as
-              { userId?: string | null } | undefined;
-            resolve(payload ? (payload.userId ?? null) : "absent");
-          };
-          read.onerror = () => {
-            db.close();
-            resolve("absent");
-          };
+          request.result.close();
+          resolve();
         };
       }),
+    OLD_COPY,
   );
 }
+
+const databases = (page: Page) =>
+  page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
 
 test.describe.serial("FENCE-AC-07 record-fence disk layers", () => {
   test("FENCE-AC-07 no record's API answers are kept on disk across a switch", async ({
@@ -165,6 +153,8 @@ test.describe.serial("FENCE-AC-07 record-fence disk layers", () => {
         { timeout: 20_000 },
       );
 
+      await plantOldCopy(page);
+      expect(await databases(page)).toContain(OLD_COPY);
       for (const path of WARM_PAGES) {
         await page.goto(path);
         // Spelled out rather than left inside `expectShellReady`, because the
@@ -188,14 +178,7 @@ test.describe.serial("FENCE-AC-07 record-fence disk layers", () => {
       expect(own.names.filter((n) => n.startsWith("healthlog-data-"))).toEqual(
         [],
       );
-      const ownId = await page.evaluate(
-        async () =>
-          (
-            (await (await fetch("/api/auth/me")).json()) as {
-              data: { id: string };
-            }
-          ).data.id,
-      );
+      await expect.poll(() => databases(page)).not.toContain(OLD_COPY);
 
       await enterRecord(page);
       for (const path of WARM_PAGES) {
@@ -211,9 +194,7 @@ test.describe.serial("FENCE-AC-07 record-fence disk layers", () => {
       expect(
         inside.names.filter((n) => n.startsWith("healthlog-data-")),
       ).toEqual([]);
-      // Inside the record nothing is written, so the snapshot is either
-      // missing or the caller's own from before the switch.
-      expect(["absent", ownId]).toContain(await snapshotOwner(page));
+      expect(await databases(page)).not.toContain(OLD_COPY);
     } finally {
       // Hand the shared session back to its own record; see the note in
       // `v137-record-session-fence.spec.ts`.

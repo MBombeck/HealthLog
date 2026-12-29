@@ -38,6 +38,26 @@ function row(overrides: Partial<OcrReviewRow> = {}): OcrReviewRow {
   };
 }
 
+describe("an unreadable bound behind a hidden range", () => {
+  const text = { value: null, valueText: "negative", unit: null };
+
+  it("does not block a text result filed under an existing marker", () => {
+    const hidden = row({ ...text, referenceLow: NaN, referenceHigh: null });
+    expect(validateReviewRow(hidden)).toEqual({});
+    expect(toCommitRow(hidden)).not.toHaveProperty("referenceLow");
+  });
+
+  it("still blocks where the field is on screen", () => {
+    const shown = { ...text, biomarkerMatch: "new" as const };
+    expect(validateReviewRow(row({ ...shown, referenceLow: NaN }))).toEqual({
+      referenceLow: true,
+    });
+    expect(validateReviewRow(row({ referenceHigh: NaN }))).toEqual({
+      referenceHigh: true,
+    });
+  });
+});
+
 describe("validateReviewRow", () => {
   it.each([
     ["a complete numeric row", {}, {}],

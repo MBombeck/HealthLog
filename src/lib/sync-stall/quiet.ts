@@ -32,6 +32,7 @@ import {
   type ConnectionHealth,
   type ConnectionKey,
 } from "@/lib/integrations/connection-health";
+import { integrationHref } from "@/lib/links/hrefs";
 import { SOURCE_PROFILES } from "@/lib/integrations/watchdog-classify";
 import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -57,7 +58,7 @@ export const STALL_SOURCES: readonly ConnectionKey[] = CONNECTION_KEYS.filter(
  * the page are held to it by `sync-stall-deeplink-guard.test.ts`.
  */
 export function stallTapUrl(source: ConnectionKey): string {
-  return `/settings/integrations#${source}`;
+  return integrationHref(source);
 }
 
 /** A source that is quiet now, and the last delivery it went quiet after. */

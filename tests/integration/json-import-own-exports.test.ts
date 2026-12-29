@@ -332,6 +332,46 @@ describe("the JSON import takes the app's own files back", () => {
     ).toBe(0);
   });
 
+  it("never opens a sealed name a file brings along", async () => {
+    // Whoever holds a copy of the database and an account could otherwise
+    // read any sealed value back as the name of a tag.
+    const stolen = encryptCustomLabel("somebody else's note");
+    const { userId, res } = await importInto({
+      moodEntries: [
+        {
+          date: "2026-05-01",
+          mood: "GUT",
+          score: 4,
+          loggedAt: "2026-05-01T08:00:00.000Z",
+          structuredTags: ["custom:sealed"],
+        },
+      ],
+      customMoodTagCategories: [
+        {
+          id: "g1",
+          key: "customcat:sealed",
+          labelKey: "mood.tag.custom",
+          labelEncrypted: stolen,
+        },
+      ],
+      customMoodTags: [
+        {
+          key: "custom:sealed",
+          labelKey: "mood.tag.custom",
+          categoryId: "g1",
+          kind: "BINARY",
+          labelEncrypted: stolen,
+        },
+      ],
+    });
+    expect(res.status).toBe(200);
+    // The entry lands, and its link is named as one the file did not define.
+    expect(res.data).toMatchObject({ moodEntries: 1 });
+    expect(JSON.stringify(res.data)).toContain("custom:sealed");
+    expect(await prisma.moodTag.count({ where: { userId } })).toBe(0);
+    expect(await prisma.moodTagCategory.count({ where: { userId } })).toBe(0);
+  });
+
   it("takes the same file twice without changing what the first import wrote", async () => {
     const original = await fullBackupOf(ownerId);
     const { userId } = await importInto(original);

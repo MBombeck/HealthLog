@@ -116,7 +116,7 @@ describe("<ClinicianView>", () => {
         },
       }),
     );
-    expect(html).toContain("Health profile");
+    expect(html).toContain("Medical history");
     expect(html).toContain("Hypertension");
     expect(html).toContain("Former smoker");
     expect(html).toContain("Occasional");
@@ -138,7 +138,7 @@ describe("<ClinicianView>", () => {
         },
       }),
     );
-    expect(html).toContain("Health profile");
+    expect(html).toContain("Medical history");
     expect(html.match(/Not recorded/g)).toHaveLength(4);
     expect(html).not.toContain("Never smoker");
     expect(html).not.toContain("No alcohol");
@@ -159,7 +159,7 @@ describe("<ClinicianView>", () => {
       }),
       { selection: selectionFromLeaves(["PULSE"]) },
     );
-    expect(html).not.toContain("Health profile");
+    expect(html).not.toContain("Medical history");
     expect(html).not.toContain("Must stay private");
     expect(html).not.toContain("Current smoker");
   });

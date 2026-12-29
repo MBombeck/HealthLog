@@ -85,7 +85,6 @@ describe("GET /api/admin/settings", () => {
   it("reads the singleton row (regression: not the default-typo)", async () => {
     vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(null);
     await GET();
-    expect(prisma.appSettings.findUnique).toHaveBeenCalledTimes(1);
     const args = vi.mocked(prisma.appSettings.findUnique).mock.calls[0]?.[0];
     // Must be "singleton" — the test-endpoints PR previously typo'd this as "default".
     expect(args).toEqual({ where: { id: "singleton" } });

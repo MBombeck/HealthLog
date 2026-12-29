@@ -354,7 +354,7 @@ function asReading(
   source: Pick<LabRow, "sourceValue" | "sourceUnit">,
   onMarkerScale: boolean,
 ): ResolvedLabReading {
-  const conversion = conversionFields(source);
+  const conversion = conversionFields({ ...source, unit: fields.unit });
   return {
     ...fields,
     value,
@@ -409,16 +409,19 @@ export function serialiseLabResult(
 
 /**
  * Whether the stored number is a conversion, and what the report printed. A
- * reading stored as stated reports `converted: false` and two nulls.
+ * reading stored as stated reports `converted: false` and two nulls, and so
+ * does one whose two units are spellings of one ("10^3/µL" and "10³/µL").
  */
-function conversionFields(row: Pick<LabRow, "sourceValue" | "sourceUnit">) {
+function conversionFields(
+  row: Pick<LabRow, "sourceValue" | "sourceUnit" | "unit">,
+) {
   const sourceValue = row.sourceValue ?? null;
   const sourceUnit = row.sourceUnit ?? null;
-  return {
-    converted: sourceValue !== null && sourceUnit !== null,
-    sourceValue,
-    sourceUnit,
-  };
+  return sourceValue === null ||
+    sourceUnit === null ||
+    sameLabUnit(sourceUnit, row.unit)
+    ? { converted: false, sourceValue: null, sourceUnit: null }
+    : { converted: true, sourceValue, sourceUnit };
 }
 
 /**

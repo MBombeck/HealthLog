@@ -15,7 +15,6 @@ import {
   type MeasurementWithMirrorInput,
 } from "@/lib/measurements/apple-health-mirror";
 import { annotate } from "@/lib/logging/context";
-import { fireAndForget } from "@/lib/logging/fire-and-forget";
 import { auditLog } from "@/lib/auth/audit";
 import {
   getUnitForType,
@@ -29,15 +28,9 @@ import { lockPapNights, PapNights } from "@/lib/sleep/pap-night-store";
 import { isPapType } from "@/lib/sleep/pap-nights";
 import { DELETED_IN_HEALTHLOG_REASON } from "@/lib/sync/tombstone-repost";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
-import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
-import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
-import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
-import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
-import { runSafetyFloorCheck } from "@/lib/illness/safety-floor-check";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { afterReadingsCreated } from "./after-readings-created";
 import type {
   GlucoseContext,
-  Measurement,
   MeasurementSource,
   MeasurementType,
   Prisma,
@@ -356,9 +349,17 @@ export async function createReadings(
     },
   });
 
-  await afterReadingsCreated(user, written, {
-    symptomsPresent: input.measurements.some((m) => m.symptomsPresent === true),
-  });
+  await afterReadingsCreated(
+    user,
+    written.map((w) => w.row),
+    {
+      symptomsPresent: input.measurements.some(
+        (m) => m.symptomsPresent === true,
+      ),
+      via: "manual",
+      replacedAt: replacedInstants(written),
+    },
+  );
   return {
     rows: written.map(({ index, row }) => ({ index, row })),
     replaced: written.every((w) => w.replacedAt !== null),
@@ -454,7 +455,11 @@ export async function createReading(
     },
   });
 
-  await afterReadingsCreated(user, [written], { symptomsPresent });
+  await afterReadingsCreated(user, [measurement], {
+    symptomsPresent,
+    via: "manual",
+    replacedAt: replacedInstants([written]),
+  });
   return {
     row: measurement,
     replaced: written.replacedAt !== null,
@@ -462,86 +467,10 @@ export async function createReading(
   };
 }
 
-/**
- * The work fresh hand-entered readings start, in the order both arms have
- * always run it: the cache, the reminder satisfaction, the arrival and
- * morning-refresh seams, the safety-floor check, and the shared rollup and
- * status tail.
- */
-async function afterReadingsCreated(
-  user: ReadingWriter["user"],
-  written: readonly WrittenReading[],
-  options: { symptomsPresent: boolean | undefined },
-): Promise<void> {
-  const rows: Measurement[] = written.map((w) => w.row);
-  // Flush every cache that reflects this user's measurement set so the next
-  // read paints the new rows. An interactive create hard-evicts, so the SWR
-  // readers don't serve the pre-write body back to the user.
-  invalidateUserMeasurements(user.id);
-
-  // Eventful Vorsorge satisfaction. Resolve the user's reminders against the
-  // just-landed readings now. Fire-and-forget.
-  fireAndForget(() => enqueueReminderSatisfy(user.id), {
-    action: "reminder.satisfy.enqueue",
-  });
-
-  // Feed the shared arrival seams only the rows the create returned. Both
-  // callbacks are best-effort: arrival or morning-refresh infrastructure can
-  // never turn a committed write into an error response.
-  fireAndForget(
-    () =>
-      emitInsertedMeasurementArrivals(
-        user.id,
-        written.filter((w) => w.replacedAt === null).map((w) => w.row),
-        "manual",
-      ),
-    { action: "arrival.emit" },
+/** Where a night sent again stood before, by the row that holds it now. */
+const replacedInstants = (written: readonly WrittenReading[]) =>
+  new Map(
+    written.flatMap(({ row, replacedAt }) =>
+      replacedAt ? [[row.id, replacedAt] as const] : [],
+    ),
   );
-  const sleepMeasuredAts = rows
-    .filter((row) => row.type === "SLEEP_DURATION")
-    .map((row) => row.measuredAt);
-  if (sleepMeasuredAts.length > 0) {
-    fireAndForget(() => maybeEnqueueMorningRefresh(user.id, sleepMeasuredAts), {
-      action: "daily.morning_refresh.enqueue",
-    });
-  }
-
-  // The absolute clinical safety-floor check on the just-written readings
-  // (confirm-gated, module-gated, never diagnoses). The combined BP form
-  // lands both arms in one request, so the BP floor sees a whole reading; a
-  // single-entry POST carries one arm, so the BP floor only fires through the
-  // combined form, while a lone glucose reading is evaluated here. The
-  // transient `symptomsPresent` flag lifts a confirmed breach to the
-  // symptom-coupled emergency copy. Fire-and-forget — a notification failure
-  // never fails the write.
-  fireAndForget(
-    () =>
-      runSafetyFloorCheck({
-        userId: user.id,
-        written: rows.map((r) => ({
-          type: r.type,
-          value: r.value,
-          measuredAt: r.measuredAt,
-          glucoseContext: r.glucoseContext,
-        })),
-        symptomsPresent: options.symptomsPresent,
-        timezone: user.timezone ?? undefined,
-      }),
-    { action: "measurement.safety_floor.check" },
-  );
-
-  // The shared post-mutation tail: rollup recompute (collapsed per (type,
-  // day)) + status-insight re-warm, both best-effort. One helper so a future
-  // write surface cannot remember one leg and forget the other. Runs inline
-  // so the next read of the comprehensive / analytics surface is correct
-  // without waiting on pg-boss.
-  await afterMeasurementMutation(
-    user.id,
-    written.flatMap(({ row, replacedAt }) => [
-      { type: row.type, measuredAt: row.measuredAt },
-      // A night sent again may sit in another UTC day than before.
-      ...(replacedAt ? [{ type: row.type, measuredAt: replacedAt }] : []),
-    ]),
-    { source: "manual" },
-  );
-}

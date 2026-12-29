@@ -315,11 +315,11 @@ explicit **confirm-flag preview > commit** handshake instead:
   `idempotencyKey` makes a retried call a safe no-op
   (`alreadyLogged:true`) rather than a duplicate.
 
-| Tool                 | Writes                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `log_measurement`    | One single-value measurement (e.g. weight, pulse, blood glucose, body temperature, SpO₂, a body-composition value). |
-| `log_mood`           | A mood entry for today on a 1–5 scale, with an optional short note.                                                 |
-| `log_blood_pressure` | One reading — systolic and diastolic (mmHg) — written atomically with the same timestamp.                           |
+| Tool                 | Writes                                                                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `log_measurement`    | One single-value measurement (e.g. weight, pulse, blood glucose, body temperature, SpO₂, a body-composition value). A glucose reading takes an optional `glucoseContext`. |
+| `log_mood`           | A mood entry for today on a 1–5 scale, with an optional short note.                                                                                                       |
+| `log_blood_pressure` | One reading — systolic and diastolic (mmHg) — written atomically with the same timestamp.                                                                                 |
 
 Writes are **append-only, idempotent inserts of a single self-reported
 reading** and nothing more. There is deliberately no medication

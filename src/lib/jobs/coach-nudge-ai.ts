@@ -3,7 +3,7 @@
  *
  * The deterministic warm template (`buildCoachNudgePayload`) is always the
  * DEFAULT and the fail-closed fallback. When the user opted in
- * (`coach.nudgeAiComposed`) AND a provider is healthy, the 05:15 tick composes
+ * (`coach.nudgeAiComposed`) AND a provider is healthy, the tick composes
  * the nudge BODY through the model instead — the greeting title stays
  * deterministic so the warm, name-led opener is guaranteed regardless of the
  * model's output.

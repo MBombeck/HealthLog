@@ -45,6 +45,7 @@ vi.mock("@/lib/logging/context", () => ({
   annotate: () => {},
 }));
 vi.mock("@/lib/integrations/status", () => ({
+  toFailureKind: (kind: string) => kind,
   recordSyncFailure: (...a: unknown[]) => recordSyncFailure(...a),
   recordSyncSuccess: (...a: unknown[]) => recordSyncSuccess(...a),
   isReauthRequired: (...a: unknown[]) => isReauthRequired(...a),

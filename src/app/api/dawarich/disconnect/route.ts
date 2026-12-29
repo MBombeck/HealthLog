@@ -4,6 +4,7 @@
  * `{ disconnected: true, deletedDays }`. Part of the `environment` module;
  * own account only. Disconnecting twice is harmless.
  */
+import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { NextRequest } from "next/server";
 
 import { apiHandler, requireAuth } from "@/lib/api-handler";
@@ -56,6 +57,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
     return count;
   });
+  if (deletedDays > 0) invalidateUserHealthContext(user.id);
   await markDisconnected(user.id, "dawarich");
   await auditLog("dawarich.disconnect", {
     userId: user.id,

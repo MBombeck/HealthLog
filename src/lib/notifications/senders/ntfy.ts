@@ -8,7 +8,6 @@ import { getEvent } from "@/lib/logging/context";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
 import { safeFetch, SafeFetchError } from "@/lib/safe-fetch";
 import { plainPushText } from "@/lib/notifications/strip-emoji";
-import { stripHtml } from "@/lib/notifications/strip-html";
 import { isUrgentPayload } from "@/lib/notifications/types";
 import {
   annotatePrivateOriginEgress,
@@ -231,7 +230,7 @@ export function buildNtfyMessage(
     topic,
     title: plainPushText(payload.title, payload.eventType),
     // Plain text only, and no emoji on routine reminders.
-    message: plainPushText(stripHtml(payload.message), payload.eventType),
+    message: plainPushText(payload.message, payload.eventType),
     priority,
     tags: urgent && !payload.discreet ? ["warning", eventTag] : [eventTag],
   };

@@ -24,25 +24,22 @@
  * Two suppression rules ride on top of the dispatcher cascade:
  *
  *   - `notificationPrefs.cycle.clientManaged` — when true, iOS owns the local
- *     reminders, so the server skips its push and emits a
- *     `cycle_reminder.suppressed_client_managed` wide-event annotation (the
- *     medication `clientManaged` precedent).
+ *     reminders, so the dispatcher leaves out the APNs send and nothing else
+ *     (`CLIENT_MANAGED_APNS_EVENTS`, as for medication and check-ups).
  *   - `CycleProfile.discreetNotifications` — when true, the push body is the
  *     generic "HealthLog reminder" so no cycle event is named on the lock
  *     screen. The decision is made here, where the localised body is composed.
  *
- * Idempotency is anchored on the `push_attempts` ledger itself (no new table):
- * before dispatching, the runner checks whether an `ok` attempt for the same
- * event already landed for the user's local day. The cron worker runs
- * single-flight (`localConcurrency: 1`) so two ticks never race the
- * fire-and-forget ledger write.
+ * One push per event and local day: the day is claimed in the event ledger
+ * before the send (`claimNotificationEvent`) and given back when no channel
+ * delivered. The delivery ledger cannot answer this: on a sealed send its `ok`
+ * means every device, not that the person was told.
  */
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { coerceLocale } from "@/lib/i18n/config";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
-import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { dayDiff } from "@/lib/cycle/day-math";
 import { predictionsPausedOn } from "@/lib/cycle/pregnancy";
@@ -52,8 +49,11 @@ import {
 } from "@/lib/cycle/pregnancy-store";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
-import type { EventType } from "@/lib/notifications/types";
-import { isCycleReminderClientManaged } from "@/lib/validations/notification-prefs";
+import {
+  claimNotificationEvent,
+  releaseNotificationEvent,
+  REMINDER_DEDUP_LOOKBACK_MS,
+} from "@/lib/notifications/reminder-dedup";
 import { getEvent } from "@/lib/logging/context";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import { logCaught } from "@/lib/logging/signal";
@@ -93,7 +93,6 @@ export interface CycleReminderSummary {
   dispatchedPeriodSoon: number;
   dispatchedPeriodConfirm: number;
   dispatchedFertileSoon: number;
-  suppressedClientManaged: number;
   suppressedDiscreet: number;
   skippedAlreadyNotified: number;
   skippedNoChannel: number;
@@ -131,7 +130,6 @@ function emptySummary(): CycleReminderSummary {
     dispatchedPeriodSoon: 0,
     dispatchedPeriodConfirm: 0,
     dispatchedFertileSoon: 0,
-    suppressedClientManaged: 0,
     suppressedDiscreet: 0,
     skippedAlreadyNotified: 0,
     skippedNoChannel: 0,
@@ -255,43 +253,10 @@ export function buildCycleReminderPayload(
 }
 
 /**
- * Has an `ok` push attempt for `event` already landed for the user today
- * (their local day window)? The `push_attempts` ledger doubles as the
- * idempotency anchor so no extra table is needed. Best-effort: a DB error
- * biases toward "not yet notified" so a transient blip never silently nukes
- * the day's nudge (the at-most-once trade the mood reminder also makes).
- */
-async function alreadyNotifiedToday(
-  prisma: PrismaClient,
-  userId: string,
-  event: EventType,
-  localDayStartUtc: Date,
-  localDayEndUtc: Date,
-): Promise<boolean> {
-  try {
-    const row = await prisma.pushAttempt.findFirst({
-      where: {
-        userId,
-        eventType: event,
-        result: "ok",
-        createdAt: { gte: localDayStartUtc, lt: localDayEndUtc },
-      },
-      select: { id: true },
-    });
-    return row !== null;
-  } catch (err) {
-    // Fail toward "not yet notified": a read failure must not silence the
-    // reminder for the day, but it has to be visible.
-    logCaught("cycle.reminder.dedupe_read_failed", err);
-    return false;
-  }
-}
-
-/**
  * Run one cycle-reminder cron tick. Iterates every user whose cycle
  * tracking is enabled and who has a cached forecast, checks the local-time
  * window + the prediction window, and dispatches at most one push per event
- * per local day, honouring `clientManaged` and `discreetNotifications`.
+ * per local day, honouring `discreetNotifications`.
  *
  * `dispatch` is injectable so the unit tests exercise the decision +
  * suppression logic without a live dispatcher.
@@ -413,47 +378,23 @@ export async function runCycleReminderTick(
       }
       summary.inWindow += 1;
 
-      const timezoneForBounds = timezone;
-      // Local day's UTC bounds for the ledger idempotency lookup, computed
-      // once and shared by every event we may fire for this user this tick.
-      // `end` is the last millisecond of the day, so add 1 ms for half-open.
-      const { start: dayStartUtc, end: dayEndInclusive } = getUserTodayBounds(
-        now,
-        timezoneForBounds,
-      );
-      const dayEndExclusive = new Date(dayEndInclusive.getTime() + 1);
-
-      // Shared dispatch tail: clientManaged suppression → idempotency →
-      // discreet body → dispatch → counter, reused by the period and the
+      // Shared dispatch tail: claim → discreet body → dispatch → counter, reused by the period and the
       // fertile-window nudges so the suppression cascade cannot drift.
       const dispatchEvent = async (
         event: CycleReminderEvent,
       ): Promise<void> => {
-        // clientManaged suppression — iOS owns the local reminders. Mirror
-        // the medication path: skip the server push, emit the annotation.
-        if (isCycleReminderClientManaged(user.notificationPrefs)) {
-          summary.suppressedClientManaged += 1;
-          getEvent()?.addMeta(
-            "cycle_reminder_suppressed_client_managed",
-            `${event}:${today}`,
-          );
-          getEvent()?.addMeta("cycle_reminder_suppressed_meta", {
-            user_id: user.id,
-            event,
-            local_date: today,
-          });
-          return;
-        }
-
-        // Idempotency: one push per event per local day.
-        const seen = await alreadyNotifiedToday(
-          prisma,
-          user.id,
-          event,
-          dayStartUtc,
-          dayEndExclusive,
-        );
-        if (seen) {
+        // One push per event per local day. Claimed before the send and given
+        // back when it reached nobody, like every other one-time notice.
+        const claim = {
+          recordUserId: user.id,
+          eventType: event,
+          dedupKey: today,
+        };
+        const claimed = await claimNotificationEvent(prisma, {
+          ...claim,
+          since: new Date(now.getTime() - REMINDER_DEDUP_LOOKBACK_MS),
+        });
+        if (!claimed) {
           summary.skippedAlreadyNotified += 1;
           return;
         }
@@ -482,6 +423,7 @@ export async function runCycleReminderTick(
         });
 
         if (!outcome.dispatched) {
+          await releaseNotificationEvent(prisma, claim);
           summary.skippedNoChannel += 1;
           return;
         }

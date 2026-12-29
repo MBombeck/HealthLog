@@ -123,7 +123,6 @@ export const GET = apiHandler(
       meta: {
         window_days: windowDays,
         slots: timeline.length,
-        adherence: adherenceRate,
       },
     });
 

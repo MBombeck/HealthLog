@@ -19,8 +19,10 @@ vi.mock("@/lib/db", () => ({ prisma: {} }));
 import { locales } from "@/lib/i18n/config";
 import { resolveKey } from "@/lib/i18n/resolve-key";
 import { classifySymptomEntry } from "../apple-health-ingest";
+import { allMessages } from "@/lib/i18n/shared-resolve";
 import {
   isSymptomBuiltinCode,
+  RETIRED_BUILTIN_LABELS,
   SYMPTOM_BUILTIN_CODES,
   SYMPTOM_BUILTINS,
   symptomBuiltinLabelKey,
@@ -177,5 +179,24 @@ describe("classifySymptomEntry", () => {
         NOW,
       ),
     ).toEqual({ skip: "unstable_external_id", shape: "object_description" });
+  });
+});
+
+describe("breast pain and chest pain", () => {
+  it("carry different icons and, in every language, different words", () => {
+    expect(SYMPTOM_BUILTINS.BREAST_PAIN.icon).not.toBe(
+      SYMPTOM_BUILTINS.CHEST_TIGHTNESS_OR_PAIN.icon,
+    );
+    for (const locale of locales) {
+      const label = resolveKey(
+        allMessages[locale],
+        symptomBuiltinLabelKey("BREAST_PAIN"),
+      );
+      expect(RETIRED_BUILTIN_LABELS.BREAST_PAIN).not.toContain(label);
+    }
+    // The Korean emergency text says 가슴 통증 for chest pain.
+    expect(
+      resolveKey(allMessages.ko, "cycle.symptom.breastTenderness"),
+    ).not.toContain("가슴 통증");
   });
 });

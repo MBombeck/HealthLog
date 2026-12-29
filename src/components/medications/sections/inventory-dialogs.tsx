@@ -34,7 +34,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
-import { apiPatch, apiPost, apiPut } from "@/lib/api/api-fetch";
+import { apiPatch, apiPut } from "@/lib/api/api-fetch";
+import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { queryKeys } from "@/lib/query-keys";
 import {
   floorWhole,
@@ -112,6 +113,7 @@ export function AddInventoryDialog({
   const { t } = useTranslations();
   const timeZone = useDisplayTimezone();
   const queryClient = useQueryClient();
+  const post = useIdempotentPost();
   const [quantity, setQuantity] = useState(
     defaultUnitsTotal && defaultUnitsTotal >= 1 && defaultUnitsTotal <= 1000
       ? String(defaultUnitsTotal)
@@ -142,13 +144,12 @@ export function AddInventoryDialog({
     if (!quantityValid || busy) return;
     setBusy(true);
     try {
-      await apiPost(`/api/medications/${medicationId}/inventory`, {
+      await post(`/api/medications/${medicationId}/inventory`, {
         // The wire field carries UNITS (v1.16.10 symmetric naming).
         unitsTotal: units,
         containerType,
         printedExpiry: fromLocalDayInput(expiry, timeZone),
-        // Trimmed to null so a field the user opened and left blank stores
-        // absence rather than an empty string.
+        // A field left blank stores absence, not an empty string.
         manufacturer: manufacturer.trim() || null,
         doseStrength:
           containerType === "PEN" ? doseStrength.trim() || null : null,

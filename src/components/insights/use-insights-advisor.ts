@@ -1,5 +1,6 @@
 "use client";
 
+import { AI_PROVIDER_NONE_ERROR_CODE } from "@/lib/ai/capabilities/types";
 import { useCallback, useState } from "react";
 import {
   useMutation,
@@ -379,21 +380,14 @@ export function nextAdvisorPollInterval(
 }
 
 /**
- * v1.15.18 — the outcome of a force regenerate, so the UI can be HONEST:
- * only a `fresh` outcome should toast "refreshed". A `timeout` (slow gen
- * the client gave up on) and a `no-provider` (422) are distinct failure
- * modes.
+ * The outcome of a force regenerate. Only `fresh` toasts "refreshed".
+ * `timeout` is a generation the client gave up on, `no-provider` (422) a
+ * missing provider, `rate-limited` (429) a used-up regenerate quota, `empty`
+ * a run that gave nothing usable (another 422, or 503).
  *
- * v1.15.20 — `rate-limited` (429) splits off from `empty`: the user's
- * regenerate quota is exhausted, which deserves a "try again later"
- * hint rather than the success toast the old lump produced. `empty` now
- * means only the transient 503 surface (provider chain unavailable).
- *
- * `unavailable` (403) is the server refusing the briefing capability: the
- * operator's switch, the person's opt-out, or a consent the chain needs. The
- * web only asks while `/api/auth/me` says the capability is available, so this
- * is the backstop for the moment between a switch flipping and `/me`
- * refreshing. It settles like the other expected refusals instead of
+ * `unavailable` (403) is the server refusing the briefing capability. The web
+ * only asks while `/api/auth/me` says it is available, so this is the backstop
+ * between a switch flipping and `/me` refreshing; it settles instead of
  * throwing, so the briefing card never turns into an error.
  */
 export type AdvisorFetchOutcome =
@@ -486,15 +480,17 @@ export async function fetchAdvisor(
     // `no-store`, so the browser no longer drains an unread body into its
     // cache: left unread, the request stays open for the life of the page
     // and holds its connection.
-    const failure = aiFailureOfBody(await res.text().catch(() => ""));
+    const body = await res.text().catch(() => "");
+    const failure = aiFailureOfBody(body);
     // #1499 — the route itself never answers with these: they come from a
     // proxy that stopped waiting while the server went on generating. On a
     // regenerate that is a timeout, not a verdict.
     if (options.force && PROXY_TIMEOUT_STATUSES.has(res.status)) {
       return { payload: null, outcome: "timeout" };
     }
-    // 422 (no provider configured), 429 (rate-limited), and 503
-    // (provider chain unavailable) are expected surfaces — return null
+    // 422 (no provider configured, or a reply that could not be used), 429
+    // (rate-limited), and 503 (provider chain unavailable) are expected
+    // surfaces — return null
     // so the consuming UI shows the empty / error state without the
     // query slipping into an `isError` retry loop. Each gets its own
     // outcome tag so the regenerate toast can be honest about WHY no
@@ -503,7 +499,14 @@ export async function fetchAdvisor(
       return { payload: null, outcome: failure };
     }
     if (res.status === 422) {
-      return { payload: null, outcome: "no-provider" };
+      // "No provider" keeps the toast silent, because the page then shows how
+      // to connect one. Every other 422 is a run that failed, and says so.
+      return {
+        payload: null,
+        outcome: body.includes(`"${AI_PROVIDER_NONE_ERROR_CODE}"`)
+          ? "no-provider"
+          : "empty",
+      };
     }
     if (res.status === 429) {
       return { payload: null, outcome: "rate-limited" };

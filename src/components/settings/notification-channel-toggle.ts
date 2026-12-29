@@ -54,6 +54,8 @@ export async function persistChannelEnabled(
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ enabled }),
+    // Switching Telegram on asks Telegram first, which may itself be slow.
+    signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) await throwApiError(response);
 }

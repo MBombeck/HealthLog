@@ -242,7 +242,7 @@ describe("recordSyncFailure — at threshold", () => {
     } as never);
     vi.mocked(prisma.user.findMany).mockResolvedValueOnce([
       { id: "admin-1" },
-      { id: "admin-2" },
+      { id: "u1" },
     ] as never);
     vi.mocked(prisma.integrationStatus.update).mockResolvedValueOnce(
       {} as never,
@@ -273,6 +273,10 @@ describe("recordSyncFailure — at threshold", () => {
       // The affected user is not the admin, so the tap opens the admin page.
       url: "/admin/system-status",
     });
+    // An admin whose own connection fails lands on its card.
+    expect(vi.mocked(dispatchNotification).mock.calls[1][0].metadata?.url).toBe(
+      "/settings/integrations#withings",
+    );
 
     // alertedAt is stamped to gate re-alerting for 24h.
     expect(prisma.integrationStatus.update).toHaveBeenCalledWith(

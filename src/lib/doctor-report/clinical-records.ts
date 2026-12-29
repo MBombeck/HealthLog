@@ -477,6 +477,7 @@ export async function loadAllergies(
     where: { userId, deletedAt: null },
     orderBy: { createdAt: "asc" },
     select: {
+      id: true,
       substance: true,
       category: true,
       type: true,
@@ -492,7 +493,7 @@ export async function loadAllergies(
     );
     if (reactionUnreadable) {
       getEvent()?.addWarning(
-        `doctor-report: allergy reaction decrypt failed for ${userId} (substance=${r.substance})`,
+        `doctor-report: allergy reaction decrypt failed for ${userId} (allergy=${r.id})`,
       );
     }
     return {

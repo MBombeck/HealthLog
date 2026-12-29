@@ -456,17 +456,10 @@ export const webPushSubscriptionSchema = z.object({
 });
 
 /**
- * Body of `POST /api/admin/notifications/reminder-check` — the admin panel's
- * manual reminder sweep.
- *
- * `userId` narrows the sweep to one account. Omitted (and a bodyless POST is
- * the admin console's own call) the sweep stays instance-wide, which is what
- * the operator button has always done. The field is an ACCOUNT SELECTOR, not
- * an identity: the route is `requireAdmin()`, cookie-only by construction, so
- * naming an account here can never widen who is allowed to run the sweep — it
- * only narrows whose overdue doses it dispatches for.
- *
- * Strict, so a typo'd key is a 422 rather than a silently instance-wide run.
+ * Body of `POST /api/admin/notifications/reminder-check`, the admin panel's
+ * look at today's doses. `userId` narrows it to one account; without it (the
+ * console sends no body) it covers the instance. Strict, so a misspelt key is
+ * a 422 rather than an answer about everybody.
  */
 export const adminReminderCheckSchema = z.strictObject({
   userId: z

@@ -49,6 +49,9 @@ const DELETERS: Record<string, string> = {
     "the device-row seam with its relay unbind; the breaker calls it",
   "lib/devices/revoke.ts": "session revoke takes the session's device",
   "lib/devices/signed-out-push.ts": "sign-out drops the device's push state",
+  "lib/auth/credential-revocations.ts":
+    "ending every sign-in ends the browsers' push with them",
+  "lib/auth/session.ts": "sign out everywhere, the same for the other browsers",
   "app/api/devices/route.ts":
     "device registration: takeover, duplicate install, unregister",
   "app/api/notifications/web-push/route.ts":

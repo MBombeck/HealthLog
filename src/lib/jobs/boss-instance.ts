@@ -16,6 +16,7 @@ import { timeZoneSessionOptions } from "@/lib/db-session";
 // The slot a start is parked in; `whenBossReady` reads it to know one is
 // under way.
 import { BOSS_START_KEY } from "@/lib/jobs/boss-ready";
+import { describeError } from "@/lib/logging/describe-error";
 
 const BOSS_KEY = "__healthlog_pgboss__" as const;
 const PRODUCER_START_MAX_ATTEMPTS = 5;
@@ -145,7 +146,7 @@ async function startProducerAttempts(
     const boss = new PgBoss(producerOptions(connectionString));
     let ready = false;
     boss.on("error", (error: unknown) => {
-      console.error("[pg-boss-producer] error", error);
+      console.error("[pg-boss-producer] error", describeError(error));
       if (ready) superviseProducerReconnect(boss, connectionString, policy);
     });
     try {
@@ -179,7 +180,10 @@ function superviseProducerReconnect(
       try {
         return await startProducerAttempts(connectionString, policy);
       } catch (error) {
-        console.error("[pg-boss-producer] reconnect batch exhausted", error);
+        console.error(
+          "[pg-boss-producer] reconnect batch exhausted",
+          describeError(error),
+        );
         await wait(policy.maxDelayMs);
       }
     }

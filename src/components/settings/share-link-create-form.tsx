@@ -28,6 +28,7 @@ import { Copy, FileText, Loader2, ScanLine, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
 import {
@@ -344,7 +345,6 @@ export function ShareLinkCreateForm({
               max={MAX_DAYS}
               value={expiryDays}
               onValue={setExpiryDays}
-              invalid={expiryDays < 1 || expiryDays > MAX_DAYS}
             />
           </div>
         </div>
@@ -589,30 +589,29 @@ export function ShareLinkCreateForm({
   );
 }
 
-/** A whole number of days from 1 to `max`; a cleared field reads as 1. */
+/**
+ * A whole number of days. One above `max` stays in the field, marked, so the
+ * person sees what is refused; the form does not create with it.
+ */
 function DaysInput({
-  id,
   max,
-  value,
   onValue,
-  invalid,
+  ...props
 }: {
   id: string;
   max: number;
   value: number;
   onValue: (days: number) => void;
-  invalid?: boolean;
 }) {
   return (
-    <Input
-      id={id}
-      step={1}
-      type="number"
+    <NumberInput
+      {...props}
+      whole
       min={1}
-      max={max}
-      value={value}
-      onChange={(e) => onValue(Math.max(1, Number(e.target.value) || 1))}
-      aria-invalid={invalid}
+      onValue={(days) => {
+        if (days !== null) onValue(days);
+      }}
+      aria-invalid={props.value > max}
     />
   );
 }

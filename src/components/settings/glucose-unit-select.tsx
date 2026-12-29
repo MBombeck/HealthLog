@@ -10,7 +10,7 @@ import { RowValueSelect } from "@/components/ui/row-value";
 import { SettingRow } from "@/components/ui/setting-row";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
-import { queryKeys } from "@/lib/query-keys";
+import { invalidateAfterBulkWrite, queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw, throwApiError } from "@/lib/api/api-fetch";
 import { resolveGlucoseUnit, type GlucoseUnit } from "@/lib/glucose";
 
@@ -59,10 +59,12 @@ export function GlucoseUnitSelect({
       if (!res.ok) await throwApiError(res);
       return next;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toastWrittenOutcome("success", t("settings.dashboard.glucoseUnit.saved"));
-      queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.insightsTargets() });
+      // The server words units and days into the answers it caches, so every
+      // read is stale. The choice stays on screen until the account is back.
+      void invalidateAfterBulkWrite(queryClient);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
       setOptimistic(null);
     },
     onError: (err) => {

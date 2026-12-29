@@ -17,6 +17,7 @@
  * always returns the resolved next state so the client can hard-set the
  * optimistic update without an extra round-trip.
  */
+import { invalidateUserProfile } from "@/lib/cache/invalidate";
 import { z } from "zod";
 
 import { apiHandler, requireAuth } from "@/lib/api-handler";
@@ -91,6 +92,8 @@ export const PATCH = apiHandler(async (req: Request) => {
     where: { id: user.id },
     data: { hasDiabetes: next },
   });
+  // The glucose target band depends on it.
+  invalidateUserProfile(user.id);
 
   await auditLog("user.diabetes.update", {
     userId: user.id,

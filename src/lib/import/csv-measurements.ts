@@ -127,18 +127,29 @@ export class CsvShapeLimitError extends Error {
   }
 }
 
+/** One non-blank row and the physical line it starts on. */
+export interface CsvSourceRow {
+  line: number;
+  cells: string[];
+}
+
 /**
  * Split CSV text into rows of cells. Hand-rolled, zero-dependency, RFC-4180-ish:
  * handles quoted fields, escaped quotes (`""`), commas + newlines inside quotes,
  * a leading UTF-8 BOM, and CRLF / LF line endings. Blank lines are dropped as
- * they are read. Sufficient for the flat measurement schema; not a general CSV
+ * they are read, but still count toward the line numbers. A quote opens a
+ * quoted field only at the field's start; in the middle of one (`12" pan`) it
+ * is a character like any other, and the rows after it stay their own.
+ * Sufficient for the flat measurement schema; not a general CSV
  * engine. Throws {@link CsvShapeLimitError} past {@link CSV_MAX_ROWS} rows or
  * {@link CSV_MAX_CELLS_PER_ROW} cells in a row.
  */
-export function splitCsvRows(text: string): string[][] {
+export function splitCsvRows(text: string): CsvSourceRow[] {
   // Strip a leading BOM so the first header cell isn't "﻿type".
   const input = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-  const rows: string[][] = [];
+  const rows: CsvSourceRow[] = [];
+  let line = 1;
+  let rowLine = 1;
   let cell = "";
   let row: string[] = [];
   let inQuotes = false;
@@ -155,11 +166,12 @@ export function splitCsvRows(text: string): string[][] {
   const pushRow = (): void => {
     if (row.length === 1 && row[0].trim() === "") return;
     if (rows.length >= CSV_MAX_ROWS) throw new CsvShapeLimitError("rows");
-    rows.push(row);
+    rows.push({ line: rowLine, cells: row });
   };
 
   for (let i = 0; i < input.length; i++) {
     const ch = input[i];
+    if (ch === "\n") line++;
     if (inQuotes) {
       if (ch === '"') {
         if (input[i + 1] === '"') {
@@ -173,7 +185,7 @@ export function splitCsvRows(text: string): string[][] {
       }
       continue;
     }
-    if (ch === '"') {
+    if (ch === '"' && cell.trim() === "") {
       inQuotes = true;
       sawAnyChar = true;
       continue;
@@ -193,6 +205,7 @@ export function splitCsvRows(text: string): string[][] {
       pushRow();
       row = [];
       cell = "";
+      rowLine = line;
       sawAnyChar = false;
       continue;
     }
@@ -295,7 +308,7 @@ export function parseCsvMeasurements(
     };
   }
 
-  const header = grid[0].map((h) => h.trim().toLowerCase());
+  const header = grid[0].cells.map((h) => h.trim().toLowerCase());
   const colIndex = new Map<string, number>();
   header.forEach((name, idx) => {
     if (!colIndex.has(name)) colIndex.set(name, idx);
@@ -323,8 +336,7 @@ export function parseCsvMeasurements(
   const rows: CsvRowResult[] = [];
 
   for (let r = 1; r < grid.length; r++) {
-    const cells = grid[r];
-    const line = r + 1; // 1-based, header is line 1.
+    const { cells, line } = grid[r];
     const cellAt = (idx: number | undefined): string =>
       idx === undefined ? "" : (cells[idx] ?? "").trim();
 

@@ -63,6 +63,7 @@ import {
   APPLE_HEALTH_TYPE_MAP,
   CUMULATIVE_HK_TYPES,
 } from "../apple-health-mapping";
+import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -718,10 +719,17 @@ async function importCumulativeFixture(xml: string) {
 
 describe("streamParseExportXml — cumulative source-day estimates", () => {
   it("covers exactly the fifteen cumulative HealthKit measurement types", () => {
-    expect(CUMULATIVE_HK_TYPES.size).toBe(15);
-    expect(
-      new Set(allCumulativeMappings.map((mapping) => mapping.measurementType)),
-    ).toEqual(CUMULATIVE_HK_TYPES);
+    // Beside them only the day figures an Android phone sends, which no
+    // HealthKit type does: every type the Health Connect day-total write
+    // takes reads as a day total.
+    const mapped = new Set<string>(
+      allCumulativeMappings.map((mapping) => mapping.measurementType),
+    );
+    expect(mapped.size).toBe(15);
+    expect([...CUMULATIVE_HK_TYPES].filter((t) => !mapped.has(t))).toEqual([
+      ...SCREEN_TIME_FIGURES,
+    ]);
+    expect(CUMULATIVE_HK_TYPES.size).toBe(18);
     expect(allCumulativeMappings.length - cumulativeMappings.length).toBe(2);
   });
 

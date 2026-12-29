@@ -1,8 +1,7 @@
 /**
  * The Health Connect write path: what happens to a mapped row between the
  * mapper and the table. Shared by the export import (`import.ts`) and the
- * live sync (`/api/health-connect/batch`), so a record reaches the same row
- * whichever way it arrives.
+ * live sync (`/api/health-connect/batch`): the same row either way.
  *
  * Every function answers one outcome per input row, index-aligned. The export
  * import folds them into its per-type counters; the batch route turns them
@@ -105,9 +104,9 @@ export class HealthConnectSink {
     private readonly prisma: PrismaClient,
     readonly userId: string,
     /**
-     * `file-import` for the person's own Health Connect export: it lifts the
-     * deletions of what it holds (`personDeletionHolds`); `sync` for the
-     * phone's. No default, so every writer says which it is.
+     * `file-import` for a Health Connect export the person uploaded: it lifts
+     * the deletions of what it holds (`personDeletionHolds`); `sync` for the
+     * phone's, and for an export a folder read fetched. No default, so every writer says which it is.
      */
     readonly origin: RecordWriteOrigin,
     /**

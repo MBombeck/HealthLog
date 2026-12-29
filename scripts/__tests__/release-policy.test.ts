@@ -73,6 +73,18 @@ function judge(overrides: Partial<ReleaseInput> & { tag: string; now: Date }) {
   });
 }
 
+describe("publishing an older tag again", () => {
+  it("is refused once a newer release exists", () => {
+    const result = judge({
+      tag: "v1.49.1",
+      now: at("2026-12-19T09:00:00+01:00"),
+      tags: [...HISTORY, tag("v1.49.2", "2026-12-26T09:00:00+01:00")],
+    });
+    expect(result.errors.join()).toContain("v1.49.2 is already released");
+    expect(result.offSchedule).toBe(false);
+  });
+});
+
 describe("release windows", () => {
   it.each([
     ["2026-12-19T00:00:00+01:00", "2026-12-19"],
@@ -455,7 +467,14 @@ describe("pull requests to main", () => {
   });
 
   it("refuses a feat commit from any other branch", () => {
-    for (const source of ["fix/sleep", "feat/sleep", "hotfix/v1.50.1", ""]) {
+    for (const source of [
+      "fix/sleep",
+      "feat/sleep",
+      "hotfix/v1.50.1",
+      "release/v1.50.3",
+      "release/vnext",
+      "",
+    ]) {
       const result = evaluatePullRequest({
         source,
         commitSubjects: ["fix(a): b", "feat(sleep): chart"],
@@ -1172,6 +1191,21 @@ describe("command line against a real repository", { timeout: 30_000 }, () => {
       changelog({ "1.49.0": ["Added"] }),
     );
     run(["tag", "v1.49.0"]);
+    const transition = capture(
+      [
+        "check",
+        "v1.49.0",
+        "--now",
+        "2026-12-10T18:00:00+01:00",
+        "--github-output",
+        output,
+      ],
+      cwd,
+    );
+    expect(transition.code, transition.err).toBe(0);
+    expect(readFileSync(output, "utf8")).toBe("off_schedule=false\n");
+    writeFileSync(output, "");
+
     commit("feat(sleep): a chart", "2026-12-12T10:00:00+01:00");
     commit(
       "chore(release): v1.49.1",
@@ -1194,20 +1228,6 @@ describe("command line against a real repository", { timeout: 30_000 }, () => {
     expect(refused.code).toBe(1);
     expect(refused.out).toContain("feat(sleep): a chart");
     expect(readFileSync(output, "utf8")).toBe("");
-
-    const transition = capture(
-      [
-        "check",
-        "v1.49.0",
-        "--now",
-        "2026-12-10T18:00:00+01:00",
-        "--github-output",
-        output,
-      ],
-      cwd,
-    );
-    expect(transition.code, transition.err).toBe(0);
-    expect(readFileSync(output, "utf8")).toBe("off_schedule=false\n");
   });
 
   it("writes off_schedule=true for an approved exception", () => {

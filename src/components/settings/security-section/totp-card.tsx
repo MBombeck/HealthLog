@@ -439,12 +439,9 @@ export function TotpCard({
           <div className="space-y-4">
             <SsoFactorSwitch status={ssoSecondFactor} />
             <p className="text-muted-foreground text-sm">
-              {t(
-                recoveryCodesRemaining === 1
-                  ? "settings.security.recovery.remainingOne"
-                  : "settings.security.recovery.remainingOther",
-                { count: recoveryCodesRemaining },
-              )}
+              {t("settings.security.recovery.remaining", {
+                count: recoveryCodesRemaining,
+              })}
             </p>
             <SettingsCardActions>
               <AlertDialog

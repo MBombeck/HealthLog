@@ -20,6 +20,7 @@
  * button and falls back to the CLI from a source checkout (intentional:
  * step-up cannot be softened).
  */
+import { BACKUP_HEARTBEAT_SECONDS } from "@/lib/jobs/data-backup-policy";
 import {
   apiHandler,
   requireAdmin,
@@ -59,6 +60,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       retryLimit: 2,
       retryDelay: 60,
       expireInSeconds: ENCRYPTION_KEY_ROTATE_EXPIRE_SECONDS,
+      heartbeatSeconds: BACKUP_HEARTBEAT_SECONDS,
     },
   );
 

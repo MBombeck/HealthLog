@@ -105,6 +105,11 @@ export function stagedUploadErrorResponses(cap: string) {
       ...stdResponses["429"],
       description: `More than five uploads of this kind in a minute by this account (the bucket \`import:<kind>:<account>\`, spent before the body is read). ${stdResponses["429"].description}`,
     },
+    "500": {
+      description:
+        "The server could not keep the file: its disk is full or not writable. The same file can be sent again once the operator has fixed that.",
+      content: { "application/json": { schema: errorEnvelope } },
+    },
     "503": {
       description:
         "No background worker is bound, or the queue did not take the job (the job is then marked failed), so nothing would run the import. The upload was discarded; retry once a worker runs.",

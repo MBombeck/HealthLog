@@ -13,6 +13,7 @@ import { formatStaleHint } from "@/lib/i18n/relative-time";
 import type { ComparisonBaseline } from "@/lib/dashboard/chart-overlay-prefs";
 import {
   getTrendSentiment,
+  isFlatChange,
   sentimentColorClass,
   type TrendDirectionSentiment,
 } from "@/lib/insights/trend-sentiment";
@@ -194,7 +195,7 @@ export function TrendCard({
 
   const TrendIcon = ((): typeof ArrowUp => {
     if (primarySignal == null) return Minus;
-    if (Math.abs(primarySignal) < 0.05) return ArrowRight;
+    if (isFlatChange(primarySignal, fractionDigits)) return ArrowRight;
     return primarySignal > 0 ? ArrowUp : ArrowDown;
   })();
 
@@ -202,14 +203,16 @@ export function TrendCard({
   // at the top of the file. All three tile elements (arrow, 7-day
   // delta value, comparison-overlay caption) route through the same
   // function so colour reads as "same signal" across the tile.
-  const arrowSentiment = getTrendSentiment(primarySignal, directionSentiment);
+  const sentimentOf = (change: number | null | undefined) =>
+    getTrendSentiment(change, directionSentiment, fractionDigits);
+  const arrowSentiment = sentimentOf(primarySignal);
   const trendColor = sentimentColorClass(arrowSentiment);
 
   const formatValue = (value: number) => fmt.number(value, fractionDigits);
 
   // v1.4.15 — the 7-day delta now shares the arrow's colour so
   // both elements communicate the same sentiment for the same signal.
-  const deltaSentiment = getTrendSentiment(trend7Delta, directionSentiment);
+  const deltaSentiment = sentimentOf(trend7Delta);
   const deltaColor = sentimentColorClass(deltaSentiment);
 
   /**
@@ -217,15 +220,11 @@ export function TrendCard({
    * metric-aware sentiment rules used everywhere else on the tile.
    * Tiny deltas read as stable and stay muted.
    */
-  const comparisonSentiment = getTrendSentiment(
-    compareDelta,
-    directionSentiment,
-  );
+  const comparisonSentiment = sentimentOf(compareDelta);
   const comparisonDeltaColor = sentimentColorClass(comparisonSentiment);
 
   const formatDelta = (value: number): string => {
-    // Below half a step of the shown precision the delta prints as zero.
-    if (Math.abs(value) < 0.5 * 10 ** -fractionDigits) return `±0`;
+    if (isFlatChange(value, fractionDigits)) return `±0`;
     const sign = value > 0 ? "+" : "−";
     return `${sign}${fmt.number(Math.abs(value), fractionDigits)}`;
   };

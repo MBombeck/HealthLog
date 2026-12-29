@@ -237,8 +237,6 @@ export const QUEUE_RETENTION_FLOOR_SECONDS = 96 * 60 * 60;
 export const VOLUME_QUEUE_DELETE_AFTER_SECONDS: Readonly<
   Record<string, number>
 > = {
-  // Every five minutes, all day.
-  "host-metric-sample": QUEUE_RETENTION_FLOOR_SECONDS,
   // One job per (user, type, day) a write touched.
   "rollup-recompute": QUEUE_RETENTION_FLOOR_SECONDS,
   // One job per write that dirties a status card.
@@ -246,6 +244,26 @@ export const VOLUME_QUEUE_DELETE_AFTER_SECONDS: Readonly<
   // One job per schedule tick, for every cron in the tree.
   [PG_BOSS_SEND_IT_QUEUE]: QUEUE_RETENTION_FLOOR_SECONDS,
 };
+
+/** A schedule that fires at least every five minutes, all day. */
+const EVERY_FEW_MINUTES = /^(?:\*|[0-4]-59)(?:\/[1-5])? \* \* \* \*$/;
+
+/**
+ * How long a queue's terminal rows stay: the table's value, the floor for a
+ * queue whose own schedule fires every few minutes, else pg-boss's default.
+ */
+function deleteAfterSecondsFor(
+  queue: string,
+  schedules: readonly ScheduleEntry[],
+): number | undefined {
+  const frequent = schedules.some(
+    ([name, cron]) => name === queue && EVERY_FEW_MINUTES.test(cron),
+  );
+  return (
+    VOLUME_QUEUE_DELETE_AFTER_SECONDS[queue] ??
+    (frequent ? QUEUE_RETENTION_FLOOR_SECONDS : undefined)
+  );
+}
 
 /**
  * Bring the retention of already-existing volume queues in line with the
@@ -258,11 +276,12 @@ export const VOLUME_QUEUE_DELETE_AFTER_SECONDS: Readonly<
 async function reconcileVolumeQueueRetention(
   boss: PgBoss,
   queues: readonly string[],
+  schedules: readonly ScheduleEntry[],
 ): Promise<void> {
   const reconciled: string[] = [];
   const failed: string[] = [];
   for (const name of queues) {
-    const deleteAfterSeconds = VOLUME_QUEUE_DELETE_AFTER_SECONDS[name];
+    const deleteAfterSeconds = deleteAfterSecondsFor(name, schedules);
     if (deleteAfterSeconds === undefined) continue;
     try {
       await boss.updateQueue(name, { deleteAfterSeconds });
@@ -417,7 +436,7 @@ export async function createAndSchedule(
 ): Promise<void> {
   for (const q of queues) {
     const decision = policies[q];
-    const deleteAfterSeconds = VOLUME_QUEUE_DELETE_AFTER_SECONDS[q];
+    const deleteAfterSeconds = deleteAfterSecondsFor(q, schedules);
     await boss.createQueue(q, {
       notify: true,
       ...(decision ? { policy: decision.policy } : {}),
@@ -428,10 +447,11 @@ export async function createAndSchedule(
   await reconcileQueueNotify(boss, queues);
   // The cron timekeeper's own queue exists once pg-boss has started, and only
   // a registrar that schedules something sends through it.
-  await reconcileVolumeQueueRetention(boss, [
-    ...queues,
-    ...(schedules.length > 0 ? [PG_BOSS_SEND_IT_QUEUE] : []),
-  ]);
+  await reconcileVolumeQueueRetention(
+    boss,
+    [...queues, ...(schedules.length > 0 ? [PG_BOSS_SEND_IT_QUEUE] : [])],
+    schedules,
+  );
   for (const [name, cron, sendOptions] of schedules) {
     if (!SCHEDULED_AND_SENT_QUEUES.has(name)) cronFedQueues.add(name);
     await boss.schedule(
