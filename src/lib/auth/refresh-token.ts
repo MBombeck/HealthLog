@@ -152,6 +152,9 @@ async function createPair(
  * `family_ended` is a family past its absolute end, read from
  * `familyStartedAt` rather than the row's expiry so a row stored under a longer
  * setting ends on time too; the client signs in again.
+ * `expired` and `family_ended` mean time alone ended the token: a row that was
+ * exchanged before it ran out is `consumed_expired`, and one presented under
+ * another device id is `device_mismatch`, whatever its age.
  * `already_used` is the replay of a consumed token: reuse detection fired and
  * the device family is revoked. `superseded` is the loser of two concurrent
  * rotations of the same live token: nothing was revoked, the winner's pair is
@@ -162,6 +165,7 @@ export type RotationFailureReason =
   | "not_found"
   | "expired"
   | "family_ended"
+  | "consumed_expired"
   | "already_used"
   | "superseded"
   | "revoked"
@@ -524,10 +528,22 @@ export async function rotateRefreshToken(input: {
       return revokeFamilyOnReuse(row, input, "retired");
     return { ok: false, reason: "revoked" };
   }
-  if (row.expiresAt.getTime() <= Date.now())
-    return { ok: false, reason: "expired" };
-  if (refreshFamilyHardEnd(row.familyStartedAt).getTime() <= Date.now())
-    return { ok: false, reason: "family_ended" };
+
+  const presentedId = input.deviceId ?? null;
+  const storedId = row.deviceId ?? null;
+  const wrongDevice = storedId !== null && presentedId !== storedId;
+
+  const pastExpiry = row.expiresAt.getTime() <= Date.now();
+  if (
+    pastExpiry ||
+    refreshFamilyHardEnd(row.familyStartedAt).getTime() <= Date.now()
+  ) {
+    // "Only ran out" is said of a token nobody exchanged, to the device it was
+    // issued to.
+    if (row.usedAt) return { ok: false, reason: "consumed_expired" };
+    if (wrongDevice) return { ok: false, reason: "device_mismatch" };
+    return { ok: false, reason: pastExpiry ? "expired" : "family_ended" };
+  }
 
   if (row.usedAt) {
     // A lost rotation answer is no theft; see `reissueLostRotation`.
@@ -560,9 +576,7 @@ export async function rotateRefreshToken(input: {
   // thief holding a stolen token rotated it simply by not naming a device. A
   // client that sent its id at sign-in sends it on every refresh, so this
   // locks out nobody who signed in honestly.
-  const presentedId = input.deviceId ?? null;
-  const storedId = row.deviceId ?? null;
-  if (storedId !== null && presentedId !== storedId) {
+  if (wrongDevice) {
     return { ok: false, reason: "device_mismatch" };
   }
 
@@ -763,25 +777,5 @@ export async function revokeRefreshTokenByHash(
 export async function revokeRefreshToken(
   refreshToken: string,
 ): Promise<boolean> {
-  const hash = hashToken(refreshToken);
-  const row = await prisma.refreshToken.findUnique({
-    where: { tokenHash: hash },
-    select: { userId: true, accessTokenHash: true, revokedAt: true },
-  });
-  if (!row || row.revokedAt) return false;
-
-  const result = await prisma.refreshToken.updateMany({
-    where: { tokenHash: hash, revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
-  if (result.count === 0) return false;
-
-  if (row.accessTokenHash) {
-    await prisma.apiToken.updateMany({
-      where: { tokenHash: row.accessTokenHash, revoked: false },
-      data: { revoked: true },
-    });
-  }
-  await afterRefreshRevocation(row.userId);
-  return true;
+  return revokeRefreshTokenByHash(hashToken(refreshToken));
 }

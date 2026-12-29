@@ -521,6 +521,38 @@ describe("rotateRefreshToken", () => {
     expect(dbState.refreshTokens).toHaveLength(1);
   });
 
+  it("never calls an exchanged token expired, nor one from another device", async () => {
+    const initial = await issueAccessAndRefresh({
+      userId: "u1",
+      policy: NATIVE_POLICY,
+      deviceId: "dev-1",
+      source: "login.password",
+    });
+    const row = dbState.refreshTokens[0];
+    row.expiresAt = new Date(Date.now() - 1000);
+    const present = (deviceId: string) =>
+      rotateRefreshToken({
+        refreshToken: initial.refreshToken,
+        policy: NATIVE_POLICY,
+        deviceId,
+      });
+
+    expect(await present("dev-1")).toEqual({ ok: false, reason: "expired" });
+    expect(await present("dev-2")).toEqual({
+      ok: false,
+      reason: "device_mismatch",
+    });
+    row.usedAt = new Date(Date.now() - 2000);
+    expect(await present("dev-1")).toEqual({
+      ok: false,
+      reason: "consumed_expired",
+    });
+    expect(await present("dev-2")).toEqual({
+      ok: false,
+      reason: "consumed_expired",
+    });
+  });
+
   it("accepts the same token one millisecond before it expires", async () => {
     // Boundary companion: proves the expiry refusal above is driven by the
     // clock and not by the rotation path refusing everything.
