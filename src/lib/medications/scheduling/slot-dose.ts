@@ -44,6 +44,7 @@ import {
   type WorkerScheduleRow,
 } from "@/lib/medications/scheduling/worker-helpers";
 import { isDoseToRecord } from "@/lib/medications/dose-state/resolve";
+import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import {
   amountOfPlan,
   comparePlans,
@@ -94,7 +95,7 @@ export const SLOT_DOSE_MEDICATION_SELECT = {
   endedAt: true,
   oneShot: true,
   createdAt: true,
-  schedules: true,
+  schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
   scheduleRevisions: {
     select: {
       id: true,

@@ -75092,6 +75092,13 @@ components:
             scheduled plan's; when the as-needed plans differ, name no amount. One exception: when all plans of the
             medication count from the last dose (`rollingIntervalDays`), every dose counts as theirs, an extra one
             included. Announced by the key `medication.slot-dose` in `features` on `GET /api/version`."
+        doseTaken:
+          description: Since v1.51.0. The amount written with this dose, as `intake.doseTaken` of the dose history. Goes before
+            `slotDose`. Null when none was written; then a taken dose has no known amount, and the medication's `dose`
+            is not it.
+          type:
+            - string
+            - "null"
       required:
         - id
         - medicationId
@@ -75110,6 +75117,7 @@ components:
         - missedAfter
         - lateTakeCounts
         - slotDose
+        - doseTaken
       additionalProperties: false
       description: One of today's dose slots, flattened for the dose sheet and the dashboard tile. A deliberately narrow
         projection — not the full intake-event row.
@@ -79949,13 +79957,6 @@ components:
             scheduled plan's; when the as-needed plans differ, name no amount. One exception: when all plans of the
             medication count from the last dose (`rollingIntervalDays`), every dose counts as theirs, an extra one
             included. Announced by the key `medication.slot-dose` in `features` on `GET /api/version`."
-        doseTaken:
-          description: Since v1.51.0. The amount written with this dose, as `intake.doseTaken` of the dose history. Goes before
-            `slotDose`. Null when none was written; then a taken dose has no known amount, and the medication's `dose`
-            is not it.
-          type:
-            - string
-            - "null"
         missedAfter:
           description: "Since v1.51.0, on a slot row and only with `earlierSlots=true`: the last instant the dose can be taken,
             from the slot's own dose window. Past it an unanswered dose is `missed`. `state` says how the slot stands
@@ -80048,7 +80049,6 @@ components:
         - state
         - takenLate
         - slotDose
-        - doseTaken
         - intake
       additionalProperties: false
     GetResolvedMedicationSlotsResponse:

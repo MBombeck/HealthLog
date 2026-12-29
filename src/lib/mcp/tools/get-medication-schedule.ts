@@ -7,6 +7,7 @@ import {
 } from "@/lib/medications/dose-state/next-dose";
 import { wireDoseState } from "@/lib/medications/dose-state/resolve";
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
+import { withUnit } from "@/lib/format/unit-join";
 
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
@@ -37,7 +38,7 @@ function doseFields(next: NextDose | null, own: string | null) {
   const slot = next?.slotDose;
   const count =
     slot && slot.units !== null && slot.unit
-      ? `${slot.units} ${slot.unit}`
+      ? withUnit(slot.units, slot.unit)
       : null;
   const dose = slot ? (slot.dose ?? count) : own;
   return {
