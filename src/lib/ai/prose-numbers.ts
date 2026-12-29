@@ -436,6 +436,13 @@ function scanOf(prose: string, locale: Locale): ProseScan {
   return { prose, locale, out: [], claim, runPass, benign };
 }
 
+const DAY = String.raw`(?:0?[1-9]|[12]\d|3[01])`;
+const MONTH = String.raw`(?:0?[1-9]|1[0-2])`;
+const ROW_DATE = new RegExp(
+  String.raw`(?<=(?:^|\n)[ \t]*\|[ \t*]*(?:(?:\p{L}{1,3}\.?,?|\p{L}+,)[ \t]+)?)(?:${DAY}\.${MONTH}\.|${DAY}[/-]${MONTH}|${MONTH}[/-]${DAY})(?=[ \t*]*\|)`,
+  "gu",
+);
+
 /** Dates in every spelling. Benign. */
 function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
   // (1) ISO dates — the whole span is benign.
@@ -456,6 +463,13 @@ function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
       benign,
     );
   }
+
+  // (1b') The date a table row is named after, also behind a weekday or in
+  //       bold: "| 12/20 |", "| Mo, 20.12. |", "| **20-12** |". Only in the
+  //       row's first cell: "8/10" further right is a value. No blood
+  //       pressure has a part this small.
+  runPass(ROW_DATE, benign);
+  runPass(/(?<![\d.,/])\d{1,2}\/\d{1,2}\/(?:19|20)\d{2}(?![\d/])/g, benign);
 
   // (1c) Korean and Chinese dates: "12월 21일", "12月21日", a month alone.
   runPass(

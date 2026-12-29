@@ -47,8 +47,10 @@ const turn = (toolMode: boolean) =>
     conversation: {
       conversationId: "c1",
       priorTurns: [],
+      priorUserMessages: [],
+      priorToolFigures: [],
       priorSummary: null,
-    } as never,
+    },
     toolMode,
   });
 

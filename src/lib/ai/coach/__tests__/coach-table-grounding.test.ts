@@ -79,8 +79,23 @@ describe("figures in a table cell", () => {
     [["| Tag | Uhrzeit | Schlaf |", "| Mo | 8:15 | 7:12 |"], "de"],
     [["| Datum | Gewicht |", "| 20.12. | 80,4 |"], "de"],
     [["| Datum | Gewicht |", "| 20.12.2026 | 80,4 |"], "de"],
+    [["| Datum | Gewicht |", "| Mo, 20.12. | 80,4 |"], "de"],
+    [["| Datum | Gewicht |", "| **20.12.** | 80,4 |"], "de"],
+    [["| Date | Weight |", "| 12/20 | 80.4 |"], "en"],
+    [["| Date | Weight |", "| Monday, 12/20 | 80.4 |"], "en"],
+    [["| Date | Weight |", "| 12/20/2026 | 80.4 |"], "en"],
+    [["| Datum | Gewicht |", "| 20-12 | 80,4 |"], "nl"],
   ])("leaves clock times and dates: %s", (rows, locale) => {
     expect(shown(rows, locale)).toEqual(rows.slice(1));
+  });
+
+  it("reads a date only where a row is named", () => {
+    expect(
+      shown(["| Metric | Value |", "| Blood pressure | 12/8 |"], "pt-BR"),
+    ).toEqual(["| Blood pressure | […]/[…] |"]);
+    expect(shown(["| HbA1c | Day |", "| 6.1 | Mon |"])).toEqual([
+      "| […] | Mon |",
+    ]);
   });
 
   it("exempts a population norm in its own cell only", () => {
