@@ -15,7 +15,10 @@ import { endShareLinksOfGuardian } from "@/lib/managed-profiles/guardian-departu
 import { endStandingAccessAtHandover } from "@/lib/managed-profiles/handover-standing-access";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
-import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import {
+  afterIdentityFieldsChanged,
+  writeUserTimezone,
+} from "@/lib/auth/identity-change";
 import { releaseUnbackedClientApps } from "@/lib/integrations/oauth-kit/connect-target";
 import type { Prisma } from "@/generated/prisma/client";
 import { dayKeyAsUtcMidnight, dateOnlyKey } from "@/lib/tz/date-only";
@@ -523,11 +526,17 @@ export async function updateManagedProfile(input: {
         ...(patch.gender !== undefined ? { gender: patch.gender } : {}),
       };
 
-      const updated = await tx.user.update({
-        where: { id: profile.id },
-        data,
-        select: MANAGED_PROFILE_VIEW_SELECT,
-      });
+      const write = () =>
+        tx.user.update({
+          where: { id: profile.id },
+          data,
+          select: MANAGED_PROFILE_VIEW_SELECT,
+        });
+      // Inside the record lock, which every other change to a managed
+      // profile takes before the row.
+      const updated = await (patch.timezone === undefined
+        ? write()
+        : writeUserTimezone(profile.id, write, tx));
 
       // Filed under the RECORD with the Guardian named as the actor, which is
       // how every other record-scoped change is filed. The record's activity

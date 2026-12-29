@@ -8,6 +8,7 @@
  * of the same source within the same five minutes, so a cuff's pulse is taken
  * and a watch's stream of heart-rate rows from another source is not.
  */
+import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
   openEndedFetchWindow,
@@ -74,15 +75,16 @@ export async function readBpTimeOfDay(opts: {
 const PULSE_WINDOW_MINUTES = 5;
 
 /** The pulse taken with each systolic row, keyed by the systolic row's id. */
-async function readPulseForReadings(
+export async function readPulseForReadings(
   userId: string,
   systolicIds: string[],
+  db: Pick<PrismaClient, "$queryRaw"> = prisma,
 ): Promise<Map<string, number>> {
   if (systolicIds.length === 0) return new Map();
   // `measured_at` is a naive UTC timestamp on both sides, so the interval
   // arithmetic is zone-free. One indexed lookup per reading; BP is a few
   // readings a day even on a long history.
-  const rows = await prisma.$queryRaw<Array<{ id: string; pulse: number }>>`
+  const rows = await db.$queryRaw<Array<{ id: string; pulse: number }>>`
     SELECT s."id", p."value"::double precision AS pulse
     FROM measurements s
     CROSS JOIN LATERAL (

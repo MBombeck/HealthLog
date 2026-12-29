@@ -15,9 +15,9 @@
  *
  * Pure data assembly — no auth, no rate limit, no audit. Idempotent.
  */
+import { loadBpHomeWeekReport } from "@/lib/bp-home-week/report";
 import { loadImagingExams } from "@/lib/doctor-report/imaging";
 import { recoveryLadder } from "@/lib/insights/derived/recovery-resolve";
-import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma } from "@/lib/db";
 import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import {
@@ -51,7 +51,6 @@ import {
   type DoctorReportStats,
 } from "@/lib/doctor-report-types";
 import {
-  buildLedgerCompliance,
   collapseMeasurementsToCanonical,
   minMaxOf,
   sanitisePracticeName,
@@ -95,8 +94,8 @@ import { reportBmi } from "./report-bmi";
 import {
   findReportIntakeEvents,
   findReportMedications,
+  reportCompliance,
   reportLedgerDoses,
-  reportPauseEras,
   reportWindowOf,
   stoppedMedications,
   toReportMedicationRows,
@@ -377,35 +376,14 @@ export async function collectDoctorReportData(
   }
   Object.assign(stats, denseSummary.stats);
 
-  // Medication compliance through the detail page's own ledger. As-needed
-  // medications and ones with intake tracking off expect no dose
-  // (`expectsDoses`): no rate for them, but they stay on the list.
-  // The last argument is now: a dose is missed once the clock has passed its
-  // window, never because the report ends.
-  const compliance = buildLedgerCompliance(
-    medications.map((m) => ({
-      id: m.id,
-      name: m.name,
-      asNeeded: m.asNeeded,
-      trackIntake: m.trackIntake,
-      ...medicationWindow(m),
-      oneShot: m.oneShot,
-      createdAt: m.createdAt,
-      schedules: m.schedules,
-      scheduleRevisions: m.scheduleRevisions,
-      // The eras are complete: they hold a pause only the switch knows of.
-      active: true,
-      pausedAt: null,
-      pauseEras: reportPauseEras(m, reportTz),
-      courses: m.courses,
-    })),
+  const compliance = reportCompliance(
+    medications,
     wantsIntakeEvents
       ? await reportLedgerDoses(userId, medications, intakeEvents, start)
       : [],
     reportTz,
     start,
     end,
-    new Date(),
   );
 
   const ledger = buildAdministrationLedger(medications, intakeEvents);
@@ -546,6 +524,7 @@ export async function collectDoctorReportData(
     seizureDiary,
     visits,
     treatmentSeries,
+    bpHomeWeeks,
     surgicalHistory,
     immunizations,
     imagingExams,
@@ -606,6 +585,8 @@ export async function collectDoctorReportData(
     gate.admits("VISITS")
       ? loadTreatmentSeriesReport(userId, start, end, reportTz)
       : Promise.resolve(null),
+    // The guided blood pressure weeks; the loader asks the gate for its leaves.
+    loadBpHomeWeekReport(userId, reportWindow, gate),
     gate.admits("SURGICAL_HISTORY")
       ? loadSurgicalHistory(userId)
       : Promise.resolve(null),
@@ -669,6 +650,7 @@ export async function collectDoctorReportData(
       : null,
     visits,
     treatmentSeries,
+    bpHomeWeeks,
     surgicalHistory,
     immunizations,
     imagingExams,

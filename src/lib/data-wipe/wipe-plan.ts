@@ -149,6 +149,9 @@ export const WIPE_MODELS = [
   // for a decision about a record that no longer exists.
   "MealImportKey",
 
+  // ── Blood pressure weeks (their readings are measurements) ─────────────
+  "BpHomeWeek",
+
   // ── Workout tombstones (deleted workouts' keys) ──────────────────────────
   "WorkoutTombstone",
 

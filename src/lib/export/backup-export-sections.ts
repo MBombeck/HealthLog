@@ -53,6 +53,7 @@ import { buildMeasurementsBackupPart } from "@/lib/export/measurements-backup";
 import { buildMedicationsBackupPart } from "@/lib/export/medications-backup";
 import { buildMoodBackupPart } from "@/lib/export/mood-backup";
 import { buildNutrientsBackupPart } from "@/lib/export/nutrients-backup";
+import { buildBpHomeWeeksBackupPart } from "@/lib/export/bp-home-weeks-backup";
 import { buildSyncExclusionsBackupPart } from "@/lib/export/sync-exclusions-backup";
 import { buildDocumentFoldersBackupPart } from "@/lib/export/document-folders-backup";
 import { buildScreenTimeBackupPart } from "@/lib/export/screen-time-backup";
@@ -433,6 +434,7 @@ export const BACKUP_EXPORT_SECTIONS: readonly BackupExportSection[] = [
   { name: "documentFolders", build: buildDocumentFoldersBackupPart },
   // What a screen-time day's minutes went to.
   { name: "screenTime", build: buildScreenTimeBackupPart },
+  { name: "bpHomeWeeks", build: buildBpHomeWeeksBackupPart },
 ];
 
 /**
@@ -469,4 +471,5 @@ export const BACKUP_EXPORT_COUNT_ORDER: readonly string[] = [
   "syncExclusions",
   "screenTime",
   "documentFolders",
+  "bpHomeWeeks",
 ];

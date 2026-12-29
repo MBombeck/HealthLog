@@ -50,6 +50,28 @@ export const CITATIONS = {
   },
 
   /**
+   * Parati G, et al. "Home blood pressure monitoring: methodology, clinical
+   * relevance and practical application: a 2021 position paper by the Working
+   * Group on Blood Pressure Monitoring and Cardiovascular Variability of the
+   * European Society of Hypertension." J Hypertens 2021;39:1742-1767.
+   * Verified against the full text (PMC9904446), the PubMed record (34269334)
+   * and the publisher's DOI record (10.1097/HJH.0000000000002922).
+   * Box 15: "Seven-day monitoring (not fewer than 3 days)", "Duplicate morning
+   * and evening measurements", "1 min between measurements". Box 16: "HBP
+   * threshold for hypertension diagnosis is at least 135/85 mmHg". It leaves
+   * open whether day 1 is discarded ("matter of debate"), so never credit it
+   * with that, and it is not the 2023 guideline above.
+   */
+  ESH_2021_HBPM: {
+    id: "esh-2021-hbpm-position",
+    name: "ESH 2021",
+    year: 2021,
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9904446/",
+    caveat:
+      "Position paper on home monitoring in adults; children are read against percentiles, and pregnancy has its own evidence.",
+  },
+
+  /**
    * Saint-Maurice PF, et al. "Association of daily step count and step
    * intensity with mortality among US adults." JAMA. 2020.
    * The paper reports continued dose-response benefit (HR 0.49 at 8k

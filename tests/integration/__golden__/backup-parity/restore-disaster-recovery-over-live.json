@@ -133,7 +133,8 @@
         "mealImportKeys": 1,
         "syncExclusions": 2,
         "screenTimeDays": 2,
-        "documentFolderSources": 1
+        "documentFolderSources": 1,
+        "bpHomeWeeks": 2
       }
     }
   },
@@ -360,7 +361,8 @@
           "mealImportKeys": 1,
           "syncExclusions": 2,
           "screenTimeDays": 2,
-          "documentFolderSources": 1
+          "documentFolderSources": 1,
+          "bpHomeWeeks": 2
         },
         "accountSettingsApplied": 71,
         "skipped": {

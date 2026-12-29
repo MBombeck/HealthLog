@@ -49,6 +49,11 @@ const IOS_METADATA_ALLOWLIST = new Set([
   // `oura`, …), so the app can open its own screen for it where the relay
   // carries no url. A connection key, never a device name or an instant.
   "source",
+  // The blood pressure week's reminder: which week and which window, so the
+  // app opens the week where the relay carries no url. An opaque id and a
+  // closed set, never a reading.
+  "bpHomeWeekId",
+  "bpHomeWeekSlot",
 ]);
 
 /** A metric is passed only as a type name; anything else is dropped. */
@@ -107,6 +112,9 @@ function stripActionMetadata(
   return out;
 }
 
+/** What a discreet push is called instead of its event. */
+export const GENERIC_EVENT = "REMINDER";
+
 /** Cycle-semantic metadata keys that must never ride a discreet payload. */
 const CYCLE_METADATA_KEYS = new Set(["phase"]);
 
@@ -123,6 +131,26 @@ function stripCycleMetadata(
     if (!CYCLE_METADATA_KEYS.has(key)) out[key] = metadata[key];
   }
   return out;
+}
+
+/**
+ * The push category: the event's own name, which is the app's action row for
+ * it, or the category the dispatch names (`apnsCategory`). None for a managed
+ * delivery or a dispatch without actions; the neutral one in discreet mode.
+ */
+export function apnsCategoryFor(
+  payload: {
+    eventType: string;
+    discreet?: boolean;
+    suppressActions?: boolean;
+    apnsCategory?: string;
+  },
+  managedDelivery: boolean,
+): string | undefined {
+  if (managedDelivery) return undefined;
+  if (!payload.discreet && payload.apnsCategory) return payload.apnsCategory;
+  if (payload.suppressActions) return undefined;
+  return payload.discreet ? GENERIC_EVENT : payload.eventType;
 }
 
 /**

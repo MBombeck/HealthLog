@@ -181,6 +181,13 @@ export const measurementKeys = {
     ["measurements", "bp-time-of-day", days] as const,
 
   /**
+   * The guided blood pressure week (`GET /api/measurements/blood-pressure/
+   * home-week`). Under the `["measurements"]` prefix, so a new reading
+   * refreshes its progress.
+   */
+  bpHomeWeek: () => ["measurements", "bp-home-week"] as const,
+
+  /**
    * #1367 — the glucose-ketone index series
    * (`GET /api/measurements/series?kind=glucoseKetoneIndex&days=`). Under the
    * `["measurements"]` prefix, so a new glucose or ketone reading refreshes it.

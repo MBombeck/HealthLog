@@ -356,6 +356,12 @@ export async function seedContractAccount(
       reason: "Check-up",
     }),
   );
+  await write(
+    "bp-home-week",
+    "POST",
+    "api/measurements/blood-pressure/home-week",
+    { startDay: "today", morningHour: 7, eveningHour: 20, reminders: true },
+  );
   keep(
     "treatmentSeries",
     await write("treatment-series", "POST", "api/treatment-series", {

@@ -48,6 +48,9 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/sleep/rating": "sleep.night-rating",
   "/api/encounters/{id}/questions": "encounters.questions",
   "/api/encounters/{id}/questions/{questionId}": "encounters.questions",
+  "/api/measurements/blood-pressure/home-week": "measurements.bp-home-week",
+  "/api/measurements/blood-pressure/home-week/{id}/cancel":
+    "measurements.bp-home-week",
   "/api/nutrition/meals/batch": "nutrition.meals",
   "/api/nutrition/meals/{id}": "nutrition.meals",
   "/api/nutrition/meals/{id}/after": "nutrition.meals",

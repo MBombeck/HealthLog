@@ -44,6 +44,7 @@ import type { ShareViewDocument } from "@/lib/clinician-share/share-view-data";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import type { ReportSelection } from "@/lib/report-selection/selection";
 import { PageHeader } from "@/components/ui/page-header";
+import { BpHomeWeekSection } from "./bp-home-week-section";
 import { SharedDocuments } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
 import { EmergencySection, PatientIdentitySection } from "./identity-sections";
@@ -147,6 +148,42 @@ function calendarDateIn(dateFormat: DateFormatPreference, locale: Locale) {
   return (iso: string) => formatDate(iso.slice(0, 10), dateFormat, locale);
 }
 
+/** What this page is, which days it covers, until when, and its downloads. */
+function ProvenanceHeader({
+  t,
+  label,
+  expiresAt,
+  period,
+  token,
+  fmtDate,
+}: Pick<ClinicianViewProps, "t" | "label" | "expiresAt"> & {
+  /** Absent on a link that shares documents alone. */
+  period: DoctorReportData["period"] | undefined;
+  token: string;
+  fmtDate: (iso: string) => string;
+}) {
+  return (
+    <header className="mb-6 space-y-1.5">
+      <PageHeader title={t("clinicianView.title")} meta={label} />
+      {period ? (
+        <p className="text-muted-foreground mt-3 text-sm">
+          {t("clinicianView.period", {
+            start: fmtDate(period.start),
+            end: fmtDate(period.end),
+          })}
+        </p>
+      ) : null}
+      <p className="text-muted-foreground mt-1 text-xs">
+        {t("clinicianView.expires", { date: fmtDate(expiresAt) })}
+      </p>
+      {period && token ? <ShareDownloadActions t={t} token={token} /> : null}
+      <p className="border-border bg-muted/40 text-muted-foreground mt-3 rounded-md border p-3 text-xs">
+        {t("clinicianView.provenance")}
+      </p>
+    </header>
+  );
+}
+
 export function ClinicianView({
   t,
   label,
@@ -182,27 +219,14 @@ export function ClinicianView({
       id="main-content"
       className="mx-auto min-h-dvh w-full max-w-3xl px-4 py-8"
     >
-      {/* ── Provenance header ───────────────────────────────────────── */}
-      <header className="mb-6 space-y-1.5">
-        <PageHeader title={t("clinicianView.title")} meta={label} />
-        {report && !documentOnly ? (
-          <p className="text-muted-foreground mt-3 text-sm">
-            {t("clinicianView.period", {
-              start: fmtDate(report.period.start),
-              end: fmtDate(report.period.end),
-            })}
-          </p>
-        ) : null}
-        <p className="text-muted-foreground mt-1 text-xs">
-          {t("clinicianView.expires", { date: fmtDate(expiresAt) })}
-        </p>
-        {report && !documentOnly && token ? (
-          <ShareDownloadActions t={t} token={token} />
-        ) : null}
-        <p className="border-border bg-muted/40 text-muted-foreground mt-3 rounded-md border p-3 text-xs">
-          {t("clinicianView.provenance")}
-        </p>
-      </header>
+      <ProvenanceHeader
+        t={t}
+        label={label}
+        expiresAt={expiresAt}
+        period={documentOnly ? undefined : report?.period}
+        token={token}
+        fmtDate={fmtDate}
+      />
 
       <div className="space-y-4">
         {report ? (
@@ -234,6 +258,12 @@ export function ClinicianView({
               report={report}
               scope={scope}
               fmtDigits={fmt.number}
+            />
+            <BpHomeWeekSection
+              t={t}
+              report={report}
+              scope={scope}
+              fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />
             <BmiSection t={t} report={report} scope={scope} fmtNum={fmtNum} />
 

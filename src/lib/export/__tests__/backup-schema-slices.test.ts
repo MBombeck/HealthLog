@@ -77,6 +77,7 @@ import {
   mealImportKeyBackupSchema,
   nutrientDaySchema,
 } from "@/lib/export/nutrients-backup-schema";
+import { bpHomeWeekBackupSchema } from "@/lib/export/bp-home-weeks-backup-schema";
 import { syncExclusionBackupSchema } from "@/lib/export/sync-exclusions-backup-schema";
 import { onboardingRecordBackupSchema } from "@/lib/export/onboarding-backup-schema";
 import { relationLinkBackupSchema } from "@/lib/export/relation-links-backup-schema";
@@ -725,6 +726,35 @@ describe("measurements and nutrients", () => {
     },
     required: ["day", "nutrient", "amount", "unit", "source"],
     nonEmpty: ["day", "nutrient", "unit", "source"],
+  });
+
+  describeSlice("a blood pressure week", {
+    schema: bpHomeWeekBackupSchema,
+    valid: {
+      id: "week-1",
+      startDay: "2026-06-01",
+      plannedDays: 7,
+      timeZone: "Europe/Berlin",
+      zoneChanges: [{ at: AT, timeZone: "America/New_York" }],
+      morningHour: 7,
+      eveningHour: 20,
+      reminders: true,
+      cancelledAt: null,
+      createdAt: AT,
+    },
+    required: [
+      "id",
+      "startDay",
+      "plannedDays",
+      "timeZone",
+      "zoneChanges",
+      "morningHour",
+      "eveningHour",
+      "reminders",
+      "cancelledAt",
+      "createdAt",
+    ],
+    nonEmpty: ["id", "startDay", "timeZone"],
   });
 
   describeSlice("a sync exclusion", {

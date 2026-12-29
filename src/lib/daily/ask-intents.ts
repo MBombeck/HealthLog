@@ -29,6 +29,11 @@ export const ASK_INTENT = {
    * sheet, the app its own; either writes `PUT /api/sleep/rating`.
    */
   sleepRate: "sleep.rate",
+  /**
+   * Starts the guided blood pressure week; the ask's `href` is the web's
+   * page, the app opens its own start.
+   */
+  bpWeekStart: "bp_week.start",
 } as const;
 
 /**
@@ -65,6 +70,13 @@ export const EMERGENCY_WALLET_ASK_KEY = "emergency_wallet:offer";
  * no, so the offer is made again a week on.
  */
 export const EMERGENCY_WALLET_LATER_DAYS = 7;
+
+/**
+ * `bp_week_offer:<id of the notification>`: the blood pressure week offer. A
+ * dismiss under it is a no, and holds for `BP_WEEK_OFFER_NO_DAYS` days
+ * whatever the id.
+ */
+export const BP_WEEK_OFFER_KEY_PREFIX = "bp_week_offer:";
 
 /** Dismiss-ledger keys that set an ask aside for good, not for a day. */
 export const ASK_SET_ASIDE_KEYS: readonly string[] = [EMERGENCY_WALLET_ASK_KEY];
