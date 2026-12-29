@@ -284,7 +284,7 @@ describe("GET /api/medications/intake", () => {
       if (need.kind === "wildcard-only") {
         throw new BearerAuthError(403, "undeclared_scope", "user-1", "tok-1");
       }
-      throw new Error(`the route admits the scope ${need.scope}`);
+      throw new Error(`the route admits ${need.kind}`);
     });
     const res = await GET(
       new NextRequest("http://localhost/api/medications/intake?scope=today"),

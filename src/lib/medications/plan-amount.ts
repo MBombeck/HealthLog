@@ -59,7 +59,8 @@ export function comparePlans<
   return plans.map((p) => ({ ...p, ...(p.asNeeded ? every : scheduled) }));
 }
 
-const UNNAMED: SlotDose = {
+/** An amount other than the usual one that cannot be named. */
+export const UNNAMED: SlotDose = {
   dose: null,
   units: null,
   unit: null,
@@ -120,6 +121,7 @@ export function oneAmount(amounts: readonly SlotDose[]): SlotDose | null {
  * The plan of a dose on no slot: the as-needed one, or one of several that
  * agree in text and units. `own` when there is none, for then the medication's
  * own amount applies, never a scheduled plan's; `unclear` when they disagree.
+ * Not asked where all plans count from the last dose: every take is theirs.
  */
 export function offSlotPlan<
   P extends Pick<PlanAmount, "dose" | "units" | "asNeeded">,
@@ -154,8 +156,10 @@ export type OfferFor =
   | { kind: "slot"; slotDose: SlotDose | null | undefined }
   /** No slot: an as-needed or an extra dose. */
   | { kind: "extra" }
-  /** Not known, while the slots of the day are not there. */
-  | { kind: "unknown" };
+  /** Not known yet: the slots of the day are still being read. */
+  | { kind: "unknown" }
+  /** Not known at all: the slots of the day could not be read. */
+  | { kind: "unread" };
 
 /**
  * The amount a take is offered with. Always an answer when the medication has
@@ -165,9 +169,9 @@ export type OfferFor =
  *  - a slot: its own, else the one every scheduled plan shares;
  *  - no slot: what the supply will book, the as-needed plan's or else the
  *    medication's own (`offSlotPlan`);
- *  - not known which: only an amount that is right either way. So too where a
- *    plan counts from the last dose: its slot stands where the take puts it,
- *    and the form is not told of it. On its own such a plan has every dose.
+ *  - not known which: only an amount that is right either way;
+ *  - only plans that count from the last dose: every take is a dose of theirs,
+ *    an extra one included, for the plan counts on from it.
  */
 export function doseToOffer(
   target: OfferFor,
@@ -208,9 +212,11 @@ export function doseToOffer(
       : plan === "unclear"
         ? AMBIGUOUS
         : amountOfPlan(plan, own);
-  const rolling = medication.schedules.filter((s) => s.rollingIntervalDays);
-  if (rolling.length > 0 && rolling.length === plans.length) return onSlot;
+  const onlyRolling =
+    plans.length > 0 &&
+    medication.schedules.every((s) => s.rollingIntervalDays);
+  if (onlyRolling) return onSlot;
   if (scheduled.length === 0 || sameAmount(onSlot, offSlot)) return offSlot;
   if (target.kind === "unknown") return null;
-  return rolling.length > 0 ? AMBIGUOUS : offSlot;
+  return target.kind === "unread" ? AMBIGUOUS : offSlot;
 }

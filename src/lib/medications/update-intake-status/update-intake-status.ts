@@ -121,6 +121,8 @@ async function applySkip(
         skipped: true,
         autoRecorded: false,
         autoMissed: false,
+        // The amount belonged to the take that goes.
+        doseTaken: null,
         idempotencyKey,
         ...skipOrigin(held, {
           fromAppleHealth: false,

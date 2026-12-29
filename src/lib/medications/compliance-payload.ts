@@ -25,10 +25,10 @@ import {
 } from "@/lib/analytics/compliance";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import {
+  slotDoseOf,
   slotDosesAt,
   type SlotDoseMedication,
 } from "@/lib/medications/scheduling/slot-dose";
-import { isDoseToRecord } from "@/lib/medications/dose-state/resolve";
 import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
@@ -61,12 +61,14 @@ async function withSlotDose(
   const { currentDose } = display;
   const at = currentDose.targetAt;
   const { start } = getUserTodayBounds(now, userTz);
-  if (!at || !isDoseToRecord({ state: currentDose.state, at }, start)) {
+  if (!at) {
     return { ...display, currentDose: { ...currentDose, slotDose: null } };
   }
   const [withTakes] = await withRollingTakes(prisma, userId, [medication]);
-  const slotDose = slotDosesAt(withTakes ?? medication, userTz, [at]).publish(
-    at,
+  const slotDose = slotDoseOf(
+    slotDosesAt(withTakes ?? medication, userTz, [at]),
+    { state: currentDose.state, at },
+    start,
   );
   return { ...display, currentDose: { ...currentDose, slotDose } };
 }

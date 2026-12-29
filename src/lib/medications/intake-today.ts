@@ -15,13 +15,13 @@ import {
   resolveDosesByRow,
 } from "@/lib/medications/dose-state/today";
 import {
+  slotDoseOf,
   slotDosesOf,
   type SlotDoses,
 } from "@/lib/medications/scheduling/slot-dose";
 import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import {
-  isDoseToRecord,
   serializeResolvedDose,
   wireDoseState,
 } from "@/lib/medications/dose-state/resolve";
@@ -98,14 +98,16 @@ export async function readTodayIntakes(input: {
     ]),
   );
   /** The amount of a dose still to record, as `currentDose` names it. */
-  const slotDoseOf = (e: (typeof events)[number]): SlotDose | null => {
-    const answered = e.takenAt !== null || e.skipped;
+  const amountOf = (e: (typeof events)[number]): SlotDose | null => {
+    if (e.takenAt !== null || e.skipped) return null;
     // A rolling cadence's open dose is on no ledger row yet.
     const state =
       doses.get(e.id)?.state ?? (e.autoMissed ? "missed" : "pending");
-    return !answered && isDoseToRecord({ state, at: e.scheduledFor }, todayStart)
-      ? (slotDosesById.get(e.medicationId)?.publish(e.scheduledFor) ?? null)
-      : null;
+    return slotDoseOf(
+      slotDosesById.get(e.medicationId),
+      { state, at: e.scheduledFor },
+      todayStart,
+    );
   };
 
   return events.map((e) => ({
@@ -134,8 +136,8 @@ export async function readTodayIntakes(input: {
             : "pending",
     snoozedUntil: snoozedUntil.get(e.id)?.toISOString() ?? null,
     ...todayDoseFields(doses.get(e.id) ?? null, e.takenAt !== null),
-    slotDose: slotDoseOf(e),
-    doseTaken: e.doseTaken ?? null,
+    slotDose: amountOf(e),
+    doseTaken: e.takenAt ? (e.doseTaken ?? null) : null,
   }));
 }
 

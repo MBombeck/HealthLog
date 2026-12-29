@@ -28,13 +28,15 @@ import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { isoDateTime } from "@/lib/validations/datetime";
-import { slotDosesOf } from "@/lib/medications/scheduling/slot-dose";
+import {
+  slotDoseOf,
+  slotDosesOf,
+} from "@/lib/medications/scheduling/slot-dose";
 import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import {
   doseInstantsOfBand,
-  isDoseToRecord,
   resolveLedgerSlot,
   wireDoseState,
   type WireDoseState,
@@ -85,7 +87,7 @@ interface SerializedDoseHistoryRow {
   takenLate: boolean;
   /**
    * The amount the slot is for (`scheduling/slot-dose.ts`). Null on an ad-hoc
-   * row, and for a dose answered or no longer to be caught up.
+   * row and for an answered dose; an older missed one has a hint at most.
    */
   slotDose: SlotDose | null;
   /** The last instant the slot's dose can be taken; with `earlierSlots`. */
@@ -142,7 +144,7 @@ function serializeRow(
           takenAt: row.intake.takenAt?.toISOString() ?? null,
           skipped: row.intake.skipped,
           autoMissed: row.intake.autoMissed ?? false,
-          doseTaken: row.intake.doseTaken ?? null,
+          doseTaken: row.intake.takenAt ? (row.intake.doseTaken ?? null) : null,
           source: row.intake.source ?? null,
           autoRecorded: row.intake.autoRecorded ?? false,
         }
@@ -232,9 +234,13 @@ export const GET = apiHandler(
       return serializeRow(
         row,
         wire,
-        row.kind === "slot" &&
-          isDoseToRecord({ state: resolved?.state, at: row.at }, todayStart)
-          ? slotDoses.publish(row.at, row.band?.scheduleId)
+        row.kind === "slot"
+          ? slotDoseOf(
+              slotDoses,
+              { state: resolved?.state, at: row.at },
+              todayStart,
+              row.band?.scheduleId,
+            )
           : null,
         withEarlier ? resolved?.missedAfter : undefined,
       );
@@ -257,12 +263,12 @@ export const GET = apiHandler(
             at: b.at.toISOString(),
             timeOfDay: b.timeOfDay,
             missedAfter: missedAfter.toISOString(),
-            slotDose: isDoseToRecord(
+            slotDose: slotDoseOf(
+              slotDoses,
               { state: missedAfter > now ? "due" : "missed", at: b.at },
               todayStart,
-            )
-              ? slotDoses.publish(b.at, b.scheduleId)
-              : null,
+              b.scheduleId,
+            ),
           }))
       : undefined;
 

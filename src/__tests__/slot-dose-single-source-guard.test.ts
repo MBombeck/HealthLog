@@ -25,7 +25,8 @@ import {
   stripComments,
 } from "@/__tests__/helpers/source-files";
 
-const OWN_DOSE_RE = /(?<![\w."'`-])(?:medication|med|m|row)\??\.dose\b(?![-.\w])/;
+const OWN_DOSE_RE =
+  /(?<![\w."'`-])(?:medication|med|m|row)\??\.dose\b(?![-.\w])/;
 const OWN_UNITS_RE =
   /(?<![\w."'`-])(?:medication|med|m)\??\.unitsPerDose\b(?![-\w])/;
 

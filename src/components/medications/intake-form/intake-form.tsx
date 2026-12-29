@@ -150,14 +150,19 @@ export function useIntakeFormState({
     const target =
       slotsStatus === "loading" || attribution.kind === "none"
         ? ({ kind: "unknown" } as const)
-        : attribution.kind === "extra"
-          ? ({ kind: "extra" } as const)
-          : ({ kind: "slot", slotDose: attribution.slot.slotDose } as const);
+        : slotsStatus === "error"
+          ? ({ kind: "unread" } as const)
+          : attribution.kind === "extra"
+            ? ({ kind: "extra" } as const)
+            : ({ kind: "slot", slotDose: attribution.slot.slotDose } as const);
     const offered = medication ? doseToOffer(target, medication) : null;
     const value = slotDoseValue(offered, t, locale);
     return {
       configuredDose: value ?? "",
-      doseHint: value === null ? slotDoseText(offered, t, locale) : "",
+      doseHint:
+        value === null
+          ? sentence(slotDoseText(offered, t, locale), locale)
+          : "",
     };
   }, [medication, attribution, slotsStatus, t, locale]);
   const dose = doseOverride ?? configuredDose;
@@ -203,6 +208,10 @@ export function useIntakeFormState({
     },
   };
 }
+
+/** The hint is worded to follow a name elsewhere; here it opens a line. */
+const sentence = (text: string, locale: string) =>
+  text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 
 export type IntakeFormState = ReturnType<typeof useIntakeFormState>;
 
@@ -442,7 +451,7 @@ export function IntakeFormFields({
           {form.doseHint && (
             <p
               id={`${idPrefix}-dose-hint`}
-              className="text-muted-foreground text-xs first-letter:uppercase"
+              className="text-muted-foreground text-xs"
               data-slot="intake-form-dose-hint"
             >
               {form.doseHint}

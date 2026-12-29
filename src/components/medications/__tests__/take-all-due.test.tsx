@@ -212,7 +212,11 @@ describe("deriveDueMedications — the server-resolved open dose, active and unp
       })[0].dose;
     expect(doseOf(half)).toEqual(half);
     // Without an answer the plans differ: the plan is pointed to instead.
-    expect(doseOf(null)).toMatchObject({ dose: null, unit: null, differs: true });
+    expect(doseOf(null)).toMatchObject({
+      dose: null,
+      unit: null,
+      differs: true,
+    });
   });
 
   it("includes an overdue dose, with the dose of its only schedule", () => {
@@ -433,7 +437,13 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
 
     await runTakeAllDue({
       medications: [
-        { id: "med-p", name: "P", dose: null, window: null, scheduledFor: null },
+        {
+          id: "med-p",
+          name: "P",
+          dose: null,
+          window: null,
+          scheduledFor: null,
+        },
       ],
       t,
       formatTime,

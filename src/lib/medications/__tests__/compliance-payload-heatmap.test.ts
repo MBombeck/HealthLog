@@ -61,6 +61,7 @@ it("counts an off-schedule row as taken only when it has a taken time", async ()
       trackIntake: true,
       schedules: [
         {
+          id: "sched-1",
           windowStart: "08:00",
           windowEnd: "08:00",
           timesOfDay: ["08:00"],

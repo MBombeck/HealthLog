@@ -731,9 +731,7 @@ describe("a dose on no slot", () => {
           scheduleType,
         },
       ],
-      events: [
-        takenEvent({ takenAt: NOW, attributionSource: "USER_PIN" }),
-      ],
+      events: [takenEvent({ takenAt: NOW, attributionSource: "USER_PIN" })],
       items: [item({ id: "open", state: "IN_USE", unitsRemaining: 5 })],
     };
     await consumeForIntake(consumeArgs(makeClient(state)));

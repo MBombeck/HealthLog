@@ -129,9 +129,9 @@ describe("the reminder names the plan's amount", () => {
   });
 
   it("two tablets for a plan that takes two", async () => {
-    expect(await reminded("1 tablets", [plan("a", { unitsPerDose: 2 })])).toContain(
-      "(2 tablets,",
-    );
+    expect(
+      await reminded("1 tablets", [plan("a", { unitsPerDose: 2 })]),
+    ).toContain("(2 tablets,");
   });
 
   it("the medication's text where all plans take the same count", async () => {
@@ -150,7 +150,9 @@ describe("the reminder names the plan's amount", () => {
 
   it("the plan where its own text and units disagree", async () => {
     expect(
-      await reminded("5 mg", [plan("a", { dose: "1 tablets", unitsPerDose: 2 })]),
+      await reminded("5 mg", [
+        plan("a", { dose: "1 tablets", unitsPerDose: 2 }),
+      ]),
     ).toContain("(different amount than usual, see the plan,");
   });
 

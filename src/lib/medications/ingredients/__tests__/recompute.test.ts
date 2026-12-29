@@ -12,12 +12,30 @@ import {
 
 const TZ = "Europe/Berlin";
 
+/** Half a tablet at noon. */
+const NOON: SupplementMedication["schedules"][number] = {
+  id: "sched-1",
+  timesOfDay: ["12:00"],
+  windowStart: "12:00",
+  windowEnd: "12:00",
+  daysOfWeek: null,
+  reminderGraceMinutes: null,
+  rrule: null,
+  rollingIntervalDays: null,
+  unitsPerDose: new Prisma.Decimal(0.5),
+};
+
 function medication(
   over: Partial<SupplementMedication> = {},
 ): SupplementMedication {
   return {
     id: "med-1",
     unitsPerDose: new Prisma.Decimal(2),
+    startsOn: null,
+    endsOn: null,
+    endedAt: null,
+    oneShot: false,
+    createdAt: new Date("2026-01-01T00:00:00Z"),
     schedules: [],
     ingredients: [{ nutrient: "vitamin_d", amountPerUnit: 25 }],
     ...over,
@@ -95,17 +113,7 @@ describe("supplementNutrientRows", () => {
     // Half a tablet at noon, the medication default (2) otherwise.
     const rows = supplementNutrientRows(
       [{ medicationId: "med-1", scheduledFor: at("2026-07-10T10:00:00Z") }],
-      [
-        medication({
-          schedules: [
-            {
-              timesOfDay: ["12:00"],
-              windowStart: "12:00",
-              unitsPerDose: new Prisma.Decimal(0.5),
-            },
-          ],
-        }),
-      ],
+      [medication({ schedules: [NOON] })],
       TZ,
     );
     expect(rows[0].amount).toBe(12.5);
@@ -115,18 +123,7 @@ describe("supplementNutrientRows", () => {
     const taken = at("2026-07-10T12:17:00Z");
     const [row] = supplementNutrientRows(
       [{ medicationId: "med-1", scheduledFor: taken, takenAt: taken }],
-      [
-        medication({
-          schedules: [
-            {
-              timesOfDay: ["12:00"],
-              windowStart: "12:00",
-              rollingIntervalDays: null,
-              unitsPerDose: new Prisma.Decimal(0.5),
-            },
-          ],
-        }),
-      ],
+      [medication({ schedules: [NOON] })],
       TZ,
     );
     expect(row.amount).toBe(50);

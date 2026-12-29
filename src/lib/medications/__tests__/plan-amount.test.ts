@@ -74,11 +74,24 @@ describe("a dose on no slot", () => {
     });
   });
 
-  it("has one only for certain where a plan counts from the last dose", () => {
+  it("is the plan's own where every plan counts from the last dose", () => {
     expect(offer("extra", [rolling("2 tablets", 2)])?.dose).toBe("2 tablets");
-    expect(
-      offer("extra", [fixed(null, null), rolling("4 tablets", 4)]),
-    ).toMatchObject(HINT);
+  });
+
+  it("is the medication's own beside a fixed and a flexible plan", () => {
+    // Recorded as an extra dose it counts for neither, and the supply books
+    // the medication's units.
+    for (const plans of [
+      [fixed(null, null), rolling("4 tablets", 4)],
+      [fixed("2 tablets", 2), rolling("2 tablets", 2)],
+    ]) {
+      expect(offer("extra", plans)).toMatchObject({
+        dose: "1 tablets",
+        units: 1,
+        differs: false,
+      });
+      expect(offer("unread", plans)).toMatchObject(HINT);
+    }
   });
 });
 
@@ -97,6 +110,14 @@ describe("a dose that may be either", () => {
   it("is offered only when both cases agree", () => {
     expect(offer("unknown", [fixed(null, null)])?.dose).toBe("1 tablets");
     expect(offer("unknown", [fixed("2 tablets", 2)])).toBeNull();
+  });
+
+  it("points to the plan when the slots cannot be read", () => {
+    expect(offer("unread", [fixed(null, null)])?.dose).toBe("1 tablets");
+    expect(offer("unread", [fixed("2 tablets", 2)])).toMatchObject({
+      ...HINT,
+      ambiguous: true,
+    });
   });
 });
 

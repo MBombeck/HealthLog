@@ -584,16 +584,16 @@ describe("IntakeFormFields", () => {
     it("is empty with a word on why when the amount cannot be named", () => {
       const differs = formOn(NONE);
       expect(differs).toContain('data-seed=""');
-      expect(differs).toContain("different amount than usual, see the plan");
+      expect(differs).toContain("Different amount than usual, see the plan");
       const ambiguous = formOn({ ...NONE, ambiguous: true });
       expect(ambiguous).toContain('data-seed=""');
-      expect(ambiguous).toContain("amount unclear, see the plan");
+      expect(ambiguous).toContain("Amount unclear, see the plan");
     });
 
     it("points to the plan when the slot's amount is not known", () => {
       const html = formOn(null);
       expect(html).toContain('data-seed=""');
-      expect(html).toContain("different amount than usual, see the plan");
+      expect(html).toContain("Different amount than usual, see the plan");
     });
 
     it("is what a dose on no slot is booked with", () => {
@@ -614,6 +614,22 @@ describe("IntakeFormFields", () => {
       expect(extra([{ dose: "3 tablets", unitsPerDose: 3 }])).toContain(
         'data-seed="1 tablets"',
       );
+    });
+
+    it("points to the plan when the day's slots cannot be read", () => {
+      const html = render(
+        {
+          takenAt: "2026-06-01T07:10:00.000Z",
+          medication: {
+            ...split,
+            unitsPerDose: 1,
+            schedules: [{ dose: "2 tablets", unitsPerDose: 2 }],
+          },
+        },
+        "error",
+      );
+      expect(html).toContain('data-seed=""');
+      expect(html).toContain("Amount unclear, see the plan");
     });
 
     it("waits for the day's slots before it names a plan's amount", () => {

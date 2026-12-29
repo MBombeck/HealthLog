@@ -13,11 +13,15 @@
  * nothing is added up and none is dropped.
  *
  * A dose on no slot (as needed, or an extra one) is for the as-needed plan's
- * amount, else for the medication's own, never for a scheduled plan's.
+ * amount, else for the medication's own, never for a scheduled plan's. One
+ * exception: where all plans count from the last dose, every take is a dose of
+ * theirs, for they count on from it.
  *
  * An edit of an amount alone archives no era, so no amount is published for a
  * dose of the past: neither today's plan nor an archived one says what applied
- * then. A dose still to be recorded is for what the plan says now.
+ * then. A dose still to be recorded is for what the plan says now. A slot of
+ * an archived plan with another amount than today's points to the plan: the
+ * supply takes the units of that time.
  *
  * Pure: no database access.
  */
@@ -39,11 +43,13 @@ import {
   buildRecurrenceContext,
   type WorkerScheduleRow,
 } from "@/lib/medications/scheduling/worker-helpers";
+import { isDoseToRecord } from "@/lib/medications/dose-state/resolve";
 import {
   amountOfPlan,
   comparePlans,
   offSlotPlan,
   oneAmount,
+  UNNAMED,
   type PlanAmount,
 } from "@/lib/medications/plan-amount";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
@@ -111,15 +117,15 @@ export interface DoseRow {
 export interface SlotDoses {
   /**
    * The published amount of a dose still to be recorded for the slot at `at`:
-   * what the plan in force says. Null on no slot, and for a slot of an
-   * archived plan with an amount of its own: an edit of an amount alone
-   * archives nothing, so nobody knows when that amount applied.
+   * what the plan in force says. Null on no slot. For a slot of an archived
+   * plan it is the amount when today's counterpart has the same one, else the
+   * hint that it differs.
    */
   publish(at: Date, scheduleId?: string | null): SlotDose | null;
   /**
    * The units a dose recorded on `at` takes. On a slot they are its plan's; on
    * none the as-needed plan's, else the medication's, never a scheduled
-   * plan's. When the plans do not settle it, they are the medication's.
+   * plan's unless all count from the last dose. When the plans do not settle it, they are the medication's.
    */
   units(at: Date, row?: DoseRow): { units: number; ambiguous: boolean };
 }
@@ -136,6 +142,7 @@ function positive(value: Units): number | null {
 
 /** What a plan says, with where it comes from. */
 interface KnownPlan extends PlanAmount {
+  id: string;
   archived: boolean;
   /** The archived plan did not record whether it had units of its own. */
   unitsUnrecorded: boolean;
@@ -149,9 +156,9 @@ function planAmounts(
   const out = new Map<string, KnownPlan>();
   const add = (
     plans: Array<
-      { id: string } & Omit<KnownPlan, "shared" | "inherits" | "asNeeded"> & {
-          scheduleType: unknown;
-        }
+      Omit<KnownPlan, "shared" | "inherits" | "asNeeded"> & {
+        scheduleType: unknown;
+      }
     >,
   ) => {
     const compared = comparePlans(
@@ -344,11 +351,12 @@ function planFinder(
       if (scheduleId) found.add(scheduleId);
       if (found.size > 0) return [...found];
       if (ownInstant) return ids(onlyRolling);
-      if (!row?.takenAt) {
-        const clock = clockOf(at);
-        const timed = rolling.filter((s) => timesOf(s)[0] === clock);
-        return ids(timed.length > 0 ? timed : onlyRolling);
-      }
+      // A take since may have moved the plan's next slot on; the one at its
+      // time of day is still its own, open or taken.
+      const clock = clockOf(at);
+      const timed = rolling.filter((s) => timesOf(s)[0] === clock);
+      if (timed.length > 0) return ids(timed);
+      if (!row?.takenAt) return ids(onlyRolling);
       // The time of a slot moved (the profile zone changed): it still belongs
       // to one of the plans that have slots.
       return ids(scheduled);
@@ -411,11 +419,26 @@ export function slotDosesOf(
     return out;
   };
 
+  /** The amount of a plan; an archived one's only where it still holds. */
+  const amountAt = (plan: KnownPlan, at: Date): SlotDose => {
+    if (!plan.archived) return amountOfPlan(plan, own);
+    const today = known(plans.todaysFor(plan.id, at));
+    const holds = today.every(
+      (p) =>
+        (p.dose ?? own.dose) === (plan.dose ?? own.dose) &&
+        (p.units ?? own.units) === (plan.units ?? own.units),
+    );
+    if (!holds) return UNNAMED;
+    if (today.length > 0) {
+      return oneAmount(today.map((p) => amountOfPlan(p, own))) ?? UNNAMED;
+    }
+    return plan.dose || plan.units ? UNNAMED : amountOfPlan(plan, own);
+  };
+
   return {
     publish(at, scheduleId) {
       const on = withUnits(plans.at(at, scheduleId), at);
-      if (!on || on.some((p) => p.archived && (p.dose || p.units))) return null;
-      return oneAmount(on.map((plan) => amountOfPlan(plan, own)));
+      return on ? oneAmount(on.map((plan) => amountAt(plan, at))) : UNNAMED;
     },
     units(at, row) {
       const unsettled = { units: own.units, ambiguous: true };
@@ -451,4 +474,24 @@ export function slotDosesAt(
     if (at > to) to = at;
   }
   return slotDosesOf(medication, timeZone, { from, to });
+}
+
+/**
+ * What a read of a dose publishes for its slot. A dose still to be recorded
+ * has the amount. An older missed one has none, but can be recorded later, so
+ * it says when the plan of that time took another amount than today's. An
+ * answered one has nothing but what was written with it.
+ */
+export function slotDoseOf(
+  doses: SlotDoses | undefined,
+  dose: Parameters<typeof isDoseToRecord>[0],
+  todayStart: Date,
+  scheduleId?: string | null,
+): SlotDose | null {
+  const toRecord = isDoseToRecord(dose, todayStart);
+  if (!toRecord && dose.state !== "missed") return null;
+  const said = doses?.publish(dose.at, scheduleId) ?? null;
+  // A plan in force always says its units: without them it was another one.
+  const changed = said && !said.ambiguous && said.units === null;
+  return toRecord || changed ? said : null;
 }
