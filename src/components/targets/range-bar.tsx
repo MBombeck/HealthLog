@@ -143,30 +143,25 @@ export function RangeBar({
     ? Math.max(baseVisualMax, value + outlierPadding)
     : baseVisualMax;
   const visualSpan = visualMax - visualMin;
+  const percentOf = (v: number) => ((v - visualMin) / visualSpan) * 100;
   const clampedValue = Math.max(visualMin, Math.min(visualMax, value));
-  const rawPosition = ((clampedValue - visualMin) / visualSpan) * 100;
+  const rawPosition = percentOf(clampedValue);
   const position = Math.max(
     EDGE_PADDING_PERCENT,
     Math.min(100 - EDGE_PADDING_PERCENT, rawPosition),
   );
 
   // Zone boundaries (percent of visual bar)
-  const greenStart = Math.max(0, ((min - visualMin) / visualSpan) * 100);
-  const greenEnd = Math.min(100, ((max - visualMin) / visualSpan) * 100);
-  const yellowLeftStart = Math.max(
-    0,
-    ((effectiveOrangeMin - visualMin) / visualSpan) * 100,
-  );
+  const greenStart = Math.max(0, percentOf(min));
+  const greenEnd = Math.min(100, percentOf(max));
+  const yellowLeftStart = Math.max(0, percentOf(effectiveOrangeMin));
   const yellowLeftEnd = leftAmberEnd({
     greenStart,
     amberStart: yellowLeftStart,
     unremarkable: unremarkableMin,
-    percentOf: (v) => ((v - visualMin) / visualSpan) * 100,
+    percentOf,
   });
-  const yellowRightEnd = Math.min(
-    100,
-    ((effectiveOrangeMax - visualMin) / visualSpan) * 100,
-  );
+  const yellowRightEnd = Math.min(100, percentOf(effectiveOrangeMax));
 
   const unremarkable =
     unremarkableMin !== undefined && value >= unremarkableMin && value < min;

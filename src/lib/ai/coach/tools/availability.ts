@@ -199,39 +199,6 @@ interface RawBounds {
  * heart-rate stream that stopped syncing a month ago was then millions of
  * rows read twice, on the path that only runs to say the rows exist.
  */
-/**
- * The bounds of each type asked for. BMI is computed from weight on a record
- * with a height (`bmi-read.ts`), so its rows are the weight's, stated as BMI.
- */
-async function readMeasurementBounds(
-  userId: string,
-  asked: readonly MeasurementType[],
-  floor: Date | null,
-): Promise<Map<MeasurementType, RawBounds>> {
-  const { types, bmi } = await storedTypesFor(userId, asked);
-  const out = await readStoredBounds(userId, types, floor);
-  const weight = bmi ? out.get(bmi.type) : undefined;
-  if (bmi && weight) {
-    const scaled = (value: number) => Math.round(value * bmi.factor * 10) / 10;
-    out.set("BODY_MASS_INDEX", {
-      ...weight,
-      ...(weight.series
-        ? {
-            series: weight.series.map((s) => ({
-              ...s,
-              series: "BODY_MASS_INDEX",
-              unit: getUnitForType("BODY_MASS_INDEX"),
-              mean: scaled(s.mean),
-              min: scaled(s.min),
-              max: scaled(s.max),
-            })),
-          }
-        : {}),
-    });
-  }
-  return out;
-}
-
 async function readStoredBounds(
   userId: string,
   types: readonly MeasurementType[],
@@ -317,6 +284,35 @@ async function readStoredBounds(
       firstAt: oldest,
       lastAt,
       ...(series ? { series } : {}),
+    });
+  }
+  return out;
+}
+
+/**
+ * The bounds of each type asked for. BMI is computed from weight on a record
+ * with a height (`bmi-read.ts`), so its rows are the weight's, stated as BMI.
+ */
+async function readMeasurementBounds(
+  userId: string,
+  asked: readonly MeasurementType[],
+  floor: Date | null,
+): Promise<Map<MeasurementType, RawBounds>> {
+  const { types, bmi } = await storedTypesFor(userId, asked);
+  const out = await readStoredBounds(userId, types, floor);
+  const weight = bmi ? out.get(bmi.type) : undefined;
+  if (bmi && weight) {
+    const scaled = (value: number) => Math.round(value * bmi.factor * 10) / 10;
+    out.set("BODY_MASS_INDEX", {
+      ...weight,
+      series: weight.series?.map((s) => ({
+        ...s,
+        series: "BODY_MASS_INDEX",
+        unit: getUnitForType("BODY_MASS_INDEX"),
+        mean: scaled(s.mean),
+        min: scaled(s.min),
+        max: scaled(s.max),
+      })),
     });
   }
   return out;

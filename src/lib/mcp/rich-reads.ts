@@ -218,13 +218,12 @@ function fromRegistry(id: string): RichMetric | null {
   ) {
     return null;
   }
-  const metric: RichMetric = {
+  return {
     measurementType: meta.measurementType,
     label: meta.displayName,
     unit: meta.unit,
     band: meta.normalRange ?? null,
   };
-  return metric;
 }
 
 /**
