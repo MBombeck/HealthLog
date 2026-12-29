@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 277,
-  "total": 84285,
+  "total": 84278,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 211,
@@ -12,7 +12,7 @@
     "app/api/cycle/insights/route.ts :: apiHandler(arg)": 216,
     "app/api/encounters/[id]/route.ts :: apiHandler(arg) #2": 256,
     "app/api/export/health-record/route.ts :: apiHandler(arg)": 207,
-    "app/api/ingest/medication/route.ts :: apiHandler(arg)": 225,
+    "app/api/ingest/medication/route.ts :: apiHandler(arg)": 218,
     "app/api/integrations/status/route.ts :: apiHandler(arg)": 420,
     "app/api/labs/[id]/route.ts :: apiHandler(arg) #2": 225,
     "app/api/labs/ocr/commit/route.ts :: commitOcrRows": 275,

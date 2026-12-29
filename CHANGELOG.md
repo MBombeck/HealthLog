@@ -247,6 +247,7 @@
 
 ### Security
 
+- A token that may only write no longer reads back what it did not send. A sleep stage sent by name that was stored before (200 from `POST /api/measurements`) came back with the stored note and length; it now holds what the request sent, with the id, source and status. `POST /api/ingest/medication` answered a retry, or a dose already recorded, with the whole entry: for a token without full access `takenAt` is now the time it sent, or null for a dose already recorded or since skipped, `source` is `API`, `attributionSource` is `AUTO`, and `injectionSite`, `doseTaken`, `inventoryConsumption`, `externalId`, `createdAt`, `updatedAt`, `syncVersion`, `deletedAt` and `appleHealthDeletedAt` are null. `takenVia` is null wherever `takenAt` is. The id, the state, the planned time and `alreadyTaken` stay. A session or a full token gets the stored entry as before.
 - The readiness HealthLog computes each night is now part of a share of the entire record only. It blends in the mood, but it is stored next to the recovery a watch or ring measures, so somebody with "Readings" alone found it in the list, the charts, the day and the source comparison. The recovery from WHOOP, Oura or Polar stays with "Readings".
 - FHIR files no longer carry your private notes on allergies and on family members. They went out in every FHIR export and to every app you gave FHIR access, and nothing in the selection said so. The PDF and the shared page never had them.
 - node-forge moves to 1.5.0 for CVE-2026-161164 and CVE-2026-159117. It arrives with the Apple push client; HealthLog signs push requests with a token key and does not use the certificate and host name checks concerned.
@@ -269,6 +270,7 @@
 - Health cards for Apple Health need the server's public https address in `APP_URL`.
 - Going back to 1.50 after the update is not supported: the migrations above do not reverse. To return, restore the dump you took before updating with the 1.50.3 image (`HEALTHLOG_IMAGE_REF=:v1.50.3`; `docs/ops/disaster-recovery.md`, "Going back to before a migration"), not starting the old image on the upgraded database.
 - An iPhone app sign-in of an account past its second-factor grace period keeps working in 1.51, refresh included. 1.50.0 announced that 1.51 would hold it to the enrolment; that now waits for an app build that handles the refusal and will be announced one minor ahead.
+- A script that reads `takenAt`, `takenVia`, `createdAt`, `updatedAt` or `syncVersion` from the answer of `POST /api/ingest/medication` has to accept null there. With the token from **API access**, the last three are always null, and the first two are null for a dose that was already recorded. `alreadyTaken` still says whether it was.
 
 ### Thanks
 

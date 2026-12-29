@@ -6558,8 +6558,10 @@ paths:
         `ASLEEP`, `AWAKE`, `CORE`, `DEEP` or `REM`, and the segment as `startDate` + `endDate` or as `measuredAt` (its
         end) + `value` (minutes). It is stored and deduplicated exactly as the batch route stores a HealthKit sleep
         sample, so a bridge can send stages without the HealthKit codepoints. A segment whose `externalId` names one the
-        person deleted in HealthLog answers 410 (`measurement.deleted_in_healthlog`) and stays deleted. See
-        `NamedSleepStageEntry`.
+        person deleted in HealthLog answers 410 (`measurement.deleted_in_healthlog`) and stays deleted. Under a
+        `measurements:write` token a segment that was stored before (200) comes back as what the request sent, with the
+        `id`, `source` and `status` of the row: `notes` is null and the fields the request did not carry are absent
+        (since v1.51). See `NamedSleepStageEntry`.
 
 
         Sleep apnea nights (since v1.51): `PAP_USAGE` (minutes), `PAP_AHI` (events/h), `PAP_LEAK` (L/min) and
@@ -32325,7 +32327,7 @@ paths:
 
 
         **Replay is by `idempotencyKey`, and the status says which happened.** A key already stored for this token's
-        owner and the same medication, written within the last day, returns the existing row with **200**; a fresh dose
+        owner and the same medication, written within the last day, answers with **200** and the same `id`; a fresh dose
         returns **201**; a key already used for another medication returns **409** without its row. Replay is answered
         only after both scope checks. Nothing else distinguishes them — same body shape, same fields — so branch on the
         status code.
@@ -32354,17 +32356,18 @@ paths:
               $ref: "#/components/schemas/ExternalMedicationIntakeRequest"
       responses:
         "200":
-          description: "Replay: a row with this `idempotencyKey` already exists for the token's owner and is returned unchanged.
+          description: "Replay: a row with this `idempotencyKey` already exists for the token's owner, and its `id` is returned.
             Or a repeat: a dose already holds a take recorded within two hours of it, no later open dose is due or at
-            most an hour ahead and nearer, and the body is that row with `alreadyTaken: true`. A take further from the
-            recorded one is a dose of its own: it answers the nearest open slot within six hours (201), or is recorded
-            ad hoc. Either way nothing was written and no inventory was consumed."
+            most an hour ahead and nearer, and the body names that dose with `alreadyTaken: true`. A token without `*`
+            is not told when, by whom or with what dose it was recorded. A take further from the recorded one is a dose
+            of its own: it answers the nearest open slot within six hours (201), or is recorded ad hoc. Either way no
+            dose was added and no inventory was consumed."
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ExternalMedicationIntakeReplayEnvelope"
         "201":
-          description: The dose was recorded. Body is the created row.
+          description: The dose was recorded. Body is the dose, as `IngestedMedicationDose` says.
           content:
             application/json:
               schema:
@@ -120662,7 +120665,7 @@ components:
       type: object
       properties:
         data:
-          $ref: "#/components/schemas/RepeatedMedicationIntakeEvent"
+          $ref: "#/components/schemas/IngestedMedicationDose"
         error:
           type: "null"
         meta:
@@ -120675,7 +120678,7 @@ components:
         - data
         - error
       additionalProperties: false
-    RepeatedMedicationIntakeEvent:
+    IngestedMedicationDose:
       type: object
       properties:
         id:
@@ -120741,13 +120744,19 @@ components:
             - string
             - "null"
         createdAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Null for a token that may only record doses (since v1.51).
         updatedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Null for a token that may only record doses (since v1.51).
         injectionSite:
           anyOf:
             - type: string
@@ -120782,10 +120791,12 @@ components:
             - string
             - "null"
         syncVersion:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
-          description: Monotonic per-row version for incremental sync readers; bumps on every mutation.
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Null for a token that may only record doses (since v1.51).
         deletedAt:
           anyOf:
             - type: string
@@ -120806,11 +120817,8 @@ components:
             - type: "null"
         alreadyTaken:
           type: boolean
-          description: "True when this POST reported a dose already recorded, or skipped one: the slot it binds to already holds a
-            take. No dose was added and no stock was consumed; the body is the recorded row, so `takenAt` and `takenVia`
-            say when and how. Since v1.51 a take that repeats one only Apple Health had recorded makes the dose
-            HealthLog's own: its time stays, `takenVia` becomes this writer's, and deleting it in Apple Health leaves
-            it. False on a fresh dose (201) and on an idempotency replay (200)."
+          description: True when the dose was recorded before, by the person or another integration. No dose was added and no
+            stock was consumed. False on a fresh dose (201) and on a retry of the same key (200).
       required:
         - id
         - userId
@@ -120834,11 +120842,18 @@ components:
         - deletedAt
         - alreadyTaken
       additionalProperties: false
+      description: "Since v1.51 a token without `*` reads nothing back that it did not send. It gets the `id`, `userId` and
+        `medicationId`, the state (`skipped`, `autoMissed`, `autoRecorded`, `alreadyTaken`), its own `idempotencyKey`
+        and `takenAt` (the time of the call when it sent none), and in `scheduledFor` the dose of the plan its take
+        belongs to, or the time it sent for a take on no slot. `source` is `API`, `attributionSource` is `AUTO`,
+        `takenVia` is `INTEGRATION`. `takenAt` and `takenVia` are null when they would not describe the recorded dose:
+        with `alreadyTaken: true`, and on a retry of a dose that has been skipped, corrected or taken back since. Every
+        other field is null. A `*` token gets the stored row."
     ExternalMedicationIntakeCreatedEnvelope:
       type: object
       properties:
         data:
-          $ref: "#/components/schemas/RepeatedMedicationIntakeEvent"
+          $ref: "#/components/schemas/IngestedMedicationDose"
         error:
           type: "null"
         meta:
