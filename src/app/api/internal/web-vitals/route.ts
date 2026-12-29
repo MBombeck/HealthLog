@@ -41,7 +41,7 @@ import { z } from "zod/v4";
 
 import { apiHandler } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
-import { getClientIp } from "@/lib/api-response";
+import { apiError, getClientIp } from "@/lib/api-response";
 import { readBodyCapped } from "@/lib/http/read-capped";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
@@ -108,29 +108,26 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const ip = getClientIp(request);
   const rl = await checkRateLimit(`web-vitals:${ip ?? "unknown"}`, 60, 60_000);
   if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "rate_limited" },
-      { status: 429, headers: rateLimitHeaders(rl) },
-    );
+    return apiError("rate_limited", 429, { headers: rateLimitHeaders(rl) });
   }
 
   let raw: unknown;
   try {
     const capped = await readBodyCapped(request, 64 * 1024);
     if (!capped.ok) {
-      return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
+      return apiError("payload_too_large", 413);
     }
     const text = capped.text;
     raw = JSON.parse(text);
   } catch {
     // Malformed payload — 400 so the beacon never retries. Crucially:
     // we do NOT log the raw body (log-injection defence).
-    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+    return apiError("invalid_body", 400);
   }
 
   const parsed = webVitalsBodySchema.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+    return apiError("invalid_body", 400);
   }
 
   // Log only the validated fields. The raw payload never enters the

@@ -14,6 +14,18 @@ info:
     requesting user's display-timezone offset when a user context exists (exports, doctor-report PDF).
     Background-job-authored payloads (backups, admin tools) emit `Z`. Native iOS clients should always parse via a
     Foundation ISO-8601 formatter with the `withInternetDateTime` + `withTimeZone` options enabled.
+
+
+    ## Refusals
+
+
+    Every 401, 403, 404, 410 and 422 an `/api` route answers has a JSON object as its body in which `data` is present
+    and `null` and `error` is a string, so a client can tell HealthLog's own refusal from the answer of a proxy in front
+    of it; a refused `POST /api/auth/refresh` also carries `meta.errorCode` = `auth.refresh.reuse`,
+    `auth.refresh.revoked` or `auth.refresh.invalid` with its 401, or `auth.refresh.superseded` with its 409. Outside
+    this rule are the surfaces that speak another protocol (FHIR, MCP and its OAuth endpoints, provider webhooks, the
+    Apple Wallet web service, the browser's report and analytics endpoints) and a path or method this server does not
+    serve, which gets the framework's own answer.
   license:
     name: PolyForm-Noncommercial-1.0.0
     url: https://github.com/MBombeck/HealthLog/blob/main/LICENSE
@@ -4408,6 +4420,14 @@ paths:
         `auth.refresh.invalid` (not found / expired — drop the token and re-authenticate).
 
 
+        `meta.reason` beside the code (v1.51.0) says why the sign-in is over. `expired`: the token only ran out; it was
+        never exchanged and never revoked. `ended`: it was revoked, or presented after it had been exchanged; this wins
+        over `expired`, so an exchanged token that has run out since is `ended`. `unknown`: no such token, or one that
+        belongs to another device; the answer does not say which, nor whether an account exists or was erased. An
+        expired token is kept for 30 days and answers `unknown` after that. Treat a missing or unlisted value as
+        `unknown`.
+
+
         A 409 with `meta.errorCode` = `auth.refresh.superseded` (v1.49.0) answers the loser of two concurrent refreshes
         with the same token: the other request rotated it, nothing is revoked, and its pair is live. Not terminal: read
         the credentials the winning request stored and continue. Do not present this refresh token again, since that is
@@ -4433,7 +4453,13 @@ paths:
                   - $ref: "#/components/schemas/RefreshResponse"
                   - $ref: "#/components/schemas/RefreshRevokeResponse"
         "400": *a3
-        "401": *a1
+        "401":
+          description: The refresh token was refused and the sign-in is over. `meta.errorCode` = `auth.refresh.reuse`,
+            `auth.refresh.revoked` or `auth.refresh.invalid`; `meta.reason` = `expired`, `ended` or `unknown`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "409":
           description: "`meta.errorCode` = `auth.refresh.superseded`: a concurrent refresh with the same token won. Nothing is
             revoked; read the newest stored credentials and do not retry with this token."
@@ -53487,13 +53513,13 @@ components:
                 `documentAi`, `labsOcr`, `medicationExtract`, `supplementLabel`)."
               type: string
             reason:
-              description: "On an AI refusal: the outermost reason, one of `AiUnavailableReason`. The code maps from it:
-                `operator_disabled` → `assistant.disabled.<switch>` (or `module.disabled` with `module` when the
-                operator's module availability closed it), `not_permitted_for_record` → `ai.record.notPermitted`,
-                `module_disabled` and `user_disabled` → `module.disabled` with `module`, `no_provider` → the route's own
-                typed code where it has one, otherwise `ai.provider.none` (422), `usage_level` → `ai.usage.levelTooLow`
-                with `requiredLevel`, `consent_required` → `consent.ai.required`, `check_failed` → `ai.unavailable`
-                (503)."
+              description: "On a 401 from `POST /api/auth/refresh`: `expired`, `ended` or `unknown`, described there. On an AI
+                refusal: the outermost reason, one of `AiUnavailableReason`. The code maps from it: `operator_disabled`
+                → `assistant.disabled.<switch>` (or `module.disabled` with `module` when the operator's module
+                availability closed it), `not_permitted_for_record` → `ai.record.notPermitted`, `module_disabled` and
+                `user_disabled` → `module.disabled` with `module`, `no_provider` → the route's own typed code where it
+                has one, otherwise `ai.provider.none` (422), `usage_level` → `ai.usage.levelTooLow` with
+                `requiredLevel`, `consent_required` → `consent.ai.required`, `check_failed` → `ai.unavailable` (503)."
               type: string
             module:
               description: "Beside `module.disabled`: the module that is off. On an AI refusal it is the capability's owning module."

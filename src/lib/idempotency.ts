@@ -27,8 +27,7 @@
  */
 import { unstable_rethrow } from "next/navigation";
 import { requestOwnBearerToken } from "@/lib/auth/token-transport";
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { pendingDeletionOf } from "@/lib/account-deletion/pending";
@@ -331,13 +330,15 @@ async function findCached(ctx: IdempotencyContext): Promise<CacheLookup> {
 
   let parsed: unknown = null;
   try {
-    // Rows written before the body was encrypted are plaintext JSON. Those
-    // expire within the 24h replay window, so rather than migrate them, try
-    // ciphertext first and fall back to a direct parse; the fallback becomes
-    // dead within a day of deploy and is safe to remove after that.
+    // Ciphertext first; a row from before encryption is plaintext JSON.
     parsed = JSON.parse(decryptCachedBody(row.responseBody));
   } catch {
-    parsed = null;
+    // Unreadable (its key left the key ring): a refusal still answers as one,
+    // never as a bare `null`, which an app takes for a proxy's page.
+    parsed =
+      row.responseStatus >= 400
+        ? { data: null, error: "This request was refused before" }
+        : null;
   }
 
   annotate({
@@ -350,9 +351,7 @@ async function findCached(ctx: IdempotencyContext): Promise<CacheLookup> {
     kind: "replay",
     response: NextResponse.json(parsed, {
       status: row.responseStatus,
-      headers: {
-        "X-Idempotent-Replay": "true",
-      },
+      headers: { "X-Idempotent-Replay": "true" },
     }),
   };
 }
