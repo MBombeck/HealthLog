@@ -62,6 +62,8 @@ async function setUp(timezone: string) {
       medicationId: med.id,
       unitsTotal: 500,
       unitsRemaining: 500,
+      // A pack covers the doses of the day it was registered and later.
+      createdAt: new Date("2026-01-01T00:00:00Z"),
     },
   });
   return { user, auth, med, box };

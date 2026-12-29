@@ -58,6 +58,8 @@ const EXEMPT: Record<string, string> = {
     "called by intake-bulk/ingest.ts, which calls the seam",
   "lib/medications/ad-hoc-intake.ts":
     "the shared ad-hoc insert; every caller calls the seam",
+  "lib/medications/intake-import-write.ts":
+    "the import job calls it for each chunk and pushes once it is done",
   "lib/medications/intake-import-converge.ts":
     "called by the import job, which calls the seam once the whole file landed",
   "lib/medications/inventory/consumption.ts":

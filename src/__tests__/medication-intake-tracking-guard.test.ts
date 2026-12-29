@@ -85,6 +85,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
   "lib/medications/course-end-placeholders.ts":
     "gives back the open slots one medication's End course took, no rate",
   "lib/medications/intake-bulk/ingest.ts": "writes recorded doses",
+  "lib/medications/intake-import-write.ts":
+    "looks up the deleted doses of an import by their keys; computes no rate",
   "lib/medications/intake-import-converge.ts":
     "the rows on the slots an imported dose names, to write it there, no rate",
   "lib/medications/scheduling/slot-upsert.ts":

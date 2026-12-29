@@ -208,8 +208,8 @@ describe("a dose request is recognised by its key on every way", () => {
     expect([...asking].toSorted()).toEqual([
       "app/api/ingest/medication/route.ts#POST",
       "app/api/medications/intake/route.ts#postStatus",
-      "lib/jobs/medication-intake-import.ts#processNextChunk",
       "lib/medications/intake-bulk/entry.ts#ingestEntry",
+      "lib/medications/intake-import-write.ts#writeImportedIntakes",
       "lib/medications/record-intake/record-intake.ts#recordIntake",
       "lib/telegram-dose-writes.ts#markMedicationSkipped",
       "lib/telegram-dose-writes.ts#markMedicationTaken",
