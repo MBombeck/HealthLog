@@ -18,7 +18,7 @@
  */
 import type { NextRequest } from "next/server";
 
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
@@ -156,7 +156,7 @@ async function prepareServer(
 
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     const kind = await folderKindParam(params);
     if (kind instanceof Response) return kind;
     const refused = await admitFolderCaller(auth, kind);
@@ -241,7 +241,7 @@ export const PUT = apiHandler(
 
 export const DELETE = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     const kind: DocumentFolderKind | Response = await folderKindParam(params);
     if (kind instanceof Response) return kind;
     const refused = await admitFolderCaller(auth, kind, { needsModule: false });
