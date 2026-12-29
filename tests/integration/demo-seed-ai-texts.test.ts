@@ -51,6 +51,10 @@ vi.mock("@/lib/jobs/insight-pregenerate-shared", async (importOriginal) => ({
 let userId: string;
 
 beforeAll(async () => {
+  // The seed bakes texts for the day it runs on, and the readers serve them
+  // on that day only. One held instant for both, so a run that starts just
+  // before midnight in Berlin does not read yesterday's texts.
+  vi.useFakeTimers({ now: new Date(), toFake: ["Date"] });
   const prisma = getPrismaClient();
   await truncateAllTables(prisma);
   cookieJar.clear();
@@ -65,6 +69,7 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
