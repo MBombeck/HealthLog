@@ -7964,6 +7964,34 @@
       "generic": "未成功，请重试。",
       "httpsRequired": "请使用 https:// 地址。在明文 http:// 下，API 密钥会以未加密的方式传输。"
     },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "营养",
+    "sparkyfitnessDescription": "从你的 SparkyFitness 实例同步餐食、营养素和每日饮水。",
+    "sparkyfitnessViewData": "查看营养",
+    "sparkyfitnessUrl": "SparkyFitness 地址",
+    "sparkyfitnessUrlSavedPlaceholder": "已保存。输入新地址以替换",
+    "sparkyfitnessApiKey": "只读 API 密钥",
+    "sparkyfitnessApiKeySavedPlaceholder": "已保存。输入新密钥以替换",
+    "sparkyfitnessPrivateOperatorTitle": "访问私有网络中的 SparkyFitness 需要服务器管理员批准。",
+    "sparkyfitnessPrivateOperatorDescription": "请让服务器管理员批准这个精确的 SparkyFitness 源地址。",
+    "sparkyfitnessConnect": "连接",
+    "sparkyfitnessUpdate": "保存更改",
+    "sparkyfitnessConnected": "已连接 SparkyFitness。即将同步最近 90天的数据。",
+    "sparkyfitnessSync": "立即同步",
+    "sparkyfitnessSyncResult": "{count, plural, other {已同步 #条记录}}",
+    "sparkyfitnessSyncFailed": "同步失败",
+    "sparkyfitnessDisconnect": "断开连接",
+    "sparkyfitnessDisconnectTitle": "断开 SparkyFitness？",
+    "sparkyfitnessDisconnectDescription": "将停止后续同步，已导入的餐食和营养素统计会保留。",
+    "sparkyfitnessErrors": {
+      "invalid": "请输入不含凭据的有效 SparkyFitness 地址。",
+      "privateOrigin": "此 SparkyFitness 实例位于私有网络，需要服务器管理员批准。",
+      "credentials": "SparkyFitness 拒绝了该只读 API 密钥。",
+      "unreachable": "无法连接到 SparkyFitness，请检查地址和实例状态。",
+      "rateLimited": "请求过于频繁，请稍后再试。",
+      "notConnected": "尚未连接 SparkyFitness。",
+      "generic": "无法保存 SparkyFitness 设置。"
+    },
     "passkeyAddedToast": "通行密钥已添加。",
     "passkeyRemovedToast": "通行密钥已移除。",
     "integrationDisconnected": "{provider} 已断开。",
@@ -8084,6 +8112,7 @@
         "strava": "将活动作为训练",
         "nightscout": "连续血糖",
         "dawarich": "地点和路线作为背景",
+        "sparkyfitness": "餐食、营养素和饮水",
         "healthConnectFolder": "来自 WebDAV 或 Nextcloud 的 Health Connect 导出",
         "documentSources": "来自 Paperless-ngx、Papra、Google 云端硬盘或服务器文件夹的文档",
         "telegram": "通过你的机器人发送到 Telegram 聊天",
@@ -13206,7 +13235,8 @@
       "IU": "IU"
     },
     "sources": {
-      "SUPPLEMENT": "补充剂"
+      "SUPPLEMENT": "补充剂",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "宏量营养素",

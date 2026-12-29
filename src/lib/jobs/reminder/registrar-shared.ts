@@ -398,6 +398,7 @@ export const SCHEDULED_AND_SENT_QUEUES: ReadonlySet<string> = new Set([
   "period-narrative-warm",
   "polar-sync",
   "pr-detection",
+  "sparkyfitness-sync",
   "wallet-pass-void-push",
   "whoop-recovery-sync",
   "whoop-sleep-sync",

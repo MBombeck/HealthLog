@@ -174,7 +174,12 @@ export const mealEntrySchema = z
     endedAt: z.string().nullable(),
     name: z.string().nullable(),
     mealType: mealTypeEnum,
-    source: z.enum(["APPLE_HEALTH", "HEALTH_CONNECT", "EXTERNAL"]),
+    source: z.enum([
+      "APPLE_HEALTH",
+      "HEALTH_CONNECT",
+      "EXTERNAL",
+      "SPARKYFITNESS",
+    ]),
     nutrients: z.record(z.string(), mealNutrientAmountSchema),
   })
   .meta({

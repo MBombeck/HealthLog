@@ -7964,6 +7964,34 @@
       "generic": "Не сработало. Попробуйте снова.",
       "httpsRequired": "Используйте адрес https://. Через http:// ключ API передавался бы без шифрования."
     },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "Питание",
+    "sparkyfitnessDescription": "Приёмы пищи, нутриенты и вода за день из вашего сервера SparkyFitness.",
+    "sparkyfitnessViewData": "Открыть питание",
+    "sparkyfitnessUrl": "Адрес SparkyFitness",
+    "sparkyfitnessUrlSavedPlaceholder": "Сохранено. Введите новый адрес для замены",
+    "sparkyfitnessApiKey": "API-ключ только для чтения",
+    "sparkyfitnessApiKeySavedPlaceholder": "Сохранено. Введите новый ключ для замены",
+    "sparkyfitnessPrivateOperatorTitle": "Доступ к приватному SparkyFitness требует одобрения администратора сервера.",
+    "sparkyfitnessPrivateOperatorDescription": "Попросите администратора сервера разрешить именно этот источник SparkyFitness.",
+    "sparkyfitnessConnect": "Подключить",
+    "sparkyfitnessUpdate": "Сохранить изменения",
+    "sparkyfitnessConnected": "SparkyFitness подключён. Последние 90 дней скоро синхронизируются.",
+    "sparkyfitnessSync": "Синхронизировать",
+    "sparkyfitnessSyncResult": "{count, plural, one {Синхронизирована # запись} few {Синхронизированы # записи} many {Синхронизировано # записей} other {Синхронизировано # записи}}",
+    "sparkyfitnessSyncFailed": "Ошибка синхронизации",
+    "sparkyfitnessDisconnect": "Отключить",
+    "sparkyfitnessDisconnectTitle": "Отключить SparkyFitness?",
+    "sparkyfitnessDisconnectDescription": "Будущие синхронизации остановятся. Уже загруженные приёмы пищи и нутриенты останутся.",
+    "sparkyfitnessErrors": {
+      "invalid": "Введите корректный адрес SparkyFitness без учётных данных.",
+      "privateOrigin": "Этот сервер SparkyFitness находится в частной сети и требует одобрения администратора.",
+      "credentials": "SparkyFitness отклонил API-ключ только для чтения.",
+      "unreachable": "Не удалось связаться со SparkyFitness. Проверьте адрес и доступность сервера.",
+      "rateLimited": "Слишком много попыток для SparkyFitness. Подождите немного и попробуйте снова.",
+      "notConnected": "SparkyFitness не подключён.",
+      "generic": "Не удалось сохранить настройки SparkyFitness."
+    },
     "passkeyAddedToast": "Ключ доступа добавлен.",
     "passkeyRemovedToast": "Ключ доступа убран.",
     "integrationDisconnected": "{provider} отключён.",
@@ -8084,6 +8112,7 @@
         "strava": "Активности как тренировки",
         "nightscout": "Непрерывная глюкоза",
         "dawarich": "Места и маршруты для контекста",
+        "sparkyfitness": "Приёмы пищи, нутриенты и вода",
         "healthConnectFolder": "Экспорт Health Connect из WebDAV или Nextcloud",
         "documentSources": "Документы из Paperless-ngx, Papra, Google Диска или папки сервера",
         "telegram": "Чат Telegram через вашего бота",
@@ -13206,7 +13235,8 @@
       "IU": "МЕ"
     },
     "sources": {
-      "SUPPLEMENT": "Добавки"
+      "SUPPLEMENT": "Добавки",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "Макронутриенты",

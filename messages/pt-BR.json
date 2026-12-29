@@ -7964,6 +7964,34 @@
       "generic": "Não deu certo. Tente de novo.",
       "httpsRequired": "Use um endereço https://. Com http://, a chave de API seria enviada sem criptografia."
     },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "Nutrição",
+    "sparkyfitnessDescription": "Refeições, nutrientes e água diária da sua instância do SparkyFitness.",
+    "sparkyfitnessViewData": "Ver nutrição",
+    "sparkyfitnessUrl": "Endereço do SparkyFitness",
+    "sparkyfitnessUrlSavedPlaceholder": "Salvo. Informe um novo endereço para substituir",
+    "sparkyfitnessApiKey": "Chave de API somente leitura",
+    "sparkyfitnessApiKeySavedPlaceholder": "Salva. Informe uma nova chave para substituir",
+    "sparkyfitnessPrivateOperatorTitle": "O acesso privado ao SparkyFitness exige aprovação do operador do servidor.",
+    "sparkyfitnessPrivateOperatorDescription": "Peça ao operador do servidor para aprovar esta origem exata do SparkyFitness.",
+    "sparkyfitnessConnect": "Conectar",
+    "sparkyfitnessUpdate": "Salvar alterações",
+    "sparkyfitnessConnected": "SparkyFitness conectado. Os últimos 90 dias serão sincronizados em breve.",
+    "sparkyfitnessSync": "Sincronizar agora",
+    "sparkyfitnessSyncResult": "{count, plural, one {# registro sincronizado} other {# registros sincronizados}}",
+    "sparkyfitnessSyncFailed": "Falha na sincronização",
+    "sparkyfitnessDisconnect": "Desconectar",
+    "sparkyfitnessDisconnectTitle": "Desconectar SparkyFitness?",
+    "sparkyfitnessDisconnectDescription": "As sincronizações futuras param. Refeições e nutrientes já importados permanecem.",
+    "sparkyfitnessErrors": {
+      "invalid": "Informe um endereço válido do SparkyFitness sem credenciais.",
+      "privateOrigin": "Esta instância do SparkyFitness está em rede privada e precisa da aprovação do operador.",
+      "credentials": "O SparkyFitness recusou a chave de API somente leitura.",
+      "unreachable": "Não foi possível alcançar o SparkyFitness. Verifique o endereço e a instância.",
+      "rateLimited": "Muitas tentativas no SparkyFitness. Aguarde um momento e tente novamente.",
+      "notConnected": "SparkyFitness não está conectado.",
+      "generic": "Não foi possível salvar o SparkyFitness."
+    },
     "passkeyAddedToast": "Chave de acesso adicionada.",
     "passkeyRemovedToast": "Chave de acesso removida.",
     "integrationDisconnected": "{provider} desconectado.",
@@ -8084,6 +8112,7 @@
         "strava": "Atividades como treinos",
         "nightscout": "Glicose contínua",
         "dawarich": "Lugares e rotas como contexto",
+        "sparkyfitness": "Refeições, nutrientes e água",
         "healthConnectFolder": "Exportação do Health Connect do WebDAV ou Nextcloud",
         "documentSources": "Documentos do Paperless-ngx, Papra, Google Drive ou de uma pasta do servidor",
         "telegram": "Um chat do Telegram pelo seu bot",
@@ -13206,7 +13235,8 @@
       "IU": "UI"
     },
     "sources": {
-      "SUPPLEMENT": "Suplementos"
+      "SUPPLEMENT": "Suplementos",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "Macronutrientes",

@@ -141,6 +141,7 @@ async function listWatchedUserIds(): Promise<string[]> {
             { nightscoutUrlEncrypted: { not: null } },
             { dawarichUrlEncrypted: { not: null } },
             { garminApiKeyEncrypted: { not: null } },
+            { sparkyfitnessUrlEncrypted: { not: null } },
             { healthKitLastSyncedAt: { not: null } },
           ],
         },

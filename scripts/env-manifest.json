@@ -347,6 +347,17 @@
       ]
     },
     {
+      "name": "SparkyFitness on a private network",
+      "description": "Operator grant for SparkyFitness instances on the operator's own network, read by the nutrition connector of the Nutrients module. Unset, a SparkyFitness URL that resolves to a private address is refused at connect time with private_origin_not_approved. Optional; a public instance never needs it.",
+      "required": false,
+      "variables": [
+        {
+          "name": "SPARKYFITNESS_PRIVATE_ORIGINS",
+          "purpose": "Comma-separated exact origins (scheme://host[:port], no path, no wildcard, no CIDR), e.g. \"http://sparkyfitness.lan:8080\". Link-local, metadata and unspecified addresses stay refused even when listed; a malformed entry makes the connect form name it."
+        }
+      ]
+    },
+    {
       "name": "Health Connect folder on a private network",
       "description": "Operator grant for WebDAV or Nextcloud servers on the operator's own network, read by the scheduled Health Connect fetch. Unset, a folder address that resolves to a private address is refused with private_origin_not_approved. Optional; a public server never needs it.",
       "required": false,

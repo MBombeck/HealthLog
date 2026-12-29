@@ -7964,6 +7964,34 @@
       "generic": "Dat is niet gelukt. Probeer het opnieuw.",
       "httpsRequired": "Gebruik een https://-adres. Via http:// gaat de API-sleutel onversleuteld over het netwerk."
     },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "Voeding",
+    "sparkyfitnessDescription": "Maaltijden, voedingsstoffen en dagelijks water uit je SparkyFitness-instantie.",
+    "sparkyfitnessViewData": "Voeding bekijken",
+    "sparkyfitnessUrl": "SparkyFitness-adres",
+    "sparkyfitnessUrlSavedPlaceholder": "Opgeslagen. Vul een nieuw adres in om te vervangen",
+    "sparkyfitnessApiKey": "Alleen-lezen API-sleutel",
+    "sparkyfitnessApiKeySavedPlaceholder": "Opgeslagen. Vul een nieuwe sleutel in om te vervangen",
+    "sparkyfitnessPrivateOperatorTitle": "Toegang tot een privé-SparkyFitness vereist goedkeuring van de beheerder.",
+    "sparkyfitnessPrivateOperatorDescription": "Vraag de serverbeheerder om precies deze SparkyFitness-oorsprong toe te staan.",
+    "sparkyfitnessConnect": "Koppelen",
+    "sparkyfitnessUpdate": "Wijzigingen opslaan",
+    "sparkyfitnessConnected": "SparkyFitness gekoppeld. De laatste 90 dagen worden zo gesynchroniseerd.",
+    "sparkyfitnessSync": "Nu synchroniseren",
+    "sparkyfitnessSyncResult": "{count, plural, one {# item gesynchroniseerd} other {# items gesynchroniseerd}}",
+    "sparkyfitnessSyncFailed": "Synchronisatie mislukt",
+    "sparkyfitnessDisconnect": "Ontkoppelen",
+    "sparkyfitnessDisconnectTitle": "SparkyFitness ontkoppelen?",
+    "sparkyfitnessDisconnectDescription": "Toekomstige synchronisaties stoppen. Eerder geïmporteerde maaltijden en voedingsstoffen blijven bewaard.",
+    "sparkyfitnessErrors": {
+      "invalid": "Vul een geldig SparkyFitness-adres in zonder inloggegevens.",
+      "privateOrigin": "Deze SparkyFitness-instantie staat op een privénetwerk en vereist goedkeuring van de beheerder.",
+      "credentials": "SparkyFitness heeft de alleen-lezen API-sleutel geweigerd.",
+      "unreachable": "SparkyFitness is niet bereikbaar. Controleer het adres en de instantie.",
+      "rateLimited": "Te veel pogingen voor SparkyFitness. Wacht even en probeer opnieuw.",
+      "notConnected": "SparkyFitness is niet gekoppeld.",
+      "generic": "Opslaan van SparkyFitness mislukt."
+    },
     "passkeyAddedToast": "Passkey toegevoegd.",
     "passkeyRemovedToast": "Passkey verwijderd.",
     "integrationDisconnected": "{provider} ontkoppeld.",
@@ -8084,6 +8112,7 @@
         "strava": "Activiteiten als trainingen",
         "nightscout": "Continue glucose",
         "dawarich": "Plaatsen en routes als context",
+        "sparkyfitness": "Maaltijden, voedingsstoffen en water",
         "healthConnectFolder": "Health Connect-export uit WebDAV of Nextcloud",
         "documentSources": "Documenten uit Paperless-ngx, Papra, Google Drive of een servermap",
         "telegram": "Een Telegram-chat via je bot",
@@ -13206,7 +13235,8 @@
       "IU": "IE"
     },
     "sources": {
-      "SUPPLEMENT": "Supplementen"
+      "SUPPLEMENT": "Supplementen",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "Macronutriënten",

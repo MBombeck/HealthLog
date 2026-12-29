@@ -669,6 +669,13 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "source-priority.body.invalid_json",
       "source-priority.body.invalid_shape",
     ],
+    sparkyfitness: [
+      "sparkyfitness.credentials_rejected",
+      "sparkyfitness.invalid",
+      "sparkyfitness.not_connected",
+      "sparkyfitness.rate_limited",
+      "sparkyfitness.unreachable",
+    ],
     sleep: ["sleep.rating.future_night", "sleep.rating.too_old"],
     symptoms: [
       "symptoms.batch.invalid",

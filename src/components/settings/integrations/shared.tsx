@@ -35,7 +35,9 @@ export type IntegrationKey =
   | "garmin"
   // The Health Connect export fetched from a WebDAV folder; managed on the
   // import card, shown here read-only.
-  | "health-connect-remote";
+  | "health-connect-remote"
+  // SparkyFitness nutrition and hydration; behind the nutrients module.
+  | "sparkyfitness";
 /**
  * One envelope entry as the cards read it. Since v1.42.4 the cards render
  * `health` alone; the older health-shaped fields (ledger `state`, `lastError`,

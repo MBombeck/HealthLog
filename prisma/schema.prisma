@@ -285,6 +285,17 @@ model User {
   /// @internal: display only; whether the operator list approved the instance at connect time. Egress is re-decided from `DAWARICH_PRIVATE_ORIGINS` on every request, never from this column.
   dawarichAllowPrivateHost Boolean @default(false) @map("dawarich_allow_private_host")
 
+  // SparkyFitness read-only nutrition integration (per-user, encrypted at app
+  // level, behind the `nutrients` module). Base URL and read-only API key are
+  // sealed like the Nightscout pair. A private host needs its exact origin in
+  // `SPARKYFITNESS_PRIVATE_ORIGINS`.
+  /// Sealed SparkyFitness base URL.
+  sparkyfitnessUrlEncrypted    String?   @map("sparkyfitness_url_encrypted")
+  /// Sealed SparkyFitness read-only API key.
+  sparkyfitnessApiKeyEncrypted String?   @map("sparkyfitness_api_key_encrypted")
+  /// When the last complete 90-day SparkyFitness pass succeeded; null triggers the first 90-day backfill.
+  sparkyfitnessLastFullSyncAt  DateTime? @map("sparkyfitness_last_full_sync_at")
+
   // v1.17.0 — Polar OAuth credentials (F4, per-user, encrypted at app level).
   // Mirrors the WHOOP credential columns: the per-app authorized-user cap on
   // Polar AccessLink makes a single shared app unworkable for a multi-operator

@@ -77,6 +77,7 @@ provider's own token endpoint.
 | Garmin (`personal.connectapi.garmin.com` or `.cn`)                  | fixed; the user picks a region | not connected                                                                      |
 | Nightscout                                                          | user, instance URL             | not connected; private hosts only through `NIGHTSCOUT_PRIVATE_ORIGINS`             |
 | Dawarich                                                            | user, instance URL             | not connected; private hosts only through `DAWARICH_PRIVATE_ORIGINS`               |
+| SparkyFitness                                                       | user, instance URL             | not connected; private hosts only through `SPARKYFITNESS_PRIVATE_ORIGINS`          |
 | Health Connect export folder (WebDAV, Nextcloud)                    | user, folder URL               | not configured; private hosts only through `HEALTH_CONNECT_WEBDAV_PRIVATE_ORIGINS` |
 | Paperless-ngx, Papra (document picker)                              | user, base address             | `DOCUMENT_SOURCE_ORIGINS` unset; when set, it is an exact allowlist                |
 | Google Drive folder (`oauth2.googleapis.com`, `www.googleapis.com`) | fixed; the user names a folder | not configured                                                                     |
@@ -142,6 +143,7 @@ destination. Each passes the floor above at save time and again at send time.
 | Webhook URL                            | user                            | `/api/settings/webhook`             |
 | Nightscout URL                         | user                            | `/api/nightscout/connect`           |
 | Dawarich URL                           | user                            | `/api/dawarich/connect`             |
+| SparkyFitness URL                      | user                            | `/api/sparkyfitness/connect`        |
 | Health Connect folder URL              | user                            | `/api/import/health-connect-remote` |
 | Document source base address           | user                            | `/api/documents/sources/[system]`   |
 | Web Push endpoint                      | the user's browser              | `/api/notifications/web-push`       |

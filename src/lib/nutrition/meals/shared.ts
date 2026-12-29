@@ -20,11 +20,12 @@ export function isMealType(value: unknown): value is MealType {
   );
 }
 
-/** Where a meal came from; resolved from the credential, never the body. */
+/** Where a meal came from; resolved from the credential or connector, never the body. */
 export const MEAL_SOURCE = {
   APPLE_HEALTH: "APPLE_HEALTH",
   HEALTH_CONNECT: "HEALTH_CONNECT",
   EXTERNAL: "EXTERNAL",
+  SPARKYFITNESS: "SPARKYFITNESS",
 } as const;
 
 export type MealSource = (typeof MEAL_SOURCE)[keyof typeof MEAL_SOURCE];

@@ -103,6 +103,7 @@ interface AccountRow {
   garminApiKeyEncrypted: string | null;
   nightscoutUrlEncrypted: string | null;
   dawarichUrlEncrypted: string | null;
+  sparkyfitnessUrlEncrypted: string | null;
   onboardingCompletedAt: Date | null;
   timezone: string | null;
 }
@@ -124,6 +125,7 @@ const ACCOUNT_SELECT = {
   garminApiKeyEncrypted: true,
   nightscoutUrlEncrypted: true,
   dawarichUrlEncrypted: true,
+  sparkyfitnessUrlEncrypted: true,
   onboardingCompletedAt: true,
   timezone: true,
 } as const;
@@ -270,6 +272,7 @@ async function personTasks(
       account.garminApiKeyEncrypted !== null ||
       account.nightscoutUrlEncrypted !== null ||
       account.dawarichUrlEncrypted !== null ||
+      account.sparkyfitnessUrlEncrypted !== null ||
       presence.connection;
     tasks.push(task("source", sourceConnected ? "done" : "todo"));
     tasks.push(

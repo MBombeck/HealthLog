@@ -171,6 +171,9 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   // v1.43 — Dawarich connection (URL and API key, like the Nightscout pair).
   { model: "User", field: "dawarichUrlEncrypted", kind: "string" },
   { model: "User", field: "dawarichApiKeyEncrypted", kind: "string" },
+  // SparkyFitness read-only nutrition connection (URL and API key).
+  { model: "User", field: "sparkyfitnessUrlEncrypted", kind: "string" },
+  { model: "User", field: "sparkyfitnessApiKeyEncrypted", kind: "string" },
   // Garmin Personal API key.
   { model: "User", field: "garminApiKeyEncrypted", kind: "string" },
   { model: "User", field: "polarAccessTokenEncrypted", kind: "string" },

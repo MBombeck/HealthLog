@@ -27874,9 +27874,9 @@ paths:
         its login token, and its rows are stored as source APPLE_HEALTH. A bridge (a food tracker, a script) posts with
         a `measurements:write` token, and its rows are stored as source EXTERNAL; the body never chooses the source. A
         bridge may post any past day, and posts 0 to correct a day it got wrong. On the reads, the largest of the
-        day-total sources (EXTERNAL, APPLE_HEALTH, HEALTH_CONNECT) counts for a day, so a tracker that also writes into
-        Apple Health is not counted twice. Units are fixed per code (table below); energy is kcal, and a kJ value is
-        skipped `unit_mismatch`, never converted.
+        day-total sources (EXTERNAL, APPLE_HEALTH, HEALTH_CONNECT, SPARKYFITNESS) counts for a day, so a tracker that
+        also writes into Apple Health is not counted twice. Units are fixed per code (table below); energy is kcal, and
+        a kJ value is skipped `unit_mismatch`, never converted.
 
 
         For the native client: day totals only: compute HKStatisticsCollectionQuery cumulative sums day-anchored in the
@@ -28047,10 +28047,10 @@ paths:
       summary: One nutrient's day-bucketed series (v1.29)
       description: Dense per-day series for one catalog code over the last `days` days (default 30) — one entry per calendar
         day, 0 for a day with no logged data, folded across sources (the largest of the day-total sources APPLE_HEALTH,
-        HEALTH_CONNECT and EXTERNAL, plus MANUAL and SUPPLEMENT on top). Feeds the `/insights/nutrients` charts. Also
-        returns the dietary reference resolved against the caller's profile sex — `null` when the profile has no sex on
-        file (never guessed) or the nutrient has none — and the user's own target for the nutrient, if set. Behind the
-        opt-in `nutrients` module.
+        HEALTH_CONNECT, EXTERNAL and SPARKYFITNESS, plus MANUAL and SUPPLEMENT on top). Feeds the `/insights/nutrients`
+        charts. Also returns the dietary reference resolved against the caller's profile sex — `null` when the profile
+        has no sex on file (never guessed) or the nutrient has none — and the user's own target for the nutrient, if
+        set. Behind the opt-in `nutrients` module.
       parameters:
         - in: query
           name: nutrient
@@ -28993,6 +28993,180 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a7
         "429": *a8
+  /api/sparkyfitness/connect:
+    post:
+      tags:
+        - Integrations
+      summary: Connect (or update) the caller's SparkyFitness instance
+      description: Validates the URL against `SPARKYFITNESS_PRIVATE_ORIGINS` and probes the instance with a single-day
+        food-entries read BEFORE storing anything. On success the URL and read-only API key are encrypted at rest, the
+        `sparkyfitness` ledger is reset to connected, and the first 90-day month-by-month sync is enqueued best-effort.
+        Behind the opt-in `nutrients` module. Body capped at 4 KiB, rate-limited 10 requests / 60 s per user. Auth via
+        cookie or Bearer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SparkyFitnessConnectRequest"
+      responses:
+        "200":
+          description: The instance answered the probe and was stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SparkyFitnessConnectEnvelope"
+        "400":
+          description: Body is not parseable JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401": *a1
+        "403": *a28
+        "413":
+          description: Body exceeds 4 KiB.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "415": *a5
+        "422":
+          description: Validation failed (`sparkyfitness.invalid`), the origin is private and unapproved
+            (`private_origin_not_approved` or `private_origin_not_grantable`), the key was refused
+            (`sparkyfitness.credentials_rejected`), or the instance could not be reached (`sparkyfitness.unreachable`).
+            Nothing was written.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: More than 10 connection attempts in 60 s from this user (`meta.errorCode` = `sparkyfitness.rate_limited`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /api/sparkyfitness/status:
+    get:
+      tags:
+        - Integrations
+      summary: Read the caller's SparkyFitness connection status
+      description: Returns the connect marker, the last completed 90-day pass instant, and the unified connection health.
+        Stored URL and API key are never returned. Behind the opt-in `nutrients` module. Auth via cookie or Bearer.
+      responses:
+        "200":
+          description: Connection status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SparkyFitnessStatusEnvelope"
+        "401": *a1
+        "403": *a28
+        "422": *a7
+        "429": *a8
+  /api/sparkyfitness/test:
+    post:
+      tags:
+        - Integrations
+      summary: Probe the configured SparkyFitness instance
+      description: Reads today's food-entries range through the same client the sync uses to confirm the stored URL and
+        read-only API key still work. Nothing is written and the ledger is untouched. Behind the opt-in `nutrients`
+        module. Rate-limited 5 requests / 60 s per user. Auth via cookie or Bearer.
+      responses:
+        "200":
+          description: The probe reached the instance.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SparkyFitnessTestEnvelope"
+        "401": *a1
+        "403": *a28
+        "422": &a81
+          description: No usable connection for this provider — nothing stored, or the stored grant could no longer be resolved
+            into an access token. `meta.errorCode` = `not_configured`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429": &a76
+          description: More than 5 requests in 60 s from this user. `meta.errorCode` = `rate_limited_self` — this is the local
+            limiter, distinct from a `rate_limited` 502 which is the provider's.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "502":
+          description: "The probe did not complete. `meta.errorCode` names the class: `credentials_rejected` (401/403),
+            `rate_limited` (429 from SparkyFitness), `upstream_error` (5xx), `timeout` (no answer within 5 s),
+            `url_not_public` (unapproved private host), `connection_failed` (everything else)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /api/sparkyfitness/sync:
+    post:
+      tags:
+        - Integrations
+      summary: Trigger an on-demand SparkyFitness sync
+      description: "Runs the SparkyFitness nutrition and water sync: 90 days month by month on the first run or once per 24
+        hours, and the last 14 days otherwise. Meals write through the shared meal writer and day totals plus water
+        write through the shared day-total writer under source `SPARKYFITNESS`. Behind the opt-in `nutrients` module. No
+        body. Rate-limited 5 requests / 60 s per user."
+      responses:
+        "200":
+          description: Sync run complete.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SparkyFitnessSyncEnvelope"
+        "401": *a1
+        "403": *a28
+        "409":
+          description: SparkyFitness is not connected (`meta.errorCode` = `sparkyfitness.not_connected`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          description: The configured SparkyFitness origin is private and not approved in `SPARKYFITNESS_PRIVATE_ORIGINS`
+            (`private_origin_not_approved` or `private_origin_not_grantable`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429": *a76
+        "502":
+          description: The sync failed upstream. The classified failure is recorded on the `sparkyfitness` ledger and nothing was
+            deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /api/sparkyfitness/disconnect:
+    post:
+      tags:
+        - Integrations
+      summary: Disconnect the caller's SparkyFitness instance
+      description: Clears the stored URL, API key and full-sync timestamp, and parks the `sparkyfitness` ledger at
+        `disconnected`. Meals and nutrient day totals already imported stay in the record. Behind the opt-in `nutrients`
+        module. No body. Rate-limited 20 requests / 60 s per user. Auth via cookie or Bearer.
+      responses:
+        "200":
+          description: The connection was cleared.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SparkyFitnessDisconnectEnvelope"
+        "401": *a1
+        "403": *a28
+        "404":
+          description: No SparkyFitness connection to clear (`meta.errorCode` = `sparkyfitness.not_connected`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a7
+        "429": *a8
   /api/whoop/credentials:
     get:
       tags:
@@ -29197,7 +29371,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/WithingsCredentialsUpdateEnvelope"
-        "400": &a76
+        "400": &a77
           description: Body is not parseable JSON.
           content:
             application/json:
@@ -29205,19 +29379,19 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
         "403": *a12
-        "413": &a77
+        "413": &a78
           description: Body exceeds 64 KiB.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "415": &a78
+        "415": &a79
           description: Content-Type is not `application/json`.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "422": &a79
+        "422": &a80
           description: "`clientId` and `clientSecret` are both required and each must be 1–200 characters. The envelope carries a
             single fixed message, not per-field issues."
           content:
@@ -29408,12 +29582,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GoogleHealthCredentialsUpdateEnvelope"
-        "400": *a76
+        "400": *a77
         "401": *a1
         "403": *a12
-        "413": *a77
-        "415": *a78
-        "422": *a79
+        "413": *a78
+        "415": *a79
+        "422": *a80
         "429": *a8
     delete:
       tags:
@@ -29579,12 +29753,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OuraCredentialsUpdateEnvelope"
-        "400": *a76
+        "400": *a77
         "401": *a1
         "403": *a12
-        "413": *a77
-        "415": *a78
-        "422": *a79
+        "413": *a78
+        "415": *a79
+        "422": *a80
         "429": *a8
     delete:
       tags:
@@ -29664,20 +29838,8 @@ paths:
                 $ref: "#/components/schemas/OuraTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": &a80
-          description: No usable connection for this provider — nothing stored, or the stored grant could no longer be resolved
-            into an access token. `meta.errorCode` = `not_configured`.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-        "429": &a81
-          description: More than 5 requests in 60 s from this user. `meta.errorCode` = `rate_limited_self` — this is the local
-            limiter, distinct from a `rate_limited` 502 which is the provider's.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a81
+        "429": *a76
         "502": &a82
           description: "The probe did not complete. `meta.errorCode` names the class: `credentials_rejected` (the provider
             answered 401/403 — the stored grant is gone), `rate_limited` (the PROVIDER answered 429, which is not this
@@ -29724,12 +29886,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PolarCredentialsUpdateEnvelope"
-        "400": *a76
+        "400": *a77
         "401": *a1
         "403": *a12
-        "413": *a77
-        "415": *a78
-        "422": *a79
+        "413": *a78
+        "415": *a79
+        "422": *a80
         "429": *a8
     delete:
       tags:
@@ -29809,8 +29971,8 @@ paths:
                 $ref: "#/components/schemas/PolarTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": *a80
-        "429": *a81
+        "422": *a81
+        "429": *a76
         "502": *a82
   /api/strava/credentials:
     get:
@@ -29848,12 +30010,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StravaCredentialsUpdateEnvelope"
-        "400": *a76
+        "400": *a77
         "401": *a1
         "403": *a12
-        "413": *a77
-        "415": *a78
-        "422": *a79
+        "413": *a78
+        "415": *a79
+        "422": *a80
         "429": *a8
     delete:
       tags:
@@ -29935,8 +30097,8 @@ paths:
                 $ref: "#/components/schemas/StravaTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": *a80
-        "429": *a81
+        "422": *a81
+        "429": *a76
         "502": *a82
   /api/integrations/overview:
     get:
@@ -29964,12 +30126,12 @@ paths:
       tags:
         - Integrations
       summary: Read every integration's status in one call
-      description: "The consolidated envelope behind the integrations settings surface: all ten providers, always, in a fixed
-        order, each with the ledger core, the server-resolved liveness verdict and its own extras. Prefer this over a
-        round-trip per provider. Pure read. Auth via cookie or Bearer."
+      description: "The consolidated envelope behind the integrations settings surface: all eleven providers, always, in a
+        fixed order, each with the ledger core, the server-resolved liveness verdict and its own extras. Prefer this
+        over a round-trip per provider. Pure read. Auth via cookie or Bearer."
       responses:
         "200":
-          description: All ten provider entries plus the alert threshold.
+          description: All eleven provider entries plus the alert threshold.
           content:
             application/json:
               schema:
@@ -30036,7 +30198,7 @@ paths:
         "401": *a1
         "403": *a12
         "422": *a7
-        "429": *a81
+        "429": *a76
   /api/integrations/google-health/test:
     post:
       tags:
@@ -30070,8 +30232,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "422": *a80
-        "429": *a81
+        "422": *a81
+        "429": *a76
         "502": *a82
   /api/integrations/whoop/resume:
     post:
@@ -30090,7 +30252,7 @@ paths:
         "401": *a1
         "403": *a12
         "422": *a7
-        "429": *a81
+        "429": *a76
   /api/integrations/whoop/test:
     post:
       tags:
@@ -30108,8 +30270,8 @@ paths:
                 $ref: "#/components/schemas/WhoopIntegrationTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": *a80
-        "429": *a81
+        "422": *a81
+        "429": *a76
         "502": *a82
   /api/integrations/withings/resume:
     post:
@@ -30129,7 +30291,7 @@ paths:
         "401": *a1
         "403": *a12
         "422": *a7
-        "429": *a81
+        "429": *a76
   /api/integrations/withings/test:
     post:
       tags:
@@ -30148,8 +30310,8 @@ paths:
                 $ref: "#/components/schemas/WithingsIntegrationTestEnvelope"
         "401": *a1
         "403": *a12
-        "422": *a80
-        "429": *a81
+        "422": *a81
+        "429": *a76
         "502":
           description: "The probe did not complete. The shared codes apply (`credentials_rejected`, `rate_limited`,
             `upstream_error`, `timeout`, `connection_failed`) and this path adds one of its own:
@@ -50396,6 +50558,25 @@ components:
       description: The validity picked when the key was created (30, 90, 180 or 365 days; null forgets the estimate) and,
         optionally, the day it was created in Garmin Connect. Without `createdOn` the validity counts from the day the
         key was connected.
+    SparkyFitnessConnectRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          format: uri
+        apiKey:
+          type: string
+          minLength: 1
+          maxLength: 512
+      required:
+        - url
+        - apiKey
+      additionalProperties: false
+      description: Instance base URL (`http` or `https`, up to 2048 chars, without credentials, query or fragment) and
+        read-only `X-API-Key` (1–512 chars). Both are trimmed and stored encrypted at rest. A private host requires its
+        exact origin in `SPARKYFITNESS_PRIVATE_ORIGINS`.
     WhoopCredentialsRequest:
       type: object
       properties:
@@ -53936,7 +54117,9 @@ components:
                 sharing.renounce.already_ended, sharing.renounce.not_found, sharing.revoke.already_ended,
                 sharing.revoke.not_found, sharing.session.changed, sharing.switch.invalid,
                 sharing.switch.wrong_transport; source-priority — source-priority.body.invalid_json,
-                source-priority.body.invalid_shape; sleep — sleep.rating.future_night, sleep.rating.too_old; symptoms —
+                source-priority.body.invalid_shape; sparkyfitness — sparkyfitness.credentials_rejected,
+                sparkyfitness.invalid, sparkyfitness.not_connected, sparkyfitness.rate_limited,
+                sparkyfitness.unreachable; sleep — sleep.rating.future_night, sleep.rating.too_old; symptoms —
                 symptoms.batch.invalid, symptoms.batch.too_large, symptoms.definition.limitReached,
                 symptoms.definition.notFound, symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid;
                 telegram — telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
@@ -111257,16 +111440,19 @@ components:
           type: number
         EXTERNAL:
           type: number
+        SPARKYFITNESS:
+          type: number
         MANUAL:
           type: number
         SUPPLEMENT:
           type: number
       additionalProperties: false
       description: "The amount split by the sources that counted: synced from Apple Health, imported from Health Connect,
-        posted by a bridge token (EXTERNAL), entered by hand, and counted from taken supplement doses. APPLE_HEALTH,
-        HEALTH_CONNECT and EXTERNAL each report the whole day, usually the same meals, so only the largest of them
-        counts and the others are absent here; MANUAL and SUPPLEMENT add on top. The values sum to the day's total. A
-        source that did not count is absent. Decode unknown keys leniently."
+        posted by a bridge token (EXTERNAL), pulled from SparkyFitness (SPARKYFITNESS), entered by hand, and counted
+        from taken supplement doses. APPLE_HEALTH, HEALTH_CONNECT, EXTERNAL and SPARKYFITNESS each report the whole day,
+        usually the same meals, so only the largest of them counts and the others are absent here; MANUAL and SUPPLEMENT
+        add on top. The values sum to the day's total. A source that did not count is absent. Decode unknown keys
+        leniently."
     NutrientPeriodSummary:
       type: object
       properties:
@@ -111943,6 +112129,7 @@ components:
             - APPLE_HEALTH
             - HEALTH_CONNECT
             - EXTERNAL
+            - SPARKYFITNESS
         nutrients:
           type: object
           propertyNames:
@@ -113509,6 +113696,150 @@ components:
         - data
         - error
       additionalProperties: false
+    SparkyFitnessConnectEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            connected:
+              type: boolean
+              const: true
+          required:
+            - connected
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SparkyFitnessStatusEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SparkyFitnessStatusResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SparkyFitnessStatusResponse:
+      type: object
+      properties:
+        connected:
+          type: boolean
+          description: A URL and API key are stored.
+        configured:
+          type: boolean
+          description: A URL and API key are stored.
+        lastFullSyncAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: When the last complete 90-day SparkyFitness pass succeeded; null before the first full pass.
+        health:
+          anyOf:
+            - $ref: "#/components/schemas/ConnectionHealth"
+            - type: "null"
+          description: The unified connection state. Null when not connected or when none resolved.
+      required:
+        - connected
+        - configured
+        - lastFullSyncAt
+        - health
+      additionalProperties: false
+      description: SparkyFitness connection status. The stored URL and API key are never returned.
+    SparkyFitnessTestEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SparkyFitnessTestResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SparkyFitnessTestResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          const: true
+        latencyMs:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Round-trip time of the single-day food-entries probe, in milliseconds.
+      required:
+        - ok
+        - latencyMs
+      additionalProperties: false
+      description: A live probe that reached the configured SparkyFitness instance and validated a single-day food-entries
+        payload. Only ever returned on success.
+    SparkyFitnessSyncEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ProviderSyncOutcome"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SparkyFitnessDisconnectEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            disconnected:
+              type: boolean
+              const: true
+          required:
+            - disconnected
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
     WhoopCredentialsStatusEnvelope:
       type: object
       properties:
@@ -114702,6 +115033,7 @@ components:
             - strava
             - nightscout
             - dawarich
+            - sparkyfitness
             - health-connect-remote
             - document-sources
             - telegram
@@ -114832,10 +115164,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/IntegrationStatusEntry"
-          description: "All ten providers, always, in the fixed order withings, whoop, google-health, polar, oura, strava,
-            nightscout, dawarich, garmin, health-connect-remote. A provider the user has never touched still appears,
-            with `connected: false` and the ledger state `unknown` — absence from this list never means anything,
-            because nothing is ever absent from it."
+          description: "All eleven providers, always, in the fixed order withings, whoop, google-health, polar, oura, strava,
+            nightscout, dawarich, garmin, health-connect-remote, sparkyfitness. A provider the user has never touched
+            still appears, with `connected: false` and the ledger state `unknown` — absence from this list never means
+            anything, because nothing is ever absent from it."
       required:
         - threshold
         - fitbitRemovalNotice
@@ -114861,6 +115193,7 @@ components:
             - dawarich
             - garmin
             - health-connect-remote
+            - sparkyfitness
           description: "Which provider this entry describes. `health-connect-remote` is the scheduled Health Connect export
             fetched from a WebDAV or Nextcloud folder (`/api/import/health-connect-remote`): `configured` when a folder
             is set up, `connected` when it is also switched on. A refused user name or app password reads as

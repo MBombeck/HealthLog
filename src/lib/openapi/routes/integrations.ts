@@ -54,6 +54,7 @@ import { polarCredentialsSchema } from "@/lib/validations/polar";
 import { stravaCredentialsSchema } from "@/lib/validations/strava";
 import { whoopCredentialsSchema } from "@/lib/validations/whoop";
 import { nightscoutConnectSchema } from "@/lib/validations/nightscout";
+import { sparkyfitnessConnectSchema } from "@/lib/validations/sparkyfitness";
 import {
   garminConnectSchema,
   garminKeyExpirySchema,
@@ -63,6 +64,7 @@ import {
   dataEnvelope,
   errorEnvelope,
   measurementTypeEnum,
+  moduleDisabledResponse,
   stdResponses,
 } from "./shared";
 import { MAX_SYNC_EXCLUSIONS } from "@/lib/sync-exclusions/filter";
@@ -649,6 +651,49 @@ const nightscoutTestResponse = z
     id: "NightscoutTestResponse",
     description:
       "A live probe that reached the configured instance and read one SGV entry. Only ever returned on success — a failed probe is an error status, never `ok: false`.",
+  });
+
+const sparkyfitnessConnectRequest = sparkyfitnessConnectSchema.meta({
+  id: "SparkyFitnessConnectRequest",
+  description:
+    "Instance base URL (`http` or `https`, up to 2048 chars, without credentials, query or fragment) and read-only `X-API-Key` (1–512 chars). Both are trimmed and stored encrypted at rest. A private host requires its exact origin in `SPARKYFITNESS_PRIVATE_ORIGINS`.",
+});
+
+const sparkyfitnessStatusResponse = z
+  .object({
+    connected: z.boolean().describe("A URL and API key are stored."),
+    configured: z.boolean().describe("A URL and API key are stored."),
+    lastFullSyncAt: isoDateTime()
+      .nullable()
+      .describe(
+        "When the last complete 90-day SparkyFitness pass succeeded; null before the first full pass.",
+      ),
+    health: connectionHealth
+      .nullable()
+      .describe(
+        "The unified connection state. Null when not connected or when none resolved.",
+      ),
+  })
+  .meta({
+    id: "SparkyFitnessStatusResponse",
+    description:
+      "SparkyFitness connection status. The stored URL and API key are never returned.",
+  });
+
+const sparkyfitnessTestResponse = z
+  .object({
+    ok: z.literal(true),
+    latencyMs: z
+      .number()
+      .int()
+      .describe(
+        "Round-trip time of the single-day food-entries probe, in milliseconds.",
+      ),
+  })
+  .meta({
+    id: "SparkyFitnessTestResponse",
+    description:
+      "A live probe that reached the configured SparkyFitness instance and validated a single-day food-entries payload. Only ever returned on success.",
   });
 
 // ── Garmin Personal API ──────────────────────────────────────
@@ -1312,6 +1357,7 @@ const integrationEnvelopeEntry = z
         "dawarich",
         "garmin",
         "health-connect-remote",
+        "sparkyfitness",
       ])
       .describe(
         "Which provider this entry describes. `health-connect-remote` is the scheduled Health Connect export fetched from a WebDAV or Nextcloud folder (`/api/import/health-connect-remote`): `configured` when a folder is set up, `connected` when it is also switched on. A refused user name or app password reads as `reauth_required`; the fix is a new password on that route, not an OAuth reconnect.",
@@ -1431,7 +1477,7 @@ const integrationStatusEnvelope = z
     integrations: z
       .array(integrationEnvelopeEntry)
       .describe(
-        "All ten providers, always, in the fixed order withings, whoop, google-health, polar, oura, strava, nightscout, dawarich, garmin, health-connect-remote. A provider the user has never touched still appears, with `connected: false` and the ledger state `unknown` — absence from this list never means anything, because nothing is ever absent from it.",
+        "All eleven providers, always, in the fixed order withings, whoop, google-health, polar, oura, strava, nightscout, dawarich, garmin, health-connect-remote, sparkyfitness. A provider the user has never touched still appears, with `connected: false` and the ledger state `unknown` — absence from this list never means anything, because nothing is ever absent from it.",
       ),
   })
   .meta({
@@ -2070,6 +2116,173 @@ export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "404": {
           description:
             "No Nightscout connection to clear. Note that this is NOT an idempotent no-op: a second disconnect answers 404 rather than 200.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/sparkyfitness/connect": {
+    post: {
+      tags: ["Integrations"],
+      summary: "Connect (or update) the caller's SparkyFitness instance",
+      description:
+        "Validates the URL against `SPARKYFITNESS_PRIVATE_ORIGINS` and probes the instance with a single-day food-entries read BEFORE storing anything. On success the URL and read-only API key are encrypted at rest, the `sparkyfitness` ledger is reset to connected, and the first 90-day month-by-month sync is enqueued best-effort. Behind the opt-in `nutrients` module. Body capped at 4 KiB, rate-limited 10 requests / 60 s per user. Auth via cookie or Bearer.",
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": { schema: sparkyfitnessConnectRequest },
+        },
+      },
+      responses: {
+        "200": {
+          description: "The instance answered the probe and was stored.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.object({ connected: z.literal(true) }),
+                "SparkyFitnessConnectEnvelope",
+              ),
+            },
+          },
+        },
+        ...moduleDisabledResponse,
+        "400": {
+          description: "Body is not parseable JSON.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "413": {
+          description: "Body exceeds 4 KiB.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        "422": {
+          description:
+            "Validation failed (`sparkyfitness.invalid`), the origin is private and unapproved (`private_origin_not_approved` or `private_origin_not_grantable`), the key was refused (`sparkyfitness.credentials_rejected`), or the instance could not be reached (`sparkyfitness.unreachable`). Nothing was written.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "429": {
+          description:
+            "More than 10 connection attempts in 60 s from this user (`meta.errorCode` = `sparkyfitness.rate_limited`).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
+    },
+  },
+  "/api/sparkyfitness/status": {
+    get: {
+      tags: ["Integrations"],
+      summary: "Read the caller's SparkyFitness connection status",
+      description:
+        "Returns the connect marker, the last completed 90-day pass instant, and the unified connection health. Stored URL and API key are never returned. Behind the opt-in `nutrients` module. Auth via cookie or Bearer.",
+      responses: {
+        "200": {
+          description: "Connection status.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                sparkyfitnessStatusResponse,
+                "SparkyFitnessStatusEnvelope",
+              ),
+            },
+          },
+        },
+        ...moduleDisabledResponse,
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/sparkyfitness/test": {
+    post: {
+      tags: ["Integrations"],
+      summary: "Probe the configured SparkyFitness instance",
+      description:
+        "Reads today's food-entries range through the same client the sync uses to confirm the stored URL and read-only API key still work. Nothing is written and the ledger is untouched. Behind the opt-in `nutrients` module. Rate-limited 5 requests / 60 s per user. Auth via cookie or Bearer.",
+      responses: {
+        "200": {
+          description: "The probe reached the instance.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                sparkyfitnessTestResponse,
+                "SparkyFitnessTestEnvelope",
+              ),
+            },
+          },
+        },
+        ...moduleDisabledResponse,
+        "502": {
+          description:
+            "The probe did not complete. `meta.errorCode` names the class: `credentials_rejected` (401/403), `rate_limited` (429 from SparkyFitness), `upstream_error` (5xx), `timeout` (no answer within 5 s), `url_not_public` (unapproved private host), `connection_failed` (everything else).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        ...probeNotConfigured422,
+        ...selfRateLimited429,
+      },
+    },
+  },
+  "/api/sparkyfitness/sync": {
+    post: {
+      tags: ["Integrations"],
+      summary: "Trigger an on-demand SparkyFitness sync",
+      description:
+        "Runs the SparkyFitness nutrition and water sync: 90 days month by month on the first run or once per 24 hours, and the last 14 days otherwise. Meals write through the shared meal writer and day totals plus water write through the shared day-total writer under source `SPARKYFITNESS`. Behind the opt-in `nutrients` module. No body. Rate-limited 5 requests / 60 s per user.",
+      responses: {
+        "200": {
+          description: "Sync run complete.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                providerSyncOutcome,
+                "SparkyFitnessSyncEnvelope",
+              ),
+            },
+          },
+        },
+        ...moduleDisabledResponse,
+        "409": {
+          description:
+            "SparkyFitness is not connected (`meta.errorCode` = `sparkyfitness.not_connected`).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "502": {
+          description:
+            "The sync failed upstream. The classified failure is recorded on the `sparkyfitness` ledger and nothing was deleted.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        "422": {
+          description:
+            "The configured SparkyFitness origin is private and not approved in `SPARKYFITNESS_PRIVATE_ORIGINS` (`private_origin_not_approved` or `private_origin_not_grantable`).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...selfRateLimited429,
+      },
+    },
+  },
+  "/api/sparkyfitness/disconnect": {
+    post: {
+      tags: ["Integrations"],
+      summary: "Disconnect the caller's SparkyFitness instance",
+      description:
+        "Clears the stored URL, API key and full-sync timestamp, and parks the `sparkyfitness` ledger at `disconnected`. Meals and nutrient day totals already imported stay in the record. Behind the opt-in `nutrients` module. No body. Rate-limited 20 requests / 60 s per user. Auth via cookie or Bearer.",
+      responses: {
+        "200": {
+          description: "The connection was cleared.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.object({ disconnected: z.literal(true) }),
+                "SparkyFitnessDisconnectEnvelope",
+              ),
+            },
+          },
+        },
+        ...moduleDisabledResponse,
+        "404": {
+          description:
+            "No SparkyFitness connection to clear (`meta.errorCode` = `sparkyfitness.not_connected`).",
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
@@ -3048,10 +3261,10 @@ export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Integrations"],
       summary: "Read every integration's status in one call",
       description:
-        "The consolidated envelope behind the integrations settings surface: all ten providers, always, in a fixed order, each with the ledger core, the server-resolved liveness verdict and its own extras. Prefer this over a round-trip per provider. Pure read. Auth via cookie or Bearer.",
+        "The consolidated envelope behind the integrations settings surface: all eleven providers, always, in a fixed order, each with the ledger core, the server-resolved liveness verdict and its own extras. Prefer this over a round-trip per provider. Pure read. Auth via cookie or Bearer.",
       responses: {
         "200": {
-          description: "All ten provider entries plus the alert threshold.",
+          description: "All eleven provider entries plus the alert threshold.",
           content: {
             "application/json": {
               schema: dataEnvelope(

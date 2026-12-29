@@ -7964,6 +7964,34 @@
       "generic": "Das hat nicht geklappt. Versuche es erneut.",
       "httpsRequired": "Verwende eine https://-Adresse. Über http:// ginge der API-Schlüssel unverschlüsselt durchs Netz."
     },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "Ernährung",
+    "sparkyfitnessDescription": "Mahlzeiten, Nährstoffe und tägliches Wasser aus deiner SparkyFitness-Instanz.",
+    "sparkyfitnessViewData": "Ernährung ansehen",
+    "sparkyfitnessUrl": "SparkyFitness-Adresse",
+    "sparkyfitnessUrlSavedPlaceholder": "Gespeichert. Neue Adresse eingeben zum Ersetzen",
+    "sparkyfitnessApiKey": "API-Schlüssel (nur Lesen)",
+    "sparkyfitnessApiKeySavedPlaceholder": "Gespeichert. Neuen Schlüssel eingeben zum Ersetzen",
+    "sparkyfitnessPrivateOperatorTitle": "Für ein privates SparkyFitness ist eine Freigabe der Serveradministration nötig.",
+    "sparkyfitnessPrivateOperatorDescription": "Bitte die Serveradministration, genau diesen SparkyFitness-Ursprung freizugeben.",
+    "sparkyfitnessConnect": "Verbinden",
+    "sparkyfitnessUpdate": "Änderungen speichern",
+    "sparkyfitnessConnected": "SparkyFitness verbunden. Die letzten 90 Tage werden gleich synchronisiert.",
+    "sparkyfitnessSync": "Jetzt synchronisieren",
+    "sparkyfitnessSyncResult": "{count, plural, one {# Eintrag} other {# Einträge}} synchronisiert",
+    "sparkyfitnessSyncFailed": "Synchronisierung fehlgeschlagen",
+    "sparkyfitnessDisconnect": "Trennen",
+    "sparkyfitnessDisconnectTitle": "SparkyFitness trennen?",
+    "sparkyfitnessDisconnectDescription": "Künftige Synchronisierungen stoppen. Bereits importierte Mahlzeiten und Nährstoffe bleiben erhalten.",
+    "sparkyfitnessErrors": {
+      "invalid": "Gib eine gültige SparkyFitness-Adresse ohne Zugangsdaten ein.",
+      "privateOrigin": "Diese SparkyFitness-Instanz liegt in einem privaten Netz. Bitte die Serveradministration um Freigabe.",
+      "credentials": "SparkyFitness hat den API-Schlüssel abgelehnt.",
+      "unreachable": "SparkyFitness ist nicht erreichbar. Prüfe Adresse und Instanz.",
+      "rateLimited": "Zu viele Versuche. Warte kurz und versuche es erneut.",
+      "notConnected": "SparkyFitness ist nicht verbunden.",
+      "generic": "Speichern fehlgeschlagen. Versuche es erneut."
+    },
     "passkeyAddedToast": "Passkey hinzugefügt.",
     "passkeyRemovedToast": "Passkey entfernt.",
     "integrationDisconnected": "{provider} getrennt.",
@@ -8084,6 +8112,7 @@
         "strava": "Aktivitäten als Trainings",
         "nightscout": "Kontinuierliche Glukose",
         "dawarich": "Orte und Wege für den Kontext",
+        "sparkyfitness": "Mahlzeiten, Nährstoffe und Wasser",
         "healthConnectFolder": "Health-Connect-Export aus WebDAV oder Nextcloud",
         "documentSources": "Dokumente aus Paperless-ngx, Papra, Google Drive oder einem Server-Ordner",
         "telegram": "Ein Telegram-Chat über deinen Bot",
@@ -13206,7 +13235,8 @@
       "IU": "IE"
     },
     "sources": {
-      "SUPPLEMENT": "Präparate"
+      "SUPPLEMENT": "Präparate",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "Makronährstoffe",

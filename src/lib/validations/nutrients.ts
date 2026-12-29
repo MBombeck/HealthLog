@@ -232,13 +232,14 @@ export const nutrientBySourceSchema = z
     APPLE_HEALTH: z.number().optional(),
     HEALTH_CONNECT: z.number().optional(),
     EXTERNAL: z.number().optional(),
+    SPARKYFITNESS: z.number().optional(),
     MANUAL: z.number().optional(),
     SUPPLEMENT: z.number().optional(),
   })
   .meta({
     id: "NutrientAmountBySource",
     description:
-      "The amount split by the sources that counted: synced from Apple Health, imported from Health Connect, posted by a bridge token (EXTERNAL), entered by hand, and counted from taken supplement doses. APPLE_HEALTH, HEALTH_CONNECT and EXTERNAL each report the whole day, usually the same meals, so only the largest of them counts and the others are absent here; MANUAL and SUPPLEMENT add on top. The values sum to the day's total. A source that did not count is absent. Decode unknown keys leniently.",
+      "The amount split by the sources that counted: synced from Apple Health, imported from Health Connect, posted by a bridge token (EXTERNAL), pulled from SparkyFitness (SPARKYFITNESS), entered by hand, and counted from taken supplement doses. APPLE_HEALTH, HEALTH_CONNECT, EXTERNAL and SPARKYFITNESS each report the whole day, usually the same meals, so only the largest of them counts and the others are absent here; MANUAL and SUPPLEMENT add on top. The values sum to the day's total. A source that did not count is absent. Decode unknown keys leniently.",
   });
 
 export const nutrientOverviewSchema = z

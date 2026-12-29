@@ -295,7 +295,11 @@ describe("scheduled Health Connect fetch", () => {
         };
       };
       const list = body.data.integrations;
-      expect(list.at(-1)?.integration).toBe("health-connect-remote");
+      // New providers go to the end, so the earlier ones keep their place.
+      expect(list.slice(-2).map((e) => e.integration)).toEqual([
+        "health-connect-remote",
+        "sparkyfitness",
+      ]);
       return list.find((e) => e.integration === "health-connect-remote")!;
     };
     const ledger = () =>
