@@ -263,6 +263,8 @@ export async function planWorkoutWrites(
           samples,
           route,
           figures: null,
+          // Apple's zones never belong to a hand-entered workout.
+          zones: null,
         });
       }
       if (!changes && !attaches) {
