@@ -21,6 +21,7 @@ export type ExternalMeasurementWrite = Omit<
   | "syncVersion"
   | "deletedAt"
   | "appleHealthDeletedAt"
+  | "replacedByDirectAt"
   | "externalId"
   | "measuredAt"
 > & {

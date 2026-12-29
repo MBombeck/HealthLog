@@ -37,6 +37,7 @@ function entry(
   externalId: string,
   parts: Partial<Pick<PreparedWorkout, "route" | "samples">> & {
     metadata?: Prisma.InputJsonObject;
+    heartRateZones?: Prisma.InputJsonObject;
   } = {},
 ): PreparedWorkout {
   return {
@@ -50,6 +51,7 @@ function entry(
       source: "APPLE_HEALTH",
       externalId,
       ...(parts.metadata ? { metadata: parts.metadata } : {}),
+      ...(parts.heartRateZones ? { heartRateZones: parts.heartRateZones } : {}),
     },
     route: parts.route ?? null,
     samples: parts.samples ?? null,
@@ -60,7 +62,12 @@ function entry(
 
 function stored(
   externalId: string,
-  has: { route?: boolean; samples?: boolean; metadata?: unknown } = {},
+  has: {
+    route?: boolean;
+    samples?: boolean;
+    metadata?: unknown;
+    zones?: unknown;
+  } = {},
 ) {
   return {
     id: `w-${externalId}`,
@@ -81,6 +88,7 @@ function stored(
     elevationM: null,
     pauseDurationSec: null,
     metadata: has.metadata ?? null,
+    heartRateZones: has.zones ?? null,
   };
 }
 
@@ -108,6 +116,7 @@ describe("planWorkoutWrites: track enrichment", () => {
         samples: null,
         route: ROUTE,
         figures: null,
+        zones: null,
       },
     ]);
     expect(p.toInsert).toEqual([]);
@@ -138,6 +147,7 @@ describe("planWorkoutWrites: track enrichment", () => {
         samples: SAMPLES,
         route: ROUTE,
         figures: null,
+        zones: null,
       },
     ]);
   });
@@ -157,6 +167,7 @@ describe("planWorkoutWrites: track enrichment", () => {
         samples: null,
         route: ROUTE,
         figures: null,
+        zones: null,
       },
       {
         index: 1,
@@ -164,6 +175,7 @@ describe("planWorkoutWrites: track enrichment", () => {
         samples: SAMPLES,
         route: null,
         figures: null,
+        zones: null,
       },
     ]);
   });
@@ -187,6 +199,7 @@ describe("planWorkoutWrites: track enrichment", () => {
         samples: SAMPLES,
         route: null,
         figures: null,
+        zones: null,
       },
     ]);
     expect(results[1]).toEqual({ index: 1, status: "duplicate" });
@@ -198,6 +211,34 @@ describe("planWorkoutWrites: track enrichment", () => {
       select: Record<string, unknown>;
     };
     expect(args.select.route).toEqual({ select: { workoutId: true } });
+  });
+});
+
+describe("planWorkoutWrites: Apple's zones", () => {
+  const ZONES = {
+    source: "user",
+    zones: [1, 2, 3].map((zone) => ({ zone, seconds: 60 })),
+  };
+
+  it("hands them to a stored workout that has none, and to no other", async () => {
+    const { plan: p, results } = await plan(
+      [stored("a"), stored("b", { zones: ZONES })],
+      [
+        entry(0, "a", { heartRateZones: ZONES }),
+        entry(1, "b", { heartRateZones: { ...ZONES, source: "app" } }),
+      ],
+    );
+    expect(p.toEnrich).toEqual([
+      {
+        index: 0,
+        workoutId: "w-a",
+        samples: null,
+        route: null,
+        figures: null,
+        zones: ZONES,
+      },
+    ]);
+    expect(results[1]).toEqual({ index: 1, status: "duplicate" });
   });
 });
 
@@ -219,6 +260,7 @@ describe("planWorkoutWrites: performance figures (#1343)", () => {
         samples: null,
         route: null,
         figures: { recoveryTimeMin: 900 },
+        zones: null,
       },
     ]);
   });

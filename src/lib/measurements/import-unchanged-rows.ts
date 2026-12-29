@@ -14,6 +14,7 @@ import type {
   PrismaClient,
   SleepStage,
 } from "@/generated/prisma/client";
+import { keptAppleHealthOrigin } from "@/lib/measurements/reading-origin";
 import { revivalColumns } from "@/lib/sync/tombstone-repost";
 
 export interface ImportUpdateRow {
@@ -26,15 +27,25 @@ export interface ImportUpdateRow {
   deviceType: string | null;
 }
 
-/** `type::externalId` of every row whose update would change nothing. */
-export async function storedUnchangedKeys(
+/**
+ * What the account holds at the chunk's ids, by `type::externalId`:
+ * `unchanged` names every row whose update would change nothing, `origins`
+ * the stored origin of every other, which its update keeps
+ * (`keptAppleHealthOrigin`).
+ */
+export async function readStoredImportRows(
   db: Pick<PrismaClient, "measurement">,
   userId: string,
   chunk: readonly ImportUpdateRow[],
   /** Rows the chunk already settled (inserted, or failed to insert). */
   settled: (row: ImportUpdateRow, index: number) => boolean = () => false,
-): Promise<Set<string>> {
-  const out = new Set<string>();
+): Promise<{
+  unchanged: Set<string>;
+  origins: Map<string, string | null>;
+}> {
+  const unchanged = new Set<string>();
+  const origins = new Map<string, string | null>();
+  const out = { unchanged, origins };
   const rows = chunk.filter((row, index) => !settled(row, index));
   if (rows.length === 0) return out;
   const counts = new Map<string, number>();
@@ -45,12 +56,11 @@ export async function storedUnchangedKeys(
   const single = rows.filter(
     (row) => counts.get(`${row.type}::${row.externalId}`) === 1,
   );
-  if (single.length === 0) return out;
   const stored = await db.measurement.findMany({
     where: {
       userId,
       source: "APPLE_HEALTH",
-      externalId: { in: single.map((row) => row.externalId) },
+      externalId: { in: [...new Set(rows.map((row) => row.externalId))] },
     },
     select: {
       type: true,
@@ -66,6 +76,7 @@ export async function storedUnchangedKeys(
   const byKey = new Map<string, (typeof stored)[number]>(
     stored.map((row) => [`${row.type}::${row.externalId}`, row]),
   );
+  for (const [key, row] of byKey) origins.set(key, row.externalSourceVersion);
   for (const row of single) {
     const key = `${row.type}::${row.externalId}`;
     const was = byKey.get(key);
@@ -76,11 +87,14 @@ export async function storedUnchangedKeys(
       was.value === row.value &&
       was.measuredAt.getTime() === row.measuredAt.getTime() &&
       (was.externalSourceVersion ?? null) ===
-        (row.externalSourceVersion ?? null) &&
+        keptAppleHealthOrigin(
+          was.externalSourceVersion,
+          row.externalSourceVersion,
+        ) &&
       (was.sleepStage ?? null) === (row.sleepStage ?? null) &&
       (was.deviceType ?? null) === (row.deviceType ?? null)
     ) {
-      out.add(key);
+      unchanged.add(key);
     }
   }
   return out;
@@ -107,7 +121,7 @@ export async function adoptNaturalKeyTwin(
         measuredAt: row.measuredAt,
         sleepStage: row.sleepStage ?? null,
       },
-      select: { id: true },
+      select: { id: true, externalSourceVersion: true },
     });
     if (!twin) return "natural_key_unresolved";
     await db.measurement.update({
@@ -116,7 +130,10 @@ export async function adoptNaturalKeyTwin(
         value: row.value,
         unit: row.unit,
         externalId: row.externalId,
-        externalSourceVersion: row.externalSourceVersion,
+        externalSourceVersion: keptAppleHealthOrigin(
+          twin.externalSourceVersion,
+          row.externalSourceVersion,
+        ),
         deviceType: row.deviceType,
         // An import of the person's own export (`personDeletionHolds`).
         ...revivalColumns("file-import"),

@@ -40,6 +40,7 @@ import {
   type WhoopMeasurementUpsert,
 } from "./sync-core";
 import { prisma } from "@/lib/db";
+import { takeBackReadings } from "@/lib/measurements/relayed-copies";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { getEvent } from "@/lib/logging/context";
@@ -83,11 +84,8 @@ async function sweepNapNightScores(
       select: { id: true, type: true, measuredAt: true },
     });
     if (stale.length === 0) return;
-    await prisma.measurement.updateMany({
-      where: { id: { in: stale.map((r) => r.id) }, deletedAt: null },
-      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
-    });
-    await afterMeasurementMutation(userId, stale, {
+    const { touched } = await takeBackReadings(userId, "WHOOP", stale);
+    await afterMeasurementMutation(userId, touched, {
       source: "sync",
       label: "whoop.nap-scores",
     });

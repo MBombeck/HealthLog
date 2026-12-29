@@ -7,8 +7,8 @@
  * The emitted set is read from the write path's source: `reason:` literals in
  * the batch, its cycle-detail and height writes, and the sink, the `skipped`
  * lists of the record mapper, the sleep stage skips, the meal write's reasons
- * and the folded-window, sync-exclusion, day-total and left-out-part
- * constants.
+ * and the folded-window, same-reading, sync-exclusion, day-total and
+ * left-out-part constants.
  */
 import { describe, expect, it } from "vitest";
 import { readSource } from "@/__tests__/helpers/source-files";
@@ -17,6 +17,7 @@ import { MEAL_SKIP_REASONS } from "@/lib/validations/nutrition-meals";
 import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
 import { LOWER_THAN_STORED_REASON } from "@/lib/measurements/day-total-replaces";
 import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
+import { SAME_READING_REASON } from "@/lib/measurements/same-reading";
 import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 import { HC_SESSION_PARTS } from "@/lib/validations/health-connect-workout-detail";
 import { INVALID_PART_REASONS } from "@/lib/workouts/omit-invalid-parts";
@@ -64,6 +65,7 @@ function emittedReasons(): Set<string> {
     ...all(stageType, /"([a-z_]+)"/g),
     ...MEAL_SKIP_REASONS,
     FOLDED_WINDOW_REASON,
+    SAME_READING_REASON,
     SYNC_EXCLUDED_REASON,
     ...HC_SESSION_PARTS.map((part) => INVALID_PART_REASONS[part]),
     LOWER_THAN_STORED_REASON,

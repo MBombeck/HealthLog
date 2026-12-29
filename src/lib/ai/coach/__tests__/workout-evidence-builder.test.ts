@@ -122,6 +122,68 @@ describe("workout evidence builder", () => {
     expect(onSkipped).not.toHaveBeenCalled();
   });
 
+  it("keeps the bounds of Apple's zones with the pulse or the age behind them", async () => {
+    const zones = [
+      { zone: 1, highBpm: 136.8, seconds: 310 },
+      { zone: 2, lowBpm: 136.8, highBpm: 158.4, seconds: 820 },
+      { zone: 3, lowBpm: 158.4, seconds: 120 },
+    ];
+    const evidenceWithout = async (tokens: string[]) => {
+      const buildEvidence = vi.fn((input: WorkoutEvidenceInput) => ({
+        ...input,
+      }));
+      await createWorkoutEvidenceBuilder({
+        findWorkout: vi.fn(async () => ({
+          sportType: "running",
+          source: "APPLE_HEALTH",
+          startedAt: new Date("2026-07-01T06:00:00Z"),
+          endedAt: new Date("2026-07-01T06:40:00Z"),
+          durationSec: 2400,
+          totalEnergyKcal: null,
+          totalDistanceM: null,
+          avgHeartRate: null,
+          maxHeartRate: null,
+          minHeartRate: null,
+          stepCount: null,
+          elevationM: null,
+          pauseDurationSec: null,
+          metadata: null,
+          heartRateZones: { source: "system", zones },
+          samples: null,
+        })),
+        findProfile: vi.fn(async () => null),
+        readHrEvidence: vi.fn(async () => ({
+          hrSeries: null,
+          hrMax: null,
+          exclusions: modelExclusionsFor(tokens),
+        })),
+        computeZones: vi.fn(() => null),
+        ageInYears: vi.fn(() => null),
+        parseWhoopZoneDurations: vi.fn(() => null),
+        buildSportContext: vi.fn(async () => null),
+        buildEvidence,
+        onSkipped: vi.fn(),
+      })("u1", "w1");
+      return buildEvidence.mock.calls[0]![0].zones!.zones;
+    };
+    expect((await evidenceWithout(["steps"]))[1]).toEqual({
+      zone: 2,
+      lowBpm: 136.8,
+      highBpm: 158.4,
+      seconds: 820,
+    });
+    for (const token of ["pulse", "anthropometrics"]) {
+      expect(await evidenceWithout([token])).toEqual(
+        zones.map(({ zone, seconds }) => ({
+          zone,
+          lowBpm: null,
+          highBpm: null,
+          seconds,
+        })),
+      );
+    }
+  });
+
   it("fails open through the injected skip observer", async () => {
     const onSkipped = vi.fn();
     const buildWorkoutEvidenceSection = createWorkoutEvidenceBuilder({

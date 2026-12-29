@@ -89,6 +89,11 @@ const WRITERS: Record<string, Disposition> = {
     kind: "upstream",
     validatedIn: "lib/measurements/batch-ingest/prepare.ts",
   },
+  // The kept copy of a direct reading: an entry of the same batch.
+  "lib/measurements/batch-ingest/direct-twins.ts": {
+    kind: "upstream",
+    validatedIn: "lib/measurements/batch-ingest/prepare.ts",
+  },
   "lib/mcp/writes.ts": { kind: "validator" },
   "lib/sleep/rating.ts": { kind: "validator" },
   "lib/measurements/create-from-telegram.ts": { kind: "validator" },

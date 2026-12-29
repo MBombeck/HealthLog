@@ -200,6 +200,8 @@ export async function purgeCompactionTombstones(
     const page: ScannedRow[] = await prisma.measurement.findMany({
       where: {
         deletedAt: { not: null },
+        // The copy of a direct integration's reading was never folded.
+        replacedByDirectAt: null,
         source: "APPLE_HEALTH",
         type: { in: [...FOLDED_TYPES] },
         NOT: { externalId: { startsWith: "stats:" } },
@@ -295,6 +297,7 @@ export async function purgeCompactionTombstones(
             deletedAt: { not: null },
             // A sample the person deleted is never a compaction leftover.
             deletedByPersonAt: null,
+            replacedByDirectAt: null,
             source: "APPLE_HEALTH",
           },
         });

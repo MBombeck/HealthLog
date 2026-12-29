@@ -81,6 +81,7 @@ export async function writeWorkoutPlan(
     seriesLanded,
     routesLanded,
     figuresLanded,
+    zonesLanded,
     overwritten,
   } = landed;
   outcome.insertedIdByIndex = insertedIdByIndex;
@@ -112,7 +113,8 @@ export async function writeWorkoutPlan(
     if (
       seriesLanded.has(e.workoutId) ||
       routesLanded.has(e.workoutId) ||
-      figuresLanded.has(e.workoutId)
+      figuresLanded.has(e.workoutId) ||
+      zonesLanded.has(e.workoutId)
     ) {
       attached.add(e.index);
     }
@@ -154,6 +156,8 @@ interface Landed {
   routesLanded: Set<string>;
   /** Workout ids whose performance figures this request actually merged. */
   figuresLanded: Set<string>;
+  /** Workout ids whose Apple zones this request actually wrote. */
+  zonesLanded: Set<string>;
   /** Batch indices whose manual edit this request actually wrote. */
   overwritten: Set<number>;
   foldedExportIndices: Set<number>;
@@ -165,6 +169,7 @@ function nothingLanded(): Landed {
     seriesLanded: new Set(),
     routesLanded: new Set(),
     figuresLanded: new Set(),
+    zonesLanded: new Set(),
     overwritten: new Set(),
     foldedExportIndices: new Set(),
   };
@@ -210,6 +215,7 @@ async function writeTogether(
     await insertChildren(tx, plan, insertedIdByIndex, now);
     await fillClimbFromAttachedRoutes(tx, userId, toEnrich, routesLanded);
     await mergePerformanceFigures(tx, userId, toEnrich, now.figuresLanded);
+    await attachZones(tx, userId, toEnrich, now.zonesLanded);
     await foldExportCopiesIntoInserted(
       tx,
       userId,
@@ -225,6 +231,7 @@ async function writeTogether(
   for (const id of now.seriesLanded) landed.seriesLanded.add(id);
   for (const id of routesLanded) landed.routesLanded.add(id);
   for (const id of now.figuresLanded) landed.figuresLanded.add(id);
+  for (const id of now.zonesLanded) landed.zonesLanded.add(id);
   for (const index of now.overwritten) landed.overwritten.add(index);
   for (const i of now.foldedExportIndices) landed.foldedExportIndices.add(i);
   return true;
@@ -514,5 +521,29 @@ async function mergePerformanceFigures(
              "updated_at" = ${new Date()}
        WHERE "id" = ${e.workoutId} AND "user_id" = ${userId}`;
     if (merged > 0) figuresLanded.add(e.workoutId);
+  }
+}
+
+/**
+ * Hand a stored workout Apple's own zones. Only while it has none, checked in
+ * the write itself: the first zones stand, as the first series and track do.
+ */
+async function attachZones(
+  tx: Tx,
+  userId: string,
+  toEnrich: WritePlan["toEnrich"],
+  zonesLanded: Set<string>,
+): Promise<void> {
+  for (const e of toEnrich) {
+    if (!e.zones) continue;
+    const written = await tx.workout.updateMany({
+      where: {
+        id: e.workoutId,
+        userId,
+        heartRateZones: { equals: Prisma.DbNull },
+      },
+      data: { heartRateZones: e.zones },
+    });
+    if (written.count > 0) zonesLanded.add(e.workoutId);
   }
 }

@@ -389,7 +389,11 @@ export function isJsonContentType(value: string | null | undefined): boolean {
  */
 export async function safeJson<T = unknown>(
   request: Request,
-  opts?: { maxBytes?: number },
+  opts?: {
+    maxBytes?: number;
+    /** The `errorCode` a 413 carries, on a route that publishes one. */
+    tooLargeErrorCode?: string;
+  },
 ): Promise<{ data: T; error?: never } | { data?: never; error: Response }> {
   if (!isJsonContentType(request.headers.get("content-type"))) {
     return { error: apiError("Content-Type must be application/json", 415) };
@@ -403,7 +407,13 @@ export async function safeJson<T = unknown>(
     }
     if (read.tooLarge) {
       return {
-        error: apiError(`Request body exceeds ${opts.maxBytes} bytes`, 413),
+        error: apiError(
+          `Request body exceeds ${opts.maxBytes} bytes`,
+          413,
+          opts.tooLargeErrorCode
+            ? { errorCode: opts.tooLargeErrorCode }
+            : undefined,
+        ),
       };
     }
     try {

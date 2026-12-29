@@ -21,7 +21,11 @@
  * plausibility gate would refuse. A concurrent writer is no different from
  * one that ran a moment later: its write lands after this no-op either way.
  */
-import type { PrismaClient } from "@/generated/prisma/client";
+import type {
+  GlucoseContext,
+  PrismaClient,
+  RecordingMethod,
+} from "@/generated/prisma/client";
 import { deletedInHealthLog } from "@/lib/sync/tombstone-repost";
 
 /** `type::source::externalId`, the external identity of a row. */
@@ -37,13 +41,22 @@ export function externalKeyOf(
  * A stored row at a sample id. `deleted`: it is a tombstone. `refused`: it
  * was deleted in HealthLog, so a re-post of its sample is refused; a row the
  * phone reported deleted in Apple Health is `deleted` but not `refused`, and
- * its re-post writes it again (`tombstone-repost.ts`).
+ * its re-post writes it again (`tombstone-repost.ts`). `replaced`: it is the
+ * kept copy of a direct integration's reading. The rest is what a
+ * re-sent sample may complete (`batch-ingest/complete-duplicates.ts`).
  */
 export interface StoredSampleIdentity {
   measuredAt: Date;
   sleepStage: unknown;
   deleted: boolean;
   refused: boolean;
+  replaced: boolean;
+  id: string;
+  externalSourceVersion: string | null;
+  recordingMethod: RecordingMethod | null;
+  glucoseContext: GlucoseContext | null;
+  syncVersion: number;
+  ingestTokenId: string | null;
 }
 
 /** Stored rows (live or tombstoned) at the batch's sample ids. */
@@ -64,6 +77,13 @@ export async function readStoredSampleIdentities(
       sleepStage: true,
       deletedAt: true,
       appleHealthDeletedAt: true,
+      replacedByDirectAt: true,
+      id: true,
+      externalSourceVersion: true,
+      recordingMethod: true,
+      glucoseContext: true,
+      syncVersion: true,
+      ingestTokenId: true,
     },
   });
   for (const row of rows) {
@@ -72,6 +92,13 @@ export async function readStoredSampleIdentities(
       sleepStage: row.sleepStage,
       deleted: row.deletedAt !== null,
       refused: deletedInHealthLog(row),
+      replaced: row.replacedByDirectAt !== null,
+      id: row.id,
+      externalSourceVersion: row.externalSourceVersion,
+      recordingMethod: row.recordingMethod,
+      glucoseContext: row.glucoseContext,
+      syncVersion: row.syncVersion,
+      ingestTokenId: row.ingestTokenId,
     });
   }
   return out;

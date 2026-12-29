@@ -66,6 +66,8 @@ export async function stampSyncCheckpoint(args: {
   results: EntryResult[];
   failedCount: number;
   unchangedStatsRows: Set<PreparedEntry>;
+  /** Samples new to the server whose reading an integration had delivered. */
+  keptCopies: ReadonlySet<PreparedEntry>;
   hourLanded: HourBucketWrite[];
   hourChanged: Set<HourBucketWrite>;
   /** The caller's `X-Device-Id`, or null when it sent none. */
@@ -79,6 +81,7 @@ export async function stampSyncCheckpoint(args: {
     results,
     failedCount,
     unchangedStatsRows,
+    keptCopies,
     hourLanded,
     hourChanged,
   } = args;
@@ -126,14 +129,16 @@ export async function stampSyncCheckpoint(args: {
       syncTrigger === "background" || syncTrigger === "push";
     // Per-type arrivals for the Apple Health card (#1173), Apple Health rows
     // and hours only, under the checkpoint's conditions. Since #1259 only a
-    // new or changed one brings something (`brought`).
+    // new or changed one brings something (`brought`). A sample the server
+    // holds from the direct integration is new the first time it comes.
     const arrivals = tallyHealthKitArrivals([
       ...prepared.flatMap((p) => {
         const status = results[p.index]?.status;
         if (p.row.source !== "APPLE_HEALTH" || !status) return [];
         if (status === "skipped" || status === "failed") return [];
         const unchanged = unchangedStatsRows.has(p);
-        const brought = status !== "duplicate" && !unchanged;
+        const brought =
+          keptCopies.has(p) || (status !== "duplicate" && !unchanged);
         return [{ type: p.row.type as MeasurementType, brought }];
       }),
       ...hourLanded.map((w) => ({ type: w.type, brought: hourChanged.has(w) })),

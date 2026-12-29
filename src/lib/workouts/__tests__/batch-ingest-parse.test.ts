@@ -50,6 +50,26 @@ describe("parseWorkoutBatch", () => {
     expect(result.data.workouts[0]?.samples).toBeUndefined();
   });
 
+  it("drops malformed zones alone and keeps their workout", () => {
+    const zones = [1, 2, 3].map((zone) => ({ zone, seconds: 60 }));
+    const result = parseWorkoutBatch({
+      workouts: [
+        entry({ heartRateZones: { source: "user", zones: [] }, stepCount: 9 }),
+        entry({ heartRateZones: { source: "user", zones } }),
+        entry({ samples: [], heartRateZones: { source: "nobody", zones } }),
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect([...result.omittedParts]).toEqual([
+      [0, ["heartRateZones"]],
+      [2, ["samples", "heartRateZones"]],
+    ]);
+    expect(result.data.workouts[0]).toMatchObject({ stepCount: 9 });
+    expect(result.data.workouts[0]?.heartRateZones).toBeUndefined();
+    expect(result.data.workouts[1]?.heartRateZones?.zones).toEqual(zones);
+  });
+
   it("keeps failing the whole batch when any other field is wrong", () => {
     const result = parseWorkoutBatch({
       workouts: [
@@ -104,6 +124,7 @@ describe("parseWorkoutBatch", () => {
       samples: "invalid_samples",
       route: "invalid_route",
       totals: "invalid_totals",
+      heartRateZones: "invalid_heart_rate_zones",
     });
     expect(omittedAnswer(undefined)).toEqual({});
     expect(omittedAnswer([])).toEqual({});

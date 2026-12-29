@@ -31,12 +31,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/db";
+import { takeBackReadings } from "@/lib/measurements/relayed-copies";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/api-response";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { enqueueWhenBossReady } from "@/lib/jobs/boss-ready";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
-import type { MeasurementType, Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { WHOOP_RECOVERY_FIELD_TAGS } from "./map";
 import {
   WHOOP_RECOVERY_SYNC_QUEUE,
@@ -221,7 +222,6 @@ export async function processWhoopNotification(
     // Soft-delete every row derived from the deleted resource for this user.
     // See `deletedResourceExternalIdFilter` for why the match is per resource.
     if (resourceId) {
-      const now = new Date();
       const externalId = deletedResourceExternalIdFilter(resource, resourceId);
       // Collect the affected `(type, measuredAt)` pairs BEFORE the
       // soft-delete — the rollup tail below needs to know which
@@ -234,29 +234,22 @@ export async function processWhoopNotification(
           externalId,
           deletedAt: null,
         },
-        select: { type: true, measuredAt: true },
+        select: { id: true, type: true, measuredAt: true },
       });
-      await prisma.measurement.updateMany({
-        where: {
-          userId: connection.userId,
-          source: "WHOOP",
-          externalId,
-          deletedAt: null,
-        },
-        data: { deletedAt: now, syncVersion: { increment: 1 } },
-      });
+      // What the phone had sent of the same readings stands again.
+      const { touched } = await takeBackReadings(
+        connection.userId,
+        "WHOOP",
+        affected,
+      );
       // Recompute the dirtied rollup buckets + drop the affected status
       // insights — without this the aggregates keep counting the
       // tombstoned rows forever (ghost-aggregate class). Best-effort
       // inside the helper; never fails the 200 to WHOOP.
-      await afterMeasurementMutation(
-        connection.userId,
-        affected.map((row) => ({
-          type: row.type as MeasurementType,
-          measuredAt: row.measuredAt,
-        })),
-        { source: "sync", label: "whoop.webhook" },
-      );
+      await afterMeasurementMutation(connection.userId, touched, {
+        source: "sync",
+        label: "whoop.webhook",
+      });
       if (resource === "workout") {
         // The Workout model carries no soft-delete column, so a deleted
         // WHOOP workout is removed outright (keyed by the canonical

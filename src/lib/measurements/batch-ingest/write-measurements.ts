@@ -29,6 +29,7 @@ import {
   readStoredStatsRows,
   sampleIsStoredDuplicate,
   statsWriteUnchanged,
+  type StoredSampleIdentity,
 } from "@/lib/measurements/batch-stored-rows";
 import { lockMeasurementUser } from "@/lib/export/restore-lock";
 import { type MeasurementReconciliationVerdict } from "@/lib/measurements/reconcile-contract";
@@ -39,6 +40,7 @@ import {
   findFoldedWindowDuplicates,
 } from "@/lib/measurements/folded-window";
 import { annotate } from "@/lib/logging/context";
+import { logCaught } from "@/lib/logging/signal";
 import { UNWRITABLE_REASON, type WriteFailureKind } from "@/lib/prisma-errors";
 import type {
   MeasurementSource,
@@ -52,7 +54,17 @@ import {
   type EntryResult,
   type PreparedEntry,
 } from "./entries";
+import { completeDuplicates } from "./complete-duplicates";
+import { desiredFor } from "./desired-row";
+import {
+  keepReplacedCopies,
+  readDirectTwins,
+  retireNamedCopies,
+  type DirectTwin,
+  type ReplacedCopy,
+} from "./direct-twins";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
+import { SAME_READING_REASON } from "@/lib/measurements/same-reading";
 
 /**
  * Rows per set-based insert statement. 500 entries fit two statements; each
@@ -97,40 +109,8 @@ interface StoredState {
   existingByExternalKey: Awaited<ReturnType<typeof readStoredSampleIdentities>>;
   storedStats: Awaited<ReturnType<typeof readStoredStatsRows>>;
   foldedPrepared: Set<PreparedEntry>;
-}
-
-/** The reconciler's input for one prepared row. */
-function desiredFor(userId: string, p: PreparedEntry) {
-  const statsRow = isStatsExternalId(p.row.externalId as string);
-  return {
-    userId,
-    type: p.row.type as MeasurementType,
-    value: p.row.value as number,
-    valueMin: p.row.valueMin as number | null,
-    valueMax: p.row.valueMax as number | null,
-    unit: p.row.unit as string,
-    source: p.row.source as Prisma.MeasurementUncheckedCreateInput["source"],
-    measuredAt: p.row.measuredAt as Date,
-    externalId: p.row.externalId as string,
-    externalSourceVersion: p.row.externalSourceVersion as string | null,
-    glucoseContext: p.row
-      .glucoseContext as Prisma.MeasurementUncheckedCreateInput["glucoseContext"],
-    sleepStage: p.row
-      .sleepStage as Prisma.MeasurementUncheckedCreateInput["sleepStage"],
-    rhythmClassification: p.row
-      .rhythmClassification as Prisma.MeasurementUncheckedCreateInput["rhythmClassification"],
-    deviceType: p.row.deviceType as string | null,
-    timeZone: p.row.timeZone as string | null,
-    aggregationProvenance: statsRow ? ("HEALTHKIT_STATISTICS" as const) : null,
-    ...(statsRow
-      ? { statsComputedAt: (p.row.statsComputedAt as Date | null) ?? null }
-      : {}),
-    // Only a bridge row names its token (#1272); a phone row leaves the
-    // column as it is.
-    ...(p.row.ingestTokenId
-      ? { ingestTokenId: p.row.ingestTokenId as string }
-      : {}),
-  };
+  /** Samples whose reading a direct integration already delivered. */
+  directTwins: Map<PreparedEntry, DirectTwin>;
 }
 
 /**
@@ -267,6 +247,11 @@ async function readStoredState(
     existingByExternalKey,
     storedStats,
     foldedPrepared,
+    directTwins: await readDirectTwins(userId, prepared, (p) =>
+      existingByExternalKey.get(
+        externalKeyOf(p.row.type, p.row.source, p.row.externalId),
+      ),
+    ),
   };
 }
 
@@ -292,8 +277,12 @@ export class MeasurementBatchWriter {
    * see how often the standalone-pair mirror collapses.
    */
   crossSourceMergedCount = 0;
+  /** Copies of direct readings seen for the first time: they did arrive. */
+  readonly keptCopies = new Set<PreparedEntry>();
   /** Subset of `duplicateCount` refused by the `folded_window` guard. */
   foldedWindowCount = 0;
+  /** Stored glucose readings this batch gave their meal context. */
+  contextsFilled = 0;
   /** Only rows the reconciler actually inserted drive arrival side effects. */
   readonly insertedPrepared: PreparedEntry[] = [];
   readonly writtenIdentities: Array<{
@@ -308,6 +297,7 @@ export class MeasurementBatchWriter {
    */
   private readonly inBatchCandidates: MergeCandidate[] = [];
   private readonly pendingInserts: PreparedEntry[] = [];
+  private readonly pendingCopies: ReplacedCopy[] = [];
   /** Rows for the set reconciler, settled once after every other verdict. */
   private readonly pendingReconciles: PreparedEntry[] = [];
   private stored!: StoredState;
@@ -353,8 +343,24 @@ export class MeasurementBatchWriter {
     for (const p of prepared) {
       this.writeRow(p, lastStatsIndexByKey);
     }
+    await this.flushPendingCopies();
     await this.flushPendingInserts();
     await this.flushPendingReconciles();
+    ({ contextsFilled: this.contextsFilled } = await completeDuplicates(
+      prisma,
+      this.userId,
+      prepared,
+      this.results,
+      this.stored.existingByExternalKey,
+    ));
+    this.writtenIdentities.push(
+      ...(await retireNamedCopies(
+        this.userId,
+        this.stored.directTwins,
+        (p) => this.storedSample(p),
+        this.results,
+      )),
+    );
   }
 
   private writeRow(
@@ -401,6 +407,29 @@ export class MeasurementBatchWriter {
       return;
     }
 
+    // Before the stored sample is looked at: a copy the provider's reading
+    // replaced (`relayed-copies.ts`) is stored as a tombstone.
+    const twin = this.stored.directTwins.get(p);
+    if (twin && !this.holdsLiveSample(p)) {
+      if (twin.deleted) {
+        this.results[p.index] = {
+          index: p.index,
+          ...DELETED_IN_HEALTHLOG_ENTRY,
+        };
+        return;
+      }
+      this.results[p.index] = {
+        index: p.index,
+        status: "duplicate",
+        reason: SAME_READING_REASON,
+      };
+      this.duplicateCount++;
+      if (!this.stored.foldedPrepared.has(p)) {
+        this.pendingCopies.push({ p, twin, stored: this.storedSample(p) });
+      }
+      return;
+    }
+
     // Both verdicts below are the reconciler's `duplicate`, reached without
     // its transaction; like every duplicate they fall through to the
     // in-batch merge candidates.
@@ -442,6 +471,16 @@ export class MeasurementBatchWriter {
     );
   }
 
+  private storedSample(p: PreparedEntry): StoredSampleIdentity | undefined {
+    return this.stored.existingByExternalKey.get(
+      externalKeyOf(p.row.type, p.row.source, p.row.externalId),
+    );
+  }
+
+  private holdsLiveSample(p: PreparedEntry): boolean {
+    return this.storedSample(p)?.deleted === false;
+  }
+
   private hasSameReadingSibling(p: PreparedEntry): boolean {
     const incoming = {
       type: p.row.type as MeasurementType,
@@ -460,9 +499,7 @@ export class MeasurementBatchWriter {
   }
 
   private isExactStoredDuplicate(p: PreparedEntry): boolean {
-    const stored = this.stored.existingByExternalKey.get(
-      externalKeyOf(p.row.type, p.row.source, p.row.externalId),
-    );
+    const stored = this.storedSample(p);
     return (
       sampleIsStoredDuplicate(stored, p.row) &&
       // A sample the phone reported deleted in Apple Health and now posts
@@ -478,11 +515,7 @@ export class MeasurementBatchWriter {
 
   /** The prefiltered duplicate's stored row was deleted in HealthLog. */
   private isStoredTombstone(p: PreparedEntry): boolean {
-    return (
-      this.stored.existingByExternalKey.get(
-        externalKeyOf(p.row.type, p.row.source, p.row.externalId),
-      )?.refused === true
-    );
+    return this.storedSample(p)?.refused === true;
   }
 
   private isStaleStatsRow(p: PreparedEntry): boolean {
@@ -614,6 +647,26 @@ export class MeasurementBatchWriter {
         return;
     }
     if (candidate) this.pushMergeCandidate(p);
+  }
+
+  /** Keep the copies of direct readings (`keepReplacedCopies`). */
+  private async flushPendingCopies(): Promise<void> {
+    const copies = this.pendingCopies.splice(0, this.pendingCopies.length);
+    try {
+      const { kept, alone } = await keepReplacedCopies(this.userId, copies);
+      for (const p of kept) this.keptCopies.add(p);
+      for (const p of alone) {
+        this.duplicateCount--;
+        this.pendingReconciles.push(p);
+      }
+    } catch (err) {
+      // Not kept, so not settled: the phone sends them again.
+      logCaught("measurement.batch.keep_copies_failed", err);
+      for (const { p } of copies) {
+        this.duplicateCount--;
+        this.applyVerdict(p, { status: "failed" }, false);
+      }
+    }
   }
 
   // Every row that needs the reconciler, settled by the set reconciler in

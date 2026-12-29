@@ -50,13 +50,14 @@
  * that carries a `route` attaches that track when the workout has none and
  * the account keeps tracks. The workout row itself stays first-write-wins:
  * a series writes nothing on it, an attached track fills only an empty
- * `elevationM` with its climb (as an insert would). A workout that already
- * holds a series or a track keeps it, so the client's history sweep is
- * repeatable as often as it likes. See
+ * `elevationM` with its climb (as an insert would). Apple's own zones
+ * (`heartRateZones`) fill the workout's empty column the same way. A workout
+ * that already holds a series, a track or zones keeps them, so the client's
+ * history sweep is repeatable as often as it likes. See
  * `src/lib/workouts/batch-ingest/plan.ts`.
  *
- * A `samples` array or a `route` that fails validation is left out of its
- * workout, which is stored and settled as usual; the entry names it in
+ * `samples`, a `route` or `heartRateZones` that fail validation are left out of
+ * their workout, which is stored and settled as usual; the entry names it in
  * `omitted` and `reason`, and the part can be sent again.
  *
  * A workout the database refuses is `skipped` with `unwritable`. An iPhone app
@@ -88,6 +89,7 @@ import {
 import { answerFor, batchCaller } from "@/lib/http/final-reasons";
 import { withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
+import { decodeGzipBody } from "@/lib/ingest/gzip-body";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { MAX_WORKOUTS_PER_BATCH } from "@/lib/validations/workout";
 import { parseWorkoutBatch } from "@/lib/workouts/batch-ingest-parse";
@@ -208,9 +210,21 @@ async function postBatch(request: NextRequest): Promise<Response> {
   // cost. Reuses the same 5 MB ceiling — a typical iOS batch sits under
   // it; an extreme GPS-heavy backlog that exceeds it falls back to
   // smaller batches client-side.
-  const { data: rawBody, error: jsonError } = await safeJson<unknown>(request, {
-    maxBytes: MAX_BODY_BYTES,
-  });
+  // `Content-Encoding: gzip` (feature `measurements.batch-gzip`) is
+  // decompressed first, and the ceiling holds for what it inflates to.
+  const decoded = await decodeGzipBody(
+    request,
+    MAX_BODY_BYTES,
+    "workout.batch",
+  );
+  if (!decoded.ok) return decoded.error;
+  const { data: rawBody, error: jsonError } = await safeJson<unknown>(
+    decoded.request,
+    {
+      maxBytes: MAX_BODY_BYTES,
+      tooLargeErrorCode: "workout.batch.payload_too_large",
+    },
+  );
   if (jsonError) return jsonError;
 
   // Distinguish "too many entries" from "validation failed" so the
@@ -232,8 +246,9 @@ async function postBatch(request: NextRequest): Promise<Response> {
     );
   }
 
-  // Strict on every field but the heart-rate series and the track: one that
-  // cannot be read is left out and its workout stored (`parseWorkoutBatch`).
+  // Strict on every field but the heart-rate series, the track and Apple's
+  // zones: one that cannot be read is left out and its workout stored
+  // (`parseWorkoutBatch`).
   const parsed = parseWorkoutBatch(rawBody);
   if (!parsed.ok) {
     return apiError(parsed.message, 400, {

@@ -639,6 +639,36 @@ export const idempotencyKeyParameter = {
     "Makes this write safe to retry. Send the same key with the same body again and the first response is replayed rather than the work repeated, marked with `X-Idempotent-Replay: true`. The body is compared as JSON with key order ignored; a different body under the same key is not a retry and runs as a new write, while the first response stays stored for retries of the first request. A key that does not match the pattern is IGNORED rather than refused — the write then proceeds unprotected and looks exactly like a request that carried no key, so validate the key on your side. Scoped per user and per (method, path): the same key on a different route is a different key. While a first request under this key is still in flight, a second with the same body is refused with 409 rather than queued.",
 };
 
+/** The `Content-Encoding` header of the phone's batch routes. */
+export function gzipBodyParameter(surface: string, limit: string) {
+  return {
+    name: "Content-Encoding",
+    in: "header" as const,
+    required: false,
+    description: `\`gzip\` to send the body compressed, once \`GET /api/version\` lists \`measurements.batch-gzip\` in \`features\`; the decompressed body is held to the same ${limit} as a plain one. \`Content-Type\` stays \`application/json\`. Absent or \`identity\` for a plain body; any other value is refused 415 \`${surface}.encoding_unsupported\`. The \`Idempotency-Key\` names the batch as before and the comparison runs over the bytes as sent, so a retry resends the same compressed bytes.`,
+    schema: { type: "string" as const, enum: ["gzip", "identity"] },
+  };
+}
+
+/** The refusals of a batch body itself, compressed or plain. */
+export function gzipBodyResponses(surface: string, limit: string) {
+  const refusal = (description: string) => ({
+    description,
+    content: { "application/json": { schema: errorEnvelope } },
+  });
+  return {
+    "400": refusal(
+      `\`${surface}.gzip_invalid\`: a \`gzip\` body that is not gzip, cut short or corrupt; send the batch uncompressed. Without a code: a body that is not JSON.`,
+    ),
+    "413": refusal(
+      `\`${surface}.payload_too_large\`: the body exceeds ${limit}, or a \`gzip\` body inflates past it (refused as soon as it passes the cap). Split the batch and send each part under a new \`Idempotency-Key\`.`,
+    ),
+    "415": refusal(
+      `\`${surface}.encoding_unsupported\`: a \`Content-Encoding\` other than \`gzip\`. Without a code: a \`Content-Type\` other than JSON.`,
+    ),
+  };
+}
+
 /**
  * Response headers are Zod here, not an OpenAPI literal — `zod-openapi` types
  * `headers` as a `ZodObject` and emits the schema from it. Writing the literal

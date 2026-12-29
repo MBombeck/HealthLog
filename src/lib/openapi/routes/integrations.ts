@@ -1520,7 +1520,7 @@ export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Integrations"],
       summary: "Switch a metric off, or ignore a date range of it",
       description:
-        "Adds a rule for one source and metric. A date range also deletes, as the person's own deletion, the readings of that metric already stored from that source in the range: they stay deleted, and no later correction from the provider writes them back. Switching a metric off keeps what is stored. The same rule twice answers the existing one, and a range saved again hides what it holds again. Own record only: a cookie session or a wildcard token.",
+        "Adds a rule for one source and metric. A date range also deletes, as the person's own deletion, the readings of that metric already stored from that source in the range: they stay deleted, and no later correction from the provider writes them back. Where such a reading had replaced its copy from the maker's app in Apple Health, the copy is live again (since v1.51.0). Switching a metric off keeps what is stored. The same rule twice answers the existing one, and a range saved again hides what it holds again. Own record only: a cookie session or a wildcard token.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: addSyncExclusionBody } },
@@ -1562,7 +1562,7 @@ export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Integrations"],
       summary: "Remove a sync exclusion",
       description:
-        "Switches the metric back on, or stops ignoring the range. Readings a range hid stay deleted; what syncs from now on is stored again. Another account's rule answers 404.",
+        "Switches the metric back on, or stops ignoring the range. Readings a range hid stay deleted, and an Apple Health copy that came back for one stays; what syncs from now on is stored again. Another account's rule answers 404.",
       requestParams: { path: z.object({ id: z.string() }) },
       responses: {
         "200": {
