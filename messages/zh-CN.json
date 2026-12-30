@@ -7065,9 +7065,6 @@
       "cycleDays": "周期天数",
       "cycleDaysCount": "周期天数（{count}）"
     },
-    "integrationFallback": {
-      "description": "已在此账户上配置，但没有独立的设置卡片。"
-    },
     "healthConnectFolder": {
       "name": "从文件夹导入 Health Connect"
     },

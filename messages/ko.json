@@ -7065,9 +7065,6 @@
       "cycleDays": "주기 기록일",
       "cycleDaysCount": "주기 기록일 ({count})"
     },
-    "integrationFallback": {
-      "description": "이 계정에 설정돼 있지만 전용 설정 카드는 없어요."
-    },
     "healthConnectFolder": {
       "name": "폴더에서 Health Connect 가져오기"
     },

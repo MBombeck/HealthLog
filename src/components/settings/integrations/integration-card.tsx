@@ -110,11 +110,30 @@ export interface IntegrationCardProps {
   setup?: ReactNode;
   /** Not connected: the one primary button, usually "Connect". */
   connectAction?: ReactNode;
-  /** Overrides the `<provider>-card` testid (the read-only fallback row). */
+  /**
+   * The module this connection feeds is switched off: nothing can be set up
+   * or synced, and the stored connection can still be removed.
+   */
+  moduleOff?: boolean;
+  /** Overrides the `<provider>-card` testid. */
   testId?: string;
 }
 
-export function IntegrationCard(props: IntegrationCardProps) {
+/** What is left of a card while its module is off: status and removal. */
+function removalOnly(props: IntegrationCardProps): IntegrationCardProps {
+  return {
+    ...props,
+    description: undefined,
+    primary: undefined,
+    menu: props.menu?.filter((item) => item.destructive),
+    children: undefined,
+    setup: undefined,
+    connectAction: undefined,
+  };
+}
+
+export function IntegrationCard(given: IntegrationCardProps) {
+  const props = given.moduleOff ? removalOnly(given) : given;
   const {
     provider,
     providerName,
@@ -179,8 +198,7 @@ export function IntegrationCard(props: IntegrationCardProps) {
   );
 
   if (loading) {
-    // A loading state paints the card and its header (§13), so the page does
-    // not move when the status lands.
+    // Painted with its header (§13), so the page does not move afterwards.
     return shell(
       <div className="space-y-2" aria-busy="true">
         <Skeleton className="h-4 w-2/3" />

@@ -7065,9 +7065,6 @@
       "cycleDays": "Dni cyklu",
       "cycleDaysCount": "Dni cyklu ({count})"
     },
-    "integrationFallback": {
-      "description": "Skonfigurowane na tym koncie, ale bez własnej karty ustawień."
-    },
     "healthConnectFolder": {
       "name": "Health Connect z folderu"
     },

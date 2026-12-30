@@ -256,12 +256,12 @@ export const dawarichPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Integrations"],
       summary: "Disconnect Dawarich (v1.43)",
       description:
-        "Forgets the connection; with `deleteData: true` the stored days go too. No body is `{ deleteData: false }`. Disconnecting twice is harmless.",
+        "Forgets the connection; with `deleteData: true` the stored days go too. No body is `{ deleteData: false }`. Disconnecting twice is harmless. Works while the `environment` module is off, so the key can always be removed.",
       requestBody: {
         required: false,
         content: { "application/json": { schema: dawarichDisconnectSchema } },
       },
-      responses: responses({
+      responses: {
         "200": {
           description: "Disconnected.",
           content: {
@@ -276,7 +276,8 @@ export const dawarichPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
-      }),
+        ...stdResponses,
+      },
     },
   },
   "/api/environment/travel/suggestions": {

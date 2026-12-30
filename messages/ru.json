@@ -7065,9 +7065,6 @@
       "cycleDays": "Дни цикла",
       "cycleDaysCount": "Дни цикла ({count})"
     },
-    "integrationFallback": {
-      "description": "Настроено в этом аккаунте без собственной карточки настроек."
-    },
     "healthConnectFolder": {
       "name": "Health Connect из папки"
     },
