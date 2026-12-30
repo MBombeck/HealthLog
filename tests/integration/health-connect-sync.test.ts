@@ -1046,12 +1046,11 @@ describe("batch", () => {
     expect(again.data.results).toEqual([
       { kind: "delete", index: 0, status: "not_found" },
     ]);
-    // A row deleted stays deleted when the record comes again.
+    // Health Connect took it back, not the person: a record that comes again
+    // is stored again.
     const back = await send(p, { phase: "live", records: [session] });
-    expect(back.data.results[0]).toMatchObject({
-      status: "skipped",
-      reason: "deleted_in_healthlog",
-    });
+    expect(back.data.results[0]).toMatchObject({ status: "inserted" });
+    expect(await live()).toBe(2);
   });
 
   it("writes a nutrition record as a meal, and its delete tombstones it", async () => {
