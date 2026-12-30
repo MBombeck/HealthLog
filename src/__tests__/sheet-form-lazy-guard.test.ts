@@ -28,6 +28,9 @@ const ON_DEMAND: Record<string, readonly string[]> = {
   "@/components/illness/new-episode-sheet": [],
   "@/components/labs/lab-form": [],
   "@/components/labs/ocr-review-dialog": [],
+  "@/components/medications/wizard/medication-wizard-dialog": [],
+  "@/components/medications/take-all-due-dialog": [],
+  "@/components/medications/medication-categories-sheet": [],
   // The visit form's practitioner field opens it from inside its own sheet.
   "@/components/practitioners/practitioner-sheet": [
     "components/encounters/practitioner-combobox.tsx",

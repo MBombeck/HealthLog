@@ -18,9 +18,12 @@ import {
 } from "@/lib/query-keys";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
-import { MedicationWizardDialog } from "@/components/medications/wizard/medication-wizard-dialog";
+import {
+  MedicationCategoriesSheet,
+  MedicationWizardDialog,
+  TakeAllDueDialog,
+} from "@/components/medications/medication-dialogs.lazy";
 import { LogIntakeDialog } from "@/components/medications/log-intake-dialog";
-import { TakeAllDueDialog } from "@/components/medications/take-all-due-dialog";
 import { deriveDueMedications } from "@/components/medications/take-all-due";
 import {
   MedicationTable,
@@ -39,7 +42,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { MedicationCategoriesSheet } from "@/components/medications/medication-categories-sheet";
 import { MedicationFilterRail } from "@/components/medications/medication-filter-rail";
 import {
   buildDoseStateById,
