@@ -45,6 +45,8 @@ function sameInstant(a: Date, b: Date) {
 
 vi.mock("@/lib/db", () => {
   const prisma = {
+    // Cross-source merge probe: these suites post no MANUAL twins.
+    $queryRaw: vi.fn(async () => []),
     user: {
       update: vi.fn().mockResolvedValue({}),
       findUnique: vi.fn().mockResolvedValue({ timezone: "Europe/Berlin" }),
@@ -54,7 +56,6 @@ vi.mock("@/lib/db", () => {
         async (args: {
           where: {
             userId: string;
-            OR?: unknown;
             deletedAt?: null;
             type?: { in: string[] };
             source?: string;
@@ -62,8 +63,6 @@ vi.mock("@/lib/db", () => {
           };
         }) => {
           const where = args.where;
-          // Cross-source merge probe: these suites post no MANUAL twins.
-          if (where.OR) return [];
           const ids = where.externalId?.in ?? [];
           // The `folded_window` lookup: live `stats:` rows by id.
           if (where.deletedAt === null) {
