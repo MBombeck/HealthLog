@@ -7,6 +7,7 @@ import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 import {
   chooseMarker,
   markerIndexFromList,
+  renameReviewRow,
   seedReviewRows,
   type OcrReviewRow,
 } from "../ocr-review-types";
@@ -75,6 +76,28 @@ function render(row: OcrReviewRow, locale: "en" | "de" = "en") {
 }
 
 describe("the scan review's marker choice (D1223)", () => {
+  it("keeps a renamed unitless text result as a suggestion instead of linking it", () => {
+    const [row] = seedReviewRows(
+      [
+        {
+          ...dto,
+          analyte: "Unrecognised result",
+          value: null,
+          valueText: "Negative",
+          unit: null,
+        },
+      ],
+      null,
+    );
+    const renamed = renameReviewRow(row, "Bilirubin (Total)", markerIndex);
+    expect(renamed.biomarkerId).toBeNull();
+    const html = render(renamed);
+    expect(html).toContain('data-slot="ocr-row-marker-choice"');
+    expect(html).toContain("A new biomarker");
+    expect(html).toMatch(/<option value="" selected="">/);
+    expect(html).not.toContain("Links to existing");
+  });
+
   it("seeds the match and the suggestions, with nothing chosen", () => {
     const [row] = seedReviewRows([dto], null);
     expect(row).toMatchObject({

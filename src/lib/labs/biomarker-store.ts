@@ -9,7 +9,6 @@
  * Mirrors the `LabResult.noteEncrypted` codec in `./store.ts` so the two
  * encrypted columns on the Labs feature share one byte layout.
  */
-import { textEquals } from "@/lib/db-like";
 import { Buffer } from "node:buffer";
 
 import { decrypt, encrypt } from "@/lib/crypto";
@@ -23,6 +22,11 @@ import {
   type MarkerIndex,
 } from "@/lib/labs/biomarker-resolve";
 import { mintedBounds } from "@/lib/labs/minted-bounds";
+import { canAutoMatchMarker, type MarkerReading } from "./marker-name-match";
+import {
+  BiomarkerNameTakenError,
+  markerNameTaken,
+} from "./biomarker-name-taken";
 import { analyteAcceptsUnit } from "@/lib/labs/unit-conversion/convert";
 import { getEvent } from "@/lib/logging/context";
 
@@ -107,6 +111,7 @@ export async function resolveOrMintBiomarker(
   userId: string,
   input: {
     analyte: string;
+    resultKind?: MarkerReading["resultKind"];
     unit: string;
     referenceLow: number | null;
     referenceHigh: number | null;
@@ -117,8 +122,12 @@ export async function resolveOrMintBiomarker(
   const name = input.analyte.trim();
   const index = options.index ?? (await loadMarkerIndex(prisma, userId));
   const catalogKey = options.catalogKey ?? null;
-  const hit = resolveInIndex(index, name, input.unit || null, { catalogKey });
+  const hit = resolveInIndex(index, name, input.unit || null, {
+    catalogKey,
+    resultKind: input.resultKind,
+  });
   if (hit) return toMinted(hit.marker);
+  if (markerNameTaken(index, name, input)) throw new BiomarkerNameTakenError();
 
   const { lowerBound, upperBound } = mintedBounds(
     input.referenceLow,
@@ -148,13 +157,15 @@ export async function resolveOrMintBiomarker(
   } catch {
     // A concurrent write minted the same `(userId, name)` first — adopt it.
     const raced = await prisma.biomarker.findFirst({
-      where: {
-        userId,
-        name: textEquals(name),
-      },
+      where: { userId, name },
       select: INDEXED_SELECT,
     });
     if (raced) {
+      // A name collision must not undo the qualitative matching guard.
+      // The person can give the new marker a distinct name on review.
+      if (!canAutoMatchMarker(raced, input)) {
+        throw new BiomarkerNameTakenError();
+      }
       addToIndex(index, raced);
       return toMinted(raced);
     }

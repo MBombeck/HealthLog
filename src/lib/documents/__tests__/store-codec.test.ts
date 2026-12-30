@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Buffer } from "node:buffer";
+import type { ExtractedFact } from "@/generated/prisma/client";
+import type { MarkerIndex } from "@/lib/labs/biomarker-resolve";
 
 /**
  * Document content codec dispatch: new uploads write "binary2", pre-vault
@@ -21,6 +23,9 @@ import {
   decryptDocumentFromBytes,
   encryptDocumentContent,
   encryptDocumentToBytes,
+  encryptFactData,
+  encryptFactProvenance,
+  serialiseFact,
 } from "../store";
 
 const KEY_V1 =
@@ -81,4 +86,64 @@ describe("document content codecs", () => {
     // Binary bytes read as base64v1 → string decrypt fails.
     expect(() => decryptDocumentContent(binary, "base64v1")).toThrow();
   });
+});
+
+describe("a document observation's marker review", () => {
+  it.each(["Glucose", "Blood glucose"])(
+    "suggests a numeric marker for a unitless text %s",
+    (label) => {
+      const fact: ExtractedFact = {
+        id: "fact-text",
+        documentId: "doc-text",
+        userId: "u1",
+        factType: "OBSERVATION",
+        status: "PENDING",
+        confidence: 1,
+        needsReview: false,
+        dataEncrypted: encryptFactData({
+          label,
+          code: null,
+          codeSystem: null,
+          value: null,
+          valueText: "Negative",
+          unit: null,
+          referenceLow: null,
+          referenceHigh: null,
+          effectiveDate: null,
+        }),
+        provenanceEncrypted: encryptFactProvenance({
+          sourceText: "",
+          anchored: false,
+          sourceOffset: null,
+          page: null,
+          confidence: 1,
+        }),
+        committedRecordId: null,
+        committedRecordType: null,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      };
+      const index: MarkerIndex = {
+        markers: [
+          {
+            id: "bm-blood",
+            name: "Glucose",
+            unit: "mg/dL",
+            analyteKey: "fasting-glucose",
+            lowerBound: null,
+            upperBound: null,
+            panel: null,
+            hidden: false,
+            createdAt: new Date("2026-01-01T00:00:00.000Z"),
+          },
+        ],
+        aliases: [],
+      };
+      expect(serialiseFact(fact, index)).toMatchObject({
+        biomarkerId: null,
+        matchKind: null,
+        suggestions: [{ biomarkerId: "bm-blood" }],
+      });
+    },
+  );
 });

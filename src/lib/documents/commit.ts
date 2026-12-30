@@ -34,6 +34,7 @@ import {
   type MintedBiomarker,
 } from "@/lib/labs/biomarker-store";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
+import { BiomarkerNameTakenError } from "@/lib/labs/biomarker-name-taken";
 import {
   isUnreadableRange,
   parseReferenceRange,
@@ -204,15 +205,21 @@ async function commitObservation(
     }
     biomarker = chosen;
   } else {
-    biomarker = await resolveOrMintBiomarker(userId, {
-      analyte: data.label,
-      unit: isQualitative ? (data.unit ?? "") : (data.unit as string),
-      // A text result mints with the window printed beside it as well: the
-      // marker's next number is judged against it.
-      referenceLow: sourceLow,
-      referenceHigh: sourceHigh,
-      panel: null,
-    });
+    try {
+      biomarker = await resolveOrMintBiomarker(userId, {
+        analyte: data.label,
+        resultKind: isQualitative ? "qualitative" : "numeric",
+        unit: isQualitative ? (data.unit ?? "") : (data.unit as string),
+        // A text result mints with the window printed beside it as well: the
+        // marker's next number is judged against it.
+        referenceLow: sourceLow,
+        referenceHigh: sourceHigh,
+        panel: null,
+      });
+    } catch (error) {
+      if (!(error instanceof BiomarkerNameTakenError)) throw error;
+      throw new FactCommitError("observation.nameTaken", error.message);
+    }
   }
   // A unit that differs from an EXISTING marker's is converted when the
   // marker's analyte is known and the registry has the pair (a document states

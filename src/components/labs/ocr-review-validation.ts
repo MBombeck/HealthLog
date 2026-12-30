@@ -13,6 +13,7 @@ import {
   OCR_ANALYTE_MAX,
   OCR_UNIT_MAX,
   OCR_VALUE_TEXT_MAX,
+  type OcrSkippedRowDto,
 } from "@/lib/validations/labs-ocr";
 
 import type { OcrReviewRow } from "./ocr-review-types";
@@ -153,9 +154,12 @@ export function toCommitRow(row: OcrReviewRow): OcrCommitRowInput | null {
   if (isQualitativeRow(row)) {
     const valueText = (row.valueText ?? "").trim();
     if (!valueText) return null;
+    // The review matched the marker with the printed unit; the commit must too.
+    const unit = (row.unit ?? "").trim();
     return {
       analyte,
       valueText,
+      ...(unit && unit.length <= OCR_UNIT_MAX ? { unit } : {}),
       takenAt: takenAt.toISOString(),
       // A text result has no window of its own, but a new marker minted from
       // it takes the one printed beside it.
@@ -192,6 +196,26 @@ function printedRange(
 /** The marker the person picked, which the commit then files the row under. */
 function chosen(row: OcrReviewRow): { biomarkerId?: string } {
   return row.chosenBiomarkerId ? { biomarkerId: row.chosenBiomarkerId } : {};
+}
+
+/**
+ * The rows a save left out because a marker already has their name. They stay
+ * on screen to be renamed; only a text result can be refused that way.
+ */
+export function rowsToRename(
+  rows: readonly OcrReviewRow[],
+  skipped: readonly OcrSkippedRowDto[],
+): OcrReviewRow[] {
+  const taken = new Set(
+    skipped.filter((s) => s.reason === "name_taken").map((s) => s.analyte),
+  );
+  return rows.filter(
+    (row) =>
+      row.confirmed &&
+      isQualitativeRow(row) &&
+      !row.chosenBiomarkerId &&
+      taken.has(row.analyte.trim()),
+  );
 }
 
 /** Blocking fields per CONFIRMED row, keyed by the row's key; writable rows are absent. */

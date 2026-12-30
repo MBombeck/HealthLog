@@ -72,6 +72,7 @@ export const FHIR_LAB_FAILURE_REASONS = [
   "missing_unit",
   "unit_mismatch",
   "marker_unit_unset",
+  "name_taken",
   "text_too_long",
   "write_failed",
 ] as const;

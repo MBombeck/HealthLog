@@ -34,8 +34,13 @@ import {
   loadMarkerIndex,
   resolveInIndex,
   type IndexedMarker,
+  type MarkerIndex,
 } from "@/lib/labs/biomarker-resolve";
-import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
+import {
+  resolveOrMintBiomarker,
+  type MintedBiomarker,
+} from "@/lib/labs/biomarker-store";
+import { BiomarkerNameTakenError } from "@/lib/labs/biomarker-name-taken";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { parseReferenceRange } from "@/lib/labs/parse-reference-range";
@@ -226,11 +231,9 @@ async function commitOcrRows(request: NextRequest) {
     }
     const resolvedId =
       chosen?.id ??
-      resolveInIndex(
-        markerIndex,
-        row.analyte,
-        isQualitative ? null : (row.unit ?? null),
-      )?.marker.id ??
+      resolveInIndex(markerIndex, row.analyte, row.unit ?? null, {
+        resultKind: isQualitative ? "qualitative" : "numeric",
+      })?.marker.id ??
       null;
 
     const key = inBatchKey(row, tz, resolvedId);
@@ -248,20 +251,22 @@ async function commitOcrRows(request: NextRequest) {
     const sourceLow = row.referenceLow ?? printed?.low ?? null;
     const sourceHigh = row.referenceHigh ?? printed?.high ?? null;
     const sourceText = printed?.text ?? null;
-    const biomarker = chosen
-      ? chosen
-      : await resolveOrMintBiomarker(
+    let biomarker: MintedBiomarker;
+    try {
+      biomarker =
+        chosen ??
+        (await resolveOcrMarker(
           user.id,
-          {
-            analyte: row.analyte,
-            // A text result has no unit; its printed window still seeds.
-            unit: isQualitative ? (row.unit ?? "") : (row.unit as string),
-            referenceLow: sourceLow,
-            referenceHigh: sourceHigh,
-            panel: row.panel ?? null,
-          },
-          { index: markerIndex },
-        );
+          row,
+          markerIndex,
+          sourceLow,
+          sourceHigh,
+        ));
+    } catch (error) {
+      if (!(error instanceof BiomarkerNameTakenError)) throw error;
+      skipped.push({ analyte: row.analyte.trim(), reason: "name_taken" });
+      continue;
+    }
 
     // The marker's unit is the one the reading is stored under. A row that
     // states another unit is converted when the marker's analyte is known and
@@ -432,4 +437,27 @@ async function commitOcrRows(request: NextRequest) {
       skipped: skipped.length,
     }),
   });
+}
+
+/** Resolve a confirmed row with the same result context used during review. */
+function resolveOcrMarker(
+  userId: string,
+  row: OcrCommitRow,
+  index: MarkerIndex,
+  referenceLow: number | null,
+  referenceHigh: number | null,
+): Promise<MintedBiomarker> {
+  return resolveOrMintBiomarker(
+    userId,
+    {
+      analyte: row.analyte,
+      resultKind: row.valueText !== undefined ? "qualitative" : "numeric",
+      // Text can omit its unit; numeric rows have one after validation.
+      unit: row.unit ?? "",
+      referenceLow,
+      referenceHigh,
+      panel: row.panel ?? null,
+    },
+    { index },
+  );
 }

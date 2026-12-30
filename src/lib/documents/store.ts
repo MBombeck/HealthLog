@@ -327,7 +327,8 @@ export function serialiseFact(
     const { match, suggestions } = matchForReview(
       markerIndex,
       observation.label ?? "",
-      isNumeric ? (observation.unit ?? null) : null,
+      observation.unit ?? null,
+      { resultKind: isNumeric ? "numeric" : "qualitative" },
     );
     dto.biomarkerId = match?.marker.id ?? null;
     dto.matchKind = match?.matchKind ?? null;
