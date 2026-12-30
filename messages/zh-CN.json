@@ -2937,7 +2937,7 @@
     },
     "phaseGreenHint": "第一次提醒，在窗口结束前这么久发出。",
     "phaseYellowHint": "第二次提醒，在窗口结束前这么久发出。",
-    "phaseOrangeHint": "提醒这次服药已逾期，即窗口结束后这么久。",
+    "phaseOrangeHint": "提醒这次服药已逾期，最早在窗口结束后这么久发出。",
     "phaseRedHint": "提醒这次服药已漏服，最早在窗口结束后这么久发出。",
     "filter": {
       "searchPlaceholder": "搜索药物",
@@ -4945,7 +4945,7 @@
           "description": "由一天中的心率变异性得出的每晚压力替代指标。"
         },
         "STRAIN_SCORE": {
-          "method": "每晚计算的 0–100 负荷替代指标，来自按心率加权的活动负荷（TRIMP 式训练冲量模型）。越高表示这一天越吃力。",
+          "method": "0–100 的负荷值，每晚根据训练时的心率计算；没有心率时，按训练的自评强度计算（TRIMP 式训练冲量模型）。两者都没有的日子则按活动能量计算。越高表示这一天越吃力。",
           "anchorPersonal": "以你自己近期训练日的负荷为锚，相对你的典型强度评分，因此对你是真正吃力的一天会显示得高。",
           "anchorPopulation": "在你还未积累训练历史时按一般参照评分；数据足够之后会切换为你的典型强度。",
           "description": "由按心率加权的运动强度相对你的典型强度得出的每晚活动负荷替代指标。",
@@ -7235,7 +7235,7 @@
     "deleteAccountCta": "删除账户",
     "deleteAccountConfirmTitle": "永久删除账户？",
     "deleteAccountConfirmTitleGrace": "删除你的账户？",
-    "deleteAccountConfirmDescription": "你的账户、全部健康数据、通行密钥、会话与审计条目将被永久删除。随后你会立即被登出。本服务器备份中的副本会在保留期过后过期。",
+    "deleteAccountConfirmDescription": "你的账户、全部健康数据、通行密钥、会话与审计条目将被永久删除。随后你会立即被登出。整个数据库备份中的副本会在保留期过后过期。",
     "deleteAccountSuccess": "账户已删除。正在将你登出。",
     "deleteAccountFailed": "无法删除账户",
     "deleteAccountFinal": "永久删除",
@@ -7637,8 +7637,8 @@
         "title": "删除或重置",
         "description": "彻底移除你的账户，或在保留账户的同时清除健康记录。",
         "openAdvanced": "删除或重置",
-        "immediateNotice": "删除会立即移除你的数据。若本服务器保留加密的异地备份，你数据的副本会紧接着从该存储中删除；若该存储无法访问，则在下次夜间运行时删除。本服务器备份中的副本会在保留期过后过期。",
-        "graceNotice": "当你删除账户时，它会立即锁定，并在 {days, plural, other {#天}}后连同本服务器保存的每一份副本（包括加密的异地副本）一起被抹除。在此期间，本服务器的管理员可以撤销该删除。删除全部数据的机制相同：记录会保留一份副本 {days, plural, other {#天}}，以便管理员恢复。本服务器备份中的副本会在保留期过后过期。"
+        "immediateNotice": "删除会立即移除你的数据。若本服务器保留加密的异地备份，你数据的副本会紧接着从该存储中删除；若该存储无法访问，则在下次夜间运行时删除。整个数据库备份中的副本会在保留期过后过期。",
+        "graceNotice": "当你删除账户时，它会立即锁定，并在 {days, plural, other {#天}}后连同此账户的备份（包括加密的异地备份）一起被抹除。在此期间，本服务器的管理员可以撤销该删除。删除全部数据的机制相同：记录会保留一份副本 {days, plural, other {#天}}，以便管理员恢复。整个数据库备份中的副本会在保留期过后过期。"
       },
       "posture": {
         "title": "隐私姿态",
@@ -8027,7 +8027,7 @@
     "timezoneUseDevice": "使用本设备的时区（{zone}）",
     "dangerZoneConfirmDescriptionGrace": "这会删除你记录中的全部内容：测量、用药、心情记录、化验结果、周期条目、文档、AI 对话与所有集成连接，以及由它们派生的一切和此前已删除的内容。你交给医生的分享链接会立即失效。你的账户保留，登录凭据以及语言、时区、单位等显示设置也保留。你的记录会保留一份副本 {days, plural, other {#天}}，在此期间本服务器的管理员可以恢复它。此后删除即最终生效。",
     "deleteAccountCardDetailGrace": "立即锁定，{days, plural, other {#天}}后删除。",
-    "deleteAccountConfirmDescriptionGrace": "你会立即被登出，账户同时锁定。{days, plural, other {#天}}后将被永久抹除，包括全部健康数据、通行密钥、会话与审计条目。在此期间，本服务器的管理员可以撤销该删除。本服务器备份中的副本会在保留期过后过期。",
+    "deleteAccountConfirmDescriptionGrace": "你会立即被登出，账户同时锁定。{days, plural, other {#天}}后将被永久抹除，包括全部健康数据、通行密钥、会话与审计条目。在此期间，本服务器的管理员可以撤销该删除。整个数据库备份中的副本会在保留期过后过期。",
     "deleteAccountScheduled": "你的账户已锁定，将于 {date} 被抹除。正在将你登出。",
     "dangerZoneSuccessGrace": "你的健康记录已删除。本服务器的管理员可在 {date} 之前恢复它。",
     "dangerZoneRestoreLimits": "访问权也会终止：你与他人共享的内容、他人与你共享的内容，以及任何监护人角色。恢复会把记录还原为当前状态。删除之后新增的任何内容都会被替换，而集成连接、共享、监护人角色与分享链接不会恢复，需要重新设置。",

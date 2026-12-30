@@ -2937,7 +2937,7 @@
     },
     "phaseGreenHint": "First reminder, this long before the window ends.",
     "phaseYellowHint": "Another reminder, this long before the window ends.",
-    "phaseOrangeHint": "A reminder that the dose is overdue, this long after the window ended.",
+    "phaseOrangeHint": "A reminder that the dose is overdue, at the earliest this long after the window ended.",
     "phaseRedHint": "A reminder that the dose was missed, at the earliest this long after the window ended.",
     "filter": {
       "searchPlaceholder": "Search medication",
@@ -4945,7 +4945,7 @@
           "description": "A nightly stress proxy from your HRV through the day."
         },
         "STRAIN_SCORE": {
-          "method": "A nightly 0–100 strain proxy from your heart-rate-weighted activity load (a TRIMP-style training-impulse model). Higher means a harder day.",
+          "method": "A 0–100 strain value, computed each night from the heart rate of your workouts, or their rated effort where it is missing (a TRIMP-style training-impulse model). On days without either, active energy counts. Higher means a harder day.",
           "anchorPersonal": "Anchored to your own recent training-day load, scored relative to your typical effort, so a genuinely hard day for you reads high.",
           "anchorPopulation": "Scored against a general reference while you build training history; once you have enough it switches to your own typical effort.",
           "description": "A nightly activity-load proxy from your heart-rate-weighted effort, relative to your typical effort.",
@@ -7235,7 +7235,7 @@
     "deleteAccountCta": "Delete account",
     "deleteAccountConfirmTitle": "Delete account permanently?",
     "deleteAccountConfirmTitleGrace": "Delete your account?",
-    "deleteAccountConfirmDescription": "Your account, all health data, passkeys, sessions, and audit entries will be permanently deleted. You will be signed out immediately after. Copies in this server's backups age out after their retention period.",
+    "deleteAccountConfirmDescription": "Your account, all health data, passkeys, sessions, and audit entries will be permanently deleted. You will be signed out immediately after. Copies in backups of the whole database age out after their retention period.",
     "deleteAccountSuccess": "Account deleted. Signing you out.",
     "deleteAccountFailed": "Account could not be deleted",
     "deleteAccountFinal": "Delete permanently",
@@ -7637,8 +7637,8 @@
         "title": "Delete or reset",
         "description": "Remove your account entirely, or wipe your health records while keeping the account.",
         "openAdvanced": "Delete or reset",
-        "immediateNotice": "Deletion removes your data immediately. If this server keeps encrypted off-host backups, the copies of your data are deleted from that storage right after, or on the next nightly run if the storage is unreachable. Copies in this server's backups age out after their retention period.",
-        "graceNotice": "When you delete your account, it is locked immediately and erased after {days, plural, one {# day} other {# days}}, together with every copy this server keeps of it, including encrypted off-host copies. Until then, an admin of this server can undo the deletion. Deleting all data works the same way: a copy of the record is kept for {days, plural, one {# day} other {# days}}, so an admin can restore it. Copies in this server's backups age out after their retention period."
+        "immediateNotice": "Deletion removes your data immediately. If this server keeps encrypted off-host backups, the copies of your data are deleted from that storage right after, or on the next nightly run if the storage is unreachable. Copies in backups of the whole database age out after their retention period.",
+        "graceNotice": "When you delete your account, it is locked immediately and erased after {days, plural, one {# day} other {# days}}, together with the backups of this account, including the encrypted off-host ones. Until then, an admin of this server can undo the deletion. Deleting all data works the same way: a copy of the record is kept for {days, plural, one {# day} other {# days}}, so an admin can restore it. Copies in backups of the whole database age out after their retention period."
       },
       "posture": {
         "title": "Privacy posture",
@@ -8027,7 +8027,7 @@
     "timezoneUseDevice": "Use this device's timezone ({zone})",
     "dangerZoneConfirmDescriptionGrace": "This deletes everything in your record: measurements, medications, mood entries, lab results, cycle entries, documents, AI conversations and every integration connection, together with everything derived from them and anything you deleted earlier. Share links you gave to a doctor stop working immediately. Your account stays, along with the credentials you sign in with and display settings such as language, timezone and units. A copy of your record is kept for {days, plural, one {# day} other {# days}}, so an admin of this server can restore it until then. After that the deletion is final.",
     "deleteAccountCardDetailGrace": "Locked right away, erased after {days, plural, one {# day} other {# days}}.",
-    "deleteAccountConfirmDescriptionGrace": "You are signed out and your account is locked right away. After {days, plural, one {# day} other {# days}} it is erased for good, with all health data, passkeys, sessions and audit entries. Until then, an admin of this server can undo the deletion. Copies in this server's backups age out after their retention period.",
+    "deleteAccountConfirmDescriptionGrace": "You are signed out and your account is locked right away. After {days, plural, one {# day} other {# days}} it is erased for good, with all health data, passkeys, sessions and audit entries. Until then, an admin of this server can undo the deletion. Copies in backups of the whole database age out after their retention period.",
     "deleteAccountScheduled": "Your account is locked and will be erased on {date}. Signing you out.",
     "dangerZoneSuccessGrace": "Your health record has been deleted. An admin of this server can restore it until {date}.",
     "dangerZoneRestoreLimits": "Access ends too: what you share with others, what they share with you, and any Guardian role. A restore puts the record back as it is now. Anything added after the deletion is replaced, and integration connections, sharing, Guardian roles and share links do not come back; they have to be set up again.",

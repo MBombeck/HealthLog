@@ -2937,7 +2937,7 @@
     },
     "phaseGreenHint": "Primeiro lembrete, este tempo antes do fim da janela.",
     "phaseYellowHint": "Outro lembrete, este tempo antes do fim da janela.",
-    "phaseOrangeHint": "Um lembrete de que a dose está atrasada, este tempo depois do fim da janela.",
+    "phaseOrangeHint": "Um lembrete de que a dose está atrasada, no mínimo este tempo depois do fim da janela.",
     "phaseRedHint": "Um lembrete de que a dose foi perdida, no mínimo este tempo depois do fim da janela.",
     "filter": {
       "searchPlaceholder": "Buscar medicamento",
@@ -4945,7 +4945,7 @@
           "description": "Um proxy noturno de estresse a partir da sua VFC ao longo do dia."
         },
         "STRAIN_SCORE": {
-          "method": "Um proxy noturno de tensão de 0–100 a partir da sua carga de atividade ponderada pela frequência cardíaca (um modelo de impulso de treinamento estilo TRIMP). Mais alto significa um dia mais difícil.",
+          "method": "Um valor de esforço de 0–100, calculado toda noite a partir da frequência cardíaca dos seus treinos ou, se ela faltar, do esforço avaliado (um modelo de impulso de treinamento estilo TRIMP). Nos dias sem nenhum dos dois, conta a energia ativa. Mais alto significa um dia mais difícil.",
           "anchorPersonal": "Ancorado à sua própria carga recente de dias de treino, pontuada em relação ao seu esforço típico, então um dia genuinamente difícil para você lê alto.",
           "anchorPopulation": "Pontuada contra uma referência geral enquanto você constrói histórico de treino; quando tiver suficiente, muda para o seu próprio esforço típico.",
           "description": "Um proxy noturno de carga de atividade a partir do seu esforço ponderado pela frequência cardíaca, relativo ao seu esforço típico.",
@@ -7235,7 +7235,7 @@
     "deleteAccountCta": "Excluir conta",
     "deleteAccountConfirmTitle": "Excluir conta permanentemente?",
     "deleteAccountConfirmTitleGrace": "Excluir sua conta?",
-    "deleteAccountConfirmDescription": "Sua conta, todos os dados de saúde, chaves de acesso, sessões e registros de auditoria serão excluídos permanentemente. Você será desconectado imediatamente depois. As cópias nos backups deste servidor expiram depois do período de retenção.",
+    "deleteAccountConfirmDescription": "Sua conta, todos os dados de saúde, chaves de acesso, sessões e registros de auditoria serão excluídos permanentemente. Você será desconectado imediatamente depois. As cópias nos backups do banco de dados inteiro expiram depois do período de retenção.",
     "deleteAccountSuccess": "Conta excluída. Desconectando você.",
     "deleteAccountFailed": "Não foi possível excluir a conta",
     "deleteAccountFinal": "Excluir permanentemente",
@@ -7637,8 +7637,8 @@
         "title": "Excluir ou redefinir",
         "description": "Remova sua conta por completo ou apague seus registros de saúde mantendo a conta.",
         "openAdvanced": "Excluir ou redefinir",
-        "immediateNotice": "A exclusão remove seus dados imediatamente. Se este servidor mantiver backups criptografados fora do host, as cópias dos seus dados são excluídas desse armazenamento logo depois, ou na próxima execução noturna se o armazenamento estiver inacessível. As cópias nos backups deste servidor expiram depois do período de retenção.",
-        "graceNotice": "Quando você exclui sua conta, ela é bloqueada na hora e apagada depois de {days, plural, one {# dia} other {# dias}}, junto com todas as cópias que este servidor guarda dela, inclusive as cópias criptografadas fora do servidor. Até lá, um administrador deste servidor pode desfazer a exclusão. Excluir todos os dados funciona do mesmo jeito: uma cópia do registro é mantida {days, plural, one {por # dia} other {por # dias}}, para que um administrador possa restaurá-la. As cópias nos backups deste servidor expiram depois do período de retenção."
+        "immediateNotice": "A exclusão remove seus dados imediatamente. Se este servidor mantiver backups criptografados fora do host, as cópias dos seus dados são excluídas desse armazenamento logo depois, ou na próxima execução noturna se o armazenamento estiver inacessível. As cópias nos backups do banco de dados inteiro expiram depois do período de retenção.",
+        "graceNotice": "Quando você exclui sua conta, ela é bloqueada na hora e apagada depois de {days, plural, one {# dia} other {# dias}}, junto com os backups desta conta, inclusive os criptografados fora do servidor. Até lá, um administrador deste servidor pode desfazer a exclusão. Excluir todos os dados funciona do mesmo jeito: uma cópia do registro é mantida {days, plural, one {por # dia} other {por # dias}}, para que um administrador possa restaurá-la. As cópias nos backups do banco de dados inteiro expiram depois do período de retenção."
       },
       "posture": {
         "title": "Postura de privacidade",
@@ -8027,7 +8027,7 @@
     "timezoneUseDevice": "Usar o fuso horário deste dispositivo ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Isso exclui tudo no seu registro: medições, medicamentos, registros de humor, resultados laboratoriais, registros de ciclo, documentos, conversas de IA e todas as conexões de integração, junto com tudo derivado deles e qualquer coisa que você tenha excluído antes. Os links de compartilhamento que você deu a um médico param de funcionar imediatamente. Sua conta permanece, junto com as credenciais que você usa para entrar e as configurações de exibição, como idioma, fuso horário e unidades. Uma cópia do seu registro é mantida por {days, plural, one {# dia} other {# dias}}, para que um administrador deste servidor possa restaurá-la até lá. Depois disso, a exclusão é definitiva.",
     "deleteAccountCardDetailGrace": "Bloqueada na hora, apagada após {days, plural, one {# dia} other {# dias}}.",
-    "deleteAccountConfirmDescriptionGrace": "Você sai da sessão e sua conta é bloqueada na hora. Depois de {days, plural, one {# dia} other {# dias}}, ela é apagada de vez, com todos os dados de saúde, chaves de acesso, sessões e registros de auditoria. Até lá, um administrador deste servidor pode desfazer a exclusão. As cópias nos backups deste servidor expiram depois do período de retenção.",
+    "deleteAccountConfirmDescriptionGrace": "Você sai da sessão e sua conta é bloqueada na hora. Depois de {days, plural, one {# dia} other {# dias}}, ela é apagada de vez, com todos os dados de saúde, chaves de acesso, sessões e registros de auditoria. Até lá, um administrador deste servidor pode desfazer a exclusão. As cópias nos backups do banco de dados inteiro expiram depois do período de retenção.",
     "deleteAccountScheduled": "Sua conta está bloqueada e será apagada em {date}. Saindo da sessão.",
     "dangerZoneSuccessGrace": "Seu registro de saúde foi excluído. Um administrador deste servidor pode restaurá-lo até {date}.",
     "dangerZoneRestoreLimits": "O acesso também termina: o que você compartilha com outras pessoas, o que elas compartilham com você e qualquer papel de responsável. Uma restauração traz o registro de volta como está agora. O que for adicionado depois da exclusão é substituído, e conexões de integração, compartilhamentos, papéis de responsável e links de compartilhamento não voltam; precisam ser configurados de novo.",

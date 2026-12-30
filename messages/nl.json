@@ -2937,7 +2937,7 @@
     },
     "phaseGreenHint": "Eerste herinnering, zo lang voor het einde van het tijdvenster.",
     "phaseYellowHint": "Nog een herinnering, zo lang voor het einde van het tijdvenster.",
-    "phaseOrangeHint": "Een herinnering dat de dosis te laat is, zo lang na het einde van het venster.",
+    "phaseOrangeHint": "Een herinnering dat de dosis te laat is, op zijn vroegst zo lang na het venster.",
     "phaseRedHint": "Een herinnering dat de dosis gemist is, op zijn vroegst zo lang na het venster.",
     "filter": {
       "searchPlaceholder": "Medicijn zoeken",
@@ -4945,7 +4945,7 @@
           "description": "Een nachtelijke stressindicatie op basis van het verloop van je HRV gedurende de dag."
         },
         "STRAIN_SCORE": {
-          "method": "Een nachtelijke belastingsindicatie van 0–100 op basis van je naar hartslag gewogen activiteitsbelasting (een trainingsimpulsmodel in TRIMP-stijl). Hoger betekent een zwaardere dag.",
+          "method": "Een belastingswaarde van 0–100, elke nacht berekend uit de hartslag van je trainingen of, als die ontbreekt, uit de beoordeelde inspanning (een trainingsimpulsmodel in TRIMP-stijl). Op dagen zonder beide telt de actieve energie. Hoger betekent een zwaardere dag.",
           "anchorPersonal": "Verankerd aan je eigen recente belasting op trainingsdagen en gescoord ten opzichte van je gebruikelijke inspanning, zodat een dag die voor jou echt zwaar is ook hoog uitvalt.",
           "anchorPopulation": "Gescoord ten opzichte van een algemene referentie zolang je trainingsgeschiedenis wordt opgebouwd; zodra er genoeg is, schakelt het over naar je eigen gebruikelijke inspanning.",
           "description": "Een nachtelijke indicatie van je activiteitsbelasting op basis van je naar hartslag gewogen inspanning, ten opzichte van je gebruikelijke inspanning.",
@@ -7235,7 +7235,7 @@
     "deleteAccountCta": "Account verwijderen",
     "deleteAccountConfirmTitle": "Account definitief verwijderen?",
     "deleteAccountConfirmTitleGrace": "Je account verwijderen?",
-    "deleteAccountConfirmDescription": "Je account, alle gezondheidsgegevens, passkeys, sessies en auditregistraties worden definitief verwijderd. Je wordt daarna direct uitgelogd. Kopieën in de back-ups van deze server verlopen na hun bewaartermijn.",
+    "deleteAccountConfirmDescription": "Je account, alle gezondheidsgegevens, passkeys, sessies en auditregistraties worden definitief verwijderd. Je wordt daarna direct uitgelogd. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
     "deleteAccountSuccess": "Account verwijderd. Je wordt uitgelogd.",
     "deleteAccountFailed": "Account kon niet worden verwijderd",
     "deleteAccountFinal": "Definitief verwijderen",
@@ -7637,8 +7637,8 @@
         "title": "Verwijderen of wissen",
         "description": "Verwijder je account volledig, of wis je gezondheidsgegevens en behoud je account.",
         "openAdvanced": "Verwijderen of wissen",
-        "immediateNotice": "Bij verwijderen worden je gegevens direct gewist. Als deze server versleutelde back-ups buiten de host bewaart, worden de kopieën van je gegevens direct daarna uit die opslag verwijderd, of bij de volgende nachtelijke run als de opslag niet bereikbaar is. Kopieën in de back-ups van deze server verlopen na hun bewaartermijn.",
-        "graceNotice": "Als je je account verwijdert, wordt het meteen vergrendeld en na {days, plural, one {# dag} other {# dagen}} gewist, samen met elke kopie die deze server ervan bewaart, ook versleutelde kopieën buiten de server. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Alle gegevens verwijderen werkt net zo: een kopie van het dossier wordt {days, plural, one {# dag} other {# dagen}} bewaard, zodat een beheerder die kan terugzetten. Kopieën in de back-ups van deze server verlopen na hun bewaartermijn."
+        "immediateNotice": "Bij verwijderen worden je gegevens direct gewist. Als deze server versleutelde back-ups buiten de host bewaart, worden de kopieën van je gegevens direct daarna uit die opslag verwijderd, of bij de volgende nachtelijke run als de opslag niet bereikbaar is. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
+        "graceNotice": "Als je je account verwijdert, wordt het meteen vergrendeld en na {days, plural, one {# dag} other {# dagen}} gewist, samen met de back-ups van dit account, ook de versleutelde buiten de server. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Alle gegevens verwijderen werkt net zo: een kopie van het dossier wordt {days, plural, one {# dag} other {# dagen}} bewaard, zodat een beheerder die kan terugzetten. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn."
       },
       "posture": {
         "title": "Privacyniveau",
@@ -8027,7 +8027,7 @@
     "timezoneUseDevice": "Tijdzone van dit apparaat gebruiken ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Hiermee wordt alles in je dossier verwijderd: metingen, medicatie, stemmingsregistraties, labuitslagen, cyclusregistraties, documenten, AI-gesprekken en alle koppelingen, samen met alles wat daarvan is afgeleid en alles wat je eerder hebt verwijderd. Deellinks die je aan een arts hebt gegeven, werken direct niet meer. Je account blijft bestaan, net als de inloggegevens waarmee je inlogt en weergave-instellingen zoals taal, tijdzone en eenheden. Een kopie van je dossier wordt {days, plural, one {# dag} other {# dagen}} bewaard, zodat een beheerder van deze server die tot dan kan terugzetten. Daarna is de verwijdering definitief.",
     "deleteAccountCardDetailGrace": "Direct vergrendeld, na {days, plural, one {# dag} other {# dagen}} gewist.",
-    "deleteAccountConfirmDescriptionGrace": "Je wordt uitgelogd en je account wordt meteen vergrendeld. Na {days, plural, one {# dag} other {# dagen}} wordt het definitief gewist, met alle gezondheidsgegevens, passkeys, sessies en auditregels. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Kopieën in de back-ups van deze server verlopen na hun bewaartermijn.",
+    "deleteAccountConfirmDescriptionGrace": "Je wordt uitgelogd en je account wordt meteen vergrendeld. Na {days, plural, one {# dag} other {# dagen}} wordt het definitief gewist, met alle gezondheidsgegevens, passkeys, sessies en auditregels. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
     "deleteAccountScheduled": "Je account is vergrendeld en wordt op {date} gewist. Je wordt uitgelogd.",
     "dangerZoneSuccessGrace": "Je gezondheidsdossier is verwijderd. Een beheerder van deze server kan het tot {date} terugzetten.",
     "dangerZoneRestoreLimits": "Ook toegang eindigt: wat je met anderen deelt, wat anderen met jou delen en elke rol als verzorger. Terugzetten brengt het dossier terug zoals het nu is. Wat na het verwijderen is toegevoegd, wordt vervangen, en koppelingen, delen, verzorgersrollen en deellinks komen niet terug; die moeten opnieuw worden ingesteld.",
