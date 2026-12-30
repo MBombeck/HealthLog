@@ -21,6 +21,7 @@ import {
 } from "@/lib/medications/intake-tracking";
 
 const schedule = {
+  id: "sched-1",
   windowStart: "08:00",
   windowEnd: "08:00",
   timesOfDay: ["08:00"],

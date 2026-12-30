@@ -372,12 +372,16 @@ function SupplyBody({
 }) {
   const [packagingOpen, setPackagingOpen] = useState(doseEdit);
   const unitsPerDose = medication.unitsPerDose;
+  const unitsVary =
+    new Set(medication.schedules.map((s) => s.unitsPerDose ?? unitsPerDose))
+      .size > 1;
   return (
     <>
       <InventorySection
         medicationId={medication.id}
         dosesPerUnit={medication.dosesPerUnit}
         unitsPerDose={unitsPerDose}
+        plansDisagree={medication.nextDose?.ambiguous && unitsVary}
         deliveryForm={medication.deliveryForm}
       />
       {packagingOpen && (

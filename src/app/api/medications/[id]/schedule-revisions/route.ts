@@ -178,6 +178,8 @@ export const POST = apiHandler(
       doseWindows: null,
       label: null,
       dose: null,
+      // The form asks for times only; what a dose took is not recorded.
+      unitsPerDose: undefined,
       reminderGraceMinutes: null,
     });
 

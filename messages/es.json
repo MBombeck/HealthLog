@@ -1636,6 +1636,20 @@
       "logIntake": "Registrar toma",
       "newMedication": "Nuevo medicamento"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} comprimido} other {{amount} comprimidos}}",
+        "capsules": "{count, plural, one {{amount} cápsula} other {{amount} cápsulas}}",
+        "sachets": "{count, plural, one {{amount} sobre} other {{amount} sobres}}",
+        "drops": "{count, plural, one {{amount} gota} other {{amount} gotas}}",
+        "puffs": "{count, plural, one {{amount} inhalación} other {{amount} inhalaciones}}",
+        "sprays": "{count, plural, one {{amount} pulverización} other {{amount} pulverizaciones}}",
+        "pumps": "{count, plural, one {{amount} pulsación} other {{amount} pulsaciones}}",
+        "pieces": "{count, plural, one {{amount} unidad} other {{amount} unidades}}"
+      },
+      "differs": "cantidad distinta de la habitual, ver el plan",
+      "ambiguous": "cantidad no clara, ver el plan"
+    },
     "takeAllDue": {
       "button": "Tomar todas las pendientes",
       "dialogTitle": "Tomar medicamentos pendientes",
@@ -2454,6 +2468,7 @@
         "quantityUnderOneDose": "< 1 dosis",
         "expiredSuffix": "+ {units, plural, one {# unidad caducada} other {# unidades caducadas}}",
         "packagingTitle": "Envase y dosis",
+        "plansDisagree": "Dos planes indican cantidades distintas para la próxima dosis. De las existencias se descuenta esta.",
         "packagingUnitsPerDose": "1 dosis = {units, plural, one {# unidad} other {# unidades}}",
         "packagingDefaultPack": "Tamaño de envase predeterminado: {units, plural, one {# unidad} other {# unidades}}",
         "packagingNoDefaultPack": "Sin tamaño de envase predeterminado",

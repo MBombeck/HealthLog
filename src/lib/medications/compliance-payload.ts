@@ -25,6 +25,14 @@ import {
   type MedicationPauseEraLike,
 } from "@/lib/analytics/compliance";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
+import {
+  slotDoseOf,
+  slotDosesAt,
+  type SlotDoseMedication,
+} from "@/lib/medications/scheduling/slot-dose";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { userDayKey } from "@/lib/tz/format";
 import { dayCellKey, type DayCellKey } from "@/lib/cache/server-cache";
 import { isRecordOnly } from "@/lib/medications/intake-tracking";
@@ -39,6 +47,33 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 const EVENT_FETCH_WINDOW_DAYS = 366;
 
+/** The display block with the amount of its open dose (`slot-dose.ts`). */
+type ComplianceDisplayWire = Omit<ComplianceDisplay, "currentDose"> & {
+  currentDose: ComplianceDisplay["currentDose"] & { slotDose: SlotDose | null };
+};
+
+async function withSlotDose(
+  display: ComplianceDisplay,
+  medication: SlotDoseMedication,
+  userId: string,
+  userTz: string,
+  now: Date,
+): Promise<ComplianceDisplayWire> {
+  const { currentDose } = display;
+  const at = currentDose.targetAt;
+  const { start } = getUserTodayBounds(now, userTz);
+  if (!at) {
+    return { ...display, currentDose: { ...currentDose, slotDose: null } };
+  }
+  const [withTakes] = await withRollingTakes(prisma, userId, [medication]);
+  const slotDose = slotDoseOf(
+    slotDosesAt(withTakes ?? medication, userTz, [at]),
+    { state: currentDose.state, at },
+    start,
+  );
+  return { ...display, currentDose: { ...currentDose, slotDose } };
+}
+
 /** The cached response body (the exact public wire shape). */
 export interface CompliancePayload {
   /**
@@ -52,7 +87,7 @@ export interface CompliancePayload {
   compliance7: ComplianceResult;
   compliance30: ComplianceResult;
   dailyCompliance: Record<string, DailyComplianceEntry>;
-  complianceDisplay: ComplianceDisplay | null;
+  complianceDisplay: ComplianceDisplayWire | null;
   /**
    * The report windows the batched read serves on `?days=N`. Cached with the
    * rest of the cell so a report read costs no second ledger pass; NOT on the
@@ -92,18 +127,14 @@ const NOT_APPLICABLE_REPORT_WINDOWS = Object.fromEntries(
 ) as Record<ComplianceReportDays, ComplianceResult>;
 
 /** The medication slice the payload builder consumes. */
-export interface ComplianceMedicationInput {
-  id: string;
-  createdAt: Date;
-  startsOn: Date | null;
-  endsOn: Date | null;
-  /** #1280 — the instant "End course" ended the latest course. */
-  endedAt: Date | null;
-  oneShot: boolean;
+export interface ComplianceMedicationInput extends SlotDoseMedication {
   asNeeded: boolean;
   /** v1.39.1 (#1033) — intake tracking off: no adherence, heatmap empty. */
   trackIntake: boolean;
-  schedules: Parameters<typeof buildMedicationComplianceBundle>[1];
+  schedules: Array<
+    SlotDoseMedication["schedules"][number] &
+      Parameters<typeof buildMedicationComplianceBundle>[1][number]
+  >;
   /** v1.16.3 — archived schedule eras for era-aware compliance. */
   scheduleRevisions?: Parameters<
     typeof buildComplianceMedicationContext
@@ -395,7 +426,15 @@ export async function buildCompliancePayload(
     compliance7: bundle.compliance7,
     compliance30: bundle.compliance30,
     dailyCompliance,
-    complianceDisplay: bundle.complianceDisplay,
+    complianceDisplay:
+      bundle.complianceDisplay &&
+      (await withSlotDose(
+        bundle.complianceDisplay,
+        medication,
+        userId,
+        userTz,
+        now,
+      )),
     reportWindows: bundle.reportWindows,
   };
 }

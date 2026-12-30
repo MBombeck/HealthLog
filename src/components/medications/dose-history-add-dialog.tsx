@@ -38,6 +38,7 @@ export interface LedgerAddDialogProps {
   medicationName: string;
   /** The medication's configured dose, the dose field's starting value. */
   medicationDose?: string;
+  medicationUnitsPerDose?: number | null;
   /** #1784 — the sites the server offers for the medication. */
   offeredInjectionSites?: string[];
   schedules: LedgerSchedule[];
@@ -51,6 +52,7 @@ export function LedgerAddDialog({
   medicationId,
   medicationName,
   medicationDose = "",
+  medicationUnitsPerDose,
   offeredInjectionSites,
   schedules,
   ledgerKey,
@@ -66,6 +68,7 @@ export function LedgerAddDialog({
       id: medicationId,
       name: medicationName,
       dose: medicationDose,
+      unitsPerDose: medicationUnitsPerDose,
       schedules,
       offeredInjectionSites,
     }),
@@ -73,6 +76,7 @@ export function LedgerAddDialog({
       medicationId,
       medicationName,
       medicationDose,
+      medicationUnitsPerDose,
       schedules,
       offeredInjectionSites,
     ],

@@ -28,5 +28,21 @@ export const DOSE_UNIT_KEYS = [
   "other",
 ] as const;
 
+/**
+ * Units counted from the supply one by one. With one of these the dose itself
+ * says how many units it takes ("2 tablets"); a strength unit (mg, ml, …)
+ * does not say how many tablets that is.
+ */
+export const COUNT_UNITS: ReadonlySet<string> = new Set([
+  "tablets",
+  "capsules",
+  "sachets",
+  "drops",
+  "puffs",
+  "sprays",
+  "pumps",
+  "pieces",
+]);
+
 /** The `dose` contract, printed on every schema that carries the field. */
 export const DOSE_DESCRIPTION = `Free text, at most 50 characters. HealthLog's own forms write "{amount} {unit}" with the unit as a key: ${DOSE_UNIT_KEYS.join(", ")}. The list grows (\`sachets\` and \`pumps\` since v1.51), so a client that does not know a unit shows and keeps it as it stands: leave \`dose\` out of an update that does not change it, or send the stored text back.`;

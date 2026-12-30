@@ -26,7 +26,10 @@ import {
 } from "@/lib/medications/supply-runway";
 import { serializeScheduleUnitsPerDose } from "@/lib/medications/schedule-units-dto";
 import { DOSE_LEDGER_MEDICATION_INCLUDE } from "@/lib/medications/dose-state/ledger";
-import { loadNextDoses } from "@/lib/medications/dose-state/next-dose";
+import {
+  loadNextDoses,
+  nextDueFields,
+} from "@/lib/medications/dose-state/next-dose";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import {
   cachedSwr,
@@ -268,10 +271,9 @@ export async function buildMedicationsList(
       todayEventCount:
         (todayEventCountByMedId[m.id] ?? 0) +
         (carriesPriorRollingOccurrence ? 1 : 0),
-      nextDueAt: next?.slotInstant.toISOString() ?? null,
+      ...nextDueFields(next),
       // v1.42.2 — the server's own reminder decision, published resolved.
       remindersActive: sendsMedicationReminders(m, { now, timeZone: userTz }),
-      nextDueOverdue: next?.state === "overdue",
       nextDueScheduleId: next?.scheduleId ?? null,
       // v1.39.4 (#1040) — whether the card offers taken / skip today, and
       // the course position it derives from. Resolved here so no client

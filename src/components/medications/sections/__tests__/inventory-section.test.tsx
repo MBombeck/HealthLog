@@ -15,9 +15,14 @@
  * minimal QueryClient stand-in.
  */
 
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { invalidateSupplyQueries } from "@/components/medications/sections/inventory-section";
+import {
+  invalidateSupplyQueries,
+  PackagingTerms,
+} from "@/components/medications/sections/inventory-section";
+import { I18nProvider } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
 describe("invalidateSupplyQueries — supply staleness regression", () => {
@@ -39,5 +44,20 @@ describe("invalidateSupplyQueries — supply staleness regression", () => {
     expect(invalidatedKeys).toContain(
       JSON.stringify(queryKeys.medicationInventory("med-1")),
     );
+  });
+});
+
+describe("the supply where plans name different amounts", () => {
+  const terms = (plansDisagree: boolean) =>
+    renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <PackagingTerms dosesPerUnit={20} plansDisagree={plansDisagree} />
+      </I18nProvider>,
+    );
+
+  it("says whose units leave the supply, and only then", () => {
+    const words = "This one is taken from the supply.";
+    expect(terms(true)).toContain(words);
+    expect(terms(false)).not.toContain(words);
   });
 });

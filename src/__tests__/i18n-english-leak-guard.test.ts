@@ -84,6 +84,10 @@ function isMaskPlaceholder(words: string[]): boolean {
  * reason. Prune an entry only when the value genuinely diverges in a locale.
  */
 const LEGIT_IDENTICAL = new Set<string>([
+  // Count nouns spelled alike: sachet (fr), capsule (nl), spray (nl, pt-BR).
+  "medications.slotDose.count.sachets",
+  "medications.slotDose.count.capsules",
+  "medications.slotDose.count.sprays",
   // A number and the SI unit grams per kilogram, the same in every Latin script.
   "nutrients.shares.perKg",
   // The app's name and the file type, the same in every language.
