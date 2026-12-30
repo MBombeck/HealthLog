@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "工作日与自由日睡眠时间之间的差距，就像每周一次小小的时区偏移。",
         "msfScValue": "校正后的睡眠中点 {clock}",
         "msfScCaption": "已按你周末补觉的量校正（MSFsc）。",
-        "dayTypeNote": "周六和周日算作自由日，除非你填写了其他日子。",
+        "dayTypeNote": "在加入日别追踪之前，自由日按周末假定。",
         "band": {
           "extreme_early": "强晨型",
           "early": "晨型",

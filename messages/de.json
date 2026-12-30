@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "Der Unterschied zwischen deinem Schlaf an Arbeits- und freien Tagen, wie eine kleine wöchentliche Zeitzonenverschiebung.",
         "msfScValue": "Korrigierte Schlafmitte {clock}",
         "msfScCaption": "Bereinigt um den Schlaf, den du am Wochenende nachholst (MSFsc).",
-        "dayTypeNote": "Als freie Tage zählen Samstag und Sonntag, solange du keine anderen eingetragen hast.",
+        "dayTypeNote": "Freie Tage werden als Wochenenden angenommen, bis eine Tagestyp-Erfassung ergänzt wird.",
         "band": {
           "extreme_early": "Ausgeprägter Morgentyp",
           "early": "Morgentyp",

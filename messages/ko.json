@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "일하는 날과 쉬는 날의 수면 시각 차이예요. 매주 작은 시차를 겪는 셈이죠.",
         "msfScValue": "보정 수면 중간 시각 {clock}",
         "msfScCaption": "주말에 보충한 수면을 반영해 보정한 값이에요(MSFsc).",
-        "dayTypeNote": "따로 입력하지 않으면 토요일과 일요일을 쉬는 날로 봐요.",
+        "dayTypeNote": "날짜 유형 기록이 추가되기 전까지는 쉬는 날을 주말로 가정해요.",
         "band": {
           "extreme_early": "완전한 아침형",
           "early": "아침형",

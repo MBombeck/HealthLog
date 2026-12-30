@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "Różnica między porą snu w dni robocze i wolne, jak niewielka cotygodniowa zmiana strefy czasowej.",
         "msfScValue": "Skorygowany środek snu {clock}",
         "msfScCaption": "Skorygowany o sen nadrabiany w weekend (MSFsc).",
-        "dayTypeNote": "Dni wolne to sobota i niedziela, chyba że wpiszesz inne.",
+        "dayTypeNote": "Dni wolne przyjmuje się jako weekendy, dopóki nie zostanie dodane śledzenie typu dnia.",
         "band": {
           "extreme_early": "Wyraźny typ poranny",
           "early": "Typ poranny",

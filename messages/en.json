@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "The gap between your work-day and free-day sleep timing, like a small weekly time-zone shift.",
         "msfScValue": "Corrected mid-sleep {clock}",
         "msfScCaption": "Adjusted for the sleep you catch up on at the weekend (MSFsc).",
-        "dayTypeNote": "Saturday and Sunday count as free days unless your record names others.",
+        "dayTypeNote": "Free days are assumed to be weekends until day-type tracking is added.",
         "band": {
           "extreme_early": "Strong morning type",
           "early": "Morning type",

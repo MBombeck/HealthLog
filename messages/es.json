@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "La diferencia entre el horario de sueño laboral y el de los días libres, como un pequeño cambio de huso horario semanal.",
         "msfScValue": "Punto medio corregido {clock}",
         "msfScCaption": "Ajustado por el sueño que recuperas el fin de semana (MSFsc).",
-        "dayTypeNote": "El sábado y el domingo cuentan como días libres, salvo que hayas indicado otros.",
+        "dayTypeNote": "Se asume que los días libres son los fines de semana hasta que se añada el registro del tipo de día.",
         "band": {
           "extreme_early": "Matutino marcado",
           "early": "Matutino",
