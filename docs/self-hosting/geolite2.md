@@ -151,6 +151,44 @@ it, so a refreshed file on the host is picked up at the next container
 restart, not immediately. A weekly `geoipupdate` followed by
 `docker compose restart app` keeps the two in step.
 
+## IP2Location LITE (no licence key)
+
+IP2Location LITE DB11 (city) and ASN LITE are published as MMDB files in
+the GeoLite2-City and GeoLite2-ASN layouts, and the download needs no
+account or licence key. They are an alternative source for the offline
+tier.
+
+1. Fetch them before you build your own image:
+
+   ```
+   GEO_DB_PROVIDER=ip2location ./scripts/fetch-geolite2.sh
+   ```
+
+   The script downloads both archives from
+   <https://download.ip2location.com/lite/>, checks each against its
+   published MD5, and writes `IP2LOCATION-LITE-DB11.MMDB` and
+   `IP2LOCATION-LITE-ASN.MMDB` to `assets/geolite2/`. Registering at
+   <https://www.ip2location.com/register?id=lite> is optional and gives
+   you a download token for scripted updates.
+
+   Or download the two MMDB archives yourself, unpack them, and put the
+   `.MMDB` files in the directory you mount for the bring-your-own path
+   above.
+
+2. Point `GEOLITE2_DIR` at that directory, as for your own GeoLite2 copy.
+
+The resolver reads GeoLite2 first. The IP2Location LITE files answer only
+when `GeoLite2-City.mmdb` is missing, and a `.empty` marker left by a
+build without a MaxMind key does not hide them. The runtime fetch stays
+MaxMind-only, so refresh the LITE files by re-running the script or the
+download; IP2Location LITE is updated on the 1st and 15th of each month.
+
+IP2Location LITE is licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). If you
+use it, keep this attribution reachable: "This site or product includes
+IP2Location LITE data available from https://www.ip2location.com." The
+`/about` page carries it.
+
 ## Licence and attribution
 
 The databases are downloaded under your own MaxMind account, so their
