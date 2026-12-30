@@ -100,12 +100,15 @@ const HEALTH_CONNECT_MOVED = {
   platform: [25, 28, 29, 40, 43, 47, 50, 54],
 } as const;
 
+/** Rock climbing, which test builds between 1.50 and 1.51 filed as cross training. */
+const HEALTH_CONNECT_CLIMBING = { androidx: 51, platform: 29 } as const;
+
 /**
  * The labels under which each source stored climbing and the surf sports
  * before those had a sport of their own, with what its table wrote (#2343).
- * WHOOP and Health Connect are in the tables above. The two `crossTraining`
- * lines for Apple Health and Health Connect are what the test builds between
- * 1.50 and 1.51 wrote; the releases before had `other`.
+ * WHOOP and Health Connect are in the tables above. The `crossTraining` line
+ * for Apple Health is what the test builds between 1.50 and 1.51 wrote; the
+ * releases before had `other`.
  */
 const CLIMB_AND_SURF_MOVED: ReadonlyArray<{
   source: string;
@@ -118,12 +121,6 @@ const CLIMB_AND_SURF_MOVED: ReadonlyArray<{
     from: "crossTraining",
     map: (label) => resolveHkWorkoutSportType(label).sportType,
     labels: ["HKWorkoutActivityTypeClimbing"],
-  },
-  {
-    source: "HEALTH_CONNECT",
-    from: "crossTraining",
-    map: () => mapHealthConnectSportType(51, "androidx"),
-    labels: ["androidx51", "platform29"],
   },
   {
     source: "GARMIN",
@@ -251,10 +248,13 @@ export const MOVED_SPORTS: readonly MovedSport[] = [
     })),
   ),
   ...(["androidx", "platform"] as const).flatMap((scheme) =>
-    HEALTH_CONNECT_MOVED[scheme].map((code) => ({
+    [
+      ...HEALTH_CONNECT_MOVED[scheme].map((code) => ({ code, from: "other" })),
+      { code: HEALTH_CONNECT_CLIMBING[scheme], from: "crossTraining" },
+    ].map(({ code, from }) => ({
       source: "HEALTH_CONNECT",
       label: `${scheme}${code}`,
-      from: "other",
+      from,
       to: mapHealthConnectSportType(code, scheme),
     })),
   ),
