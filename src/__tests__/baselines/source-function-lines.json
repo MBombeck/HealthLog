@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 263,
-  "total": 79633,
+  "count": 262,
+  "total": 79355,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 272,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -134,7 +134,6 @@
     "components/records/allergy-form.tsx :: AllergyForm": 219,
     "components/records/audit-c-panel.tsx :: AuditCPanel": 281,
     "components/records/life-circumstances-manager.tsx :: SectionBody": 467,
-    "components/settings/access/grant-invite-form.tsx :: GrantInviteForm": 278,
     "components/settings/access/managed-profile-create-form.tsx :: ManagedProfileCreateForm": 212,
     "components/settings/access/managed-profile-guardians.tsx :: ManagedProfileGuardians": 219,
     "components/settings/account-section/index.tsx :: AccountSection": 628,
