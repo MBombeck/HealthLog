@@ -87,8 +87,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    name: integration shard ${{ matrix.shard }}/4 (shuffled, Postgres 16)
+        shard: [1, 2, 3, 4, 5, 6]
+    name: integration shard ${{ matrix.shard }}/6 (shuffled, Postgres 16)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -131,7 +131,7 @@ jobs:
           set -o pipefail
           echo "Order seed ${TEST_SEED}, property seed ${FC_SEED}" | tee -a "$GITHUB_STEP_SUMMARY"
           pnpm exec vitest run --config vitest.integration.config.mts \
-            --shard=${{ matrix.shard }}/4 \
+            --shard=${{ matrix.shard }}/6 \
             --sequence.shuffle --sequence.seed="${TEST_SEED}" \
             --reporter=default --reporter=json \
             --outputFile.json=integration-report-${{ matrix.shard }}.json
