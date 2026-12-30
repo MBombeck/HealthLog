@@ -559,6 +559,7 @@ function Chip({
   );
 }
 
+/** One labelled row of cervix-sign chips (position / firmness / opening). */
 function CervixRow<T extends string>({
   label,
   values,
