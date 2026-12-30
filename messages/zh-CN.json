@@ -1687,7 +1687,8 @@
       "takenAtLabel": "涂用时间",
       "button": "✅ 涂用",
       "buttonLate": "✅ 涂用（计为迟用）",
-      "recorded": "{name} 已记录为已涂用。"
+      "recorded": "{name} 已记录为已涂用。",
+      "empty": "此期间还没有涂用记录。"
     },
     "title": "用药",
     "loginRequired": "请登录后管理用药。",

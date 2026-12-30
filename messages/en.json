@@ -1687,7 +1687,8 @@
       "takenAtLabel": "Applied at",
       "button": "✅ Apply",
       "buttonLate": "✅ Apply (counts as late)",
-      "recorded": "{name} recorded as applied."
+      "recorded": "{name} recorded as applied.",
+      "empty": "No applications in this period yet."
     },
     "title": "Medications",
     "loginRequired": "Please sign in to manage medications.",

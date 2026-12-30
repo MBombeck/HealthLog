@@ -23,11 +23,18 @@ const files = readSourceFolder("src", {
   include: (rel) => !/(^|\/)(__tests__|generated)\//.test(rel),
 }).map(([path, text]) => ({ path, text }));
 
+const bundles = new Map(
+  readSourceFolder("messages", {
+    floor: locales.length,
+    extensions: [".json"],
+  }),
+);
+
 describe("the words for a medication applied to the skin", () => {
   it.each(locales)(
     "%s has its own words, with the same values",
     async (locale) => {
-      const { default: bundle } = await import(`../../messages/${locale}.json`);
+      const bundle = JSON.parse(bundles.get(`${locale}.json`)!);
       const read = (key: string): string =>
         key.split(".").reduce((node, part) => node?.[part], bundle);
       const params = (text: string) =>

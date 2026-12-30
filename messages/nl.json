@@ -1687,7 +1687,8 @@
       "takenAtLabel": "Aangebracht op",
       "button": "✅ Aanbrengen",
       "buttonLate": "✅ Aanbrengen (telt als te laat)",
-      "recorded": "{name} geregistreerd als aangebracht."
+      "recorded": "{name} geregistreerd als aangebracht.",
+      "empty": "In deze periode nog niets aangebracht."
     },
     "title": "Medicatie",
     "loginRequired": "Log in om je medicatie te beheren.",

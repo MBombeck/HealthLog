@@ -1687,7 +1687,8 @@
       "takenAtLabel": "Zastosowano o",
       "button": "✅ Zastosuj",
       "buttonLate": "✅ Zastosuj (liczy się z opóźnieniem)",
-      "recorded": "{name} zarejestrowane jako zastosowane."
+      "recorded": "{name} zarejestrowane jako zastosowane.",
+      "empty": "Brak zastosowań w tym okresie."
     },
     "title": "Leki",
     "loginRequired": "Zaloguj się, aby zarządzać lekami.",

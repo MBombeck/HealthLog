@@ -1687,7 +1687,8 @@
       "takenAtLabel": "바른 시각",
       "button": "✅ 바르기",
       "buttonLate": "✅ 바르기 (늦게 바름으로 기록)",
-      "recorded": "{name}: 바름으로 기록했어요."
+      "recorded": "{name}: 바름으로 기록했어요.",
+      "empty": "이 기간에는 바른 기록이 아직 없어요."
     },
     "title": "복약",
     "loginRequired": "복약을 관리하려면 로그인해 주세요.",
