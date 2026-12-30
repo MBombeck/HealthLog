@@ -236,14 +236,20 @@ export function rollupFromDayMap({
 
 export function makeRangeClassifier(
   range: { min: number; max: number } | null,
-  options?: { orangeMin?: number; orangeMax?: number },
+  options?: {
+    orangeMin?: number;
+    orangeMax?: number;
+    /** Below the band and unremarkable: counted as in range. */
+    unremarkableMin?: number;
+  },
 ): (mean: number) => DayBand | null {
   if (!range) return () => null;
   const span = range.max - range.min;
+  const inFrom = options?.unremarkableMin ?? range.min;
   const orangeMin = options?.orangeMin ?? range.min - span * 0.3;
   const orangeMax = options?.orangeMax ?? range.max + span * 0.3;
   return (mean) => {
-    if (mean >= range.min && mean <= range.max) return "in";
+    if (mean >= inFrom && mean <= range.max) return "in";
     if (mean >= orangeMin && mean <= orangeMax) return "near";
     return "out";
   };

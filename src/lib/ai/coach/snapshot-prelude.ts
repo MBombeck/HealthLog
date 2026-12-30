@@ -23,6 +23,7 @@ import { locales, defaultLocale, type Locale } from "@/lib/i18n/config";
 import { resolveUnitPreferences } from "@/lib/measurements/display-transform";
 import { memoizePerRequest } from "@/lib/request-cache";
 import { resolveModuleMap } from "@/lib/modules/gate";
+import { storedTypesFor } from "@/lib/measurements/bmi-read";
 import { admitCoachSources, coachExclusions } from "@/lib/ai/coach/scope-gate";
 import type { CoachDataCluster } from "@/lib/validations/coach-prefs";
 import { clusterSourcesFromPrefs, sourceCluster } from "./clusters";
@@ -283,7 +284,8 @@ export function resolveSnapshotCutoffs(
  * / bedtime without a second query; NULL on every non-glucose row. Each day of
  * a type with a source ladder keeps the rows of the source the person's order
  * puts first (`ladder`), so the latest reading, the means and the grounding
- * values are the figures the dashboard shows.
+ * values are the figures the dashboard shows. BMI rows are the weight over the
+ * profile height where there is one (`bmi-read.ts`).
  */
 export async function readSnapshotMeasurementRows(
   userId: string,
@@ -291,15 +293,12 @@ export async function readSnapshotMeasurementRows(
   cutoff: Date,
   ladder: SourceLadder,
 ) {
-  const { rows, cappedTypes } = await readNewestRowsPerType(
-    userId,
-    wantedTypes,
-    {
-      perTypeCap: SNAPSHOT_MEASUREMENT_ROW_CAP,
-      since: cutoff,
-      ladder,
-    },
-  );
+  const { types, bmi } = await storedTypesFor(userId, wantedTypes);
+  const { rows, cappedTypes } = await readNewestRowsPerType(userId, types, {
+    perTypeCap: SNAPSHOT_MEASUREMENT_ROW_CAP,
+    since: cutoff,
+    ladder,
+  });
   const out: Array<{
     type: MeasurementType;
     value: number;
@@ -313,6 +312,15 @@ export async function readSnapshotMeasurementRows(
       list.push(row);
       summed.set(row.type, list);
       continue;
+    }
+    if (bmi && row.type === bmi.type) {
+      out.push({
+        type: "BODY_MASS_INDEX",
+        value: row.value * bmi.factor,
+        measuredAt: row.measuredAt,
+        glucoseContext: null,
+      });
+      if (!wantedTypes.includes(row.type)) continue;
     }
     out.push({
       type: row.type,

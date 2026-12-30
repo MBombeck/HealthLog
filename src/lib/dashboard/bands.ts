@@ -25,7 +25,7 @@ import {
   type ValueBand,
   type TrafficRange,
 } from "@/lib/analytics/value-bands";
-import { getPersonalizedPulseTarget } from "@/lib/analytics/pulse-targets";
+import { defaultRestingPulseTarget } from "@/lib/analytics/pulse-targets";
 import { ageInYears } from "@/lib/tz/date-only";
 import { binaryReferenceSex, type ProfileSex } from "@/lib/profile/sex";
 import {
@@ -47,16 +47,11 @@ export interface DashboardTargetBands {
   /** Diastolic traffic range, same precedence (null without target or DOB). */
   bpDiaRange: TrafficRange | null;
   /**
-   * Resting-pulse display range: the user's own target, else the
-   * age / sex percentile band (AHA fallback). Always present.
+   * Resting-pulse display range: the user's own target, else the normal
+   * range for the age (`restingPulseRange`). Always present.
    */
-  pulseDisplayRange: {
-    greenMin: number;
-    greenMax: number;
-    orangeMin: number;
-    orangeMax: number;
-  };
-  /** Resting-pulse chart bands (always present — AHA fallback). */
+  pulseDisplayRange: TrafficRange;
+  /** Resting-pulse chart bands (always present). */
   pulseBands: ValueBand[];
   /** Body-fat target range: own target, else gender-aware. Always present. */
   bodyFatRange: { min: number; max: number };
@@ -114,16 +109,12 @@ export function buildDashboardBands(
     profile.thresholdsJson,
   );
   const pulseAge = ageInYears(profile.dateOfBirth, profile.timezone);
-  // The percentile and body-fat tables carry two sexes and no third row;
-  // both helpers answer a null with a neutral midpoint rather than a side.
+  // The body-fat table carries two sexes and no third row; the helper
+  // answers a null with a neutral midpoint rather than a side.
   const referenceSex = binaryReferenceSex(profile.gender);
-  const defaultPulse = getPersonalizedPulseTarget(pulseAge, referenceSex);
-  const pulseRange: TrafficRange = ownRange("PULSE") ?? {
-    greenMin: defaultPulse.greenMin,
-    greenMax: defaultPulse.greenMax,
-    orangeMin: defaultPulse.orangeMin,
-    orangeMax: defaultPulse.orangeMax,
-  };
+  const { source: _source, ...defaultPulse } =
+    defaultRestingPulseTarget(pulseAge);
+  const pulseRange: TrafficRange = ownRange("PULSE") ?? defaultPulse;
   const ownBodyFat = ownRange("BODY_FAT");
   const bodyFatRange = ownBodyFat
     ? { min: ownBodyFat.greenMin, max: ownBodyFat.greenMax }

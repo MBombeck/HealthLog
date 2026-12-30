@@ -48,6 +48,8 @@ const ALLOWED: Readonly<Record<string, string>> = {
     "the per-account restore lock the consolidation passes take; a lock primitive",
   "lib/export/restore-failure-cause.ts":
     "pulled by restore-lock; an error type",
+  "lib/insights/derived/norms.ts":
+    "pulled by pulse-targets for the resting-pulse range by age; tables and one constant, no model code",
 };
 
 /**

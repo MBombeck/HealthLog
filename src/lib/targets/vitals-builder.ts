@@ -14,8 +14,8 @@ import { BP_SCHEME, bpTargetsForAge } from "@/lib/analytics/bp-targets";
 import { pairByTimestamp } from "@/lib/analytics/correlations";
 import {
   classifyPulseByTarget,
-  getPersonalizedPulseTarget,
-  type PersonalizedPulseTarget,
+  defaultRestingPulseTarget,
+  type RestingPulseTarget,
 } from "@/lib/analytics/pulse-targets";
 import {
   mergeRestingWithProxy,
@@ -94,7 +94,7 @@ interface VitalTargetsInput {
   /**
    * The user's own resting-pulse band from `User.thresholdsJson`, resolved
    * through `getEffectiveRange` (wings included). When present it replaces the
-   * CDC/NCHS percentile band on the card, its classification and its seven-day
+   * normal range for the age on the card, its classification and its seven-day
    * strip, and the source reads "Custom". Absent or `null` keeps the default.
    */
   pulseTargetOverride?: TrafficRange | null;
@@ -204,11 +204,10 @@ function categoryOf({ category, color }: { category: string; color: string }) {
 function pulseTargetFor(
   override: TrafficRange | null,
   age: number | null,
-  sex: ReturnType<typeof binaryReferenceSex>,
-): PersonalizedPulseTarget {
+): RestingPulseTarget {
   return override
     ? { ...override, source: "Custom" }
-    : getPersonalizedPulseTarget(age, sex);
+    : defaultRestingPulseTarget(age);
 }
 
 /** The trend and the week strip of the step card, from its days' totals. */
@@ -367,7 +366,7 @@ export function buildVitalTargets({
     });
   }
 
-  const pulseTarget = pulseTargetFor(pulseTargetOverride, age, referenceSex);
+  const pulseTarget = pulseTargetFor(pulseTargetOverride, age);
   const restingResolved = mergeRestingWithProxy({
     restingSamples: recentMeasurements
       .filter((measurement) => measurement.type === "RESTING_HEART_RATE")
@@ -395,10 +394,7 @@ export function buildVitalTargets({
     restingCurrent != null
       ? categoryOf(classifyPulseByTarget(restingCurrent, pulseTarget))
       : null;
-  const pulseRange = {
-    min: pulseTarget.greenMin,
-    max: pulseTarget.greenMax,
-  };
+  const pulseRange = { min: pulseTarget.greenMin, max: pulseTarget.greenMax };
   let restingTrend: TargetTrend = null;
   if (restingEvents.length >= 4) {
     const sorted = [...restingEvents].sort(
@@ -427,6 +423,7 @@ export function buildVitalTargets({
     trend: restingTrend,
     unit: "bpm",
     range: pulseRange,
+    unremarkableMin: pulseTarget.unremarkableMin,
     classification: pulseClassification,
     source:
       restingResolved.which === "proxy"
@@ -437,6 +434,7 @@ export function buildVitalTargets({
       classify: makeRangeClassifier(pulseRange, {
         orangeMin: pulseTarget.orangeMin,
         orangeMax: pulseTarget.orangeMax,
+        unremarkableMin: pulseTarget.unremarkableMin,
       }),
       ...consistencyClock,
     }),

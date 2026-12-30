@@ -16,8 +16,7 @@
  *   - Bump the second number for additive guidance ("4.15.1", "4.15.2").
  *   - Bump the first number on a behavioral / shape change ("v1.4.16
  *     introduces medical-reference grounding" → version 5.0.0).
- *   - Always cite the version in Wide-Event annotations so logs can
- *     attribute response quality to a specific prompt revision.
+ *   - Cite the version in Wide-Event annotations, so logs name the revision.
  */
 
 import { insightRulesBeyondTheMatrix } from "./prompt-excerpt";
@@ -50,6 +49,7 @@ import {
 } from "./shared-contracts";
 import { userDayKey } from "@/lib/tz/format";
 import * as bp from "./bp-anchors";
+import { ADULT_RESTING_PULSE_TEXT } from "./pulse-anchors";
 import { INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK } from "./insights-reply-footers";
 
 /**
@@ -654,7 +654,7 @@ gib die obige Verweigerung zurück.`,
     en: `GUIDELINE TARGETS — generic, do NOT compute precise risk scores
 - Adult blood pressure (${bp.BP_SCHEME}), default target band by age: ${bp.bpTargetBandsText("en")} mmHg.
   When the snapshot carries context.bpTargets, that is the person's band: use it instead.
-- Adult resting pulse: 60-100 bpm is the broad reference window.
+- Adult resting pulse: ${ADULT_RESTING_PULSE_TEXT.en}
 - BMI 18.5-24.9 is the WHO adult-overweight cutoff. Do not classify
   individuals further than the broad WHO bands; clinical
   classification is a physician's call.
@@ -665,7 +665,7 @@ gib die obige Verweigerung zurück.`,
     de: `LEITLINIEN-ZIELWERTE — generisch, KEINE genauen Risiko-Scores berechnen
 - Erwachsenen-Blutdruck (${bp.BP_SCHEME}), Vorgabe-Zielband nach Alter: ${bp.bpTargetBandsText("de")} mmHg.
   Trägt der Snapshot context.bpTargets, ist das das Band der Person: nutze es stattdessen.
-- Erwachsenen-Ruhepuls: 60-100 bpm als grobes Referenzfenster.
+- Erwachsenen-Ruhepuls: ${ADULT_RESTING_PULSE_TEXT.de}
 - BMI 18,5-24,9 ist die WHO-Adipositas-Grenze. Klassifiziere
   einzelne Personen nicht über die groben WHO-Bänder hinaus —
   detailliertere Klassifizierung gehört dem Arzt.

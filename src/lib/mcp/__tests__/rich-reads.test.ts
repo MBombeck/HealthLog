@@ -150,7 +150,11 @@ describe("resolveRichMetric", () => {
     const m = resolveRichMetric("resting_hr");
     expect(m?.measurementType).toBe("RESTING_HEART_RATE");
     expect(m?.unit).toBe("bpm");
-    expect(m?.band).toEqual({ low: 50, high: 100 });
+    expect(m?.band).toEqual({
+      low: 60,
+      high: 100,
+      unremarkableLow: 40,
+    });
   });
 
   it("resolves the headline supplement metrics (weight has no universal band)", () => {
@@ -158,7 +162,11 @@ describe("resolveRichMetric", () => {
     expect(weight?.measurementType).toBe("WEIGHT");
     expect(weight?.unit).toBe("kg");
     expect(weight?.band).toBeNull();
-    expect(resolveRichMetric("pulse")?.band).toEqual({ low: 60, high: 100 });
+    expect(resolveRichMetric("pulse")?.band).toEqual({
+      low: 60,
+      high: 100,
+      unremarkableLow: 40,
+    });
   });
 
   it("matches on display name", () => {
@@ -595,7 +603,11 @@ describe("get_metric_baseline", () => {
     expect(res.latestIsToday).toBe(false);
     expect(res.placement).toBe("above");
     expect(res.unit).toBe("bpm");
-    expect(res.referenceBand).toEqual({ low: 50, high: 100 });
+    expect(res.referenceBand).toEqual({
+      low: 60,
+      high: 100,
+      unremarkableLow: 40,
+    });
   });
 
   it("honest-null below the learning floor (never a fabricated range)", async () => {

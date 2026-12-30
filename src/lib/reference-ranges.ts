@@ -26,6 +26,7 @@
  * resolved.
  */
 import { type CitationId, citationLabel } from "./medical-citations";
+import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
 import {
   BP_HYPERTENSION_FROM,
   BP_LADDER,
@@ -63,6 +64,11 @@ export interface ReferenceBand {
    * normal: a fever is not "slightly" outside.
    */
   readonly attention?: boolean;
+  /**
+   * Beside the normal band and nothing to point out: `classifyReference`
+   * places it as "unremarkable" rather than by its distance.
+   */
+  readonly unremarkable?: boolean;
 }
 
 /**
@@ -226,16 +232,17 @@ export const REFERENCE_RANGES: Record<ReferenceMetric, ReferenceRange> = {
     bands: [
       {
         label: "Normal adult resting",
-        low: 60,
-        high: 100,
+        low: ADULT_RESTING_PULSE.low,
+        high: ADULT_RESTING_PULSE.high,
         citation: "AHA_2024_RHR",
         normal: true,
       },
       {
         label: "Athletic (benign)",
-        low: 40,
-        high: 60,
+        low: ADULT_RESTING_PULSE.unremarkableLow,
+        high: ADULT_RESTING_PULSE.low,
         citation: "AHA_2024_RHR",
+        unremarkable: true,
       },
     ],
     referenceId: "AHA_2024_RHR",
@@ -480,6 +487,8 @@ export function referenceLabel(metric: ReferenceMetric): string {
  * cited i18n string; the state itself never asserts a diagnosis.
  *
  * - `within`          — inside the normal/good band.
+ * - `unremarkable`    — beside it, in a band marked as nothing to point out
+ *                       (a resting pulse of 40 to 59).
  * - `slightly-outside`— in an adjacent watch band (e.g. high-normal,
  *                       prediabetes, mild hypoxaemia).
  * - `outside`         — in a band the guideline flags for attention.
@@ -487,7 +496,7 @@ export function referenceLabel(metric: ReferenceMetric): string {
  *                       (device-derived / baseline-only signals).
  */
 export type ReferencePlacement =
-  "within" | "slightly-outside" | "outside" | "insufficient";
+  "within" | "unremarkable" | "slightly-outside" | "outside" | "insufficient";
 
 /**
  * Place a value against a metric's population bands. Returns
@@ -527,6 +536,7 @@ export function classifyReference(
   const tier = (i: number): ReferencePlacement => {
     const distance = Math.abs(i - normalIdx);
     if (distance === 0) return "within";
+    if (bands[i].unremarkable) return "unremarkable";
     return distance === 1 && !bands[i].attention
       ? "slightly-outside"
       : "outside";
@@ -545,7 +555,9 @@ export function classifyReference(
   const above = nearestBand(bands, value, "low");
   // Beyond every authored band.
   if (below === -1 || above === -1) return "outside";
-  return tier(below) === "outside" && tier(above) === "outside"
+  const sides = [tier(below), tier(above)];
+  if (sides.includes("unremarkable")) return "unremarkable";
+  return sides.every((side) => side === "outside")
     ? "outside"
     : "slightly-outside";
 }

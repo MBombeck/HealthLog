@@ -37,6 +37,8 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import { FEVER_BAND_C } from "@/lib/clinical-floors";
+import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
+import type { MetricNormalRange } from "@/lib/insights/normal-range";
 import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 /** The five shared archetypes plus the dedicated sleep template. */
@@ -53,11 +55,6 @@ export type MetricArchetype =
  * extreme is good — the value should sit inside `normalRange`.
  */
 export type MetricDirection = "higher-better" | "lower-better" | "target-band";
-
-export interface MetricNormalRange {
-  low: number;
-  high: number;
-}
 
 export interface MetricStatusMeta {
   /** The HealthKit metric id — the public route param + cache scope. */
@@ -173,7 +170,7 @@ const REGISTRY: Record<MetricStatusMetricId, MetricStatusMeta> = {
     displayName: "Resting heart rate",
     unit: "bpm",
     direction: "lower-better",
-    normalRange: { low: 50, high: 100 },
+    normalRange: ADULT_RESTING_PULSE,
     archetype: "physiological-vital",
   },
   // HRV — no universal "normal" band (ESC/NASPE 1996): only the personal

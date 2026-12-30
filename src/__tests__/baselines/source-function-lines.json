@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 268,
-  "total": 81373,
+  "total": 81376,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 274,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -264,7 +264,7 @@
     "lib/strava/sync.ts :: runStravaSync": 219,
     "lib/support/report.ts :: collectSupportReportFacts": 275,
     "lib/targets/build-response.ts :: buildTargetsResponse": 276,
-    "lib/targets/vitals-builder.ts :: buildVitalTargets": 312,
+    "lib/targets/vitals-builder.ts :: buildVitalTargets": 315,
     "lib/telegram-webhook-handlers.ts :: handleCallback": 377,
     "lib/telegram-webhook-handlers.ts :: handleTextMessage": 316,
     "lib/withings/sync-activity.ts :: syncUserActivity": 322,

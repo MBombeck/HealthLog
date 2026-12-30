@@ -76,6 +76,8 @@ import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { annotate } from "@/lib/logging/context";
 import type { CoachScopeSource, CoachScopeWindow } from "@/lib/ai/coach/types";
 import type { CoachToolName } from "./definitions";
+import { storedTypesFor } from "@/lib/measurements/bmi-read";
+import { getUnitForType } from "@/lib/measurements/unit-map";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
 import { windowToDays } from "@/lib/ai/coach/snapshot-series";
 import { DEFAULT_WINDOW } from "@/lib/ai/coach/snapshot-cache";
@@ -197,7 +199,7 @@ interface RawBounds {
  * heart-rate stream that stopped syncing a month ago was then millions of
  * rows read twice, on the path that only runs to say the rows exist.
  */
-async function readMeasurementBounds(
+async function readStoredBounds(
   userId: string,
   types: readonly MeasurementType[],
   floor: Date | null,
@@ -282,6 +284,35 @@ async function readMeasurementBounds(
       firstAt: oldest,
       lastAt,
       ...(series ? { series } : {}),
+    });
+  }
+  return out;
+}
+
+/**
+ * The bounds of each type asked for. BMI is computed from weight on a record
+ * with a height (`bmi-read.ts`), so its rows are the weight's, stated as BMI.
+ */
+async function readMeasurementBounds(
+  userId: string,
+  asked: readonly MeasurementType[],
+  floor: Date | null,
+): Promise<Map<MeasurementType, RawBounds>> {
+  const { types, bmi } = await storedTypesFor(userId, asked);
+  const out = await readStoredBounds(userId, types, floor);
+  const weight = bmi ? out.get(bmi.type) : undefined;
+  if (bmi && weight) {
+    const scaled = (value: number) => Math.round(value * bmi.factor * 10) / 10;
+    out.set("BODY_MASS_INDEX", {
+      ...weight,
+      series: weight.series?.map((s) => ({
+        ...s,
+        series: "BODY_MASS_INDEX",
+        unit: getUnitForType("BODY_MASS_INDEX"),
+        mean: scaled(s.mean),
+        min: scaled(s.min),
+        max: scaled(s.max),
+      })),
     });
   }
   return out;
@@ -478,18 +509,20 @@ async function holdsRowsBefore(
   floor: Date,
 ): Promise<boolean> {
   switch (subject.kind) {
-    case "measurement":
+    case "measurement": {
+      const { types } = await storedTypesFor(userId, subject.types);
       return (
         (await prisma.measurement.findFirst({
           where: {
             userId,
             deletedAt: null,
-            type: { in: [...subject.types] },
+            type: { in: [...types] },
             measuredAt: { lt: floor },
           },
           select: { id: true },
         })) !== null
       );
+    }
     case "mood":
       return (
         (await prisma.moodEntry.findFirst({

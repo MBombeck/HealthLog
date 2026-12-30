@@ -9,7 +9,16 @@ import { DOCUMENT_SOURCE_SYSTEMS } from "@/lib/validations/inbound-documents";
 // returned `structuredContent` against these (ChatGPT Apps-SDK conformance).
 
 export const bandShape = z
-  .object({ low: z.number(), high: z.number() })
+  .object({
+    low: z.number(),
+    high: z.number(),
+    unremarkableLow: z
+      .number()
+      .optional()
+      .describe(
+        "Resting pulse only: from here up to `low` a value is outside the normal range and still unremarkable. Do not call it low.",
+      ),
+  })
   .nullable()
   .optional();
 

@@ -50,8 +50,9 @@ describe("lookupNormalRange — the age/sex reference-range enabler", () => {
     // The adult row, not a blend with the teenage or the paediatric one.
     for (const age of [18, 25, 40, 69, 90]) {
       expect(lookupNormalRange("RESTING_HEART_RATE", age, null)).toEqual({
-        low: 50,
-        high: 90,
+        low: 60,
+        high: 100,
+        unremarkableLow: 40,
       });
       expect(lookupNormalRange("RESPIRATORY_RATE", age, null)).toEqual({
         low: 12,
