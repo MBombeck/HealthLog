@@ -184,12 +184,15 @@ describe("BpTimeOfDayCard", () => {
   });
 
   it("moves through the offered parts with the arrow keys", async () => {
-    const { radio } = await mount("?partOfDay=morning");
+    const { radio, screen } = await mount("?partOfDay=morning");
     await expect
       .element(radio("Morning"))
       .toHaveAttribute("aria-checked", "true");
+    // Midday has no value in this window, so it is not a stop once the data
+    // is in; until then every part is offered.
+    await expect.element(screen.getByText("140/90")).toBeVisible();
+    await expect.poll(() => radio("Midday").elements()).toHaveLength(0);
     (radio("Morning").element() as HTMLElement).focus();
-    // Midday has no value in this window, so it is not a stop.
     await userEvent.keyboard("{ArrowRight}");
     await expect.poll(currentSearch).toBe("?partOfDay=evening");
   });
