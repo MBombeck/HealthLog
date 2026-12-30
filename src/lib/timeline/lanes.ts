@@ -26,6 +26,7 @@
  * carries a place: the label is sealed.
  */
 import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
+import { namedDose } from "@/lib/medications/dose-units";
 import type { TimelineItem, TimelineLaneKey } from "@/lib/day/contract";
 import { openText } from "@/lib/day/open-text";
 import { prisma } from "@/lib/db";
@@ -324,7 +325,7 @@ async function medicationsLane(frame: LaneFrame): Promise<LaneRead> {
         open: !med.oneShot && end === null,
         startKnown: stated !== null,
         label: med.name,
-        sub: med.dose,
+        sub: namedDose(med.dose),
         href,
         group: med.id,
       }),

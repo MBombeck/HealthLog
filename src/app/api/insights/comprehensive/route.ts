@@ -1,4 +1,6 @@
 import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
+import type { NextRequest } from "next/server";
+
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
@@ -6,6 +8,7 @@ import { readComprehensiveOverview } from "@/lib/insights/comprehensive-overview
 import { overviewForModules } from "@/lib/insights/comprehensive-overview/module-mask";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { localiseAlerts } from "@/lib/analytics/health-alerts";
+import { medicationShaper } from "@/lib/medications/for-client";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +17,11 @@ export const dynamic = "force-dynamic";
  * GET /api/insights/comprehensive — the Insights overview's computed read.
  * The body is built in `src/lib/insights/comprehensive-overview/`.
  */
-export const GET = apiHandler(async () => {
+export const GET = apiHandler(async (request: NextRequest) => {
   // MANAGE-level read: computed over the whole record, with no provider
   // anywhere on the path.
-  const { user, actor } = await requireRecordAuth("manage", "record");
+  const auth = await requireRecordAuth("manage", "record");
+  const { user, actor } = auth;
   // Shared analytics-read budget (generous; caps runaway loops).
   const rl = await checkAnalyticsReadRateLimit(user.id);
   if (!rl.allowed) {
@@ -43,8 +47,11 @@ export const GET = apiHandler(async () => {
     userLocale: actor.locale ?? null,
   });
 
+  const shape = await medicationShaper(auth, request);
+
   return apiSuccess({
     ...shown,
+    medications: shown.medications.map(shape),
     alerts: localiseAlerts(shown.alerts, locale),
     revalidating,
     ai: { briefing, statusText },

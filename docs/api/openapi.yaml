@@ -1246,6 +1246,17 @@ paths:
         conditions, current medications, the pregnancy or postpartum state, implants, contacts, the declarations, the
         note and the birth date. The caller's own record, or the managed profile a guardian switched into; a delegate on
         an adult's record is refused with 403 at every grant level."
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+              leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+              cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+            leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+            cannot name. The web always gets them.
       responses:
         "200":
           description: The card.
@@ -9971,6 +9982,17 @@ paths:
         carries its nested `schedules`, the joined clinical `category`, the latest non-skipped `lastTakenAt`, and the
         count of today's actioned intake events (`todayEventCount`). The response is cached server-side for 60 s per
         user; writes flush the cache.
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+              leaves out `TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response
+              language), which apps released before 1.51 cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+            leaves out `TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response
+            language), which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: Medication list.
@@ -10436,6 +10458,16 @@ paths:
           schema:
             type: string
           required: true
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+              leaves out `TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response
+              language), which apps released before 1.51 cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+            leaves out `TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response
+            language), which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: Medication detail.
@@ -10691,17 +10723,29 @@ paths:
       tags:
         - Medications
       summary: List a medication's supply containers
-      description: Returns every inventory item (all states) for the medication, ordered by state, then `expiresAt`, then
+      description: "Returns every inventory item (all states) for the medication, ordered by state, then `expiresAt`, then
         `createdAt`. Items count UNITS; divide by the medication's `unitsPerDose` for dose-level figures. v1.19.0
         (iOS#25) — also returns a server-computed `summary` (the canonical {`unitsRemaining`, `unitsTotal`,
         `dosesRemaining`, `dosesTotal`, `expiredUnits`}); clients render it directly rather than re-deriving the Bestand
-        headline, so web and iOS agree.
+        headline, so web and iOS agree. Since v1.51 `summary` is null for a medication dosed in `applications`: its
+        packs are listed, what is left in them is not known. The same goes while the contents of an unused or open pack
+        are unknown."
       parameters:
         - in: path
           name: id
           schema:
             type: string
           required: true
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+              leaves out `unitsTotal` (null) of a medication dosed in `applications`, which apps released before 1.51
+              cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+            leaves out `unitsTotal` (null) of a medication dosed in `applications`, which apps released before 1.51
+            cannot name. The web always gets them.
       responses:
         "200":
           description: Inventory item list.
@@ -10724,7 +10768,8 @@ paths:
         - Medications
       summary: Register a new supply container
       description: Creates an ACTIVE inventory item with `unitsRemaining = unitsTotal`. The request's `unitsTotal` field
-        carries UNITS (1–1000). Rate-limited 30/min/user. Audits as `medication.inventory.create`.
+        carries UNITS (1–1000); only for a medication dosed in `applications` it may be left out, and the contents stay
+        unknown. Rate-limited 30/min/user. Audits as `medication.inventory.create`.
       parameters:
         - in: path
           name: id
@@ -11333,6 +11378,16 @@ paths:
           schema:
             type: string
           required: true
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+              leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+              cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+            leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+            cannot name. The web always gets them.
       responses:
         "200":
           description: Era list.
@@ -16691,6 +16746,17 @@ paths:
         briefing and the status notes that decorate the overview can be shown, resolved per request. Served
         stale-while-revalidate; `revalidating` marks a stale body. Delegable at MANAGE level over the whole record.
         Cookie or Bearer auth."
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+              leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+              cannot name. The web always gets them.
+            type: string
+          description: Bearer only. Comma-separated names the client knows. Without `medication.topical` among them this route
+            leaves out the dose unit `applications` (worded in the response language), which apps released before 1.51
+            cannot name. The web always gets them.
       responses:
         "200":
           description: The overview read.
@@ -40031,9 +40097,10 @@ components:
           minLength: 1
           maxLength: 50
           description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
-            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
-            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
-            leave `dose` out of an update that does not change it, or send the stored text back."
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, applications, other.
+            The list grows (`sachets`, `pumps` and `applications` since v1.51), so a client that does not know a unit
+            shows and keeps it as it stands: leave `dose` out of an update that does not change it, or send the stored
+            text back."
         category:
           anyOf:
             - type: string
@@ -40091,6 +40158,7 @@ components:
           enum:
             - ORAL
             - INJECTION
+            - TOPICAL
             - OTHER
         trackInjectionSites:
           description: Per-medication injection-site tracking opt-in. Default false. Only meaningful for an INJECTION delivery
@@ -40523,9 +40591,10 @@ components:
           maxLength: 100
         dose:
           description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
-            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
-            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
-            leave `dose` out of an update that does not change it, or send the stored text back."
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, applications, other.
+            The list grows (`sachets`, `pumps` and `applications` since v1.51), so a client that does not know a unit
+            shows and keeps it as it stands: leave `dose` out of an update that does not change it, or send the stored
+            text back."
           type: string
           minLength: 1
           maxLength: 50
@@ -40589,6 +40658,7 @@ components:
           enum:
             - ORAL
             - INJECTION
+            - TOPICAL
             - OTHER
         trackInjectionSites:
           description: Per-medication injection-site tracking opt-in. Only meaningful for an INJECTION delivery form. Set false to
@@ -40802,11 +40872,13 @@ components:
       type: object
       properties:
         unitsTotal:
+          description: "Units the container ships with (tablets / ampoules / puffs; 1–1000, fractional allowed for split-pill
+            packs). Dose-derived readouts divide by the medication's `unitsPerDose`. Required, except for a medication
+            dosed in `applications`: leave it out there, and the pack's contents stay unknown (null) until a PATCH sends
+            `unitsRemaining` under a dose that counts. A 422 answers any other request without it."
           type: number
           minimum: 1
           maximum: 1000
-          description: Units the container ships with (tablets / ampoules / puffs; 1–1000, fractional allowed for split-pill
-            packs). Dose-derived readouts divide by the medication's `unitsPerDose`.
         containerType:
           description: Kind of physical container (PEN / AMPOULE / BLISTER / INHALER / BOTTLE / OTHER). Defaults to OTHER. PEN and
             AMPOULE are the sealed reservoirs the first dose breaches, so they carry a 30-day post-opening window; every
@@ -40849,8 +40921,6 @@ components:
             - type: string
               maxLength: 200
             - type: "null"
-      required:
-        - unitsTotal
       description: Register a new supply container (pen / blister pack / bottle). `unitsTotal` counts UNITS (1–1000); the item
         starts ACTIVE with `unitsRemaining = unitsTotal` and the intake consumption hook decrements it per taken dose.
     UpdateMedicationInventoryItemRequest:
@@ -40876,8 +40946,10 @@ components:
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
         unitsRemaining:
-          description: Absolute remaining-unit correction (0–1000, fractional allowed). Clamped server-side to the item's
-            `unitsTotal`; the canonical state machine re-derives the state (0 ⇒ USED_UP).
+          description: "Absolute remaining-unit correction (0–1000, fractional allowed). Clamped server-side to the item's
+            `unitsTotal`, or, for a pack of unknown contents (`unitsTotal` null) under a dose that counts, taken as
+            both. Under a dose in `applications` a number above 0 only says that it is not empty: a used-up pack is a
+            full one again, any other keeps its count. The canonical state machine re-derives the state (0 ⇒ USED_UP)."
           type: number
           minimum: 0
           maximum: 1000
@@ -57669,6 +57741,7 @@ components:
               - profile.week-start
               - settings.vaccinations-group-by
               - labs.marker-units
+              - medication.topical
               - mental-health.wording
               - medication.dose-history-earlier-slots
               - health-connect.pair-link
@@ -58161,39 +58234,51 @@ components:
             takes readings in further units: PUT /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10,
             replaces the whole set; factor is how much of the marker's own unit one of it is), and the marker reads and
             the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. A server without the
-            key drops units without an error. `mental-health.wording`: GET /api/mental-health/wording?locale= (an app
-            language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI
-            word for word, each with validated, source (validated entries only), attribution, stems, items, anchors (by
-            group, then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked
-            for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and
-            the attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9
-            items[8] shows the crisis card whatever the total. `medication.dose-history-earlier-slots`: GET
-            /api/medications/{id}/dose-history?earlierSlots=true adds earlierSlots: [{ at, timeOfDay }], the scheduled
-            slots in the window from before the medication's createdAt that no recorded row answers, never one before a
-            course began. They stay out of rows and are never missed; a dose logged for one with scheduledFor or
-            forceSlotInstant counts for it. Without the parameter the field is absent. `health-connect.pair-link`: On an
-            Android browser the web page /settings/integrations#health-connect-app offers the pairing link itself to tap
-            (Open app), beside the QR code, the server address and the one-time code. An app on the same phone can send
-            the person to that page and is opened by the link with the code from POST /api/health-connect/pairing.
-            Without this key the page shows the code only as a picture. `mutations.create-retry`: These ten writes
-            honour Idempotency-Key: POST /api/mood/tags/custom, POST /api/mood/tags/groups, POST /api/seizures/types,
-            POST /api/coach/reminders, POST /api/coach/suggested-actions, POST /api/environment/travel, POST
-            /api/managed-profiles, POST /api/measurement-reminders/{id}/satisfy, POST
-            /api/measurement-reminders/{id}/complete and POST /api/measurement-reminders/{id}/skip. A repeat with the
-            same key and body within 24 hours writes nothing and gets the first answer again, with X-Idempotent-Replay:
-            true; a different body is a new write; while the first request still runs the repeat answers 409 with
-            X-Idempotent-Replay: false. One key per action of the person, kept over its retries: the three reminder
-            actions have no body, so a key per reminder would swallow the next real one. Two creates behave differently,
-            because their answer holds a secret that is never stored: a repeat of POST /api/share-links or POST
-            /api/mcp/tokens creates nothing and answers 409 idempotency.already_created with meta.id, the row that
-            exists, and X-Idempotent-Replay: true; do not send it again, load the list. `medication.slot-dose`: slotDose
-            { dose, units, unit, differs, ambiguous } on every row of GET /api/medications/intake?scope=today, on every
-            row and earlierSlots entry of GET /api/medications/{id}/dose-history and on complianceDisplay.currentDose,
-            and nextDose beside nextDueAt on the medication list and detail: the amount of the plan the slot belongs to,
-            by the plan's own weekday, interval, cycle and validity. dose, units and unit null with differs true:
-            another amount than today's, point to the plan. Null is no slot or an amount that is not on record; never
-            show the medication's dose in its place. doseTaken, the amount written with a dose or null, goes before it:
-            on every row of the today list, and in intake on the dose history."
+            key drops units without an error. `medication.topical`: deliveryForm takes and serves TOPICAL, on the skin,
+            in POST and PUT /api/medications and every medication read, and the dose unit applications means an amount
+            nobody weighed: such a medication takes nothing from the supply, stockUnitsRemaining, stockDosesRemaining
+            and runwayDays are null, GET /api/medications/{id}/inventory carries summary null and items with
+            unitsRemaining null until the pack is used up (0; send markAsUsedUp true). A pack is recorded without
+            unitsTotal, and its contents stay unknown (unitsTotal null, and no stock figure, no days, no notice) also
+            once the dose counts again, until a PATCH sends unitsRemaining, which then counts as both; under
+            applications a number above 0 only takes a used-up pack back, as a full one; unitsTotal is served only where
+            a request gave it. Over Bearer all of this comes only when the request names this key in the
+            X-HealthLog-Hero-Item-Kinds header: without it deliveryForm is OTHER, dose (also in GET /api/emergency-card
+            and GET /api/insights/comprehensive) and the dose of each schedule and each archived plan are worded in the
+            response language, unitsTotal is null too, and a PUT that sends deliveryForm OTHER back keeps TOPICAL.
+            `mental-health.wording`: GET /api/mental-health/wording?locale= (an app language, required; 422 otherwise)
+            answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated,
+            source (validated entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9,
+            functional. language is the language the text is in, not the one asked for: zh-CN answers en. Behind the
+            mentalHealth module, READ on mind for a shared record. Show the text and the attribution as given, and say
+            so beside an entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever
+            the total. `medication.dose-history-earlier-slots`: GET /api/medications/{id}/dose-history?earlierSlots=true
+            adds earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's
+            createdAt that no recorded row answers, never one before a course began. They stay out of rows and are never
+            missed; a dose logged for one with scheduledFor or forceSlotInstant counts for it. Without the parameter the
+            field is absent. `health-connect.pair-link`: On an Android browser the web page
+            /settings/integrations#health-connect-app offers the pairing link itself to tap (Open app), beside the QR
+            code, the server address and the one-time code. An app on the same phone can send the person to that page
+            and is opened by the link with the code from POST /api/health-connect/pairing. Without this key the page
+            shows the code only as a picture. `mutations.create-retry`: These ten writes honour Idempotency-Key: POST
+            /api/mood/tags/custom, POST /api/mood/tags/groups, POST /api/seizures/types, POST /api/coach/reminders, POST
+            /api/coach/suggested-actions, POST /api/environment/travel, POST /api/managed-profiles, POST
+            /api/measurement-reminders/{id}/satisfy, POST /api/measurement-reminders/{id}/complete and POST
+            /api/measurement-reminders/{id}/skip. A repeat with the same key and body within 24 hours writes nothing and
+            gets the first answer again, with X-Idempotent-Replay: true; a different body is a new write; while the
+            first request still runs the repeat answers 409 with X-Idempotent-Replay: false. One key per action of the
+            person, kept over its retries: the three reminder actions have no body, so a key per reminder would swallow
+            the next real one. Two creates behave differently, because their answer holds a secret that is never stored:
+            a repeat of POST /api/share-links or POST /api/mcp/tokens creates nothing and answers 409
+            idempotency.already_created with meta.id, the row that exists, and X-Idempotent-Replay: true; do not send it
+            again, load the list. `medication.slot-dose`: slotDose { dose, units, unit, differs, ambiguous } on every
+            row of GET /api/medications/intake?scope=today, on every row and earlierSlots entry of GET
+            /api/medications/{id}/dose-history and on complianceDisplay.currentDose, and nextDose beside nextDueAt on
+            the medication list and detail: the amount of the plan the slot belongs to, by the plan's own weekday,
+            interval, cycle and validity. dose, units and unit null with differs true: another amount than today's,
+            point to the plan. Null is no slot or an amount that is not on record; never show the medication's dose in
+            its place. doseTaken, the amount written with a dose or null, goes before it: on every row of the today
+            list, and in intake on the dose history."
       required:
         - version
         - buildSha
@@ -59422,6 +59507,8 @@ components:
                   - ORAL
                   - INJECTION
                   - OTHER
+              appliedToSkin:
+                type: boolean
               trackInjectionSites:
                 type: boolean
               allowedInjectionSites:
@@ -77429,17 +77516,21 @@ components:
         dose:
           type: string
           description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
-            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
-            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
-            leave `dose` out of an update that does not change it, or send the stored text back."
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, applications, other.
+            The list grows (`sachets`, `pumps` and `applications` since v1.51), so a client that does not know a unit
+            shows and keeps it as it stands: leave `dose` out of an update that does not change it, or send the stored
+            text back."
         treatmentClass:
           $ref: "#/components/schemas/MedicationTreatmentClass"
         deliveryForm:
-          description: How the medication is taken. A one-time injection is `oneShot` with `INJECTION`.
+          description: How the medication is taken. A one-time injection is `oneShot` with `INJECTION`. `TOPICAL` (since v1.51,
+            feature key `medication.topical`) is on the skin. Over Bearer it comes as `OTHER` unless the request names
+            that key in `X-HealthLog-Hero-Item-Kinds`, and an `OTHER` sent back by such a client keeps `TOPICAL`.
           type: string
           enum:
             - ORAL
             - INJECTION
+            - TOPICAL
             - OTHER
         trackInjectionSites:
           description: Whether intakes record an injection site. Only offered for `INJECTION`.
@@ -77770,8 +77861,9 @@ components:
             against the passed-dose count, and a pending mint must not read as covered."
         stockUnitsRemaining:
           description: v1.16.10 — usable inventory units left across the medication's containers (sum of `unitsRemaining` over
-            ACTIVE / IN_USE items with units left). NULL = inventory tracking off (no items ever registered); 0 =
-            tracking on, supply ran out. Read-only — aggregated, not stored.
+            ACTIVE / IN_USE items with units left). NULL = inventory tracking off (no items ever registered) or a dose
+            in `applications`, whose amount nobody knows; 0 = tracking on, supply ran out. Read-only — aggregated, not
+            stored.
           type:
             - number
             - "null"
@@ -77784,7 +77876,7 @@ components:
           description: "v1.16.10 — dose-derived stock as a whole-dose count. v1.37.19 — slot-aware: the divisor is the
             schedule-weighted average units per dose (each slot's `resolvedUnitsPerDose` weighted by its cadence share),
             falling back to the medication-level `unitsPerDose` when no schedule derives a consumption rate.
-            `unitsPerDose` may be a fraction (½ tablet ⇒ twice the doses). NULL when inventory tracking is off. Drives
+            `unitsPerDose` may be a fraction (½ tablet ⇒ twice the doses). NULL when `stockUnitsRemaining` is. Drives
             the table view's Bestand column. Read-only — aggregated, not stored."
         runwayDays:
           anyOf:
@@ -78025,17 +78117,21 @@ components:
         dose:
           type: string
           description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
-            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
-            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
-            leave `dose` out of an update that does not change it, or send the stored text back."
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, applications, other.
+            The list grows (`sachets`, `pumps` and `applications` since v1.51), so a client that does not know a unit
+            shows and keeps it as it stands: leave `dose` out of an update that does not change it, or send the stored
+            text back."
         treatmentClass:
           $ref: "#/components/schemas/MedicationTreatmentClass"
         deliveryForm:
-          description: How the medication is taken. A one-time injection is `oneShot` with `INJECTION`.
+          description: How the medication is taken. A one-time injection is `oneShot` with `INJECTION`. `TOPICAL` (since v1.51,
+            feature key `medication.topical`) is on the skin. Over Bearer it comes as `OTHER` unless the request names
+            that key in `X-HealthLog-Hero-Item-Kinds`, and an `OTHER` sent back by such a client keeps `TOPICAL`.
           type: string
           enum:
             - ORAL
             - INJECTION
+            - TOPICAL
             - OTHER
         trackInjectionSites:
           description: Whether intakes record an injection site. Only offered for `INJECTION`.
@@ -79111,7 +79207,9 @@ components:
               items:
                 $ref: "#/components/schemas/MedicationInventoryItem"
             summary:
-              $ref: "#/components/schemas/MedicationSupplySummary"
+              anyOf:
+                - $ref: "#/components/schemas/MedicationSupplySummary"
+                - type: "null"
             meta:
               type: object
               properties:
@@ -79174,16 +79272,18 @@ components:
         unitsTotal:
           description: Units the container shipped with (tablets / ampoules / puffs; 1–1000). v1.16.12 — fractional, so a
             split-pill remainder reads cleanly. Dose-derived readouts divide by the medication's `unitsPerDose`. v1.18.3
-            (iOS#31) — NULL when the unit count is unknown (a corrupt or legacy row); the client renders "unknown",
-            never a fabricated 0.
+            (iOS#31) — NULL when the unit count is unknown (a corrupt or legacy row, or, since v1.51, a pack recorded
+            without it under a dose in `applications`); the client renders "unknown", never a fabricated 0.
           type:
             - number
             - "null"
         unitsRemaining:
           description: Units left in the container. v1.16.12 — fractional (a ½-tablet dose leaves 29.5 of 30). Decremented by the
             intake consumption hook (FEFO with spillover across containers); refunded when a taken dose is skipped,
-            edited away, or deleted. v1.18.3 (iOS#31) — NULL when the count is unknown (a corrupt or legacy row); the
-            client renders "unknown", never a fabricated 0 it could decrement into negatives.
+            edited away, or deleted. v1.18.3 (iOS#31) — NULL when the count is unknown (a corrupt or legacy row); v1.51
+            — also NULL, until the pack is used up (0), while the medication is dosed in `applications` or the
+            `unitsTotal` of the pack is unknown; the client renders "unknown", never a fabricated 0 it could decrement
+            into negatives.
           type:
             - number
             - "null"
@@ -79390,6 +79490,7 @@ components:
             - puffs
             - sprays
             - pumps
+            - applications
         cadenceKind:
           type: string
           enum:
@@ -128819,17 +128920,21 @@ components:
         dose:
           type: string
           description: "Free text, at most 50 characters. HealthLog's own forms write \"{amount} {unit}\" with the unit as a key:
-            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, other. The list grows
-            (`sachets` and `pumps` since v1.51), so a client that does not know a unit shows and keeps it as it stands:
-            leave `dose` out of an update that does not change it, or send the stored text back."
+            mg, ml, iu, mcg, g, tablets, capsules, sachets, drops, puffs, sprays, pumps, pieces, applications, other.
+            The list grows (`sachets`, `pumps` and `applications` since v1.51), so a client that does not know a unit
+            shows and keeps it as it stands: leave `dose` out of an update that does not change it, or send the stored
+            text back."
         treatmentClass:
           $ref: "#/components/schemas/MedicationTreatmentClass"
         deliveryForm:
-          description: How the medication is taken. A one-time injection is `oneShot` with `INJECTION`.
+          description: How the medication is taken. A one-time injection is `oneShot` with `INJECTION`. `TOPICAL` (since v1.51,
+            feature key `medication.topical`) is on the skin. Over Bearer it comes as `OTHER` unless the request names
+            that key in `X-HealthLog-Hero-Item-Kinds`, and an `OTHER` sent back by such a client keeps `TOPICAL`.
           type: string
           enum:
             - ORAL
             - INJECTION
+            - TOPICAL
             - OTHER
         trackInjectionSites:
           description: Whether intakes record an injection site. Only offered for `INJECTION`.

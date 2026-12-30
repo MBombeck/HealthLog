@@ -1,13 +1,13 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 61,
-  "total": 64989,
+  "total": 64984,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1610,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
     "components/insights/coach-panel/use-coach.ts": 1484,
     "components/insights/insights-tab-strip.tsx": 832,
-    "components/medications/wizard/wizard-payload.ts": 1119,
+    "components/medications/wizard/wizard-payload.ts": 1115,
     "components/mood/mood-list.tsx": 1051,
     "components/records/life-circumstances-manager.tsx": 812,
     "components/timeline/timeline-chart.tsx": 811,
@@ -61,7 +61,7 @@
     "lib/search/search-records.ts": 1011,
     "lib/sharing/grants.ts": 806,
     "lib/support/report.ts": 849,
-    "lib/telegram-webhook-handlers.ts": 854,
+    "lib/telegram-webhook-handlers.ts": 853,
     "lib/validations/inbound-documents.ts": 985,
     "lib/withings/sync-sleep.ts": 874
   }

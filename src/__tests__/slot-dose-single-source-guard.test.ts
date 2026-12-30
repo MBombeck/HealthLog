@@ -12,6 +12,9 @@
  * here only when it names the medication; for a dose that is due, taken or
  * missed read `slotDose` and say it with `slotDoseText`.
  *
+ * Asking whether a medication is dosed in applications (`isUnmeasuredDose`) is
+ * about the medication, not one dose, and does not count.
+ *
  * `Medication.unitsPerDose` has the same limit and a list of its own: what one
  * dose takes from the supply is `SlotDoses.units`.
  *
@@ -26,12 +29,13 @@ import {
 } from "@/__tests__/helpers/source-files";
 
 const OWN_DOSE_RE =
-  /(?<![\w."'`-])(?:medication|med|m|row)\??\.dose\b(?![-.\w])/;
+  /(?<![\w."'`-]|isUnmeasuredDose\()(?:medication|med|m|row)\??\.dose\b(?![-.\w])/;
 const OWN_UNITS_RE =
   /(?<![\w."'`-])(?:medication|med|m)\??\.unitsPerDose\b(?![-\w])/;
 
 /** Files that name a medication, not a dose of it. */
 const NAMES_THE_MEDICATION = [
+  "app/api/medications/[id]/inventory/route.ts",
   "app/insights/medications/page.tsx",
   "app/medications/page-client.tsx",
   "components/insights/glp1-substance-curve-summary.tsx",
@@ -72,6 +76,8 @@ const NAMES_THE_MEDICATION = [
   "lib/mcp/tools/fetch.ts",
   "lib/mcp/tools/get-medication-schedule.ts",
   "lib/mcp/tools/search.ts",
+  "lib/medications/format-dose.ts",
+  "lib/medications/inventory/service.ts",
   "lib/medications/leaflet-registries.ts",
   "lib/medications/plan-amount.ts",
   "lib/medications/scheduled-doses.ts",

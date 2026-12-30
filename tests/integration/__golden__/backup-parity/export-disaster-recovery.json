@@ -413,6 +413,7 @@
         "oneShot": true,
         "asNeeded": false,
         "deliveryForm": "INJECTION",
+        "appliedToSkin": true,
         "trackInjectionSites": true,
         "allowedInjectionSites": [
           "ABDOMEN_LEFT"
@@ -692,6 +693,7 @@
         "oneShot": false,
         "asNeeded": true,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -3545,6 +3547,7 @@
         "category": "custom:5f0c6a52-6a43-4f63-9b39-0c1f4d7e2a10",
         "categoryUpdatedAt": "2026-05-01T21:22:00.000Z",
         "deliveryForm": "INJECTION",
+        "appliedToSkin": true,
         "trackInjectionSites": true,
         "allowedInjectionSites": [
           "ABDOMEN_LEFT"
@@ -3824,6 +3827,7 @@
         "category": "OTHER",
         "categoryUpdatedAt": null,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,

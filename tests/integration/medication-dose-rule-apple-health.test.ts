@@ -307,7 +307,9 @@ describe("a dose Apple Health sends for a slot taken in HealthLog", () => {
     expect(await unitsLeft(med)).toBe(STOCK - doses);
 
     const { GET } = await import("@/app/api/medications/route");
-    const list = (await (await GET()).json()) as {
+    const list = (await (
+      await GET(new Request("http://localhost/api/medications") as never)
+    ).json()) as {
       data: Array<{ lastTakenAt: string | null }>;
     };
     expect(list.data[0].lastTakenAt).toBe(

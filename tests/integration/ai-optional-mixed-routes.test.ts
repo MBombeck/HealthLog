@@ -208,7 +208,7 @@ async function readComprehensive() {
       briefing: { reason: string | null };
       statusText: { reason: string | null };
     };
-  }>(await GET());
+  }>(await GET(new NextRequest("http://localhost/api/insights/comprehensive")));
 }
 
 async function pregenerate() {

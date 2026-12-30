@@ -18,6 +18,8 @@
  *       the before-state so a row can be reconstructed if needed.
  */
 
+import { correctedUnits } from "@/lib/medications/inventory/unknown-contents";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
@@ -37,18 +39,35 @@ import {
 } from "@/lib/medications/inventory/state-machine";
 import {
   correctContainer,
-  serializeInventoryItem,
+  inventoryItemAnswer,
 } from "@/lib/medications/inventory/service";
+import { readsNewerNames } from "@/lib/http/newer-names";
 import { lockMedicationInventory } from "@/lib/medications/inventory/consumption";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { encryptNote, shapeInventoryItemNotes } from "@/lib/crypto/note-cipher";
 
 type RouteParams = { params: Promise<{ id: string; itemId: string }> };
 
+/** What a correction can change on a pack, as the audit row records it. */
+function correctable(item: {
+  unitsRemaining: unknown;
+  unitsTotal: unknown;
+  firstUseAt: Date | null;
+  printedExpiry: Date | null;
+}) {
+  return {
+    unitsRemaining: Number(item.unitsRemaining),
+    unitsTotal: Number(item.unitsTotal),
+    firstUseAt: item.firstUseAt,
+    printedExpiry: item.printedExpiry,
+  };
+}
+
 export const PATCH = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    // v1.37.0 — MANAGE. Correcting a stock item's state or count.
-    const { user } = await requireRecordAuth("manage", "medications");
+    // MANAGE: correcting a stock item's state or count.
+    const auth = await requireRecordAuth("manage", "medications");
+    const { user } = auth;
     const { id, itemId } = await params;
 
     const parsed = await parseJsonBody(request, updateInventoryItemSchema, {
@@ -66,9 +85,8 @@ export const PATCH = apiHandler(
       notes,
     } = parsed.data;
 
-    // Only touch the note columns when the caller supplied a value; an absent
-    // `notes` leaves the existing ciphertext untouched. When present, encrypt
-    // at rest and null the plaintext column.
+    // An absent `notes` leaves the existing ciphertext untouched. When present,
+    // encrypt at rest and null the plaintext column.
     const notesData =
       notes === undefined
         ? {}
@@ -96,6 +114,7 @@ export const PATCH = apiHandler(
 
       const existing = await tx.medicationInventoryItem.findUnique({
         where: { id: itemId },
+        include: { medication: { select: { dose: true } } },
       });
       if (
         !existing ||
@@ -105,14 +124,15 @@ export const PATCH = apiHandler(
         return { notFound: true as const };
       }
 
-      // Compose the next-row shape. Each mutation field is optional and
-      // commutative — applying them in any order produces the same row.
+      // Compose the next row. Each field is optional, and the order is free.
       let nextFirstUseAt = existing.firstUseAt;
       let nextState = existing.state;
-      // v1.16.12 — Decimal column; work in JS numbers locally (the
-      // arithmetic below stays well within double precision) and let
-      // Prisma re-widen on write.
-      let nextUnitsRemaining: number = Number(existing.unitsRemaining);
+      // Decimal column; JS numbers are exact enough for the arithmetic below
+      // and Prisma re-widens on write.
+      let nextUnits = {
+        unitsTotal: Number(existing.unitsTotal),
+        unitsRemaining: Number(existing.unitsRemaining),
+      };
       let nextPrintedExpiry = existing.printedExpiry;
 
       if (markAsFirstUseAt !== undefined) {
@@ -138,14 +158,16 @@ export const PATCH = apiHandler(
         // state-machine re-run below owns every state consequence (0 ⇒
         // USED_UP, a raise out of 0 re-evaluates against the expiry
         // clocks).
-        nextUnitsRemaining = Math.min(
+        nextUnits = correctedUnits(
+          nextUnits,
           unitsRemaining,
-          Number(existing.unitsTotal),
+          isUnmeasuredDose(existing.medication.dose),
         );
+        nextState = unitsRemaining > 0 ? "ACTIVE" : "USED_UP";
       }
 
       if (markAsUsedUp === true) {
-        nextUnitsRemaining = 0;
+        nextUnits = { ...nextUnits, unitsRemaining: 0 };
         nextState = "USED_UP";
       }
 
@@ -169,8 +191,7 @@ export const PATCH = apiHandler(
         {
           state: nextState,
           containerType: existing.containerType,
-          unitsTotal: Number(existing.unitsTotal),
-          unitsRemaining: nextUnitsRemaining,
+          ...nextUnits,
           firstUseAt: nextFirstUseAt,
           printedExpiry: nextPrintedExpiry,
         },
@@ -180,7 +201,7 @@ export const PATCH = apiHandler(
       const updated = await correctContainer(tx, existing, {
         state: nextState,
         firstUseAt: nextFirstUseAt,
-        unitsRemaining: nextUnitsRemaining,
+        ...nextUnits,
         printedExpiry: nextPrintedExpiry,
         expiresAt: nextExpiresAt,
         ...labellingData,
@@ -190,12 +211,7 @@ export const PATCH = apiHandler(
       return {
         prevState: existing.state,
         // v1.37.0 — the pre-image the audit row carries.
-        previous: {
-          unitsRemaining: Number(existing.unitsRemaining),
-          unitsTotal: Number(existing.unitsTotal),
-          firstUseAt: existing.firstUseAt,
-          printedExpiry: existing.printedExpiry,
-        },
+        previous: correctable(existing),
         updated,
       };
     });
@@ -214,18 +230,8 @@ export const PATCH = apiHandler(
         prevState,
         nextState: updated.state,
         ...overwriteDetails({
-          before: {
-            unitsRemaining: previous.unitsRemaining,
-            unitsTotal: previous.unitsTotal,
-            firstUseAt: previous.firstUseAt,
-            printedExpiry: previous.printedExpiry,
-          },
-          after: {
-            unitsRemaining: Number(updated.unitsRemaining),
-            unitsTotal: Number(updated.unitsTotal),
-            firstUseAt: updated.firstUseAt,
-            printedExpiry: updated.printedExpiry,
-          },
+          before: previous,
+          after: correctable(updated),
         }),
       },
     });
@@ -245,7 +251,9 @@ export const PATCH = apiHandler(
     // read instead of after the `cachedSwr` stale window.
     invalidateUserMedications(user.id);
 
-    return apiSuccess(serializeInventoryItem(shapeInventoryItemNotes(updated)));
+    const readsTopical = readsNewerNames(auth, request, "medication.topical");
+    const shown = shapeInventoryItemNotes(updated);
+    return apiSuccess(await inventoryItemAnswer(shown, readsTopical));
   },
 );
 

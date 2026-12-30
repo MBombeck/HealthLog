@@ -574,10 +574,9 @@ export async function handleTextMessage(update: TelegramUpdate) {
     ) {
       // The delete IS the replay guard: consuming the context row is what
       // stops a redelivered reply from being applied to the entry twice. Make
-      // it authoritative — if the delete fails for any reason OTHER than the
-      // row already being gone (P2025), do NOT apply the reply; abort and let
-      // Telegram redeliver against a still-present row. P2025 means the row
-      // was already consumed, which is the guard succeeding, so proceed.
+      // it authoritative: if the delete fails for any reason OTHER than the row
+      // already being gone (P2025, the guard succeeding), do NOT apply the
+      // reply; abort and let Telegram redeliver against a still-present row.
       try {
         await prisma.telegramPromptContext.delete({
           where: { id: context.id },

@@ -16,7 +16,7 @@ const t = (key: string): string =>
   ({
     "medications.wizard.steps.step3.unit.pieces": "Stück",
     "medications.wizard.steps.step3.unit.mg": "mg",
-    "medications.wizard.steps.step3.unit.tablets": "Tablette(n)",
+    "medications.wizard.steps.step3.unit.tablets": "Tabletten",
   })[key] ?? key;
 
 describe("formatDose", () => {
@@ -26,7 +26,7 @@ describe("formatDose", () => {
 
   it("keeps a numeric amount and translates the unit", () => {
     expect(formatDose("5 mg", t, "de")).toBe("5\u00a0mg");
-    expect(formatDose("2 tablets", t, "de")).toBe("2\u00a0Tablette(n)");
+    expect(formatDose("2 tablets", t, "de")).toBe("2\u00a0Tabletten");
   });
 
   it("joins a glued unit and reads the amount in the locale's decimals", () => {

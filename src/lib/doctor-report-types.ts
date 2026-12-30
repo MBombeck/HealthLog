@@ -155,6 +155,8 @@ export interface DoctorReportData {
     // still typecheck.
     atcCode?: string | null;
     rxNormCode?: string | null;
+    /** How it is taken, as the API names it; the FHIR route reads TOPICAL. */
+    deliveryForm?: string;
     schedules: Array<{
       windowStart: string;
       windowEnd: string;
@@ -200,7 +202,7 @@ export interface DoctorReportData {
     /** ATC / RxNorm codes, mirrored from the medication for the self-describing concept. */
     atcCode: string | null;
     rxNormCode: string | null;
-    /** Delivery form — ORAL / INJECTION / OTHER — for the route mapping. */
+    /** Delivery form — ORAL / INJECTION / TOPICAL / OTHER — for the route mapping. */
     deliveryForm: string | null;
   }>;
   /**

@@ -312,6 +312,7 @@
         "autoMarkTaken": false,
         "autoMarkTakenSince": null,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -350,6 +351,7 @@
         "autoMarkTaken": true,
         "autoMarkTakenSince": "2026-06-30T12:34:56.789Z",
         "deliveryForm": "INJECTION",
+        "appliedToSkin": true,
         "trackInjectionSites": true,
         "allowedInjectionSites": [
           "ABDOMEN_LEFT"

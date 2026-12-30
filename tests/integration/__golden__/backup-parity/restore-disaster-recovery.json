@@ -747,6 +747,7 @@
         "autoMarkTaken": false,
         "autoMarkTakenSince": null,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -785,6 +786,7 @@
         "autoMarkTaken": true,
         "autoMarkTakenSince": "<now>",
         "deliveryForm": "INJECTION",
+        "appliedToSkin": true,
         "trackInjectionSites": true,
         "allowedInjectionSites": [
           "ABDOMEN_LEFT"
@@ -4122,6 +4124,7 @@
         "oneShot": true,
         "asNeeded": false,
         "deliveryForm": "INJECTION",
+        "appliedToSkin": true,
         "trackInjectionSites": true,
         "allowedInjectionSites": [
           "ABDOMEN_LEFT"
@@ -4401,6 +4404,7 @@
         "oneShot": false,
         "asNeeded": true,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,

@@ -7,6 +7,8 @@
  * what the route answers: a refusal, the existing row of a mirrored concept
  * the record already holds, or the new row.
  */
+import { storedDeliveryForm } from "@/lib/medications/delivery-form";
+import { storedDoseText } from "@/lib/medications/dose-wording";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import type { z } from "zod/v4";
 
@@ -287,7 +289,7 @@ function insertMedication(
     data: {
       userId,
       name,
-      dose,
+      dose: storedDoseText(dose),
       // treatmentClass + dosesPerUnit are optional in the wire schema; Prisma
       // fills the default GENERIC when omitted.
       ...(treatmentClass !== undefined && { treatmentClass }),
@@ -300,7 +302,7 @@ function insertMedication(
       // The minimum stock to keep on hand; null/omitted = none.
       ...(minimumStockDoses !== undefined && { minimumStockDoses }),
       // Route of administration; Prisma defaults to ORAL when omitted.
-      ...(deliveryForm !== undefined && { deliveryForm }),
+      ...(deliveryForm !== undefined && storedDeliveryForm(deliveryForm)),
       // Injection-site tracking opt-in + per-medication allowed sites; Prisma
       // defaults to false / [] when omitted.
       ...(trackInjectionSites !== undefined && { trackInjectionSites }),
@@ -355,7 +357,7 @@ function insertMedication(
       }),
       schedules: {
         create: scheduleInputs.map(
-          (s) => normaliseSchedule(s, oneShot).createData,
+          (s) => normaliseSchedule(s, oneShot, []).createData,
         ),
       },
     },

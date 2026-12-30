@@ -127,6 +127,12 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "The Insights overview's computed read",
       description:
         "The main read of the Insights overview: summaries, classifications, correlations, medication compliance and rule alerts, all computed from the record. No provider is called and no AI switch, opt-out, provider or consent refuses it; `hasProvider` is provider presence only. The `ai` block beside the body says whether the briefing and the status notes that decorate the overview can be shown, resolved per request. Served stale-while-revalidate; `revalidating` marks a stale body. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
+      requestParams: {
+        header: newerNamesHeader(
+          "medication.topical",
+          "the dose unit `applications` (worded in the response language)",
+        ),
+      },
       responses: {
         "200": {
           description: "The overview read.",

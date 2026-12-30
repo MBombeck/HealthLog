@@ -12,6 +12,7 @@
  * write-invalidation semantics (`invalidateUserMedications`) cover both
  * readers. Mirrors `src/lib/dashboard/snapshot-read.ts` for the dashboard.
  */
+import { medicationsWithKnownStock } from "@/lib/medications/inventory/unknown-contents";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { prisma } from "@/lib/db";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -44,6 +45,8 @@ import {
 import { floorWhole } from "@/lib/medications/units-per-dose";
 import { resolveIntakeActionability } from "@/lib/medications/intake-actionable";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { withShownDeliveryForm } from "@/lib/medications/delivery-form";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { withMedicationNote } from "@/lib/medications/medication-note";
 import { withLowStockTriggers } from "@/lib/medications/low-stock-trigger";
 import { offeredInjectionSites } from "@/lib/medications/injection-sites";
@@ -120,9 +123,9 @@ export async function buildMedicationsList(
     // are all used up / expired reads as stock 0 (tracking is ON, the
     // supply ran out) instead of null (tracking off).
     prisma.medicationInventoryItem.groupBy({
-      by: ["medicationId"],
+      by: ["medicationId", "state"],
       where: { userId },
-      _count: { id: true },
+      _min: { unitsTotal: true },
     }),
     // The account-wide injection-site exclusion, for the resolved
     // `offeredInjectionSites` each row publishes.
@@ -154,7 +157,7 @@ export async function buildMedicationsList(
       Number(entry._sum.unitsRemaining ?? 0),
     );
   }
-  const trackedMedIds = new Set(inventoryCounts.map((e) => e.medicationId));
+  const trackedMedIds = medicationsWithKnownStock(inventoryCounts);
 
   let categoryMap: Record<string, ResolvedMedicationCategory> = {};
   try {
@@ -189,11 +192,11 @@ export async function buildMedicationsList(
       m.schedules.some(
         (s) => s.id === next.scheduleId && s.rollingIntervalDays !== null,
       );
-    // v1.16.10 — dose-derived stock for the table view. NULL when the
-    // medication has no inventory items at all (tracking off); 0 when
-    // tracking is on but every container is used up / expired.
-    const tracksInventory = trackedMedIds.has(m.id);
-    const stockUnitsRemaining = tracksInventory
+    // Dose-derived stock for the table view. NULL with no inventory items at
+    // all (tracking off); 0 when every container is used up / expired.
+    // Unknown (an application, a pack of unknown contents): NULL as well.
+    const tracked = trackedMedIds.has(m.id) && !isUnmeasuredDose(m.dose);
+    const stockUnitsRemaining = tracked
       ? (usableUnitsByMedId.get(m.id) ?? 0)
       : null;
     // #219 / iOS #25 — schedules on the wire carry both the raw nullable
@@ -237,7 +240,7 @@ export async function buildMedicationsList(
     return {
       // The row with its sealed note swapped for the decrypted `note`
       // (#1371); the ciphertext column never reaches the wire or the cache.
-      ...withMedicationNote(row),
+      ...withMedicationNote(withShownDeliveryForm(row)),
       // v1.43 — whether a composition per unit is stored; the detail read
       // carries the composition itself.
       hasIngredients: counts.ingredients > 0,

@@ -30,6 +30,7 @@
  * `./history-sections`, `./therapy-sections` and `./sensitive-sections`; the
  * document list in `./documents-list`, the downloads in `./download-actions`.
  */
+import { withFormattedDoses } from "@/lib/medications/format-dose";
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import { formatDate } from "@/lib/date-format";
 import { formatLabValue, type LabNumberFormat } from "@/lib/labs/format-value";
@@ -188,7 +189,7 @@ export function ClinicianView({
   t,
   label,
   expiresAt,
-  report,
+  report: recorded,
   selection,
   unavailableLeaves = [],
   documents = [],
@@ -199,10 +200,10 @@ export function ClinicianView({
   timeFormat,
   dateFormat,
 }: ClinicianViewProps) {
+  const report = recorded && withFormattedDoses(recorded, t, locale);
   // The owner's zone (#490), Europe/Berlin when unreadable, and date order (#922).
   const timeZone = validTimezoneOr(timezone, DEFAULT_TIMEZONE);
   const fmt = makeFormatters(locale, timeZone, timeFormat, dateFormat);
-  const fmtDate = fmt.date;
   const fmtDateTime = (iso: string) => fmt.dateTime(new Date(iso));
   // Two decimals at most, in the owner's notation: "80,5" for a German reader.
   const fmtNum = (n: number) => fmt.number(Math.round(n * 100) / 100);
@@ -225,7 +226,7 @@ export function ClinicianView({
         expiresAt={expiresAt}
         period={documentOnly ? undefined : report?.period}
         token={token}
-        fmtDate={fmtDate}
+        fmtDate={fmt.date}
       />
 
       <div className="space-y-4">
@@ -249,7 +250,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
             />
 
             {/* ── measurements ─────────────────────────────────────── */}
@@ -286,7 +287,7 @@ export function ClinicianView({
               report={report}
               scope={scope}
               timeZone={timeZone}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
               fmtLab={fmtRecorded}
             />
 
@@ -302,7 +303,7 @@ export function ClinicianView({
               report={report}
               scope={scope}
               locale={locale}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
               fmtPct={fmtPct}
             />
             <MedicationEffectSection
@@ -317,7 +318,7 @@ export function ClinicianView({
               report={report}
               scope={scope}
               timeZone={timeZone}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
               fmtNum={fmtNum}
               fmtRecorded={fmtRecorded}
             />
@@ -335,20 +336,20 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
             />
             <SeizuresSection t={t} report={report} scope={scope} />
             <VisitsSection
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
             />
             <SurgicalHistorySection
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
             />
             <ImmunizationsSection
               t={t}
@@ -365,7 +366,7 @@ export function ClinicianView({
               report={report}
               scope={scope}
               fmtNum={fmtNum}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
             />
             <MoodSection
               t={t}
@@ -378,7 +379,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
               fmtNum={fmtNum}
             />
 

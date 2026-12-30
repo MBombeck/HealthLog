@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2711,
-  "total": 8034,
+  "total": 8031,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -418,7 +418,7 @@
     "app/api/medications/[id]/intake/import/__tests__/route.test.ts": 2,
     "app/api/medications/[id]/intake/import/route.ts": 5,
     "app/api/medications/[id]/intake/purge/route.ts": 4,
-    "app/api/medications/[id]/inventory/[itemId]/route.ts": 8,
+    "app/api/medications/[id]/inventory/[itemId]/route.ts": 6,
     "app/api/medications/[id]/inventory/route.ts": 4,
     "app/api/medications/[id]/phase-config/route.ts": 4,
     "app/api/medications/[id]/schedule-revisions/__tests__/route.test.ts": 1,
@@ -2357,7 +2357,7 @@
     "lib/medications/inventory/state-machine.ts": 2,
     "lib/medications/inventory/summary.ts": 4,
     "lib/medications/lifecycle.ts": 3,
-    "lib/medications/list-read.ts": 16,
+    "lib/medications/list-read.ts": 15,
     "lib/medications/med-target-map.ts": 1,
     "lib/medications/medication-order.ts": 1,
     "lib/medications/route-guards.ts": 1,

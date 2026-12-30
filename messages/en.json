@@ -1996,20 +1996,22 @@
             "iu": "IU",
             "mcg": "µg",
             "g": "g",
-            "tablets": "tablet(s)",
-            "capsules": "capsule(s)",
-            "sachets": "sachet(s)",
-            "drops": "drops",
-            "puffs": "puff",
-            "sprays": "spray",
-            "pumps": "pump(s)",
-            "pieces": "pieces",
+            "tablets": "{count, plural, one {tablet} other {tablets}}",
+            "capsules": "{count, plural, one {capsule} other {capsules}}",
+            "sachets": "{count, plural, one {sachet} other {sachets}}",
+            "drops": "{count, plural, one {drop} other {drops}}",
+            "puffs": "{count, plural, one {puff} other {puffs}}",
+            "sprays": "{count, plural, one {spray} other {sprays}}",
+            "pumps": "{count, plural, one {pump} other {pumps}}",
+            "pieces": "{count, plural, one {piece} other {pieces}}",
+            "applications": "{count, plural, one {application} other {applications}}",
             "other": "other"
           },
           "deliveryFormLabel": "Route",
           "deliveryForm": {
             "ORAL": "Oral",
             "INJECTION": "Injection",
+            "TOPICAL": "On the skin",
             "OTHER": "Other"
           },
           "dosesPerUnitLabel": "Pack size",
@@ -2458,6 +2460,7 @@
       "bestand": {
         "title": "Supply",
         "summary": "{remaining} of {total, plural, one {# dose} other {# doses}} remaining",
+        "summaryPacks": "{count, plural, one {# pack} other {# packs}}",
         "itemsTitle": "Packs & containers",
         "doses": "{remaining} / {total, plural, one {# dose} other {# doses}}",
         "unknown": "Unknown",
@@ -2537,7 +2540,8 @@
         "editExpiryHelper": "The date printed on the carton. Leave empty if none is recorded.",
         "editOpenedLabel": "Opened on",
         "editOpenedHelper": "Leave empty if the container is still sealed.",
-        "editOpenedHelperClock": "A pen or ampoule expires 30 days after it is opened. Leave empty if it is still sealed."
+        "editOpenedHelperClock": "A pen or ampoule expires 30 days after it is opened. Leave empty if it is still sealed.",
+        "containerPack": "Pack"
       },
       "erweitert": {
         "group": {

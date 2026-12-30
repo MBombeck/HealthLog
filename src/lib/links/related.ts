@@ -22,6 +22,7 @@
  * because the relation itself says the visit exists.
  */
 import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
+import { namedDose } from "@/lib/medications/dose-units";
 import type { Prisma } from "@/generated/prisma/client";
 
 import { decryptField } from "@/lib/encounters/dto";
@@ -252,8 +253,9 @@ async function hydrate(
         },
       });
       for (const row of rows) {
+        const dose = namedDose(row.dose);
         out.set(row.id, {
-          label: row.dose ? `${row.name} ${row.dose}` : row.name,
+          label: dose ? `${row.name} ${dose}` : row.name,
           date: iso(row.startsOn) ?? iso(row.createdAt),
           href: `/medications/${encodeURIComponent(row.id)}`,
         });

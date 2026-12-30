@@ -40,6 +40,22 @@ interface PlanRow {
   warn?: boolean;
 }
 
+/** The supply as a count of packs, where no figure can be given. */
+function packsRow(
+  items: ReadonlyArray<{ state: string }>,
+  t: ReturnType<typeof useTranslations>["t"],
+): PlanRow {
+  return {
+    key: "supply",
+    label: t("medications.detail.uebersicht.supplyLabel"),
+    value: t("medications.detail.bestand.summaryPacks", {
+      count: items.filter(
+        (item) => item.state === "ACTIVE" || item.state === "IN_USE",
+      ).length,
+    }),
+  };
+}
+
 export function PlanCard({
   medication,
   recordOnly,
@@ -62,7 +78,7 @@ export function PlanCard({
     queryFn: () =>
       apiGet<{
         items: Array<{ state: string }>;
-        summary?: SupplySummary;
+        summary?: SupplySummary | null;
       } | null>(`/api/medications/${id}/inventory`),
     enabled: canManageDomain("medications"),
     staleTime: 30_000,
@@ -139,6 +155,7 @@ export function PlanCard({
           },
         ]
       : []),
+    ...(hasSupply && summary === null ? [packsRow(inventory.items, t)] : []),
     ...(hasSupply && summary
       ? [
           {

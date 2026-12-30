@@ -2,6 +2,7 @@
  * The doctor report's two medication reads and the list rows made from them,
  * apart from the collector that assembles the report around them.
  */
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 import { prisma } from "@/lib/db";
 import { buildLedgerCompliance } from "@/lib/doctor-report-helpers";
 import {
@@ -241,6 +242,7 @@ export function findReportIntakeEvents(userId: string, start: Date, end: Date) {
           atcCode: true,
           rxNormCode: true,
           deliveryForm: true,
+          appliedToSkin: true,
           asNeeded: true,
         },
       },
@@ -465,6 +467,7 @@ export function toReportMedicationRows(
     state: medicationStateAt(m, window.end, window.timeZone),
     atcCode: m.atcCode,
     rxNormCode: m.rxNormCode,
+    deliveryForm: shownDeliveryForm(m),
     schedules: m.schedules.map((s) => ({
       windowStart: s.windowStart,
       windowEnd: s.windowEnd,

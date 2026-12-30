@@ -161,7 +161,7 @@ export const createMedicationSchema = z
       .describe(
         "The minimum stock to keep on hand, in whole doses (1 to 1000). With fewer left the medication reads `belowMinimumStock` until it is refilled, and one notification is sent per refill. Omitted or null = none.",
       ),
-    /** v1.6.0 — route of administration (ORAL | INJECTION | OTHER). */
+    /** v1.6.0 — route of administration (ORAL | INJECTION | TOPICAL | OTHER). */
     deliveryForm: z.enum(MEDICATION_DELIVERY_FORM_VALUES).optional(),
     /**
      * v1.8.5 — per-medication injection-site tracking opt-in. Default

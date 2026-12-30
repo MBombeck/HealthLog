@@ -1996,20 +1996,22 @@
             "iu": "UI",
             "mcg": "µg",
             "g": "g",
-            "tablets": "comprimido(s)",
-            "capsules": "cápsula(s)",
-            "sachets": "sachê(s)",
-            "drops": "gotas",
-            "puffs": "inalação",
-            "sprays": "spray",
-            "pumps": "acionamento(s)",
-            "pieces": "unidades",
+            "tablets": "{count, plural, one {comprimido} other {comprimidos}}",
+            "capsules": "{count, plural, one {cápsula} other {cápsulas}}",
+            "sachets": "{count, plural, one {sachê} other {sachês}}",
+            "drops": "{count, plural, one {gota} other {gotas}}",
+            "puffs": "{count, plural, one {inalação} other {inalações}}",
+            "sprays": "{count, plural, one {spray} other {sprays}}",
+            "pumps": "{count, plural, one {acionamento} other {acionamentos}}",
+            "pieces": "{count, plural, one {unidade} other {unidades}}",
+            "applications": "{count, plural, one {aplicação} other {aplicações}}",
             "other": "outro"
           },
           "deliveryFormLabel": "Via",
           "deliveryForm": {
             "ORAL": "Oral",
             "INJECTION": "Injeção",
+            "TOPICAL": "Na pele",
             "OTHER": "Outra"
           },
           "dosesPerUnitLabel": "Tamanho da embalagem",
@@ -2458,6 +2460,7 @@
       "bestand": {
         "title": "Estoque",
         "summary": "{remaining} de {total, plural, one {# dose restante} other {# doses restantes}}",
+        "summaryPacks": "{count, plural, one {# embalagem} other {# embalagens}}",
         "itemsTitle": "Embalagens e recipientes",
         "doses": "{remaining} / {total, plural, one {# dose} other {# doses}}",
         "unknown": "Desconhecido",
@@ -2537,7 +2540,8 @@
         "editExpiryHelper": "A data impressa na caixa. Deixe em branco se nenhuma estiver registrada.",
         "editOpenedLabel": "Aberta em",
         "editOpenedHelper": "Deixe em branco se o recipiente ainda estiver selado.",
-        "editOpenedHelperClock": "Uma caneta ou ampola expira 30 dias depois de aberta. Deixe em branco se ainda estiver selada."
+        "editOpenedHelperClock": "Uma caneta ou ampola expira 30 dias depois de aberta. Deixe em branco se ainda estiver selada.",
+        "containerPack": "Embalagem"
       },
       "erweitert": {
         "group": {

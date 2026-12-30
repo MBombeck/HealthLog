@@ -1996,20 +1996,22 @@
             "iu": "I.E.",
             "mcg": "µg",
             "g": "g",
-            "tablets": "Tablette(n)",
-            "capsules": "Kapsel(n)",
-            "sachets": "Beutel",
-            "drops": "Tropfen",
-            "puffs": "Hub",
-            "sprays": "Sprühstoß",
-            "pumps": "Pumpstoß",
-            "pieces": "Stück",
+            "tablets": "{count, plural, one {Tablette} other {Tabletten}}",
+            "capsules": "{count, plural, one {Kapsel} other {Kapseln}}",
+            "sachets": "{count, plural, one {Beutel} other {Beutel}}",
+            "drops": "{count, plural, one {Tropfen} other {Tropfen}}",
+            "puffs": "{count, plural, one {Hub} other {Hübe}}",
+            "sprays": "{count, plural, one {Sprühstoß} other {Sprühstöße}}",
+            "pumps": "{count, plural, one {Pumpstoß} other {Pumpstöße}}",
+            "pieces": "{count, plural, one {Stück} other {Stück}}",
+            "applications": "{count, plural, one {Anwendung} other {Anwendungen}}",
             "other": "Sonstige"
           },
           "deliveryFormLabel": "Darreichung",
           "deliveryForm": {
             "ORAL": "Oral",
             "INJECTION": "Injektion",
+            "TOPICAL": "Auf die Haut",
             "OTHER": "Sonstige"
           },
           "dosesPerUnitLabel": "Packungsgröße",
@@ -2458,6 +2460,7 @@
       "bestand": {
         "title": "Bestand",
         "summary": "{remaining} von {total, plural, one {# Dosis} other {# Dosen}} übrig",
+        "summaryPacks": "{count, plural, one {# Packung} other {# Packungen}}",
         "itemsTitle": "Packungen & Behälter",
         "doses": "{remaining} / {total, plural, one {# Dosis} other {# Dosen}}",
         "unknown": "Unbekannt",
@@ -2537,7 +2540,8 @@
         "editExpiryHelper": "Das Datum auf der Packung. Leer lassen, wenn keines erfasst ist.",
         "editOpenedLabel": "Geöffnet am",
         "editOpenedHelper": "Leer lassen, wenn der Behälter noch verschlossen ist.",
-        "editOpenedHelperClock": "Ein Pen oder eine Ampulle läuft 30 Tage nach dem Öffnen ab. Leer lassen, wenn noch verschlossen."
+        "editOpenedHelperClock": "Ein Pen oder eine Ampulle läuft 30 Tage nach dem Öffnen ab. Leer lassen, wenn noch verschlossen.",
+        "containerPack": "Packung"
       },
       "erweitert": {
         "group": {

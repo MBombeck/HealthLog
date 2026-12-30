@@ -1996,20 +1996,22 @@
             "iu": "IE",
             "mcg": "µg",
             "g": "g",
-            "tablets": "tablet(ten)",
-            "capsules": "capsule(s)",
-            "sachets": "zakje(s)",
-            "drops": "druppels",
-            "puffs": "puf",
-            "sprays": "spray",
-            "pumps": "pompje(s)",
-            "pieces": "stuks",
+            "tablets": "{count, plural, one {tablet} other {tabletten}}",
+            "capsules": "{count, plural, one {capsule} other {capsules}}",
+            "sachets": "{count, plural, one {zakje} other {zakjes}}",
+            "drops": "{count, plural, one {druppel} other {druppels}}",
+            "puffs": "{count, plural, one {pufje} other {pufjes}}",
+            "sprays": "{count, plural, one {spray} other {sprays}}",
+            "pumps": "{count, plural, one {pompje} other {pompjes}}",
+            "pieces": "{count, plural, one {stuk} other {stuks}}",
+            "applications": "{count, plural, one {toepassing} other {toepassingen}}",
             "other": "overig"
           },
           "deliveryFormLabel": "Toedieningswijze",
           "deliveryForm": {
             "ORAL": "Oraal",
             "INJECTION": "Injectie",
+            "TOPICAL": "Op de huid",
             "OTHER": "Overig"
           },
           "dosesPerUnitLabel": "Verpakkingsgrootte",
@@ -2458,6 +2460,7 @@
       "bestand": {
         "title": "Voorraad",
         "summary": "Nog {remaining} van {total, plural, one {# dosis} other {# doses}} over",
+        "summaryPacks": "{count, plural, one {# verpakking} other {# verpakkingen}}",
         "itemsTitle": "Verpakkingen en houders",
         "doses": "{remaining} / {total, plural, one {# dosis} other {# doses}}",
         "unknown": "Onbekend",
@@ -2537,7 +2540,8 @@
         "editExpiryHelper": "De datum die op de doos staat. Laat leeg als er geen is vastgelegd.",
         "editOpenedLabel": "Geopend op",
         "editOpenedHelper": "Laat leeg als de houder nog verzegeld is.",
-        "editOpenedHelperClock": "Een pen of ampul verloopt 30 dagen na opening. Laat leeg als hij nog verzegeld is."
+        "editOpenedHelperClock": "Een pen of ampul verloopt 30 dagen na opening. Laat leeg als hij nog verzegeld is.",
+        "containerPack": "Verpakking"
       },
       "erweitert": {
         "group": {

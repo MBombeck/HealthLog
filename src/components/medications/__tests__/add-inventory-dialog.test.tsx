@@ -157,7 +157,7 @@ describe("<AddInventoryDialog>", () => {
     expect(src).toMatch(
       /const units =\s*\n?\s*effectiveMode === "doses" \? parsed \* unitsPerDose : parsed;/,
     );
-    expect(src).toMatch(/unitsTotal: units,/);
+    expect(src).toMatch(/unitsTotal: units\b/);
     expect(src).toMatch(/containerType,/);
   });
 

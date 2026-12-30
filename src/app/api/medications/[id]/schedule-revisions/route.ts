@@ -34,13 +34,15 @@ import { scheduleRevisionCreateSchema } from "@/lib/validations/schedule-revisio
 import { summariseRevisionEntries } from "@/lib/medications/scheduling/revision-entries";
 import { dailyRevisionEntry } from "@/lib/medications/scheduling/revision-correction";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
+import { medicationShaper } from "@/lib/medications/for-client";
 import type { Prisma } from "@/generated/prisma/client";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
 export const GET = apiHandler(
-  async (_request: NextRequest, { params }: RouteParams) => {
-    const { user } = await requireRecordAuth("read", "medications");
+  async (request: NextRequest, { params }: RouteParams) => {
+    const auth = await requireRecordAuth("read", "medications");
+    const { user } = auth;
     const { id } = await params;
 
     const guard = await assertMedicationOwnership(id, user.id);
@@ -87,6 +89,7 @@ export const GET = apiHandler(
       meta: { revision_count: revisions.length },
     });
 
+    const shape = await medicationShaper(auth, request);
     return apiSuccess({
       currentSince: currentSince.toISOString(),
       revisions: revisions.map((r) => ({
@@ -94,7 +97,9 @@ export const GET = apiHandler(
         validFrom: r.validFrom.toISOString(),
         validUntil: r.validUntil.toISOString(),
         source: r.source,
-        entries: summariseRevisionEntries(r.payload),
+        entries: summariseRevisionEntries(r.payload).map((entry) =>
+          shape(entry),
+        ),
       })),
     });
   },

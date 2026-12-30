@@ -1996,20 +1996,22 @@
             "iu": "IU",
             "mcg": "µg",
             "g": "g",
-            "tablets": "정",
-            "capsules": "캡슐",
-            "sachets": "포",
-            "drops": "방울",
-            "puffs": "흡입",
-            "sprays": "분무",
-            "pumps": "펌프",
-            "pieces": "개",
+            "tablets": "{count, plural, other {정}}",
+            "capsules": "{count, plural, other {캡슐}}",
+            "sachets": "{count, plural, other {포}}",
+            "drops": "{count, plural, other {방울}}",
+            "puffs": "{count, plural, other {흡입}}",
+            "sprays": "{count, plural, other {분무}}",
+            "pumps": "{count, plural, other {펌프}}",
+            "pieces": "{count, plural, other {개}}",
+            "applications": "{count, plural, other {회 도포}}",
             "other": "기타"
           },
           "deliveryFormLabel": "투여 경로",
           "deliveryForm": {
             "ORAL": "경구",
             "INJECTION": "주사",
+            "TOPICAL": "피부에 바름",
             "OTHER": "기타"
           },
           "dosesPerUnitLabel": "포장 크기",
@@ -2458,6 +2460,7 @@
       "bestand": {
         "title": "재고",
         "summary": "총 {total, plural, other {#회분}} 중 {remaining}회분 남음",
+        "summaryPacks": "{count, plural, other {포장 #개}}",
         "itemsTitle": "포장 및 용기",
         "doses": "{remaining} / {total, plural, other {#회분}}",
         "unknown": "알 수 없음",
@@ -2537,7 +2540,8 @@
         "editExpiryHelper": "포장에 인쇄된 날짜예요. 기록된 게 없으면 비워 두세요.",
         "editOpenedLabel": "개봉일",
         "editOpenedHelper": "아직 개봉하지 않았으면 비워 두세요.",
-        "editOpenedHelperClock": "펜이나 앰플은 개봉 후 30일이 지나면 만료돼요. 아직 개봉하지 않았으면 비워 두세요."
+        "editOpenedHelperClock": "펜이나 앰플은 개봉 후 30일이 지나면 만료돼요. 아직 개봉하지 않았으면 비워 두세요.",
+        "containerPack": "포장"
       },
       "erweitert": {
         "group": {

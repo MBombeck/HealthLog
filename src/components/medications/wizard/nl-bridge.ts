@@ -20,6 +20,9 @@ import {
 import { type WeekdayToken } from "@/lib/medications/scheduling/weekday-tokens";
 import type { WizardPayload as ExtractorPayload } from "@/components/medications/scheduling/natural-language-extractor";
 
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
+
+import { doseChoice, formForUnit } from "./dose-choice";
 import type { WizardPayload } from "./wizard-payload";
 
 const DOSE_EXPR_RE = /^\s*(\d+(?:[.,]\d+)?)\s*(.*)$/;
@@ -65,6 +68,10 @@ function subControlsFromExtractor(
  */
 export function extractorToWizardPartial(
   result: Partial<ExtractorPayload>,
+  current: Pick<
+    WizardPayload,
+    "doseAmount" | "doseUnit" | "deliveryForm" | "formFromUnit"
+  >,
 ): Partial<WizardPayload> {
   const out: Partial<WizardPayload> = {};
 
@@ -79,6 +86,20 @@ export function extractorToWizardPartial(
   }
   if (typeof result.doseUnit === "string") {
     out.doseUnit = result.doseUnit;
+  }
+  if (out.doseUnit !== undefined) {
+    // A sentence without an amount keeps the one there is; one application is
+    // what a cream is taken in, as in the step itself.
+    Object.assign(
+      out,
+      isUnmeasuredDose(out.doseUnit)
+        ? doseChoice(
+            current,
+            out.doseAmount || current.doseAmount || "1",
+            out.doseUnit,
+          )
+        : formForUnit(current, out.doseUnit),
+    );
   }
 
   if (result.oneShot === true) {

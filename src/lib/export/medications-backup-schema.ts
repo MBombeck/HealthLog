@@ -320,6 +320,8 @@ export const medicationSchema = z
     // it the restored assignment is stamped with the restore, as before.
     categoryUpdatedAt: isoDateTime.nullable().optional(),
     deliveryForm: z.enum(MedicationDeliveryForm).optional(),
+    // Absent in a file written before 1.51, which restores as false.
+    appliedToSkin: z.boolean().optional(),
     trackInjectionSites: z.boolean().optional(),
     allowedInjectionSites: z.array(z.enum(InjectionSite)).optional(),
     liveActivityEnabled: z.boolean().optional(),

@@ -24,6 +24,7 @@ import { checkupsPart } from "@/lib/day/checkups-part";
 import { labsPart } from "@/lib/day/labs-part";
 import { openText } from "@/lib/day/open-text";
 import { seizuresPart } from "@/lib/day/seizures-part";
+import { namedDose } from "@/lib/medications/dose-units";
 import type {
   DayEvent,
   DayRunningItem,
@@ -198,8 +199,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           medication: { select: { name: true } },
         },
       }),
-      // The dose each medication was taken at that day: its last dose change
-      // on or before the day.
+      // Each medication's dose that day: its last change on or before it.
       prisma.medicationDoseChange.findMany({
         where: { medication: { userId }, effectiveFrom: { lt: frame.dayEnd } },
         select: {
@@ -256,7 +256,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         section: "medications",
         id: med.id,
         title: med.name,
-        sub: doseThatDay.get(med.id) ?? med.dose,
+        sub: namedDose(doseThatDay.get(med.id) ?? med.dose),
         since,
         until,
         href,
@@ -270,7 +270,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           section: "medications",
           id: med.id,
           title: med.name,
-          meta: med.dose,
+          meta: namedDose(med.dose),
           href,
         }),
       );
@@ -283,7 +283,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           section: "medications",
           id: med.id,
           title: med.name,
-          meta: med.dose,
+          meta: namedDose(med.dose),
           href,
         }),
       );
@@ -300,7 +300,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         section: "medications",
         id: course.id,
         title: course.medication.name,
-        sub: doseThatDay.get(course.medicationId) ?? null,
+        sub: namedDose(doseThatDay.get(course.medicationId)),
         since,
         until,
         href,
