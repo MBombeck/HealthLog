@@ -160,7 +160,10 @@ function IntegrationFacts({ item }: { item: IntegrationOverviewItem }) {
     item.reason !== "data_arriving" &&
     item.reason !== "first_sync_pending";
   return (
-    <dl className="-mt-1 divide-y border-b" data-slot="integration-facts">
+    <dl
+      className="-mt-1 divide-y border-b empty:hidden"
+      data-slot="integration-facts"
+    >
       {item.status ? (
         <FactRow label={t("settings.integrationList.facts.status")}>
           <StatusChip tone={item.status} />

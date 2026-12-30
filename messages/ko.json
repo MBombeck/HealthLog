@@ -2482,8 +2482,8 @@
         "minimumValue": "최소 재고: {count, plural, other {#회분}}",
         "minimumNone": "최소 재고를 설정하지 않았어요",
         "minimumBelow": "보충할 때예요",
-        "minimumLabel": "최소 재고 (회분)",
-        "minimumHelper": "이보다 적게 남으면 보충할 때까지 알림이 계속 표시돼요. 필요 없으면 비워 두세요.",
+        "minimumLabel": "회분",
+        "minimumHelper": "알림이 필요 없으면 비워 두세요.",
         "addTitle": "포장 또는 용기 등록",
         "addDescription": "새 재고를 개수와 함께 기록해요. 유효기간은 선택 사항이에요.",
         "addQuantityLabel": "수량 (개)",
@@ -6214,7 +6214,7 @@
                 "retry": "실패, 다시 시도하세요"
               }
             },
-            "fileHint": ".fit, .fit.gz 또는 .zip, 파일당 최대 10MB"
+            "fileHint": ".fit, .gz 또는 .zip, 최대 10MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +7990,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "영양",
-    "sparkyfitnessDescription": "SparkyFitness 인스턴스에서 식사, 영양소, 일일 물 섭취량을 가져옵니다.",
+    "sparkyfitnessDescription": "식사, 영양소, 일일 물 섭취량.",
     "sparkyfitnessViewData": "영양 보기",
     "sparkyfitnessUrl": "SparkyFitness 주소",
     "sparkyfitnessUrlSavedPlaceholder": "저장됨. 교체하려면 새 주소를 입력하세요",
     "sparkyfitnessApiKey": "읽기 전용 API 키",
     "sparkyfitnessApiKeySavedPlaceholder": "저장됨. 교체하려면 새 API 키를 입력하세요",
-    "sparkyfitnessPrivateOperatorTitle": "사설 네트워크의 SparkyFitness는 서버 관리자의 승인이 필요합니다.",
-    "sparkyfitnessPrivateOperatorDescription": "서버 관리자에게 이 정확한 SparkyFitness 출처의 승인을 요청하세요.",
     "sparkyfitnessConnect": "연결",
     "sparkyfitnessUpdate": "변경사항 저장",
     "sparkyfitnessConnected": "SparkyFitness가 연결되었습니다. 최근 90일 데이터가 곧 동기화됩니다.",
@@ -8137,8 +8135,8 @@
         "nightscout": "연속 혈당",
         "dawarich": "맥락을 위한 장소와 경로",
         "sparkyfitness": "식사, 영양소, 물 섭취량",
-        "healthConnectFolder": "WebDAV 또는 Nextcloud의 Health Connect 내보내기",
-        "documentSources": "Paperless-ngx, Papra, Google 드라이브 또는 서버 폴더의 문서",
+        "healthConnectFolder": "WebDAV 또는 Nextcloud의 내보내기",
+        "documentSources": "Paperless-ngx, Papra, Drive, 폴더",
         "telegram": "내 봇을 통한 Telegram 채팅",
         "ntfy": "ntfy 토픽",
         "webPush": "이 브라우저",
@@ -11723,9 +11721,9 @@
       "typicalGap": "평균 회복 시차: 몸이 나아지고 수치가 안정되기까지 {days, plural, other {#일}}.",
       "typicalGapWithDriver": "평균 회복 시차: {days, plural, other {#일}}, {vital} 안정보다 몸이 먼저 나아지는 편이에요.",
       "typicalGapLearning": "끝난 아픈 기간이 몇 번 더 쌓이면 평균 회복 시차가 나와요.",
-      "none": "선택한 범위에 기록한 아픈 기간이 없어요.",
+      "none": "최근 12개월 동안 아픈 기간이 없어요.",
       "analyze": "회복 시차 분석",
-      "count": "{count, plural, other {선택한 범위에서 아픈 기간을 #번 기록했어요.}}"
+      "count": "최근 12개월 동안 아픈 기간 {count, plural, other {#번}}."
     },
     "section": {
       "active": "진행 중",

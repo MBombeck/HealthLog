@@ -2482,8 +2482,8 @@
         "minimumValue": "Minimumvoorraad: {count, plural, one {# dosis} other {# doses}}",
         "minimumNone": "Geen minimumvoorraad ingesteld",
         "minimumBelow": "Tijd om aan te vullen",
-        "minimumLabel": "Minimumvoorraad (doses)",
-        "minimumHelper": "Bij minder doses blijft een melding staan tot je hebt aangevuld. Laat leeg voor geen.",
+        "minimumLabel": "Doses",
+        "minimumHelper": "Laat leeg voor geen melding.",
         "addTitle": "Verpakking of houder registreren",
         "addDescription": "Registreer een nieuwe voorraad met het aantal eenheden; de vervaldatum is optioneel.",
         "addQuantityLabel": "Hoeveelheid (eenheden)",
@@ -6214,7 +6214,7 @@
                 "retry": "Mislukt, probeer opnieuw"
               }
             },
-            "fileHint": ".fit, .fit.gz of .zip, elk tot 10 MB"
+            "fileHint": ".fit, .gz of .zip, tot 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +7990,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Voeding",
-    "sparkyfitnessDescription": "Maaltijden, voedingsstoffen en dagelijks water uit je SparkyFitness-instantie.",
+    "sparkyfitnessDescription": "Maaltijden, voedingsstoffen en dagelijks water.",
     "sparkyfitnessViewData": "Voeding bekijken",
     "sparkyfitnessUrl": "SparkyFitness-adres",
     "sparkyfitnessUrlSavedPlaceholder": "Opgeslagen. Vul een nieuw adres in om te vervangen",
     "sparkyfitnessApiKey": "Alleen-lezen API-sleutel",
     "sparkyfitnessApiKeySavedPlaceholder": "Opgeslagen. Vul een nieuwe sleutel in om te vervangen",
-    "sparkyfitnessPrivateOperatorTitle": "Toegang tot een privé-SparkyFitness vereist goedkeuring van de beheerder.",
-    "sparkyfitnessPrivateOperatorDescription": "Vraag de serverbeheerder om precies deze SparkyFitness-oorsprong toe te staan.",
     "sparkyfitnessConnect": "Koppelen",
     "sparkyfitnessUpdate": "Wijzigingen opslaan",
     "sparkyfitnessConnected": "SparkyFitness gekoppeld. De laatste 90 dagen worden zo gesynchroniseerd.",
@@ -8137,8 +8135,8 @@
         "nightscout": "Continue glucose",
         "dawarich": "Plaatsen en routes als context",
         "sparkyfitness": "Maaltijden, voedingsstoffen en water",
-        "healthConnectFolder": "Health Connect-export uit WebDAV of Nextcloud",
-        "documentSources": "Documenten uit Paperless-ngx, Papra, Google Drive of een servermap",
+        "healthConnectFolder": "Export uit WebDAV of Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, map",
         "telegram": "Een Telegram-chat via je bot",
         "ntfy": "Een ntfy-onderwerp",
         "webPush": "Deze browser",
@@ -11723,9 +11721,9 @@
       "typicalGap": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}} tussen je beter voelen en het stabiliseren van je waarden.",
       "typicalGapWithDriver": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}}; je voelt je meestal beter voordat je {vital} stabiliseert.",
       "typicalGapLearning": "Na nog een paar afgesloten episodes verschijnt hier een gebruikelijke herstelkloof.",
-      "none": "Geen episodes vastgelegd in deze periode.",
+      "none": "Geen episodes in de afgelopen 12 maanden.",
       "analyze": "Herstelkloof analyseren",
-      "count": "Je hebt in deze periode {count, plural, one {# episode vastgelegd} other {# episodes vastgelegd}}."
+      "count": "{count, plural, one {# episode} other {# episodes}} in de afgelopen 12 maanden."
     },
     "section": {
       "active": "Actief",

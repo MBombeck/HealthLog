@@ -2482,8 +2482,8 @@
         "minimumValue": "Минимальный запас: {count, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}",
         "minimumNone": "Минимальный запас не задан",
         "minimumBelow": "Пора пополнить запас",
-        "minimumLabel": "Минимальный запас (дозы)",
-        "minimumHelper": "Если доз останется меньше, уведомление будет видно, пока вы не пополните запас. Оставьте пустым, если не нужно.",
+        "minimumLabel": "Дозы",
+        "minimumHelper": "Оставьте пустым, если уведомление не нужно.",
         "addTitle": "Зарегистрировать упаковку или ёмкость",
         "addDescription": "Запишите новый запас с количеством единиц; срок годности необязателен.",
         "addQuantityLabel": "Количество (единиц)",
@@ -6214,7 +6214,7 @@
                 "retry": "Ошибка, попробуйте снова"
               }
             },
-            "fileHint": ".fit, .fit.gz или .zip, до 10 МБ каждый"
+            "fileHint": ".fit, .gz или .zip, до 10 МБ"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +7990,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Питание",
-    "sparkyfitnessDescription": "Приёмы пищи, нутриенты и вода за день из вашего сервера SparkyFitness.",
+    "sparkyfitnessDescription": "Приёмы пищи, нутриенты и вода за день.",
     "sparkyfitnessViewData": "Открыть питание",
     "sparkyfitnessUrl": "Адрес SparkyFitness",
     "sparkyfitnessUrlSavedPlaceholder": "Сохранено. Введите новый адрес для замены",
     "sparkyfitnessApiKey": "API-ключ только для чтения",
     "sparkyfitnessApiKeySavedPlaceholder": "Сохранено. Введите новый ключ для замены",
-    "sparkyfitnessPrivateOperatorTitle": "Доступ к приватному SparkyFitness требует одобрения администратора сервера.",
-    "sparkyfitnessPrivateOperatorDescription": "Попросите администратора сервера разрешить именно этот источник SparkyFitness.",
     "sparkyfitnessConnect": "Подключить",
     "sparkyfitnessUpdate": "Сохранить изменения",
     "sparkyfitnessConnected": "SparkyFitness подключён. Последние 90 дней скоро синхронизируются.",
@@ -8137,8 +8135,8 @@
         "nightscout": "Непрерывная глюкоза",
         "dawarich": "Места и маршруты для контекста",
         "sparkyfitness": "Приёмы пищи, нутриенты и вода",
-        "healthConnectFolder": "Экспорт Health Connect из WebDAV или Nextcloud",
-        "documentSources": "Документы из Paperless-ngx, Papra, Google Диска или папки сервера",
+        "healthConnectFolder": "Экспорт из WebDAV или Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, папка",
         "telegram": "Чат Telegram через вашего бота",
         "ntfy": "Тема ntfy",
         "webPush": "Этот браузер",
@@ -11723,9 +11721,9 @@
       "typicalGap": "Типичный разрыв восстановления: {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} между улучшением самочувствия и нормализацией показателей.",
       "typicalGapWithDriver": "Типичный разрыв восстановления: {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}; вы обычно чувствуете себя лучше раньше, чем нормализуется {vital}.",
       "typicalGapLearning": "Ещё несколько завершённых эпизодов, и здесь появится типичный разрыв восстановления.",
-      "none": "За этот период эпизодов не записано.",
+      "none": "Нет эпизодов за последние 12 месяцев.",
       "analyze": "Проанализировать разрыв восстановления",
-      "count": "За этот период вы записали {count, plural, one {# эпизод} few {# эпизода} many {# эпизодов} other {# эпизода}}."
+      "count": "{count, plural, one {# эпизод} few {# эпизода} many {# эпизодов} other {# эпизода}} за последние 12 месяцев."
     },
     "section": {
       "active": "Активные",

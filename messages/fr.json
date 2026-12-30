@@ -2482,8 +2482,8 @@
         "minimumValue": "Stock minimum : {count, plural, one {# dose} other {# doses}}",
         "minimumNone": "Aucun stock minimum défini",
         "minimumBelow": "Il est temps de réapprovisionner",
-        "minimumLabel": "Stock minimum (doses)",
-        "minimumHelper": "S’il reste moins de doses, un avis reste affiché jusqu’au réapprovisionnement. Laissez vide pour aucun.",
+        "minimumLabel": "Doses",
+        "minimumHelper": "Laissez vide pour ne pas être averti.",
         "addTitle": "Enregistrer une boîte ou un contenant",
         "addDescription": "Enregistrez un nouveau stock avec son nombre d'unités ; la date de péremption est facultative.",
         "addQuantityLabel": "Quantité (unités)",
@@ -6214,7 +6214,7 @@
                 "retry": "Échec, réessayez"
               }
             },
-            "fileHint": ".fit, .fit.gz ou .zip, 10 Mo maximum chacun"
+            "fileHint": ".fit, .gz ou .zip, 10 Mo maximum"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +7990,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Nutrition",
-    "sparkyfitnessDescription": "Repas, nutriments et eau quotidienne depuis votre instance SparkyFitness.",
+    "sparkyfitnessDescription": "Repas, nutriments et eau quotidienne.",
     "sparkyfitnessViewData": "Voir la nutrition",
     "sparkyfitnessUrl": "Adresse SparkyFitness",
     "sparkyfitnessUrlSavedPlaceholder": "Enregistrée. Saisissez une nouvelle adresse pour la remplacer",
     "sparkyfitnessApiKey": "Clé API en lecture seule",
     "sparkyfitnessApiKeySavedPlaceholder": "Enregistrée. Saisissez une nouvelle clé pour la remplacer",
-    "sparkyfitnessPrivateOperatorTitle": "Un accès privé à SparkyFitness exige l'accord de l'administrateur.",
-    "sparkyfitnessPrivateOperatorDescription": "Demandez à l'administrateur du serveur d'autoriser cette origine SparkyFitness exacte.",
     "sparkyfitnessConnect": "Connecter",
     "sparkyfitnessUpdate": "Enregistrer",
     "sparkyfitnessConnected": "SparkyFitness connecté. Les 90 derniers jours vont se synchroniser.",
@@ -8137,8 +8135,8 @@
         "nightscout": "Glucose en continu",
         "dawarich": "Lieux et trajets pour le contexte",
         "sparkyfitness": "Repas, nutriments et eau",
-        "healthConnectFolder": "Export Health Connect depuis WebDAV ou Nextcloud",
-        "documentSources": "Documents depuis Paperless-ngx, Papra, Google Drive ou un dossier du serveur",
+        "healthConnectFolder": "Export depuis WebDAV ou Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, dossier",
         "telegram": "Un chat Telegram via votre bot",
         "ntfy": "Un sujet ntfy",
         "webPush": "Ce navigateur",
@@ -11723,9 +11721,9 @@
       "typicalGap": "Écart de récupération typique : {days, plural, one {# jour} other {# jours}} entre le mieux-être et la stabilisation de vos valeurs.",
       "typicalGapWithDriver": "Écart de récupération typique : {days, plural, one {# jour} other {# jours}}. Vous vous sentez généralement mieux avant que {vital} ne se stabilise.",
       "typicalGapLearning": "Encore quelques épisodes résolus et un écart de récupération typique apparaîtra ici.",
-      "none": "Aucun épisode enregistré sur cette période.",
+      "none": "Aucun épisode sur les 12 derniers mois.",
       "analyze": "Analyser l'écart de récupération",
-      "count": "Vous avez enregistré {count, plural, one {# épisode sur cette période} other {# épisodes sur cette période}}."
+      "count": "{count, plural, one {# épisode} other {# épisodes}} sur les 12 derniers mois."
     },
     "section": {
       "active": "Actifs",

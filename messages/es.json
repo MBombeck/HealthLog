@@ -2482,8 +2482,8 @@
         "minimumValue": "Reserva mínima: {count, plural, one {# dosis} other {# dosis}}",
         "minimumNone": "Sin reserva mínima",
         "minimumBelow": "Toca reponer",
-        "minimumLabel": "Reserva mínima (dosis)",
-        "minimumHelper": "Si quedan menos dosis, verás un aviso hasta que repongas. Déjalo vacío si no quieres ninguna.",
+        "minimumLabel": "Dosis",
+        "minimumHelper": "Déjalo vacío si no quieres aviso.",
         "addTitle": "Registrar un envase o recipiente",
         "addDescription": "Registra una nueva existencia con su número de unidades; la fecha de caducidad es opcional.",
         "addQuantityLabel": "Cantidad (unidades)",
@@ -6214,7 +6214,7 @@
                 "retry": "Error, inténtalo de nuevo"
               }
             },
-            "fileHint": ".fit, .fit.gz o .zip, hasta 10 MB cada uno"
+            "fileHint": ".fit, .gz o .zip, hasta 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +7990,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Nutrición",
-    "sparkyfitnessDescription": "Comidas, nutrientes y agua diaria desde tu instancia de SparkyFitness.",
+    "sparkyfitnessDescription": "Comidas, nutrientes y agua diaria.",
     "sparkyfitnessViewData": "Ver nutrición",
     "sparkyfitnessUrl": "Dirección de SparkyFitness",
     "sparkyfitnessUrlSavedPlaceholder": "Guardada. Introduce una nueva dirección para sustituirla",
     "sparkyfitnessApiKey": "Clave API de solo lectura",
     "sparkyfitnessApiKeySavedPlaceholder": "Guardada. Introduce una nueva clave para sustituirla",
-    "sparkyfitnessPrivateOperatorTitle": "El acceso privado a SparkyFitness requiere aprobación del operador.",
-    "sparkyfitnessPrivateOperatorDescription": "Pide al operador del servidor que apruebe este origen exacto de SparkyFitness.",
     "sparkyfitnessConnect": "Conectar",
     "sparkyfitnessUpdate": "Guardar cambios",
     "sparkyfitnessConnected": "SparkyFitness conectado. Los últimos 90 días se sincronizarán enseguida.",
@@ -8137,8 +8135,8 @@
         "nightscout": "Glucosa continua",
         "dawarich": "Lugares y rutas como contexto",
         "sparkyfitness": "Comidas, nutrientes y agua",
-        "healthConnectFolder": "Exportación de Health Connect desde WebDAV o Nextcloud",
-        "documentSources": "Documentos de Paperless-ngx, Papra, Google Drive o una carpeta del servidor",
+        "healthConnectFolder": "Exportación de WebDAV o Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, carpeta",
         "telegram": "Un chat de Telegram mediante tu bot",
         "ntfy": "Un tema de ntfy",
         "webPush": "Este navegador",
@@ -11723,9 +11721,9 @@
       "typicalGap": "Brecha de recuperación típica: {days, plural, one {# día} other {# días}} entre sentirte mejor y la estabilización de tus valores.",
       "typicalGapWithDriver": "Brecha de recuperación típica: {days, plural, one {# día} other {# días}}: sueles sentirte mejor antes de que {vital} se estabilice.",
       "typicalGapLearning": "Con unos pocos episodios resueltos más aparecerá aquí una brecha de recuperación típica.",
-      "none": "Sin episodios registrados en este período.",
+      "none": "Ningún episodio en los últimos 12 meses.",
       "analyze": "Analizar la brecha de recuperación",
-      "count": "Registraste {count, plural, one {# episodio en este período} other {# episodios en este período}}."
+      "count": "{count, plural, one {# episodio} other {# episodios}} en los últimos 12 meses."
     },
     "section": {
       "active": "Activos",

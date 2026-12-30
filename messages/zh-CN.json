@@ -2482,8 +2482,8 @@
         "minimumValue": "最低库存：{count, plural, other {# 剂}}",
         "minimumNone": "未设定最低库存",
         "minimumBelow": "该补货了",
-        "minimumLabel": "最低库存（剂）",
-        "minimumHelper": "剩余剂数低于此值时，提示会一直显示，直到您补货。留空表示不设定。",
+        "minimumLabel": "剂数",
+        "minimumHelper": "留空表示不提醒。",
         "addTitle": "登记包装或容器",
         "addDescription": "记录一份新库存及其单位数量；有效期可选。",
         "addQuantityLabel": "数量（单位）",
@@ -6214,7 +6214,7 @@
                 "retry": "失败，请重试"
               }
             },
-            "fileHint": ".fit、.fit.gz 或 .zip，每个最大 10 MB"
+            "fileHint": ".fit、.gz 或 .zip，最大 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +7990,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "营养",
-    "sparkyfitnessDescription": "从你的 SparkyFitness 实例同步餐食、营养素和每日饮水。",
+    "sparkyfitnessDescription": "餐食、营养素和每日饮水。",
     "sparkyfitnessViewData": "查看营养",
     "sparkyfitnessUrl": "SparkyFitness 地址",
     "sparkyfitnessUrlSavedPlaceholder": "已保存。输入新地址以替换",
     "sparkyfitnessApiKey": "只读 API 密钥",
     "sparkyfitnessApiKeySavedPlaceholder": "已保存。输入新密钥以替换",
-    "sparkyfitnessPrivateOperatorTitle": "访问私有网络中的 SparkyFitness 需要服务器管理员批准。",
-    "sparkyfitnessPrivateOperatorDescription": "请让服务器管理员批准这个精确的 SparkyFitness 源地址。",
     "sparkyfitnessConnect": "连接",
     "sparkyfitnessUpdate": "保存更改",
     "sparkyfitnessConnected": "已连接 SparkyFitness。即将同步最近 90天的数据。",
@@ -8137,8 +8135,8 @@
         "nightscout": "连续血糖",
         "dawarich": "地点和路线作为背景",
         "sparkyfitness": "餐食、营养素和饮水",
-        "healthConnectFolder": "来自 WebDAV 或 Nextcloud 的 Health Connect 导出",
-        "documentSources": "来自 Paperless-ngx、Papra、Google 云端硬盘或服务器文件夹的文档",
+        "healthConnectFolder": "来自 WebDAV 或 Nextcloud 的导出",
+        "documentSources": "Paperless-ngx、Papra、Drive、文件夹",
         "telegram": "通过你的机器人发送到 Telegram 聊天",
         "ntfy": "一个 ntfy 主题",
         "webPush": "此浏览器",
@@ -11723,9 +11721,9 @@
       "typicalGap": "典型恢复滞后：从感觉好转到数值回稳之间为 {days, plural, other {#天}}。",
       "typicalGapWithDriver": "典型恢复滞后为 {days, plural, other {#天}}；你往往在 {vital} 回稳之前就感觉好转了。",
       "typicalGapLearning": "再多几次已康复的发作记录，这里就会显示典型的恢复滞后。",
-      "none": "此期间没有发作记录。",
+      "none": "过去 12 个月没有发作。",
       "analyze": "分析恢复滞后",
-      "count": "{count, plural, other {此期间你记录了 #次发作。}}"
+      "count": "过去 12 个月共{count, plural, other {# 次发作}}。"
     },
     "section": {
       "active": "活跃",

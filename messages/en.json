@@ -2482,8 +2482,8 @@
         "minimumValue": "Minimum stock: {count, plural, one {# dose} other {# doses}}",
         "minimumNone": "No minimum stock set",
         "minimumBelow": "Time to restock",
-        "minimumLabel": "Minimum stock (doses)",
-        "minimumHelper": "With fewer doses left, a notice stays until you have restocked. Leave empty for none.",
+        "minimumLabel": "Doses",
+        "minimumHelper": "Leave empty for no notice.",
         "addTitle": "Register a pack or container",
         "addDescription": "Record a new supply with its unit count; the expiry date is optional.",
         "addQuantityLabel": "Quantity (units)",
@@ -6214,7 +6214,7 @@
                 "retry": "Failed, try again"
               }
             },
-            "fileHint": ".fit, .fit.gz or .zip, up to 10 MB each"
+            "fileHint": ".fit, .gz or .zip, up to 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +7990,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Nutrition",
-    "sparkyfitnessDescription": "Meals, nutrients and daily water from your SparkyFitness instance.",
+    "sparkyfitnessDescription": "Meals, nutrients and daily water.",
     "sparkyfitnessViewData": "View nutrition",
     "sparkyfitnessUrl": "SparkyFitness address",
     "sparkyfitnessUrlSavedPlaceholder": "Saved. Enter a new SparkyFitness address to replace it",
     "sparkyfitnessApiKey": "Read-only API key",
     "sparkyfitnessApiKeySavedPlaceholder": "Saved. Enter a new API key to replace it",
-    "sparkyfitnessPrivateOperatorTitle": "Private SparkyFitness access requires server operator approval.",
-    "sparkyfitnessPrivateOperatorDescription": "Ask your server operator to approve this exact SparkyFitness origin.",
     "sparkyfitnessConnect": "Connect",
     "sparkyfitnessUpdate": "Save changes",
     "sparkyfitnessConnected": "SparkyFitness connected. The last 90 days will sync shortly.",
@@ -8137,8 +8135,8 @@
         "nightscout": "Continuous glucose",
         "dawarich": "Places and routes for context",
         "sparkyfitness": "Meals, nutrients and water",
-        "healthConnectFolder": "Health Connect export from WebDAV or Nextcloud",
-        "documentSources": "Documents from Paperless-ngx, Papra, Google Drive or a server folder",
+        "healthConnectFolder": "Export from WebDAV or Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, folder",
         "telegram": "A Telegram chat through your bot",
         "ntfy": "An ntfy topic",
         "webPush": "This browser",
@@ -11723,9 +11721,9 @@
       "typicalGap": "Typical recovery gap: {days, plural, one {# day} other {# days}} between feeling better and your numbers settling.",
       "typicalGapWithDriver": "Typical recovery gap: {days, plural, one {# day} other {# days}}; you tend to feel better before your {vital} settles.",
       "typicalGapLearning": "A few more resolved episodes and a typical recovery gap will appear here.",
-      "none": "No episodes logged in this period.",
+      "none": "No episodes in the last 12 months.",
       "analyze": "Analyze the recovery gap",
-      "count": "You logged {count, plural, one {# episode in this period} other {# episodes in this period}}."
+      "count": "{count, plural, one {# episode} other {# episodes}} in the last 12 months."
     },
     "section": {
       "active": "Active",
