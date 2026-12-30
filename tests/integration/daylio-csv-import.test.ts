@@ -259,9 +259,15 @@ describe("Daylio CSV import, English export", { shuffle: false }, () => {
       await run(id, file(row("good", "B"), row("meh", "A")));
       // Daylio lists the newest first, so B and A move down.
       const again = file(row("rad", "C"), row("good", "B"), row("meh", "A"));
-      expect(await run(id, again)).toMatchObject({ inserted: 1, duplicates: 2 });
+      expect(await run(id, again)).toMatchObject({
+        inserted: 1,
+        duplicates: 2,
+      });
       expect(await stored(id)).toEqual(["B", "A", "C"]);
-      expect(await run(id, again)).toMatchObject({ inserted: 0, duplicates: 3 });
+      expect(await run(id, again)).toMatchObject({
+        inserted: 0,
+        duplicates: 3,
+      });
     });
 
     it("a row refused the first time lands once its mood is placed", async () => {
