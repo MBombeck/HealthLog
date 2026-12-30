@@ -16,7 +16,7 @@
  * as it is spelled in `unit-map.ts`, and the table once told readers to write
  * `count` for steps and left out a third of the types.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -24,7 +24,11 @@ import {
   ROUTE_OWNED_MEASUREMENT_TYPES,
 } from "@/lib/validations/measurement";
 import { getUnitForType } from "@/lib/measurements/unit-map";
-import { readSourceFolder, walkSourceFiles } from "./helpers/source-files";
+import {
+  readSource,
+  readSourceFolder,
+  walkSourceFiles,
+} from "./helpers/source-files";
 
 const IMPORT_DIR = join(process.cwd(), "src", "app", "api", "import");
 
@@ -58,10 +62,10 @@ describe("import routes are documented", () => {
 
 describe("the measurement type table", () => {
   it("lists every type an import takes, with the unit to write", () => {
-    const page = readFileSync(
-      join(process.cwd(), "docs/integrations/data-import.md"),
-      "utf8",
-    );
+    const page = readSource("docs/integrations/data-import.md", [
+      "### `MeasurementType` values",
+      "### Worked example",
+    ]);
     const start = page.indexOf("### `MeasurementType` values");
     const table = page.slice(start, page.indexOf("### Worked example", start));
     const listed = [...table.matchAll(/^\| `([A-Z0-9_]+)` +\| `([^`]+)`/gm)]
