@@ -89,6 +89,21 @@ describe("figures in a table cell", () => {
     expect(shown(rows, locale)).toEqual(rows.slice(1));
   });
 
+  it.each<[string[], Locale]>([
+    [["| Week | Weight |", "| Dec 21-27 | 80.4 |", "| W53 | 80.4 |"], "en"],
+    [["| Week | Weight |", "| 12/21-12/27 | 80.4 |"], "en"],
+    [["| Week | Weight |", "| 21-27 Dec | 80.4 |", "| Week 53 | 80.4 |"], "en"],
+    [
+      ["| Woche | Gewicht |", "| 21.–27.12. | 80,4 |", "| KW 53 | 80,4 |"],
+      "de",
+    ],
+    [["| Woche | Gewicht |", "| 28. Dez. – 3. Jan. | 80,4 |"], "de"],
+    [["| Semaine | Poids |", "| 21-27 déc. | 80,4 |"], "fr"],
+    [["| 주 | 체중 |", "| 12월 21일~27일 | 80.4 |", "| 53주차 | 80.4 |"], "ko"],
+  ])("leaves a row named after a week: %s", (rows, locale) => {
+    expect(shown(rows, locale)).toEqual(rows.slice(1));
+  });
+
   it("reads a date only where a row is named", () => {
     expect(
       shown(["| Metric | Value |", "| Blood pressure | 12/8 |"], "pt-BR"),
@@ -111,5 +126,36 @@ describe("figures in a table cell", () => {
         "| Pulse | 97 bpm | normal range for adults 60-100 bpm |",
       ]),
     ).toEqual(["| Pulse | […] bpm | normal range for adults 60-100 bpm |"]);
+  });
+});
+
+describe("spans of days in a sentence", () => {
+  it.each<[string, Locale]>([
+    ["From December 21 to 27 it was 80.4 kg.", "en"],
+    ["Between December 21 and 27 it was 80.4 kg, in week 53 too.", "en"],
+    ["Vom 21. bis 27. Dezember waren es 80,4 kg.", "de"],
+    ["Vom 28.12. bis zum 3.1. waren es 80,4 kg.", "de"],
+    ["Du 21 au 27 décembre, 80,4 kg.", "fr"],
+    ["Del 21 al 27 de diciembre, 80,4 kg.", "es"],
+    ["Dal 21 al 27 dicembre 80,4 kg.", "it"],
+    ["Od 21 do 27 grudnia 80,4 kg.", "pl"],
+    ["Van 21 tot 27 december 80,4 kg.", "nl"],
+    ["De 21 a 27 de dezembro, 80,4 kg.", "pt-BR"],
+    ["С 21 по 27 декабря 80,4 кг.", "ru"],
+    ["12月21日至27日 80.4 kg", "zh-CN"],
+  ])("are dates: %s", (text, locale) => {
+    expect(findUnverifiedCoachNumbers(text, RECORD, locale)).toEqual([]);
+  });
+
+  it.each<[string, Locale, number]>([
+    ["A pulse of 20 to 27 may reflect stress.", "en", 2],
+    ["In May 12 to 16 kg came off.", "en", 2],
+    ["This week 12 workouts.", "en", 1],
+    ["In der Woche 12 Einheiten.", "de", 1],
+    ["Średnio w 12 dni.", "pl", 1],
+  ])("are not every pair of figures: %s", (text, locale, figures) => {
+    expect(findUnverifiedCoachNumbers(text, RECORD, locale)).toHaveLength(
+      figures,
+    );
   });
 });

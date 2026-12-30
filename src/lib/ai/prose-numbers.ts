@@ -6,6 +6,7 @@
  * separators and ranges are read the way the language writes them.
  */
 import { isLength, type TimeFigure } from "@/lib/ai/clock-or-duration";
+import { dateSpanPatterns } from "@/lib/ai/prose-date-spans";
 import { tableCellAround } from "@/lib/ai/prose-table-cells";
 import { DECIMAL_POINT_LOCALES, type Locale } from "@/lib/i18n/config";
 
@@ -438,15 +439,30 @@ function scanOf(prose: string, locale: Locale): ProseScan {
 
 const DAY = String.raw`(?:0?[1-9]|[12]\d|3[01])`;
 const MONTH = String.raw`(?:0?[1-9]|1[0-2])`;
+const ROW_DAY = String.raw`(?:${DAY}\.${MONTH}\.|${DAY}[/-]${MONTH}|${MONTH}[/-]${DAY})`;
 const ROW_DATE = new RegExp(
-  String.raw`(?<=(?:^|\n)[ \t]*\|[ \t*]*(?:(?:\p{L}{1,3}\.?,?|\p{L}+,)[ \t]+)?)(?:${DAY}\.${MONTH}\.|${DAY}[/-]${MONTH}|${MONTH}[/-]${DAY})(?=[ \t*]*\|)`,
+  String.raw`(?<=(?:^|\n)[ \t]*\|[ \t*]*(?:(?:\p{L}{1,3}\.?,?|\p{L}+,)[ \t]+)?)${ROW_DAY}(?:[ \t]*[-–—][ \t]*${ROW_DAY})?(?=[ \t*]*\|)`,
   "gu",
 );
 
 /** Dates in every spelling. Benign. */
 function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
+  // The English "may" and "march" are verbs unless capitalised or followed by
+  // a year: "a pulse of 20 may reflect stress".
+  const writtenDate = (m: RegExpExecArray): void => {
+    const end = m.index + m[0].length;
+    const verb = /(?<![\p{L}])(?:may|march)(?!\p{L})/u.test(m[0]);
+    if (verb && !/^,?\s*(?:19|20)\d{2}(?!\d)/.test(prose.slice(end))) return;
+    claim(m.index, end);
+  };
+
   // (1) ISO dates — the whole span is benign.
   runPass(/\b\d{4}-\d{2}-\d{2}\b/g, benign);
+
+  // (1a) Spans of days and named weeks, before a pass takes one end of them.
+  for (const pattern of dateSpanPatterns(locale, MONTHS, UNIT)) {
+    runPass(pattern, writtenDate);
+  }
 
   // (1b) Numeric day-month dates — "3.5.2026", "am 21.12." — where "." is not
   //      the decimal point. A pair without a year reads as a date only after a
@@ -483,9 +499,7 @@ function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
   //     through to the plain-magnitude pass and got stripped out of a
   //     perfectly correct sentence. A day is 1 to 31 and no part of a decimal,
   //     and a number after the month that a unit follows is a value ("In May
-  //     12 kg"), as is one after "in" ("In May 28 workouts"). The English
-  //     "may" and "march" are verbs unless capitalised or followed by a year:
-  //     "a pulse of 20 may reflect stress".
+  //     12 kg"), as is one after "in" ("In May 28 workouts").
   const day = String.raw`(?:0?[1-9]|[12]\d|3[01])`;
   runPass(
     new RegExp(
@@ -494,12 +508,7 @@ function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
       String.raw`(?<![\w\u0400-\u04FF]|\d[.,])(?:(?<!(?<!\p{L})(?:in|im|en|em)\s+)(?:${MONTHS})\s+${day}(?:st|nd|rd|th)?(?!\d|[.,:]\d|\s*${UNIT})|${day}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}))(?![\w\u0400-\u04FF])`,
       "giu",
     ),
-    (m) => {
-      const end = m.index + m[0].length;
-      const verb = /(?<![\p{L}])(?:may|march)(?!\p{L})/u.test(m[0]);
-      if (verb && !/^,?\s*(?:19|20)\d{2}(?!\d)/.test(prose.slice(end))) return;
-      claim(m.index, end);
-    },
+    writtenDate,
   );
 }
 
