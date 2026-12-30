@@ -27,6 +27,7 @@ import {
   LedgerDoseActions,
   LedgerDoseRow,
 } from "@/components/medications/dose-history/ledger-row-item";
+import { DoseWords } from "@/components/medications/dose-words";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
 import type { LedgerRow } from "@/components/medications/dose-history-ledger-compute";
 import {
@@ -168,5 +169,20 @@ describe("dose vocabulary", () => {
       });
       expect(new Set(words).size, locale).toBe(words.length);
     }
+  });
+});
+
+describe("a medication applied to the skin", () => {
+  it("reads applied inside its card, taken for any other form", () => {
+    const label = (form: string) =>
+      renderToStaticMarkup(
+        <I18nProvider initialLocale="en">
+          <DoseWords deliveryForm={form}>
+            <DoseStateLabel state="taken" />
+          </DoseWords>
+        </I18nProvider>,
+      );
+    expect(label("TOPICAL")).toContain("Applied");
+    expect(label("ORAL")).toContain("Taken");
   });
 });

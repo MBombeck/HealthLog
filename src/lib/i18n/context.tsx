@@ -68,7 +68,7 @@ interface I18nContextValue {
   ) => string;
 }
 
-const I18nContext = createContext<I18nContextValue | null>(null);
+export const I18nContext = createContext<I18nContextValue | null>(null);
 
 function detectSystemLocale(): Locale {
   if (typeof window === "undefined") return defaultLocale;

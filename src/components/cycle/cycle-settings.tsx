@@ -235,7 +235,6 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
             point users there rather than duplicating the toggle state here. */}
         <LinkRow
           title={t("cycle.settings.reminders")}
-          description={t("cycle.settings.remindersDescription")}
           linkLabel={t("cycle.settings.remindersLink")}
         />
 
@@ -276,7 +275,7 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
 }
 
 /**
- * A "label + description → go to notifications" row: the action stays beside
+ * A "label (+ description) → go to notifications" row: the action stays beside
  * the text while there is room for both, else it wraps under it (UI standards
  * §11).
  */
@@ -286,14 +285,16 @@ function LinkRow({
   linkLabel,
 }: {
   title: string;
-  description: string;
+  description?: string;
   linkLabel: string;
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="beside-action space-y-0.5">
         <p className="text-sm font-medium">{title}</p>
-        <p className="text-muted-foreground text-xs">{description}</p>
+        {description ? (
+          <p className="text-muted-foreground text-xs">{description}</p>
+        ) : null}
       </div>
       <Button
         variant="outline"

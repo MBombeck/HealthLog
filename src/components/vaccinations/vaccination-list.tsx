@@ -238,6 +238,8 @@ function DoseRow({
           date
         )
       }
+      // The end of the line is the expiry date and the practice.
+      metaWrap
       meta={
         meta.length > 0
           ? meta.map((part, index) => (

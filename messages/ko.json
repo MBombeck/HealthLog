@@ -1674,6 +1674,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "바르기",
+      "takeFor": "{name} 바르기",
+      "takeExtra": "추가로 바르기",
+      "takeExtraFor": "{name} 추가로 바르기",
+      "taken": "바름",
+      "takenLate": "늦게 바름",
+      "next": "다음 바르기",
+      "last": "마지막 바르기",
+      "toastTaken": "{name}: 바름, {time}",
+      "toastTakenFor": "{name}: 바름, {time}, {slot} 분",
+      "toastExtra": "{name}: 바름, {time}, 추가로 바름",
+      "alreadyTaken": "{name}은(는) 이미 바른 것으로 기록되어 있습니다. 새로 저장된 내용은 없습니다.",
+      "markAsTaken": "바름으로 표시",
+      "takenAt": "{time}에 바름",
+      "title": "바르기",
+      "asNeededCount": "{count, plural, =0 {{days}일 동안 바르지 않았어요.} other {{days}일 동안 #회 발랐어요.}}",
+      "asNeededToday": "오늘 {count, plural, other {#회}} 발랐어요.",
+      "legendTaken": "{count, plural, other {#회 바름}}",
+      "takenAtLabel": "바른 시각",
+      "button": "✅ 바르기",
+      "buttonLate": "✅ 바르기 (늦게 바름으로 기록)",
+      "recorded": "{name}: 바름으로 기록했어요.",
+      "empty": "이 기간에는 바른 기록이 아직 없어요."
+    },
     "title": "복약",
     "loginRequired": "복약을 관리하려면 로그인해 주세요.",
     "addMedication": "추가",
@@ -2482,8 +2507,8 @@
         "minimumValue": "최소 재고: {count, plural, other {#회분}}",
         "minimumNone": "최소 재고를 설정하지 않았어요",
         "minimumBelow": "보충할 때예요",
-        "minimumLabel": "최소 재고 (회분)",
-        "minimumHelper": "이보다 적게 남으면 보충할 때까지 알림이 계속 표시돼요. 필요 없으면 비워 두세요.",
+        "minimumLabel": "회분",
+        "minimumHelper": "알림이 필요 없으면 비워 두세요.",
         "addTitle": "포장 또는 용기 등록",
         "addDescription": "새 재고를 개수와 함께 기록해요. 유효기간은 선택 사항이에요.",
         "addQuantityLabel": "수량 (개)",
@@ -3356,7 +3381,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkCta": "VO₂ max 열기"
+      "cardioLinkCta": "열기"
     },
     "trendAnnotation": {
       "confidenceHigh": "신뢰도 높음",
@@ -6214,7 +6239,7 @@
                 "retry": "실패, 다시 시도하세요"
               }
             },
-            "fileHint": ".fit, .fit.gz 또는 .zip, 파일당 최대 10MB"
+            "fileHint": ".fit, .gz 또는 .zip, 최대 10MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +8015,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "영양",
-    "sparkyfitnessDescription": "SparkyFitness 인스턴스에서 식사, 영양소, 일일 물 섭취량을 가져옵니다.",
+    "sparkyfitnessDescription": "식사, 영양소, 일일 물 섭취량.",
     "sparkyfitnessViewData": "영양 보기",
     "sparkyfitnessUrl": "SparkyFitness 주소",
     "sparkyfitnessUrlSavedPlaceholder": "저장됨. 교체하려면 새 주소를 입력하세요",
     "sparkyfitnessApiKey": "읽기 전용 API 키",
     "sparkyfitnessApiKeySavedPlaceholder": "저장됨. 교체하려면 새 API 키를 입력하세요",
-    "sparkyfitnessPrivateOperatorTitle": "사설 네트워크의 SparkyFitness는 서버 관리자의 승인이 필요합니다.",
-    "sparkyfitnessPrivateOperatorDescription": "서버 관리자에게 이 정확한 SparkyFitness 출처의 승인을 요청하세요.",
     "sparkyfitnessConnect": "연결",
     "sparkyfitnessUpdate": "변경사항 저장",
     "sparkyfitnessConnected": "SparkyFitness가 연결되었습니다. 최근 90일 데이터가 곧 동기화됩니다.",
@@ -8137,8 +8160,8 @@
         "nightscout": "연속 혈당",
         "dawarich": "맥락을 위한 장소와 경로",
         "sparkyfitness": "식사, 영양소, 물 섭취량",
-        "healthConnectFolder": "WebDAV 또는 Nextcloud의 Health Connect 내보내기",
-        "documentSources": "Paperless-ngx, Papra, Google 드라이브 또는 서버 폴더의 문서",
+        "healthConnectFolder": "WebDAV 또는 Nextcloud의 내보내기",
+        "documentSources": "Paperless-ngx, Papra, Drive, 폴더",
         "telegram": "내 봇을 통한 Telegram 채팅",
         "ntfy": "ntfy 토픽",
         "webPush": "이 브라우저",
@@ -10459,7 +10482,7 @@
       "PERIMENOPAUSE": "폐경 이행기",
       "OFF": "추적 끄기",
       "label": "기록 목적",
-      "description": "이 설정에 따라 문구와 보이는 예측이 달라져요. 가임기 안내는 임신을 준비할 때만 보여요."
+      "description": "가임기 안내는 임신을 준비할 때만 보여요."
     },
     "ring": {
       "dayOfCycle": "{day}일째",
@@ -10577,30 +10600,29 @@
       "typicalCycleLength": "평소 주기 길이 (일)",
       "typicalPeriodLength": "평소 생리 기간 (일)",
       "lutealPhaseLength": "황체기 길이 (일)",
-      "priorsDescription": "이 값은 주기를 많이 기록하기 전까지 예측을 돕는 사전 정보예요. 비워 두면 기본값을 써요.",
+      "priorsDescription": "예측 시작값(비워 두면 기본값)",
       "rawChartMode": "원본 차트 모드",
-      "rawChartModeDescription": "예측이나 해석 없이 기록한 데이터만 보여줘요.",
+      "rawChartModeDescription": "예측 없이 기록한 데이터만.",
       "secondarySymptomLabel": "보조 가임 징후",
-      "secondarySymptomDescription": "증상체온법 이중 확인에서 체온과 짝을 이루는 두 번째 징후예요. 대부분 자궁경부 점액을 기록하지만, 원하면 자궁경부 관찰로 바꿀 수 있어요.",
+      "secondarySymptomDescription": "증상체온법에서 체온을 보완해요.",
       "secondarySymptomCitation": "이 방법에 대해 읽어보기 (연구)",
       "secondarySymptom": {
         "MUCUS": "자궁경부 점액",
         "CERVIX": "자궁경부 관찰"
       },
       "prediction": "예측",
-      "predictionDescription": "다음 생리를, 필요하면 가임기까지 예측해요.",
+      "predictionDescription": "다음 생리와 목표에 따라 가임기까지.",
       "encryption": "민감한 기록 암호화",
-      "encryptionDescription": "항상 암호화되는 메모에 더해, 의도가 드러나는 항목(임신 테스트, 피임, 성관계)도 저장할 때 암호화해요.",
+      "encryptionDescription": "임신 테스트, 피임, 성관계. 메모는 항상 암호화돼요.",
       "discreet": "내용 감춘 알림",
-      "discreetDescription": "잠금 화면 알림 문구에서 주기 내용을 숨겨요.",
+      "discreetDescription": "잠금 화면에 주기 내용을 표시하지 않아요.",
       "saved": "설정을 저장했어요",
       "saveError": "저장하지 못했어요. 다시 시도해 주세요.",
       "save": "저장",
       "reminders": "알림",
-      "remindersDescription": "생리 알림은 알림 설정에서 채널별로 켤 수 있어요.",
       "remindersLink": "알림 설정",
       "fertileReminder": "가임기 알림",
-      "fertileReminderDescription": "예상 가임기 며칠 전에 미리 알려줘요. 기본은 꺼짐이고, 알림 설정에서 채널별로 켤 수 있어요."
+      "fertileReminderDescription": "며칠 전에 알려요. 기본은 꺼짐이에요."
     },
     "contraceptive": {
       "NONE": "없음",
@@ -11723,9 +11745,9 @@
       "typicalGap": "평균 회복 시차: 몸이 나아지고 수치가 안정되기까지 {days, plural, other {#일}}.",
       "typicalGapWithDriver": "평균 회복 시차: {days, plural, other {#일}}, {vital} 안정보다 몸이 먼저 나아지는 편이에요.",
       "typicalGapLearning": "끝난 아픈 기간이 몇 번 더 쌓이면 평균 회복 시차가 나와요.",
-      "none": "선택한 범위에 기록한 아픈 기간이 없어요.",
+      "none": "최근 12개월 동안 아픈 기간이 없어요.",
       "analyze": "회복 시차 분석",
-      "count": "{count, plural, other {선택한 범위에서 아픈 기간을 #번 기록했어요.}}"
+      "count": "최근 12개월 동안 아픈 기간 {count, plural, other {#번}}."
     },
     "section": {
       "active": "진행 중",
@@ -11830,7 +11852,7 @@
       "removeTitle": "이 계획을 삭제할까요?",
       "removeBody": "계획과 진행 내역이 기록에서 사라져요. 되돌릴 방법은 없어요.",
       "removeConfirm": "계획 삭제",
-      "empty": "아직 계획이 없어요.",
+      "empty": "아직 계획이 없어요",
       "groupProposed": "제안",
       "groupActive": "진행 중",
       "groupPast": "완료",
@@ -13788,7 +13810,7 @@
     },
     "invite": {
       "title": "다른 사람 초대",
-      "needsAccount": "아무것도 보내지 않아요.",
+      "needsAccount": "이메일은 발송되지 않습니다.",
       "identifierLabel": "사용자 이름 또는 이메일",
       "identifierPlaceholder": "로그인에 쓰는 이름",
       "identifierHint": "이 인스턴스에 계정이 있어야 해요. 가입하지 않은 이메일 주소로는 초대를 보낼 수 없어요.",

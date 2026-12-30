@@ -4,6 +4,7 @@
  * Extracted from reminder-worker.ts, which owns the queue names, cron
  * schedules, and boss.work registrations.
  */
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import { type Job } from "pg-boss";
 import type { Locale } from "@/lib/i18n/config";
@@ -193,14 +194,6 @@ export async function handleReminderCheck(
             // the only place that knows whether an APNs send was on the table.
             if (sendsMedicationReminders(med, { now, timeZone: userTz })) {
               const recipientLocale = await resolveJobLocale(med.user.locale);
-              const { title, message } = getPhaseMessage(
-                currentPhase,
-                med.name,
-                slotDose,
-                timeWindow(recipientLocale),
-                Math.ceil(minutesToOverdue),
-                recipientLocale,
-              );
               const renderForRecipient = (locale: Locale) =>
                 getPhaseMessage(
                   currentPhase,
@@ -210,12 +203,14 @@ export async function handleReminderCheck(
                   Math.ceil(minutesToOverdue),
                   locale,
                 );
+              const { title, message } = renderForRecipient(recipientLocale);
 
               const keyboard = getPhaseKeyboard(
                 currentPhase,
                 med.id,
                 recipientLocale,
                 resolveSnoozeMinutes(med.user.notificationPrefs),
+                shownDeliveryForm(med),
               );
 
               // The slot as ISO 8601: the iOS snooze pins to it.

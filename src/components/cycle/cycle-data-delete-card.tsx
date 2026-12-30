@@ -39,6 +39,7 @@ export function CycleDataDeleteCard() {
           size="sm"
           disabled={remove.isPending}
           onClick={() => setOpen(true)}
+          aria-label={t("cycle.deleteAll.title")}
           data-slot="cycle-data-delete-trigger"
         >
           {remove.isPending ? (
@@ -46,7 +47,7 @@ export function CycleDataDeleteCard() {
           ) : (
             <Trash2 className="h-3.5 w-3.5" />
           )}
-          {t("cycle.deleteAll.title")}
+          {t("common.delete")}
         </Button>
         <ConfirmDialog
           open={open}

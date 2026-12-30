@@ -4,6 +4,7 @@
  * and the person's reminder timing.
  */
 
+import { doseTranslator } from "@/lib/medications/dose-state/terms";
 import { formatDose } from "@/lib/medications/format-dose";
 import {
   openDoseStateAt,
@@ -346,8 +347,13 @@ export function getPhaseKeyboard(
    * card and the app use too (`notificationPrefs.medication.snoozeMinutes`).
    */
   snoozeMinutes: number = DEFAULT_SNOOZE_MINUTES,
+  /** The form the API shows (`shownDeliveryForm`): a cream is applied. */
+  deliveryForm?: string | null,
 ): { inline_keyboard: { text: string; callback_data: string }[][] } {
-  const t = getServerTranslator(resolveLocale(locale)).t;
+  const t = doseTranslator(
+    getServerTranslator(resolveLocale(locale)).t,
+    deliveryForm,
+  );
 
   // The RED phase is the resolved state `missed` (`dose-state/resolve.ts`):
   // a take recorded now still counts, late, so the take button says so and
