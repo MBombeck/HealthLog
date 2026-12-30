@@ -62,6 +62,7 @@ import { getEvent } from "@/lib/logging/context";
 import { writeDayTotalRows } from "./day-total-rows";
 import { newReading } from "./new-reading";
 import { PhoneRows, type DayTotal } from "./phone-rows";
+import { takeOverReleasedRows } from "./released-rows";
 import { updateValues, type ValueChange } from "./value-updates";
 import { noteRefusedValues } from "./refused-values";
 import type { PendingRow, PendingWorkout, RowOutcome } from "./pending";
@@ -217,7 +218,8 @@ export class HealthConnectSink {
   /**
    * Rows the insert skipped: either this record was written before (update
    * it when its value changed, leave it when the person deleted it), or
-   * another row already holds the same instant.
+   * another row already holds the same instant: one Health Connect took back
+   * is taken over, any other stands.
    */
   private async reconcileExisting(
     rows: readonly PendingRow[],
@@ -258,10 +260,24 @@ export class HealthConnectSink {
     // its row once, with the later value, as two updates in turn would.
     const changes = new Map<string, ValueChange>();
     const revivals = new Map<string, ValueChange>();
+    const unknown = indexes.filter(
+      (i) => !byKey.has(`${rows[i]!.type}|${rows[i]!.externalId}`),
+    );
+    const takenOver = await takeOverReleasedRows(
+      this.prisma,
+      this.userId,
+      unknown.map((i) => rows[i]!),
+    );
+    for (const [at, id] of takenOver) {
+      const i = unknown[at]!;
+      outcomes[i] = { status: "inserted" };
+      if (rows[i]!.note) notes.set(id, rows[i]!.note!);
+    }
     for (const i of indexes) {
       const row = rows[i]!;
       const prior = byKey.get(`${row.type}|${row.externalId}`);
       if (!prior) {
+        if (outcomes[i]?.status === "inserted") continue;
         outcomes[i] = { status: "skipped", reason: "same_instant_exists" };
         continue;
       }
