@@ -33,10 +33,7 @@ export interface IssuedRefreshBundle {
   accessTokenExpiresAt: Date;
   refreshToken: string;
   refreshTokenExpiresAt: Date;
-  /**
-   * When this sign-in ends for good, however often it is renewed. The same
-   * instant on every pair of a family.
-   */
+  /** When this sign-in ends for good: the same on every pair of a family. */
   sessionEndsAt: Date;
 }
 
@@ -101,9 +98,8 @@ export async function issueAccessAndRefresh(
 type PairWriter = Pick<Prisma.TransactionClient, "apiToken" | "refreshToken">;
 
 /**
- * `issueAccessAndRefresh` on a given client, with the new row's id. The
- * family's start is required here: a renewal that left it out would start the
- * absolute lifetime again.
+ * `issueAccessAndRefresh` on a given client, with the new row's id. A renewal
+ * without the family's start would begin the absolute lifetime again.
  */
 async function createPair(
   opts: IssueRefreshOpts & { familyStartedAt: Date },
