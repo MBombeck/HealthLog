@@ -39,6 +39,7 @@ vi.mock("@/lib/auth/audit", () => ({
 vi.mock("@/lib/crypto", () => ({
   encrypt: (s: string) => s,
   decrypt: (s: string) => s,
+  deriveSubkey: () => Buffer.alloc(32, 7),
 }));
 
 vi.mock("@/lib/logging/context", () => ({

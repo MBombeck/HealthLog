@@ -5,6 +5,8 @@
  * due outside that hour and waited for the next day; a mood prompt put off by
  * an hour came back at the next tick, or not at all.
  */
+import { createHash } from "node:crypto";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { encrypt } from "@/lib/crypto";
@@ -195,6 +197,7 @@ describe("a mood prompt put off by an hour", () => {
 
   // Yesterday's prompt, tapped today. Its hour is 09:00 to 10:00.
   it.each([
+    ["half past eight", -90, -30],
     ["five to nine", -71, 0],
     ["the middle of the hour", -30, 30],
   ])("comes once when it is due at %s", async (_, tapped, comes) => {
@@ -206,6 +209,29 @@ describe("a mood prompt put off by an hour", () => {
     }
     expect(sent).toEqual([FIRST, after(day + comes)]);
   });
+
+  // The prompt of a late hour comes back on the next day, and is not that
+  // day's own prompt. One set to midnight comes back before its next one.
+  it.each([
+    [23, 14 * 60, [0, 75, 24 * 60]],
+    [0, 15 * 60, [0, 75, 24 * 60]],
+    [0, 15 * 60 - 24 * 60, [0, 22 * 60 + 60, 48 * 60], 22 * 60],
+  ])(
+    "set to %i o'clock still asks the evening after",
+    async (reminderHour, first, comes, tapped = 5) => {
+      await getPrismaClient().user.update({
+        where: { id: userId },
+        data: { notificationPrefs: { mood: { reminderHour } } },
+      });
+      await moods(after(first));
+      await tap("mood_later:60", after(first + tapped));
+      const last = comes[comes.length - 1]!;
+      for (let m = tapped + 10; m <= last + 45; m += 5) {
+        if (m % 15 === 0) await moods(after(first + m));
+      }
+      expect(sent).toEqual(comes.map((m) => after(first + m)));
+    },
+  );
 
   it("is sent by one of two workers", async () => {
     await moods(FIRST);
@@ -283,5 +309,14 @@ describe("a channel that keeps failing", () => {
     expect(await failures()).toBe(2);
     await fail("check-up", 24 * 60);
     expect(await failures()).toBe(3);
+
+    // The notice is a person's text: neither it nor a hash anybody can
+    // compute from it may be read in the ledger.
+    const ledger = JSON.stringify(await prisma.notificationEvent.findMany());
+    expect(ledger).toContain("CHANNEL_FAILURE");
+    expect(ledger).not.toContain("check-up");
+    expect(ledger).not.toContain(
+      createHash("sha256").update("check-up").digest("hex"),
+    );
   });
 });

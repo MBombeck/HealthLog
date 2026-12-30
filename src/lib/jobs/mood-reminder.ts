@@ -139,15 +139,16 @@ async function promptedAt(
 
 /**
  * Take a prompt that was put off, before it is sent: its row goes, which only
- * one worker can do, and the day it is sent on counts as prompted, so the
- * day's own hour does not ask again. Answers how to give both back when the
- * delivery fails, or null when another worker has it.
+ * one worker can do. `ownDay` is the day whose own prompt this one stands in
+ * for, or null; it counts as prompted, so its hour does not ask again.
+ * Answers how to give both back when the delivery fails, or null when another
+ * worker has it.
  */
 async function claimPutOff(
   prisma: PrismaClient,
   userId: string,
   putOff: PutOffPrompt,
-  date: string,
+  ownDay: string | null,
   now: Date,
 ): Promise<(() => Promise<void>) | null> {
   const row = {
@@ -155,26 +156,33 @@ async function claimPutOff(
     dedupKey: `${LATER_PREFIX}${putOff.localDate}`,
     createdAt: putOff.dueAt,
   };
-  const day = { userId_date: { userId, date } };
   return prisma.$transaction(async (tx) => {
     const { count } = await tx.notificationEvent.deleteMany({
       where: { recordUserId: userId, ...row },
     });
     if (count === 0) return null;
+    const waitAgain = () =>
+      prisma.notificationEvent.create({
+        data: { recordUserId: userId, ...row },
+      });
+    if (!ownDay) {
+      return async () => {
+        await waitAgain();
+      };
+    }
+    const day = { userId_date: { userId, date: ownDay } };
     const before = await tx.moodReminderDispatch.findUnique({
       where: day,
       select: { dispatchedAt: true },
     });
     await tx.moodReminderDispatch.upsert({
       where: day,
-      create: { userId, date, dispatchedAt: now },
+      create: { userId, date: ownDay, dispatchedAt: now },
       update: { dispatchedAt: now },
     });
     return async () => {
       await prisma.$transaction([
-        prisma.notificationEvent.create({
-          data: { recordUserId: userId, ...row },
-        }),
+        waitAgain(),
         before
           ? prisma.moodReminderDispatch.update({ where: day, data: before })
           : prisma.moodReminderDispatch.delete({ where: day }),
@@ -232,6 +240,22 @@ export function evaluateMoodReminderWindow(
     localDate: inWindow ? userDayKey(now, tz) : null,
     localHour: parts.hour,
   };
+}
+
+/**
+ * The day a prompt that was put off stands in for: sent in the day's own hour
+ * or the one before it, it is that day's prompt too. At any other time null,
+ * and the day still asks at its hour.
+ */
+function ownDay(
+  hours: Parameters<typeof evaluateMoodReminderWindow>[0],
+  now: Date,
+): string | null {
+  const inAnHour = new Date(now.getTime() + 60 * 60_000);
+  return (
+    evaluateMoodReminderWindow(hours, now).localDate ??
+    evaluateMoodReminderWindow(hours, inAnHour).localDate
+  );
 }
 
 /**
@@ -305,14 +329,12 @@ export async function runMoodReminderTick(
   for (const user of candidates) {
     summary.candidatesScanned += 1;
     try {
-      const decision = evaluateMoodReminderWindow(
-        {
-          timezone: user.timezone,
-          moodReminderEnabled: true,
-          reminderHour: resolveMoodReminderHour(user.notificationPrefs),
-        },
-        now,
-      );
+      const hours = {
+        timezone: user.timezone,
+        moodReminderEnabled: true,
+        reminderHour: resolveMoodReminderHour(user.notificationPrefs),
+      };
+      const decision = evaluateMoodReminderWindow(hours, now);
 
       const waiting = putOffs.get(user.id);
       const putOff = waiting && waiting.dueAt <= now ? waiting : null;
@@ -391,7 +413,7 @@ export async function runMoodReminderTick(
       );
 
       const giveBack = putOff
-        ? await claimPutOff(prisma, user.id, putOff, localDate, now)
+        ? await claimPutOff(prisma, user.id, putOff, ownDay(hours, now), now)
         : null;
       if (putOff && !giveBack) {
         summary.skippedAlreadyDispatched += 1;
