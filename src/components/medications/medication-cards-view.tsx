@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ListHeading } from "@/components/ui/list-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MedicationCard } from "@/components/medications/medication-card";
+import { DoseWords } from "@/components/medications/dose-words";
 import { Glp1MedicationCard } from "@/components/medications/glp1-medication-card";
 import {
   MedicationGroupHeader,
@@ -88,13 +89,14 @@ export function MedicationCardsView<T extends CardMedication>({
         highlighted={highlightId === med.id}
       />
     ) : (
-      <MedicationCard
-        key={med.id}
-        medication={med}
-        onEdit={() => openEdit(med)}
-        onOpenHistory={() => openHistory(med)}
-        highlighted={highlightId === med.id}
-      />
+      <DoseWords key={med.id} deliveryForm={med.deliveryForm}>
+        <MedicationCard
+          medication={med}
+          onEdit={() => openEdit(med)}
+          onOpenHistory={() => openHistory(med)}
+          highlighted={highlightId === med.id}
+        />
+      </DoseWords>
     );
 
   const renderGroups = (

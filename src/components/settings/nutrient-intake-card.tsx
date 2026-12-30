@@ -102,7 +102,7 @@ export function NutrientIntakeCard() {
                 {t("settings.sections.sources.nutrients.latest", {
                   amount: formatAmount(row.latestAmount),
                   unit: UNIT_LABELS[row.unit] ?? row.unit,
-                  date: row.latestDay,
+                  date: fmt.dateShortSmartCalendar(row.latestDay),
                 })}
                 {", "}
                 {t("settings.sections.sources.nutrients.daysWithData", {

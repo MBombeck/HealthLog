@@ -27,6 +27,7 @@ import {
   MedicationDetailTabs,
   type MedicationDetailSnapshot,
 } from "@/components/medications/detail/medication-detail-tabs";
+import { DoseWords } from "@/components/medications/dose-words";
 import { apiGet } from "@/lib/api/api-fetch";
 
 export default function MedicationDetailPage({
@@ -93,5 +94,9 @@ export default function MedicationDetailPage({
     );
   }
 
-  return <MedicationDetailTabs medication={medication} />;
+  return (
+    <DoseWords deliveryForm={medication.deliveryForm}>
+      <MedicationDetailTabs medication={medication} />
+    </DoseWords>
+  );
 }

@@ -63,6 +63,7 @@ export const GET = apiHandler(async (request: Request) => {
     walletOrigin,
     sleepAsk: offersSleepAsk(reader),
     bpWeekAsk: offersBpWeekAsk(reader),
+    topicalVerb: authMethod === "cookie",
   });
 
   return apiSuccess(digest);

@@ -154,6 +154,7 @@ export default async function DashboardPage() {
           declared: null,
         }),
         bpWeekAsk: true,
+        topicalVerb: true,
       }).catch(() => undefined);
       const morningWork = loadDailyMorning(user, now).catch(() => undefined);
       const seriesWork =

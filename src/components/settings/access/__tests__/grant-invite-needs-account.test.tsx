@@ -1,5 +1,5 @@
 /**
- * The grant card says where the invitation will turn up.
+ * The grant card says that no e-mail goes out.
  *
  * A sharing invitation carries no link and nothing is e-mailed: it is
  * addressed to a username or e-mail of an account that already exists here,
@@ -39,9 +39,11 @@ function render(): string {
 }
 
 describe("grant invite card — the invitee needs an account here", () => {
-  it("says once that nothing is sent", () => {
+  it("says once that no e-mail goes out", () => {
     const markup = render();
-    expect(markup).toContain(en.recordSharing.invite.needsAccount);
+    expect(markup.replaceAll("&gt;", ">")).toContain(
+      en.recordSharing.invite.needsAccount,
+    );
     expect(en.recordSharing.invite.needsAccount).not.toMatch(/https?:/);
   });
 });
