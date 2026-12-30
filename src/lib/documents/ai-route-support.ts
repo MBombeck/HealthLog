@@ -26,6 +26,7 @@ import {
   refundRateLimit,
   type RateLimitResult,
 } from "@/lib/rate-limit";
+import { envNumber } from "@/lib/env";
 
 export type { VisionInput } from "@/lib/documents/vision-input";
 
@@ -42,14 +43,12 @@ const DOCUMENT_AI_LIMIT_MIN = 1;
 const DOCUMENT_AI_LIMIT_MAX = 1000;
 
 export function resolveDocumentAiLimitPerHour(): number {
-  const raw = process.env.DOCUMENT_AI_LIMIT_PER_HOUR;
-  if (!raw) return DOCUMENT_AI_LIMIT_DEFAULT;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed)) return DOCUMENT_AI_LIMIT_DEFAULT;
-  return Math.min(
-    DOCUMENT_AI_LIMIT_MAX,
-    Math.max(DOCUMENT_AI_LIMIT_MIN, parsed),
-  );
+  return envNumber("DOCUMENT_AI_LIMIT_PER_HOUR", {
+    fallback: DOCUMENT_AI_LIMIT_DEFAULT,
+    min: DOCUMENT_AI_LIMIT_MIN,
+    max: DOCUMENT_AI_LIMIT_MAX,
+    clamp: true,
+  });
 }
 
 export const DOCUMENT_AI_WINDOW_MS = 60 * 60 * 1000;

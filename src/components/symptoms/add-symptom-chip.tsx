@@ -21,6 +21,7 @@ import {
 import { ApiError } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { MAX_ACTIVE_SYMPTOM_DEFINITIONS } from "@/lib/symptoms/shared";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 import { SymptomIconPicker } from "./symptom-icon-picker";
 import { useCreateSymptomDefinition } from "./use-symptoms";
@@ -99,7 +100,7 @@ export function AddSymptomChip({
             placeholder={t("symptoms.namePlaceholder")}
             onChange={(e) => setLabel(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (isEnterKey(e)) {
                 e.preventDefault();
                 void handleCreate();
               }

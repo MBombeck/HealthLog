@@ -53,6 +53,7 @@ import { prisma } from "@/lib/db";
 import { memoizePerRequest } from "@/lib/request-cache";
 import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
 import { requestUsesTokenTransport } from "@/lib/auth/token-transport";
+import { isDemoMode } from "@/lib/demo-mode";
 
 /** UX-hint cookie the proxy reads to redirect into the enrollment surface. */
 export const MFA_ENROLL_COOKIE = "hl_mfa_enroll";
@@ -188,7 +189,7 @@ function policyCovers(
 export async function mfaPolicyCoversAccount(
   user: Pick<MfaPolicyUser, "role" | "mfaEnforced">,
 ): Promise<boolean> {
-  if (process.env.DEMO_MODE === "true") return false;
+  if (isDemoMode()) return false;
   return policyCovers(await readPolicy(), user);
 }
 
@@ -204,7 +205,7 @@ export async function resolveMfaEnrollment(
 ): Promise<MfaEnrollment> {
   // Already has a confirmed TOTP secret → enrolled, nothing required.
   if (user.totpConfirmedAt) return NOT_REQUIRED;
-  if (process.env.DEMO_MODE === "true") return NOT_REQUIRED;
+  if (isDemoMode()) return NOT_REQUIRED;
 
   const policy = await readPolicy();
   if (!policyCovers(policy, user)) return NOT_REQUIRED;

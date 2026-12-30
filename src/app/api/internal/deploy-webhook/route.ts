@@ -1,4 +1,4 @@
-import { envOr } from "@/lib/env";
+import { envFlag, envOr } from "@/lib/env";
 import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
@@ -155,8 +155,7 @@ function checkTimestampFreshness(
 function flagSet(
   name: "DEPLOY_WEBHOOK_REQUIRE_TIMESTAMP" | "DEPLOY_WEBHOOK_REQUIRE_SIGNATURE",
 ): boolean {
-  const value = process.env[name]?.trim().toLowerCase();
-  return value === "true" || value === "1";
+  return envFlag(name, { unreadable: true });
 }
 
 /**

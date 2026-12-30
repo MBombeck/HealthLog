@@ -73,6 +73,7 @@ import {
   type DeviceRoute,
   type RoutableDevice,
 } from "@/lib/push-relay/route-device";
+import { isDemoMode } from "@/lib/demo-mode";
 
 /** The event whose dropped delivery makes `intakeSync` degraded. */
 const INTAKE_RECORDED_EVENT = "MEDICATION_INTAKE_RECORDED";
@@ -215,7 +216,7 @@ async function relayCapabilityOf(
     }),
     // A demo deploy refuses every write and shares its account: nobody there
     // is asked a question they could not answer.
-    canDecide: isAdmin && config.available && process.env.DEMO_MODE !== "true",
+    canDecide: isAdmin && config.available && !isDemoMode(),
   };
 }
 

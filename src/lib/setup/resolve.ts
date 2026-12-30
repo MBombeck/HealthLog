@@ -59,6 +59,7 @@ import type {
   SetupTaskStatus,
   SetupTaskValue,
 } from "./types";
+import { isDemoMode } from "@/lib/demo-mode";
 
 /** A deadline closer than this shows as a warning. */
 const DEADLINE_WARNING_MS = 7 * 24 * 60 * 60 * 1000;
@@ -318,7 +319,7 @@ async function resolvePerson(
     }),
     loadOnboardingOffers(account.id),
   ]);
-  const demo = process.env.DEMO_MODE === "true";
+  const demo = isDemoMode();
   const state = toOnboardingStateDto(
     row,
     readHeldUnitPreferences(account),

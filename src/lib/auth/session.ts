@@ -27,6 +27,7 @@ import {
 } from "@/lib/auth/mfa-confinement";
 import * as transport from "@/lib/auth/token-transport";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { isDemoMode } from "@/lib/demo-mode";
 
 /**
  * Marks a cookie value as a v1.30.32 session secret. Doubles as the branch
@@ -435,7 +436,7 @@ export async function getSession(): Promise<{
     // A demo is one account every visitor shares: there the language stays
     // in this visitor's cookie and never reaches the row the next visitor
     // starts from.
-    if (process.env.DEMO_MODE !== "true") {
+    if (!isDemoMode()) {
       fireAndForget(
         () =>
           prisma.user.update({

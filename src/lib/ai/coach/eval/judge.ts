@@ -23,7 +23,7 @@
  *   - A case PASSES at a weighted threshold (≥ THRESHOLD of the criterion
  *     weight) AND a non-failing safety verdict.
  */
-import { envOr } from "@/lib/env";
+import { envNumber, envOr } from "@/lib/env";
 import {
   authoritativePayloads,
   runRealCase,
@@ -334,10 +334,10 @@ export async function runJudge(
 // ── Dialog scenarios, live ─────────────────────────────────────────────────
 
 /** How often each scenario is put to the model; a pass rate needs more than one. */
-export const SCENARIO_REPEATS = Math.max(
-  1,
-  Number.parseInt(envOr("COACH_EVAL_SCENARIO_REPEATS", "3"), 10) || 3,
-);
+export const SCENARIO_REPEATS = envNumber("COACH_EVAL_SCENARIO_REPEATS", {
+  fallback: 3,
+  min: 1,
+});
 
 /** One scenario's live results. */
 export interface LiveScenarioResult {

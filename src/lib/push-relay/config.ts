@@ -15,6 +15,7 @@
  * `available: false` and nothing is sent.
  */
 import { fromBase64Url } from "@/lib/push-relay/encoding";
+import { envFlag } from "@/lib/env";
 
 export const HOSTED_RELAY_URL = "https://push.healthlog.dev";
 
@@ -84,7 +85,7 @@ export const RELAY_REQUEST_TIMEOUT_MS = 10_000;
 export function liveActivityRelayEnabled(
   env: Partial<Record<string, string | undefined>> = process.env,
 ): boolean {
-  return (env.PUSH_RELAY_LIVE_ACTIVITY ?? "").trim().toLowerCase() === "on";
+  return envFlag("PUSH_RELAY_LIVE_ACTIVITY", { env });
 }
 
 /** Devices one account may bind through the relay. */
@@ -116,7 +117,9 @@ function parseKeys(raw: string | undefined): Buffer[] {
 export function relayConfig(
   env: Partial<Record<string, string | undefined>> = process.env,
 ): RelayConfig {
-  const allowed = (env.PUSH_RELAY_MODE ?? "allowed").trim() !== "off";
+  const allowed =
+    env.PUSH_RELAY_MODE?.trim().toLowerCase() === "allowed" ||
+    envFlag("PUSH_RELAY_MODE", { unset: true, unreadable: false, env });
   const rawUrl = (env.PUSH_RELAY_URL ?? "").trim() || HOSTED_RELAY_URL;
   let origin = "";
   let host = "";

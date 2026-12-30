@@ -27,6 +27,7 @@ import { mfaPolicyCoversAccount } from "@/lib/auth/mfa-enrollment";
 import { isNativeClientRequest } from "@/lib/auth/issue-token";
 import { shouldIssueBearerToken } from "@/lib/auth/native-client";
 import type { MfaChallengeKind } from "@/lib/auth/mfa/challenge";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export type { SsoSecondFactor };
 
@@ -79,7 +80,7 @@ interface AvailabilityUser extends ChoiceUser {
 export async function ssoFactorChoiceAvailable(
   user: AvailabilityUser,
 ): Promise<boolean> {
-  if (process.env.DEMO_MODE === "true") return false;
+  if (isDemoMode()) return false;
   if (!isOidcConfigured() || !user.oidcIssuer) return false;
   if (!user.totpConfirmedAt) {
     const keys = await prisma.webauthnMfaCredential.count({

@@ -47,11 +47,12 @@ const DIRECT_READ =
   /process\.env(?:\.([A-Za-z_][A-Za-z0-9_]*)|\[\s*["'`]([A-Za-z_][A-Za-z0-9_]*)["'`]\s*\])/g;
 
 /**
- * `envValue("NAME")`, `envOr("NAME", …)` and `envFlag("NAME")` from
- * `src/lib/env.ts` — the one helper every read with a fallback goes through,
+ * `envValue("NAME")`, `envOr("NAME", …)`, `envFlag("NAME")` and the other
+ * readers of `src/lib/env.ts` — the one helper every read with a fallback goes through,
  * so its call shape is a read wherever it appears. Asserted non-empty in T2.
  */
-const HELPER_READ = /\benv(?:Value|Or|Flag)\(\s*["'`]([A-Z][A-Z0-9_]*)["'`]/g;
+const HELPER_READ =
+  /\b(?:env(?:Value|Or|Flag|Exactly|Number)|retentionDays)(?:<[^>]*>)?\(\s*["'`]([A-Z][A-Z0-9_]*)["'`]/g;
 
 /**
  * Modules that index `process.env` through a variable rather than a literal.
@@ -72,12 +73,6 @@ const INDIRECT_READERS: ReadonlyArray<{
     pattern: /envOrEmpty\(\s*["']([A-Z][A-Z0-9_]*)["']/g,
     minimum: 6,
     why: "every OIDC_* name goes through the envOrEmpty() helper",
-  },
-  {
-    file: "app/api/settings/privacy-summary/route.ts",
-    pattern: /intEnv\(\s*["']([A-Z][A-Z0-9_]*)["']/g,
-    minimum: 1,
-    why: "the retention windows are parsed through a local intEnv() helper",
   },
   {
     file: "lib/boot/readiness-summary.ts",

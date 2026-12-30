@@ -23,6 +23,8 @@ import { queryKeys } from "@/lib/query-keys";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 import DashboardPageClient from "./page-client";
+import { isDemoMode } from "@/lib/demo-mode";
+import { envFlag } from "@/lib/env";
 
 /**
  * Soft budget on the cold-day digest and morning prefetch, shared by both. `loadDailyDigest`'s only
@@ -87,12 +89,12 @@ const DIGEST_SOFT_BUDGET_MS = 400;
 export default async function DashboardPage() {
   // `DEMO_MODE` is a server-only env var; resolved here and threaded in, as
   // the layout does for the shell.
-  const demoMode = process.env.DEMO_MODE === "true";
+  const demoMode = isDemoMode();
   // Operator/test escape hatch: `DASHBOARD_SSR_PREFETCH=false` renders the
   // pure client-fetch dashboard (pre-prefetch behaviour). The e2e server
   // sets it so Playwright route mocks — which only see CLIENT fetches —
   // keep governing what the dashboard paints. It gates EVERY prefetch below.
-  if (process.env.DASHBOARD_SSR_PREFETCH === "false") {
+  if (!envFlag("DASHBOARD_SSR_PREFETCH", { unset: true })) {
     return <DashboardPageClient demoMode={demoMode} />;
   }
   let dehydratedState = null;

@@ -48,6 +48,7 @@ import {
   safeErrorCode,
   type RecentCallStatus,
 } from "@/lib/integrations/connection-health";
+import { envNumber } from "@/lib/env";
 
 export type IntegrationKey =
   | "withings"
@@ -189,14 +190,13 @@ export type IntegrationState =
  * enough that one network blip doesn't page anyone.
  *
  * Override via env `INTEGRATION_FAILURE_ALERT_THRESHOLD` for ops who
- * want a louder or quieter signal — we read it lazily so tests can
- * mutate it per case.
+ * want a louder or quieter signal; read afresh on every call.
  */
 export function getPersistentFailureThreshold(): number {
-  const raw = process.env.INTEGRATION_FAILURE_ALERT_THRESHOLD;
-  const parsed = raw ? Number.parseInt(raw, 10) : NaN;
-  if (Number.isFinite(parsed) && parsed >= 1) return parsed;
-  return 3;
+  return envNumber("INTEGRATION_FAILURE_ALERT_THRESHOLD", {
+    fallback: 3,
+    min: 1,
+  });
 }
 
 /**

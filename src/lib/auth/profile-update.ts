@@ -50,6 +50,7 @@ import {
   type SensitiveChangeProof,
 } from "@/lib/auth/existing-factor-proof";
 import { ownRecord, ownValue } from "@/lib/own-key";
+import { isDemoMode } from "@/lib/demo-mode";
 
 const extendedProfileSchema = profileSchema.extend({
   // Trimmed first; "" (or only spaces) clears the name to null below.
@@ -515,7 +516,7 @@ export async function applyProfileUpdate(
   // when another account holds the address, which on a public demo is an
   // existence oracle over the instance's accounts. Dropping the field first
   // closes the write and the question in one move.
-  if (process.env.DEMO_MODE === "true") {
+  if (isDemoMode()) {
     const writable = DEMO_WRITABLE_PROFILE_FIELDS as readonly string[];
     data = Object.fromEntries(
       Object.entries(data).filter(([key]) => writable.includes(key)),

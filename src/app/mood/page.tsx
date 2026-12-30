@@ -12,6 +12,7 @@ import { resolveModuleMap } from "@/lib/modules/gate";
 import { queryKeys } from "@/lib/query-keys";
 
 import MoodPageClient from "./page-client";
+import { envFlag } from "@/lib/env";
 
 /**
  * Thin RSC wrapper around the (client) mood page.
@@ -49,7 +50,7 @@ export default async function MoodPage() {
   // Global SSR-prefetch kill-switch shared with the dashboard wrapper. The e2e
   // server sets `DASHBOARD_SSR_PREFETCH=false` so Playwright route mocks — which
   // only see CLIENT fetches — keep governing what every prefetched page paints.
-  if (process.env.DASHBOARD_SSR_PREFETCH === "false") {
+  if (!envFlag("DASHBOARD_SSR_PREFETCH", { unset: true })) {
     return <MoodPageClient />;
   }
 

@@ -8,6 +8,7 @@ import type { Pool, PoolClient } from "pg";
 
 import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { describeError } from "@/lib/logging/describe-error";
+import { envFlag } from "@/lib/env";
 
 /**
  * Whether the app may send the libpq `options` startup parameter at all.
@@ -21,8 +22,7 @@ import { describeError } from "@/lib/logging/describe-error";
  * database's own defaults then apply.
  */
 export function sessionOptionsDisabled(): boolean {
-  const raw = process.env.DATABASE_SESSION_OPTIONS_DISABLED?.trim();
-  return raw !== undefined && /^(1|true|yes)$/i.test(raw);
+  return envFlag("DATABASE_SESSION_OPTIONS_DISABLED");
 }
 
 /**

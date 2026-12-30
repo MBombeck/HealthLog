@@ -53,6 +53,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 import { SymptomIconPicker } from "@/components/symptoms/symptom-icon-picker";
 import { CYCLE_SYMPTOM_CATALOG } from "./symptom-catalog";
 import { FLOW_HUE, PHASE_HUE } from "./phase-tokens";
@@ -1469,8 +1470,7 @@ export function AddSymptomChip({
     if (!trimmed) return;
     try {
       const created = await create.mutateAsync({ label: trimmed, icon });
-      // Auto-select the freshly-minted symptom so the user doesn't have to tap
-      // the new chip after adding it.
+      // Select the new symptom, so nobody has to tap its chip after adding it.
       onCreated(created.key);
       reset();
       setOpenForm(false);
@@ -1516,7 +1516,7 @@ export function AddSymptomChip({
             placeholder={t("cycle.symptom.custom.labelPlaceholder")}
             onChange={(e) => setLabel(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (isEnterKey(e)) {
                 e.preventDefault();
                 void handleCreate();
               }

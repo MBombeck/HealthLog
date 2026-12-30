@@ -339,6 +339,21 @@ describe("Daylio CSV import, English export", { shuffle: false }, () => {
   });
 });
 
+it("numbers twenty thousand entries of one minute in one pass", async () => {
+  // Each entry looked for its number from one again: 200 million lookups.
+  const file = [
+    EN.split("\n")[0],
+    ...Array.from(
+      { length: 20_000 },
+      () => "2023-01-08,January 8,Sunday,13:12,good,,,",
+    ),
+  ].join("\n");
+  const start = performance.now();
+  const result = await run(CAP_USER, file, { dryRun: "1" });
+  expect(result).toMatchObject({ rows: 20_000, failed: 0 });
+  expect(performance.now() - start).toBeLessThan(8_000);
+});
+
 describe("Daylio CSV import, German export", { shuffle: false }, () => {
   it("reads day-first dates, a scales column and the person's own words", async () => {
     const check = await run(DE_USER, DE, { dryRun: "1", dateOrder: "dmy" });

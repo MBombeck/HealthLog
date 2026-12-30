@@ -7,6 +7,7 @@ import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTranslations } from "@/lib/i18n/context";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 import {
   isCategoryLimitError,
@@ -74,7 +75,7 @@ export function AddMedicationCategoryRow({
         placeholder={t("medications.category.custom.labelPlaceholder")}
         onChange={(e) => setLabel(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") {
+          if (isEnterKey(e)) {
             e.preventDefault();
             void submit();
           }

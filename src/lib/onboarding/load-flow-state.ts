@@ -21,6 +21,7 @@ import { serverSetupOpenFor } from "@/lib/admin/server-setup-store";
 import { loadOnboardingOffers } from "./load-offers";
 import { loadOnboardingRecordRow, toOnboardingStateDto } from "./needs-store";
 import { parsePinnedPlan, type PersonSegmentId } from "./wizard-steps";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export interface OnboardingFlowPageState {
   userId: string;
@@ -58,10 +59,7 @@ export const loadOnboardingFlowState = cache(
       state: toOnboardingStateDto(row, readHeldUnitPreferences(user), offers),
       // A demo deploy's one account is shared by every visitor: its flow is
       // the "you" part only, nothing that connects or reminds.
-      plan:
-        process.env.DEMO_MODE === "true"
-          ? ["you"]
-          : parsePinnedPlan(pinned?.planJson ?? null),
+      plan: isDemoMode() ? ["you"] : parsePinnedPlan(pinned?.planJson ?? null),
       serverSetupOpen,
       accountCompleted: user.onboardingCompletedAt != null,
     };

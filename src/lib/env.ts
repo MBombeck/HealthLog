@@ -31,13 +31,128 @@ export function envOr(name: string, fallback: string): string {
   return envValue(name) ?? fallback;
 }
 
-const TRUE_WORDS = new Set(["1", "true", "yes", "on"]);
+type Env = Readonly<Record<string, string | undefined>>;
+
+const warned = new Set<string>();
+
+/** Says once per variable that its value was not usable, and what applies. */
+function warnUnusable(name: string, expected: string, used: unknown): void {
+  if (warned.has(name)) return;
+  warned.add(name);
+  const applies =
+    used === true
+      ? "treated as true"
+      : used === false
+        ? "treated as false"
+        : used === null
+          ? "ignored"
+          : `using ${String(used)}`;
+  // The value itself is not printed: it may be a secret in the wrong line.
+  console.warn(`[env] ${name} must be ${expected}; ${applies}.`);
+}
+
+const TRUE_WORDS = new Set(["1", "true", "yes", "on", "enabled"]);
+const FALSE_WORDS = new Set(["0", "false", "no", "off", "disabled"]);
 
 /**
- * Whether a switch-style variable is turned on. Accepts `1`, `true`, `yes`
- * and `on` in any case; everything else, including unset and blank, is off.
+ * A switch: `1`, `true`, `yes`, `on`, `enabled` and `0`, `false`, `no`, `off`,
+ * `disabled`, in any case. Unset is `unset` (off unless named). Any other
+ * value is not guessed at: the boot or worker log says so once and
+ * `unreadable` applies (`unset` unless named). A switch that protects data or
+ * keeps something on the host names its safe side there, so a typo never
+ * picks the other one.
  */
-export function envFlag(name: string): boolean {
+export function envFlag<T = boolean>(
+  name: string,
+  options: { unset?: boolean | T; unreadable?: boolean | T; env?: Env } = {},
+): boolean | T {
+  const { unset = false, unreadable = unset, env = process.env } = options;
+  const word = env[name]?.trim().toLowerCase();
+  if (!word) return unset;
+  if (TRUE_WORDS.has(word)) return true;
+  if (FALSE_WORDS.has(word)) return false;
+  warnUnusable(name, "true or false", unreadable);
+  return unreadable;
+}
+
+/**
+ * A switch that opens something (a trusted header, plain HTTP, demo mode) and
+ * is on for one exact word only. Any other word stays off, and the log says
+ * so: an update must not open what a stray value left closed.
+ */
+export function envExactly(name: string, word: string): boolean {
   const value = envValue(name);
-  return value !== undefined && TRUE_WORDS.has(value.toLowerCase());
+  if (value === word) return true;
+  if (value && !FALSE_WORDS.has(value.toLowerCase()))
+    warnUnusable(name, `exactly "${word}" to be on`, false);
+  return false;
+}
+
+const UNIT_MS = { ms: 1, s: 1000, min: 60_000, h: 3_600_000, d: 86_400_000 };
+type EnvUnit = keyof typeof UNIT_MS;
+const UNIT_WORDS: readonly [EnvUnit, RegExp][] = [
+  ["ms", /^(ms|millis|milliseconds?)$/],
+  ["s", /^(s|secs?|seconds?)$/],
+  ["min", /^(m|mins?|minutes?)$/],
+  ["h", /^(h|hrs?|hours?)$/],
+  ["d", /^(d|days?)$/],
+];
+
+/**
+ * A number: whole, or with a decimal point where `fraction` allows one. With
+ * `unit` the value may name a unit of time (`60s`, `2 min`, `30 days`) and is
+ * converted; without a unit it counts in `unit`. The whole value has to read
+ * as a number: `parseInt` took "60s" for 60 milliseconds and "12 months" for
+ * twelve days.
+ *
+ * Outside `min` and `max` the `fallback` applies, or the nearer bound with
+ * `clamp`. A value that is no number gives `unreadable` (`fallback` unless
+ * named). Both say so once in the log.
+ */
+export function envNumber<F extends number | null>(
+  name: string,
+  options: {
+    fallback: F;
+    unreadable?: number;
+    min?: number;
+    max?: number;
+    clamp?: boolean;
+    fraction?: boolean;
+    unit?: EnvUnit;
+    env?: Env;
+  },
+): number | F {
+  const {
+    min = 0,
+    max = Number.MAX_SAFE_INTEGER,
+    unit,
+    env = process.env,
+  } = options;
+  const fallback: F = options.fallback;
+  const unreadable: number | F = options.unreadable ?? fallback;
+  const raw = env[name]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  const kind = options.fraction ? "a number" : "a whole number";
+  const expected = `${kind}${unit ? ` of ${unit}, or one with its unit` : ""}`;
+
+  const match = /^([+-]?\d{1,15}(?:\.\d{1,9})?) ?([a-z]{0,12})$/.exec(raw);
+  const named = match?.[2]
+    ? UNIT_WORDS.find(([, words]) => words.test(match[2]!))?.[0]
+    : unit;
+  const factor = unit && named ? UNIT_MS[named] / UNIT_MS[unit] : 1;
+  const value = match ? Number(match[1]) * factor : Number.NaN;
+  if (
+    !match ||
+    (match[2] && !(unit && named)) ||
+    !(options.fraction || Number.isInteger(value))
+  ) {
+    warnUnusable(name, expected, unreadable);
+    return unreadable;
+  }
+  if (value >= min && value <= max) return value;
+  const used = options.clamp ? Math.min(max, Math.max(min, value)) : fallback;
+  const range =
+    max === Number.MAX_SAFE_INTEGER ? `at least ${min}` : `${min} to ${max}`;
+  warnUnusable(name, `${expected}, ${range}`, used);
+  return used;
 }

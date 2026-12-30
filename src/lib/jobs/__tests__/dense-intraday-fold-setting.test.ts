@@ -108,13 +108,25 @@ describe("the environment switch wins", () => {
     ).toEqual({ enabled: true, days: 180, lockedByEnv: true, active: false });
   });
 
-  it("is not a lock for any other value", () => {
-    for (const value of [undefined, "", "true", "0", "FALSE"]) {
-      expect(
-        resolveDenseIntradayFold(null, {
-          DENSE_INTRADAY_RETENTION_ENABLED: value,
-        }).lockedByEnv,
-      ).toBe(false);
+  const locked = (value: string | undefined) =>
+    resolveDenseIntradayFold(null, { DENSE_INTRADAY_RETENTION_ENABLED: value })
+      .lockedByEnv;
+
+  it("is a lock for every way to write no", () => {
+    for (const no of ["false", "False", "FALSE", "0", "no", "off", " off "]) {
+      expect(locked(no), no).toBe(true);
+    }
+  });
+
+  it("is a lock for a value it cannot read: a fold cannot be undone", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(locked("flase")).toBe(true);
+    vi.restoreAllMocks();
+  });
+
+  it("is no lock when unset, blank or on", () => {
+    for (const yes of [undefined, "", "true", "1"]) {
+      expect(locked(yes), String(yes)).toBe(false);
     }
   });
 });

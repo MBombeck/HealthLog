@@ -1,4 +1,5 @@
 import { getEvent } from "@/lib/logging/context";
+import { envFlag, envNumber } from "@/lib/env";
 
 /**
  * Operator-supplied SMTP transport config (v1.17.1).
@@ -32,22 +33,21 @@ export function loadEmailConfig(): EmailTransportConfig | null {
   const from = process.env.SMTP_FROM?.trim() || "";
   const user = process.env.SMTP_USER?.trim() || "";
   const pass = process.env.SMTP_PASS?.trim() || "";
-  const secure = process.env.SMTP_SECURE?.trim().toLowerCase() === "true";
+  const secure = envFlag("SMTP_SECURE");
 
   // All-or-none guard mirroring APNs: zero set → silently disabled (no
   // warning). Some-but-not-all set → the operator started configuring and
   // stopped; surface that as a warning so the half-finished state is visible
   // the moment a send is attempted.
   const anySet = Boolean(host || portRaw || from || user || pass);
-  const port = Number(portRaw);
-  const allSet = Boolean(host && portRaw && from && Number.isFinite(port));
+  const port = envNumber("SMTP_PORT", { fallback: null, min: 1, max: 65535 });
 
   if (!anySet) {
     cachedConfig = null;
     return null;
   }
 
-  if (!allSet) {
+  if (!host || !from || port === null) {
     getEvent()?.addWarning(
       "SMTP config incomplete — set SMTP_HOST, SMTP_PORT, and SMTP_FROM " +
         "together (SMTP_USER/SMTP_PASS optional). Email channel is disabled " +

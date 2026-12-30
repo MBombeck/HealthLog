@@ -40,6 +40,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import type { SearchHit } from "@/lib/search/contract";
 import { webHref } from "@/lib/links/hrefs";
 import { cn } from "@/lib/utils";
+import { isComposingKey, isEnterKey } from "@/lib/keyboard/text-entry";
 
 import { setCommandPaletteOpen, useCommandPaletteOpen } from "./palette-store";
 import { RecordHitContent } from "./record-hit";
@@ -273,7 +274,7 @@ export function PaletteBody({ isMobile }: { isMobile: boolean }) {
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return;
+    if (isComposingKey(event)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (total === 0) return;
@@ -281,7 +282,7 @@ export function PaletteBody({ isMobile }: { isMobile: boolean }) {
       setActive((activeIndex + step + total) % total);
       return;
     }
-    if (event.key === "Enter") {
+    if (isEnterKey(event)) {
       event.preventDefault();
       runAt(activeIndex);
       return;

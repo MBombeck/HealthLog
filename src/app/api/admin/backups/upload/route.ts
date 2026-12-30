@@ -43,6 +43,7 @@
  */
 import { Readable } from "node:stream";
 
+import { formDataFromBytes } from "@/lib/http/form-data";
 import { BodyTooLargeError, readBoundedBody } from "@/lib/labs/ocr-upload";
 import { NextRequest } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
@@ -490,9 +491,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
         request.body,
         MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES,
       );
-      formData = await new Response(new Blob([bytes]), {
-        headers: { "content-type": contentType },
-      }).formData();
+      formData = await formDataFromBytes(request, bytes);
     } catch (err) {
       if (err instanceof BodyTooLargeError) {
         await denied("stream_size_exceeded");

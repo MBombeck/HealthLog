@@ -20,6 +20,7 @@ import { annotate } from "@/lib/logging/context";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { resolveSetupState } from "@/lib/setup/resolve";
 import { setupPatchSchema } from "@/lib/validations/setup";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export const PATCH = apiHandler(async (request: Request) => {
   const { user, authMethod } = await requireAuth();
   annotate({ action: { name: "setup.card.update" } });
 
-  if (process.env.DEMO_MODE === "true") {
+  if (isDemoMode()) {
     return apiError("Not available on the demo", 403, {
       errorCode: "setup.demo",
     });

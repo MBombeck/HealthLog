@@ -27,6 +27,7 @@ import { apiError, apiSuccess, safeJson } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { LOCALE_COOKIE, setLocaleCookie } from "@/lib/i18n/locale-cookie";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -102,7 +103,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   // already matches. A demo is one account every visitor shares, so there the
   // choice stays in this visitor's cookie and never reaches the row the next
   // visitor reads.
-  if (user.locale !== inForce && process.env.DEMO_MODE !== "true") {
+  if (user.locale !== inForce && !isDemoMode()) {
     await prisma.user.update({
       where: { id: user.id },
       data: { locale: inForce },

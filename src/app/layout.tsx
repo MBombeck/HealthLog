@@ -20,6 +20,8 @@ import { resolveInitialLocale } from "@/lib/i18n/resolve-initial-locale";
 import { isKeyMismatch } from "@/lib/boot/key-mismatch-state";
 import { THEME_BOOT_SCRIPT, THEME_COLOR } from "@/lib/pwa/theme-color";
 import { KeyMismatchPage } from "./key-mismatch-page";
+import { isDemoMode } from "@/lib/demo-mode";
+import { envFlag } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "HealthLog",
@@ -171,9 +173,7 @@ export default async function RootLayout({
               thread the boolean into the client shell so the demo
               banner can render without a client-side detection path. */}
             <AuthMeSeed payload={me} />
-            <AuthShell demoMode={process.env.DEMO_MODE === "true"}>
-              {children}
-            </AuthShell>
+            <AuthShell demoMode={isDemoMode()}>{children}</AuthShell>
           </Providers>
         )}
       </body>
@@ -193,7 +193,7 @@ async function serverAccount(): Promise<AccountSeed | null> {
   // `DASHBOARD_SSR_PREFETCH=false` every page falls back to pure client
   // fetching, the shell included. The e2e server sets it so Playwright route
   // mocks, which only see client fetches, decide the account a page renders.
-  if (process.env.DASHBOARD_SSR_PREFETCH === "false") return null;
+  if (!envFlag("DASHBOARD_SSR_PREFETCH", { unset: true })) return null;
   try {
     const session = await getSession();
     if (!session) return null;

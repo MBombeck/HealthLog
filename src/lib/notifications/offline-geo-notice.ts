@@ -25,7 +25,7 @@ import {
   resolveGeoProviderHost,
   setOfflineGeoNotice,
 } from "@/lib/geo";
-import { envFlag } from "@/lib/env";
+import { ipGeoLookupDisabled } from "@/lib/geo/lookup-disabled";
 import { getEvent } from "@/lib/logging/context";
 import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import {
@@ -53,7 +53,7 @@ const GEOLITE2_DOCS_URL =
  * that mounted the databases.
  */
 function offlineGeoNoticeStateActive(): boolean {
-  return !offlineGeoReady() && !envFlag("IP_GEO_LOOKUP_DISABLED");
+  return !offlineGeoReady() && !ipGeoLookupDisabled();
 }
 
 /**

@@ -40,6 +40,7 @@
 import { readFileSync } from "node:fs";
 
 import { annotate } from "@/lib/logging/context";
+import { envFlag } from "@/lib/env";
 
 type Verdict =
   | { supported: true }
@@ -73,9 +74,9 @@ export function nativeCanvasSupported(): boolean {
 const SUPPORTED: Verdict = { supported: true };
 
 function detect(): Verdict {
-  const override = process.env.NATIVE_CANVAS?.trim().toLowerCase();
-  if (override === "off") return { supported: false, reason: "override_off" };
-  if (override === "on") return SUPPORTED;
+  const override = envFlag("NATIVE_CANVAS", { unset: null });
+  if (override === false) return { supported: false, reason: "override_off" };
+  if (override === true) return SUPPORTED;
 
   if (process.platform !== "linux") return SUPPORTED;
   if (process.arch === "x64") {

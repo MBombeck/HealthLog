@@ -52,13 +52,21 @@ describe("getAuditLogRetentionDays", () => {
     expect(getAuditLogRetentionDays()).toBe(180);
   });
 
-  it("ignores nonsensical values (NaN, 0, negative)", () => {
+  it("ignores nonsensical values (0, negative)", () => {
     process.env.AUDIT_LOG_RETENTION_DAYS = "0";
     expect(getAuditLogRetentionDays()).toBe(DEFAULT_AUDIT_LOG_RETENTION_DAYS);
     process.env.AUDIT_LOG_RETENTION_DAYS = "-100";
     expect(getAuditLogRetentionDays()).toBe(DEFAULT_AUDIT_LOG_RETENTION_DAYS);
-    process.env.AUDIT_LOG_RETENTION_DAYS = "not a number";
-    expect(getAuditLogRetentionDays()).toBe(DEFAULT_AUDIT_LOG_RETENTION_DAYS);
+  });
+
+  it("deletes nothing on a window it cannot read, instead of guessing one", () => {
+    // `parseInt` read "12 months" as twelve days.
+    for (const raw of ["5 years", "12 months", "not a number"]) {
+      process.env.AUDIT_LOG_RETENTION_DAYS = raw;
+      expect(getAuditLogRetentionDays(), raw).toBe(36_500);
+    }
+    process.env.AUDIT_LOG_RETENTION_DAYS = "180 days";
+    expect(getAuditLogRetentionDays()).toBe(180);
   });
 
   it("rejects too-short retention (< 7 days) to guard misconfigs", () => {

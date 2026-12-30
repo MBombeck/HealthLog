@@ -75,6 +75,7 @@ import {
   refundLabsOcrSlot,
 } from "@/lib/labs/ocr-rate-limit";
 import { ocrTextExtractSchema } from "@/lib/validations/labs-ocr";
+import { formDataFromBytes } from "@/lib/http/form-data";
 
 export const dynamic = "force-dynamic";
 
@@ -263,9 +264,7 @@ async function handleVisionExtract(
     let formData: FormData;
     try {
       const bytes = await readBoundedBody(request.body, OCR_MAX_BYTES);
-      formData = await new Response(new Blob([bytes]), {
-        headers: { "content-type": request.headers.get("content-type") ?? "" },
-      }).formData();
+      formData = await formDataFromBytes(request, bytes);
     } catch (err) {
       await reconcileSpend(userId, reservation.reserved, 0, dateKey, 0, {
         servedBy: null,

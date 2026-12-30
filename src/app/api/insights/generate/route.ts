@@ -42,6 +42,7 @@ import {
 } from "@/lib/insights/briefing-request/generate";
 import { readAdvisorBriefing } from "@/lib/insights/briefing-request/read";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { envNumber } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -56,13 +57,10 @@ const DEFAULT_INSIGHTS_RATE_LIMIT_PER_HOUR = 10;
  * code; values <1 fall back to the default.
  */
 export function resolveInsightsRateLimit(): number {
-  const raw = process.env.INSIGHTS_RATE_LIMIT_PER_HOUR;
-  if (!raw) return DEFAULT_INSIGHTS_RATE_LIMIT_PER_HOUR;
-  const parsed = parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed < 1) {
-    return DEFAULT_INSIGHTS_RATE_LIMIT_PER_HOUR;
-  }
-  return parsed;
+  return envNumber("INSIGHTS_RATE_LIMIT_PER_HOUR", {
+    fallback: DEFAULT_INSIGHTS_RATE_LIMIT_PER_HOUR,
+    min: 1,
+  });
 }
 
 const PROVIDER_REJECTED =
