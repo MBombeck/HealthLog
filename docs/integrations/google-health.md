@@ -58,39 +58,67 @@ account and needs migrating first. Sources:
 [Troubleshooting](https://developers.google.com/health/troubleshooting),
 [error catalog](https://developers.google.com/health/reference/rest/v4/errors).
 
-## 1. Create a Google Cloud project and enable the Health API
+The Google Health app does not take Google Workspace accounts, so use a
+personal one ([setup guide](https://developers.google.com/health/setup)).
 
-1. In the **Google Cloud console** (<https://console.cloud.google.com>) create a
-   project (or pick an existing one).
-2. Under **APIs & Services > Library**, find and **enable the Google Health
-   API** for that project.
+## 1. Pick the kind of Google Cloud project
 
-## 2. Configure the OAuth consent screen — keep it in "Testing"
+Google sets this once per project. It cannot be switched later.
 
-1. Under **APIs & Services > OAuth consent screen**, configure the screen for
-   the project.
-2. Leave the publishing status on **Testing**. This is the deliberate choice for
-   a self-hoster: a Testing-mode client avoids Google verification and the
-   annual third-party CASA security assessment entirely.
-3. On the **Audience** page, add every account that will connect as a **test
-   user** (**+ Add users**). An unverified client is capped at **100 users** —
-   staying at or below that ceiling keeps you verification-free.
+|                                          | Personal mode                                    | External, in Testing           |
+| ---------------------------------------- | ------------------------------------------------ | ------------------------------ |
+| Who can connect                          | only the Google account that created the project | up to 100 test users you list  |
+| Consent again                            | not needed                                       | every 7 days                   |
+| Google's warning about an unverified app | no                                               | yes                            |
+| Use it for                               | your own account                                 | one project for several people |
 
-The cost of staying in Testing is the **7-day refresh-token expiry** — see the
-caveat at the end. Going past 100 users, or publishing the client, requires
-Google Trust & Safety verification **plus an annual CASA assessment**, because
-every Google Health scope is Restricted.
+Client ID and secret are stored per HealthLog account, so several people on one
+server can each create a Personal mode project with their own Google account.
+The External way is for one project that serves all of them.
 
-## 3. Create a "Web Server" OAuth client
+Sources: [Get started with the Google Auth Platform](https://support.google.com/cloud/answer/15544987#zippy=%2Cpersonal-mode),
+[Manage App Audience](https://support.google.com/cloud/answer/15549945).
 
-1. Under **APIs & Services > Credentials**, create an **OAuth 2.0 Client ID** of
-   type **Web application** (a "Web Server" client).
-2. **Authorized redirect URI:**
+## 2. Create the project and a web client
+
+### Personal mode, for your own account
+
+1. Sign in to Google with the account whose data you want to read and open the
+   Personal mode page, <https://console.cloud.google.com/auth/overview/personal>.
+   The normal way to create a project does not offer this mode.
+2. Continue with a new project, or pick a Personal mode project you already
+   have.
+3. Choose **Web application** as the application type and enter the
+   **Authorized redirect URI**:
    `https://your-instance.example.com/api/google-health/callback`
    Use your instance's real origin; the path is always
    `/api/google-health/callback`.
-3. Save. Google issues a **Client ID** and **Client Secret** — keep the secret
-   out of any chat log.
+4. Accept the terms and choose **Continue**. Copy the **Client ID** and the
+   **Client secret** right away: Google does not show the secret again.
+5. With the new project selected, enable the **Google Health API** under
+   **APIs & Services > Library**.
+
+Any other Google account is refused with `client_user_mismatch`, even an owner
+of the project.
+
+### External, one project for several people
+
+1. In the **Google Cloud console** (<https://console.cloud.google.com>) create a
+   project, or pick one, and enable the **Google Health API** under
+   **APIs & Services > Library**.
+2. Set up the consent screen with the user type **External** and leave the
+   publishing status on **Testing**. That avoids Google's verification.
+3. On the **Audience** page, add every Google account that will connect as a
+   **test user** (**+ Add users**). Such a project is capped at **100 users**;
+   going past that, or publishing it, needs verification and a yearly **CASA**
+   assessment, because every Google Health scope is Restricted.
+4. Create an **OAuth 2.0 Client ID** of type **Web application** with the same
+   redirect URI as above. Google issues a **Client ID** and a **Client secret**.
+
+Google ends each sign-in to a project in Testing after 7 days; see
+[the 7-day consent](#the-7-day-consent-in-testing).
+
+## 3. What HealthLog sends to Google
 
 HealthLog drives the standard Google OAuth 2.0 web-server flow: it sends the
 browser to the authorization endpoint
@@ -100,7 +128,8 @@ the token endpoint `https://oauth2.googleapis.com/token`.
 
 ## 4. Scopes
 
-HealthLog requests exactly these four read-only **Restricted** scopes:
+On the project's **Data Access** page choose **Add or remove scopes**, pick these
+four read-only scopes and save. HealthLog requests exactly these:
 
 ```
 https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly
@@ -318,15 +347,17 @@ While a slice runs, the usual `job.progress` line for the
 `google_health_backfill_slice`, `google_health_backfill_pages` and
 `google_health_backfill_collections_done` every two minutes.
 
-## The 7-day re-consent caveat
+## The 7-day consent in Testing
 
-While the OAuth consent screen stays in **Testing** publishing mode, Google
-**expires the refresh token after 7 days**. When that happens the sync stops with
-a soft "needs reconnect" state rather than a hard error, and the Google Health
-card shows a **Reconnect** banner. Click it, complete the Google consent once
-more, and syncing resumes. This is the price of avoiding CASA — it is expected,
-not a bug. (Publishing the client past verification removes the 7-day expiry but
-triggers the verification + CASA requirements above.)
+This concerns only an External project in **Testing**. Google expires its
+refresh token after 7 days. The sync then stops, the connection shows
+**Sign-in expired**, and **Reconnect** starts it again after one more Google
+consent.
+
+To get rid of it, move to Personal mode: create a new project as described
+above (the old one cannot be switched), choose **Disconnect** in HealthLog,
+enter the new client ID and secret, and connect again. Your readings stay, and
+the history is read once more without doubling them.
 
 ## Source overlap
 

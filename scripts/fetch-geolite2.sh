@@ -18,7 +18,7 @@
 # Licence: the databases are distributed under
 # Creative Commons Attribution-ShareAlike 4.0
 # (https://creativecommons.org/licenses/by-sa/4.0/). The attribution
-# lives in `docs/audit/v1427-summary.md` and on the `/about` page.
+# lives in `THIRD_PARTY_NOTICES.md` and on the `/about` page.
 #
 # IP2Location LITE is a second, keyless source for the same offline tier.
 # Set GEO_DB_PROVIDER=ip2location and the script downloads the IP2Location
