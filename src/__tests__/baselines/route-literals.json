@@ -68,7 +68,6 @@
     "components/layout/nav-model.ts": 15,
     "components/layout/rail-nav-groups.tsx": 1,
     "components/layout/surface-registry.ts": 1,
-    "components/links/related-records.tsx": 3,
     "components/links/vault-document-options.ts": 2,
     "components/measurement-reminders/checkups/checkup-card.tsx": 2,
     "components/measurement-reminders/vorsorge-dashboard-card.tsx": 1,

@@ -47,7 +47,8 @@ import {
   SEGMENTED_MIN_SPAN_DAYS,
 } from "@/lib/medications/efficacy/segmented-effect";
 import { ChangeAtStartSummary } from "./change-at-start-summary";
-import { RetargetSheet, useMayRetarget } from "./retarget-sheet";
+import { RetargetSheet } from "@/components/medications/medication-dialogs.lazy";
+import { useMayRetarget } from "./use-may-retarget";
 
 // v1.30 UI audit — `EfficacyChart` mounts inside `TargetCard`'s own
 // `<Card>` as a bare 220px `ResponsiveContainer` with no chrome of its own.

@@ -51,17 +51,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BackfillDosesSheet } from "@/components/medications/backfill-doses-sheet";
 import { Segmented } from "@/components/ui/segmented";
 import { MedicationDetailSummary } from "@/components/medications/medication-detail-summary";
 import { EfficacyTab } from "@/components/medications/detail/efficacy/efficacy-tab";
-import {
-  RetargetSheet,
-  useMayRetarget,
-} from "@/components/medications/detail/efficacy/retarget-sheet";
+import { useMayRetarget } from "@/components/medications/detail/efficacy/use-may-retarget";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { resolveMedicationTargets } from "@/lib/medications/med-target-map";
-import { LedgerAddDialog } from "@/components/medications/dose-history-add-dialog";
 import type { StoredSchedule } from "@/lib/medications/schedule-input";
 import {
   EndCourseDialog,
@@ -70,7 +65,12 @@ import {
 import { SideEffectsSection } from "@/components/medications/side-effects-section";
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { TitrationTimeline } from "@/components/medications/titration-timeline";
-import { MedicationWizardDialog } from "@/components/medications/medication-dialogs.lazy";
+import {
+  BackfillDosesSheet,
+  LedgerAddDialog,
+  MedicationWizardDialog,
+  RetargetSheet,
+} from "@/components/medications/medication-dialogs.lazy";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
