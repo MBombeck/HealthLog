@@ -32,6 +32,7 @@ import {
   type Translate,
 } from "./report-sections";
 import { imagingRegionLabel } from "@/lib/imaging/labels";
+import { ecgResultLabel } from "@/lib/insights/ecg-classification";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 import { labReadingDay } from "@/lib/labs/reading-day";
 import { roundTo } from "@/lib/stats/central";
@@ -551,7 +552,7 @@ export function ImmunizationsSection({
  * history. The conclusion is the person's own words; the files are not on
  * the page.
  */
-export function ImagingSection({
+function ImagingSection({
   t,
   report,
   scope,
@@ -587,5 +588,63 @@ export function ImagingSection({
         />
       ))}
     </LeafSection>
+  );
+}
+
+/** The ECG recordings, newest first, each with the device's own result. */
+function EcgSection({
+  t,
+  report,
+  scope,
+  fmtDateTime,
+}: {
+  t: Translate;
+  report: DoctorReportData;
+  scope: LeafScope;
+  fmtDateTime: (iso: string) => string;
+}) {
+  const ecg = report.ecg ?? null;
+  return (
+    <LeafSection
+      t={t}
+      scope={scope}
+      leaves={["ECG_RECORDINGS"]}
+      title={t("insights.ecg.crossLink.title")}
+      empty={ecg === null}
+    >
+      {ecg?.truncation ? (
+        <p className="text-muted-foreground mb-3 text-xs">
+          {t("doctorReport.sideEffectsShowing", {
+            shown: ecg.truncation.included,
+            total: ecg.truncation.total,
+          })}
+        </p>
+      ) : null}
+      {ecg?.recordings.map((row, index) => (
+        <StatRow
+          key={`${row.recordedAt}-${index}`}
+          label={fmtDateTime(row.recordedAt)}
+          value={compose([
+            ecgResultLabel(row.result, t) ?? t("insights.ecg.result.none"),
+            row.averageHeartRate === null
+              ? null
+              : t("insights.ecg.meta.bpmValue", { bpm: row.averageHeartRate }),
+          ])}
+        />
+      ))}
+    </LeafSection>
+  );
+}
+
+/** The imaging exams and the ECG recordings, in the PDF's order. */
+export function ExamSections(
+  props: Parameters<typeof ImagingSection>[0] &
+    Parameters<typeof EcgSection>[0],
+) {
+  return (
+    <>
+      <ImagingSection {...props} />
+      <EcgSection {...props} />
+    </>
   );
 }

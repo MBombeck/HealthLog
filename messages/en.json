@@ -14531,7 +14531,13 @@
         "empty": "None yet",
         "seizuresOne": "{count} day with seizures",
         "seizuresFew": "{count} days with seizures",
-        "seizuresOther": "{count} days with seizures"
+        "seizuresOther": "{count} days with seizures",
+        "imagingOne": "{count} exam",
+        "imagingFew": "{count} exams",
+        "imagingOther": "{count} exams",
+        "ecgOne": "{count} recording",
+        "ecgFew": "{count} recordings",
+        "ecgOther": "{count} recordings"
       },
       "gap": {
         "valuesEmpty": "Connect sources",
@@ -14650,7 +14656,10 @@
       "seizuresFew": "{count} seizures",
       "seizuresOther": "{count} seizures",
       "pregnancy": "Pregnancy",
-      "postpartum": "After the birth"
+      "postpartum": "After the birth",
+      "ecgRecordingsOne": "{count} recording",
+      "ecgRecordingsFew": "{count} recordings",
+      "ecgRecordingsOther": "{count} recordings"
     },
     "labs": {
       "menuTitle": "Lab results",

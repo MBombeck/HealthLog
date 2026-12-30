@@ -34,19 +34,6 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import {
-  BrainCircuit,
-  CalendarHeart,
-  FileText,
-  Flag,
-  FlaskConical,
-  Pill,
-  Shield,
-  Stethoscope,
-  Syringe,
-  Thermometer,
-  type LucideIcon,
-} from "lucide-react";
 
 import type {
   TimelineBucket,
@@ -66,6 +53,7 @@ import {
   type LabValueText,
 } from "./lab-lines";
 import { SeriesTable, TimelineTable, bucketText } from "./timeline-tables";
+import { LANE_ICON } from "./lane-icons";
 import { TIMELINE_LANE_LABEL_KEY } from "./label-keys";
 import {
   bucketStart,
@@ -88,19 +76,6 @@ import { dateAtPointer, stepSelection } from "./timeline-interaction";
 import { SERIES_HEIGHT } from "./series-geometry";
 import { SeriesRowLabel } from "./series-row-label";
 import { formatSeriesValue, type SeriesValueFormat } from "./series-format";
-
-export const LANE_ICON: Readonly<Record<TimelineLaneKey, LucideIcon>> = {
-  life: Flag,
-  illness: Thermometer,
-  allergies: Shield,
-  medications: Pill,
-  vaccinations: Syringe,
-  visits: Stethoscope,
-  labs: FlaskConical,
-  seizures: BrainCircuit,
-  documents: FileText,
-  cycle: CalendarHeart,
-};
 
 export interface TimelineChartProps {
   timeline: TimelineResponse;

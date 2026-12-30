@@ -9,12 +9,34 @@ import autoTable from "jspdf-autotable";
 import { PDF_FONT_FAMILY } from "./fonts";
 import type { DoctorReportPdfRenderContext } from "./render-context";
 
+/** A line of small print below a table. Returns the cursor under it. */
+export function note(
+  context: DoctorReportPdfRenderContext,
+  y: number,
+  text: string,
+): number {
+  const { doc, margin, pageWidth, ensureSpace } = context;
+  doc.setFontSize(8);
+  doc.setFont(PDF_FONT_FAMILY, "normal");
+  doc.setTextColor(90, 90, 90);
+  let cursor = y;
+  for (const line of doc.splitTextToSize(text, pageWidth - 2 * margin)) {
+    cursor = ensureSpace(cursor, 4);
+    doc.text(line, margin, cursor);
+    cursor += 3.8;
+  }
+  doc.setTextColor(30, 30, 30);
+  return cursor;
+}
+
 export function drawPlainTable(
   context: DoctorReportPdfRenderContext,
   start: number,
   title: string,
   head: string[],
   body: string[][],
+  /** What a cut table leaves out, printed under it. */
+  belowTable: string | null = null,
 ): number {
   if (body.length === 0) return start;
   const { doc, margin, tableBottomMargin, ensureSpace } = context;
@@ -49,8 +71,7 @@ export function drawPlainTable(
       bottom: tableBottomMargin,
     },
   });
-  return (
-    (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable
-      .finalY + 8
-  );
+  const end = (doc as jsPDF & { lastAutoTable: { finalY: number } })
+    .lastAutoTable.finalY;
+  return belowTable === null ? end + 8 : note(context, end + 4, belowTable) + 4;
 }

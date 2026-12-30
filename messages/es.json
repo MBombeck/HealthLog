@@ -14531,7 +14531,13 @@
         "empty": "Aún ninguno",
         "seizuresOne": "{count} día con crisis",
         "seizuresFew": "{count} días con crisis",
-        "seizuresOther": "{count} días con crisis"
+        "seizuresOther": "{count} días con crisis",
+        "imagingOne": "{count} estudio",
+        "imagingFew": "{count} estudios",
+        "imagingOther": "{count} estudios",
+        "ecgOne": "{count} registro",
+        "ecgFew": "{count} registros",
+        "ecgOther": "{count} registros"
       },
       "gap": {
         "valuesEmpty": "Conectar fuentes",
@@ -14650,7 +14656,10 @@
       "seizuresFew": "{count} crisis",
       "seizuresOther": "{count} crisis",
       "pregnancy": "Embarazo",
-      "postpartum": "Después del parto"
+      "postpartum": "Después del parto",
+      "ecgRecordingsOne": "{count} registro",
+      "ecgRecordingsFew": "{count} registros",
+      "ecgRecordingsOther": "{count} registros"
     },
     "labs": {
       "menuTitle": "Resultados de laboratorio",

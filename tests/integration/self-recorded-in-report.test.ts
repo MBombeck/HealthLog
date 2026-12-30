@@ -1,6 +1,6 @@
 /**
- * What a person records by hand in the doctor's report, against Postgres:
- * their own symptoms with severity.
+ * What a person records themselves in the doctor's report, against Postgres:
+ * their own symptoms with severity, and the ECGs their device made.
  *
  * The report is read by people who are not the owner, so the cases here are
  * mostly refusals: a leaf that was not chosen, a module that is off, a share
@@ -66,6 +66,23 @@ async function exported(auth: RouteAuth, leaves: string[]) {
     contract: { skip: "the answer is a FHIR document, not the envelope" },
   });
   return { status: res.status, text: JSON.stringify(res.body) };
+}
+
+/** One recording a day, the newest today; the first reads irregular. */
+async function seedEcgs(user: Pick<User, "id">, count: number) {
+  await prisma.ecgRecording.createMany({
+    data: Array.from({ length: count }, (_, i) => ({
+      userId: user.id,
+      source: "APPLE_HEALTH" as const,
+      externalRecordingId: `ecg-${i}`,
+      recordedAt: new Date(Date.now() - (i + 0.5) * DAY_MS),
+      waveformEncrypted: Buffer.from([0]),
+      samplingFrequency: 512,
+      sampleCount: 0,
+      averageHeartRate: 60,
+      rhythmClassification: i === 0 ? ("IRREGULAR" as const) : null,
+    })),
+  });
 }
 
 beforeEach(async () => {
@@ -135,5 +152,43 @@ describe("own symptoms in the report", () => {
       expect(refused.status).toBe(403);
       expect(refused.text).not.toContain(SYMPTOM);
     }
+  });
+});
+
+describe("ECG recordings in the report", () => {
+  const ecgOf = async (
+    owner: User,
+    days: number,
+    leaves = ["ECG_RECORDINGS"],
+  ) =>
+    (
+      await collectDoctorReportData(
+        owner.id,
+        lastDays(days),
+        selectionFromLeaves(leaves as never),
+      )
+    ).ecg;
+
+  it("lists the device's own results, newest first, and names a cut", async () => {
+    const owner = await makeUser();
+    await seedEcgs(owner, 60);
+    const month = await ecgOf(owner, 10);
+    expect(month?.recordings).toHaveLength(10);
+    expect(month?.recordings[0]).toMatchObject({
+      result: "IRREGULAR",
+      averageHeartRate: 60,
+    });
+    expect(month?.recordings[1].result).toBeNull();
+    expect(month?.truncation).toBeNull();
+    expect((await ecgOf(owner, 90))?.truncation).toEqual({
+      total: 60,
+      included: 50,
+    });
+  });
+
+  it("stays out while it is not chosen", async () => {
+    const owner = await makeUser();
+    await seedEcgs(owner, 1);
+    expect(await ecgOf(owner, 30, ["PULSE", "IMAGING_EXAMS"])).toBeFalsy();
   });
 });

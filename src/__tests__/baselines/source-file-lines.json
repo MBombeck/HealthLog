@@ -9,7 +9,6 @@
     "components/medications/wizard/wizard-payload.ts": 1115,
     "components/mood/mood-list.tsx": 1043,
     "components/records/life-circumstances-manager.tsx": 812,
-    "components/timeline/timeline-chart.tsx": 811,
     "components/timeline/timeline-geometry.ts": 1123,
     "lib/ai/anthropic-client.ts": 803,
     "lib/ai/coach/about-me.ts": 1001,

@@ -301,6 +301,28 @@ const INDEX_READERS: Partial<
       rows.map((r) => r.takenAt),
     );
   },
+  async imaging(frame) {
+    const rows = await prisma.imagingExam.findMany({
+      where: { userId: frame.userId, performedAt: calendarWindow(frame) },
+      select: { performedAt: true },
+    });
+    markDates(
+      frame,
+      "imaging",
+      rows.map((r) => r.performedAt),
+    );
+  },
+  async ecg(frame) {
+    const rows = await prisma.ecgRecording.findMany({
+      where: { userId: frame.userId, recordedAt: instantWindow(frame) },
+      select: { recordedAt: true },
+    });
+    markInstants(
+      frame,
+      "ecg",
+      rows.map((r) => r.recordedAt),
+    );
+  },
   async visits(frame) {
     const rows = await prisma.encounter.findMany({
       where: {

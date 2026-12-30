@@ -48,10 +48,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { BpHomeWeekSection } from "./bp-home-week-section";
 import { SharedDocuments } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
-import { EmergencySection, PatientIdentitySection } from "./identity-sections";
+import { IdentitySections } from "./identity-sections";
 import {
   ConditionSections,
-  ImagingSection,
+  ExamSections,
   ImmunizationsSection,
   SurgicalHistorySection,
   LabResultsSection,
@@ -232,16 +232,11 @@ export function ClinicianView({
         {report ? (
           <>
             {/* ── identity ─────────────────────────────────────────── */}
-            <EmergencySection
+            <IdentitySections
               t={t}
               report={report}
               scope={scope}
               locale={locale}
-            />
-            <PatientIdentitySection
-              t={t}
-              report={report}
-              scope={scope}
               fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />
 
@@ -290,10 +285,11 @@ export function ClinicianView({
               fmtLab={fmtRecorded}
             />
 
-            <ImagingSection
+            <ExamSections
               t={t}
               report={report}
               scope={scope}
+              fmtDateTime={fmtDateTime}
               fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />
             {/* ── medications ──────────────────────────────────────── */}

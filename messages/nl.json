@@ -14531,7 +14531,13 @@
         "empty": "Nog geen",
         "seizuresOne": "{count} dag met aanvallen",
         "seizuresFew": "{count} dagen met aanvallen",
-        "seizuresOther": "{count} dagen met aanvallen"
+        "seizuresOther": "{count} dagen met aanvallen",
+        "imagingOne": "{count} onderzoek",
+        "imagingFew": "{count} onderzoeken",
+        "imagingOther": "{count} onderzoeken",
+        "ecgOne": "{count} opname",
+        "ecgFew": "{count} opnamen",
+        "ecgOther": "{count} opnamen"
       },
       "gap": {
         "valuesEmpty": "Bronnen koppelen",
@@ -14650,7 +14656,10 @@
       "seizuresFew": "{count} aanvallen",
       "seizuresOther": "{count} aanvallen",
       "pregnancy": "Zwangerschap",
-      "postpartum": "Na de bevalling"
+      "postpartum": "Na de bevalling",
+      "ecgRecordingsOne": "{count} opname",
+      "ecgRecordingsFew": "{count} opnamen",
+      "ecgRecordingsOther": "{count} opnamen"
     },
     "labs": {
       "menuTitle": "Labuitslagen",

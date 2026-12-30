@@ -14531,7 +14531,13 @@
         "empty": "Jeszcze brak",
         "seizuresOne": "{count} dzień z napadami",
         "seizuresFew": "{count} dni z napadami",
-        "seizuresOther": "{count} dni z napadami"
+        "seizuresOther": "{count} dni z napadami",
+        "imagingOne": "{count} badanie",
+        "imagingFew": "{count} badania",
+        "imagingOther": "{count} badań",
+        "ecgOne": "{count} zapis",
+        "ecgFew": "{count} zapisy",
+        "ecgOther": "{count} zapisów"
       },
       "gap": {
         "valuesEmpty": "Połącz źródła",
@@ -14650,7 +14656,10 @@
       "seizuresFew": "{count} napady",
       "seizuresOther": "{count} napadów",
       "pregnancy": "Ciąża",
-      "postpartum": "Po porodzie"
+      "postpartum": "Po porodzie",
+      "ecgRecordingsOne": "{count} zapis",
+      "ecgRecordingsFew": "{count} zapisy",
+      "ecgRecordingsOther": "{count} zapisów"
     },
     "labs": {
       "menuTitle": "Wyniki badań",

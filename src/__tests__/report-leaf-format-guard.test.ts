@@ -117,6 +117,10 @@ const FORMATS: Record<StructuredLeafId, { pdf: string; fhir: Carried }> = {
     pdf: "Seasonal influenza",
     fhir: { absent: "Decided at `buildFhirDocumentBundle`: no Immunization." },
   },
+  ECG_RECORDINGS: {
+    pdf: "Inconclusive recording",
+    fhir: { marker: "Device result: inconclusive recording" },
+  },
   IMAGING_EXAMS: {
     pdf: "Small meniscus tear",
     fhir: { marker: "Small meniscus tear" },

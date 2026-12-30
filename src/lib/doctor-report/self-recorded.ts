@@ -1,11 +1,12 @@
 /**
- * The report blocks a person records by hand about how they are: the symptoms
- * and the seizure diary. One loader, so the aggregator asks once, and each
+ * The report blocks a person records themselves: the symptoms, the seizure
+ * diary and the ECGs their device made. One loader, so the aggregator asks once, and each
  * block is read only when its own leaf (and that leaf's module) admits it.
  */
 import { loadSeizureReport } from "@/lib/seizures/report";
 import type { SeizureReportSection } from "@/lib/seizures/report-types";
 
+import { loadReportEcg, type EcgReport } from "./ecg";
 import type { ReportGate } from "./selection-gate";
 import { loadReportSymptoms, type SymptomReportRow } from "./symptoms";
 
@@ -23,6 +24,11 @@ export interface SelfRecordedReport {
    * then skips the section. Every figure is derived server-side.
    */
   seizureDiary?: SeizureReportSection | null;
+  /**
+   * The ECG recordings inside the window, newest first. Null/absent when the
+   * `ECG_RECORDINGS` leaf refuses them or the window holds none.
+   */
+  ecg?: EcgReport | null;
 }
 
 export async function loadSelfRecorded(
@@ -32,7 +38,7 @@ export async function loadSelfRecorded(
   tz: string,
   gate: ReportGate,
 ): Promise<SelfRecordedReport> {
-  const [symptoms, seizureDiary] = await Promise.all([
+  const [symptoms, seizureDiary, ecg] = await Promise.all([
     gate.admits("SYMPTOMS") ? loadReportSymptoms(userId, start, end, tz) : null,
     gate.admits("SEIZURES")
       ? loadSeizureReport(userId, start, end, tz, {
@@ -43,6 +49,7 @@ export async function loadSelfRecorded(
           medicationMarkers: gate.admits("MEDICATION_LIST"),
         })
       : null,
+    gate.admits("ECG_RECORDINGS") ? loadReportEcg(userId, start, end) : null,
   ]);
-  return { symptoms, seizureDiary };
+  return { symptoms, seizureDiary, ecg };
 }

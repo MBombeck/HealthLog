@@ -9,6 +9,7 @@ import type {
   FhirResource,
 } from "@/lib/fhir/types";
 
+import { ecgObservationsFromReportData } from "./ecg";
 import {
   sideEffectCompositionSection,
   sideEffectObservationsFromReportData,
@@ -49,14 +50,20 @@ export function selfRecordedFhir(data: DoctorReportData): {
 } {
   const sideEffects = sideEffectObservationsFromReportData(data);
   const symptoms = symptomObservationsFromReportData(data);
+  const ecg = ecgObservationsFromReportData(data);
   return {
-    resources: [...sideEffects, ...symptoms],
+    resources: [...sideEffects, ...symptoms, ...ecg],
     sections: [
       ...sideEffectCompositionSection(data, refsOf(sideEffects)),
       ...section(
         "Symptoms",
         "Symptoms as the person logged them over the reporting period, with their own severity from 0 (none) to 10 (worst imaginable).",
         symptoms,
+      ),
+      ...section(
+        "ECG recordings",
+        "ECG recordings from the person's own device, each with the result the device reported.",
+        ecg,
       ),
     ],
   };

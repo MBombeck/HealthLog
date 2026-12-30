@@ -14,6 +14,7 @@ import {
   FlaskConical,
   Flag,
   Footprints,
+  HeartPulse,
   Utensils,
   PauseCircle,
   Pill,
@@ -27,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { RAIL_ICONS as ICON } from "@/components/layout/destination-icons/rail";
 import { TagChip } from "@/components/ui/tag-chip";
 import {
   type DateKey,
@@ -45,6 +47,8 @@ import {
 } from "@/components/timeline/label-keys";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { imagingExamName } from "@/lib/imaging/labels";
+import { ecgDayLine } from "@/lib/insights/ecg-classification";
 import { webHref } from "@/lib/links/hrefs";
 import { metricHref } from "@/lib/links/metric-hrefs";
 import { formatDose } from "@/lib/medications/format-dose";
@@ -201,7 +205,12 @@ type Translate = (
  * not the title: a medication or a document the person named "cycle" keeps
  * its own name.
  */
-export function dayTitle(kind: string, title: string, t: Translate): string {
+export function dayTitle(
+  kind: string,
+  title: string,
+  t: Translate,
+  meta: string | null = null,
+): string {
   switch (kind) {
     case "cyclePhase":
     case "cycleDayLog":
@@ -225,6 +234,10 @@ export function dayTitle(kind: string, title: string, t: Translate): string {
       return t("day.event.illnessResolved", { label: title });
     case "seizure":
       return title || t("day.seizure");
+    case "imagingExam":
+      return imagingExamName(t, title, meta);
+    case "ecgRecording":
+      return t("insights.navEcg");
     case "mood": {
       const key = MOOD_LABEL_KEYS[title];
       return key ? t(key) : t("nav.mood");
@@ -263,9 +276,13 @@ export function dayMeta(
       const key = keyOf(LIFE_EVENT_CATEGORY_KEY, meta);
       return key ? t(key) : null;
     }
-    // The mood is the title; its score says the same thing again.
+    // The mood is the title; its score says the same thing again. An exam's
+    // kind and side are part of its name.
     case "mood":
+    case "imagingExam":
       return null;
+    case "ecgRecording":
+      return ecgDayLine(meta, t);
     case "assessment": {
       const [score, band] = meta.split(" ");
       const bands = keyOf(ASSESSMENT_INSTRUMENT_KEY, title)
@@ -641,6 +658,8 @@ const EVENT_ICON: Record<DayEventKind, LucideIcon> = {
   cycleDayLog: CalendarHeart,
   lifeEvent: Flag,
   meal: Utensils,
+  imagingExam: ICON.imaging,
+  ecgRecording: HeartPulse,
 };
 
 /**
@@ -668,7 +687,7 @@ export function DayEvents({ events }: { events: readonly DayEvent[] }) {
             event.kind === "meal" ? parseMealEventMeta(event.meta ?? "") : null;
           const title = meal
             ? mealTitle(event.title, meal.type, t)
-            : dayTitle(event.kind, event.title, t);
+            : dayTitle(event.kind, event.title, t, event.meta);
           const name = doseInName
             ? `${title} ${formatDose(event.meta, t, locale)}`
             : title;

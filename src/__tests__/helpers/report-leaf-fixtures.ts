@@ -492,6 +492,22 @@ export const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
     },
     marker: "Seasonal influenza",
   },
+  ECG_RECORDINGS: {
+    kind: "rendered",
+    data: {
+      ecg: {
+        recordings: [
+          {
+            recordedAt: "2026-01-20T07:15:00.000Z",
+            result: "INCONCLUSIVE",
+            averageHeartRate: 71,
+          },
+        ],
+        truncation: null,
+      },
+    },
+    marker: "Inconclusive recording",
+  },
   IMAGING_EXAMS: {
     kind: "rendered",
     data: {

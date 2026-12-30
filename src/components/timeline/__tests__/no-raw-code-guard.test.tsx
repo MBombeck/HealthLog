@@ -36,6 +36,7 @@ import {
 import { I18nProvider } from "@/lib/i18n/context";
 import { MOOD_ENUM_VALUES } from "@/lib/mood/labels";
 import { MEAL_TYPES } from "@/lib/nutrition/meals/shared";
+import { IMAGING_MODALITIES } from "@/lib/imaging/shared";
 import { INBOUND_DOCUMENT_KINDS } from "@/lib/validations/inbound-documents";
 
 import { SelectionBar } from "../selection-bar";
@@ -275,6 +276,30 @@ function everyKind(): TimelineResponse {
             start: (labDay = day()),
             label: "Kreatinin, Kalium, Natrium",
             sub: "5",
+          }),
+        ],
+      },
+      {
+        key: "imaging",
+        items: [
+          item({
+            id: "imaging-exam",
+            kind: "imagingExam",
+            start: day(),
+            label: "Knie",
+            sub: "MRI LEFT",
+          }),
+        ],
+      },
+      {
+        key: "ecg",
+        items: [
+          item({
+            id: "ecg-day",
+            kind: "ecgDay",
+            start: day(),
+            label: "",
+            sub: "2",
           }),
         ],
       },
@@ -522,6 +547,14 @@ function everyEvent(): DayEvent[] {
     event("allergyOnset", "ao-1", "Penicillin", "SEVERE"),
     event("allergyOnset", "ao-2", "Pollen", "MILD"),
     event("labResult", "lr", "Kreatinin", "1.1 mg/dL"),
+    ...IMAGING_MODALITIES.flatMap((modality) => [
+      event("imagingExam", `im-${modality}`, "Knie", `${modality} LEFT`),
+      event("imagingExam", `im-bare-${modality}`, "", modality),
+    ]),
+    event("ecgRecording", "ecg-1", "", "NOT_DETECTED 64"),
+    event("ecgRecording", "ecg-2", "", "INCONCLUSIVE 90"),
+    event("ecgRecording", "ecg-3", "", "IRREGULAR"),
+    event("ecgRecording", "ecg-4", "", "NONE"),
     event("visit", "planned", "Kontrolle", "PLANNED"),
     event("vaccination", "va", "Tetanus", "2"),
     event("checkup", "ch", "Hautkrebs-Screening", null),

@@ -15,7 +15,10 @@ import { resolveDayAccess } from "@/lib/day/sections";
 import { dayIndexQuerySchema } from "@/lib/day/wire-schemas";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
+import {
+  actingDomainVisibility,
+  actingManagesRecord,
+} from "@/lib/sharing/acting-domains";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 export const GET = apiHandler(async (request: Request) => {
@@ -29,11 +32,15 @@ export const GET = apiHandler(async (request: Request) => {
     return returnAllZodIssues(parsed.error, 422, { errorCode: "day.invalid" });
   }
   const [access, tz] = await Promise.all([
-    actingDomainVisibility(prisma, grantId).then((domainVisible) =>
+    Promise.all([
+      actingDomainVisibility(prisma, grantId),
+      actingManagesRecord(prisma, grantId),
+    ]).then(([domainVisible, manages]) =>
       resolveDayAccess({
         recordId: user.id,
         domainVisible,
         owner: grantId === null,
+        manages,
       }),
     ),
     resolveUserTimezone(user.id),

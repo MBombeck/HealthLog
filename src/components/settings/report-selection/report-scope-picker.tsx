@@ -143,6 +143,7 @@ export function ReportScopePicker({
     if (!isStructuredLeafId(leaf))
       return (data.metrics?.[leaf]?.count ?? 0) > 0;
     if (leaf === "WORKOUTS") return data.hasWorkouts;
+    if (leaf === "ECG_RECORDINGS") return data.hasEcgRecordings;
     // Any entry, not the overview's 90 days: a report can cover longer.
     if (leaf === "MOOD") return data.records?.mood !== false;
     if (leaf === "GLUCOSE_PANEL") return hasCount(data.metrics?.BLOOD_GLUCOSE);

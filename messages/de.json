@@ -14531,7 +14531,13 @@
         "empty": "Noch keine",
         "seizuresOne": "{count} Tag mit Anfällen",
         "seizuresFew": "{count} Tage mit Anfällen",
-        "seizuresOther": "{count} Tage mit Anfällen"
+        "seizuresOther": "{count} Tage mit Anfällen",
+        "imagingOne": "{count} Untersuchung",
+        "imagingFew": "{count} Untersuchungen",
+        "imagingOther": "{count} Untersuchungen",
+        "ecgOne": "{count} Aufzeichnung",
+        "ecgFew": "{count} Aufzeichnungen",
+        "ecgOther": "{count} Aufzeichnungen"
       },
       "gap": {
         "valuesEmpty": "Quellen verbinden",
@@ -14650,7 +14656,10 @@
       "seizuresFew": "{count} Anfälle",
       "seizuresOther": "{count} Anfälle",
       "pregnancy": "Schwangerschaft",
-      "postpartum": "Nach der Geburt"
+      "postpartum": "Nach der Geburt",
+      "ecgRecordingsOne": "{count} Aufzeichnung",
+      "ecgRecordingsFew": "{count} Aufzeichnungen",
+      "ecgRecordingsOther": "{count} Aufzeichnungen"
     },
     "labs": {
       "menuTitle": "Laborwerte",

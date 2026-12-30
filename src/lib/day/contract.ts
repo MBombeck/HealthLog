@@ -84,6 +84,8 @@ export const DAY_INDEX_MAX_SPAN_DAYS = 366;
  *   seizures     seizures recorded in the seizure diary that day
  *   allergies    an allergy whose onset is this day
  *   labs         results drawn that day
+ *   imaging      imaging exams of that day
+ *   ecg          ECG recordings, with what the device reported
  *   visits       visits and procedures
  *   vaccinations doses given that day
  *   checkups     preventive check-ups completed that day
@@ -105,6 +107,8 @@ export const DAY_SECTION_KEYS = [
   "seizures",
   "allergies",
   "labs",
+  "imaging",
+  "ecg",
   "visits",
   "vaccinations",
   "checkups",
@@ -123,11 +127,14 @@ export type DaySectionKey = (typeof DAY_SECTION_KEYS)[number];
  * before anything leaves the instance (v1.42: life events go to no model).
  * The questionnaire administrations (`assessments`) go to none either: the
  * mental-wellbeing page promises that answers and scores stay out of every
- * AI feature. The full list of data kinds kept from a model lives in
+ * AI feature. Imaging exams go to none, and an ECG verdict only through the
+ * MCP tool that reads recordings. The full list of data kinds kept from a model lives in
  * `src/lib/ai/model-bound-data.ts`.
  */
 export const MODEL_EXCLUDED_DAY_SECTIONS = [
   "assessments",
+  "imaging",
+  "ecg",
   "lifeEvents",
 ] as const satisfies readonly DaySectionKey[];
 
@@ -233,6 +240,11 @@ export const DAY_EVENT_KINDS = [
   // A meal a food tracker logged (#1116); `meta` is
   // `<mealType> <kcal> <protein g>`.
   "meal",
+  // `title` is the examined region in the person's own words, `meta` is
+  // `<modality> <side>` as codes, the side left out when none is set.
+  "imagingExam",
+  // `meta` is `<device verdict or NONE> <mean heart rate or nothing>`.
+  "ecgRecording",
 ] as const;
 
 export type DayEventKind = (typeof DAY_EVENT_KINDS)[number];
@@ -301,6 +313,8 @@ export type TimelineBucket = (typeof TIMELINE_BUCKETS)[number];
  *   vaccinations doses
  *   visits       visits and procedures
  *   labs         days with results
+ *   imaging      imaging exams
+ *   ecg          days with ECG recordings
  *   documents    dated documents
  *   cycle        cycles, only with the module on; since v1.49 also the
  *                pregnancy and postpartum stretches the owner set
@@ -314,6 +328,8 @@ export const TIMELINE_LANE_KEYS = [
   "vaccinations",
   "visits",
   "labs",
+  "imaging",
+  "ecg",
   "documents",
   "cycle",
 ] as const;
@@ -338,6 +354,8 @@ export const TIMELINE_ITEM_KINDS = [
   "treatmentSeries",
   "labDay",
   "seizureDay",
+  "imagingExam",
+  "ecgDay",
   "document",
   "cycle",
   "pregnancy",

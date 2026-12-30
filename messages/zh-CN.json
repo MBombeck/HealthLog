@@ -14531,7 +14531,13 @@
         "empty": "暂无",
         "seizuresOne": "{count}天有癫痫发作",
         "seizuresFew": "{count}天有癫痫发作",
-        "seizuresOther": "{count}天有癫痫发作"
+        "seizuresOther": "{count}天有癫痫发作",
+        "imagingOne": "{count}项检查",
+        "imagingFew": "{count}项检查",
+        "imagingOther": "{count}项检查",
+        "ecgOne": "{count}条记录",
+        "ecgFew": "{count}条记录",
+        "ecgOther": "{count}条记录"
       },
       "gap": {
         "valuesEmpty": "连接来源",
@@ -14650,7 +14656,10 @@
       "seizuresFew": "{count}次发作",
       "seizuresOther": "{count}次发作",
       "pregnancy": "妊娠",
-      "postpartum": "产后"
+      "postpartum": "产后",
+      "ecgRecordingsOne": "{count}条记录",
+      "ecgRecordingsFew": "{count}条记录",
+      "ecgRecordingsOther": "{count}条记录"
     },
     "labs": {
       "menuTitle": "化验结果",

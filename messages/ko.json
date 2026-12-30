@@ -14531,7 +14531,13 @@
         "empty": "아직 없음",
         "seizuresOne": "발작이 있었던 날 {count}일",
         "seizuresFew": "발작이 있었던 날 {count}일",
-        "seizuresOther": "발작이 있었던 날 {count}일"
+        "seizuresOther": "발작이 있었던 날 {count}일",
+        "imagingOne": "검사 {count}건",
+        "imagingFew": "검사 {count}건",
+        "imagingOther": "검사 {count}건",
+        "ecgOne": "기록 {count}개",
+        "ecgFew": "기록 {count}개",
+        "ecgOther": "기록 {count}개"
       },
       "gap": {
         "valuesEmpty": "소스 연결",
@@ -14650,7 +14656,10 @@
       "seizuresFew": "발작 {count}회",
       "seizuresOther": "발작 {count}회",
       "pregnancy": "임신",
-      "postpartum": "출산 후"
+      "postpartum": "출산 후",
+      "ecgRecordingsOne": "기록 {count}개",
+      "ecgRecordingsFew": "기록 {count}개",
+      "ecgRecordingsOther": "기록 {count}개"
     },
     "labs": {
       "menuTitle": "검사 결과",

@@ -18,7 +18,10 @@ import { prisma } from "@/lib/db";
 import { heldMeasurementTypes } from "@/lib/http/newer-names";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled, resolveModuleMap } from "@/lib/modules/gate";
-import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
+import {
+  actingDomainVisibility,
+  actingManagesRecord,
+} from "@/lib/sharing/acting-domains";
 import { loadTimeline, parseSeriesKeys } from "@/lib/timeline/load-timeline";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 
@@ -52,9 +55,10 @@ export const GET = apiHandler(async (request: Request) => {
     });
   }
 
-  const [modules, domainVisible, tz] = await Promise.all([
+  const [modules, domainVisible, manages, tz] = await Promise.all([
     resolveModuleMap(user.id),
     actingDomainVisibility(prisma, grantId),
+    actingManagesRecord(prisma, grantId),
     resolveUserTimezone(user.id),
   ]);
   const timeline = await loadTimeline({
@@ -62,7 +66,7 @@ export const GET = apiHandler(async (request: Request) => {
     query: parsed.data,
     seriesKeys,
     heldTypes: heldMeasurementTypes(auth, request),
-    access: { modules, domainVisible, owner: grantId === null },
+    access: { modules, domainVisible, owner: grantId === null, manages },
     tz,
   });
   annotate({

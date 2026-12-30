@@ -14531,7 +14531,13 @@
         "empty": "Пока ничего",
         "seizuresOne": "{count} день с приступами",
         "seizuresFew": "{count} дня с приступами",
-        "seizuresOther": "{count} дней с приступами"
+        "seizuresOther": "{count} дней с приступами",
+        "imagingOne": "{count} исследование",
+        "imagingFew": "{count} исследования",
+        "imagingOther": "{count} исследований",
+        "ecgOne": "{count} запись",
+        "ecgFew": "{count} записи",
+        "ecgOther": "{count} записей"
       },
       "gap": {
         "valuesEmpty": "Подключите источники",
@@ -14650,7 +14656,10 @@
       "seizuresFew": "{count} приступа",
       "seizuresOther": "{count} приступов",
       "pregnancy": "Беременность",
-      "postpartum": "После родов"
+      "postpartum": "После родов",
+      "ecgRecordingsOne": "{count} запись",
+      "ecgRecordingsFew": "{count} записи",
+      "ecgRecordingsOther": "{count} записей"
     },
     "labs": {
       "menuTitle": "Результаты анализов",

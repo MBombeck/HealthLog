@@ -293,6 +293,13 @@ function seed() {
       conclusionEncrypted: null,
     },
   ];
+  rows.ecgRecording = [
+    {
+      recordedAt: new Date("2026-02-04T07:00:00.000Z"),
+      rhythmClassification: "NOT_DETECTED",
+      averageHeartRate: 64,
+    },
+  ];
   rows.symptomEvent = [
     {
       definitionId: "headache",
@@ -657,6 +664,7 @@ describe("zero read for unchosen leaves", () => {
     ["IMAGING_EXAMS", "imagingExam"],
     ["SEIZURES", "seizureEvent"],
     ["SYMPTOMS", "symptomEvent"],
+    ["ECG_RECORDINGS", "ecgRecording"],
     ["MEDICATION_SIDE_EFFECTS", "medicationSideEffect"],
     ["ANAMNESIS", "userHealthProfile"],
     ["EMERGENCY", "userHealthProfile"],

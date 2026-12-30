@@ -598,6 +598,8 @@ describe("sharing", () => {
     expect(day.events.map((e) => e.kind).sort()).toEqual(["intake", "mood"]);
     expect(day.sections).toEqual({
       environment: { available: false, reason: "not_shared" },
+      // The recordings ask for a grant that manages the whole record.
+      ecg: { available: false, reason: "not_shared" },
     });
   });
 
