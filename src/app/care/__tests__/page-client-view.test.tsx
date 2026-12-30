@@ -46,7 +46,7 @@ vi.mock("next/dynamic", () => ({
 vi.mock("@/components/measurement-reminders/vorsorge-section", () => ({
   VorsorgeSection: () => <div data-section="vorsorge" />,
 }));
-vi.mock("@/components/care/care-customize-sheet", () => ({
+vi.mock("@/components/care/care-sheets.lazy", () => ({
   CareCustomizeSheet: () => null,
 }));
 vi.mock("@/components/encounters/visits-section", () => ({

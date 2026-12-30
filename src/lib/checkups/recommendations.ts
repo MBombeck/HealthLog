@@ -37,6 +37,7 @@ export interface AntigenDoses {
 
 /** The live reminders that can stand for a recommendation. */
 export interface RecommendationReminder {
+  label: string;
   recommendationId: string | null;
   vaccinationAntigen: string | null;
   intervalDays: number | null;
@@ -51,6 +52,8 @@ export interface RecommendationInput {
   reminders: readonly RecommendationReminder[];
   /** Ids the person put away. */
   hidden: readonly string[];
+  /** The name each one goes by in the account's language. */
+  nameOf: (id: RecommendationId) => string;
   /** Null when the vaccination log is off or not open to the caller. */
   doses: ReadonlyMap<AntigenSlug, AntigenDoses> | null;
 }
@@ -124,21 +127,27 @@ function dosesHold(
   });
 }
 
+const sameName = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
 /**
- * Whether a live reminder already stands for the rule. A one-time reminder
+ * Whether a live reminder already stands for the rule: made from it, or typed
+ * by hand under exactly its name. A one-time reminder
  * that is done stands for a one-time rule only: the check-up once before 35
  * does not cover the one every three years after it. For a vaccine of several
  * doses it stands until the log shows a series begun and not finished.
  */
 function hasReminder(
   rule: RecommendationRule,
-  { reminders, doses }: RecommendationInput,
+  { reminders, doses, nameOf }: RecommendationInput,
 ): boolean {
   const seriesOpen =
     rule.antigens?.some((antigen) => doses?.has(antigen)) ?? false;
+  const name = nameOf(rule.id);
   return reminders.some((reminder) => {
     const stands =
       reminder.recommendationId === rule.id ||
+      sameName(reminder.label, name) ||
       (rule.antigens as readonly string[] | null)?.includes(
         reminder.vaccinationAntigen ?? "",
       );

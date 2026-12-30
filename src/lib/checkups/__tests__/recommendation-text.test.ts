@@ -23,6 +23,7 @@ function listed(
     choice,
     reminders: [],
     hidden: [],
+    nameOf: (id) => id,
     doses: new Map(),
     screening: {
       ageYears,

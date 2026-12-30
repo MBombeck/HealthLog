@@ -69,6 +69,7 @@ export function ReminderFormSheet({
           </Button>
           <Button
             type="button"
+            data-slot="reminder-save"
             onClick={onSubmit}
             disabled={!form.label.trim() || blankRule || saving}
           >

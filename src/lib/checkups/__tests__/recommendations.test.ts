@@ -28,11 +28,12 @@ type Over = Partial<Omit<RecommendationInput, "screening">> &
   Partial<RecommendationInput["screening"]>;
 
 function resolve(over: Over = {}) {
-  const { choice, reminders, hidden, doses, ...screening } = over;
+  const { choice, reminders, hidden, doses, nameOf, ...screening } = over;
   return resolveCheckupRecommendations({
     choice: choice ?? null,
     reminders: reminders ?? [],
     hidden: hidden ?? [],
+    nameOf: nameOf ?? ((id) => `name of ${id}`),
     doses: doses === undefined ? new Map() : doses,
     screening: {
       ageYears: 40,
@@ -54,6 +55,7 @@ function reminder(
   over: Partial<RecommendationReminder>,
 ): RecommendationReminder {
   return {
+    label: "Something else",
     recommendationId: null,
     vaccinationAntigen: null,
     intervalDays: null,
@@ -320,6 +322,16 @@ describe("a reminder made from one", () => {
     expect(ids({ ageYears: 35, reminders: done })).toContain("check_up");
     const open = [reminder({ recommendationId: "check_up" })];
     expect(ids({ ageYears: 35, reminders: open })).not.toContain("check_up");
+  });
+
+  it("counts one typed by hand under exactly its name", () => {
+    const typed = (label: string) =>
+      ids({
+        reminders: [reminder({ label, intervalDays: 365 })],
+        nameOf: (id) => (id === "dental" ? "Zahnvorsorge" : id),
+      });
+    expect(typed(" zahnvorsorge ")).not.toContain("dental");
+    expect(typed("Zahnvorsorge beim Hausarzt")).toContain("dental");
   });
 
   it("counts a planned booster of the same antigen", () => {

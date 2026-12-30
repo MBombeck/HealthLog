@@ -10,7 +10,7 @@ import { useMounted } from "@/hooks/use-mounted";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
 import { PageAuthGate } from "@/components/ui/page-auth-gate";
-import { CareCustomizeSheet } from "@/components/care/care-customize-sheet";
+import { CareCustomizeSheet } from "@/components/care/care-sheets.lazy";
 import { CarePageHeader } from "@/components/care/care-page-header";
 import { PageAddProvider } from "@/components/layout/page-add";
 import { PageFoot } from "@/components/layout/page-foot";

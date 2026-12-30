@@ -71,8 +71,16 @@ describe("the web-vitals library", () => {
         <WebVitalsReporter />
       </>,
     );
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    expect(await commands.findFile("web-vitals-beacon.tsx")).toBeGreaterThan(0);
+    // The refusal is counted in the runner's process, which can be busy for
+    // longer than any fixed wait; lifting it before then would count nothing.
+    await expect
+      .poll(() => commands.lostFile("web-vitals-beacon.tsx"), {
+        timeout: 15_000,
+      })
+      .toBeGreaterThan(0);
+    // Time for the failed import to reach the page.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await commands.findFile("web-vitals-beacon.tsx");
     await expect.element(page.getByText("The page")).toBeVisible();
   });
 });

@@ -144,6 +144,12 @@ describe("a reminder made from a recommendation", () => {
     expect(await listed()).toContain("skin_cancer");
   });
 
+  it("stands also when typed by hand under the same name", async () => {
+    await plan({ label: "zahnvorsorge", intervalDays: 365 });
+    expect(await listed()).not.toContain("dental");
+    expect(await listed()).toContain("skin_cancer");
+  });
+
   it("refuses an id that is not in the table", async () => {
     const res = await createReminder(
       request("POST", {

@@ -8,12 +8,15 @@
  *
  * Server-only.
  */
+import { recommendationName } from "@/lib/checkups/recommendation-text";
 import {
   resolveCheckupRecommendations,
   type AntigenDoses,
   type CheckupRecommendations,
 } from "@/lib/checkups/recommendations";
 import { prisma } from "@/lib/db";
+import { coerceLocale } from "@/lib/i18n/config";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { toLifeFactRevisionDto } from "@/lib/profile/health-facts";
 import { computePackYears } from "@/lib/profile/life-derived";
@@ -96,12 +99,11 @@ export async function readCheckupRecommendations(
       where: {
         userId,
         deletedAt: null,
-        OR: [
-          { recommendationId: { not: null } },
-          { vaccinationAntigen: { not: null } },
-        ],
+        // A booked visit is no check-up reminder, whatever it is called.
+        origin: { not: "ENCOUNTER" },
       },
       select: {
+        label: true,
         recommendationId: true,
         vaccinationAntigen: true,
         intervalDays: true,
@@ -118,12 +120,14 @@ export async function readCheckupRecommendations(
     null;
   const smokingStatus = answer<string>("SMOKING_STATUS");
   const detail = answer<TobaccoDetailValue>("TOBACCO_DETAIL");
+  const { t } = getServerTranslator(coerceLocale(user?.locale));
   const prefs = storedModuleListLayout(user?.moduleListLayoutJson).vorsorge;
 
   return resolveCheckupRecommendations({
     choice: prefs?.recommendationCountry ?? null,
     hidden: prefs?.hiddenRecommendations ?? [],
     reminders,
+    nameOf: (id) => recommendationName({ id }, t),
     doses,
     screening: {
       ageYears: ageInYears(

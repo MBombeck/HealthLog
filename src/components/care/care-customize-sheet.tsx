@@ -17,10 +17,12 @@ import {
   useRecommendationChoices,
 } from "@/hooks/use-checkup-recommendations";
 import { recommendationName } from "@/lib/checkups/recommendation-text";
-import { RECOMMENDATION_COUNTRIES } from "@/lib/checkups/recommendation-rules";
 import { useTranslations } from "@/lib/i18n/context";
 import { useModuleListPrefs } from "@/lib/module-list-prefs";
-import type { RecommendationCountryChoice } from "@/lib/settings/module-list-layout";
+import {
+  RECOMMENDATION_COUNTRY_CHOICES,
+  type RecommendationCountryChoice,
+} from "@/lib/settings/module-list-layout";
 
 type Level = "order" | "hidden" | null;
 
@@ -137,12 +139,13 @@ export function CareCustomizeSheet({
                   void setCountry(e.target.value as RecommendationCountryChoice)
                 }
               >
-                {RECOMMENDATION_COUNTRIES.map((country) => (
-                  <option key={country} value={country}>
-                    {countries.of(country)}
+                {RECOMMENDATION_COUNTRY_CHOICES.map((choice) => (
+                  <option key={choice} value={choice}>
+                    {choice === "off"
+                      ? t("checkups.recommendations.off")
+                      : countries.of(choice)}
                   </option>
                 ))}
-                <option value="off">{t("checkups.recommendations.off")}</option>
               </RowValueSelect>
             }
           />
