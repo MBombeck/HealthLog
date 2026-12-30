@@ -53,14 +53,14 @@ The [live demo](https://demo.healthlog.dev) is a working install with sample dat
 
 ## What it does
 
-| Area     | What is there                                                                                                                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Track    | Weight, blood pressure, pulse, glucose, sleep with a night timeline, workouts, meals, mood, symptoms, cycle, and medications with reminders on every device.                                |
-| Record   | Labs, vaccinations, allergies, conditions, visits, imaging and an encrypted document vault.                                                                                                 |
-| Sync     | Withings, WHOOP, Oura, Polar, Strava, Garmin, Google Health and Nightscout; Apple Health through the iOS app, Health Connect through the Android app or Android sync app; and file imports. |
-| Share    | A doctor-report PDF, an emergency card, time-limited links for a clinician, a calendar feed, a read-only FHIR R4 API and an MCP server.                                                     |
-| Insights | Scores, trends and correlations computed on your server. A daily briefing and a coach are optional, with your own key, a ChatGPT subscription or a local model.                             |
-| Host     | Two containers, the app and Postgres 18, for `amd64` and `arm64`. No telemetry, no HealthLog cloud, no subscription.                                                                        |
+| Area     | What is there                                                                                                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Track    | Weight, blood pressure, pulse, glucose, sleep with a night timeline, workouts, meals, mood, symptoms, cycle, and medications with reminders on every device.                                               |
+| Record   | Labs, vaccinations, allergies, conditions, visits, imaging and an encrypted document vault.                                                                                                                |
+| Sync     | Withings, WHOOP, Oura, Polar, Strava, Garmin, Google Health, Nightscout and SparkyFitness; Apple Health through the iOS app, Health Connect through the Android app or Android sync app; and file imports. |
+| Share    | A doctor-report PDF, an emergency card, time-limited links for a clinician, a calendar feed, a read-only FHIR R4 API and an MCP server.                                                                    |
+| Insights | Scores, trends and correlations computed on your server. A daily briefing and a coach are optional, with your own key, a ChatGPT subscription or a local model.                                            |
+| Host     | Two containers, the app and Postgres 18, for `amd64` and `arm64`. No telemetry, no HealthLog cloud, no subscription.                                                                                       |
 
 A household shares one install: invites for people with their own login, and managed profiles for someone without one, such as a child or a parent.
 

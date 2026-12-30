@@ -2902,7 +2902,7 @@
     },
     "phaseGreenHint": "Pierwsze przypomnienie, tyle przed końcem okna.",
     "phaseYellowHint": "Kolejne przypomnienie, tyle przed końcem okna.",
-    "phaseOrangeHint": "Przypomnienie, że dawka jest po terminie, tyle po końcu okna.",
+    "phaseOrangeHint": "Przypomnienie, że dawka jest po terminie, najwcześniej tyle po końcu okna.",
     "phaseRedHint": "Przypomnienie o nieprzyjętej dawce, najwcześniej tyle po końcu okna.",
     "filter": {
       "searchPlaceholder": "Szukaj leku",
@@ -3927,7 +3927,7 @@
         "stairDescentSpeedBody": "Jak szybko schodzisz po schodach.",
         "breathingDisturbancesBody": "Szacunek, jak często oddech przerywał się podczas snu.",
         "stepsBody": "Liczba kroków to łączna liczba kroków, które robisz każdego dnia.",
-        "readinessBody": "Gotowość to pojedynczy dzienny odczyt tego, jak przygotowane jest Twoje ciało, by zmierzyć się z dniem. Łączy tętno spoczynkowe, zmienność rytmu serca i sen. To przybliżenie z urządzenia względem Twojej własnej bazy, nie pomiar kliniczny: wyższy wynik oznacza wypoczęcie, niższy to delikatna wskazówka, by zwolnić tempo.",
+        "readinessBody": "Gotowość to pojedynczy dzienny odczyt tego, jak przygotowane jest Twoje ciało, by zmierzyć się z dniem. Łączy tętno spoczynkowe, zmienność rytmu serca, sen i inne sygnały. To przybliżenie z urządzenia względem Twojej własnej bazy, nie pomiar kliniczny: wyższy wynik oznacza wypoczęcie, niższy to delikatna wskazówka, by zwolnić tempo.",
         "sleepScoreBody": "Twój wynik snu streszcza całą noc w jednej liczbie: długość, efektywność, regularność pór oraz proporcje snu lekkiego, głębokiego i REM. Obserwuj wzorzec w ujęciu tygodni, zamiast gonić za idealnym wynikiem jednej nocy.",
         "recoveryBody": "Regeneracja odzwierciedla, jak dobrze Twoje ciało się odbudowało. Opiera się na nocnych sygnałach, takich jak zmienność rytmu serca i tętno spoczynkowe. Wysoki wynik to zielone światło, by przyspieszyć; niższy sugeruje, że organizm wciąż się regeneruje.",
         "strainBody": "Obciążenie ujmuje, ile wysiłku sercowo-naczyniowego i fizycznego nałożyłeś na swoje ciało, od treningów po aktywny dzień na nogach. Gdy zbierze się wystarczająco danych, jest oceniane względem Twojego własnego typowego wysiłku, a nie cudzej miary.",
@@ -4878,15 +4878,15 @@
           "method": "Sygnał pojawiający się, gdy co najmniej dwa Twoje parametry życiowe wykraczają tego samego dnia poza swój osobisty typowy zakres. Każde pasmo to odporna mediana ± k·MAD Twojej historii, więc dostosowuje się do Ciebie, a nie do progu populacyjnego."
         },
         "RECOVERY_SCORE": {
-          "method": "Nocny wskaźnik regeneracji 0–100 łączący Twoje HRV, tętno spoczynkowe i sen względem Twojej linii bazowej. Wyższy oznacza lepszą regenerację. Liczony raz na noc i tu tylko odczytywany, nigdy nieprzeliczany na bieżąco.",
-          "description": "Nocny wskaźnik regeneracji z Twojego HRV, tętna spoczynkowego i snu."
+          "method": "Ta sama mieszanka 0–100 co gotowość, względem Twojej linii bazowej. Wyższy wynik oznacza lepszą regenerację. Liczona raz na noc i tu tylko odczytywana.",
+          "description": "Nocny wskaźnik regeneracji z tych samych sygnałów co gotowość."
         },
         "STRESS_SCORE": {
-          "method": "Nocny wskaźnik stresu 0–100 na podstawie kształtu Twojego HRV w ciągu dnia względem linii bazowej. Wyższy oznacza większe obciążenie fizjologiczne.",
-          "description": "Nocny wskaźnik stresu na podstawie kształtu Twojego HRV w ciągu dnia."
+          "method": "Nocny wskaźnik stresu 0–100 na podstawie Twojego HRV w ciągu dnia względem linii bazowej. Wyższy oznacza większe obciążenie fizjologiczne.",
+          "description": "Nocny wskaźnik stresu na podstawie Twojego HRV w ciągu dnia."
         },
         "STRAIN_SCORE": {
-          "method": "Nocny wskaźnik obciążenia 0–100 na podstawie Twojego obciążenia aktywnością ważonego tętnem (model impulsu treningowego typu TRIMP). Wyższy oznacza cięższy dzień.",
+          "method": "Wartość obciążenia 0–100, obliczana co noc z tętna podczas treningów, a gdy go brak, z ich ocenionego wysiłku (model impulsu treningowego typu TRIMP). W dni bez obu liczy się energia aktywna. Wyższa oznacza cięższy dzień.",
           "anchorPersonal": "Zakotwiczony w Twoim własnym niedawnym obciążeniu z dni treningowych. Oceniany względem Twojego typowego wysiłku, więc naprawdę ciężki dzień dla Ciebie wypada wysoko.",
           "anchorPopulation": "Oceniany względem ogólnego punktu odniesienia, gdy dopiero budujesz historię treningów; gdy zbierzesz jej wystarczająco, przełącza się na Twój własny typowy wysiłek.",
           "description": "Nocny wskaźnik obciążenia aktywnością z Twojego wysiłku ważonego tętnem, względem Twojego typowego wysiłku.",
@@ -7128,7 +7128,7 @@
     "deleteAccountCta": "Usuń konto",
     "deleteAccountConfirmTitle": "Trwale usunąć konto?",
     "deleteAccountConfirmTitleGrace": "Usunąć konto?",
-    "deleteAccountConfirmDescription": "Twoje konto, wszystkie dane zdrowotne, klucze dostępu, sesje i wpisy audytu zostaną trwale usunięte. Zostaniesz wylogowany natychmiast po tym. Kopie w kopiach zapasowych tego serwera wygasają po upływie okresu przechowywania.",
+    "deleteAccountConfirmDescription": "Twoje konto, wszystkie dane zdrowotne, klucze dostępu, sesje i wpisy audytu zostaną trwale usunięte. Zostaniesz wylogowany natychmiast po tym. Kopie w kopiach zapasowych całej bazy danych wygasają po upływie okresu przechowywania.",
     "deleteAccountSuccess": "Konto usunięte, trwa wylogowywanie.",
     "deleteAccountFailed": "Nie udało się usunąć konta",
     "deleteAccountFinal": "Usuń trwale",
@@ -7502,7 +7502,7 @@
       },
       "workoutRoutes": {
         "title": "Trasy treningów",
-        "description": "Zapisuj ślad GPS nowych treningów z aplikacji na iPhone’a, z eksportu Apple Zdrowie, z plików aktywności i z Garmina.",
+        "description": "Zapisuj ślad GPS nowych treningów z aplikacji na iPhone’a, z Health Connect, z eksportu Apple Zdrowie, z plików aktywności i z Garmina.",
         "detail": "Trasa pokazuje, gdzie mieszkasz, pracujesz i trenujesz. Żadna funkcja AI nigdy nie odczytuje trasy."
       },
       "retention": {
@@ -7519,8 +7519,8 @@
         "title": "Usuń lub zresetuj",
         "description": "Usuń całe konto albo wyczyść dane zdrowotne, zachowując konto.",
         "openAdvanced": "Usuń lub zresetuj",
-        "immediateNotice": "Usunięcie natychmiast usuwa Twoje dane. Jeśli ten serwer przechowuje zaszyfrowane kopie zapasowe poza serwerem, kopie Twoich danych są usuwane z tego magazynu zaraz potem, a jeśli jest niedostępny, przy następnym nocnym przebiegu. Kopie w kopiach zapasowych tego serwera wygasają po upływie okresu przechowywania.",
-        "graceNotice": "Gdy usuwasz konto, zostaje ono od razu zablokowane i usunięte po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}, razem z każdą kopią, którą przechowuje ten serwer, także zaszyfrowanymi kopiami poza serwerem. Do tego czasu administrator tego serwera może cofnąć usunięcie. Usunięcie wszystkich danych działa tak samo: kopia dokumentacji jest przechowywana przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, więc administrator może ją przywrócić. Kopie w kopiach zapasowych tego serwera wygasają po upływie okresu przechowywania."
+        "immediateNotice": "Usunięcie natychmiast usuwa Twoje dane. Jeśli ten serwer przechowuje zaszyfrowane kopie zapasowe poza serwerem, kopie Twoich danych są usuwane z tego magazynu zaraz potem, a jeśli jest niedostępny, przy następnym nocnym przebiegu. Kopie w kopiach zapasowych całej bazy danych wygasają po upływie okresu przechowywania.",
+        "graceNotice": "Gdy usuwasz konto, zostaje ono od razu zablokowane i usunięte po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}, razem z kopiami zapasowymi tego konta, także zaszyfrowanymi poza serwerem. Do tego czasu administrator tego serwera może cofnąć usunięcie. Usunięcie wszystkich danych działa tak samo: kopia dokumentacji jest przechowywana przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, więc administrator może ją przywrócić. Kopie w kopiach zapasowych całej bazy danych wygasają po upływie okresu przechowywania."
       },
       "posture": {
         "title": "Ustawienia prywatności",
@@ -7901,7 +7901,7 @@
     "timezoneUseDevice": "Użyj strefy czasowej tego urządzenia ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Ta czynność usuwa wszystko z Twojej dokumentacji: pomiary, leki, wpisy nastroju, wyniki badań, wpisy cyklu, dokumenty, rozmowy z SI oraz wszystkie połączenia integracji, a wraz z nimi wszystko, co z nich wyliczono, i wszystko, co usunięto wcześniej. Linki udostępnione poradni natychmiast przestają działać. Konto zostaje, razem z danymi logowania i ustawieniami wyświetlania, takimi jak język, strefa czasowa i jednostki. Kopia Twojej dokumentacji jest przechowywana przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, więc do tego czasu administrator tego serwera może ją przywrócić. Potem usunięcie jest ostateczne.",
     "deleteAccountCardDetailGrace": "Od razu zablokowane, usunięte po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}.",
-    "deleteAccountConfirmDescriptionGrace": "Zostaniesz wylogowany, a Twoje konto od razu zablokowane. Po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}} zostanie trwale usunięte, razem ze wszystkimi danymi zdrowotnymi, kluczami dostępu, sesjami i wpisami audytu. Do tego czasu administrator tego serwera może cofnąć usunięcie. Kopie w kopiach zapasowych tego serwera wygasają po upływie okresu przechowywania.",
+    "deleteAccountConfirmDescriptionGrace": "Zostaniesz wylogowany, a Twoje konto od razu zablokowane. Po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}} zostanie trwale usunięte, razem ze wszystkimi danymi zdrowotnymi, kluczami dostępu, sesjami i wpisami audytu. Do tego czasu administrator tego serwera może cofnąć usunięcie. Kopie w kopiach zapasowych całej bazy danych wygasają po upływie okresu przechowywania.",
     "deleteAccountScheduled": "Twoje konto jest zablokowane i zostanie usunięte {date}. Trwa wylogowywanie.",
     "dangerZoneSuccessGrace": "Twoja dokumentacja zdrowotna została usunięta. Administrator tego serwera może ją przywrócić do {date}.",
     "dangerZoneRestoreLimits": "Kończy się też dostęp: to, co udostępniasz innym, to, co inni udostępniają Tobie, i każda rola opiekuna. Przywrócenie odtwarza dokumentację taką, jaka jest teraz. To, co dojdzie po usunięciu, zostaje zastąpione, a połączenia integracji, udostępnienia, role opiekunów i linki udostępniania nie wracają; trzeba je skonfigurować od nowa.",
@@ -13522,7 +13522,7 @@
       "accessReadCapability": "Może czytać wszystko, co ta karta udostępnia. Nie może niczego dodać ani zmienić.",
       "accessWriteLabel": "Może przeglądać i dodawać",
       "accessWriteCapability": "Może dodawać do kartoteki, ale nie może niczego edytować ani usuwać, nawet tego, co sama dodała.",
-      "accessWriteDetail": "Może dodawać pomiary, wyniki badań, nowy analit do śledzenia, wpis o chorobie, działanie niepożądane leku i nowy lek oraz oznaczyć dawkę jako przyjętą lub pominiętą. Nie może niczego edytować ani usuwać, nawet tego, co sama dodała, ani odłożyć żadnego z Twoich przypomnień. Tylko Ty możesz.",
+      "accessWriteDetail": "Może dodawać pomiary, wyniki badań, nowy analit do śledzenia, badanie obrazowe, wizytę u lekarza, gabinet, szczepienie, wpis o chorobie, objaw, napad, działanie niepożądane leku i nowy lek oraz oznaczyć dawkę jako przyjętą lub pominiętą. Nie może niczego edytować ani usuwać, nawet tego, co sama dodała, ani odłożyć żadnego z Twoich przypomnień. Tylko Ty możesz.",
       "accessManageLabel": "Może zarządzać",
       "accessManageCapability": "Może dodawać, zmieniać i usuwać wpisy, także te, które wprowadziłeś samodzielnie.",
       "accessManageDetail": "Może też czytać analizy wygenerowane na podstawie Twojej kartoteki. Nie może zmienić Twojego logowania, ustawień bezpieczeństwa, połączonych usług ani tego, kto jeszcze ma dostęp. Możesz to zakończyć w dowolnym momencie.",
@@ -16017,8 +16017,8 @@
         "recovery": "Zestaw odzyskiwania"
       },
       "claim": {
-        "body": "Serwer zapisuje kod konfiguracji w swoim logu przy każdym starcie albo jest to SETUP_TOKEN ustawiony w jego środowisku.",
-        "accepted": "Kod konfiguracji przyjęty. Teraz utworzysz konto administratora.",
+        "body": "Serwer zapisuje token konfiguracji w swoim logu przy każdym starcie albo jest to SETUP_TOKEN ustawiony w jego środowisku.",
+        "accepted": "Token konfiguracji przyjęty. Teraz utworzysz konto administratora.",
         "sso": "Kontynuuj z logowaniem jednokrotnym"
       },
       "account": {

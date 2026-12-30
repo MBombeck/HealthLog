@@ -118,7 +118,7 @@ export default function LoginPage() {
   const { data: registrationStatus } = useRegistrationStatus();
   const registrationEnabled = registrationStatus?.registrationEnabled;
   // 1.50 — a server with no account has nobody to sign in: its start is the
-  // owner setup on the registration page (the setup code, then the account).
+  // owner setup on the registration page (the setup token, then the account).
   const setupRequired = registrationStatus?.setupRequired === true;
   useEffect(() => {
     if (setupRequired) router.replace("/auth/register");

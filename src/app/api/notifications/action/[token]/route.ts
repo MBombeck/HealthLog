@@ -7,10 +7,9 @@
  * the token proves and how it is kept single-use is in
  * `src/lib/notifications/action-token.ts`; this route only applies it:
  *
- *  1. Rate-limit per client address BEFORE looking at the token, so the
- *     route is no oracle for guessing one (the anonymous-surface limiter
- *     collapses a broken proxy trust chain into one tight bucket).
- *  2. Verify the signature (constant-time) and the expiry.
+ *  1. Verify the signature (constant-time) and the expiry.
+ *  2. Rate-limit per account for a genuine token, per client address for an
+ *     invalid one.
  *  3. Re-check what may have changed since the reminder went out: the
  *     account still exists and its mood module is still on.
  *  4. Claim the reminder's nonce (`action-nonce.ts`), then write the mood

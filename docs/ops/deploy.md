@@ -42,10 +42,13 @@ canonical command sequence on a single-instance host:
 #    set it to the new one first.
 docker compose pull app
 
-# 2. Run the migrations with the new image before it takes traffic. The
+# 2. Run the migrations with the new image before it takes traffic. Stop
+#    the old container first (and a separate worker or web container), so
+#    it never runs against the new schema. The
 #    one-off container starts inside the stack, so it reaches the database
 #    as `db` and gets the same environment as the app. Its entrypoint
 #    applies the migrations and exits; a failed migration stops here.
+docker compose stop app
 docker compose run --rm app sh -c 'exit 0'
 
 # 3. Recreate the app container so it picks up the new image.

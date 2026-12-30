@@ -2902,7 +2902,7 @@
     },
     "phaseGreenHint": "Primer recordatorio, este tiempo antes de que termine la ventana.",
     "phaseYellowHint": "Otro recordatorio, este tiempo antes de que termine la ventana.",
-    "phaseOrangeHint": "Un recordatorio de que la dosis está atrasada, este tiempo después de que terminó la ventana.",
+    "phaseOrangeHint": "Un recordatorio de que la dosis está atrasada, como pronto este tiempo después de la ventana.",
     "phaseRedHint": "Un recordatorio de que la dosis se perdió, como pronto este tiempo después de la ventana.",
     "filter": {
       "searchPlaceholder": "Buscar medicamento",
@@ -3927,7 +3927,7 @@
         "stairDescentSpeedBody": "A qué velocidad bajas un tramo de escaleras.",
         "breathingDisturbancesBody": "Una estimación de cuántas veces se interrumpió tu respiración durante el sueño.",
         "stepsBody": "El número de pasos es el total de pasos que das cada día.",
-        "readinessBody": "La disposición es una lectura diaria de lo listo que está tu cuerpo para afrontar el día, combinando la frecuencia cardíaca en reposo, la variabilidad de la frecuencia cardíaca y el sueño. Es una aproximación del dispositivo respecto a tu propia base, no una medida clínica: una puntuación más alta indica recuperación, una más baja es un aviso suave para bajar el ritmo.",
+        "readinessBody": "La disposición es una lectura diaria de lo listo que está tu cuerpo para afrontar el día, combinando la frecuencia cardíaca en reposo, la variabilidad de la frecuencia cardíaca, el sueño y otras señales. Es una aproximación del dispositivo respecto a tu propia base, no una medida clínica: una puntuación más alta indica recuperación, una más baja es un aviso suave para bajar el ritmo.",
         "sleepScoreBody": "Tu puntuación de sueño resume toda una noche en un solo número: duración, eficiencia, regularidad y el equilibrio entre sueño ligero, profundo y REM. Fíjate en el patrón a lo largo de las semanas en lugar de perseguir una puntuación perfecta una sola noche.",
         "recoveryBody": "La recuperación refleja lo bien que tu cuerpo se ha repuesto, a partir de señales nocturnas como la variabilidad de la frecuencia cardíaca y la frecuencia en reposo. Una puntuación alta es luz verde para exigirte; una más baja sugiere que tu organismo aún se está reconstruyendo.",
         "strainBody": "El esfuerzo capta cuánta carga cardiovascular y física le has impuesto a tu cuerpo, desde los entrenamientos hasta un día activo de pie. Cuando ya hay suficiente historial, se valora frente a tu propio esfuerzo habitual, no frente a un estándar ajeno.",
@@ -4878,15 +4878,15 @@
           "method": "Un aviso que aparece cuando dos o más de tus constantes quedan fuera de su rango típico personal el mismo día. Cada banda es la mediana robusta ± k·MAD de tu propio historial, así que se adapta a ti y no a un umbral poblacional."
         },
         "RECOVERY_SCORE": {
-          "method": "Un indicador nocturno de recuperación de 0 a 100 que combina tu VFC, frecuencia cardíaca en reposo y sueño frente a tu línea base. Más alto significa mejor recuperado. Se calcula una vez por noche y aquí solo se lee, nunca se recalcula al vuelo.",
-          "description": "Un indicador nocturno de recuperación a partir de tu VFC, frecuencia en reposo y sueño."
+          "method": "La misma mezcla de 0 a 100 que la disposición, frente a tu línea base. Más alto significa mejor recuperado. Se calcula una vez por noche y aquí solo se lee.",
+          "description": "Un indicador nocturno de recuperación a partir de las mismas señales que la disposición."
         },
         "STRESS_SCORE": {
-          "method": "Un indicador nocturno de estrés de 0 a 100 a partir de la forma de tu VFC a lo largo del día frente a tu línea base. Más alto significa más carga fisiológica.",
-          "description": "Un indicador nocturno de estrés a partir de la forma de tu VFC durante el día."
+          "method": "Un indicador nocturno de estrés de 0 a 100 a partir de tu VFC a lo largo del día frente a tu línea base. Más alto significa más carga fisiológica.",
+          "description": "Un indicador nocturno de estrés a partir de tu VFC a lo largo del día."
         },
         "STRAIN_SCORE": {
-          "method": "Un indicador nocturno de esfuerzo de 0 a 100 a partir de tu carga de actividad ponderada por frecuencia cardíaca (un modelo de impulso de entrenamiento tipo TRIMP). Más alto significa un día más exigente.",
+          "method": "Un valor de esfuerzo de 0 a 100, calculado cada noche a partir de la frecuencia cardíaca de tus entrenamientos o, si falta, de su esfuerzo valorado (un modelo de impulso de entrenamiento tipo TRIMP). En los días sin ninguno de los dos cuenta la energía activa. Más alto significa un día más exigente.",
           "anchorPersonal": "Anclado a tu propia carga reciente de días de entrenamiento: se evalúa en relación con tu esfuerzo habitual, de modo que un día realmente duro para ti aparece alto.",
           "anchorPopulation": "Se evalúa frente a una referencia general mientras acumulas historial de entrenamiento; cuando tengas suficiente, pasa a tu propio esfuerzo habitual.",
           "description": "Un indicador nocturno de carga de actividad a partir de tu esfuerzo ponderado por frecuencia cardíaca, relativo a tu esfuerzo habitual.",
@@ -7128,7 +7128,7 @@
     "deleteAccountCta": "Eliminar cuenta",
     "deleteAccountConfirmTitle": "¿Eliminar la cuenta de forma permanente?",
     "deleteAccountConfirmTitleGrace": "¿Eliminar tu cuenta?",
-    "deleteAccountConfirmDescription": "Tu cuenta, todos los datos de salud, las claves de acceso, las sesiones y las entradas de auditoría se eliminarán de forma permanente. Se cerrará tu sesión inmediatamente después. Las copias en las copias de seguridad de este servidor caducan al terminar su periodo de conservación.",
+    "deleteAccountConfirmDescription": "Tu cuenta, todos los datos de salud, las claves de acceso, las sesiones y las entradas de auditoría se eliminarán de forma permanente. Se cerrará tu sesión inmediatamente después. Las copias en las copias de seguridad de toda la base de datos caducan al terminar su periodo de conservación.",
     "deleteAccountSuccess": "Cuenta eliminada. Cerrando tu sesión.",
     "deleteAccountFailed": "No se pudo eliminar la cuenta",
     "deleteAccountFinal": "Eliminar permanentemente",
@@ -7502,7 +7502,7 @@
       },
       "workoutRoutes": {
         "title": "Rutas de entrenamiento",
-        "description": "Guardar el recorrido GPS de los entrenamientos nuevos de la app de iPhone, de la exportación de Apple Salud, de los archivos de actividad y de Garmin.",
+        "description": "Guardar el recorrido GPS de los entrenamientos nuevos de la app de iPhone, de Health Connect, de la exportación de Apple Salud, de los archivos de actividad y de Garmin.",
         "detail": "Una ruta muestra dónde vives, trabajas y entrenas. Ninguna función de IA lee nunca una ruta."
       },
       "retention": {
@@ -7519,8 +7519,8 @@
         "title": "Eliminar o restablecer",
         "description": "Elimina tu cuenta por completo o borra tus registros de salud conservando la cuenta.",
         "openAdvanced": "Eliminar o restablecer",
-        "immediateNotice": "La eliminación borra tus datos de inmediato. Si este servidor guarda copias de seguridad cifradas externas, las copias de tus datos se borran de ese almacenamiento justo después, o en la siguiente ejecución nocturna si no está disponible. Las copias en las copias de seguridad de este servidor caducan al terminar su periodo de conservación.",
-        "graceNotice": "Cuando eliminas tu cuenta, se bloquea de inmediato y se borra al cabo de {days, plural, one {# día} other {# días}}, junto con todas las copias que este servidor guarda de ella, incluidas las copias cifradas fuera del servidor. Hasta entonces, un administrador de este servidor puede deshacer la eliminación. Eliminar todos los datos funciona igual: se guarda una copia del historial durante {days, plural, one {# día} other {# días}}, para que un administrador pueda restaurarla. Las copias en las copias de seguridad de este servidor caducan al terminar su periodo de conservación."
+        "immediateNotice": "La eliminación borra tus datos de inmediato. Si este servidor guarda copias de seguridad cifradas externas, las copias de tus datos se borran de ese almacenamiento justo después, o en la siguiente ejecución nocturna si no está disponible. Las copias en las copias de seguridad de toda la base de datos caducan al terminar su periodo de conservación.",
+        "graceNotice": "Cuando eliminas tu cuenta, se bloquea de inmediato y se borra al cabo de {days, plural, one {# día} other {# días}}, junto con las copias de seguridad de esta cuenta, incluidas las cifradas fuera del servidor. Hasta entonces, un administrador de este servidor puede deshacer la eliminación. Eliminar todos los datos funciona igual: se guarda una copia del historial durante {days, plural, one {# día} other {# días}}, para que un administrador pueda restaurarla. Las copias en las copias de seguridad de toda la base de datos caducan al terminar su periodo de conservación."
       },
       "posture": {
         "title": "Configuración de privacidad",
@@ -7901,7 +7901,7 @@
     "timezoneUseDevice": "Usar la zona horaria de este dispositivo ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Esto elimina todo lo que hay en tu historial: mediciones, medicamentos, entradas de ánimo, resultados de laboratorio, entradas de ciclo, documentos, conversaciones con la IA y todas las conexiones de integración, junto con todo lo derivado de ello y todo lo que eliminaste antes. Los enlaces para compartir que diste a una consulta dejan de funcionar de inmediato. Tu cuenta se mantiene, junto con las credenciales con las que inicias sesión y los ajustes de presentación como el idioma, la zona horaria y las unidades. Se guarda una copia de tu historial durante {days, plural, one {# día} other {# días}}, para que un administrador de este servidor pueda restaurarla hasta entonces. Después, la eliminación es definitiva.",
     "deleteAccountCardDetailGrace": "Se bloquea al instante y se borra tras {days, plural, one {# día} other {# días}}.",
-    "deleteAccountConfirmDescriptionGrace": "Se cierra tu sesión y tu cuenta se bloquea de inmediato. Al cabo de {days, plural, one {# día} other {# días}} se borra para siempre, con todos tus datos de salud, claves de acceso, sesiones y entradas de auditoría. Hasta entonces, un administrador de este servidor puede deshacer la eliminación. Las copias en las copias de seguridad de este servidor caducan al terminar su periodo de conservación.",
+    "deleteAccountConfirmDescriptionGrace": "Se cierra tu sesión y tu cuenta se bloquea de inmediato. Al cabo de {days, plural, one {# día} other {# días}} se borra para siempre, con todos tus datos de salud, claves de acceso, sesiones y entradas de auditoría. Hasta entonces, un administrador de este servidor puede deshacer la eliminación. Las copias en las copias de seguridad de toda la base de datos caducan al terminar su periodo de conservación.",
     "deleteAccountScheduled": "Tu cuenta está bloqueada y se borrará el {date}. Cerrando tu sesión.",
     "dangerZoneSuccessGrace": "Tu historial de salud se ha eliminado. Un administrador de este servidor puede restaurarlo hasta el {date}.",
     "dangerZoneRestoreLimits": "También termina el acceso: lo que compartes con otras personas, lo que ellas comparten contigo y cualquier papel de persona responsable. Una restauración devuelve el historial tal como está ahora. Lo que se añada después de la eliminación se sustituye, y las conexiones de integración, lo compartido, los papeles de persona responsable y los enlaces para compartir no vuelven; hay que configurarlos de nuevo.",
@@ -13522,7 +13522,7 @@
       "accessReadCapability": "Puede leer todo lo que este historial comparte. No puede añadir ni cambiar nada.",
       "accessWriteLabel": "Puede ver y añadir",
       "accessWriteCapability": "Puede añadir a la ficha, pero no puede editar ni borrar nada, ni siquiera lo que añadió.",
-      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, una entrada de enfermedad, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
+      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una visita médica, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
       "accessManageLabel": "Puede gestionar",
       "accessManageCapability": "Puede añadir, cambiar y eliminar entradas, incluidas las que has escrito tú.",
       "accessManageDetail": "También puede leer los análisis generados a partir de tu ficha. No puede cambiar tu inicio de sesión, tus ajustes de seguridad, tus servicios conectados ni quién más tiene acceso. Puedes terminarlo cuando quieras.",

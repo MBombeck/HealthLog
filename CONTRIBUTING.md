@@ -17,16 +17,7 @@ cd HealthLog
 cp .env.example .env
 ```
 
-Edit `.env` and configure at minimum:
-
-```
-POSTGRES_PASSWORD=<hex, 32 bytes>
-DATABASE_URL="postgresql://healthlog:${POSTGRES_PASSWORD}@db:5432/healthlog"
-ENCRYPTION_KEY=<64-char hex>
-API_TOKEN_HMAC_KEY=<64-char hex>
-```
-
-Generate the three secrets:
+Generate the three secrets it needs:
 
 ```bash
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> .env
@@ -36,7 +27,20 @@ echo "API_TOKEN_HMAC_KEY=$(openssl rand -hex 32)"   >> .env
 
 ### With Docker (database only)
 
+The compose file keeps Postgres inside Docker. To reach it from `pnpm dev`,
+publish its port on your machine in a `docker-compose.override.yml`:
+
+```yaml
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+```
+
+Then point `.env` at it and start:
+
 ```bash
+echo "DATABASE_URL=postgresql://healthlog:$(grep '^POSTGRES_PASSWORD=' .env | tail -1 | cut -d= -f2)@localhost:5432/healthlog" >> .env
 docker compose up -d db
 pnpm install
 pnpm db:generate
@@ -61,7 +65,7 @@ pnpm test            # Vitest
 pnpm build           # Next.js production build
 ```
 
-All five checks must pass before submitting a PR. The full one-liner that mirrors CI:
+All of these checks must pass before submitting a PR. The full one-liner that mirrors CI:
 
 ```bash
 pnpm typecheck && pnpm lint && pnpm test && pnpm format:check && pnpm build
@@ -70,11 +74,11 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm format:check && pnpm build
 ## Code Conventions
 
 - **TypeScript strict mode** -- avoid `any`. Where it's truly unavoidable (e.g. variadic Next.js handler signatures in `src/lib/api-handler.ts`), document the reason inline.
-- **English-default UI**: the default locale is English, and nine more languages are user-selectable. Code, comments, commit messages, and docs are English. All user-facing strings go through `t("key")`, with the key in every `messages/*.json`. The `i18n-locale-integrity.test.ts` suite blocks merges if keys drift between locales or duplicate at any nesting depth.
+- **English-default UI**: the default locale is English, and ten more languages are user-selectable. Code, comments, commit messages, and docs are English. All user-facing strings go through `t("key")`, with the key in every `messages/*.json`. The `i18n-locale-integrity.test.ts` suite blocks merges if keys drift between locales or duplicate at any nesting depth.
 - **API responses** follow the `{ data, error }` envelope via `apiSuccess()` / `apiError()` in `src/lib/api-response.ts`. Wrap every route handler in `apiHandler()` (`src/lib/api-handler.ts`) for error handling, structured Wide-Event logging, and `x-request-id` propagation.
 - **Zod v4** (`import { ... } from "zod/v4"`) for input validation in API routes and forms.
 - **shadcn/ui** components (new-york style) for UI primitives.
-- **Dracula theme** -- dark mode is the default; a `light`/`system` toggle is exposed in the topbar. Chart and accent colors use the `--dracula-*` CSS tokens so both themes stay coherent.
+- **Theme** -- the app follows the system's light or dark setting unless a person picks one. Colours come from the tokens in `src/app/globals.css`, so both themes stay coherent; [docs/contributing/ui-standards.md](docs/contributing/ui-standards.md) has the rules for every surface.
 
 Whoever commits a change has read it and stands behind it. Committed text names no real users or reporters and carries no live health figures; fixtures and examples use invented data. Nothing secret, and nothing secret-shaped, goes into code, fixtures or docs.
 
@@ -125,7 +129,7 @@ Signing your commits is welcome and not required; [docs/contributing/commit-sign
 
 ## Translations
 
-HealthLog ships with English (`en`) and German (`de`) maintained by the project, plus French (`fr`), Spanish (`es`), Italian (`it`), Polish (`pl`), Korean (`ko`), Dutch (`nl`), Brazilian Portuguese (`pt-BR`) and Russian (`ru`), which started as machine-translated first drafts and are reviewed by the community. The maintained locales are reviewed line by line; the community-reviewed ones show a small banner inviting users to improve them.
+HealthLog ships with English (`en`) and German (`de`) maintained by the project, plus French (`fr`), Spanish (`es`), Italian (`it`), Polish (`pl`), Korean (`ko`), Dutch (`nl`), Brazilian Portuguese (`pt-BR`), Russian (`ru`) and Simplified Chinese (`zh-CN`), which started as machine-translated first drafts and are reviewed by the community. The maintained locales are reviewed line by line; the community-reviewed ones show a small banner inviting users to improve them.
 
 ### Improving an existing locale
 

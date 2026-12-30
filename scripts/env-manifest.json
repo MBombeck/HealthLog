@@ -262,8 +262,13 @@
         },
         {
           "name": "APNS_KEY",
-          "purpose": "APNs auth key (.p8 contents). Use APNS_KEY for 12-factor env-block deploys; APNS_KEY_FILE is the filesystem alternative \u2014 at least one of the two must be set.",
-          "anyOf": ["APNS_KEY", "APNS_KEY_FILE"]
+          "purpose": "APNs auth key (.p8). APNS_KEY_B64 (the PEM, base64-encoded) is recommended; APNS_KEY takes the PEM itself, APNS_KEY_FILE a path to it. One of them must be set.",
+          "anyOf": [
+            "APNS_KEY_B64",
+            "APNS_KEY_B64_FILE",
+            "APNS_KEY",
+            "APNS_KEY_FILE"
+          ]
         }
       ]
     },

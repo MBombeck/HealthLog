@@ -49,6 +49,13 @@ not track show no notice.
 Whoever manages your record for you, such as a parent for a child, can set
 the minimum too.
 
+## Creams and ointments
+
+Choose **On the skin** as the route, and give the dose in applications if you
+do not weigh it. An application takes nothing from the supply: the tube counts
+as a pack, and HealthLog shows how many packs there are, not what is left in
+them. Mark a tube used up when it is empty.
+
 ## For apps and other clients
 
 `minimumStockDoses` on `POST /api/medications` and

@@ -384,3 +384,25 @@ describe("checkEnv — secrets from files", () => {
     );
   });
 });
+
+describe("the shipped manifest — APNs key sources", () => {
+  // The manifest once knew two of the four sources, so the recommended
+  // APNS_KEY_B64 was reported as a broken all-or-none group.
+  const manifest = JSON.parse(
+    readFileSync(join(__dirname, "..", "env-manifest.json"), "utf8"),
+  ) as Parameters<typeof checkEnv>[0];
+
+  it.each(["APNS_KEY_B64", "APNS_KEY_B64_FILE", "APNS_KEY", "APNS_KEY_FILE"])(
+    "accepts %s as the key",
+    (source) => {
+      const rows = checkEnv(manifest, {
+        APNS_KEY_ID: "id",
+        APNS_TEAM_ID: "team",
+        APNS_BUNDLE_ID: "bundle",
+        [source]: "x",
+      }).filter((r) => r.group.startsWith("APNs"));
+      expect(rows).toHaveLength(4);
+      expect(rows.every((r) => r.present)).toBe(true);
+    },
+  );
+});
