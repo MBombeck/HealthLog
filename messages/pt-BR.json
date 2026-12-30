@@ -6214,7 +6214,7 @@
                 "retry": "Falhou, tente de novo"
               }
             },
-            "fileHint": ".fit, .gz ou .zip, até 10 MB"
+            "fileHint": ".fit, .gz ou .zip, até 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {

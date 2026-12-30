@@ -6214,7 +6214,7 @@
                 "retry": "Ошибка, попробуйте снова"
               }
             },
-            "fileHint": ".fit, .gz или .zip, до 10 МБ"
+            "fileHint": ".fit, .gz или .zip, до 10 МБ"
           },
           "recordFile": {
             "gadgetbridge": {

@@ -6214,7 +6214,7 @@
                 "retry": "失败，请重试"
               }
             },
-            "fileHint": ".fit、.gz 或 .zip，最大 10 MB"
+            "fileHint": ".fit、.gz 或 .zip，最大 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -11721,9 +11721,9 @@
       "typicalGap": "典型恢复滞后：从感觉好转到数值回稳之间为 {days, plural, other {#天}}。",
       "typicalGapWithDriver": "典型恢复滞后为 {days, plural, other {#天}}；你往往在 {vital} 回稳之前就感觉好转了。",
       "typicalGapLearning": "再多几次已康复的发作记录，这里就会显示典型的恢复滞后。",
-      "none": "过去 12 个月没有发作。",
+      "none": "过去 12个月没有发作。",
       "analyze": "分析恢复滞后",
-      "count": "过去 12 个月共{count, plural, other {# 次发作}}。"
+      "count": "过去12个月共{count, plural, other {#次发作}}。"
     },
     "section": {
       "active": "活跃",

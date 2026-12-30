@@ -6214,7 +6214,7 @@
                 "retry": "Échec, réessayez"
               }
             },
-            "fileHint": ".fit, .gz ou .zip, 10 Mo maximum"
+            "fileHint": ".fit, .gz ou .zip, 10 Mo maximum"
           },
           "recordFile": {
             "gadgetbridge": {

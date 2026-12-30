@@ -6214,7 +6214,7 @@
                 "retry": "Błąd, spróbuj ponownie"
               }
             },
-            "fileHint": ".fit, .gz lub .zip, do 10 MB"
+            "fileHint": ".fit, .gz lub .zip, do 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -8136,7 +8136,7 @@
         "dawarich": "Miejsca i trasy jako kontekst",
         "sparkyfitness": "Posiłki, składniki odżywcze i woda",
         "healthConnectFolder": "Eksport z WebDAV lub Nextcloud",
-        "documentSources": "Paperless-ngx, Papra, Drive, folder",
+        "documentSources": "Paperless-ngx, Papra, Drive, katalog",
         "telegram": "Czat Telegram przez twojego bota",
         "ntfy": "Temat ntfy",
         "webPush": "Ta przeglądarka",
