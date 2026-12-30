@@ -6250,7 +6250,6 @@
         },
         "operatorDisabled": "서버 전체에서 꺼짐",
         "backToHub": "모듈로 돌아가기",
-        "openModuleSettings": "모듈 설정",
         "pages": {
           "medications": {
             "title": "약"
@@ -8144,7 +8143,6 @@
     "workerRunning": "실행 중",
     "workerStopped": "중지됨",
     "lastReminderCheck": "마지막 알림 점검",
-    "appSettingsDescription": "회원가입, 언어, 새 계정 시간대의 전역 기본값이에요.",
     "registrationEnabled": "회원가입 허용",
     "registrationEnabledDescription": "끄면 새 사용자가 가입할 수 없어요.",
     "registrationOpenHint": "회원가입이 열려 있어요. 이 인스턴스에 접근할 수 있는 누구나 계정을 만들 수 있어요. 필요한 사람이 다 가입했으면 여기서 닫으세요.",
@@ -8297,7 +8295,6 @@
     "passwordReset": "비밀번호를 재설정했어요",
     "reset": "재설정",
     "loadingUsers": "사용자 불러오는 중…",
-    "apiTokensDescription": "모든 계정의 활성·취소된 API 토큰이에요.",
     "tokenUser": "사용자",
     "tokensEmptyTitle": "아직 API 토큰이 없어요",
     "loginOverviewFilterLabel": "이벤트 필터",

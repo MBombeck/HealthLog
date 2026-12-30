@@ -6250,7 +6250,6 @@
         },
         "operatorDisabled": "Désactivé sur tout le serveur",
         "backToHub": "Retour à Modules",
-        "openModuleSettings": "Réglages du module",
         "pages": {
           "medications": {
             "title": "Médicaments"
@@ -8167,7 +8166,6 @@
     "workerRunning": "En cours",
     "workerStopped": "Arrêté",
     "lastReminderCheck": "Dernière vérification des rappels",
-    "appSettingsDescription": "Valeurs globales par défaut pour l’inscription, la langue et le fuseau horaire des nouveaux comptes.",
     "registrationEnabled": "Autoriser l'inscription",
     "registrationEnabledDescription": "Lorsque cette option est désactivée, les nouveaux utilisateurs ne peuvent pas s'inscrire.",
     "registrationOpenHint": "L'inscription est ouverte : toute personne pouvant accéder à cette instance peut créer un compte. Fermez-la ici une fois que tout le monde a un compte.",
@@ -8320,7 +8318,6 @@
     "passwordReset": "Le mot de passe a été réinitialisé",
     "reset": "Réinitialiser",
     "loadingUsers": "Chargement des utilisateurs…",
-    "apiTokensDescription": "Tous les jetons d’API actifs et révoqués de l’ensemble des comptes.",
     "tokenUser": "Utilisateur",
     "tokensEmptyTitle": "Aucun jeton d'API pour l'instant",
     "loginOverviewFilterLabel": "Filtrer les événements",

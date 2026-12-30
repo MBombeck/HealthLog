@@ -270,27 +270,11 @@ function ManagedProfileEditFields({
           </NativeSelect>
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor={`managed-profile-edit-gender-${profile.id}`} optional>
-            {t("recordSharing.managed.genderLabel")}
-          </Label>
-          <NativeSelect
-            id={`managed-profile-edit-gender-${profile.id}`}
-            data-slot="managed-profile-edit-gender"
-            className="w-full"
-            value={gender ?? ""}
-            onChange={(e) => setGender(genderFromSelect(e.target.value))}
-          >
-            {MANAGED_PROFILE_GENDER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {t(option.labelKey)}
-              </option>
-            ))}
-          </NativeSelect>
-          <p className="text-muted-foreground text-xs">
-            {t("recordSharing.managed.genderHint")}
-          </p>
-        </div>
+        <GenderField
+          id={`managed-profile-edit-gender-${profile.id}`}
+          value={gender}
+          onChange={setGender}
+        />
 
         <div className="space-y-1.5">
           <TimezonePicker
@@ -340,6 +324,41 @@ function ManagedProfileEditFields({
         </SheetActions>
       </form>
     </>
+  );
+}
+
+function GenderField({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: ManagedProfileGender;
+  onChange: (value: ManagedProfileGender) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} optional>
+        {t("recordSharing.managed.genderLabel")}
+      </Label>
+      <NativeSelect
+        id={id}
+        data-slot="managed-profile-edit-gender"
+        className="w-full"
+        value={value ?? ""}
+        onChange={(e) => onChange(genderFromSelect(e.target.value))}
+      >
+        {MANAGED_PROFILE_GENDER_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {t(option.labelKey)}
+          </option>
+        ))}
+      </NativeSelect>
+      <p className="text-muted-foreground text-xs">
+        {t("recordSharing.managed.genderHint")}
+      </p>
+    </div>
   );
 }
 

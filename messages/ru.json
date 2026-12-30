@@ -6250,7 +6250,6 @@
         },
         "operatorDisabled": "Выключено на всём сервере",
         "backToHub": "Назад к модулям",
-        "openModuleSettings": "Настройки модуля",
         "pages": {
           "medications": {
             "title": "Лекарства"
@@ -8167,7 +8166,6 @@
     "workerRunning": "Работает",
     "workerStopped": "Остановлен",
     "lastReminderCheck": "Последняя проверка напоминаний",
-    "appSettingsDescription": "Глобальные значения по умолчанию для регистрации, языка и часового пояса новых аккаунтов.",
     "registrationEnabled": "Разрешить регистрацию",
     "registrationEnabledDescription": "Если выключено, новые пользователи не могут зарегистрироваться.",
     "registrationOpenHint": "Регистрация открыта: любой, кто может достучаться до этого экземпляра, может создать аккаунт. Закройте её здесь, когда у всех, кому нужен аккаунт, он появится.",
@@ -8320,7 +8318,6 @@
     "passwordReset": "Пароль сброшен",
     "reset": "Сбросить",
     "loadingUsers": "Загрузка пользователей…",
-    "apiTokensDescription": "Все активные и отозванные токены API по всем аккаунтам.",
     "tokenUser": "Пользователь",
     "tokensEmptyTitle": "Токенов API пока нет",
     "loginOverviewFilterLabel": "Фильтр событий",

@@ -6250,7 +6250,6 @@
         },
         "operatorDisabled": "Serverweit deaktiviert",
         "backToHub": "Zurück zu den Modulen",
-        "openModuleSettings": "Moduleinstellungen",
         "pages": {
           "medications": {
             "title": "Medikamente"
@@ -8167,7 +8166,6 @@
     "workerRunning": "Aktiv",
     "workerStopped": "Gestoppt",
     "lastReminderCheck": "Letzter Reminder-Check",
-    "appSettingsDescription": "Globale Standardwerte für Registrierung, Sprache und Zeitzone neuer Konten.",
     "registrationEnabled": "Registrierung erlauben",
     "registrationEnabledDescription": "Wenn deaktiviert, können sich keine neuen Nutzer registrieren.",
     "registrationOpenHint": "Die Registrierung ist offen: Jeder, der diese Instanz erreichen kann, kann ein Konto anlegen. Schließe sie hier, sobald alle ein Konto haben.",
@@ -8320,7 +8318,6 @@
     "passwordReset": "Passwort wurde zurückgesetzt",
     "reset": "Zurücksetzen",
     "loadingUsers": "Nutzer werden geladen…",
-    "apiTokensDescription": "Alle aktiven und widerrufenen API-Tokens über alle Konten hinweg.",
     "tokenUser": "Nutzer",
     "tokensEmptyTitle": "Noch keine API-Tokens",
     "loginOverviewFilterLabel": "Ereignisse filtern",

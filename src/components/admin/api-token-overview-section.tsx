@@ -107,7 +107,7 @@ export function ApiTokenOverviewSection() {
       ) : (
         <AccessTable
           rows={rows}
-          caption={t("admin.apiTokens")}
+          caption={t("admin.section.api-tokens.title")}
           columns={{ ...tokenColumns(t), owner: t("admin.tokenUser") }}
           showClosedLabel={(count) =>
             t("settings.revokedTokensTitle", { count })

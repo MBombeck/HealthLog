@@ -6250,7 +6250,6 @@
         },
         "operatorDisabled": "Disabled server-wide",
         "backToHub": "Back to Modules",
-        "openModuleSettings": "Module settings",
         "pages": {
           "medications": {
             "title": "Medications"
@@ -8167,7 +8166,6 @@
     "workerRunning": "Running",
     "workerStopped": "Stopped",
     "lastReminderCheck": "Last reminder check",
-    "appSettingsDescription": "Global defaults for registration, language, and the timezone of new accounts.",
     "registrationEnabled": "Allow registration",
     "registrationEnabledDescription": "When disabled, new users cannot register.",
     "registrationOpenHint": "Registration is open: anyone who can reach this instance can create an account. Close it here once everyone who needs an account has one.",
@@ -8320,7 +8318,6 @@
     "passwordReset": "Password has been reset",
     "reset": "Reset",
     "loadingUsers": "Loading users…",
-    "apiTokensDescription": "All active and revoked API tokens across all accounts.",
     "tokenUser": "User",
     "tokensEmptyTitle": "No API tokens yet",
     "loginOverviewFilterLabel": "Filter events",

@@ -271,6 +271,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
 ] as const;
 
+function groupLabel(
+  t: (key: string) => string,
+  group: SettingsSectionGroup,
+): string | null {
+  const key = SETTINGS_SECTION_GROUP_LABEL_KEYS[group];
+  return key ? t(key) : null;
+}
+
 /**
  * Inside a managed profile the AI page carries only the profile's
  * document-reading switch (the provider is the instance's, not something a
@@ -481,11 +489,6 @@ export function SettingsShell({
       : null);
   useDocumentTitle(resolvedHeading?.title);
 
-  const groupLabel = (group: SettingsSectionGroup) => {
-    const key = SETTINGS_SECTION_GROUP_LABEL_KEYS[group];
-    return key ? t(key) : null;
-  };
-
   // The desktop heading. On a phone the title is the section switcher
   // (`SettingsMobileNav`, a `role="heading"` copy), so only this one is a
   // real `<h1>`. Both go through `PageHeader`, as Admin's do.
@@ -532,7 +535,7 @@ export function SettingsShell({
           slug: section.slug,
           title: t(section.titleKey),
           group: section.group,
-          groupLabel: groupLabel(section.group),
+          groupLabel: groupLabel(t, section.group),
           icon: section.icon,
         }))}
       />
@@ -583,7 +586,7 @@ export function SettingsShell({
                 <React.Fragment key={group}>
                   <SubShellNavGroup
                     group={group}
-                    label={groupLabel(group)}
+                    label={groupLabel(t, group)}
                     first={groupIndex === 0}
                   />
                   {sections.map((section) => {

@@ -9,20 +9,16 @@
  * Settings and Admin. A card whose title happens to be another page's name
  * is listed with its reason.
  */
-import { readdirSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { ADMIN_SECTION_SLUGS } from "@/components/admin/section-slugs";
 import { SETTINGS_SECTION_SLUGS } from "@/lib/settings/section-slugs";
 
-const SRC = join(process.cwd(), "src");
-const bundle = (locale: string): unknown =>
-  JSON.parse(
-    readFileSync(join(process.cwd(), `messages/${locale}.json`), "utf8"),
-  );
-const BUNDLES = { en: bundle("en"), de: bundle("de") };
+import de from "../../messages/de.json";
+import en from "../../messages/en.json";
+import { readSourceFolder } from "./helpers/source-files";
+
+const BUNDLES = { en, de };
 
 function text(messages: unknown, key: string): string | undefined {
   let at: unknown = messages;
@@ -43,12 +39,12 @@ interface Title {
 
 function cardTitles(): Title[] {
   const files = ["components/settings", "components/admin"].flatMap((dir) =>
-    readdirSync(join(SRC, dir), { recursive: true })
-      .map((name) => `${dir}/${String(name).split(sep).join("/")}`)
-      .filter((name) => name.endsWith(".tsx") && !name.includes("__tests__")),
+    readSourceFolder(`src/${dir}`, {
+      floor: 50,
+      include: (rel) => rel.endsWith(".tsx") && !rel.includes("__tests__"),
+    }).map(([rel, source]) => [`${dir}/${rel}`, source] as const),
   );
-  return files.flatMap((file) => {
-    const source = readFileSync(join(SRC, file), "utf8");
+  return files.flatMap(([file, source]) => {
     return [
       ...source.matchAll(
         /<SettingsCardHeader\b[^>]*?\btitle=(?:"([^"]+)"|\{\s*t\(\s*"([^"]+)"\s*,?\s*\)\s*\})/g,

@@ -6250,7 +6250,6 @@
         },
         "operatorDisabled": "Op de hele server uitgeschakeld",
         "backToHub": "Terug naar Modules",
-        "openModuleSettings": "Module-instellingen",
         "pages": {
           "medications": {
             "title": "Medicatie"
@@ -8167,7 +8166,6 @@
     "workerRunning": "Actief",
     "workerStopped": "Gestopt",
     "lastReminderCheck": "Laatste herinneringscontrole",
-    "appSettingsDescription": "Algemene standaardwaarden voor registratie, taal en de tijdzone van nieuwe accounts.",
     "registrationEnabled": "Registratie toestaan",
     "registrationEnabledDescription": "Indien uitgeschakeld kunnen nieuwe gebruikers zich niet registreren.",
     "registrationOpenHint": "Registratie staat open: iedereen die deze instantie kan bereiken, kan een account aanmaken. Sluit de registratie hier zodra iedereen die een account nodig heeft er een heeft.",
@@ -8320,7 +8318,6 @@
     "passwordReset": "Het wachtwoord is gereset",
     "reset": "Resetten",
     "loadingUsers": "Gebruikers laden…",
-    "apiTokensDescription": "Alle actieve en ingetrokken API-tokens van alle accounts.",
     "tokenUser": "Gebruiker",
     "tokensEmptyTitle": "Nog geen API-tokens",
     "loginOverviewFilterLabel": "Gebeurtenissen filteren",

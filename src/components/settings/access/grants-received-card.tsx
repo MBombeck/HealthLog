@@ -180,7 +180,7 @@ export function GrantsReceivedCard({
   function renderDecision(grant: GrantRow) {
     return (
       <div className="space-y-2">
-        {renderConsent(grant)}
+        <GrantConsent grant={grant} />
         <ActionPair>
           <ConfirmButton
             label={t("recordSharing.received.decline")}
@@ -209,42 +209,42 @@ export function GrantsReceivedCard({
       </div>
     );
   }
+}
 
-  /**
-   * The delegate's half of the consent, on the screen where they give it.
-   *
-   * A write invitation asks for something a read invitation does not: that the
-   * person put entries into somebody else's health record under their own
-   * name, permanently, with no way to take one back. A manage invitation asks
-   * for more again — that they change and remove what the owner wrote — and it
-   * gets its own sentence rather than a stronger adjective on the write one,
-   * because the two are different responsibilities and the difference is the
-   * whole reason the third level exists. Both are worth one sentence before
-   * the button rather than a sentence after the first entry.
-   *
-   * Shown only while the invitation is unanswered — once accepted, the level
-   * and the sections are the row's own lines and this would be nagging.
-   */
-  function renderConsent(grant: GrantRow) {
-    if (grant.state !== "PENDING") return null;
-    if (grant.access === "MANAGE") {
-      return (
-        <p data-slot="grant-manage-consent" className="text-foreground text-sm">
-          {t("recordSharing.received.manageConsent", {
-            name: accountLabel(grant.account),
-          })}
-        </p>
-      );
-    }
-    if (grant.access !== "WRITE") return null;
+/**
+ * The delegate's half of the consent, on the screen where they give it.
+ *
+ * A write invitation asks for something a read invitation does not: that the
+ * person put entries into somebody else's health record under their own
+ * name, permanently, with no way to take one back. A manage invitation asks
+ * for more again — that they change and remove what the owner wrote — and it
+ * gets its own sentence rather than a stronger adjective on the write one,
+ * because the two are different responsibilities and the difference is the
+ * whole reason the third level exists. Both are worth one sentence before
+ * the button rather than a sentence after the first entry.
+ *
+ * Shown only while the invitation is unanswered — once accepted, the level
+ * and the sections are the row's own lines and this would be nagging.
+ */
+function GrantConsent({ grant }: { grant: GrantRow }) {
+  const { t } = useTranslations();
+  if (grant.access === "MANAGE") {
     return (
-      <p data-slot="grant-write-consent" className="text-foreground text-sm">
-        {t("recordSharing.received.writeConsent", {
+      <p data-slot="grant-manage-consent" className="text-foreground text-sm">
+        {t("recordSharing.received.manageConsent", {
           name: accountLabel(grant.account),
         })}
       </p>
     );
   }
+  if (grant.access !== "WRITE") return null;
+  return (
+    <p data-slot="grant-write-consent" className="text-foreground text-sm">
+      {t("recordSharing.received.writeConsent", {
+        name: accountLabel(grant.account),
+      })}
+    </p>
+  );
 }
 
 /** The question before a grant is handed back, for `RowMenu`'s last entry. */

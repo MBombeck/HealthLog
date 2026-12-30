@@ -6250,7 +6250,6 @@
         },
         "operatorDisabled": "Disattivato a livello di server",
         "backToHub": "Torna a Moduli",
-        "openModuleSettings": "Impostazioni del modulo",
         "pages": {
           "medications": {
             "title": "Farmaci"
@@ -8167,7 +8166,6 @@
     "workerRunning": "In esecuzione",
     "workerStopped": "Arrestato",
     "lastReminderCheck": "Ultimo controllo dei promemoria",
-    "appSettingsDescription": "Impostazioni globali predefinite per registrazione, lingua e fuso orario dei nuovi account.",
     "registrationEnabled": "Consentire la registrazione",
     "registrationEnabledDescription": "Se disattivato, i nuovi utenti non possono registrarsi.",
     "registrationOpenHint": "La registrazione è aperta: chiunque possa raggiungere questa istanza può creare un account. Chiudila qui quando tutti hanno un account.",
@@ -8320,7 +8318,6 @@
     "passwordReset": "La password è stata reimpostata",
     "reset": "Reimposta",
     "loadingUsers": "Caricamento utenti…",
-    "apiTokensDescription": "Tutti i token API attivi e revocati di tutti gli account.",
     "tokenUser": "Utente",
     "tokensEmptyTitle": "Ancora nessun token API",
     "loginOverviewFilterLabel": "Filtra eventi",

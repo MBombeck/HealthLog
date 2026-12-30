@@ -35,7 +35,7 @@ interface AssistantFlagsResponse {
     insightStatus: boolean;
     documentAi: boolean;
   };
-  /** v1.41 — the operator's reasoning controls; absent before v1.41. */
+  /** The operator's reasoning controls; older servers leave them out. */
   reasoning?: { enabled: boolean; maxEffort: ReasoningMaxEffort };
 }
 

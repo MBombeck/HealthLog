@@ -6250,7 +6250,6 @@
         },
         "operatorDisabled": "已由服务器全局停用",
         "backToHub": "返回“模块”",
-        "openModuleSettings": "模块设置",
         "pages": {
           "medications": {
             "title": "用药"
@@ -8167,7 +8166,6 @@
     "workerRunning": "运行中",
     "workerStopped": "已停止",
     "lastReminderCheck": "上次提醒检查",
-    "appSettingsDescription": "注册、语言与新区户时区的全局默认值。",
     "registrationEnabled": "允许注册",
     "registrationEnabledDescription": "关闭后，新用户无法注册。",
     "registrationOpenHint": "注册已开放：任何能访问此实例的人都可以创建账户。等需要账户的人都注册好之后，请在此关闭。",
@@ -8320,7 +8318,6 @@
     "passwordReset": "密码已重置",
     "reset": "重置",
     "loadingUsers": "正在加载用户……",
-    "apiTokensDescription": "所有账户的全部有效与已撤销 API 令牌。",
     "tokenUser": "用户",
     "tokensEmptyTitle": "还没有 API 令牌",
     "loginOverviewFilterLabel": "筛选事件",
