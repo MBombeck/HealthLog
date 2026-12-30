@@ -29,6 +29,7 @@ import { IntegrationsAddButton } from "@/components/settings/integrations/integr
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
 import {
   SUB_SHELL_NAV_CLASS,
+  SubShellNavGroup,
   useSubShellNavReveal,
 } from "@/components/layout/sub-shell-nav";
 import { useAuth } from "@/hooks/use-auth";
@@ -61,14 +62,15 @@ export {
 };
 
 /**
- * The nine groups every section belongs to, in render order. The sidebar
+ * The groups every section belongs to, in render order. The sidebar
  * paints a non-interactive header above the first visible entry of each, and
  * the phone's section sheet uses the same headers.
  *
  * Account: who you are and who can get in. Tracking: what the app records.
  * Arrangement: order and view only. Notifications: every reminder. Health
  * profile: what describes you. AI and Connections: what talks to the outside.
- * Data: export, import, privacy and deletion. System: previews and about.
+ * Data: export, import, privacy and deletion. Last, set apart and without a
+ * header, the entry about the app; Admin ends the same way.
  */
 export type SettingsSectionGroup =
   | "account"
@@ -79,12 +81,12 @@ export type SettingsSectionGroup =
   | "ai"
   | "connections"
   | "data"
-  | "system";
+  | "about";
 
-/** i18n key for each group's header label, under `settings.shell.groups.*`. */
+/** Each group's header label, under `settings.shell.groups.*`; null: none. */
 export const SETTINGS_SECTION_GROUP_LABEL_KEYS: Record<
   SettingsSectionGroup,
-  string
+  string | null
 > = {
   account: "settings.shell.groups.account",
   tracking: "settings.shell.groups.tracking",
@@ -94,7 +96,7 @@ export const SETTINGS_SECTION_GROUP_LABEL_KEYS: Record<
   ai: "settings.shell.groups.ai",
   connections: "settings.shell.groups.connections",
   data: "settings.shell.groups.data",
-  system: "settings.shell.groups.system",
+  about: null,
 };
 
 interface SettingsSection {
@@ -265,7 +267,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     slug: "about",
     titleKey: "settings.sections.about.title",
     icon: ICON.about,
-    group: "system",
+    group: "about",
   },
 ] as const;
 
@@ -479,6 +481,11 @@ export function SettingsShell({
       : null);
   useDocumentTitle(resolvedHeading?.title);
 
+  const groupLabel = (group: SettingsSectionGroup) => {
+    const key = SETTINGS_SECTION_GROUP_LABEL_KEYS[group];
+    return key ? t(key) : null;
+  };
+
   // The desktop heading. On a phone the title is the section switcher
   // (`SettingsMobileNav`, a `role="heading"` copy), so only this one is a
   // real `<h1>`. Both go through `PageHeader`, as Admin's do.
@@ -524,7 +531,8 @@ export function SettingsShell({
         entries={visibleSections.map((section) => ({
           slug: section.slug,
           title: t(section.titleKey),
-          groupLabel: t(SETTINGS_SECTION_GROUP_LABEL_KEYS[section.group]),
+          group: section.group,
+          groupLabel: groupLabel(section.group),
           icon: section.icon,
         }))}
       />
@@ -573,14 +581,11 @@ export function SettingsShell({
             {settingsNavGroups(visibleSections).map(
               ({ group, sections }, groupIndex) => (
                 <React.Fragment key={group}>
-                  <li
-                    className={cn(
-                      "text-muted-foreground px-3 pb-1 text-xs font-medium tracking-wide uppercase",
-                      groupIndex === 0 ? "" : "pt-4",
-                    )}
-                  >
-                    {t(SETTINGS_SECTION_GROUP_LABEL_KEYS[group])}
-                  </li>
+                  <SubShellNavGroup
+                    group={group}
+                    label={groupLabel(group)}
+                    first={groupIndex === 0}
+                  />
                   {sections.map((section) => {
                     const isActive = section.slug === activeSlug;
                     const Icon = section.icon;

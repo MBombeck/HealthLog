@@ -84,7 +84,7 @@ export function BackupsSection() {
           "Run now" button follows. */}
       <SettingsCardHeader
         icon={Database}
-        title={t("admin.section.backups.title")}
+        title={t("admin.section.backups.localTitle")}
         titleAccessory={
           data ? (
             <Badge variant="secondary" className="text-xs">

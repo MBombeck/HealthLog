@@ -22,7 +22,6 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
-  FileText,
   Info,
   Loader2,
   RefreshCw,
@@ -39,7 +38,6 @@ import {
 } from "@/components/ui/select";
 import { LogDetailSheet } from "./log-detail-sheet";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import type { WideEvent, LogLevel } from "@/lib/logging/types";
@@ -142,12 +140,11 @@ export function AppLogPreviewSection() {
   );
 
   return (
-    <SettingsCard className="@container">
-      <SettingsCardHeader
-        icon={FileText}
-        title={t("admin.section.app-logs.cardTitle")}
-      />
-
+    <SettingsCard
+      as="section"
+      className="@container"
+      aria-label={t("admin.section.app-logs.title")}
+    >
       {/* Filters and the refresh share one toolbar row above the table; the
           header status slot carries status, not actions (design standards
           §12). */}

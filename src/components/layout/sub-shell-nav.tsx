@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { cn } from "@/lib/utils";
+
 /**
  * The section list of a two-column sub-shell (Settings, Admin): pinned beside
  * the content, and a scroller of its own when the list is longer than the
@@ -52,4 +54,43 @@ export function useSubShellNavReveal(activeKey: string | null | undefined) {
     }
   }, [activeKey]);
   return ref;
+}
+
+/**
+ * What stands above a group in the list: its name, or for the last entry
+ * (the page about the app, in both sub-shells) only a line, because a group
+ * of one would repeat its entry.
+ */
+export function SubShellNavGroup({
+  group,
+  label,
+  first = false,
+}: {
+  group: string;
+  label: string | null;
+  /** The list opens with this group: no distance above it. */
+  first?: boolean;
+}) {
+  if (!label) {
+    return (
+      <li
+        role="separator"
+        data-slot="sub-shell-nav-group"
+        data-group={group}
+        className="border-border my-3 border-t"
+      />
+    );
+  }
+  return (
+    <li
+      data-slot="sub-shell-nav-group"
+      data-group={group}
+      className={cn(
+        "text-muted-foreground px-3 pb-1 text-xs font-medium tracking-wide uppercase",
+        !first && "pt-4",
+      )}
+    >
+      {label}
+    </li>
+  );
 }

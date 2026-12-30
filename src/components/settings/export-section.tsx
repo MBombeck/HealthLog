@@ -32,10 +32,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { ImportSources } from "@/components/settings/import-panel";
-import {
-  SourceIcon,
-  useOpenOnAnchor,
-} from "@/components/settings/import-panel/import-card-shell";
+import { SourceIcon } from "@/components/settings/import-panel/import-card-shell";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
 import {
@@ -43,6 +40,7 @@ import {
   throwIfReproofRequired,
   useRecentProof,
 } from "@/components/settings/security-section/use-recent-proof";
+import { useOpenOnAnchor } from "@/components/settings/use-open-on-anchor";
 
 /** Where the doctor's report is made. */
 const DOCTOR_REPORT_HREF = "/settings/health-record";

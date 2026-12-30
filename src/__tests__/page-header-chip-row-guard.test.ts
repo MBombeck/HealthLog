@@ -130,7 +130,7 @@ describe("page headers carry no chip row", () => {
     const switches = SOURCES.flatMap(([file, text]) =>
       [...text.matchAll(/<PageHeader\b/g)]
         .filter((m) =>
-          /<(Segmented|ModuleViewToggle)\b|ViewToggle\b/.test(
+          /<(Segmented)\b|ViewToggle\b/.test(
             text.slice(m.index, endOfElement(text, m.index)),
           ),
         )

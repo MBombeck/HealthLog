@@ -76,7 +76,7 @@
     "src/components/settings/ai/fallback-chain-card.tsx": 1,
     "src/components/settings/care-calendar-feed-card.tsx": 1,
     "src/components/settings/coach-memory-section.tsx": 1,
-    "src/components/settings/environment-section.tsx": 5,
+    "src/components/settings/environment-section.tsx": 4,
     "src/components/settings/insights-pill-order-section.tsx": 1,
     "src/components/settings/mcp-section.tsx": 1,
     "src/components/settings/medicine-registry-card.tsx": 1,

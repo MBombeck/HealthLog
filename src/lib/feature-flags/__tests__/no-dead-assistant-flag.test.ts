@@ -99,6 +99,7 @@ const RETIRED_SWITCHES: RetiredSwitch[] = [
 const PLUMBING = [
   "src/lib/feature-flags/index.ts",
   "src/components/admin/assistant-section.tsx",
+  "src/lib/queries/use-assistant-flags.ts",
   "src/app/api/feature-flags/route.ts",
   "src/app/api/admin/settings/assistant-flags/route.ts",
 ];

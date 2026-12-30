@@ -205,7 +205,7 @@ describe("SETTINGS_SECTION_SLUGS", () => {
 });
 
 describe("<SettingsShell>", () => {
-  it("renders the nine groups as non-interactive sidebar headers, in order", () => {
+  it("renders the groups as non-interactive sidebar headers, in order", () => {
     const html = renderShell({ active: "account" });
     const labels = [
       "Account",
@@ -216,7 +216,6 @@ describe("<SettingsShell>", () => {
       "AI",
       "Connections",
       "Data",
-      "System",
     ];
     let cursor = -1;
     for (const label of labels) {
@@ -224,6 +223,9 @@ describe("<SettingsShell>", () => {
       expect(at, label).toBeGreaterThan(cursor);
       cursor = at;
     }
+    // The page about the app closes the list under a line, not a heading.
+    const line = html.search(/<li[^>]*role="separator"[^>]*data-group="about"/);
+    expect(line).toBeGreaterThan(cursor);
   });
 
   it("puts every section in the group the plan names", () => {
@@ -251,7 +253,7 @@ describe("<SettingsShell>", () => {
       "health-record": "data",
       privacy: "data",
       advanced: "data",
-      about: "system",
+      about: "about",
     });
     // Every routable section has a nav entry, and nothing else does.
     expect([...SETTINGS_SECTIONS.map((s) => s.slug)].sort()).toEqual(
@@ -585,16 +587,16 @@ describe("<SettingsShell>", () => {
 
 describe("settingsNavGroups — no heading over nothing", () => {
   it("leaves out a group none of whose entries is visible", () => {
-    const visible = SETTINGS_SECTIONS.filter((s) => s.group !== "system");
+    const visible = SETTINGS_SECTIONS.filter((s) => s.group !== "about");
     const groups = settingsNavGroups(visible);
-    expect(groups.map((g) => g.group)).not.toContain("system");
+    expect(groups.map((g) => g.group)).not.toContain("about");
     for (const g of groups) expect(g.sections.length).toBeGreaterThan(0);
   });
 
   it("keeps the list order and gathers a group under one heading", () => {
     const groups = settingsNavGroups([
       { slug: "a", group: "data" as const },
-      { slug: "b", group: "system" as const },
+      { slug: "b", group: "about" as const },
       { slug: "c", group: "data" as const },
     ]);
     expect(groups).toEqual([
@@ -605,7 +607,7 @@ describe("settingsNavGroups — no heading over nothing", () => {
           { slug: "c", group: "data" },
         ],
       },
-      { group: "system", sections: [{ slug: "b", group: "system" }] },
+      { group: "about", sections: [{ slug: "b", group: "about" }] },
     ]);
     expect(settingsNavGroups([])).toEqual([]);
   });

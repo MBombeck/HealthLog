@@ -198,15 +198,17 @@ export function AboutSection() {
   return (
     <div className="space-y-4">
       {/* Identity card: version, license and build as the rows of one card. */}
-      <SettingsCard flush>
-        <SettingsCardHeader rows icon={Info} title="HealthLog" />
-
+      <SettingsCard
+        as="section"
+        flush
+        aria-label={t("settings.sections.about.title")}
+      >
         {isError && !version ? (
-          <div className="border-t px-4 py-4 md:px-6">
+          <div className="px-4 py-4 md:px-6">
             <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
           </div>
         ) : isLoading || !version ? (
-          <div className="flex items-center gap-2 px-4 pb-4 md:px-6">
+          <div className="flex items-center gap-2 px-4 py-4 md:px-6">
             <Loader2 className="text-muted-foreground h-4 w-4 animate-spin motion-reduce:animate-none" />
             <span className="text-muted-foreground text-sm">
               {t("common.loading")}
@@ -269,6 +271,7 @@ export function AboutSection() {
       {version && (
         <SettingsCard flush>
           <SettingsCardHeader
+            rows
             icon={BookOpen}
             title={t("settings.about.linksHeading")}
           />

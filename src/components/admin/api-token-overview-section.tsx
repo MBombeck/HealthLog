@@ -1,13 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Key } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Formatters } from "@/lib/format-locale";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
 import {
   AccessTable,
   ScopeChips,
@@ -88,18 +86,22 @@ export function ApiTokenOverviewSection() {
   }));
 
   return (
-    <SettingsCard flush data-slot="admin-api-tokens-card">
-      <SettingsCardHeader icon={Key} title={t("admin.apiTokens")} rows />
+    <SettingsCard
+      as="section"
+      flush
+      data-slot="admin-api-tokens-card"
+      aria-label={t("admin.section.api-tokens.title")}
+    >
       {isError ? (
-        <div className="border-t px-4 py-4 md:px-6">
+        <div className="px-4 py-4 md:px-6">
           <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         </div>
       ) : isLoading ? (
-        <div className="border-t px-4 py-4 md:px-6">
+        <div className="px-4 py-4 md:px-6">
           <Skeleton className="h-24 w-full" />
         </div>
       ) : rows.length === 0 ? (
-        <div className="border-t px-4 py-4 md:px-6">
+        <div className="px-4 py-4 md:px-6">
           <EmptyState variant="plain" title={t("admin.tokensEmptyTitle")} />
         </div>
       ) : (

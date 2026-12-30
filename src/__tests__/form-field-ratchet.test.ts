@@ -65,7 +65,7 @@ const REASONS: Record<string, string> = {
   "components/records/audit-c-panel.tsx":
     "wraps a radio and its answer; no radio-row primitive",
   "components/records/life-circumstances-fields.tsx": CHECKBOX_ROW,
-  "components/settings/access/grant-invite-card.tsx":
+  "components/settings/access/grant-invite-form.tsx":
     "wraps a radio or checkbox with its sentence; no primitive",
   "components/settings/injection-sites-card.tsx": CHECKBOX_ROW,
   "components/settings/report-selection/leaf-grid.tsx": CHECKBOX_ROW,

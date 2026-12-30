@@ -30,7 +30,9 @@ import { useTranslations } from "@/lib/i18n/context";
 export interface SettingsNavEntry {
   slug: string;
   title: string;
-  groupLabel: string;
+  group: string;
+  /** Null: the group stands apart without a header. */
+  groupLabel: string | null;
   icon: LucideIcon;
 }
 
@@ -58,11 +60,20 @@ export function SettingsMobileNav({
 
   // Group the flat, pre-ordered list for rendering; the order of first
   // appearance is the group order.
-  const groups: { label: string; entries: SettingsNavEntry[] }[] = [];
+  const groups: {
+    key: string;
+    label: string | null;
+    entries: SettingsNavEntry[];
+  }[] = [];
   for (const entry of entries) {
     const last = groups.at(-1);
-    if (last && last.label === entry.groupLabel) last.entries.push(entry);
-    else groups.push({ label: entry.groupLabel, entries: [entry] });
+    if (last && last.key === entry.group) last.entries.push(entry);
+    else
+      groups.push({
+        key: entry.group,
+        label: entry.groupLabel,
+        entries: [entry],
+      });
   }
 
   return (
@@ -104,10 +115,18 @@ export function SettingsMobileNav({
       >
         <div className="space-y-4 pb-2" data-slot="settings-mobile-nav-list">
           {groups.map((group) => (
-            <section key={group.label} className="space-y-1">
-              <h2 className="text-muted-foreground px-1 text-xs font-medium tracking-wide uppercase">
-                {group.label}
-              </h2>
+            <section
+              key={group.key}
+              className={cn(
+                "space-y-1",
+                !group.label && "border-border border-t pt-3",
+              )}
+            >
+              {group.label ? (
+                <h2 className="text-muted-foreground px-1 text-xs font-medium tracking-wide uppercase">
+                  {group.label}
+                </h2>
+              ) : null}
               <ul className="space-y-0.5">
                 {group.entries.map((entry) => {
                   const isActive = entry.slug === activeSlug;

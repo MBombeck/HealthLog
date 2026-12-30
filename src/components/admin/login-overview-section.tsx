@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { Download, Loader2, MapPin, Network, ScrollText } from "lucide-react";
+import { Download, Loader2, MapPin, Network } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,7 +24,6 @@ import {
   type AuditActionFamily,
 } from "@/lib/auth/audit-families";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useInstant } from "@/hooks/use-instant";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
@@ -265,12 +264,11 @@ export function LoginOverviewSection() {
   }
 
   return (
-    <SettingsCard className="@container">
-      <SettingsCardHeader
-        icon={ScrollText}
-        title={t("admin.loginOverviewCardTitle")}
-      />
-
+    <SettingsCard
+      as="section"
+      className="@container"
+      aria-label={t("admin.section.login-overview.title")}
+    >
       <div className="space-y-3">
         {/* Quick-filter pills. Failed-only is the most common
               admin "is something wrong" question — keep the one-tap shortcut. */}

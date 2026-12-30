@@ -134,7 +134,7 @@
     "components/records/allergy-form.tsx :: AllergyForm": 219,
     "components/records/audit-c-panel.tsx :: AuditCPanel": 281,
     "components/records/life-circumstances-manager.tsx :: SectionBody": 467,
-    "components/settings/access/grant-invite-card.tsx :: GrantInviteCard": 288,
+    "components/settings/access/grant-invite-form.tsx :: GrantInviteForm": 288,
     "components/settings/access/managed-profile-create-form.tsx :: ManagedProfileCreateForm": 238,
     "components/settings/access/managed-profile-edit-form.tsx :: ManagedProfileEditFields": 206,
     "components/settings/access/managed-profile-guardians.tsx :: ManagedProfileGuardians": 234,

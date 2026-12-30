@@ -2,9 +2,7 @@
 
 import { localeLabels, locales } from "@/lib/i18n/config";
 import { useMemo, useState } from "react";
-import { Settings } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { useTranslations } from "@/lib/i18n/context";
 import { Input } from "@/components/ui/input";
@@ -83,9 +81,12 @@ export function GeneralSettingsSection() {
   const registrationOpen = settings?.registrationEnabled ?? true;
 
   return (
-    <SettingsCard>
-      <SettingsCardHeader icon={Settings} title={t("admin.appSettings")} />
-      <CardQueryBody query={settingsQuery} slot="admin-general">
+    <SettingsCard
+      as="section"
+      flush
+      aria-label={t("admin.section.general.title")}
+    >
+      <CardQueryBody flush query={settingsQuery} slot="admin-general">
         <SettingRows>
           {/* While registration is open the row says what that means on an
             instance reachable from the internet: anyone can sign up. */}
@@ -135,7 +136,7 @@ export function GeneralSettingsSection() {
         {/* The fields that need typing or a long list: the default timezone of
           new sign-ups (existing accounts keep theirs) and the two document
           vault limits, the per-file cap and the per-account quota. */}
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 border-t px-4 py-4 sm:grid-cols-3 md:px-6">
           <div className="space-y-2">
             <Label htmlFor="admin-default-timezone">
               {t("admin.defaultUserTimezone")}

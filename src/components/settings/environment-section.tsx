@@ -254,12 +254,11 @@ export function EnvironmentSection() {
 
   if (!enabled) {
     return (
-      <SettingsCard>
-        <SettingsCardHeader
-          icon={CloudSun}
-          title={t("settings.sections.environment.title")}
-        />
-        <p className="text-muted-foreground text-sm leading-relaxed">
+      <SettingsCard
+        as="section"
+        aria-label={t("settings.sections.environment.title")}
+      >
+        <p className="text-sm">
           {t("settings.sections.environment.disabledHint")}
         </p>
       </SettingsCard>

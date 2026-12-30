@@ -249,9 +249,8 @@ const eslintConfig = defineConfig([
           allowUppercaseIn: [
             "src/components/layout/rail-nav-groups.tsx",
             "src/components/layout/more-hub-groups.tsx",
-            "src/components/settings/settings-shell.tsx",
+            "src/components/layout/sub-shell-nav.tsx",
             "src/components/settings/settings-mobile-nav.tsx",
-            "src/components/admin/admin-shell.tsx",
           ],
         },
       ],

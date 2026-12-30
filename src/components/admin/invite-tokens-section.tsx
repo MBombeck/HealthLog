@@ -35,7 +35,6 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCard } from "@/components/settings/settings-card";
 import {
   Dialog,
@@ -279,15 +278,9 @@ export function InviteTokensSection() {
   return (
     <SettingsCard
       as="section"
-      aria-labelledby="admin-invites-title"
+      aria-label={t("admin.section.invites.title")}
       data-testid="admin-invites-card"
     >
-      <SettingsCardHeader
-        icon={Ticket}
-        titleId="admin-invites-title"
-        title={t("admin.invites.title")}
-      />
-
       {isError && (
         <QueryErrorRow
           inset

@@ -47,6 +47,7 @@ export function SwitchRow({
   label,
   description,
   icon: Icon,
+  action,
   className,
   children,
   id,
@@ -55,6 +56,8 @@ export function SwitchRow({
   label: React.ReactNode;
   description?: React.ReactNode;
   icon?: LucideIcon;
+  /** One icon button left of the switch, for a row that also has a page. */
+  action?: React.ReactNode;
   className?: string;
   children?: React.ReactNode;
 }) {
@@ -71,12 +74,17 @@ export function SwitchRow({
       icon={Icon}
       className={className}
       trailing={
-        <Switch
-          id={switchId}
-          aria-describedby={descriptionId}
-          {...switchProps}
-          className="shrink-0"
-        />
+        <>
+          {/* A 44 px target in a 56 px row: it reaches into the row's own
+              padding, so the row stays as high as one without. */}
+          {action ? <span className="-my-2 flex">{action}</span> : null}
+          <Switch
+            id={switchId}
+            aria-describedby={descriptionId}
+            {...switchProps}
+            className="shrink-0"
+          />
+        </>
       }
     >
       {children}

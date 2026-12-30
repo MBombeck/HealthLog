@@ -31,7 +31,7 @@ const MESSAGE_EXEMPT: Record<string, string> = {
   // `auth.reproof.sign_in_again` is raised by the re-proof flow itself, with
   // the catalogue's `settings.reproof.signInAgain` as its message.
   "components/settings/security-section/use-recent-proof.tsx": "client-made",
-  "components/settings/access/grant-invite-card.tsx": "client-made",
+  "components/settings/access/grant-invite-form.tsx": "client-made",
   // `ReportRequestError` carries a sentence the panel translated.
   "components/settings/report-selection/selection-panel.tsx": "client-made",
 };

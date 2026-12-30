@@ -19,16 +19,13 @@ import { MOOD_ENUM_BY_SCORE, MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import { invalidateAfterBulkWrite } from "@/lib/query-keys";
 import type { RecordImportResult } from "@/lib/validations/record-import";
 
-import {
-  CHOOSE_BUTTON_CLASS,
-  SourceIcon,
-  useOpenOnAnchor,
-} from "./import-card-shell";
+import { CHOOSE_BUTTON_CLASS, SourceIcon } from "./import-card-shell";
 import {
   ActivityMapping,
   type DaylioActivity,
 } from "./daylio-activity-mapping";
 import { RecordImportOutcome } from "./record-import-outcome";
+import { useOpenOnAnchor } from "@/components/settings/use-open-on-anchor";
 
 const HEAD_BYTES = 64 * 1024;
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
