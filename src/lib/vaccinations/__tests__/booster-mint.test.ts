@@ -45,6 +45,7 @@ describe("mintOrReanchorBooster", () => {
       "u1",
       { vaccinationId: "dose-1", intervalMonths: 12, label: "Tetanus" },
       "America/New_York",
+      true,
     );
     expect(created[0].anchorDate).toEqual(
       startOfLocalDayKey("2027-11-11", "America/New_York"),

@@ -21,13 +21,16 @@
  * of it — it would produce a row on the owner's checkup list that the delegate
  * can neither read nor change through the section that owns it. The seam is
  * fenced the way the visits service fences a checkup closure: the mint runs
- * only while the caller is inside `measurements`.
+ * only while the caller is inside `measurements`. A reminder already there is
+ * changed only for a caller who manages that section; an add-only delegate gets
+ * it back as it is.
  */
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
+import { grantIdAllows } from "@/lib/sharing/grant-access";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
@@ -66,12 +69,14 @@ export const POST = apiHandler(
     if (!parsed.ok) return parsed.error;
 
     const timezone = await resolveOwnerTimezone(user.id);
+    const mayReanchor = await grantIdAllows(grantId, "manage", "measurements");
     const result = await prisma.$transaction((tx) =>
       mintOrReanchorBooster(
         tx,
         user.id,
         { vaccinationId: id, ...parsed.data },
         timezone,
+        mayReanchor,
       ),
     );
 
@@ -92,15 +97,17 @@ export const POST = apiHandler(
       where: { id: result.reminderId },
     });
 
-    await auditLog("vaccination.booster.planned", {
-      userId: user.id,
-      ipAddress: getClientIp(request),
-      details: {
-        vaccinationId: id,
-        reminderId: result.reminderId,
-        minted: result.outcome === "minted",
-      },
-    });
+    if (result.outcome !== "kept") {
+      await auditLog("vaccination.booster.planned", {
+        userId: user.id,
+        ipAddress: getClientIp(request),
+        details: {
+          vaccinationId: id,
+          reminderId: result.reminderId,
+          minted: result.outcome === "minted",
+        },
+      });
+    }
 
     annotate({
       action: {
