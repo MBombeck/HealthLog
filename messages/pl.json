@@ -940,7 +940,6 @@
     },
     "compliance7d": "Przestrzeganie (7 dni)",
     "mood": "Nastrój",
-    "customizeTitle": "Układ panelu",
     "heroItemsDescription": "Wybierz typy elementów, które mogą pojawiać się w dzisiejszych wyróżnieniach.",
     "heroItems": {
       "coach_checkin": "Podsumowania z Coachem",
@@ -2647,9 +2646,7 @@
     "trackInjectionSitesToggle": "Rejestruj miejsca iniekcji",
     "allowedSitesLabel": "Dozwolone miejsca",
     "allowedSitesHint": "Pozostaw wszystkie zaznaczone, aby nie stosować ograniczeń. Miejsca wykluczone globalnie nigdy nie są proponowane.",
-    "viewToggleLabel": "Widok",
-    "viewCards": "Widok kart",
-    "viewTable": "Widok tabeli",
+    "viewTable": "Tabela",
     "tableCaption": "Leki w formie tabeli ze statusem, następną dawką, przestrzeganiem zaleceń i zapasem",
     "tableColName": "Nazwa",
     "tableColStatus": "Status",
@@ -2915,8 +2912,6 @@
       "countOther": "{count} leków"
     },
     "groups": {
-      "heading": "Kategorie",
-      "description": "Grupuje leki według kategorii.",
       "label": "Grupowanie",
       "none": "Brak",
       "category": "Według kategorii",
@@ -5699,32 +5694,25 @@
         "title": "Układ",
         "backToHub": "Wróć do Układu",
         "dashboard": {
-          "title": "Pulpit",
-          "description": "Układ i kolejność kafelków."
+          "title": "Pulpit"
         },
         "insights": {
-          "title": "Analizy",
-          "description": "Kolejność przeglądu i pigułek nawigacyjnych."
+          "title": "Analizy"
         },
         "medications": {
-          "title": "Leki",
-          "description": "Widok listy i ręczna kolejność."
+          "title": "Leki"
         },
         "labs": {
-          "title": "Wyniki badań",
-          "description": "Widok, sortowanie i ręczna kolejność."
+          "title": "Wyniki badań"
         },
         "illness": {
-          "title": "Choroby",
-          "description": "Widok listy i kolejność epizodów."
+          "title": "Choroby"
         },
         "checkups": {
-          "title": "Profilaktyka",
-          "description": "Widok listy i kolejność przypomnień."
+          "title": "Profilaktyka"
         },
         "documents": {
-          "title": "Dokumenty",
-          "description": "Widok i układ miesięcy."
+          "title": "Dokumenty"
         }
       },
       "thresholds": {
@@ -6258,10 +6246,8 @@
       "modules": {
         "title": "Moduły",
         "toggleable": {
-          "title": "Co śledzisz",
           "description": "Twoje dane zostają."
         },
-        "manageIn": "Zarządzaj w {section}",
         "operatorDisabled": "Wyłączone na całym serwerze",
         "backToHub": "Wróć do Modułów",
         "openModuleSettings": "Ustawienia modułu",
@@ -6277,7 +6263,8 @@
           },
           "arrangementTitle": "Kolejność i widok",
           "moduleSettingsTitle": "Ustawienia modułu"
-        }
+        },
+        "customize": "Dostosuj: {name}"
       },
       "health-record": {
         "title": "Raport dla lekarza"
@@ -8180,7 +8167,6 @@
     "workerRunning": "Działa",
     "workerStopped": "Zatrzymano",
     "lastReminderCheck": "Ostatnie sprawdzenie przypomnień",
-    "appSettings": "Ustawienia aplikacji",
     "appSettingsDescription": "Globalne ustawienia domyślne rejestracji, języka i strefy czasowej nowych kont.",
     "registrationEnabled": "Zezwól na rejestrację",
     "registrationEnabledDescription": "Gdy wyłączone, nowi użytkownicy nie mogą się zarejestrować.",
@@ -8270,13 +8256,11 @@
       }
     },
     "modules": {
-      "title": "Dostępność modułów",
       "description": "Wyłącz moduł dla całego serwera.",
       "saveError": "Nie udało się zaktualizować dostępności modułów.",
-      "coachFollowsSwitch": "Podlega przełącznikowi Coach w sekcji Coach."
+      "assistantOff": "Asystent jest wyłączony."
     },
     "invites": {
-      "title": "Linki z zaproszeniem",
       "create": "Utwórz zaproszenie",
       "createTitle": "Utwórz zaproszenie",
       "createDescription": "Link umożliwia rejestrację nawet przy zamkniętej rejestracji.",
@@ -8336,7 +8320,6 @@
     "passwordReset": "Hasło zostało zresetowane",
     "reset": "Resetuj",
     "loadingUsers": "Ładowanie użytkowników…",
-    "apiTokens": "Tokeny API",
     "apiTokensDescription": "Wszystkie aktywne i unieważnione tokeny API ze wszystkich kont.",
     "tokenUser": "Użytkownik",
     "tokensEmptyTitle": "Brak tokenów API",
@@ -8540,7 +8523,6 @@
         "emptyDescription": "Żadne zdarzenie nie pasuje jeszcze do bieżących filtrów.",
         "refresh": "Odśwież",
         "eventDetails": "Szczegóły zdarzenia",
-        "cardTitle": "Ostatnie zdarzenia",
         "filterErrorId": "ID błędu"
       },
       "backups": {
@@ -8767,13 +8749,11 @@
         "restoreSkippedSeizureIntakeReference": "Dawka ratunkowa napadu powiązana z przyjęciem leku, którego nie ma w pliku (zachowana bez powiązania)",
         "restoreSkippedMealCiphertext": "Nazwa posiłku zapieczętowana kluczem, którego ten serwer nie ma (posiłek zachowany bez niej)",
         "restoreSkippedImagingCiphertext": "Tekst badania obrazowego zaszyfrowany kluczem, którego ten serwer nie ma (badanie zachowane bez niego)",
-        "restoreSkippedScreenTimeCiphertext": "Lista aplikacji czasu przed ekranem zapieczętowana kluczem, którego ten serwer nie ma (dzień zachowany bez niej)"
+        "restoreSkippedScreenTimeCiphertext": "Lista aplikacji czasu przed ekranem zapieczętowana kluczem, którego ten serwer nie ma (dzień zachowany bez niej)",
+        "localTitle": "Na tym serwerze"
       },
       "danger-zone": {
         "title": "Strefa zagrożenia"
-      },
-      "about": {
-        "title": "O programie"
       },
       "module-availability": {
         "title": "Moduły"
@@ -8953,7 +8933,6 @@
       "lastResort": "Ostateczność, tylko jeśli masz pewność, że klucz jest właściwy, a żadna z trzech dróg nie pasuje: ustaw {setting} i uruchom ponownie. HealthLog będzie wtedy działać mimo to i tylko zapisze wynik w logu. To wyłącza kontrolę bezpieczeństwa: przy złym kluczu każda zaszyfrowana wartość zawiedzie, a nowe dane zostaną zapisane tym kluczem.",
       "codes": "Dla administratora: żądania API odpowiadają 503 z kodem błędu {code}, a /api/health podaje powód {reason}."
     },
-    "loginOverviewCardTitle": "Zdarzenia logowania",
     "userColumn": "Użytkownik",
     "supportReport": {
       "title": "Raport dla pomocy",
@@ -10704,9 +10683,8 @@
     "appointmentPushTitle": "Wizyta"
   },
   "moduleList": {
-    "viewToggleLabel": "Widok",
-    "viewCards": "Widok kart",
-    "viewList": "Widok listy",
+    "viewCards": "Karty",
+    "viewList": "Lista",
     "viewHeading": "Widok",
     "reorder": {
       "heading": "Kolejność",
@@ -10732,9 +10710,8 @@
     },
     "sort": {
       "heading": "Sortowanie",
-      "label": "Kolejność wartości",
-      "recentDesc": "Najnowszy pomiar najpierw",
-      "recentAsc": "Najstarszy pomiar najpierw",
+      "recentDesc": "Od najnowszych",
+      "recentAsc": "Od najstarszych",
       "alphaAsc": "Nazwa (A–Z)",
       "alphaDesc": "Nazwa (Z–A)",
       "manual": "Sortuj ręcznie"
@@ -11043,7 +11020,6 @@
       "outsideCountOne": "{count} z {total} poza normą",
       "outsideCountFew": "{count} z {total} poza normą",
       "outsideCountOther": "{count} z {total} poza normą",
-      "heading": "Kategorie",
       "label": "Grupowanie",
       "none": "Brak",
       "category": "Według kategorii",
@@ -12795,7 +12771,7 @@
     },
     "customize": "Dostosuj widok",
     "layout": {
-      "arrangementHeading": "Układ",
+      "arrangementHeading": "Miesiące",
       "stacked": "Miesiące jeden pod drugim",
       "flow": "Ciągły"
     },
@@ -13484,16 +13460,7 @@
       "description": "Udostępniana jest sama dokumentacja zdrowotna, w tym tło zdrowotne w sekcji Wywiad medyczny. Ustawienia konta, połączone usługi, powiadomienia i funkcje SI pozostają przy osobie, do której należy konto.",
       "leave": "Wróć do mojej karty"
     },
-    "state": {
-      "active": "Aktywny",
-      "pending": "Czeka na akceptację",
-      "expired": "Wygasł",
-      "revoked": "Zakończony"
-    },
     "row": {
-      "readOnly": "Może czytać kartę",
-      "canWrite": "Może czytać i dodawać wpisy",
-      "canManage": "Może czytać kartotekę, dodawać wpisy oraz zmieniać i usuwać to, co w niej jest",
       "entireRecord": "Obejmuje całą kartotekę",
       "sections": "Obejmuje: {sections}",
       "noSections": "Nie obejmuje niczego: ten dostęp nie otwiera żadnej części kartoteki",
@@ -13505,29 +13472,28 @@
       "endedByYou": "Zakończone przez Ciebie",
       "endedByOwner": "Wycofane",
       "handedBack": "Zwrócone",
-      "ended": "Zakończone"
+      "ended": "Zakończone",
+      "details": "Szczegóły",
+      "expired": "Wygasł",
+      "declined": "Odrzucono"
     },
     "invite": {
       "title": "Zaproś kogoś",
       "needsAccount": "E-mail nie jest wysyłany.",
       "identifierLabel": "Nazwa użytkownika lub e-mail",
       "identifierPlaceholder": "Nazwa, którą się loguje",
-      "identifierHint": "Ta osoba potrzebuje konta na tej instancji. Nie można wysłać zaproszenia na niezarejestrowany adres.",
       "accessLegend": "Co ta osoba może robić",
       "accessReadLabel": "Może przeglądać",
-      "accessReadCapability": "Może czytać wszystko, co ta karta udostępnia. Nie może niczego dodać ani zmienić.",
+      "accessReadCapability": "Czyta wszystko, co udostępniasz, niczego nie dodaje.",
       "accessWriteLabel": "Może przeglądać i dodawać",
-      "accessWriteCapability": "Może dodawać do kartoteki, ale nie może niczego edytować ani usuwać, nawet tego, co sama dodała.",
+      "accessWriteCapability": "Dodaje wpisy, ale niczego nie zmienia ani nie usuwa.",
       "accessWriteDetail": "Może dodawać pomiary, wyniki badań, nowy analit do śledzenia, badanie obrazowe, wizytę u lekarza, gabinet, szczepienie, wpis o chorobie, objaw, napad, działanie niepożądane leku i nowy lek oraz oznaczyć dawkę jako przyjętą lub pominiętą. Nie może niczego edytować ani usuwać, nawet tego, co sama dodała, ani odłożyć żadnego z Twoich przypomnień. Tylko Ty możesz.",
       "accessManageLabel": "Może zarządzać",
-      "accessManageCapability": "Może dodawać, zmieniać i usuwać wpisy, także te, które wprowadziłeś samodzielnie.",
+      "accessManageCapability": "Dodaje, zmienia i usuwa wszystko, także Twoje wpisy.",
       "accessManageDetail": "Może też czytać analizy wygenerowane na podstawie Twojej kartoteki. Nie może zmienić Twojego logowania, ustawień bezpieczeństwa, połączonych usług ani tego, kto jeszcze ma dostęp. Możesz to zakończyć w dowolnym momencie.",
-      "manageStepUpNote": "Można to zrobić tylko w przeglądarce, a jeśli masz drugi składnik logowania, poprosimy o niego.",
       "scopeLegend": "Co ta osoba może otworzyć",
       "scopeAllLabel": "Cała kartoteka",
-      "scopeAllCapability": "Każda jej część, tak jak udostępnianie działało do tej pory.",
-      "scopeSomeLabel": "Tylko wybrane przez Ciebie sekcje",
-      "scopeSomeCapability": "Wszystko, czego nie wybierzesz, pozostaje dla niej zamknięte.",
+      "scopeSomeLabel": "Tylko wybrane sekcje",
       "scopeManageNote": "Dostęp zarządzający zawsze obejmuje całą kartotekę.",
       "scopeLeakNote": "Sekcja może wspominać o reszcie Twojego zdrowia w notatkach i nazwach. Udostępnienie sekcji oznacza udostępnienie wszystkiego, co w niej zapisano.",
       "scopeAggregateNote": "Przegląd na pulpicie, wynik zdrowia i dzienne podsumowanie pojawiają się tylko wtedy, gdy udostępniona jest cała kartoteka.",
@@ -13568,7 +13534,9 @@
       "renounce": "Zwróć",
       "renounceTitle": "Zwrócić kartę użytkownika {name}?",
       "renounceBody": "Tracisz dostęp natychmiast. Ta osoba może zaprosić Cię ponownie w dowolnej chwili.",
-      "renounceConfirm": "Zwróć"
+      "decline": "Odrzuć",
+      "declineTitle": "Odrzucić zaproszenie od {name}?",
+      "declineBody": "Ta osoba może Cię w każdej chwili zaprosić ponownie."
     },
     "activity": {
       "title": "Kiedy otwierano moją kartę",
@@ -13578,8 +13546,6 @@
     },
     "managedActivity": {
       "title": "Aktywność w profilu {name}",
-      "hint": "Kto co zrobił w tym profilu: zmiany każdego opiekuna, w tym Twoje.",
-      "action": "Pokaż aktywność",
       "you": "Ty",
       "opened": "{name} otworzył(a) profil {count}×",
       "acted": "{name} coś zmienił(a) w profilu",
@@ -13594,7 +13560,7 @@
     },
     "managed": {
       "title": "Profile, którymi się opiekujesz",
-      "explainer": "Profil zarządzany to dokumentacja zdrowotna osoby, która sama się nie loguje, na przykład dziecka albo kogoś, kim się opiekujesz. Nie ma logowania ani adresu e-mail, a Ty stajesz się pierwszym opiekunem profilu.",
+      "explainer": "Dokumentacja zdrowotna osoby, która sama się nie loguje, na przykład Twojego dziecka. To Ty będziesz pierwszym opiekunem.",
       "nameLabel": "Nazwa",
       "namePlaceholder": "Nazwa, po której rozpoznasz tę kartę",
       "nameRequired": "Nadaj karcie nazwę.",
@@ -13611,7 +13577,7 @@
       "timezoneInvalid": "Ta przeglądarka nie zna takiej strefy czasowej.",
       "create": "Utwórz profil",
       "creating": "Tworzenie…",
-      "created": "{name} jest gotowy. Do tej karty przejdziesz z menu konta.",
+      "created": "Profil {name} jest gotowy.",
       "errorStepUp": "Potwierdź drugi składnik logowania albo klucz dostępu i spróbuj ponownie.",
       "errorOffline": "To nie dotarło do serwera. Nic się nie zmieniło. Sprawdź połączenie i spróbuj ponownie.",
       "errorInvalid": "Serwer odrzucił te dane. Sprawdź nazwę, datę i strefę czasową.",
@@ -13627,7 +13593,6 @@
       "deleteGuardiansFew": "{count} osoby opiekują się dziś tą kartą i ją stracą.",
       "deleteGuardiansOther": "{count} osób opiekuje się dziś tą kartą i ją straci.",
       "deleteFloorNote": "To także wyjście, gdy jesteś ostatnim opiekunem profilu: możesz zamknąć kartę, ale nie zostawić jej bez opieki.",
-      "deleteConfirm": "Usuń profil",
       "guardiansTitle": "Kto opiekuje się kartą {name}",
       "guardianYou": "(Ty)",
       "guardianSince": "Opiekuje się tą kartą od {date}",
@@ -13636,14 +13601,11 @@
       "guardianRemoveTitle": "Zakończyć dostęp osoby {name}?",
       "guardianRemoveBody": "{name} nie będzie już mogła otworzyć karty {profile}. To, co zapisała, zostaje w karcie.",
       "guardianWithdrawBody": "Zaproszenie dla osoby {name} zostaje wycofane. Nigdy nie otworzyła karty {profile}, więc w karcie nic się nie zmienia.",
-      "guardianRemoveConfirm": "Zakończ dostęp",
-      "soleGuardian": "Jesteś jedyną osobą, która opiekuje się kartą {name}, więc nie ma tu dostępu, który mógłbyś zakończyć. Zaproś kogoś i poczekaj na przyjęcie, oddaj własny dostęp w sekcji „Karty, które mogę otworzyć” albo usuń profil.",
+      "soleGuardian": "Tylko Ty opiekujesz się tym profilem. Dostęp możesz zwrócić dopiero, gdy ktoś przyjmie Twoje zaproszenie.",
       "guardianInviteLabel": "Zaproś kolejnego opiekuna",
       "guardianInvite": "Wyślij zaproszenie",
       "guardianInviting": "Wysyłanie…",
       "guardianInvited": "Zaproszenie wysłane do osoby {name}.",
-      "guardianExpiresHint": "Dostęp kończy się z końcem tego dnia w Twojej strefie czasowej.",
-      "guardianPendingNote": "Zaproszona osoba liczy się dopiero po przyjęciu zaproszenia. Do tego czasu wciąż jesteś ostatnia, a oddanie własnego dostępu nadal będzie odrzucane.",
       "guardianErrorDuplicate": "To konto ma już dostęp do tej karty.",
       "guardianErrorManagedInvitee": "Profil zarządzany nie może opiekować się inną kartą. Zaproś konto, które samo się loguje.",
       "guardianErrorNoAccount": "W tej instancji nie ma konta o takiej nazwie ani takim adresie e-mail.",
@@ -13652,7 +13614,6 @@
       "errorMfaRequired": "To wymaga drugiego składnika logowania albo klucza dostępu, a Twoje konto nie ma jeszcze żadnego z nich. Skonfiguruj jeden w Ustawieniach > Bezpieczeństwo i spróbuj ponownie.",
       "errorRateLimit": "Zbyt wiele profili utworzonych w ostatniej godzinie. Odczekaj chwilę i spróbuj ponownie.",
       "handover": {
-        "action": "Przekaż",
         "title": "Przekaż osobie {name}",
         "description": "Daj osobie {name} własne logowanie. Nic nie jest kopiowane ani przenoszone: karta staje się jej kontem.",
         "guardiansLabel": "Dostęp po przekazaniu",
@@ -13685,11 +13646,12 @@
         "errorFailed": "Nie udało się utworzyć linku przekazania.",
         "errorRosterChanged": "W międzyczasie zmieniło się, kto opiekuje się kartą. Zamknij to i otwórz ponownie.",
         "oidcOnly": "Przekazanie profilu nie jest możliwe na tym serwerze.",
-        "entryHint": "Gdy {name} chce samodzielnie prowadzić tę kartę.",
         "methodSso": "{name} loguje się przez logowanie jednokrotne (SSO), gdy użyje linku.",
         "methodBoth": "{name} może ustawić hasło albo zalogować się przez logowanie jednokrotne (SSO)."
       },
-      "deleteBodyGrace": "Wszystko, co zapisano dla {name}, znika razem z profilem: pomiary, leki, dokumenty i notatki. Profil zostaje od razu zablokowany i usunięty po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}. Do tego czasu administrator tego serwera może cofnąć usunięcie."
+      "deleteBodyGrace": "Wszystko, co zapisano dla {name}, znika razem z profilem: pomiary, leki, dokumenty i notatki. Profil zostaje od razu zablokowany i usunięty po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}. Do tego czasu administrator tego serwera może cofnąć usunięcie.",
+      "editTitle": "Edytuj: {name}",
+      "guardians": "Opiekunowie"
     },
     "toast": {
       "savedTo": "Zapisano w karcie użytkownika {name}"
@@ -13904,8 +13866,7 @@
         "detail": "Śledzenie cyklu."
       },
       "documents": {
-        "label": "Dokumenty",
-        "detail": "Wszystko, co jest przechowywane w sejfie dokumentów."
+        "label": "Dokumenty"
       }
     },
     "actionError": {
@@ -13942,7 +13903,12 @@
       "notificationsBody": "Do tej pory przypomnienia dla tej karty trafiały do osób, które ją prowadziły. Od teraz trafiają do Ciebie, gdy tylko dodasz kanał powiadomień.",
       "notificationsAction": "Otwórz powiadomienia"
     },
-    "guideLink": "Jak działa udostępnianie"
+    "guideLink": "Jak działa udostępnianie",
+    "history": {
+      "title": "Historia",
+      "given": "Zakończone dostępy do mojej karty",
+      "received": "Karty, których nie mogę już otworzyć"
+    }
   },
   "encounters": {
     "kind": {

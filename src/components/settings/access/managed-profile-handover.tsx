@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Check, Copy, Info, Loader2 } from "lucide-react";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { stepUpErrorKey } from "@/components/settings/access/grant-action-error";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
+import { SheetActions } from "@/components/settings/access/sheet-actions";
 import {
   ReproofCancelledError,
   useRecentProof,
@@ -59,12 +59,15 @@ export function ManagedProfileHandover({
   profileId,
   profileName,
   roster,
+  footerSlot,
   onClose,
 }: {
   profileId: string;
   profileName: string;
   /** The resolved roster; the row withholds this panel until it arrives. */
   roster: ManagedProfileGuardian[];
+  /** The sheet's footer; the action pair portals into it once it is there. */
+  footerSlot: HTMLElement | null;
   onClose: () => void;
 }) {
   const { t } = useTranslations();
@@ -115,7 +118,7 @@ export function ManagedProfileHandover({
       aria-label={t("recordSharing.managed.handover.title", {
         name: profileName,
       })}
-      className="space-y-4 rounded-lg border p-3"
+      className="space-y-4"
     >
       {recentProof.dialog}
       <p className="text-sm">
@@ -144,17 +147,18 @@ export function ManagedProfileHandover({
           >
             {t("recordSharing.managed.handover.oidcOnly")}
           </p>
-          <SettingsCardActions>
-            <Button type="button" variant="outline" size="sm" onClick={onClose}>
+          <SheetActions slot={footerSlot}>
+            <Button type="button" variant="outline" onClick={onClose}>
               {t("common.close")}
             </Button>
-          </SettingsCardActions>
+          </SheetActions>
         </>
       ) : minted ? (
         <HandoverLink
           link={minted}
           profileName={profileName}
           expiresLabel={fmt.dateTime(new Date(minted.expiresAt))}
+          footerSlot={footerSlot}
           onDone={() => {
             create.reset();
             setReplacing(false);
@@ -173,11 +177,10 @@ export function ManagedProfileHandover({
               {t("recordSharing.managed.handover.revokeFailed")}
             </p>
           )}
-          <SettingsCardActions>
+          <SheetActions slot={footerSlot}>
             <Button
               type="button"
               variant="outline"
-              size="sm"
               data-slot="managed-profile-handover-revoke"
               disabled={revoke.isPending}
               onClick={() =>
@@ -194,13 +197,12 @@ export function ManagedProfileHandover({
             </Button>
             <Button
               type="button"
-              size="sm"
               data-slot="managed-profile-handover-replace"
               onClick={() => setReplacing(true)}
             >
               {t("recordSharing.managed.handover.replace")}
             </Button>
-          </SettingsCardActions>
+          </SheetActions>
         </div>
       ) : (
         <HandoverProposalForm
@@ -209,6 +211,7 @@ export function ManagedProfileHandover({
           roster={roster}
           replacing={status.data.open !== null}
           create={create}
+          footerSlot={footerSlot}
           onCancel={() => {
             setReplacing(false);
             if (!status.data?.open) onClose();
@@ -225,6 +228,7 @@ function HandoverProposalForm({
   roster,
   replacing,
   create,
+  footerSlot,
   onCancel,
 }: {
   profileId: string;
@@ -232,8 +236,10 @@ function HandoverProposalForm({
   roster: ManagedProfileGuardian[];
   replacing: boolean;
   create: ReturnType<typeof useCreateManagedProfileHandover>;
+  footerSlot: HTMLElement | null;
   onCancel: () => void;
 }) {
+  const formId = useId();
   const { t } = useTranslations();
   const { user } = useAuth();
   const profile = useManagedProfile(profileId);
@@ -260,6 +266,7 @@ function HandoverProposalForm({
 
   return (
     <form
+      id={formId}
       onSubmit={submit}
       data-slot="managed-profile-handover-form"
       className="space-y-4"
@@ -374,13 +381,13 @@ function HandoverProposalForm({
         </p>
       )}
 
-      <SettingsCardActions>
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+      <SheetActions slot={footerSlot}>
+        <Button type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
         </Button>
         <Button
           type="submit"
-          size="sm"
+          form={formId}
           data-slot="managed-profile-handover-create"
           disabled={create.isPending}
         >
@@ -388,7 +395,7 @@ function HandoverProposalForm({
             ? t("recordSharing.managed.handover.creating")
             : t("recordSharing.managed.handover.create")}
         </Button>
-      </SettingsCardActions>
+      </SheetActions>
     </form>
   );
 }
@@ -397,11 +404,13 @@ function HandoverLink({
   link,
   profileName,
   expiresLabel,
+  footerSlot,
   onDone,
 }: {
   link: { url: string; qrDataUrl: string };
   profileName: string;
   expiresLabel: string;
+  footerSlot: HTMLElement | null;
   onDone: () => void;
 }) {
   const { t } = useTranslations();
@@ -476,16 +485,15 @@ function HandoverLink({
           </p>
         </div>
       </div>
-      <SettingsCardActions>
+      <SheetActions slot={footerSlot}>
         <Button
           type="button"
-          size="sm"
           data-slot="managed-profile-handover-done"
           onClick={onDone}
         >
           {t("recordSharing.managed.handover.done")}
         </Button>
-      </SettingsCardActions>
+      </SheetActions>
     </div>
   );
 }

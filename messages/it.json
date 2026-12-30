@@ -940,7 +940,6 @@
     },
     "compliance7d": "Aderenza (7 giorni)",
     "mood": "Umore",
-    "customizeTitle": "Layout della dashboard",
     "heroItemsDescription": "Scegli quali tipi di elementi possono apparire nella sezione In evidenza oggi.",
     "heroItems": {
       "coach_checkin": "Verifiche con Coach",
@@ -2647,9 +2646,7 @@
     "trackInjectionSitesToggle": "Registra i siti di iniezione",
     "allowedSitesLabel": "Siti consentiti",
     "allowedSitesHint": "Lascia tutti selezionati per nessuna restrizione. I siti esclusi globalmente non vengono mai proposti.",
-    "viewToggleLabel": "Vista",
-    "viewCards": "Vista a schede",
-    "viewTable": "Vista tabella",
+    "viewTable": "Tabella",
     "tableCaption": "Farmaci in tabella con stato, prossima assunzione, aderenza e scorte",
     "tableColName": "Nome",
     "tableColStatus": "Stato",
@@ -2915,8 +2912,6 @@
       "countOther": "{count} farmaci"
     },
     "groups": {
-      "heading": "Categorie",
-      "description": "Raggruppa i farmaci per categoria.",
       "label": "Raggruppamento",
       "none": "Nessuno",
       "category": "Per categoria",
@@ -5699,32 +5694,25 @@
         "title": "Disposizione",
         "backToHub": "Torna a Disposizione",
         "dashboard": {
-          "title": "Cruscotto",
-          "description": "Layout e ordine dei riquadri."
+          "title": "Cruscotto"
         },
         "insights": {
-          "title": "Approfondimenti",
-          "description": "Ordine della panoramica e delle schede di navigazione."
+          "title": "Approfondimenti"
         },
         "medications": {
-          "title": "Farmaci",
-          "description": "Vista elenco e ordine manuale."
+          "title": "Farmaci"
         },
         "labs": {
-          "title": "Esami di laboratorio",
-          "description": "Vista, ordinamento e ordine manuale."
+          "title": "Esami di laboratorio"
         },
         "illness": {
-          "title": "Malattia",
-          "description": "Vista elenco e ordine degli episodi."
+          "title": "Malattia"
         },
         "checkups": {
-          "title": "Controlli",
-          "description": "Vista elenco e ordine dei promemoria."
+          "title": "Controlli"
         },
         "documents": {
-          "title": "Documenti",
-          "description": "Visualizzazione e disposizione dei mesi."
+          "title": "Documenti"
         }
       },
       "thresholds": {
@@ -6258,10 +6246,8 @@
       "modules": {
         "title": "Moduli",
         "toggleable": {
-          "title": "Cosa monitori",
           "description": "I tuoi dati restano."
         },
-        "manageIn": "Gestisci in {section}",
         "operatorDisabled": "Disattivato a livello di server",
         "backToHub": "Torna a Moduli",
         "openModuleSettings": "Impostazioni del modulo",
@@ -6277,7 +6263,8 @@
           },
           "arrangementTitle": "Ordine e vista",
           "moduleSettingsTitle": "Impostazioni del modulo"
-        }
+        },
+        "customize": "Personalizza {name}"
       },
       "health-record": {
         "title": "Referto medico"
@@ -8180,7 +8167,6 @@
     "workerRunning": "In esecuzione",
     "workerStopped": "Arrestato",
     "lastReminderCheck": "Ultimo controllo dei promemoria",
-    "appSettings": "Impostazioni dell'applicazione",
     "appSettingsDescription": "Impostazioni globali predefinite per registrazione, lingua e fuso orario dei nuovi account.",
     "registrationEnabled": "Consentire la registrazione",
     "registrationEnabledDescription": "Se disattivato, i nuovi utenti non possono registrarsi.",
@@ -8270,13 +8256,11 @@
       }
     },
     "modules": {
-      "title": "Disponibilità dei moduli",
       "description": "Disattiva un modulo per l'intero server.",
       "saveError": "Impossibile aggiornare la disponibilità dei moduli.",
-      "coachFollowsSwitch": "Segue l'interruttore Coach nella sezione Coach."
+      "assistantOff": "L'assistente è disattivato."
     },
     "invites": {
-      "title": "Link di invito",
       "create": "Crea invito",
       "createTitle": "Crea invito",
       "createDescription": "Il link consente una registrazione anche quando la registrazione è chiusa.",
@@ -8336,7 +8320,6 @@
     "passwordReset": "La password è stata reimpostata",
     "reset": "Reimposta",
     "loadingUsers": "Caricamento utenti…",
-    "apiTokens": "Token API",
     "apiTokensDescription": "Tutti i token API attivi e revocati di tutti gli account.",
     "tokenUser": "Utente",
     "tokensEmptyTitle": "Ancora nessun token API",
@@ -8540,7 +8523,6 @@
         "emptyDescription": "Nessun evento corrisponde ancora ai filtri attuali.",
         "refresh": "Aggiorna",
         "eventDetails": "Dettagli dell'evento",
-        "cardTitle": "Eventi recenti",
         "filterErrorId": "ID errore"
       },
       "backups": {
@@ -8767,13 +8749,11 @@
         "restoreSkippedSeizureIntakeReference": "Dose di soccorso di una crisi collegata a un'assunzione non presente nel file (mantenuta senza il collegamento)",
         "restoreSkippedMealCiphertext": "Nome del pasto sigillato con una chiave che questo server non ha (pasto conservato senza)",
         "restoreSkippedImagingCiphertext": "Testo di un esame sigillato con una chiave che questo server non ha (esame mantenuto senza)",
-        "restoreSkippedScreenTimeCiphertext": "Elenco app del tempo schermo sigillato con una chiave che questo server non possiede (giorno mantenuto senza)"
+        "restoreSkippedScreenTimeCiphertext": "Elenco app del tempo schermo sigillato con una chiave che questo server non possiede (giorno mantenuto senza)",
+        "localTitle": "Su questo server"
       },
       "danger-zone": {
         "title": "Zona pericolosa"
-      },
-      "about": {
-        "title": "Informazioni"
       },
       "module-availability": {
         "title": "Moduli"
@@ -8953,7 +8933,6 @@
       "lastResort": "Ultima risorsa, solo se sei certo che la chiave sia giusta e nessuna delle tre soluzioni vale: imposta {setting} e riavvia. HealthLog serve comunque e si limita a registrare il problema nel log. Così si disattiva un controllo di sicurezza: con una chiave sbagliata ogni valore cifrato fallisce e i nuovi dati vengono scritti con quella chiave.",
       "codes": "Per chi gestisce il server: le richieste API rispondono 503 con il codice di errore {code}, e /api/health indica il motivo {reason}."
     },
-    "loginOverviewCardTitle": "Eventi di accesso",
     "userColumn": "Utente",
     "supportReport": {
       "title": "Rapporto di assistenza",
@@ -10704,9 +10683,8 @@
     "appointmentPushTitle": "Visita medica"
   },
   "moduleList": {
-    "viewToggleLabel": "Vista",
-    "viewCards": "Vista a schede",
-    "viewList": "Vista a elenco",
+    "viewCards": "Schede",
+    "viewList": "Elenco",
     "viewHeading": "Vista",
     "reorder": {
       "heading": "Ordine",
@@ -10732,9 +10710,8 @@
     },
     "sort": {
       "heading": "Ordinamento",
-      "label": "Ordine dei valori",
-      "recentDesc": "Misurazione più recente prima",
-      "recentAsc": "Misurazione più vecchia prima",
+      "recentDesc": "Prima le più recenti",
+      "recentAsc": "Prima le meno recenti",
       "alphaAsc": "Nome (A–Z)",
       "alphaDesc": "Nome (Z–A)",
       "manual": "Ordina manualmente"
@@ -11043,7 +11020,6 @@
       "outsideCountOne": "{count} su {total} fuori norma",
       "outsideCountFew": "{count} su {total} fuori norma",
       "outsideCountOther": "{count} su {total} fuori norma",
-      "heading": "Categorie",
       "label": "Raggruppamento",
       "none": "Nessuno",
       "category": "Per categoria",
@@ -12795,7 +12771,7 @@
     },
     "customize": "Personalizza visualizzazione",
     "layout": {
-      "arrangementHeading": "Disposizione",
+      "arrangementHeading": "Mesi",
       "stacked": "Mesi impilati",
       "flow": "Continuo"
     },
@@ -13484,16 +13460,7 @@
       "description": "La condivisione riguarda la cartella sanitaria in sé, compresa l'anamnesi. Le impostazioni dell'account, i servizi collegati, le notifiche e le funzioni di IA restano alla persona proprietaria dell'account.",
       "leave": "Torna alla mia cartella"
     },
-    "state": {
-      "active": "Attivo",
-      "pending": "In attesa di accettazione",
-      "expired": "Scaduto",
-      "revoked": "Terminato"
-    },
     "row": {
-      "readOnly": "Può leggere la cartella",
-      "canWrite": "Può leggere e aggiungere voci",
-      "canManage": "Può leggere la cartella, aggiungere voci e modificare o eliminare ciò che contiene",
       "entireRecord": "Copre l'intera cartella",
       "sections": "Copre: {sections}",
       "noSections": "Non copre nulla: questo accesso non apre alcuna parte della cartella",
@@ -13505,29 +13472,28 @@
       "endedByYou": "L'hai terminato tu",
       "endedByOwner": "Revocato",
       "handedBack": "Restituito",
-      "ended": "Terminato"
+      "ended": "Terminato",
+      "details": "Dettagli",
+      "expired": "Scaduto il",
+      "declined": "Rifiutato il"
     },
     "invite": {
       "title": "Invita qualcuno",
       "needsAccount": "Non parte nessuna e-mail.",
       "identifierLabel": "Nome utente o e-mail",
       "identifierPlaceholder": "Il nome con cui accede",
-      "identifierHint": "Serve un account su questa istanza. Non è possibile inviare inviti a un indirizzo non registrato.",
       "accessLegend": "Che cosa può fare",
       "accessReadLabel": "Può vedere",
-      "accessReadCapability": "Può leggere tutto ciò che questa cartella condivide. Non può aggiungere né modificare nulla.",
+      "accessReadCapability": "Legge tutto ciò che condividi, senza aggiungere nulla.",
       "accessWriteLabel": "Può vedere e aggiungere",
-      "accessWriteCapability": "Può aggiungere alla cartella, ma non può modificare né eliminare nulla, nemmeno ciò che ha aggiunto.",
+      "accessWriteCapability": "Aggiunge voci, ma non modifica né elimina nulla.",
       "accessWriteDetail": "Può aggiungere misurazioni, risultati di laboratorio, un nuovo analita da seguire, un esame di diagnostica per immagini, una visita medica, uno studio medico, una vaccinazione, una voce di malattia, un sintomo, una crisi epilettica, un effetto collaterale di un farmaco e un nuovo farmaco, e segnare una dose come presa o saltata. Non può modificare né eliminare nulla, nemmeno ciò che ha aggiunto, e non può rimandare uno dei tuoi promemoria. Solo tu puoi.",
       "accessManageLabel": "Può gestire",
-      "accessManageCapability": "Può aggiungere, modificare ed eliminare voci, comprese quelle inserite da te.",
+      "accessManageCapability": "Aggiunge, modifica ed elimina tutto, anche le tue voci.",
       "accessManageDetail": "Può anche leggere le analisi generate dalla tua cartella. Non può cambiare il tuo accesso, le tue impostazioni di sicurezza, i tuoi servizi collegati né chi altro ha accesso. Puoi terminare tutto questo in qualsiasi momento.",
-      "manageStepUpNote": "Si può fare solo da browser, e viene richiesto il tuo secondo fattore se ne hai uno.",
       "scopeLegend": "Che cosa può aprire",
       "scopeAllLabel": "Intera cartella",
-      "scopeAllCapability": "Ogni sua parte, come la condivisione ha sempre funzionato.",
-      "scopeSomeLabel": "Solo le sezioni che scegli",
-      "scopeSomeCapability": "Tutto ciò che non scegli resta chiuso per lei.",
+      "scopeSomeLabel": "Solo alcune sezioni",
       "scopeManageNote": "L'accesso di gestione copre sempre l'intera cartella.",
       "scopeLeakNote": "Una sezione può menzionare il resto della tua salute nelle note e nei nomi. Condividere una sezione significa condividere tutto ciò che vi è scritto.",
       "scopeAggregateNote": "La panoramica della dashboard, il punteggio di salute e il riepilogo giornaliero compaiono solo se viene condivisa l'intera cartella.",
@@ -13568,7 +13534,9 @@
       "renounce": "Restituisci",
       "renounceTitle": "Restituire la cartella di {name}?",
       "renounceBody": "Perdi l'accesso subito. Quella persona può invitarti di nuovo quando vuole.",
-      "renounceConfirm": "Restituisci"
+      "decline": "Rifiuta",
+      "declineTitle": "Rifiutare l'invito di {name}?",
+      "declineBody": "Può invitarti di nuovo in qualsiasi momento."
     },
     "activity": {
       "title": "Quando è stata aperta la mia cartella",
@@ -13578,8 +13546,6 @@
     },
     "managedActivity": {
       "title": "Attività nel profilo di {name}",
-      "hint": "Chi ha fatto cosa in questo profilo: le modifiche di ogni persona responsabile, comprese le tue.",
-      "action": "Mostra attività",
       "you": "Tu",
       "opened": "{name} ha aperto il profilo {count}×",
       "acted": "{name} ha modificato qualcosa nel profilo",
@@ -13594,7 +13560,7 @@
     },
     "managed": {
       "title": "Profili di cui ti occupi",
-      "explainer": "Un profilo gestito è una cartella sanitaria per qualcuno che non accede da sé, come un bambino o una persona di cui ti prendi cura. Non ha credenziali né indirizzo e-mail, e tu ne diventi la prima persona responsabile.",
+      "explainer": "Una cartella sanitaria per chi non accede da sé, per esempio tuo figlio o tua figlia. Ne diventi la prima persona responsabile.",
       "nameLabel": "Nome",
       "namePlaceholder": "Il nome con cui riconoscerai questa cartella",
       "nameRequired": "Dai un nome alla cartella.",
@@ -13611,7 +13577,7 @@
       "timezoneInvalid": "Questo browser non conosce quel fuso orario.",
       "create": "Crea profilo",
       "creating": "Creazione in corso…",
-      "created": "{name} è pronto. Puoi entrare in quella cartella dal menu dell'account.",
+      "created": "{name} è pronto.",
       "errorStepUp": "Conferma il tuo secondo fattore o la tua passkey e riprova.",
       "errorOffline": "Non è arrivato al server. Non è cambiato nulla. Controlla la connessione e riprova.",
       "errorInvalid": "Il server ha rifiutato questi dati. Controlla nome, data e fuso orario.",
@@ -13627,7 +13593,6 @@
       "deleteGuardiansFew": "{count} persone si occupano oggi di questa cartella e la perderanno.",
       "deleteGuardiansOther": "{count} persone si occupano oggi di questa cartella e la perderanno.",
       "deleteFloorNote": "È anche la via d'uscita quando sei l'ultima persona responsabile: puoi chiudere la cartella, ma non lasciarla senza nessuno.",
-      "deleteConfirm": "Elimina profilo",
       "guardiansTitle": "Chi si occupa di {name}",
       "guardianYou": "(tu)",
       "guardianSince": "Si occupa di questa cartella dal {date}",
@@ -13636,14 +13601,11 @@
       "guardianRemoveTitle": "Terminare l'accesso di {name}?",
       "guardianRemoveBody": "{name} non potrà più aprire {profile}. Quello che ha inserito resta nella cartella.",
       "guardianWithdrawBody": "L'invito a {name} viene ritirato. Non ha mai aperto {profile}, quindi nella cartella non cambia nulla.",
-      "guardianRemoveConfirm": "Termina accesso",
-      "soleGuardian": "Sei l'unica persona che si occupa di {name}, quindi qui non c'è nessun accesso da terminare. Invita qualcuno e aspetta che accetti, restituisci il tuo accesso in «Cartelle che posso aprire», oppure elimina il profilo.",
+      "soleGuardian": "Sei l'unica persona responsabile. Potrai restituire il tuo accesso quando qualcuno avrà accettato il tuo invito.",
       "guardianInviteLabel": "Invita un'altra persona responsabile",
       "guardianInvite": "Invia invito",
       "guardianInviting": "Invio in corso…",
       "guardianInvited": "Invito inviato a {name}.",
-      "guardianExpiresHint": "L'accesso termina alla fine di quel giorno nel tuo fuso orario.",
-      "guardianPendingNote": "Una persona invitata conta solo quando accetta. Fino ad allora sei ancora l'ultima, e restituire il tuo accesso viene comunque rifiutato.",
       "guardianErrorDuplicate": "Quell'account ha già accesso a questa cartella.",
       "guardianErrorManagedInvitee": "Un profilo gestito non può occuparsi di un'altra cartella. Invita un account che accede da sé.",
       "guardianErrorNoAccount": "Su questa istanza non esiste un account con quel nome o quella e-mail.",
@@ -13652,7 +13614,6 @@
       "errorMfaRequired": "Serve un secondo fattore o una passkey e il tuo account non ha ancora né l'uno né l'altra. Impostane uno in Impostazioni > Sicurezza e riprova.",
       "errorRateLimit": "Troppi profili creati nell'ultima ora. Aspetta un po' e riprova.",
       "handover": {
-        "action": "Consegna",
         "title": "Consegna a {name}",
         "description": "Dai a {name} un accesso proprio. Nulla viene copiato o spostato: la cartella diventa il suo account.",
         "guardiansLabel": "Accesso dopo la consegna",
@@ -13685,11 +13646,12 @@
         "errorFailed": "Impossibile creare il link di consegna.",
         "errorRosterChanged": "Nel frattempo è cambiato chi si occupa della cartella. Chiudi e riapri.",
         "oidcOnly": "Su questo server non è possibile consegnare un profilo.",
-        "entryHint": "Quando {name} vuole tenere questa cartella in autonomia.",
         "methodSso": "{name} accede con il single sign-on quando usa il link.",
         "methodBoth": "{name} può impostare una password oppure accedere con il single sign-on."
       },
-      "deleteBodyGrace": "Tutto ciò che è stato registrato per {name} sparisce insieme al profilo: misurazioni, farmaci, documenti e note. Il profilo viene bloccato subito e cancellato dopo {days, plural, one {# giorno} other {# giorni}}. Fino ad allora un amministratore di questo server può annullare l’eliminazione."
+      "deleteBodyGrace": "Tutto ciò che è stato registrato per {name} sparisce insieme al profilo: misurazioni, farmaci, documenti e note. Il profilo viene bloccato subito e cancellato dopo {days, plural, one {# giorno} other {# giorni}}. Fino ad allora un amministratore di questo server può annullare l’eliminazione.",
+      "editTitle": "Modifica {name}",
+      "guardians": "Persone responsabili"
     },
     "toast": {
       "savedTo": "Salvato nella cartella di {name}"
@@ -13904,8 +13866,7 @@
         "detail": "Il monitoraggio del ciclo."
       },
       "documents": {
-        "label": "Documenti",
-        "detail": "Tutto ciò che è conservato nell'archivio documenti."
+        "label": "Documenti"
       }
     },
     "actionError": {
@@ -13942,7 +13903,12 @@
       "notificationsBody": "Finora i promemoria di questa cartella arrivavano alle persone che la tenevano. D'ora in poi arrivano a te, appena aggiungi un canale di notifica.",
       "notificationsAction": "Apri le notifiche"
     },
-    "guideLink": "Come funziona la condivisione"
+    "guideLink": "Come funziona la condivisione",
+    "history": {
+      "title": "Cronologia",
+      "given": "Accessi terminati alla mia cartella",
+      "received": "Cartelle che non posso più aprire"
+    }
   },
   "encounters": {
     "kind": {

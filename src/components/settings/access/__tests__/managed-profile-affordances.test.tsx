@@ -149,6 +149,9 @@ vi.mock("@/lib/queries/use-handover-decision", () => ({
   useDecideHandover: () => idle(),
 }));
 
+vi.mock("@/components/ui/row-menu", () => import("./open-overlays"));
+vi.mock("@/components/ui/dropdown-menu", () => import("./open-overlays"));
+
 vi.mock("@/hooks/use-account-switch", () => ({
   useAccountSwitch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -201,13 +204,17 @@ import {
   createManagedProfileErrorKey,
   displayNameIssue,
   FieldGuidance,
+  ManagedProfileCreateForm,
 } from "../managed-profile-create-form";
+import { managedProfilesOf } from "../managed-profile-card";
+import { activeGuardianCount, deleteProfileBody } from "../managed-profile-row";
 import {
-  activeGuardianCount,
-  deleteProfileBody,
-  managedProfilesOf,
-} from "../managed-profile-card";
-import { guardianInviteErrorKey } from "../managed-profile-guardians";
+  guardianInviteErrorKey,
+  ManagedProfileGuardians,
+} from "../managed-profile-guardians";
+import en from "../../../../../messages/en.json";
+
+const CARD = "src/components/settings/access/managed-profile-card.tsx";
 
 function render(node: React.ReactNode): string {
   return renderToStaticMarkup(
@@ -221,6 +228,23 @@ function renderGatedSection(): string {
     <RecordSettingsSectionGate section="access">
       <AccessSection />
     </RecordSettingsSectionGate>,
+  );
+}
+
+/** The two sheets' bodies, rendered without the press that opens them. */
+function renderCreateForm(): string {
+  return render(
+    <ManagedProfileCreateForm onCreated={vi.fn()} renderActions={() => null} />,
+  );
+}
+
+function renderGuardians(): string {
+  return render(
+    <ManagedProfileGuardians
+      profileId="p1"
+      profileName="Managed record"
+      roster={Array.isArray(rosterRef.value) ? rosterRef.value : []}
+    />,
   );
 }
 
@@ -255,30 +279,35 @@ beforeEach(() => {
 const SELF = { id: "guardian", username: "guardian", displayName: "You" };
 
 describe("the managed-profile card, in the shared-access section", () => {
-  it("renders inside the section, after the invitation card", () => {
+  it("renders inside the section, after what others can open", () => {
     const html = renderGatedSection();
     expect(html).toContain('data-slot="managed-profile-card"');
-    // Reading order: the standing state first (who can open what), then the
-    // two acts, the invitation before the profile. A card that drifted out
-    // of that order would still contain every string this file asserts.
+    // A card that drifted out of that order would still contain every string
+    // this file asserts.
+    expect(html.indexOf('data-slot="grants-given-card"')).toBeGreaterThan(-1);
     expect(html.indexOf('data-slot="grants-given-card"')).toBeLessThan(
-      html.indexOf('data-slot="grant-invite-card"'),
-    );
-    expect(html.indexOf('data-slot="grant-invite-card"')).toBeLessThan(
       html.indexOf('data-slot="managed-profile-card"'),
     );
+    expect(html).toContain('data-slot="managed-profile-create-open"');
+    // The form stands in its sheet and not on the page.
+    expect(html).not.toContain('data-slot="managed-profile-create-form"');
   });
 
   it("says the record has no login and that the creator looks after it", () => {
-    const html = renderGatedSection();
-    // The two facts somebody is consenting to. A rewrite that keeps the form
-    // and drops either sentence should fail here.
-    expect(html).toContain("It has no login and no e-mail address");
-    expect(html).toContain("you become its first guardian");
+    // The two facts somebody is consenting to, above the form in the sheet.
+    expect(readFileSync(join(process.cwd(), CARD), "utf8")).toContain(
+      't("recordSharing.managed.explainer")',
+    );
+    expect(en.recordSharing.managed.explainer).toContain(
+      "does not sign in themselves",
+    );
+    expect(en.recordSharing.managed.explainer).toContain(
+      "You become its first guardian",
+    );
   });
 
   it("collects the five fields the route accepts and nothing else", () => {
-    const html = renderGatedSection();
+    const html = renderCreateForm();
     for (const slot of [
       "managed-profile-name",
       "managed-profile-dob",
@@ -287,7 +316,6 @@ describe("the managed-profile card, in the shared-access section", () => {
       // control the schema does not name is a 422 about a field nobody filled
       // in; this list and the schema are the same list.
       "managed-profile-gender",
-      "managed-profile-create-submit",
     ]) {
       expect(html, slot).toContain(`data-slot="${slot}"`);
     }
@@ -319,7 +347,7 @@ describe("the managed-profile card, in the shared-access section", () => {
     rosterRef.value = "loading";
     const html = renderGatedSection();
     expect(html).toContain('data-slot="managed-profile-edit"');
-    expect(html).not.toContain('data-slot="managed-profile-delete"');
+    expect(html).not.toContain('data-testid="managed-profile-revoke"');
   });
 
   it("lists the profiles this account looks after, and only those", () => {
@@ -359,7 +387,7 @@ describe("who can reach the section at all", () => {
     const html = renderGatedSection();
     expect(html).toContain("shared-record-settings-unavailable-title");
     expect(html).not.toContain('data-slot="managed-profile-card"');
-    expect(html).not.toContain('data-slot="grant-invite-card"');
+    expect(html).not.toContain('data-slot="grant-invite-open"');
   });
 
   it("does not render for an adult delegate holding MANAGE", () => {
@@ -407,8 +435,7 @@ describe("how a field says what is wrong with it", () => {
   });
 
   it("shows no refusal on the form as it opens", () => {
-    authRef.value = { accounts: [], active: null };
-    const html = renderGatedSection();
+    const html = renderCreateForm();
     expect(html).not.toContain('data-slot="managed-profile-name-error"');
     expect(html).not.toContain('data-slot="managed-profile-timezone-error"');
   });
@@ -474,7 +501,7 @@ describe("what the form decides before it sends", () => {
     expect(split).toBeGreaterThan(start);
     const onSuccess = source.slice(start, split);
     const onError = source.slice(split);
-    expect(onSuccess).toContain("setCreated");
+    expect(onSuccess).toContain("onCreated(profile)");
     expect(onError).toContain("createManagedProfileErrorKey");
     for (const reset of [
       'setDisplayName("")',
@@ -492,29 +519,32 @@ describe("ending a managed profile", () => {
   it("offers a confirmed delete on the profile's own row", () => {
     authRef.value = { accounts: [entry()], active: null };
     const html = renderGatedSection();
-    expect(html).toContain('data-slot="managed-profile-delete"');
-    // The mobile tap floor ui-standards.md §11 asks of an inline action.
-    expect(html).toMatch(
-      /data-slot="managed-profile-delete"[^>]*class="[^"]*min-h-11/,
-    );
+    expect(html).toContain('data-testid="managed-profile-revoke"');
   });
 
   // v1.42 (#959) — the handover, offered beside edit and delete.
   it("offers the handover on the profile's own row once the roster answered", () => {
     authRef.value = { accounts: [entry()], active: null };
     const html = renderGatedSection();
-    expect(html).toMatch(
-      /data-slot="managed-profile-handover-toggle"[^>]*class="[^"]*min-h-11/,
-    );
+    expect(html).toContain('data-slot="managed-profile-handover-open"');
     // Closed until somebody opens it: the panel reads its own status then.
     expect(html).not.toContain('data-slot="managed-profile-handover"');
+  });
+
+  it("hands one's own access back from the profile's row", () => {
+    // The profile is not repeated under "Records I can open", so the way to
+    // step away has to be here, with the caller's own grant behind it.
+    authRef.value = { accounts: [entry()], active: null };
+    expect(renderGatedSection()).toContain('data-slot="grant-renounce"');
+    rosterRef.value = "loading";
+    expect(renderGatedSection()).not.toContain('data-slot="grant-renounce"');
   });
 
   it("withholds the handover until the roster has answered", () => {
     authRef.value = { accounts: [entry()], active: null };
     rosterRef.value = "loading";
     const html = renderGatedSection();
-    expect(html).not.toContain('data-slot="managed-profile-handover-toggle"');
+    expect(html).not.toContain('data-slot="managed-profile-handover-open"');
   });
 
   it("withholds the control until the roster has answered", () => {
@@ -526,7 +556,7 @@ describe("ending a managed profile", () => {
     rosterRef.value = "loading";
     const html = renderGatedSection();
     expect(html).toContain('data-managed-profile-id="p1"');
-    expect(html).not.toContain('data-slot="managed-profile-delete"');
+    expect(html).not.toContain('data-testid="managed-profile-revoke"');
   });
 
   it("announces a refused deletion on the row it was refused for", () => {
@@ -551,7 +581,7 @@ describe("ending a managed profile", () => {
     expect(html).toContain("That profile is not there any more");
     // Retryable, and the row keeps its control.
     expect(html).toContain('data-slot="grant-action-retry"');
-    expect(html).toContain('data-slot="managed-profile-delete"');
+    expect(html).toContain('data-testid="managed-profile-revoke"');
   });
 
   it("shows nothing at all while the deletion is idle", () => {
@@ -665,16 +695,12 @@ describe("what the confirmation says before it deletes", () => {
 describe("managing the guardians of a profile", () => {
   const OTHER = { id: "other", username: "housemate", displayName: "Jo" };
 
-  beforeEach(() => {
-    authRef.value = { accounts: [entry()], active: null };
-  });
-
   it("renders one row per guardian and says which of them is you", () => {
     rosterRef.value = [
       guardian({ account: SELF }),
       guardian({ grantId: "g2", account: OTHER }),
     ];
-    const html = renderGatedSection();
+    const html = renderGuardians();
     expect(html.match(/data-slot="managed-profile-guardian"/g)).toHaveLength(2);
     expect(html).toContain('data-guardian-grant-id="g2"');
     expect(html).toContain("(you)");
@@ -692,13 +718,11 @@ describe("managing the guardians of a profile", () => {
         acceptedAt: null,
       }),
     ];
-    const html = renderGatedSection();
+    const html = renderGuardians();
     expect(html).toContain('data-slot="managed-profile-sole-guardian"');
-    expect(html).toContain("only person looking after");
-    // And it names all three ways forward rather than only refusing.
-    expect(html).toContain("wait for them to accept");
-    expect(html).toContain("Records I can open");
-    expect(html).toContain("delete the profile");
+    expect(html).toContain("You are the only guardian");
+    // And that a sent invitation does not change it: only an accepted one.
+    expect(html).toContain("once somebody has accepted");
   });
 
   it("stops stating the floor once a second guardian has accepted", () => {
@@ -706,18 +730,18 @@ describe("managing the guardians of a profile", () => {
       guardian({ account: SELF }),
       guardian({ grantId: "g2", account: OTHER }),
     ];
-    expect(renderGatedSection()).not.toContain(
+    expect(renderGuardians()).not.toContain(
       'data-slot="managed-profile-sole-guardian"',
     );
   });
 
-  it("offers no control to end one's own access, and says where that lives", () => {
+  it("offers no control to end one's own access, and says when it can be handed back", () => {
     // `revokeManagedProfileGuardian` refuses a target grant whose grantee is
     // the caller, and the route answers the same 404 an unknown profile gets.
     // A self-removal button would be one that always fails.
     rosterRef.value = [guardian({ account: SELF })];
-    const html = renderGatedSection();
-    expect(html).not.toContain('data-slot="managed-profile-guardian-remove"');
+    const html = renderGuardians();
+    expect(html).not.toContain('data-testid="managed-profile-guardian-revoke"');
     expect(html).toContain('data-slot="managed-profile-sole-guardian"');
   });
 
@@ -726,13 +750,10 @@ describe("managing the guardians of a profile", () => {
       guardian({ account: SELF }),
       guardian({ grantId: "g2", account: OTHER }),
     ];
-    const html = renderGatedSection();
+    const html = renderGuardians();
     expect(
-      html.match(/data-slot="managed-profile-guardian-remove"/g),
+      html.match(/data-testid="managed-profile-guardian-revoke"/g),
     ).toHaveLength(1);
-    expect(html).toMatch(
-      /data-slot="managed-profile-guardian-remove"[^>]*class="[^"]*min-h-11/,
-    );
   });
 
   it("offers to withdraw an invitation that has not been accepted", () => {
@@ -747,20 +768,10 @@ describe("managing the guardians of a profile", () => {
         acceptedAt: null,
       }),
     ];
-    const html = renderGatedSection();
+    const html = renderGuardians();
     expect(
-      html.match(/data-slot="managed-profile-guardian-remove"/g),
+      html.match(/data-testid="managed-profile-guardian-revoke"/g),
     ).toHaveLength(1);
-  });
-
-  it("says an invitation only counts once it is accepted", () => {
-    const html = renderGatedSection();
-    expect(html).toContain('data-slot="managed-profile-pending-note"');
-    expect(html).toContain("counts only once they accept");
-    // In document order the sentence sits ahead of the control it qualifies.
-    expect(
-      html.indexOf('data-slot="managed-profile-pending-note"'),
-    ).toBeLessThan(html.indexOf('data-slot="managed-profile-guardian-submit"'));
   });
 
   it("announces a refused removal on the guardian row it belongs to", () => {
@@ -777,7 +788,7 @@ describe("managing the guardians of a profile", () => {
       }),
       variables: { grantId: "g2" },
     };
-    const html = renderGatedSection();
+    const html = renderGuardians();
     expect(html).toContain('data-grant-error-for="g2"');
     expect(html).not.toContain('data-grant-error-for="g3"');
     // The floor, still handled as a refusal even though the panel states it
@@ -792,7 +803,7 @@ describe("managing the guardians of a profile", () => {
       }),
       "ignored",
     );
-    const html = renderGatedSection();
+    const html = renderGuardians();
     expect(html).toContain('data-slot="managed-profile-guardian-error"');
     expect(html).toContain("already has access to this record");
     expect(html).toContain('data-slot="managed-profile-guardian-identifier"');

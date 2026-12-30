@@ -1,7 +1,7 @@
 "use client";
 
 import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name";
-import { useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 
 import {
@@ -15,7 +15,7 @@ import {
   ReproofCancelledError,
   useRecentProof,
 } from "@/components/settings/security-section/use-recent-proof";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
+import { SheetActions } from "@/components/settings/access/sheet-actions";
 import { TimezonePicker } from "@/components/settings/timezone-picker";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
@@ -70,10 +70,16 @@ import { isValidTimezone } from "@/lib/tz/format";
  */
 export function ManagedProfileEditForm({
   profileId,
+  footerSlot,
+  onDirty,
   onDone,
 }: {
   profileId: string;
-  /** Called after a save lands, so the row can close the form. */
+  /** The sheet's footer; the action pair portals into it once it is there. */
+  footerSlot: HTMLElement | null;
+  /** Whether closing the sheet now would lose a change. */
+  onDirty: (dirty: boolean) => void;
+  /** Called after a save lands or on cancel, so the row can close the sheet. */
   onDone: () => void;
 }) {
   const { t } = useTranslations();
@@ -116,6 +122,8 @@ export function ManagedProfileEditForm({
     <ManagedProfileEditFields
       key={profile.data.id}
       profile={profile.data}
+      footerSlot={footerSlot}
+      onDirty={onDirty}
       onDone={onDone}
     />
   );
@@ -123,12 +131,17 @@ export function ManagedProfileEditForm({
 
 function ManagedProfileEditFields({
   profile,
+  footerSlot,
+  onDirty,
   onDone,
 }: {
   profile: ManagedProfileView;
+  footerSlot: HTMLElement | null;
+  onDirty: (dirty: boolean) => void;
   onDone: () => void;
 }) {
   const { t, locale: actorLocale } = useTranslations();
+  const formId = useId();
   // Gated on a fresh second factor: the dialog collects it and the request
   // goes out once more. A closed dialog changed nothing and says nothing.
   const recentProof = useRecentProof({
@@ -166,6 +179,8 @@ function ManagedProfileEditFields({
     },
     seededLocale,
   );
+  const dirty = patch !== null;
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
   const blocked =
     nameIssue !== null || timezoneIssue !== null || patch === null;
 
@@ -196,6 +211,7 @@ function ManagedProfileEditFields({
           through the portal. */}
       {recentProof.dialog}
       <form
+        id={formId}
         onSubmit={submit}
         data-slot="managed-profile-edit-form"
         className="space-y-3"
@@ -302,11 +318,10 @@ function ManagedProfileEditFields({
           </p>
         )}
 
-        <SettingsCardActions>
+        <SheetActions slot={footerSlot}>
           <Button
             type="button"
             variant="outline"
-            size="sm"
             data-slot="managed-profile-edit-cancel"
             onClick={onDone}
           >
@@ -314,7 +329,7 @@ function ManagedProfileEditFields({
           </Button>
           <Button
             type="submit"
-            size="sm"
+            form={formId}
             data-slot="managed-profile-edit-submit"
             disabled={blocked || update.isPending}
           >
@@ -322,7 +337,7 @@ function ManagedProfileEditFields({
               ? t("recordSharing.managed.editSaving")
               : t("recordSharing.managed.editSave")}
           </Button>
-        </SettingsCardActions>
+        </SheetActions>
       </form>
     </>
   );

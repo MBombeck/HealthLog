@@ -940,7 +940,6 @@
     },
     "compliance7d": "依从性（7天）",
     "mood": "心情",
-    "customizeTitle": "总览布局",
     "heroItemsDescription": "选择哪些类型的条目可以出现在“今日重点”里。",
     "heroItems": {
       "coach_checkin": "教练问候",
@@ -2647,9 +2646,7 @@
     "trackInjectionSitesToggle": "追踪注射部位",
     "allowedSitesLabel": "允许的部位",
     "allowedSitesHint": "全部保留即为不限制。你在全局设置中排除的部位永远不会被推荐。",
-    "viewToggleLabel": "视图",
-    "viewCards": "卡片视图",
-    "viewTable": "表格视图",
+    "viewTable": "表格",
     "tableCaption": "以表格显示药物，含状态、下次剂量、依从性与库存",
     "tableColName": "名称",
     "tableColStatus": "状态",
@@ -2915,8 +2912,6 @@
       "countOther": "{count} 种药物"
     },
     "groups": {
-      "heading": "类别",
-      "description": "按类别对药物分组。",
       "label": "分组方式",
       "none": "不分组",
       "category": "按类别",
@@ -5699,32 +5694,25 @@
         "title": "排列",
         "backToHub": "返回“排列”",
         "dashboard": {
-          "title": "总览",
-          "description": "卡片布局与顺序。"
+          "title": "总览"
         },
         "insights": {
-          "title": "洞察",
-          "description": "概览分区与导航标签的顺序。"
+          "title": "洞察"
         },
         "medications": {
-          "title": "用药",
-          "description": "列表视图与手动顺序。"
+          "title": "用药"
         },
         "labs": {
-          "title": "化验结果",
-          "description": "视图、排序与手动顺序。"
+          "title": "化验结果"
         },
         "illness": {
-          "title": "疾病",
-          "description": "列表视图与病程顺序。"
+          "title": "疾病"
         },
         "checkups": {
-          "title": "保健",
-          "description": "列表视图与提醒顺序。"
+          "title": "保健"
         },
         "documents": {
-          "title": "文档",
-          "description": "视图与按月排列。"
+          "title": "文档"
         }
       },
       "thresholds": {
@@ -6258,10 +6246,8 @@
       "modules": {
         "title": "模块",
         "toggleable": {
-          "title": "你追踪的内容",
           "description": "数据会保留。"
         },
-        "manageIn": "在“{section}”中管理",
         "operatorDisabled": "已由服务器全局停用",
         "backToHub": "返回“模块”",
         "openModuleSettings": "模块设置",
@@ -6277,7 +6263,8 @@
           },
           "arrangementTitle": "顺序与视图",
           "moduleSettingsTitle": "模块设置"
-        }
+        },
+        "customize": "自定义{name}"
       },
       "health-record": {
         "title": "医生报告"
@@ -8180,7 +8167,6 @@
     "workerRunning": "运行中",
     "workerStopped": "已停止",
     "lastReminderCheck": "上次提醒检查",
-    "appSettings": "应用设置",
     "appSettingsDescription": "注册、语言与新区户时区的全局默认值。",
     "registrationEnabled": "允许注册",
     "registrationEnabledDescription": "关闭后，新用户无法注册。",
@@ -8270,13 +8256,11 @@
       }
     },
     "modules": {
-      "title": "模块可用性",
       "description": "为整个服务器关闭某个模块。",
       "saveError": "无法更新模块可用性。",
-      "coachFollowsSwitch": "跟随“教练”分区中的教练开关。"
+      "assistantOff": "助手已关闭。"
     },
     "invites": {
-      "title": "邀请链接",
       "create": "创建邀请",
       "createTitle": "创建邀请",
       "createDescription": "即使注册关闭，该链接也能让一个人注册。",
@@ -8336,7 +8320,6 @@
     "passwordReset": "密码已重置",
     "reset": "重置",
     "loadingUsers": "正在加载用户……",
-    "apiTokens": "API 令牌",
     "apiTokensDescription": "所有账户的全部有效与已撤销 API 令牌。",
     "tokenUser": "用户",
     "tokensEmptyTitle": "还没有 API 令牌",
@@ -8540,7 +8523,6 @@
         "emptyDescription": "目前没有事件符合当前筛选条件。",
         "refresh": "刷新",
         "eventDetails": "事件详情",
-        "cardTitle": "最近事件",
         "filterErrorId": "错误 ID"
       },
       "backups": {
@@ -8767,13 +8749,11 @@
         "restoreSkippedSeizureIntakeReference": "癫痫应急剂量关联到文件中不存在的服药记录（已保留，但去掉关联）",
         "restoreSkippedMealCiphertext": "餐食名称使用本服务器没有的密钥加密（餐食已保留，但不含名称）",
         "restoreSkippedImagingCiphertext": "影像检查文本使用本服务器没有的密钥加密（检查已保留，不含该文本）",
-        "restoreSkippedScreenTimeCiphertext": "屏幕使用时间的应用列表使用本服务器没有的密钥加密（该日已保留，但不含列表）"
+        "restoreSkippedScreenTimeCiphertext": "屏幕使用时间的应用列表使用本服务器没有的密钥加密（该日已保留，但不含列表）",
+        "localTitle": "本服务器上"
       },
       "danger-zone": {
         "title": "危险区"
-      },
-      "about": {
-        "title": "关于"
       },
       "module-availability": {
         "title": "模块"
@@ -8953,7 +8933,6 @@
       "lastResort": "最后手段，仅当你确信密钥正确、且上述三种方案都不适用时：设置 {setting} 并重启。HealthLog 此后仍会提供服务，只记录该发现。这会关闭一项安全检查：密钥错误时每个加密值都会失败，而新数据会以那把密钥写入。",
       "codes": "供运维参考：API 请求会返回 503，错误码 {code}，而 /api/health 报告原因 {reason}。"
     },
-    "loginOverviewCardTitle": "登录事件",
     "userColumn": "用户",
     "supportReport": {
       "title": "支持报告",
@@ -10704,9 +10683,8 @@
     "appointmentPushTitle": "就诊"
   },
   "moduleList": {
-    "viewToggleLabel": "视图",
-    "viewCards": "卡片视图",
-    "viewList": "列表视图",
+    "viewCards": "卡片",
+    "viewList": "列表",
     "viewHeading": "视图",
     "reorder": {
       "heading": "顺序",
@@ -10732,9 +10710,8 @@
     },
     "sort": {
       "heading": "排序方式",
-      "label": "数值顺序",
-      "recentDesc": "最近读数在前",
-      "recentAsc": "最早读数在前",
+      "recentDesc": "最新在前",
+      "recentAsc": "最早在前",
       "alphaAsc": "名称（A–Z）",
       "alphaDesc": "名称（Z–A）",
       "manual": "手动排序"
@@ -11043,7 +11020,6 @@
       "outsideCountOne": "{total}项中有 {count}项超出范围",
       "outsideCountFew": "{total}项中有 {count}项超出范围",
       "outsideCountOther": "{total}项中有 {count}项超出范围",
-      "heading": "分类",
       "label": "分组方式",
       "none": "不分组",
       "category": "按类别",
@@ -12795,7 +12771,7 @@
     },
     "customize": "自定义视图",
     "layout": {
-      "arrangementHeading": "排列方式",
+      "arrangementHeading": "月份",
       "stacked": "按月分块",
       "flow": "连续排列"
     },
@@ -13484,16 +13460,7 @@
       "description": "共享覆盖健康记录本身，包括“病史”下的健康背景。账户设置、已连接的服务、通知与 AI 功能仍属于账户所有者。",
       "leave": "返回我的记录"
     },
-    "state": {
-      "active": "有效",
-      "pending": "等待接受",
-      "expired": "已失效",
-      "revoked": "已终止"
-    },
     "row": {
-      "readOnly": "可阅读记录",
-      "canWrite": "可阅读并添加条目",
-      "canManage": "可阅读记录、添加内容，并更改或删除其中的内容",
       "entireRecord": "覆盖整份记录",
       "sections": "覆盖：{sections}",
       "noSections": "不覆盖任何内容：此访问无法打开记录的任何部分",
@@ -13505,29 +13472,28 @@
       "endedByYou": "由你终止",
       "endedByOwner": "已被撤回",
       "handedBack": "已交回",
-      "ended": "已终止"
+      "ended": "已终止",
+      "details": "详情",
+      "expired": "已失效",
+      "declined": "已拒绝"
     },
     "invite": {
       "title": "邀请他人",
       "needsAccount": "不会发送电子邮件。",
       "identifierLabel": "用户名或邮箱",
       "identifierPlaceholder": "对方用于登录的名称",
-      "identifierHint": "对方需要在本实例上有账户。无法向尚未注册的邮箱发送邀请。",
       "accessLegend": "对方可以做什么",
       "accessReadLabel": "可查看",
-      "accessReadCapability": "对方可以阅读此记录共享的全部内容，但无法添加或更改任何内容。",
+      "accessReadCapability": "可阅读你共享的全部内容，不能添加。",
       "accessWriteLabel": "可查看并添加",
-      "accessWriteCapability": "对方可以向记录添加内容，但无法编辑或删除任何内容，包括自己添加的。",
+      "accessWriteCapability": "可添加新条目，但不能更改或删除任何内容。",
       "accessWriteDetail": "对方可以添加读数、化验结果、新的追踪分析物、影像检查、就诊、诊所或医生、疫苗接种、疾病记录、症状、癫痫发作、药物副作用、新药物，并标记某次服药已服用或已跳过。对方无法编辑或删除任何内容（包括自己添加的），也无法推迟你的提醒。只有你可以。",
       "accessManageLabel": "可管理",
-      "accessManageCapability": "对方可以添加、更改和删除条目，包括你自己录入的。",
+      "accessManageCapability": "可添加、更改和删除所有内容，包括你录入的条目。",
       "accessManageDetail": "对方还可以阅读由你的记录生成的洞察。对方无法更改你的登录信息、安全设置、连接，也无法更改还有谁拥有访问权。你随时可以终止。",
-      "manageStepUpNote": "只在浏览器中可以提供此权限；如果你设置了第二因素，会要求确认。",
       "scopeLegend": "对方可以打开什么",
       "scopeAllLabel": "整个记录",
-      "scopeAllCapability": "整份记录，与共享一直以来的工作方式相同。",
-      "scopeSomeLabel": "仅你选中的小节",
-      "scopeSomeCapability": "你没有选中的内容，对方一律无法打开。",
+      "scopeSomeLabel": "仅选定的部分",
       "scopeManageNote": "管理权限始终覆盖整份记录。",
       "scopeLeakNote": "某个小节的备注与名称可能提及其他健康信息。共享某个小节，就等于共享其中写入的全部内容。",
       "scopeAggregateNote": "总览面板、健康评分与每日摘要仅在整份记录共享时才会显示。",
@@ -13568,7 +13534,9 @@
       "renounce": "交回",
       "renounceTitle": "交回 {name} 的记录？",
       "renounceBody": "你会立即失去访问权。对方随时可以再次邀请你。",
-      "renounceConfirm": "交回"
+      "decline": "拒绝",
+      "declineTitle": "拒绝 {name} 的邀请？",
+      "declineBody": "对方可以随时再次邀请你。"
     },
     "activity": {
       "title": "我的记录何时被打开",
@@ -13578,8 +13546,6 @@
     },
     "managedActivity": {
       "title": "{name} 档案中的活动",
-      "hint": "谁在这个档案里做了什么：每位监护人的更改，包括你自己的。",
-      "action": "显示活动",
       "you": "你",
       "opened": "{name} 打开了该档案 {count}次",
       "acted": "{name} 在该档案中做了更改",
@@ -13594,7 +13560,7 @@
     },
     "managed": {
       "title": "你照护的记录",
-      "explainer": "受管档案是属于某个自己不会登录的人的健康记录，例如孩子或你照护的人。它没有登录方式也没有邮箱，你会成为它的第一位监护人。",
+      "explainer": "为自己不会登录的人（例如你的孩子）建立的健康记录。你会成为第一位监护人。",
       "nameLabel": "名称",
       "namePlaceholder": "你用来识别这份记录的名称",
       "nameRequired": "请为这份记录起个名字。",
@@ -13611,7 +13577,7 @@
       "timezoneInvalid": "此浏览器不认识该时区。",
       "create": "创建档案",
       "creating": "正在创建……",
-      "created": "{name} 已设置完成。你可以从账户菜单切换到该记录。",
+      "created": "{name} 已设置完成。",
       "errorStepUp": "请确认你的第二因素或通行密钥，然后重试。",
       "errorOffline": "未能到达服务器，未做任何改动。请检查网络连接后重试。",
       "errorInvalid": "服务器拒绝了这些信息。请检查名称、日期与时区。",
@@ -13627,7 +13593,6 @@
       "deleteGuardiansFew": "今天有 {count} 人照护此记录，他们将失去它。",
       "deleteGuardiansOther": "今天有 {count} 人照护此记录，他们将失去它。",
       "deleteFloorNote": "这也是你作为最后一位监护人时的退出方式：你可以结束这份记录，但不能让它在无人照护的情况下留在这里。",
-      "deleteConfirm": "删除档案",
       "guardiansTitle": "谁在照护 {name}",
       "guardianYou": "（你）",
       "guardianSince": "自 {date} 起照护此记录",
@@ -13636,14 +13601,11 @@
       "guardianRemoveTitle": "终止 {name} 的访问？",
       "guardianRemoveBody": "{name} 将无法再打开 {profile}。其已录入的内容会保留在记录中。",
       "guardianWithdrawBody": "对 {name} 的邀请已撤回。对方从未打开过 {profile}，因此记录没有任何变化。",
-      "guardianRemoveConfirm": "终止访问",
-      "soleGuardian": "你是唯一照护 {name} 的人，因此这里没有可终止的访问。请邀请他人并等待对方接受，或在“我可以打开的记录”中交回你自己的访问权，或删除该档案。",
+      "soleGuardian": "你是唯一的监护人。有人接受你的邀请后，你才能交回访问权。",
       "guardianInviteLabel": "邀请其他监护人",
       "guardianInvite": "发送邀请",
       "guardianInviting": "正在发送……",
       "guardianInvited": "已向 {name} 发出邀请。",
-      "guardianExpiresHint": "访问将在你所在时区的当天结束时终止。",
-      "guardianPendingNote": "被邀请的监护人只有在接受之后才计入。在此之前你仍是最后一位，交回自己的访问权仍会被拒绝。",
       "guardianErrorDuplicate": "该账户已有此记录的访问权。",
       "guardianErrorManagedInvitee": "受管档案不能照护其他记录。请邀请一个能登录的账户。",
       "guardianErrorNoAccount": "本实例上没有使用该名称或邮箱的账户。",
@@ -13652,7 +13614,6 @@
       "errorMfaRequired": "此操作需要第二因素或通行密钥，而你的账户还没有。请在“设置 > 安全”中设置后再试。",
       "errorRateLimit": "最近一小时创建的档案过多。请稍后再试。",
       "handover": {
-        "action": "交接",
         "title": "交接给 {name}",
         "description": "为 {name} 提供属于其自己的登录方式。不复制也不移动任何内容：这份记录会成为对方的账户。",
         "guardiansLabel": "交接后的访问权",
@@ -13685,11 +13646,12 @@
         "errorFailed": "无法创建交接链接。",
         "errorRosterChanged": "监护人名单在此期间发生了变化。请关闭后重新打开。",
         "oidcOnly": "此服务器不支持交接受管档案。",
-        "entryHint": "当 {name} 准备好自己照护这份记录时。",
         "methodSso": "{name} 使用该链接时通过单点登录登录。",
         "methodBoth": "{name} 可以设置密码，或通过单点登录登录。"
       },
-      "deleteBodyGrace": "为 {name} 记录的全部内容都会随档案一同删除：读数、用药、文档与备注。档案会立即锁定，并在 {days, plural, other {#天}}后被抹除。在此之前，本服务器的管理员可以撤销该删除。"
+      "deleteBodyGrace": "为 {name} 记录的全部内容都会随档案一同删除：读数、用药、文档与备注。档案会立即锁定，并在 {days, plural, other {#天}}后被抹除。在此之前，本服务器的管理员可以撤销该删除。",
+      "editTitle": "编辑 {name}",
+      "guardians": "监护人"
     },
     "toast": {
       "savedTo": "已保存到 {name} 的记录"
@@ -13904,8 +13866,7 @@
         "detail": "周期追踪。"
       },
       "documents": {
-        "label": "文档",
-        "detail": "文档库中存储的全部内容。"
+        "label": "文档"
       }
     },
     "actionError": {
@@ -13942,7 +13903,12 @@
       "notificationsBody": "此记录的提醒此前会送达照护它的人。从今往后会送达你，只要你添加了通知渠道。",
       "notificationsAction": "打开通知设置"
     },
-    "guideLink": "共享如何运作"
+    "guideLink": "共享如何运作",
+    "history": {
+      "title": "历史",
+      "given": "已结束的对我记录的访问",
+      "received": "我不再能打开的记录"
+    }
   },
   "encounters": {
     "kind": {

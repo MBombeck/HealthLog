@@ -940,7 +940,6 @@
     },
     "compliance7d": "Therapietreue (7 Tage)",
     "mood": "Stimmung",
-    "customizeTitle": "Dashboard-Layout",
     "heroItemsDescription": "Wähle aus, welche Eintragstypen in den Highlights für heute erscheinen.",
     "heroItems": {
       "coach_checkin": "Coach-Check-ins",
@@ -2647,9 +2646,7 @@
     "trackInjectionSitesToggle": "Injektionsstellen erfassen",
     "allowedSitesLabel": "Erlaubte Stellen",
     "allowedSitesHint": "Alle ausgewählt lassen für keine Einschränkung. Global ausgeschlossene Stellen werden nie angeboten.",
-    "viewToggleLabel": "Ansicht",
-    "viewCards": "Kartenansicht",
-    "viewTable": "Tabellenansicht",
+    "viewTable": "Tabelle",
     "tableCaption": "Medikamente in Tabellenform mit Status, nächster Einnahme, Therapietreue und Bestand",
     "tableColName": "Name",
     "tableColStatus": "Status",
@@ -2915,8 +2912,6 @@
       "countOther": "{count} Medikamente"
     },
     "groups": {
-      "heading": "Kategorien",
-      "description": "Gruppiert die Medikamente nach Kategorie.",
       "label": "Gruppierung",
       "none": "Keine",
       "category": "Nach Kategorie",
@@ -5699,32 +5694,25 @@
         "title": "Anordnung",
         "backToHub": "Zurück zu Anordnung",
         "dashboard": {
-          "title": "Dashboard",
-          "description": "Kachel-Layout und Reihenfolge."
+          "title": "Dashboard"
         },
         "insights": {
-          "title": "Insights",
-          "description": "Reihenfolge der Übersicht und der Navigations-Pills."
+          "title": "Insights"
         },
         "medications": {
-          "title": "Medikamente",
-          "description": "Listenansicht und manuelle Reihenfolge."
+          "title": "Medikamente"
         },
         "labs": {
-          "title": "Laborwerte",
-          "description": "Ansicht, Sortierung und manuelle Reihenfolge."
+          "title": "Laborwerte"
         },
         "illness": {
-          "title": "Krankheit",
-          "description": "Listenansicht und Reihenfolge der Episoden."
+          "title": "Krankheit"
         },
         "checkups": {
-          "title": "Vorsorge",
-          "description": "Listenansicht und Reihenfolge der Erinnerungen."
+          "title": "Vorsorge"
         },
         "documents": {
-          "title": "Dokumente",
-          "description": "Ansicht und Anordnung der Monate."
+          "title": "Dokumente"
         }
       },
       "thresholds": {
@@ -6258,10 +6246,8 @@
       "modules": {
         "title": "Module",
         "toggleable": {
-          "title": "Was du trackst",
           "description": "Daten bleiben erhalten."
         },
-        "manageIn": "Unter {section} verwalten",
         "operatorDisabled": "Serverweit deaktiviert",
         "backToHub": "Zurück zu den Modulen",
         "openModuleSettings": "Moduleinstellungen",
@@ -6277,7 +6263,8 @@
           },
           "arrangementTitle": "Reihenfolge und Ansicht",
           "moduleSettingsTitle": "Moduleinstellungen"
-        }
+        },
+        "customize": "{name} anpassen"
       },
       "health-record": {
         "title": "Arztbericht"
@@ -8180,7 +8167,6 @@
     "workerRunning": "Aktiv",
     "workerStopped": "Gestoppt",
     "lastReminderCheck": "Letzter Reminder-Check",
-    "appSettings": "Anwendungseinstellungen",
     "appSettingsDescription": "Globale Standardwerte für Registrierung, Sprache und Zeitzone neuer Konten.",
     "registrationEnabled": "Registrierung erlauben",
     "registrationEnabledDescription": "Wenn deaktiviert, können sich keine neuen Nutzer registrieren.",
@@ -8270,13 +8256,11 @@
       }
     },
     "modules": {
-      "title": "Modulverfügbarkeit",
       "description": "Schalte ein Modul für den gesamten Server ab.",
       "saveError": "Modulverfügbarkeit konnte nicht aktualisiert werden.",
-      "coachFollowsSwitch": "Folgt dem Coach-Schalter im Bereich Coach."
+      "assistantOff": "Der Assistent ist ausgeschaltet."
     },
     "invites": {
-      "title": "Einladungslinks",
       "create": "Einladung erstellen",
       "createTitle": "Einladung erstellen",
       "createDescription": "Der Link erlaubt eine Registrierung auch bei geschlossener Registrierung.",
@@ -8336,7 +8320,6 @@
     "passwordReset": "Passwort wurde zurückgesetzt",
     "reset": "Zurücksetzen",
     "loadingUsers": "Nutzer werden geladen…",
-    "apiTokens": "API-Tokens",
     "apiTokensDescription": "Alle aktiven und widerrufenen API-Tokens über alle Konten hinweg.",
     "tokenUser": "Nutzer",
     "tokensEmptyTitle": "Noch keine API-Tokens",
@@ -8540,7 +8523,6 @@
         "emptyDescription": "Es passen noch keine Events zu den Filtern.",
         "refresh": "Aktualisieren",
         "eventDetails": "Event-Details",
-        "cardTitle": "Letzte Ereignisse",
         "filterErrorId": "Fehler-ID"
       },
       "backups": {
@@ -8767,13 +8749,11 @@
         "restoreSkippedSeizureIntakeReference": "Notfalldosis eines Anfalls verweist auf eine Einnahme, die nicht in der Datei enthalten ist (ohne Verknüpfung übernommen)",
         "restoreSkippedMealCiphertext": "Name einer Mahlzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Mahlzeit ohne ihn übernommen)",
         "restoreSkippedImagingCiphertext": "Text einer Bildgebung, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Untersuchung ohne ihn übernommen)",
-        "restoreSkippedScreenTimeCiphertext": "App-Liste der Bildschirmzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Tag ohne sie übernommen)"
+        "restoreSkippedScreenTimeCiphertext": "App-Liste der Bildschirmzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Tag ohne sie übernommen)",
+        "localTitle": "Auf diesem Server"
       },
       "danger-zone": {
         "title": "Gefahrenzone"
-      },
-      "about": {
-        "title": "Über"
       },
       "module-availability": {
         "title": "Module"
@@ -8953,7 +8933,6 @@
       "lastResort": "Letzter Ausweg, nur wenn du sicher bist, dass der Schlüssel stimmt, und keiner der drei Wege passt: setze {setting} und starte neu. HealthLog liefert dann trotzdem aus und schreibt den Befund nur ins Log. Damit ist eine Sicherheitsprüfung abgeschaltet: Mit einem falschen Schlüssel scheitert jeder verschlüsselte Wert, und neue Daten werden unter diesem Schlüssel geschrieben.",
       "codes": "Für den Betrieb: API-Anfragen antworten mit 503 und dem Fehlercode {code}, /api/health meldet den Grund {reason}."
     },
-    "loginOverviewCardTitle": "Anmeldeereignisse",
     "userColumn": "Nutzer",
     "supportReport": {
       "title": "Support-Bericht",
@@ -10704,9 +10683,8 @@
     "appointmentPushTitle": "Termin"
   },
   "moduleList": {
-    "viewToggleLabel": "Ansicht",
-    "viewCards": "Kartenansicht",
-    "viewList": "Listenansicht",
+    "viewCards": "Karten",
+    "viewList": "Liste",
     "viewHeading": "Ansicht",
     "reorder": {
       "heading": "Reihenfolge",
@@ -10732,9 +10710,8 @@
     },
     "sort": {
       "heading": "Sortierung",
-      "label": "Reihenfolge der Werte",
-      "recentDesc": "Neueste Messung zuerst",
-      "recentAsc": "Älteste Messung zuerst",
+      "recentDesc": "Neueste zuerst",
+      "recentAsc": "Älteste zuerst",
       "alphaAsc": "Name (A–Z)",
       "alphaDesc": "Name (Z–A)",
       "manual": "Manuell sortieren"
@@ -11043,7 +11020,6 @@
       "outsideCountOne": "{count} von {total} außerhalb des Bereichs",
       "outsideCountFew": "{count} von {total} außerhalb des Bereichs",
       "outsideCountOther": "{count} von {total} außerhalb des Bereichs",
-      "heading": "Kategorien",
       "label": "Gruppierung",
       "none": "Keine",
       "category": "Nach Kategorie",
@@ -12795,7 +12771,7 @@
     },
     "customize": "Darstellung anpassen",
     "layout": {
-      "arrangementHeading": "Anordnung",
+      "arrangementHeading": "Monate",
       "stacked": "Monate untereinander",
       "flow": "Fortlaufend"
     },
@@ -13484,16 +13460,7 @@
       "description": "Geteilt wird die Gesundheitsakte selbst, einschließlich der Vorgeschichte unter Anamnese. Kontoeinstellungen, verbundene Dienste, Benachrichtigungen und die KI-Funktionen bleiben bei der Person, der das Konto gehört.",
       "leave": "Zurück zu meiner Akte"
     },
-    "state": {
-      "active": "Aktiv",
-      "pending": "Wartet auf Zustimmung",
-      "expired": "Abgelaufen",
-      "revoked": "Beendet"
-    },
     "row": {
-      "readOnly": "Darf die Akte lesen",
-      "canWrite": "Darf lesen und Einträge anlegen",
-      "canManage": "Darf lesen, Einträge anlegen sowie Einträge ändern und löschen",
       "entireRecord": "Umfasst die gesamte Akte",
       "sections": "Umfasst: {sections}",
       "noSections": "Umfasst nichts: dieser Zugriff öffnet keinen Teil der Akte",
@@ -13505,29 +13472,28 @@
       "endedByYou": "Von dir beendet",
       "endedByOwner": "Zurückgezogen",
       "handedBack": "Zurückgegeben",
-      "ended": "Beendet"
+      "ended": "Beendet",
+      "details": "Details",
+      "expired": "Abgelaufen",
+      "declined": "Abgelehnt"
     },
     "invite": {
       "title": "Jemanden einladen",
       "needsAccount": "Es geht keine E-Mail raus.",
       "identifierLabel": "Benutzername oder E-Mail",
       "identifierPlaceholder": "Der Name, mit dem sie sich anmeldet",
-      "identifierHint": "Die Person braucht ein Konto auf dieser Instanz. An eine E-Mail-Adresse ohne Registrierung lässt sich keine Einladung schicken.",
       "accessLegend": "Was die Person darf",
       "accessReadLabel": "Darf lesen",
-      "accessReadCapability": "Sie kann alles lesen, was von dieser Akte geteilt wird. Hinzufügen oder ändern kann sie nichts.",
+      "accessReadCapability": "Kann alles Geteilte lesen, aber nichts eintragen.",
       "accessWriteLabel": "Darf lesen und hinzufügen",
-      "accessWriteCapability": "Sie kann Einträge hinzufügen, aber nichts ändern oder löschen, auch nicht das, was sie selbst eingetragen hat.",
+      "accessWriteCapability": "Kann Neues eintragen, aber nichts ändern oder löschen.",
       "accessWriteDetail": "Sie kann Messwerte, Laborwerte, einen neuen Kennwert zum Verfolgen, eine Bildgebung, einen Arztbesuch, eine Praxis, eine Impfung, einen Krankheitseintrag, ein Symptom, einen Anfall, eine Nebenwirkung zu einem Medikament und ein neues Medikament hinzufügen sowie eine Dosis als genommen oder übersprungen markieren. Ändern oder löschen kann sie nichts, auch nicht das Eigene, und eine deiner Erinnerungen verschieben kann sie nicht. Das kannst nur du.",
       "accessManageLabel": "Darf verwalten",
-      "accessManageCapability": "Sie kann Einträge anlegen, ändern und löschen, auch solche, die du selbst erfasst hast.",
+      "accessManageCapability": "Kann alles eintragen, ändern und löschen, auch deine Einträge.",
       "accessManageDetail": "Sie kann außerdem die daraus erzeugten Insights lesen. Deine Anmeldung, deine Sicherheitseinstellungen, deine Verbindungen und den Zugriff anderer Personen kann sie nicht ändern. Du kannst das jederzeit beenden.",
-      "manageStepUpNote": "Das geht nur im Browser, und falls du einen zweiten Faktor eingerichtet hast, wird er abgefragt.",
       "scopeLegend": "Was die Person öffnen darf",
       "scopeAllLabel": "Gesamte Akte",
-      "scopeAllCapability": "Jeder Teil davon, so wie das Teilen bisher funktioniert hat.",
-      "scopeSomeLabel": "Nur die Bereiche, die du auswählst",
-      "scopeSomeCapability": "Alles, was du nicht auswählst, bleibt für sie verschlossen.",
+      "scopeSomeLabel": "Nur ausgewählte Bereiche",
       "scopeManageNote": "Verwaltender Zugriff umfasst immer die gesamte Akte.",
       "scopeLeakNote": "Ein Bereich kann in seinen Notizen und Bezeichnungen auch den Rest deiner Gesundheit erwähnen. Wer einen Bereich bekommt, bekommt alles, was darin steht.",
       "scopeAggregateNote": "Die Übersicht auf dem Dashboard, der Gesundheitsscore und die Tageszusammenfassung erscheinen nur, wenn die gesamte Akte geteilt ist.",
@@ -13568,7 +13534,9 @@
       "renounce": "Zurückgeben",
       "renounceTitle": "Akte von {name} zurückgeben?",
       "renounceBody": "Dein Zugriff endet sofort. Die Person kann dich jederzeit erneut einladen.",
-      "renounceConfirm": "Zurückgeben"
+      "decline": "Ablehnen",
+      "declineTitle": "Einladung von {name} ablehnen?",
+      "declineBody": "Die Person kann dich jederzeit erneut einladen."
     },
     "activity": {
       "title": "Wann meine Akte geöffnet wurde",
@@ -13578,8 +13546,6 @@
     },
     "managedActivity": {
       "title": "Aktivität im Profil von {name}",
-      "hint": "Wer in diesem Profil was getan hat: die Änderungen jeder betreuenden Person, deine eingeschlossen.",
-      "action": "Aktivität zeigen",
       "you": "Du",
       "opened": "{name} hat das Profil {count}× geöffnet",
       "acted": "{name} hat im Profil etwas geändert",
@@ -13594,7 +13560,7 @@
     },
     "managed": {
       "title": "Profile, die du betreust",
-      "explainer": "Ein verwaltetes Profil ist eine Gesundheitsakte für jemanden, der sich nicht selbst anmeldet, etwa ein Kind oder eine Person, um die du dich kümmerst. Es hat keinen Login und keine E-Mail-Adresse, und du wirst die erste betreuende Person.",
+      "explainer": "Eine Gesundheitsakte für jemanden, der sich nicht selbst anmeldet, etwa dein Kind. Du bist die erste betreuende Person.",
       "nameLabel": "Name",
       "namePlaceholder": "Der Name, an dem du diese Akte erkennst",
       "nameRequired": "Gib der Akte einen Namen.",
@@ -13611,7 +13577,7 @@
       "timezoneInvalid": "Diese Zeitzone kennt der Browser nicht.",
       "create": "Profil anlegen",
       "creating": "Wird angelegt…",
-      "created": "{name} ist eingerichtet. Über das Kontomenü kannst du in diese Akte wechseln.",
+      "created": "{name} ist eingerichtet.",
       "errorStepUp": "Bestätige deinen zweiten Faktor oder Passkey und versuche es erneut.",
       "errorOffline": "Das hat den Server nicht erreicht. Es hat sich nichts geändert. Prüfe deine Verbindung und versuche es erneut.",
       "errorInvalid": "Der Server hat diese Angaben abgelehnt. Prüfe Name, Datum und Zeitzone.",
@@ -13627,7 +13593,6 @@
       "deleteGuardiansFew": "{count} Personen betreuen diese Akte derzeit und verlieren sie.",
       "deleteGuardiansOther": "{count} Personen betreuen diese Akte derzeit und verlieren sie.",
       "deleteFloorNote": "Das ist auch der Ausweg, wenn du die letzte betreuende Person bist: Du darfst die Akte beenden, aber nicht ohne Betreuung zurücklassen.",
-      "deleteConfirm": "Profil löschen",
       "guardiansTitle": "Wer sich um {name} kümmert",
       "guardianYou": "(du)",
       "guardianSince": "Betreut diese Akte seit {date}",
@@ -13636,14 +13601,11 @@
       "guardianRemoveTitle": "Zugriff von {name} beenden?",
       "guardianRemoveBody": "{name} kann {profile} dann nicht mehr öffnen. Was diese Person eingetragen hat, bleibt in der Akte.",
       "guardianWithdrawBody": "Die Einladung an {name} wird zurückgezogen. Die Person hat {profile} nie geöffnet, in der Akte ändert sich nichts.",
-      "guardianRemoveConfirm": "Zugriff beenden",
-      "soleGuardian": "Du bist die einzige Person, die sich um {name} kümmert. Hier gibt es also keinen Zugriff, den du beenden könntest. Lade jemanden ein und warte auf die Annahme, gib deinen eigenen Zugriff unter „Akten, die ich öffnen kann“ zurück, oder lösche das Profil.",
+      "soleGuardian": "Du bist die einzige betreuende Person. Zurückgeben kannst du deinen Zugriff erst, wenn jemand deine Einladung angenommen hat.",
       "guardianInviteLabel": "Weitere betreuende Person einladen",
       "guardianInvite": "Einladung senden",
       "guardianInviting": "Wird gesendet…",
       "guardianInvited": "Einladung an {name} gesendet.",
-      "guardianExpiresHint": "Der Zugriff endet am Ende dieses Tages in deiner Zeitzone.",
-      "guardianPendingNote": "Eine eingeladene Person zählt erst, wenn sie annimmt. Bis dahin bist du weiterhin die letzte, und die Rückgabe deines eigenen Zugriffs wird weiterhin abgelehnt.",
       "guardianErrorDuplicate": "Dieses Konto hat bereits Zugriff auf diese Akte.",
       "guardianErrorManagedInvitee": "Ein verwaltetes Profil kann keine andere Akte betreuen. Lade ein Konto ein, das sich anmeldet.",
       "guardianErrorNoAccount": "Auf dieser Instanz gibt es kein Konto mit diesem Namen oder dieser E-Mail-Adresse.",
@@ -13652,7 +13614,6 @@
       "errorMfaRequired": "Dafür ist ein zweiter Faktor oder ein Passkey nötig, und dein Konto hat noch keins von beiden. Richte unter Einstellungen > Sicherheit eins ein und versuche es dann erneut.",
       "errorRateLimit": "Zu viele Profile in der letzten Stunde angelegt. Warte etwas und versuche es erneut.",
       "handover": {
-        "action": "Übergeben",
         "title": "An {name} übergeben",
         "description": "Gib {name} eine eigene Anmeldung. Nichts wird kopiert oder verschoben: Die Akte wird zum eigenen Konto.",
         "guardiansLabel": "Zugriff nach der Übergabe",
@@ -13685,11 +13646,12 @@
         "errorFailed": "Der Übergabelink ließ sich nicht erstellen.",
         "errorRosterChanged": "Inzwischen hat sich geändert, wer die Akte betreut. Schließe das hier und öffne es erneut.",
         "oidcOnly": "Ein Profil zu übergeben ist auf diesem Server nicht möglich.",
-        "entryHint": "Wenn {name} die Akte selbst führen möchte.",
         "methodSso": "{name} meldet sich beim Einlösen des Links über Single Sign-on an.",
         "methodBoth": "{name} kann ein Passwort festlegen oder sich über Single Sign-on anmelden."
       },
-      "deleteBodyGrace": "Alles, was für {name} erfasst wurde, verschwindet mit dem Profil: Messwerte, Medikamente, Dokumente und Notizen. Das Profil wird sofort gesperrt und nach {days, plural, one {# Tag} other {# Tagen}} endgültig gelöscht. Bis dahin kann ein Admin dieses Servers die Löschung rückgängig machen."
+      "deleteBodyGrace": "Alles, was für {name} erfasst wurde, verschwindet mit dem Profil: Messwerte, Medikamente, Dokumente und Notizen. Das Profil wird sofort gesperrt und nach {days, plural, one {# Tag} other {# Tagen}} endgültig gelöscht. Bis dahin kann ein Admin dieses Servers die Löschung rückgängig machen.",
+      "editTitle": "{name} bearbeiten",
+      "guardians": "Betreuende Personen"
     },
     "toast": {
       "savedTo": "In der Akte von {name} gespeichert"
@@ -13904,8 +13866,7 @@
         "detail": "Die Zyklusaufzeichnung."
       },
       "documents": {
-        "label": "Dokumente",
-        "detail": "Alles, was im Dokumententresor liegt."
+        "label": "Dokumente"
       }
     },
     "actionError": {
@@ -13942,7 +13903,12 @@
       "notificationsBody": "Erinnerungen für diese Akte gingen bisher an die Personen, die sie geführt haben. Ab jetzt erreichen sie dich, sobald du einen Benachrichtigungskanal einrichtest.",
       "notificationsAction": "Benachrichtigungen öffnen"
     },
-    "guideLink": "So funktioniert das Teilen"
+    "guideLink": "So funktioniert das Teilen",
+    "history": {
+      "title": "Verlauf",
+      "given": "Beendete Zugriffe auf meine Akte",
+      "received": "Akten, die ich nicht mehr öffnen kann"
+    }
   },
   "encounters": {
     "kind": {

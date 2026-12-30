@@ -41,7 +41,7 @@ vi.mock("@/lib/queries/use-account-grants", async (importOriginal) => {
   };
 });
 
-import { GrantInviteCard, resolveInviteScope } from "../grant-invite-card";
+import { GrantInviteForm, resolveInviteScope } from "../grant-invite-form";
 
 function render(node: React.ReactNode): string {
   return renderToStaticMarkup(
@@ -51,7 +51,9 @@ function render(node: React.ReactNode): string {
 
 describe("choosing what a grant opens", () => {
   it("asks the scope question for the two levels it applies to", () => {
-    const html = render(<GrantInviteCard />);
+    const html = render(
+      <GrantInviteForm footerSlot={null} onClose={vi.fn()} />,
+    );
     expect(html).toContain('data-slot="grant-invite-scope"');
     expect(html).toContain('data-scope="all"');
     expect(html).toContain('data-scope="some"');
@@ -62,7 +64,9 @@ describe("choosing what a grant opens", () => {
     // makes. An all-checked or whole-record default reads as the form answering
     // the question for them. The eight checkboxes stay off screen until the
     // narrow branch is chosen, and the form blocks until a scope is picked.
-    const html = render(<GrantInviteCard />);
+    const html = render(
+      <GrantInviteForm footerSlot={null} onClose={vi.fn()} />,
+    );
     expect(html).toContain('data-scope="all" data-selected="false"');
     expect(html).toContain('data-scope="some" data-selected="false"');
     expect(html).not.toContain('data-slot="grant-invite-sections"');
@@ -73,7 +77,9 @@ describe("choosing what a grant opens", () => {
     // The honesty sentences belong to the decision, not to the page. Rendered
     // unconditionally they would be a disclaimer somebody scrolls past; they
     // appear where the sections do.
-    const html = render(<GrantInviteCard />);
+    const html = render(
+      <GrantInviteForm footerSlot={null} onClose={vi.fn()} />,
+    );
     expect(html).not.toContain('data-slot="grant-invite-scope-leak"');
     expect(html).not.toContain('data-slot="grant-invite-scope-aggregates"');
   });
@@ -90,7 +96,7 @@ describe("the bundle behind the expanded state", () => {
   const invite = en.recordSharing.invite as Record<string, string>;
   const sections = en.recordSharing.section as Record<
     string,
-    { label: string; detail: string }
+    { label: string; detail?: string }
   >;
 
   it("names all eight sections with a sentence each", () => {
@@ -112,7 +118,10 @@ describe("the bundle behind the expanded state", () => {
       expect(entry.label.length, key).toBeGreaterThan(2);
       // A sentence, not a repeat of the label: the names are the product's
       // own boundaries and mean nothing to somebody who did not draw them.
-      expect(entry.detail.length, key).toBeGreaterThan(entry.label.length);
+      // Documents alone has none: its line on the form is the warning that
+      // the name bounds nothing.
+      if (key === "documents") continue;
+      expect(entry.detail?.length, key).toBeGreaterThan(entry.label.length);
     }
   });
 
@@ -137,10 +146,10 @@ describe("the bundle behind the expanded state", () => {
     // do. The full fence (what it does NOT reach) rides the (i) detail rather
     // than a wall of text, but it is still shipped copy, not docs.
     expect(invite.accessManageCapability).toContain(
-      "add, change and remove entries",
+      "Adds, changes and deletes everything",
     );
     expect(invite.accessManageCapability).toContain(
-      "including ones you entered yourself",
+      "your own entries included",
     );
     // The one-liner is a single sentence, not a paragraph.
     expect(invite.accessManageCapability.split(". ").length).toBeLessThan(2);
@@ -222,8 +231,5 @@ describe("what the form would send", () => {
     expect(en.recordSharing.invite.scopeManageNote).toBe(
       "Manage access always covers the entire record.",
     );
-    // And the consequence of gating it on a second factor, said where
-    // somebody meets it rather than in an error message afterwards.
-    expect(en.recordSharing.invite.manageStepUpNote).toContain("browser");
   });
 });

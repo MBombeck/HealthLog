@@ -1,14 +1,12 @@
 "use client";
 
 import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name";
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { FieldGroup } from "@/components/ui/field-group";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { TimezonePicker } from "@/components/settings/timezone-picker";
 import { stepUpErrorKey } from "@/components/settings/access/grant-action-error";
 import {
@@ -81,28 +79,24 @@ import {
  * would send somebody looking for a problem with what they typed.
  */
 export function ManagedProfileCreateForm({
-  submitLabel,
   onCreated,
   renderActions,
 }: {
-  /** The button's label when the form sits somewhere other than the panel. */
-  submitLabel?: string;
+  /** Fired after a successful creation, with the record. */
+  onCreated: (profile: ManagedProfileView) => void;
   /**
-   * v1.39 — fired after a successful creation, with the record. The
-   * setup flow's confirm screen mounts this form and continues from here;
-   * the sharing panel leaves it unset and shows the confirmation line.
+   * The surface paints its own action pair: the setup flow inside the form,
+   * the sharing page in its sheet's footer. The primary is a submit button;
+   * one that stands outside the form names it by `formId`.
    */
-  onCreated?: (profile: ManagedProfileView) => void;
-  /**
-   * 1.50 — the setup flow paints its own action pair in place of the
-   * form's button, inside the form; its primary is a submit button.
-   */
-  renderActions?: (args: {
+  renderActions: (args: {
     disabled: boolean;
     pending: boolean;
+    formId: string;
   }) => React.ReactNode;
-} = {}) {
+}) {
   const { t, locale: actorLocale } = useTranslations();
+  const formId = useId();
   // Gated on a fresh second factor: the dialog collects it and the request
   // goes out once more. A closed dialog changed nothing and says nothing.
   const recentProof = useRecentProof({
@@ -116,7 +110,6 @@ export function ManagedProfileCreateForm({
   const [gender, setGender] = useState<ManagedProfileGender>(null);
   const [timezone, setTimezone] = useState(() => browserTimezone());
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<string | null>(null);
 
   const trimmedName = displayName.trim();
   const nameIssue = displayNameIssue(displayName);
@@ -129,7 +122,6 @@ export function ManagedProfileCreateForm({
     event.preventDefault();
     if (blocked || create.isPending) return;
     setError(null);
-    setCreated(null);
     create.mutate(
       {
         displayName: trimmedName,
@@ -148,8 +140,7 @@ export function ManagedProfileCreateForm({
           setLocale(actorLocale);
           setGender(null);
           setTimezone(browserTimezone());
-          setCreated(profile.displayName ?? trimmedName);
-          onCreated?.(profile);
+          onCreated(profile);
         },
         // Nothing is cleared here, on purpose: a refused creation is one the
         // person is being asked to retry, and a form that emptied itself
@@ -169,6 +160,7 @@ export function ManagedProfileCreateForm({
           through the portal. */}
       {recentProof.dialog}
       <form
+        id={formId}
         onSubmit={submit}
         data-slot="managed-profile-create-form"
         className="space-y-3"
@@ -289,31 +281,11 @@ export function ManagedProfileCreateForm({
             {error}
           </p>
         )}
-        {created && (
-          <p
-            role="status"
-            data-slot="managed-profile-created"
-            className="text-sm"
-          >
-            {t("recordSharing.managed.created", { name: created })}
-          </p>
-        )}
-        {renderActions ? (
-          renderActions({ disabled: blocked, pending: create.isPending })
-        ) : (
-          <SettingsCardActions>
-            <Button
-              type="submit"
-              size="sm"
-              data-slot="managed-profile-create-submit"
-              disabled={create.isPending || blocked}
-            >
-              {create.isPending
-                ? t("recordSharing.managed.creating")
-                : (submitLabel ?? t("recordSharing.managed.create"))}
-            </Button>
-          </SettingsCardActions>
-        )}
+        {renderActions({
+          disabled: blocked,
+          pending: create.isPending,
+          formId,
+        })}
       </form>
     </>
   );

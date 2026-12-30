@@ -14,7 +14,7 @@ vi.mock("@/lib/queries/use-account-grants", async (importOriginal) => {
   };
 });
 
-import { GrantInviteCard, endOfDayIso } from "../grant-invite-card";
+import { GrantInviteForm, endOfDayIso } from "../grant-invite-form";
 
 /**
  * The lapse date, at both ends.
@@ -39,7 +39,9 @@ function render(node: React.ReactNode): string {
 
 describe("grant invitation lapse date", () => {
   it("uses the shared date field on the invitation form", () => {
-    const html = render(<GrantInviteCard />);
+    const html = render(
+      <GrantInviteForm footerSlot={null} onClose={vi.fn()} />,
+    );
     expect(html).toContain('data-slot="grant-invite-expires"');
     expect(html).toContain('data-slot="date-field"');
     expect(html).not.toContain('type="date"');
@@ -75,7 +77,7 @@ describe("grant invitation lapse date", () => {
     const source = readFileSync(
       join(
         process.cwd(),
-        "src/components/settings/access/grant-invite-card.tsx",
+        "src/components/settings/access/grant-invite-form.tsx",
       ),
       "utf8",
     );

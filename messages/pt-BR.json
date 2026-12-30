@@ -940,7 +940,6 @@
     },
     "compliance7d": "Adesão (7 dias)",
     "mood": "Humor",
-    "customizeTitle": "Layout do painel",
     "heroItemsDescription": "Escolha quais tipos de item podem aparecer nos Destaques de hoje.",
     "heroItems": {
       "coach_checkin": "Check-ins do Coach",
@@ -2647,9 +2646,7 @@
     "trackInjectionSitesToggle": "Acompanhar locais de injeção",
     "allowedSitesLabel": "Locais permitidos",
     "allowedSitesHint": "Deixe todos selecionados para nenhuma restrição. Locais que você excluiu globalmente nunca são oferecidos.",
-    "viewToggleLabel": "Visualização",
-    "viewCards": "Visualização em cartões",
-    "viewTable": "Visualização em tabela",
+    "viewTable": "Tabela",
     "tableCaption": "Medicamentos em uma tabela com status, próxima dose, adesão e estoque",
     "tableColName": "Nome",
     "tableColStatus": "Status",
@@ -2915,8 +2912,6 @@
       "countOther": "{count} medicamentos"
     },
     "groups": {
-      "heading": "Categorias",
-      "description": "Agrupa os medicamentos por categoria.",
       "label": "Agrupamento",
       "none": "Nenhum",
       "category": "Por categoria",
@@ -5699,32 +5694,25 @@
         "title": "Organização",
         "backToHub": "Voltar para Organização",
         "dashboard": {
-          "title": "Painel",
-          "description": "Layout e ordem dos blocos."
+          "title": "Painel"
         },
         "insights": {
-          "title": "Insights",
-          "description": "Seções de visão geral e ordem das pílulas de navegação."
+          "title": "Insights"
         },
         "medications": {
-          "title": "Medicamentos",
-          "description": "Visualização em lista e ordem manual."
+          "title": "Medicamentos"
         },
         "labs": {
-          "title": "Resultados laboratoriais",
-          "description": "Visualização, ordenação e ordem manual."
+          "title": "Resultados laboratoriais"
         },
         "illness": {
-          "title": "Doenças",
-          "description": "Visualização em lista e ordem dos episódios."
+          "title": "Doenças"
         },
         "checkups": {
-          "title": "Prevenção",
-          "description": "Visualização em lista e ordem dos lembretes."
+          "title": "Prevenção"
         },
         "documents": {
-          "title": "Documentos",
-          "description": "Visualização e disposição por mês."
+          "title": "Documentos"
         }
       },
       "thresholds": {
@@ -6258,10 +6246,8 @@
       "modules": {
         "title": "Módulos",
         "toggleable": {
-          "title": "O que você acompanha",
           "description": "Seus dados continuam."
         },
-        "manageIn": "Gerenciar em {section}",
         "operatorDisabled": "Desativado em todo o servidor",
         "backToHub": "Voltar para Módulos",
         "openModuleSettings": "Configurações do módulo",
@@ -6277,7 +6263,8 @@
           },
           "arrangementTitle": "Ordem e visualização",
           "moduleSettingsTitle": "Configurações do módulo"
-        }
+        },
+        "customize": "Personalizar {name}"
       },
       "health-record": {
         "title": "Relatório médico"
@@ -8180,7 +8167,6 @@
     "workerRunning": "Em execução",
     "workerStopped": "Parado",
     "lastReminderCheck": "Última verificação de lembretes",
-    "appSettings": "Configurações do aplicativo",
     "appSettingsDescription": "Padrões globais para registro, idioma e fuso horário de novas contas.",
     "registrationEnabled": "Permitir registro",
     "registrationEnabledDescription": "Quando desativado, novos usuários não podem se registrar.",
@@ -8270,13 +8256,11 @@
       }
     },
     "modules": {
-      "title": "Disponibilidade de módulos",
       "description": "Desative um módulo para todo o servidor.",
       "saveError": "Não foi possível atualizar a disponibilidade do módulo.",
-      "coachFollowsSwitch": "Segue o interruptor do Coach na seção Coach."
+      "assistantOff": "O assistente está desativado."
     },
     "invites": {
-      "title": "Links de convite",
       "create": "Criar convite",
       "createTitle": "Criar convite",
       "createDescription": "O link permite um cadastro mesmo com o registro fechado.",
@@ -8336,7 +8320,6 @@
     "passwordReset": "A senha foi redefinida",
     "reset": "Redefinir",
     "loadingUsers": "Carregando usuários…",
-    "apiTokens": "Tokens de API",
     "apiTokensDescription": "Todos os tokens de API ativos e revogados em todas as contas.",
     "tokenUser": "Usuário",
     "tokensEmptyTitle": "Nenhum token de API ainda",
@@ -8540,7 +8523,6 @@
         "emptyDescription": "Nenhum evento corresponde aos filtros atuais ainda.",
         "refresh": "Atualizar",
         "eventDetails": "Detalhes do evento",
-        "cardTitle": "Eventos recentes",
         "filterErrorId": "ID do erro"
       },
       "backups": {
@@ -8767,13 +8749,11 @@
         "restoreSkippedSeizureIntakeReference": "Dose de resgate de uma crise vinculada a uma tomada que não está no arquivo (mantida sem o vínculo)",
         "restoreSkippedMealCiphertext": "Nome da refeição selado com uma chave que este servidor não tem (refeição mantida sem ele)",
         "restoreSkippedImagingCiphertext": "Texto de exame de imagem selado com uma chave que este servidor não tem (exame mantido sem ele)",
-        "restoreSkippedScreenTimeCiphertext": "Lista de apps do tempo de tela selada com uma chave que este servidor não tem (dia mantido sem ela)"
+        "restoreSkippedScreenTimeCiphertext": "Lista de apps do tempo de tela selada com uma chave que este servidor não tem (dia mantido sem ela)",
+        "localTitle": "Neste servidor"
       },
       "danger-zone": {
         "title": "Zona de perigo"
-      },
-      "about": {
-        "title": "Sobre"
       },
       "module-availability": {
         "title": "Módulos"
@@ -8953,7 +8933,6 @@
       "lastResort": "Último recurso, apenas se você tiver certeza de que a chave está certa e nenhuma das três opções se aplica: defina {setting} e reinicie. O HealthLog então serve mesmo assim e apenas registra a constatação. Isso desativa uma verificação de segurança: com uma chave errada, todo valor criptografado falha e novos dados são gravados sob aquela chave.",
       "codes": "Para o operador: as solicitações da API respondem 503 com o código de erro {code}, e /api/health informa o motivo {reason}."
     },
-    "loginOverviewCardTitle": "Eventos de login",
     "userColumn": "Usuário",
     "supportReport": {
       "title": "Relatório de suporte",
@@ -10704,9 +10683,8 @@
     "appointmentPushTitle": "Consulta"
   },
   "moduleList": {
-    "viewToggleLabel": "Visualização",
-    "viewCards": "Visualização em cartões",
-    "viewList": "Visualização em lista",
+    "viewCards": "Cartões",
+    "viewList": "Lista",
     "viewHeading": "Visualização",
     "reorder": {
       "heading": "Ordem",
@@ -10732,9 +10710,8 @@
     },
     "sort": {
       "heading": "Ordem de classificação",
-      "label": "Ordem dos valores",
-      "recentDesc": "Leitura mais recente primeiro",
-      "recentAsc": "Leitura mais antiga primeiro",
+      "recentDesc": "Mais recentes primeiro",
+      "recentAsc": "Mais antigas primeiro",
       "alphaAsc": "Nome (A–Z)",
       "alphaDesc": "Nome (Z–A)",
       "manual": "Classificar manualmente"
@@ -11043,7 +11020,6 @@
       "outsideCountOne": "{count} de {total} fora da faixa",
       "outsideCountFew": "{count} de {total} fora da faixa",
       "outsideCountOther": "{count} de {total} fora da faixa",
-      "heading": "Categorias",
       "label": "Agrupamento",
       "none": "Nenhum",
       "category": "Por categoria",
@@ -12795,7 +12771,7 @@
     },
     "customize": "Personalizar visualização",
     "layout": {
-      "arrangementHeading": "Organização",
+      "arrangementHeading": "Meses",
       "stacked": "Meses empilhados",
       "flow": "Contínuo"
     },
@@ -13484,16 +13460,7 @@
       "description": "O compartilhamento cobre o próprio registro de saúde, incluindo o que está em Histórico médico. Configurações da conta, serviços conectados, notificações e recursos de IA permanecem com a pessoa que possui a conta.",
       "leave": "Voltar ao meu registro"
     },
-    "state": {
-      "active": "Ativo",
-      "pending": "Aguardando aceitação",
-      "expired": "Expirado",
-      "revoked": "Encerrado"
-    },
     "row": {
-      "readOnly": "Pode ler o registro",
-      "canWrite": "Pode ler e adicionar entradas",
-      "canManage": "Pode ler o registro, adicionar a ele e alterar ou remover o que está nele",
       "entireRecord": "Cobre o registro inteiro",
       "sections": "Cobre: {sections}",
       "noSections": "Não cobre nada: este acesso não abre nenhuma parte do registro",
@@ -13505,29 +13472,28 @@
       "endedByYou": "Você encerrou",
       "endedByOwner": "Retirado",
       "handedBack": "Devolvido",
-      "ended": "Encerrado"
+      "ended": "Encerrado",
+      "details": "Detalhes",
+      "expired": "Expirado",
+      "declined": "Recusado"
     },
     "invite": {
       "title": "Convidar alguém",
       "needsAccount": "Nenhum e-mail é enviado.",
       "identifierLabel": "Nome de usuário ou e-mail",
       "identifierPlaceholder": "O nome com que ela entra",
-      "identifierHint": "Ela precisa de uma conta nesta instância. Convites não podem ser enviados a um e-mail que não se registrou.",
       "accessLegend": "O que ela pode fazer",
       "accessReadLabel": "Pode visualizar",
-      "accessReadCapability": "Ela pode ler tudo que este registro compartilha. Não pode adicionar nem alterar nada.",
+      "accessReadCapability": "Lê tudo o que você compartilha, sem adicionar nada.",
       "accessWriteLabel": "Pode visualizar e adicionar",
-      "accessWriteCapability": "Ela pode adicionar ao registro, mas não pode editar nem excluir nada, nem mesmo o que adicionou.",
+      "accessWriteCapability": "Adiciona entradas, mas não altera nem exclui nada.",
       "accessWriteDetail": "Ela pode adicionar leituras, resultados laboratoriais, um novo analito para acompanhar, um exame de imagem, uma consulta, uma clínica, uma vacina, uma entrada de doença, um sintoma, uma crise epiléptica, um efeito colateral contra um medicamento, um novo medicamento e marcar uma dose como tomada ou pulada. Não pode editar nem excluir nada, nem mesmo o que adicionou, e não pode adiar um dos seus lembretes. Só você pode.",
       "accessManageLabel": "Pode gerenciar",
-      "accessManageCapability": "Ela pode adicionar, alterar e remover entradas, incluindo as que você mesmo inseriu.",
+      "accessManageCapability": "Adiciona, altera e exclui tudo, inclusive suas entradas.",
       "accessManageDetail": "Ela também pode ler os insights gerados do seu registro. Não pode alterar seu login, suas configurações de segurança, suas conexões ou quem mais tem acesso. Você pode encerrar isso a qualquer momento.",
-      "manageStepUpNote": "Oferecer isso só funciona em um navegador e pede seu segundo fator, se você tiver um.",
       "scopeLegend": "O que ela pode abrir",
       "scopeAllLabel": "Registro inteiro",
-      "scopeAllCapability": "Cada parte dele, do jeito que o compartilhamento sempre funcionou.",
-      "scopeSomeLabel": "Apenas as seções que você escolher",
-      "scopeSomeCapability": "Tudo que você não escolher permanece fechado para ela.",
+      "scopeSomeLabel": "Apenas algumas seções",
       "scopeManageNote": "O acesso de gerenciamento sempre cobre o registro inteiro.",
       "scopeLeakNote": "Uma seção pode mencionar o resto da sua saúde em suas notas e nomes. Compartilhar uma seção compartilha tudo escrito nela.",
       "scopeAggregateNote": "A visão geral do painel, pontuação de saúde e resumo diário só aparecem quando o registro inteiro é compartilhado.",
@@ -13568,7 +13534,9 @@
       "renounce": "Devolver",
       "renounceTitle": "Devolver o registro de {name}?",
       "renounceBody": "Você perde o acesso imediatamente. Ela pode convidá-lo novamente a qualquer momento.",
-      "renounceConfirm": "Devolver"
+      "decline": "Recusar",
+      "declineTitle": "Recusar o convite de {name}?",
+      "declineBody": "A pessoa pode convidar você novamente a qualquer momento."
     },
     "activity": {
       "title": "Quando meu registro foi aberto",
@@ -13578,8 +13546,6 @@
     },
     "managedActivity": {
       "title": "Atividade no perfil de {name}",
-      "hint": "Quem fez o quê neste perfil: as mudanças de cada responsável, incluindo as suas.",
-      "action": "Mostrar atividade",
       "you": "Você",
       "opened": "{name} abriu o perfil {count}×",
       "acted": "{name} fez uma mudança no perfil",
@@ -13594,7 +13560,7 @@
     },
     "managed": {
       "title": "Registros que você cuida",
-      "explainer": "Um perfil gerenciado é um registro de saúde para alguém que não entra por conta própria, como uma criança ou uma pessoa sob seus cuidados. Não tem login nem endereço de e-mail, e você se torna seu primeiro responsável.",
+      "explainer": "Um registro de saúde para quem não entra por conta própria, como seu filho ou sua filha. Você será a primeira pessoa responsável.",
       "nameLabel": "Nome",
       "namePlaceholder": "O nome pelo qual reconhecerá este registro",
       "nameRequired": "Dê um nome ao registro.",
@@ -13611,7 +13577,7 @@
       "timezoneInvalid": "Este navegador não conhece esse fuso horário.",
       "create": "Criar perfil",
       "creating": "Criando…",
-      "created": "{name} está configurado. Você pode entrar nesse registro pelo menu da conta.",
+      "created": "{name} está pronto.",
       "errorStepUp": "Confirme seu segundo fator ou chave de acesso e tente novamente.",
       "errorOffline": "Isso não chegou ao servidor. Nada mudou. Verifique sua conexão e tente novamente.",
       "errorInvalid": "O servidor recusou esses dados. Verifique o nome, a data e o fuso horário.",
@@ -13627,7 +13593,6 @@
       "deleteGuardiansFew": "{count} pessoas cuidam deste registro hoje e o perderão.",
       "deleteGuardiansOther": "{count} pessoas cuidam deste registro hoje e o perderão.",
       "deleteFloorNote": "Esta também é a saída quando você é o último responsável: você pode encerrar o registro, mas não pode deixá-lo sem ninguém cuidando.",
-      "deleteConfirm": "Excluir perfil",
       "guardiansTitle": "Quem cuida de {name}",
       "guardianYou": "(você)",
       "guardianSince": "Cuidando deste registro desde {date}",
@@ -13636,14 +13601,11 @@
       "guardianRemoveTitle": "Encerrar o acesso de {name}?",
       "guardianRemoveBody": "{name} deixa de poder abrir {profile}. Qualquer coisa que inseriu permanece no registro.",
       "guardianWithdrawBody": "O convite para {name} foi retirado. Ela nunca abriu {profile}, então nada muda no registro.",
-      "guardianRemoveConfirm": "Encerrar acesso",
-      "soleGuardian": "Você é a única pessoa cuidando de {name}, então não há acesso aqui que possa encerrar. Convide alguém e espere aceitar, devolva seu próprio acesso em “Registros que posso abrir”, ou exclua o perfil.",
+      "soleGuardian": "Você é a única pessoa responsável. Só poderá devolver seu acesso quando alguém aceitar seu convite.",
       "guardianInviteLabel": "Convidar outro responsável",
       "guardianInvite": "Enviar convite",
       "guardianInviting": "Enviando…",
       "guardianInvited": "Convite enviado para {name}.",
-      "guardianExpiresHint": "O acesso termina no fim daquele dia no seu fuso horário.",
-      "guardianPendingNote": "Um responsável convidado conta apenas quando aceita. Até lá você ainda é o último, e devolver seu próprio acesso ainda é recusado.",
       "guardianErrorDuplicate": "Essa conta já tem acesso a este registro.",
       "guardianErrorManagedInvitee": "Um perfil gerenciado não pode cuidar de outro registro. Convide uma conta que faça login.",
       "guardianErrorNoAccount": "Nenhuma conta nesta instância usa esse nome ou e-mail.",
@@ -13652,7 +13614,6 @@
       "errorMfaRequired": "Isso precisa de um segundo fator ou chave de acesso, e sua conta ainda não tem nenhum. Configure um em Configurações > Segurança e tente novamente.",
       "errorRateLimit": "Perfis demais criados na última hora. Espere um pouco e tente novamente.",
       "handover": {
-        "action": "Transferir",
         "title": "Transferir para {name}",
         "description": "Dê a {name} um login próprio. Nada é copiado ou movido: o registro se torna a conta dele.",
         "guardiansLabel": "Acesso após a transferência",
@@ -13685,11 +13646,12 @@
         "errorFailed": "O link de transferência não pôde ser criado.",
         "errorRosterChanged": "A lista de responsáveis mudou nesse meio-tempo. Feche e abra novamente.",
         "oidcOnly": "Transferir um perfil não está disponível neste servidor.",
-        "entryHint": "Quando {name} estiver pronto para cuidar deste registro por conta própria.",
         "methodSso": "{name} entra por login único ao usar o link.",
         "methodBoth": "{name} pode definir uma senha ou entrar por login único."
       },
-      "deleteBodyGrace": "Tudo registrado para {name} vai com o perfil: leituras, medicamentos, documentos e notas. O perfil é bloqueado na hora e apagado depois de {days, plural, one {# dia} other {# dias}}. Até lá, um administrador deste servidor pode desfazer a exclusão."
+      "deleteBodyGrace": "Tudo registrado para {name} vai com o perfil: leituras, medicamentos, documentos e notas. O perfil é bloqueado na hora e apagado depois de {days, plural, one {# dia} other {# dias}}. Até lá, um administrador deste servidor pode desfazer a exclusão.",
+      "editTitle": "Editar {name}",
+      "guardians": "Responsáveis"
     },
     "toast": {
       "savedTo": "Salvo no registro de {name}"
@@ -13904,8 +13866,7 @@
         "detail": "Acompanhamento do ciclo."
       },
       "documents": {
-        "label": "Documentos",
-        "detail": "Tudo armazenado no cofre de documentos."
+        "label": "Documentos"
       }
     },
     "actionError": {
@@ -13942,7 +13903,12 @@
       "notificationsBody": "Os lembretes deste registro costumavam chegar às pessoas que cuidavam dele. A partir de agora chegam a você, assim que adicionar um canal de notificação.",
       "notificationsAction": "Abrir configurações de notificação"
     },
-    "guideLink": "Como funciona o compartilhamento"
+    "guideLink": "Como funciona o compartilhamento",
+    "history": {
+      "title": "Histórico",
+      "given": "Acessos encerrados ao meu registro",
+      "received": "Registros que não posso mais abrir"
+    }
   },
   "encounters": {
     "kind": {

@@ -940,7 +940,6 @@
     },
     "compliance7d": "Observance (7 jours)",
     "mood": "Humeur",
-    "customizeTitle": "Mise en page du tableau",
     "heroItemsDescription": "Choisissez les types d’éléments qui peuvent apparaître dans les temps forts du jour.",
     "heroItems": {
       "coach_checkin": "Bilan avec Coach",
@@ -2647,9 +2646,7 @@
     "trackInjectionSitesToggle": "Suivre les sites d'injection",
     "allowedSitesLabel": "Sites autorisés",
     "allowedSitesHint": "Laissez tout sélectionné pour aucune restriction. Les sites exclus globalement ne sont jamais proposés.",
-    "viewToggleLabel": "Affichage",
-    "viewCards": "Vue cartes",
-    "viewTable": "Vue tableau",
+    "viewTable": "Tableau",
     "tableCaption": "Médicaments sous forme de tableau avec statut, prochaine prise, observance et stock",
     "tableColName": "Nom",
     "tableColStatus": "Statut",
@@ -2915,8 +2912,6 @@
       "countOther": "{count} médicaments"
     },
     "groups": {
-      "heading": "Catégories",
-      "description": "Regroupe les médicaments par catégorie.",
       "label": "Regroupement",
       "none": "Aucun",
       "category": "Par catégorie",
@@ -5699,32 +5694,25 @@
         "title": "Disposition",
         "backToHub": "Retour à Disposition",
         "dashboard": {
-          "title": "Tableau de bord",
-          "description": "Disposition et ordre des tuiles."
+          "title": "Tableau de bord"
         },
         "insights": {
-          "title": "Analyses",
-          "description": "Ordre de la vue d'ensemble et des onglets de navigation."
+          "title": "Analyses"
         },
         "medications": {
-          "title": "Médicaments",
-          "description": "Vue en liste et ordre manuel."
+          "title": "Médicaments"
         },
         "labs": {
-          "title": "Résultats de laboratoire",
-          "description": "Vue, tri et ordre manuel."
+          "title": "Résultats de laboratoire"
         },
         "illness": {
-          "title": "Maladie",
-          "description": "Vue en liste et ordre des épisodes."
+          "title": "Maladie"
         },
         "checkups": {
-          "title": "Examens",
-          "description": "Vue en liste et ordre des rappels."
+          "title": "Examens"
         },
         "documents": {
-          "title": "Documents",
-          "description": "Affichage et disposition des mois."
+          "title": "Documents"
         }
       },
       "thresholds": {
@@ -6258,10 +6246,8 @@
       "modules": {
         "title": "Modules",
         "toggleable": {
-          "title": "Ce que vous suivez",
           "description": "Vos données restent."
         },
-        "manageIn": "Gérer dans {section}",
         "operatorDisabled": "Désactivé sur tout le serveur",
         "backToHub": "Retour à Modules",
         "openModuleSettings": "Réglages du module",
@@ -6277,7 +6263,8 @@
           },
           "arrangementTitle": "Ordre et affichage",
           "moduleSettingsTitle": "Réglages du module"
-        }
+        },
+        "customize": "Personnaliser {name}"
       },
       "health-record": {
         "title": "Rapport médical"
@@ -8180,7 +8167,6 @@
     "workerRunning": "En cours",
     "workerStopped": "Arrêté",
     "lastReminderCheck": "Dernière vérification des rappels",
-    "appSettings": "Paramètres de l'application",
     "appSettingsDescription": "Valeurs globales par défaut pour l’inscription, la langue et le fuseau horaire des nouveaux comptes.",
     "registrationEnabled": "Autoriser l'inscription",
     "registrationEnabledDescription": "Lorsque cette option est désactivée, les nouveaux utilisateurs ne peuvent pas s'inscrire.",
@@ -8270,13 +8256,11 @@
       }
     },
     "modules": {
-      "title": "Disponibilité des modules",
       "description": "Désactivez un module pour tout le serveur.",
       "saveError": "Impossible de mettre à jour la disponibilité des modules.",
-      "coachFollowsSwitch": "Suit l'interrupteur Coach de la section Coach."
+      "assistantOff": "L'assistant est désactivé."
     },
     "invites": {
-      "title": "Liens d'invitation",
       "create": "Créer une invitation",
       "createTitle": "Créer une invitation",
       "createDescription": "Le lien permet une inscription même lorsque les inscriptions sont fermées.",
@@ -8336,7 +8320,6 @@
     "passwordReset": "Le mot de passe a été réinitialisé",
     "reset": "Réinitialiser",
     "loadingUsers": "Chargement des utilisateurs…",
-    "apiTokens": "Jetons d'API",
     "apiTokensDescription": "Tous les jetons d’API actifs et révoqués de l’ensemble des comptes.",
     "tokenUser": "Utilisateur",
     "tokensEmptyTitle": "Aucun jeton d'API pour l'instant",
@@ -8540,7 +8523,6 @@
         "emptyDescription": "Aucun événement ne correspond encore aux filtres actuels.",
         "refresh": "Actualiser",
         "eventDetails": "Détails de l'événement",
-        "cardTitle": "Événements récents",
         "filterErrorId": "ID d'erreur"
       },
       "backups": {
@@ -8767,13 +8749,11 @@
         "restoreSkippedSeizureIntakeReference": "Dose de secours d'une crise liée à une prise absente du fichier (conservée sans le lien)",
         "restoreSkippedMealCiphertext": "Nom de repas scellé avec une clé que ce serveur ne détient pas (repas conservé sans lui)",
         "restoreSkippedImagingCiphertext": "Texte d'un examen d'imagerie scellé avec une clé absente de ce serveur (examen conservé sans lui)",
-        "restoreSkippedScreenTimeCiphertext": "Liste des apps du temps d'écran scellée avec une clé que ce serveur ne détient pas (jour conservé sans elle)"
+        "restoreSkippedScreenTimeCiphertext": "Liste des apps du temps d'écran scellée avec une clé que ce serveur ne détient pas (jour conservé sans elle)",
+        "localTitle": "Sur ce serveur"
       },
       "danger-zone": {
         "title": "Zone de danger"
-      },
-      "about": {
-        "title": "À propos"
       },
       "module-availability": {
         "title": "Modules"
@@ -8953,7 +8933,6 @@
       "lastResort": "Dernier recours, seulement si vous êtes sûr que la clé est la bonne et qu'aucune des trois solutions ne convient : définissez {setting} et redémarrez. HealthLog sert alors quand même et se contente de journaliser le constat. Cela désactive une vérification de sécurité : avec une mauvaise clé, chaque valeur chiffrée échoue et les nouvelles données sont écrites sous cette clé.",
       "codes": "Pour l'administrateur : les requêtes API répondent 503 avec le code d'erreur {code}, et /api/health indique la raison {reason}."
     },
-    "loginOverviewCardTitle": "Événements de connexion",
     "userColumn": "Utilisateur",
     "supportReport": {
       "title": "Rapport d'assistance",
@@ -10704,9 +10683,8 @@
     "appointmentPushTitle": "Rendez-vous"
   },
   "moduleList": {
-    "viewToggleLabel": "Affichage",
-    "viewCards": "Vue en cartes",
-    "viewList": "Vue en liste",
+    "viewCards": "Cartes",
+    "viewList": "Liste",
     "viewHeading": "Affichage",
     "reorder": {
       "heading": "Ordre",
@@ -10732,9 +10710,8 @@
     },
     "sort": {
       "heading": "Tri",
-      "label": "Ordre des valeurs",
-      "recentDesc": "Mesure la plus récente d'abord",
-      "recentAsc": "Mesure la plus ancienne d'abord",
+      "recentDesc": "Plus récentes d'abord",
+      "recentAsc": "Plus anciennes d'abord",
       "alphaAsc": "Nom (A–Z)",
       "alphaDesc": "Nom (Z–A)",
       "manual": "Trier manuellement"
@@ -11043,7 +11020,6 @@
       "outsideCountOne": "{count} sur {total} hors norme",
       "outsideCountFew": "{count} sur {total} hors norme",
       "outsideCountOther": "{count} sur {total} hors norme",
-      "heading": "Catégories",
       "label": "Regroupement",
       "none": "Aucun",
       "category": "Par catégorie",
@@ -12795,7 +12771,7 @@
     },
     "customize": "Personnaliser l'affichage",
     "layout": {
-      "arrangementHeading": "Disposition",
+      "arrangementHeading": "Mois",
       "stacked": "Mois empilés",
       "flow": "En continu"
     },
@@ -13484,16 +13460,7 @@
       "description": "Le partage porte sur le dossier de santé lui-même, y compris ce qui figure dans Antécédents médicaux. Les réglages du compte, les services connectés, les notifications et les fonctions d'IA restent à la personne propriétaire du compte.",
       "leave": "Revenir à mon dossier"
     },
-    "state": {
-      "active": "Actif",
-      "pending": "En attente d'acceptation",
-      "expired": "Expiré",
-      "revoked": "Terminé"
-    },
     "row": {
-      "readOnly": "Peut lire le dossier",
-      "canWrite": "Peut lire et ajouter des entrées",
-      "canManage": "Peut lire le dossier, y ajouter des entrées et modifier ou supprimer ce qui s'y trouve",
       "entireRecord": "Couvre l'intégralité du dossier",
       "sections": "Couvre : {sections}",
       "noSections": "Ne couvre rien : cet accès n'ouvre aucune partie du dossier",
@@ -13505,29 +13472,28 @@
       "endedByYou": "Vous y avez mis fin",
       "endedByOwner": "Retiré",
       "handedBack": "Rendu",
-      "ended": "Terminé"
+      "ended": "Terminé",
+      "details": "Détails",
+      "expired": "Expiré le",
+      "declined": "Refusé le"
     },
     "invite": {
       "title": "Inviter quelqu'un",
       "needsAccount": "Aucun e-mail n'est envoyé.",
       "identifierLabel": "Nom d'utilisateur ou e-mail",
       "identifierPlaceholder": "Le nom avec lequel elle se connecte",
-      "identifierHint": "Cette personne a besoin d'un compte sur cette instance. Une invitation ne peut pas être envoyée à une adresse non inscrite.",
       "accessLegend": "Ce que cette personne peut faire",
       "accessReadLabel": "Peut consulter",
-      "accessReadCapability": "Elle peut lire tout ce que ce dossier partage. Elle ne peut rien ajouter ni rien modifier.",
+      "accessReadCapability": "Lit tout ce qui est partagé, sans rien ajouter.",
       "accessWriteLabel": "Peut consulter et ajouter",
-      "accessWriteCapability": "Elle peut ajouter au dossier, mais ne peut rien modifier ni supprimer, pas même ce qu'elle a ajouté.",
+      "accessWriteCapability": "Ajoute des entrées, mais ne modifie ni ne supprime rien.",
       "accessWriteDetail": "Elle peut ajouter des mesures, des résultats de laboratoire, un nouvel analyte à suivre, un examen d’imagerie, une consultation, un cabinet, une vaccination, une entrée de maladie, un symptôme, une crise d’épilepsie, un effet indésirable lié à un médicament et un nouveau médicament, et marquer une dose comme prise ou sautée. Elle ne peut rien modifier ni supprimer, pas même ce qu'elle a ajouté, et elle ne peut pas reporter un de vos rappels. Vous seul le pouvez.",
       "accessManageLabel": "Peut gérer",
-      "accessManageCapability": "Elle peut ajouter, modifier et supprimer des entrées, y compris celles que vous avez saisies vous-même.",
+      "accessManageCapability": "Ajoute, modifie et supprime tout, vos entrées comprises.",
       "accessManageDetail": "Elle peut aussi lire les analyses tirées de votre dossier. Elle ne peut modifier ni votre connexion, ni vos paramètres de sécurité, ni vos services connectés, ni la liste des personnes qui ont accès. Vous pouvez y mettre fin à tout moment.",
-      "manageStepUpNote": "Cette offre n'est possible que dans un navigateur, et demande votre deuxième facteur si vous en avez un.",
       "scopeLegend": "Ce que cette personne peut ouvrir",
       "scopeAllLabel": "Dossier complet",
-      "scopeAllCapability": "Toutes ses parties, comme le partage a toujours fonctionné.",
-      "scopeSomeLabel": "Seulement les rubriques que vous choisissez",
-      "scopeSomeCapability": "Tout ce que vous ne choisissez pas lui reste fermé.",
+      "scopeSomeLabel": "Seulement certaines rubriques",
       "scopeManageNote": "Un accès de gestion couvre toujours l'intégralité du dossier.",
       "scopeLeakNote": "Une rubrique peut évoquer le reste de votre santé dans ses notes et ses intitulés. Partager une rubrique, c'est partager tout ce qui y est écrit.",
       "scopeAggregateNote": "La vue d'ensemble du tableau de bord, le score de santé et le résumé quotidien n'apparaissent que si le dossier entier est partagé.",
@@ -13568,7 +13534,9 @@
       "renounce": "Rendre",
       "renounceTitle": "Rendre le dossier de {name} ?",
       "renounceBody": "Vous perdez l'accès immédiatement. Cette personne peut vous inviter de nouveau à tout moment.",
-      "renounceConfirm": "Rendre"
+      "decline": "Refuser",
+      "declineTitle": "Refuser l'invitation de {name} ?",
+      "declineBody": "Cette personne peut vous réinviter à tout moment."
     },
     "activity": {
       "title": "Quand mon dossier a été ouvert",
@@ -13578,8 +13546,6 @@
     },
     "managedActivity": {
       "title": "Activité dans le profil de {name}",
-      "hint": "Qui a fait quoi dans ce profil : les modifications de chaque personne responsable, les vôtres comprises.",
-      "action": "Afficher l'activité",
       "you": "Vous",
       "opened": "{name} a ouvert le profil {count}×",
       "acted": "{name} a modifié quelque chose dans le profil",
@@ -13594,7 +13560,7 @@
     },
     "managed": {
       "title": "Profils dont vous vous occupez",
-      "explainer": "Un profil géré est un dossier de santé pour quelqu'un qui ne se connecte pas lui-même, comme un enfant ou une personne dont vous vous occupez. Il n'a ni identifiants ni adresse e-mail, et vous en devenez la première personne responsable.",
+      "explainer": "Un dossier de santé pour quelqu'un qui ne se connecte pas lui-même, par exemple votre enfant. Vous en devenez la première personne responsable.",
       "nameLabel": "Nom",
       "namePlaceholder": "Le nom sous lequel vous reconnaîtrez ce dossier",
       "nameRequired": "Donnez un nom au dossier.",
@@ -13611,7 +13577,7 @@
       "timezoneInvalid": "Ce navigateur ne connaît pas ce fuseau horaire.",
       "create": "Créer le profil",
       "creating": "Création…",
-      "created": "{name} est en place. Vous pouvez entrer dans ce dossier depuis le menu du compte.",
+      "created": "{name} est en place.",
       "errorStepUp": "Confirmez votre deuxième facteur ou votre clé d'accès, puis réessayez.",
       "errorOffline": "Cela n'a pas atteint le serveur. Rien n'a changé. Vérifiez votre connexion et réessayez.",
       "errorInvalid": "Le serveur a refusé ces informations. Vérifiez le nom, la date et le fuseau horaire.",
@@ -13627,7 +13593,6 @@
       "deleteGuardiansFew": "{count} personnes s'occupent aujourd'hui de ce dossier et le perdront.",
       "deleteGuardiansOther": "{count} personnes s'occupent aujourd'hui de ce dossier et le perdront.",
       "deleteFloorNote": "C'est aussi l'issue lorsque vous êtes la dernière personne responsable : vous pouvez mettre fin au dossier, mais pas le laisser sans personne.",
-      "deleteConfirm": "Supprimer le profil",
       "guardiansTitle": "Qui s'occupe de {name}",
       "guardianYou": "(vous)",
       "guardianSince": "S'occupe de ce dossier depuis le {date}",
@@ -13636,14 +13601,11 @@
       "guardianRemoveTitle": "Mettre fin à l'accès de {name} ?",
       "guardianRemoveBody": "{name} ne pourra plus ouvrir {profile}. Ce qu'elle a saisi reste dans le dossier.",
       "guardianWithdrawBody": "L'invitation adressée à {name} est retirée. Cette personne n'a jamais ouvert {profile}, rien ne change dans le dossier.",
-      "guardianRemoveConfirm": "Mettre fin à l'accès",
-      "soleGuardian": "Vous êtes la seule personne à vous occuper de {name} : il n'y a donc ici aucun accès auquel mettre fin. Invitez quelqu'un et attendez son acceptation, rendez votre propre accès sous « Dossiers que je peux ouvrir », ou supprimez le profil.",
+      "soleGuardian": "Vous êtes la seule personne responsable. Vous pourrez rendre votre accès dès que quelqu'un aura accepté votre invitation.",
       "guardianInviteLabel": "Inviter une autre personne responsable",
       "guardianInvite": "Envoyer l'invitation",
       "guardianInviting": "Envoi…",
       "guardianInvited": "Invitation envoyée à {name}.",
-      "guardianExpiresHint": "L'accès prend fin à la fin de cette journée dans votre fuseau horaire.",
-      "guardianPendingNote": "Une personne invitée ne compte qu'une fois qu'elle a accepté. D'ici là vous êtes toujours la dernière, et rendre votre propre accès reste refusé.",
       "guardianErrorDuplicate": "Ce compte a déjà accès à ce dossier.",
       "guardianErrorManagedInvitee": "Un profil géré ne peut pas s'occuper d'un autre dossier. Invitez un compte qui se connecte.",
       "guardianErrorNoAccount": "Aucun compte de cette instance ne porte ce nom ou cette adresse e-mail.",
@@ -13652,7 +13614,6 @@
       "errorMfaRequired": "Cela demande un deuxième facteur ou une clé d'accès, et votre compte n'a encore ni l'un ni l'autre. Configurez-en un dans Réglages > Sécurité, puis réessayez.",
       "errorRateLimit": "Trop de profils créés dans la dernière heure. Patientez un peu et réessayez.",
       "handover": {
-        "action": "Transmettre",
         "title": "Transmettre à {name}",
         "description": "Donnez à {name} sa propre connexion. Rien n'est copié ni déplacé : le dossier devient son compte.",
         "guardiansLabel": "Accès après la transmission",
@@ -13685,11 +13646,12 @@
         "errorFailed": "Le lien de transmission n'a pas pu être créé.",
         "errorRosterChanged": "Entre-temps, les personnes qui s'occupent du dossier ont changé. Fermez ceci et rouvrez-le.",
         "oidcOnly": "Transmettre un profil n'est pas possible sur ce serveur.",
-        "entryHint": "Quand {name} souhaite tenir ce dossier de façon autonome.",
         "methodSso": "{name} se connecte par authentification unique en utilisant le lien.",
         "methodBoth": "{name} peut définir un mot de passe ou se connecter par authentification unique."
       },
-      "deleteBodyGrace": "Tout ce qui a été enregistré pour {name} disparaît avec le profil : mesures, médicaments, documents et notes. Le profil est verrouillé immédiatement et effacé au bout de {days, plural, one {# jour} other {# jours}}. D’ici là, un administrateur de ce serveur peut annuler la suppression."
+      "deleteBodyGrace": "Tout ce qui a été enregistré pour {name} disparaît avec le profil : mesures, médicaments, documents et notes. Le profil est verrouillé immédiatement et effacé au bout de {days, plural, one {# jour} other {# jours}}. D’ici là, un administrateur de ce serveur peut annuler la suppression.",
+      "editTitle": "Modifier {name}",
+      "guardians": "Personnes responsables"
     },
     "toast": {
       "savedTo": "Enregistré dans le dossier de {name}"
@@ -13904,8 +13866,7 @@
         "detail": "Le suivi du cycle."
       },
       "documents": {
-        "label": "Documents",
-        "detail": "Tout ce qui est conservé dans le coffre à documents."
+        "label": "Documents"
       }
     },
     "actionError": {
@@ -13942,7 +13903,12 @@
       "notificationsBody": "Jusqu'ici, les rappels de ce dossier parvenaient aux personnes qui le tenaient. Désormais, ils vous parviennent dès que vous ajoutez un canal de notification.",
       "notificationsAction": "Ouvrir les notifications"
     },
-    "guideLink": "Comment fonctionne le partage"
+    "guideLink": "Comment fonctionne le partage",
+    "history": {
+      "title": "Historique",
+      "given": "Accès terminés à mon dossier",
+      "received": "Dossiers que je ne peux plus ouvrir"
+    }
   },
   "encounters": {
     "kind": {

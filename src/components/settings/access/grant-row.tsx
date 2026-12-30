@@ -1,177 +1,280 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ReceiptText } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { RowMenu } from "@/components/ui/row-menu";
+import { RowValue } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { accountLabel } from "@/lib/sharing/account-access-view";
-import type { GrantRow, GrantState } from "@/lib/queries/use-account-grants";
+import type { GrantRow } from "@/lib/queries/use-account-grants";
 
 /**
- * v1.36.0 — one grant, from either side.
+ * One grant, from either side: the name, the level, and the one fact that
+ * matters in this state. Everything else the grant carries (what it reaches,
+ * every date) is one tap away in {@link GrantDetails}, behind the row's menu.
  *
- * The row's whole job is to say what a person can see and since when, without
- * anybody having to read a timestamp and work out the answer. Two rules shape
- * it:
+ * `state` is resolved by the server, by the same function the request
+ * resolver's predicate is built on. The row renders it and never compares
+ * `expiresAt` to the clock: that would be a second opinion about somebody's
+ * access to a health record.
  *
- *   * **The state comes from the server.** `state` is resolved by the same
- *     function the request resolver's predicate is built on. The row renders
- *     it; it never compares `expiresAt` to the clock, because a panel that
- *     said ACTIVE about a grant the server had stopped honouring would be a
- *     second opinion about somebody's access to a health record.
- *   * **Ended rows stay.** A revoked grant is not gone from the list — the row
- *     IS the consent record, and "who had access, from when to when, and who
- *     ended it" is the question the panel exists to answer. It renders muted
- *     with its end named, rather than disappearing as though it never was.
- *
- * The person's name is `text-foreground` (it is the content); every date,
- * level and last-used note is `text-muted-foreground` (they are meta). The
- * status badge carries meaning rather than decoration, so it uses the semantic
- * tokens: active is `success`, an unanswered invitation is `warning`, an ended
- * one is neutral.
+ * An ended grant leaves the list of people who have access and stays in the
+ * history (`access-history.tsx`): the row is the consent record.
  */
 
-const STATE_VARIANT: Record<
-  GrantState,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  ACTIVE: "default",
-  PENDING: "secondary",
-  EXPIRED: "outline",
-  REVOKED: "outline",
-};
+type Side = "given" | "received";
+type Translate = (
+  key: string,
+  params?: Record<string, string | number>,
+) => string;
 
 /** The body of a card of grant rows, under its header row. */
 export const GRANT_CARD_BODY = "border-border/70 border-t";
 
+/** Has access now, or has been offered it and not answered yet. */
+export function isOpenGrant(grant: GrantRow): boolean {
+  return grant.state === "ACTIVE" || grant.state === "PENDING";
+}
+
+/** What browser journeys read off a grant's row, whichever list it stands in. */
+function grantRowData(grant: GrantRow) {
+  return {
+    "data-slot": "grant-row",
+    "data-grant-id": grant.id,
+    "data-grant-state": grant.state,
+    // The level and the sections as attributes: a journey has to prove that
+    // what somebody picked on the form is what the server stored, and viewport
+    // text would pin the copy instead of the value.
+    "data-grant-access": grant.access,
+    "data-grant-scope": grant.scope === null ? "record" : grant.scope.join(","),
+  };
+}
+
 export function GrantRowItem({
   grant,
-  /** What ended it reads differently depending on who is looking. */
   side,
   actions,
-  notice,
+  menu,
+  remove,
+  decision,
+  failure,
 }: {
   grant: GrantRow;
-  side: "given" | "received";
+  side: Side;
+  /** The row's one button, beside its menu. */
   actions?: ReactNode;
-  /**
-   * Something the person has to read before they act on this row, rendered in
-   * the content column rather than beside the button: consent copy is content
-   * (ui-standards.md §3), and a sentence squeezed into the action column would
-   * wrap into a stripe nobody reads.
-   */
-  notice?: ReactNode;
+  /** `data-testid` stem of the row's menu; without it the row has no menu. */
+  menu?: string;
+  /** The way to end this grant, last in the menu. */
+  remove?: React.ComponentProps<typeof RowMenu>["remove"];
+  /** What an unanswered invitation asks: its consent and its two answers. */
+  decision?: ReactNode;
+  /** What a refused act on this row says. */
+  failure?: ReactNode;
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-
-  const ended = grant.state === "REVOKED" || grant.state === "EXPIRED";
-
-  // Every date the grant carries, each with its name. The row shows the one
-  // that answers this state's question (is it answered, is it used, when did
-  // it end); the full record is the line's tooltip.
-  const on = (label: string, iso: string) =>
-    `${label} ${fmt.date(new Date(iso))}`;
-  const invited = on(t("recordSharing.row.invited"), grant.invitedAt);
-  const accepted = grant.acceptedAt
-    ? on(t("recordSharing.row.accepted"), grant.acceptedAt)
-    : null;
-  const expires =
-    grant.expiresAt && !ended
-      ? on(t("recordSharing.row.expires"), grant.expiresAt)
-      : null;
-  // Absence reads as absence: a grant that has never been exercised says so.
-  const lastUsed =
-    grant.state === "ACTIVE"
-      ? grant.lastUsedAt
-        ? on(t("recordSharing.row.lastUsed"), grant.lastUsedAt)
-        : `${t("recordSharing.row.lastUsed")} ${t("recordSharing.row.neverUsed")}`
-      : null;
-  const endedOn = grant.revokedAt
-    ? on(endedByKey(grant.revokedBy, side, t), grant.revokedAt)
-    : null;
-  const dates = [invited, accepted, expires, lastUsed, endedOn].filter(
-    (line): line is string => line !== null,
-  );
-  const date = endedOn ?? expires ?? lastUsed ?? invited;
+  const [details, setDetails] = useState(false);
+  const name = accountLabel(grant.account);
 
   return (
-    <li
-      data-slot="grant-row"
-      data-grant-id={grant.id}
-      data-grant-state={grant.state}
-      // The level, as an attribute rather than only as a sentence: the browser
-      // journey has to be able to prove that the level a person picked on the
-      // invitation form is the level the server stored, and asserting on
-      // viewport text would pin the copy instead of the value.
-      data-grant-access={grant.access}
-      // Whole record or a named set, as an attribute for the same reason: the
-      // journey has to be able to prove the sections somebody ticked are the
-      // sections the row carries, and asserting on a comma-joined sentence
-      // would pin the copy instead of the value.
-      data-grant-scope={grant.scope === null ? "record" : grant.scope.join(",")}
-      className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 md:px-6"
-    >
-      <div className="min-w-0 flex-1 basis-56">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-foreground truncate text-sm font-medium">
-            {accountLabel(grant.account)}
-          </span>
-          <Badge variant={STATE_VARIANT[grant.state]}>
-            {t(`recordSharing.state.${stateKey(grant.state)}`)}
-          </Badge>
+    <li {...grantRowData(grant)} className="space-y-2 px-4 py-2 md:px-6">
+      <div className="flex min-h-10 items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{name}</p>
+          <p className="text-muted-foreground flex flex-wrap gap-x-3 text-xs">
+            <span>{t(LEVEL_KEY[grant.access])}</span>
+            <span data-slot="grant-row-fact">
+              {rowFact(grant, side, t, (iso) => fmt.date(new Date(iso)))}
+            </span>
+          </p>
         </div>
-        {/* One meta line: what the level is, what it reaches, and the one
-            date that matters in this state. A row that named only the level
-            would answer half of "what can this person see" for every
-            narrowed grant, and the half it left out is the one the owner
-            narrowed on purpose. */}
-        <p className="text-muted-foreground flex flex-wrap gap-x-3 text-xs">
-          <span>{t(LEVEL_KEY[grant.access])}</span>
-          <span data-slot="grant-row-scope">{scopeLine(grant.scope, t)}</span>
-          <span data-slot="grant-row-date" title={dates.join("\n")}>
-            {date}
-          </span>
-        </p>
-        {notice}
+        <div className="flex shrink-0 items-center gap-1">
+          {actions}
+          {menu ? (
+            <RowMenu
+              label={t("settings.tokenList.menuLabel", { name })}
+              slot={menu}
+              remove={remove}
+            >
+              <DropdownMenuItem
+                data-slot="grant-details-open"
+                onSelect={() => setDetails(true)}
+              >
+                <ReceiptText aria-hidden="true" />
+                {t("recordSharing.row.details")}
+              </DropdownMenuItem>
+            </RowMenu>
+          ) : null}
+        </div>
       </div>
-      {actions && <div className="flex shrink-0 items-center">{actions}</div>}
+      {decision}
+      {failure}
+      <ResponsiveSheet open={details} onOpenChange={setDetails} title={name}>
+        <GrantDetails grant={grant} side={side} />
+      </ResponsiveSheet>
     </li>
   );
 }
 
-function stateKey(state: GrantState): string {
-  return state.toLowerCase();
+/** Everything one grant says: the level, what it reaches, every date. */
+export function GrantDetails({ grant, side }: { grant: GrantRow; side: Side }) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  return (
+    <div data-slot="grant-details" data-surface="sheet">
+      <SettingRows>
+        <SettingRow
+          label={t(LEVEL_KEY[grant.access])}
+          meta={side === "given" ? t(CAPABILITY_KEY[grant.access]) : undefined}
+        />
+        <SettingRow label={scopeLine(grant.scope, t)} />
+        {grantDates(grant, side, t).map(({ label, iso }) => (
+          <SettingRow
+            key={label}
+            label={label}
+            trailing={
+              <RowValue>
+                {iso
+                  ? fmt.date(new Date(iso))
+                  : t("recordSharing.row.neverUsed")}
+              </RowValue>
+            }
+          />
+        ))}
+      </SettingRows>
+    </div>
+  );
+}
+
+/** An ended grant in the history: the whole record of it, nothing to press. */
+export function GrantHistoryRow({
+  grant,
+  side,
+}: {
+  grant: GrantRow;
+  side: Side;
+}) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  return (
+    <li {...grantRowData(grant)} className="py-2">
+      <p className="truncate text-sm font-medium">
+        {accountLabel(grant.account)}
+      </p>
+      <p className="text-muted-foreground flex flex-wrap gap-x-3 text-xs">
+        <span>{t(LEVEL_KEY[grant.access])}</span>
+        <span>{scopeLine(grant.scope, t)}</span>
+      </p>
+      <p className="text-muted-foreground flex flex-wrap gap-x-3 text-xs">
+        {grantDates(grant, side, t).map(({ label, iso }) =>
+          iso ? (
+            <span key={label}>{`${label} ${fmt.date(new Date(iso))}`}</span>
+          ) : null,
+        )}
+      </p>
+    </li>
+  );
 }
 
 /**
- * What the level lets somebody do, in the row's own voice.
+ * The one fact beside the level. An invitation somebody has to answer names
+ * what it covers, because that is what they are deciding on; one that was sent
+ * says when. An active grant names its limits first (sections, an end date)
+ * and otherwise when it was last used.
+ */
+function rowFact(
+  grant: GrantRow,
+  side: Side,
+  t: Translate,
+  date: (iso: string) => string,
+): string {
+  if (grant.state === "PENDING") {
+    return side === "received"
+      ? scopeLine(grant.scope, t)
+      : `${t("recordSharing.row.invited")} ${date(grant.invitedAt)}`;
+  }
+  if (grant.scope !== null) return scopeLine(grant.scope, t);
+  if (grant.expiresAt) {
+    return `${t("recordSharing.row.expires")} ${date(grant.expiresAt)}`;
+  }
+  return `${t("recordSharing.row.lastUsed")} ${
+    grant.lastUsedAt ? date(grant.lastUsedAt) : t("recordSharing.row.neverUsed")
+  }`;
+}
+
+/** Every date the grant carries, in order. A null date reads as "never". */
+function grantDates(
+  grant: GrantRow,
+  side: Side,
+  t: Translate,
+): { label: string; iso: string | null }[] {
+  const dates: { label: string; iso: string | null }[] = [
+    { label: t("recordSharing.row.invited"), iso: grant.invitedAt },
+  ];
+  if (grant.acceptedAt) {
+    dates.push({
+      label: t("recordSharing.row.accepted"),
+      iso: grant.acceptedAt,
+    });
+  }
+  // Absence reads as absence: a grant that was never exercised says so.
+  if (grant.state === "ACTIVE" || grant.lastUsedAt) {
+    dates.push({
+      label: t("recordSharing.row.lastUsed"),
+      iso: grant.lastUsedAt,
+    });
+  }
+  if (grant.expiresAt && !grant.revokedAt) {
+    dates.push({
+      label:
+        grant.state === "EXPIRED"
+          ? t("recordSharing.row.expired")
+          : t("recordSharing.row.expires"),
+      iso: grant.expiresAt,
+    });
+  }
+  if (grant.revokedAt) {
+    dates.push({
+      label: endedBy(grant, side, t),
+      iso: grant.revokedAt,
+    });
+  }
+  return dates;
+}
+
+/**
+ * The level, in the words the invitation offered it in.
  *
- * A total map rather than a ternary, and the reason is the bug the ternary
- * had: `access === "WRITE" ? canWrite : readOnly` called anything it did not
- * recognise read-only, so the release that added a third level would have
- * described a grant that can delete entries as one that can only look at them.
- * An unlisted level does not typecheck here.
+ * A total map rather than a ternary: `access === "WRITE" ? … : readOnly` once
+ * called a grant that can delete entries read-only. An unlisted level does
+ * not typecheck here.
  */
 const LEVEL_KEY: Record<GrantRow["access"], string> = {
-  READ: "recordSharing.row.readOnly",
-  WRITE: "recordSharing.row.canWrite",
-  MANAGE: "recordSharing.row.canManage",
+  READ: "recordSharing.invite.accessReadLabel",
+  WRITE: "recordSharing.invite.accessWriteLabel",
+  MANAGE: "recordSharing.invite.accessManageLabel",
+};
+
+const CAPABILITY_KEY: Record<GrantRow["access"], string> = {
+  READ: "recordSharing.invite.accessReadCapability",
+  WRITE: "recordSharing.invite.accessWriteCapability",
+  MANAGE: "recordSharing.invite.accessManageCapability",
 };
 
 /**
  * What the grant reaches: the whole record, a named set, or nothing.
  *
- * The third case is real and is not a display bug. A stored scope this build
- * cannot read resolves fail-closed to the empty set, and the server will
- * refuse every section for that grant on the next request — so the row says
- * so, rather than rendering an empty list that looks like a rendering fault
- * and reads like "everything".
+ * The third case is real: a stored scope this build cannot read resolves
+ * fail-closed to the empty set, and the server refuses every section for that
+ * grant, so the row says so instead of an empty list that reads like
+ * "everything".
  */
-function scopeLine(
-  scope: GrantRow["scope"],
-  t: (key: string, params?: Record<string, string | number>) => string,
-): string {
+function scopeLine(scope: GrantRow["scope"], t: Translate): string {
   if (scope === null) return t("recordSharing.row.entireRecord");
   if (scope.length === 0) return t("recordSharing.row.noSections");
   return t("recordSharing.row.sections", {
@@ -182,14 +285,13 @@ function scopeLine(
 }
 
 /**
- * "You withdrew it" versus "she handed it back" — the same column, read from
- * two sides. `revokedBy` is what makes the distinction possible; conflating
- * them would misreport an ordinary handover as a falling-out.
+ * "You ended it" versus "handed back": the same column, read from two sides.
+ * Conflating them would misreport an ordinary handover as a falling-out.
  */
-function endedByKey(
-  revokedBy: GrantRow["revokedBy"],
-  side: "given" | "received",
-  t: (key: string) => string,
+function endedBy(
+  { revokedBy, acceptedAt }: GrantRow,
+  side: Side,
+  t: Translate,
 ): string {
   if (revokedBy === "GRANTOR") {
     return side === "given"
@@ -197,6 +299,8 @@ function endedByKey(
       : t("recordSharing.row.endedByOwner");
   }
   if (revokedBy === "GRANTEE") {
+    // Handed back before it was ever accepted: an invitation turned down.
+    if (!acceptedAt) return t("recordSharing.row.declined");
     return side === "given"
       ? t("recordSharing.row.handedBack")
       : t("recordSharing.row.endedByYou");

@@ -940,7 +940,6 @@
     },
     "compliance7d": "복약 순응도 (7일)",
     "mood": "기분",
-    "customizeTitle": "대시보드 레이아웃",
     "heroItemsDescription": "오늘의 하이라이트에 표시할 항목 유형을 고르세요.",
     "heroItems": {
       "coach_checkin": "코치 체크인",
@@ -2647,9 +2646,7 @@
     "trackInjectionSitesToggle": "주사 부위 기록하기",
     "allowedSitesLabel": "허용 부위",
     "allowedSitesHint": "전부 선택해 두면 제한이 없어요. 전체 설정에서 제외한 부위는 제안하지 않아요.",
-    "viewToggleLabel": "보기",
-    "viewCards": "카드 보기",
-    "viewTable": "표 보기",
+    "viewTable": "표",
     "tableCaption": "상태, 다음 복용, 복약 순응도, 재고를 담은 복약 표",
     "tableColName": "이름",
     "tableColStatus": "상태",
@@ -2915,8 +2912,6 @@
       "countOther": "{count}개 약물"
     },
     "groups": {
-      "heading": "카테고리",
-      "description": "약물을 카테고리별로 묶어 보여줘요.",
       "label": "그룹화",
       "none": "없음",
       "category": "카테고리별",
@@ -5699,32 +5694,25 @@
         "title": "배치",
         "backToHub": "배치로 돌아가기",
         "dashboard": {
-          "title": "대시보드",
-          "description": "타일 배치와 순서."
+          "title": "대시보드"
         },
         "insights": {
-          "title": "인사이트",
-          "description": "개요 섹션과 내비게이션 칩 순서."
+          "title": "인사이트"
         },
         "medications": {
-          "title": "복약",
-          "description": "목록 보기와 수동 순서."
+          "title": "복약"
         },
         "labs": {
-          "title": "검사 결과",
-          "description": "보기, 정렬, 수동 순서."
+          "title": "검사 결과"
         },
         "illness": {
-          "title": "아픈 날",
-          "description": "목록 보기와 아픈 기간 순서."
+          "title": "아픈 날"
         },
         "checkups": {
-          "title": "건강검진",
-          "description": "목록 보기와 알림 순서."
+          "title": "건강검진"
         },
         "documents": {
-          "title": "문서",
-          "description": "보기 방식과 월 배치."
+          "title": "문서"
         }
       },
       "thresholds": {
@@ -6258,10 +6246,8 @@
       "modules": {
         "title": "모듈",
         "toggleable": {
-          "title": "기록할 항목",
           "description": "데이터는 그대로 남아요."
         },
-        "manageIn": "{section}에서 관리",
         "operatorDisabled": "서버 전체에서 꺼짐",
         "backToHub": "모듈로 돌아가기",
         "openModuleSettings": "모듈 설정",
@@ -6277,7 +6263,8 @@
           },
           "arrangementTitle": "순서와 보기",
           "moduleSettingsTitle": "모듈 설정"
-        }
+        },
+        "customize": "{name} 맞춤 설정"
       },
       "health-record": {
         "title": "진료용 리포트"
@@ -8157,7 +8144,6 @@
     "workerRunning": "실행 중",
     "workerStopped": "중지됨",
     "lastReminderCheck": "마지막 알림 점검",
-    "appSettings": "애플리케이션 설정",
     "appSettingsDescription": "회원가입, 언어, 새 계정 시간대의 전역 기본값이에요.",
     "registrationEnabled": "회원가입 허용",
     "registrationEnabledDescription": "끄면 새 사용자가 가입할 수 없어요.",
@@ -8247,13 +8233,11 @@
       }
     },
     "modules": {
-      "title": "모듈 사용 여부",
       "description": "서버 전체에서 모듈을 끌 수 있어요.",
       "saveError": "모듈 사용 여부를 바꾸지 못했어요.",
-      "coachFollowsSwitch": "코치 섹션의 코치 스위치를 따라요."
+      "assistantOff": "어시스턴트가 꺼져 있어요."
     },
     "invites": {
-      "title": "초대 링크",
       "create": "초대 만들기",
       "createTitle": "초대 만들기",
       "createDescription": "회원가입이 닫혀 있어도 이 링크로는 가입할 수 있어요.",
@@ -8313,7 +8297,6 @@
     "passwordReset": "비밀번호를 재설정했어요",
     "reset": "재설정",
     "loadingUsers": "사용자 불러오는 중…",
-    "apiTokens": "API 토큰",
     "apiTokensDescription": "모든 계정의 활성·취소된 API 토큰이에요.",
     "tokenUser": "사용자",
     "tokensEmptyTitle": "아직 API 토큰이 없어요",
@@ -8517,7 +8500,6 @@
         "emptyDescription": "아직 현재 필터에 맞는 이벤트가 없어요.",
         "refresh": "새로고침",
         "eventDetails": "이벤트 상세",
-        "cardTitle": "최근 이벤트",
         "filterErrorId": "오류 ID"
       },
       "backups": {
@@ -8744,13 +8726,11 @@
         "restoreSkippedSeizureIntakeReference": "파일에 없는 복용 기록에 연결된 발작 응급약 투여 (연결 없이 보존)",
         "restoreSkippedMealCiphertext": "이 서버에 없는 키로 봉인된 식사 이름 (이름 없이 식사 유지)",
         "restoreSkippedImagingCiphertext": "이 서버에 없는 키로 봉인된 영상 검사 텍스트 (텍스트 없이 검사 유지)",
-        "restoreSkippedScreenTimeCiphertext": "이 서버에 없는 키로 봉인된 스크린 타임 앱 목록(해당 날짜는 목록 없이 유지됨)"
+        "restoreSkippedScreenTimeCiphertext": "이 서버에 없는 키로 봉인된 스크린 타임 앱 목록(해당 날짜는 목록 없이 유지됨)",
+        "localTitle": "이 서버에 저장된 백업"
       },
       "danger-zone": {
         "title": "위험 구역"
-      },
-      "about": {
-        "title": "정보"
       },
       "module-availability": {
         "title": "모듈"
@@ -8953,7 +8933,6 @@
       "lastResort": "최후의 수단: 키가 맞다고 확신하고 위 세 가지가 모두 해당하지 않을 때만 {setting}을 설정하고 다시 시작하세요. HealthLog는 그래도 서비스하며 결과를 로그에만 남깁니다. 이 설정은 안전 검사를 끕니다. 키가 틀리면 모든 암호화된 값이 실패하고 새 데이터가 그 키로 기록됩니다.",
       "codes": "운영자용: API 요청은 오류 코드 {code}와 함께 503으로 응답하고, /api/health는 원인 {reason}을 알려 줍니다."
     },
-    "loginOverviewCardTitle": "로그인 이벤트",
     "userColumn": "사용자",
     "supportReport": {
       "title": "지원 보고서",
@@ -10704,9 +10683,8 @@
     "appointmentPushTitle": "진료"
   },
   "moduleList": {
-    "viewToggleLabel": "보기",
-    "viewCards": "카드 보기",
-    "viewList": "목록 보기",
+    "viewCards": "카드",
+    "viewList": "목록",
     "viewHeading": "보기",
     "reorder": {
       "heading": "순서",
@@ -10732,9 +10710,8 @@
     },
     "sort": {
       "heading": "정렬 순서",
-      "label": "값 정렬 기준",
-      "recentDesc": "최근 측정값 먼저",
-      "recentAsc": "오래된 측정값 먼저",
+      "recentDesc": "최신순",
+      "recentAsc": "오래된 순",
       "alphaAsc": "이름 (A–Z)",
       "alphaDesc": "이름 (Z–A)",
       "manual": "직접 정렬"
@@ -11043,7 +11020,6 @@
       "outsideCountOne": "{total}개 중 {count}개 범위 밖",
       "outsideCountFew": "{total}개 중 {count}개 범위 밖",
       "outsideCountOther": "{total}개 중 {count}개 범위 밖",
-      "heading": "카테고리",
       "label": "묶기",
       "none": "없음",
       "category": "카테고리별",
@@ -12795,7 +12771,7 @@
     },
     "customize": "보기 사용자 지정",
     "layout": {
-      "arrangementHeading": "배치",
+      "arrangementHeading": "월",
       "stacked": "월별로 나누기",
       "flow": "이어서 보기"
     },
@@ -13484,16 +13460,7 @@
       "description": "공유되는 것은 건강 기록 자체예요. 병력에 있는 건강 배경도 포함돼요. 계정 설정, 연동 서비스, 알림, AI 기능은 계정 주인에게만 남아요.",
       "leave": "내 기록으로 돌아가기"
     },
-    "state": {
-      "active": "활성",
-      "pending": "수락 대기 중",
-      "expired": "만료됨",
-      "revoked": "종료됨"
-    },
     "row": {
-      "readOnly": "기록 열람 가능",
-      "canWrite": "열람과 기록 추가 가능",
-      "canManage": "열람, 추가, 그리고 있는 내용의 수정·삭제까지 가능",
       "entireRecord": "기록 전체가 대상",
       "sections": "대상: {sections}",
       "noSections": "대상 없음: 이 권한으로는 기록의 어떤 부분도 열 수 없어요",
@@ -13505,29 +13472,28 @@
       "endedByYou": "내가 종료함",
       "endedByOwner": "철회됨",
       "handedBack": "반납함",
-      "ended": "종료됨"
+      "ended": "종료됨",
+      "details": "세부정보",
+      "expired": "만료됨",
+      "declined": "거절됨"
     },
     "invite": {
       "title": "다른 사람 초대",
       "needsAccount": "이메일은 발송되지 않습니다.",
       "identifierLabel": "사용자 이름 또는 이메일",
       "identifierPlaceholder": "로그인에 쓰는 이름",
-      "identifierHint": "이 인스턴스에 계정이 있어야 해요. 가입하지 않은 이메일 주소로는 초대를 보낼 수 없어요.",
       "accessLegend": "상대가 할 수 있는 일",
       "accessReadLabel": "열람 가능",
-      "accessReadCapability": "이 기록에서 공유되는 내용을 모두 열람할 수 있어요. 추가하거나 수정할 수는 없어요.",
+      "accessReadCapability": "공유한 내용을 읽기만 하고 추가하지는 못해요.",
       "accessWriteLabel": "열람·추가 가능",
-      "accessWriteCapability": "기록을 추가할 수 있지만, 자기가 추가한 것까지 포함해 어떤 것도 수정하거나 삭제할 수 없어요.",
+      "accessWriteCapability": "새로 추가할 수 있지만 수정하거나 삭제하지는 못해요.",
       "accessWriteDetail": "측정값, 검사 결과, 새로 추적할 검사 항목, 영상 검사, 진료, 병원이나 의사, 예방접종, 아픈 날 기록, 증상, 발작, 약의 부작용, 새 약을 추가할 수 있고 복용이나 건너뜀을 표시할 수 있어요. 자기가 추가한 것까지 포함해 무엇도 수정하거나 삭제할 수 없고, 내 알림을 미룰 수도 없어요. 그건 나만 할 수 있어요.",
       "accessManageLabel": "관리 가능",
-      "accessManageCapability": "내가 직접 입력한 것까지 포함해 기록을 추가·수정·삭제할 수 있어요.",
+      "accessManageCapability": "내가 입력한 것까지 모두 추가, 수정, 삭제할 수 있어요.",
       "accessManageDetail": "내 기록에서 만들어진 인사이트도 볼 수 있어요. 내 로그인, 보안 설정, 연동, 다른 사람의 권한은 바꿀 수 없어요. 언제든 이 권한을 끝낼 수 있어요.",
-      "manageStepUpNote": "브라우저에서만 할 수 있고, 2단계 인증을 설정했다면 인증을 요청해요.",
       "scopeLegend": "상대가 열 수 있는 범위",
       "scopeAllLabel": "기록 전체",
-      "scopeAllCapability": "기록의 모든 부분. 지금까지의 공유 방식 그대로예요.",
-      "scopeSomeLabel": "고른 섹션만",
-      "scopeSomeCapability": "고르지 않은 것은 상대에게 열리지 않아요.",
+      "scopeSomeLabel": "선택한 섹션만",
       "scopeManageNote": "관리 권한은 항상 기록 전체가 대상이에요.",
       "scopeLeakNote": "섹션의 메모나 이름에 다른 건강 정보가 언급될 수 있어요. 섹션을 공유하면 그 안에 적힌 내용이 전부 공유돼요.",
       "scopeAggregateNote": "대시보드 개요, 건강 점수, 일일 요약은 기록 전체를 공유할 때만 보여요.",
@@ -13568,7 +13534,9 @@
       "renounce": "권한 반납",
       "renounceTitle": "{name} 님의 기록 권한을 반납할까요?",
       "renounceBody": "곧바로 권한이 사라져요. 상대는 언제든 다시 초대할 수 있어요.",
-      "renounceConfirm": "반납"
+      "decline": "거절",
+      "declineTitle": "{name} 님의 초대를 거절할까요?",
+      "declineBody": "언제든 다시 초대받을 수 있어요."
     },
     "activity": {
       "title": "내 기록을 연 내역",
@@ -13578,8 +13546,6 @@
     },
     "managedActivity": {
       "title": "{name}님 프로필의 활동",
-      "hint": "이 프로필에서 누가 무엇을 했는지 보여줘요. 나를 포함한 모든 보호자의 변경이 나와요.",
-      "action": "활동 보기",
       "you": "나",
       "opened": "{name}님이 프로필을 {count}번 열었어요",
       "acted": "{name}님이 프로필에서 무언가를 바꿨어요",
@@ -13594,7 +13560,7 @@
     },
     "managed": {
       "title": "내가 돌보는 기록",
-      "explainer": "관리 프로필은 직접 로그인하지 않는 사람의 건강 기록이에요. 아이나 내가 돌보는 사람이요. 로그인도 이메일 주소도 없고, 내가 첫 보호자가 돼요.",
+      "explainer": "아이처럼 직접 로그인하지 않는 사람의 건강 기록이에요. 내가 첫 보호자가 돼요.",
       "nameLabel": "이름",
       "namePlaceholder": "이 기록을 알아볼 이름",
       "nameRequired": "기록에 이름을 지어 주세요.",
@@ -13611,7 +13577,7 @@
       "timezoneInvalid": "이 브라우저가 모르는 시간대예요.",
       "create": "프로필 만들기",
       "creating": "만드는 중…",
-      "created": "{name} 님 프로필을 만들었어요. 계정 메뉴에서 그 기록으로 전환할 수 있어요.",
+      "created": "{name} 님 프로필을 만들었어요.",
       "errorStepUp": "2단계 인증 또는 패스키를 확인한 뒤 다시 시도해 주세요.",
       "errorOffline": "서버에 닿지 못했어요. 바뀐 것은 없으니 연결을 확인하고 다시 시도해 주세요.",
       "errorInvalid": "서버가 그 내용을 거절했어요. 이름과 날짜, 시간대를 확인해 주세요.",
@@ -13627,7 +13593,6 @@
       "deleteGuardiansFew": "지금 {count}명이 이 기록을 돌보고 있고, 모두 권한을 잃어요.",
       "deleteGuardiansOther": "지금 {count}명이 이 기록을 돌보고 있고, 모두 권한을 잃어요.",
       "deleteFloorNote": "마지막 보호자일 때 빠져나오는 방법이기도 해요. 기록을 없앨 수는 있지만, 돌보는 사람 없이 남겨 둘 수는 없어요.",
-      "deleteConfirm": "프로필 삭제",
       "guardiansTitle": "{name} 님을 돌보는 사람",
       "guardianYou": "(나)",
       "guardianSince": "{date}부터 이 기록을 돌보는 중",
@@ -13636,14 +13601,11 @@
       "guardianRemoveTitle": "{name} 님의 권한을 끝낼까요?",
       "guardianRemoveBody": "{name} 님은 {profile} 기록을 더 이상 열 수 없어요. 입력한 내용은 기록에 남아요.",
       "guardianWithdrawBody": "{name} 님에게 보낸 초대를 철회해요. {profile} 기록을 연 적이 없어서 기록에는 아무 변화가 없어요.",
-      "guardianRemoveConfirm": "권한 종료",
-      "soleGuardian": "{name} 님을 돌보는 사람은 나뿐이라, 여기서 끝낼 권한이 없어요. 다른 사람을 초대해 수락을 기다리거나, '내가 열 수 있는 기록'에서 내 권한을 반납하거나, 프로필을 삭제하세요.",
+      "soleGuardian": "보호자가 나뿐이에요. 다른 사람이 초대를 수락해야 내 권한을 반납할 수 있어요.",
       "guardianInviteLabel": "보호자 더 초대하기",
       "guardianInvite": "초대 보내기",
       "guardianInviting": "보내는 중…",
       "guardianInvited": "{name} 님에게 초대를 보냈어요.",
-      "guardianExpiresHint": "내 시간대로 그날이 끝날 때 권한이 만료돼요.",
-      "guardianPendingNote": "초대한 보호자는 수락해야 인원으로 쳐요. 그전까지는 내가 여전히 마지막 한 명이라, 내 권한을 반납하는 건 거절돼요.",
       "guardianErrorDuplicate": "그 계정에는 이미 이 기록 권한이 있어요.",
       "guardianErrorManagedInvitee": "관리 프로필은 다른 기록을 돌볼 수 없어요. 직접 로그인하는 계정을 초대해 주세요.",
       "guardianErrorNoAccount": "이 인스턴스에 그 이름이나 이메일을 쓰는 계정이 없어요.",
@@ -13652,7 +13614,6 @@
       "errorMfaRequired": "여기에는 2단계 인증 또는 패스키가 필요한데 계정에 아직 둘 다 없어요. 설정 > 보안에서 하나를 등록한 뒤 다시 시도해 주세요.",
       "errorRateLimit": "최근 한 시간 동안 만든 프로필이 너무 많아요. 잠시 기다렸다 다시 시도해 주세요.",
       "handover": {
-        "action": "넘겨주기",
         "title": "{name} 님에게 넘겨주기",
         "description": "{name} 님에게 자신의 로그인을 만들어 주세요. 아무것도 복사되거나 옮겨지지 않고, 기록이 그대로 그 사람의 계정이 됩니다.",
         "guardiansLabel": "넘겨준 뒤의 접근 권한",
@@ -13685,11 +13646,12 @@
         "errorFailed": "넘겨주기 링크를 만들지 못했습니다.",
         "errorRosterChanged": "그 사이 보호자 목록이 바뀌었습니다. 닫았다가 다시 여세요.",
         "oidcOnly": "이 서버에서는 프로필을 넘겨줄 수 없습니다.",
-        "entryHint": "{name} 님이 이 기록을 직접 관리할 준비가 되었을 때.",
         "methodSso": "{name}님은 링크를 사용할 때 통합 로그인(SSO)으로 로그인합니다.",
         "methodBoth": "{name}님은 비밀번호를 정하거나 통합 로그인(SSO)으로 로그인할 수 있습니다."
       },
-      "deleteBodyGrace": "{name} 님에 대해 기록한 모든 것이 프로필과 함께 사라져요. 측정값, 약, 문서, 메모 전부요. 프로필은 바로 잠기고 {days, plural, other {#일}} 뒤에 완전히 지워져요. 그때까지는 이 서버의 관리자가 삭제를 취소할 수 있어요."
+      "deleteBodyGrace": "{name} 님에 대해 기록한 모든 것이 프로필과 함께 사라져요. 측정값, 약, 문서, 메모 전부요. 프로필은 바로 잠기고 {days, plural, other {#일}} 뒤에 완전히 지워져요. 그때까지는 이 서버의 관리자가 삭제를 취소할 수 있어요.",
+      "editTitle": "{name} 편집",
+      "guardians": "보호자"
     },
     "toast": {
       "savedTo": "{name} 님의 기록에 저장했어요"
@@ -13904,8 +13866,7 @@
         "detail": "생리 주기 기록이에요."
       },
       "documents": {
-        "label": "문서",
-        "detail": "문서 보관함에 저장된 모든 것이에요."
+        "label": "문서"
       }
     },
     "actionError": {
@@ -13942,7 +13903,12 @@
       "notificationsBody": "지금까지 이 기록의 알림은 기록을 관리하던 사람들에게 갔습니다. 이제 알림 채널을 추가하면 바로 나에게 옵니다.",
       "notificationsAction": "알림 설정 열기"
     },
-    "guideLink": "공유 방식 알아보기"
+    "guideLink": "공유 방식 알아보기",
+    "history": {
+      "title": "내역",
+      "given": "끝난 내 기록 접근 권한",
+      "received": "더 이상 열 수 없는 기록"
+    }
   },
   "encounters": {
     "kind": {

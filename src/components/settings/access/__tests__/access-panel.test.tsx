@@ -59,13 +59,21 @@ vi.mock("@/lib/queries/use-account-grants", async (importOriginal) => {
   };
 });
 
+vi.mock("@/components/ui/row-menu", () => import("./open-overlays"));
+vi.mock("@/components/ui/dropdown-menu", () => import("./open-overlays"));
+
 vi.mock("@/hooks/use-account-switch", () => ({
   useAccountSwitch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 import { GrantsGivenCard } from "../grants-given-card";
 import { GrantsReceivedCard } from "../grants-received-card";
-import { RecordActivityCard } from "../record-activity-card";
+import {
+  AccessHistory,
+  EndedGrants,
+  RecordActivityList,
+} from "../access-history";
+import { GrantDetails, GrantHistoryRow, isOpenGrant } from "../grant-row";
 import type { ListCap } from "@/lib/api/list-cap-shape";
 
 function render(node: React.ReactNode): string {
@@ -99,85 +107,155 @@ const ACTIVITY_ONE = [
 ];
 
 describe("who can open my record", () => {
-  it("renders no card when nobody can", () => {
+  it("still offers the invitation when nobody can", () => {
     grantsRef.value = grantList();
-    expect(render(<GrantsGivenCard />)).toBe("");
+    const html = render(<GrantsGivenCard />);
+    expect(html).toContain('data-slot="grant-invite-open"');
+    expect(html).not.toContain('data-slot="grant-row"');
   });
 
   it("renders the state the server resolved, not one it worked out", () => {
     // Every row carries a `state` the request resolver's own predicate
     // produced. A panel that compared `expiresAt` to the clock would be a
     // second opinion about somebody's access to a health record, and the two
-    // would disagree first in the dangerous direction.
+    // would disagree first in the dangerous direction. So the fixture's dates
+    // contradict its states on purpose.
     grantsRef.value = grantList({
       given: [
-        { ...BASE, id: "a", state: "ACTIVE" },
+        {
+          ...BASE,
+          id: "a",
+          state: "ACTIVE",
+          expiresAt: "2020-01-03T00:00:00.000Z",
+        },
         { ...BASE, id: "p", state: "PENDING", acceptedAt: null },
         {
           ...BASE,
           id: "e",
           state: "EXPIRED",
-          expiresAt: "2026-01-03T00:00:00.000Z",
+          expiresAt: "2099-01-03T00:00:00.000Z",
         },
       ],
-      received: [],
     });
-    const html = render(<GrantsGivenCard />);
-    expect(html).toContain('data-grant-state="ACTIVE"');
-    expect(html).toContain('data-grant-state="PENDING"');
-    expect(html).toContain('data-grant-state="EXPIRED"');
+    const open = render(<GrantsGivenCard />);
+    expect(open).toContain('data-grant-state="ACTIVE"');
+    expect(open).toContain('data-grant-state="PENDING"');
+    expect(open).not.toContain('data-grant-state="EXPIRED"');
+
+    // What is over stands in the history, whole.
+    const ended = render(
+      <EndedGrants
+        title="Ended"
+        side="given"
+        grants={grantsRef.value.given.filter((g) => !isOpenGrant(g))}
+      />,
+    );
+    expect(ended).toContain('data-grant-state="EXPIRED"');
+    expect(ended).toContain("Lapsed");
+    expect(ended).not.toContain('data-grant-state="ACTIVE"');
   });
 
-  it("keeps an ended grant in the list, with who ended it", () => {
+  it("keeps an ended grant in the history, with who ended it", () => {
     // The row IS the consent record. "Who had access, from when to when, and
-    // who ended it" is the question the panel exists to answer, and a list
-    // that dropped the ended rows could not answer it.
-    grantsRef.value = grantList({
-      given: [
-        {
+    // who ended it" is the question the history answers, and one that dropped
+    // a date could not answer it.
+    const html = render(
+      <GrantHistoryRow
+        side="given"
+        grant={{
           ...BASE,
           state: "REVOKED",
+          lastUsedAt: "2026-01-20T09:00:00.000Z",
           revokedAt: "2026-02-01T09:00:00.000Z",
           revokedBy: "GRANTOR",
-        },
-      ],
-      received: [],
-    });
-    const html = render(<GrantsGivenCard />);
+        }}
+      />,
+    );
     expect(html).toContain('data-grant-state="REVOKED"');
-    expect(html).toContain("You ended it");
+    for (const fact of ["Invited", "Accepted", "Last opened", "You ended it"]) {
+      expect(html, fact).toContain(fact);
+    }
   });
 
   it("distinguishes a withdrawal from a handover", () => {
-    grantsRef.value = grantList({
-      given: [
-        {
+    // Two facts, one column. A trail that conflated them would misread an
+    // ordinary handover as a falling-out.
+    const html = render(
+      <GrantHistoryRow
+        side="given"
+        grant={{
           ...BASE,
           state: "REVOKED",
           revokedAt: "2026-02-01T09:00:00.000Z",
           revokedBy: "GRANTEE",
-        },
-      ],
-      received: [],
-    });
-    const html = render(<GrantsGivenCard />);
-    // Two facts, one column. A trail that conflated them would misread an
-    // ordinary handover as a falling-out.
+        }}
+      />,
+    );
     expect(html).toContain("Handed back");
     expect(html).not.toContain("You ended it");
+  });
+
+  it("calls an invitation that was turned down declined", () => {
+    const html = render(
+      <GrantHistoryRow
+        side="given"
+        grant={{
+          ...BASE,
+          state: "REVOKED",
+          acceptedAt: null,
+          revokedAt: "2026-02-01T09:00:00.000Z",
+          revokedBy: "GRANTEE",
+        }}
+      />,
+    );
+    expect(html).toContain("Declined");
+    expect(html).not.toContain("Handed back");
   });
 
   it("offers no way to end a grant that has already ended", () => {
     grantsRef.value = grantList({
       given: [{ ...BASE, state: "REVOKED", revokedAt: "2026-02-01T09:00:00Z" }],
-      received: [],
     });
-    const ended = render(<GrantsGivenCard />);
-    expect(ended).not.toContain('data-slot="grant-revoke"');
+    expect(
+      render(
+        <EndedGrants
+          title="Ended"
+          side="given"
+          grants={grantsRef.value.given.filter((g) => !isOpenGrant(g))}
+        />,
+      ),
+    ).not.toContain('data-testid="grant-revoke"');
+    expect(render(<GrantsGivenCard />)).not.toContain(
+      'data-testid="grant-revoke"',
+    );
 
     grantsRef.value = grantList({ given: [BASE] });
-    const live = render(<GrantsGivenCard />);
-    expect(live).toContain('data-slot="grant-revoke"');
+    expect(render(<GrantsGivenCard />)).toContain('data-testid="grant-revoke"');
+  });
+
+  it("says one further fact on the row and every one in the details", () => {
+    const grant: GrantRow = {
+      ...BASE,
+      scope: ["labs"],
+      expiresAt: "2026-06-01T00:00:00.000Z",
+      lastUsedAt: "2026-02-03T08:00:00.000Z",
+    };
+    grantsRef.value = grantList({ given: [grant] });
+    const row = render(<GrantsGivenCard />);
+    expect(row.match(/data-slot="grant-row-fact"/g)).toHaveLength(1);
+    expect(row).not.toContain("Lapses");
+    expect(row).toContain('data-slot="grant-details-open"');
+
+    const details = render(<GrantDetails grant={grant} side="given" />);
+    for (const fact of [
+      "Lab",
+      "Invited",
+      "Accepted",
+      "Last opened",
+      "Lapses",
+    ]) {
+      expect(details, fact).toContain(fact);
+    }
   });
 
   it("says a live grant has never been used rather than leaving a blank", () => {
@@ -188,37 +266,66 @@ describe("who can open my record", () => {
 });
 
 describe("records I can open", () => {
-  it("offers acceptance on an invitation and nothing else", () => {
+  it("offers the two answers to an invitation and nothing else", () => {
     grantsRef.value = grantList({
       given: [],
       received: [{ ...BASE, state: "PENDING", acceptedAt: null }],
     });
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
     expect(html).toContain('data-slot="grant-accept"');
+    expect(html).toContain('data-slot="grant-decline"');
     // Nothing to open and nothing to hand back: an invitation confers nothing.
     expect(html).not.toContain('data-slot="grant-open"');
-    expect(html).not.toContain('data-slot="grant-renounce"');
+    expect(html).not.toContain('data-testid="grant-revoke"');
   });
 
   it("offers opening and handing back once it is active", () => {
     grantsRef.value = grantList({ received: [BASE] });
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
     expect(html).toContain('data-slot="grant-open"');
     expect(html).toContain('data-account-id="acct-1"');
-    expect(html).toContain('data-slot="grant-renounce"');
+    expect(html).toContain('data-testid="grant-revoke"');
     expect(html).not.toContain('data-slot="grant-accept"');
+  });
+});
+
+describe("the history", () => {
+  it("shows no row while nothing is over and nobody opened the record", () => {
+    grantsRef.value = grantList({ given: [BASE] });
+    activityRef.value = { entries: [], retentionDays: 90, cap: null };
+    expect(render(<AccessHistory />)).toBe("");
+  });
+
+  it("is one row, reachable by the address the old card had", () => {
+    grantsRef.value = grantList({ given: [BASE] });
+    activityRef.value = { entries: ACTIVITY_ONE, retentionDays: 90, cap: null };
+    const html = render(<AccessHistory />);
+    expect(html).toContain('data-slot="access-history-open"');
+    expect(html).toContain('id="record-activity"');
+  });
+});
+
+describe("a managed profile among the records I can open", () => {
+  it("stands in its own card and not twice on the page", () => {
+    grantsRef.value = grantList({
+      received: [BASE, { ...BASE, id: "g2", state: "PENDING" }],
+    });
+    const html = render(<GrantsReceivedCard managedIds={["acct-1"]} />);
+    expect(html).not.toContain('data-grant-id="g1"');
+    // An invitation still has to be answered somewhere.
+    expect(html).toContain('data-grant-id="g2"');
   });
 });
 
 describe("when my record was opened", () => {
   it("renders no card before anyone opened the record", () => {
     activityRef.value = { entries: [], retentionDays: 90, cap: null };
-    expect(render(<RecordActivityCard />)).toBe("");
+    expect(render(<RecordActivityList />)).toBe("");
   });
 
   it("leaves the retention window to Privacy > Retention", () => {
     activityRef.value = { entries: ACTIVITY_ONE, retentionDays: 90, cap: null };
-    const html = render(<RecordActivityCard />);
+    const html = render(<RecordActivityList />);
     expect(html).not.toContain('data-slot="record-activity-retention"');
     expect(html).not.toContain("last 90 days");
   });
@@ -231,7 +338,7 @@ describe("when my record was opened", () => {
       retentionDays: 365,
       cap: { truncated: true, limit: 100 },
     };
-    const capped = render(<RecordActivityCard />);
+    const capped = render(<RecordActivityList />);
     expect(capped).toContain('data-slot="list-cap-notice"');
     expect(capped).toContain("Showing the latest 100");
 
@@ -243,7 +350,7 @@ describe("when my record was opened", () => {
       retentionDays: 365,
       cap: null,
     };
-    const whole = render(<RecordActivityCard />);
+    const whole = render(<RecordActivityList />);
     expect(whole).not.toContain('data-slot="list-cap-notice"');
   });
 
@@ -261,7 +368,7 @@ describe("when my record was opened", () => {
         },
       ],
     };
-    const html = render(<RecordActivityCard />);
+    const html = render(<RecordActivityList />);
     expect(html).toContain('data-slot="record-activity-row"');
     expect(html).toContain("Jo");
     expect(html).toContain("40");
@@ -284,7 +391,7 @@ describe("when my record was opened", () => {
         },
       ],
     };
-    const html = render(<RecordActivityCard />);
+    const html = render(<RecordActivityList />);
     expect(html).toContain("A deleted account");
   });
 });

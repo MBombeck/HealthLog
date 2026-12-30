@@ -1,18 +1,24 @@
 "use client";
 
+import { useState } from "react";
 import { Loader2, Users } from "lucide-react";
 
 import {
   GrantActionAlert,
   grantActionErrorKey,
 } from "@/components/settings/access/grant-action-error";
+import { GrantInviteSheet } from "@/components/settings/access/grant-invite-form";
 import {
   GRANT_CARD_BODY,
   GrantRowItem,
+  isOpenGrant,
 } from "@/components/settings/access/grant-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { ConfirmButton } from "@/components/ui/confirm-button";
+import { SettingsCardRowsFoot } from "@/components/settings/_card-rows-foot";
+import { useOpenOnAnchor } from "@/components/settings/use-open-on-anchor";
+import { Button } from "@/components/ui/button";
+import { ListCapNotice } from "@/components/ui/list-cap-notice";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { accountLabel } from "@/lib/sharing/account-access-view";
@@ -21,36 +27,25 @@ import {
   useRevokeGrant,
   type GrantRow,
 } from "@/lib/queries/use-account-grants";
-import { ListCapNotice } from "@/components/ui/list-cap-notice";
 
 /**
- * v1.36.0 — who can open this record.
+ * Who can open this record: everybody who has access now or has been invited,
+ * one row each, and the way to invite somebody. Ended access is history
+ * (`access-history.tsx`). With nobody yet, the card still offers the
+ * invitation.
  *
- * The compliance surface: at any moment the owner can see who has access, at
- * what level, since when, and whether it is still being used. Ended grants stay
- * in the list because the row is the consent record.
- *
- * Revoking asks once and then does it. No step-up, no typed confirmation —
- * reducing access must never be harder than granting it was, and the one party
- * here whose intent needs no verification is the person closing their own
- * health record to somebody. The confirm dialog exists only because the click
- * target sits in a list and a mis-tap should not end an access silently; it
- * names the person and the act.
- *
- * What the dialog SAYS depends on what the grant could do: see
- * {@link revokeBody}.
+ * Revoking asks once and then does it. No step-up, no typed confirmation:
+ * reducing access must never be harder than granting it was. What the dialog
+ * says depends on what the grant could do, see {@link revokeBody}.
  */
-
 export function GrantsGivenCard() {
   const { t } = useTranslations();
   const { data, isLoading, isError, error, refetch } = useAccountGrants();
   const revoke = useRevokeGrant();
+  const [inviting, setInviting] = useState(false);
+  useOpenOnAnchor("share-invite", () => setInviting(true));
 
-  const given = data?.given ?? [];
-  // Nothing shared: no card (`src/lib/data/shown.ts`).
-  const nothing = !isLoading && !isError && given.length === 0;
-
-  if (nothing) return null;
+  const given = (data?.given ?? []).filter(isOpenGrant);
 
   return (
     <SettingsCard flush data-slot="grants-given-card">
@@ -60,25 +55,21 @@ export function GrantsGivenCard() {
         icon={Users}
         title={t("recordSharing.given.title")}
       />
-      <div className={GRANT_CARD_BODY}>
-        {isLoading && (
-          <div className="flex min-h-14 items-center px-4 py-2 md:px-6">
-            <Loader2
-              className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
-              aria-label={t("common.loading")}
-            />
-          </div>
-        )}
-        {isError && (
-          <div className="p-4 md:px-6">
-            <QueryErrorRow
-              inset
-              error={error}
-              onRetry={() => void refetch()}
-            />
-          </div>
-        )}
-        {given.length > 0 && (
+      {isLoading && (
+        <div className="flex min-h-14 items-center border-t px-4 py-2 md:px-6">
+          <Loader2
+            className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
+            aria-label={t("common.loading")}
+          />
+        </div>
+      )}
+      {isError && (
+        <div className="border-t px-4 py-4 md:px-6">
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
+        </div>
+      )}
+      {data && given.length > 0 && (
+        <div className={GRANT_CARD_BODY}>
           <ul
             data-slot="grants-given-list"
             className="divide-border/70 divide-y"
@@ -88,26 +79,34 @@ export function GrantsGivenCard() {
                 key={grant.id}
                 grant={grant}
                 side="given"
-                notice={renderFailure(grant)}
-                actions={renderRevoke(grant)}
+                menu="grant"
+                remove={removal(grant, data.retentionDays)}
+                failure={renderFailure(grant)}
               />
             ))}
           </ul>
-        )}
-        <ListCapNotice cap={data?.cap} />
-      </div>
+          <ListCapNotice cap={data.cap} />
+        </div>
+      )}
+      <SettingsCardRowsFoot id="share-invite" className="scroll-mt-28">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-slot="grant-invite-open"
+          onClick={() => setInviting(true)}
+        >
+          {t("recordSharing.invite.title")}
+        </Button>
+      </SettingsCardRowsFoot>
+      <GrantInviteSheet open={inviting} onOpenChange={setInviting} />
     </SettingsCard>
   );
 
   /**
-   * A refused revoke, on the row it was refused for.
-   *
-   * The confirm dialog has already closed by the time the server answers, so
-   * without this a refusal is invisible: the list looks the same, and the one
-   * refusal that matters — a managed profile that would be left with nobody
-   * looking after it — arrived as silence. Read off the mutation rather than
-   * copied into local state, so `variables` is what decides which row wears
-   * it.
+   * A refused revoke, on the row it was refused for: the dialog has closed by
+   * the time the server answers, so without this the refusal is silence. Read
+   * off the mutation, so `variables` decides which row wears it.
    */
   function renderFailure(grant: GrantRow) {
     if (!revoke.isError || revoke.variables !== grant.id) return null;
@@ -121,37 +120,18 @@ export function GrantsGivenCard() {
     );
   }
 
-  function renderRevoke(grant: GrantRow) {
-    // Only a live grant can be ended. An already-ended row keeps its history
-    // and loses its button, rather than offering an act that would 409.
-    if (grant.state !== "ACTIVE" && grant.state !== "PENDING") return null;
-    // The row and the window arrive together. A grant that can be revoked came
-    // out of a resolved payload, so there is no state in which this control
-    // exists and the number behind its disclosure does not.
-    if (!data) return null;
+  function removal(grant: GrantRow, retentionDays: number) {
     const name = accountLabel(grant.account);
-    return (
-      <ConfirmButton
-        slot="grant-revoke"
-        destructive
-        size="sm"
-        label={
-          grant.state === "PENDING"
-            ? t("recordSharing.given.withdrawInvite")
-            : t("recordSharing.given.revoke")
-        }
-        title={t("recordSharing.given.revokeTitle", { name })}
-        body={revokeBody({
-          t,
-          access: grant.access,
-          name,
-          retentionDays: data.retentionDays,
-        })}
-        confirmLabel={t("recordSharing.given.revokeConfirm")}
-        pending={revoke.isPending}
-        onConfirm={() => revoke.mutate(grant.id)}
-      />
-    );
+    return {
+      label:
+        grant.state === "PENDING"
+          ? t("recordSharing.given.withdrawInvite")
+          : t("recordSharing.given.revoke"),
+      title: t("recordSharing.given.revokeTitle", { name }),
+      body: revokeBody({ t, access: grant.access, name, retentionDays }),
+      pending: revoke.isPending,
+      onConfirm: () => revoke.mutate(grant.id),
+    };
   }
 }
 
