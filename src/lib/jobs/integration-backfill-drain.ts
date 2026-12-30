@@ -20,7 +20,10 @@ import { runWhoopBackfillForUser } from "@/lib/jobs/whoop-backfill";
 import { runGoogleHealthBackfillForUser } from "@/lib/jobs/google-health-backfill";
 import { runGoogleHealthSleepRepairForUser } from "@/lib/jobs/google-health-sleep-repair";
 import { runStravaBackfillForUser } from "@/lib/jobs/strava-backfill";
-import { runOuraBackfillForUser } from "@/lib/jobs/oura-backfill";
+import {
+  OuraAccountChanged,
+  runOuraBackfillForUser,
+} from "@/lib/jobs/oura-backfill";
 import { runGarminBackfillForUser } from "@/lib/jobs/garmin-backfill";
 import { runSleepTimelineBackfillForUser } from "@/lib/jobs/sleep-timeline-backfill";
 import { runLabBiomarkerBackfillForUser } from "@/lib/jobs/lab-biomarker-backfill";
@@ -131,7 +134,10 @@ async function runAdmitted(
         userId,
         shouldStop,
         data.slice ?? 0,
-      );
+      ).catch((err: unknown) => {
+        if (!(err instanceof OuraAccountChanged)) throw err;
+        return { imported: 0, continued: false };
+      });
       totals.imported += imported;
       if (continued) totals.continued += 1;
       workerLog(

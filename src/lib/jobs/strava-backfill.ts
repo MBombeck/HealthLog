@@ -80,8 +80,15 @@ export async function runStravaBackfillForUser(
 
   const stored = await prisma.user.findUnique({
     where: { id: userId },
-    select: { stravaBackfillResumeBefore: true },
+    select: { stravaBackfillResumeBefore: true, stravaAthleteId: true },
   });
+  // Where the walk got to belongs to the athlete it read. Another one
+  // connected meanwhile has its own history and its own run, so these writes
+  // then match no row.
+  const sameAthlete = {
+    id: userId,
+    stravaAthleteId: stored?.stravaAthleteId ?? null,
+  };
   const before = stored?.stravaBackfillResumeBefore ?? undefined;
   const { result, truncated } = await withPageWalkLedger(() =>
     syncStravaHistory(userId, before),
@@ -99,8 +106,9 @@ export async function runStravaBackfillForUser(
       resumeBefore !== null &&
       (before === undefined || resumeBefore.getTime() < before.getTime());
     if (progressed) {
-      await prisma.user.update({
-        where: { id: userId },
+      // account-deletion: the one account of this run, by its id.
+      await prisma.user.updateMany({
+        where: sameAthlete,
         data: { stravaBackfillResumeBefore: resumeBefore },
       });
     }
@@ -130,8 +138,9 @@ export async function runStravaBackfillForUser(
     return { imported, continued };
   }
 
-  await prisma.user.update({
-    where: { id: userId },
+  // account-deletion: the one account of this run, by its id.
+  await prisma.user.updateMany({
+    where: sameAthlete,
     data: {
       stravaBackfillCompletedAt: new Date(),
       stravaBackfillResumeBefore: null,

@@ -284,7 +284,7 @@ describe("a collection ended short", () => {
   ) {
     return runWithGoogleHealthClientOutcome(() =>
       runWithGoogleHealthBackfillResume(
-        "u1",
+        { userId: "u1" },
         done,
         () => runGoogleHealthCollection("fetchHeartRate", walk),
         new Map(),

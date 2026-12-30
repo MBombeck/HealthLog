@@ -182,6 +182,33 @@ describe("Oura callback delivered twice", () => {
     expect(user.ouraScopeDenied).toEqual(["resilience"]);
   });
 
+  it.each([
+    ["ring-1", { walked: true }],
+    ["ring-2", null],
+  ])(
+    "keeps the history progress for the same account only (%s)",
+    async (id, kept) => {
+      const prisma = getPrismaClient();
+      await prisma.user.update({
+        where: { id: USER },
+        data: { ouraUserId: "ring-1", ouraBackfillProgress: { walked: true } },
+      });
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+        Response.json(
+          urlOf(input) === OURA_TOKEN_URL
+            ? { access_token: "a", refresh_token: "r", expires_in: 86400 }
+            : { id },
+        ),
+      );
+
+      await ouraCallback(await mintOuraState());
+
+      const user = await prisma.user.findUniqueOrThrow({ where: { id: USER } });
+      expect(user.ouraUserId).toBe(id);
+      expect(user.ouraBackfillProgress).toEqual(kept);
+    },
+  );
+
   it("lets both requests see a failed exchange, and a new connect still works", async () => {
     let tokenCalls = 0;
     let refuse = true;

@@ -86,6 +86,8 @@ export const STRAVA_DISCONNECTED = {
 } as const;
 
 export interface StravaConnection {
+  /** The athlete the tokens belong to; null when the connect named none. */
+  athleteId: string | null;
   accessToken: string;
   refreshToken: string;
   /**
@@ -104,12 +106,14 @@ export async function getStravaConnection(
     select: {
       stravaAccessTokenEncrypted: true,
       stravaRefreshTokenEncrypted: true,
+      stravaAthleteId: true,
     },
   });
   if (!user?.stravaAccessTokenEncrypted || !user?.stravaRefreshTokenEncrypted) {
     return null;
   }
   return {
+    athleteId: user.stravaAthleteId,
     accessToken: decrypt(user.stravaAccessTokenEncrypted),
     refreshToken: decrypt(user.stravaRefreshTokenEncrypted),
     refreshTokenCiphertext: user.stravaRefreshTokenEncrypted,
