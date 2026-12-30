@@ -79,17 +79,22 @@ describe("medication card-parts — shared presentational components", () => {
     expect(html).not.toContain("Adherence (30 days)");
   });
 
-  it("compliance bars reserve the meta row across loaded, skeleton, and error states", () => {
-    // The `min-h-4` slot is mounted in every state, so the low-stock notice
-    // arriving never changes the card height.
-    const loaded = render(<MedicationComplianceBars rate30={88} />);
-    const skeleton = render(<MedicationComplianceSkeleton />);
-    const error = render(
-      <MedicationComplianceError onRetry={() => undefined} />,
-    );
-    for (const html of [loaded, skeleton, error]) {
-      expect(html).toContain("min-h-4");
-    }
+  it("the line below the bar takes room only when it says something", () => {
+    const states = (supplyNotice: string | null) => [
+      render(
+        <MedicationComplianceBars rate30={88} supplyNotice={supplyNotice} />,
+      ),
+      render(<MedicationComplianceSkeleton supplyNotice={supplyNotice} />),
+      render(
+        <MedicationComplianceError
+          onRetry={() => undefined}
+          supplyNotice={supplyNotice}
+        />,
+      ),
+    ];
+    const line = "flex items-center gap-4 text-xs";
+    for (const html of states(null)) expect(html).not.toContain(line);
+    for (const html of states("Supply: 3 doses")) expect(html).toContain(line);
   });
 
   it("not-applicable compliance is a settled empty state with no percentage or retry", () => {

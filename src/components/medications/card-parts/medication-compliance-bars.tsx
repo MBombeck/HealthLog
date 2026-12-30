@@ -19,16 +19,16 @@ interface MedicationComplianceBarsProps {
   longDays?: number;
   /**
    * The low-stock line (`useSupplyNotice`), set ONLY while the medication is
-   * low. Rides the meta row; null keeps the row free of stock noise.
+   * low. Rides the line below the bar; null keeps the row free of stock noise.
    */
   supplyNotice?: string | null;
 }
 
 /**
- * The always-mounted `min-h-4` meta row beneath the bar: the low-stock notice
- * once supply has dropped below the runway threshold. The row stays mounted
- * when empty, so the notice arriving or going never changes the card height
- * and the bars stay aligned across a grid row.
+ * The line beneath the bar: the low-stock notice once supply has dropped below
+ * the runway threshold, or the reason there is no rate. It takes room only
+ * when it says something. The bars above it stay aligned across a grid row,
+ * and the pinned actions absorb the difference below.
  */
 function ComplianceMetaRow({
   supplyNotice,
@@ -38,8 +38,9 @@ function ComplianceMetaRow({
   /** A muted line at the start of the row. */
   note?: string;
 }) {
+  if (!note && !supplyNotice) return null;
   return (
-    <div className="flex min-h-4 items-center gap-4 text-xs">
+    <div className="flex items-center gap-4 text-xs">
       {note ? (
         <span className="text-muted-foreground min-w-0 truncate">{note}</span>
       ) : null}
@@ -121,7 +122,6 @@ export function MedicationComplianceBars({
         <Progress value={rate30 ?? 0} className="h-2" aria-label={longLabel} />
       </div>
 
-      {/* The low-stock row, reserved in every compliance state. */}
       <ComplianceMetaRow supplyNotice={supplyNotice} />
     </div>
   );
