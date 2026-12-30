@@ -284,3 +284,26 @@ describe("safetyAcute numbers are bound to clinical-floors", () => {
     expect(safetyAcute.de).toContain("38,5 °C (101,3 °F)");
   });
 });
+
+// The clause calls itself a closed list and asks for calm about everything
+// outside it, so a sign it leaves out is one the Coach is told to play down.
+describe("safetyAcute names the emergencies that carry no reading", () => {
+  const SIGNS: [string, string, string][] = [
+    ["poisoning", "poisoning", "Vergiftung"],
+    ["too much of a medicine", "times the intended dose", "Mehrfaches der"],
+    ["black stool", "tarry stool", "teerartigen Stuhl"],
+    ["bleeding", "bleeding that is heavy", "starke oder nicht zu stillende"],
+    ["pregnancy", "bleeding in pregnancy", "in der Schwangerschaft"],
+    ["seizure", "a seizure", "Krampfanfall"],
+    ["unconscious", "unconscious", "bewusstlos"],
+    ["blue child", "blue or limp", "blau oder schlaff"],
+    ["head injury", "head injury", "Kopfverletzung"],
+    ["loss of sight", "loss of sight", "Sehverlust"],
+    ["somebody else", "somebody with them", "jemandem in seiner Nähe"],
+  ];
+
+  it.each(SIGNS)("%s", (_, en, de) => {
+    expect(safetyAcute.en).toContain(en);
+    expect(safetyAcute.de).toContain(de);
+  });
+});
