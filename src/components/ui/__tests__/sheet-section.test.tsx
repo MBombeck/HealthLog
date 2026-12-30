@@ -40,6 +40,20 @@ describe("<SheetSection>", () => {
     expect(open).toContain('data-state="open"');
   });
 
+  it("never animates its height under reduced motion", () => {
+    // The reduced-motion floor holds an animation's last frame, which here is
+    // a fixed height that cuts the section off.
+    const html = renderToStaticMarkup(
+      <SheetSection title="Factors" defaultOpen>
+        <p>x</p>
+      </SheetSection>,
+    );
+    const classes = html.match(/class="([^"]*collapsible-down[^"]*)"/)?.[1];
+    const animated = classes!.split(" ").filter((c) => c.includes("animate-"));
+    expect(animated).toHaveLength(2);
+    for (const c of animated) expect(c).toMatch(/^motion-safe:/);
+  });
+
   it("hides the leading icon from assistive tech", () => {
     const html = renderToStaticMarkup(
       <SheetSection title="Note" icon={<svg data-testid="icon" />}>
@@ -49,13 +63,12 @@ describe("<SheetSection>", () => {
     expect(html).toMatch(/aria-hidden="true"[^>]*>[^<]*<svg/);
   });
 
-  it("respects reduced motion on the content and chevron", () => {
+  it("respects reduced motion on the chevron", () => {
     const html = renderToStaticMarkup(
       <SheetSection title="x">
         <p>y</p>
       </SheetSection>,
     );
-    expect(html).toContain("motion-reduce:animate-none");
     expect(html).toContain("motion-reduce:transition-none");
   });
 });

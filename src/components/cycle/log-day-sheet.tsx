@@ -510,7 +510,7 @@ export function PhaseDayHeader({
       data-slot="cycle-log-phase-header"
       data-phase={showPhase ? phase : "none"}
       style={{ "--tile-hue": hue } as React.CSSProperties}
-      className="wellness-tile flex items-center gap-2.5 rounded-xl px-4 py-3"
+      className="wellness-tile flex shrink-0 items-center gap-2.5 rounded-xl px-4 py-3"
     >
       {showPhase ? (
         <span
