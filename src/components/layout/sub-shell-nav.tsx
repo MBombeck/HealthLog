@@ -74,7 +74,7 @@ export function SubShellNavGroup({
   if (!label) {
     return (
       <li
-        role="separator"
+        aria-hidden="true"
         data-slot="sub-shell-nav-group"
         data-group={group}
         className="border-border my-3 border-t"

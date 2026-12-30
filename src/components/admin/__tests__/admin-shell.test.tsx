@@ -76,7 +76,7 @@ describe("<AdminShell>", () => {
     expect(ADMIN_SECTIONS.at(-1)?.slug).toBe("about");
     const html = renderShell({ active: "about", pathname: "/admin/about" });
     expect(html).toMatch(
-      /role="separator"[^>]*data-slot="sub-shell-nav-group"[^>]*data-group="about"/,
+      /aria-hidden="true"[^>]*data-slot="sub-shell-nav-group"[^>]*data-group="about"/,
     );
     expect(html).toContain("About this app");
   });

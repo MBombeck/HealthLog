@@ -224,7 +224,9 @@ describe("<SettingsShell>", () => {
       cursor = at;
     }
     // The page about the app closes the list under a line, not a heading.
-    const line = html.search(/<li[^>]*role="separator"[^>]*data-group="about"/);
+    const line = html.search(
+      /<li[^>]*aria-hidden="true"[^>]*data-group="about"/,
+    );
     expect(line).toBeGreaterThan(cursor);
   });
 
