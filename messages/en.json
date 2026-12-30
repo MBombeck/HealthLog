@@ -7140,7 +7140,7 @@
         "plan": {
           "link": "About the Withings API plans",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "vascular age",
             "pulseWaveVelocity": "pulse wave velocity",
             "vo2Max": "VO2 max",
@@ -7151,7 +7151,7 @@
             "sleepHrv": "overnight HRV",
             "sleepHeartRate": "overnight heart rate",
             "sleepRespiratoryRate": "overnight breathing rate",
-            "sleepSpo2": "overnight SpO2",
+            "sleepSpo2": "overnight SpO₂",
             "bodyTemperature": "body temperature",
             "bodyFat": "body fat",
             "fatMass": "fat mass",
@@ -8102,7 +8102,7 @@
       "weight": "weigh-ins",
       "cycle": "menstrual cycle",
       "heartRate": "heart rate through the day",
-      "spo2": "SpO2 readings",
+      "spo2": "SpO₂ readings",
       "hrvReadings": "overnight HRV readings"
     },
     "passkeyRenameFailed": "Could not rename the passkey.",
@@ -10042,7 +10042,7 @@
       "body": "Your server reached this device through the push relay."
     },
     "eventEmergencyCardWalletReady": "Emergency card ready for Wallet",
-    "eventEmergencyCardWalletReadyDesc": "Your card in Apple Wallet, once a pass of it was made."
+    "eventEmergencyCardWalletReadyDesc": "When your emergency card can be added to Apple Wallet."
   },
   "i18n": {
     "maintainershipBanner": {
@@ -12154,13 +12154,13 @@
         "name": "TelefonSeelsorge (24/7, free, confidential)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (for young people)"
+        "name": "Nummer gegen Kummer (for young people, Monday to Saturday, 2 pm to 8 pm)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (24/7, free, confidential)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (24/7, free, confidential)"
+        "name": "Die Dargebotene Hand (24/7, confidential)"
       },
       "krisenchat": {
         "name": "krisenchat (24/7 chat, young people)"
@@ -12169,7 +12169,7 @@
         "name": "Find a helpline (worldwide directory)"
       },
       "euEmotionalSupport": {
-        "name": "Emotional-support helpline"
+        "name": "Emotional-support helpline (several European countries)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12178,7 +12178,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brazil, 24/7, free, confidential)"
+        "name": "CVV, Centro de Valorização da Vida (Brazil, by phone 24/7, free, confidential)"
       },
       "samu": {
         "name": "SAMU medical emergency service (Brazil)"
@@ -16565,7 +16565,7 @@
     }
   },
   "healthCard": {
-    "title": "Health card",
+    "title": "SMART Health Card",
     "selected": "{selected} of {total}",
     "create": "Create card",
     "download": "Download",
@@ -16575,6 +16575,6 @@
     "nameMissing": "Add your name to your profile first.",
     "unavailable": "This server has no public https address",
     "docsLink": "Import into Apple Health",
-    "footLink": "Health card for Apple Health"
+    "footLink": "SMART Health Card for Apple Health"
   }
 }

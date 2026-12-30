@@ -3063,7 +3063,7 @@
     "diastolic": "Diastólica",
     "bodyWater": "Água corporal",
     "boneMass": "Massa óssea",
-    "spo2": "SpO2",
+    "spo2": "SpO₂",
     "movingAverage7d": "Tendência de 7 dias",
     "avg7dShort": "7d",
     "avg30dShort": "30d",
@@ -4723,13 +4723,13 @@
       "structuredTagsTitle": "Divisão por marcador",
       "narrative": {
         "title": "O que se destaca",
-        "weekdayDip": "Seu humor cai mais na {weekday}, {delta} abaixo da sua semana.",
+        "weekdayDip": "O dia em que seu humor mais cai: {weekday}, {delta} abaixo da sua semana.",
         "weekdayPeak": "A {weekday} é consistentemente seu melhor dia, com média de {value}.",
         "trendUp": "Seu humor está em tendência de alta {days, plural, one {no último # dia} other {nos últimos # dias}} (+{delta} vs o período anterior).",
         "trendDown": "Seu humor está em tendência de baixa {days, plural, one {no último # dia} other {nos últimos # dias}} (-{delta} vs o período anterior).",
         "weekendUp": "Você se sente melhor nos fins de semana (+{delta} vs dias de semana).",
         "weekendDown": "Seu humor fica mais baixo nos fins de semana (-{delta} vs dias de semana).",
-        "tagLift": "Dias marcados com \"{tag}\" ficam {delta} acima dos dias sem ela.",
+        "tagLift": "Dias marcados com \"{tag}\" ficam em média {delta} acima dos dias sem ela.",
         "tagDrop": "Dias marcados com \"{tag}\" ficam {delta} abaixo dos dias sem ela.",
         "inTarget": "Você esteve na sua faixa de bom humor {pct}% dos últimos 30 dias.",
         "streak": "Você registrou seu humor {days, plural, one {# dia seguido} other {# dias seguidos}}. Continue assim.",
@@ -4883,12 +4883,12 @@
         "loadingLabel": "Carregando seus sinais vitais",
         "loadError": "Não foi possível carregar seus sinais vitais agora.",
         "building": "Construindo sua faixa típica: {count} de {target, plural, one {# dia} other {# dias}}",
-        "fitnessYounger": "~{years} anos mais jovem",
-        "fitnessOlder": "~{years} anos mais velho",
+        "fitnessYounger": "~{years, plural, one {# ano} other {# anos}} mais jovem",
+        "fitnessOlder": "~{years, plural, one {# ano} other {# anos}} mais velho",
         "fitnessTypical": "Aptidão cardiorrespiratória típica para a sua idade",
         "fitnessNoNorm": "Adicione sua idade e sexo para enquadrar isto",
-        "vascularBelow": "{years} anos abaixo da sua idade",
-        "vascularAbove": "{years} anos acima da sua idade",
+        "vascularBelow": "{years, plural, one {# ano} other {# anos}} abaixo da sua idade",
+        "vascularAbove": "{years, plural, one {# ano} other {# anos}} acima da sua idade",
         "vascularMatch": "Em linha com a sua idade",
         "vascularNoAge": "Adicione sua data de nascimento para enquadrar isto",
         "bmiCategory": {
@@ -5476,7 +5476,7 @@
       },
       "reference": "{home} em casa corresponde a {office} no consultório ({source})",
       "readingsOf": "Medições: {count} de {planned}",
-      "medicationTaken": "{name}, {taken} tomadas",
+      "medicationTaken": "{name}, {taken, plural, one {# tomada} other {# tomadas}}",
       "medicationTakenOf": "{name}, {taken} de {planned} tomadas",
       "pushTitleMorning": "Pressão arterial da manhã",
       "pushTitleEvening": "Pressão arterial da noite",
@@ -7140,7 +7140,7 @@
         "plan": {
           "link": "Sobre os planos de API da Withings",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "idade vascular",
             "pulseWaveVelocity": "velocidade da onda de pulso",
             "vo2Max": "VO2 máx",
@@ -7151,7 +7151,7 @@
             "sleepHrv": "VFC durante a noite",
             "sleepHeartRate": "frequência cardíaca durante a noite",
             "sleepRespiratoryRate": "frequência respiratória durante a noite",
-            "sleepSpo2": "SpO2 durante a noite",
+            "sleepSpo2": "SpO₂ durante a noite",
             "bodyTemperature": "temperatura corporal",
             "bodyFat": "gordura corporal",
             "fatMass": "massa de gordura",
@@ -7638,7 +7638,7 @@
         "title": "O que é armazenado",
         "measurements": "Medições",
         "integrations": "Tokens de integração (criptografados)",
-        "security": "Conta e atividade de segurança",
+        "security": "Atividade da conta e de segurança",
         "profile": "Perfil e histórico médico",
         "modules": "Registros de cada módulo: {list}"
       },
@@ -7855,9 +7855,9 @@
       "removeTitle": "Remover esta pasta?",
       "removeBody": "O HealthLog deixa de lê-la e esquece a chave. Os documentos já importados permanecem.",
       "outcome": {
-        "imported": "{count, plural, one {# novos} other {# novos}}",
+        "imported": "{count, plural, one {# novo} other {# novos}}",
         "nothingNew": "nada novo",
-        "morePending": "{count, plural, one {# novos, mais a seguir} other {# novos, mais a seguir}}",
+        "morePending": "{count, plural, one {# novo, mais a seguir} other {# novos, mais a seguir}}",
         "authRefused": "chave recusada",
         "apiDisabled": "API do Drive desativada",
         "keyMissing": "chave ausente",
@@ -8102,7 +8102,7 @@
       "weight": "pesagens",
       "cycle": "ciclo menstrual",
       "heartRate": "frequência cardíaca ao longo do dia",
-      "spo2": "leituras de SpO2",
+      "spo2": "leituras de SpO₂",
       "hrvReadings": "leituras noturnas de VFC"
     },
     "passkeyRenameFailed": "Não foi possível renomear a chave de acesso.",
@@ -8964,7 +8964,7 @@
         "rotationState": "Estado",
         "lastRun": "Última execução: verificadas {scanned}, rotacionadas {rotated}, erros {errors}.",
         "rotateNow": "Rotacionar agora",
-        "rotateConfirmTitle": "Recriptografar todo o registro?",
+        "rotateConfirmTitle": "Recriptografar todos os dados?",
         "rotateConfirmDescription": "Recriptografa cada coluna criptografada para a chave ativa. Nunca adiciona ou remove uma chave e é seguro executar novamente. Isso pode levar um tempo em contas grandes.",
         "rotateConfirm": "Iniciar rotação",
         "rotateEnqueued": "Rotação iniciada.",
@@ -9077,7 +9077,7 @@
     },
     "carrier": "Operadora",
     "mfaRequired": "Exigir um segundo fator",
-    "mfaRequiredDescription": "O mesmo para todas as contas: uma sem app autenticador, chave de segurança ou passkey é solicitada a adicionar um e, após o período de carência, só pode ser usada para configurá-lo.",
+    "mfaRequiredDescription": "O mesmo para todas as contas: uma sem app autenticador, chave de segurança ou chave de acesso é solicitada a adicionar um e, após o período de carência, só pode ser usada para configurá-lo.",
     "mfaEnforcedOn": "MFA ativado",
     "mfaEnforcedOff": "MFA desativado",
     "mfaEnforcedOnHint": "Um segundo fator é exigido para este usuário. Clique para parar de exigi-lo.",
@@ -9540,7 +9540,7 @@
       "loadError": "Não foi possível carregar o estado das migrações."
     },
     "mfaRequiredForAdmins": "Exigir um segundo fator dos administradores",
-    "mfaRequiredForAdminsDescription": "Uma conta de administrador sem app autenticador, chave de segurança ou passkey é solicitada a adicionar um e, após o período de carência, só pode ser usada para configurá-lo.",
+    "mfaRequiredForAdminsDescription": "Uma conta de administrador sem app autenticador, chave de segurança ou chave de acesso é solicitada a adicionar um e, após o período de carência, só pode ser usada para configurá-lo.",
     "mfaGraceDays": "Período de carência",
     "mfaGraceDaysDescription": "Quanto tempo uma conta recém-coberta por uma regra tem para adicionar um segundo fator.",
     "mfaGraceDaysNone": "Nenhum",
@@ -9927,7 +9927,7 @@
     "eventDailyBriefing": "Resumo diário",
     "eventDailyBriefingDesc": "Um resumo calmo pela manhã da leitura do seu dia. Desativado até você ativá-lo.",
     "eventSecurityAlert": "Alertas de segurança da conta",
-    "eventSecurityAlertDesc": "Um novo login, uma alteração de passkey ou token, ou uma saída forçada.",
+    "eventSecurityAlertDesc": "Um novo login, uma alteração de chave de acesso ou token, ou uma saída forçada.",
     "eventSharedRecordIntake": "Alguém com quem você compartilhou seu registro marca uma dose",
     "eventSharedRecordIntakeDesc": "Enviado apenas quando outra pessoa faz isso, nunca para suas próprias entradas.",
     "eventMedicationIntakeRecorded": "Confirmar doses tomadas em outros dispositivos",
@@ -9954,7 +9954,7 @@
       "deviceReassignedTitle": "Um dispositivo passou para outra conta",
       "deviceReassignedBody": "Um dispositivo que recebia as notificações desta conta agora está conectado a outra conta e não as recebe mais. Se não foi você, confira seus dispositivos e logins.",
       "mfaDueTitle": "Segundo fator de login necessário",
-      "mfaDueBody": "Adicione um app autenticador, uma chave de segurança ou uma passkey até {date}, no app web em Configurações > Segurança."
+      "mfaDueBody": "Adicione um app autenticador, uma chave de segurança ou uma chave de acesso até {date}, no app web em Configurações > Segurança."
     },
     "sharedRecordIntake": {
       "title": "{name} marcou uma dose",
@@ -10042,7 +10042,7 @@
       "body": "Seu servidor alcançou este dispositivo pelo relay de push."
     },
     "eventEmergencyCardWalletReady": "Cartão de emergência pronto para a Wallet",
-    "eventEmergencyCardWalletReadyDesc": "Seu cartão na Apple Wallet, assim que um passe dele for criado."
+    "eventEmergencyCardWalletReadyDesc": "Quando seu cartão de emergência pode ser adicionado à Apple Wallet."
   },
   "i18n": {
     "maintainershipBanner": {
@@ -12145,7 +12145,7 @@
     },
     "crisis": {
       "title": "Você não precisa enfrentar isso sozinho",
-      "intro": "Você indicou pensamentos de que estaria melhor morto ou de se machucar. Há apoio disponível agora, e pedir ajuda é um sinal de força.",
+      "intro": "Você indicou pensamentos de que estaria melhor morto(a) ou de se machucar. Há apoio disponível agora, e pedir ajuda é um sinal de força.",
       "ifDanger": "Se você está em perigo imediato, ligue para {emergency} agora.",
       "resourcesTitle": "Pessoas que podem ajudar"
     },
@@ -12154,13 +12154,13 @@
         "name": "TelefonSeelsorge (24/7, gratuito, confidencial)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (para jovens)"
+        "name": "Nummer gegen Kummer (para jovens, de segunda a sábado, das 14h às 20h)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (24/7, gratuito, confidencial)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (24/7, gratuito, confidencial)"
+        "name": "Die Dargebotene Hand (24/7, confidencial)"
       },
       "krisenchat": {
         "name": "krisenchat (chat 24/7, jovens)"
@@ -12169,7 +12169,7 @@
         "name": "Encontrar uma linha de ajuda (diretório mundial)"
       },
       "euEmotionalSupport": {
-        "name": "Linha de apoio emocional"
+        "name": "Linha de apoio emocional (em vários países europeus)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12178,7 +12178,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brasil, 24 horas, gratuito, sigiloso)"
+        "name": "CVV, Centro de Valorização da Vida (Brasil, por telefone 24 horas, gratuito, sigiloso)"
       },
       "samu": {
         "name": "SAMU, urgência médica (Brasil)"
@@ -16383,12 +16383,12 @@
         "title": "Adicione um segundo fator",
         "due": "Contas de administrador precisam de um até {date}.",
         "body": "Ele mantém a conta segura mesmo que alguém descubra a senha.",
-        "passkey": "Passkey",
+        "passkey": "Chave de acesso",
         "passkeyHint": "Face ID, Touch ID, Windows Hello ou uma chave de segurança",
         "totp": "App autenticador",
         "totpHint": "Um código de seis dígitos de um app no seu celular",
         "password": "Sua senha, para confirmar",
-        "addPasskey": "Adicionar passkey",
+        "addPasskey": "Adicionar chave de acesso",
         "addTotp": "Configurar o app",
         "scan": "Escaneie o código com o app autenticador ou digite a chave abaixo.",
         "code": "Código do app",
@@ -16484,7 +16484,7 @@
     "values": {
       "on": "Ligado",
       "off": "Desligado",
-      "passkey": "Passkey",
+      "passkey": "Chave de acesso",
       "authenticator": "App autenticador",
       "invited": "Só convidados",
       "anyone": "Qualquer pessoa",
@@ -16565,7 +16565,7 @@
     }
   },
   "healthCard": {
-    "title": "Cartão de saúde",
+    "title": "SMART Health Card",
     "selected": "{selected} de {total}",
     "create": "Criar cartão",
     "download": "Baixar",
@@ -16575,6 +16575,6 @@
     "nameMissing": "Adicione primeiro seu nome no perfil.",
     "unavailable": "Este servidor não tem um endereço https público",
     "docsLink": "Importar no app Saúde",
-    "footLink": "Cartão de saúde para o app Saúde"
+    "footLink": "SMART Health Card para o app Saúde"
   }
 }

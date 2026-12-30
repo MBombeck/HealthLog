@@ -85,8 +85,11 @@ function flatten(
 }
 
 function titleCaseWords(value: string, allowed: Set<string>): string[] {
-  // ICU arguments and plural arms are not prose.
-  const prose = value.replace(/\{[^{}]*\}/g, " ");
+  // ICU arguments and plural arms are not prose, and the card keeps the
+  // standard's own spelling. "Card" alone is no name, so the phrase goes.
+  const prose = value
+    .replace(/\{[^{}]*\}/g, " ")
+    .replace("SMART Health Card", " ");
   const found: string[] = [];
   for (const sentence of prose.split(SENTENCE_BREAK)) {
     const words = sentence.match(WORD) ?? [];

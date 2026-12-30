@@ -434,7 +434,7 @@
     "colExpected": "Esperadas",
     "colComplianceRate": "Tasa de cumplimiento",
     "moodTitle": "Evolución del estado de ánimo",
-    "moodSummary": "Promedio {avg} / 5.0, {count, plural, one {# entrada} other {# entradas}}, rango de {min} a {max}",
+    "moodSummary": "Promedio {avg} / 5,0, {count, plural, one {# entrada} other {# entradas}}, rango de {min} a {max}",
     "colMood": "Estado de ánimo",
     "colCount": "Cantidad",
     "colShare": "Porcentaje",
@@ -755,7 +755,7 @@
       "errorIdentityConflict": "Ese correo electrónico pertenece a una cuenta que ya está vinculada a otra identidad SSO.",
       "errorRegistrationDisabled": "Ninguna cuenta coincide con esa identidad y los nuevos registros están cerrados actualmente.",
       "errorFailed": "El inicio de sesión único falló. Inténtalo de nuevo.",
-      "errorLinkRequired": "Ya existe aquí una cuenta con esta dirección de correo. Inicia sesión en ella una vez con su contraseña o llave de acceso para conectarla al inicio de sesión único.",
+      "errorLinkRequired": "Ya existe aquí una cuenta con esta dirección de correo. Inicia sesión en ella una vez con su contraseña o clave de acceso para conectarla al inicio de sesión único.",
       "errorSetupRequired": "Este servidor aún no tiene ninguna cuenta. Introduce primero el código de configuración del registro del servidor y luego inicia sesión con inicio de sesión único."
     },
     "native": {
@@ -1056,7 +1056,7 @@
     "typeTotalBodyWater": "Agua corporal total",
     "typeBoneMass": "Masa ósea",
     "typeOxygenSaturation": "Saturación de oxígeno",
-    "typeHeartRateVariability": "Variabilidad de la frecuencia cardiaca (SDNN)",
+    "typeHeartRateVariability": "Variabilidad de la frecuencia cardíaca (SDNN)",
     "typeRestingHeartRate": "Frecuencia cardíaca en reposo",
     "typeActiveEnergyBurned": "Energía activa",
     "typeBasalEnergyBurned": "Energía en reposo",
@@ -1152,7 +1152,7 @@
     "expandDay": "Mostrar las muestras de este día",
     "collapseDay": "Ocultar las muestras de este día",
     "loadError": "No se pudieron cargar las mediciones.",
-    "typeCardioRecovery": "Recuperación cardiaca",
+    "typeCardioRecovery": "Recuperación cardíaca",
     "typeWristTemperature": "Temperatura de muñeca",
     "typeFallCount": "Caídas",
     "typeSixMinuteWalkDistance": "Distancia en marcha de 6 minutos",
@@ -1176,7 +1176,7 @@
     "typeRecoveryScore": "Puntuación de recuperación",
     "typeStressScore": "Puntuación de estrés",
     "typeStrainScore": "Puntuación de esfuerzo diario",
-    "typeHrvRmssd": "Variabilidad de la frecuencia cardiaca (RMSSD)",
+    "typeHrvRmssd": "Variabilidad de la frecuencia cardíaca (RMSSD)",
     "typeDayStrain": "Esfuerzo del día",
     "typeWorkoutStrain": "Esfuerzo del entrenamiento",
     "typeSleepPerformance": "Rendimiento del sueño",
@@ -1279,7 +1279,7 @@
     "shortTypeWalkingHeartRateAverage": "Pulso al caminar",
     "shortTypeWalkingDoubleSupport": "Doble apoyo",
     "shortTypeWalkingSpeed": "Velocidad al caminar",
-    "shortTypeCardioRecovery": "Recup. cardiaca",
+    "shortTypeCardioRecovery": "Recup. cardíaca",
     "shortTypeWristTemperature": "Temp. de muñeca",
     "shortTypeSixMinuteWalkDistance": "Distancia marcha 6 min",
     "shortTypeStairAscentSpeed": "Velocidad subiendo escaleras",
@@ -1661,7 +1661,7 @@
       "linkedSteps": "Pasos",
       "linkedActiveEnergy": "Energía activa",
       "linkedRestingHeartRate": "Frecuencia cardíaca en reposo",
-      "linkedHrv": "Variabilidad cardiaca",
+      "linkedHrv": "Variabilidad cardíaca",
       "bodyLogged": "Registrado en Enfermedad: {count, plural, one {# síntoma} other {# síntomas}}",
       "bodyNotLogged": "No hay nada registrado en Enfermedad para este día",
       "openIllness": "Abrir"
@@ -3210,7 +3210,7 @@
         "BLOOD_PRESSURE_DIA": "la presión diastólica",
         "ACTIVITY_STEPS": "los pasos diarios",
         "SLEEP_DURATION": "la duración del sueño",
-        "HEART_RATE_VARIABILITY": "la variabilidad de la frecuencia cardiaca (SDNN)",
+        "HEART_RATE_VARIABILITY": "la variabilidad de la frecuencia cardíaca (SDNN)",
         "RESTING_HEART_RATE": "la frecuencia cardíaca en reposo",
         "TIME_IN_DAYLIGHT": "el tiempo con luz natural",
         "MOOD": "el estado de ánimo",
@@ -3226,7 +3226,7 @@
         "ENV_PM25": "las partículas finas (PM2,5)",
         "ENV_OZONE_8H": "el ozono",
         "ENV_POLLEN_MAX": "el polen",
-        "HRV_RMSSD": "la variabilidad de la frecuencia cardiaca (RMSSD)",
+        "HRV_RMSSD": "la variabilidad de la frecuencia cardíaca (RMSSD)",
         "HYDRATION": "la ingesta de agua",
         "CAFFEINE": "la ingesta de cafeína",
         "ENERGY_BALANCE": "el balance energético diario",
@@ -3265,7 +3265,7 @@
           "surprising": "Los días de mejor ánimo coinciden con un pulso en reposo más alto en tus datos, algo sorprendente.",
           "none": "El ánimo y el pulso en reposo no se mueven juntos de forma marcada en este periodo."
         },
-        "weightWeekday": "El peso de los {weekday} está {delta} {unit} {direction} tu media de los demás días, un patrón que conviene observar."
+        "weightWeekday": "{weekday}: tu peso está {delta} {unit} {direction} tu media de los demás días, un patrón que conviene observar."
       },
       "dailySameDay": {
         "high": "Más {behaviour} el mismo día y el día anterior tiende a ir con {direction} {outcome} en tus datos: un patrón que conviene observar, no una causa.",
@@ -3515,7 +3515,7 @@
         "body_temp": "Temperatura corporal",
         "medications": "Medicamentos",
         "anthropometrics": "Perfil (altura, edad, sexo)",
-        "walking_hr": "Frecuencia cardiaca al caminar",
+        "walking_hr": "Frecuencia cardíaca al caminar",
         "respiratory_rate": "Frecuencia respiratoria",
         "spo2": "Saturación de oxígeno",
         "pulse_wave_velocity": "Velocidad de onda de pulso",
@@ -3686,7 +3686,7 @@
         "sleep": "Repasa conmigo mi sueño reciente: duración, regularidad y cualquier cosa que valga la pena cambiar.",
         "mood": "¿Qué patrones ves en mi estado de ánimo durante las últimas semanas?",
         "medications": "¿Cómo va mi adherencia a la medicación y coincide con cómo me he sentido?",
-        "steps": "¿Qué tan activo he estado últimamente según mis pasos y cómo se compara con un nivel de referencia saludable?",
+        "steps": "¿Cuánto me he movido últimamente según mis pasos y cómo se compara con un nivel de referencia saludable?",
         "activeEnergy": "¿Qué dice mi tendencia de energía activa sobre mi nivel de actividad últimamente?",
         "cardioFitness": "¿Qué significa la tendencia de mi VO₂ máx y cómo la llevo en la dirección correcta?",
         "bloodGlucose": "Repasa conmigo mis últimas lecturas de glucosa. ¿Están en un rango saludable?",
@@ -3987,7 +3987,7 @@
         "doubleSupportTimeBody": "La parte de cada ciclo de marcha en que ambos pies tocan el suelo.",
         "stepLengthBody": "La longitud del paso es la distancia media entre una pisada y la siguiente.",
         "walkingSpeedBody": "La velocidad al caminar es lo rápido que avanzas en terreno llano.",
-        "pulseWaveVelocityBody": "Qué tan rápido viaja por tus arterias la onda de presión de cada latido.",
+        "pulseWaveVelocityBody": "A qué velocidad viaja por tus arterias la onda de presión de cada latido.",
         "vascularAgeBody": "Una estimación de qué edad aparentan tus arterias, según su rigidez.",
         "environmentalAudioBody": "El nivel de sonido ambiental mide en decibelios lo ruidoso que es tu entorno.",
         "headphoneAudioBody": "El nivel de audio de los auriculares mide en decibelios lo alto que escuchas.",
@@ -4000,8 +4000,8 @@
         "wristTemperatureBody": "La temperatura de la muñeca durante el sueño, como diferencia respecto a tu referencia personal.",
         "fallsBody": "Las caídas fuertes que detectó tu dispositivo.",
         "sixMinuteWalkBody": "Una estimación de cuánto podrías caminar en seis minutos.",
-        "stairAscentSpeedBody": "Qué tan rápido subes un tramo de escaleras.",
-        "stairDescentSpeedBody": "Qué tan rápido bajas un tramo de escaleras.",
+        "stairAscentSpeedBody": "A qué velocidad subes un tramo de escaleras.",
+        "stairDescentSpeedBody": "A qué velocidad bajas un tramo de escaleras.",
         "breathingDisturbancesBody": "Una estimación de cuántas veces se interrumpió tu respiración durante el sueño.",
         "stepsBody": "El número de pasos es el total de pasos que das cada día.",
         "readinessBody": "La disposición es una lectura diaria de lo listo que está tu cuerpo para afrontar el día, combinando la frecuencia cardíaca en reposo, la variabilidad de la frecuencia cardíaca y el sueño. Es una aproximación del dispositivo respecto a tu propia base, no una medida clínica: una puntuación más alta indica recuperación, una más baja es un aviso suave para bajar el ritmo.",
@@ -4331,7 +4331,7 @@
         "fitness": "Forma de base",
         "fatigue": "Fatiga",
         "form": "Estado",
-        "explainer": "La forma de base es tu impulso de entrenamiento por frecuencia cardiaca promediado en unas seis semanas, la fatiga en una semana, y el estado es la diferencia. Las cifras se comparan con tu propio pasado, no con otras personas ni otras apps.",
+        "explainer": "La forma de base es tu impulso de entrenamiento por frecuencia cardíaca promediado en unas seis semanas, la fatiga en una semana, y el estado es la diferencia. Las cifras se comparan con tu propio pasado, no con otras personas ni otras apps.",
         "warmingUp": "Con {days, plural, one {# día} other {# días}} hasta ahora: hasta cubrir seis semanas, la forma de base aparece más baja de lo que es.",
         "coverage": "Se pudieron valorar {rated} {days, plural, =1 {del último día} other {de los últimos # días}}. Un día sin datos de actividad, o con un entrenamiento que no se pudo puntuar, se omite en lugar de contar como descanso.",
         "asOf": "A fecha de {date}, el último día que se pudo valorar."
@@ -4883,12 +4883,12 @@
         "loadingLabel": "Cargando tus constantes",
         "loadError": "No se pudieron cargar tus constantes en este momento.",
         "building": "Creando tu rango habitual: {count} de {target, plural, one {# día} other {# días}}",
-        "fitnessYounger": "~{years} años más joven",
-        "fitnessOlder": "~{years} años mayor",
+        "fitnessYounger": "~{years, plural, one {# año} other {# años}} más joven",
+        "fitnessOlder": "~{years, plural, one {# año} other {# años}} mayor",
         "fitnessTypical": "Forma cardiovascular típica para tu edad",
         "fitnessNoNorm": "Añade tu edad y sexo para enmarcar esto",
-        "vascularBelow": "{years} años por debajo de tu edad",
-        "vascularAbove": "{years} años por encima de tu edad",
+        "vascularBelow": "{years, plural, one {# año} other {# años}} por debajo de tu edad",
+        "vascularAbove": "{years, plural, one {# año} other {# años}} por encima de tu edad",
         "vascularMatch": "Acorde con tu edad",
         "vascularNoAge": "Añade tu fecha de nacimiento para enmarcar esto",
         "bmiCategory": {
@@ -4915,7 +4915,7 @@
         "SLEEP_SCORE": {
           "title": "Puntuación de sueño",
           "description": "Una puntuación de calidad del sueño transparente con todos sus subvalores.",
-          "method": "Una mezcla de 0–100 de suficiencia (sueño frente a tu necesidad por edad), eficiencia (sueño ÷ tiempo en cama), consistencia (qué tan estable es tu punto medio de sueño), horario (frente a tu punto medio habitual) y composición (proporción de REM + sueño profundo). Los subvalores se reponderan en torno a los que tus datos no pueden sustentar; nada se inventa.",
+          "method": "Una mezcla de 0–100 de suficiencia (sueño frente a tu necesidad por edad), eficiencia (sueño ÷ tiempo en cama), consistencia (cómo de estable es tu punto medio de sueño), horario (frente a tu punto medio habitual) y composición (proporción de REM + sueño profundo). Los subvalores se reponderan en torno a los que tus datos no pueden sustentar; nada se inventa.",
           "sub": {
             "sufficiency": "Suficiencia",
             "efficiency": "Eficiencia",
@@ -5043,14 +5043,14 @@
     },
     "navCardioFitness": "VO₂ máx",
     "cardioRecovery": {
-      "title": "Recuperación cardiaca",
-      "description": "Cuánto baja tu frecuencia cardiaca un minuto después del esfuerzo máximo.",
-      "chartTitle": "Recuperación cardiaca (bpm)",
+      "title": "Recuperación cardíaca",
+      "description": "Cuánto baja tu frecuencia cardíaca un minuto después del esfuerzo máximo.",
+      "chartTitle": "Recuperación cardíaca (bpm)",
       "emptyState": {
-        "title": "Aún no hay datos de recuperación cardiaca"
+        "title": "Aún no hay datos de recuperación cardíaca"
       }
     },
-    "navCardioRecovery": "Recuperación cardiaca",
+    "navCardioRecovery": "Recuperación cardíaca",
     "wristTemperature": {
       "title": "Temperatura de muñeca",
       "description": "Tu temperatura de muñeca durante la noche, comparada con tu valor de referencia.",
@@ -5476,7 +5476,7 @@
       },
       "reference": "{home} en casa equivale a {office} en la consulta ({source})",
       "readingsOf": "Mediciones: {count} de {planned}",
-      "medicationTaken": "{name}, {taken} tomadas",
+      "medicationTaken": "{name}, {taken, plural, one {# tomada} other {# tomadas}}",
       "medicationTakenOf": "{name}, {taken} de {planned} tomadas",
       "pushTitleMorning": "Presión arterial de la mañana",
       "pushTitleEvening": "Presión arterial de la noche",
@@ -6206,7 +6206,7 @@
               "merged": "Añadido a entrenamientos existentes",
               "alreadyPresent": "Ya estaba aquí",
               "sessionsSkipped": "Sesiones que no se pudieron leer",
-              "withSeries": "Con curva de frecuencia cardiaca",
+              "withSeries": "Con curva de frecuencia cardíaca",
               "withRoute": "Con recorrido GPS"
             },
             "failure": {
@@ -7140,7 +7140,7 @@
         "plan": {
           "link": "Sobre los planes de API de Withings",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "edad vascular",
             "pulseWaveVelocity": "velocidad de onda de pulso",
             "vo2Max": "VO2 máx.",
@@ -7151,7 +7151,7 @@
             "sleepHrv": "VFC nocturna",
             "sleepHeartRate": "frecuencia cardíaca nocturna",
             "sleepRespiratoryRate": "frecuencia respiratoria nocturna",
-            "sleepSpo2": "SpO2 nocturna",
+            "sleepSpo2": "SpO₂ nocturna",
             "bodyTemperature": "temperatura corporal",
             "bodyFat": "grasa corporal",
             "fatMass": "masa grasa",
@@ -7172,7 +7172,7 @@
             "cardio_age": "edad cardiovascular",
             "resilience": "resiliencia",
             "workout": "entrenamientos",
-            "heartrate": "frecuencia cardiaca"
+            "heartrate": "frecuencia cardíaca"
           }
         }
       }
@@ -7855,9 +7855,9 @@
       "removeTitle": "¿Eliminar esta carpeta?",
       "removeBody": "HealthLog deja de leerla y olvida la clave. Los documentos ya importados se conservan.",
       "outcome": {
-        "imported": "{count, plural, one {# nuevos} other {# nuevos}}",
+        "imported": "{count, plural, one {# nuevo} other {# nuevos}}",
         "nothingNew": "nada nuevo",
-        "morePending": "{count, plural, one {# nuevos, faltan más} other {# nuevos, faltan más}}",
+        "morePending": "{count, plural, one {# nuevo, faltan más} other {# nuevos, faltan más}}",
         "authRefused": "clave rechazada",
         "apiDisabled": "API de Drive desactivada",
         "keyMissing": "falta la clave",
@@ -7895,7 +7895,7 @@
     "reproof": {
       "description": "Esto comparte o exporta tus datos de salud. Confirma que eres tú para continuar.",
       "descriptionChange": "Esto cambia algo que solo tú deberías poder cambiar. Confirma que eres tú para continuar.",
-      "signInAgain": "Vuelve a iniciar sesión y inténtalo de nuevo. Tu cuenta no tiene contraseña ni llave de acceso que confirmar aquí.",
+      "signInAgain": "Vuelve a iniciar sesión e inténtalo de nuevo. Tu cuenta no tiene contraseña ni clave de acceso que confirmar aquí.",
       "failed": "No ha funcionado. Revisa lo que has introducido e inténtalo de nuevo.",
       "oidcDone": "Confirmado. Durante los próximos cinco minutos puedes continuar sin que se te vuelva a preguntar.",
       "oidcFailed": "Tu proveedor de identidad no pudo confirmar que eres tú. Inténtalo de nuevo."
@@ -8050,13 +8050,13 @@
     "timezoneUseDevice": "Usar la zona horaria de este dispositivo ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Esto elimina todo lo que hay en tu historial: mediciones, medicamentos, entradas de ánimo, resultados de laboratorio, entradas de ciclo, documentos, conversaciones con la IA y todas las conexiones de integración, junto con todo lo derivado de ello y todo lo que eliminaste antes. Los enlaces para compartir que diste a una consulta dejan de funcionar de inmediato. Tu cuenta se mantiene, junto con las credenciales con las que inicias sesión y los ajustes de presentación como el idioma, la zona horaria y las unidades. Se guarda una copia de tu historial durante {days, plural, one {# día} other {# días}}, para que un administrador de este servidor pueda restaurarla hasta entonces. Después, la eliminación es definitiva.",
     "deleteAccountCardDetailGrace": "Se bloquea al instante y se borra tras {days, plural, one {# día} other {# días}}.",
-    "deleteAccountConfirmDescriptionGrace": "Se cierra tu sesión y tu cuenta se bloquea de inmediato. Al cabo de {days, plural, one {# día} other {# días}} se borra para siempre, con todos tus datos de salud, llaves de acceso, sesiones y entradas de auditoría. Hasta entonces, un administrador de este servidor puede deshacer la eliminación. Las copias en las copias de seguridad de este servidor caducan al terminar su periodo de conservación.",
+    "deleteAccountConfirmDescriptionGrace": "Se cierra tu sesión y tu cuenta se bloquea de inmediato. Al cabo de {days, plural, one {# día} other {# días}} se borra para siempre, con todos tus datos de salud, claves de acceso, sesiones y entradas de auditoría. Hasta entonces, un administrador de este servidor puede deshacer la eliminación. Las copias en las copias de seguridad de este servidor caducan al terminar su periodo de conservación.",
     "deleteAccountScheduled": "Tu cuenta está bloqueada y se borrará el {date}. Cerrando tu sesión.",
     "dangerZoneSuccessGrace": "Tu historial de salud se ha eliminado. Un administrador de este servidor puede restaurarlo hasta el {date}.",
     "dangerZoneRestoreLimits": "También termina el acceso: lo que compartes con otras personas, lo que ellas comparten contigo y cualquier papel de persona responsable. Una restauración devuelve el historial tal como está ahora. Lo que se añada después de la eliminación se sustituye, y las conexiones de integración, lo compartido, los papeles de persona responsable y los enlaces para compartir no vuelven; hay que configurarlos de nuevo.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "Sueño, VFC, estrés, frecuencia cardiaca, pasos, peso y actividades.",
+    "garminDescription": "Sueño, VFC, estrés, frecuencia cardíaca, pasos, peso y actividades.",
     "garminSync": "Sincronizar ahora",
     "garminSyncResult": "{count, plural, one {# entrada sincronizada} other {# entradas sincronizadas}}",
     "garminSyncFailed": "Error de sincronización",
@@ -8101,8 +8101,8 @@
       "hrv": "VFC",
       "weight": "pesajes",
       "cycle": "ciclo menstrual",
-      "heartRate": "frecuencia cardiaca a lo largo del día",
-      "spo2": "lecturas de SpO2",
+      "heartRate": "frecuencia cardíaca a lo largo del día",
+      "spo2": "lecturas de SpO₂",
       "hrvReadings": "lecturas nocturnas de VFC"
     },
     "passkeyRenameFailed": "No se pudo cambiar el nombre de la clave de acceso.",
@@ -8239,7 +8239,7 @@
     }
   },
   "admin": {
-    "title": "Administration",
+    "title": "Administración",
     "settingsSaveError": "No se pudieron guardar los ajustes",
     "database": "Base de datos",
     "databaseConnected": "Conectada",
@@ -8964,7 +8964,7 @@
         "rotationState": "Estado",
         "lastRun": "Última ejecución: {scanned} revisadas, {rotated} rotadas, {errors} errores.",
         "rotateNow": "Rotar ahora",
-        "rotateConfirmTitle": "¿Volver a cifrar todo el registro?",
+        "rotateConfirmTitle": "¿Volver a cifrar todos los datos?",
         "rotateConfirmDescription": "Vuelve a cifrar cada columna cifrada con la clave activa. Nunca añade ni elimina una clave y se puede repetir con seguridad. En cuentas grandes puede tardar un rato.",
         "rotateConfirm": "Iniciar rotación",
         "rotateEnqueued": "Rotación iniciada.",
@@ -9857,8 +9857,8 @@
       "tlsPinChangedTitle": "Certificado de hoja TLS cambiado: {host}",
       "tlsPinChangedBody": "La hoja TLS servida por {host} ahora tiene el pin SPKI {servedPin}, que no está en el conjunto de pines conocidos. Los clientes con pin fijo (la app nativa) no podrán conectarse una vez que desaparezca el pin antiguo. Vuelve a extraer el nuevo pin de la hoja, añádelo a TLS_LEAF_SPKI_PINS y al conjunto de pines del cliente nativo, y publica una versión antes de que este certificado caduque el {validTo}. Consulta docs/ops/tls-cert-pin.md.",
       "accountErasureRefusedTitle": "No se pudo borrar la cuenta: {username}",
-      "accountErasureRefusedBody": "El plazo de eliminación de {username} ha terminado, pero la cuenta es la última persona responsable activa de un perfil gestionado, así que no se ha borrado. Sigue bloqueada. Añade otra persona responsable al perfil, elimina el perfil o deshaz la eliminación en Administration, Usuarios.",
-      "accountErasureFailedBody": "El plazo de eliminación de {username} ha terminado, pero no se pudo borrar la cuenta. Sigue bloqueada y se vuelve a intentar cada hora, después de las demás cuentas pendientes. El error aparece en la tarjeta de tareas fallidas de Administration."
+      "accountErasureRefusedBody": "El plazo de eliminación de {username} ha terminado, pero la cuenta es la última persona responsable activa de un perfil gestionado, así que no se ha borrado. Sigue bloqueada. Añade otra persona responsable al perfil, elimina el perfil o deshaz la eliminación en Administración, Usuarios.",
+      "accountErasureFailedBody": "El plazo de eliminación de {username} ha terminado, pero no se pudo borrar la cuenta. Sigue bloqueada y se vuelve a intentar cada hora, después de las demás cuentas pendientes. El error aparece en la tarjeta de tareas fallidas de Administración."
     },
     "user": {
       "telegramTestBody": "HealthLog: conexión correcta. Las notificaciones de Telegram están activas.",
@@ -9943,10 +9943,10 @@
       "newDeviceTitle": "Nuevo inicio de sesión en tu cuenta",
       "newDeviceBody": "Un nuevo inicio de sesión desde {device} ({location}). Si no fuiste tú, cambia tu contraseña de inmediato.",
       "unknownLocation": "ubicación desconocida",
-      "passkeyAddedTitle": "Llave de acceso añadida",
-      "passkeyAddedBody": "Se añadió una nueva llave de acceso a tu cuenta. Si no fuiste tú, elimínala en los ajustes de seguridad y cambia tu contraseña.",
-      "passkeyRemovedTitle": "Llave de acceso eliminada",
-      "passkeyRemovedBody": "Se eliminó una llave de acceso de tu cuenta. Si no fuiste tú, cambia tu contraseña y revisa tus dispositivos.",
+      "passkeyAddedTitle": "Clave de acceso añadida",
+      "passkeyAddedBody": "Se añadió una nueva clave de acceso a tu cuenta. Si no fuiste tú, elimínala en los ajustes de seguridad y cambia tu contraseña.",
+      "passkeyRemovedTitle": "Clave de acceso eliminada",
+      "passkeyRemovedBody": "Se eliminó una clave de acceso de tu cuenta. Si no fuiste tú, cambia tu contraseña y revisa tus dispositivos.",
       "tokenRevokedTitle": "Token de acceso revocado",
       "tokenRevokedBody": "Se revocó un token de acceso de tu cuenta. Si no fuiste tú, cambia tu contraseña y revisa tus tokens.",
       "refreshReuseTitle": "Se cerró la sesión de un dispositivo",
@@ -10042,7 +10042,7 @@
       "body": "Tu servidor llegó a este dispositivo a través del relé push."
     },
     "eventEmergencyCardWalletReady": "Tarjeta de emergencia lista para Wallet",
-    "eventEmergencyCardWalletReadyDesc": "Tu tarjeta en Apple Wallet, en cuanto se haya creado un pase."
+    "eventEmergencyCardWalletReadyDesc": "Cuando tu tarjeta de emergencia se puede añadir a Apple Wallet."
   },
   "i18n": {
     "maintainershipBanner": {
@@ -10287,14 +10287,14 @@
     },
     "loadError": {
       "title": "No se pudo cargar esta vista compartida",
-      "description": "Se produjo un error al abrir este registro de salud compartido. Puede que el enlace haya caducado o que haya habido un problema temporal. Inténtalo de nuevo o pide un enlace nuevo a la persona que lo compartió.",
+      "description": "Se produjo un error al abrir este registro de salud compartido. Puede que el enlace haya caducado o que haya habido un problema temporal. Inténtelo de nuevo o pida un enlace nuevo a la persona que lo compartió.",
       "retry": "Intentar de nuevo"
     },
     "documents": {
       "title": "Documentos",
       "untitled": "Documento sin título",
       "download": "Descargar",
-      "attachmentHint": "Este archivo se descarga en tu dispositivo (sin vista previa en la página).",
+      "attachmentHint": "Este archivo se descarga en su dispositivo (sin vista previa en la página).",
       "exifNote": "Los metadatos de la cámara (EXIF/GPS) se han eliminado de las imágenes JPEG, PNG y WebP compartidas."
     },
     "downloadPdf": "Descargar como PDF",
@@ -10315,7 +10315,7 @@
     "courseSince": "desde el {start}",
     "unavailable": {
       "title": "Enlace caducado o no válido",
-      "description": "Este enlace para compartir ha caducado, se ha revocado o está incompleto. Pide un enlace nuevo a la persona que lo compartió."
+      "description": "Este enlace para compartir ha caducado, se ha revocado o está incompleto. Pida un enlace nuevo a la persona que lo compartió."
     },
     "cookiesNeeded": {
       "title": "Este enlace necesita cookies",
@@ -12145,7 +12145,7 @@
     },
     "crisis": {
       "title": "No tienes que afrontar esto a solas",
-      "intro": "Indicaste pensamientos de estar mejor muerto o de hacerte daño. Hay apoyo disponible ahora mismo, y pedir ayuda es una señal de fortaleza.",
+      "intro": "Indicaste pensamientos de estar mejor muerto/a o de hacerte daño. Hay apoyo disponible ahora mismo, y pedir ayuda es una señal de fortaleza.",
       "ifDanger": "Si estás en peligro inmediato, llama ahora al {emergency}.",
       "resourcesTitle": "Personas que pueden ayudar"
     },
@@ -12154,13 +12154,13 @@
         "name": "TelefonSeelsorge (24/7, gratuito y confidencial)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (para jóvenes)"
+        "name": "Nummer gegen Kummer (para jóvenes, de lunes a sábado de 14:00 a 20:00)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (24/7, gratuito y confidencial)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (24/7, gratuito y confidencial)"
+        "name": "Die Dargebotene Hand (24/7, confidencial)"
       },
       "krisenchat": {
         "name": "krisenchat (chat 24/7, para jóvenes)"
@@ -12169,7 +12169,7 @@
         "name": "Find a Helpline (directorio mundial)"
       },
       "euEmotionalSupport": {
-        "name": "Línea de apoyo emocional"
+        "name": "Línea de apoyo emocional (varios países europeos)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12178,7 +12178,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brasil, 24/7, gratuito y confidencial)"
+        "name": "CVV, Centro de Valorização da Vida (Brasil, por teléfono 24/7, gratuito y confidencial)"
       },
       "samu": {
         "name": "SAMU, urgencias médicas (Brasil)"
@@ -13338,7 +13338,7 @@
         "title": "Después de comer",
         "windowLabel": "Intervalo después de comer",
         "hours": "{count, plural, one {# h} other {# h}}",
-        "heartRate": "Frecuencia cardiaca",
+        "heartRate": "Frecuencia cardíaca",
         "glucose": "Glucosa",
         "peak": "máx. {value}",
         "before": "30 min antes {value}",
@@ -13846,7 +13846,7 @@
       "errorFailed": "No se pudo enviar la invitación. Inténtalo de nuevo.",
       "errorScope": "Esas secciones no se pueden compartir así. Elige al menos una sección o comparte todo el historial.",
       "errorManageBrowserOnly": "El acceso de gestión solo se puede ofrecer desde un navegador.",
-      "errorStepUp": "Confirma tu segundo factor o tu llave de acceso y vuelve a intentarlo.",
+      "errorStepUp": "Confirma tu segundo factor o tu clave de acceso y vuelve a intentarlo.",
       "errorOffline": "Esto no llegó al servidor. Tu invitación sigue aquí: comprueba tu conexión e inténtalo de nuevo."
     },
     "given": {
@@ -13918,7 +13918,7 @@
       "create": "Crear perfil",
       "creating": "Creando…",
       "created": "{name} ya está listo. Puedes entrar en ese historial desde el menú de la cuenta.",
-      "errorStepUp": "Confirma tu segundo factor o tu llave de acceso y vuelve a intentarlo.",
+      "errorStepUp": "Confirma tu segundo factor o tu clave de acceso y vuelve a intentarlo.",
       "errorOffline": "Esto no llegó al servidor. No ha cambiado nada. Revisa tu conexión y vuelve a intentarlo.",
       "errorInvalid": "El servidor rechazó esos datos. Revisa el nombre, la fecha y la zona horaria.",
       "errorFailed": "No se pudo crear el perfil.",
@@ -13957,7 +13957,7 @@
       "guardianErrorNoAccount": "En esta instancia no hay ninguna cuenta con ese nombre o correo.",
       "guardianErrorRateLimit": "Demasiadas invitaciones en la última hora. Espera un poco y vuelve a intentarlo.",
       "guardianErrorFailed": "No se pudo enviar la invitación.",
-      "errorMfaRequired": "Esto necesita un segundo factor o una llave de acceso, y tu cuenta aún no tiene ninguno. Configura uno en Ajustes > Seguridad y vuelve a intentarlo.",
+      "errorMfaRequired": "Esto necesita un segundo factor o una clave de acceso, y tu cuenta aún no tiene ninguno. Configura uno en Ajustes > Seguridad y vuelve a intentarlo.",
       "rosterLoadError": "No se pudo cargar quién se ocupa de este historial.",
       "errorRateLimit": "Demasiados perfiles creados en la última hora. Espera un poco y vuelve a intentarlo.",
       "handover": {
@@ -16405,8 +16405,8 @@
         "yesHint": "Recordatorios, Actividades en directo y tarjetas de Wallet en el iPhone",
         "noHint": "Los recordatorios se quedan en el propio iPhone",
         "unavailable": "Este servidor envía sus notificaciones push sin el relé, así que aquí no hay nada que decidir.",
-        "decidedOn": "Este servidor usa el relé. Puedes cambiarlo en Administration, Push y canales.",
-        "decidedOff": "Este servidor no usa el relé. Puedes cambiarlo en Administration, Push y canales.",
+        "decidedOn": "Este servidor usa el relé. Puedes cambiarlo en Administración, Push y canales.",
+        "decidedOff": "Este servidor no usa el relé. Puedes cambiarlo en Administración, Push y canales.",
         "body": "Notificaciones para la app de la App Store.",
         "more": "Más",
         "detail": "Cifradas de extremo a extremo: el relé solo ve cuándo se envía una."
@@ -16565,7 +16565,7 @@
     }
   },
   "healthCard": {
-    "title": "Tarjeta de salud",
+    "title": "SMART Health Card",
     "selected": "{selected} de {total}",
     "create": "Crear tarjeta",
     "download": "Descargar",
@@ -16575,6 +16575,6 @@
     "nameMissing": "Primero añade tu nombre en el perfil.",
     "unavailable": "Este servidor no tiene una dirección https pública",
     "docsLink": "Importar en Apple Health",
-    "footLink": "Tarjeta de salud para Apple Health"
+    "footLink": "SMART Health Card para Apple Health"
   }
 }

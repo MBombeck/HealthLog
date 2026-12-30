@@ -199,6 +199,8 @@ const LEGIT_IDENTICAL = new Set<string>([
   "settings.whoopClientId",
   "settings.whoopClientSecret",
   "settings.sections.api.title",
+  // The standard's own name in every language (glossary: smartHealthCard).
+  "healthCard.title",
   // Crisis-resource names: services and US brand names (988 / Crisis Text
   // Line) that stay verbatim.
   "mentalHealth.crisisResource.crisisTextLine.name",
