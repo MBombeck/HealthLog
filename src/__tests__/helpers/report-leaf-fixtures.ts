@@ -492,6 +492,25 @@ export const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
     },
     marker: "Seasonal influenza",
   },
+  CUSTOM_METRICS: {
+    kind: "rendered",
+    data: {
+      customMetrics: [
+        {
+          name: "Grip strength",
+          unit: "kg",
+          decimals: 1,
+          count: 6,
+          latest: 41.5,
+          latestAt: "2026-01-25T07:00:00.000Z",
+          avg: 40.25,
+          min: 38,
+          max: 42,
+        },
+      ],
+    },
+    marker: "Grip strength",
+  },
   ECG_RECORDINGS: {
     kind: "rendered",
     data: {

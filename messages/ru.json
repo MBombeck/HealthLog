@@ -14687,7 +14687,8 @@
       "daysFew": "среднее за {count} дня",
       "daysOther": "среднее за {count} дней"
     },
-    "pregnancyWeek": "неделя беременности {week}"
+    "pregnancyWeek": "неделя беременности {week}",
+    "metricsFull": "До {max, plural, one {# показателя} few {# показателей} many {# показателей} other {# показателя}} одновременно. Уберите один, чтобы добавить другой."
   },
   "lifeEvents": {
     "title": "Событие жизни",

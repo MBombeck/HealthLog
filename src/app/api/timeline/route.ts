@@ -78,6 +78,7 @@ export const GET = apiHandler(async (request: Request) => {
       series: timeline.series.length,
       labSeries: timeline.labSeries.length,
       symptomSeries: timeline.symptomSeries.length,
+      customMetricSeries: timeline.customMetricSeries.length,
       notable: timeline.notable.length,
     },
   });

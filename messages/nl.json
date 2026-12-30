@@ -14687,7 +14687,8 @@
       "daysFew": "gemiddelde van {count} dagen",
       "daysOther": "gemiddelde van {count} dagen"
     },
-    "pregnancyWeek": "zwangerschapsweek {week}"
+    "pregnancyWeek": "zwangerschapsweek {week}",
+    "metricsFull": "Maximaal {max, plural, one {# meting} other {# metingen}} tegelijk. Verwijder er een om een andere toe te voegen."
   },
   "lifeEvents": {
     "title": "Levensgebeurtenis",

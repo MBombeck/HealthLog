@@ -300,6 +300,21 @@ function seed() {
       averageHeartRate: 64,
     },
   ];
+  rows.customMetric = [
+    {
+      id: "grip",
+      name: "Grip strength",
+      unit: "kg",
+      decimals: null,
+      entries: [
+        {
+          value: 41,
+          unit: "kg",
+          measuredAt: new Date("2026-02-04T07:00:00.000Z"),
+        },
+      ],
+    },
+  ];
   rows.symptomEvent = [
     {
       definitionId: "headache",
@@ -665,6 +680,7 @@ describe("zero read for unchosen leaves", () => {
     ["SEIZURES", "seizureEvent"],
     ["SYMPTOMS", "symptomEvent"],
     ["ECG_RECORDINGS", "ecgRecording"],
+    ["CUSTOM_METRICS", "customMetric"],
     ["MEDICATION_SIDE_EFFECTS", "medicationSideEffect"],
     ["ANAMNESIS", "userHealthProfile"],
     ["EMERGENCY", "userHealthProfile"],

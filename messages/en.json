@@ -14687,7 +14687,8 @@
       "daysFew": "mean of {count} days",
       "daysOther": "mean of {count} days"
     },
-    "pregnancyWeek": "pregnancy week {week}"
+    "pregnancyWeek": "pregnancy week {week}",
+    "metricsFull": "Up to {max, plural, one {# metric} other {# metrics}} at once. Remove one to add another."
   },
   "lifeEvents": {
     "title": "Life event",

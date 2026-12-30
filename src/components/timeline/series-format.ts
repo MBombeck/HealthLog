@@ -218,16 +218,21 @@ export function labelledMeanParts(
 }
 
 /**
- * The timeline with its symptom lines (#981) folded into the value lines.
- * A symptom line is a bucket mean like any value line, so the chart, the
- * selection bar, the tables and the chronicle draw and word it as one: on
- * its fixed scale (`layoutSeries`), with the days behind each mean
+ * The timeline with its symptom lines (#981) and the lines of the person's
+ * own metrics folded into the value lines. Each is a bucket mean like any
+ * value line, so the chart, the
+ * selection bar, the tables and the chronicle draw and word it as one, a symptom
+ * on its fixed scale (`layoutSeries`) with the days behind each mean
  * (`useSeriesCountText`). The server's points are kept as they are.
  */
-export function withSymptomLines<
-  T extends Pick<TimelineResponse, "series" | "symptomSeries">,
+export function withOwnLines<
+  T extends Pick<
+    TimelineResponse,
+    "series" | "symptomSeries" | "customMetricSeries"
+  >,
 >(timeline: T): T {
-  if (timeline.symptomSeries.length === 0) return timeline;
+  if (timeline.symptomSeries.length + timeline.customMetricSeries.length === 0)
+    return timeline;
   return {
     ...timeline,
     series: [
@@ -235,6 +240,11 @@ export function withSymptomLines<
       ...timeline.symptomSeries.map((s) => ({
         key: s.key,
         unit: null,
+        points: s.points,
+      })),
+      ...timeline.customMetricSeries.map((s) => ({
+        key: s.key,
+        unit: s.unit,
         points: s.points,
       })),
     ],

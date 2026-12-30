@@ -58,6 +58,7 @@ export type StructuredLeafId =
   | "IMMUNIZATIONS"
   | "IMAGING_EXAMS"
   | "ECG_RECORDINGS"
+  | "CUSTOM_METRICS"
   | "FAMILY_HISTORY"
   | "MOOD"
   | "CYCLE"
@@ -287,6 +288,7 @@ export const STRUCTURED_LEAF_GROUP: Record<StructuredLeafId, ReportGroupId> = {
   // finding, not a condition, so it does not sit under conditions & allergies.
   IMAGING_EXAMS: "imaging",
   ECG_RECORDINGS: "cardio",
+  CUSTOM_METRICS: "body",
   FAMILY_HISTORY: "sensitive",
   MOOD: "sensitive",
   CYCLE: "sensitive",
@@ -317,6 +319,7 @@ export const STRUCTURED_LEAF_LABEL_KEYS: Record<StructuredLeafId, string> = {
   IMMUNIZATIONS: "reportSelection.leafImmunizations",
   IMAGING_EXAMS: "reportSelection.leafImagingExams",
   ECG_RECORDINGS: "insights.ecg.crossLink.title",
+  CUSTOM_METRICS: "customMetrics.sectionTitle",
   FAMILY_HISTORY: "reportSelection.leafFamilyHistory",
   MOOD: "reportSelection.leafMood",
   CYCLE: "reportSelection.leafCycle",

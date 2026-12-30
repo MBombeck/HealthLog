@@ -73,6 +73,7 @@ const LEAF_SECTION: Partial<
 > = {
   LAB_RESULTS: "labs",
   IMAGING_EXAMS: "imaging",
+  CUSTOM_METRICS: "customMetrics",
   MEDICATION_LIST: "medications",
   MEDICATION_ADMINISTRATIONS: "medications",
   MEDICATION_COMPLIANCE: "medications",

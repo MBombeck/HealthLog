@@ -66,8 +66,8 @@ function resolves(key: string): boolean {
 describe("report selection catalogue", () => {
   it("carries every measurement type and every structured leaf", () => {
     expect(MEASUREMENT_LEAF_IDS).toHaveLength(128);
-    expect(STRUCTURED_LEAF_IDS).toHaveLength(26);
-    expect(ALL_LEAF_IDS).toHaveLength(154);
+    expect(STRUCTURED_LEAF_IDS).toHaveLength(27);
+    expect(ALL_LEAF_IDS).toHaveLength(155);
   });
 
   it("resolves a label for every leaf", () => {

@@ -14687,7 +14687,8 @@
       "daysFew": "média de {count} dias",
       "daysOther": "média de {count} dias"
     },
-    "pregnancyWeek": "semana de gravidez {week}"
+    "pregnancyWeek": "semana de gravidez {week}",
+    "metricsFull": "Até {max, plural, one {# métrica} other {# métricas}} ao mesmo tempo. Remova uma para adicionar outra."
   },
   "lifeEvents": {
     "title": "Evento de vida",

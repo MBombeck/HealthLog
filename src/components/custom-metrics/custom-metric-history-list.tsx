@@ -38,7 +38,7 @@ import {
 } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
-import { formatMetricValue } from "./format-value";
+import { formatMetricValue } from "@/lib/custom-metrics/format-value";
 import type { CustomMetricEntryDto } from "./types";
 import { undoAction } from "@/lib/undo-toast";
 import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";

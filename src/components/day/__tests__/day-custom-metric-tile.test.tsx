@@ -1,0 +1,52 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import type { DayResponse } from "@/lib/day/contract";
+import { I18nProvider } from "@/lib/i18n/context";
+
+import messages from "../../../../messages/de.json";
+import { DayValues } from "../day-sections";
+
+const { opens } = vi.hoisted(() => ({ opens: { value: true } }));
+vi.mock("@/hooks/use-open-href", () => ({
+  useOpenHref: () => (href: string | null | undefined) =>
+    opens.value ? (href ?? null) : null,
+}));
+
+const GRIP = {
+  metricId: "cm1",
+  name: "Griffkraft",
+  unit: "kg",
+  decimals: 1,
+  value: 41.5,
+  count: 2,
+};
+
+function render(metrics: NonNullable<DayResponse["customMetrics"]>) {
+  return renderToStaticMarkup(
+    <I18nProvider initialLocale="de" initialMessages={messages}>
+      <DayValues day={{ values: [], customMetrics: metrics }} focusTypes={[]} />
+    </I18nProvider>,
+  );
+}
+
+describe("an own metric among the day's values", () => {
+  it("shows on a day without any other reading, in its own unit", () => {
+    const html = render([GRIP]);
+    expect(html).toContain("Griffkraft");
+    expect(html).toContain("41,5");
+    expect(html).toContain("Schnitt aus 2 Messungen");
+    expect(html).toContain('href="/custom-metrics/cm1"');
+    expect(render([{ ...GRIP, count: 1 }])).not.toContain("Messung");
+  });
+
+  it("is plain text where the metric's page is not open to the reader", () => {
+    opens.value = false;
+    expect(render([GRIP])).not.toContain("href=");
+    opens.value = true;
+  });
+
+  it("leaves the group out when there is nothing", () => {
+    expect(render([])).toBe("");
+  });
+});

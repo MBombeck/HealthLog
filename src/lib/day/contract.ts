@@ -471,6 +471,10 @@ export type TimelineSymptomSeries = TimelineResponse["symptomSeries"][number];
 export type TimelineSymptomPoint = TimelineSymptomSeries["points"][number];
 export type TimelineSymptomOption =
   TimelineResponse["availableSymptoms"][number];
+export type TimelineCustomMetricSeries =
+  TimelineResponse["customMetricSeries"][number];
+export type TimelineCustomMetricOption =
+  TimelineResponse["availableCustomMetrics"][number];
 
 /**
  * A lab marker's line is named in `values` as `lab:<biomarkerId>` (#1299),
@@ -523,9 +527,40 @@ export function timelineSymptomKey(definitionId: string): string {
 }
 
 /**
- * `keys` with every lab marker past the first `TIMELINE_LAB_SERIES_MAX` and
- * every symptom past the first `TIMELINE_SYMPTOM_SERIES_MAX` left out,
- * everything else in its place. The server applies it to what it is asked
+ * One of the person's own metrics is named in `values` as
+ * `metric:<metricId>`, on the same terms as a symptom.
+ */
+export const TIMELINE_METRIC_KEY_PREFIX = "metric:";
+
+/** The most of the person's own metrics one request draws. */
+export const TIMELINE_METRIC_SERIES_MAX = 24;
+
+/** The metric id a `values` entry names, or null when it names none. */
+export function timelineMetricId(key: string): string | null {
+  if (!key.startsWith(TIMELINE_METRIC_KEY_PREFIX)) return null;
+  const id = key.slice(TIMELINE_METRIC_KEY_PREFIX.length);
+  return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : null;
+}
+
+/** The `values` entry for one of the person's own metrics. */
+export function timelineMetricKey(metricId: string): string {
+  return `${TIMELINE_METRIC_KEY_PREFIX}${metricId}`;
+}
+
+/** Whether a `values` entry names a row of the record rather than a type. */
+export function isTimelineRecordKey(key: string): boolean {
+  return (
+    timelineLabMarkerId(key) !== null ||
+    timelineSymptomDefinitionId(key) !== null ||
+    timelineMetricId(key) !== null
+  );
+}
+
+/**
+ * `keys` with every lab marker past the first `TIMELINE_LAB_SERIES_MAX`,
+ * every symptom past the first `TIMELINE_SYMPTOM_SERIES_MAX` and every own
+ * metric past the first `TIMELINE_METRIC_SERIES_MAX` left out, everything
+ * else in its place. The server applies it to what it is asked
  * for and the page to what it asks, so a stored list longer than a cap
  * (another device, an older build) loads its first lines instead of failing
  * the page.
@@ -533,12 +568,16 @@ export function timelineSymptomKey(definitionId: string): string {
 export function capTimelineSeriesKeys(keys: readonly string[]): string[] {
   let labs = 0;
   let symptoms = 0;
+  let metrics = 0;
   return keys.filter((key) => {
     if (timelineLabMarkerId(key) !== null) {
       return ++labs <= TIMELINE_LAB_SERIES_MAX;
     }
     if (timelineSymptomDefinitionId(key) !== null) {
       return ++symptoms <= TIMELINE_SYMPTOM_SERIES_MAX;
+    }
+    if (timelineMetricId(key) !== null) {
+      return ++metrics <= TIMELINE_METRIC_SERIES_MAX;
     }
     return true;
   });

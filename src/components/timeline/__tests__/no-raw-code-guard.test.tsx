@@ -362,6 +362,8 @@ function everyKind(): TimelineResponse {
     availableLabs: [],
     symptomSeries: [],
     availableSymptoms: [],
+    customMetricSeries: [],
+    availableCustomMetrics: [],
     notable: [],
   };
   // The fixture itself must reach every kind, or the guard proves less.

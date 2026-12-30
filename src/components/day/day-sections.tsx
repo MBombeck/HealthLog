@@ -72,6 +72,7 @@ import {
   WORKOUT_SPORT_KEY,
 } from "./label-keys";
 import { cycleRunningLine } from "./day-cycle-line";
+import { DayCustomMetricTile } from "./day-custom-metric-tile";
 import { DayGkiTile } from "./day-gki-tile";
 import { useDayValueFormat } from "./use-day-value-format";
 import {
@@ -577,14 +578,15 @@ export function DayValues({
   day,
   focusTypes,
 }: {
-  /** The day's values and its server-derived glucose-ketone index (#1367). */
-  day: Pick<DayResponse, "values" | "glucoseKetoneIndex">;
+  /** The day's values, its glucose-ketone index (#1367) and own metrics. */
+  day: Pick<DayResponse, "values" | "glucoseKetoneIndex" | "customMetrics">;
   focusTypes: readonly string[];
 }) {
   const { values } = day;
   const { t, tCount } = useTranslations();
   const [expanded, setExpanded] = useState(false);
-  if (values.length === 0) return null;
+  const metrics = day.customMetrics ?? [];
+  if (values.length + metrics.length === 0) return null;
   const { curated, rest } = curateDayValues(values, focusTypes);
   const focusKeys = new Set(focusTypes.map(tileKeyOf));
   const tiles = expanded ? [...curated, ...rest] : curated;
@@ -606,6 +608,9 @@ export function DayValues({
           />
         ))}
         <DayGkiTile points={day.glucoseKetoneIndex ?? []} />
+        {metrics.map((metric) => (
+          <DayCustomMetricTile key={metric.metricId} metric={metric} />
+        ))}
       </ul>
       {rest.length > 0 ? (
         <button

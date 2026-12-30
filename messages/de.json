@@ -14687,7 +14687,8 @@
       "daysFew": "Schnitt aus {count} Tagen",
       "daysOther": "Schnitt aus {count} Tagen"
     },
-    "pregnancyWeek": "Schwangerschaftswoche {week}"
+    "pregnancyWeek": "Schwangerschaftswoche {week}",
+    "metricsFull": "Bis zu {max, plural, one {# Metrik} other {# Metriken}} gleichzeitig. Entferne eine, um eine andere hinzuzufügen."
   },
   "lifeEvents": {
     "title": "Lebensereignis",

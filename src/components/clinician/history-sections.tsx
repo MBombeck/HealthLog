@@ -31,6 +31,7 @@ import {
   type LeafScope,
   type Translate,
 } from "./report-sections";
+import { formatMetricValue } from "@/lib/custom-metrics/format-value";
 import { imagingRegionLabel } from "@/lib/imaging/labels";
 import { ecgResultLabel } from "@/lib/insights/ecg-classification";
 import { withLabUnit } from "@/lib/labs/dimensionless";
@@ -636,15 +637,62 @@ function EcgSection({
   );
 }
 
-/** The imaging exams and the ECG recordings, in the PDF's order. */
+/** The person's own metrics over the period, by name. */
+function CustomMetricsSection({
+  t,
+  report,
+  scope,
+  fmtDate,
+  fmtDigits,
+}: {
+  t: Translate;
+  report: DoctorReportData;
+  scope: LeafScope;
+  fmtDate: (iso: string) => string;
+  fmtDigits: (n: number, digits?: number) => string;
+}) {
+  const metrics = report.customMetrics ?? [];
+  return (
+    <LeafSection
+      t={t}
+      scope={scope}
+      leaves={["CUSTOM_METRICS"]}
+      title={t("customMetrics.sectionTitle")}
+      empty={metrics.length === 0}
+    >
+      {metrics.map((metric) => {
+        const { name, unit, decimals } = metric;
+        const value = (n: number) => formatMetricValue(n, decimals, fmtDigits);
+        return (
+          <StatRow
+            key={name}
+            label={`${name} (${unit})`}
+            value={compose([
+              `${t("doctorReport.colCurrent")} ${value(metric.latest)}`,
+              `${t("doctorReport.colAvgPeriod")} ${value(metric.avg)}`,
+              `${t("doctorReport.colMin")} ${value(metric.min)}`,
+              `${t("doctorReport.colMax")} ${value(metric.max)}`,
+              `${t("doctorReport.colN")} ${metric.count}`,
+              `${t("doctorReport.symptomsColLast")} ${fmtDate(metric.latestAt)}`,
+            ])}
+          />
+        );
+      })}
+    </LeafSection>
+  );
+}
+
+/** Imaging exams, ECG recordings and own metrics, in the PDF's order. */
 export function ExamSections(
   props: Parameters<typeof ImagingSection>[0] &
-    Parameters<typeof EcgSection>[0],
+    Parameters<typeof EcgSection>[0] &
+    Parameters<typeof CustomMetricsSection>[0],
 ) {
   return (
     <>
       <ImagingSection {...props} />
       <EcgSection {...props} />
+      <CustomMetricsSection {...props} />
     </>
   );
 }

@@ -152,6 +152,8 @@ function twoMedications(): TimelineResponse {
     availableLabs: [],
     symptomSeries: [],
     availableSymptoms: [],
+    customMetricSeries: [],
+    availableCustomMetrics: [],
     notable: [],
   };
 }

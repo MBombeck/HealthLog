@@ -16,6 +16,7 @@ import {
 import { withLabUnit } from "@/lib/labs/dimensionless";
 import { labReadingDay } from "@/lib/labs/reading-day";
 import { drawIllnessTable, drawSymptomsTable } from "./conditions-section";
+import { drawCustomMetricsTable } from "./custom-metrics-section";
 import { drawEcgTable } from "./ecg-section";
 import { drawImagingTable } from "./imaging-section";
 import { drawSurgicalHistoryTable } from "./surgical-history-section";
@@ -204,6 +205,7 @@ export function buildClinicalRecordsNotesSection(
 
   y = drawImagingTable(context, y); // its own group, right after the labs
   y = drawEcgTable(context, y);
+  y = drawCustomMetricsTable(context, y);
 
   y = drawIllnessTable(context, y);
   y = drawSymptomsTable(context, y);

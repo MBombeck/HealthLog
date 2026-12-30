@@ -289,6 +289,8 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
+              fmtDate={fmt.date}
+              fmtDigits={fmt.number}
               fmtDateTime={fmtDateTime}
               fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />

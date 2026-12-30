@@ -9,6 +9,7 @@ import type {
   FhirResource,
 } from "@/lib/fhir/types";
 
+import { customMetricObservationsFromReportData } from "./custom-metrics";
 import { ecgObservationsFromReportData } from "./ecg";
 import {
   sideEffectCompositionSection,
@@ -51,8 +52,9 @@ export function selfRecordedFhir(data: DoctorReportData): {
   const sideEffects = sideEffectObservationsFromReportData(data);
   const symptoms = symptomObservationsFromReportData(data);
   const ecg = ecgObservationsFromReportData(data);
+  const customMetrics = customMetricObservationsFromReportData(data);
   return {
-    resources: [...sideEffects, ...symptoms, ...ecg],
+    resources: [...sideEffects, ...symptoms, ...ecg, ...customMetrics],
     sections: [
       ...sideEffectCompositionSection(data, refsOf(sideEffects)),
       ...section(
@@ -64,6 +66,11 @@ export function selfRecordedFhir(data: DoctorReportData): {
         "ECG recordings",
         "ECG recordings from the person's own device, each with the result the device reported.",
         ecg,
+      ),
+      ...section(
+        "Own metrics",
+        "Metrics the person defined themselves, with their own name and unit, over the reporting period.",
+        customMetrics,
       ),
     ],
   };

@@ -14687,7 +14687,8 @@
       "daysFew": "{count}天的均值",
       "daysOther": "{count}天的均值"
     },
-    "pregnancyWeek": "妊娠第 {week}周"
+    "pregnancyWeek": "妊娠第 {week}周",
+    "metricsFull": "一次最多 {max, plural, other {#个指标}}。移除一个才能添加另一个。"
   },
   "lifeEvents": {
     "title": "生活事件",

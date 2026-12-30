@@ -1,11 +1,16 @@
 /**
  * The report blocks a person records themselves: the symptoms, the seizure
- * diary and the ECGs their device made. One loader, so the aggregator asks once, and each
- * block is read only when its own leaf (and that leaf's module) admits it.
+ * diary, the ECGs their device made and their own metrics. One loader, so the
+ * aggregator asks once, and each block is read only when its own leaf (and
+ * that leaf's module) admits it.
  */
 import { loadSeizureReport } from "@/lib/seizures/report";
 import type { SeizureReportSection } from "@/lib/seizures/report-types";
 
+import {
+  loadReportCustomMetrics,
+  type CustomMetricReportRow,
+} from "./custom-metrics";
 import { loadReportEcg, type EcgReport } from "./ecg";
 import type { ReportGate } from "./selection-gate";
 import { loadReportSymptoms, type SymptomReportRow } from "./symptoms";
@@ -29,6 +34,11 @@ export interface SelfRecordedReport {
    * `ECG_RECORDINGS` leaf refuses them or the window holds none.
    */
   ecg?: EcgReport | null;
+  /**
+   * The person's own metrics with an entry inside the window, by name.
+   * Null/absent when the `CUSTOM_METRICS` leaf refuses them or there is none.
+   */
+  customMetrics?: CustomMetricReportRow[] | null;
 }
 
 export async function loadSelfRecorded(
@@ -38,7 +48,7 @@ export async function loadSelfRecorded(
   tz: string,
   gate: ReportGate,
 ): Promise<SelfRecordedReport> {
-  const [symptoms, seizureDiary, ecg] = await Promise.all([
+  const [symptoms, seizureDiary, ecg, customMetrics] = await Promise.all([
     gate.admits("SYMPTOMS") ? loadReportSymptoms(userId, start, end, tz) : null,
     gate.admits("SEIZURES")
       ? loadSeizureReport(userId, start, end, tz, {
@@ -50,6 +60,9 @@ export async function loadSelfRecorded(
         })
       : null,
     gate.admits("ECG_RECORDINGS") ? loadReportEcg(userId, start, end) : null,
+    gate.admits("CUSTOM_METRICS")
+      ? loadReportCustomMetrics(userId, start, end)
+      : null,
   ]);
-  return { symptoms, seizureDiary, ecg };
+  return { symptoms, seizureDiary, ecg, customMetrics };
 }

@@ -33,6 +33,9 @@ import {
   TIMELINE_LAB_SERIES_MAX,
   TIMELINE_SYMPTOM_SERIES_MAX,
   timelineLabMarkerId,
+  TIMELINE_METRIC_SERIES_MAX,
+  isTimelineRecordKey,
+  timelineMetricId,
   timelineSymptomDefinitionId,
   type TimelineLaneKey,
   type TimelineResponse,
@@ -57,6 +60,7 @@ export interface SymptomOption {
 export function ValueSeriesMenu({
   options,
   symptoms = [],
+  metrics = [],
   labGroups = [],
   selected,
   label,
@@ -67,6 +71,8 @@ export function ValueSeriesMenu({
   options: readonly string[];
   /** The record's logged symptoms, in the record's own order. */
   symptoms?: readonly SymptomOption[];
+  /** The person's own metrics, by name. */
+  metrics?: readonly string[];
   /** The record's lab markers, grouped as the labs list groups them. */
   labGroups?: readonly LabOptionGroup[];
   selected: readonly string[];
@@ -84,6 +90,9 @@ export function ValueSeriesMenu({
   const symptomsFull =
     selected.filter((key) => timelineSymptomDefinitionId(key) !== null)
       .length >= TIMELINE_SYMPTOM_SERIES_MAX;
+  const metricsFull =
+    selected.filter((key) => timelineMetricId(key) !== null).length >=
+    TIMELINE_METRIC_SERIES_MAX;
   const option = (key: string, hint?: string) => {
     const checked = selected.includes(key);
     return (
@@ -93,7 +102,8 @@ export function ValueSeriesMenu({
         disabled={
           !checked &&
           ((labsFull && timelineLabMarkerId(key) !== null) ||
-            (symptomsFull && timelineSymptomDefinitionId(key) !== null))
+            (symptomsFull && timelineSymptomDefinitionId(key) !== null) ||
+            (metricsFull && timelineMetricId(key) !== null))
         }
         data-slot="timeline-values-option"
         data-key={key}
@@ -146,6 +156,24 @@ export function ValueSeriesMenu({
       >
         <DropdownMenuLabel>{t("timeline.values.menuTitle")}</DropdownMenuLabel>
         {options.map((key) => option(key))}
+        {metrics.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>
+              {t("customMetrics.sectionTitle")}
+            </DropdownMenuLabel>
+            {metricsFull && (
+              <p className="text-muted-foreground px-2 pb-1 text-xs">
+                {t("timeline.metricsFull", {
+                  max: TIMELINE_METRIC_SERIES_MAX,
+                })}
+              </p>
+            )}
+            <DropdownMenuGroup data-slot="timeline-values-metric-group">
+              {metrics.map((key) => option(key))}
+            </DropdownMenuGroup>
+          </>
+        )}
         {symptoms.length > 0 && (
           <>
             <DropdownMenuSeparator />
@@ -316,10 +344,24 @@ export function symptomNames(
   return out;
 }
 
+/** Each own metric's name by its key, from what the server sent. */
+export function metricNames(
+  timeline:
+    | Pick<TimelineResponse, "availableCustomMetrics" | "customMetricSeries">
+    | undefined,
+): Map<string, string> {
+  return new Map(
+    [
+      ...(timeline?.availableCustomMetrics ?? []),
+      ...(timeline?.customMetricSeries ?? []),
+    ].map((m) => [m.key, m.name]),
+  );
+}
+
 /**
  * The values menu as the page holds it: every series the record has, the
  * chosen ones kept even when they have nothing yet, in `rank`'s order and
- * then the record's; then the record's logged symptoms in its own order;
+ * then the record's; then its own metrics and its logged symptoms;
  * then the record's lab markers by group. It counts and
  * toggles the lines it can name, so a stored marker the record no longer
  * has drops out with the next change.
@@ -351,11 +393,7 @@ export function TimelineValuesMenu({
   const options = [
     ...new Set([
       ...(timeline?.availableSeries ?? []).filter(allowed),
-      ...values.filter(
-        (key) =>
-          timelineLabMarkerId(key) === null &&
-          timelineSymptomDefinitionId(key) === null,
-      ),
+      ...values.filter((key) => !isTimelineRecordKey(key)),
     ]),
   ].sort((a, b) => rank.indexOf(a) - rank.indexOf(b));
   const markers = new Map(
@@ -372,12 +410,14 @@ export function TimelineValuesMenu({
     ].map((s) => [s.key, { key: s.key, hidden: !s.isActive }]),
   );
   const symptoms = symptomsOn ? [...symptomMap.values()] : [];
+  const metrics = metricNames(timeline);
   const labGroups = labsOn
     ? labOptionGroups([...markers.values()], resolveIntlLocale(locale))
     : [];
   return (
     <ValueSeriesMenu
       options={options}
+      metrics={[...metrics.keys()]}
       symptoms={symptoms}
       labGroups={labGroups}
       selected={values.filter((key) =>
@@ -385,7 +425,7 @@ export function TimelineValuesMenu({
           ? markers.has(key)
           : timelineSymptomDefinitionId(key) !== null
             ? symptomMap.has(key)
-            : true,
+            : timelineMetricId(key) === null || metrics.has(key),
       )}
       label={label}
       color={color}

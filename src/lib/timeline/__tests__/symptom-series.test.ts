@@ -15,6 +15,7 @@ vi.mock("@/lib/db", () => ({ prisma: {} }));
 import {
   capTimelineSeriesKeys,
   TIMELINE_LAB_SERIES_MAX,
+  TIMELINE_METRIC_SERIES_MAX,
   TIMELINE_SYMPTOM_SERIES_MAX,
   timelineSymptomDefinitionId,
   timelineSymptomKey,
@@ -190,6 +191,19 @@ describe("symptom keys in `values`", () => {
       parseSeriesKeys("WEIGHT,symptom:sd1,lab:bm1,symptom:sd1,MOOD"),
     ).toEqual(["WEIGHT", "symptom:sd1", "lab:bm1", "MOOD"]);
     expect(parseSeriesKeys("symptom:../etc")).toBeNull();
+  });
+
+  it("takes an own metric on the same terms", () => {
+    expect(parseSeriesKeys("metric:cm1,WEIGHT")).toEqual([
+      "metric:cm1",
+      "WEIGHT",
+    ]);
+    expect(parseSeriesKeys("metric:../etc")).toBeNull();
+    const many = Array.from({ length: 30 }, (_, i) => `metric:m${i}`);
+    expect(capTimelineSeriesKeys([...many, "MOOD"])).toEqual([
+      ...many.slice(0, TIMELINE_METRIC_SERIES_MAX),
+      "MOOD",
+    ]);
   });
 
   it("caps symptoms and lab markers each on their own", () => {

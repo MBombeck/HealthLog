@@ -34463,21 +34463,24 @@ paths:
           name: values
           schema:
             description: "Comma-separated value series to include, as `MeasurementType` names, `MOOD`, a lab marker as
-              `lab:<biomarkerId>` (see `availableLabs`), or a person-defined symptom as `symptom:<definitionId>` (see
-              `availableSymptoms`). A name given twice counts once, so the list is bounded by the names that exist; an
-              unknown measurement name or a malformed marker or symptom key answers 422. At most 24 lab markers and 24
-              symptoms are drawn (ids, unlike names, are not a closed set): the first 24 of each are kept and any
-              further ones left out without an error. A lab marker or symptom that is not in the record (deleted, or
-              another record's) is likewise left out of `labSeries` / `symptomSeries`, so a stored choice never breaks
-              the page."
+              `lab:<biomarkerId>` (see `availableLabs`), a person-defined symptom as `symptom:<definitionId>` (see
+              `availableSymptoms`), or one of the person's own metrics as `metric:<metricId>` (see
+              `availableCustomMetrics`). A name given twice counts once, so the list is bounded by the names that exist;
+              an unknown measurement name or a malformed marker, symptom or metric key answers 422. At most 24 lab
+              markers, 24 symptoms and 24 own metrics are drawn (ids, unlike names, are not a closed set): the first 24
+              of each are kept and any further ones left out without an error. One that is not in the record (deleted,
+              or another record's) is likewise left out of `labSeries` / `symptomSeries` / `customMetricSeries`, so a
+              stored choice never breaks the page."
             type: string
           description: "Comma-separated value series to include, as `MeasurementType` names, `MOOD`, a lab marker as
-            `lab:<biomarkerId>` (see `availableLabs`), or a person-defined symptom as `symptom:<definitionId>` (see
-            `availableSymptoms`). A name given twice counts once, so the list is bounded by the names that exist; an
-            unknown measurement name or a malformed marker or symptom key answers 422. At most 24 lab markers and 24
-            symptoms are drawn (ids, unlike names, are not a closed set): the first 24 of each are kept and any further
-            ones left out without an error. A lab marker or symptom that is not in the record (deleted, or another
-            record's) is likewise left out of `labSeries` / `symptomSeries`, so a stored choice never breaks the page."
+            `lab:<biomarkerId>` (see `availableLabs`), a person-defined symptom as `symptom:<definitionId>` (see
+            `availableSymptoms`), or one of the person's own metrics as `metric:<metricId>` (see
+            `availableCustomMetrics`). A name given twice counts once, so the list is bounded by the names that exist;
+            an unknown measurement name or a malformed marker, symptom or metric key answers 422. At most 24 lab
+            markers, 24 symptoms and 24 own metrics are drawn (ids, unlike names, are not a closed set): the first 24 of
+            each are kept and any further ones left out without an error. One that is not in the record (deleted, or
+            another record's) is likewise left out of `labSeries` / `symptomSeries` / `customMetricSeries`, so a stored
+            choice never breaks the page."
         - in: header
           name: x-healthlog-hero-item-kinds
           schema:
@@ -37565,7 +37568,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 154
+              maxItems: 155
               type: array
               items:
                 type: string
@@ -37636,7 +37639,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 154
+              maxItems: 155
               type: array
               items:
                 type: string
@@ -41887,7 +41890,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 154
+          maxItems: 155
           type: array
           items:
             type: string
@@ -92574,9 +92577,9 @@ components:
           description: An enabled preventive-care reminder, or a planned visit within the next 14 days.
         records:
           description: Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications,
-            allergies, illness episodes, logged symptoms, seizures, visits, open questions for a planned visit,
-            completed procedures, vaccinations, family history, cycle days, mood entries of any age). The report picker
-            offers a section only with one.
+            allergies, illness episodes, logged symptoms, entries of own metrics, seizures, visits, open questions for a
+            planned visit, completed procedures, vaccinations, family history, cycle days, mood entries of any age). The
+            report picker offers a section only with one.
           type: object
           properties:
             labs:
@@ -92590,6 +92593,8 @@ components:
             illness:
               type: boolean
             symptoms:
+              type: boolean
+            customMetrics:
               type: boolean
             seizures:
               type: boolean
@@ -92614,6 +92619,7 @@ components:
             - allergies
             - illness
             - symptoms
+            - customMetrics
             - seizures
             - visits
             - visitQuestions
@@ -125135,6 +125141,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DayGlucoseKetoneIndex"
+        customMetrics:
+          description: The person's own metrics with an entry on the day, by name. Entries in a unit the metric no longer has are
+            left out. Absent when the day has none, and when readings are not shared with the caller.
+          type: array
+          items:
+            $ref: "#/components/schemas/DayCustomMetric"
         events:
           type: array
           items:
@@ -125391,6 +125403,40 @@ components:
         - glucoseAt
         - ketonesMmol
         - glucoseMmol
+      additionalProperties: false
+    DayCustomMetric:
+      type: object
+      properties:
+        metricId:
+          type: string
+        name:
+          type: string
+          description: The person's own name for the metric.
+        unit:
+          type: string
+          description: The person's own unit, as free text.
+        decimals:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Decimal places the person fixed; null shows up to three.
+        value:
+          type: number
+          description: The mean of the day's entries.
+        count:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+          description: The entries behind it.
+      required:
+        - metricId
+        - name
+        - unit
+        - decimals
+        - value
+        - count
       additionalProperties: false
     DayEvent:
       type: object
@@ -125957,6 +126003,16 @@ components:
           description: Every person-defined symptom this record has logged at least once, hidden ones included (their history is
             kept), in the record's own order, when the caller may see illness data. Each may be named in `values` by its
             `key`.
+        customMetricSeries:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineCustomMetricSeries"
+          description: The own metrics named in `values`, in the order named, each averaged per `bucket`.
+        availableCustomMetrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineCustomMetricOption"
+          description: Every own metric with an entry, by name, when the caller may see readings.
         notable:
           type: array
           items:
@@ -125989,6 +126045,8 @@ components:
         - availableLabs
         - symptomSeries
         - availableSymptoms
+        - customMetricSeries
+        - availableCustomMetrics
         - notable
       additionalProperties: false
     TimelineItem:
@@ -126271,6 +126329,84 @@ components:
         - label
         - icon
         - isActive
+      additionalProperties: false
+    TimelineCustomMetricSeries:
+      type: object
+      properties:
+        key:
+          type: string
+          description: "`metric:<metricId>`, to name in `values`."
+        metricId:
+          type: string
+        name:
+          type: string
+          description: The person's own name for the metric.
+        unit:
+          type: string
+          description: The person's own unit, as free text.
+        decimals:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Decimal places the person fixed; null shows up to three.
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              t:
+                type: string
+                description: The bucket's first day.
+              mean:
+                type: number
+              count:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+                description: Entries behind the mean.
+            required:
+              - t
+              - mean
+              - count
+            additionalProperties: false
+          description: Buckets of the response's `bucket` with at least one entry, oldest first. A bucket without one is absent.
+      required:
+        - key
+        - metricId
+        - name
+        - unit
+        - decimals
+        - points
+      additionalProperties: false
+    TimelineCustomMetricOption:
+      type: object
+      properties:
+        key:
+          type: string
+          description: "`metric:<metricId>`, to name in `values`."
+        metricId:
+          type: string
+        name:
+          type: string
+          description: The person's own name for the metric.
+        unit:
+          type: string
+          description: The person's own unit, as free text.
+        decimals:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Decimal places the person fixed; null shows up to three.
+      required:
+        - key
+        - metricId
+        - name
+        - unit
+        - decimals
       additionalProperties: false
     TimelineReadinessEnvelope:
       type: object

@@ -14687,7 +14687,8 @@
       "daysFew": "średnia z {count} dni",
       "daysOther": "średnia z {count} dni"
     },
-    "pregnancyWeek": "tydzień ciąży {week}"
+    "pregnancyWeek": "tydzień ciąży {week}",
+    "metricsFull": "Naraz można pokazać do {max, plural, one {# metryki} few {# metryk} many {# metryk} other {# metryki}}. Usuń jedną, aby dodać inną."
   },
   "lifeEvents": {
     "title": "Wydarzenie życiowe",
