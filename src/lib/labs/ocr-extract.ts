@@ -148,7 +148,9 @@ export async function annotateRow(
   // v1.43 — the marker this name resolves to (name, alias, catalog),
   // exactly as the commit resolves it, or up to three to choose from.
   const index = markerIndex ?? (await loadMarkerIndex(prisma, userId));
-  const { match, suggestions } = matchForReview(index, analyte, row.unit);
+  const { match, suggestions } = matchForReview(index, analyte, row.unit, {
+    resultKind: row.valueText !== null ? "qualitative" : "numeric",
+  });
   const existingBiomarker = match?.marker ?? null;
   // The analyte the marker is, so the review can say whether a row in another
   // unit converts. Derived from the name and unit exactly as the commit derives

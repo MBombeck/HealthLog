@@ -69,6 +69,8 @@ const NOT_FOLLOWED: Readonly<Record<string, string>> = {
 const NEVER_SENT: Readonly<Record<string, string>> = {
   "400 POST /api/import/labs-csv":
     "The multipart reader is Daylio's; this body is `text/csv`.",
+  "409 POST /api/import/labs-csv":
+    "A taken marker name is caught per row and reported as `name_taken`.",
   "400 POST /api/import/medications-csv":
     "The multipart reader is Daylio's; this body is `text/csv`.",
   "400 POST /api/import/openscale-csv":

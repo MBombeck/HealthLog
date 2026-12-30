@@ -282,6 +282,7 @@ export const RECORD_IMPORT_ROW_REASONS = [
   "future_date",
   "text_too_long",
   "unit_mismatch",
+  "name_taken",
   "invalid_reference_range",
   "invalid_times",
   "missing_times",

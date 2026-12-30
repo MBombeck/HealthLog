@@ -115,6 +115,7 @@
 
 ### Fixed
 
+- A text result such as "Negative" on a lab report no longer lands in a marker that holds numbers with a unit. It gets a marker of its own, and when the name is already taken the row stays on screen so you can rename it. The other rows of the report are saved either way. (#2307)
 - The Coach answers with OpenAI's newer reasoning models, on your own OpenAI key and on Azure OpenAI. These models refuse tools on the interface HealthLog used, so the Coach failed while everything else worked. Requests with tools now go to OpenAI's Responses API, and the model keeps its reasoning between the steps of an answer. Nothing is stored at OpenAI for this. The connection test under Settings, AI now also asks the model to take a tool, and says so when it refuses. (#2321)
 - Skipping an overdue dose on a plan counted from the last dose, such as every 7 days after the last injection, now answers that dose. The next one is the first date of the same rhythm that is today or later, and only a dose you take moves the weekday. A skip recorded several days late from the phone used to stand on no dose at all, so the old date stayed due; skips stored that way count now as well.
 - An amount you wrote down with a dose goes when the dose does. Recorded as two tablets, changed to skipped and then taken as usual, a dose still said two tablets. The supply was right all along.
@@ -272,6 +273,7 @@
 - Lab readings in IU/L link to markers tracked in U/L, and the reverse, with the value and reference range kept at 1:1.
 - An eGFR reading printed in mL/min/1.73 matches a marker in mL/min/1.73m², including plain m2 and UCUM spellings of the surface area.
 - Lab scans recognise more US names for free T4, calculated LDL cholesterol, red and white blood cell counts and platelet counts, so those readings join existing markers instead of being offered as new ones.
+- A text lab result with no unit, such as a urine glucose reported as negative, offers a blood marker as a suggestion instead of linking to it automatically. The scan review, document review and their writes use the same guard; an alias saved by the account still wins. A reading whose new marker name is already used, in any capitalization, is not saved until it has a name of its own: the scan review keeps it open for that, and the other readings still save.
 - A custom metric you just added is in the list when you go back to Measurements. It was missing there until you reloaded the page (#2324).
 - Skipping a dose in Apple Health no longer erases one you ticked off in HealthLog. If you took the dose, marked it in HealthLog and then waved off the second reminder in the Health app, HealthLog showed the dose as not taken, and you could have taken it again. The dose now stays taken, with its time.
 - Deleting a dose in Apple Health no longer deletes one you recorded in HealthLog yourself, whichever of the two came first. The dose stays with its time and its stock; only the link to the Health entry goes. When both apps hold the same dose, HealthLog keeps the time you entered here instead of replacing it with the one from Health. A dose you logged in Health without a schedule counts as the same one only within five minutes of it; further apart, both show and both count, because a dose missing from the list is worse than one shown twice. Delete the one that is wrong. A dose that came only from Apple Health is still removed when you delete it there, unless you have marked it as skipped here. For older doses HealthLog cannot always tell who recorded them first; in doubt the dose stays, and you can delete it in HealthLog.
@@ -445,6 +447,7 @@
 
 ### Thanks
 
+- @michael-bohr for keeping text results out of numeric lab markers, sent as a pull request with tests. (#2307)
 - @cwagner223355 for spelling out, section by section, what makes a daily mood entry too long. (#2029)
 - @TastyComputer for the codes from a real sync that made the repair of the Android workouts stored before possible. (#2006)
 - @heller-adrian for asking for real nutrition analytics and weighing in on the design. (#1876)
