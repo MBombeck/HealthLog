@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # Four shards of about equal duration, each running its files in parallel
+  # Six shards of about equal duration, each running its files in parallel
   # against one database per worker. The shards used to be four slices of
   # equal file count, run serially: 954 s to 1 449 s, because a slice holding
   # the sharing matrix and the backup files took half again as long as one
@@ -20,7 +20,9 @@ jobs:
   # `tests/durations/integration.json`), and every file in a shard runs on
   # one of three workers, each against its own clone of the migrated template
   # (`tests/integration/worker-database.ts`). Three workers leave a core of
-  # the four-core runner to the Postgres container. The job guard stays well
+  # the four-core runner to the Postgres container. Six, because the runners
+  # differ by a factor of two: with four, one and the same shard took 13 to 30
+  # minutes and hit the job guard with every test green. The guard stays well
   # above an ordinary run; a wedged test still surfaces through vitest's own
   # 60-second budget, so the guard only needs to catch a container that never
   # boots. Each shard boots its own Postgres testcontainer and uploads its
@@ -31,8 +33,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    name: integration shard ${{ matrix.shard }}/4
+        shard: [1, 2, 3, 4, 5, 6]
+    name: integration shard ${{ matrix.shard }}/6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,7 +58,7 @@ jobs:
       # before this workflow shipped.
       - run: >-
           pnpm exec vitest run --config vitest.integration.config.mts
-          --shard=${{ matrix.shard }}/4
+          --shard=${{ matrix.shard }}/6
           --reporter=default --reporter=json
           --outputFile.json=integration-report-${{ matrix.shard }}.json
         env:
