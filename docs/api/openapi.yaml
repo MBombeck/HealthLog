@@ -27847,12 +27847,14 @@ paths:
         ONCE: the derivation marker is what stops a second confirm re-applying the questionnaire over decisions taken in
         Settings since, and `POST /api/onboarding/restart` clears the marker when the person asks for the questions
         again. The merge is one-directional — a module the answers name is switched on, a module they do not name is
-        switched off only where the record does not already carry an explicit on and holds no data in that domain. The
-        `cycle` key is not written here at all: it delegates to the cycle profile, which this route sets to `true` when
-        the cycle area was chosen and never to `false`. In the same derivation the dashboard order is seeded from the
-        answers — the tiles of the chosen areas (and the medication tile for a schedule) move to the front and are made
-        visible — but only while the layout column is still unset, so a person who already arranged their tiles is never
-        clobbered. A half-answered flow derives nothing and is not stamped as complete.
+        switched off only where the record does not already carry an explicit on and holds no data in that domain. Never
+        switched off are the modules a connection fills on its own (`glucose`, `sleep`, `recovery`, `workouts`,
+        `environment`), and a skipped areas question switches nothing off: those keys stay absent, which reads as the
+        default. The `cycle` key is not written here at all: it delegates to the cycle profile, which this route sets to
+        `true` when the cycle area was chosen and never to `false`. In the same derivation the dashboard order is seeded
+        from the answers — the tiles of the chosen areas (and the medication tile for a schedule) move to the front and
+        are made visible — but only while the layout column is still unset, so a person who already arranged their tiles
+        is never clobbered. A half-answered flow derives nothing and is not stamped as complete.
 
 
         The response carries `onboarding` beside `completed`; a caller that never entered the needs flow gets the fixed
