@@ -6,6 +6,7 @@
  */
 
 import type { CoachBudget } from "@/lib/ai/coach/coach-budgets";
+import { mainChainServing } from "@/lib/ai/provider-chain";
 import type { ReasoningEffort } from "@/lib/ai/reasoning-effort";
 
 export interface InsightsSettings {
@@ -94,18 +95,17 @@ export interface ProviderChainData {
 }
 
 /**
- * The chain a user starts with and returns to on reset. `openai-compatible`
- * is deliberately absent: it resolves only against a base URL somebody
- * configured, so a default entry would be dead weight for everyone else.
- * Users add it from the chain editor once their gateway is saved.
+ * The chain an account has before it is edited, and returns to on reset: the
+ * default list, with the gateway in its place when it is the picked provider.
  */
-export const DEFAULT_CHAIN: readonly ChainEntry[] = [
-  { providerType: "codex", enabled: true },
-  { providerType: "openai", enabled: true },
-  { providerType: "anthropic", enabled: true },
-  { providerType: "local", enabled: true },
-  { providerType: "admin-openai", enabled: true },
-];
+export function defaultChain(pickedProvider: string | null): ChainEntry[] {
+  return mainChainServing({
+    aiProvider: pickedProvider,
+    aiProviderChain: null,
+  }).flatMap(({ providerType, enabled }) =>
+    isProviderType(providerType) ? [{ providerType, enabled }] : [],
+  );
+}
 
 /**
  * OpenAI model presets — the wire-up keeps users out of the freetext

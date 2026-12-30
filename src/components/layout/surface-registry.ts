@@ -20,6 +20,7 @@
 import { ChartLine, Palette, type LucideIcon } from "lucide-react";
 
 import { ADMIN_SECTIONS } from "@/components/admin/admin-shell";
+import { INSIGHTS_EXTRA_PAGES } from "@/components/insights/insights-page-title";
 import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import {
   NAV_ACCOUNT_MENU_DESTINATIONS,
@@ -93,24 +94,6 @@ export interface SurfaceEntry {
   /** See `PALETTE_TASK_BOOST`. */
   boost?: number;
 }
-
-/**
- * Insights pages that are not a metric of the tab strip but still a page of
- * their own, reached from the strip's catalog and the overview.
- */
-export const INSIGHTS_EXTRA_PAGES: ReadonlyArray<{
-  slug: string;
-  labelKey: string;
-  surface?: string;
-}> = [
-  { slug: "catalog", labelKey: "insights.navCatalog" },
-  {
-    slug: "recovery",
-    labelKey: "insights.navRecovery",
-    surface: "insights-page:recovery",
-  },
-  { slug: "ecg", labelKey: "insights.navEcg" },
-];
 
 function withKeywords(entry: Omit<SurfaceEntry, "keywordsKey">): SurfaceEntry {
   const keywordsKey = PALETTE_KEYWORD_KEYS[entry.id];

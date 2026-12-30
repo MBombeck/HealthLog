@@ -151,9 +151,13 @@ describe("buildBriefingIllnessCyclePrompt", () => {
       const signal = { latest: 72.4, avg30: 71.9 } as Partial<SignalOfDay>;
       // The model may repeat whatever the block says.
       expect(
-        findUngroundedBriefingNumbers({ paragraph: prompt }, [
-          signal as SignalOfDay,
-        ]),
+        findUngroundedBriefingNumbers(
+          { paragraph: prompt },
+          [signal as SignalOfDay],
+          null,
+          undefined,
+          locale,
+        ),
       ).toEqual([]);
     },
   );

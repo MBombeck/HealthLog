@@ -87,7 +87,8 @@ export interface ProviderChainEntry {
  *
  * `openai-compatible` is deliberately absent: it resolves only against a
  * base URL the user saved, so a default entry would be dead weight for
- * everyone who never configures one. Users add it in the chain editor.
+ * everyone who never configures one. A picked gateway takes its place ahead
+ * of `admin-openai` when the chain is read (`mainChainServing`).
  */
 export const PROVIDER_CHAIN_DEFAULT: readonly ProviderChainEntry[] = [
   { providerType: "codex", priority: 1, enabled: true },
@@ -183,7 +184,8 @@ export function serializeProviderChain(
  * The setting lives on the chain entry, so a chain that was never customised
  * is materialised from the default first. With `enable`, which the gateway
  * form passes because saving it picks the gateway, the entry is switched on,
- * a new one included. Otherwise a provider that is not in the chain gets a
+ * a new one included, and one switched on here stands where a picked gateway
+ * stands (ahead of the operator's key). Otherwise a provider that is not in the chain gets a
  * DISABLED entry to hold the value, inert everywhere but where the provider
  * serves as the picked one (`servesPickedGateway`). Clearing on an absent
  * entry writes nothing new.
@@ -199,12 +201,25 @@ export function chainWithReasoningEffort(
   if (entry) {
     if (effort) entry.reasoningEffort = effort;
     else delete entry.reasoningEffort;
-    if (enable) entry.enabled = true;
+    if (enable && !entry.enabled) {
+      // Switched on by picking it: it takes the picked gateway's place.
+      entry.enabled = true;
+      return withPickedGatewayPlaced(
+        chain.filter((e) => e !== entry),
+        entry,
+      );
+    }
   } else if (effort) {
+    const added = { providerType, priority: 0, enabled: enable };
+    if (enable) {
+      return withPickedGatewayPlaced(chain, {
+        ...added,
+        reasoningEffort: effort,
+      });
+    }
     chain.push({
-      providerType,
+      ...added,
       priority: Math.max(0, ...chain.map((e) => e.priority)) + 1,
-      enabled: enable,
       reasoningEffort: effort,
     });
   }
@@ -212,15 +227,65 @@ export function chainWithReasoningEffort(
 }
 
 /**
- * What a chain that resolves empty falls back to: the OpenAI-compatible
- * gateway picked under Settings, AI, unless the chain switched it off. The
- * default chain has no entry for the gateway, so a chain never saved, reset
- * to the default, or reordered without it says nothing about the gateway.
+ * `entry` placed where a picked gateway stands when the chain does not place
+ * it itself: ahead of the operator's key, so the gateway a person picked
+ * answers before the operator's provider does, else last. Priorities are
+ * renumbered to the order.
+ */
+function withPickedGatewayPlaced(
+  chain: readonly ProviderChainEntry[],
+  entry: ProviderChainEntry,
+): ProviderChainEntry[] {
+  const at = chain.findIndex((e) => e.providerType === "admin-openai");
+  const ordered =
+    at === -1
+      ? [...chain, entry]
+      : [...chain.slice(0, at), entry, ...chain.slice(at)];
+  return ordered.map((e, idx) => ({ ...e, priority: idx + 1 }));
+}
+
+/**
+ * The main chain as it serves: the stored chain (or the default), with the
+ * picked gateway in it whenever it serves (`servesPickedGateway`) but the
+ * chain does not switch it on itself. The default chain has no gateway entry,
+ * and the holder the gateway form writes is disabled, so without this the
+ * gateway answered only when every other entry was missing, and the
+ * operator's key, which the default chain lists, kept it out for good.
+ *
+ * The one rule for the gateway's place: resolution, the presence probe and the
+ * chain summary the settings and the Coach read all take it from here.
+ */
+export function mainChainServing(row: {
+  aiProvider: string | null;
+  aiProviderChain: unknown;
+}): ProviderChainEntry[] {
+  const chain = parseProviderChain(row.aiProviderChain ?? null);
+  const gateway = chain.find((e) => e.providerType === "openai-compatible");
+  if (!servesPickedGateway(row) || gateway?.enabled) return [...chain];
+  return withPickedGatewayPlaced(
+    chain.filter((e) => e !== gateway),
+    {
+      providerType: "openai-compatible",
+      priority: 0,
+      enabled: true,
+      ...(gateway?.reasoningEffort
+        ? { reasoningEffort: gateway.reasoningEffort }
+        : {}),
+    },
+  );
+}
+
+/**
+ * Whether the OpenAI-compatible gateway picked under Settings, AI serves the
+ * main chain: picked, and not switched off by the chain. The default chain has
+ * no entry for the gateway, so a chain never saved, or saved while the editor
+ * did not list a picked gateway, says nothing about it. A person who removes it
+ * in the editor leaves a switched-off entry (the PUT writes it).
  * Nor does a disabled gateway entry that carries a reasoning effort: that is
  * the holder the gateway form wrote for the setting
  * (`chainWithReasoningEffort`), not a switch somebody turned off; the chain
- * editor drops the effort of a gateway it switches off. Resolution and the
- * presence probe both read this, so they cannot disagree about it.
+ * editor drops the effort of a gateway it switches off. `mainChainServing`
+ * places it.
  */
 export function servesPickedGateway(row: {
   aiProvider: string | null;

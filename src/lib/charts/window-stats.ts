@@ -39,8 +39,8 @@ const EMPTY: MetricWindowStats = {
  * Compute Min / Max / Median / Mean over a list of values. Non-finite
  * entries (NaN, Infinity, null, undefined) are dropped before the fold so a
  * sparse series with gaps still summarises cleanly. An empty (or all-gap)
- * input returns the all-null shape so the caller can fall back to the
- * full-range summary rather than paint zeros.
+ * input returns the all-null shape with a zero count, which the stat strip
+ * shows as an empty window rather than painting zeros.
  */
 export function computeWindowStats(
   values: Array<number | null | undefined>,

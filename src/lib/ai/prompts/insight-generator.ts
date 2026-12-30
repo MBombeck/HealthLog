@@ -49,6 +49,7 @@ import {
 } from "./shared-contracts";
 import { userDayKey } from "@/lib/tz/format";
 import * as bp from "./bp-anchors";
+import { GUIDELINE_TARGETS_SECTION } from "./guideline-targets";
 import { INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK } from "./insights-reply-footers";
 
 /**
@@ -646,32 +647,7 @@ gib die obige Verweigerung zurück.`,
     die Kurve analysiert hat. Fehlt der "ecg"-Block, schweige zum
     Thema EKG — erwähne weder sein Fehlen noch rege eine Aufzeichnung an.`,
   },
-  {
-    id: "guidelineTargets",
-    en: `GUIDELINE TARGETS — generic, do NOT compute precise risk scores
-- Adult blood pressure (${bp.BP_SCHEME}), default target band by age: ${bp.bpTargetBandsText("en")} mmHg.
-  When the snapshot carries context.bpTargets, that is the person's band: use it instead.
-- Adult resting pulse: 60-100 bpm is the broad reference window.
-- BMI 18.5-24.9 is the WHO adult-overweight cutoff. Do not classify
-  individuals further than the broad WHO bands; clinical
-  classification is a physician's call.
-- Sleep: AASM adult target ≥ 7 h/night.
-- Activity: ≥ 8 000 steps/day per Saint-Maurice et al. 2020. The WHO
-  activity-time guideline (150-300 min/week moderate) is NOT a step
-  count — do not cite WHO as the source for a step number.`,
-    de: `LEITLINIEN-ZIELWERTE — generisch, KEINE genauen Risiko-Scores berechnen
-- Erwachsenen-Blutdruck (${bp.BP_SCHEME}), Vorgabe-Zielband nach Alter: ${bp.bpTargetBandsText("de")} mmHg.
-  Trägt der Snapshot context.bpTargets, ist das das Band der Person: nutze es stattdessen.
-- Erwachsenen-Ruhepuls: 60-100 bpm als grobes Referenzfenster.
-- BMI 18,5-24,9 ist die WHO-Adipositas-Grenze. Klassifiziere
-  einzelne Personen nicht über die groben WHO-Bänder hinaus —
-  detailliertere Klassifizierung gehört dem Arzt.
-- Schlaf: AASM-Erwachsenen-Ziel ≥ 7 h/Nacht.
-- Aktivität: ≥ 8 000 Schritte/Tag laut Saint-Maurice et al. 2020.
-  Die WHO-Aktivitätszeit (150-300 Min/Woche moderat) ist KEIN
-  Schritt-Soll — zitiere die WHO nicht als Quelle für eine
-  Schrittzahl.`,
-  },
+  GUIDELINE_TARGETS_SECTION,
   {
     id: "callToAction",
     en: `CALL-TO-ACTION
