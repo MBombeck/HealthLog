@@ -10621,6 +10621,8 @@
     "overdueSinceYesterday": "Overdue since yesterday",
     "cadence": {
       "everyNDays": "Every {days, plural, one {# day} other {# days}}",
+      "everyNYears": "{years, plural, =1 {Every year} other {Every # years}}",
+      "once": "Once",
       "custom": "Custom schedule",
       "customInterval": "Custom (every N days)",
       "rruleOption": "Custom rule (RRULE)"
@@ -12399,36 +12401,6 @@
         "keep": "Keep it",
         "clearedToast": "Free text cleared",
         "clearError": "The free text could not be cleared."
-      },
-      "screening": {
-        "cardTitle": "Screening hints",
-        "noReminder": "This is a hint only; set a reminder yourself if you want one.",
-        "source": "Source {source}",
-        "titles": {
-          "lung_ldct": "Low-dose CT for lung cancer",
-          "aaa_ultrasound": "Ultrasound of the abdominal aorta"
-        },
-        "status": {
-          "suggested": "May apply to you",
-          "not_eligible": "Does not apply to you",
-          "unknown": "Not enough information"
-        },
-        "reasons": {
-          "never_smoked": "You have never smoked.",
-          "missing_birth_date": "Your birth date is missing.",
-          "age_out_of_range": "Your age is outside the range.",
-          "missing_smoking_status": "Your smoking status is missing.",
-          "no_cigarettes": "The rule counts cigarettes only.",
-          "missing_smoking_history": "Cigarettes per day or the start year is missing.",
-          "pack_years_below_15": "Fewer than 15 pack-years.",
-          "pack_years_below_20": "Fewer than 20 pack-years.",
-          "smoked_years_below_25": "Fewer than 25 years of smoking.",
-          "missing_quit_date": "The date you stopped is missing.",
-          "quit_over_10_years": "You stopped more than 10 years ago.",
-          "quit_over_15_years": "You stopped more than 15 years ago.",
-          "missing_sex": "Your sex is missing in the profile.",
-          "sex_not_male": "The rule applies to men."
-        }
       }
     }
   },
@@ -14057,7 +14029,69 @@
     "tabVorsorge": "Care",
     "tabVisits": "Visits",
     "tabProcedures": "Procedures",
-    "tabBodySites": "Body sites"
+    "tabBodySites": "Body sites",
+    "recommendations": {
+      "title": "Recommended for you",
+      "add": "Add a reminder for {name}",
+      "hide": "Hide",
+      "hidden": "Hidden",
+      "restore": "Show again",
+      "off": "Off",
+      "missing": {
+        "birthDate": "Add your birth date",
+        "sex": "Add your sex",
+        "both": "Add your birth date and sex"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Every year} other {Every # years}}",
+        "yearsOr": "Every {years} or {second, plural, one {# year} other {# years}}",
+        "yearsUpTo": "Every {years} to {upTo, plural, one {# year} other {# years}}",
+        "months": "{months, plural, one {Every month} other {Every # months}}",
+        "once": "Once",
+        "doses": "{doses, plural, one {# dose} other {# doses}}"
+      },
+      "age": {
+        "range": "ages {min} to {max}",
+        "from": "from age {min}",
+        "under": "under {below}"
+      },
+      "condition": {
+        "sexually_active": "if sexually active"
+      },
+      "names": {
+        "check_up": "General check-up",
+        "skin_cancer": "Skin cancer check",
+        "bowel_cancer": "Stool test or colonoscopy",
+        "cervical_cancer": {
+          "pap": "Pap test",
+          "pap_hpv": "Pap and HPV test",
+          "pap_or_hpv": "Pap or HPV test"
+        },
+        "breast_exam": "Breast examination",
+        "mammography": "Mammogram",
+        "prostate_cancer": "Prostate check",
+        "aaa_ultrasound": "Abdominal aorta ultrasound",
+        "lung_ldct": "Low-dose lung CT",
+        "dental": "Dental check-up",
+        "chlamydia": "Chlamydia test",
+        "chlamydia_gonorrhea": "Chlamydia and gonorrhea test",
+        "blood_pressure": "Blood pressure check",
+        "hepatitis_c": "Hepatitis C test",
+        "hiv": "HIV test",
+        "osteoporosis": "Bone density scan",
+        "td_vaccine": "Tetanus-diphtheria vaccine",
+        "influenza_vaccine": "Flu vaccine",
+        "pneumococcal_vaccine": "Pneumococcal vaccine",
+        "zoster_vaccine": "Shingles vaccine",
+        "rsv_vaccine": "RSV vaccine",
+        "covid_vaccine": "COVID-19 vaccine"
+      },
+      "ageShort": {
+        "range": "{min} to {max}",
+        "from": "from {min}",
+        "under": "under {below}"
+      }
+    }
   },
   "practitioners": {
     "title": "Practices and doctors",

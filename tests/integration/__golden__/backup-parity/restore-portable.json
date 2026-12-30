@@ -2138,12 +2138,13 @@
         "lastSatisfiedAt": "2026-07-01T06:05:00.000Z",
         "enabled": false,
         "vaccinationAntigen": "tetanus",
+        "recommendationId": "td_vaccine",
         "snoozedUntil": "2026-07-08T06:00:00.000Z",
         "lastSkippedAt": "2026-06-24T06:00:00.000Z",
         "skipCount": 2,
         "lastNotifiedAt": null,
-        "createdAt": "2026-05-05T22:19:00.000Z",
-        "updatedAt": "2026-05-05T22:20:00.000Z",
+        "createdAt": "2026-05-05T22:20:00.000Z",
+        "updatedAt": "2026-05-05T22:21:00.000Z",
         "deletedAt": null
       }
     ],
@@ -4501,11 +4502,12 @@
         "lastSatisfiedAt": "2026-07-01T06:05:00.000Z",
         "enabled": false,
         "vaccinationAntigen": "tetanus",
+        "recommendationId": "td_vaccine",
         "snoozedUntil": "2026-07-08T06:00:00.000Z",
         "lastSkippedAt": "2026-06-24T06:00:00.000Z",
         "skipCount": 2,
-        "createdAt": "2026-05-05T22:19:00.000Z",
-        "updatedAt": "2026-05-05T22:20:00.000Z"
+        "createdAt": "2026-05-05T22:20:00.000Z",
+        "updatedAt": "2026-05-05T22:21:00.000Z"
       }
     ],
     "measurementReminderEvents": [

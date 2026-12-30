@@ -10621,6 +10621,8 @@
     "overdueSinceYesterday": "Sinds gisteren te laat",
     "cadence": {
       "everyNDays": "Elke {days, plural, one {# dag} other {# dagen}}",
+      "everyNYears": "{years, plural, =1 {Elk jaar} other {Elke # jaar}}",
+      "once": "Eenmalig",
       "custom": "Aangepast schema",
       "customInterval": "Aangepast (elke N dagen)",
       "rruleOption": "Aangepaste regel (RRULE)"
@@ -12399,36 +12401,6 @@
         "keep": "Behouden",
         "clearedToast": "Vrije tekst gewist",
         "clearError": "De vrije tekst kon niet worden gewist."
-      },
-      "screening": {
-        "cardTitle": "Screeningstips",
-        "noReminder": "Dit is alleen een tip; stel zelf een herinnering in als je die wilt.",
-        "source": "Bron {source}",
-        "titles": {
-          "lung_ldct": "Lagedosis-CT-scan voor longkanker",
-          "aaa_ultrasound": "Echografie van de buikaorta"
-        },
-        "status": {
-          "suggested": "Kan op jou van toepassing zijn",
-          "not_eligible": "Niet op jou van toepassing",
-          "unknown": "Onvoldoende informatie"
-        },
-        "reasons": {
-          "never_smoked": "Je hebt nooit gerookt.",
-          "missing_birth_date": "Je geboortedatum ontbreekt.",
-          "age_out_of_range": "Je leeftijd valt buiten het bereik.",
-          "missing_smoking_status": "Je rookstatus ontbreekt.",
-          "no_cigarettes": "De regel telt alleen sigaretten mee.",
-          "missing_smoking_history": "Het aantal sigaretten per dag of het beginjaar ontbreekt.",
-          "pack_years_below_15": "Minder dan 15 pakjaren.",
-          "pack_years_below_20": "Minder dan 20 pakjaren.",
-          "smoked_years_below_25": "Minder dan 25 jaar gerookt.",
-          "missing_quit_date": "De datum waarop je bent gestopt ontbreekt.",
-          "quit_over_10_years": "Je bent meer dan 10 jaar geleden gestopt.",
-          "quit_over_15_years": "Je bent meer dan 15 jaar geleden gestopt.",
-          "missing_sex": "Je geslacht ontbreekt in je profiel.",
-          "sex_not_male": "De regel geldt voor mannen."
-        }
       }
     }
   },
@@ -14057,7 +14029,69 @@
     "tabVorsorge": "Controles",
     "tabVisits": "Bezoeken",
     "tabProcedures": "Ingrepen",
-    "tabBodySites": "Lichaamsdelen"
+    "tabBodySites": "Lichaamsdelen",
+    "recommendations": {
+      "title": "Aanbevolen voor jou",
+      "add": "Herinnering voor {name} toevoegen",
+      "hide": "Verbergen",
+      "hidden": "Verborgen",
+      "restore": "Weer tonen",
+      "off": "Uit",
+      "missing": {
+        "birthDate": "Geboortedatum toevoegen",
+        "sex": "Geslacht toevoegen",
+        "both": "Geboortedatum en geslacht toevoegen"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Elk jaar} other {Elke # jaar}}",
+        "yearsOr": "Elke {years} of {second, plural, one {# jaar} other {# jaar}}",
+        "yearsUpTo": "Elke {years} tot {upTo, plural, one {# jaar} other {# jaar}}",
+        "months": "{months, plural, one {Elke maand} other {Elke # maanden}}",
+        "once": "Eenmalig",
+        "doses": "{doses, plural, one {# dosis} other {# doses}}"
+      },
+      "age": {
+        "range": "{min} tot en met {max} jaar",
+        "from": "vanaf {min} jaar",
+        "under": "onder {below}"
+      },
+      "condition": {
+        "sexually_active": "seksueel actief"
+      },
+      "names": {
+        "check_up": "Algemene controle",
+        "skin_cancer": "Huidkankercontrole",
+        "bowel_cancer": "Ontlastingstest of coloscopie",
+        "cervical_cancer": {
+          "pap": "Uitstrijkje",
+          "pap_hpv": "Uitstrijkje en HPV-test",
+          "pap_or_hpv": "Uitstrijkje of HPV-test"
+        },
+        "breast_exam": "Borstonderzoek",
+        "mammography": "Mammografie",
+        "prostate_cancer": "Prostaatcontrole",
+        "aaa_ultrasound": "Echo van de buikaorta",
+        "lung_ldct": "Lagedosis-CT longen",
+        "dental": "Tandartscontrole",
+        "chlamydia": "Chlamydiatest",
+        "chlamydia_gonorrhea": "Chlamydia- en gonorroetest",
+        "blood_pressure": "Bloeddrukcontrole",
+        "hepatitis_c": "Hepatitis C-test",
+        "hiv": "Hiv-test",
+        "osteoporosis": "Botdichtheidsmeting",
+        "td_vaccine": "Tetanus-difterievaccinatie",
+        "influenza_vaccine": "Griepvaccinatie",
+        "pneumococcal_vaccine": "Pneumokokkenvaccinatie",
+        "zoster_vaccine": "Gordelroosvaccinatie",
+        "rsv_vaccine": "RSV-vaccinatie",
+        "covid_vaccine": "COVID-19-vaccinatie"
+      },
+      "ageShort": {
+        "range": "{min} t/m {max}",
+        "from": "vanaf {min}",
+        "under": "onder {below}"
+      }
+    }
   },
   "practitioners": {
     "title": "Praktijken en artsen",

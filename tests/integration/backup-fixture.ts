@@ -1372,6 +1372,7 @@ export async function seedEveryTwoEndedModel(
       nextDueAt: AT("2026-07-08T06:00:00.000Z"),
       lastSatisfiedAt: AT("2026-07-01T06:05:00.000Z"),
       vaccinationAntigen: "tetanus",
+      recommendationId: "td_vaccine",
       snoozedUntil: AT("2026-07-08T06:00:00.000Z"),
       lastSkippedAt: AT("2026-06-24T06:00:00.000Z"),
       skipCount: 2,

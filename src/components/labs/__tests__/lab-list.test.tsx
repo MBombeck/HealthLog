@@ -24,6 +24,8 @@ let mockModulePrefs: ModuleListPrefs = {
   categoryOrder: [],
   summary: true,
   summaryMeasure: "steps",
+  recommendationCountry: null,
+  hiddenRecommendations: [],
 };
 
 const displayZone = vi.hoisted(() => ({ current: "UTC" }));
@@ -92,6 +94,8 @@ describe("<LabList>", () => {
       categoryOrder: [],
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
     };
   });
 
@@ -194,6 +198,8 @@ describe("<LabList>", () => {
       categoryOrder: [],
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
     };
 
     const queryClient = new QueryClient({
@@ -272,6 +278,8 @@ describe("<LabList>", () => {
       categoryOrder: [],
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
     };
 
     const queryClient = new QueryClient({

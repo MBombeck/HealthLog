@@ -324,16 +324,8 @@ export function useModuleListPrefs(list: ModuleListKey): {
   const entry = data?.lists[list];
   const prefs = useMemo<ModuleListPrefs>(() => {
     if (entry) {
-      return {
-        view: entry.view,
-        order: entry.order,
-        sortDir: entry.sortDir,
-        groupBy: entry.groupBy,
-        groupsOpen: entry.groupsOpen,
-        categoryOrder: entry.categoryOrder,
-        summary: entry.summary,
-        summaryMeasure: entry.summaryMeasure,
-      };
+      const { saved: _saved, ...choices } = entry;
+      return choices;
     }
     const defaults = moduleListDefaults(list);
     if (!mounted) return defaults;

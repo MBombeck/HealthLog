@@ -156,9 +156,7 @@ test.describe("care tab gap", () => {
           title: row?.querySelector("h1")?.textContent ?? "absent",
           h1: box(row?.querySelector("h1")),
           row: box(row),
-          wrench: box(
-            row?.querySelector('a[href="/settings/layout/checkups"]'),
-          ),
+          wrench: box(row?.querySelector('[data-slot="page-customize"]')),
           add: box(row?.querySelector('[data-slot="care-add"]')),
           strip: box(main.querySelector('[data-slot="tabs-list"]')),
           scrollY: String(window.scrollY),
@@ -244,21 +242,21 @@ test.describe("care tab gap", () => {
     await expect(page.locator('[data-slot="care-add-series"]')).toBeVisible();
   });
 
-  test("the wrench page leads to the reminders, the screening hints and the care calendar", async ({
+  test("the wrench leads to the reminders and the care calendar", async ({
     page,
   }) => {
     await page.goto("/care");
     // No second row of buttons under the view switch.
     await expect(page.locator('[data-slot="context-links"]')).toHaveCount(0);
-    await page.locator('main a[href="/settings/layout/checkups"]').click();
-    await expect(page).toHaveURL(/\/settings\/layout\/checkups$/);
+    await page.locator('main [data-slot="page-customize"]').click();
+    const sheet = page.locator('[data-slot="page-customize-sheet"]');
+    await expect(sheet).toBeVisible();
     for (const href of [
       "/settings/notifications#vorsorge-reminders",
-      "/settings/anamnesis#screening-hints",
       "/settings/health-record#calendar",
     ]) {
       await expect(
-        page.locator(`[data-slot="list-item-action"][href="${href}"]`),
+        sheet.locator(`[data-slot="list-item-action"][href="${href}"]`),
       ).toHaveCount(1);
     }
   });

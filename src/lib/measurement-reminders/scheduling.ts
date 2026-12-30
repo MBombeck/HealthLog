@@ -29,7 +29,7 @@ import {
   type RecurrenceContext,
   nextOccurrenceAfter,
 } from "@/lib/medications/scheduling/recurrence";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
+import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
@@ -193,4 +193,49 @@ export function computeReminderNextDueAt(
   const { schedule, ctx } = buildReminderRecurrence(reminder, timeZone);
   const occurrence = nextOccurrenceAfter(schedule, after, ctx);
   return occurrence?.at ?? null;
+}
+
+/** Neither an interval nor a rule: planned once, on `anchorDate`. */
+export function isOneShot(
+  reminder: Pick<ReminderScheduleInput, "intervalDays" | "rrule">,
+): boolean {
+  return reminder.intervalDays === null && reminder.rrule === null;
+}
+
+/**
+ * When a one-shot is due: its day at the notify hour, also once that hour has
+ * passed. Null without a day, and when it was done at or after that instant.
+ */
+export function oneShotDueAt(
+  reminder: ReminderScheduleInput,
+  timeZone: string,
+): Date | null {
+  if (reminder.anchorDate === null) return null;
+  const tz = timeZone || DEFAULT_TIMEZONE;
+  const { year, month, day } = wallClockInTz(reminder.anchorDate, tz);
+  const due = zonedWallClockToUtc(
+    { year, month, day, hour: reminder.notifyHour, minute: 0, second: 0 },
+    tz,
+  );
+  return reminder.lastSatisfiedAt !== null && reminder.lastSatisfiedAt >= due
+    ? null
+    : due;
+}
+
+/**
+ * When a reminder is due after an edit to when it recurs: past now, and past
+ * the last time it was done when that lies later.
+ */
+export function rescheduledDueAt(
+  reminder: ReminderScheduleInput,
+  timeZone: string,
+  now: Date,
+): Date | null {
+  if (isOneShot(reminder)) return oneShotDueAt(reminder, timeZone);
+  const done = reminder.lastSatisfiedAt;
+  return computeReminderNextDueAt(
+    reminder,
+    timeZone,
+    done !== null && done > now ? done : now,
+  );
 }

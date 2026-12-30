@@ -74,7 +74,9 @@ function ListGroup({
       data-slot="list-group"
       data-empty={hasRows ? undefined : "true"}
       className={cn(
-        "bg-card text-card-foreground divide-border/70 divide-y overflow-hidden rounded-xl border shadow-sm",
+        // `clip`, not `hidden`: a link's hit area reaches past the last row, and
+        // a hidden overflow is a box the browser scrolls when it gets focus.
+        "bg-card text-card-foreground divide-border/70 divide-y overflow-clip rounded-xl border shadow-sm",
         className,
       )}
       {...props}
@@ -228,9 +230,11 @@ function ListItem({
           {meta ? (
             <div
               data-slot="list-item-meta"
+              // Cut sideways only: `truncate` would also clip the 44 px hit area
+              // of a link in the line to the line's own height.
               className={cn(
                 "text-muted-foreground text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10",
-                !metaWrap && "truncate",
+                !metaWrap && "overflow-x-clip text-ellipsis whitespace-nowrap",
               )}
             >
               {meta}
@@ -240,7 +244,8 @@ function ListItem({
         {trailing ? (
           <div
             data-slot="list-item-trailing"
-            className="flex shrink-0 items-center text-sm font-semibold whitespace-nowrap tabular-nums"
+            // A 44 px control in here leaves the row at its 56 px.
+            className="-my-0.5 flex shrink-0 items-center text-sm font-semibold whitespace-nowrap tabular-nums"
           >
             {trailing}
           </div>

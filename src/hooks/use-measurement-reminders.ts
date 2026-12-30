@@ -103,6 +103,8 @@ export interface CreateMeasurementReminderBody {
   notifyHour?: number;
   location?: string | null;
   enabled?: boolean;
+  /** The recommended check-up the reminder is made from. */
+  recommendationId?: string | null;
 }
 
 export type UpdateMeasurementReminderBody =

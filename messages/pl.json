@@ -10621,6 +10621,8 @@
     "overdueSinceYesterday": "Zaległe od wczoraj",
     "cadence": {
       "everyNDays": "Co {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "everyNYears": "{years, plural, =1 {Co rok} one {Co # rok} few {Co # lata} many {Co # lat} other {Co # roku}}",
+      "once": "Jednorazowo",
       "custom": "Własny harmonogram",
       "customInterval": "Niestandardowe (co N dni)",
       "rruleOption": "Własna reguła (RRULE)"
@@ -12399,36 +12401,6 @@
         "keep": "Zostaw",
         "clearedToast": "Tekst wyczyszczony",
         "clearError": "Nie udało się wyczyścić tekstu."
-      },
-      "screening": {
-        "cardTitle": "Wskazówki dotyczące badań przesiewowych",
-        "noReminder": "To tylko wskazówka; przypomnienie ustaw sam, jeśli chcesz.",
-        "source": "Źródło {source}",
-        "titles": {
-          "lung_ldct": "Niskodawkowa TK w kierunku raka płuca",
-          "aaa_ultrasound": "USG aorty brzusznej"
-        },
-        "status": {
-          "suggested": "Może Cię dotyczyć",
-          "not_eligible": "Nie dotyczy Cię",
-          "unknown": "Za mało informacji"
-        },
-        "reasons": {
-          "never_smoked": "Nigdy nie paliłeś.",
-          "missing_birth_date": "Brakuje daty urodzenia.",
-          "age_out_of_range": "Wiek poza zakresem.",
-          "missing_smoking_status": "Brakuje informacji o paleniu.",
-          "no_cigarettes": "Reguła liczy tylko papierosy.",
-          "missing_smoking_history": "Brakuje liczby papierosów dziennie lub roku rozpoczęcia.",
-          "pack_years_below_15": "Mniej niż 15 paczkolat.",
-          "pack_years_below_20": "Mniej niż 20 paczkolat.",
-          "smoked_years_below_25": "Mniej niż 25 lat palenia.",
-          "missing_quit_date": "Brakuje daty rzucenia.",
-          "quit_over_10_years": "Rzucenie ponad 10 lat temu.",
-          "quit_over_15_years": "Rzucenie ponad 15 lat temu.",
-          "missing_sex": "W profilu brakuje płci.",
-          "sex_not_male": "Reguła dotyczy mężczyzn."
-        }
       }
     }
   },
@@ -14057,7 +14029,69 @@
     "tabVorsorge": "Profilaktyka",
     "tabVisits": "Wizyty",
     "tabProcedures": "Zabiegi",
-    "tabBodySites": "Miejsca na ciele"
+    "tabBodySites": "Miejsca na ciele",
+    "recommendations": {
+      "title": "Zalecane dla Ciebie",
+      "add": "Dodaj przypomnienie: {name}",
+      "hide": "Ukryj",
+      "hidden": "Ukryte",
+      "restore": "Pokaż ponownie",
+      "off": "Wyłączone",
+      "missing": {
+        "birthDate": "Uzupełnij datę urodzenia",
+        "sex": "Uzupełnij płeć",
+        "both": "Uzupełnij datę urodzenia i płeć"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Co rok} one {Co # rok} few {Co # lata} many {Co # lat} other {Co # roku}}",
+        "yearsOr": "Co {years} lub {second, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
+        "yearsUpTo": "Co {years} do {upTo, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
+        "months": "Co {months, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiąca}}",
+        "once": "Jednorazowo",
+        "doses": "{doses, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}"
+      },
+      "age": {
+        "range": "od {min} do {max} lat",
+        "from": "od {min} lat",
+        "under": "poniżej {below}"
+      },
+      "condition": {
+        "sexually_active": "przy współżyciu"
+      },
+      "names": {
+        "check_up": "Badanie ogólne",
+        "skin_cancer": "Badanie skóry",
+        "bowel_cancer": "Test kału lub kolonoskopia",
+        "cervical_cancer": {
+          "pap": "Cytologia",
+          "pap_hpv": "Cytologia i test HPV",
+          "pap_or_hpv": "Cytologia lub test HPV"
+        },
+        "breast_exam": "Badanie piersi",
+        "mammography": "Mammografia",
+        "prostate_cancer": "Badanie prostaty",
+        "aaa_ultrasound": "USG aorty brzusznej",
+        "lung_ldct": "Niskodawkowa TK płuc",
+        "dental": "Kontrola u dentysty",
+        "chlamydia": "Test na chlamydię",
+        "chlamydia_gonorrhea": "Test: chlamydia i rzeżączka",
+        "blood_pressure": "Kontrola ciśnienia krwi",
+        "hepatitis_c": "Test na WZW C",
+        "hiv": "Test na HIV",
+        "osteoporosis": "Badanie gęstości kości",
+        "td_vaccine": "Szczepienie: tężec i błonica",
+        "influenza_vaccine": "Szczepienie: grypa",
+        "pneumococcal_vaccine": "Szczepienie: pneumokoki",
+        "zoster_vaccine": "Szczepienie: półpasiec",
+        "rsv_vaccine": "Szczepienie: RSV",
+        "covid_vaccine": "Szczepienie: COVID-19"
+      },
+      "ageShort": {
+        "range": "{min}-{max}",
+        "from": "od {min}",
+        "under": "poniżej {below}"
+      }
+    }
   },
   "practitioners": {
     "title": "Gabinety i lekarze",

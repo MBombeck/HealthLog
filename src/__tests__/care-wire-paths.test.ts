@@ -127,9 +127,13 @@ const BARE_CHECKUPS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: "the key of the checkups page's own context-link row, not a link",
   },
-  "components/settings/vorsorge-section.tsx": {
+  "components/care/care-customize-sheet.tsx": {
     count: 1,
-    why: "the checkups wrench page reading the checkups page's context links",
+    why: "the checkups wrench sheet reading the checkups page's context links",
+  },
+  "components/settings/settings-anchor-forward.tsx": {
+    count: 2,
+    why: "the old address of the screening hints, now on the checkups page",
   },
   "components/illness/illness-episode-detail.tsx": {
     count: 2,
