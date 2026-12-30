@@ -2,7 +2,7 @@
 
 /**
  * The records related to the one on screen, as the shared link row
- * (`RecordLinksRow`), and the pickers that file the v1.43 relation links.
+ * (`RecordLinksRow`), and the button that opens the pickers.
  *
  * Every chip comes from the detail read's `related[]`, resolved on the
  * server: the label, the date, the web path and how the relation runs (a
@@ -17,22 +17,13 @@
  * so the button renders only in the caller's own record. A module that is
  * off leaves no entry behind, the same rule the visit form follows.
  */
-import { formatDose } from "@/lib/medications/format-dose";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import {
-  Activity,
-  CalendarDays,
-  FolderOpen,
-  Pill,
-  Syringe,
-} from "lucide-react";
 
-import {
-  EntityLinkPicker,
-  serverPagingFrom,
-  type EntityLinkOption,
-} from "@/components/links/entity-link-picker";
+import type { LinkableKind } from "@/components/links/related-pickers";
+import { openOnDemand } from "@/components/ui/open-on-demand";
+
+import { type EntityLinkOption } from "@/components/links/entity-link-picker";
 import {
   RecordLinkAddButton,
   RecordLinksRow,
@@ -40,286 +31,26 @@ import {
   relatedRowLabel,
   type RecordLinkChipData,
 } from "@/components/links/record-links";
-import { useVaultDocumentOptions } from "@/components/links/vault-document-options";
 import { useCalendarDate } from "@/hooks/use-calendar-date";
-import {
-  pickerPivot,
-  useLinkPickerPages,
-} from "@/components/links/use-link-picker-pages";
-import { fetchEpisodePage } from "@/components/encounters/encounter-link-pickers";
-import { encounterKindText } from "@/components/encounters/encounter-labels";
-import {
-  fetchEncounterPage,
-  recordOptions,
-} from "@/components/documents/document-record-links";
-import { useVaccinations } from "@/components/vaccinations/use-vaccinations";
 import { useAuth } from "@/hooks/use-auth";
 import {
   useRecordCapabilities,
   holdsOwnerRights,
 } from "@/hooks/use-record-capabilities";
-import { apiDelete, apiGet, apiPost } from "@/lib/api/api-fetch";
+import { apiDelete, apiPost } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { queryKeys } from "@/lib/query-keys";
-import type { EncounterDTO } from "@/lib/encounters/dto";
-import type { IllnessEpisodeDTO } from "@/lib/illness/dto";
 import type { RelatedLink } from "@/lib/links/related";
-import type { EncounterKind } from "@/generated/prisma/client";
-import { careVisitPath } from "@/lib/encounters/visit-links";
+import {} from "@/lib/encounters/visit-links";
 
 type RelatedKind = RelatedLink["kind"];
 
-/* ── pickers ──────────────────────────────────────────────────────────── */
-
-type LinkableKind = Exclude<RelatedKind, "labResult">;
-
-interface PickerProps {
-  selected: string[];
-  onChange: (ids: string[]) => void;
-  anchor: string | null;
-  known: EntityLinkOption[];
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-function ConditionPicker({
-  selected,
-  onChange,
-  anchor,
-  known,
-  open,
-  onOpenChange,
-}: PickerProps) {
-  const { t } = useTranslations();
-  const format = useFormatters();
-  const pages = useLinkPickerPages<IllnessEpisodeDTO>({
-    enabled: true,
-    pivot: pickerPivot(anchor),
-    queryKey: queryKeys.illnessEpisodesPicker,
-    fetchPage: fetchEpisodePage,
-  });
-  const options: EntityLinkOption[] = pages.items.map((episode) => ({
-    id: episode.id,
-    label: episode.label,
-    dateLabel: episode.onsetAt ? format.date(episode.onsetAt) : null,
-    href: `/illness/${encodeURIComponent(episode.id)}`,
-  }));
-  return (
-    <EntityLinkPicker
-      sheetOnly
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={Activity}
-      title={t("links.related.pick.conditionEpisode")}
-      slot="related-link-conditionEpisode"
-      pending={pages.pending}
-      error={pages.error}
-      errorLabel={t("links.picker.loadError")}
-      onRetry={pages.retry}
-      selected={selected}
-      onChange={onChange}
-      options={options}
-      server={serverPagingFrom(pages)}
-      knownOptions={known}
-      searchPlaceholder={t("links.picker.searchPlaceholder")}
-      emptyLabel={t("links.related.nothingToOffer")}
-    />
-  );
-}
-
-function DocumentPicker({
-  selected,
-  onChange,
-  anchor,
-  known,
-  open,
-  onOpenChange,
-}: PickerProps) {
-  const { t } = useTranslations();
-  const documents = useVaultDocumentOptions({ enabled: true, anchor });
-  return (
-    <EntityLinkPicker
-      sheetOnly
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={FolderOpen}
-      title={t("links.related.pick.document")}
-      slot="related-link-document"
-      pending={documents.pending}
-      error={documents.error}
-      errorLabel={t("links.picker.loadError")}
-      onRetry={documents.retry}
-      selected={selected}
-      onChange={onChange}
-      options={documents.options}
-      server={documents.server}
-      knownOptions={known}
-      searchPlaceholder={t("links.picker.searchPlaceholder")}
-      emptyLabel={t("links.related.nothingToOffer")}
-    />
-  );
-}
-
-function VisitPicker({
-  selected,
-  onChange,
-  anchor,
-  known,
-  open,
-  onOpenChange,
-}: PickerProps) {
-  const { t } = useTranslations();
-  const format = useFormatters();
-  const pages = useLinkPickerPages<EncounterDTO>({
-    enabled: true,
-    pivot: pickerPivot(anchor),
-    queryKey: queryKeys.encounterPicker,
-    fetchPage: fetchEncounterPage,
-    serverSearch: false,
-  });
-  const options = recordOptions(
-    [...pages.items]
-      .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
-      .map((visit) => ({
-        id: visit.id,
-        label: encounterKindText(t, visit.kind as EncounterKind),
-        meta: visit.practitioner?.name ?? null,
-        occurredAt: visit.occurredAt,
-        href: careVisitPath(visit.id),
-      })),
-    anchor,
-    {
-      suggested: t("links.picker.suggested"),
-      date: (iso: string) => format.date(iso),
-    },
-  );
-  return (
-    <EntityLinkPicker
-      sheetOnly
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={CalendarDays}
-      title={t("links.related.pick.encounter")}
-      slot="related-link-encounter"
-      pending={pages.pending}
-      error={pages.error}
-      errorLabel={t("links.picker.loadError")}
-      onRetry={pages.retry}
-      selected={selected}
-      onChange={onChange}
-      options={options}
-      server={serverPagingFrom(pages)}
-      knownOptions={known}
-      searchPlaceholder={t("links.picker.searchPlaceholder")}
-      emptyLabel={t("links.related.nothingToOffer")}
-    />
-  );
-}
-
-interface MedicationListRow {
-  id: string;
-  name: string;
-  dose: string;
-  active: boolean;
-}
-
-function MedicationPicker({
-  selected,
-  onChange,
-
-  known,
-  open,
-  onOpenChange,
-}: PickerProps) {
-  const { t, locale } = useTranslations();
-  const list = useQuery({
-    queryKey: queryKeys.medications(),
-    queryFn: () => apiGet<MedicationListRow[]>("/api/medications"),
-  });
-  const options: EntityLinkOption[] = (
-    Array.isArray(list.data) ? list.data : []
-  ).map((med) => ({
-    id: med.id,
-    label: med.dose
-      ? `${med.name} ${formatDose(med.dose, t, locale)}`
-      : med.name,
-    href: `/medications/${encodeURIComponent(med.id)}`,
-  }));
-  return (
-    <EntityLinkPicker
-      sheetOnly
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={Pill}
-      title={t("links.related.pick.medication")}
-      slot="related-link-medication"
-      pending={list.isPending}
-      error={list.error}
-      errorLabel={t("links.picker.loadError")}
-      onRetry={() => void list.refetch()}
-      selected={selected}
-      onChange={onChange}
-      options={options}
-      knownOptions={known}
-      searchPlaceholder={t("links.picker.searchPlaceholder")}
-      emptyLabel={t("links.related.nothingToOffer")}
-    />
-  );
-}
-
-function DosePicker({
-  selected,
-  onChange,
-  anchor,
-  known,
-  open,
-  onOpenChange,
-}: PickerProps) {
-  const { t } = useTranslations();
-  const calendarDate = useCalendarDate();
-  const doses = useVaccinations(null, true);
-  const options = recordOptions(
-    (doses.data?.vaccinations ?? []).map((dose) => ({
-      id: dose.id,
-      label: dose.catalogEntry?.slug
-        ? t(`vaccinations.catalog.${dose.catalogEntry.slug}`)
-        : (dose.vaccineName ?? t("vaccinations.suggestion.unnamed")),
-      occurredAt: dose.occurredAt,
-      href: `/vaccinations?dose=${encodeURIComponent(dose.id)}`,
-    })),
-    anchor,
-    { suggested: t("links.picker.suggested"), date: calendarDate },
-  );
-  return (
-    <EntityLinkPicker
-      sheetOnly
-      open={open}
-      onOpenChange={onOpenChange}
-      icon={Syringe}
-      title={t("links.related.pick.vaccination")}
-      slot="related-link-vaccination"
-      pending={doses.isPending}
-      error={doses.error}
-      errorLabel={t("links.picker.loadError")}
-      onRetry={() => void doses.refetch()}
-      selected={selected}
-      onChange={onChange}
-      options={options}
-      knownOptions={known}
-      searchPlaceholder={t("links.picker.searchPlaceholder")}
-      emptyLabel={t("links.related.nothingToOffer")}
-    />
-  );
-}
-
-const PICKERS: Record<LinkableKind, (props: PickerProps) => React.ReactNode> = {
-  conditionEpisode: ConditionPicker,
-  document: DocumentPicker,
-  encounter: VisitPicker,
-  medication: MedicationPicker,
-  vaccination: DosePicker,
-};
+/** The pickers' code loads with the first one that opens. */
+const RelatedPicker = openOnDemand(
+  dynamic(() => import("./related-pickers").then((m) => m.RelatedPicker), {
+    ssr: false,
+  }),
+);
 
 /** The module each pickable kind belongs to; the visit is core. */
 const KIND_MODULE: Record<LinkableKind, string | null> = {
@@ -443,7 +174,6 @@ function useRelatedLinks({ related, omitKinds = [], edit }: RelatedProps) {
         {kinds
           .filter((kind) => opened.has(kind))
           .map((kind) => {
-            const Picker = PICKERS[kind];
             const known: EntityLinkOption[] = (direct.get(kind) ?? []).map(
               (row) => ({
                 id: row.id,
@@ -453,8 +183,9 @@ function useRelatedLinks({ related, omitKinds = [], edit }: RelatedProps) {
               }),
             );
             return (
-              <Picker
+              <RelatedPicker
                 key={kind}
+                kind={kind}
                 selected={
                   selection[kind] ??
                   (direct.get(kind) ?? []).map((row) => row.id)

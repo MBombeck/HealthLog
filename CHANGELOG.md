@@ -445,6 +445,7 @@
 
 ### Thanks
 
+- @cwagner223355 for spelling out, section by section, what makes a daily mood entry too long. (#2029)
 - @TastyComputer for the codes from a real sync that made the repair of the Android workouts stored before possible. (#2006)
 - @heller-adrian for asking for real nutrition analytics and weighing in on the design. (#1876)
 - @VocAddict for asking to see nutrients over the whole record and which source counted a day. ([healthlog-android-sync#7](https://github.com/MBombeck/healthlog-android-sync/issues/7))
@@ -538,7 +539,6 @@
 - @elchrobert for noticing that the operator's key worked for lab reports but not for the Coach, and for checking the same key as a personal one, which pointed straight at the cause. (#2159)
 - @AntonPalmqvist for the support report on the stalled Apple Health history, whose list of recent errors showed the timeouts and the retries behind them. (#2174)
 - @chrishoage for tracking the unfolded heart rate down to the statement that failed and for the integration test that reproduces it with generated data, which is now part of the suite. (#2224)
-- @cwagner223355 for spelling out, section by section, what makes a daily mood entry too long. (#2029)
 
 ## [1.50.2] - 2026-12-19
 

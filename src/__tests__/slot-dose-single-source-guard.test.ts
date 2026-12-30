@@ -39,7 +39,7 @@ const NAMES_THE_MEDICATION = [
   "app/insights/medications/page.tsx",
   "app/medications/page-client.tsx",
   "components/insights/glp1-substance-curve-summary.tsx",
-  "components/links/related-records.tsx",
+  "components/links/related-pickers.tsx",
   "components/medications/detail/medication-detail-tabs.tsx",
   "components/medications/detail/settings/settings-tab.tsx",
   "components/medications/detail/snapshot-wizard-payload.ts",

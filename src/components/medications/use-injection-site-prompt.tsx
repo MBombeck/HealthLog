@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { LogInjectionSiteDialog } from "@/components/medications/log-injection-site-dialog";
+import { LogInjectionSiteDialog } from "@/components/medications/medication-dialogs.lazy";
 import { apiPost } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";

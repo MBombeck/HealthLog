@@ -22,7 +22,7 @@ import {
   type SideEffectTaxonomy,
 } from "@/lib/medications/side-effects/resolve-taxonomy";
 import { MedicationDetailSection } from "@/components/medications/medication-detail-section";
-import { SideEffectLogSheet } from "@/components/medications/side-effect-log-sheet";
+import { SideEffectLogSheet } from "@/components/medications/medication-dialogs.lazy";
 import { apiDelete, apiGetList } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
 import { EmptyState } from "@/components/ui/empty-state";
