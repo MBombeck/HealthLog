@@ -45,7 +45,7 @@ describe("recommendationMeta", () => {
     const line = (id: string) => recommendationMeta(german.get(id)!, de);
     expect(line("skin_cancer")).toBe("Alle 2 Jahre, ab 35");
     expect(line("breast_exam")).toBe("Jährlich, ab 30");
-    expect(line("bowel_cancer")).toBe("Alle 2 Jahre oder alle 10 Jahre, ab 50");
+    expect(line("bowel_cancer")).toBe("Alle 2 oder 10 Jahre, ab 50");
     expect(line("mammography")).toBe("Alle 2 Jahre, 50 bis 75 Jahre");
     expect(line("dental")).toBe("Alle 6 Monate");
     expect(line("zoster_vaccine")).toBe("2 Dosen, ab 60");

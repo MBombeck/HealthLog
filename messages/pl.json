@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Co rok} one {Co # rok} few {Co # lata} many {Co # lat} other {Co # roku}}",
-        "yearsOr": "{years, plural, =1 {Co rok} one {Co # rok} few {Co # lata} many {Co # lat} other {Co # roku}} lub {second, plural, one {co # rok} few {co # lata} many {co # lat} other {co # roku}}",
+        "yearsOr": "{years, plural, =1 {Co rok lub co} one {Co # lub} few {Co # lub} many {Co # lub} other {Co # lub}} {second, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
         "yearsUpTo": "Co {years} do {upTo, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
         "months": "Co {months, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiąca}}",
         "once": "Jednorazowo",

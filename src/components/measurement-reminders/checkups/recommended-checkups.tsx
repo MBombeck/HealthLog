@@ -48,7 +48,7 @@ export function RecommendedCheckups({
   if (missing.length === 0 && data.items.length === 0) return null;
 
   return (
-    <section className="space-y-3" data-slot="recommended-checkups">
+    <section className="space-y-3 pt-2" data-slot="recommended-checkups">
       <ListHeading title={t("checkups.recommendations.title")} />
       <ListGroup>
         {missing.length > 0 ? (
@@ -68,10 +68,8 @@ export function RecommendedCheckups({
               data-recommendation={item.id}
               title={name}
               meta={
-                <span className="flex min-w-0 gap-2">
-                  <span className="truncate">
-                    {recommendationMeta(item, t)}
-                  </span>
+                <span className="flex flex-wrap gap-x-2 whitespace-normal">
+                  <span>{recommendationMeta(item, t)}</span>
                   <InlineAction tone="muted" asChild className="shrink-0">
                     <a
                       href={item.source.url}

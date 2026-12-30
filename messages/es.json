@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Cada año} other {Cada # años}}",
-        "yearsOr": "{years, plural, =1 {Cada año} other {Cada # años}} o {second, plural, other {cada # años}}",
+        "yearsOr": "{years, plural, =1 {Cada año o cada} other {Cada # o}} {second, plural, one {# año} other {# años}}",
         "yearsUpTo": "Cada {years} a {upTo, plural, one {# año} other {# años}}",
         "months": "{months, plural, one {Cada mes} other {Cada # meses}}",
         "once": "Una vez",

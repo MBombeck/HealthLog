@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Elk jaar} other {Elke # jaar}}",
-        "yearsOr": "{years, plural, =1 {Elk jaar} other {Elke # jaar}} of {second, plural, other {elke # jaar}}",
+        "yearsOr": "{years, plural, =1 {Elk jaar of elke} other {Elke # of}} {second, plural, one {# jaar} other {# jaar}}",
         "yearsUpTo": "Elke {years} tot {upTo, plural, one {# jaar} other {# jaar}}",
         "months": "{months, plural, one {Elke maand} other {Elke # maanden}}",
         "once": "Eenmalig",

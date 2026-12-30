@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {每年} other {每#年}}",
-        "yearsOr": "{years, plural, =1 {每年} other {每#年}}或{second, plural, other {每#年}}",
+        "yearsOr": "{years, plural, =1 {每年或} other {每#年或}}{second, plural, other {每#年}}",
         "yearsUpTo": "每 {years} 至 {upTo, plural, other {#年}}",
         "months": "{months, plural, other {每#个月}}",
         "once": "一次",
