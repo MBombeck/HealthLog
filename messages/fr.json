@@ -4048,7 +4048,7 @@
         "socialJetlagCaption": "L'écart entre vos horaires de sommeil les jours travaillés et les jours libres, comme un petit décalage horaire hebdomadaire.",
         "msfScValue": "Milieu de sommeil corrigé {clock}",
         "msfScCaption": "Ajusté pour le sommeil rattrapé le week-end (MSFsc).",
-        "dayTypeNote": "Les week-ends comptent comme jours libres.",
+        "dayTypeNote": "Le samedi et le dimanche comptent comme jours libres, sauf si vous en avez indiqué d'autres.",
         "band": {
           "extreme_early": "Type du matin marqué",
           "early": "Type du matin",

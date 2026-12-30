@@ -4048,7 +4048,7 @@
         "socialJetlagCaption": "Het verschil tussen je slaaptijden op werkdagen en vrije dagen, als een kleine wekelijkse verschuiving van tijdzone.",
         "msfScValue": "Gecorrigeerd slaapmidden {clock}",
         "msfScCaption": "Gecorrigeerd voor de slaap die je in het weekend inhaalt (MSFsc).",
-        "dayTypeNote": "Weekenden tellen als vrije dagen.",
+        "dayTypeNote": "Zaterdag en zondag tellen als vrije dagen, tenzij je andere hebt ingevuld.",
         "band": {
           "extreme_early": "Uitgesproken ochtendtype",
           "early": "Ochtendtype",

@@ -4048,7 +4048,7 @@
         "socialJetlagCaption": "A diferença entre o horário de sono do seu dia de trabalho e do seu dia livre, como uma pequena mudança semanal de fuso.",
         "msfScValue": "Meio do sono corrigido {clock}",
         "msfScCaption": "Ajustado pelo sono que você recupera no fim de semana (MSFsc).",
-        "dayTypeNote": "Os fins de semana contam como dias livres.",
+        "dayTypeNote": "Sábado e domingo contam como dias livres, a menos que você tenha informado outros.",
         "band": {
           "extreme_early": "Tipo matutino forte",
           "early": "Tipo matutino",

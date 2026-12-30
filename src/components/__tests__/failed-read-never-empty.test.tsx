@@ -157,7 +157,7 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
     const html = render(<InsightsNutrientsPage />, client);
 
     expect(html).toContain('data-slot="query-error-card"');
-    expect(html).toContain(np.loadError);
+    expect(html).toContain(en.common.loadFailed);
     expect(html).toContain(en.common.retry);
     expect(html).not.toContain(np.emptyTitle);
     // The three-card spine must not mount alongside the error notice.

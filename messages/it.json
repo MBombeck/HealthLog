@@ -4048,7 +4048,7 @@
         "socialJetlagCaption": "La differenza tra gli orari del sonno nei giorni lavorativi e in quelli liberi, come un piccolo cambio di fuso orario settimanale.",
         "msfScValue": "Metà del sonno corretta {clock}",
         "msfScCaption": "Corretta per il sonno recuperato nel fine settimana (MSFsc).",
-        "dayTypeNote": "I fine settimana contano come giorni liberi.",
+        "dayTypeNote": "Il sabato e la domenica contano come giorni liberi, a meno che tu non ne abbia indicati altri.",
         "band": {
           "extreme_early": "Tipo mattutino marcato",
           "early": "Tipo mattutino",

@@ -26,9 +26,11 @@ function render(node: React.ReactNode) {
 const copy = en.medications.trackIntake;
 
 describe("IntakeTrackingBody helper", () => {
-  it("promises due doses only while the course runs", () => {
+  it("adds no line while doses fall due as planned", () => {
     const html = render(<IntakeTrackingBody medicationId="m" trackIntake />);
-    expect(html).toContain(copy.helperOn);
+    expect(html).toContain(copy.label);
+    expect(html).not.toContain(copy.helperOff);
+    expect(html).not.toContain(copy.helperEnded);
   });
 
   it("says nothing falls due once the course has ended", () => {
@@ -36,7 +38,6 @@ describe("IntakeTrackingBody helper", () => {
       <IntakeTrackingBody medicationId="m" trackIntake courseEnded />,
     );
     expect(html).toContain(copy.helperEnded);
-    expect(html).not.toContain(copy.helperOn);
   });
 
   it("keeps the record-only line when tracking is off", () => {

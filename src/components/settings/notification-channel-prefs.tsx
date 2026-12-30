@@ -248,7 +248,6 @@ export function NotificationPreferencesLoadError({
 }: {
   isAuthenticated: boolean;
 }) {
-  const { t } = useTranslations();
   const prefs = useNotificationPreferences(isAuthenticated);
   if (!isAuthenticated || !prefs.isError) return null;
   return (
