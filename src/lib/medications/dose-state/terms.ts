@@ -34,6 +34,54 @@ export const DOSE_ACTION_TERM = {
 } as const;
 
 /**
+ * The words for a medication applied to the skin (#2278): a cream is applied,
+ * not taken. Each entry names the message that stands in for the usual one.
+ */
+export const TOPICAL_TERM: Readonly<Record<string, string>> = {
+  "medications.dose.action.take": "medications.topical.take",
+  "medications.dose.action.takeFor": "medications.topical.takeFor",
+  "medications.dose.action.takeExtra": "medications.topical.takeExtra",
+  "medications.dose.action.takeExtraFor": "medications.topical.takeExtraFor",
+  "medications.dose.state.taken": "medications.topical.taken",
+  "medications.dose.state.takenLate": "medications.topical.takenLate",
+  "medications.nextIntake": "medications.topical.next",
+  "medications.lastIntake": "medications.topical.last",
+  "medications.intakeToastTaken": "medications.topical.toastTaken",
+  "medications.intakeToastTakenFor": "medications.topical.toastTakenFor",
+  "medications.intakeToastExtra": "medications.topical.toastExtra",
+  "medications.intakeAlreadyTaken": "medications.topical.alreadyTaken",
+  "medications.intakeHistoryColTaken": "medications.topical.taken",
+  "medications.detail.verlauf.markAsTaken": "medications.topical.markAsTaken",
+  "medications.detail.verlauf.empty": "medications.topical.empty",
+  "medications.detail.verlauf.takenAt": "medications.topical.takenAt",
+  "medications.detail.overview.intake.title": "medications.topical.title",
+  "medications.detail.overview.intake.asNeededCount":
+    "medications.topical.asNeededCount",
+  "medications.detail.overview.today.asNeededTaken":
+    "medications.topical.asNeededToday",
+  "medications.detail.overview.legend.taken": "medications.topical.legendTaken",
+  "medications.detail.intake.edit.takenAtLabel":
+    "medications.topical.takenAtLabel",
+  "medicationReminders.buttonTaken": "medications.topical.button",
+  "medicationReminders.buttonTakenLate": "medications.topical.buttonLate",
+  "telegram.recordedAsTaken": "medications.topical.recorded",
+  "daily.action.logDose": "medications.topical.take",
+};
+
+/**
+ * `t` with the verb of the medication it speaks about, picked from the
+ * delivery form the API shows. Every surface that names a taken dose or the
+ * take of one words it through this.
+ */
+export function doseTranslator<
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  T extends (key: string, params?: any) => string,
+>(t: T, deliveryForm: string | null | undefined): T {
+  if (deliveryForm !== "TOPICAL") return t;
+  return ((key, params) => t(TOPICAL_TERM[key] ?? key, params)) as T;
+}
+
+/**
  * A wire state (`upcoming|due|overdue|taken|skipped|missed` plus `takenLate`)
  * back in the resolver's vocabulary. Null for an unknown or absent state.
  */

@@ -1674,6 +1674,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Aplicar",
+      "takeFor": "Aplicar {name}",
+      "takeExtra": "Aplicar uma dose extra",
+      "takeExtraFor": "Aplicar uma dose extra de {name}",
+      "taken": "Aplicada",
+      "takenLate": "Aplicada com atraso",
+      "next": "Próxima aplicação",
+      "last": "Última aplicação",
+      "toastTaken": "{name}: aplicada, {time}",
+      "toastTakenFor": "{name}: aplicada, {time}, para a dose das {slot}",
+      "toastExtra": "{name}: aplicada, {time}, como dose extra",
+      "alreadyTaken": "{name} já estava registrado como aplicado. Nada de novo foi salvo.",
+      "markAsTaken": "Marcar como aplicada",
+      "takenAt": "Aplicada às {time}",
+      "title": "Aplicação",
+      "asNeededCount": "{count, plural, =0 {Não aplicada em {days} dias.} one {Aplicada uma vez em {days} dias.} other {Aplicada # vezes em {days} dias.}}",
+      "asNeededToday": "{count, plural, =0 {Não aplicada hoje.} one {Aplicada uma vez hoje.} other {Aplicada # vezes hoje.}}",
+      "legendTaken": "{count, plural, one {# aplicada} other {# aplicadas}}",
+      "takenAtLabel": "Aplicada em",
+      "button": "✅ Aplicar",
+      "buttonLate": "✅ Aplicar (conta como atrasada)",
+      "recorded": "{name} registrado como aplicado.",
+      "empty": "Nenhuma aplicação neste período ainda."
+    },
     "title": "Medicamentos",
     "loginRequired": "Entre para gerenciar medicamentos.",
     "addMedication": "Adicionar",
@@ -2482,8 +2507,8 @@
         "minimumValue": "Estoque mínimo: {count, plural, one {# dose} other {# doses}}",
         "minimumNone": "Nenhum estoque mínimo definido",
         "minimumBelow": "Hora de repor",
-        "minimumLabel": "Estoque mínimo (doses)",
-        "minimumHelper": "Com menos doses, um aviso fica visível até você repor. Deixe em branco para nenhum.",
+        "minimumLabel": "Doses",
+        "minimumHelper": "Deixe em branco para nenhum aviso.",
         "addTitle": "Registrar uma embalagem ou recipiente",
         "addDescription": "Registre um novo estoque com sua contagem de unidades; a data de validade é opcional.",
         "addQuantityLabel": "Quantidade (unidades)",
@@ -3356,7 +3381,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ máx",
-      "cardioLinkCta": "Abrir VO₂ máx"
+      "cardioLinkCta": "Abrir"
     },
     "trendAnnotation": {
       "confidenceHigh": "Alta confiança",
@@ -6214,7 +6239,7 @@
                 "retry": "Falhou, tente de novo"
               }
             },
-            "fileHint": ".fit, .fit.gz ou .zip, até 10 MB cada"
+            "fileHint": ".fit, .gz ou .zip, até 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +8015,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Nutrição",
-    "sparkyfitnessDescription": "Refeições, nutrientes e água diária da sua instância do SparkyFitness.",
+    "sparkyfitnessDescription": "Refeições, nutrientes e água diária.",
     "sparkyfitnessViewData": "Ver nutrição",
     "sparkyfitnessUrl": "Endereço do SparkyFitness",
     "sparkyfitnessUrlSavedPlaceholder": "Salvo. Informe um novo endereço para substituir",
     "sparkyfitnessApiKey": "Chave de API somente leitura",
     "sparkyfitnessApiKeySavedPlaceholder": "Salva. Informe uma nova chave para substituir",
-    "sparkyfitnessPrivateOperatorTitle": "O acesso privado ao SparkyFitness exige aprovação do operador do servidor.",
-    "sparkyfitnessPrivateOperatorDescription": "Peça ao operador do servidor para aprovar esta origem exata do SparkyFitness.",
     "sparkyfitnessConnect": "Conectar",
     "sparkyfitnessUpdate": "Salvar alterações",
     "sparkyfitnessConnected": "SparkyFitness conectado. Os últimos 90 dias serão sincronizados em breve.",
@@ -8137,8 +8160,8 @@
         "nightscout": "Glicose contínua",
         "dawarich": "Lugares e rotas como contexto",
         "sparkyfitness": "Refeições, nutrientes e água",
-        "healthConnectFolder": "Exportação do Health Connect do WebDAV ou Nextcloud",
-        "documentSources": "Documentos do Paperless-ngx, Papra, Google Drive ou de uma pasta do servidor",
+        "healthConnectFolder": "Exportação do WebDAV ou Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, pasta",
         "telegram": "Um chat do Telegram pelo seu bot",
         "ntfy": "Um tópico do ntfy",
         "webPush": "Este navegador",
@@ -10459,7 +10482,7 @@
       "PERIMENOPAUSE": "Perimenopausa",
       "OFF": "Acompanhamento desativado",
       "label": "Objetivo",
-      "description": "Isso molda a linguagem e quais previsões você vê. A orientação da janela fértil aparece apenas quando você está tentando engravidar."
+      "description": "A janela fértil aparece apenas quando você tenta engravidar."
     },
     "ring": {
       "dayOfCycle": "Dia {day}",
@@ -10577,30 +10600,29 @@
       "typicalCycleLength": "Duração típica do ciclo (dias)",
       "typicalPeriodLength": "Duração típica da menstruação (dias)",
       "lutealPhaseLength": "Duração da fase lútea (dias)",
-      "priorsDescription": "Estes valores prévios ajudam suas previsões antes que você tenha registrado muitos ciclos. Deixe em branco para usar os padrões.",
+      "priorsDescription": "Valores iniciais das previsões (vazio: padrão)",
       "rawChartMode": "Modo de gráfico bruto",
-      "rawChartModeDescription": "Mostrar apenas seus dados registrados, sem previsões ou interpretação.",
+      "rawChartModeDescription": "Apenas dados registrados, sem previsões.",
       "secondarySymptomLabel": "Sinal secundário de fertilidade",
-      "secondarySymptomDescription": "O segundo sinal combinado com sua temperatura para a dupla verificação sintotérmica. A maioria das pessoas acompanha o muco cervical; mude para a observação da cérvice se preferir.",
+      "secondarySymptomDescription": "Complementa a temperatura no método sintotérmico.",
       "secondarySymptomCitation": "Leia sobre o método (estudo)",
       "secondarySymptom": {
         "MUCUS": "Muco cervical",
         "CERVIX": "Observação da cérvice"
       },
       "prediction": "Previsões",
-      "predictionDescription": "Preveja sua próxima menstruação e, quando relevante, sua janela fértil.",
+      "predictionDescription": "Próxima menstruação e, conforme o objetivo, janela fértil.",
       "encryption": "Criptografar entradas sensíveis",
-      "encryptionDescription": "Criptografe campos que revelam intenções (testes de gravidez, contracepção, relação sexual) em repouso, além das notas sempre criptografadas.",
+      "encryptionDescription": "Testes de gravidez, contracepção e relação sexual. As notas são sempre criptografadas.",
       "discreet": "Notificações discretas",
-      "discreetDescription": "Oculte detalhes do ciclo do texto das notificações na sua tela de bloqueio.",
+      "discreetDescription": "Sem detalhes do ciclo na tela de bloqueio.",
       "saved": "Configurações salvas",
       "saveError": "Não foi possível salvar. Tente novamente.",
       "save": "Salvar",
       "reminders": "Lembretes",
-      "remindersDescription": "Ative lembretes de menstruação por canal nas configurações de notificação.",
       "remindersLink": "Configurações de notificação",
       "fertileReminder": "Lembrete da janela fértil",
-      "fertileReminderDescription": "Receba um aviso alguns dias antes da sua janela fértil estimada. Desativado por padrão; ative-o por canal nas configurações de notificação."
+      "fertileReminderDescription": "Alguns dias antes, desativado por padrão."
     },
     "contraceptive": {
       "NONE": "Nenhum",
@@ -11725,9 +11747,9 @@
       "typicalGap": "Lacuna típica de recuperação: {days, plural, one {# dia} other {# dias}} entre se sentir melhor e seus números se estabilizarem.",
       "typicalGapWithDriver": "Lacuna típica de recuperação: {days, plural, one {# dia} other {# dias}}; você tende a se sentir melhor antes de seu {vital} se estabilizar.",
       "typicalGapLearning": "Mais alguns episódios resolvidos e uma lacuna típica de recuperação aparecerá aqui.",
-      "none": "Nenhum episódio registrado neste período.",
+      "none": "Nenhum episódio nos últimos 12 meses.",
       "analyze": "Analisar a lacuna de recuperação",
-      "count": "Você registrou {count, plural, one {# episódio neste período} other {# episódios neste período}}."
+      "count": "{count, plural, one {# episódio} other {# episódios}} nos últimos 12 meses."
     },
     "section": {
       "active": "Ativos",
@@ -11832,7 +11854,7 @@
       "removeTitle": "Remover este plano?",
       "removeBody": "O plano e como foi desaparecem do seu histórico. Não há como trazê-los de volta.",
       "removeConfirm": "Remover plano",
-      "empty": "Nenhum plano ainda.",
+      "empty": "Nenhum plano ainda",
       "groupProposed": "Sugestões",
       "groupActive": "Ativos",
       "groupPast": "Concluídos",
@@ -13760,7 +13782,7 @@
     },
     "invite": {
       "title": "Convidar alguém",
-      "needsAccount": "Nada é enviado.",
+      "needsAccount": "Nenhum e-mail é enviado.",
       "identifierLabel": "Nome de usuário ou e-mail",
       "identifierPlaceholder": "O nome com que ela entra",
       "identifierHint": "Ela precisa de uma conta nesta instância. Convites não podem ser enviados a um e-mail que não se registrou.",
@@ -16465,7 +16487,7 @@
         "about-youSub": "Altura, data de nascimento",
         "reading": "Registre sua primeira medição",
         "source": "Conecte uma fonte de dados",
-        "second-channel": "Uma segunda forma para os lembretes",
+        "second-channel": "Segunda forma de lembrete",
         "second-channelSub": "Telegram ou ntfy",
         "coach": "Coach",
         "managed-profile": "Crie o perfil que você gerencia"

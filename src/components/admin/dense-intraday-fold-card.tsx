@@ -87,14 +87,20 @@ export function DenseIntradayFoldCard() {
     );
   }
 
-  // One meta line on the keep row: "2026: Pulse 801, HRV 640, 1.4 MB; 2025: …".
+  // One meta line on the keep row: "2026: 1.4 MB; 2025: 399 KB". What a year
+  // holds, metric by metric, stands in only where no size can be given.
   const yearsMeta = (state.estimate?.years ?? [])
     .map((year) => {
-      const counts = Object.entries(year.counts).map(
-        ([type, count]) => `${metricName(type, t).short} ${fmt.integer(count)}`,
-      );
-      if (year.bytes !== null) counts.push(formatBytes(year.bytes, locale));
-      return `${year.year}: ${counts.join(", ")}`;
+      const holds =
+        year.bytes !== null
+          ? formatBytes(year.bytes, locale)
+          : Object.entries(year.counts)
+              .map(
+                ([type, count]) =>
+                  `${metricName(type, t).short} ${fmt.integer(count)}`,
+              )
+              .join(", ");
+      return `${year.year}: ${holds}`;
     })
     .join("; ");
   const locked = state.lockedByEnv;

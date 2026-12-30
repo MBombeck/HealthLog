@@ -25,6 +25,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { translateCode } from "@/lib/i18n/translate-code";
 import {
   geoLookupState,
+  geoLookupTone,
   type AdminGeoStatus,
   StatusItem,
   useSystemStatus,
@@ -326,7 +327,7 @@ export function GeoLookupStatusItem({ geo }: { geo: AdminGeoStatus }) {
           default: t("admin.offlineGeoFallback", { host: geo.providerHost }),
         }[state]
       }
-      tone={state === "default" ? "warning" : "success"}
+      tone={geoLookupTone(geo)}
     />
   );
 }

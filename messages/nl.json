@@ -1674,6 +1674,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Aanbrengen",
+      "takeFor": "{name} aanbrengen",
+      "takeExtra": "Extra dosis aanbrengen",
+      "takeExtraFor": "Extra dosis {name} aanbrengen",
+      "taken": "Aangebracht",
+      "takenLate": "Te laat aangebracht",
+      "next": "Volgende keer aanbrengen",
+      "last": "Laatst aangebracht",
+      "toastTaken": "{name}: aangebracht, {time}",
+      "toastTakenFor": "{name}: aangebracht, {time}, voor de dosis van {slot}",
+      "toastExtra": "{name}: aangebracht, {time}, als extra dosis",
+      "alreadyTaken": "{name} was al als aangebracht vastgelegd. Er is niets nieuws opgeslagen.",
+      "markAsTaken": "Markeren als aangebracht",
+      "takenAt": "Aangebracht {time}",
+      "title": "Aanbrengen",
+      "asNeededCount": "{count, plural, =0 {In {days} dagen niet aangebracht.} one {In {days} dagen één keer aangebracht.} other {In {days} dagen # keer aangebracht.}}",
+      "asNeededToday": "Vandaag {count, plural, one {één keer} other {# keer}} aangebracht.",
+      "legendTaken": "{count, plural, one {# aangebracht} other {# aangebracht}}",
+      "takenAtLabel": "Aangebracht op",
+      "button": "✅ Aanbrengen",
+      "buttonLate": "✅ Aanbrengen (telt als te laat)",
+      "recorded": "{name} geregistreerd als aangebracht.",
+      "empty": "In deze periode nog niets aangebracht."
+    },
     "title": "Medicatie",
     "loginRequired": "Log in om je medicatie te beheren.",
     "addMedication": "Toevoegen",
@@ -2482,8 +2507,8 @@
         "minimumValue": "Minimumvoorraad: {count, plural, one {# dosis} other {# doses}}",
         "minimumNone": "Geen minimumvoorraad ingesteld",
         "minimumBelow": "Tijd om aan te vullen",
-        "minimumLabel": "Minimumvoorraad (doses)",
-        "minimumHelper": "Bij minder doses blijft een melding staan tot je hebt aangevuld. Laat leeg voor geen.",
+        "minimumLabel": "Doses",
+        "minimumHelper": "Laat leeg voor geen melding.",
         "addTitle": "Verpakking of houder registreren",
         "addDescription": "Registreer een nieuwe voorraad met het aantal eenheden; de vervaldatum is optioneel.",
         "addQuantityLabel": "Hoeveelheid (eenheden)",
@@ -3356,7 +3381,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂max",
-      "cardioLinkCta": "VO₂max openen"
+      "cardioLinkCta": "Openen"
     },
     "trendAnnotation": {
       "confidenceHigh": "Hoge betrouwbaarheid",
@@ -6214,7 +6239,7 @@
                 "retry": "Mislukt, probeer opnieuw"
               }
             },
-            "fileHint": ".fit, .fit.gz of .zip, elk tot 10 MB"
+            "fileHint": ".fit, .gz of .zip, tot 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +8015,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Voeding",
-    "sparkyfitnessDescription": "Maaltijden, voedingsstoffen en dagelijks water uit je SparkyFitness-instantie.",
+    "sparkyfitnessDescription": "Maaltijden, voedingsstoffen en dagelijks water.",
     "sparkyfitnessViewData": "Voeding bekijken",
     "sparkyfitnessUrl": "SparkyFitness-adres",
     "sparkyfitnessUrlSavedPlaceholder": "Opgeslagen. Vul een nieuw adres in om te vervangen",
     "sparkyfitnessApiKey": "Alleen-lezen API-sleutel",
     "sparkyfitnessApiKeySavedPlaceholder": "Opgeslagen. Vul een nieuwe sleutel in om te vervangen",
-    "sparkyfitnessPrivateOperatorTitle": "Toegang tot een privé-SparkyFitness vereist goedkeuring van de beheerder.",
-    "sparkyfitnessPrivateOperatorDescription": "Vraag de serverbeheerder om precies deze SparkyFitness-oorsprong toe te staan.",
     "sparkyfitnessConnect": "Koppelen",
     "sparkyfitnessUpdate": "Wijzigingen opslaan",
     "sparkyfitnessConnected": "SparkyFitness gekoppeld. De laatste 90 dagen worden zo gesynchroniseerd.",
@@ -8137,8 +8160,8 @@
         "nightscout": "Continue glucose",
         "dawarich": "Plaatsen en routes als context",
         "sparkyfitness": "Maaltijden, voedingsstoffen en water",
-        "healthConnectFolder": "Health Connect-export uit WebDAV of Nextcloud",
-        "documentSources": "Documenten uit Paperless-ngx, Papra, Google Drive of een servermap",
+        "healthConnectFolder": "Export uit WebDAV of Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, map",
         "telegram": "Een Telegram-chat via je bot",
         "ntfy": "Een ntfy-onderwerp",
         "webPush": "Deze browser",
@@ -10459,7 +10482,7 @@
       "PERIMENOPAUSE": "Perimenopauze",
       "OFF": "Bijhouden uit",
       "label": "Doel",
-      "description": "Dit bepaalt de formulering en welke voorspellingen je ziet. Begeleiding rond de vruchtbare periode verschijnt alleen als je zwanger probeert te worden."
+      "description": "De vruchtbare periode zie je alleen bij een zwangerschapswens."
     },
     "ring": {
       "dayOfCycle": "Dag {day}",
@@ -10577,30 +10600,29 @@
       "typicalCycleLength": "Gebruikelijke cycluslengte (dagen)",
       "typicalPeriodLength": "Gebruikelijke menstruatieduur (dagen)",
       "lutealPhaseLength": "Lengte van de luteale fase (dagen)",
-      "priorsDescription": "Deze startwaarden helpen je voorspellingen zolang je nog weinig cycli hebt geregistreerd. Laat leeg om de standaardwaarden te gebruiken.",
+      "priorsDescription": "Startwaarden voor voorspellingen (leeg: standaard)",
       "rawChartMode": "Ruwe grafiekmodus",
-      "rawChartModeDescription": "Toon alleen je geregistreerde gegevens, zonder voorspellingen of interpretatie.",
+      "rawChartModeDescription": "Alleen geregistreerde gegevens, zonder voorspellingen.",
       "secondarySymptomLabel": "Secundair vruchtbaarheidsteken",
-      "secondarySymptomDescription": "Het tweede teken dat samen met je temperatuur wordt gebruikt voor de symptothermale dubbele controle. De meeste mensen houden baarmoederhalsslijm bij; kies voor observatie van de baarmoederhals als je dat liever doet.",
+      "secondarySymptomDescription": "Vult de temperatuur aan bij de symptothermale methode.",
       "secondarySymptomCitation": "Lees over de methode (onderzoek)",
       "secondarySymptom": {
         "MUCUS": "Baarmoederhalsslijm",
         "CERVIX": "Observatie van de baarmoederhals"
       },
       "prediction": "Voorspellingen",
-      "predictionDescription": "Voorspel je volgende menstruatie en, waar relevant, je vruchtbare periode.",
+      "predictionDescription": "Volgende menstruatie en, afhankelijk van het doel, vruchtbare periode.",
       "encryption": "Gevoelige registraties versleutelen",
-      "encryptionDescription": "Sla velden die iets over je bedoelingen verraden (zwangerschapstests, anticonceptie, geslachtsgemeenschap) versleuteld op, bovenop de notities die altijd versleuteld zijn.",
+      "encryptionDescription": "Zwangerschapstests, anticonceptie en geslachtsgemeenschap. Notities zijn altijd versleuteld.",
       "discreet": "Discrete meldingen",
-      "discreetDescription": "Verberg cyclusdetails in de meldingstekst op je vergrendelscherm.",
+      "discreetDescription": "Geen cyclusdetails op het vergrendelscherm.",
       "saved": "Instellingen opgeslagen",
       "saveError": "Opslaan is mislukt. Probeer het opnieuw.",
       "save": "Opslaan",
       "reminders": "Herinneringen",
-      "remindersDescription": "Zet menstruatieherinneringen per kanaal aan in de meldingsinstellingen.",
       "remindersLink": "Meldingsinstellingen",
       "fertileReminder": "Herinnering vruchtbare periode",
-      "fertileReminderDescription": "Krijg een paar dagen voor je geschatte vruchtbare periode een seintje. Standaard uit; zet het per kanaal aan in de meldingsinstellingen."
+      "fertileReminderDescription": "Een paar dagen vooraf, standaard uit."
     },
     "contraceptive": {
       "NONE": "Geen",
@@ -11725,9 +11747,9 @@
       "typicalGap": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}} tussen je beter voelen en het stabiliseren van je waarden.",
       "typicalGapWithDriver": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}}; je voelt je meestal beter voordat je {vital} stabiliseert.",
       "typicalGapLearning": "Na nog een paar afgesloten episodes verschijnt hier een gebruikelijke herstelkloof.",
-      "none": "Geen episodes vastgelegd in deze periode.",
+      "none": "Geen episodes in de afgelopen 12 maanden.",
       "analyze": "Herstelkloof analyseren",
-      "count": "Je hebt in deze periode {count, plural, one {# episode vastgelegd} other {# episodes vastgelegd}}."
+      "count": "{count, plural, one {# episode} other {# episodes}} in de afgelopen 12 maanden."
     },
     "section": {
       "active": "Actief",
@@ -11832,7 +11854,7 @@
       "removeTitle": "Dit plan verwijderen?",
       "removeBody": "Het plan en hoe het verliep verdwijnen uit je geschiedenis. Je kunt het daarna niet meer terughalen.",
       "removeConfirm": "Plan verwijderen",
-      "empty": "Nog geen plannen.",
+      "empty": "Nog geen plannen",
       "groupProposed": "Suggesties",
       "groupActive": "Actief",
       "groupPast": "Afgerond",
@@ -13760,7 +13782,7 @@
     },
     "invite": {
       "title": "Iemand uitnodigen",
-      "needsAccount": "Er wordt niets verstuurd.",
+      "needsAccount": "Er gaat geen e-mail uit.",
       "identifierLabel": "Gebruikersnaam of e-mailadres",
       "identifierPlaceholder": "De naam waarmee de ander inlogt",
       "identifierHint": "De ander heeft een account op deze instantie nodig. Uitnodigingen kunnen niet worden verstuurd naar een e-mailadres dat niet geregistreerd is.",
@@ -16465,7 +16487,7 @@
         "about-youSub": "Lengte, geboortedatum",
         "reading": "Je eerste meting vastleggen",
         "source": "Een gegevensbron koppelen",
-        "second-channel": "Een tweede manier voor herinneringen",
+        "second-channel": "Tweede manier voor herinneringen",
         "second-channelSub": "Telegram of ntfy",
         "coach": "Coach",
         "managed-profile": "Het profiel aanmaken dat je beheert"

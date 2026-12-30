@@ -1674,6 +1674,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Applica",
+      "takeFor": "Applica {name}",
+      "takeExtra": "Applica una dose extra",
+      "takeExtraFor": "Applica una dose extra di {name}",
+      "taken": "Applicata",
+      "takenLate": "Applicata in ritardo",
+      "next": "Prossima applicazione",
+      "last": "Ultima applicazione",
+      "toastTaken": "{name}: applicata, {time}",
+      "toastTakenFor": "{name}: applicata, {time}, per la dose delle {slot}",
+      "toastExtra": "{name}: applicata, {time}, come dose extra",
+      "alreadyTaken": "{name} era già registrato come applicato. Non è stato salvato nulla di nuovo.",
+      "markAsTaken": "Segna come applicata",
+      "takenAt": "Applicata alle {time}",
+      "title": "Applicazione",
+      "asNeededCount": "{count, plural, =0 {Non applicata in {days} giorni.} one {Applicata una volta in {days} giorni.} other {Applicata # volte in {days} giorni.}}",
+      "asNeededToday": "Applicata {count, plural, one {una volta} other {# volte}} oggi.",
+      "legendTaken": "{count, plural, one {# applicata} other {# applicate}}",
+      "takenAtLabel": "Applicata alle",
+      "button": "✅ Applica",
+      "buttonLate": "✅ Applica (conta in ritardo)",
+      "recorded": "{name} registrato come applicato.",
+      "empty": "Ancora nessuna applicazione in questo periodo."
+    },
     "title": "Farmaci",
     "loginRequired": "Accedi per gestire i farmaci.",
     "addMedication": "Aggiungi",
@@ -2482,8 +2507,8 @@
         "minimumValue": "Scorta minima: {count, plural, one {# dose} other {# dosi}}",
         "minimumNone": "Nessuna scorta minima impostata",
         "minimumBelow": "È ora di rifornirsi",
-        "minimumLabel": "Scorta minima (dosi)",
-        "minimumHelper": "Se restano meno dosi, un avviso resta visibile finché non ti rifornisci. Lascia vuoto per nessuna.",
+        "minimumLabel": "Dosi",
+        "minimumHelper": "Lascia vuoto per nessun avviso.",
         "addTitle": "Registra una confezione o un contenitore",
         "addDescription": "Registra una nuova scorta con il numero di unità; la data di scadenza è facoltativa.",
         "addQuantityLabel": "Quantità (unità)",
@@ -3356,7 +3381,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkCta": "Apri VO₂ max"
+      "cardioLinkCta": "Apri"
     },
     "trendAnnotation": {
       "confidenceHigh": "Confidenza alta",
@@ -6214,7 +6239,7 @@
                 "retry": "Non riuscito, riprova"
               }
             },
-            "fileHint": ".fit, .fit.gz o .zip, fino a 10 MB ciascuno"
+            "fileHint": ".fit, .gz o .zip, fino a 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +8015,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Nutrizione",
-    "sparkyfitnessDescription": "Pasti, nutrienti e acqua giornaliera dalla tua istanza SparkyFitness.",
+    "sparkyfitnessDescription": "Pasti, nutrienti e acqua giornaliera.",
     "sparkyfitnessViewData": "Vedi nutrizione",
     "sparkyfitnessUrl": "Indirizzo SparkyFitness",
     "sparkyfitnessUrlSavedPlaceholder": "Salvato. Inserisci un nuovo indirizzo per sostituirlo",
     "sparkyfitnessApiKey": "Chiave API in sola lettura",
     "sparkyfitnessApiKeySavedPlaceholder": "Salvata. Inserisci una nuova chiave per sostituirla",
-    "sparkyfitnessPrivateOperatorTitle": "L'accesso privato a SparkyFitness richiede l'approvazione dell'operatore.",
-    "sparkyfitnessPrivateOperatorDescription": "Chiedi all'operatore del server di approvare questa origine SparkyFitness esatta.",
     "sparkyfitnessConnect": "Connetti",
     "sparkyfitnessUpdate": "Salva modifiche",
     "sparkyfitnessConnected": "SparkyFitness connesso. Gli ultimi 90 giorni verranno sincronizzati a breve.",
@@ -8137,8 +8160,8 @@
         "nightscout": "Glucosio continuo",
         "dawarich": "Luoghi e percorsi come contesto",
         "sparkyfitness": "Pasti, nutrienti e acqua",
-        "healthConnectFolder": "Esportazione Health Connect da WebDAV o Nextcloud",
-        "documentSources": "Documenti da Paperless-ngx, Papra, Google Drive o una cartella del server",
+        "healthConnectFolder": "Esportazione da WebDAV o Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, cartella",
         "telegram": "Una chat Telegram tramite il tuo bot",
         "ntfy": "Un argomento ntfy",
         "webPush": "Questo browser",
@@ -10459,7 +10482,7 @@
       "PERIMENOPAUSE": "Perimenopausa",
       "OFF": "Monitoraggio disattivato",
       "label": "Obiettivo",
-      "description": "Questo definisce il linguaggio e quali previsioni vedi. Le indicazioni sulla finestra fertile compaiono solo se cerchi una gravidanza."
+      "description": "La finestra fertile compare solo se cerchi una gravidanza."
     },
     "ring": {
       "dayOfCycle": "Giorno {day}",
@@ -10572,30 +10595,29 @@
       "typicalCycleLength": "Durata tipica del ciclo (giorni)",
       "typicalPeriodLength": "Durata tipica delle mestruazioni (giorni)",
       "lutealPhaseLength": "Durata della fase luteale (giorni)",
-      "priorsDescription": "Questi valori aiutano le previsioni prima di aver registrato molti cicli. Lascia vuoto per usare i valori predefiniti.",
+      "priorsDescription": "Valori iniziali per le previsioni (vuoto: predefinito)",
       "rawChartMode": "Modalità grafico grezzo",
-      "rawChartModeDescription": "Mostra solo i tuoi dati registrati, senza previsioni né interpretazioni.",
+      "rawChartModeDescription": "Solo dati registrati, senza previsioni.",
       "secondarySymptomLabel": "Secondo segno di fertilità",
-      "secondarySymptomDescription": "Il secondo segno abbinato alla tua temperatura per il doppio controllo sintotermico. La maggior parte osserva il muco cervicale; passa all'osservazione della cervice se preferisci.",
+      "secondarySymptomDescription": "Completa la temperatura nel metodo sintotermico.",
       "secondarySymptomCitation": "Scopri di più sul metodo (studio)",
       "secondarySymptom": {
         "MUCUS": "Muco cervicale",
         "CERVIX": "Cervice"
       },
       "prediction": "Previsioni",
-      "predictionDescription": "Prevedi il prossimo ciclo e, quando rilevante, la tua finestra fertile.",
+      "predictionDescription": "Prossimo ciclo e, secondo l'obiettivo, finestra fertile.",
       "encryption": "Cifra le voci sensibili",
-      "encryptionDescription": "Cifra a riposo i campi che rivelano l'intenzione (test di gravidanza, contraccezione, rapporti), oltre alle note sempre cifrate.",
+      "encryptionDescription": "Test di gravidanza, contraccezione e rapporti. Le note sono sempre cifrate.",
       "discreet": "Notifiche discrete",
-      "discreetDescription": "Nascondi i dettagli del ciclo nel testo delle notifiche sulla schermata di blocco.",
+      "discreetDescription": "Nessun dettaglio del ciclo sulla schermata di blocco.",
       "saved": "Impostazioni salvate",
       "saveError": "Impossibile salvare. Riprova.",
       "save": "Salva",
       "reminders": "Promemoria",
-      "remindersDescription": "Attiva i promemoria del ciclo per canale nelle impostazioni di notifica.",
       "remindersLink": "Impostazioni di notifica",
       "fertileReminder": "Promemoria finestra fertile",
-      "fertileReminderDescription": "Ricevi un avviso alcuni giorni prima della tua finestra fertile stimata. Disattivato per impostazione predefinita: attivalo per canale nelle impostazioni di notifica."
+      "fertileReminderDescription": "Alcuni giorni prima, disattivato per impostazione predefinita."
     },
     "testResult": {
       "POSITIVE": "Positivo",
@@ -11725,9 +11747,9 @@
       "typicalGap": "Divario di recupero tipico: {days, plural, one {# giorno} other {# giorni}} tra il sentirti meglio e la stabilizzazione dei valori.",
       "typicalGapWithDriver": "Divario di recupero tipico: {days, plural, one {# giorno} other {# giorni}}: di solito ti senti meglio prima che {vital} si stabilizzi.",
       "typicalGapLearning": "Ancora qualche episodio risolto e qui apparirà un divario di recupero tipico.",
-      "none": "Nessun episodio registrato in questo periodo.",
+      "none": "Nessun episodio negli ultimi 12 mesi.",
       "analyze": "Analizza il divario di recupero",
-      "count": "Hai registrato {count, plural, one {# episodio in questo periodo} other {# episodi in questo periodo}}."
+      "count": "{count, plural, one {# episodio} other {# episodi}} negli ultimi 12 mesi."
     },
     "section": {
       "active": "Attivi",
@@ -11832,7 +11854,7 @@
       "removeTitle": "Rimuovere questo piano?",
       "removeBody": "Il piano e il suo andamento spariscono dalla cronologia. Non può essere recuperato.",
       "removeConfirm": "Rimuovi piano",
-      "empty": "Ancora nessun piano.",
+      "empty": "Ancora nessun piano",
       "groupProposed": "Proposte",
       "groupActive": "Attivi",
       "groupPast": "Conclusi",
@@ -13760,7 +13782,7 @@
     },
     "invite": {
       "title": "Invita qualcuno",
-      "needsAccount": "Non viene inviato nulla.",
+      "needsAccount": "Non parte nessuna e-mail.",
       "identifierLabel": "Nome utente o e-mail",
       "identifierPlaceholder": "Il nome con cui accede",
       "identifierHint": "Serve un account su questa istanza. Non è possibile inviare inviti a un indirizzo non registrato.",
@@ -16465,7 +16487,7 @@
         "about-youSub": "Altezza, data di nascita",
         "reading": "Registra la tua prima misurazione",
         "source": "Collega una fonte di dati",
-        "second-channel": "Un secondo canale per i promemoria",
+        "second-channel": "Secondo canale per i promemoria",
         "second-channelSub": "Telegram o ntfy",
         "coach": "Coach",
         "managed-profile": "Crea il profilo che gestisci"

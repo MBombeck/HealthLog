@@ -645,8 +645,8 @@ export interface AdminGeoStatus {
 }
 
 /**
- * The geo row's state. Offline, switched off, or a provider the operator
- * named are all decisions and read as fine; only the unconfigured default
+ * The geo row's state. Offline or a provider the operator named read as
+ * fine, switched off carries no tone; only the unconfigured default
  * warns, because it sends every login IP to a third party nobody chose.
  */
 export function geoLookupState(
@@ -655,6 +655,12 @@ export function geoLookupState(
   if (geo.lookup === "offline") return "offline";
   if (geo.lookup === "off") return "off";
   return geo.providerChosen ? "chosen" : "default";
+}
+
+export function geoLookupTone(geo: AdminGeoStatus): StatusTone | undefined {
+  const state = geoLookupState(geo);
+  if (state === "off") return undefined;
+  return state === "default" ? "warning" : "success";
 }
 
 /** Shared `/api/version` reader for the version tile (version, build SHA,

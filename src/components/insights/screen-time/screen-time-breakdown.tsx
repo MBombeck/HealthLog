@@ -186,6 +186,12 @@ export function ScreenTimeBreakdown() {
             <TileHeader
               title={t("insights.screenTime.breakdown.categories")}
               titleAs="h2"
+              // The card above names the week; without it this one does.
+              right={
+                hasFigures ? undefined : (
+                  <span className="text-muted-foreground text-xs">{title}</span>
+                )
+              }
             />
           </CardHeader>
           <CardContent>

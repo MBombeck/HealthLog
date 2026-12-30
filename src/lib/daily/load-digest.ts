@@ -907,7 +907,7 @@ export async function loadDailyDigest(
     : null;
 
   const nextOpensAt = nextDoseOpensAt(snapshot.medsToday);
-  const { sleepAskShownToday, ...askInputs } = await readAskInputs(
+  const { noted, ...askInputs } = await readAskInputs(
     user,
     snapshot.medsToday,
     now,
@@ -979,7 +979,7 @@ export async function loadDailyDigest(
   await afterDigestBuilt(digest, {
     userId: user.id,
     today: todayLocalDate,
-    sleepAskShownToday,
+    noted,
   });
 
   return digest;

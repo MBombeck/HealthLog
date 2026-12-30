@@ -1,5 +1,6 @@
 "use client";
 
+import { doseTranslator } from "@/lib/medications/dose-state/terms";
 import { localDateTimeValue } from "@/components/day/prefill";
 import { useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -107,6 +108,7 @@ interface Schedule {
 export interface MedicationOption extends DefaultMedicationOption {
   dose: string;
   unitsPerDose?: number | null;
+  deliveryForm?: string | null;
   schedules: Schedule[];
   /** #1784 — the sites the server offers for the medication. */
   offeredInjectionSites?: string[];
@@ -231,7 +233,7 @@ export function MedicationIntakeQuickAdd({
       const ok = await runLogIntake({
         medication: med,
         ...intakeWriteOf(form),
-        t,
+        t: doseTranslator(t, selectedMedication.deliveryForm),
         queryClient,
         recordName,
         formatTime: (at) => fmt.time(at),

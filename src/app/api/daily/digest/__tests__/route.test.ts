@@ -139,6 +139,8 @@ describe("GET /api/daily/digest — the reader's language (#176)", () => {
       sleepAsk: true,
       bpWeekAsk: true,
       walletOrigin: "http://localhost",
+      // The browser knows the words for a cream; an app may not.
+      topicalVerb: true,
     });
   });
 });

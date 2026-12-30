@@ -20,6 +20,7 @@
  * the form state + the medication/slot pickers.
  */
 
+import { doseTranslator } from "@/lib/medications/dose-state/terms";
 import { useActiveRecordName } from "@/hooks/use-record-capabilities";
 import { useId, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -61,6 +62,7 @@ interface LogIntakeSchedule {
 export interface LogIntakeMedication extends DefaultMedicationOption {
   dose: string;
   unitsPerDose?: number | null;
+  deliveryForm?: string | null;
   /** #1371 — the person's own note, shown under the picker when present. */
   note?: string | null;
   /** #1784 — the sites the server offers for the medication. */
@@ -127,7 +129,7 @@ export function LogIntakeDialog({
       const ok = await runLogIntake({
         medication: med,
         ...write,
-        t,
+        t: doseTranslator(t, selected.deliveryForm),
         queryClient,
         recordName,
         formatTime: (at) => fmt.time(at),
