@@ -33,7 +33,7 @@ const item = (id: CheckupRecommendation["id"]): CheckupRecommendation => ({
   id,
   cadence: {
     kind: "interval",
-    options: [{ everyMonths: 24, upToMonths: null }],
+    options: [{ method: null, everyMonths: 24, upToMonths: null }],
   },
   minAge: 35,
   maxAge: null,

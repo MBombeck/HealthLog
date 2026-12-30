@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-import { GET as listRecommendations } from "@/app/api/measurement-reminders/recommendations/route";
+import { GET as recommendationsRoute } from "@/app/api/measurement-reminders/recommendations/route";
 import {
   DELETE as deleteReminder,
   PATCH as patchReminder,
@@ -75,6 +75,10 @@ const request = (method: string, body?: unknown) =>
     headers: { "content-type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   }) as never;
+// Next hands the request to a handler that declares none.
+const listRecommendations = recommendationsRoute as (
+  request: Request,
+) => Promise<Response>;
 const at = (id: string) => ({ params: Promise.resolve({ id }) });
 
 async function data<T>(res: Response, status = 200): Promise<T> {
