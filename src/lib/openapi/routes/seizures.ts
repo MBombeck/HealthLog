@@ -2,7 +2,7 @@
  * OpenAPI route table for the seizure diary (`/api/seizures`, #1368).
  *
  * Part of the OpenAPI route table; aggregated in `./index.ts`. Request bodies
- * and queries reuse the runtime Zod schemas from `@/lib/seizures/shared`, so
+ * and queries reuse the runtime Zod schemas from `@/lib/seizures/schemas`, so
  * the wire contract stays single-source; response shapes mirror the DTOs the
  * routes serialise.
  *
@@ -13,6 +13,16 @@ import type { ZodOpenApiObject } from "zod-openapi";
 import { z } from "zod/v4";
 
 import { SEIZURE_ILAE_TYPES } from "@/lib/seizures/ilae";
+import {
+  seizureDiaryQuerySchema,
+  seizureEventCreateSchema,
+  seizureEventUpdateSchema,
+  seizureRescueDoseCreateSchema,
+  seizureRescueDoseUpdateSchema,
+  seizureSettingsUpdateSchema,
+  seizureTypeCreateSchema,
+  seizureTypeUpdateSchema,
+} from "@/lib/seizures/schemas";
 import {
   SEIZURE_CERTAINTIES,
   SEIZURE_DURATION_SOURCES,
@@ -29,14 +39,6 @@ import {
   SEIZURE_SEMIOLOGY,
   SEIZURE_SLEEP_STATES,
   SEIZURE_TRIGGERS,
-  seizureDiaryQuerySchema,
-  seizureEventCreateSchema,
-  seizureEventUpdateSchema,
-  seizureRescueDoseCreateSchema,
-  seizureRescueDoseUpdateSchema,
-  seizureSettingsUpdateSchema,
-  seizureTypeCreateSchema,
-  seizureTypeUpdateSchema,
 } from "@/lib/seizures/shared";
 
 import {

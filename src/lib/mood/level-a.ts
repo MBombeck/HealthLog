@@ -13,7 +13,7 @@
  * any later model trained on these columns. They stay NULL until somebody
  * moves the slider.
  */
-import { getA1ForMood } from "@/lib/validations/mood";
+import { getA1ForMood } from "@/lib/mood/levels";
 
 /** Level-A values as a client may send them, all optional. */
 export interface LevelAInput {

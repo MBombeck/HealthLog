@@ -26,6 +26,8 @@ const ON_DEMAND: Record<string, readonly string[]> = {
   "@/components/documents/document-share-sheet": [],
   "@/components/illness/log-day-sheet": [],
   "@/components/illness/new-episode-sheet": [],
+  "@/components/insights/nutrients/meal-sheet": [],
+  "@/components/insights/nutrients/nutrient-target-sheet": [],
   "@/components/labs/lab-form": [],
   "@/components/labs/ocr-review-dialog": [],
   "@/components/medications/wizard/medication-wizard-dialog": [],
@@ -35,6 +37,9 @@ const ON_DEMAND: Record<string, readonly string[]> = {
   "@/components/practitioners/practitioner-sheet": [
     "components/encounters/practitioner-combobox.tsx",
   ],
+  "@/components/timeline/life-event-sheet": [],
+  "@/components/timeline/range-sheet": [],
+  "@/components/timeline/readiness-sheet": [],
   "@/components/vaccinations/vaccination-sheet": [],
   "@/components/vaccinations/booster-mint-prompt": [],
   // The dose form opens it from inside the dose sheet, itself on demand.

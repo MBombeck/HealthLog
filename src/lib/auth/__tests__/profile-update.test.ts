@@ -29,7 +29,7 @@ vi.mock("@/lib/auth/audit", () => ({
 }));
 
 import { applyProfileUpdate as applyWithProof } from "../profile-update";
-import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name";
+import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name-limit";
 import { onboardingCompleteSchema } from "@/lib/validations/onboarding";
 
 import {

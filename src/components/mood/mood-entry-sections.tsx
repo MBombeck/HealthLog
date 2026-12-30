@@ -25,7 +25,7 @@ import {
 } from "@/lib/mood/entry-layout";
 import type { LinkedDayContext } from "@/lib/mood/linked-context";
 import { queryKeys } from "@/lib/query-keys";
-import { getA1ForMood } from "@/lib/validations/mood";
+import { getA1ForMood } from "@/lib/mood/levels";
 import {
   MoodContextSection,
   MoodLinkedDaySection,

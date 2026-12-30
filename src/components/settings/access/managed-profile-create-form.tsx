@@ -1,6 +1,6 @@
 "use client";
 
-import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name";
+import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name-limit";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";

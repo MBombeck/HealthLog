@@ -214,6 +214,20 @@ describe("client routes without the schema library", () => {
     // link and Wallet routes (about 30 KB gzip of zod on the card's first
     // load); the list is in `src/lib/emergency-card/field-constants.ts` now.
     "src/app/emergency-card/page.tsx",
+    // Each of these read a list or a limit from a module that also built the
+    // request schemas (about 32 KB gzip of zod per route): the mood sources,
+    // the symptom icons, the imaging modalities, the sports, the delivery
+    // forms, the name length, the seizure vocabulary.
+    "src/app/mood/page.tsx",
+    "src/app/cycle/page.tsx",
+    "src/app/illness/page.tsx",
+    "src/app/illness/[id]/page.tsx",
+    "src/app/imaging/page.tsx",
+    "src/app/insights/workouts/page.tsx",
+    "src/app/insights/workouts/[id]/page.tsx",
+    "src/app/medications/[id]/page.tsx",
+    "src/app/onboarding/[step]/page.tsx",
+    "src/app/seizures/page.tsx",
     // The admin route loads its sections lazily; its own frame stays
     // zod-free, and the audit log writes its CSV through `src/lib/csv.ts`
     // rather than the export formatters.

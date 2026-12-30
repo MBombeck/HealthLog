@@ -4,7 +4,7 @@ import {
   seizureEventCreateSchema,
   seizureEventUpdateSchema,
   seizureSettingsUpdateSchema,
-} from "../shared";
+} from "../schemas";
 
 const onsetAt = "2026-03-01T08:00:00.000Z";
 

@@ -50,12 +50,14 @@ import {
   type CadenceValue,
   DEFAULT_SUB_CONTROLS,
 } from "@/components/medications/scheduling/types";
+import type {
+  MedicationTreatmentClass,
+  MedicationCategoryValue,
+} from "@/lib/validations/medication";
 import {
-  type MedicationTreatmentClass,
-  type MedicationCategoryValue,
   asMedicationDeliveryForm,
   type MedicationDeliveryForm,
-} from "@/lib/validations/medication";
+} from "@/lib/medications/delivery-form";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import type { ScheduleInput } from "@/lib/medications/schedule-input";
 import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
