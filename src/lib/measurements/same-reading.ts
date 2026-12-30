@@ -114,7 +114,9 @@ interface NearbyRow extends StoredTwin {
  * reading, the client kept a compiled plan for every page length a phone sent
  * (`batch-ingest/merge-candidates.ts`, #2174). Each reading looks in its own
  * two seconds, so what is read follows the number of readings, not how
- * densely the type is sampled between them. A row near two readings comes
+ * densely the type is sampled between them. The account, the type and the order
+ * are spelled the way `live-type-descent.ts` explains, so every state of the
+ * statistics gets that plan. A row near two readings comes
  * back twice; the match takes the first.
  */
 function readNearby(
@@ -144,8 +146,9 @@ function readNearby(
       SELECT c.id, c.type, c.value, c.measured_at, c.deleted_at,
              c.deleted_by_person_at
       FROM measurements c
-      WHERE c.user_id = ${userId}
-        AND c.type = p.type::measurement_type
+      WHERE c.user_id = (SELECT ${userId}::text)
+        AND c.type >= p.type::measurement_type
+        AND c.type <= p.type::measurement_type
         AND c.measured_at >= p.from_at::timestamp(3)
         AND c.measured_at <= p.to_at::timestamp(3)
         AND (c.source = ${other ? source.not : source}::measurement_source)
@@ -153,6 +156,7 @@ function readNearby(
         AND (c.deleted_at IS NULL
              OR (${withPersonDeleted}::boolean
                  AND c.deleted_by_person_at IS NOT NULL))
+      ORDER BY c.type ASC, c.measured_at DESC
     ) m
     ORDER BY m.measured_at
   `;
