@@ -58358,31 +58358,32 @@ components:
             ignore it. `checkups.recommendations`: GET /api/measurement-reminders/recommendations answers { country,
             missing, items, hidden }: the officially recommended check-ups that apply to the record, by the chosen
             country (DE, US or off). An item carries id, cadence, minAge, maxAge, condition, intervalDays (what the
-            create form opens with, null for a one-time check-up) and source { label, url }; word the name from id and
-            the line from the fields. missing names the profile fields (birthDate, sex) without which nothing is listed.
-            POST /api/measurement-reminders takes recommendationId, which takes the item off the list until that
-            reminder is deleted (a reminder named exactly like it in the account's language does too), and may leave out
-            both intervalDays and rrule when anchorDate is given: a reminder due once. Put an item away through
-            hiddenRecommendations and choose the country through recommendationCountry (null follows the account
-            language) of the vorsorge list on PUT /api/settings/module-list-layout. A server without the key refuses
-            these fields. `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices
-            (practice, location, phone, decrypted) and specialties the caller's own address book holds and, on the
-            caller's own record, those of the address books shared with them for reading, own first, then newest first,
-            at most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a
-            practice fills its address and phone into the fields still empty. `sleep.night-rating`: The person's own
-            rating of a night, 1 very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating {
-            date, rating } stores it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night
-            after today, sleep.rating.too_old for one more than a year back), GET /api/sleep/night carries it as rating
-            (null when unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>),
-            removed by deleting that reading, part of no score. GET /api/daily/digest asks may carry kind sleep_rating
-            (tier due, itemKey sleep_rating:<today>) once last night is in and unrated, only on the reader's own record
-            and, over Bearer, only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings
-            left unanswered within 14 days (Later, or the question delivered in a digest response, a background fetch
-            included, and the night not rated that day) with no night rated since pause it until the oldest leaves the
-            window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the
-            five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until
-            tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account,
-            stored layouts included, unless every category is off), which a Bearer save keeps unless named in
+            create form opens with, null for a one-time check-up) and source { label, url }; word the name from id (for
+            cervical_cancer from the methods in cadence too) and the line from the fields. missing names the profile
+            fields (birthDate, sex) without which nothing is listed. POST /api/measurement-reminders takes
+            recommendationId, which takes the item off the list until that reminder is deleted (a reminder named exactly
+            like it in the account's language does too), and may leave out both intervalDays and rrule when anchorDate
+            is given: a reminder due once. Put an item away through hiddenRecommendations and choose the country through
+            recommendationCountry (null follows the account language) of the vorsorge list on PUT
+            /api/settings/module-list-layout. A server without the key refuses these fields.
+            `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice, location,
+            phone, decrypted) and specialties the caller's own address book holds and, on the caller's own record, those
+            of the address books shared with them for reading, own first, then newest first, at most 50 each, folded
+            across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and
+            phone into the fields still empty. `sleep.night-rating`: The person's own rating of a night, 1 very poor to
+            5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake
+            day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today, sleep.rating.too_old
+            for one more than a year back), GET /api/sleep/night carries it as rating (null when unrated). Stored as a
+            SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading,
+            part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey
+            sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over Bearer,
+            only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered
+            within 14 days (Later, or the question delivered in a digest response, a background fetch included, and the
+            night not rated that day) with no night rated since pause it until the oldest leaves the window: title Last
+            night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the five faces in a
+            sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
+            follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
+            included, unless every category is off), which a Bearer save keeps unless named in
             X-HealthLog-Hero-Item-Kinds. `sleep.pap-nights`: What a sleep apnea device (CPAP, APAP, bilevel) reports for
             a night, four measurement types with one value a night each: PAP_USAGE (minutes), PAP_AHI (events/h, the
             device's own index), PAP_LEAK (L/min) and PAP_PRESSURE (cmH2O). POST /api/measurements takes them alone or

@@ -14342,13 +14342,13 @@
       "cadence": {
         "years": "{years, plural, =1 {每年} other {每#年}}",
         "yearsOr": "每{years}或{second, plural, other {#年}}",
-        "yearsUpTo": "每 {years} 至 {upTo, plural, other {#年}}",
+        "yearsUpTo": "每{years}至{upTo, plural, other {#年}}",
         "months": "{months, plural, other {每#个月}}",
         "once": "一次",
-        "doses": "{doses, plural, other {# 剂}}"
+        "doses": "{doses, plural, other {#剂}}"
       },
       "age": {
-        "range": "{min} 至 {max}岁",
+        "range": "{min}至{max}岁",
         "from": "{min}岁起",
         "under": "未满{below}岁"
       },
@@ -14384,7 +14384,7 @@
         "covid_vaccine": "新冠疫苗"
       },
       "ageShort": {
-        "range": "{min} 至 {max}岁",
+        "range": "{min}至{max}岁",
         "from": "{min}岁起",
         "under": "未满{below}岁"
       }
