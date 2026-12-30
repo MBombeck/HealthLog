@@ -11828,7 +11828,7 @@
       "removeTitle": "Supprimer ce plan ?",
       "removeBody": "Le plan et son déroulement disparaissent de votre historique. Il est impossible de le récupérer.",
       "removeConfirm": "Supprimer le plan",
-      "empty": "Aucun plan pour l'instant.",
+      "empty": "Aucun plan pour l'instant",
       "groupProposed": "Propositions",
       "groupActive": "Actifs",
       "groupPast": "Terminés",
@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Inviter quelqu'un",
-      "needsAccount": "Rien n’est envoyé.",
+      "needsAccount": "La personne l'accepte dans Paramètres > Accès partagé.",
       "identifierLabel": "Nom d'utilisateur ou e-mail",
       "identifierPlaceholder": "Le nom avec lequel elle se connecte",
       "identifierHint": "Cette personne a besoin d'un compte sur cette instance. Une invitation ne peut pas être envoyée à une adresse non inscrite.",
@@ -16438,7 +16438,7 @@
         "about-youSub": "Taille, date de naissance",
         "reading": "Enregistrer votre première mesure",
         "source": "Connecter une source de données",
-        "second-channel": "Un second moyen pour les rappels",
+        "second-channel": "Autre moyen pour les rappels",
         "second-channelSub": "Telegram ou ntfy",
         "coach": "Coach",
         "managed-profile": "Créer le profil que vous gérez"

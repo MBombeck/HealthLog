@@ -4143,23 +4143,23 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Noch keine Blutdruckwerte",
-        "cta": "Blutdruck loggen"
+        "cta": "Blutdruck erfassen"
       },
       "weight": {
         "title": "Noch keine Gewichtswerte",
-        "cta": "Gewicht loggen"
+        "cta": "Gewicht erfassen"
       },
       "pulse": {
         "title": "Noch keine Pulswerte",
-        "cta": "Puls loggen"
+        "cta": "Puls erfassen"
       },
       "bmi": {
         "title": "BMI noch nicht berechnet",
-        "cta": "Gewicht loggen"
+        "cta": "Gewicht erfassen"
       },
       "mood": {
         "title": "Noch keine Stimmungseinträge",
-        "cta": "Stimmung loggen"
+        "cta": "Stimmung erfassen"
       },
       "medication": {
         "title": "Noch keine Medikamente angelegt",
@@ -11828,7 +11828,7 @@
       "removeTitle": "Diesen Plan entfernen?",
       "removeBody": "Der Plan und sein Verlauf verschwinden aus deiner Historie. Er lässt sich nicht wiederherstellen.",
       "removeConfirm": "Plan entfernen",
-      "empty": "Noch keine Pläne.",
+      "empty": "Noch keine Pläne",
       "groupProposed": "Vorschläge",
       "groupActive": "Aktiv",
       "groupPast": "Abgeschlossen",
@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Jemanden einladen",
-      "needsAccount": "Es wird nichts verschickt.",
+      "needsAccount": "Die Person nimmt die Einladung unter Einstellungen > Geteilter Zugriff an.",
       "identifierLabel": "Benutzername oder E-Mail",
       "identifierPlaceholder": "Der Name, mit dem sie sich anmeldet",
       "identifierHint": "Die Person braucht ein Konto auf dieser Instanz. An eine E-Mail-Adresse ohne Registrierung lässt sich keine Einladung schicken.",

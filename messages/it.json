@@ -11828,7 +11828,7 @@
       "removeTitle": "Rimuovere questo piano?",
       "removeBody": "Il piano e il suo andamento spariscono dalla cronologia. Non può essere recuperato.",
       "removeConfirm": "Rimuovi piano",
-      "empty": "Ancora nessun piano.",
+      "empty": "Ancora nessun piano",
       "groupProposed": "Proposte",
       "groupActive": "Attivi",
       "groupPast": "Conclusi",
@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Invita qualcuno",
-      "needsAccount": "Non viene inviato nulla.",
+      "needsAccount": "La persona lo accetta in Impostazioni > Accesso condiviso.",
       "identifierLabel": "Nome utente o e-mail",
       "identifierPlaceholder": "Il nome con cui accede",
       "identifierHint": "Serve un account su questa istanza. Non è possibile inviare inviti a un indirizzo non registrato.",
@@ -16438,7 +16438,7 @@
         "about-youSub": "Altezza, data di nascita",
         "reading": "Registra la tua prima misurazione",
         "source": "Collega una fonte di dati",
-        "second-channel": "Un secondo canale per i promemoria",
+        "second-channel": "Secondo canale per i promemoria",
         "second-channelSub": "Telegram o ntfy",
         "coach": "Coach",
         "managed-profile": "Crea il profilo che gestisci"

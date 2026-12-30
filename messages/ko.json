@@ -11828,7 +11828,7 @@
       "removeTitle": "이 계획을 삭제할까요?",
       "removeBody": "계획과 진행 내역이 기록에서 사라져요. 되돌릴 방법은 없어요.",
       "removeConfirm": "계획 삭제",
-      "empty": "아직 계획이 없어요.",
+      "empty": "아직 계획이 없어요",
       "groupProposed": "제안",
       "groupActive": "진행 중",
       "groupPast": "완료",
@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "다른 사람 초대",
-      "needsAccount": "아무것도 보내지 않아요.",
+      "needsAccount": "상대방이 설정 > 공유 접근에서 수락합니다.",
       "identifierLabel": "사용자 이름 또는 이메일",
       "identifierPlaceholder": "로그인에 쓰는 이름",
       "identifierHint": "이 인스턴스에 계정이 있어야 해요. 가입하지 않은 이메일 주소로는 초대를 보낼 수 없어요.",

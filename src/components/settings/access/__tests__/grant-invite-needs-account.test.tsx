@@ -39,7 +39,7 @@ function render(): string {
 }
 
 describe("grant invite card — the invitee needs an account here", () => {
-  it("says once that nothing is sent", () => {
+  it("says once where the person accepts it", () => {
     const markup = render();
     expect(markup).toContain(en.recordSharing.invite.needsAccount);
     expect(en.recordSharing.invite.needsAccount).not.toMatch(/https?:/);

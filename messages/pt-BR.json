@@ -11828,7 +11828,7 @@
       "removeTitle": "Remover este plano?",
       "removeBody": "O plano e como foi desaparecem do seu histórico. Não há como trazê-los de volta.",
       "removeConfirm": "Remover plano",
-      "empty": "Nenhum plano ainda.",
+      "empty": "Nenhum plano ainda",
       "groupProposed": "Sugestões",
       "groupActive": "Ativos",
       "groupPast": "Concluídos",
@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Convidar alguém",
-      "needsAccount": "Nada é enviado.",
+      "needsAccount": "A pessoa aceita em Configurações > Acesso compartilhado.",
       "identifierLabel": "Nome de usuário ou e-mail",
       "identifierPlaceholder": "O nome com que ela entra",
       "identifierHint": "Ela precisa de uma conta nesta instância. Convites não podem ser enviados a um e-mail que não se registrou.",
@@ -16438,7 +16438,7 @@
         "about-youSub": "Altura, data de nascimento",
         "reading": "Registre sua primeira medição",
         "source": "Conecte uma fonte de dados",
-        "second-channel": "Uma segunda forma para os lembretes",
+        "second-channel": "Segunda forma de lembrete",
         "second-channelSub": "Telegram ou ntfy",
         "coach": "Coach",
         "managed-profile": "Crie o perfil que você gerencia"

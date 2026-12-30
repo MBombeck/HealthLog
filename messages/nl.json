@@ -11828,7 +11828,7 @@
       "removeTitle": "Dit plan verwijderen?",
       "removeBody": "Het plan en hoe het verliep verdwijnen uit je geschiedenis. Je kunt het daarna niet meer terughalen.",
       "removeConfirm": "Plan verwijderen",
-      "empty": "Nog geen plannen.",
+      "empty": "Nog geen plannen",
       "groupProposed": "Suggesties",
       "groupActive": "Actief",
       "groupPast": "Afgerond",
@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Iemand uitnodigen",
-      "needsAccount": "Er wordt niets verstuurd.",
+      "needsAccount": "De persoon accepteert onder Instellingen > Gedeelde toegang.",
       "identifierLabel": "Gebruikersnaam of e-mailadres",
       "identifierPlaceholder": "De naam waarmee de ander inlogt",
       "identifierHint": "De ander heeft een account op deze instantie nodig. Uitnodigingen kunnen niet worden verstuurd naar een e-mailadres dat niet geregistreerd is.",
@@ -16438,7 +16438,7 @@
         "about-youSub": "Lengte, geboortedatum",
         "reading": "Je eerste meting vastleggen",
         "source": "Een gegevensbron koppelen",
-        "second-channel": "Een tweede manier voor herinneringen",
+        "second-channel": "Tweede manier voor herinneringen",
         "second-channelSub": "Telegram of ntfy",
         "coach": "Coach",
         "managed-profile": "Het profiel aanmaken dat je beheert"

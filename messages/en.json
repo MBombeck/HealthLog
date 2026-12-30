@@ -6066,7 +6066,7 @@
             "reasonUnstableExternalId": "external ID is not stable across exports",
             "reasonDuplicate": "already imported",
             "reasonUnknown": "skipped",
-            "rowMeta": "Measurements from a spreadsheet",
+            "rowMeta": "Readings from a spreadsheet",
             "fileMeta": ".csv, up to 16 MB",
             "guideMeta": "type, value, unit, measuredAt with offset"
           },
@@ -11828,7 +11828,7 @@
       "removeTitle": "Remove this plan?",
       "removeBody": "The plan and how it went disappear from your history. There is no way to bring it back.",
       "removeConfirm": "Remove plan",
-      "empty": "No plans yet.",
+      "empty": "No plans yet",
       "groupProposed": "Suggestions",
       "groupActive": "Active",
       "groupPast": "Completed",
@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Invite someone",
-      "needsAccount": "Nothing is sent.",
+      "needsAccount": "The person accepts it under Settings > Shared access.",
       "identifierLabel": "Username or e-mail",
       "identifierPlaceholder": "The name they sign in with",
       "identifierHint": "They need an account on this instance. Invitations cannot be sent to an e-mail address that has not registered.",
@@ -16438,7 +16438,7 @@
         "about-youSub": "Height, date of birth",
         "reading": "Log your first measurement",
         "source": "Connect a data source",
-        "second-channel": "A second way for reminders",
+        "second-channel": "Second way for reminders",
         "second-channelSub": "Telegram or ntfy",
         "coach": "Coach",
         "managed-profile": "Create the profile you look after"
