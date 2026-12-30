@@ -27,6 +27,7 @@ import {
 import {
   findTelegramDoseMedication,
   listTelegramDoseMedications,
+  telegramDoseButtons,
 } from "@/lib/telegram-dose-medications";
 import { answerMoodTap } from "@/lib/telegram-mood-callback";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
@@ -741,12 +742,7 @@ export async function handleTextMessage(update: TelegramUpdate) {
     const umidSuffix = userMsgId ? `:umid:${userMsgId}` : "";
     const keyboard = {
       inline_keyboard: [
-        ...meds.map((med) => [
-          {
-            text: `${med.name} (${med.dose})`,
-            callback_data: `add:${med.id}${umidSuffix}`,
-          },
-        ]),
+        ...(await telegramDoseButtons(user, locale, meds, umidSuffix)),
         [
           {
             text: t("telegram.cancelButton"),

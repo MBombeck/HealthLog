@@ -29,6 +29,13 @@ import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { isoDateTime } from "@/lib/validations/datetime";
 import {
+  slotDoseOf,
+  slotDosesOf,
+} from "@/lib/medications/scheduling/slot-dose";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
+import {
   doseInstantsOfBand,
   resolveLedgerSlot,
   wireDoseState,
@@ -78,6 +85,11 @@ interface SerializedDoseHistoryRow {
   state: WireDoseState | null;
   /** True for a take after the on-time window (`state` is then `taken`). */
   takenLate: boolean;
+  /**
+   * The amount the slot is for (`scheduling/slot-dose.ts`). Null on an ad-hoc
+   * row and for an answered dose; an older missed one has a hint at most.
+   */
+  slotDose: SlotDose | null;
   /** The last instant the slot's dose can be taken; with `earlierSlots`. */
   missedAfter?: string;
   /** v1.15.20 — slot served by a deliberate user pin ("zugeordnet"). */
@@ -105,6 +117,7 @@ interface SerializedDoseHistoryRow {
 function serializeRow(
   row: DoseHistoryRow,
   wire: { state: WireDoseState | null; takenLate: boolean },
+  slotDose: SlotDose | null,
   missedAfter: Date | undefined,
 ): SerializedDoseHistoryRow {
   return {
@@ -114,6 +127,7 @@ function serializeRow(
     status: row.status,
     state: wire.state,
     takenLate: wire.takenLate,
+    slotDose,
     ...(missedAfter && { missedAfter: missedAfter.toISOString() }),
     ...(row.pinned && { pinned: true }),
     ...(row.nearestSlot && {
@@ -130,7 +144,7 @@ function serializeRow(
           takenAt: row.intake.takenAt?.toISOString() ?? null,
           skipped: row.intake.skipped,
           autoMissed: row.intake.autoMissed ?? false,
-          doseTaken: row.intake.doseTaken ?? null,
+          doseTaken: row.intake.takenAt ? (row.intake.doseTaken ?? null) : null,
           source: row.intake.source ?? null,
           autoRecorded: row.intake.autoRecorded ?? false,
         }
@@ -205,6 +219,12 @@ export const GET = apiHandler(
 
     // A form that logs a dose for an earlier time needs to know how the slot
     // stood then; `state` is the one of now.
+    const [withTakes] = await withRollingTakes(prisma, user.id, [medication]);
+    const slotDoses = slotDosesOf(withTakes ?? medication, userTz, {
+      from,
+      to: horizon,
+    });
+    const { start: todayStart } = getUserTodayBounds(now, userTz);
     const withEarlier = parsed.data.earlierSlots === "true";
     const serialized: SerializedDoseHistoryRow[] = rows.map((row) => {
       const resolved = resolveLedgerSlot(row, now);
@@ -214,6 +234,14 @@ export const GET = apiHandler(
       return serializeRow(
         row,
         wire,
+        row.kind === "slot"
+          ? slotDoseOf(
+              slotDoses,
+              { state: resolved?.state, at: row.at },
+              todayStart,
+              row.band?.scheduleId,
+            )
+          : null,
         withEarlier ? resolved?.missedAfter : undefined,
       );
     });
@@ -230,10 +258,17 @@ export const GET = apiHandler(
           .filter(
             (b) => b.at >= from && b.at <= to && !slotRows.has(b.at.getTime()),
           )
-          .map((b) => ({
+          .map((b) => ({ b, missedAfter: doseInstantsOfBand(b).missedAfter }))
+          .map(({ b, missedAfter }) => ({
             at: b.at.toISOString(),
             timeOfDay: b.timeOfDay,
-            missedAfter: doseInstantsOfBand(b).missedAfter.toISOString(),
+            missedAfter: missedAfter.toISOString(),
+            slotDose: slotDoseOf(
+              slotDoses,
+              { state: missedAfter > now ? "due" : "missed", at: b.at },
+              todayStart,
+              b.scheduleId,
+            ),
           }))
       : undefined;
 

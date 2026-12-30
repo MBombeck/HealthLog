@@ -1673,6 +1673,20 @@
       "logIntake": "Записать приём",
       "newMedication": "Новое лекарство"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} таблетка} few {{amount} таблетки} many {{amount} таблеток} other {{amount} таблетки}}",
+        "capsules": "{count, plural, one {{amount} капсула} few {{amount} капсулы} many {{amount} капсул} other {{amount} капсулы}}",
+        "sachets": "{count, plural, one {{amount} саше} few {{amount} саше} many {{amount} саше} other {{amount} саше}}",
+        "drops": "{count, plural, one {{amount} капля} few {{amount} капли} many {{amount} капель} other {{amount} капли}}",
+        "puffs": "{count, plural, one {{amount} доза} few {{amount} дозы} many {{amount} доз} other {{amount} дозы}}",
+        "sprays": "{count, plural, one {{amount} впрыск} few {{amount} впрыска} many {{amount} впрысков} other {{amount} впрыска}}",
+        "pumps": "{count, plural, one {{amount} нажатие} few {{amount} нажатия} many {{amount} нажатий} other {{amount} нажатия}}",
+        "pieces": "{count, plural, one {{amount} штука} few {{amount} штуки} many {{amount} штук} other {{amount} штуки}}"
+      },
+      "differs": "количество отличается от обычного, см. план",
+      "ambiguous": "количество неоднозначно, см. план"
+    },
     "takeAllDue": {
       "button": "Принять все по сроку",
       "dialogTitle": "Принять лекарства по сроку",
@@ -2488,6 +2502,7 @@
         "quantityUnderOneDose": "< 1 дозы",
         "expiredSuffix": "+ {units, plural, one {# единица просрочена} few {# единицы просрочены} many {# единиц просрочено} other {# единицы просрочено}}",
         "packagingTitle": "Упаковка и доза",
+        "plansDisagree": "Для следующей дозы в двух планах указано разное количество. Из запаса списывается это.",
         "packagingUnitsPerDose": "1 доза = {units, plural, one {# единица} few {# единицы} many {# единиц} other {# единицы}}",
         "packagingDefaultPack": "Размер упаковки по умолчанию: {units, plural, one {# единица} few {# единицы} many {# единиц} other {# единицы}}",
         "packagingNoDefaultPack": "Размер упаковки по умолчанию не задан",

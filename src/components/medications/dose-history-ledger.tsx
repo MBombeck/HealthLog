@@ -61,6 +61,9 @@ export interface LedgerSchedule {
   windowStart: string;
   label: string | null;
   dose: string | null;
+  unitsPerDose?: number | null;
+  scheduleType?: string | null;
+  rollingIntervalDays?: number | null;
   timesOfDay?: string[];
 }
 
@@ -69,6 +72,8 @@ export interface DoseHistoryLedgerProps {
   medicationName: string;
   /** The configured dose, the add form's starting dose. */
   medicationDose?: string;
+  /** Its units per dose, what a dose off the plan takes from the supply. */
+  medicationUnitsPerDose?: number | null;
   /** #1784 — the sites the add form offers, resolved by the server. */
   offeredInjectionSites?: string[];
   schedules: LedgerSchedule[];
@@ -113,6 +118,7 @@ export function DoseHistoryLedger({
   medicationId,
   medicationName,
   medicationDose,
+  medicationUnitsPerDose,
   offeredInjectionSites,
   schedules,
   windowDays = 90,
@@ -237,6 +243,7 @@ export function DoseHistoryLedger({
           medicationId={medicationId}
           medicationName={medicationName}
           medicationDose={medicationDose}
+          medicationUnitsPerDose={medicationUnitsPerDose}
           offeredInjectionSites={offeredInjectionSites}
           schedules={schedules}
           ledgerKey={queryKey}

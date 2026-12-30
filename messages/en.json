@@ -1673,6 +1673,20 @@
       "logIntake": "Log intake",
       "newMedication": "New medication"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} tablet} other {{amount} tablets}}",
+        "capsules": "{count, plural, one {{amount} capsule} other {{amount} capsules}}",
+        "sachets": "{count, plural, one {{amount} sachet} other {{amount} sachets}}",
+        "drops": "{count, plural, one {{amount} drop} other {{amount} drops}}",
+        "puffs": "{count, plural, one {{amount} puff} other {{amount} puffs}}",
+        "sprays": "{count, plural, one {{amount} spray} other {{amount} sprays}}",
+        "pumps": "{count, plural, one {{amount} pump} other {{amount} pumps}}",
+        "pieces": "{count, plural, one {{amount} piece} other {{amount} pieces}}"
+      },
+      "differs": "different amount than usual, see the plan",
+      "ambiguous": "amount unclear, see the plan"
+    },
     "takeAllDue": {
       "button": "Take all due",
       "dialogTitle": "Take due medications",
@@ -2488,6 +2502,7 @@
         "quantityUnderOneDose": "< 1 dose",
         "expiredSuffix": "+ {units, plural, one {# unit} other {# units}} expired",
         "packagingTitle": "Packaging & dose",
+        "plansDisagree": "Two plans name different amounts for the next dose. This one is taken from the supply.",
         "packagingUnitsPerDose": "1 dose = {units, plural, one {# unit} other {# units}}",
         "packagingDefaultPack": "Default pack size: {units, plural, one {# unit} other {# units}}",
         "packagingNoDefaultPack": "No default pack size set",

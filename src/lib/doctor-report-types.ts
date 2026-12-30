@@ -190,7 +190,7 @@ export interface DoctorReportData {
     /** ISO timestamp: `takenAt` for a taken dose, `scheduledFor` for a skip. */
     effectiveAt: string;
     status: "completed" | "not-done";
-    /** Free-text dose label (the medication's `dose`), mirrors the statement. */
+    /** The amount written with the dose; null when none was. */
     doseText: string | null;
     /** Structured dose-in-effect at `effectiveAt`, when a dose-change history exists. */
     dose: { value: number; unit: string } | null;

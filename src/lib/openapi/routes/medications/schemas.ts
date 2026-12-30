@@ -12,6 +12,7 @@ import {
   doseHistoryMissedAfter,
   earlierSlotsFields,
 } from "./dose-history-slots";
+import { nextDoseField, slotDoseField } from "./slot-dose";
 import { z } from "zod/v4";
 import { baseUpdatedAtField } from "../shared";
 import {
@@ -381,6 +382,7 @@ export const medicationResource = z
       .describe(
         "Present on the READ paths only — the list and single GET compute it; the create / update responses return the stored row and omit it. v1.7.0 server-computed next due instant across all the medication's schedules (earliest `nextOccurrenceAfter`). Read-only — computed, not stored. NULL when no schedule has an upcoming slot (paused, one-shot in the past, `endsOn` crossed, every schedule PRN). v1.16.4 — when an unresolved slot's anchor has passed but the catch-up band is still open (`anchor < now <= overdueEnd`, current schedule era), this carries THAT slot (a past instant) instead of jumping to the next future slot; `nextDueOverdue` says whether it is still `due` or already `overdue`. The list GET is cached 60 s, so a 60 s staleness is accepted.",
       ),
+    nextDose: nextDoseField,
     nextDueOverdue: z
       .boolean()
       .optional()
@@ -471,6 +473,7 @@ export const medicationListEntry = medicationResource
     // even though the shared base leaves them optional for the write paths.
     nextDueAt: isoDateTime().nullable(),
     nextDueOverdue: z.boolean(),
+    nextDose: nextDoseField.unwrap(),
     nextDueScheduleId: z
       .string()
       .nullable()
@@ -1086,6 +1089,7 @@ export const complianceDisplay = z
         takenLate: z
           .boolean()
           .describe("With `state: taken`: taken after the on-time window."),
+        slotDose: slotDoseField,
         dueAt: isoDateTime()
           .nullable()
           .describe("When the open dose's window opens."),
@@ -1370,6 +1374,7 @@ const doseHistoryRow = z
       .describe(
         "True when the take came after the on-time window; `state` is then `taken`.",
       ),
+    slotDose: slotDoseField,
     missedAfter: doseHistoryMissedAfter,
     pinned: z
       .boolean()
@@ -2040,6 +2045,13 @@ export const todayIntakeEntry = z
       .boolean()
       .describe(
         "A take recorded for this dose now still counts for it (as `taken_late` after the on-time window): true while `due`, `overdue` and `missed`. A client that shows `missed` with a take action says that a late take still counts.",
+      ),
+    slotDose: slotDoseField,
+    doseTaken: z
+      .string()
+      .nullable()
+      .describe(
+        "Since v1.51.0. The amount written with this dose, as `intake.doseTaken` of the dose history. Goes before `slotDose`. Null when none was written; then a taken dose has no known amount, and the medication's `dose` is not it.",
       ),
   })
   .meta({

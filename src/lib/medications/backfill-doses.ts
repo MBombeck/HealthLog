@@ -31,11 +31,13 @@ import {
   dayKeyForScheduledFor,
   refreshDoseDay,
 } from "@/lib/medications/dose-day-refresh";
+import { loadOpenStock } from "@/lib/medications/inventory/consumption";
 import {
-  loadOpenStock,
-  resolveUnitsPerDose,
-} from "@/lib/medications/inventory/consumption";
+  slotDosesAt,
+  type SlotDoseMedication,
+} from "@/lib/medications/scheduling/slot-dose";
 import { drawDose } from "@/lib/medications/inventory/draw";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import { writeIntake } from "@/lib/medications/record-intake/write";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -171,30 +173,22 @@ export async function planBackfill(input: {
  * registered after a dose gives it nothing); null when they take nothing.
  */
 async function stockUnitsFor(
-  medication: {
-    id: string;
-    userId: string;
-    unitsPerDose: Parameters<
-      typeof resolveUnitsPerDose
-    >[0]["medicationUnitsPerDose"];
-    schedules: Parameters<typeof resolveUnitsPerDose>[0]["schedules"];
-  },
+  medication: SlotDoseMedication & { userId: string },
   slots: readonly Date[],
   userTz: string,
 ): Promise<number | null> {
   if (slots.length === 0) return null;
   const stock = await loadOpenStock(prisma, medication.userId, medication.id);
+  const [withTakes] = await withRollingTakes(prisma, medication.userId, [
+    medication,
+  ]);
+  const doses = slotDosesAt(withTakes ?? medication, userTz, slots);
   const nowMs = Date.now();
   let units = 0;
   for (const at of slots) {
     const { stamp } = drawDose(stock, {
       takenAt: at,
-      units: resolveUnitsPerDose({
-        scheduledFor: at,
-        timeZone: userTz,
-        medicationUnitsPerDose: medication.unitsPerDose,
-        schedules: medication.schedules,
-      }),
+      units: doses.units(at).units,
       timeZone: userTz,
       nowMs,
     });

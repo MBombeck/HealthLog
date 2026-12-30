@@ -8,6 +8,7 @@ import {
   openDoseStateAt,
   type DoseState,
 } from "@/lib/medications/dose-state/resolve";
+import { slotDoseText, type SlotDose } from "@/lib/medications/slot-dose-text";
 import type { ReminderSlot } from "@/lib/medications/scheduling/reminder-slots";
 import type {
   PhaseConfig,
@@ -277,7 +278,8 @@ export function slotClock(
 export function getPhaseMessage(
   phase: ReminderPhase,
   medName: string,
-  doseInfo: string,
+  /** The amount of the slot reminded about (`slot-dose.ts`). */
+  slotDose: SlotDose | null,
   timeWindow: string,
   /** Minutes until the dose turns overdue; negative once it is. */
   minutesToOverdue: number,
@@ -285,6 +287,7 @@ export function getPhaseMessage(
 ): { title: string; message: string } {
   const resolved = resolveLocale(locale);
   const translate = getServerTranslator(resolved).t;
+  const doseInfo = slotDoseText(slotDose, translate, resolved);
   const t = (key: string) =>
     translate(key, {
       medName,

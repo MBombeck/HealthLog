@@ -360,9 +360,17 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
     // A future next-due so the GLP-1 card's now-gated next-injection line
     // renders (it no longer prints a "—" placeholder when there is no next).
     const nextDueAt = new Date("2026-06-05T01:00:00Z").toISOString();
+    const slotDose = (dose: string) => ({
+      dose,
+      units: 1,
+      unit: null,
+      differs: false,
+      ambiguous: false,
+    });
     const ramiprilFuture = {
       ...ramipril,
       nextDueAt,
+      nextDose: slotDose("5 mg"),
       schedules: [
         {
           id: "s-ramipril-future",
@@ -374,6 +382,7 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
     const mounjaroFuture: Glp1Medication = {
       ...mounjaro,
       nextDueAt,
+      nextDose: slotDose("7.5 mg"),
       schedules: [
         {
           id: "s-mounjaro-future",

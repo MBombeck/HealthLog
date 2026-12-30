@@ -1673,6 +1673,20 @@
       "logIntake": "Registrar tomada",
       "newMedication": "Novo medicamento"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} comprimido} other {{amount} comprimidos}}",
+        "capsules": "{count, plural, one {{amount} cápsula} other {{amount} cápsulas}}",
+        "sachets": "{count, plural, one {{amount} sachê} other {{amount} sachês}}",
+        "drops": "{count, plural, one {{amount} gota} other {{amount} gotas}}",
+        "puffs": "{count, plural, one {{amount} inalação} other {{amount} inalações}}",
+        "sprays": "{count, plural, one {{amount} spray} other {{amount} sprays}}",
+        "pumps": "{count, plural, one {{amount} acionamento} other {{amount} acionamentos}}",
+        "pieces": "{count, plural, one {{amount} unidade} other {{amount} unidades}}"
+      },
+      "differs": "quantidade diferente da habitual, veja o plano",
+      "ambiguous": "quantidade não definida, veja o plano"
+    },
     "takeAllDue": {
       "button": "Tomar todos os previstos",
       "dialogTitle": "Tomar medicamentos previstos",
@@ -2488,6 +2502,7 @@
         "quantityUnderOneDose": "< 1 dose",
         "expiredSuffix": "+ {units, plural, one {# unidade expirada} other {# unidades expiradas}}",
         "packagingTitle": "Embalagem e dose",
+        "plansDisagree": "Dois planos indicam quantidades diferentes para a próxima dose. Esta é descontada do estoque.",
         "packagingUnitsPerDose": "1 dose = {units, plural, one {# unidade} other {# unidades}}",
         "packagingDefaultPack": "Tamanho padrão da embalagem: {units, plural, one {# unidade} other {# unidades}}",
         "packagingNoDefaultPack": "Nenhum tamanho padrão de embalagem definido",

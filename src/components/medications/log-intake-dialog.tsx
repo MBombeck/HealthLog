@@ -53,10 +53,14 @@ interface LogIntakeSchedule {
   timesOfDay?: string[];
   label: string | null;
   dose: string | null;
+  unitsPerDose?: number | null;
+  scheduleType?: string | null;
+  rollingIntervalDays?: number | null;
 }
 
 export interface LogIntakeMedication extends DefaultMedicationOption {
   dose: string;
+  unitsPerDose?: number | null;
   /** #1371 — the person's own note, shown under the picker when present. */
   note?: string | null;
   /** #1784 — the sites the server offers for the medication. */
