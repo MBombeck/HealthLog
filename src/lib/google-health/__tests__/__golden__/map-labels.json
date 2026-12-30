@@ -28,7 +28,7 @@
     { "raw": "FOOTBALL", "sportType": "soccer" },
     { "raw": "PILATES", "sportType": "mindAndBody" },
     { "raw": "OTHER_WORKOUT", "sportType": "other" },
-    { "raw": "KITESURFING", "sportType": "other" },
+    { "raw": "KITESURFING", "sportType": "surfing" },
     { "raw": "", "sportType": "other" },
     { "raw": "   ", "sportType": "other" },
     { "raw": null, "sportType": "other" },

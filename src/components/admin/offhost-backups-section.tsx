@@ -170,12 +170,7 @@ export function OffhostBackupsSection() {
             <Skeleton className="h-14 w-full" />
           </div>
         ) : isError ? (
-          <QueryErrorRow
-            inset
-            error={error}
-            message={t("admin.section.backups.offhost.loadError")}
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         ) : offhost && !offhost.configured ? (
           <EmptyState
             variant="plain"

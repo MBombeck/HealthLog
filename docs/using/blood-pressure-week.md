@@ -16,7 +16,7 @@ Leaving day 1 out is HealthLog's own rule. The paper calls it a "matter of debat
 - **The source.** Each window is read from one source, so the same readings arriving twice are not counted twice: the first in your source order that has two fitting readings there. A cuff that syncs in the morning and readings you type in the evening both count.
 - **Day 1** never counts.
 
-The averages appear once six morning and six evening readings count, which is three full days. Until then the card says that there are not enough readings. A corrected, deleted or late reading changes everything at once, because nothing is stored but the start. Only a week you have followed with a new one stays finished, whatever you delete.
+The morning average appears once six morning readings count, the evening average once six evening readings do. The overall average needs both, which is three full days. Until then the card says that there are not enough readings. A corrected, deleted or late reading changes everything at once, because nothing is stored but the start. Only a week you have followed with a new one stays finished, whatever you delete.
 
 Beside the averages stands the paper's comparison value for home readings of adults, 135/85 mmHg, and the value the paper says it corresponds to at the doctor's office, 140/90 mmHg. The target card on the same page uses the office scale, which is why it names other limits. HealthLog does not compare your averages with it. It is left out for anyone under 18 and during a pregnancy (the weeks after the birth included), where the paper uses other yardsticks.
 

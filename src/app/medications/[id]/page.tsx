@@ -27,6 +27,7 @@ import {
   MedicationDetailTabs,
   type MedicationDetailSnapshot,
 } from "@/components/medications/detail/medication-detail-tabs";
+import { DoseWords } from "@/components/medications/dose-words";
 import { apiGet } from "@/lib/api/api-fetch";
 
 export default function MedicationDetailPage({
@@ -83,15 +84,15 @@ export default function MedicationDetailPage({
       <div className="space-y-6">
         <BackLink href="/medications" label={t("medications.back")} />
         <div data-slot="medication-detail-error-card">
-          <QueryErrorCard
-            error={error}
-            description={t("medications.detail.shell.loadFailed")}
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorCard error={error} onRetry={() => void refetch()} />
         </div>
       </div>
     );
   }
 
-  return <MedicationDetailTabs medication={medication} />;
+  return (
+    <DoseWords deliveryForm={medication.deliveryForm}>
+      <MedicationDetailTabs medication={medication} />
+    </DoseWords>
+  );
 }

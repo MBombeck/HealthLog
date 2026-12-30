@@ -83,7 +83,6 @@ export function ManagedProfileEditForm({
     return (
       <QueryErrorCard
         error={profile.error}
-        title={t("recordSharing.managed.editLoadError")}
         onRetry={() => void profile.refetch()}
       />
     );
@@ -224,7 +223,7 @@ function ManagedProfileEditFields({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor={`managed-profile-edit-dob-${profile.id}`}>
+          <Label htmlFor={`managed-profile-edit-dob-${profile.id}`} optional>
             {t("recordSharing.managed.dobLabel")}
           </Label>
           <DateField
@@ -256,7 +255,7 @@ function ManagedProfileEditFields({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor={`managed-profile-edit-gender-${profile.id}`}>
+          <Label htmlFor={`managed-profile-edit-gender-${profile.id}`} optional>
             {t("recordSharing.managed.genderLabel")}
           </Label>
           <NativeSelect
@@ -397,5 +396,5 @@ export function editManagedProfileErrorKey(err: unknown): string {
   if (err.status === 422) return "recordSharing.managed.errorInvalid";
   if (err.status === 429) return "recordSharing.managed.errorRateLimit";
   if (err.status === 404) return "recordSharing.managed.editErrorGone";
-  return "recordSharing.managed.editErrorFailed";
+  return "common.saveFailed";
 }

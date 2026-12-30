@@ -948,6 +948,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "measurements",
     why: "The record's own reminder schedule — what the owner asked to be reminded of, not a notification channel or a device. The GET reads `userId: user.id`; creating a reminder stays on `requireAuth()`.",
   },
+  "app/api/measurement-reminders/recommendations/route.ts": {
+    domain: "measurements",
+    why: "The officially recommended check-ups that apply to the record, listed under its reminders. Which ones apply follows from the health background, so a grant without that section gets an empty answer.",
+  },
   "app/api/measurement-reminders/[id]/route.ts": {
     domain: "measurements",
     why: "One reminder of the record, fetched by id then guarded against the resolved user. The PUT and DELETE keep `requireAuth()`.",
@@ -2804,8 +2808,9 @@ const ACTOR_ROUTES: Record<string, string> = {
  *
  * The blood pressure week (`measurements/blood-pressure/home-week` and its
  * cancel route) joins the record and write lists. 375 -> 379.
+ * The recommended check-ups join the record list. 379 -> 380.
  */
-const FROZEN_ENTRY_COUNT = 379;
+const FROZEN_ENTRY_COUNT = 380;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

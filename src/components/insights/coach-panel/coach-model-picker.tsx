@@ -156,7 +156,7 @@ export function CoachModelPicker() {
     void invalidateKeys(queryClient, aiInputDependentKeys);
   };
   const onFailed = (e: unknown) =>
-    setError(localizedApiError(e, t, "insights.coach.frame.saveFailed"));
+    setError(localizedApiError(e, t, "common.saveFailed"));
 
   const switchProvider = useMutation({
     mutationFn: async (provider: ProviderType) => {

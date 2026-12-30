@@ -74,8 +74,8 @@ describe("<ManualWorkoutForm>", () => {
     await pickSport("Running");
     await screen.getByLabelText("Hours").fill("1");
     await screen.getByLabelText("Minutes").fill("30");
-    await screen.getByLabelText("Distance (mi)").fill("10");
-    await screen.getByLabelText("Active energy (kcal)").fill("640");
+    await screen.getByLabelText(/^Distance \(mi\)/).fill("10");
+    await screen.getByLabelText(/^Active energy \(kcal\)/).fill("640");
     await save.click();
 
     await expect.poll(() => onSuccess.mock.calls.length).toBe(1);
@@ -96,7 +96,7 @@ describe("<ManualWorkoutForm>", () => {
     const { screen, save, onSuccess, pickSport } = await mount();
     await pickSport("Cycling");
     await screen.getByLabelText("Minutes").fill("45");
-    await screen.getByLabelText("Distance (km)").fill("21,5");
+    await screen.getByLabelText(/^Distance \(km\)/).fill("21,5");
     await save.click();
     await expect.poll(() => onSuccess.mock.calls.length).toBe(1);
     expect(posted()[0].workouts[0]).toMatchObject({
@@ -131,7 +131,7 @@ describe("<ManualWorkoutForm>", () => {
     // The form's own sentence, never the server's English prose.
     await expect
       .element(screen.getByRole("alert"))
-      .toHaveTextContent("The workout could not be saved");
+      .toHaveTextContent("Could not save. Please try again.");
     expect(onSuccess).not.toHaveBeenCalled();
 
     api.on("POST", BATCH, {
@@ -146,10 +146,12 @@ describe("<ManualWorkoutForm>", () => {
   it("lays out for a phone: duration side by side, distance over energy", async () => {
     await page.viewport(390, 844);
     const { screen, save } = await mount();
-    const top = (label: string) =>
+    const top = (label: string | RegExp) =>
       screen.getByLabelText(label).element().getBoundingClientRect().top;
     expect(top("Hours")).toBe(top("Minutes"));
-    expect(top("Active energy (kcal)")).toBeGreaterThan(top("Distance (km)"));
+    expect(top(/^Active energy \(kcal\)/)).toBeGreaterThan(
+      top(/^Distance \(km\)/),
+    );
     expect(
       save.element().getBoundingClientRect().height,
     ).toBeGreaterThanOrEqual(44);
@@ -190,7 +192,7 @@ describe("<ManualWorkoutForm>", () => {
     await expect.element(screen.getByLabelText("Hours")).toHaveValue("1");
     await expect.element(screen.getByLabelText("Minutes")).toHaveValue("30");
     await expect
-      .element(screen.getByLabelText("Distance (km)"))
+      .element(screen.getByLabelText(/^Distance \(km\)/))
       .toHaveValue("32");
     await save.click();
     await expect.poll(() => onSuccess.mock.calls.length).toBe(1);

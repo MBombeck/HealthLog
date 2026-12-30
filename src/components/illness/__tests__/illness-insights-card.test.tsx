@@ -38,11 +38,11 @@ function render(): string {
 describe("IllnessInsightsCard", () => {
   it("names the episode count of the window", () => {
     state.episodeCount = 3;
-    expect(render()).toContain("You logged 3 episodes in this period.");
+    expect(render()).toContain("3 episodes in the last 12 months.");
   });
 
   it("uses the singular for one episode", () => {
     state.episodeCount = 1;
-    expect(render()).toContain("You logged 1 episode in this period.");
+    expect(render()).toContain("1 episode in the last 12 months.");
   });
 });

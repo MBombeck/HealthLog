@@ -139,11 +139,7 @@ export function ImagingView() {
           <Skeleton className="h-14 w-full" />
         </div>
       ) : isError ? (
-        <QueryErrorCard
-          error={error}
-          title={t("imaging.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorCard error={error} onRetry={() => void refetch()} />
       ) : (
         <div className="space-y-6">
           {modalities.length > 1 ? (

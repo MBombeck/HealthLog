@@ -155,7 +155,6 @@ function InsightsNutrientsPageBody() {
       <SubPageShell title={t("nutrients.page.title")}>
         <QueryErrorCard
           error={overview.error}
-          title={t("nutrients.page.loadError")}
           onRetry={() => void overview.refetch()}
         />
       </SubPageShell>

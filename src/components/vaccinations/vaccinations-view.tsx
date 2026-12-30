@@ -121,13 +121,12 @@ export function VaccinationsView() {
   // left the title a column narrower than its own word.
   const addButton = canAddDose ? (
     <Button
-      className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-0"
+      className="min-h-11 sm:min-h-9"
       data-slot="vaccination-add"
-      aria-label={t("common.add")}
       onClick={openCreate}
     >
       <Plus className="size-4" />
-      <span className="hidden sm:inline">{t("common.add")}</span>
+      {t("common.add")}
     </Button>
   ) : null;
 
@@ -207,11 +206,7 @@ export function VaccinationsView() {
       ) : isError ? (
         // A read failure is not an empty Impfpass — surface the error + Retry so
         // an outage never reads as "nothing logged yet".
-        <QueryErrorCard
-          error={error}
-          title={t("vaccinations.listLoadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorCard error={error} onRetry={() => void refetch()} />
       ) : records.length > 0 ? (
         <VaccinationList
           records={records}

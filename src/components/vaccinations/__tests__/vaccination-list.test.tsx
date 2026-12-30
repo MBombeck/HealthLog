@@ -276,6 +276,9 @@ describe("VaccinationList batch", () => {
     const html = render([withExpiry]);
     expect(html).toContain('data-slot="vaccination-lot-expires-on"');
     expect(html).toMatch(/expires [^<]*2027/);
+    // The end of the line is never cut on a phone.
+    expect(html).toContain('data-row-type="wrapped"');
+    expect(html).not.toMatch(/data-slot="list-item-meta" class="[^"]*truncate/);
 
     const without = render([{ ...withExpiry, lotExpiresOn: null }]);
     expect(without).toContain('data-slot="vaccination-lot"');

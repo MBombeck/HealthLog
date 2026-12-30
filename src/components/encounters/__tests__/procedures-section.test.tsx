@@ -109,7 +109,7 @@ describe("<ProceduresSection>", () => {
     expect(html).toContain("switch an existing visit to it");
     expect(html).toContain('data-slot="procedures-add"');
     expect(html).not.toContain('data-slot="procedures-filter"');
-    expect(html).not.toContain("Procedures could not be loaded.");
+    expect(html).not.toContain("Could not load");
   });
 
   it("lists the history in the server's order and names the site with its side", () => {
@@ -203,7 +203,7 @@ describe("<ProceduresSection>", () => {
 
   it("paints an error with a retry, never the empty state", () => {
     const html = render("error");
-    expect(html).toContain("Procedures could not be loaded.");
+    expect(html).toContain("Could not load");
     expect(html).not.toContain("No procedure recorded yet");
   });
 });

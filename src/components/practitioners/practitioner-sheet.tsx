@@ -160,7 +160,7 @@ export function PractitionerSheet({
       onSaved?.(saved);
       onOpenChange(false);
     } catch (err) {
-      const message = localizedApiError(err, t, "practitioners.saveFailed");
+      const message = localizedApiError(err, t, "common.saveFailed");
       setError(message);
       showErrorToast(message, { cause: err });
     }

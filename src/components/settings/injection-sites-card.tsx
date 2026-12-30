@@ -72,7 +72,7 @@ export function InjectionSitesCard({
       // The medication reads publish the offered sites resolved against
       // this list (#1784).
       void queryClient.invalidateQueries({ queryKey: queryKeys.medications() });
-      toastWrittenOutcome("success", t("settings.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
     },
     onError: (failure) =>
       showErrorToast(t("settings.savingError"), { cause: failure }),

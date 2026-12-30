@@ -109,8 +109,7 @@ that browser receives every enabled event.
 ## The PWA path — install to the Home Screen
 
 Installing HealthLog as a PWA and enabling Web Push is the recommended
-default for phones. It needs nothing from Apple and gives you, in
-v1.18.4:
+default for phones. It needs nothing from Apple and gives you:
 
 - **Reminders.** Medication doses, mood check-ins, and any other event
   the user has enabled, delivered to the installed app even when it is
@@ -261,7 +260,10 @@ is:
   "title": "HealthLog Test",
   "message": "HealthLog: Connection successful! Webhook notifications are active.",
   "eventType": "SYSTEM_ALERT",
-  "priority": "default"
+  "priority": "default",
+  "content": "HealthLog Test\nHealthLog: Connection successful! Webhook notifications are active.",
+  "text": "HealthLog Test\nHealthLog: Connection successful! Webhook notifications are active.",
+  "allowed_mentions": { "parse": [] }
 }
 ```
 
@@ -384,8 +386,9 @@ A private target that is not listed is refused when the card is saved
 names the variable; a link-local, metadata or unspecified target answers
 `private_origin_not_grantable` instead, because no grant can open it) or, for a DNS name the save cannot classify, when the
 test button or a reminder dials it. The resolved address is never shown
-to the user. Telegram, email and Web Push are not affected: their hosts
-are not user-supplied.
+to the user. The setting does not apply to the other channels: Telegram and
+email go to hosts no user chooses, and a browser's push address must always be
+a public one.
 
 ## Email (SMTP)
 
@@ -455,15 +458,16 @@ own Apple identity. Everything below is that path.
 
 The APNs env vars (`src/lib/notifications/senders/apns.ts`):
 
-| Variable                    | Purpose                                                                             |
-| --------------------------- | ----------------------------------------------------------------------------------- |
-| `APNS_KEY_ID`               | The `.p8` key's Key ID                                                              |
-| `APNS_TEAM_ID`              | Your Apple Developer Team ID                                                        |
-| `APNS_BUNDLE_ID`            | Your app's bundle identifier                                                        |
-| `APNS_KEY_B64`              | The `.p8` PEM, base64-encoded (recommended key source)                              |
-| `APNS_KEY`                  | OR the raw PEM body inline                                                          |
-| `APNS_KEY_FILE`             | OR a path to the `.p8` file                                                         |
-| `APNS_CRITICAL_ENTITLEMENT` | Optional — set `true` only if Apple grants your app the Critical Alerts entitlement |
+| Variable                    | Purpose                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `APNS_KEY_ID`               | The `.p8` key's Key ID                                                                                                  |
+| `APNS_TEAM_ID`              | Your Apple Developer Team ID                                                                                            |
+| `APNS_BUNDLE_ID`            | Your app's bundle identifier                                                                                            |
+| `APNS_KEY_B64`              | The `.p8` PEM, base64-encoded (recommended key source)                                                                  |
+| `APNS_KEY`                  | OR the raw PEM body inline                                                                                              |
+| `APNS_KEY_FILE`             | OR a path to the `.p8` file                                                                                             |
+| `APNS_PRODUCTION`           | Optional: `true` sends everything through Apple's production gateway. Without it each device's own registration decides |
+| `APNS_CRITICAL_ENTITLEMENT` | Optional — set `true` only if Apple grants your app the Critical Alerts entitlement                                     |
 
 APNs is **all-or-none**: either set the three IDs plus exactly one key
 source, or leave the whole block unset. A partial config is rejected so
@@ -536,6 +540,12 @@ once per event type, and every channel carries the same target:
 | New sign-in                                  | Settings, Security                                                                 |
 | Integration sync failing                     | Settings, Integrations (an admin alert about another account opens the admin page) |
 | Illness red flag                             | the illness episode                                                                |
+| Sync stalled                                 | the source's card in Settings, Integrations                                        |
+| Dose recorded on another device              | `/medications`                                                                     |
+| Lasting change in a vital                    | `/insights`                                                                        |
+| Several seizures close together              | `/seizures`                                                                        |
+| Emergency card ready for Wallet              | `/emergency-card`, at the Wallet section                                           |
+| Backup problem (admins)                      | `/admin/backups`                                                                   |
 | Other system alerts                          | the dashboard, or the admin status page for operator alerts                        |
 
 How each channel carries it:
@@ -612,7 +622,8 @@ token is the only credential, so it is built to be harmless on its own:
   tap logs, every later tap on that reminder is refused, and that stays
   true when the logged entry is deleted and purged from the trash before
   the six hours are up;
-- the route is rate-limited before it reads the token, refuses when the
+- the route is rate-limited, per account for a valid token and per address
+  for an invalid one, refuses when the
   mood module has been turned off, and the token is scrubbed from logs.
 
 The buttons need `APP_URL`, because the ntfy app calls the URL from your
@@ -631,7 +642,7 @@ gateway:
 ```
 
 The route does not rely on the gateway. The signed token is its only
-credential, it is rate-limited before the token is read, and it can log one
+credential, checked before anything else is read, and it can log one
 mood answer for one account and nothing else. Every other path stays behind
 the gateway.
 

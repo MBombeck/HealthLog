@@ -470,9 +470,7 @@ export async function runLogIntake(deps: {
     return true;
   } catch (failure) {
     if (onFailure) {
-      onFailure(
-        localizedApiError(failure, t, "medications.intakeForm.saveError"),
-      );
+      onFailure(localizedApiError(failure, t, "common.saveFailed"));
     } else {
       showErrorToast(
         t("medications.intakeToastFailed", { name: medication.name }),
@@ -603,7 +601,7 @@ export async function runDeleteIntake(deps: {
   try {
     await apiDelete(`/api/medications/${medicationId}/intake/${intake.id}`);
   } catch (failure) {
-    showErrorToast(t("medications.detail.intake.deleteRow.failed"), {
+    showErrorToast(t("common.deleteFailed"), {
       cause: failure,
     });
     return;

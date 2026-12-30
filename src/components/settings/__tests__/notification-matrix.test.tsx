@@ -74,7 +74,7 @@ describe("<NotificationMatrix>", () => {
     queryState.isError = true;
     const html = render();
     expect(html).not.toContain('id="per-channel"');
-    expect(html).not.toContain("Notification preferences could not be loaded.");
+    expect(html).not.toContain("Could not load");
   });
 
   it("renders nothing while no channel exists", () => {

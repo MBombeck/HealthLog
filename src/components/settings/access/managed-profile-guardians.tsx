@@ -250,7 +250,7 @@ export function ManagedProfileGuardians({
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`managed-guardian-expires-${profileId}`}>
+          <Label htmlFor={`managed-guardian-expires-${profileId}`} optional>
             {t("recordSharing.invite.expiresLabel")}
           </Label>
           <DateField

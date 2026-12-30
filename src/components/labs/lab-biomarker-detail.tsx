@@ -311,7 +311,6 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         />
         <QueryErrorCard
           error={markerError ? markerFailure : listFailure}
-          title={t("labs.loadError")}
           onRetry={() => {
             if (markerError) void refetchMarker();
             if (listError) void refetchList();

@@ -108,12 +108,7 @@ export function TrustedDevicesCard({
         )}
 
         {isError && (
-          <QueryErrorRow
-            inset
-            error={error}
-            message={t("settings.security.trustedDevices.loadError")}
-            onRetry={() => refetch()}
-          />
+          <QueryErrorRow inset error={error} onRetry={() => refetch()} />
         )}
 
         {devices.length > 0 && (

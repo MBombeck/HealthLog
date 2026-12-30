@@ -173,11 +173,7 @@ export default function InsightsWorkoutsPageClient() {
           }
         />
         {isError ? (
-          <QueryErrorCard
-            error={error}
-            title={t("insights.workouts.loadError")}
-            onRetry={() => refetch()}
-          />
+          <QueryErrorCard error={error} onRetry={() => refetch()} />
         ) : isLoading ? (
           <div data-slot="workouts-loading" className="space-y-2">
             <Skeleton className="h-14 w-full rounded-xl" />

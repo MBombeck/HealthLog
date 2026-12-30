@@ -57,10 +57,8 @@ export function ErrorIdLine({
           event.stopPropagation();
           void copy();
         }}
-        aria-label={
-          copied ? t("common.errorIdCopied") : t("common.errorIdCopy")
-        }
-        title={copied ? t("common.errorIdCopied") : t("common.errorIdCopy")}
+        aria-label={copied ? t("common.copied") : t("common.errorIdCopy")}
+        title={copied ? t("common.copied") : t("common.errorIdCopy")}
       >
         {copied ? (
           <Check className="size-3.5" aria-hidden="true" />

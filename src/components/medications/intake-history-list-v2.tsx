@@ -285,11 +285,7 @@ export function IntakeHistoryListV2({
             <Loader2 className="text-muted-foreground h-5 w-5 animate-spin motion-reduce:animate-none" />
           </div>
         ) : isError ? (
-          <QueryErrorCard
-            error={error}
-            title={t("medications.loadFailed")}
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorCard error={error} onRetry={() => void refetch()} />
         ) : events.length === 0 ? (
           <EmptyState
             variant="plain"

@@ -85,7 +85,6 @@ export function MoodWhatStandsOut({
             inset
             error={error}
             slot="mood-discovery-error"
-            message={t("insights.pattern.loadError")}
             onRetry={() => void refetch()}
           />
         ) : null}

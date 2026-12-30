@@ -67,15 +67,6 @@ describe("<LabsSettings> categories", () => {
     }
   });
 
-  it("says the manual order applies within each category", () => {
-    expect(render({ groupBy: "category", sortDir: "manual" })).toContain(
-      "The order applies within each category.",
-    );
-    expect(render({ sortDir: "manual" })).not.toContain(
-      "The order applies within each category.",
-    );
-  });
-
   it("offers the category order only while categories are on", () => {
     expect(render({})).not.toContain('id="labs-category-order"');
     expect(render({ groupBy: "category" })).toContain(
@@ -90,11 +81,5 @@ describe("<LabsSettings> categories", () => {
     expect(at("Thyroid")).toBeGreaterThan(-1);
     expect(at("Thyroid")).toBeLessThan(at("Other"));
     expect(at("Other")).toBeLessThan(at("Lipids"));
-  });
-
-  it("says how the categories are ordered until the person moves one", () => {
-    expect(render({ groupBy: "category" })).toContain(
-      "Until you move one, built-in categories keep a fixed order, your own follow alphabetically and Other comes last.",
-    );
   });
 });

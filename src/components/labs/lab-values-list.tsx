@@ -63,13 +63,7 @@ export function LabValuesList({ biomarkerId }: { biomarkerId: string }) {
   const truncated = hasNextPage ?? false;
 
   if (isError) {
-    return (
-      <QueryErrorCard
-        error={error}
-        title={t("labs.loadError")}
-        onRetry={() => void refetch()}
-      />
-    );
+    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
   }
 
   if (isLoading) {

@@ -160,7 +160,7 @@ export function ManagedRecordSettingsSection({
             validationFailed
               ? t("settings.sharedRecord.managedSettings.validationError")
               : save.isError
-                ? t("settings.sharedRecord.managedSettings.saveError")
+                ? t("common.saveFailed")
                 : undefined
           }
           onSave={(patch) => {

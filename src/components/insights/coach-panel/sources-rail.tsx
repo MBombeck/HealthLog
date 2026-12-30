@@ -100,7 +100,7 @@ export function SourcesRail({ className, activeScopeLabel }: SourcesRailProps) {
       // v1.16.4 — a failed save used to revert the switch silently once the
       // spinner cleared; a toast names the rejection.
       onError: (failure) =>
-        showErrorToast(t("insights.coach.prefsSaveError"), { cause: failure }),
+        showErrorToast(t("common.saveFailed"), { cause: failure }),
     });
   }
 

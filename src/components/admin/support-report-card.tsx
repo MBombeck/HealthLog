@@ -56,7 +56,7 @@ export function SupportReportCard() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt(t("admin.supportReport.copy"), data.text);
+      window.prompt(t("common.copy"), data.text);
     }
   }
 
@@ -107,9 +107,7 @@ export function SupportReportCard() {
           ) : (
             <Copy className="size-4" aria-hidden="true" />
           )}
-          {copied
-            ? t("admin.supportReport.copied")
-            : t("admin.supportReport.copy")}
+          {copied ? t("common.copied") : t("common.copy")}
         </Button>
         <Button size="sm" onClick={() => void download()} disabled={busy}>
           <Download className="size-4" aria-hidden="true" />

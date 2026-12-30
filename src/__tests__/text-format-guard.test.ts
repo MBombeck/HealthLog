@@ -127,7 +127,6 @@ describe("a row label has no colon", () => {
     "targets.average30d",
     "documents.upload.storageUsed",
     "records.life.auditC.source",
-    "records.life.screening.source",
   ]);
   /**
    * Strings that end in a colon on purpose: a sentence that leads into the
@@ -212,7 +211,7 @@ describe("optional is one mark", () => {
    * Label strings that still write the word themselves, in German. Lower
    * this when one moves to `OptionalMark`; never raise it.
    */
-  const REMAINING = 18;
+  const REMAINING = 3;
 
   it("the German bundle carries no more than the known remainder", () => {
     const inLabel = entries("de.json").filter((e) =>

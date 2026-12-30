@@ -152,7 +152,7 @@ export function ActivityGoalsForm({
       })}
       {save.isError ? (
         <p role="alert" className="text-destructive text-sm">
-          {t("activityCalendar.goalsSheet.saveError")}
+          {t("common.saveFailed")}
         </p>
       ) : null}
     </form>

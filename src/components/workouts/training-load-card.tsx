@@ -4,6 +4,7 @@ import { Gauge } from "lucide-react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { TrainingLoad } from "@/lib/insights/training-load";
 import { shiftDateKey } from "@/lib/tz/format";
@@ -37,7 +38,13 @@ export function TrainingLoadCard({
   return (
     <Card data-slot="training-load">
       <CardHeader>
-        <TileHeader icon={Gauge} title={t("insights.workouts.load.title")} />
+        <TileHeader
+          icon={Gauge}
+          title={t("insights.workouts.load.title")}
+          right={
+            <InfoPopover content={t("insights.workouts.load.explainer")} />
+          }
+        />
       </CardHeader>
       <CardContent className="space-y-2">
         <dl className="grid grid-cols-3 gap-3">
@@ -53,7 +60,6 @@ export function TrainingLoadCard({
             </div>
           ))}
         </dl>
-        <p className="text-sm">{t("insights.workouts.load.explainer")}</p>
         {stale ? (
           <p
             className="text-muted-foreground text-xs"

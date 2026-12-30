@@ -52,7 +52,8 @@ export type Intensity = 0 | 1 | 2;
  *   ergometer 02 (4.8–7.5), hiking 17 (≈ 5.3), elliptical 02 (≈ 5.0),
  *   cross training 02, mixed cardio 02, dance 03 (≈ 5), badminton 15
  *   (≈ 5.5), golf walking 15 (≈ 4.8), walking 17 (3–5), resistance
- *   training 02 (3.5–6.0): moderate.
+ *   training 02 (3.5–6.0), rock climbing 17 (5.8 at low to moderate
+ *   difficulty), surfing 18 (3–5): moderate.
  *   hatha yoga 02 (≈ 2.5), mind and body 02: light.
  *   "other" is a sport nobody named: moderate, the lowest class that counts.
  */
@@ -73,6 +74,8 @@ export const SPORT_INTENSITY: Record<WorkoutSportType, Intensity> = {
   dance: 1,
   badminton: 1,
   golf: 1,
+  surfing: 1,
+  climbing: 1,
   walking: 1,
   strength: 1,
   other: 1,
@@ -84,6 +87,7 @@ export const SPORT_INTENSITY: Record<WorkoutSportType, Intensity> = {
 const STRENGTH_SPORTS: ReadonlySet<string> = new Set([
   "strength",
   "crossTraining",
+  "climbing",
 ]);
 
 /**

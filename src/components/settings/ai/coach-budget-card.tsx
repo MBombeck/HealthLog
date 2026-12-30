@@ -122,7 +122,7 @@ export function CoachBudgetCard({
     },
     onSuccess: () => {
       setOk(true);
-      setMsg(t("settings.ai.saved"));
+      setMsg(t("common.saved"));
       void invalidateKeys(queryClient, aiInputDependentKeys);
     },
     onError: (e) => {

@@ -36,7 +36,7 @@ export function NavCountsSwitch({
         showNavCounts,
       }),
     onSuccess: async () => {
-      toastWrittenOutcome("success", t("settings.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
       await queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
       setOptimistic(null);
     },

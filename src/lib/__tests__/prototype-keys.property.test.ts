@@ -26,10 +26,8 @@ import { admitAccountSettings } from "@/lib/export/account-settings-backup";
 import { scanBackupJson } from "@/lib/export/backup-json-scan";
 import { resolveLabCoding } from "@/lib/fhir/lab-loinc";
 import { qualitativeValueConcept } from "@/lib/fhir/lab-qualitative";
-import {
-  mapGoogleHealthSleepStage,
-  mapGoogleHealthSportType,
-} from "@/lib/google-health/mappers";
+import { mapGoogleHealthSleepStage } from "@/lib/google-health/mappers";
+import { mapGoogleHealthSportType } from "@/lib/google-health/sport-map";
 import { canonicalJson } from "@/lib/idempotency";
 import { guessMapping, readHead } from "@/lib/import/csv-mapping";
 import { mapVital } from "@/lib/import/fhir-bundle/import";

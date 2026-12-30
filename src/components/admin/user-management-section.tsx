@@ -232,10 +232,9 @@ export function UserManagementSection() {
   }
 
   /**
-   * Action buttons are reused for both the desktop-table (cramped) row
-   * and the mobile-card layout. Pulling them into a single helper keeps
-   * the two layouts in lock-step — when we add a new admin action we
-   * never have to remember to add it to both.
+   * Action buttons for both the desktop-table (cramped) row and the
+   * mobile-card layout, in one helper so that a new admin action never
+   * has to be added twice.
    */
   const renderUserActions = (u: AdminUser) => (
     <>
@@ -537,14 +536,15 @@ export function UserManagementSection() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="edit-email">{t("admin.userEmail")}</Label>
+              <Label htmlFor="edit-email" optional>
+                {t("admin.userEmail")}
+              </Label>
               <Input
                 id="edit-email"
                 type="email"
                 disabled={editingUser.managedProfile}
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
-                placeholder={t("common.optional")}
                 autoComplete="off"
                 data-lpignore="true"
                 data-1p-ignore="true"

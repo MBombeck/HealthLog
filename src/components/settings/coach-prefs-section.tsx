@@ -46,9 +46,7 @@ import type {
   CoachVerbosity,
 } from "@/lib/validations/coach-prefs";
 import {
-  DEFAULT_COACH_CLUSTERS,
   DEFAULT_COACH_PREFS,
-  COACH_DATA_CLUSTERS,
   coachReasoningLevel,
 } from "@/lib/ai/coach/prefs-constants";
 
@@ -75,16 +73,18 @@ const SEEN_OPTIONS: CoachExcludeMetric[] = [
 
 /**
  * One sentence on what the Coach reads at the saved setting: how many of the
- * data areas are on and how far back it looks, in the words the lookback
- * picker uses.
+ * switches above it are on and how far back it looks, in the words the
+ * lookback picker uses. The switches are the limit every Coach read obeys
+ * (`coachExclusions`). The saved clusters are not: they only choose what a
+ * question starts with, and the Coach's tools read past them.
  */
 function sourcesSummary(
   prefs: CoachPrefs,
   t: ReturnType<typeof useTranslations>["t"],
 ): string {
   const params = {
-    count: (prefs.dataClusters ?? DEFAULT_COACH_CLUSTERS).length,
-    total: COACH_DATA_CLUSTERS.length,
+    count: SEEN_OPTIONS.filter((m) => !prefs.excludeMetrics.includes(m)).length,
+    total: SEEN_OPTIONS.length,
   };
   const window = prefs.defaultWindow;
   if (HISTORY_REACH_DAYS[window] === null) {
@@ -144,7 +144,7 @@ export function CoachPrefsSection({ isAuthenticated }: CoachPrefsSectionProps) {
 
   const save = useSaveCoachPrefs({
     onSuccess: () => {
-      toast.success(t("insights.coach.settingsSaved"));
+      toast.success(t("common.saved"));
     },
     // v1.32.22 — a concurrent write advanced the row since this edit was
     // based. The hook already refetched (so the form re-syncs to server truth

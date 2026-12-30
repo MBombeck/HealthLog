@@ -22225,8 +22225,9 @@ paths:
       tags:
         - MeasurementReminders
       summary: Create a Vorsorge reminder (v1.17.1)
-      description: Creates a reminder and computes its server-authoritative nextDueAt. Exactly one of intervalDays (rolling)
-        or rrule (RFC-5545) is required. Wrapped in withIdempotency. 201 on insert.
+      description: Creates a reminder and computes its server-authoritative nextDueAt. Send one of intervalDays (rolling) or
+        rrule (RFC-5545), or neither with an anchorDate for a one-time reminder. Wrapped in withIdempotency. 201 on
+        insert.
       parameters:
         - *a9
       requestBody:
@@ -22248,6 +22249,27 @@ paths:
         "409": *a10
         "413": *a4
         "415": *a5
+        "422": *a7
+        "429": *a8
+  /api/measurement-reminders/recommendations:
+    get:
+      tags:
+        - MeasurementReminders
+      summary: List the recommended check-ups
+      description: "The officially recommended check-ups that apply to the record by age, sex, smoking answers and vaccination
+        log: Germany (G-BA directives, STIKO) or the United States (USPSTF A and B). One leaves `items` while a live
+        reminder was made from it (`recommendationId` on create), while a logged dose still holds, or once it is put
+        away (`hiddenRecommendations` on `PUT /api/settings/module-list-layout`). Nothing is scheduled without the
+        person. A grant that does not open the health background gets an empty answer."
+      responses:
+        "200":
+          description: The recommended check-ups.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckupRecommendationsEnvelope"
+        "401": *a1
+        "403": *a22
         "422": *a7
         "429": *a8
   /api/measurement-reminders/{id}:
@@ -38353,11 +38375,13 @@ components:
             - H24
         dateFormat:
           description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
-            MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+            DMY_SLASH pins the same order with slashes (dd/MM/yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO
+            yyyy-MM-dd.
           type: string
           enum:
             - AUTO
             - DMY
+            - DMY_SLASH
             - MDY
             - YMD
         weekStart:
@@ -39238,6 +39262,8 @@ components:
                   - tennis
                   - basketball
                   - soccer
+                  - surfing
+                  - climbing
                   - crossTraining
                   - mixedCardio
                   - other
@@ -44322,6 +44348,19 @@ components:
             - steps
             - activeMinutes
             - load
+        recommendationCountry:
+          type: string
+          enum:
+            - DE
+            - US
+            - off
+        hiddenRecommendations:
+          maxItems: 100
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
       required:
         - version
         - list
@@ -46638,11 +46677,40 @@ components:
         enabled:
           default: true
           type: boolean
+        recommendationId:
+          anyOf:
+            - type: string
+              enum:
+                - check_up
+                - skin_cancer
+                - bowel_cancer
+                - cervical_cancer
+                - breast_exam
+                - mammography
+                - prostate_cancer
+                - aaa_ultrasound
+                - lung_ldct
+                - dental
+                - chlamydia
+                - chlamydia_gonorrhea
+                - blood_pressure
+                - hepatitis_c
+                - hiv
+                - osteoporosis
+                - td_vaccine
+                - influenza_vaccine
+                - pneumococcal_vaccine
+                - zoster_vaccine
+                - rsv_vaccine
+                - covid_vaccine
+            - type: "null"
       required:
         - label
-      description: Create a Vorsorge reminder. Exactly one of intervalDays (rolling, every N days) or rrule (RFC-5545, e.g.
-        FREQ=YEARLY) is required. measurementType enables auto-resolve from an incoming reading; omit it for a free-text
-        checklist reminder.
+      description: Create a Vorsorge reminder. Send one of intervalDays (rolling, every N days) or rrule (RFC-5545, e.g.
+        FREQ=YEARLY); neither, with an anchorDate, plans the reminder once on that day. recommendationId names the
+        recommended check-up it is made from, which then leaves `GET /api/measurement-reminders/recommendations` while
+        the reminder exists; one for a vaccination is settled by the next logged dose. measurementType enables
+        auto-resolve from an incoming reading; omit it for a free-text checklist reminder.
     MeasurementReminderType:
       type: string
       enum:
@@ -51780,6 +51848,7 @@ components:
           enum:
             - AUTO
             - DMY
+            - DMY_SLASH
             - MDY
             - YMD
       additionalProperties: false
@@ -57895,6 +57964,7 @@ components:
               - nutrients.computed-at
               - nutrients.replaces
               - measurements.stats-replaces
+              - checkups.recommendations
               - practitioners.suggestions
               - sleep.night-rating
               - sleep.pap-nights
@@ -57924,6 +57994,8 @@ components:
               - health-connect.pair-link
               - mutations.create-retry
               - medication.slot-dose
+              - profile.date-format-slashes
+              - workouts.surfing-climbing
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -58294,24 +58366,35 @@ components:
             of up to four when an answer got lost and either may be stored, or null when it never sent one. A total
             lower than the stored one answers skipped with reason lower_than_stored unless the stored one equals one of
             them. Without the field the last write wins and the reason never comes; hourly sums and heart-rate windows
-            ignore it. `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice,
-            location, phone, decrypted) and specialties the caller's own address book holds and, on the caller's own
-            record, those of the address books shared with them for reading, own first, then newest first, at most 50
-            each, folded across case and spacing. Offer them while a practitioner is added; picking a practice fills its
-            address and phone into the fields still empty. `sleep.night-rating`: The person's own rating of a night, 1
-            very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores
-            it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today,
-            sleep.rating.too_old for one more than a year back), GET /api/sleep/night carries it as rating (null when
-            unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by
-            deleting that reading, part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due,
-            itemKey sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over
-            Bearer, only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left
-            unanswered within 14 days (Later, or the question delivered in a digest response, a background fetch
-            included, and the night not rated that day) with no night rated since pause it until the oldest leaves the
-            window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the
-            five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until
-            tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account,
-            stored layouts included, unless every category is off), which a Bearer save keeps unless named in
+            ignore it. `checkups.recommendations`: GET /api/measurement-reminders/recommendations answers { country,
+            missing, items, hidden }: the officially recommended check-ups that apply to the record, by the chosen
+            country (DE, US or off). An item carries id, cadence, minAge, maxAge, condition, intervalDays (what the
+            create form opens with, null for a one-time check-up) and source { label, url }; word the name from id (for
+            cervical_cancer from the methods in cadence too) and the line from the fields. missing names the profile
+            fields (birthDate, sex) without which nothing is listed. POST /api/measurement-reminders takes
+            recommendationId, which takes the item off the list until that reminder is deleted (a reminder named exactly
+            like it in the account's language does too), and may leave out both intervalDays and rrule when anchorDate
+            is given: a reminder due once. Put an item away through hiddenRecommendations and choose the country through
+            recommendationCountry (null follows the account language) of the vorsorge list on PUT
+            /api/settings/module-list-layout. A server without the key refuses these fields.
+            `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice, location,
+            phone, decrypted) and specialties the caller's own address book holds and, on the caller's own record, those
+            of the address books shared with them for reading, own first, then newest first, at most 50 each, folded
+            across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and
+            phone into the fields still empty. `sleep.night-rating`: The person's own rating of a night, 1 very poor to
+            5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake
+            day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today, sleep.rating.too_old
+            for one more than a year back), GET /api/sleep/night carries it as rating (null when unrated). Stored as a
+            SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading,
+            part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey
+            sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over Bearer,
+            only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered
+            within 14 days (Later, or the question delivered in a digest response, a background fetch included, and the
+            night not rated that day) with no night rated since pause it until the oldest leaves the window: title Last
+            night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the five faces in a
+            sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
+            follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
+            included, unless every category is off), which a Bearer save keeps unless named in
             X-HealthLog-Hero-Item-Kinds. `sleep.pap-nights`: What a sleep apnea device (CPAP, APAP, bilevel) reports for
             a night, four measurement types with one value a night each: PAP_USAGE (minutes), PAP_AHI (events/h, the
             device's own index), PAP_LEAK (L/min) and PAP_PRESSURE (cmH2O). POST /api/measurements takes them alone or
@@ -58464,7 +58547,14 @@ components:
             interval, cycle and validity. dose, units and unit null with differs true: another amount than today's,
             point to the plan. Null is no slot or an amount that is not on record; never show the medication's dose in
             its place. doseTaken, the amount written with a dose or null, goes before it: on every row of the today
-            list, and in intake on the dose history."
+            list, and in intake on the dose history. `profile.date-format-slashes`: PATCH /api/user/profile takes
+            dateFormat DMY_SLASH, day-month-year with slashes (dd/MM/yyyy), beside AUTO, DMY (dots), MDY and YMD. Every
+            read that carries dateFormat carries dateFormatExact, the stored value: read that first. dateFormat answers
+            DMY for the slashed format. A server without the key refuses DMY_SLASH. `workouts.surfing-climbing`: surfing
+            (with kitesurfing and windsurfing) and climbing are values of sportType, in POST /api/workouts/batch and
+            every workout read; they used to arrive as other or crossTraining. Stored workouts whose source names the
+            activity move over, updated_at with them. A server without the key refuses either value in a batch with 422,
+            so send other there."
       required:
         - version
         - buildSha
@@ -65793,6 +65883,10 @@ components:
               enabled:
                 type: boolean
               vaccinationAntigen:
+                type:
+                  - string
+                  - "null"
+              recommendationId:
                 type:
                   - string
                   - "null"
@@ -84339,8 +84433,19 @@ components:
             - DMY
             - MDY
             - YMD
-          description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
-            MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
         weekStart:
           type: string
           enum:
@@ -84403,6 +84508,7 @@ components:
         - timezone
         - timeFormat
         - dateFormat
+        - dateFormatExact
         - weekStart
         - moodReminderEnabled
         - fullName
@@ -84488,8 +84594,19 @@ components:
             - DMY
             - MDY
             - YMD
-          description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
-            MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
         weekStart:
           type: string
           enum:
@@ -84549,6 +84666,7 @@ components:
         - timezone
         - timeFormat
         - dateFormat
+        - dateFormatExact
         - weekStart
         - moodReminderEnabled
         - fullName
@@ -100524,6 +100642,22 @@ components:
           description: 'What the summary card shows: the activity calendar colours its days by steps, active minutes or training
             load. Default "steps"; a measure the account has no data for falls back to the first it has. Only the
             workouts page reads it.'
+        recommendationCountry:
+          anyOf:
+            - type: string
+              enum:
+                - DE
+                - US
+                - off
+            - type: "null"
+          description: Whose recommended check-ups `GET /api/measurement-reminders/recommendations` answers with, or `off` for
+            none. Null (the default) follows the account language. Only the checkups list reads it.
+        hiddenRecommendations:
+          type: array
+          items:
+            type: string
+          description: Ids of the recommended check-ups the person put away. The server moves them from `items` to `hidden`.
+            Default empty. Only the checkups list reads it.
         saved:
           type: boolean
           description: True when the server holds a choice for this list; false means every field is a default.
@@ -100536,6 +100670,8 @@ components:
         - categoryOrder
         - summary
         - summaryMeasure
+        - recommendationCountry
+        - hiddenRecommendations
         - saved
       additionalProperties: false
     ModuleListLayoutSavedEnvelope:
@@ -102786,6 +102922,209 @@ components:
       required:
         - data
         - error
+      additionalProperties: false
+    CheckupRecommendationsEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CheckupRecommendations"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    CheckupRecommendations:
+      type: object
+      properties:
+        country:
+          type: string
+          enum:
+            - DE
+            - US
+            - off
+          description: The country in force, the account's default resolved. Change it with `recommendationCountry` on `PUT
+            /api/settings/module-list-layout`. An account whose language has no country of its own answers `off` and may
+            still list the lung CT and the aorta ultrasound.
+        missing:
+          type: array
+          items:
+            type: string
+            enum:
+              - birthDate
+              - sex
+          description: Profile fields the rules need; `items` is empty until then.
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckupRecommendation"
+        hidden:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckupRecommendation"
+          description: The ones that apply and were put away by the person.
+      required:
+        - country
+        - missing
+        - items
+        - hidden
+      additionalProperties: false
+      description: The officially recommended check-ups that apply to the record. The official rule and its source, not a
+        statement about the person.
+    CheckupRecommendation:
+      type: object
+      properties:
+        id:
+          type: string
+          enum:
+            - check_up
+            - skin_cancer
+            - bowel_cancer
+            - cervical_cancer
+            - breast_exam
+            - mammography
+            - prostate_cancer
+            - aaa_ultrasound
+            - lung_ldct
+            - dental
+            - chlamydia
+            - chlamydia_gonorrhea
+            - blood_pressure
+            - hepatitis_c
+            - hiv
+            - osteoporosis
+            - td_vaccine
+            - influenza_vaccine
+            - pneumococcal_vaccine
+            - zoster_vaccine
+            - rsv_vaccine
+            - covid_vaccine
+          description: "Names the check-up, not the rule: it stays the same across an age border and between countries. Send it as
+            `recommendationId` when creating a reminder from it."
+        minAge:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Whole years, inclusive.
+        maxAge:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Whole years, inclusive.
+        condition:
+          anyOf:
+            - type: string
+              enum:
+                - sexually_active
+            - type: "null"
+          description: The part of the rule the record cannot decide. Show it with the ages.
+        cadence:
+          oneOf:
+            - type: object
+              properties:
+                kind:
+                  type: string
+                  const: interval
+                options:
+                  minItems: 1
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      method:
+                        anyOf:
+                          - type: string
+                            enum:
+                              - stool_test
+                              - colonoscopy
+                              - pap
+                              - pap_hpv
+                              - hpv
+                          - type: "null"
+                      everyMonths:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      upToMonths:
+                        anyOf:
+                          - type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          - type: "null"
+                        description: Set when the source gives a span of intervals.
+                    required:
+                      - method
+                      - everyMonths
+                      - upToMonths
+                    additionalProperties: false
+                  description: Equal alternatives, one of which is enough.
+              required:
+                - kind
+                - options
+              additionalProperties: false
+            - type: object
+              properties:
+                kind:
+                  type: string
+                  const: once
+                doses:
+                  anyOf:
+                    - type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                    - type: "null"
+                  description: The doses of a one-time vaccination, else null.
+              required:
+                - kind
+                - doses
+              additionalProperties: false
+            - type: object
+              properties:
+                kind:
+                  type: string
+                  const: open
+              required:
+                - kind
+              additionalProperties: false
+          description: "`open`: the source names no interval."
+          type: object
+        intervalDays:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: "What to prefill a reminder with. Null plans it once: send an `anchorDate` and no cadence."
+        source:
+          type: object
+          properties:
+            label:
+              type: string
+            url:
+              type: string
+              format: uri
+          required:
+            - label
+            - url
+          additionalProperties: false
+      required:
+        - id
+        - minAge
+        - maxAge
+        - condition
+        - cadence
+        - intervalDays
+        - source
       additionalProperties: false
     MeasurementReminderEnvelope:
       type: object
@@ -118656,6 +118995,26 @@ components:
           description: "#1113 — whether the navigation shows its counts (doses due on Medications, check-ups due on Checkups).
             `true` by default. When `false`, show no count and do not call `GET /api/nav/counts`. Set it with `PATCH
             /api/auth/me/show-nav-counts`."
+        dateFormat:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - MDY
+            - YMD
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
         weekStart:
           type: string
           enum:
@@ -118798,6 +119157,8 @@ components:
         - timezoneSet
         - medicineRegistry
         - showNavCounts
+        - dateFormat
+        - dateFormatExact
         - weekStart
         - weekStartDay
         - dismissedHints
@@ -121406,6 +121767,19 @@ components:
             - DMY
             - MDY
             - YMD
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
       required:
         - displayName
         - heightCm
@@ -121416,6 +121790,7 @@ components:
         - unitPreference
         - timeFormat
         - dateFormat
+        - dateFormatExact
       additionalProperties: false
     RecordModuleSettings:
       type: object

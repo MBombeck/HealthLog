@@ -174,7 +174,7 @@ export function Step8Summary({
           label={t("medications.trackIntake.label")}
           description={
             payload.trackIntake
-              ? t("medications.trackIntake.helperOn")
+              ? undefined
               : t("medications.trackIntake.helperOff")
           }
           id="wizard-track-intake"

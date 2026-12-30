@@ -50,7 +50,7 @@ export default function RegisterPage() {
   // of a session, and it is absent while the probe is in flight.
   const { user } = useAuth();
   // 1.50 — a server without an account: the owner setup instead of the
-  // form (the setup code, then the owner account, as the server setup's
+  // form (the setup token, then the owner account, as the server setup's
   // first step).
   const { data: registrationStatus } = useRegistrationStatus();
   const verdict = useTransportVerdict();

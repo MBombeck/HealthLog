@@ -242,7 +242,6 @@ export function AttachmentPicker({
             inset
             error={list.error}
             slot="coach-attachment-picker-error"
-            message={t("documents.list.loadError")}
             onRetry={() => void list.refetch()}
           />
         ) : documents.length === 0 ? (

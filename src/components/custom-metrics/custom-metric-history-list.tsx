@@ -128,7 +128,7 @@ export function CustomMetricHistoryList({
       });
     },
     onError: (failure) =>
-      showErrorToast(t("customMetrics.entry.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   const updateMutation = useMutation({
@@ -147,7 +147,7 @@ export function CustomMetricHistoryList({
       ),
     onSuccess: () => {
       invalidate();
-      toast.success(t("customMetrics.entry.editedToast"));
+      toast.success(t("common.saved"));
       setEditingId(null); // `closeEdit` still sees the save pending.
     },
     onError: (err) =>

@@ -71,7 +71,7 @@ export function DoseSnoozeRow({
         setError(
           res?.status === 409
             ? t("common.conflictReloaded")
-            : t("settings.sections.notifications.snooze.saveError"),
+            : t("common.saveFailed"),
         );
       }
       setOptimistic(null);

@@ -79,7 +79,7 @@ export function useDeleteCycleData() {
     onError: (failure) =>
       failure instanceof UnclearDeletionError
         ? showErrorToast(t("cycle.deleteAll.unclear"), { cause: failure.cause })
-        : showErrorToast(t("cycle.deleteAll.error"), { cause: failure }),
+        : showErrorToast(t("common.deleteFailed"), { cause: failure }),
     onSettled: () => invalidateCycleDataPurge(qc),
   });
 }

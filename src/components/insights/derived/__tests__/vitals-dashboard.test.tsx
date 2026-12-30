@@ -221,6 +221,31 @@ describe("<VitalsDashboard>", () => {
     expect(html).toContain("yr younger");
   });
 
+  it.each([
+    [0.3, "In line with your age"],
+    [-0.4, "In line with your age"],
+    [0, "In line with your age"],
+    [0.6, "1 yr above your age"],
+    [-1.2, "1 yr below your age"],
+  ])("frames a vascular age %s years off as %s", (deltaYears, framing) => {
+    const batch = mockBatch((token) =>
+      token.metric === "VASCULAR_AGE_DELTA"
+        ? ok({
+            vascularAge: 45,
+            deltaYears,
+            band: "yellow",
+            pulseWaveVelocity: 7,
+            trendDelta: null,
+            readingCount: 1,
+          })
+        : insufficient("no_readings_in_window"),
+    );
+    const html = render(
+      <VitalsDashboard batch={batch} snapshot={NO_SNAPSHOT} />,
+    );
+    expect(html.replaceAll("\u00a0", " ")).toContain(framing);
+  });
+
   it("renders the BMI tile with its WHO category", () => {
     const batch = mockBatch((token) => {
       if (token.metric === "BMI") {

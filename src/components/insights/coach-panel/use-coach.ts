@@ -521,7 +521,7 @@ export function useDeleteCoachConversationWithUndo() {
   // commits with the latest translator.
   const commitRef = useRef<(id: string) => void>(() => {});
   useEffect(() => {
-    const failedMessage = t("insights.coach.historyDeleteFailed");
+    const failedMessage = t("common.deleteFailed");
     commitRef.current = (id) => {
       toast.dismiss(deleteToastId(id));
       commitCoachConversationDelete(queryClient, id, owner, () =>
@@ -598,7 +598,7 @@ export function useRenameCoachConversation() {
       }),
     onError: (_error, _input, snapshot) => {
       if (snapshot) restoreCoachConversationRename(queryClient, snapshot);
-      showErrorToast(t("insights.coach.rename.error"), { cause: _error });
+      showErrorToast(t("common.saveFailed"), { cause: _error });
     },
     onSettled: (_data, _error, input) => {
       void invalidateCoachConversationRename(queryClient, input.id);

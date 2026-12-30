@@ -21,7 +21,6 @@
     "pullToRefresh": "Vernieuwen…",
     "no": "Nee",
     "noData": "Geen gegevens beschikbaar",
-    "optional": "Optioneel",
     "active": "Actief",
     "inactive": "Inactief",
     "disabled": "Uitgeschakeld",
@@ -40,7 +39,7 @@
     "am": "AM",
     "pm": "PM",
     "unknownError": "Onbekende fout",
-    "copied": "Gekopieerd!",
+    "copied": "Gekopieerd",
     "or": "of",
     "unknown": "Onbekend",
     "add": "Toevoegen",
@@ -61,7 +60,6 @@
     "durationClockHours": "{time} u",
     "errorIdLabel": "Fout-ID",
     "errorIdCopy": "Fout-ID kopiëren",
-    "errorIdCopied": "Fout-ID gekopieerd",
     "readThrottled": "Er zijn net te veel verzoeken, dus probeer het later opnieuw.",
     "sessionEnded": "Je sessie is verlopen, dus meld je opnieuw aan om verder te gaan.",
     "signIn": "Aanmelden",
@@ -91,7 +89,11 @@
     "charCount": "{used, plural, one {# teken} other {# tekens}}",
     "charCountOf": "{used, plural, one {# teken} other {# tekens}} van {max}",
     "showFullText": "Volledige tekst tonen",
-    "enterValidTime": "Voer een geldige tijd in."
+    "enterValidTime": "Voer een geldige tijd in.",
+    "saveFailed": "Opslaan is mislukt. Probeer het opnieuw.",
+    "deleteFailed": "Verwijderen is mislukt. Probeer het opnieuw.",
+    "copyFailed": "Kopiëren is mislukt. Selecteer de tekst en kopieer hem handmatig.",
+    "shownOnce": "Alleen nu zichtbaar."
   },
   "apiErrors": {
     "telegram": {
@@ -957,8 +959,6 @@
     "layoutResetTitle": "Dashboardindeling herstellen?",
     "layoutResetBody": "Je tegelindeling en je keuzes voor Hoogtepunten van vandaag worden teruggezet naar de standaardwaarden.",
     "layoutResetConfirm": "Indeling herstellen",
-    "layoutSaveSuccess": "Dashboardindeling opgeslagen",
-    "layoutSaveError": "Dashboardindeling kon niet worden opgeslagen",
     "layoutConflictReloaded": "Indeling opnieuw geladen van de server. Voer je wijziging opnieuw uit.",
     "layoutResetSuccess": "Standaardindeling hersteld",
     "moveUp": "Omhoog",
@@ -1151,7 +1151,6 @@
     "sleepAwakeningsCaption": "{count, plural, one {# keer wakker} other {# keer wakker}}",
     "expandDay": "Metingen van deze dag tonen",
     "collapseDay": "Metingen van deze dag verbergen",
-    "loadError": "Metingen konden niet worden geladen.",
     "typeCardioRecovery": "Hartslagherstel",
     "typeWristTemperature": "Polstemperatuur",
     "typeFallCount": "Valpartijen",
@@ -1318,7 +1317,6 @@
     "deleteMatchingConsequence": "Verwijderde metingen blijven verwijderd, en geen synchronisatie brengt ze terug.",
     "deleteMatchingNone": "Hier valt niets te verwijderen.",
     "deleteMatchingChanged": "De resultaten zijn veranderd. Controleer het nieuwe aantal.",
-    "deleteMatchingError": "De metingen konden niet worden verwijderd",
     "typeScreenTime": "Schermtijd",
     "typeScreenTimeEvening": "Schermtijd na 21:00",
     "typePhoneUnlocks": "Telefoon ontgrendeld",
@@ -1456,19 +1454,16 @@
     "tagSearch": "Tags zoeken",
     "manage": {
       "groupsTitle": "Groepen",
-      "groupsDescription": "Maak je eigen groepen aan en bepaal in welke volgorde de kiezer ze toont.",
       "newGroup": "Nieuwe groep",
       "groupLabel": "Groepsnaam",
       "groupIcon": "Pictogram",
       "groupCreated": "Groep aangemaakt",
-      "groupRenamed": "Groep opgeslagen",
       "groupDeleteTitle": "Groep verwijderen?",
       "groupDeleteBody": "Tags in deze groep gaan terug naar hun oorspronkelijke groep. Er worden geen registraties verwijderd.",
       "groupDeleted": "Groep verwijderd",
       "groupEmpty": "Nog geen eigen groepen.",
       "groupLimitReached": "Maximumaantal groepen bereikt",
       "tagsTitle": "Tags",
-      "tagsDescription": "Verberg, orden, verplaats of bewerk de tags die de kiezer toont.",
       "newTag": "Nieuwe tag",
       "tagLabel": "Tagnaam",
       "tagIcon": "Pictogram",
@@ -1492,7 +1487,6 @@
       "iconSearchEmpty": "Geen passend pictogram gevonden.",
       "iconSearchClear": "Zoekopdracht wissen",
       "orderSave": "Volgorde opslaan",
-      "orderSaved": "Volgorde opgeslagen",
       "moveUp": "Omhoog",
       "moveDown": "Omlaag",
       "iconGroupEmotions": "Emoties",
@@ -1505,11 +1499,9 @@
     },
     "sectionMoreTags": "Meer tags",
     "sectionNoteDetails": "Notitie en details",
-    "quickTagsHelp": "Je vaakst gebruikte tags, met één tik",
+    "quickTagsHelp": "Snelkeuze",
     "quickTagsExpand": "Meer",
-    "loadError": "Je stemmingsregistraties konden niet worden geladen.",
     "sectionLevelA": "Gemoedstoestand",
-    "sectionLevelAHelp": "Optioneel. Wat je niet aanraakt, blijft leeg.",
     "dimensionNotAnswered": "niet vastgelegd",
     "dimensionClear": "wissen",
     "dimensionValueText": "{value} van {max}: {low} tot {high}",
@@ -1651,11 +1643,9 @@
     },
     "dayContext": {
       "minutesPlaceholder": "Minuten",
-      "contactsHelp": "Hoeveel mensen het waren, zegt niets over de dag. Het gaat erom hoe het contact voelde.",
       "notePlaceholder": "Wat verder nog bij deze dag hoort",
       "notRecorded": "niet vastgelegd",
       "linkedTitle": "Uit je andere modules",
-      "linkedHelp": "Gelezen uit de plek waar het is opgeslagen. Pas je het daar aan, dan verandert het hier ook.",
       "linkedSleep": "Geslapen",
       "linkedInBed": "In bed",
       "linkedSteps": "Stappen",
@@ -1674,6 +1664,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Aanbrengen",
+      "takeFor": "{name} aanbrengen",
+      "takeExtra": "Extra dosis aanbrengen",
+      "takeExtraFor": "Extra dosis {name} aanbrengen",
+      "taken": "Aangebracht",
+      "takenLate": "Te laat aangebracht",
+      "next": "Volgende keer aanbrengen",
+      "last": "Laatst aangebracht",
+      "toastTaken": "{name}: aangebracht, {time}",
+      "toastTakenFor": "{name}: aangebracht, {time}, voor de dosis van {slot}",
+      "toastExtra": "{name}: aangebracht, {time}, als extra dosis",
+      "alreadyTaken": "{name} was al als aangebracht vastgelegd. Er is niets nieuws opgeslagen.",
+      "markAsTaken": "Markeren als aangebracht",
+      "takenAt": "Aangebracht {time}",
+      "title": "Aanbrengen",
+      "asNeededCount": "{count, plural, =0 {In {days} dagen niet aangebracht.} one {In {days} dagen één keer aangebracht.} other {In {days} dagen # keer aangebracht.}}",
+      "asNeededToday": "Vandaag {count, plural, one {één keer} other {# keer}} aangebracht.",
+      "legendTaken": "{count, plural, one {# aangebracht} other {# aangebracht}}",
+      "takenAtLabel": "Aangebracht op",
+      "button": "✅ Aanbrengen",
+      "buttonLate": "✅ Aanbrengen (telt als te laat)",
+      "recorded": "{name} geregistreerd als aangebracht.",
+      "empty": "In deze periode nog niets aangebracht."
+    },
     "title": "Medicatie",
     "loginRequired": "Log in om je medicatie te beheren.",
     "addMedication": "Toevoegen",
@@ -1688,7 +1703,7 @@
         "capsules": "{count, plural, one {{amount} capsule} other {{amount} capsules}}",
         "sachets": "{count, plural, one {{amount} zakje} other {{amount} zakjes}}",
         "drops": "{count, plural, one {{amount} druppel} other {{amount} druppels}}",
-        "puffs": "{count, plural, one {{amount} puf} other {{amount} pufs}}",
+        "puffs": "{count, plural, one {{amount} pufje} other {{amount} pufjes}}",
         "sprays": "{count, plural, one {{amount} spray} other {{amount} sprays}}",
         "pumps": "{count, plural, one {{amount} pompje} other {{amount} pompjes}}",
         "pieces": "{count, plural, one {{amount} stuk} other {{amount} stuks}}"
@@ -1706,7 +1721,6 @@
       "failedToast": "Geen inname geregistreerd. Probeer het opnieuw"
     },
     "emptyTitle": "Nog geen medicatie",
-    "loadFailed": "Medicatie kon niet worden geladen",
     "retryLoad": "Opnieuw proberen",
     "inactive": "Gepauzeerd",
     "intakeHistory": "Innamegeschiedenis",
@@ -1746,7 +1760,6 @@
     "trackIntake": {
       "title": "Inname bijhouden",
       "label": "Inname bijhouden",
-      "helperOn": "Doses worden volgens dit schema gepland, met herinneringen en therapietrouw.",
       "helperOff": "Alleen ter registratie: niets wordt gepland, geen herinneringen, geen therapietrouw.",
       "helperEnded": "De kuur is afgelopen, dus er wordt niets gepland. Een nieuwe kuur pakt dit schema weer op.",
       "enabledToast": "Inname bijhouden aan",
@@ -1760,7 +1773,7 @@
     },
     "autoMarkTaken": {
       "label": "Doses automatisch registreren",
-      "helper": "HealthLog registreert elke geplande dosis op het geplande tijdstip als ingenomen. Je kunt een dosis nog steeds handmatig wijzigen of overslaan. Er worden geen herinneringen verstuurd.",
+      "helper": "HealthLog registreert elke geplande dosis op het geplande tijdstip als ingenomen. Er worden geen herinneringen verstuurd.",
       "badge": "Automatisch",
       "enabledToast": "Doses worden nu automatisch geregistreerd",
       "disabledToast": "Doses worden niet meer automatisch geregistreerd",
@@ -1806,7 +1819,7 @@
         "severe": "Ernstig",
         "verySevere": "Zeer ernstig"
       },
-      "notesLabel": "Notities (optioneel)",
+      "notesLabel": "Notities",
       "notesLabelRequired": "Notities",
       "notesPlaceholder": "Alles wat het onthouden waard is, max. 280 tekens",
       "submitCta": "Opslaan",
@@ -1815,7 +1828,6 @@
       "loading": "Laden…",
       "loadMore": "Meer laden",
       "deleteCta": "Verwijderen",
-      "deleteError": "De registratie kon niet worden verwijderd",
       "errorSeverity": "Ernst moet tussen 1 en 5 liggen",
       "errorEntry": "Kies een symptoom",
       "categories": {
@@ -1853,8 +1865,7 @@
         "other": "Overig"
       },
       "deleteConfirmTitle": "Deze registratie verwijderen?",
-      "deleteConfirmBody": "Deze bijwerkingregistratie wordt definitief verwijderd.",
-      "saveError": "De registratie kon niet worden opgeslagen"
+      "deleteConfirmBody": "Deze bijwerkingregistratie wordt definitief verwijderd."
     },
     "scheduling": {
       "naturalLanguage": {
@@ -2057,7 +2068,7 @@
             "night": "Nacht"
           },
           "overrideHint": "Laat leeg voor de gewone dosis.",
-          "doseOverrideLabel": "Dosis voor dit tijdstip (optioneel)",
+          "doseOverrideLabel": "Dosis voor dit tijdstip",
           "doseOverridePlaceholder": "bijv. een halve tablet",
           "unitsOverrideLabel": "Verbruikte eenheden op dit tijdstip",
           "unitsOverrideInherit": "Standaard",
@@ -2066,7 +2077,7 @@
         "step8": {
           "title": "Controleren en opslaan",
           "remindersLabel": "Herinneringen aan",
-          "remindersDescription": "Herinneringen komen aan zoals je ze bij Meldingen hebt ingesteld: webpush, Telegram of ntfy. De iPhone-app plant zijn herinneringen zelf.",
+          "remindersDescription": "De iPhone-app plant zijn herinneringen zelf.",
           "noChannelHint": "Voor herinneringen is een meldingskanaal nodig, en er is er op dit moment geen actief.",
           "noChannelHintLink": "Meldingen instellen"
         }
@@ -2149,9 +2160,6 @@
           "remove": "Verwijderen"
         }
       },
-      "errors": {
-        "submitFailed": "Het medicijn kon niet worden opgeslagen. Probeer het opnieuw."
-      },
       "blocked": {
         "name": "Vul een naam in om verder te gaan.",
         "amount": "Vul de hoeveelheid in om verder te gaan.",
@@ -2174,11 +2182,11 @@
       "tooltipLabel": "Dosis",
       "currentDose": "Huidige dosis: {dose} {unit}",
       "noCurrentDose": "Nog geen dosis geregistreerd.",
-      "empty": "Nog geen titratiegeschiedenis. Leg een dosiswijziging vast om de sterktecurve te zien."
+      "empty": "Nog geen titratiegeschiedenis."
     },
     "titration": {
       "title": "Titratieschema",
-      "empty": "Nog geen stappen voor dosisverhoging vastgelegd. Voeg gedateerde dosiswijzigingen toe om het schema weer te geven.",
+      "empty": "Nog geen stappen voor dosisverhoging vastgelegd.",
       "youAreHere": "Je bent hier",
       "doseStep": "{dose} {unit}",
       "plannedFor": "Gepland voor {date}"
@@ -2197,7 +2205,6 @@
     "siteThighRight": "Rechterdij",
     "siteUpperArmLeft": "Linkerbovenarm",
     "siteUpperArmRight": "Rechterbovenarm",
-    "sideEffectTagsHelp": "Tik op een label om het toe te voegen aan de tags van je stemmingsregistratie.",
     "sideEffectTagNausea": "misselijkheid",
     "sideEffectTagConstipation": "obstipatie",
     "sideEffectTagDiarrhea": "diarree",
@@ -2214,7 +2221,6 @@
     "phaseMinutes": "Min",
     "phasePercent": "%",
     "phaseResetDefaults": "Herstellen",
-    "phaseSaved": "Herinneringsfasen opgeslagen",
     "sourceWeb": "Web",
     "sourceApi": "iOS-app",
     "sourceReminder": "Herinnering",
@@ -2292,11 +2298,7 @@
           "farFromScheduledWarning": "Dit wijkt sterk af van het geplande tijdstip. Controleer de datum.",
           "skippedLabel": "Overgeslagen",
           "save": "Opslaan",
-          "savedToast": "Inname bijgewerkt",
           "failed": "De inname kon niet worden bijgewerkt."
-        },
-        "deleteRow": {
-          "failed": "De inname kon niet worden verwijderd."
         },
         "viewToggleLabel": "Periode van de geschiedenis",
         "viewRecentShort": "90 dagen",
@@ -2304,7 +2306,6 @@
       },
       "verlauf": {
         "loading": "Geschiedenis laden…",
-        "loadError": "De geschiedenis kon niet worden geladen.",
         "empty": "Nog geen innames in deze periode.",
         "summaryEmpty": "Nog geen doses om te beoordelen.",
         "add": "Inname vastleggen",
@@ -2332,8 +2333,6 @@
       "notifications": {
         "title": "Meldingen",
         "switchLabel": "Herinnering sturen wanneer deze dosis gepland is",
-        "helperOn": "Herinneringen staan aan.",
-        "helperOff": "Herinneringen staan uit.",
         "enabledToast": "Herinneringen aan",
         "disabledToast": "Herinneringen uit",
         "toggleFailed": "De herinneringsinstelling kon niet worden gewijzigd.",
@@ -2351,17 +2350,13 @@
           "label": "Herinneringsduur",
           "appliesToAllNote": "Geldt voor elk schema van dit medicijn.",
           "unit": "minuten",
-          "saved": "Herinneringsduur opgeslagen",
-          "failed": "De herinneringsduur kon niet worden opgeslagen.",
           "description": "Hoe lang de herinneringen na het tijdstip van de dosis doorgaan, voor de te-laat-herinnering."
         },
         "codes": {
           "label": "Klinische codes (ATC / RxNorm)",
-          "note": "Optioneel. Wordt gebruikt bij de FHIR-export van je gezondheidsdossier. Codes worden precies zo overgenomen als ingevoerd, nooit geraden.",
+          "note": "Wordt gebruikt bij de FHIR-export van je gezondheidsdossier.",
           "atcLabel": "ATC",
-          "rxNormLabel": "RxNorm",
-          "saved": "Klinische codes opgeslagen",
-          "failed": "De klinische codes konden niet worden opgeslagen."
+          "rxNormLabel": "RxNorm"
         }
       },
       "zone": {
@@ -2388,8 +2383,7 @@
           "button": "Geschiedenis verwijderen",
           "dialogTitle": "De geschiedenis echt verwijderen?",
           "dialogBody": "{count, plural, one {De inname wordt definitief verwijderd.} other {De # innames worden definitief verwijderd.}} Het medicijn zelf blijft bestaan.",
-          "toast": "Geschiedenis verwijderd",
-          "failed": "De geschiedenis kon niet worden verwijderd."
+          "toast": "Geschiedenis verwijderd"
         },
         "delete": {
           "title": "Medicijn verwijderen",
@@ -2397,25 +2391,19 @@
           "button": "Verwijderen",
           "dialogTitle": "{name} verwijderen?",
           "dialogBody": "Het medicijn, de schema's, de innamegeschiedenis, bijwerkingen, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
-          "toast": "Medicijn verwijderd",
-          "failed": "Het medicijn kon niet worden verwijderd."
+          "toast": "Medicijn verwijderd"
         }
       },
       "phases": {
-        "modeLabel": "Modus {phase}",
-        "saveFailed": "De herinneringsfasen konden niet worden opgeslagen."
+        "modeLabel": "Modus {phase}"
       },
       "api": {
         "caption": "Endpoint voor \"{name}\"",
         "copyUrl": "URL kopiëren",
-        "urlCopied": "URL gekopieerd",
         "mintToken": "Token aanmaken",
         "mintAnotherToken": "Nog een token aanmaken",
         "mintFailed": "Er kon geen token worden aangemaakt.",
-        "copyFailed": "Kopiëren mislukt.",
-        "tokenCopied": "Token gekopieerd",
-        "copyToken": "Token kopiëren",
-        "mintedHint": "Kopieer deze token nu. Hij wordt maar één keer getoond."
+        "copyToken": "Token kopiëren"
       },
       "advanced": {
         "dataPortability": {
@@ -2446,7 +2434,6 @@
         "einstellungen": "Instellingen"
       },
       "shell": {
-        "loadFailed": "Dit medicijn kon niet worden geladen.",
         "tablistLabel": "Onderdelen van de medicijndetails"
       },
       "uebersicht": {
@@ -2482,13 +2469,13 @@
         "minimumValue": "Minimumvoorraad: {count, plural, one {# dosis} other {# doses}}",
         "minimumNone": "Geen minimumvoorraad ingesteld",
         "minimumBelow": "Tijd om aan te vullen",
-        "minimumLabel": "Minimumvoorraad (doses)",
-        "minimumHelper": "Bij minder doses blijft een melding staan tot je hebt aangevuld. Laat leeg voor geen.",
+        "minimumLabel": "Doses",
+        "minimumHelper": "Laat leeg voor geen melding.",
         "addTitle": "Verpakking of houder registreren",
         "addDescription": "Registreer een nieuwe voorraad met het aantal eenheden; de vervaldatum is optioneel.",
         "addQuantityLabel": "Hoeveelheid (eenheden)",
         "addQuantityHelper": "1–1000 eenheden per verpakking of houder.",
-        "addExpiryLabel": "Vervaldatum (optioneel)",
+        "addExpiryLabel": "Vervaldatum",
         "addSubmit": "Registreren",
         "addSuccess": "Voorraad geregistreerd",
         "addFailed": "De voorraad kon niet worden geregistreerd.",
@@ -2498,12 +2485,9 @@
         "adjustQuantityLabel": "Resterende eenheden",
         "adjustHelper": "Capaciteit: {total, plural, one {# eenheid} other {# eenheden}}.",
         "adjustSubmit": "Opslaan",
-        "adjustSuccess": "Voorraad bijgewerkt",
-        "adjustFailed": "De voorraad kon niet worden bijgewerkt.",
         "deleteTitle": "Houder verwijderen?",
         "deleteDescription": "Verwijdert deze verpakking of houder definitief uit de voorraad. Vastgelegde innames blijven ongewijzigd.",
         "deleteSuccess": "Voorraadregistratie verwijderd",
-        "deleteFailed": "De voorraadregistratie kon niet worden verwijderd.",
         "containerTypeLabel": "Soort houder",
         "containerType": {
           "PEN": "Pen",
@@ -2531,7 +2515,6 @@
         "packagingUnitsPerDoseHelper": "Bijv. twee tabletten van 2 mg voor een dosis van 4 mg, of 1,5 voor anderhalve (meer dan 0, tot 100). Al geregistreerde doses blijven ongewijzigd.",
         "packagingDefaultPackLabel": "Standaard verpakkingsgrootte (eenheden)",
         "packagingDefaultPackHelper": "Vult de hoeveelheid vooraf in bij het registreren van nieuwe verpakkingen (1–1000). Laat leeg als dit niet van toepassing is.",
-        "packagingSuccess": "Verpakkingsgegevens opgeslagen",
         "packagingFailed": "Opslaan mislukt",
         "addManufacturerLabel": "Fabrikant",
         "addDoseStrengthLabel": "Sterkte",
@@ -2554,7 +2537,6 @@
       "zeitplan": {
         "title": "Schema",
         "timesTitle": "Innametijden",
-        "timesNote": "Pas per dosis het tijdstip en het venster voor op tijd aan. De frequentie (dagelijks, wekelijks…) bewerk je in de editor onder Geavanceerd.",
         "scheduleLabel": "Schema {index}",
         "fullEditNote": "Frequentie, behandelklasse en kuurperiode bewerk je in de editor onder Geavanceerd > Levenscyclus.",
         "graceEcho": "Herinneringsduur: {minutes, plural, one {# minuut} other {# minuten}}",
@@ -2574,7 +2556,6 @@
           "editEraDescription": "Pas de innametijden en de datums van deze periode aan.",
           "editEraDatesDescription": "Pas de datums van deze periode aan. De innametijden blijven.",
           "archivedEditHint": "Deze periode is automatisch vastgelegd. Je wijziging corrigeert de vastgelegde geschiedenis; het origineel blijft intern bewaard als registratie.",
-          "updatedToast": "Periode bijgewerkt",
           "updateError": "De periode kan niet worden bijgewerkt. Ze mag niet overlappen met andere periodes en moet eindigen vóór het huidige schema.",
           "timesLabel": "Innametijden",
           "fromLabel": "Van",
@@ -2584,19 +2565,14 @@
           "validationRangeMissing": "Vul zowel de begin- als de einddatum in.",
           "validationRangeOrder": "De begindatum moet vóór de einddatum liggen.",
           "submit": "Periode opslaan",
-          "createdToast": "Eerdere periode opgeslagen",
           "createError": "De periode kan niet worden opgeslagen. Ze mag niet overlappen met bestaande periodes en moet eindigen vóór het huidige schema.",
           "deletedToast": "Periode verwijderd",
-          "deleteError": "De periode kan niet worden verwijderd",
           "deleteAria": "Periode verwijderen",
           "deleteConfirmTitle": "Periode verwijderen?",
           "deleteConfirmBody": "Geschiedenis en therapietrouw voor deze periode worden dan weer berekend op basis van het huidige schema.",
-          "deleteConfirmAction": "Verwijderen",
-          "loadError": "De schemageschiedenis kan niet worden geladen"
+          "deleteConfirmAction": "Verwijderen"
         },
         "save": "Schema opslaan",
-        "saved": "Schema opgeslagen",
-        "failed": "Het schema kan niet worden opgeslagen",
         "window": {
           "intro": "Op tijd betekent ±1 u, of een eigen tijdvenster.",
           "explicitToggle": "Eigen tijdvenster",
@@ -2666,16 +2642,13 @@
     "logInjectionSiteSkip": "Overslaan",
     "logInjectionSiteConfirm": "Plaats opslaan",
     "logInjectionSiteNoneAvailable": "Er is geen injectieplaats beschikbaar. Alle plaatsen zijn uitgesloten in je instellingen.",
-    "logInjectionSiteSaveFailed": "De injectieplaats kan niet worden opgeslagen. Probeer het opnieuw.",
     "perSlotUnits": "{units} per dosis",
     "trackInjectionSitesToggle": "Injectieplaatsen bijhouden",
-    "trackInjectionSitesHint": "Vraag na een ingenomen dosis welke plaats is gebruikt en stel de volgende plaats in de rotatie voor.",
     "allowedSitesLabel": "Toegestane plaatsen",
     "allowedSitesHint": "Laat alles geselecteerd voor geen beperking. Plaatsen die je algemeen hebt uitgesloten, worden nooit aangeboden.",
     "viewToggleLabel": "Weergave",
     "viewCards": "Kaartweergave",
     "viewTable": "Tabelweergave",
-    "viewSaveFailed": "De weergave kan niet worden opgeslagen",
     "tableCaption": "Medicatie als tabel met status, volgende dosis, therapietrouw en voorraad",
     "tableColName": "Naam",
     "tableColStatus": "Status",
@@ -2690,8 +2663,6 @@
     "tableStockRunway": "≈ {days, plural, one {# dag} other {# dagen}} over",
     "cardLowStockRunway": "Voorraad: ≈ {days, plural, one {# dag} other {# dagen}}",
     "cardLowStockDoses": "Voorraad: {doses, plural, one {# dosis} other {# doses}}",
-    "reorderSaved": "Volgorde opgeslagen",
-    "reorderSaveFailed": "De volgorde kan niet worden opgeslagen",
     "efficacy": {
       "title": "Effect",
       "intro": "Hoe de metingen die dit medicijn zou moeten beïnvloeden zich hebben ontwikkeld rond het moment dat je ermee begon. Het laat zien wat in de tijd samenvalt en is nooit een advies over je behandeling of dosis.",
@@ -2711,8 +2682,7 @@
         "label": "Niet de juiste meting?",
         "placeholder": "Vergelijken met…",
         "apply": "Toepassen",
-        "reset": "Standaard herstellen",
-        "error": "Die wijziging kan niet worden opgeslagen. Probeer het opnieuw."
+        "reset": "Standaard herstellen"
       },
       "beforeAfter": {
         "counts": "Op basis van {beforeCount, plural, one {# meting} other {# metingen}} ervoor en {afterCount} sindsdien."
@@ -2795,7 +2765,6 @@
         "labelPlaceholder": "bijv. Reisset",
         "create": "Toevoegen",
         "limitReached": "Je hebt het maximum van 20 eigen categorieën bereikt.",
-        "saveFailed": "Dat is niet opgeslagen. Probeer het opnieuw.",
         "bpGateNote": "Bloeddrukinzichten tellen alleen medicatie mee in de ingebouwde categorie Bloeddruk.",
         "manage": "Categorieën beheren",
         "manageAction": "Categorieën beheren…",
@@ -2821,11 +2790,11 @@
       "startNew": "Nieuwe kuur starten",
       "editTitle": "Kuur bewerken",
       "startsOn": "Eerste dag",
-      "endsOn": "Laatste dag (optioneel)",
-      "note": "Notitie (optioneel)",
+      "endsOn": "Laatste dag",
+      "note": "Notitie",
       "notePlaceholder": "bijv. de griep in maart",
       "title": "Kuren",
-      "helper": "Wanneer je het hebt ingenomen. Doses worden alleen binnen een kuur verwacht.",
+      "helper": "Doses worden alleen binnen een kuur verwacht.",
       "none": "Doorlopend ingenomen, geen afzonderlijke kuren.",
       "range": "{start} tot {end}",
       "since": "Sinds {start}",
@@ -2843,8 +2812,7 @@
         "overlap": "Deze kuur overlapt in dagen met een andere kuur.",
         "currentOpen": "Beëindig de lopende kuur voordat je er een na toevoegt.",
         "oneShot": "Een eenmalig medicijn heeft één kuur.",
-        "invalidRange": "De laatste dag kan niet vóór de eerste liggen.",
-        "generic": "Dat is niet opgeslagen. Probeer het opnieuw."
+        "invalidRange": "De laatste dag kan niet vóór de eerste liggen."
       },
       "changeDose": "Dosis wijzigen"
     },
@@ -2854,7 +2822,6 @@
       "perUnitNote": "Per tablet of capsule; elke ingenomen dosis telt dit op bij de micronutriënten van die dag.",
       "add": "Toevoegen",
       "edit": "Bewerken",
-      "rowHelper": "Wat één tablet of capsule bevat, voor de micronutriënten.",
       "sheetTitle": "Wat één eenheid bevat",
       "sheetDescription": "Voer de hoeveelheden per tablet of capsule in zoals ze op het etiket staan.",
       "nutrientLabel": "Voedingsstof",
@@ -2863,7 +2830,7 @@
       "choose": "Kies een voedingsstof",
       "addRow": "Voedingsstof toevoegen",
       "removeRow": "{name} verwijderen",
-      "editorEmpty": "Nog geen voedingsstof. Voeg er een toe per regel van het etiket.",
+      "editorEmpty": "Nog geen voedingsstof.",
       "labelPhoto": "Uitlezen van een foto van het etiket",
       "labelReading": "Etiket wordt gelezen…",
       "labelWaiting": "Nog aan het wachten tot het achtergrondproces dit oppakt.",
@@ -2872,7 +2839,6 @@
       "unmatchedTitle": "Regels zonder bijpassende voedingsstof, voer ze zo nodig handmatig in:",
       "servingNote": "Op het etiket staat: {note}. De hoeveelheden worden per afzonderlijke eenheid getoond.",
       "labelError": "Het etiket kan niet worden gelezen",
-      "saveError": "De samenstelling kan niet worden opgeslagen",
       "catalogError": "De lijst met voedingsstoffen kan niet worden geladen",
       "invalidRow": "Kies in elke regel een voedingsstof en voer een hoeveelheid groter dan nul in."
     },
@@ -2932,12 +2898,11 @@
       "extraDose": "Telt niet mee voor de therapietrouw.",
       "scheduleLoading": "Controleren welke doses die dag gepland zijn…",
       "scheduleUnavailable": "Het schema van die dag kon niet worden gelezen, dus dit wordt vastgelegd als extra dosis.",
-      "noMedications": "Voeg eerst een medicijn toe, daarna kun je er innames bij vastleggen.",
-      "saveError": "De inname kon niet worden opgeslagen. Probeer het opnieuw"
+      "noMedications": "Voeg eerst een medicijn toe, daarna kun je er innames bij vastleggen."
     },
     "phaseGreenHint": "Eerste herinnering, zo lang voor het einde van het tijdvenster.",
     "phaseYellowHint": "Nog een herinnering, zo lang voor het einde van het tijdvenster.",
-    "phaseOrangeHint": "Een herinnering dat de dosis te laat is, zo lang na het einde van het venster.",
+    "phaseOrangeHint": "Een herinnering dat de dosis te laat is, op zijn vroegst zo lang na het venster.",
     "phaseRedHint": "Een herinnering dat de dosis gemist is, op zijn vroegst zo lang na het venster.",
     "filter": {
       "searchPlaceholder": "Medicijn zoeken",
@@ -2977,9 +2942,7 @@
       "urlLabel": "Link naar bijsluiter",
       "urlHelper": "Plak het adres van de bijsluiter die je hebt gevonden. Alleen https://-links.",
       "urlInvalid": "Voer een link in die begint met https://",
-      "savedToast": "Link naar bijsluiter opgeslagen",
       "removedToast": "Link naar bijsluiter verwijderd",
-      "saveError": "De link naar de bijsluiter kon niet worden opgeslagen.",
       "searchShort": "Zoeken",
       "savePdf": "Bijsluiter als pdf in Documenten bewaren",
       "pdfSaved": "Bijsluiter in Documenten bewaard",
@@ -2994,7 +2957,6 @@
       "empty": "Geen open doses in deze periode.",
       "confirm": "{count, plural, one {# dosis markeren als ingenomen} other {# doses markeren als ingenomen}}",
       "rangeInvalid": "Kies hoogstens {days, plural, one {# dag} other {# dagen}}, uiterlijk tot vandaag.",
-      "loadFailed": "De open doses konden niet worden geladen.",
       "done": "{count, plural, one {# dosis als ingenomen ingevoerd} other {# doses als ingenomen ingevoerd}}",
       "nothing": "Niets in te voeren, alle doses in de periode zijn vastgelegd.",
       "failed": "De doses konden niet worden ingevoerd. Probeer het opnieuw."
@@ -3163,7 +3125,6 @@
       "restore": "Opnieuw tonen",
       "dismissError": "Dit patroon kan niet worden genegeerd.",
       "restoreError": "Dit patroon kan niet worden hersteld.",
-      "loadError": "Patronen kunnen niet worden geladen.",
       "empty": "Nog geen patroon.",
       "seasonalNote": "Sinds versie 1.42 haalt HealthLog seizoensinvloeden en langetermijntrends weg voordat waarden worden vergeleken. Je ziet minder verbanden, maar de verbanden die overblijven zijn betrouwbaarder. Veel van de eerdere patronen kwamen gewoon door de kalender.",
       "seasonalNoteDismiss": "Opmerking sluiten"
@@ -3268,14 +3229,11 @@
       "groupEvents": "Gebeurtenissen",
       "gatedHint": "Verschijnt zodra er gegevens zijn of de functie beschikbaar is",
       "allHiddenHint": "Alle secties zijn verborgen. Toon er minstens één om je overzicht te zien.",
-      "saveSuccess": "Indeling van overzicht opgeslagen",
-      "saveError": "De indeling van je overzicht kan niet worden opgeslagen",
       "resetSuccess": "Overzicht teruggezet naar standaard",
       "emptyTitle": "Alle kaarten zijn verborgen"
     },
     "bmiEmptyTitle": "Stel je lengte in om je BMI te zien",
     "bmiEmptyAction": "Accountinstellingen openen",
-    "loadError": "Inzichten kunnen niet worden geladen",
     "heroRegenerating": "Opnieuw genereren",
     "regenerateAnalysis": "Beoordeling opnieuw uitvoeren",
     "regenerateSuccess": "Beoordeling vernieuwd",
@@ -3356,7 +3314,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂max",
-      "cardioLinkCta": "VO₂max openen"
+      "cardioLinkCta": "Openen"
     },
     "trendAnnotation": {
       "confidenceHigh": "Hoge betrouwbaarheid",
@@ -3394,7 +3352,6 @@
       "errorNoProvider": "De Coach leest je vastgelegde gezondheidsgegevens en beantwoordt vragen daarover. Daarvoor heeft HealthLog een AI-provider nodig. Koppel je eigen sleutel of een lokaal model.",
       "errorNoProviderAction": "AI-provider koppelen",
       "errorNetwork": "Geen internetverbinding. Probeer het opnieuw zodra je weer online bent.",
-      "prefsSaveError": "Je voorkeuren voor de Coach kunnen niet worden opgeslagen. Probeer het opnieuw.",
       "errorCredentialExpired": "De verbinding met je AI-provider is verlopen. Maak in Instellingen opnieuw verbinding om de Coach te blijven gebruiken.",
       "tagline": "Persoonlijke gezondheidscoach, gebaseerd op jouw gegevens.",
       "newChat": "Nieuwe chat",
@@ -3417,8 +3374,6 @@
       "readAloud": "Voorlezen",
       "readAloudStop": "Stoppen met voorlezen",
       "messageTimeLabel": "Bericht verstuurd om {time}",
-      "copyMessage": "Kopiëren",
-      "copyMessageError": "Kopiëren mislukt",
       "regenerate": "Opnieuw proberen",
       "selfContextAdopt": {
         "offer": "Dit antwoord toevoegen aan je persoonlijke context?",
@@ -3430,7 +3385,6 @@
       },
       "rememberMessage": {
         "action": "Onthouden",
-        "failed": "Opslaan mislukt. Probeer het opnieuw.",
         "alreadyKept": "De Coach onthoudt dit al."
       },
       "guided": {
@@ -3458,13 +3412,11 @@
       "historyEmpty": "Je gesprekken verschijnen hier. Stel een vraag om te beginnen.",
       "historyDeleteAria": "Gesprek verwijderen",
       "historyDeleted": "Gesprek verwijderd",
-      "historyDeleteFailed": "Het gesprek kon niet worden verwijderd.",
       "rename": {
         "action": "Gesprek hernoemen",
         "input": "Titel van gesprek",
         "save": "Titel opslaan",
-        "cancel": "Hernoemen annuleren",
-        "error": "De titel van het gesprek kon niet worden opgeslagen."
+        "cancel": "Hernoemen annuleren"
       },
       "historySearchEmpty": "Geen gesprekken gevonden die overeenkomen met je zoekopdracht.",
       "historyLoadingMore": "Meer laden…",
@@ -3541,7 +3493,6 @@
       "settingsDefaultWindowLabel": "Standaard analyseperiode",
       "settingsDefaultWindowHint": "De Coach leest per chat zoveel geschiedenis, tenzij je dit wijzigt in de kop van het zijpaneel.",
       "settingsSave": "Opslaan",
-      "settingsSaved": "Opgeslagen",
       "dailyLimitTitle": "Daglimiet bereikt",
       "dailyLimitBody": "Daglimiet bereikt. Het budget wordt om middernacht in jouw tijdzone vernieuwd.",
       "providerRateLimitTitle": "Provider tijdelijk begrensd",
@@ -3636,7 +3587,6 @@
         "steadyLatestBelow": "Je metingen liggen meestal rond {low} {unit}; je laatste meting ({date}) was {value}, lager dan dat.",
         "componentLine": "{component}: {line}",
         "insufficient": "Je gebruikelijke bereik wordt nog bepaald. Blijf nog een paar dagen metingen vastleggen.",
-        "loadError": "Je gebruikelijke bereik kon niet worden geladen.",
         "todayValue": "vandaag {value}",
         "latestValue": "{date}: {value}",
         "soFarValue": "vandaag tot nu {value}"
@@ -3727,7 +3677,6 @@
         "operatorCodex": "ChatGPT (gedeeld door de serverbeheerder)",
         "changeModel": "Wijzigen in Instellingen > AI",
         "saving": "Opslaan…",
-        "saveFailed": "Die wijziging kon niet worden opgeslagen.",
         "providerNotActive": "{provider} kon het niet overnemen: er is geen werkende aanmelding of sleutel. Stel deze provider in bij de AI-instellingen.",
         "operatorManaged": "De beheerder van je server beheert deze verbinding. Zodra een van je eigen providers is ingesteld, antwoordt die als eerste."
       },
@@ -3918,7 +3867,6 @@
       }
     },
     "subPage": {
-      "loadError": "Deze meetwaarde kan nu niet worden geladen.",
       "blutdruckDescription": "Je systolische en diastolische trend met op je leeftijd afgestemde streefzones en een geschreven beoordeling.",
       "gewichtDescription": "Je gewichtstrend afgezet tegen een gezond bereik op basis van je lengte, plus een geschreven beoordeling.",
       "pulsDescription": "Je hartslag in rust afgezet tegen het normale bereik voor je leeftijd, plus een geschreven beoordeling.",
@@ -3979,7 +3927,7 @@
         "stairDescentSpeedBody": "Hoe snel je een trap af loopt.",
         "breathingDisturbancesBody": "Een schatting van hoe vaak je ademhaling tijdens de slaap werd onderbroken.",
         "stepsBody": "Het aantal stappen is het totaal aantal stappen dat je per dag zet.",
-        "readinessBody": "Paraatheid is een dagelijkse inschatting van hoe goed je lichaam voorbereid is op de dag, op basis van rusthartslag, hartslagvariabiliteit en slaap. Het is een benadering van een apparaat, afgezet tegen je eigen basiswaarde, geen klinische maat. Een hogere score betekent hersteld, een lagere is een zachte hint om het rustiger aan te doen.",
+        "readinessBody": "Paraatheid is een dagelijkse inschatting van hoe goed je lichaam voorbereid is op de dag, op basis van rusthartslag, hartslagvariabiliteit, slaap en andere signalen. Het is een benadering van een apparaat, afgezet tegen je eigen basiswaarde, geen klinische maat. Een hogere score betekent hersteld, een lagere is een zachte hint om het rustiger aan te doen.",
         "sleepScoreBody": "Je slaapscore vat een hele nacht samen in één getal: duur, efficiëntie, regelmaat en de verhouding tussen lichte slaap, diepe slaap en REM-slaap. Let op het patroon over weken in plaats van te jagen op een perfecte score voor één nacht.",
         "recoveryBody": "Herstel weerspiegelt hoe goed je lichaam is bijgekomen, op basis van nachtelijke signalen zoals hartslagvariabiliteit en rusthartslag. Het is een door een apparaat afgeleide benadering, afgezet tegen je eigen basiswaarde, geen klinische maat, en niet vergelijkbaar tussen apparaten. Een sterke score is groen licht om door te zetten; een lagere score geeft aan dat je lichaam nog aan het herstellen is.",
         "strainBody": "Belasting geeft aan hoeveel cardiovasculaire en lichamelijke belasting je je lichaam hebt opgelegd, van trainingen tot een actieve dag op de been. Het is een door een apparaat afgeleide index, beoordeeld ten opzichte van je eigen gebruikelijke inspanning, geen klinische maat, en het hoofdgetal is niet vergelijkbaar tussen apparaten.",
@@ -4005,7 +3953,6 @@
       },
       "showAllValues": "Alle metingen tonen",
       "valuesPageTitle": "{metric}: alle metingen",
-      "valuesPageDescription": "Alle metingen achter deze waarde. Bewerk of verwijder een registratie direct.",
       "valuesBack": "Terug naar inzichten",
       "valuesBackToMetric": "Terug naar {metric}",
       "scoresBack": "Terug naar inzichten",
@@ -4041,7 +3988,7 @@
         "inBed": "In bed",
         "nap": "Dutje",
         "napCount": "{count, plural, one {# dutje} other {# dutjes}}",
-        "unavailable": "Nog geen gegevens over slaapfasen. Slaapfasen verschijnen hier zodra een gekoppelde bron ze aanlevert."
+        "unavailable": "Nog geen gegevens over slaapfasen."
       },
       "hypnogram": {
         "title": "Verloop van de nacht",
@@ -4100,7 +4047,7 @@
         "socialJetlagCaption": "Het verschil tussen je slaaptijden op werkdagen en vrije dagen, als een kleine wekelijkse verschuiving van tijdzone.",
         "msfScValue": "Gecorrigeerd slaapmidden {clock}",
         "msfScCaption": "Gecorrigeerd voor de slaap die je in het weekend inhaalt (MSFsc).",
-        "dayTypeNote": "Vrije dagen worden voorlopig als weekenddagen beschouwd, totdat het bijhouden van het type dag wordt toegevoegd.",
+        "dayTypeNote": "Zaterdag en zondag tellen als vrije dagen, tenzij je andere hebt ingevuld.",
         "band": {
           "extreme_early": "Uitgesproken ochtendtype",
           "early": "Ochtendtype",
@@ -4109,9 +4056,6 @@
           "extreme_late": "Uitgesproken avondtype"
         },
         "midpointHeadline": "Slaapmidden ~{clock}"
-      },
-      "rhythm": {
-        "loadError": "Je slaapritme kon zo-even niet worden geladen. Het verschijnt weer zodra de verbinding stabiel is."
       },
       "rating": {
         "label": "Slaapkwaliteit",
@@ -4254,11 +4198,12 @@
         "tennis": "Tennis",
         "basketball": "Basketbal",
         "soccer": "Voetbal",
+        "surfing": "Surfen",
+        "climbing": "Klimmen",
         "crossTraining": "Crosstraining",
         "mixedCardio": "Gemengde cardio",
         "other": "Overig"
       },
-      "loadError": "Je trainingen konden niet worden geladen",
       "loadingMore": "Meer trainingen worden geladen",
       "loadMoreError": "Meer trainingen konden niet worden geladen",
       "countOne": "{count} training",
@@ -4278,12 +4223,10 @@
         "distanceLabel": "Afstand ({unit})",
         "energyLabel": "Actieve energie (kcal)",
         "alreadySaved": "Deze training is al opgeslagen",
-        "saveError": "De training kon niet worden opgeslagen",
         "deleteLabel": "Training verwijderen",
         "deleteConfirmTitle": "Deze training verwijderen?",
         "deleteConfirmDescription": "Deze training wordt definitief verwijderd, en een latere synchronisatie brengt hem niet terug.",
         "deleted": "Training verwijderd",
-        "deleteError": "De training kon niet worden verwijderd",
         "errors": {
           "sportRequired": "Kies een activiteit.",
           "startRequired": "Voer een datum en tijd in.",
@@ -4296,8 +4239,7 @@
           "energyInvalid": "Voer de actieve energie in als getal van maximaal 20.000 kcal."
         },
         "editTitle": "Training bewerken",
-        "editAction": "Bewerken",
-        "updated": "Training bijgewerkt"
+        "editAction": "Bewerken"
       },
       "load": {
         "title": "Trainingsbelasting",
@@ -4372,7 +4314,6 @@
         },
         "advanced": {
           "toggle": "Geavanceerde indices",
-          "intro": "Samengestelde maten op onderzoeksniveau voor een nadere blik. Elk ervan vat je metingen samen in één risicogewogen getal.",
           "jIndex": {
             "label": "J-index",
             "help": "Eén score die je gemiddelde en de spreiding ervan combineert; lager wijst op een strakkere regulatie."
@@ -4937,15 +4878,15 @@
           "method": "Een signaal dat verschijnt wanneer twee of meer van je vitale waarden op dezelfde dag buiten hun persoonlijke typische bereik liggen. Elke band is de robuuste mediaan ± k·MAD van je eigen geschiedenis, zodat die zich aan jou aanpast in plaats van aan een grenswaarde voor de bevolking."
         },
         "RECOVERY_SCORE": {
-          "method": "Een nachtelijke herstelindicatie van 0–100, samengesteld uit je HRV, rusthartslag en slaap ten opzichte van je eigen basislijn. Hoger betekent beter hersteld. Wordt elke nacht één keer berekend en hier uitgelezen, nooit ter plekke opnieuw berekend.",
-          "description": "Een nachtelijke herstelindicatie op basis van je HRV, rusthartslag en slaap."
+          "method": "Dezelfde mix van 0 tot 100 als paraatheid, ten opzichte van je eigen basislijn. Hoger betekent beter hersteld. Wordt elke nacht één keer berekend en hier uitgelezen.",
+          "description": "Een nachtelijke herstelindicatie op basis van dezelfde signalen als paraatheid."
         },
         "STRESS_SCORE": {
           "method": "Een nachtelijke stressindicatie van 0–100 op basis van het verloop van je HRV gedurende de dag, ten opzichte van je basislijn. Hoger betekent meer fysiologische belasting.",
           "description": "Een nachtelijke stressindicatie op basis van het verloop van je HRV gedurende de dag."
         },
         "STRAIN_SCORE": {
-          "method": "Een nachtelijke belastingsindicatie van 0–100 op basis van je naar hartslag gewogen activiteitsbelasting (een trainingsimpulsmodel in TRIMP-stijl). Hoger betekent een zwaardere dag.",
+          "method": "Een belastingswaarde van 0–100, elke nacht berekend uit de hartslag van je trainingen of, als die ontbreekt, uit de beoordeelde inspanning (een trainingsimpulsmodel in TRIMP-stijl). Op dagen zonder beide telt de actieve energie. Hoger betekent een zwaardere dag.",
           "anchorPersonal": "Verankerd aan je eigen recente belasting op trainingsdagen en gescoord ten opzichte van je gebruikelijke inspanning, zodat een dag die voor jou echt zwaar is ook hoog uitvalt.",
           "anchorPopulation": "Gescoord ten opzichte van een algemene referentie zolang je trainingsgeschiedenis wordt opgebouwd; zodra er genoeg is, schakelt het over naar je eigen gebruikelijke inspanning.",
           "description": "Een nachtelijke indicatie van je activiteitsbelasting op basis van je naar hartslag gewogen inspanning, ten opzichte van je gebruikelijke inspanning.",
@@ -5080,7 +5021,6 @@
     "navBreathingDisturbances": "Ademhaling",
     "rhythmEvents": {
       "sectionTitle": "Gezondheidsmeldingen van je apparaat",
-      "sectionIntro": "Meldingen die je horloge zelf heeft verstuurd. HealthLog toont deze alleen. Het detecteert, bevestigt of interpreteert ze niet.",
       "loadError": "Je apparaatmeldingen kunnen niet worden geladen.",
       "disclaimer": "Dit zijn meldingen van je eigen apparaat, geen beoordeling door HealthLog; maak je je zorgen over een melding, praat dan met je arts.",
       "event": {
@@ -5118,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Navigatiechips sorteren",
-      "saveSuccess": "Volgorde van chips opgeslagen",
       "saveError": "Opslaan van de chipvolgorde is mislukt.",
       "empty": "Nog geen navigatiechips beschikbaar.",
       "detail": "Verborgen detailpagina's worden ook uit de navigatie bovenaan verwijderd."
@@ -5146,8 +5085,7 @@
       "description": "Hoe goed je lichaam zich heeft hersteld: de signalen voor herstel, belasting en trainingsbelasting die je wearable 's nachts vastlegt.",
       "emptyTitle": "Nog geen herstelgegevens",
       "emptyOuraNoResilience": "Oura is verbonden, en het veerkrachtniveau verschijnt hier zodra Oura er een levert.",
-      "emptyOuraPermission": "Het veerkrachtniveau van Oura heeft toestemming voor stressgegevens nodig, dus verbind Oura één keer opnieuw onder Integraties en sta die toe.",
-      "loadError": "Je herstelwaarden konden niet worden geladen."
+      "emptyOuraPermission": "Het veerkrachtniveau van Oura heeft toestemming voor stressgegevens nodig, dus verbind Oura één keer opnieuw onder Integraties en sta die toe."
     },
     "bodyTempDeviation": {
       "title": "Afwijking lichaamstemperatuur"
@@ -5332,7 +5270,6 @@
       "filterAll": "Hele dag",
       "filterLabel": "Tonen in de grafiek",
       "hourRange": "{start}–{end}",
-      "error": "De gemiddelden per moment van de dag konden niet worden geladen.",
       "chartTitle": {
         "morning": "Bloeddruk 's ochtends",
         "midday": "Bloeddruk 's middags",
@@ -5476,8 +5413,6 @@
     "unitSuffix": "({unit})",
     "outOfBoundsHint": "Toegestaan bereik: {min}–{max} {unit}",
     "overrideWarning": "Waarden buiten de bereiken uit de richtlijnen kunnen tot ongezonde streefwaarden leiden. Doe dit alleen op advies van je arts.",
-    "saveSuccess": "Drempelwaarden bijgewerkt",
-    "saveError": "Drempelwaarden konden niet worden opgeslagen",
     "resetSuccess": "Teruggezet naar standaard",
     "sourceOverride": "Aangepast door gebruiker",
     "metricWeight": "Gewicht",
@@ -5494,7 +5429,6 @@
     "metricBodyWater": "Lichaamsvocht",
     "metricBoneMass": "Botmassa",
     "metricOxygenSaturation": "Zuurstofsaturatie (SpO₂)",
-    "unsetExplanation": "Niet aangepast, de berekende standaardwaarde wordt gebruikt.",
     "cardTitle": "Bereiken per meetwaarde"
   },
   "onboarding": {
@@ -5543,7 +5477,6 @@
     "flow": {
       "who": {
         "title": "Voor wie is dit dossier?",
-        "body": "De antwoorden die volgen gelden voor dit dossier.",
         "options": {
           "me": "Mijzelf",
           "someone-else": "Iemand voor wie ik zorg",
@@ -5616,7 +5549,6 @@
     },
     "sharedRecord": {
       "managedSettings": {
-        "saveError": "Opslaan is niet gelukt. Probeer het opnieuw.",
         "validationError": "Controleer je invoer.",
         "profile": {
           "title": "Profiel",
@@ -5638,10 +5570,7 @@
           "automatic": "Automatisch",
           "hour12": "12-uursnotatie",
           "hour24": "24-uursnotatie",
-          "dateFormat": "Datumnotatie",
-          "dateDmy": "Dag / maand / jaar",
-          "dateMdy": "Maand / dag / jaar",
-          "dateYmd": "Jaar / maand / dag"
+          "dateFormat": "Datumnotatie"
         },
         "modules": {
           "title": "Modules"
@@ -5756,14 +5685,12 @@
         },
         "snooze": {
           "title": "Later herinneren",
-          "option": "{minutes} min",
-          "saveError": "Opslaan mislukt. Probeer het opnieuw"
+          "option": "{minutes} min"
         },
         "alerts": {
           "heading": "Waarschuwingen",
           "noChannel": "Er is nog geen bezorgkanaal ingesteld, dus er kan niets worden verstuurd.",
-          "setUpChannel": "Bezorgkanaal instellen",
-          "saveError": "De meldingsinstelling kon niet worden opgeslagen. Probeer het opnieuw."
+          "setUpChannel": "Bezorgkanaal instellen"
         }
       },
       "layout": {
@@ -5809,7 +5736,6 @@
         "resetDefaultsTitle": "Bronvolgorde herstellen?",
         "resetDefaultsBody": "Elke rangorde die je hebt ingesteld gaat terug naar de standaardvolgorde, voor alle meetwaarden en apparaattypen tegelijk. Dit wordt direct opgeslagen en kan niet worden teruggezet.",
         "resetDefaultsConfirm": "Volgorde herstellen",
-        "saveSuccess": "Bronprioriteit opgeslagen",
         "saveError": "Opslaan van de bronprioriteit is mislukt.",
         "resetSuccess": "Bronprioriteit teruggezet naar standaard",
         "perMetricToggle": "Afwijkingen per meetwaarde ({count})",
@@ -6214,7 +6140,7 @@
                 "retry": "Mislukt, probeer opnieuw"
               }
             },
-            "fileHint": ".fit, .fit.gz of .zip, elk tot 10 MB"
+            "fileHint": ".fit, .gz of .zip, tot 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -6324,15 +6250,11 @@
           "description": "Waar ‘Bijsluiter zoeken’ naar officiële bijsluiters zoekt, in welke taal de app ook staat.",
           "label": "Register",
           "none": "Geen",
-          "privacy": "HealthLog opent alleen de pagina van het register in je browser. De server stuurt er niets naartoe.",
-          "saved": "Geneesmiddelenregister opgeslagen",
-          "saveError": "Het geneesmiddelenregister kon niet worden opgeslagen."
+          "privacy": "HealthLog opent alleen de pagina van het register in je browser. De server stuurt er niets naartoe."
         }
       },
       "modules": {
         "title": "Modules",
-        "saved": "Opgeslagen",
-        "error": "Opslaan is mislukt. Probeer het opnieuw.",
         "toggleable": {
           "title": "Wat je bijhoudt",
           "description": "Je gegevens blijven bewaard."
@@ -6380,8 +6302,6 @@
         "search": "Zoeken",
         "searchError": "Zoeken naar die plaats is mislukt.",
         "select": "Selecteren",
-        "saveError": "Je wijziging kon niet worden opgeslagen.",
-        "homeSaved": "Thuislocatie opgeslagen",
         "travelAdded": "Locatieperiode toegevoegd.",
         "travelRemoved": "Locatieperiode verwijderd.",
         "backfillQueued": "Aanvullen ingepland.",
@@ -6396,7 +6316,6 @@
           "activated": "Actieve thuislocatie gewisseld",
           "add": "Toevoegen",
           "removed": "Thuislocatie verwijderd",
-          "idCopied": "ID gekopieerd",
           "copyId": "ID voor automatiseringen kopiëren",
           "remove": "Thuislocatie verwijderen",
           "removeConfirmTitle": "Deze thuislocatie verwijderen?",
@@ -6431,7 +6350,6 @@
           "pollenEuropeOnly": "Pollengegevens zijn alleen beschikbaar voor Europa.",
           "historyProgress": "Luchtkwaliteit aanvullen: {done} van {total, plural, one {# dag} other {# dagen}}",
           "attribution": "Gegevensbronnen en licenties",
-          "saveError": "De instelling kon niet worden opgeslagen.",
           "latest": "Nieuwste dag ({date})"
         }
       },
@@ -6451,9 +6369,6 @@
           "all": "Alle pijlers"
         },
         "save": "Opslaan",
-        "saved": "Opgeslagen",
-        "error": "Opslaan is mislukt. Probeer het opnieuw.",
-        "loadFailed": "Je selectie kon niet worden geladen.",
         "eligibilityFailed": "Kon niet controleren welke pijlers momenteel gegevens hebben. De schakelaars hieronder werken nog steeds.",
         "omitted": "{count, plural, one {# pijler wordt niet getoond, omdat het bijhouden ervan is uitgeschakeld.} other {# pijlers worden niet getoond, omdat het bijhouden ervan is uitgeschakeld.}} Schakel een module weer in en de bijbehorende pijler komt terug.",
         "omittedLink": "Modules openen",
@@ -6470,8 +6385,7 @@
             "left": "Telt niet meer mee voor je score: {pillars}. Het getal is daardoor veranderd, niet doordat je gezondheid is veranderd.",
             "joined": "Telt nu mee voor je score: {pillars}."
           },
-          "dismiss": "Begrepen",
-          "dismissError": "Dat kon niet worden opgeslagen. Probeer het opnieuw."
+          "dismiss": "Begrepen"
         },
         "note": "Uitgeschakelde pijlers worden nog vastgelegd.",
         "guideLink": "Berekening"
@@ -6487,22 +6401,20 @@
       "auto": "Automatisch (taal)",
       "h24": "24-uurs",
       "h12": "12-uurs (AM/PM)",
-      "saved": "Tijdnotatie opgeslagen",
       "saveError": "Het opslaan van de tijdnotatie is mislukt."
     },
     "dateFormat": {
       "title": "Datumnotatie",
       "auto": "Automatisch (taal)",
       "dmy": "DD.MM.JJJJ",
+      "dmySlash": "DD/MM/JJJJ",
       "mdy": "MM/DD/JJJJ",
       "ymd": "JJJJ-MM-DD",
-      "saved": "Datumnotatie opgeslagen",
       "saveError": "Het opslaan van de datumnotatie is mislukt."
     },
     "weekStart": {
       "title": "Week begint op",
       "auto": "Automatisch (regio)",
-      "saved": "Eerste dag van de week opgeslagen",
       "saveError": "Het opslaan van de eerste dag van de week is mislukt."
     },
     "username": "Gebruikersnaam",
@@ -6515,7 +6427,6 @@
     "genderFemale": "Vrouw",
     "timezone": "Tijdzone",
     "timezoneInvalid": "Geen geldige IANA-tijdzone.",
-    "profileSaved": "Profiel opgeslagen",
     "profilePartiallySaved": "Profiel opgeslagen, maar {field} kon niet worden bijgewerkt.",
     "profileNothingSaved": "Er is niets opgeslagen. Corrigeer {field} en probeer het opnieuw.",
     "profileRejection": {
@@ -6606,12 +6517,12 @@
     "ntfyEnable": "ntfy inschakelen",
     "ntfyServer": "Server-URL",
     "ntfyTopic": "Topic",
-    "ntfyAuthToken": "Authenticatietoken (optioneel)",
+    "ntfyAuthToken": "Authenticatietoken",
     "webhook": "Webhook",
     "webhookEnable": "Webhook inschakelen",
     "webhookUrl": "Webhook-URL",
-    "webhookHeaderName": "Headernaam (optioneel)",
-    "webhookHeaderValue": "Headerwaarde (optioneel)",
+    "webhookHeaderName": "Headernaam",
+    "webhookHeaderValue": "Headerwaarde",
     "webhookFormat": "Payloadformaat",
     "webhookFormatGeneric": "Generieke JSON",
     "webhookFormatGotify": "Gotify",
@@ -6657,11 +6568,10 @@
       "customModelLabel": "Naam van aangepast model",
       "anthropicKeyLabel": "Anthropic-API-sleutel",
       "baseUrlLabel": "Basis-URL",
-      "localKeyLabel": "API-sleutel (optioneel)",
+      "localKeyLabel": "API-sleutel",
       "savedPreview": "(opgeslagen {preview})",
       "savedShort": "(opgeslagen)",
       "saveCta": "Opslaan",
-      "saved": "Opgeslagen",
       "errorGeneric": "Fout",
       "providerChain": {
         "types": {
@@ -6681,7 +6591,6 @@
         "addProvider": "Provider toevoegen",
         "addNoneAvailable": "Alle providers staan al in de keten",
         "saveOrder": "Volgorde van keten opslaan",
-        "saved": "Keten opgeslagen",
         "saveFailed": "Opslaan van de keten is mislukt",
         "resetDefaults": "Standaardwaarden herstellen",
         "resetConfirmTitle": "Keten terugzetten naar standaard?",
@@ -6712,7 +6621,6 @@
         "tasksHeading": "Taken",
         "taskDefault": "Standaard",
         "save": "Ketens opslaan",
-        "saved": "Ketens opgeslagen",
         "saveFailed": "Opslaan van de ketens mislukt",
         "capabilities": {
           "documentAi": "Documenten lezen",
@@ -6740,7 +6648,7 @@
       },
       "compat": {
         "description": "Een volwaardige provider voor elk endpoint dat de OpenAI-API /v1/chat/completions spreekt: LiteLLM, OpenRouter, vLLM of een andere gateway. De basis-URL eindigt op /v1, de API-sleutel is optioneel en het model is wat je gateway doorstuurt. Je OpenAI-sleutel bereikt dit endpoint nooit; deze provider heeft een eigen sleutel.",
-        "keyLabel": "API-sleutel (optioneel)"
+        "keyLabel": "API-sleutel"
       },
       "openai": {
         "modelSelect": "Model",
@@ -6792,7 +6700,6 @@
         "forgetAllConfirmBody": "Hiermee worden alle opgeslagen feiten verwijderd. De Coach begint de volgende keer dat je chat opnieuw. Dit kan niet ongedaan worden gemaakt.",
         "forgetAllConfirmAction": "Alles vergeten",
         "summaryNote": "Samenvattingen verdwijnen met hun gesprek.",
-        "loadError": "Kan niet laden wat de Coach onthoudt.",
         "forgotToast": "Feit vergeten.",
         "forgotError": "Dat feit kon niet worden vergeten. Probeer het opnieuw.",
         "clearedToast": "{count, plural, one {# opgeslagen feit vergeten.} other {# opgeslagen feiten vergeten.}}",
@@ -6802,7 +6709,6 @@
       "coachReminders": {
         "title": "Je herinneringen",
         "description": "Dingen waarvan je de Coach hebt gevraagd ze later terug te laten komen.",
-        "loadError": "Je herinneringen konden niet worden geladen.",
         "duePrefix": "gepland {when}",
         "confirm": "Bewaren",
         "markDone": "Klaar",
@@ -6828,10 +6734,7 @@
         "clearBody": "Hiermee wordt alleen de vrije-tekstnotitie verwijderd. Je allergieën en intoleranties blijven precies zoals ze zijn.",
         "clearConfirm": "Notitie wissen",
         "save": "Opslaan",
-        "savedToast": "Notitie 'Over mij' opgeslagen",
         "clearedToast": "Notitie 'Over mij' gewist.",
-        "saveError": "Opslaan is mislukt. Probeer het opnieuw.",
-        "loadError": "De notitie kon niet worden geladen.",
         "hint": "Wordt als extra context aan de Coach en de dagelijkse briefing doorgegeven. Laat leeg om niets te versturen.",
         "profileHint": "Leeftijd en geslacht komen uit je profiel en worden automatisch meegenomen.",
         "freeTextLabel": "Over mij (vrije tekst)",
@@ -6854,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "De gedeelde AI-toegang van de server gebruiken",
-        "subLabel": "Stuur AI-verzoeken via de gedeelde koppeling van de server, met je eigen providers als terugvaloptie.",
+        "subLabel": "Springt in als geen van je eigen providers antwoordt.",
         "honesty": "De gedeelde toegang is één ingelogd AI-account dat de beheerder voor iedereen op deze server heeft gekoppeld, niet je eigen sleutel. De provider traint standaard op de verzoeken die je hierlangs doet en er is geen verwerkersovereenkomst die ze dekt, de uur- en weeklimieten van het account worden gedeeld met elke andere gebruiker die zich heeft aangemeld, en je eigen ingestelde providers worden nog steeds als eerste geprobeerd. Schakel het alleen in als je deze afweging accepteert.",
         "confirm": "Ik begrijp het, koppeling gebruiken"
       },
@@ -6930,16 +6833,14 @@
         "limited": "Beperkt door de serverbeheerder.",
         "estimate": "ongeveer {tokens, plural, one {# token} other {# tokens}} per dag, geschat",
         "capped": "Je hebt {choice} gekozen, maar dat staat de server op dit moment niet toe, dus geldt {level}. Je keuze blijft bewaard.",
-        "useDefault": "Standaardinstelling van de server gebruiken ({level})",
-        "saveError": "Het niveau kon niet worden opgeslagen. Probeer het opnieuw."
+        "useDefault": "Standaardinstelling van de server gebruiken ({level})"
       },
       "removeKey": {
         "label": "API-sleutel verwijderen",
         "title": "Opgeslagen API-sleutel verwijderen?",
         "body": "HealthLog wist de opgeslagen sleutel en kan hem niet herstellen. Voer hem opnieuw in om hem te blijven gebruiken.",
         "confirm": "API-sleutel verwijderen",
-        "done": "API-sleutel verwijderd.",
-        "failed": "De API-sleutel kon niet worden verwijderd."
+        "done": "API-sleutel verwijderd."
       },
       "coachBudgetHeading": "Coachbudget voor zelf gehoste modellen",
       "coachBudgetProvider": "Provider",
@@ -6957,13 +6858,11 @@
         "title": "Eenheden",
         "metric": "Metrisch",
         "imperial": "Imperiaal",
-        "saved": "Voorkeur voor eenheden opgeslagen",
-        "saveError": "Je voorkeur voor eenheden kon niet worden opgeslagen."
+        "saved": "Voorkeur voor eenheden opgeslagen"
       },
       "glucoseUnit": {
         "title": "Bloedglucose",
-        "saved": "Glucose-eenheid opgeslagen",
-        "saveError": "Je glucose-eenheid kon niet worden opgeslagen."
+        "saved": "Glucose-eenheid opgeslagen"
       }
     },
     "withings": "Withings",
@@ -6971,7 +6870,6 @@
     "withingsCredentials": "API-inloggegevens",
     "withingsClientId": "Client-ID",
     "withingsClientSecret": "Clientgeheim",
-    "withingsCredentialsSaved": "Inloggegevens opgeslagen",
     "withingsCredentialsSavedPlaceholder": "Opgeslagen. Voer een nieuwe waarde in om te vervangen",
     "withingsCredentialsSavedPlaceholderSecret": "Opgeslagen. Voer een nieuwe waarde in om te vervangen",
     "withingsSaveCredentials": "Opslaan",
@@ -7012,7 +6910,6 @@
     "whoopCredentials": "API-inloggegevens",
     "whoopClientId": "Client-ID",
     "whoopClientSecret": "Clientgeheim",
-    "whoopCredentialsSaved": "Inloggegevens opgeslagen",
     "whoopCredentialsSavedPlaceholder": "Opgeslagen. Voer een nieuwe waarde in om te vervangen",
     "whoopCredentialsSavedPlaceholderSecret": "Opgeslagen. Voer een nieuwe waarde in om te vervangen",
     "whoopSaveCredentials": "Opslaan",
@@ -7057,7 +6954,6 @@
     "googleHealthCredentials": "API-inloggegevens",
     "googleHealthClientId": "Client-ID",
     "googleHealthClientSecret": "Clientgeheim",
-    "googleHealthCredentialsSaved": "Inloggegevens opgeslagen",
     "googleHealthCredentialsSavedPlaceholder": "Opgeslagen. Voer een nieuwe waarde in om te vervangen",
     "googleHealthCredentialsSavedPlaceholderSecret": "Opgeslagen. Voer een nieuwe waarde in om te vervangen",
     "googleHealthSaveCredentials": "Opslaan",
@@ -7115,7 +7011,7 @@
         "plan": {
           "link": "Over de Withings-API-abonnementen",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "vaatleeftijd",
             "pulseWaveVelocity": "polsgolfsnelheid",
             "vo2Max": "VO2 max",
@@ -7126,7 +7022,7 @@
             "sleepHrv": "HRV 's nachts",
             "sleepHeartRate": "hartslag 's nachts",
             "sleepRespiratoryRate": "ademhalingsfrequentie 's nachts",
-            "sleepSpo2": "SpO2 's nachts",
+            "sleepSpo2": "SpO₂ 's nachts",
             "bodyTemperature": "lichaamstemperatuur",
             "bodyFat": "vetpercentage",
             "fatMass": "vetmassa",
@@ -7209,10 +7105,7 @@
     "documentsToken": {
       "namePlaceholder": "Naam, bijv. Paperless-ngx"
     },
-    "tokenCreated": "Token aangemaakt. Kopieer het nu! Het wordt niet opnieuw getoond.",
     "tokenCopy": "Token kopiëren",
-    "tokenCopied": "Token gekopieerd naar klembord",
-    "tokenCopyFailed": "Het token kon niet worden gekopieerd",
     "tokenRevokeFailed": "Het token kon niet worden ingetrokken. Probeer het opnieuw.",
     "tokenRevoke": "Token intrekken?",
     "tokenRevokeAction": "Token intrekken",
@@ -7235,12 +7128,11 @@
     "deleteAccountCta": "Account verwijderen",
     "deleteAccountConfirmTitle": "Account definitief verwijderen?",
     "deleteAccountConfirmTitleGrace": "Je account verwijderen?",
-    "deleteAccountConfirmDescription": "Je account, alle gezondheidsgegevens, passkeys, sessies en auditregistraties worden definitief verwijderd. Je wordt daarna direct uitgelogd. Kopieën in de back-ups van deze server verlopen na hun bewaartermijn.",
+    "deleteAccountConfirmDescription": "Je account, alle gezondheidsgegevens, passkeys, sessies en auditregistraties worden definitief verwijderd. Je wordt daarna direct uitgelogd. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
     "deleteAccountSuccess": "Account verwijderd. Je wordt uitgelogd.",
     "deleteAccountFailed": "Account kon niet worden verwijderd",
     "deleteAccountFinal": "Definitief verwijderen",
     "deleteAccountFinalGrace": "Account verwijderen",
-    "saved": "Opgeslagen",
     "savingError": "Fout bij opslaan",
     "about": {
       "version": "App-versie",
@@ -7257,7 +7149,6 @@
         "title": "Ondersteuning",
         "description": "Zonder namen en waarden.",
         "copy": "Ondersteuningsinfo kopiëren",
-        "copied": "Gekopieerd",
         "copyFailed": "De ondersteuningsinfo kon niet worden samengesteld."
       }
     },
@@ -7353,7 +7244,6 @@
       "expiryInvalid": "De geldigheidsduur moet tussen 1 en {max, plural, one {# dag} other {# dagen}} liggen.",
       "create": "Link aanmaken",
       "tokenCreated": "Deellink aangemaakt",
-      "copied": "Gekopieerd naar klembord",
       "activeTitle": "Actieve links",
       "noActive": "Geen actieve deellinks.",
       "expires": "Verloopt",
@@ -7386,7 +7276,6 @@
       "scopeInsuranceExcluded": "Verzekeringsgegevens worden nooit via een link gedeeld.",
       "statusNeedsReselect": "Inhoud opnieuw kiezen",
       "reselectAction": "Vervanging aanmaken",
-      "createDetail": "Het token wordt maar één keer getoond.",
       "revokedToast": "Link ingetrokken.",
       "accessCount": "Weergaven",
       "revokeFailed": "De link kon niet worden ingetrokken."
@@ -7419,7 +7308,6 @@
     "polarCredentials": "API-inloggegevens",
     "polarClientId": "Client-ID",
     "polarClientSecret": "Clientgeheim",
-    "polarCredentialsSaved": "Inloggegevens opgeslagen",
     "polarCredentialsSavedPlaceholder": "Opgeslagen. Voer een nieuwe waarde in om te vervangen",
     "polarSaveCredentials": "Opslaan",
     "polarConnect": "Polar koppelen",
@@ -7448,7 +7336,6 @@
     "ouraCredentials": "API-inloggegevens",
     "ouraClientId": "Client-ID",
     "ouraClientSecret": "Clientgeheim",
-    "ouraCredentialsSaved": "Inloggegevens opgeslagen",
     "ouraCredentialsSavedPlaceholder": "Opgeslagen. Voer een nieuwe waarde in om te vervangen",
     "ouraSaveCredentials": "Opslaan",
     "ouraConnect": "Oura koppelen",
@@ -7493,7 +7380,6 @@
     },
     "security": {
       "sessionsTitle": "Actieve sessies",
-      "sessionsLoadError": "Actieve sessies konden niet worden geladen.",
       "sessionsEmpty": "Geen actieve sessies.",
       "currentSession": "Dit apparaat",
       "lastActive": "Laatst actief {time}",
@@ -7504,7 +7390,6 @@
       "signOutEverywhereDone": "{count, plural, one {# andere sessie} other {# andere sessies}} uitgelogd",
       "activityTitle": "Beveiligingsactiviteit",
       "activityEmpty": "Nog geen beveiligingsactiviteit.",
-      "activityLoadError": "De beveiligingsactiviteit kon niet worden geladen.",
       "action": {
         "newDevice": "Ingelogd op nieuw apparaat",
         "loginFailed": "Mislukte inlogpoging",
@@ -7561,7 +7446,6 @@
         "rename": "Naam wijzigen",
         "renameFailed": "De naam van de beveiligingssleutel kon niet worden gewijzigd.",
         "remove": "Beveiligingssleutel verwijderen",
-        "removeFailed": "De beveiligingssleutel kon niet worden verwijderd.",
         "removeConfirm": "Deze beveiligingssleutel werkt dan niet meer als tweede factor.",
         "lastUsed": "Laatst gebruikt op {date}",
         "neverUsed": "Nooit gebruikt",
@@ -7577,7 +7461,6 @@
       "trustedDevices": {
         "title": "Vertrouwde apparaten",
         "description": "Browsers die je hebt gemarkeerd als vertrouwd, slaan de tweede factor 30 dagen over. Het wachtwoord blijft nodig. Trek het vertrouwen in voor apparaten die je niet herkent.",
-        "loadError": "De vertrouwde apparaten konden niet worden geladen.",
         "revokeError": "Het vertrouwen in het apparaat kon niet worden ingetrokken. Probeer het opnieuw.",
         "revoke": "Intrekken",
         "revokeAll": "Alle apparaten vergeten",
@@ -7619,9 +7502,8 @@
       },
       "workoutRoutes": {
         "title": "Trainingsroutes",
-        "description": "Het GPS-spoor van nieuwe trainingen uit de iPhone-app, de Apple Gezondheid-export, activiteitsbestanden en Garmin bewaren.",
-        "detail": "Een route laat zien waar je woont, werkt en traint. Geen enkele AI-functie leest ooit een route.",
-        "loadError": "De route-instelling kon niet worden geladen."
+        "description": "Het GPS-spoor van nieuwe trainingen uit de iPhone-app, Health Connect, de Apple Gezondheid-export, activiteitsbestanden en Garmin bewaren.",
+        "detail": "Een route laat zien waar je woont, werkt en traint. Geen enkele AI-functie leest ooit een route."
       },
       "retention": {
         "title": "Bewaartermijn",
@@ -7637,8 +7519,8 @@
         "title": "Verwijderen of wissen",
         "description": "Verwijder je account volledig, of wis je gezondheidsgegevens en behoud je account.",
         "openAdvanced": "Verwijderen of wissen",
-        "immediateNotice": "Bij verwijderen worden je gegevens direct gewist. Als deze server versleutelde back-ups buiten de host bewaart, worden de kopieën van je gegevens direct daarna uit die opslag verwijderd, of bij de volgende nachtelijke run als de opslag niet bereikbaar is. Kopieën in de back-ups van deze server verlopen na hun bewaartermijn.",
-        "graceNotice": "Als je je account verwijdert, wordt het meteen vergrendeld en na {days, plural, one {# dag} other {# dagen}} gewist, samen met elke kopie die deze server ervan bewaart, ook versleutelde kopieën buiten de server. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Alle gegevens verwijderen werkt net zo: een kopie van het dossier wordt {days, plural, one {# dag} other {# dagen}} bewaard, zodat een beheerder die kan terugzetten. Kopieën in de back-ups van deze server verlopen na hun bewaartermijn."
+        "immediateNotice": "Bij verwijderen worden je gegevens direct gewist. Als deze server versleutelde back-ups buiten de host bewaart, worden de kopieën van je gegevens direct daarna uit die opslag verwijderd, of bij de volgende nachtelijke run als de opslag niet bereikbaar is. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
+        "graceNotice": "Als je je account verwijdert, wordt het meteen vergrendeld en na {days, plural, one {# dag} other {# dagen}} gewist, samen met de back-ups van dit account, ook de versleutelde buiten de server. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Alle gegevens verwijderen werkt net zo: een kopie van het dossier wordt {days, plural, one {# dag} other {# dagen}} bewaard, zodat een beheerder die kan terugzetten. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn."
       },
       "posture": {
         "title": "Privacyniveau",
@@ -7698,7 +7580,6 @@
     "stravaCredentials": "API-inloggegevens",
     "stravaClientId": "Client-ID",
     "stravaClientSecret": "Clientgeheim",
-    "stravaCredentialsSaved": "Inloggegevens opgeslagen",
     "stravaCredentialsSavedPlaceholder": "Opgeslagen. Voer nieuwe in om te vervangen",
     "stravaSaveCredentials": "Opslaan",
     "stravaConnect": "Strava koppelen",
@@ -7743,7 +7624,7 @@
         "lastTriggerLabel": "Laatste synchronisatie ontvangen",
         "lastBackgroundLabel": "Laatste synchronisatie op de achtergrond",
         "backgroundNever": "Nooit: elke synchronisatie tot nu toe kwam binnen terwijl de app open was",
-        "noSyncYet": "Er is nog geen synchronisatie binnengekomen, dus er valt hier nog niets te melden.",
+        "noSyncYet": "Nog geen synchronisatie.",
         "trigger": {
           "foreground": "terwijl de app open was",
           "background": "op de achtergrond",
@@ -7769,7 +7650,6 @@
       "title": "Referentiebereik voor glucose",
       "enable": "Het streefbereik voor diabetes gebruiken",
       "disclaimer": "Dit kiest alleen een referentiebereik: geen diagnose, nooit afgeleid uit een meting.",
-      "error": "De instelling kon niet worden opgeslagen.",
       "guideLink": "De twee bereiken"
     },
     "deleteAccountCardDetail": "Dit kan niet ongedaan worden gemaakt.",
@@ -7938,8 +7818,7 @@
         "unavailableList": "Niet beschikbaar: {list}",
         "causePlan": "abonnement",
         "causePermission": "toestemming",
-        "failureStreak": "Fouten op rij: {count} van {threshold}",
-        "copyFailed": "Kopiëren is mislukt. Selecteer de tekst en kopieer hem handmatig."
+        "failureStreak": "Fouten op rij: {count} van {threshold}"
       },
       "historyEnds": {
         "horizon": "{type}: geïmporteerd tot {date}. Oudere metingen liggen voorbij de importgrens.",
@@ -7976,7 +7855,6 @@
     "dawarichHomeCountry": "Thuisland",
     "dawarichHomeCountryHelp": "Landcode van twee letters, zoals NL. Als je dit leeg laat, telt het land waar je het afgelopen jaar de meeste dagen was.",
     "dawarichHomeSave": "Opslaan",
-    "dawarichHomeSaved": "Opgeslagen.",
     "dawarichErrors": {
       "invalid": "Dat adres werkt niet. Gebruik het adres van de instantie zonder inloggegevens.",
       "privateOrigin": "Deze instantie staat op een privénetwerk. Vraag de serverbeheerder om haar goed te keuren.",
@@ -7990,14 +7868,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Voeding",
-    "sparkyfitnessDescription": "Maaltijden, voedingsstoffen en dagelijks water uit je SparkyFitness-instantie.",
+    "sparkyfitnessDescription": "Maaltijden, voedingsstoffen en dagelijks water.",
     "sparkyfitnessViewData": "Voeding bekijken",
     "sparkyfitnessUrl": "SparkyFitness-adres",
     "sparkyfitnessUrlSavedPlaceholder": "Opgeslagen. Vul een nieuw adres in om te vervangen",
     "sparkyfitnessApiKey": "Alleen-lezen API-sleutel",
     "sparkyfitnessApiKeySavedPlaceholder": "Opgeslagen. Vul een nieuwe sleutel in om te vervangen",
-    "sparkyfitnessPrivateOperatorTitle": "Toegang tot een privé-SparkyFitness vereist goedkeuring van de beheerder.",
-    "sparkyfitnessPrivateOperatorDescription": "Vraag de serverbeheerder om precies deze SparkyFitness-oorsprong toe te staan.",
     "sparkyfitnessConnect": "Koppelen",
     "sparkyfitnessUpdate": "Wijzigingen opslaan",
     "sparkyfitnessConnected": "SparkyFitness gekoppeld. De laatste 90 dagen worden zo gesynchroniseerd.",
@@ -8013,21 +7889,19 @@
       "credentials": "SparkyFitness heeft de alleen-lezen API-sleutel geweigerd.",
       "unreachable": "SparkyFitness is niet bereikbaar. Controleer het adres en de instantie.",
       "rateLimited": "Te veel pogingen voor SparkyFitness. Wacht even en probeer opnieuw.",
-      "notConnected": "SparkyFitness is niet gekoppeld.",
-      "generic": "Opslaan van SparkyFitness mislukt."
+      "notConnected": "SparkyFitness is niet gekoppeld."
     },
     "passkeyAddedToast": "Passkey toegevoegd.",
     "passkeyRemovedToast": "Passkey verwijderd.",
     "integrationDisconnected": "{provider} ontkoppeld.",
     "integrationDisconnectFailed": "{provider} kon niet worden ontkoppeld.",
-    "timezoneSaved": "Tijdzone opgeslagen.",
     "moduleState": {
       "change": "Wijzigen in Modules"
     },
     "timezoneUseDevice": "Tijdzone van dit apparaat gebruiken ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Hiermee wordt alles in je dossier verwijderd: metingen, medicatie, stemmingsregistraties, labuitslagen, cyclusregistraties, documenten, AI-gesprekken en alle koppelingen, samen met alles wat daarvan is afgeleid en alles wat je eerder hebt verwijderd. Deellinks die je aan een arts hebt gegeven, werken direct niet meer. Je account blijft bestaan, net als de inloggegevens waarmee je inlogt en weergave-instellingen zoals taal, tijdzone en eenheden. Een kopie van je dossier wordt {days, plural, one {# dag} other {# dagen}} bewaard, zodat een beheerder van deze server die tot dan kan terugzetten. Daarna is de verwijdering definitief.",
     "deleteAccountCardDetailGrace": "Direct vergrendeld, na {days, plural, one {# dag} other {# dagen}} gewist.",
-    "deleteAccountConfirmDescriptionGrace": "Je wordt uitgelogd en je account wordt meteen vergrendeld. Na {days, plural, one {# dag} other {# dagen}} wordt het definitief gewist, met alle gezondheidsgegevens, passkeys, sessies en auditregels. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Kopieën in de back-ups van deze server verlopen na hun bewaartermijn.",
+    "deleteAccountConfirmDescriptionGrace": "Je wordt uitgelogd en je account wordt meteen vergrendeld. Na {days, plural, one {# dag} other {# dagen}} wordt het definitief gewist, met alle gezondheidsgegevens, passkeys, sessies en auditregels. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
     "deleteAccountScheduled": "Je account is vergrendeld en wordt op {date} gewist. Je wordt uitgelogd.",
     "dangerZoneSuccessGrace": "Je gezondheidsdossier is verwijderd. Een beheerder van deze server kan het tot {date} terugzetten.",
     "dangerZoneRestoreLimits": "Ook toegang eindigt: wat je met anderen deelt, wat anderen met jou delen en elke rol als verzorger. Terugzetten brengt het dossier terug zoals het nu is. Wat na het verwijderen is toegevoegd, wordt vervangen, en koppelingen, delen, verzorgersrollen en deellinks komen niet terug; die moeten opnieuw worden ingesteld.",
@@ -8068,7 +7942,6 @@
       "generic": "Dat is niet gelukt. Probeer het opnieuw."
     },
     "garminKeyValidityMenu": "Geldigheid van de sleutel",
-    "garminValiditySaved": "Geldigheid opgeslagen.",
     "garminKeyCreatedOn": "Aangemaakt op",
     "garminUnavailable": "Garmin levert deze gegevens niet voor je account: {list}.",
     "garminResource": {
@@ -8079,11 +7952,10 @@
       "weight": "wegingen",
       "cycle": "menstruatiecyclus",
       "heartRate": "hartslag door de dag",
-      "spo2": "SpO2-metingen",
+      "spo2": "SpO₂-metingen",
       "hrvReadings": "nachtelijke HRV-metingen"
     },
     "passkeyRenameFailed": "De naam van de passkey kon niet worden gewijzigd.",
-    "passkeyRemoveFailed": "De passkey kon niet worden verwijderd.",
     "integrationList": {
       "channels": "Bezorgkanalen",
       "sources": "Gegevensbronnen",
@@ -8137,8 +8009,8 @@
         "nightscout": "Continue glucose",
         "dawarich": "Plaatsen en routes als context",
         "sparkyfitness": "Maaltijden, voedingsstoffen en water",
-        "healthConnectFolder": "Health Connect-export uit WebDAV of Nextcloud",
-        "documentSources": "Documenten uit Paperless-ngx, Papra, Google Drive of een servermap",
+        "healthConnectFolder": "Export uit WebDAV of Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, map",
         "telegram": "Een Telegram-chat via je bot",
         "ntfy": "Een ntfy-onderwerp",
         "webPush": "Deze browser",
@@ -8160,7 +8032,6 @@
       "revoked": "Ingetrokken",
       "hideRevoked": "Ingetrokken verbergen",
       "menuLabel": "Acties voor {name}",
-      "copied": "Gekopieerd",
       "scope": {
         "all": "Volledige toegang",
         "measurements": "Meetwaarden",
@@ -8182,7 +8053,6 @@
       "create": {
         "failed": "Het token kon niet worden aangemaakt. Probeer het opnieuw.",
         "createdTitle": "Token aangemaakt",
-        "shownOnce": "Het token wordt alleen nu getoond.",
         "expiry": "Geldig voor",
         "expiryYear": "1 jaar",
         "expiryDays": "{days, plural, one {# dag} other {# dagen}}"
@@ -8208,8 +8078,7 @@
       "to": "Tot",
       "addRange": "Deze datums negeren",
       "rangeConsequence": "Metingen die al voor deze datums zijn opgeslagen, worden definitief verwijderd.",
-      "docs": "Zo werkt het weglaten van gegevens",
-      "error": "De wijziging kon niet worden opgeslagen"
+      "docs": "Zo werkt het weglaten van gegevens"
     },
     "homesToken": {
       "namePlaceholder": "Naam, bijv. Home Assistant"
@@ -8227,8 +8096,6 @@
     "activeTokens": "Actieve API-tokens",
     "activeSessions": "Actieve sessies",
     "loadingStatus": "Status laden…",
-    "systemStatusLoadError": "Systeemstatus laden mislukt.",
-    "systemStatusRetry": "Opnieuw proberen",
     "adminSettingsLoadError": "Beheerinstellingen laden mislukt. De schakelaars hieronder geven mogelijk niet de actuele status weer. Vernieuw de pagina.",
     "hostMetrics": {
       "title": "Hostbelasting",
@@ -8236,8 +8103,7 @@
       "memUsedPercent": "Geheugen",
       "diskBusyPercent": "Schijf-I/O",
       "last2hours": "Afgelopen 2 uur",
-      "empty": "Metingen gestart. Gegevens verschijnen binnen 1–2 minuten.",
-      "loadError": "Hostgegevens laden mislukt. Probeer de pagina te vernieuwen."
+      "empty": "Metingen gestart. Gegevens verschijnen binnen 1–2 minuten."
     },
     "aiServerKey": {
       "title": "AI-serversleutel",
@@ -8252,7 +8118,6 @@
       "removeTitle": "De serversleutel verwijderen?",
       "removeBody": "Accounts zonder eigen sleutel verliezen direct de AI-functies. De sleutel wordt na het opslaan nergens meer getoond, dus je hebt het origineel nodig om hem terug te zetten.",
       "removeConfirm": "Sleutel verwijderen",
-      "saved": "Instellingen voor de AI-serversleutel opgeslagen",
       "error": "Opslaan van de AI-serversleutel mislukt",
       "legacyGrantTitle": "ALLOW_LOCAL_AI_PRIVATE_HOSTS=true is verouderd",
       "legacyGrantBody": "Hiermee kunnen de serversleutel hierboven en AI-instellingen die op een beheerdersaccount zijn opgeslagen nog steeds je netwerk bereiken; deze optie wordt in een latere release verwijderd. Voor andere accounts moet het AI-endpoint nu al in AI_PRIVATE_ORIGINS staan. Stel AI_PRIVATE_ORIGINS in de serveromgeving in, herstart en verwijder daarna ALLOW_LOCAL_AI_PRIVATE_HOSTS.",
@@ -8263,7 +8128,6 @@
       "title": "Status van AI-providers",
       "description": "Leveringsstatus van elke AI-provider, samengevat uit het register met herhaalpogingen per gebruiker.",
       "loading": "Providerstatus laden…",
-      "loadError": "De providerstatus kon niet worden geladen.",
       "empty": "Er zijn nog geen AI-aanroepen vastgelegd.",
       "trackedUsers": "{count, plural, one {# gebruiker gevolgd} other {# gebruikers gevolgd}}",
       "lastOk": "laatst geslaagd {at}",
@@ -8287,7 +8151,6 @@
     "aiQuality": {
       "title": "Kwaliteit van inzichten",
       "loading": "Feedbackoverzicht laden…",
-      "loadError": "Kwaliteitsoverzicht van inzichten laden mislukt. Probeer de pagina te vernieuwen.",
       "empty": "Nog geen feedback.",
       "windowLabel": "Afgelopen {days, plural, one {# dag} other {# dagen}}",
       "generatedAtLabel": "Gegenereerd",
@@ -8302,7 +8165,6 @@
     "coachFeedback": {
       "title": "Coach-feedback",
       "loading": "Overzicht van Coach-feedback laden…",
-      "loadError": "Overzicht van Coach-feedback laden mislukt. Probeer de pagina te vernieuwen.",
       "empty": "Nog geen Coach-feedback.",
       "windowLabel": "Afgelopen {days, plural, one {# dag} other {# dagen}}",
       "generatedAtLabel": "Gegenereerd",
@@ -8415,25 +8277,19 @@
     },
     "invites": {
       "title": "Uitnodigingslinks",
-      "description": "Met elke link kan iemand zich registreren, ook als de registratie gesloten is.",
       "create": "Uitnodiging maken",
       "createTitle": "Uitnodiging maken",
       "createDescription": "Met de link kan iemand zich registreren, ook als de registratie gesloten is.",
       "ttlLegend": "Geldig voor",
       "createDays": "{days, plural, one {# dag} other {# dagen}}",
       "maxUsesLabel": "Maximaal aantal keer te gebruiken",
-      "maxUsesHint": "Hoeveel registraties deze link toestaat (1–50).",
+      "maxUsesHint": "1 tot en met 50.",
       "createConfirm": "Uitnodiging maken",
       "createdToast": "Uitnodiging gemaakt",
       "createError": "De uitnodiging kon niet worden gemaakt.",
       "tokenTitle": "Uitnodigingslink",
-      "tokenOnceHint": "Alleen nu te kopiëren. Kopieer de link of laat de QR-code scannen.",
-      "hashExplainer": "Er wordt alleen een hash van de link opgeslagen, dus hij kan later niet opnieuw worden getoond. Raakt hij kwijt, trek de uitnodiging dan in en maak een nieuwe.",
       "copyLink": "Link kopiëren",
-      "copiedToast": "Link gekopieerd",
-      "copyError": "Kopiëren mislukt.",
       "qrAlt": "QR-code voor de uitnodigingslink",
-      "loadError": "De uitnodigingen konden niet worden geladen.",
       "emptyTitle": "Nog geen uitnodigingen",
       "colStatus": "Status",
       "colCreated": "Gemaakt",
@@ -8532,8 +8388,7 @@
       "ok": "OK",
       "error": "Mislukt",
       "skipped": "Overgeslagen",
-      "autoDisabled": "Automatisch uitgeschakelde kanalen",
-      "loadError": "De bezorgstatus kon niet worden geladen."
+      "autoDisabled": "Automatisch uitgeschakelde kanalen"
     },
     "reminderLateMinutes": "Drempelwaarde te laat, iPhone-app (minuten)",
     "reminderMissedMinutes": "Drempelwaarde gemist, iPhone-app (minuten)",
@@ -8566,11 +8421,9 @@
       "versionTileUpdateAvailable": "Update beschikbaar: {tag}",
       "versionTileUpToDate": "Up-to-date",
       "versionTileCheckOff": "Updatecontrole uit",
-      "snapshotLoadError": "Systeemoverzicht laden mislukt.",
       "snapshotLoading": "Systeemoverzicht laden…",
       "auditTitle": "Recente activiteit",
       "auditEmpty": "Geen recente auditregistraties.",
-      "auditLoadError": "Recente activiteit laden mislukt.",
       "auditLoading": "Activiteit laden…",
       "auditViewAll": "Alles bekijken"
     },
@@ -8684,7 +8537,7 @@
         "viewDetails": "Details: {action}, {timestamp}",
         "showing": "{count} van maximaal {bufferMax} gebufferde gebeurtenissen weergegeven",
         "empty": "Buffer is leeg",
-        "emptyDescription": "Nog geen gebeurtenissen die aan de huidige filters voldoen. Klik op vernieuwen nadat je wat verkeer hebt veroorzaakt.",
+        "emptyDescription": "Nog geen gebeurtenissen die aan de huidige filters voldoen.",
         "refresh": "Vernieuwen",
         "eventDetails": "Gebeurtenisdetails",
         "cardTitle": "Recente gebeurtenissen",
@@ -8697,7 +8550,6 @@
         "runEnqueued": "Back-uptaak in de wachtrij gezet",
         "runFailed": "Back-up in de wachtrij zetten mislukt",
         "loading": "Back-ups laden…",
-        "loadError": "Back-ups laden mislukt.",
         "emptyTitle": "Nog geen back-ups",
         "emptyDescription": "Back-ups worden automatisch elke zondag om 03:00 gemaakt. Je kunt er ook nu een starten om de eerste snapshot te maken.",
         "colUser": "Gebruiker",
@@ -8792,7 +8644,6 @@
         "offhost": {
           "title": "Externe kopieën",
           "description": "Wanneer deze host de versleutelde kopie van elk account voor het laatst in je bucket heeft gezet.",
-          "loadError": "De status van externe kopieën kon niet worden geladen.",
           "notConfiguredTitle": "Externe back-up is niet geconfigureerd",
           "notConfiguredDescription": "Er zijn geen bucket en geen sleutel ingesteld, dus er verlaat geen back-up deze host. Stel BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY en BACKUP_ENCRYPTION_KEY in om de nachtelijke upload aan te zetten.",
           "stateFresh": "Actueel",
@@ -8929,7 +8780,6 @@
       },
       "encryption": {
         "title": "Versleuteling",
-        "loadError": "Versleutelingsstatus laden mislukt.",
         "coverageTitle": "Dekking",
         "activeKeyId": "Actieve sleutel-ID",
         "configuredKeys": "Geconfigureerde sleutels",
@@ -8983,7 +8833,6 @@
         "tableSize": "Tabel met indexen",
         "indexSize": "Indexen",
         "loading": "Status van het onderhoud controleren…",
-        "loadError": "De onderhoudsstatus kon niet worden gelezen.",
         "unavailable": "Er is geen achtergrondworker verbonden, dus het onderhoud kan hier niet worden uitgevoerd.",
         "purgePending": "De opschoning van oude synchronisatierestanten is nog bezig. Het onderhoud kan starten zodra die klaar is.",
         "state": {
@@ -9012,7 +8861,6 @@
           "weighted": "Uren met weinig metingen gewogen"
         },
         "loading": "Daggemiddelde hartslag controleren…",
-        "loadError": "De status van het daggemiddelde voor hartslag kon niet worden gelezen.",
         "state": {
           "queued": "De proefrun wacht op de achtergrondworker.",
           "running": "De proefrun is bezig.",
@@ -9060,8 +8908,6 @@
     "mfaEnforcedOnHint": "Voor deze gebruiker is een tweede factor verplicht. Klik om dit niet langer te verplichten.",
     "mfaEnforcedOffHint": "Een tweede factor verplichten voor deze gebruiker.",
     "copyIp": "IP-adres kopiëren",
-    "ipCopied": "IP-adres gekopieerd",
-    "copyFailed": "Kopiëren mislukt.",
     "documentMaxFile": "Uploadlimiet voor documenten",
     "documentMaxFileDescription": "1–100 MB",
     "documentQuota": "Opslagquotum voor documenten",
@@ -9115,8 +8961,6 @@
       "title": "Supportrapport",
       "description": "Zonder namen en waarden.",
       "body": "Accounts worden weergegeven als “Account 1”, “Account 2” enzovoort. Lees het rapport voordat je het deelt.",
-      "copy": "Kopiëren",
-      "copied": "Gekopieerd",
       "download": "Downloaden",
       "loadError": "Het supportrapport kon niet worden gemaakt."
     },
@@ -9134,7 +8978,6 @@
       "description": "Elke sleutel die nodig is om deze server terug te zetten, met ID en vingerafdruk.",
       "intro": "Bewaar een kopie van elke sleutel buiten deze server.",
       "loading": "Herstelkit laden…",
-      "loadError": "De herstelkit kon niet worden geladen.",
       "badgeDue": "Te doen",
       "badgeDone": "Bewaard",
       "keyId": "ID",
@@ -9180,7 +9023,6 @@
       "checkFailed": "De controle is mislukt.",
       "confirmButton": "Ik heb een kopie van elke sleutel",
       "confirmed": "Herstelkit bevestigd.",
-      "confirmFailed": "De bevestiging kon niet worden opgeslagen.",
       "stale": "De kit is gewijzigd sinds deze pagina is geladen. Controleer de sleutels die er nu in staan en bevestig daarna opnieuw.",
       "confirmedAt": "Bevestigd op {date}.",
       "confirmedAtBy": "Bevestigd op {date} door {who}.",
@@ -9190,7 +9032,6 @@
       "title": "Herstelbaarheid",
       "description": "Of deze server na verlies weer op te bouwen is, beoordeeld op basis van elke back-up die hij maakt.",
       "loading": "Back-ups controleren…",
-      "loadError": "De herstelbaarheid kon niet worden geladen.",
       "state": {
         "ok": "Gereed",
         "attention": "Aandacht nodig",
@@ -9316,7 +9157,6 @@
       "unbindsPending": "Apparaatafmeldingen die op de relay wachten: {count}",
       "unreachable": "Nog geregistreerd bij {host}, dat de huidige instelling van PUSH_RELAY_MODE of PUSH_RELAY_URL niet bereikt: zet die terug en schakel de relay dan hier uit.",
       "since": "sinds {time}",
-      "docs": "Meer informatie",
       "privacy": "Privacyverklaring",
       "terms": "Relayvoorwaarden",
       "dialogTitle": "De HealthLog-pushrelay aanzetten",
@@ -9329,7 +9169,6 @@
       "disable": "Uitzetten",
       "enabled": "De HealthLog-pushrelay staat aan",
       "disabled": "De HealthLog-pushrelay staat uit",
-      "saveFailed": "De relay-instelling kon niet worden opgeslagen",
       "reconfirm": {
         "notice": "De relayvoorwaarden zijn gewijzigd; de relay blijft werken tot je ze bevestigt.",
         "button": "Lezen en bevestigen",
@@ -9337,7 +9176,6 @@
         "confirm": "Bevestigen",
         "done": "Gewijzigde relayvoorwaarden bevestigd"
       },
-      "loadError": "De status van de pushrelay kon niet worden gelezen.",
       "state": {
         "ok": "Verbonden",
         "degraded": "Verstoord",
@@ -9430,7 +9268,7 @@
         "milliseconds": "{value} ms",
         "seconds": "{value} s",
         "empty": "Geen pushberichten in de afgelopen {hours, plural, one {# uur} other {# uur}}",
-        "helper": "Van het in de wachtrij zetten op deze server tot het antwoord van de relay. De relay antwoordt zodra Apple het pushbericht heeft aangenomen."
+        "helper": "Van het in de wachtrij zetten op deze server tot het antwoord van de relay."
       },
       "termsLink": "relayvoorwaarden",
       "privacyLink": "privacyverklaring van de relay",
@@ -9447,7 +9285,6 @@
     "setupHealth": {
       "title": "Inrichtingscontrole",
       "description": "Sleutels, cookies, back-ups en het adres waarop deze server bereikbaar is.",
-      "loadError": "De inrichtingscontrole kon niet worden geladen.",
       "fix": "Openen",
       "docs": "Zo los je het op",
       "openSetup": "Serverinrichting openen",
@@ -9530,7 +9367,6 @@
       "days": "{count, plural, one {# dag} other {# dagen}}",
       "oneYear": "1 jaar",
       "lockedByEnv": "Uit via DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "De instelling voor metingen door de dag kon niet worden gelezen.",
       "confirmTitle": "Oudere metingen samenvoegen?",
       "confirmBody": "Bij de volgende nachtelijke run worden metingen ouder dan {period} uurgemiddelden. De losse metingen zijn niet terug te halen.",
       "confirmAction": "Samenvoegen"
@@ -9822,7 +9658,6 @@
   },
   "notifications": {
     "title": "Meldingen per kanaal",
-    "loadError": "Je meldingsvoorkeuren konden niet worden geladen.",
     "channelDisabled": "Uitgeschakeld",
     "admin": {
       "deployFailedTitle": "Deployment mislukt: {application}",
@@ -9847,10 +9682,8 @@
       "toggleAria": "Dagelijkse stemmingsherinnering in- of uitschakelen",
       "enabledToast": "Stemmingsherinnering ingeschakeld.",
       "disabledToast": "Stemmingsherinnering uitgeschakeld.",
-      "saveError": "Opslaan mislukt. Probeer het opnieuw.",
       "hourLabel": "Tijdstip van herinnering",
-      "hourAria": "Uur van de stemmingsherinnering",
-      "hourSavedToast": "Tijdstip van herinnering bijgewerkt"
+      "hourAria": "Uur van de stemmingsherinnering"
     },
     "coachNudge": {
       "title": "Proactieve Coach",
@@ -9864,7 +9697,6 @@
       "frequencyAria": "Frequentie van seintjes kiezen",
       "enabledToast": "Proactieve seintjes van de Coach ingeschakeld.",
       "disabledToast": "Proactieve seintjes van de Coach uitgeschakeld.",
-      "saveError": "Opslaan mislukt. Probeer het later opnieuw.",
       "aiComposedLabel": "Laat de Coach het seintje formuleren",
       "aiComposedAria": "Door AI geschreven proactief seintje in- of uitschakelen"
     },
@@ -9875,11 +9707,8 @@
       "daysAria": "Kies de drempelwaarde voor lage voorraad in dagen",
       "leadLabel": "Levertijd bij nabestellen (dagen)",
       "leadAria": "Levertijd bij nabestellen in dagen",
-      "leadSavedToast": "Levertijd bij nabestellen opgeslagen",
-      "savedToast": "Drempelwaarde voor lage voorraad opgeslagen",
       "enabledToast": "Meldingen bij lage voorraad ingeschakeld.",
-      "disabledToast": "Meldingen bij lage voorraad uitgeschakeld.",
-      "saveError": "Opslaan mislukt. Probeer het opnieuw."
+      "disabledToast": "Meldingen bij lage voorraad uitgeschakeld."
     },
     "eventMedicationReminder": "Medicatieherinnering",
     "eventMedicationReminderDesc": "Wordt verstuurd op elk gepland innamemoment.",
@@ -9971,8 +9800,7 @@
       "title": "Gezondheidscijfers in meldingen",
       "description": "Cijfers staan dan ook op het vergrendelscherm.",
       "detailedToast": "Meldingen bevatten nu gezondheidscijfers.",
-      "genericToast": "Meldingen bevatten geen gezondheidscijfers meer.",
-      "saveError": "Opslaan mislukt. Probeer het later opnieuw."
+      "genericToast": "Meldingen bevatten geen gezondheidscijfers meer."
     },
     "checkupReminders": {
       "title": "Herinneringen voor controles"
@@ -10019,7 +9847,7 @@
       "body": "Je server heeft dit apparaat via de pushrelay bereikt."
     },
     "eventEmergencyCardWalletReady": "Noodkaart klaar voor Wallet",
-    "eventEmergencyCardWalletReadyDesc": "Je kaart in Apple Wallet, zodra er een pas van is gemaakt."
+    "eventEmergencyCardWalletReadyDesc": "Als je noodkaart aan Apple Wallet kan worden toegevoegd."
   },
   "i18n": {
     "maintainershipBanner": {
@@ -10065,8 +9893,6 @@
       "resetBody": "Het bereik gaat terug naar de standaardwaarde. De waarden die je hebt ingesteld, worden nergens anders bewaard en kunnen niet worden teruggehaald.",
       "resetBodyBp": "Zowel het systolische als het diastolische bereik gaan terug naar de standaardwaarde. De waarden die je hebt ingesteld, worden nergens anders bewaard en kunnen niet worden teruggehaald.",
       "resetConfirm": "Doel herstellen",
-      "saveSuccess": "Streefbereik bijgewerkt",
-      "saveError": "Het streefbereik kon niet worden opgeslagen",
       "resetSuccess": "Streefbereik teruggezet naar standaard",
       "validationOrder": "Het minimum moet lager zijn dan het maximum.",
       "validationBounds": "Voer waarden in binnen het toegestane bereik dat hieronder staat."
@@ -10305,7 +10131,6 @@
       "confirmTitle": "Alle cyclusgegevens verwijderen?",
       "confirmBody": "Alle dagen, cycli, voorspellingen, notities, je eigen symptomen en zwangerschapsgegevens worden verwijderd. Back-ups, gesprekken met de Coach en wat die heeft onthouden blijven. Dit kan niet ongedaan worden gemaakt.",
       "success": "Cyclusgegevens verwijderd",
-      "error": "De cyclusgegevens konden niet worden verwijderd.",
       "unclear": "Geen duidelijk antwoord van de server. Laad de pagina over een minuut opnieuw om te zien of de cyclusgegevens weg zijn."
     },
     "symptomCategory": {
@@ -10459,7 +10284,7 @@
       "PERIMENOPAUSE": "Perimenopauze",
       "OFF": "Bijhouden uit",
       "label": "Doel",
-      "description": "Dit bepaalt de formulering en welke voorspellingen je ziet. Begeleiding rond de vruchtbare periode verschijnt alleen als je zwanger probeert te worden."
+      "description": "De vruchtbare periode zie je alleen bij een zwangerschapswens."
     },
     "ring": {
       "dayOfCycle": "Dag {day}",
@@ -10504,7 +10329,7 @@
       "stillLearningBody": "Registreer minstens drie volledige cycli, dan worden je voorspellingen nauwkeuriger. Tot die tijd is dit een ruwe schatting.",
       "rawMode": "Voorspelling staat uit",
       "rawModeBody": "Je hebt voorspellingen uitgezet. Alleen je geregistreerde gegevens worden getoond, zonder prognose.",
-      "none": "Nog geen voorspelling. Registreer een menstruatie om te beginnen.",
+      "none": "Nog geen voorspelling.",
       "ovulationConfirmed": "Ovulatie (bevestigd)"
     },
     "history": {
@@ -10558,7 +10383,6 @@
       "notePlaceholder": "Alles wat je over vandaag wilt onthouden…",
       "save": "Opslaan",
       "saving": "Opslaan…",
-      "saveError": "Opslaan is mislukt. Probeer het opnieuw.",
       "emptyHint": "Kies bloedverlies of een symptoom om deze dag op te slaan, of gebruik hierboven de knop voor het begin van je menstruatie.",
       "temperatureSection": "Temperatuur en ovulatie",
       "intimacySection": "Intimiteit en anticonceptie",
@@ -10577,30 +10401,27 @@
       "typicalCycleLength": "Gebruikelijke cycluslengte (dagen)",
       "typicalPeriodLength": "Gebruikelijke menstruatieduur (dagen)",
       "lutealPhaseLength": "Lengte van de luteale fase (dagen)",
-      "priorsDescription": "Deze startwaarden helpen je voorspellingen zolang je nog weinig cycli hebt geregistreerd. Laat leeg om de standaardwaarden te gebruiken.",
+      "priorsDescription": "Startwaarden voor voorspellingen (leeg: standaard)",
       "rawChartMode": "Ruwe grafiekmodus",
-      "rawChartModeDescription": "Toon alleen je geregistreerde gegevens, zonder voorspellingen of interpretatie.",
+      "rawChartModeDescription": "Alleen geregistreerde gegevens, zonder voorspellingen.",
       "secondarySymptomLabel": "Secundair vruchtbaarheidsteken",
-      "secondarySymptomDescription": "Het tweede teken dat samen met je temperatuur wordt gebruikt voor de symptothermale dubbele controle. De meeste mensen houden baarmoederhalsslijm bij; kies voor observatie van de baarmoederhals als je dat liever doet.",
+      "secondarySymptomDescription": "Vult de temperatuur aan bij de symptothermale methode.",
       "secondarySymptomCitation": "Lees over de methode (onderzoek)",
       "secondarySymptom": {
         "MUCUS": "Baarmoederhalsslijm",
         "CERVIX": "Observatie van de baarmoederhals"
       },
       "prediction": "Voorspellingen",
-      "predictionDescription": "Voorspel je volgende menstruatie en, waar relevant, je vruchtbare periode.",
+      "predictionDescription": "Volgende menstruatie en, afhankelijk van het doel, vruchtbare periode.",
       "encryption": "Gevoelige registraties versleutelen",
-      "encryptionDescription": "Sla velden die iets over je bedoelingen verraden (zwangerschapstests, anticonceptie, geslachtsgemeenschap) versleuteld op, bovenop de notities die altijd versleuteld zijn.",
+      "encryptionDescription": "Zwangerschapstests, anticonceptie en geslachtsgemeenschap. Notities zijn altijd versleuteld.",
       "discreet": "Discrete meldingen",
-      "discreetDescription": "Verberg cyclusdetails in de meldingstekst op je vergrendelscherm.",
-      "saved": "Instellingen opgeslagen",
-      "saveError": "Opslaan is mislukt. Probeer het opnieuw.",
+      "discreetDescription": "Geen cyclusdetails op het vergrendelscherm.",
       "save": "Opslaan",
       "reminders": "Herinneringen",
-      "remindersDescription": "Zet menstruatieherinneringen per kanaal aan in de meldingsinstellingen.",
       "remindersLink": "Meldingsinstellingen",
       "fertileReminder": "Herinnering vruchtbare periode",
-      "fertileReminderDescription": "Krijg een paar dagen voor je geschatte vruchtbare periode een seintje. Standaard uit; zet het per kanaal aan in de meldingsinstellingen."
+      "fertileReminderDescription": "Een paar dagen vooraf, standaard uit."
     },
     "contraceptive": {
       "NONE": "Geen",
@@ -10614,28 +10435,15 @@
       "EMERGENCY": "Noodpil"
     },
     "loadError": "Je cyclusgegevens konden niet worden geladen.",
-    "saveError": "Je cyclusregistratie kon niet worden opgeslagen.",
-    "deleteError": "De registratie kon niet worden verwijderd.",
     "bbt": {
       "title": "Basale lichaamstemperatuur",
-      "caption": "Je ochtendtemperatuur gedurende deze cyclus. Na de ovulatie volgt een aanhoudende stijging van ongeveer 0,2 °C.",
+      "caption": "Na de ovulatie volgt een aanhoudende stijging van ongeveer 0,2 °C.",
       "empty": "Nog geen temperatuurmetingen",
       "emptyHint": "Registreer elke ochtend je basale lichaamstemperatuur om de temperatuursprong in je cyclus te zien.",
       "ovulationEstimate": "Geschatte ovulatie",
       "tooltipTemp": "{temp} {unit}",
       "ovulationConfirmed": "Bevestigde ovulatie"
     },
-    "fieldInfo": {
-      "pregnancyTest": "Uitslag van een zwangerschapstest (hCG) voor thuis.",
-      "pregnancyTestLabel": "Wat is een zwangerschapstest?",
-      "progesteroneTest": "Een test die bevestigt dat de ovulatie heeft plaatsgevonden; progesteron stijgt daarna.",
-      "progesteroneTestLabel": "Wat is een progesterontest?",
-      "intercourse": "Of er op deze dag geslachtsgemeenschap heeft plaatsgevonden.",
-      "intercourseLabel": "Wat legt het veld geslachtsgemeenschap vast?",
-      "protected": "Of er tijdens de geslachtsgemeenschap anticonceptie is gebruikt.",
-      "protectedLabel": "Wat betekent beschermd?"
-    },
-    "saveSuccess": "Registratie opgeslagen",
     "deleteSuccess": "Registratie verwijderd",
     "periodStartSaved": "Begin van menstruatie opgeslagen",
     "periodEndSaved": "Einde van menstruatie opgeslagen",
@@ -10651,10 +10459,7 @@
       "error": "Het agenda-abonnement kon niet worden gewijzigd. Probeer het opnieuw.",
       "linkHidden": "Er is een link actief die begint met {prefix}. Die wordt maar één keer getoond, bij het aanmaken; vernieuw hem voor een nieuwe.",
       "linkLabel": "Abonnementslink",
-      "linkOnce": "Alleen nu zichtbaar. Plak hem in je agenda-app, of vernieuw hem later voor een nieuwe.",
       "copy": "Link kopiëren",
-      "copied": "Link gekopieerd.",
-      "copyFailed": "Kopiëren is niet gelukt. Selecteer de link en kopieer hem zelf.",
       "openInCalendar": "Openen in agenda-app",
       "notFetched": "Nog niet opgehaald.",
       "lastFetched": "Laatst opgehaald {when} door {fetcher}.",
@@ -10816,6 +10621,8 @@
     "overdueSinceYesterday": "Sinds gisteren te laat",
     "cadence": {
       "everyNDays": "Elke {days, plural, one {# dag} other {# dagen}}",
+      "everyNYears": "{years, plural, =1 {Elk jaar} other {Elke # jaar}}",
+      "once": "Eenmalig",
       "custom": "Aangepast schema",
       "customInterval": "Aangepast (elke N dagen)",
       "rruleOption": "Aangepaste regel (RRULE)"
@@ -10899,7 +10706,6 @@
       "empty": "Nog geen herinneringen om aan te passen."
     },
     "showMeasurements": "Metingen tonen",
-    "loadError": "Je herinneringen konden niet worden geladen.",
     "fileVisit": "Een bezoek vastleggen",
     "appointmentPushTitle": "Bezoek"
   },
@@ -10926,8 +10732,6 @@
     "deleteConfirmDescription": "Deze labuitslag wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
     "deleteAppleHealthNote": "Bij de volgende Apple Health-import komt hij niet terug.",
     "deletedToast": "Uitslag verwijderd",
-    "deleteError": "De uitslag kon niet worden verwijderd",
-    "loadError": "Labuitslagen konden niet worden geladen",
     "localOcr": {
       "heading": "Scans op dit apparaat lezen",
       "description": "Leest de foto op je apparaat en stuurt alleen de tekst naar je AI-provider."
@@ -10939,8 +10743,7 @@
       "recentAsc": "Oudste meting eerst",
       "alphaAsc": "Naam (A–Z)",
       "alphaDesc": "Naam (Z–A)",
-      "manual": "Handmatig sorteren",
-      "hint": "Bij handmatig sorteren kun je de biomarkers hieronder in je eigen volgorde slepen."
+      "manual": "Handmatig sorteren"
     },
     "range": {
       "inRange": "Binnen bereik",
@@ -10955,8 +10758,6 @@
       "requiredError": "Voer een waarde in.",
       "save": "Opslaan",
       "saveAndAddAnother": "Volgende waarde",
-      "savedToast": "Uitslag opgeslagen",
-      "saveError": "De uitslag kon niet worden opgeslagen",
       "biomarker": "Biomarker",
       "biomarkerPlaceholder": "Kies een biomarker",
       "defineNew": "+ Nieuwe biomarker definiëren",
@@ -10973,14 +10774,13 @@
       "sourceRange": "Bereik vermeld op het rapport",
       "sourceRangePlaceholder": "bijv. 3,5 - 5,0 of < 5",
       "sourceRangeAdd": "+ Bereik van het rapport toevoegen",
-      "sourceRangeHint": "Optioneel. Geldt alleen voor deze meting; je opgeslagen bereik blijft zoals het is.",
+      "sourceRangeHint": "Geldt alleen voor deze meting; je opgeslagen bereik blijft zoals het is.",
       "sourceRangeUnparsed": "Bewaard zoals ingevoerd, er is geen numeriek bereik uit gelezen."
     },
     "backToLabs": "Terug naar labuitslagen",
     "hasNote": "Notitie",
     "editTitle": "Meting bewerken",
     "editDescription": "Corrigeer de waarde, datum of notitie van deze meting.",
-    "editedToast": "Meting bijgewerkt",
     "editError": "De meting kon niet worden bijgewerkt",
     "editTimestampError": "Voer een geldige datum in.",
     "editReading": "Meting bewerken",
@@ -10992,7 +10792,6 @@
       "title": "Biomarker",
       "genericDescription": "Een labbiomarker die je bijhoudt. Voeg metingen toe om de trend ten opzichte van het referentiebereik te volgen.",
       "valuesTitle": "{marker}: alle metingen",
-      "valuesDescription": "Alle metingen van deze biomarker. Bewerk of verwijder een registratie direct.",
       "backToMarker": "Terug naar {marker}",
       "latestResult": "Laatste uitslag",
       "latestValues": "Laatste waarden",
@@ -11013,7 +10812,6 @@
     },
     "biomarker": {
       "manageTitle": "Biomarkers",
-      "managerDescription": "Definieer een marker één keer; de eenheid en het bereik worden voor elke meting hergebruikt.",
       "define": "Definiëren",
       "defineFirst": "Je eerste biomarker definiëren",
       "defineTitle": "Biomarker definiëren",
@@ -11022,7 +10820,6 @@
       "edit": "Bewerken",
       "delete": "Verwijderen",
       "deletedToast": "Biomarker verwijderd",
-      "deleteError": "De biomarker kon niet worden verwijderd",
       "deleteConfirmTitle": "Biomarker verwijderen?",
       "deleteConfirmDescription": "De biomarker en alle vastgelegde waarden worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
       "emptyTitle": "Nog geen biomarkers",
@@ -11030,8 +10827,8 @@
       "noRange": "Geen referentiebereik",
       "form": {
         "seedLabel": "Beginnen met een veelgebruikte marker",
-        "seedPlaceholder": "Kies een marker (optioneel)",
-        "seedHint": "Als je er een kiest, worden de velden hieronder ingevuld. Pas het bereik aan zodat het overeenkomt met je lab.",
+        "seedPlaceholder": "Kies een marker",
+        "seedHint": "Pas het bereik aan zodat het overeenkomt met je lab.",
         "name": "Naam",
         "namePlaceholder": "bijv. LDL-cholesterol",
         "unit": "Eenheid",
@@ -11051,10 +10848,7 @@
         "rangeHint": "Eén grens mag leeg blijven.",
         "requiredError": "Naam en eenheid zijn verplicht.",
         "rangeOrderError": "De ondergrens mag niet hoger zijn dan de bovengrens.",
-        "save": "Biomarker opslaan",
-        "savedToast": "Biomarker opgeslagen",
-        "updatedToast": "Biomarker bijgewerkt",
-        "saveError": "De biomarker kon niet worden opgeslagen"
+        "save": "Biomarker opslaan"
       },
       "hide": "Verbergen",
       "unhide": "Herstellen",
@@ -11233,7 +11027,6 @@
       "savedPartialUnitToast": "{count, plural, one {# labuitslag opgeslagen.} other {# labuitslagen opgeslagen.}} Niet opgeslagen omdat de eenheid afwijkt van die van de marker: {analytes}",
       "savedNothingUnitToast": "Niets opgeslagen: de eenheid wijkt af van die van de marker voor {analytes}",
       "nameTakenToast": "Overgeslagen: {analytes}. De naam van de biomarker is al in gebruik. Geef elke uitslag een andere naam.",
-      "saveFailed": "De metingen konden niet worden opgeslagen. Probeer het opnieuw.",
       "providerUnsupported": "Je AI-provider kan geen afbeeldingen lezen. Configureer een model met beeldherkenning.",
       "consentRequired": "Om een rapport te scannen is toestemming voor AI-verwerking nodig.",
       "rateLimited": "Te veel scans. Probeer het later opnieuw.",
@@ -11264,9 +11057,7 @@
       "openExpanded": "Alle",
       "openFlagged": "Alleen buiten bereik",
       "openCollapsed": "Geen",
-      "orderWithinGroups": "De volgorde geldt binnen elke categorie.",
       "orderHeading": "Volgorde van de categorieën",
-      "orderDefault": "Tot je er een verplaatst, staan de ingebouwde categorieën in een vaste volgorde, je eigen alfabetisch daarna en {other} als laatste.",
       "singleCategory": "Al je waarden vallen in één categorie, dus de lijst blijft zonder groepen."
     },
     "sourceRange": {
@@ -11283,7 +11074,6 @@
     "aliases": {
       "title": "Ook geschreven als",
       "taken": "{alias} hoort al bij een andere biomarker.",
-      "saveError": "De namen konden niet worden opgeslagen. Probeer het opnieuw.",
       "remove": "{alias} verwijderen",
       "empty": "Nog geen andere namen.",
       "placeholder": "bijv. Alk.P",
@@ -11299,8 +11089,7 @@
       "add": "Toevoegen",
       "remove": "{unit} verwijderen",
       "sameAsMarker": "{unit} is al de eenheid van deze biomarker.",
-      "duplicate": "{unit} staat al in de lijst.",
-      "saveError": "De eenheden konden niet worden opgeslagen. Probeer het opnieuw."
+      "duplicate": "{unit} staat al in de lijst."
     },
     "merge": {
       "open": "Samenvoegen",
@@ -11454,7 +11243,6 @@
   },
   "vaccinations": {
     "title": "Vaccinaties",
-    "listLoadError": "De vaccinaties konden niet worden geladen.",
     "view": {
       "byVaccine": "Per vaccin",
       "byDate": "Op datum"
@@ -11500,12 +11288,8 @@
     },
     "createTitle": "Vaccinatie vastleggen",
     "editTitle": "Vaccinatie bewerken",
-    "created": "Vaccinatie opgeslagen",
-    "updated": "Vaccinatie bijgewerkt",
-    "saveFailed": "De vaccinatie kon niet worden opgeslagen.",
     "deleteTitle": "Deze vaccinatie verwijderen?",
     "deleteDescription": "De registratie wordt uit je dossier verwijderd. Een geplande boosterherinnering blijft staan.",
-    "deleteFailed": "De vaccinatie kon niet worden verwijderd.",
     "info": {
       "primarySeriesOne": "Basisserie: {count} dosis",
       "primarySeriesFew": "Basisserie: {count} doses",
@@ -11601,15 +11385,11 @@
       "components": "Beschermt tegen",
       "seriesDoses": "Doses in de basisserie",
       "boosterMonths": "Booster om de (maanden)",
-      "saved": "Vaccin opgeslagen",
       "deleted": "Vaccin verwijderd",
       "deleteConfirm": "Dit vaccin verwijderen? Al vastgelegde doses behouden hun naam.",
-      "saveFailed": "Het vaccin kon niet worden opgeslagen.",
       "nameTaken": "Je hebt al een vaccin met deze naam.",
       "editTitle": "Eigen vaccin bewerken",
       "description": "Een vaccin dat niet in de catalogus staat en net als elk catalogusitem wordt meegeteld.",
-      "componentsHint": "Kies elke ziekte waartegen het beschermt.",
-      "boosterHint": "Laat leeg als er geen booster is.",
       "protectsAgainst": "Beschermt tegen {list}.",
       "deleteTitle": "Eigen vaccin verwijderen?",
       "catalogGroup": "Catalogus"
@@ -11659,7 +11439,6 @@
       "onset": "Begonnen op",
       "note": "Notitie",
       "notePlaceholder": "Alles wat het onthouden waard is (versleuteld).",
-      "saveError": "De episode kon niet worden opgeslagen. Probeer het opnieuw.",
       "parent": "Onderdeel van",
       "parentNone": "Niet gekoppeld",
       "resolved": "Geëindigd op",
@@ -11675,7 +11454,6 @@
       "noteSet": "Ingevuld",
       "notePlaceholder": "Hoe de dag voelde (versleuteld).",
       "severityFor": "Ernst van {symptom}",
-      "saveError": "De dag kon niet worden opgeslagen. Probeer het opnieuw.",
       "day": "Dag"
     },
     "impact": {
@@ -11723,9 +11501,9 @@
       "typicalGap": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}} tussen je beter voelen en het stabiliseren van je waarden.",
       "typicalGapWithDriver": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}}; je voelt je meestal beter voordat je {vital} stabiliseert.",
       "typicalGapLearning": "Na nog een paar afgesloten episodes verschijnt hier een gebruikelijke herstelkloof.",
-      "none": "Geen episodes vastgelegd in deze periode.",
+      "none": "Geen episodes in de afgelopen 12 maanden.",
       "analyze": "Herstelkloof analyseren",
-      "count": "Je hebt in deze periode {count, plural, one {# episode vastgelegd} other {# episodes vastgelegd}}."
+      "count": "{count, plural, one {# episode} other {# episodes}} in de afgelopen 12 maanden."
     },
     "section": {
       "active": "Actief",
@@ -11736,7 +11514,6 @@
     },
     "timeline": {
       "title": "Dagtijdlijn",
-      "error": "De tijdlijn kon niet worden geladen.",
       "severity": "Ernst {severity}",
       "noSymptoms": "Geen symptomen vastgelegd.",
       "impact": "Hoe je functioneerde: {impact}",
@@ -11771,8 +11548,7 @@
       "PULSE": "Hartslag",
       "WEIGHT": "Gewicht",
       "FUNCTIONAL_IMPACT": "Invloed op functioneren"
-    },
-    "listLoadError": "Je episodes konden niet worden geladen."
+    }
   },
   "coach": {
     "reminderSuggestion": {
@@ -11830,7 +11606,7 @@
       "removeTitle": "Dit plan verwijderen?",
       "removeBody": "Het plan en hoe het verliep verdwijnen uit je geschiedenis. Je kunt het daarna niet meer terughalen.",
       "removeConfirm": "Plan verwijderen",
-      "empty": "Nog geen plannen.",
+      "empty": "Nog geen plannen",
       "groupProposed": "Suggesties",
       "groupActive": "Actief",
       "groupPast": "Afgerond",
@@ -12070,7 +11846,6 @@
     "back": "Terug",
     "submit": "Bekijk mijn resultaat",
     "submitting": "Opslaan…",
-    "saved": "Opgeslagen",
     "error": "Er is iets misgegaan. Probeer het opnieuw.",
     "instrument": {
       "phq9": "PHQ-9 (stemming)",
@@ -12113,7 +11888,7 @@
     },
     "history": {
       "title": "Je geschiedenis",
-      "empty": "Nog geen check-ins. Je trend verschijnt hier zodra je er een hebt ingevuld.",
+      "empty": "Nog geen check-ins.",
       "flaggedBadge": "Hulp getoond",
       "totalLabel": "Score",
       "bandLabel": "Categorie",
@@ -12132,13 +11907,13 @@
         "name": "TelefonSeelsorge (dag en nacht, gratis, vertrouwelijk)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (voor jongeren)"
+        "name": "Nummer gegen Kummer (voor jongeren, maandag tot en met zaterdag van 14.00 tot 20.00 uur)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (dag en nacht, gratis, vertrouwelijk)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (dag en nacht, gratis, vertrouwelijk)"
+        "name": "Die Dargebotene Hand (dag en nacht, vertrouwelijk)"
       },
       "krisenchat": {
         "name": "krisenchat (24/7 chat, jongeren)"
@@ -12147,7 +11922,7 @@
         "name": "Find a Helpline (wereldwijd overzicht)"
       },
       "euEmotionalSupport": {
-        "name": "Hulplijn voor emotionele steun"
+        "name": "Hulplijn voor emotionele steun (in meerdere Europese landen)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +11931,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brazilië, dag en nacht, gratis, vertrouwelijk)"
+        "name": "CVV, Centro de Valorização da Vida (Brazilië, telefonisch dag en nacht, gratis, vertrouwelijk)"
       },
       "samu": {
         "name": "SAMU, medische spoedhulp (Brazilië)"
@@ -12283,8 +12058,6 @@
       "sectionAlcohol": "Alcoholgebruik",
       "sectionShiftSchedule": "Werkrooster",
       "save": "Toegang opslaan",
-      "savedToast": "AI-toegang tot profiel opgeslagen",
-      "saveError": "AI-toegang tot profiel kon niet worden opgeslagen",
       "loadError": "AI-toegang tot profiel kon niet worden geladen"
     },
     "profileFacts": {
@@ -12323,7 +12096,6 @@
       "emptyTitle": "Geen allergieën vastgelegd",
       "loadError": "Je allergieën konden niet worden geladen.",
       "deletedToast": "Allergie verwijderd",
-      "deleteError": "De allergie kon niet worden verwijderd.",
       "deleteConfirmTitle": "Deze allergie verwijderen?",
       "deleteConfirmDescription": "Hiermee wordt de registratie verwijderd. Dit kan niet ongedaan worden gemaakt.",
       "category": {
@@ -12360,15 +12132,10 @@
         "reactionPlaceholder": "bijv. netelroos, zwelling, anafylaxie",
         "note": "Notitie",
         "notePlaceholder": "Wat verder nog de moeite waard is om te onthouden",
-        "requiredError": "Vul de stof in.",
-        "savedToast": "Allergie opgeslagen",
-        "updatedToast": "Allergie bijgewerkt",
-        "saveError": "De allergie kon niet worden opgeslagen."
+        "requiredError": "Vul de stof in."
       },
       "freeText": {
-        "label": "Vrije notitie (allergieën en intoleranties)",
-        "savedToast": "Allergienotitie opgeslagen",
-        "saveError": "Opslaan is mislukt. Probeer het opnieuw."
+        "label": "Vrije notitie (allergieën en intoleranties)"
       }
     },
     "family": {
@@ -12382,7 +12149,6 @@
       "emptyTitle": "Geen familiegeschiedenis vastgelegd",
       "loadError": "Je familiegeschiedenis kon niet worden geladen.",
       "deletedToast": "Registratie verwijderd",
-      "deleteError": "De registratie kon niet worden verwijderd.",
       "deleteConfirmTitle": "Deze registratie verwijderen?",
       "deleteConfirmDescription": "Hiermee wordt de registratie verwijderd. Dit kan niet ongedaan worden gemaakt.",
       "ageAtOnsetShort": "Leeftijd {age}",
@@ -12412,19 +12178,14 @@
         "note": "Notitie",
         "notePlaceholder": "Wat verder nog de moeite waard is om te onthouden",
         "requiredError": "Vul de aandoening in.",
-        "ageError": "Vul een leeftijd tussen 0 en 120 in.",
-        "savedToast": "Registratie opgeslagen",
-        "updatedToast": "Registratie bijgewerkt",
-        "saveError": "De registratie kon niet worden opgeslagen."
+        "ageError": "Vul een leeftijd tussen 0 en 120 in."
       }
     },
     "conditions": {
       "cardTitle": "Bestaande aandoeningen",
       "conditionsLabel": "Chronische aandoeningen",
       "focusLabel": "Waar de Coach op let",
-      "loadError": "Je aandoeningen konden niet worden geladen.",
-      "savedToast": "Aandoeningen opgeslagen",
-      "saveError": "Opslaan is mislukt. Probeer het opnieuw."
+      "loadError": "Je aandoeningen konden niet worden geladen."
     },
     "emergency": {
       "cardTitle": "Noodinformatie",
@@ -12460,8 +12221,6 @@
       "implantsPlaceholder": "Bijv. pacemaker, insulinepomp, metalen implantaat",
       "notePlaceholder": "Alles wat een zorgverlener in een noodgeval moet weten",
       "save": "Opslaan",
-      "savedToast": "Noodinformatie opgeslagen",
-      "saveError": "Je noodinformatie kon niet worden opgeslagen.",
       "loadError": "Je noodinformatie kon niet worden geladen.",
       "cardLink": "Noodkaart openen"
     },
@@ -12478,20 +12237,15 @@
       "notAnswered": "Nog niet beantwoord",
       "unreadable": "Dit antwoord kan op deze server niet worden gelezen.",
       "save": "Sectie opslaan",
-      "savedToast": "Sectie opgeslagen",
-      "saveError": "De sectie kon niet worden opgeslagen.",
       "review": {
         "question": "Klopt dit nog? Je laatste antwoord is meer dan een jaar oud.",
         "confirm": "Klopt nog",
-        "confirmedToast": "Bedankt, gemarkeerd als nog steeds juist",
-        "confirmError": "De bevestiging kon niet worden opgeslagen."
+        "confirmedToast": "Bedankt, gemarkeerd als nog steeds juist"
       },
       "ai": {
         "label": "Deze sectie delen met de AI",
         "shiftLabel": "Ploegendienst delen met de AI",
-        "hint": "Uit betekent dat de Coach en de briefings deze antwoorden nooit te zien krijgen.",
-        "savedToast": "Delen met de AI bijgewerkt",
-        "saveError": "De AI-instelling kon niet worden opgeslagen."
+        "hint": "Uit betekent dat de Coach en de briefings deze antwoorden nooit te zien krijgen."
       },
       "sections": {
         "tobacco": {
@@ -12612,8 +12366,6 @@
         "offerDue": "Eén keer per jaar even kijken is genoeg.",
         "notValidated": "Er is nog geen gevalideerde vertaling voor jouw taal, daarom worden de vragen in het Engels getoond.",
         "submit": "Antwoorden opslaan",
-        "savedToast": "Antwoorden opgeslagen",
-        "saveError": "De antwoorden konden niet worden opgeslagen.",
         "result": "{score} van 12 punten",
         "above": "Op of boven de screeningsgrens van {cutoff}.",
         "below": "Onder de screeningsgrens van {cutoff}.",
@@ -12624,15 +12376,13 @@
         "removeConfirmTitle": "Deze registratie verwijderen?",
         "removeConfirmBody": "De registratie verdwijnt uit je geschiedenis. Dit kan hier niet ongedaan worden gemaakt.",
         "removedToast": "Registratie verwijderd",
-        "removeError": "De registratie kon niet worden verwijderd.",
         "historyEntry": "{date}: {score} van 12",
         "legacyLabel": "Eerder antwoord {value}",
         "legacyHint": "Van de korte alcoholvraag die vóór deze vragenlijst werd gesteld. Zodra er een vragenlijstresultaat is opgeslagen, leest de Coach dit niet meer.",
         "legacyRemove": "Eerder antwoord verwijderen",
         "legacyRemoveConfirmTitle": "Het eerdere antwoord verwijderen?",
         "legacyRemoveConfirmBody": "Het eerdere antwoord verdwijnt uit je dossier. Vragenlijstresultaten blijven bewaard.",
-        "legacyRemovedToast": "Eerder antwoord verwijderd",
-        "legacyRemoveError": "Het eerdere antwoord kon niet worden verwijderd."
+        "legacyRemovedToast": "Eerder antwoord verwijderd"
       },
       "takeOver": {
         "conditionsButton": "Toevoegen aan aandoeningendagboek",
@@ -12651,36 +12401,6 @@
         "keep": "Behouden",
         "clearedToast": "Vrije tekst gewist",
         "clearError": "De vrije tekst kon niet worden gewist."
-      },
-      "screening": {
-        "cardTitle": "Screeningstips",
-        "noReminder": "Dit is alleen een tip; stel zelf een herinnering in als je die wilt.",
-        "source": "Bron {source}",
-        "titles": {
-          "lung_ldct": "Lagedosis-CT-scan voor longkanker",
-          "aaa_ultrasound": "Echografie van de buikaorta"
-        },
-        "status": {
-          "suggested": "Kan op jou van toepassing zijn",
-          "not_eligible": "Niet op jou van toepassing",
-          "unknown": "Onvoldoende informatie"
-        },
-        "reasons": {
-          "never_smoked": "Je hebt nooit gerookt.",
-          "missing_birth_date": "Je geboortedatum ontbreekt.",
-          "age_out_of_range": "Je leeftijd valt buiten het bereik.",
-          "missing_smoking_status": "Je rookstatus ontbreekt.",
-          "no_cigarettes": "De regel telt alleen sigaretten mee.",
-          "missing_smoking_history": "Het aantal sigaretten per dag of het beginjaar ontbreekt.",
-          "pack_years_below_15": "Minder dan 15 pakjaren.",
-          "pack_years_below_20": "Minder dan 20 pakjaren.",
-          "smoked_years_below_25": "Minder dan 25 jaar gerookt.",
-          "missing_quit_date": "De datum waarop je bent gestopt ontbreekt.",
-          "quit_over_10_years": "Je bent meer dan 10 jaar geleden gestopt.",
-          "quit_over_15_years": "Je bent meer dan 15 jaar geleden gestopt.",
-          "missing_sex": "Je geslacht ontbreekt in je profiel.",
-          "sex_not_male": "De regel geldt voor mannen."
-        }
       }
     }
   },
@@ -12793,9 +12513,6 @@
       "count": "{count} geselecteerd",
       "clear": "Selectie wissen"
     },
-    "list": {
-      "loadError": "Je documenten konden niet worden geladen."
-    },
     "empty": {
       "title": "Je documentenkluis is leeg",
       "description": "Bewaar artsenbrieven, labverslagen, beeldvorming, recepten en vaccinatiebewijzen. Ze worden versleuteld en zijn doorzoekbaar op type, aandoening en jaar.",
@@ -12824,8 +12541,6 @@
         }
       },
       "loadError": "Dit document kon niet worden geladen.",
-      "saveError": "De wijziging kon niet worden opgeslagen.",
-      "deleteError": "Het document kon niet worden verwijderd.",
       "download": "Downloaden",
       "openInNewTab": "Openen in nieuw tabblad",
       "delete": "Verwijderen",
@@ -12841,7 +12556,6 @@
       "sourceReportSchedule": "het rapportschema",
       "share": "Delen",
       "labValuesLink": "{count, plural, one {# labuitslag} other {# labuitslagen}} bekijken",
-      "saved": "Wijzigingen opgeslagen",
       "saving": "Opslaan…",
       "sourceServerFolder": "een map op deze server"
     },
@@ -12941,7 +12655,6 @@
       "verify": "Controleren",
       "verifySave": "Waarde opslaan",
       "verifyInvalid": "Vul een naam in en een numerieke waarde of een tekstuitslag, niet allebei.",
-      "verifyFailed": "De correctie kon niet worden opgeslagen. Probeer het opnieuw.",
       "fieldName": "Naam",
       "fieldDate": "Datum",
       "fieldValue": "Waarde",
@@ -12952,7 +12665,6 @@
       "unverifiedNoteFew": "{count} waarden moeten nog worden gecontroleerd en blijven in afwachting.",
       "unverifiedNoteOther": "{count} waarden moeten nog worden gecontroleerd en blijven in afwachting.",
       "finish": "Controle afronden",
-      "confirmFailed": "De controle kon niet worden opgeslagen. Probeer het opnieuw.",
       "savedToastOne": "1 waarde opgeslagen",
       "savedToastFew": "{count} waarden opgeslagen",
       "savedToastOther": "{count} waarden opgeslagen",
@@ -13061,8 +12773,7 @@
     "layout": {
       "arrangementHeading": "Indeling",
       "stacked": "Maanden onder elkaar",
-      "flow": "Doorlopend",
-      "saveFailed": "De weergave kon niet worden opgeslagen."
+      "flow": "Doorlopend"
     },
     "deleteConfirm": {
       "titleOne": "Dit document verwijderen?",
@@ -13075,7 +12786,6 @@
       "subtitle": "Na {days, plural, one {# dag} other {# dagen}} definitief verwijderd.",
       "back": "Documenten",
       "entryLabel": "Recent verwijderd ({count})",
-      "loadError": "Recent verwijderd kon niet worden geladen.",
       "emptyTitle": "Niets in Recent verwijderd",
       "count": "Verwijderde documenten ({count})",
       "restoreAll": "Alles herstellen",
@@ -13089,7 +12799,6 @@
       "restoreDuplicate": "Er is al een identiek document opgeslagen, dus deze kopie kan niet worden hersteld.",
       "restorePartial": "{failed} van {total} konden niet worden hersteld",
       "purged": "Document definitief verwijderd",
-      "purgeFailed": "Het document kon niet worden verwijderd.",
       "purgeConfirmTitle": "Dit document definitief verwijderen?",
       "purgeConfirmBody": "Het wordt nu verwijderd in plaats van aan het einde van de wachttijd en kan niet worden hersteld."
     },
@@ -13119,10 +12828,8 @@
     "deleteConfirmTitle": "Deze eigen meting verwijderen?",
     "deleteConfirmDescription": "De meting wordt uit je lijst verwijderd. De vastgelegde waarden blijven bewaard.",
     "deletedToast": "Eigen meting verwijderd",
-    "deleteError": "De eigen meting kon niet worden verwijderd",
     "showAllValues": "Alle waarden tonen",
     "noValuesYet": "Nog geen waarden",
-    "loadError": "Eigen metingen konden niet worden geladen",
     "loadMore": "Meer waarden laden",
     "showingLatestOf": "De laatste {shown} van {total} worden getoond",
     "backToMeasurements": "Terug naar metingen",
@@ -13138,16 +12845,12 @@
       "targetHigh": "Bovengrens doel",
       "targetHighPlaceholder": "Bovengrens",
       "description": "Beschrijving",
-      "descriptionPlaceholder": "Wat dit meet (optioneel)",
-      "targetHint": "Het streefbereik is optioneel en wordt als band in de grafiek getekend.",
+      "descriptionPlaceholder": "Wat dit meet",
       "correlationEnabled": "Gebruiken bij het ontdekken van verbanden",
-      "correlationEnabledHint": "Voegt deze meting toe als begrensd dagelijks gedragskanaal. Dit staat standaard uit.",
+      "correlationEnabledHint": "Vergelijkt deze metriek ook met je andere waarden.",
       "requiredError": "Naam en eenheid zijn verplicht",
       "rangeOrderError": "De ondergrens van het doel mag niet hoger zijn dan de bovengrens",
       "save": "Opslaan",
-      "savedToast": "Eigen meting opgeslagen",
-      "updatedToast": "Eigen meting bijgewerkt",
-      "saveError": "De eigen meting kon niet worden opgeslagen",
       "nameTaken": "Er bestaat al een eigen meting met deze naam."
     },
     "entry": {
@@ -13165,12 +12868,10 @@
       "timestampError": "Vul een geldige datum in",
       "savedToast": "Waarde vastgelegd",
       "saveError": "De waarde kon niet worden vastgelegd",
-      "editedToast": "Waarde bijgewerkt",
       "editError": "De waarde kon niet worden bijgewerkt",
       "deletedToast": "Waarde verwijderd",
       "restoredToast": "Waarde hersteld",
-      "restoreError": "Herstellen is mislukt",
-      "deleteError": "De waarde kon niet worden verwijderd"
+      "restoreError": "Herstellen is mislukt"
     },
     "chart": {
       "empty": "Geen waarden in deze periode",
@@ -13184,7 +12885,6 @@
       "title": "Eigen meting",
       "emptyTitle": "Nog geen waarden",
       "valuesTitle": "{metric}: alle waarden",
-      "valuesDescription": "Alle vastgelegde waarden voor deze meting.",
       "backToMetric": "Terug naar {metric}"
     }
   },
@@ -13244,7 +12944,6 @@
       "moduleOffCta": "Voedingsstoffen aanzetten",
       "emptyTitle": "Geen voedingsgegevens in de afgelopen 30 dagen",
       "emptyTokenAction": "Metingtoken aanmaken",
-      "loadError": "Je gegevens over voedingsstoffen konden niet worden geladen",
       "lastAttemptTitle": "Er is een synchronisatie binnengekomen, maar er kon niets worden opgeslagen",
       "lastAttemptAt": "Laatste poging: {date}",
       "lastAttemptReason": {
@@ -13284,13 +12983,11 @@
       "directionLabel": "Soort doel",
       "directionTarget": "Minstens halen",
       "directionLimit": "Eronder blijven",
-      "saveFailed": "Het doel kon niet worden opgeslagen. Probeer het opnieuw.",
       "loadError": "Energie en macronutriënten konden niet worden geladen.",
       "gearLabel": "Dagdoel voor {name} instellen"
     },
     "energyBalance": {
       "title": "Energiebalans",
-      "loadError": "De energiebalans kon niet worden geladen.",
       "needsProfile": "Je inname is er, maar er kwam geen rustenergie binnen. Vul lengte, geboortedatum en geslacht in je profiel in, met een gewichtsmeting, en de balans wordt geschat.",
       "needsExpenditure": "Je inname is er, maar op dezelfde dagen kwam geen actieve energie binnen, dus er is nog geen balans.",
       "needsFinishedDay": "De balans begint morgen.",
@@ -13788,7 +13485,7 @@
     },
     "invite": {
       "title": "Iemand uitnodigen",
-      "needsAccount": "Er wordt niets verstuurd.",
+      "needsAccount": "Er gaat geen e-mail uit.",
       "identifierLabel": "Gebruikersnaam of e-mailadres",
       "identifierPlaceholder": "De naam waarmee de ander inlogt",
       "identifierHint": "De ander heeft een account op deze instantie nodig. Uitnodigingen kunnen niet worden verstuurd naar een e-mailadres dat niet geregistreerd is.",
@@ -13797,7 +13494,7 @@
       "accessReadCapability": "De ander kan alles lezen wat dit dossier deelt, maar niets toevoegen of wijzigen.",
       "accessWriteLabel": "Mag bekijken en toevoegen",
       "accessWriteCapability": "De ander kan iets aan het dossier toevoegen, maar niets bewerken of verwijderen, ook niet de eigen toevoegingen.",
-      "accessWriteDetail": "De ander kan meetwaarden, labuitslagen, een nieuwe te volgen biomarker, een ziekteregistratie, een bijwerking bij een geneesmiddel en een nieuw medicijn toevoegen, en een dosis als ingenomen of overgeslagen markeren. Bewerken of verwijderen kan niet, ook niet bij de eigen toevoegingen, en een van je herinneringen uitstellen kan ook niet. Dat kun alleen jij.",
+      "accessWriteDetail": "De ander kan meetwaarden, labuitslagen, een nieuwe te volgen biomarker, een beeldvormend onderzoek, een doktersbezoek, een praktijk, een vaccinatie, een ziekteregistratie, een symptoom, een aanval, een bijwerking bij een geneesmiddel en een nieuw medicijn toevoegen, en een dosis als ingenomen of overgeslagen markeren. Bewerken of verwijderen kan niet, ook niet bij de eigen toevoegingen, en een van je herinneringen uitstellen kan ook niet. Dat kun alleen jij.",
       "accessManageLabel": "Mag beheren",
       "accessManageCapability": "De ander kan registraties toevoegen, wijzigen en verwijderen, ook die je zelf hebt ingevoerd.",
       "accessManageDetail": "De ander kan ook de inzichten lezen die uit je dossier worden gegenereerd. Je login, je beveiligingsinstellingen, je koppelingen en wie er verder toegang heeft, kan de ander niet wijzigen. Je kunt dit op elk moment beëindigen.",
@@ -13812,7 +13509,7 @@
       "scopeAggregateNote": "Het dashboardoverzicht, de gezondheidsscore en het dagoverzicht verschijnen alleen als het hele dossier wordt gedeeld.",
       "scopeDocumentsNote": "Een document kan van alles bevatten. Deel dit alleen als de ander alles mag lezen.",
       "scopeEmptyHint": "Kies minstens één onderdeel of ga terug naar het delen van het hele dossier.",
-      "expiresLabel": "Toegang eindigt op (optioneel)",
+      "expiresLabel": "Toegang eindigt op",
       "submit": "Uitnodiging versturen",
       "submitting": "Versturen…",
       "sent": "Uitnodiging verstuurd naar {name}.",
@@ -13829,7 +13526,6 @@
     },
     "given": {
       "title": "Wie mijn dossier kan openen",
-      "loadError": "De lijst kon niet worden geladen.",
       "revoke": "Toegang beëindigen",
       "withdrawInvite": "Intrekken",
       "revokeTitle": "Toegang van {name} beëindigen?",
@@ -13840,7 +13536,6 @@
     },
     "received": {
       "title": "Dossiers die ik kan openen",
-      "loadError": "De lijst kon niet worden geladen.",
       "accept": "Accepteren",
       "accepting": "Accepteren…",
       "writeConsent": "Als je accepteert, wordt wat je toevoegt onderdeel van het dossier van {name}. Je kunt registraties daarna niet meer wijzigen of verwijderen; alleen {name} kan dat.",
@@ -13853,7 +13548,6 @@
     },
     "activity": {
       "title": "Wanneer mijn dossier is geopend",
-      "loadError": "De activiteit kon niet worden geladen.",
       "opened": "{name} heeft je dossier {count}× geopend",
       "acted": "{name} heeft iets gewijzigd in je dossier",
       "deletedAccount": "Een verwijderd account"
@@ -13876,17 +13570,15 @@
     },
     "managed": {
       "title": "Dossiers waar je voor zorgt",
-      "explainer": "Een beheerd profiel is een gezondheidsdossier voor iemand die zelf niet inlogt, zoals een kind of iemand voor wie je zorgt. Het heeft geen login en geen e-mailadres, en jij wordt de eerste verzorger. Je kunt later meer verzorgers toevoegen, en ieder van jullie kan naar het dossier overschakelen om het bij te houden.",
+      "explainer": "Een beheerd profiel is een gezondheidsdossier voor iemand die zelf niet inlogt, zoals een kind of iemand voor wie je zorgt. Het heeft geen login en geen e-mailadres, en jij wordt de eerste verzorger.",
       "nameLabel": "Naam",
       "namePlaceholder": "De naam waaraan je dit dossier herkent",
-      "nameHint": "Maximaal 80 tekens. Wordt getoond overal waar dit dossier verschijnt.",
       "nameRequired": "Geef het dossier een naam.",
       "nameTooLong": "Die naam is langer dan 80 tekens.",
-      "dobLabel": "Geboortedatum (optioneel)",
-      "dobHint": "Laat dit leeg als je liever geen geboortedatum vastlegt.",
+      "dobLabel": "Geboortedatum",
       "localeLabel": "Taal van dit dossier",
       "localeHint": "De taal voor tekst die in dit dossier wordt geschreven.",
-      "genderLabel": "Geslacht (optioneel)",
+      "genderLabel": "Geslacht",
       "genderHint": "Bepaalt of cyclustracking voor dit dossier standaard aan staat.",
       "genderNone": "Niet opgegeven",
       "genderMale": "Man",
@@ -13903,9 +13595,7 @@
       "edit": "Bewerken",
       "editSave": "Wijzigingen opslaan",
       "editSaving": "Opslaan…",
-      "editLoadError": "Die gegevens konden niet worden geladen.",
       "editErrorGone": "Dat dossier bestaat niet meer, of je zorgt er niet meer voor.",
-      "editErrorFailed": "De wijzigingen konden niet worden opgeslagen.",
       "delete": "Profiel verwijderen",
       "deleteTitle": "{name} verwijderen?",
       "deleteBody": "Alles wat voor {name} is vastgelegd, verdwijnt samen met het profiel: metingen, medicatie, documenten en notities. Dit kan niet ongedaan worden gemaakt.",
@@ -13928,7 +13618,7 @@
       "guardianInvite": "Uitnodiging versturen",
       "guardianInviting": "Versturen…",
       "guardianInvited": "Uitnodiging verstuurd naar {name}.",
-      "guardianExpiresHint": "Optioneel. De toegang eindigt aan het einde van die dag in jouw tijdzone.",
+      "guardianExpiresHint": "De toegang eindigt aan het einde van die dag in jouw tijdzone.",
       "guardianPendingNote": "Een uitgenodigde verzorger telt pas mee na acceptatie. Tot die tijd ben jij nog steeds de laatste, en wordt het teruggeven van je eigen toegang nog steeds geweigerd.",
       "guardianErrorDuplicate": "Dat account heeft al toegang tot dit dossier.",
       "guardianErrorManagedInvitee": "Een beheerd profiel kan niet voor een ander dossier zorgen. Nodig een account uit dat zelf inlogt.",
@@ -13936,7 +13626,6 @@
       "guardianErrorRateLimit": "Te veel uitnodigingen in het afgelopen uur. Wacht even en probeer het opnieuw.",
       "guardianErrorFailed": "De uitnodiging kon niet worden verstuurd.",
       "errorMfaRequired": "Hiervoor is een tweede factor of passkey nodig, en je account heeft nog geen van beide. Stel er een in onder Instellingen > Beveiliging en probeer het daarna opnieuw.",
-      "rosterLoadError": "Kan niet laden wie voor dit dossier zorgt.",
       "errorRateLimit": "Te veel profielen aangemaakt in het afgelopen uur. Wacht even en probeer het opnieuw.",
       "handover": {
         "action": "Overdragen",
@@ -13962,9 +13651,6 @@
         "linkOnce": "Deze link wordt alleen nu getoond. Geef hem persoonlijk aan {name} of via een kanaal dat je vertrouwt, of laat de ander de code scannen.",
         "qrAlt": "QR-code van de overdrachtslink voor {name}",
         "urlLabel": "Overdrachtslink",
-        "copy": "Kopiëren",
-        "copied": "Link gekopieerd",
-        "copyError": "De link kon niet worden gekopieerd. Selecteer hem en kopieer hem handmatig.",
         "linkExpires": "Geldig tot {date}.",
         "done": "Klaar",
         "pending": "Er staat een overdrachtslink open tot {date}.",
@@ -13975,7 +13661,6 @@
         "errorFailed": "De overdrachtslink kon niet worden aangemaakt.",
         "errorRosterChanged": "De lijst met verzorgers is intussen gewijzigd. Sluit dit venster en open het opnieuw.",
         "oidcOnly": "Een profiel overdragen is niet beschikbaar op deze server.",
-        "loadError": "De overdrachtsstatus kon niet worden geladen.",
         "entryHint": "Wanneer {name} er klaar voor is om zelf voor dit dossier te zorgen.",
         "methodSso": "{name} logt via single sign-on in bij het gebruiken van de link.",
         "methodBoth": "{name} kan een wachtwoord instellen of inloggen via single sign-on."
@@ -14214,7 +13899,6 @@
       "revokeFailed": "De toegang kon niet worden beëindigd.",
       "renounceFailed": "De toegang kon niet worden teruggegeven.",
       "profileNotFound": "Dat profiel bestaat niet meer. Mogelijk is het al verwijderd of is je toegang ertoe beëindigd.",
-      "deleteProfileFailed": "Het profiel kon niet worden verwijderd.",
       "removeGuardianFailed": "Die toegang kon niet worden beëindigd."
     },
     "anamnesis": {
@@ -14230,8 +13914,6 @@
       "save": "Bevestigen",
       "saving": "Opslaan…",
       "decideLater": "Later",
-      "errorFailed": "Je beslissing kon niet worden opgeslagen. Probeer het opnieuw.",
-      "loadError": "Je voormalige verzorgers konden niet worden geladen.",
       "notificationsTitle": "Stel je eigen herinneringen in",
       "notificationsBody": "Herinneringen voor dit dossier gingen tot nu toe naar de mensen die ervoor zorgden. Vanaf nu gaan ze naar jou, zodra je een meldingskanaal toevoegt.",
       "notificationsAction": "Meldingsinstellingen openen"
@@ -14265,9 +13947,6 @@
     "pastHeading": "Eerder",
     "createTitle": "Bezoek vastleggen",
     "editTitle": "Bezoek bewerken",
-    "created": "Bezoek opgeslagen",
-    "updated": "Bezoek bijgewerkt",
-    "saveFailed": "Het bezoek kon niet worden opgeslagen.",
     "checkupNotClosed": "Bezoek opgeslagen. De controle blijft openstaan, omdat je toegang daar niet voor geldt.",
     "status": {
       "planned": "Gepland",
@@ -14285,7 +13964,6 @@
       "dateDerivesStatusHint": "Een datum in de toekomst is een gepland bezoek.",
       "status": "Status",
       "practitioner": "Praktijk of arts",
-      "practitionerHint": "Optioneel: je kunt de naam later toevoegen.",
       "practitionerNone": "Niet opgegeven",
       "practitionerSearch": "Zoek op naam of praktijk",
       "practitionerNoMatch": "Geen vermelding gevonden.",
@@ -14306,12 +13984,10 @@
     "questions": {
       "title": "Vragen voor het bezoek",
       "add": "Vraag toevoegen",
-      "saveFailed": "De vraag kon niet worden opgeslagen.",
       "none": "Geen"
     },
     "deleteTitle": "Dit bezoek verwijderen?",
     "deleteDescription": "De registratie wordt verwijderd. Als het bezoek gepland is, stopt ook de bijbehorende herinnering.",
-    "deleteFailed": "Het bezoek kon niet worden verwijderd.",
     "suggestion": {
       "single": "Hoort dit bij dit bezoek?",
       "choose": "Bij welk bezoek hoort dit?"
@@ -14334,8 +14010,7 @@
       "emptyTitle": "Nog geen ingreep vastgelegd",
       "emptyDescription": "Leg een bezoek vast met de soort Ingreep of operatie, of zet een bestaand bezoek op die soort.",
       "noMatchTitle": "Niets komt overeen met dit filter",
-      "clearFilter": "Filter wissen",
-      "loadError": "Ingrepen konden niet worden geladen."
+      "clearFilter": "Filter wissen"
     },
     "preparation": {
       "practitioner": "Sinds je laatste bezoek bij {name} op {date}",
@@ -14354,14 +14029,75 @@
     "tabVorsorge": "Controles",
     "tabVisits": "Bezoeken",
     "tabProcedures": "Ingrepen",
-    "tabBodySites": "Lichaamsdelen"
+    "tabBodySites": "Lichaamsdelen",
+    "recommendations": {
+      "title": "Aanbevolen voor jou",
+      "add": "Herinnering voor {name} toevoegen",
+      "hide": "Verbergen",
+      "hidden": "Verborgen",
+      "restore": "Weer tonen",
+      "off": "Uit",
+      "missing": {
+        "birthDate": "Geboortedatum toevoegen",
+        "sex": "Geslacht toevoegen",
+        "both": "Geboortedatum en geslacht toevoegen"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Elk jaar} other {Elke # jaar}}",
+        "yearsOr": "Elke {years} of {second, plural, one {# jaar} other {# jaar}}",
+        "yearsUpTo": "Elke {years} tot {upTo, plural, one {# jaar} other {# jaar}}",
+        "months": "{months, plural, one {Elke maand} other {Elke # maanden}}",
+        "once": "Eenmalig",
+        "doses": "{doses, plural, one {# dosis} other {# doses}}"
+      },
+      "age": {
+        "range": "{min} tot en met {max} jaar",
+        "from": "vanaf {min} jaar",
+        "under": "onder {below}"
+      },
+      "condition": {
+        "sexually_active": "seksueel actief"
+      },
+      "names": {
+        "check_up": "Algemene controle",
+        "skin_cancer": "Huidkankercontrole",
+        "bowel_cancer": "Ontlastingstest of coloscopie",
+        "cervical_cancer": {
+          "pap": "Uitstrijkje",
+          "pap_hpv": "Uitstrijkje en HPV-test",
+          "pap_or_hpv": "Uitstrijkje of HPV-test"
+        },
+        "breast_exam": "Borstonderzoek",
+        "mammography": "Mammografie",
+        "prostate_cancer": "Prostaatcontrole",
+        "aaa_ultrasound": "Echo van de buikaorta",
+        "lung_ldct": "Lagedosis-CT longen",
+        "dental": "Tandartscontrole",
+        "chlamydia": "Chlamydiatest",
+        "chlamydia_gonorrhea": "Chlamydia- en gonorroetest",
+        "blood_pressure": "Bloeddrukcontrole",
+        "hepatitis_c": "Hepatitis C-test",
+        "hiv": "Hiv-test",
+        "osteoporosis": "Botdichtheidsmeting",
+        "td_vaccine": "Tetanus-difterievaccinatie",
+        "influenza_vaccine": "Griepvaccinatie",
+        "pneumococcal_vaccine": "Pneumokokkenvaccinatie",
+        "zoster_vaccine": "Gordelroosvaccinatie",
+        "rsv_vaccine": "RSV-vaccinatie",
+        "covid_vaccine": "COVID-19-vaccinatie"
+      },
+      "ageShort": {
+        "range": "{min} t/m {max}",
+        "from": "vanaf {min}",
+        "under": "onder {below}"
+      }
+    }
   },
   "practitioners": {
     "title": "Praktijken en artsen",
     "description": "Je eigen adresboek: voer een praktijk één keer in en kies hem overal.",
     "linkLabel": "Adresboek",
     "searchPlaceholder": "Zoek op naam, praktijk of specialisme",
-    "loadError": "Het adresboek kon niet worden geladen.",
     "emptyTitle": "Nog geen vermelding",
     "noMatchTitle": "Geen resultaat",
     "createTitle": "Vermelding toevoegen",
@@ -14374,10 +14110,8 @@
     "phone": "Telefoon",
     "note": "Notitie",
     "noteHint": "Wordt versleuteld opgeslagen.",
-    "saveFailed": "De vermelding kon niet worden opgeslagen.",
     "deleteTitle": "Deze vermelding verwijderen?",
     "deleteDescription": "Je bestaande bezoeken blijven bestaan en houden deze naam.",
-    "deleteFailed": "De vermelding kon niet worden verwijderd.",
     "noSpecialtyGroup": "Geen specialisme",
     "deleted": "Vermelding verwijderd",
     "restoreFailed": "De vermelding kon niet worden teruggezet."
@@ -14421,8 +14155,7 @@
         "medication": "Medicatie",
         "vaccination": "Vaccinaties"
       },
-      "nothingToOffer": "Nog niets om te koppelen.",
-      "saveError": "De koppeling kon niet worden opgeslagen."
+      "nothingToOffer": "Nog niets om te koppelen."
     },
     "row": {
       "add": "Koppelen",
@@ -14432,7 +14165,6 @@
   "bodySites": {
     "title": "Lichaamsdelen",
     "description": "Ingrepen en aandoeningen, geordend naar de plek op het lichaam.",
-    "loadError": "Lichaamsdelen konden niet worden geladen.",
     "emptyTitle": "Nog geen lichaamsdeel vastgelegd",
     "emptyDescription": "Voeg een lichaamsdeel toe aan een ingreep of aandoening, dan verschijnt het hier.",
     "sitesLabel": "Lichaamsdelen",
@@ -14523,7 +14255,6 @@
       "Stethoscope": "Stethoscoop"
     },
     "limitReached": "Je hebt {limit, plural, one {# symptoom} other {# symptomen}}. Verberg er een om een nieuw symptoom toe te voegen.",
-    "saveError": "Het symptoom kon niet worden opgeslagen. Probeer het opnieuw.",
     "nameRequired": "Geef het symptoom een naam.",
     "unreadableLabel": "Onleesbaar symptoom",
     "intensityPill": "{value}/10",
@@ -14549,14 +14280,12 @@
       "severalHint": "Kies er meerdere als ze samen optraden.",
       "filterPlaceholder": "Symptoom zoeken",
       "filterEmpty": "Geen symptoom komt overeen.",
-      "whenHint": "Pas datum en tijd aan om een eerdere invoer vast te leggen.",
       "intensityShort": "{value}/{max}",
-      "intensityPreset": "Ingesteld op je laatste beoordeling. Pas aan als het vandaag anders is."
+      "intensityPreset": "Ingesteld op je laatste beoordeling."
     },
     "section": {
       "title": "Je symptomen",
       "log": "Vastleggen",
-      "loadError": "Je symptomen konden niet worden geladen.",
       "summaryOne": "Eén keer in 30 dagen, {max}/10, laatst op {date}",
       "summaryFew": "{count} keer in 30 dagen, tot {max}/10, laatst op {date}",
       "summaryOther": "{count} keer in 30 dagen, tot {max}/10, laatst op {date}",
@@ -14647,7 +14376,6 @@
     "notShared": "Sommige onderdelen zijn niet met je gedeeld.",
     "inTimeline": "In de tijdlijn",
     "askCoach": "Vraag de Coach naar deze dag",
-    "loadFailed": "Deze dag kon niet worden geladen.",
     "dayOf": "Dag {n} van {m}",
     "dayN": "Dag {n}",
     "seizure": "Aanval",
@@ -14703,8 +14431,7 @@
       "allFew": "Alle {count} tonen",
       "allOther": "Alle {count} tonen",
       "fewer": "Minder tonen",
-      "report": "Artsenrapport van {date} tot vandaag",
-      "loadError": "Kon niet laden wat er sinds het laatste bezoek is gebeurd."
+      "report": "Artsenrapport van {date} tot vandaag"
     },
     "travel": "Op reis",
     "event": {
@@ -14797,7 +14524,7 @@
       "title": "Wat je tijdlijn al te bieden heeft",
       "subtitle": "Een eerlijke inventaris voordat je hem opent.",
       "menuEntry": "Gegevensdekking",
-      "hint": "Lege rijen blijven verborgen tot er iets in staat. Modules die je hebt uitgeschakeld, verschijnen nooit. Je vindt dit overzicht later onder Gegevensdekking in de tijdlijn.",
+      "hint": "Lege rijen blijven verborgen tot er iets in staat. Modules die je hebt uitgeschakeld, verschijnen nooit.",
       "later": "Later",
       "open": "Tijdlijn openen",
       "verdict": {
@@ -14817,7 +14544,6 @@
       },
       "meter": "{carrying} van {total, plural, one {# rij} other {# rijen}} voldoende gevuld",
       "carriesDetail": "{carrying} van {total, plural, one {# rij} other {# rijen}} geven een overzicht vanaf {since}.",
-      "loadFailed": "De inventaris kon niet worden geladen.",
       "card": {
         "title": "Wat de tijdlijn al te bieden heeft",
         "summary": "Hij reikt terug tot {since}; {carrying} van {total, plural, one {# rij} other {# rijen}} zijn al voldoende gevuld.",
@@ -14912,7 +14638,6 @@
     "zoomLabel": "Weergavebereik",
     "chartLabel": "Tijdlijn van {from} tot {to}",
     "keyboardHint": "Pijltjestoetsen verplaatsen de selectie, Home en End springen naar het begin of het einde, Enter opent de dag.",
-    "loadFailed": "De tijdlijn kon niet worden geladen.",
     "empty": {
       "title": "Nog niets op de tijdlijn",
       "description": "Gedateerde registraties verschijnen hier zodra die er zijn."
@@ -15026,7 +14751,6 @@
     "emptyHint": "Een verhuizing, een geboorte of een nieuwe baan geeft de jaren een ankerpunt.",
     "save": "Opslaan",
     "delete": "Levensgebeurtenis verwijderen",
-    "saved": "Levensgebeurtenis opgeslagen",
     "deleted": "Levensgebeurtenis verwijderd",
     "fields": {
       "title": "Titel",
@@ -15179,7 +14903,6 @@
       "load": "Trainingsbelasting",
       "workouts": "Trainingen"
     },
-    "loadError": "De activiteitenkalender kon niet worden geladen.",
     "cell": {
       "steps": "{value, plural, one {# stap} other {# stappen}}",
       "activeMinutes": "{value} actieve minuten",
@@ -15205,8 +14928,7 @@
     "goalOf": "{value} van {target}",
     "goalsSheet": {
       "none": "Geen doel",
-      "invalid": "Een heel getal van {min} tot {max}.",
-      "saveError": "De doelen konden niet worden opgeslagen."
+      "invalid": "Een heel getal van {min} tot {max}."
     },
     "crossLink": {
       "title": "Activiteitenkalender",
@@ -15221,7 +14943,6 @@
     "metric": "Meetwaarde",
     "day": "Dag",
     "dayTitle": "Bronnen op deze dag",
-    "loadError": "De bronnen konden niet worden geladen.",
     "dayEmpty": "Geen waarden van deze meting op deze dag.",
     "reason": {
       "highest_on_ladder": "{source} wordt gebruikt: van de bronnen van deze dag staat die het hoogst in je bronprioriteit.",
@@ -15579,8 +15300,6 @@
       "seizureDaysValue": "op {count, plural, one {# dag} other {# dagen}}"
     },
     "title": "Aanvalsdagboek",
-    "loadError": "Het aanvalsdagboek kon niet worden geladen.",
-    "saveError": "Opslaan is niet gelukt. Probeer het opnieuw.",
     "untyped": "Geen type",
     "notRecorded": "Niet vastgelegd",
     "ilaeWith2017": "{current} (ILAE 2017: {legacy})",
@@ -15716,7 +15435,6 @@
       "editTitle": "Details van de aanval",
       "description": "Alleen het begin is nodig. Vul aan wat je weet.",
       "created": "Aanval vastgelegd",
-      "updated": "Aanval bijgewerkt",
       "type": "Aanvalstype",
       "onset": "Begin",
       "onsetPrecision": "Hoe zeker is de begintijd",
@@ -15789,7 +15507,6 @@
       "noAsNeeded": "Voeg de noodmedicatie eerst toe als zo-nodig-medicijn.",
       "dose": "Dosis",
       "unit": "Eenheid",
-      "saved": "Aanvalstype opgeslagen",
       "archive": "Archiveren",
       "unarchive": "Weer gebruiken",
       "archived": "Gearchiveerd",
@@ -15803,8 +15520,7 @@
       "explainer": "Een cluster is dit aantal aanvallen binnen dit aantal uur. Gebruik de regel uit het noodplan; NICE gebruikt {niceCount} in {niceHours, plural, one {# uur} other {# uur}}, en het overzicht telt clusters volgens beide regels.",
       "count": "Aanvallen",
       "hours": "Tijdvenster (uur)",
-      "invalid": "Gebruik 2 tot 20 aanvallen binnen 1 tot 168 uur.",
-      "saved": "Clusterregel opgeslagen"
+      "invalid": "Gebruik 2 tot 20 aanvallen binnen 1 tot 168 uur."
     },
     "observation": {
       "YES": "Ja",
@@ -15816,9 +15532,7 @@
     "sectionTitle": "Agenda",
     "title": "Zorgagenda",
     "description": "Geboekte bezoeken op hun tijd, controles en boosters op de dag dat ze aan de beurt zijn.",
-    "loadError": "Het agenda-abonnement kon niet worden geladen.",
     "linkHidden": "Er is een link actief die begint met {prefix}. Hij wordt maar één keer getoond, bij het maken; zet het abonnement uit en weer aan voor een nieuwe.",
-    "linkOnce": "Alleen nu zichtbaar. Plak hem in je agenda-app.",
     "visits": "Geboekte bezoeken",
     "checkups": "Controles die eraan komen",
     "vaccinations": "Boosters die eraan komen",
@@ -15838,8 +15552,6 @@
   "reportSchedule": {
     "title": "Gepland artsenrapport",
     "description": "Slaat het artsenrapport vanzelf op in je documenten zodra een maand, kwartaal of jaar voorbij is.",
-    "loadError": "Het rapportschema kon niet worden geladen.",
-    "saveError": "Het rapportschema kon niet worden opgeslagen. Probeer het opnieuw.",
     "cadenceLabel": "Hoe vaak",
     "windowLabel": "Wat elk rapport omvat",
     "cadence": {
@@ -15893,7 +15605,6 @@
       "missTitle": "Deze link naar de noodkaart werkt niet",
       "missBody": "De link is misschien ingetrokken of verlopen. De persoon van wie de kaart is, kan een nieuwe maken.",
       "title": "QR-link",
-      "loadError": "De status van de link kon niet worden geladen.",
       "disclosure": "Wie de code scant, ziet de aangevinkte onderdelen zonder in te loggen.",
       "fieldsLabel": "Wat de link toont",
       "expiryLabel": "Link verloopt",
@@ -15921,7 +15632,6 @@
     },
     "page": {
       "title": "Noodkaart",
-      "loadError": "De noodkaart kon niet worden geladen.",
       "offlineHint": "De app werkt bewust niet offline. Sla een kopie op je telefoon op om de kaart zonder verbinding bij je te hebben; die toont de stand van de dag van opslaan.",
       "downloadError": "Downloaden is mislukt. Probeer het opnieuw.",
       "saveOffline": "Offline kopie",
@@ -15973,7 +15683,6 @@
     },
     "appleWallet": {
       "title": "Apple Wallet",
-      "learnMore": "Meer informatie",
       "add": "Voeg toe aan Apple Wallet",
       "addAnother": "Toevoegen op een ander apparaat",
       "makeNew": "Nieuwe pas maken",
@@ -16063,9 +15772,6 @@
       "series": "Behandelreeks",
       "seriesNone": "Geen"
     },
-    "created": "Reeks opgeslagen",
-    "updated": "Reeks bijgewerkt",
-    "saveFailed": "De reeks kon niet worden opgeslagen.",
     "ended": "Reeks beëindigd",
     "reopened": "Reeks heropend",
     "end": "Reeks beëindigen",
@@ -16073,7 +15779,6 @@
     "deleteTitle": "Deze reeks verwijderen?",
     "deleteDescription": "De bezoeken blijven. Ze zijn alleen niet meer gegroepeerd.",
     "deleted": "Reeks verwijderd",
-    "deleteFailed": "De reeks kon niet worden verwijderd.",
     "reportTitle": "Behandelreeksen",
     "reportColSeries": "Reeks",
     "reportColSessions": "Sessies",
@@ -16284,7 +15989,6 @@
       },
       "units": {
         "title": "Regio en eenheden",
-        "body": "Dagen, tijden en eenheden in de hele app volgen deze instellingen.",
         "name": "Weergavenaam",
         "timezoneHint": "Overgenomen uit deze browser."
       },
@@ -16295,7 +15999,6 @@
       },
       "sources": {
         "title": "Koppel waar je metingen vandaan komen",
-        "body": "Elke koppeling houdt zichzelf daarna bij.",
         "connect": "Koppelen",
         "connected": "Gekoppeld",
         "chooseFile": "Bestand kiezen",
@@ -16325,7 +16028,6 @@
         }
       },
       "reminders": {
-        "body": "Kies nu één manier; je kunt er later meer toevoegen.",
         "app": "De iPhone-app",
         "appRelay": "Via de HealthLog-pushrelay",
         "appLocal": "De app herinnert je op de iPhone zelf",
@@ -16427,7 +16129,6 @@
       "cardTitle": "Eerste start",
       "progress": "{done} van {total} beslist.",
       "resume": "Serverinstallatie voortzetten",
-      "loadError": "De installatie kon niet worden geladen.",
       "link": "Serverinstallatie"
     },
     "tasks": {
@@ -16440,7 +16141,7 @@
         "about-youSub": "Lengte, geboortedatum",
         "reading": "Je eerste meting vastleggen",
         "source": "Een gegevensbron koppelen",
-        "second-channel": "Een tweede manier voor herinneringen",
+        "second-channel": "Tweede manier voor herinneringen",
         "second-channelSub": "Telegram of ntfy",
         "coach": "Coach",
         "managed-profile": "Het profiel aanmaken dat je beheert"
@@ -16504,12 +16205,7 @@
     "addFirst": "Eerste onderzoek toevoegen",
     "createTitle": "Nieuw onderzoek",
     "editTitle": "Onderzoek bewerken",
-    "created": "Onderzoek opgeslagen",
-    "updated": "Onderzoek bijgewerkt",
     "deleted": "Onderzoek verwijderd",
-    "saveFailed": "Het onderzoek kon niet worden opgeslagen.",
-    "deleteFailed": "Het onderzoek kon niet worden verwijderd.",
-    "loadError": "Beeldvormingsonderzoeken konden niet worden geladen.",
     "uploadFailed": "Het bestand kon niet worden geüpload.",
     "deleteTitle": "Dit onderzoek verwijderen?",
     "deleteDescription": "Het verslag en de beelden blijven in je documenten.",
@@ -16543,7 +16239,7 @@
     }
   },
   "healthCard": {
-    "title": "Gezondheidskaart",
+    "title": "SMART Health Card",
     "selected": "{selected} van {total}",
     "create": "Kaart maken",
     "download": "Downloaden",
@@ -16553,6 +16249,6 @@
     "nameMissing": "Vul eerst je naam in je profiel in.",
     "unavailable": "Deze server heeft geen openbaar https-adres",
     "docsLink": "Importeren in Apple Gezondheid",
-    "footLink": "Gezondheidskaart voor Apple Gezondheid"
+    "footLink": "SMART Health Card voor Apple Gezondheid"
   }
 }

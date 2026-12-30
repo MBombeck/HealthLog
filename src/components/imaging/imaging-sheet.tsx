@@ -190,15 +190,15 @@ export function ImagingSheet({
     try {
       if (isEdit) {
         await update.mutateAsync({ id: exam.id, body });
-        toastWrittenOutcome("success", t("imaging.updated"));
+        toastWrittenOutcome("success", t("common.saved"));
       } else {
         await create.mutateAsync(body);
-        toastWrittenOutcome("success", t("imaging.created"));
+        toastWrittenOutcome("success", t("common.saved"));
       }
       settle(draft.documentIds, draft.day);
       onOpenChange(false);
     } catch (err) {
-      const message = localizedApiError(err, t, "imaging.saveFailed");
+      const message = localizedApiError(err, t, "common.saveFailed");
       setError(message);
       showErrorToast(message, { cause: err });
     }
@@ -308,7 +308,7 @@ export function ImagingSheet({
                       onOpenChange(false);
                     },
                     onError: (failure) =>
-                      showErrorToast(t("imaging.deleteFailed"), {
+                      showErrorToast(t("common.deleteFailed"), {
                         cause: failure,
                       }),
                   })

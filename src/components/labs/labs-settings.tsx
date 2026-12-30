@@ -105,11 +105,7 @@ export function LabsSettings() {
 
       {/* Sort order — recency, alphabetical, or manual. */}
       <SettingsCard id="labs-sort-card" className="scroll-mt-28">
-        <SettingsCardHeader
-          icon={ArrowDownUp}
-          title={t("labs.sort.heading")}
-          description={manual ? t("labs.sort.hint") : undefined}
-        />
+        <SettingsCardHeader icon={ArrowDownUp} title={t("labs.sort.heading")} />
         <FieldGroup htmlFor="labs-sort" label={t("labs.sort.label")}>
           <NativeSelect
             id="labs-sort"
@@ -145,11 +141,6 @@ export function LabsSettings() {
           <SettingsCardHeader
             icon={ListOrdered}
             title={t("moduleList.reorder.heading")}
-            description={
-              prefs.groupBy === "category"
-                ? t("labs.groups.orderWithinGroups")
-                : undefined
-            }
           />
           {isLoading ? (
             <div className="space-y-2">
@@ -243,13 +234,7 @@ function LabsCategoryOrderCard({
 
   return (
     <SettingsCard id="labs-category-order" className="scroll-mt-28">
-      <SettingsCardHeader
-        icon={Layers}
-        title={t("labs.groups.orderHeading")}
-        description={t("labs.groups.orderDefault", {
-          other: t("labs.groups.other"),
-        })}
-      />
+      <SettingsCardHeader icon={Layers} title={t("labs.groups.orderHeading")} />
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 3 }, (_, i) => (
@@ -294,7 +279,7 @@ export function LabsModuleSettings() {
                 onCheckedChange={(checked) =>
                   updateLocalOcr.mutate(checked, {
                     onSuccess: () =>
-                      toastWrittenOutcome("success", t("settings.saved")),
+                      toastWrittenOutcome("success", t("common.saved")),
                     onError: (failure) =>
                       showErrorToast(t("settings.savingError"), {
                         cause: failure,
@@ -320,7 +305,6 @@ export function LabsModuleSettings() {
         <SettingsCardHeader
           icon={FlaskConical}
           title={t("labs.biomarker.manageTitle")}
-          description={t("labs.biomarker.managerDescription")}
         />
         <BiomarkerManager />
       </SettingsCard>

@@ -140,7 +140,6 @@ export function ProviderHealthSection() {
           inset
           error={error}
           slot="provider-health-error"
-          message={t("admin.providerHealth.loadError")}
           onRetry={() => void refetch()}
         />
       ) : providers.length === 0 ? (

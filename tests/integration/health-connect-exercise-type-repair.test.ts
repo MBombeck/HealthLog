@@ -77,7 +77,7 @@ async function legacyRows(userId: string) {
       sportType: "other",
       metadata: { healthConnectExerciseType: 70 },
     }),
-    // Jetpack-only without a sport: stamped, stays other.
+    // Jetpack-only, written as other: surfing.
     surfing: await workout(userId, {
       sportType: "other",
       metadata: { healthConnectExerciseType: 72 },
@@ -138,7 +138,7 @@ describe("Health Connect exercise type repair", () => {
     expect(result.done).toBe(true);
     // walk, swim, strength, surfing, exportedBasketball, edited.
     expect(partial.stamped + result.stamped).toBe(6);
-    expect(partial.resported + result.resported).toBe(3);
+    expect(partial.resported + result.resported).toBe(4);
 
     expect(await read(rows.walk.id)).toMatchObject({
       sportType: "walking",
@@ -149,10 +149,9 @@ describe("Health Connect exercise type repair", () => {
     );
     expect((await read(rows.swim.id)).sportType).toBe("swimming");
     expect((await read(rows.strength.id)).sportType).toBe("strength");
-    expect(await read(rows.surfing.id)).toEqual({
-      sportType: "other",
+    expect(await read(rows.surfing.id)).toMatchObject({
+      sportType: "surfing",
       metadata: { healthConnectExerciseType: 72, [SCHEME]: "androidx" },
-      updatedAt: CREATED,
     });
     expect(await read(rows.exportedBasketball.id)).toEqual({
       sportType: "basketball",
@@ -244,7 +243,7 @@ describe("Health Connect exercise type repair", () => {
         "79:androidx:hiit",
         "74:androidx:swimming",
         "70:androidx:strength",
-        "72:androidx:other",
+        "72:androidx:surfing",
         "3:platform:basketball",
         "56:-:other",
         "37:-:other",

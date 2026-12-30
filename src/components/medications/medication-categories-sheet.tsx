@@ -58,7 +58,7 @@ function CategoryRow({
       await update.mutateAsync({ key: category.key, label: trimmed });
       setEditing(false);
     } catch (failure) {
-      showErrorToast(t("medications.category.custom.saveFailed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     }
@@ -71,7 +71,7 @@ function CategoryRow({
         isActive: !category.isActive,
       });
     } catch (failure) {
-      showErrorToast(t("medications.category.custom.saveFailed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     }
@@ -228,7 +228,7 @@ export function MedicationCategoriesSheet({
         }),
       );
     } catch (failure) {
-      showErrorToast(t("medications.category.custom.saveFailed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     }

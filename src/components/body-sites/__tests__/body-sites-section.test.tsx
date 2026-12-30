@@ -94,7 +94,7 @@ describe("<BodySitesSection>", () => {
     expect(html).toContain("No body site recorded yet");
     expect(html).toContain("to a procedure or a condition");
     expect(html).not.toContain('data-slot="body-sites-filter"');
-    expect(html).not.toContain("Body sites could not be loaded.");
+    expect(html).not.toContain("Could not load");
   });
 
   it("offers the sites and asks for a pick before showing anything", () => {
@@ -198,7 +198,7 @@ describe("<BodySitesSection>", () => {
 
   it("a failed read is an error with a retry, never the empty state", () => {
     const html = render("error");
-    expect(html).toContain("Body sites could not be loaded.");
+    expect(html).toContain("Could not load");
     expect(html).not.toContain("No body site recorded yet");
   });
 });

@@ -58,7 +58,7 @@ export function DateFormatSelect({
       // Repaint every formatter consumer right away; the /me refetch below
       // re-asserts the same value once it settles.
       storeDateFormat(next);
-      toastWrittenOutcome("success", t("settings.dateFormat.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
       // The choice stays on screen until the account that carries it is back.
       await queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
       setOptimistic(null);

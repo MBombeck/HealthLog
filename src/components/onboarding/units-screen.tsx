@@ -100,7 +100,6 @@ export function UnitsScreen({
       <StepHeading
         id="onboarding-units-title"
         title={t("setup.person.units.title")}
-        description={t("setup.person.units.body")}
       />
       <div className="space-y-6">
         <div className="space-y-2">

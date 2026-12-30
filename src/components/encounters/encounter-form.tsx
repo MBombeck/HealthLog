@@ -263,7 +263,7 @@ export function EncounterForm({
       <FieldGroup
         htmlFor="encounter-practitioner"
         label={t("encounters.form.practitioner")}
-        hint={t("encounters.form.practitionerHint")}
+        optional
       >
         <PractitionerCombobox
           value={draft.practitioner?.id ?? null}

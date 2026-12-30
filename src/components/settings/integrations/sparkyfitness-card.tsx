@@ -67,9 +67,7 @@ function errorKeyOf(error: unknown): string {
     error instanceof ApiError && typeof error.meta?.errorCode === "string"
       ? error.meta.errorCode
       : null;
-  return (
-    (code && CONNECT_ERROR_KEYS[code]) ?? "settings.sparkyfitnessErrors.generic"
-  );
+  return (code && CONNECT_ERROR_KEYS[code]) ?? "common.saveFailed";
 }
 
 export function SparkyFitnessCard({
@@ -247,8 +245,7 @@ export function SparkyFitnessCard({
           className="text-sm"
           data-testid="sparkyfitness-private-operator-required"
         >
-          {t("settings.sparkyfitnessPrivateOperatorTitle")}{" "}
-          {t("settings.sparkyfitnessPrivateOperatorDescription")}
+          {t("settings.sparkyfitnessErrors.privateOrigin")}
         </p>
       ) : null}
       <ActionResultLines provider="sparkyfitness" sync={sync} test={test} />

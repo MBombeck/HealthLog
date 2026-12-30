@@ -30,6 +30,7 @@ import {
   MODULE_LIST_VIEWS,
   MODULE_SORT_DIRS,
   MODULE_SUMMARY_MEASURES,
+  RECOMMENDATION_COUNTRY_CHOICES,
 } from "@/lib/settings/module-list-layout";
 import { moduleListLayoutPutSchema } from "@/lib/validations/settings-prefs";
 
@@ -74,6 +75,17 @@ const moduleListPrefsEntry = z
       .enum(MODULE_SUMMARY_MEASURES)
       .describe(
         'What the summary card shows: the activity calendar colours its days by steps, active minutes or training load. Default "steps"; a measure the account has no data for falls back to the first it has. Only the workouts page reads it.',
+      ),
+    recommendationCountry: z
+      .enum(RECOMMENDATION_COUNTRY_CHOICES)
+      .nullable()
+      .describe(
+        "Whose recommended check-ups `GET /api/measurement-reminders/recommendations` answers with, or `off` for none. Null (the default) follows the account language. Only the checkups list reads it.",
+      ),
+    hiddenRecommendations: z
+      .array(z.string())
+      .describe(
+        "Ids of the recommended check-ups the person put away. The server moves them from `items` to `hidden`. Default empty. Only the checkups list reads it.",
       ),
     saved: z
       .boolean()

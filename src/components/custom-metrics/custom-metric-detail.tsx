@@ -168,7 +168,7 @@ export function CustomMetricDetail({
       router.push("/measurements");
     },
     onError: (failure) =>
-      showErrorToast(t("customMetrics.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   // The unit and the person's own description are record data, so they are
@@ -186,7 +186,6 @@ export function CustomMetricDetail({
         />
         <QueryErrorCard
           error={metricError ? metricFailure : listFailure}
-          description={t("customMetrics.loadError")}
           onRetry={() => {
             if (metricError) void refetchMetric();
             if (listError) void refetchList();

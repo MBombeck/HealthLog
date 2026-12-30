@@ -31,6 +31,7 @@ import {
   liveDoseState,
 } from "@/lib/medications/dose-state/pill";
 import { shownAdherence } from "@/lib/medications/shown-adherence";
+import { DoseWords } from "@/components/medications/dose-words";
 import { TableIntakeActions } from "@/components/medications/table-intake-actions";
 import { TableComplianceRow } from "@/components/medications/table-compliance-row";
 import { resolveNextDueDayLabel } from "@/lib/medications/next-due-day-label";
@@ -98,6 +99,7 @@ export interface TableMedication {
   id: string;
   name: string;
   dose: string;
+  deliveryForm?: string;
   /** #1784 — the sites the post-dose prompt offers, resolved by the server. */
   offeredInjectionSites?: string[];
   category?: string;
@@ -281,13 +283,14 @@ export function MedicationTable({
 
   const renderMedicationRows = (medications: readonly TableMedication[]) =>
     medications.map((med) => (
-      <MedicationTableRowItem
-        key={med.id}
-        medication={med}
-        userTz={userTz}
-        lowStockRunwayDays={lowStockRunwayDays}
-        highlighted={highlightId === med.id}
-      />
+      <DoseWords key={med.id} deliveryForm={med.deliveryForm}>
+        <MedicationTableRowItem
+          medication={med}
+          userTz={userTz}
+          lowStockRunwayDays={lowStockRunwayDays}
+          highlighted={highlightId === med.id}
+        />
+      </DoseWords>
     ));
 
   return (

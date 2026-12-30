@@ -15,6 +15,7 @@ import type { ComponentType } from "react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
+import { InfoPopover } from "@/components/ui/info-popover";
 
 import type { MoodDistributionRow } from "./mood-distribution-chart";
 import type { MoodDimensionSummaryData } from "./mood-dimension-trends";
@@ -84,18 +85,25 @@ export interface MoodInsightsResponse {
 export function SectionCard({
   title,
   icon,
+  info,
   children,
 }: {
   title: string;
   // v1.12.6 — every mood section header now routes through `TileHeader`
   // (icon + white heading) so the subpage reads as one card language.
   icon: ComponentType<{ className?: string }>;
+  /** What the section compares, behind the card's (i). */
+  info?: string;
   children: React.ReactNode;
 }) {
   return (
     <Card>
       <CardHeader>
-        <TileHeader icon={icon} title={title} />
+        <TileHeader
+          icon={icon}
+          title={title}
+          right={info ? <InfoPopover content={info} /> : undefined}
+        />
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>

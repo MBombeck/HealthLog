@@ -52,6 +52,14 @@ function endOfTag(source: string, start: number): number {
   return source.length;
 }
 
+/** The helper slot of a row or a field: `SwitchRow description`, `FieldGroup hint`. */
+function findRowHelpers(raw: string): string[] {
+  const source = stripComments(raw, "x.tsx");
+  return [...source.matchAll(/<(SwitchRow|FieldGroup)\b/g)]
+    .map((m) => source.slice(m.index, endOfTag(source, m.index)))
+    .flatMap((tag) => tag.match(/\s(?:description|hint)=[\s\S]*/) ?? []);
+}
+
 /** Skip whitespace, closing tags and `{/* … *\/}` comment expressions. */
 const SKIP = /^(?:\s+|<\/[A-Za-z.]+\s*>|\{\s*\}|\{\/\*[\s\S]*?\*\/\})*/;
 
@@ -116,7 +124,7 @@ const ALLOWED: Record<string, [number, string]> = {
   ],
   "src/components/cycle/cycle-history-chart.tsx": [1, KEPT],
   "src/components/cycle/cycle-insight-summary-card.tsx": [1, DATA],
-  "src/components/cycle/cycle-settings.tsx": [2, KEPT],
+  "src/components/cycle/cycle-settings.tsx": [1, KEPT],
   "src/components/cycle/predictions-panel.tsx": [2, DATA],
   "src/components/dashboard/medication-intake-quick-add.tsx": [1, STATE],
   "src/components/documents/document-card.tsx": [2, DATA],
@@ -145,7 +153,6 @@ const ALLOWED: Record<string, [number, string]> = {
   "src/components/insights/mood/mood-stability-tile.tsx": [1, DATA],
   "src/components/insights/rest-mode-banner.tsx": [1, STATE],
   "src/components/insights/sleep/average-sleep-card.tsx": [1, DATA],
-  "src/components/insights/sleep/chronotype-card.tsx": [2, DATA],
   "src/components/insights/sleep/sleep-night-card.tsx": [1, DATA],
   "src/components/insights/workout-detail/header.tsx": [1, DATA],
   "src/components/insights/workout-detail/hr-section.tsx": [1, KEPT],
@@ -157,7 +164,6 @@ const ALLOWED: Record<string, [number, string]> = {
     1,
     DATA,
   ],
-  "src/components/medications/sections/composition-section.tsx": [1, KEPT],
   "src/components/medications/sections/data-portability-row.tsx": [2, KEPT],
   "src/components/medications/sections/destructive-zone-section.tsx": [2, DATA],
   "src/components/medications/sections/settings-section.tsx": [1, KEPT],
@@ -240,5 +246,27 @@ describe("card title has no hint line", () => {
         offenders.push(`${path}: allowed ${n}, found none; drop the entry`);
     }
     expect(offenders).toEqual([]);
+  });
+
+  /**
+   * Rows and fields that carry a helper sentence. A label speaks for itself
+   * (ui-standards §17); lower this when a helper goes, never raise it.
+   */
+  const ROW_HELPERS = 42;
+
+  it("a row or a field explains itself with its label", () => {
+    expect(
+      findRowHelpers(
+        `<SwitchRow label={t("a")} onCheckedChange={(on) => set(on)} description={t("b")} />\n<FieldGroup label={t("c")}>{t("d")}</FieldGroup>`,
+      ),
+    ).toHaveLength(1);
+    const helpers = ["src/components", "src/app"].flatMap((dir) =>
+      readSourceFolder(dir, {
+        floor: 100,
+        extensions: [".tsx"],
+        include: (rel) => !rel.includes("__tests__/"),
+      }).flatMap(([, source]) => findRowHelpers(source)),
+    );
+    expect(helpers).toHaveLength(ROW_HELPERS);
   });
 });

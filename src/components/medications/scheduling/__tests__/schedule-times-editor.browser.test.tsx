@@ -8,7 +8,7 @@
  * (Enter or blur). A typed time that never became a chip was dropped, and a
  * save with no chip left fell back to the schedule's stored `windowStart`, so
  * the request carried the old time, the server stored it, and the tab said
- * "Schedule saved".
+ * "Saved".
  *
  * Mutation checks, run: restoring the draft-only add field (a time waits for
  * the Add button) turns the first three cases red; dropping the blur flush

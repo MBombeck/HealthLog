@@ -120,6 +120,6 @@ describe("<AiQualitySection>", () => {
     mockQueryState.isLoading = false;
     mockQueryState.isError = true;
     const html = render(<AiQualitySection />);
-    expect(html).toContain("Failed to load Insights quality summary");
+    expect(html).toContain("Could not load");
   });
 });

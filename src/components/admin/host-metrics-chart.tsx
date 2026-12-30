@@ -202,12 +202,7 @@ export function HostMetricsChart() {
             </span>
           }
         />
-        <QueryErrorRow
-          inset
-          error={error}
-          message={t("admin.hostMetrics.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
       </SettingsCard>
     );
   }

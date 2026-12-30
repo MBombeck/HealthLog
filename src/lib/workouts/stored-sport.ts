@@ -11,7 +11,8 @@
  *   - {@link moveStoredSports}: a row that says which activity it was (the
  *     provider's own label in `metadata`) and still holds what the old table
  *     wrote for it ({@link MOVED_SPORTS}) takes today's bucket. A twin that
- *     held the same sport and kept no label moves with it.
+ *     held the same sport and kept no label moves with it, and so does an
+ *     iPhone row whose sport is a guess taken from it.
  *   - {@link settleAppSports}: a workout from the iPhone app without its
  *     HealthKit type holds the app's own fold (`iphone-app-sport.ts`), whose
  *     `other` may be climbing or squash. Another copy of the session says
@@ -40,6 +41,7 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { mapFitSportType } from "@/lib/fit/sport-map";
 import { mapGarminSportType } from "@/lib/garmin/sport-map";
+import { mapGoogleHealthSportType } from "@/lib/google-health/sport-map";
 import {
   HC_EXERCISE_TYPE_SCHEME_KEY,
   mapHealthConnectSportType,
@@ -50,6 +52,7 @@ import {
   resolveHkWorkoutSportType,
 } from "@/lib/measurements/hk-workout-activity-type-map";
 import { WORKOUT_DUPLICATE_WINDOW_MS } from "@/lib/measurements/pick-canonical-workout-rows";
+import { mapOuraSportType } from "@/lib/oura/sport-map";
 import { mapPolarSportType } from "@/lib/polar/sport-map";
 import { mapStravaSportType } from "@/lib/strava/sport-map";
 import { mapWhoopSportType } from "@/lib/whoop/sport-map";
@@ -83,16 +86,126 @@ const WHOOP_MOVED: ReadonlyArray<readonly [number, string, string]> = [
   [39, "Boxing", "hiit"],
   [51, "Gymnastics", "crossTraining"],
   [56, "Martial Arts", "hiit"],
+  [60, "Rock Climbing", "crossTraining"],
+  [64, "Surfing", "other"],
   [98, "Jiu Jitsu", "hiit"],
   [127, "Kickboxing", "hiit"],
   [231, "Badminton", "tennis"],
+  [264, "Kite Boarding", "other"],
 ];
 
 /** Health Connect codes the table left on `other` until parity. */
 const HEALTH_CONNECT_MOVED = {
-  androidx: [46, 50, 51, 63, 66, 75, 80],
-  platform: [25, 28, 29, 40, 43, 50, 54],
+  androidx: [46, 50, 51, 63, 66, 72, 75, 80],
+  platform: [25, 28, 29, 40, 43, 47, 50, 54],
 } as const;
+
+/** Rock climbing, which test builds between 1.50 and 1.51 filed as cross training. */
+const HEALTH_CONNECT_CLIMBING = { androidx: 51, platform: 29 } as const;
+
+/**
+ * The labels under which each source stored climbing and the surf sports
+ * before those had a sport of their own, with what its table wrote (#2343).
+ * WHOOP and Health Connect are in the tables above. The `crossTraining` line
+ * for Apple Health is what the test builds between 1.50 and 1.51 wrote; the
+ * releases before had `other`.
+ */
+const CLIMB_AND_SURF_MOVED: ReadonlyArray<{
+  source: string;
+  from: string;
+  map: (label: string) => string;
+  labels: readonly string[];
+}> = [
+  {
+    source: "APPLE_HEALTH",
+    from: "crossTraining",
+    map: (label) => resolveHkWorkoutSportType(label).sportType,
+    labels: ["HKWorkoutActivityTypeClimbing"],
+  },
+  {
+    source: "GARMIN",
+    from: "crossTraining",
+    map: mapGarminSportType,
+    labels: ["bouldering", "rock_climbing", "indoor_climbing"],
+  },
+  {
+    source: "GARMIN",
+    from: "other",
+    map: mapGarminSportType,
+    labels: [
+      "surfing",
+      "surfing_v2",
+      "wind_kite_surfing",
+      "windsurfing",
+      "windsurfing_v2",
+      "kiteboarding",
+      "kiteboarding_v2",
+    ],
+  },
+  {
+    source: "GOOGLE_HEALTH",
+    from: "other",
+    map: mapGoogleHealthSportType,
+    labels: [
+      "SURFING",
+      "KITESURFING",
+      "WINDSURFING",
+      "CLIMBING",
+      "ROCK_CLIMBING",
+      "INDOOR_CLIMBING",
+      "ICE_CLIMBING",
+      "BOULDERING",
+    ],
+  },
+  {
+    source: "IMPORT",
+    from: "crossTraining",
+    map: (label) => mapFitSportType(label, null),
+    labels: ["rock_climbing"],
+  },
+  {
+    source: "IMPORT",
+    from: "other",
+    map: (label) => mapFitSportType(label, null),
+    labels: ["surfing", "windsurfing", "kitesurfing"],
+  },
+  {
+    source: "OURA",
+    from: "crossTraining",
+    map: mapOuraSportType,
+    labels: ["climbing", "bouldering", "rock_climbing"],
+  },
+  {
+    source: "OURA",
+    from: "other",
+    map: mapOuraSportType,
+    labels: ["surfing"],
+  },
+  {
+    source: "POLAR",
+    from: "crossTraining",
+    map: (label) => mapPolarSportType(label, null),
+    labels: ["CLIMBING", "INDOOR_CLIMBING", "ROCK_CLIMBING"],
+  },
+  {
+    source: "POLAR",
+    from: "other",
+    map: (label) => mapPolarSportType(label, null),
+    labels: ["SURFING", "WINDSURFING", "KITESURFING"],
+  },
+  {
+    source: "STRAVA",
+    from: "crossTraining",
+    map: mapStravaSportType,
+    labels: ["RockClimbing"],
+  },
+  {
+    source: "STRAVA",
+    from: "other",
+    map: mapStravaSportType,
+    labels: ["Surfing", "Windsurf", "Kitesurf"],
+  },
+];
 
 /** Every bucket change stored rows have to follow. */
 export const MOVED_SPORTS: readonly MovedSport[] = [
@@ -135,11 +248,22 @@ export const MOVED_SPORTS: readonly MovedSport[] = [
     })),
   ),
   ...(["androidx", "platform"] as const).flatMap((scheme) =>
-    HEALTH_CONNECT_MOVED[scheme].map((code) => ({
+    [
+      ...HEALTH_CONNECT_MOVED[scheme].map((code) => ({ code, from: "other" })),
+      { code: HEALTH_CONNECT_CLIMBING[scheme], from: "crossTraining" },
+    ].map(({ code, from }) => ({
       source: "HEALTH_CONNECT",
       label: `${scheme}${code}`,
-      from: "other",
+      from,
       to: mapHealthConnectSportType(code, scheme),
+    })),
+  ),
+  ...CLIMB_AND_SURF_MOVED.flatMap(({ source, from, map, labels }) =>
+    labels.map((label) => ({
+      source,
+      label: foldLabel(label),
+      from,
+      to: map(label),
     })),
   ),
 ];
@@ -180,7 +304,10 @@ export const AMBIGUOUS_APP_SPORTS: readonly string[] = [
 ];
 
 /** Whether row `w` holds a guess; the SQL side of `isGuessedSport`. */
-const GUESSED_W = Prisma.sql`COALESCE(w."metadata" ->> ${GUESSED_SPORT_KEY}::text = w."sport_type", false)`;
+const GUESSED_W = guessedSql(Prisma.raw(`w`));
+function guessedSql(row: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`COALESCE(${row}."metadata" ->> ${GUESSED_SPORT_KEY}::text = ${row}."sport_type", false)`;
+}
 
 /** Row `w`'s metadata without a guess, as an object. */
 const METADATA_W = Prisma.sql`((CASE WHEN jsonb_typeof(w."metadata") = 'object' THEN w."metadata" ELSE '{}'::jsonb END) - ${GUESSED_SPORT_KEY}::text)`;
@@ -377,13 +504,16 @@ export function moveStoredSports(
       ),
       "followed" AS (
         UPDATE "workouts" t
-        SET "sport_type" = m."to", "updated_at" = ${now}
+        SET "sport_type" = m."to", "updated_at" = ${now},
+            "metadata" = CASE WHEN ${guessedSql(t)}
+              THEN t."metadata" || jsonb_build_object(${GUESSED_SPORT_KEY}::text, m."to")
+              ELSE t."metadata" END
         FROM "moved" m
         WHERE t."user_id" = m."user_id"
           AND t."id" <> m."id"
           AND t."sport_type" = m."from"
           AND t."source" NOT IN ('MANUAL', 'EXTERNAL')
-          AND NOT ${appRowSql(t)}
+          AND (NOT ${appRowSql(t)} OR ${guessedSql(t)})
           AND ${LABEL_T} IS NULL
           AND ${sameSessionSql(m, t)}
         RETURNING t."user_id"

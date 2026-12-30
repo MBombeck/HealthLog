@@ -60,13 +60,13 @@ export function AuditCPanel({
         tz: timeZone,
       }),
     onSuccess: () => {
-      toastWrittenOutcome("success", t("records.life.auditC.savedToast"));
+      toastWrittenOutcome("success", t("common.saved"));
       setOpen(false);
       setAnswers(NO_ANSWERS);
       onChanged();
     },
     onError: (error) =>
-      showErrorToast(t("records.life.auditC.saveError"), { cause: error }),
+      showErrorToast(t("common.saveFailed"), { cause: error }),
   });
 
   const remove = useMutation({
@@ -77,7 +77,7 @@ export function AuditCPanel({
       onChanged();
     },
     onError: (error) =>
-      showErrorToast(t("records.life.auditC.removeError"), { cause: error }),
+      showErrorToast(t("common.deleteFailed"), { cause: error }),
   });
 
   const complete = answers.every((answer) => answer !== null);
@@ -104,7 +104,7 @@ export function AuditCPanel({
       onChanged();
     },
     onError: (error) =>
-      showErrorToast(t("records.life.auditC.legacyRemoveError"), {
+      showErrorToast(t("common.deleteFailed"), {
         cause: error,
       }),
   });

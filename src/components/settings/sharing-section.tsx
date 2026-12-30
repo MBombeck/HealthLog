@@ -204,7 +204,6 @@ function ShareLinksCard() {
           icon={Link2}
           title={t("settings.sharing.createTitle")}
         />
-        <p className="text-sm">{t("settings.sharing.createDetail")}</p>
 
         <ShareLinkCreateForm
           key={prefill?.key ?? "new"}

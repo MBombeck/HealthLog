@@ -117,7 +117,6 @@ export function CareCalendarFeedCard() {
       {status.isError ? (
         <QueryErrorCard
           error={status.error}
-          title={t("careFeed.loadError")}
           onRetry={() => void status.refetch()}
         />
       ) : status.isLoading || !status.data ? (
@@ -234,9 +233,7 @@ function LinkPanel({ minted }: { minted: CareFeedMinted }) {
         >
           {minted.url}
         </code>
-        <p className="text-muted-foreground text-xs">
-          {t("careFeed.linkOnce")}
-        </p>
+        <p className="text-muted-foreground text-xs">{t("common.shownOnce")}</p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
@@ -258,9 +255,9 @@ function LinkPanel({ minted }: { minted: CareFeedMinted }) {
       </div>
       <p className="text-muted-foreground text-sm" aria-live="polite">
         {copy === "copied"
-          ? t("cycle.feed.copied")
+          ? t("common.copied")
           : copy === "failed"
-            ? t("cycle.feed.copyFailed")
+            ? t("common.copyFailed")
             : ""}
       </p>
     </div>

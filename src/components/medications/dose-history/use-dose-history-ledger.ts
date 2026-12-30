@@ -273,7 +273,7 @@ function useDoseHistoryEdits({
           body,
         );
         await reconcileLedger(queryClient, queryKey);
-        toast.success(t("medications.detail.intake.edit.savedToast"));
+        toast.success(t("common.saved"));
       } catch (failure) {
         showErrorToast(t("medications.detail.intake.edit.failed"), {
           cause: failure,

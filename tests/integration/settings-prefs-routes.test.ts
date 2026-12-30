@@ -131,6 +131,8 @@ describe("/api/settings/module-list-layout — integration", () => {
       // its summary fields.
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
       saved: true,
     });
     expect(body.data.lists.illness).toMatchObject({

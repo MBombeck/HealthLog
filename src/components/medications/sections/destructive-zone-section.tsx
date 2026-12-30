@@ -345,7 +345,7 @@ export function DangerZoneBody({
       setPurgeDialogOpen(false);
       onAfterAction?.();
     } catch (failure) {
-      showErrorToast(t("medications.detail.zone.purge.failed"), {
+      showErrorToast(t("common.deleteFailed"), {
         cause: failure,
       });
     } finally {
@@ -379,7 +379,7 @@ export function DangerZoneBody({
       // already happened and a transient refetch must not block it.
       void invalidateMedicationReads(queryClient);
     } catch (failure) {
-      showErrorToast(t("medications.detail.zone.delete.failed"), {
+      showErrorToast(t("common.deleteFailed"), {
         cause: failure,
       });
       setTier3bBusy(false);

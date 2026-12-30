@@ -134,12 +134,7 @@ export function SetupHealthCard() {
           ))}
         </ul>
       ) : isError ? (
-        <QueryErrorRow
-          inset
-          error={error}
-          message={t("admin.setupHealth.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
       ) : (
         <ul className="divide-border divide-y" aria-hidden="true">
           {SETUP_HEALTH_SIGNALS.map((slot) => (

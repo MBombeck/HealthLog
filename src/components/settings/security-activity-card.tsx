@@ -91,12 +91,7 @@ export function SecurityActivityCard({
         )}
 
         {isError && (
-          <QueryErrorRow
-            inset
-            error={error}
-            message={t("settings.security.activityLoadError")}
-            onRetry={() => refetch()}
-          />
+          <QueryErrorRow inset error={error} onRetry={() => refetch()} />
         )}
 
         {!isLoading && !isError && events.length === 0 && (

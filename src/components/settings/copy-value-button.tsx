@@ -32,7 +32,7 @@ export function CopyValueButton({
       setState("copied");
     } catch (failure) {
       setState("idle");
-      showErrorToast(t("settings.integrationCard.details.copyFailed"), {
+      showErrorToast(t("common.copyFailed"), {
         cause: failure,
       });
       return;
@@ -57,10 +57,10 @@ export function CopyValueButton({
         ) : (
           <Copy className="size-3.5" aria-hidden="true" />
         )}
-        {state === "copied" ? t("settings.tokenList.copied") : t("common.copy")}
+        {state === "copied" ? t("common.copied") : t("common.copy")}
       </Button>
       <span role="status" className="sr-only">
-        {state === "copied" ? t("settings.tokenList.copied") : ""}
+        {state === "copied" ? t("common.copied") : ""}
       </span>
     </span>
   );

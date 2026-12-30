@@ -257,6 +257,123 @@ describe("rows an older table wrote", () => {
     expect(await shown()).toBe(2);
   });
 
+  it("move climbing and surfing wherever the source named them", async () => {
+    const moves = [
+      [
+        "APPLE_HEALTH",
+        "other",
+        { activityType: `${HK}SurfingSports` },
+        "surfing",
+      ],
+      ["APPLE_HEALTH", "other", { activityType: `${HK}Climbing` }, "climbing"],
+      [
+        "APPLE_HEALTH",
+        "crossTraining",
+        { activityType: `${HK}Climbing` },
+        "climbing",
+      ],
+      [
+        "HEALTH_CONNECT",
+        "other",
+        {
+          healthConnectExerciseType: 72,
+          healthConnectExerciseTypeScheme: "androidx",
+        },
+        "surfing",
+      ],
+      [
+        "HEALTH_CONNECT",
+        "other",
+        {
+          healthConnectExerciseType: 29,
+          healthConnectExerciseTypeScheme: "platform",
+        },
+        "climbing",
+      ],
+      ["GARMIN", "other", { garminActivity: "surfing_v2" }, "surfing"],
+      [
+        "GARMIN",
+        "crossTraining",
+        { garminActivity: "indoor_climbing" },
+        "climbing",
+      ],
+      [
+        "GOOGLE_HEALTH",
+        "other",
+        { googleExerciseType: "BOULDERING" },
+        "climbing",
+      ],
+      ["IMPORT", "crossTraining", { fitSport: "rock_climbing" }, "climbing"],
+      ["OURA", "other", { ouraActivity: "surfing" }, "surfing"],
+      ["POLAR", "other", { polarDetailedSportInfo: "SURFING" }, "surfing"],
+      ["STRAVA", "crossTraining", { stravaType: "RockClimbing" }, "climbing"],
+      ["STRAVA", "other", { stravaType: "Kitesurf" }, "surfing"],
+      ["WHOOP", "other", { whoopSportId: 64 }, "surfing"],
+      [
+        "WHOOP",
+        "crossTraining",
+        { whoopSportName: "rock_climbing" },
+        "climbing",
+      ],
+    ] as const;
+    const rows = [];
+    for (const [source, from, metadata, to] of moves) {
+      rows.push({
+        id: (await stored(source, from, metadata)).id,
+        metadata,
+        to,
+      });
+    }
+    const stays = [
+      // Set by someone or something since.
+      await stored("STRAVA", "golf", { stravaType: "Surfing" }),
+      // Nothing says what these were.
+      await stored("MANUAL", "other", null),
+      await stored("APPLE_HEALTH", "other", null),
+      await stored("STRAVA", "crossTraining", { stravaType: "Crossfit" }),
+    ];
+
+    expect(await moveStoredSports(prisma)).toEqual({
+      updated: rows.length,
+      done: true,
+    });
+
+    for (const { id, metadata, to } of rows) {
+      expect(await read(id), JSON.stringify(metadata)).toMatchObject({
+        sportType: to,
+        metadata,
+      });
+    }
+    for (const row of stays) {
+      expect(await sportOf(row.id)).toBe(row.sportType);
+    }
+    expect(await hasUnsettledSports(prisma)).toBe(false);
+  });
+
+  it("take an iPhone row along whose sport was a guess from them", async () => {
+    await stored(
+      "STRAVA",
+      "crossTraining",
+      { stravaType: "RockClimbing" },
+      { at: START },
+    );
+    const app = await stored(
+      "APPLE_HEALTH",
+      "crossTraining",
+      { guessedSport: "crossTraining", device: "Watch" },
+      { at: START, externalId: UUID },
+    );
+    expect(await shown()).toBe(1);
+
+    await moveStoredSports(prisma);
+
+    expect(await read(app.id)).toMatchObject({
+      sportType: "climbing",
+      metadata: { guessedSport: "climbing", device: "Watch" },
+    });
+    expect(await shown()).toBe(1);
+  });
+
   it("are still one workout after one source syncs it again", async () => {
     const strava = await stored(
       "STRAVA",
@@ -294,10 +411,11 @@ describe("rows an older table wrote", () => {
 });
 
 describe("an iPhone build that sends no HealthKit type", () => {
-  // Climbing is `other` in the app and cross training here; squash is `other`
-  // and tennis; a triathlon is swimming and cross training.
+  // Climbing and surfing are `other` in the app; squash is `other` there and
+  // tennis here; a triathlon is swimming and cross training.
   it.each([
-    ["Climbing", "other", "crossTraining"],
+    ["Climbing", "other", "climbing"],
+    ["SurfingSports", "other", "surfing"],
     ["Squash", "other", "tennis"],
     ["SwimBikeRun", "swimming", "crossTraining"],
     // An app before 1.2.0.
@@ -331,12 +449,12 @@ describe("an iPhone build that sends no HealthKit type", () => {
     const app = (await all())[0]!;
     await stored(
       "GARMIN",
-      "crossTraining",
+      "climbing",
       { garminActivity: "rock_climbing" },
       { at: new Date(START.getTime() + 90_000) },
     );
     await settleAppSports(prisma, { userId: user.id });
-    expect(await sportOf(app.id)).toBe("crossTraining");
+    expect(await sportOf(app.id)).toBe("climbing");
     expect(await shown()).toBe(1);
 
     await prisma.workout.deleteMany({ where: { source: "APPLE_HEALTH" } });
@@ -385,19 +503,19 @@ describe("an iPhone build that sends no HealthKit type", () => {
     },
   );
 
-  /** The app's `other`, given cross training by a Strava climb. */
+  /** The app's `other`, given climbing by a Strava climb. */
   async function guessed() {
     await stored(
       "STRAVA",
-      "crossTraining",
+      "climbing",
       { stravaType: "RockClimbing" },
       { at: START },
     );
     await sync({ sportType: "other" });
     const row = await appRow();
     expect(row).toMatchObject({
-      sportType: "crossTraining",
-      metadata: { guessedSport: "crossTraining" },
+      sportType: "climbing",
+      metadata: { guessedSport: "climbing" },
     });
     return row;
   }
@@ -408,7 +526,7 @@ describe("an iPhone build that sends no HealthKit type", () => {
   }
 
   it.each([
-    ["Climbing", "crossTraining"],
+    ["Climbing", "climbing"],
     ["Squash", "tennis"],
     ["Volleyball", "other"],
     ["Other", "other"],
@@ -434,7 +552,7 @@ describe("an iPhone build that sends no HealthKit type", () => {
   it("folds an export whose type this server does not know", async () => {
     await guessed();
     await importExport("SomethingNew");
-    expect((await appRow()).sportType).toBe("crossTraining");
+    expect((await appRow()).sportType).toBe("climbing");
   });
 
   it.each([
@@ -469,7 +587,7 @@ describe("an iPhone build that sends no HealthKit type", () => {
   });
 
   it("does not guess against an export row that agrees with the app", async () => {
-    await stored("STRAVA", "crossTraining", null, { at: START });
+    await stored("STRAVA", "climbing", null, { at: START });
     await stored(
       "APPLE_HEALTH",
       "other",
@@ -526,7 +644,7 @@ describe("an iPhone build that sends the HealthKit type", () => {
     // 9 is climbing.
     await sync({ sportType: "other", healthKitActivityType: 9 });
     expect((await all())[0]).toMatchObject({
-      sportType: "crossTraining",
+      sportType: "climbing",
       metadata: { activityType: `${HK}Climbing` },
     });
     await importExport("Climbing");

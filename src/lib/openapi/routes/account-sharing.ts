@@ -49,6 +49,7 @@ import {
 import { onboardingStateResource } from "./onboarding";
 import { aiAccountBlock, moduleAccessMap } from "./profile";
 import {
+  publishedDateFormatFields,
   dataEnvelope,
   errorEnvelope,
   idempotencyKeyParameter,
@@ -576,6 +577,7 @@ const accountPayload = z
       .describe(
         "#1113 — whether the navigation shows its counts (doses due on Medications, check-ups due on Checkups). `true` by default. When `false`, show no count and do not call `GET /api/nav/counts`. Set it with `PATCH /api/auth/me/show-nav-counts`.",
       ),
+    ...publishedDateFormatFields,
     // #1809 — enumerated because a client decides its week grid on it.
     weekStart: z
       .enum(["AUTO", "MONDAY", "SATURDAY", "SUNDAY"])

@@ -91,7 +91,7 @@ export function AiProfileInclusionManager() {
       ),
     onSuccess: () => {
       setDraft(null);
-      toastWrittenOutcome("success", t("records.aiInclusion.savedToast"));
+      toastWrittenOutcome("success", t("common.saved"));
       queryClient.invalidateQueries({ queryKey: queryKeys.coachAboutMe() });
       queryClient.invalidateQueries({
         queryKey: queryKeys.coachAboutMeQuestions(),
@@ -107,7 +107,7 @@ export function AiProfileInclusionManager() {
       if (isConflict(error)) {
         queryClient.invalidateQueries({ queryKey: queryKeys.coachAboutMe() });
       }
-      showErrorToast(t("records.aiInclusion.saveError"), { cause: error });
+      showErrorToast(t("common.saveFailed"), { cause: error });
     },
   });
 

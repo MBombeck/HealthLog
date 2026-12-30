@@ -15,8 +15,8 @@ HealthLog has these ways to bring data in, all reachable from
 4. A **medication dose-history import** — its own card in the same
    panel, posting to `POST /api/medications/intake/dose-history-import`
    with its own `?dryRun=1` preview.
-5. An **activity file (FIT)** — one workout as a watch or bike computer
-   recorded it, with its heart-rate curve. Documented in section 4 below.
+5. **Activity files (FIT)**: workouts as a watch or bike computer recorded
+   them, with their heart-rate curve. Documented in section 4 below.
 6. A **Gadgetbridge database** — steps, heart rate, SpO2, sleep and weight
    from the Android companion app without a vendor cloud. See
    [`gadgetbridge.md`](./gadgetbridge.md).
@@ -31,6 +31,10 @@ HealthLog has these ways to bring data in, all reachable from
 10. A **Daylio CSV export**: mood entries with their activities, scales
     and notes, on its own card. Documented under
     [Daylio export](#daylio-export) below.
+11. **Lab results or a list of medications from a spreadsheet**, with your
+    own columns. Documented under
+    [Lab results and medications](#lab-results-and-medications-from-a-spreadsheet)
+    below.
 
 All paths skip rows that already exist, so re-running an import is
 safe — it merges rather than duplicating.
@@ -108,7 +112,7 @@ dropped from that entry and named in `droppedTagKeys` or
 | ---------------------- | -------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`                 | yes      | enum   | One of the `MeasurementType` values in the table below.                                                                                                         |
 | `value`                | yes      | number | Plausibility-checked per type; out-of-range values are rejected.                                                                                                |
-| `unit`                 | yes      | string | The canonical unit for the type (see the table).                                                                                                                |
+| `unit`                 | yes      | string | The unit from the table, spelled as there. `lb`, `in`, `°F` and `mmol/L` are converted as in the CSV import.                                                    |
 | `measuredAt`           | yes      | string | ISO-8601 datetime, e.g. `2026-05-01T08:00:00.000Z`.                                                                                                             |
 | `source`               | no       | string | Free-text origin label, not stored. Imported rows are tagged `IMPORT` server-side regardless.                                                                   |
 | `notes`                | no       | string | Optional free text.                                                                                                                                             |
@@ -118,6 +122,8 @@ dropped from that entry and named in `droppedTagKeys` or
 | `sleepStage`           | no       | enum   | A sleep row's stage: `IN_BED`, `ASLEEP`, `AWAKE`, `CORE`, `DEEP` or `REM`.                                                                                      |
 | `rhythmClassification` | no       | enum   | The device's verdict on an ECG, a rhythm alert or a steadiness reading.                                                                                         |
 | `deviceType`           | no       | string | The writer of the reading (watch, phone), 1–32 chars.                                                                                                           |
+| `recordingMethod`      | no       | enum   | How the reading came about: `ACTIVE`, `AUTOMATIC` or `MANUAL`.                                                                                                  |
+| `timeZone`             | no       | string | The IANA zone the reading was taken in. A name the server does not know is left out.                                                                            |
 | `externalId`           | no       | string | A source-stable id (1–120 chars). When present, a re-import upserts on `(user, type, source, externalId)` so an edit upstream is reflected rather than skipped. |
 
 ### Glucose context
@@ -165,96 +171,139 @@ display per the user's preference. Event-class types record a single
 fired event (`value` is `1`) and are normally produced by a device, not
 hand-authored.
 
-| Type                             | Canonical unit       |
-| -------------------------------- | -------------------- |
-| `WEIGHT`                         | kg                   |
-| `BLOOD_PRESSURE_SYS`             | mmHg                 |
-| `BLOOD_PRESSURE_DIA`             | mmHg                 |
-| `PULSE`                          | bpm                  |
-| `RESTING_HEART_RATE`             | bpm                  |
-| `WALKING_HEART_RATE_AVERAGE`     | bpm                  |
-| `AVERAGE_HEART_RATE`             | bpm                  |
-| `MAX_HEART_RATE`                 | bpm                  |
-| `CARDIO_RECOVERY`                | bpm                  |
-| `HEART_RATE_VARIABILITY`         | ms (SDNN)            |
-| `HRV_RMSSD`                      | ms (RMSSD)           |
-| `RESPIRATORY_RATE`               | count/min            |
-| `OXYGEN_SATURATION`              | percent (0–100)      |
-| `BLOOD_GLUCOSE`                  | mg/dL                |
-| `BLOOD_KETONES`                  | mmol/L               |
-| `INSULIN_DELIVERY`               | IU                   |
-| `FEV1`                           | L                    |
-| `FVC`                            | L                    |
-| `PEAK_EXPIRATORY_FLOW`           | L/min                |
-| `INHALER_USAGE`                  | count                |
-| `BODY_FAT`                       | percent (0–100)      |
-| `FAT_MASS`                       | kg                   |
-| `FAT_FREE_MASS`                  | kg                   |
-| `LEAN_BODY_MASS`                 | kg                   |
-| `MUSCLE_MASS`                    | kg                   |
-| `BONE_MASS`                      | kg                   |
-| `TOTAL_BODY_WATER`               | kg                   |
-| `VISCERAL_FAT`                   | rating               |
-| `BODY_MASS_INDEX`                | kg/m²                |
-| `BODY_TEMPERATURE`               | °C (core)            |
-| `SKIN_TEMPERATURE`               | °C (dermal spot)     |
-| `WRIST_TEMPERATURE`              | °C (overnight wrist) |
-| `SLEEP_DURATION`                 | minutes              |
-| `SLEEP_NEED`                     | minutes              |
-| `SLEEP_DEBT`                     | minutes              |
-| `SLEEP_PERFORMANCE`              | percent (0–100)      |
-| `SLEEP_EFFICIENCY`               | percent (0–100)      |
-| `SLEEP_CONSISTENCY`              | percent (0–100)      |
-| `SLEEP_DISTURBANCE_COUNT`        | count                |
-| `BREATHING_DISTURBANCES`         | count                |
-| `PAP_USAGE`                      | minutes              |
-| `PAP_AHI`                        | events/h             |
-| `PAP_LEAK`                       | L/min                |
-| `PAP_PRESSURE`                   | cmH2O                |
-| `ACTIVITY_STEPS`                 | count                |
-| `FLIGHTS_CLIMBED`                | count                |
-| `WALKING_RUNNING_DISTANCE`       | metres               |
-| `SIX_MINUTE_WALK_DISTANCE`       | metres               |
-| `WALKING_STEP_LENGTH`            | metres               |
-| `WALKING_SPEED`                  | m/s                  |
-| `STAIR_ASCENT_SPEED`             | m/s                  |
-| `STAIR_DESCENT_SPEED`            | m/s                  |
-| `WALKING_STEADINESS`             | percent (0–100)      |
-| `WALKING_ASYMMETRY`              | percent (0–100)      |
-| `WALKING_DOUBLE_SUPPORT`         | percent (0–100)      |
-| `ACTIVE_ENERGY_BURNED`           | kcal                 |
-| `BASAL_ENERGY_BURNED`            | kcal                 |
-| `WORKOUT_EFFORT_SCORE`           | score (0–10)         |
-| `ESTIMATED_WORKOUT_EFFORT_SCORE` | score (0–10)         |
-| `PHYSICAL_EFFORT`                | kcal/(hr·kg)         |
-| `ENERGY_EXPENDITURE_KJ`          | kJ                   |
-| `VO2_MAX`                        | mL/(kg·min)          |
-| `PULSE_WAVE_VELOCITY`            | m/s                  |
-| `VASCULAR_AGE`                   | years                |
-| `FALL_COUNT`                     | count                |
-| `AUDIO_EXPOSURE_ENV`             | dBA                  |
-| `AUDIO_EXPOSURE_HEADPHONE`       | dBA                  |
-| `TIME_IN_DAYLIGHT`               | minutes              |
-| `RECOVERY_SCORE`                 | score (0–100)        |
-| `STRESS_SCORE`                   | score (0–100)        |
-| `STRAIN_SCORE`                   | score (0–100)        |
-| `DAY_STRAIN`                     | score (0–21)         |
-| `WORKOUT_STRAIN`                 | score (0–21)         |
-| `AUDIO_EXPOSURE_EVENT`           | count (event)        |
-| `IRREGULAR_RHYTHM_NOTIFICATION`  | event                |
-| `HIGH_HEART_RATE_EVENT`          | event                |
-| `LOW_HEART_RATE_EVENT`           | event                |
-| `WALKING_STEADINESS_EVENT`       | event                |
-| `BREATHING_DISTURBANCE_EVENT`    | event                |
-| `HYPERTENSION_EVENT`             | event                |
-| `LOW_CARDIO_FITNESS_EVENT`       | event                |
-| `MENOPAUSAL_STATE`               | state (1–3)          |
-| `BLEEDING_AFTER_MENOPAUSE`       | flow (1–5)           |
+| Type                             | Unit           | Note                                  |
+| -------------------------------- | -------------- | ------------------------------------- |
+| `WEIGHT`                         | `kg`           |                                       |
+| `BLOOD_PRESSURE_SYS`             | `mmHg`         |                                       |
+| `BLOOD_PRESSURE_DIA`             | `mmHg`         |                                       |
+| `PULSE`                          | `bpm`          |                                       |
+| `RESTING_HEART_RATE`             | `bpm`          |                                       |
+| `WALKING_HEART_RATE_AVERAGE`     | `bpm`          |                                       |
+| `AVERAGE_HEART_RATE`             | `bpm`          |                                       |
+| `MAX_HEART_RATE`                 | `bpm`          |                                       |
+| `CARDIO_RECOVERY`                | `bpm`          |                                       |
+| `HEART_RATE_VARIABILITY`         | `ms`           | SDNN                                  |
+| `HRV_RMSSD`                      | `ms`           | RMSSD                                 |
+| `RESPIRATORY_RATE`               | `breaths/min`  |                                       |
+| `OXYGEN_SATURATION`              | `%`            |                                       |
+| `BLOOD_GLUCOSE`                  | `mg/dL`        |                                       |
+| `BLOOD_KETONES`                  | `mmol/L`       |                                       |
+| `INSULIN_DELIVERY`               | `IU`           |                                       |
+| `FEV1`                           | `L`            |                                       |
+| `FVC`                            | `L`            |                                       |
+| `PEAK_EXPIRATORY_FLOW`           | `L/min`        |                                       |
+| `INHALER_USAGE`                  | `count`        |                                       |
+| `BODY_FAT`                       | `%`            |                                       |
+| `FAT_MASS`                       | `kg`           |                                       |
+| `FAT_FREE_MASS`                  | `kg`           |                                       |
+| `LEAN_BODY_MASS`                 | `kg`           |                                       |
+| `MUSCLE_MASS`                    | `kg`           |                                       |
+| `BONE_MASS`                      | `kg`           |                                       |
+| `TOTAL_BODY_WATER`               | `kg`           |                                       |
+| `VISCERAL_FAT`                   | `rating`       | 0 to 30                               |
+| `BODY_MASS_INDEX`                | `kg/m²`        |                                       |
+| `BODY_TEMPERATURE`               | `celsius`      | core                                  |
+| `SKIN_TEMPERATURE`               | `celsius`      | skin spot                             |
+| `WRIST_TEMPERATURE`              | `celsius`      | overnight, at the wrist               |
+| `SLEEP_DURATION`                 | `minutes`      |                                       |
+| `SLEEP_NEED`                     | `minutes`      |                                       |
+| `SLEEP_DEBT`                     | `minutes`      |                                       |
+| `SLEEP_PERFORMANCE`              | `%`            |                                       |
+| `SLEEP_EFFICIENCY`               | `%`            |                                       |
+| `SLEEP_CONSISTENCY`              | `%`            |                                       |
+| `SLEEP_DISTURBANCE_COUNT`        | `count`        |                                       |
+| `BREATHING_DISTURBANCES`         | `count`        |                                       |
+| `PAP_USAGE`                      | `minutes`      |                                       |
+| `PAP_AHI`                        | `events/h`     |                                       |
+| `PAP_LEAK`                       | `L/min`        |                                       |
+| `PAP_PRESSURE`                   | `cmH2O`        |                                       |
+| `ACTIVITY_STEPS`                 | `steps`        |                                       |
+| `FLIGHTS_CLIMBED`                | `flights`      |                                       |
+| `WALKING_RUNNING_DISTANCE`       | `m`            |                                       |
+| `SIX_MINUTE_WALK_DISTANCE`       | `m`            |                                       |
+| `WALKING_STEP_LENGTH`            | `m`            |                                       |
+| `WALKING_SPEED`                  | `m/s`          |                                       |
+| `STAIR_ASCENT_SPEED`             | `m/s`          |                                       |
+| `STAIR_DESCENT_SPEED`            | `m/s`          |                                       |
+| `WALKING_STEADINESS`             | `%`            |                                       |
+| `WALKING_ASYMMETRY`              | `%`            |                                       |
+| `WALKING_DOUBLE_SUPPORT`         | `%`            |                                       |
+| `ACTIVE_ENERGY_BURNED`           | `kcal`         |                                       |
+| `BASAL_ENERGY_BURNED`            | `kcal`         |                                       |
+| `WORKOUT_EFFORT_SCORE`           | `score`        | 0 to 10                               |
+| `ESTIMATED_WORKOUT_EFFORT_SCORE` | `score`        | 0 to 10                               |
+| `PHYSICAL_EFFORT`                | `kcal/(hr·kg)` |                                       |
+| `ENERGY_EXPENDITURE_KJ`          | `kJ`           |                                       |
+| `VO2_MAX`                        | `mL/(kg·min)`  |                                       |
+| `PULSE_WAVE_VELOCITY`            | `m/s`          |                                       |
+| `VASCULAR_AGE`                   | `years`        |                                       |
+| `FALL_COUNT`                     | `count`        |                                       |
+| `AUDIO_EXPOSURE_ENV`             | `dBA`          |                                       |
+| `AUDIO_EXPOSURE_HEADPHONE`       | `dBA`          |                                       |
+| `TIME_IN_DAYLIGHT`               | `minutes`      |                                       |
+| `RECOVERY_SCORE`                 | `score`        | 0 to 100                              |
+| `STRESS_SCORE`                   | `score`        | 0 to 100                              |
+| `STRAIN_SCORE`                   | `score`        | 0 to 100                              |
+| `DAY_STRAIN`                     | `score`        | 0 to 21                               |
+| `WORKOUT_STRAIN`                 | `score`        | 0 to 21                               |
+| `AUDIO_EXPOSURE_EVENT`           | `count`        |                                       |
+| `IRREGULAR_RHYTHM_NOTIFICATION`  | `event`        |                                       |
+| `HIGH_HEART_RATE_EVENT`          | `event`        |                                       |
+| `LOW_HEART_RATE_EVENT`           | `event`        |                                       |
+| `WALKING_STEADINESS_EVENT`       | `event`        |                                       |
+| `BREATHING_DISTURBANCE_EVENT`    | `event`        |                                       |
+| `HYPERTENSION_EVENT`             | `event`        |                                       |
+| `LOW_CARDIO_FITNESS_EVENT`       | `event`        |                                       |
+| `MENOPAUSAL_STATE`               | `state`        | 1 to 3                                |
+| `BLEEDING_AFTER_MENOPAUSE`       | `flow`         | 1 to 5                                |
+| `ANS_CHARGE`                     | `score`        | -100 to 100                           |
+| `CARDIO_LOAD`                    | `score`        |                                       |
+| `SLEEP_SCORE`                    | `score`        | 0 to 100                              |
+| `BODY_TEMPERATURE_DEVIATION`     | `celsius`      | offset from your usual night, -5 to 5 |
+| `RESILIENCE`                     | `level`        | 1 to 5                                |
+| `PHQ9_SCORE`                     | `score`        | 0 to 27                               |
+| `GAD7_SCORE`                     | `score`        | 0 to 21                               |
+| `GRIP_STRENGTH`                  | `kg`           |                                       |
+| `PAIN_NRS`                       | `score`        | 0 to 10                               |
+| `WAIST_CIRCUMFERENCE`            | `cm`           |                                       |
+| `WAIST_TO_HEIGHT`                | `ratio`        | 0.2 to 1.5                            |
+| `WHO5_SCORE`                     | `score`        | 0 to 100                              |
+| `SCI_SCORE`                      | `score`        | 0 to 32                               |
+| `EXERCISE_MINUTES`               | `minutes`      |                                       |
+| `STAND_MINUTES`                  | `minutes`      |                                       |
+| `STAND_HOURS`                    | `hours`        |                                       |
+| `MINDFUL_MINUTES`                | `minutes`      |                                       |
+| `STATE_OF_MIND_VALENCE`          | `valence`      | -1 to 1                               |
+| `AFIB_BURDEN`                    | `%`            |                                       |
+| `INDOOR_CO2`                     | `ppm`          |                                       |
+| `INDOOR_TEMPERATURE`             | `celsius`      |                                       |
+| `INDOOR_HUMIDITY`                | `%`            |                                       |
+| `BODY_BATTERY`                   | `score`        | 0 to 100                              |
+| `STRESS_LEVEL`                   | `score`        | 0 to 100                              |
+| `TRAINING_READINESS`             | `score`        | 0 to 100                              |
+| `ACUTE_TRAINING_LOAD`            | `load`         |                                       |
+| `CYCLING_DISTANCE`               | `m`            |                                       |
+| `ROWING_DISTANCE`                | `m`            |                                       |
+| `ROWING_SPEED`                   | `m/s`          |                                       |
+| `RUNNING_SPEED`                  | `m/s`          |                                       |
+| `RUNNING_POWER`                  | `W`            |                                       |
+| `RUNNING_GROUND_CONTACT_TIME`    | `ms`           |                                       |
+| `RUNNING_VERTICAL_OSCILLATION`   | `cm`           |                                       |
+| `RUNNING_STRIDE_LENGTH`          | `m`            |                                       |
+| `WHEELCHAIR_PUSHES`              | `count`        |                                       |
+| `WHEELCHAIR_DISTANCE`            | `m`            |                                       |
+| `EXTRACELLULAR_WATER`            | `kg`           |                                       |
+| `INTRACELLULAR_WATER`            | `kg`           |                                       |
+| `NERVE_RESPONSE_SCORE`           | `score`        | 0 to 100                              |
+| `MODERATE_ACTIVITY_MINUTES`      | `minutes`      |                                       |
+| `VIGOROUS_ACTIVITY_MINUTES`      | `minutes`      |                                       |
+| `SCREEN_TIME`                    | `minutes`      |                                       |
+| `SCREEN_TIME_EVENING`            | `minutes`      |                                       |
+| `PHONE_UNLOCKS`                  | `count`        |                                       |
 
-The table is a curated subset and lags the enum by a few
-device-derived types. The live, machine-readable list of writable
-types and their units is served by `GET /api/meta/capabilities` under
-`ingest.quantityTypes` and is the authoritative source.
+The list is complete. One type is left out on purpose:
+`SLEEP_QUALITY_SELF`, your own rating of a night, is written by the sleep
+page and by the app's own export files only.
 
 ### Worked example
 
@@ -318,7 +367,7 @@ matching is case-insensitive.
 | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `type`           | yes      | A `MeasurementType` from the table above.                                                                                                                                                        |
 | `value`          | yes      | A number, in the row's `unit`.                                                                                                                                                                   |
-| `unit`           | yes      | The canonical unit, or a recognised alias: `mmol/L` to `mg/dL`, `lb` to `kg`, `in` to `cm`, `°F` to `°C`.                                                                                        |
+| `unit`           | yes      | The unit from the table above, spelled as there (upper or lower case), or a recognised alias: `mmol/L` to `mg/dL`, `lb` to `kg`, `in` to `cm`, `°F` to `°C`.                                     |
 | `measuredAt`     | yes      | ISO-8601 **with an explicit offset** (`Z` or `±HH:MM`, and `±HHMM` is accepted). No offset, no import.                                                                                           |
 | `glucoseContext` | no       | Only for `BLOOD_GLUCOSE`; blank means no context. See [Glucose context](#glucose-context).                                                                                                       |
 | `notes`          | no       | Free text, up to 200 characters.                                                                                                                                                                 |
@@ -365,7 +414,8 @@ start and end date. Two rules to know before you fill the file:
 - **Everything else starts at its default.** After the import, open each
   medication where these matter and set them by hand: type (Other), route
   (Oral), pack size (none), tablets or units per dose (1), and how often
-  you take it (every day). Reminders stay off. Intake history is not part
+  you take it (every day). Reminders stay off unless you tick **Turn reminders on for
+  imported medications**. Intake history is not part
   of this import; the **Medication dose history** card adds it.
 
 A medication whose end date has already passed lands as an ended course,
@@ -457,12 +507,12 @@ At most 20,000 rows per file.
 
 Watches and bike computers record each workout as a FIT file: Garmin,
 Wahoo, Coros, Polar, Suunto, Zwift and most others. The **Activity file
-(FIT)** card in **Settings > Export & import** takes one such file at a
-time and posts it to `POST /api/import/fit`; a background job reads it
-while the card shows its progress, and the result stays on the card after
+(FIT)** card in **Settings > Export & import** takes up to 100 such
+files at once and sends them one after the other to `POST /api/import/fit`;
+a background job reads each while the card shows its progress, and the result stays on the card after
 a reload (`GET /api/import/fit/status`).
 
-Accepted files, up to 10 MB:
+Accepted files, up to 10 MB each:
 
 - a bare `.fit` file;
 - a gzipped `.fit.gz`, as Strava's "Export original" returns for some
@@ -505,10 +555,10 @@ before the file is decoded).
 The file is deleted from the server as soon as the import ends. Five
 uploads a minute per account; one import of any kind runs at a time.
 
-## Converting a CSV into the import JSON
+## Converting a spreadsheet into the import JSON
 
-The CSV import above covers measurements. Mood entries have no CSV
-route, so a mood history still goes through the JSON payload.
+Measurements go through the CSV import above, and a Daylio export has its own
+card. A mood history from anywhere else goes through the JSON payload.
 
 A spreadsheet export is the most common starting point. The shape is
 small enough to convert by hand for a few rows, or with a one-off script
@@ -531,7 +581,7 @@ for many. The steps are the same either way:
 5. **Emit the two arrays.** Collect the rows into `measurements` and
    `moodEntries` as shown above and paste the result into the JSON
    import control, or upload it as a `.json` file. Keep each array under
-   10 000 entries; split a larger history across runs (5 per hour).
+   10 000 entries; split a larger history across runs (5 per hour by default).
 
 Because the import is idempotent on the unique constraints, you can
 re-run a corrected file over a partial one without creating duplicates.

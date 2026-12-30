@@ -92,10 +92,10 @@ export function EnvironmentHomesCard({
       setQuery("");
       setSearched(false);
       onChanged();
-      toast.success(t("settings.sections.environment.homeSaved"));
+      toast.success(t("common.saved"));
     },
     onError: (failure) =>
-      showErrorToast(t("settings.sections.environment.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       }),
   });
@@ -109,7 +109,7 @@ export function EnvironmentHomesCard({
       toast.success(t("settings.sections.environment.home.activated"));
     },
     onError: (failure) =>
-      showErrorToast(t("settings.sections.environment.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       }),
   });
@@ -123,7 +123,7 @@ export function EnvironmentHomesCard({
       toast.success(t("settings.sections.environment.home.removed"));
     },
     onError: (failure) =>
-      showErrorToast(t("settings.sections.environment.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       }),
   });
@@ -237,9 +237,9 @@ function SavedHomeRow({
   async function copyId() {
     try {
       await navigator.clipboard.writeText(home.id);
-      toast.success(t("settings.sections.environment.home.idCopied"));
+      toast.success(t("common.copied"));
     } catch (failure) {
-      showErrorToast(t("settings.tokenCopyFailed"), { cause: failure });
+      showErrorToast(t("common.copyFailed"), { cause: failure });
     }
   }
 

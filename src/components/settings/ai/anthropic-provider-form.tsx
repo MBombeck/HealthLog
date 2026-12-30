@@ -84,7 +84,7 @@ export function AnthropicProviderForm({
     },
     onSuccess: () => {
       setOk(true);
-      setMsg(t("settings.ai.saved"));
+      setMsg(t("common.saved"));
       setApiKey("");
       void invalidateKeys(queryClient, aiInputDependentKeys);
     },

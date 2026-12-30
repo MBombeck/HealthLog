@@ -389,11 +389,6 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCardEntry> = [
     anchor: "emergency",
     titleKey: "records.emergency.cardTitle",
   },
-  {
-    section: "anamnesis",
-    anchor: "screening-hints",
-    titleKey: "records.life.screening.cardTitle",
-  },
   // ── Modules > Medications ──
   {
     section: "modules/medications",

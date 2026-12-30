@@ -266,7 +266,7 @@ export function useDeleteCustomSymptom() {
     // v1.16.4 — a failed delete used to fail silently (the sheet clears the
     // chip optimistically), so surface the rejection.
     onError: (failure) =>
-      showErrorToast(t("cycle.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 }
 
@@ -320,7 +320,7 @@ export function useLogDay() {
     },
     onSuccess: () => {
       void evictCycle(qc, cycleDayWriteKeys);
-      toastWrittenOutcome("success", t("cycle.saveSuccess"));
+      toastWrittenOutcome("success", t("common.saved"));
     },
   });
 }
@@ -394,7 +394,7 @@ export function usePatchDayLog() {
       void evictCycle(qc, cycleDayWriteKeys);
       toastWrittenOutcome(
         "success",
-        restoredMessage(t("cycle.saveSuccess"), data?.restored),
+        restoredMessage(t("common.saved"), data?.restored),
       );
     },
   });
@@ -427,7 +427,7 @@ export function useStartPeriod() {
     // v1.16.4 — period boundaries had no failure signal at all (the sheet
     // simply stayed open); a toast names the rejection.
     onError: (failure) =>
-      showErrorToast(t("cycle.saveError"), { cause: failure }),
+      showErrorToast(t("common.saveFailed"), { cause: failure }),
   });
 }
 
@@ -448,7 +448,7 @@ export function useEndPeriod() {
       toastWrittenOutcome("success", t("cycle.periodEndSaved"));
     },
     onError: (failure) =>
-      showErrorToast(t("cycle.saveError"), { cause: failure }),
+      showErrorToast(t("common.saveFailed"), { cause: failure }),
   });
 }
 
@@ -476,7 +476,7 @@ export function useDeleteDayLog() {
       );
     },
     onError: (failure) =>
-      showErrorToast(t("cycle.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 }
 

@@ -40,6 +40,8 @@ const DOSE_MEDICATION_SELECT = {
   name: true,
   dose: true,
   active: true,
+  deliveryForm: true,
+  appliedToSkin: true,
   ...MEDICATION_WINDOW_SELECT,
 } as const;
 

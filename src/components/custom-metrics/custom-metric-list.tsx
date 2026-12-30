@@ -101,11 +101,7 @@ export function CustomMetricList() {
           </CardContent>
         </Card>
       ) : isError ? (
-        <QueryErrorCard
-          error={error}
-          description={t("customMetrics.loadError")}
-          onRetry={() => refetch()}
-        />
+        <QueryErrorCard error={error} onRetry={() => refetch()} />
       ) : (
         <ListGroup
           empty={{

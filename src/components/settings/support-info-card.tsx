@@ -120,9 +120,7 @@ export function SupportInfoCard() {
           aria-live="polite"
         >
           <Copy className="size-4" aria-hidden="true" />
-          {copied
-            ? t("settings.about.support.copied")
-            : t("settings.about.support.copy")}
+          {copied ? t("common.copied") : t("settings.about.support.copy")}
         </Button>
       </SettingsCardActions>
     </SettingsCard>

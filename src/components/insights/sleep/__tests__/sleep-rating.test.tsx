@@ -34,20 +34,18 @@ function render(rating: number | null) {
 }
 
 describe("<SleepNightRating>", () => {
-  it("offers five faces, best first, named only for assistive tech", () => {
+  it("offers five faces under one heading, best first, unnamed on screen", () => {
     const html = render(null);
     const names = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
-    expect(names).toEqual([
-      "Sleep quality",
-      "Very good",
-      "Good",
-      "Fair",
-      "Poor",
-      "Very poor",
-    ]);
+    expect(names).toEqual(["Very good", "Good", "Fair", "Poor", "Very poor"]);
     expect(html).not.toContain('aria-checked="true"');
-    // No visible words: every name sits in an attribute, never as text.
-    expect(html).not.toMatch(/>[^<]+</);
+    // The heading is the only visible word and names the group: a face's name
+    // sits in an attribute, never as text.
+    expect([...html.matchAll(/>([^<]+)</g)].map((m) => m[1])).toEqual([
+      "Sleep quality",
+    ]);
+    const heading = html.match(/<p id="([^"]+)"/)![1];
+    expect(html).toContain(`aria-labelledby="${heading}"`);
   });
 
   it("marks the stored rating as the value", () => {

@@ -166,7 +166,7 @@ export function TagGroupsCard({ catalog }: TagGroupsCardProps) {
         ),
       );
       queryClient.setQueryData(queryKeys.moodTagLayout(), resolved);
-      toast.success(t("mood.manage.orderSaved"));
+      toast.success(t("common.saved"));
       return true;
     } catch (err) {
       rollback();
@@ -226,10 +226,7 @@ export function TagGroupsCard({ catalog }: TagGroupsCardProps) {
     // lands below the list in DOCUMENT coordinates and makes the document
     // itself scrollable (second scrollbar — ui-standards.md §9 one-scroll-floor).
     <div className="relative space-y-3" data-slot="mood-tag-groups-card">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-muted-foreground min-w-0 text-xs">
-          {t("mood.manage.groupsDescription")}
-        </p>
+      <div className="flex justify-end">
         <Button
           type="button"
           variant="outline"
@@ -549,7 +546,7 @@ function GroupEditorSheet({
             ...(icon !== group.icon ? { icon } : {}),
           },
         );
-        toast.success(t("mood.manage.groupRenamed"));
+        toast.success(t("common.saved"));
       } else {
         await apiPost("/api/mood/tags/groups", { label: trimmed, icon });
         toast.success(t("mood.manage.groupCreated"));

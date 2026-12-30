@@ -327,6 +327,7 @@ export function AddInventoryDialog({
         <FieldGroup
           htmlFor="inventory-add-expiry"
           label={t("medications.detail.bestand.addExpiryLabel")}
+          optional
         >
           <DateField
             id="inventory-add-expiry"
@@ -498,10 +499,10 @@ export function AdjustInventoryDialog({
         }),
       });
       await invalidateSupplyQueries(queryClient, medicationId);
-      toast.success(t("medications.detail.bestand.adjustSuccess"));
+      toast.success(t("common.saved"));
       onClose();
     } catch (failure) {
-      showErrorToast(t("medications.detail.bestand.adjustFailed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     } finally {
@@ -664,7 +665,7 @@ export function PackagingDialog({
           queryKey: queryKeys.medicationInventory(medicationId),
         }),
       ]);
-      toast.success(t("medications.detail.bestand.packagingSuccess"));
+      toast.success(t("common.saved"));
       onClose();
     } catch (failure) {
       showErrorToast(t("medications.detail.bestand.packagingFailed"), {

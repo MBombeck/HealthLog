@@ -135,11 +135,7 @@ export function DocumentPickerSheet({
             ))}
           </div>
         ) : list.isError ? (
-          <QueryErrorRow
-            error={list.error}
-            message={t("documents.list.loadError")}
-            onRetry={() => list.refetch()}
-          />
+          <QueryErrorRow error={list.error} onRetry={() => list.refetch()} />
         ) : documents.length === 0 ? (
           <EmptyState variant="plain" title={emptyLabel} />
         ) : (

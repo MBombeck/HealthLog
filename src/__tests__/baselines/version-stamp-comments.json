@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2711,
-  "total": 8023,
+  "count": 2708,
+  "total": 8019,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -758,7 +758,6 @@
     "components/cycle/cycle-settings.tsx": 1,
     "components/cycle/cycle-symptom-patterns.tsx": 1,
     "components/cycle/cycle-view.tsx": 2,
-    "components/cycle/field-info.tsx": 1,
     "components/cycle/log-day-sheet.tsx": 5,
     "components/cycle/phase-education-card.tsx": 1,
     "components/cycle/phase-tokens.ts": 1,
@@ -1194,7 +1193,6 @@
     "components/records/family-history-manager.tsx": 1,
     "components/records/free-text-take-over.tsx": 1,
     "components/records/life-circumstances-manager.tsx": 1,
-    "components/records/screening-hints-card.tsx": 1,
     "components/settings/__tests__/about-section-update-badge.test.tsx": 1,
     "components/settings/__tests__/account-section-timezone-seed.test.ts": 1,
     "components/settings/__tests__/advanced-account-delete.test.tsx": 2,
@@ -1303,7 +1301,6 @@
     "components/settings/timezone-picker.tsx": 2,
     "components/settings/trusted-devices-card.tsx": 1,
     "components/settings/unit-preference-select.tsx": 1,
-    "components/settings/vorsorge-section.tsx": 2,
     "components/symptoms/symptom-entry-form.tsx": 1,
     "components/symptoms/use-symptoms.ts": 1,
     "components/targets/__tests__/consistency-strip.test.tsx": 1,

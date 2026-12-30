@@ -50,7 +50,7 @@ export function RemoveSavedKeyButton({ field }: { field: SavedKeyField }) {
       toastWrittenOutcome("success", t("settings.ai.removeKey.done"));
     },
     onError: (failure) =>
-      showErrorToast(t("settings.ai.removeKey.failed"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   return (

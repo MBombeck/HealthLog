@@ -99,7 +99,6 @@ export function MeasurementMaintenanceCard() {
     return (
       <QueryErrorCard
         error={status.error}
-        title={t("admin.section.maintenance.loadError")}
         onRetry={() => void status.refetch()}
       />
     );

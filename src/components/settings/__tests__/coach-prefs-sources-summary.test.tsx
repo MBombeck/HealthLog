@@ -1,7 +1,7 @@
 /**
  * Settings → Coach says what the Coach reads at the saved setting, in one
- * sentence, beside the link into the Coach's own settings: how many data
- * areas are on, out of how many, and how far back it looks.
+ * sentence, beside the link into the Coach's own settings: how many of the
+ * switches above it are on, out of how many, and how far back it looks.
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -24,14 +24,12 @@ vi.mock("next/navigation", () => ({
 import { I18nProvider } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import {
-  DEFAULT_COACH_CLUSTERS,
   DEFAULT_COACH_PREFS,
-  coachDataClusterEnum,
   type CoachPrefs,
 } from "@/lib/validations/coach-prefs";
 import { CoachPrefsSection } from "../coach-prefs-section";
 
-function summary(prefs: CoachPrefs): string {
+function read(prefs: CoachPrefs) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: 0, staleTime: Infinity } },
   });
@@ -47,32 +45,42 @@ function summary(prefs: CoachPrefs): string {
     /data-slot="coach-prefs-sources-summary"[^>]*>([^<]*)</,
   );
   expect(match, "summary rendered").not.toBeNull();
-  return match![1];
+  const switches = [
+    ...html.matchAll(
+      /<button[^>]*data-slot="coach-prefs-sees-(?!label|save)[^>]*>/g,
+    ),
+  ].map((m) => m[0].includes('aria-checked="true"'));
+  return { text: match![1], switches };
 }
 
-const TOTAL = coachDataClusterEnum.options.length;
-
 describe("Settings → Coach sources summary", () => {
-  it("counts the default areas and says the whole history is read", () => {
-    expect(summary(DEFAULT_COACH_PREFS)).toBe(
-      `The Coach sees ${DEFAULT_COACH_CLUSTERS.length} of ${TOTAL} data areas and your whole history.`,
+  it("counts the switches above it and says the whole history is read", () => {
+    for (const excludeMetrics of [[], ["sleep", "bp"]] as const) {
+      const { text, switches } = read({
+        ...DEFAULT_COACH_PREFS,
+        excludeMetrics: [...excludeMetrics],
+      });
+      expect(switches.length).toBeGreaterThan(5);
+      expect(text).toBe(
+        `The Coach sees ${switches.filter(Boolean).length} of ${switches.length} data areas and your whole history.`,
+      );
+    }
+  });
+
+  it("does not count the saved clusters, which are no limit", () => {
+    expect(read({ ...DEFAULT_COACH_PREFS, dataClusters: [] }).text).toBe(
+      read(DEFAULT_COACH_PREFS).text,
     );
   });
 
   it("names a bounded lookback in the picker's words", () => {
-    expect(
-      summary({
-        ...DEFAULT_COACH_PREFS,
-        dataClusters: ["cardio", "sleep"],
-        defaultWindow: "last90days",
-      }),
-    ).toBe(`The Coach sees 2 of ${TOTAL} data areas and looks back 90 days.`);
-    expect(
-      summary({
-        ...DEFAULT_COACH_PREFS,
-        dataClusters: [],
-        defaultWindow: "lastYear",
-      }),
-    ).toBe(`The Coach sees 0 of ${TOTAL} data areas and looks back 12 months.`);
+    const bounded = (defaultWindow: CoachPrefs["defaultWindow"]) =>
+      read({ ...DEFAULT_COACH_PREFS, defaultWindow }).text;
+    expect(bounded("last90days")).toMatch(
+      /data areas and looks back 90 days\.$/,
+    );
+    expect(bounded("lastYear")).toMatch(
+      /data areas and looks back 12 months\.$/,
+    );
   });
 });

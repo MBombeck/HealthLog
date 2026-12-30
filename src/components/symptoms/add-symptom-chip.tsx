@@ -118,7 +118,7 @@ export function AddSymptomChip({
           <p className="text-destructive text-sm" role="alert">
             {limitReached
               ? t("symptoms.limitReached", { limit: refusedAt })
-              : t("symptoms.saveError")}
+              : t("common.saveFailed")}
           </p>
         ) : null}
         <ActionPair>

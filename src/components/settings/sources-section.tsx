@@ -210,7 +210,7 @@ export function SourcesSection() {
       queryClient.invalidateQueries({ queryKey: queryKeys.measurements() });
       void refetchInactiveDailyReads(queryClient);
       setDraft(null);
-      toast.success(t("settings.sections.sources.saveSuccess"));
+      toast.success(t("common.saved"));
     },
     onError: (failure) =>
       showErrorToast(t("settings.sections.sources.saveError"), {

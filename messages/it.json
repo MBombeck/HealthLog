@@ -21,7 +21,6 @@
     "pullToRefresh": "Aggiornamento…",
     "no": "No",
     "noData": "Nessun dato disponibile",
-    "optional": "Opzionale",
     "active": "Attivo",
     "inactive": "Inattivo",
     "disabled": "Disabilitato",
@@ -40,7 +39,7 @@
     "am": "AM",
     "pm": "PM",
     "unknownError": "Errore sconosciuto",
-    "copied": "Copiato!",
+    "copied": "Copiato",
     "or": "o",
     "unknown": "Sconosciuto",
     "add": "Aggiungi",
@@ -61,7 +60,6 @@
     "durationClockHours": "{time} h",
     "errorIdLabel": "ID errore",
     "errorIdCopy": "Copia ID errore",
-    "errorIdCopied": "ID errore copiato",
     "readThrottled": "Ci sono troppe richieste in questo momento, quindi riprova più tardi.",
     "sessionEnded": "La tua sessione è scaduta, quindi accedi di nuovo per continuare.",
     "signIn": "Accedi",
@@ -91,7 +89,11 @@
     "charCount": "{used, plural, one {# carattere} other {# caratteri}}",
     "charCountOf": "{used, plural, one {# carattere} other {# caratteri}} di {max}",
     "showFullText": "Mostra il testo completo",
-    "enterValidTime": "Inserisci un orario valido."
+    "enterValidTime": "Inserisci un orario valido.",
+    "saveFailed": "Impossibile salvare. Riprova.",
+    "deleteFailed": "Impossibile eliminare. Riprova.",
+    "copyFailed": "Copia non riuscita. Seleziona il testo e copialo a mano.",
+    "shownOnce": "Mostrato solo ora."
   },
   "apiErrors": {
     "telegram": {
@@ -434,7 +436,7 @@
     "colExpected": "Attese",
     "colComplianceRate": "Tasso di aderenza",
     "moodTitle": "Andamento dell’umore",
-    "moodSummary": "Media {avg} / 5.0, {count, plural, one {# voce} other {# voci}}, intervallo {min}-{max}",
+    "moodSummary": "Media {avg} / 5,0, {count, plural, one {# voce} other {# voci}}, intervallo {min}-{max}",
     "colMood": "Umore",
     "colCount": "Quantità",
     "colShare": "Quota",
@@ -957,8 +959,6 @@
     "layoutResetTitle": "Reimpostare il layout della dashboard?",
     "layoutResetBody": "Il layout dei riquadri e le scelte per la sezione In evidenza oggi tornano ai valori predefiniti.",
     "layoutResetConfirm": "Reimposta layout",
-    "layoutSaveSuccess": "Layout della dashboard salvato",
-    "layoutSaveError": "Impossibile salvare il layout",
     "layoutConflictReloaded": "Layout ricaricato dal server. Applica di nuovo la tua modifica.",
     "layoutResetSuccess": "Layout predefinito ripristinato",
     "moveUp": "Sposta su",
@@ -1151,7 +1151,6 @@
     "sleepAwakeningsCaption": "{count, plural, one {# risveglio} other {# risvegli}}",
     "expandDay": "Mostra i campioni di questa giornata",
     "collapseDay": "Nascondi i campioni di questa giornata",
-    "loadError": "Impossibile caricare le misurazioni.",
     "typeCardioRecovery": "Recupero cardiaco",
     "typeWristTemperature": "Temperatura del polso",
     "typeFallCount": "Cadute",
@@ -1318,7 +1317,6 @@
     "deleteMatchingConsequence": "Le misurazioni eliminate restano eliminate e nessuna sincronizzazione le riporta.",
     "deleteMatchingNone": "Qui non c'è nulla da eliminare.",
     "deleteMatchingChanged": "I risultati sono cambiati. Controlla il nuovo numero.",
-    "deleteMatchingError": "Impossibile eliminare le misurazioni",
     "typeScreenTime": "Tempo schermo",
     "typeScreenTimeEvening": "Tempo schermo dopo le 21:00",
     "typePhoneUnlocks": "Sblocchi del telefono",
@@ -1456,19 +1454,16 @@
     "tagSearch": "Cerca tag",
     "manage": {
       "groupsTitle": "Gruppi",
-      "groupsDescription": "Crea i tuoi gruppi e definisci il loro ordine nel selettore.",
       "newGroup": "Nuovo gruppo",
       "groupLabel": "Nome del gruppo",
       "groupIcon": "Icona",
       "groupCreated": "Gruppo creato",
-      "groupRenamed": "Gruppo salvato",
       "groupDeleteTitle": "Eliminare il gruppo?",
       "groupDeleteBody": "I tag di questo gruppo tornano nel loro gruppo originale. Nessuna voce viene eliminata.",
       "groupDeleted": "Gruppo eliminato",
       "groupEmpty": "Ancora nessun gruppo personale.",
       "groupLimitReached": "Limite di gruppi raggiunto",
       "tagsTitle": "Tag",
-      "tagsDescription": "Nascondi, riordina, sposta o modifica i tag del selettore.",
       "newTag": "Nuovo tag",
       "tagLabel": "Nome del tag",
       "tagIcon": "Icona",
@@ -1492,7 +1487,6 @@
       "iconSearchEmpty": "Nessuna icona corrisponde.",
       "iconSearchClear": "Cancella ricerca",
       "orderSave": "Salva ordine",
-      "orderSaved": "Ordine salvato",
       "moveUp": "Sposta su",
       "moveDown": "Sposta giù",
       "iconGroupEmotions": "Emozioni",
@@ -1505,11 +1499,9 @@
     },
     "sectionMoreTags": "Altri tag",
     "sectionNoteDetails": "Nota e dettagli",
-    "quickTagsHelp": "I tuoi tag frequenti: un tocco",
+    "quickTagsHelp": "Selezione rapida",
     "quickTagsExpand": "Altro",
-    "loadError": "Impossibile caricare le voci dell'umore.",
     "sectionLevelA": "Stato d'animo",
-    "sectionLevelAHelp": "Facoltativo. Quello che non tocchi resta vuoto.",
     "dimensionNotAnswered": "non indicato",
     "dimensionClear": "cancella",
     "dimensionValueText": "{value} su {max}: da {low} a {high}",
@@ -1651,11 +1643,9 @@
     },
     "dayContext": {
       "minutesPlaceholder": "Minuti",
-      "contactsHelp": "Quante persone fossero non dice nulla della giornata. Conta come è stato vissuto il contatto.",
       "notePlaceholder": "Che altro appartiene a questa giornata",
       "notRecorded": "non registrato",
       "linkedTitle": "Dagli altri moduli",
-      "linkedHelp": "Letto da dove è registrato. Cambialo lì e cambia anche qui.",
       "linkedSleep": "Dormito",
       "linkedInBed": "A letto",
       "linkedSteps": "Passi",
@@ -1674,6 +1664,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Applica",
+      "takeFor": "Applica {name}",
+      "takeExtra": "Applica una dose extra",
+      "takeExtraFor": "Applica una dose extra di {name}",
+      "taken": "Applicata",
+      "takenLate": "Applicata in ritardo",
+      "next": "Prossima applicazione",
+      "last": "Ultima applicazione",
+      "toastTaken": "{name}: applicata, {time}",
+      "toastTakenFor": "{name}: applicata, {time}, per la dose delle {slot}",
+      "toastExtra": "{name}: applicata, {time}, come dose extra",
+      "alreadyTaken": "{name} era già registrato come applicato. Non è stato salvato nulla di nuovo.",
+      "markAsTaken": "Segna come applicata",
+      "takenAt": "Applicata alle {time}",
+      "title": "Applicazione",
+      "asNeededCount": "{count, plural, =0 {Non applicata in {days} giorni.} one {Applicata una volta in {days} giorni.} other {Applicata # volte in {days} giorni.}}",
+      "asNeededToday": "Applicata {count, plural, one {una volta} other {# volte}} oggi.",
+      "legendTaken": "{count, plural, one {# applicata} other {# applicate}}",
+      "takenAtLabel": "Applicata alle",
+      "button": "✅ Applica",
+      "buttonLate": "✅ Applica (conta in ritardo)",
+      "recorded": "{name} registrato come applicato.",
+      "empty": "Ancora nessuna applicazione in questo periodo."
+    },
     "title": "Farmaci",
     "loginRequired": "Accedi per gestire i farmaci.",
     "addMedication": "Aggiungi",
@@ -1706,7 +1721,6 @@
       "failedToast": "Nessuna assunzione registrata. Riprova"
     },
     "emptyTitle": "Ancora nessun farmaco",
-    "loadFailed": "Impossibile caricare i farmaci",
     "retryLoad": "Riprova",
     "inactive": "In pausa",
     "intakeHistory": "Cronologia assunzioni",
@@ -1746,7 +1760,6 @@
     "trackIntake": {
       "title": "Registrazione assunzioni",
       "label": "Registra le assunzioni",
-      "helperOn": "Le dosi sono dovute secondo questo programma, con promemoria e aderenza.",
       "helperOff": "Solo annotato: nulla è dovuto, niente promemoria, niente aderenza.",
       "helperEnded": "Il ciclo è terminato, quindi nulla è dovuto. Un nuovo ciclo riprende questo programma.",
       "enabledToast": "Registrazione assunzioni attiva",
@@ -1760,7 +1773,7 @@
     },
     "autoMarkTaken": {
       "label": "Registra le assunzioni automaticamente",
-      "helper": "HealthLog registra ogni dose programmata come assunta al suo orario. Puoi comunque modificare o saltare una dose a mano. Non vengono inviati promemoria.",
+      "helper": "HealthLog registra ogni dose programmata come assunta al suo orario. Non vengono inviati promemoria.",
       "badge": "Automatico",
       "enabledToast": "Le assunzioni ora vengono registrate automaticamente",
       "disabledToast": "Le assunzioni non vengono più registrate automaticamente",
@@ -1806,7 +1819,7 @@
         "severe": "Grave",
         "verySevere": "Molto grave"
       },
-      "notesLabel": "Note (facoltativo)",
+      "notesLabel": "Note",
       "notesLabelRequired": "Note",
       "notesPlaceholder": "Qualcosa che vale la pena ricordare, max 280 caratteri",
       "submitCta": "Salva",
@@ -1815,7 +1828,6 @@
       "loading": "Caricamento…",
       "loadMore": "Carica altri",
       "deleteCta": "Elimina",
-      "deleteError": "Impossibile eliminare la voce",
       "errorSeverity": "La gravità deve essere tra 1 e 5",
       "errorEntry": "Scegli un sintomo",
       "categories": {
@@ -1853,8 +1865,7 @@
         "other": "Altro"
       },
       "deleteConfirmTitle": "Eliminare questa voce?",
-      "deleteConfirmBody": "Questa voce di effetto collaterale verrà rimossa definitivamente.",
-      "saveError": "Impossibile salvare la voce"
+      "deleteConfirmBody": "Questa voce di effetto collaterale verrà rimossa definitivamente."
     },
     "scheduling": {
       "naturalLanguage": {
@@ -2057,7 +2068,7 @@
             "night": "Notte"
           },
           "overrideHint": "Lascia vuoto per la dose abituale.",
-          "doseOverrideLabel": "Dose per questo orario (facoltativo)",
+          "doseOverrideLabel": "Dose per questo orario",
           "doseOverridePlaceholder": "es. mezza compressa",
           "unitsOverrideLabel": "Unità consumate a questo orario",
           "unitsOverrideInherit": "Predefinito",
@@ -2066,7 +2077,7 @@
         "step8": {
           "title": "Controlla e salva",
           "remindersLabel": "Promemoria attivi",
-          "remindersDescription": "I promemoria arrivano come li hai impostati in Notifiche: push web, Telegram o ntfy. L’app per iPhone pianifica da sola i propri promemoria.",
+          "remindersDescription": "L’app per iPhone pianifica da sola i propri promemoria.",
           "noChannelHint": "I promemoria richiedono un canale di notifica, ma al momento nessuno è attivo.",
           "noChannelHintLink": "Configura le notifiche"
         }
@@ -2149,9 +2160,6 @@
           "remove": "Rimuovi"
         }
       },
-      "errors": {
-        "submitFailed": "Impossibile salvare il farmaco. Riprova."
-      },
       "blocked": {
         "name": "Inserisci un nome per continuare.",
         "amount": "Inserisci la quantità per continuare.",
@@ -2174,11 +2182,11 @@
       "tooltipLabel": "Dose",
       "currentDose": "Dose attuale: {dose} {unit}",
       "noCurrentDose": "Nessuna dose ancora registrata.",
-      "empty": "Nessuna cronologia di titolazione. Registra un cambio di dose per vedere la curva della dose."
+      "empty": "Nessuna cronologia di titolazione."
     },
     "titration": {
       "title": "Piano di titolazione",
-      "empty": "Nessuna fase di aumento della dose registrata. Aggiungi variazioni di dose con data per tracciare il piano.",
+      "empty": "Nessuna fase di aumento della dose registrata.",
       "youAreHere": "Sei qui",
       "doseStep": "{dose} {unit}",
       "plannedFor": "Previsto per {date}"
@@ -2197,7 +2205,6 @@
     "siteThighRight": "Coscia destra",
     "siteUpperArmLeft": "Braccio sinistro",
     "siteUpperArmRight": "Braccio destro",
-    "sideEffectTagsHelp": "Tocca un chip per aggiungerlo ai tag dell’umore.",
     "sideEffectTagNausea": "Nausea",
     "sideEffectTagConstipation": "Stitichezza",
     "sideEffectTagDiarrhea": "Diarrea",
@@ -2214,7 +2221,6 @@
     "phaseMinutes": "Min",
     "phasePercent": "%",
     "phaseResetDefaults": "Ripristina",
-    "phaseSaved": "Fasi di promemoria salvate",
     "sourceWeb": "Web",
     "sourceApi": "App iOS",
     "sourceReminder": "Promemoria",
@@ -2292,11 +2298,7 @@
           "farFromScheduledWarning": "Molto distante dall’orario programmato: controlla la data.",
           "skippedLabel": "Saltata",
           "save": "Salva",
-          "savedToast": "Assunzione aggiornata",
           "failed": "Impossibile aggiornare l’assunzione."
-        },
-        "deleteRow": {
-          "failed": "Impossibile eliminare l’assunzione."
         },
         "viewToggleLabel": "Intervallo dello storico",
         "viewRecentShort": "90 giorni",
@@ -2304,7 +2306,6 @@
       },
       "verlauf": {
         "loading": "Caricamento cronologia …",
-        "loadError": "Impossibile caricare la cronologia.",
         "empty": "Ancora nessuna assunzione in questo periodo.",
         "summaryEmpty": "Ancora nessuna dose da valutare.",
         "add": "Registra assunzione",
@@ -2332,8 +2333,6 @@
       "notifications": {
         "title": "Promemoria",
         "switchLabel": "Invia un promemoria quando questa dose è dovuta",
-        "helperOn": "I promemoria sono attivi.",
-        "helperOff": "I promemoria sono disattivati.",
         "enabledToast": "Promemoria attivi",
         "disabledToast": "Promemoria disattivati",
         "toggleFailed": "Impossibile modificare l’impostazione dei promemoria.",
@@ -2351,17 +2350,13 @@
           "label": "Durata dei promemoria",
           "appliesToAllNote": "Vale per tutti i programmi di questo farmaco.",
           "unit": "minuti",
-          "saved": "Durata dei promemoria salvata",
-          "failed": "Impossibile salvare la durata dei promemoria.",
           "description": "Per quanto continuano i promemoria dopo l'ora della dose, prima di quello di ritardo."
         },
         "codes": {
           "label": "Codici clinici (ATC / RxNorm)",
-          "note": "Facoltativo. Usati nell'esportazione FHIR della cartella sanitaria. I codici vengono presi esattamente come inseriti, mai indovinati.",
+          "note": "Usati nell'esportazione FHIR della cartella sanitaria.",
           "atcLabel": "ATC",
-          "rxNormLabel": "RxNorm",
-          "saved": "Codici clinici salvati",
-          "failed": "Impossibile salvare i codici clinici."
+          "rxNormLabel": "RxNorm"
         }
       },
       "zone": {
@@ -2388,8 +2383,7 @@
           "button": "Elimina lo storico",
           "dialogTitle": "Eliminare davvero lo storico?",
           "dialogBody": "{count, plural, one {L'assunzione verrà rimossa definitivamente.} other {Le # assunzioni verranno rimosse definitivamente.}} Il farmaco resta.",
-          "toast": "Storico eliminato",
-          "failed": "Impossibile eliminare lo storico."
+          "toast": "Storico eliminato"
         },
         "delete": {
           "title": "Elimina il farmaco",
@@ -2397,25 +2391,19 @@
           "button": "Elimina",
           "dialogTitle": "Eliminare {name}?",
           "dialogBody": "Il farmaco, i suoi programmi, lo storico delle assunzioni, gli effetti collaterali, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
-          "toast": "Farmaco eliminato",
-          "failed": "Impossibile eliminare il farmaco."
+          "toast": "Farmaco eliminato"
         }
       },
       "phases": {
-        "modeLabel": "Modalità {phase}",
-        "saveFailed": "Impossibile salvare le fasi dei promemoria."
+        "modeLabel": "Modalità {phase}"
       },
       "api": {
         "caption": "Endpoint per \"{name}\"",
         "copyUrl": "Copia URL",
-        "urlCopied": "URL copiato",
         "mintToken": "Genera token",
         "mintAnotherToken": "Genera un altro token",
         "mintFailed": "Impossibile generare un token.",
-        "copyFailed": "Impossibile copiare.",
-        "tokenCopied": "Token copiato",
-        "copyToken": "Copia token",
-        "mintedHint": "Copia questo token ora: viene mostrato una sola volta."
+        "copyToken": "Copia token"
       },
       "advanced": {
         "dataPortability": {
@@ -2446,7 +2434,6 @@
         "einstellungen": "Impostazioni"
       },
       "shell": {
-        "loadFailed": "Impossibile caricare questo farmaco.",
         "tablistLabel": "Sezioni di dettaglio del farmaco"
       },
       "uebersicht": {
@@ -2482,13 +2469,13 @@
         "minimumValue": "Scorta minima: {count, plural, one {# dose} other {# dosi}}",
         "minimumNone": "Nessuna scorta minima impostata",
         "minimumBelow": "È ora di rifornirsi",
-        "minimumLabel": "Scorta minima (dosi)",
-        "minimumHelper": "Se restano meno dosi, un avviso resta visibile finché non ti rifornisci. Lascia vuoto per nessuna.",
+        "minimumLabel": "Dosi",
+        "minimumHelper": "Lascia vuoto per nessun avviso.",
         "addTitle": "Registra una confezione o un contenitore",
         "addDescription": "Registra una nuova scorta con il numero di unità; la data di scadenza è facoltativa.",
         "addQuantityLabel": "Quantità (unità)",
         "addQuantityHelper": "1–1000 unità per confezione o contenitore.",
-        "addExpiryLabel": "Data di scadenza (facoltativa)",
+        "addExpiryLabel": "Data di scadenza",
         "addSubmit": "Registra",
         "addSuccess": "Scorta registrata",
         "addFailed": "Impossibile registrare la scorta.",
@@ -2498,12 +2485,9 @@
         "adjustQuantityLabel": "Unità rimanenti",
         "adjustHelper": "Capacità: {total, plural, other {# unità}}.",
         "adjustSubmit": "Salva",
-        "adjustSuccess": "Scorta aggiornata",
-        "adjustFailed": "Impossibile aggiornare la scorta.",
         "deleteTitle": "Eliminare la confezione?",
         "deleteDescription": "Rimuove definitivamente questa confezione o contenitore dalla scorta. Le assunzioni registrate restano invariate.",
         "deleteSuccess": "Scorta eliminata",
-        "deleteFailed": "Impossibile eliminare la scorta.",
         "containerTypeLabel": "Tipo di contenitore",
         "containerType": {
           "PEN": "Penna",
@@ -2531,7 +2515,6 @@
         "packagingUnitsPerDoseHelper": "Ad es. due compresse da 2 mg per una dose da 4 mg, oppure 1,5 per una e mezza (oltre 0, fino a 100). Le assunzioni già registrate restano invariate.",
         "packagingDefaultPackLabel": "Dimensione confezione predefinita (unità)",
         "packagingDefaultPackHelper": "Precompila la quantità quando registri nuove confezioni (1–1000). Lascia vuoto se non applicabile.",
-        "packagingSuccess": "Dati confezione salvati",
         "packagingFailed": "Salvataggio non riuscito",
         "addManufacturerLabel": "Produttore",
         "addDoseStrengthLabel": "Dosaggio",
@@ -2554,7 +2537,6 @@
       "zeitplan": {
         "title": "Programma",
         "timesTitle": "Orari di assunzione",
-        "timesNote": "Regola l'orario e la finestra puntuale di ogni dose. La frequenza (giornaliera, settimanale…) si modifica nell'editor, in Avanzate.",
         "scheduleLabel": "Programma {index}",
         "fullEditNote": "Frequenza, classe di trattamento e periodo di trattamento si modificano nell'editor, in Avanzate > Ciclo di vita.",
         "graceEcho": "Durata dei promemoria: {minutes, plural, one {# minuto} other {# minuti}}",
@@ -2574,7 +2556,6 @@
           "editEraDescription": "Modifica gli orari di assunzione e l'intervallo di date di questo periodo.",
           "editEraDatesDescription": "Modifica l'intervallo di date di questo periodo. Gli orari di assunzione restano.",
           "archivedEditHint": "Questo periodo è stato registrato automaticamente: la modifica corregge la cronologia registrata; l'originale viene conservato internamente come traccia.",
-          "updatedToast": "Periodo aggiornato",
           "updateError": "Impossibile aggiornare il periodo. Non deve sovrapporsi ad altri periodi e deve terminare prima del piano attuale.",
           "timesLabel": "Orari di assunzione",
           "fromLabel": "Dal",
@@ -2584,19 +2565,14 @@
           "validationRangeMissing": "Indica le date di inizio e fine.",
           "validationRangeOrder": "La data di inizio deve precedere la data di fine.",
           "submit": "Salva periodo",
-          "createdToast": "Periodo precedente salvato",
           "createError": "Impossibile salvare il periodo. Non deve sovrapporsi a periodi esistenti e deve terminare prima del piano attuale.",
           "deletedToast": "Periodo eliminato",
-          "deleteError": "Impossibile eliminare il periodo",
           "deleteAria": "Elimina periodo",
           "deleteConfirmTitle": "Eliminare il periodo?",
           "deleteConfirmBody": "La cronologia e l'aderenza di questo intervallo verranno ricalcolate in base al piano attuale.",
-          "deleteConfirmAction": "Elimina",
-          "loadError": "Impossibile caricare la cronologia del piano"
+          "deleteConfirmAction": "Elimina"
         },
         "save": "Salva programma",
-        "saved": "Programma salvato",
-        "failed": "Impossibile salvare il programma",
         "window": {
           "intro": "Puntuale significa ±1 h, o una finestra a tua scelta.",
           "explicitToggle": "Finestra personalizzata",
@@ -2666,16 +2642,13 @@
     "logInjectionSiteSkip": "Salta",
     "logInjectionSiteConfirm": "Salva il sito",
     "logInjectionSiteNoneAvailable": "Nessun sito di iniezione disponibile: tutti i siti sono esclusi nelle tue impostazioni.",
-    "logInjectionSiteSaveFailed": "Impossibile salvare il sito di iniezione. Riprova.",
     "perSlotUnits": "{units} per singola dose",
     "trackInjectionSitesToggle": "Registra i siti di iniezione",
-    "trackInjectionSitesHint": "Dopo l'assunzione di una dose, chiedi quale sito è stato usato e suggerisci la rotazione successiva.",
     "allowedSitesLabel": "Siti consentiti",
     "allowedSitesHint": "Lascia tutti selezionati per nessuna restrizione. I siti esclusi globalmente non vengono mai proposti.",
     "viewToggleLabel": "Vista",
     "viewCards": "Vista a schede",
     "viewTable": "Vista tabella",
-    "viewSaveFailed": "Impossibile salvare la vista",
     "tableCaption": "Farmaci in tabella con stato, prossima assunzione, aderenza e scorte",
     "tableColName": "Nome",
     "tableColStatus": "Stato",
@@ -2690,8 +2663,6 @@
     "tableStockRunway": "≈ {days, plural, one {# giorno rimanente} other {# giorni rimanenti}}",
     "cardLowStockRunway": "Scorta: ≈ {days, plural, one {# giorno} other {# giorni}}",
     "cardLowStockDoses": "Scorta: {doses, plural, one {# dose} other {# dosi}}",
-    "reorderSaved": "Ordine salvato",
-    "reorderSaveFailed": "Impossibile salvare l’ordine",
     "efficacy": {
       "title": "Effetto",
       "intro": "Come sono cambiate le misurazioni su cui agisce questo farmaco intorno al momento in cui hai iniziato a prenderlo. Mostra ciò che coincide nel tempo, mai un consiglio sul trattamento o sulla dose.",
@@ -2711,8 +2682,7 @@
         "label": "Non è la misurazione giusta?",
         "placeholder": "Monitora in base a…",
         "apply": "Applica",
-        "reset": "Ripristina predefinito",
-        "error": "Impossibile salvare questa modifica. Riprova."
+        "reset": "Ripristina predefinito"
       },
       "beforeAfter": {
         "counts": "In base a {beforeCount, plural, one {# misurazione} other {# misurazioni}} prima e {afterCount} da allora."
@@ -2795,7 +2765,6 @@
         "labelPlaceholder": "es. Kit da viaggio",
         "create": "Aggiungi",
         "limitReached": "Hai raggiunto il limite di 20 categorie personali.",
-        "saveFailed": "Il salvataggio non è riuscito. Riprova.",
         "bpGateNote": "L'analisi della pressione conta solo i farmaci nella categoria integrata Pressione sanguigna.",
         "manage": "Gestisci categorie",
         "manageAction": "Gestisci categorie…",
@@ -2821,11 +2790,11 @@
       "startNew": "Inizia un nuovo ciclo",
       "editTitle": "Modifica ciclo",
       "startsOn": "Primo giorno",
-      "endsOn": "Ultimo giorno (facoltativo)",
-      "note": "Nota (facoltativa)",
+      "endsOn": "Ultimo giorno",
+      "note": "Nota",
       "notePlaceholder": "es. l’influenza di marzo",
       "title": "Cicli",
-      "helper": "Quando l’hai preso. Le assunzioni sono previste solo dentro un ciclo.",
+      "helper": "Le assunzioni sono previste solo dentro un ciclo.",
       "none": "Preso in modo continuo, senza cicli separati.",
       "range": "Dal {start} al {end}",
       "since": "Dal {start}",
@@ -2843,8 +2812,7 @@
         "overlap": "Questo ciclo si sovrappone a un altro.",
         "currentOpen": "Concludi il ciclo in corso prima di aggiungerne uno dopo.",
         "oneShot": "Un farmaco una tantum ha un solo ciclo.",
-        "invalidRange": "L’ultimo giorno non può precedere il primo.",
-        "generic": "Il salvataggio non è riuscito. Riprova."
+        "invalidRange": "L’ultimo giorno non può precedere il primo."
       },
       "changeDose": "Modifica dose"
     },
@@ -2854,7 +2822,6 @@
       "perUnitNote": "Per compressa o capsula; ogni dose assunta si aggiunge ai micronutrienti del giorno.",
       "add": "Aggiungi",
       "edit": "Modifica",
-      "rowHelper": "Cosa contiene una compressa o capsula, per i micronutrienti.",
       "sheetTitle": "Cosa contiene un'unità",
       "sheetDescription": "Inserisci le quantità per compressa o capsula come riportate in etichetta.",
       "nutrientLabel": "Nutriente",
@@ -2863,7 +2830,7 @@
       "choose": "Scegli un nutriente",
       "addRow": "Aggiungi un nutriente",
       "removeRow": "Rimuovi {name}",
-      "editorEmpty": "Nessun nutriente ancora. Aggiungine uno per ogni riga dell'etichetta.",
+      "editorEmpty": "Nessun nutriente ancora.",
       "labelPhoto": "Leggi da una foto dell'etichetta",
       "labelReading": "Lettura dell'etichetta…",
       "labelWaiting": "Il servizio in background non ha ancora preso in carico l'etichetta.",
@@ -2872,7 +2839,6 @@
       "unmatchedTitle": "Righe senza nutriente corrispondente, da inserire a mano se serve:",
       "servingNote": "L'etichetta riporta: {note}. Le quantità sono indicate per singola unità.",
       "labelError": "Non è stato possibile leggere l'etichetta",
-      "saveError": "Non è stato possibile salvare la composizione",
       "catalogError": "Non è stato possibile caricare l'elenco dei nutrienti",
       "invalidRow": "Scegli un nutriente e inserisci una quantità maggiore di zero in ogni riga."
     },
@@ -2932,12 +2898,11 @@
       "extraDose": "Non conta per l’aderenza.",
       "scheduleLoading": "Verifica delle dosi previste quel giorno…",
       "scheduleUnavailable": "Impossibile leggere il programma di quel giorno, quindi viene registrata come dose extra.",
-      "noMedications": "Aggiungi prima un farmaco, poi potrai registrarne le assunzioni.",
-      "saveError": "Impossibile salvare l'assunzione. Riprova"
+      "noMedications": "Aggiungi prima un farmaco, poi potrai registrarne le assunzioni."
     },
     "phaseGreenHint": "Primo promemoria, questo tempo prima della fine della finestra.",
     "phaseYellowHint": "Un altro promemoria, questo tempo prima della fine della finestra.",
-    "phaseOrangeHint": "Un promemoria che la dose è in ritardo, questo tempo dopo la fine della finestra.",
+    "phaseOrangeHint": "Un promemoria che la dose è in ritardo, al più presto questo tempo dopo la finestra.",
     "phaseRedHint": "Un promemoria che la dose è mancata, al più presto questo tempo dopo la finestra.",
     "filter": {
       "searchPlaceholder": "Cerca farmaco",
@@ -2977,9 +2942,7 @@
       "urlLabel": "Link al foglietto illustrativo",
       "urlHelper": "Incolla l’indirizzo del foglietto illustrativo che hai trovato. Solo link https://.",
       "urlInvalid": "Inserisci un link che inizi con https://",
-      "savedToast": "Link al foglietto illustrativo salvato",
       "removedToast": "Link al foglietto illustrativo rimosso",
-      "saveError": "Impossibile salvare il link al foglietto illustrativo.",
       "searchShort": "Cerca",
       "savePdf": "Salva il foglietto illustrativo in PDF nei Documenti",
       "pdfSaved": "Foglietto illustrativo salvato nei Documenti",
@@ -2994,7 +2957,6 @@
       "empty": "Nessuna dose aperta in questo periodo.",
       "confirm": "{count, plural, one {Segna # dose come assunta} other {Segna # dosi come assunte}}",
       "rangeInvalid": "Scegli al massimo {days, plural, one {# giorno} other {# giorni}}, fino a oggi al più tardi.",
-      "loadFailed": "Impossibile caricare le dosi aperte.",
       "done": "{count, plural, one {# dose registrata come assunta} other {# dosi registrate come assunte}}",
       "nothing": "Niente da registrare, tutte le dosi del periodo sono già registrate.",
       "failed": "Impossibile registrare le dosi. Riprova."
@@ -3163,7 +3125,6 @@
       "restore": "Mostra di nuovo",
       "dismissError": "Impossibile ignorare questo schema.",
       "restoreError": "Impossibile ripristinare questo schema.",
-      "loadError": "Impossibile caricare gli schemi.",
       "empty": "Ancora nessuno schema.",
       "seasonalNote": "Dalla versione 1.42 HealthLog toglie stagione e tendenza di lungo periodo prima di confrontare i valori. Vedrai meno relazioni, ma quelle rimaste reggono meglio. Molti degli schemi di prima erano solo il calendario.",
       "seasonalNoteDismiss": "Chiudi l’avviso"
@@ -3240,7 +3201,7 @@
           "surprising": "I giorni di umore migliore si accompagnano a un polso a riposo più alto nei tuoi dati, il che è sorprendente.",
           "none": "L'umore e il polso a riposo non si muovono insieme in modo marcato in questo periodo."
         },
-        "weightWeekday": "Il peso del {weekday} è {delta} {unit} {direction} la tua media degli altri giorni, un andamento da osservare."
+        "weightWeekday": "{weekday}: il tuo peso è {delta} {unit} {direction} la tua media degli altri giorni, un andamento da osservare."
       },
       "dailySameDay": {
         "high": "Più {behaviour} nello stesso giorno e in quello prima tende ad accompagnarsi a {direction} {outcome} nei tuoi dati: uno schema da osservare, non una causa.",
@@ -3268,14 +3229,11 @@
       "groupEvents": "Eventi",
       "gatedHint": "Compare quando i dati o la funzione sono disponibili",
       "allHiddenHint": "Tutte le sezioni sono nascoste. Mostrane almeno una per vedere la panoramica.",
-      "saveSuccess": "Panoramica salvata",
-      "saveError": "Impossibile salvare la panoramica",
       "resetSuccess": "Panoramica reimpostata ai valori predefiniti",
       "emptyTitle": "Tutte le schede sono nascoste"
     },
     "bmiEmptyTitle": "Aggiungi l’altezza per il BMI",
     "bmiEmptyAction": "Apri impostazioni account",
-    "loadError": "Impossibile caricare le analisi",
     "heroRegenerating": "Generazione in corso",
     "regenerateAnalysis": "Rigenera la valutazione",
     "regenerateSuccess": "Valutazione rigenerata",
@@ -3356,7 +3314,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkCta": "Apri VO₂ max"
+      "cardioLinkCta": "Apri"
     },
     "trendAnnotation": {
       "confidenceHigh": "Confidenza alta",
@@ -3394,7 +3352,6 @@
       "errorNoProvider": "Il coach legge i tuoi dati di salute registrati e risponde a domande su di essi. HealthLog ha bisogno di un provider IA per questo: collega la tua chiave o un modello locale.",
       "errorNoProviderAction": "Collega un provider IA",
       "errorNetwork": "Nessuna connessione Internet. Riprova quando sei di nuovo online.",
-      "prefsSaveError": "Impossibile salvare le preferenze del Coach. Riprova.",
       "errorCredentialExpired": "La connessione al provider di IA è scaduta. Riconnettila nelle Impostazioni per mantenere attivo il Coach.",
       "tagline": "Coach personale di salute, basato sui tuoi dati.",
       "newChat": "Nuova chat",
@@ -3417,8 +3374,6 @@
       "readAloud": "Leggi ad alta voce",
       "readAloudStop": "Interrompi lettura",
       "messageTimeLabel": "Messaggio inviato {time}",
-      "copyMessage": "Copia",
-      "copyMessageError": "Copia non riuscita",
       "regenerate": "Riprova",
       "selfContextAdopt": {
         "offer": "Aggiungere questa risposta alle tue informazioni personali?",
@@ -3430,7 +3385,6 @@
       },
       "rememberMessage": {
         "action": "Memorizza",
-        "failed": "Salvataggio non riuscito. Riprova.",
         "alreadyKept": "Il Coach lo ricorda già."
       },
       "guided": {
@@ -3458,13 +3412,11 @@
       "historyEmpty": "Le tue conversazioni compaiono qui. Fai una domanda per iniziare.",
       "historyDeleteAria": "Elimina conversazione",
       "historyDeleted": "Conversazione eliminata",
-      "historyDeleteFailed": "Non è stato possibile eliminare la conversazione.",
       "rename": {
         "action": "Rinomina conversazione",
         "input": "Titolo della conversazione",
         "save": "Salva titolo",
-        "cancel": "Annulla rinomina",
-        "error": "Impossibile salvare il titolo della conversazione."
+        "cancel": "Annulla rinomina"
       },
       "historySearchEmpty": "Nessuna conversazione corrisponde alla tua ricerca.",
       "historyLoadingMore": "Caricamento…",
@@ -3541,7 +3493,6 @@
       "settingsDefaultWindowLabel": "Periodo di analisi predefinito",
       "settingsDefaultWindowHint": "Il coach legge questo periodo per chat, salvo che tu non scelga diversamente nell’intestazione del drawer.",
       "settingsSave": "Salva",
-      "settingsSaved": "Salvato",
       "dailyLimitTitle": "Limite giornaliero raggiunto",
       "dailyLimitBody": "Limite giornaliero raggiunto. Il budget si reimposta a mezzanotte nel tuo fuso orario.",
       "providerRateLimitTitle": "Provider con rate-limit",
@@ -3636,7 +3587,6 @@
         "steadyLatestBelow": "I tuoi valori sono di solito {low} {unit}; la tua ultima misurazione, del {date}, era {value}, al di sotto.",
         "componentLine": "{component}: {line}",
         "insufficient": "Sto ancora imparando il tuo intervallo abituale. Continua a registrare per qualche giorno in più.",
-        "loadError": "Impossibile caricare il tuo intervallo abituale.",
         "todayValue": "oggi {value}",
         "latestValue": "{date}: {value}",
         "soFarValue": "oggi finora {value}"
@@ -3727,7 +3677,6 @@
         "operatorCodex": "ChatGPT (condiviso dall'operatore)",
         "changeModel": "Cambia in Impostazioni > IA",
         "saving": "Salvataggio…",
-        "saveFailed": "Impossibile salvare la modifica.",
         "providerNotActive": "{provider} non è subentrato: manca un accesso o una chiave funzionante. Configuralo nelle impostazioni IA.",
         "operatorManaged": "Questa connessione è gestita dall'operatore del tuo server. Quando configuri uno dei tuoi fornitori, risponde per primo."
       },
@@ -3918,7 +3867,6 @@
       }
     },
     "subPage": {
-      "loadError": "Impossibile caricare questa metrica al momento.",
       "blutdruckDescription": "Il tuo andamento sistolico/diastolico con range obiettivo adattati all’età e una valutazione testuale.",
       "gewichtDescription": "Andamento del peso rispetto alla fascia sana derivata dalla tua altezza, con valutazione.",
       "pulsDescription": "Battito a riposo confrontato con l'intervallo normale per la tua età, con una valutazione scritta.",
@@ -3979,7 +3927,7 @@
         "stairDescentSpeedBody": "Quanto velocemente scendi una rampa di scale.",
         "breathingDisturbancesBody": "Una stima di quante volte il respiro si è interrotto durante il sonno.",
         "stepsBody": "Il conteggio dei passi è il totale dei passi che fai ogni giorno.",
-        "readinessBody": "La prontezza è una lettura giornaliera di quanto il tuo corpo sia pronto ad affrontare la giornata, combinando frequenza cardiaca a riposo, variabilità della frequenza cardiaca e sonno. È un'approssimazione del dispositivo rispetto alla tua baseline, non una misura clinica: un punteggio più alto indica recupero, uno più basso è un invito gentile a rallentare.",
+        "readinessBody": "La prontezza è una lettura giornaliera di quanto il tuo corpo sia pronto ad affrontare la giornata, combinando frequenza cardiaca a riposo, variabilità della frequenza cardiaca, sonno e altri segnali. È un'approssimazione del dispositivo rispetto alla tua baseline, non una misura clinica: un punteggio più alto indica recupero, uno più basso è un invito gentile a rallentare.",
         "sleepScoreBody": "Il tuo punteggio del sonno riassume un'intera notte in un solo numero: durata, efficienza, regolarità degli orari ed equilibrio tra sonno leggero, profondo e REM. Osserva l'andamento nell'arco delle settimane invece di rincorrere un punteggio perfetto in una singola notte.",
         "recoveryBody": "Il recupero riflette quanto bene il tuo corpo si è ripreso, basandosi su segnali notturni come la variabilità della frequenza cardiaca e la frequenza a riposo. Un punteggio alto è il via libera per spingere; uno più basso suggerisce che il tuo organismo si sta ancora ricostruendo.",
         "strainBody": "Lo sforzo misura quanto carico cardiovascolare e fisico hai imposto al tuo corpo, dagli allenamenti a una giornata attiva in piedi. Quando c'è abbastanza storico, viene valutato rispetto al tuo sforzo abituale, non rispetto a uno standard esterno.",
@@ -4005,7 +3953,6 @@
       },
       "showAllValues": "Mostra tutte le misurazioni",
       "valuesPageTitle": "{metric}: tutte le misurazioni",
-      "valuesPageDescription": "Ogni misurazione dietro questa metrica. Modifica o rimuovi una voce direttamente.",
       "valuesBack": "Torna a Insights",
       "valuesBackToMetric": "Torna a {metric}",
       "scoresBack": "Torna a Insights",
@@ -4041,7 +3988,7 @@
         "inBed": "A letto",
         "nap": "Pisolino",
         "napCount": "{count, plural, one {# pisolino} other {# pisolini}}",
-        "unavailable": "Ancora nessun dato sulle fasi. Le fasi del sonno appariranno qui non appena una fonte collegata le fornirà."
+        "unavailable": "Ancora nessun dato sulle fasi."
       },
       "hypnogram": {
         "title": "Andamento della notte",
@@ -4100,7 +4047,7 @@
         "socialJetlagCaption": "La differenza tra gli orari del sonno nei giorni lavorativi e in quelli liberi, come un piccolo cambio di fuso orario settimanale.",
         "msfScValue": "Metà del sonno corretta {clock}",
         "msfScCaption": "Corretta per il sonno recuperato nel fine settimana (MSFsc).",
-        "dayTypeNote": "Si presume che i giorni liberi siano i fine settimana finché non verrà aggiunto il tracciamento del tipo di giorno.",
+        "dayTypeNote": "Il sabato e la domenica contano come giorni liberi, a meno che tu non ne abbia indicati altri.",
         "band": {
           "extreme_early": "Tipo mattutino marcato",
           "early": "Tipo mattutino",
@@ -4109,9 +4056,6 @@
           "extreme_late": "Tipo serale marcato"
         },
         "midpointHeadline": "Punto medio del sonno ~{clock}"
-      },
-      "rhythm": {
-        "loadError": "Non è stato possibile caricare il tuo ritmo del sonno in questo momento. Riapparirà non appena la connessione sarà stabile."
       },
       "rating": {
         "label": "Qualità del sonno",
@@ -4254,11 +4198,12 @@
         "tennis": "Tennis",
         "basketball": "Pallacanestro",
         "soccer": "Calcio",
+        "surfing": "Surf",
+        "climbing": "Arrampicata",
         "crossTraining": "Cross-training",
         "mixedCardio": "Cardio misto",
         "other": "Altro"
       },
-      "loadError": "Non è stato possibile caricare i tuoi allenamenti",
       "loadingMore": "Caricamento di altri allenamenti",
       "loadMoreError": "Non è stato possibile caricare altri allenamenti",
       "countOne": "{count} allenamento",
@@ -4278,12 +4223,10 @@
         "distanceLabel": "Distanza ({unit})",
         "energyLabel": "Energia attiva (kcal)",
         "alreadySaved": "Questo allenamento è già salvato",
-        "saveError": "Non è stato possibile salvare l’allenamento",
         "deleteLabel": "Elimina allenamento",
         "deleteConfirmTitle": "Eliminare questo allenamento?",
         "deleteConfirmDescription": "Questo allenamento verrà rimosso definitivamente e una sincronizzazione successiva non lo riporterà.",
         "deleted": "Allenamento eliminato",
-        "deleteError": "Non è stato possibile eliminare l’allenamento",
         "errors": {
           "sportRequired": "Scegli un’attività.",
           "startRequired": "Inserisci data e ora.",
@@ -4296,8 +4239,7 @@
           "energyInvalid": "Inserisci l’energia attiva come numero fino a 20.000 kcal."
         },
         "editTitle": "Modifica allenamento",
-        "editAction": "Modifica",
-        "updated": "Allenamento aggiornato"
+        "editAction": "Modifica"
       },
       "load": {
         "title": "Carico di allenamento",
@@ -4372,7 +4314,6 @@
         },
         "advanced": {
           "toggle": "Indici avanzati",
-          "intro": "Indicatori di livello scientifico per uno sguardo più ravvicinato. Ognuno riduce le tue misurazioni a un singolo numero ponderato sul rischio.",
           "jIndex": {
             "label": "Indice J",
             "help": "Un punteggio unico che combina media e dispersione: più è basso, più stretto è il controllo."
@@ -4696,7 +4637,7 @@
       "structuredTagsTitle": "Analisi etichette",
       "narrative": {
         "title": "Cosa risalta",
-        "weekdayDip": "Il tuo umore cala di più il {weekday}: {delta} sotto la tua settimana.",
+        "weekdayDip": "Il giorno in cui il tuo umore cala di più: {weekday}, {delta} sotto la tua settimana.",
         "weekdayPeak": "Il {weekday} è sempre il tuo giorno migliore, con una media di {value}.",
         "trendUp": "Il tuo umore è in crescita {days, plural, =1 {nell'ultimo giorno} other {negli ultimi # giorni}} (+{delta} rispetto al periodo precedente).",
         "trendDown": "Il tuo umore è in calo {days, plural, =1 {nell'ultimo giorno} other {negli ultimi # giorni}} (-{delta} rispetto al periodo precedente).",
@@ -4856,12 +4797,12 @@
         "loadingLabel": "Caricamento dei tuoi parametri vitali",
         "loadError": "Al momento non è stato possibile caricare i tuoi parametri vitali.",
         "building": "Creazione del tuo intervallo abituale: {count} di {target, plural, one {# giorno} other {# giorni}}",
-        "fitnessYounger": "~{years} anni in meno",
-        "fitnessOlder": "~{years} anni in più",
+        "fitnessYounger": "~{years, plural, one {# anno} other {# anni}} in meno",
+        "fitnessOlder": "~{years, plural, one {# anno} other {# anni}} in più",
         "fitnessTypical": "Forma cardio tipica per la tua età",
         "fitnessNoNorm": "Aggiungi età e sesso per inquadrare questo dato",
-        "vascularBelow": "{years} anni sotto la tua età",
-        "vascularAbove": "{years} anni sopra la tua età",
+        "vascularBelow": "{years, plural, one {# anno} other {# anni}} sotto la tua età",
+        "vascularAbove": "{years, plural, one {# anno} other {# anni}} sopra la tua età",
         "vascularMatch": "In linea con la tua età",
         "vascularNoAge": "Aggiungi la data di nascita per inquadrare questo dato",
         "bmiCategory": {
@@ -4921,7 +4862,7 @@
           "method": "Il tuo intervallo tipico personale è la mediana dei tuoi valori giornalieri nel periodo, ± una dispersione robusta (deviazione assoluta mediana, scalata). Segue le TUE letture, non una norma di popolazione: un valore dentro la banda è quindi tipico per te."
         },
         "HRV_BALANCE": {
-          "method": "La tua media recente di VFC confrontata con la tua linea di base mobile (mediana ± dispersione robusta). Equilibrata significa che rientra nel tuo intervallo personale; la banda è costruita sui tuoi dati, mai su una soglia di popolazione."
+          "method": "La tua media recente di HRV confrontata con la tua linea di base mobile (mediana ± dispersione robusta). Equilibrata significa che rientra nel tuo intervallo personale; la banda è costruita sui tuoi dati, mai su una soglia di popolazione."
         },
         "BMI": {
           "method": "Peso ÷ altezza², classificato secondo le categorie OMS per adulti (sottopeso / normale / sovrappeso / obesità). Solo un rapporto di screening: non distingue il muscolo dal grasso."
@@ -4937,15 +4878,15 @@
           "method": "Un avviso che compare quando due o più dei tuoi parametri vitali escono dal loro intervallo tipico personale nello stesso giorno. Ogni banda è la mediana robusta ± k·MAD del tuo storico, quindi si adatta a te e non a una soglia di popolazione."
         },
         "RECOVERY_SCORE": {
-          "method": "Un indicatore notturno di recupero da 0 a 100 che combina VFC, frequenza cardiaca a riposo e sonno rispetto alla tua linea di base. Più alto significa più recuperato. Calcolato una volta a notte e qui solo riletto, mai ricalcolato al volo.",
-          "description": "Un indicatore notturno di recupero da VFC, frequenza a riposo e sonno."
+          "method": "La stessa miscela da 0 a 100 della prontezza, rispetto alla tua linea di base. Più alto significa più recuperato. Calcolata una volta a notte e qui solo riletta.",
+          "description": "Un indicatore notturno di recupero dagli stessi segnali della prontezza."
         },
         "STRESS_SCORE": {
-          "method": "Un indicatore notturno di stress da 0 a 100 dalla forma della tua VFC nel corso della giornata rispetto alla tua linea di base. Più alto significa maggiore carico fisiologico.",
-          "description": "Un indicatore notturno di stress dalla forma della tua VFC nel corso della giornata."
+          "method": "Un indicatore notturno di stress da 0 a 100 dalla tua HRV nel corso della giornata rispetto alla tua linea di base. Più alto significa maggiore carico fisiologico.",
+          "description": "Un indicatore notturno di stress dalla tua HRV nel corso della giornata."
         },
         "STRAIN_SCORE": {
-          "method": "Un indicatore notturno di sforzo da 0 a 100 dal tuo carico di attività pesato sulla frequenza cardiaca (un modello di impulso d’allenamento tipo TRIMP). Più alto significa una giornata più impegnativa.",
+          "method": "Un valore di sforzo da 0 a 100, calcolato ogni notte dalla frequenza cardiaca dei tuoi allenamenti o, se manca, dallo sforzo valutato (un modello di impulso d’allenamento tipo TRIMP). Nei giorni senza nessuno dei due conta l’energia attiva. Più alto significa una giornata più impegnativa.",
           "anchorPersonal": "Ancorato al tuo carico recente nei giorni di allenamento: valutato rispetto al tuo sforzo abituale, così che una giornata davvero dura per te risulti alta.",
           "anchorPopulation": "Valutato rispetto a un riferimento generale mentre costruisci lo storico di allenamento; quando ne hai abbastanza passa al tuo sforzo abituale.",
           "description": "Un indicatore notturno di carico di attività dal tuo sforzo pesato sulla frequenza cardiaca, relativo al tuo sforzo abituale.",
@@ -5080,7 +5021,6 @@
     "navBreathingDisturbances": "Respirazione",
     "rhythmEvents": {
       "sectionTitle": "Notifiche sulla salute del dispositivo",
-      "sectionIntro": "Notifiche che il tuo orologio ha inviato autonomamente. HealthLog si limita a mostrarle: non le rileva, conferma né interpreta.",
       "loadError": "Impossibile caricare le notifiche del dispositivo.",
       "disclaimer": "Sono avvisi del tuo dispositivo, non una valutazione di HealthLog; se uno ti preoccupa, parlane con il tuo medico.",
       "event": {
@@ -5118,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Ordina le schede di navigazione",
-      "saveSuccess": "Ordine delle schede salvato",
       "saveError": "Salvataggio dell'ordine delle schede non riuscito.",
       "empty": "Nessuna scheda di navigazione ancora disponibile.",
       "detail": "Le pagine di dettaglio nascoste vengono rimosse anche dalla navigazione in alto."
@@ -5146,8 +5085,7 @@
       "description": "Quanto bene il tuo corpo si è ripreso: i segnali di recupero, sforzo e carico che il tuo wearable registra durante la notte.",
       "emptyTitle": "Ancora nessun dato di recupero",
       "emptyOuraPermission": "Il livello di resilienza di Oura richiede l'autorizzazione ai dati sullo stress, quindi ricollega Oura una volta in Integrazioni e consentila.",
-      "emptyOuraNoResilience": "Oura è collegato e il suo livello di resilienza apparirà qui non appena Oura ne fornirà uno.",
-      "loadError": "Non è stato possibile caricare i tuoi valori di recupero."
+      "emptyOuraNoResilience": "Oura è collegato e il suo livello di resilienza apparirà qui non appena Oura ne fornirà uno."
     },
     "bodyTempDeviation": {
       "title": "Deviazione della temperatura corporea"
@@ -5332,7 +5270,6 @@
       "filterAll": "Tutto il giorno",
       "filterLabel": "Mostra nel grafico",
       "hourRange": "{start}–{end}",
-      "error": "Impossibile caricare le medie per momento della giornata.",
       "chartTitle": {
         "morning": "Pressione arteriosa al mattino",
         "midday": "Pressione arteriosa a mezzogiorno",
@@ -5449,7 +5386,7 @@
       },
       "reference": "{home} a casa corrisponde a {office} nello studio medico ({source})",
       "readingsOf": "Misurazioni: {count} di {planned}",
-      "medicationTaken": "{name}, {taken} assunte",
+      "medicationTaken": "{name}, {taken, plural, one {# assunta} other {# assunte}}",
       "medicationTakenOf": "{name}, {taken} di {planned} assunte",
       "pushTitleMorning": "Pressione del mattino",
       "pushTitleEvening": "Pressione della sera",
@@ -5476,8 +5413,6 @@
     "unitSuffix": "({unit})",
     "outOfBoundsHint": "Range consentito: {min}–{max} {unit}",
     "overrideWarning": "Valori al di fuori delle linee guida possono produrre obiettivi non salutari. Personalizza solo dopo consulto medico.",
-    "saveSuccess": "Obiettivi aggiornati",
-    "saveError": "Impossibile salvare gli obiettivi",
     "resetSuccess": "Ripristinato al valore predefinito",
     "sourceOverride": "Valore personale",
     "metricWeight": "Peso",
@@ -5494,7 +5429,6 @@
     "metricBodyWater": "Acqua corporea",
     "metricBoneMass": "Massa ossea",
     "metricOxygenSaturation": "Saturazione di ossigeno (SpO₂)",
-    "unsetExplanation": "Nessun valore personale: è attivo il predefinito calcolato.",
     "cardTitle": "Intervalli per metrica"
   },
   "onboarding": {
@@ -5543,7 +5477,6 @@
     "flow": {
       "who": {
         "title": "A chi appartiene questa cartella?",
-        "body": "Le risposte che seguono valgono per questa cartella.",
         "options": {
           "me": "A me",
           "someone-else": "A una persona di cui mi prendo cura",
@@ -5616,7 +5549,6 @@
     },
     "sharedRecord": {
       "managedSettings": {
-        "saveError": "Salvataggio non riuscito. Riprova.",
         "validationError": "Controlla i tuoi dati.",
         "profile": {
           "title": "Profilo",
@@ -5638,10 +5570,7 @@
           "automatic": "Automatico",
           "hour12": "12 ore",
           "hour24": "24 ore",
-          "dateFormat": "Formato data",
-          "dateDmy": "Giorno / mese / anno",
-          "dateMdy": "Mese / giorno / anno",
-          "dateYmd": "Anno / mese / giorno"
+          "dateFormat": "Formato data"
         },
         "modules": {
           "title": "Moduli"
@@ -5756,14 +5685,12 @@
         },
         "snooze": {
           "title": "Ricordamelo più tardi",
-          "option": "{minutes} min",
-          "saveError": "Impossibile salvare. Riprova"
+          "option": "{minutes} min"
         },
         "alerts": {
           "heading": "Avvisi",
           "noChannel": "Non è ancora configurato nessun canale di recapito, quindi non si può inviare nulla.",
-          "setUpChannel": "Configura un canale di recapito",
-          "saveError": "Non è stato possibile salvare l’impostazione della notifica. Riprova."
+          "setUpChannel": "Configura un canale di recapito"
         }
       },
       "layout": {
@@ -5809,7 +5736,6 @@
         "resetDefaultsTitle": "Reimpostare l’ordine delle fonti?",
         "resetDefaultsBody": "Ogni gerarchia che hai impostato torna all’ordine predefinito, per tutte le metriche e tutti i tipi di dispositivo insieme. Viene salvato subito e non può essere recuperato.",
         "resetDefaultsConfirm": "Reimposta ordine",
-        "saveSuccess": "Priorità delle fonti salvata",
         "saveError": "Salvataggio della priorità delle fonti non riuscito.",
         "resetSuccess": "Priorità delle fonti ripristinata ai valori predefiniti",
         "perMetricToggle": "Personalizzazioni per metrica ({count})",
@@ -6214,7 +6140,7 @@
                 "retry": "Non riuscito, riprova"
               }
             },
-            "fileHint": ".fit, .fit.gz o .zip, fino a 10 MB ciascuno"
+            "fileHint": ".fit, .gz o .zip, fino a 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -6324,15 +6250,11 @@
           "description": "Dove «Trova il foglietto illustrativo» cerca i fogli ufficiali, qualunque sia la lingua dell’app.",
           "label": "Registro",
           "none": "Nessuno",
-          "privacy": "HealthLog apre solo la pagina del registro nel tuo browser. Il server non vi invia nulla.",
-          "saved": "Registro dei farmaci salvato",
-          "saveError": "Impossibile salvare il registro dei farmaci."
+          "privacy": "HealthLog apre solo la pagina del registro nel tuo browser. Il server non vi invia nulla."
         }
       },
       "modules": {
         "title": "Moduli",
-        "saved": "Salvato",
-        "error": "Salvataggio non riuscito. Riprova.",
         "toggleable": {
           "title": "Cosa monitori",
           "description": "I tuoi dati restano."
@@ -6380,8 +6302,6 @@
         "search": "Cerca",
         "searchError": "Impossibile cercare quel luogo.",
         "select": "Seleziona",
-        "saveError": "Impossibile salvare la modifica.",
-        "homeSaved": "Posizione principale salvata",
         "travelAdded": "Periodo di posizione aggiunto.",
         "travelRemoved": "Periodo di posizione rimosso.",
         "backfillQueued": "Recupero pianificato.",
@@ -6396,7 +6316,6 @@
           "activated": "Posizione attiva cambiata",
           "add": "Aggiungi",
           "removed": "Posizione rimossa",
-          "idCopied": "ID copiato",
           "copyId": "Copia ID per le automazioni",
           "remove": "Rimuovi posizione",
           "removeConfirmTitle": "Rimuovere questa posizione?",
@@ -6431,7 +6350,6 @@
           "pollenEuropeOnly": "I dati sui pollini coprono solo l’Europa.",
           "historyProgress": "Recupero della qualità dell’aria: {done} di {total, plural, one {# giorno} other {# giorni}}",
           "attribution": "Fonti dei dati e licenze",
-          "saveError": "Impossibile salvare l’impostazione.",
           "latest": "Giorno più recente ({date})"
         }
       },
@@ -6451,9 +6369,6 @@
           "all": "Tutti i pilastri"
         },
         "save": "Salva",
-        "saved": "Salvato",
-        "error": "Non è stato possibile salvare. Riprova.",
-        "loadFailed": "Non è stato possibile caricare la tua selezione.",
         "eligibilityFailed": "Non è stato possibile verificare quali pilastri hanno dati al momento. Gli interruttori qui sotto funzionano comunque.",
         "omitted": "{count, plural, one {# pilastro non compare perché il suo monitoraggio è disattivato.} other {# pilastri non compaiono perché il loro monitoraggio è disattivato.}} Riattiva un modulo e il suo pilastro torna.",
         "omittedLink": "Apri i moduli",
@@ -6470,8 +6385,7 @@
             "left": "Non conta più nel tuo punteggio: {pillars}. Il numero si è mosso per questo, non perché sia cambiata la tua salute.",
             "joined": "Ora conta nel tuo punteggio: {pillars}."
           },
-          "dismiss": "Ho capito",
-          "dismissError": "Non è stato possibile salvare. Riprova."
+          "dismiss": "Ho capito"
         },
         "note": "I pilastri disattivati restano registrati.",
         "guideLink": "Come viene calcolato"
@@ -6487,22 +6401,20 @@
       "auto": "Automatico (lingua)",
       "h24": "24 ore",
       "h12": "12 ore (AM/PM)",
-      "saved": "Formato orario salvato",
       "saveError": "Salvataggio del formato orario non riuscito."
     },
     "dateFormat": {
       "title": "Formato data",
       "auto": "Automatico (lingua)",
       "dmy": "GG.MM.AAAA",
+      "dmySlash": "GG/MM/AAAA",
       "mdy": "MM/GG/AAAA",
       "ymd": "AAAA-MM-GG",
-      "saved": "Formato data salvato",
       "saveError": "Salvataggio del formato data non riuscito."
     },
     "weekStart": {
       "title": "Inizio settimana",
       "auto": "Automatico (regione)",
-      "saved": "Primo giorno della settimana salvato",
       "saveError": "Salvataggio del primo giorno della settimana non riuscito."
     },
     "username": "Nome utente",
@@ -6515,7 +6427,6 @@
     "genderFemale": "Donna",
     "timezone": "Fuso orario",
     "timezoneInvalid": "Non è un fuso orario IANA valido.",
-    "profileSaved": "Profilo salvato",
     "profilePartiallySaved": "Profilo salvato, ma non è stato possibile aggiornare {field}.",
     "profileNothingSaved": "Non è stato salvato nulla. Correggi {field} e riprova.",
     "profileRejection": {
@@ -6606,12 +6517,12 @@
     "ntfyEnable": "Attiva ntfy",
     "ntfyServer": "URL del server",
     "ntfyTopic": "Topic",
-    "ntfyAuthToken": "Token di autenticazione (facoltativo)",
+    "ntfyAuthToken": "Token di autenticazione",
     "webhook": "Webhook",
     "webhookEnable": "Attiva webhook",
     "webhookUrl": "URL del webhook",
-    "webhookHeaderName": "Nome intestazione (opzionale)",
-    "webhookHeaderValue": "Valore intestazione (opzionale)",
+    "webhookHeaderName": "Nome intestazione",
+    "webhookHeaderValue": "Valore intestazione",
     "webhookFormat": "Formato del messaggio",
     "webhookFormatGeneric": "JSON generico",
     "webhookFormatGotify": "Gotify",
@@ -6657,11 +6568,10 @@
       "customModelLabel": "Nome del modello personalizzato",
       "anthropicKeyLabel": "Chiave API Anthropic",
       "baseUrlLabel": "Base URL",
-      "localKeyLabel": "Chiave API (facoltativa)",
+      "localKeyLabel": "Chiave API",
       "savedPreview": "(salvata {preview})",
       "savedShort": "(salvata)",
       "saveCta": "Salva",
-      "saved": "Salvato",
       "errorGeneric": "Errore",
       "providerChain": {
         "types": {
@@ -6681,7 +6591,6 @@
         "addProvider": "Aggiungi provider",
         "addNoneAvailable": "Tutti i provider sono già nella catena",
         "saveOrder": "Salva l’ordine della catena",
-        "saved": "Catena salvata",
         "saveFailed": "Salvataggio della catena non riuscito",
         "resetDefaults": "Ripristina",
         "resetConfirmTitle": "Ripristinare la catena ai valori predefiniti?",
@@ -6712,7 +6621,6 @@
         "tasksHeading": "Attività",
         "taskDefault": "Predefinita",
         "save": "Salva catene",
-        "saved": "Catene salvate",
         "saveFailed": "Salvataggio delle catene non riuscito",
         "capabilities": {
           "documentAi": "Lettura dei documenti",
@@ -6740,7 +6648,7 @@
       },
       "compat": {
         "description": "Un provider a pieno titolo per qualsiasi endpoint che parli l'API /v1/chat/completions di OpenAI: LiteLLM, OpenRouter, vLLM o un altro gateway. L'URL di base termina con /v1, la chiave API è facoltativa e il modello è quello instradato dal gateway. La tua chiave OpenAI non raggiunge mai questo endpoint: questo provider ha la propria.",
-        "keyLabel": "Chiave API (facoltativa)"
+        "keyLabel": "Chiave API"
       },
       "openai": {
         "modelSelect": "Modello",
@@ -6792,7 +6700,6 @@
         "forgetAllConfirmBody": "Questo rimuove tutte le informazioni memorizzate. Il Coach ripartirà da zero alla prossima chat. L'operazione non può essere annullata.",
         "forgetAllConfirmAction": "Dimentica tutto",
         "summaryNote": "I riassunti se ne vanno con la loro conversazione.",
-        "loadError": "Impossibile caricare ciò che il Coach ricorda.",
         "forgotToast": "Informazione dimenticata.",
         "forgotError": "Impossibile dimenticare questa informazione. Riprova.",
         "clearedToast": "{count, plural, one {Dimenticata # informazione memorizzata.} other {Dimenticate # informazioni memorizzate.}}",
@@ -6802,7 +6709,6 @@
       "coachReminders": {
         "title": "I tuoi promemoria",
         "description": "Cose che hai chiesto al Coach di riprendere più tardi.",
-        "loadError": "Impossibile caricare i tuoi promemoria.",
         "duePrefix": "in scadenza {when}",
         "confirm": "Mantieni",
         "markDone": "Fatto",
@@ -6828,10 +6734,7 @@
         "clearBody": "Rimuove solo il testo libero. Allergie e intolleranze restano invariate.",
         "clearConfirm": "Svuota nota",
         "save": "Salva",
-        "savedToast": "Nota «Su di me» salvata",
         "clearedToast": "Nota «Su di me» eliminata.",
-        "saveError": "Impossibile salvare. Riprova.",
-        "loadError": "Impossibile caricare la nota.",
         "hint": "Inviato al Coach e al briefing giornaliero come contesto aggiuntivo. Lascia vuoto per non inviare nulla.",
         "profileHint": "Età e genere provengono dal tuo profilo e vengono inclusi automaticamente.",
         "freeTextLabel": "Su di me (testo libero)",
@@ -6854,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "Usa l'accesso IA condiviso del server",
-        "subLabel": "Le richieste IA passano dalla connessione condivisa del server, con i tuoi provider come ripiego.",
+        "subLabel": "Subentra quando nessuno dei tuoi provider risponde.",
         "honesty": "L'accesso condiviso è un unico account IA con accesso eseguito che l'operatore ha collegato per tutti su questo server, non la tua chiave. Le richieste che vi effettui vengono usate per impostazione predefinita per addestrare i modelli del provider e nessun accordo sul trattamento dei dati le copre, i limiti orari e settimanali dell'account sono condivisi con tutti gli altri che hanno aderito, e i tuoi provider vengono comunque provati per primi. Attivalo solo se accetti questo compromesso.",
         "confirm": "Ho capito, usa la connessione"
       },
@@ -6930,16 +6833,14 @@
         "limited": "Limitato dall'amministratore del server.",
         "estimate": "circa {tokens, plural, other {# token}} al giorno, stima",
         "capped": "Hai scelto {choice}, che il server al momento non consente, quindi vale {level}. La tua scelta resta salvata.",
-        "useDefault": "Usa l'impostazione predefinita del server ({level})",
-        "saveError": "Non è stato possibile salvare il livello. Riprova."
+        "useDefault": "Usa l'impostazione predefinita del server ({level})"
       },
       "removeKey": {
         "label": "Rimuovi chiave API",
         "title": "Rimuovere la chiave API salvata?",
         "body": "HealthLog elimina la chiave salvata e non può recuperarla. Inseriscila di nuovo per continuare a usarla.",
         "confirm": "Rimuovi chiave API",
-        "done": "Chiave API rimossa.",
-        "failed": "Impossibile rimuovere la chiave API."
+        "done": "Chiave API rimossa."
       },
       "coachBudgetHeading": "Budget del Coach per modelli self-hosted",
       "coachBudgetProvider": "Provider",
@@ -6957,13 +6858,11 @@
         "title": "Unità",
         "metric": "Metrico",
         "imperial": "Imperiale",
-        "saved": "Preferenza unità salvata",
-        "saveError": "Impossibile salvare la preferenza delle unità."
+        "saved": "Preferenza unità salvata"
       },
       "glucoseUnit": {
         "title": "Glicemia",
-        "saved": "Unità della glicemia salvata",
-        "saveError": "Impossibile salvare l'unità della glicemia."
+        "saved": "Unità della glicemia salvata"
       }
     },
     "withings": "Withings",
@@ -6971,7 +6870,6 @@
     "withingsCredentials": "Credenziali API",
     "withingsClientId": "ID client",
     "withingsClientSecret": "Secret client",
-    "withingsCredentialsSaved": "Credenziali salvate",
     "withingsCredentialsSavedPlaceholder": "Salvato. Inseriscine uno nuovo per sostituirlo",
     "withingsCredentialsSavedPlaceholderSecret": "Salvato. Inseriscine uno nuovo per sostituirlo",
     "withingsSaveCredentials": "Salva",
@@ -7012,7 +6910,6 @@
     "whoopCredentials": "Credenziali API",
     "whoopClientId": "Client ID",
     "whoopClientSecret": "Client Secret",
-    "whoopCredentialsSaved": "Credenziali salvate",
     "whoopCredentialsSavedPlaceholder": "Salvato. Inserisci nuove per sostituire",
     "whoopCredentialsSavedPlaceholderSecret": "Salvato. Inserisci nuove per sostituire",
     "whoopSaveCredentials": "Salva",
@@ -7057,7 +6954,6 @@
     "googleHealthCredentials": "Credenziali API",
     "googleHealthClientId": "ID client",
     "googleHealthClientSecret": "Secret client",
-    "googleHealthCredentialsSaved": "Credenziali salvate",
     "googleHealthCredentialsSavedPlaceholder": "Salvate. Inseriscine di nuove per sostituirle",
     "googleHealthCredentialsSavedPlaceholderSecret": "Salvate. Inseriscine di nuove per sostituirle",
     "googleHealthSaveCredentials": "Salva",
@@ -7115,7 +7011,7 @@
         "plan": {
           "link": "Informazioni sui piani API di Withings",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "età vascolare",
             "pulseWaveVelocity": "velocità dell’onda di polso",
             "vo2Max": "VO2 max",
@@ -7126,7 +7022,7 @@
             "sleepHrv": "HRV notturna",
             "sleepHeartRate": "frequenza cardiaca notturna",
             "sleepRespiratoryRate": "frequenza respiratoria notturna",
-            "sleepSpo2": "SpO2 notturna",
+            "sleepSpo2": "SpO₂ notturna",
             "bodyTemperature": "temperatura corporea",
             "bodyFat": "grasso corporeo",
             "fatMass": "massa grassa",
@@ -7209,10 +7105,7 @@
     "documentsToken": {
       "namePlaceholder": "Nome, ad es. Paperless-ngx"
     },
-    "tokenCreated": "Token creato: copialo ora! Non verrà mostrato di nuovo.",
     "tokenCopy": "Copia token",
-    "tokenCopied": "Token copiato negli appunti",
-    "tokenCopyFailed": "Impossibile copiare il token",
     "tokenRevokeFailed": "Impossibile revocare il token. Riprova.",
     "tokenRevoke": "Revocare il token?",
     "tokenRevokeAction": "Revoca token",
@@ -7235,12 +7128,11 @@
     "deleteAccountCta": "Elimina account",
     "deleteAccountConfirmTitle": "Eliminare definitivamente l’account?",
     "deleteAccountConfirmTitleGrace": "Eliminare il tuo account?",
-    "deleteAccountConfirmDescription": "Il tuo account, tutti i dati sanitari, le passkey, le sessioni e le voci di audit verranno eliminati definitivamente. Verrai disconnesso subito dopo. Le copie nei backup di questo server scadono al termine del loro periodo di conservazione.",
+    "deleteAccountConfirmDescription": "Il tuo account, tutti i dati sanitari, le passkey, le sessioni e le voci di audit verranno eliminati definitivamente. Verrai disconnesso subito dopo. Le copie nei backup dell’intero database scadono al termine del loro periodo di conservazione.",
     "deleteAccountSuccess": "Account eliminato, disconnessione in corso.",
     "deleteAccountFailed": "Impossibile eliminare l’account",
     "deleteAccountFinal": "Elimina definitivamente",
     "deleteAccountFinalGrace": "Elimina account",
-    "saved": "Salvato",
     "savingError": "Errore durante il salvataggio",
     "about": {
       "version": "Versione dell’app",
@@ -7257,7 +7149,6 @@
         "title": "Assistenza",
         "description": "Senza nomi né valori.",
         "copy": "Copia le info di assistenza",
-        "copied": "Copiato",
         "copyFailed": "Non è stato possibile raccogliere le info di assistenza."
       }
     },
@@ -7353,7 +7244,6 @@
       "expiryInvalid": "La scadenza deve essere tra 1 e {max, plural, one {# giorno} other {# giorni}}.",
       "create": "Crea link",
       "tokenCreated": "Link di condivisione creato",
-      "copied": "Copiato negli appunti",
       "activeTitle": "Link attivi",
       "noActive": "Nessun link di condivisione attivo.",
       "expires": "Scade",
@@ -7386,7 +7276,6 @@
       "scopeInsuranceExcluded": "I dati assicurativi non vengono mai condivisi tramite link.",
       "statusNeedsReselect": "Scegli di nuovo il contenuto",
       "reselectAction": "Crea un sostituto",
-      "createDetail": "Il token viene mostrato una sola volta.",
       "revokedToast": "Link revocato.",
       "accessCount": "Visualizzazioni",
       "revokeFailed": "Impossibile revocare il link."
@@ -7419,7 +7308,6 @@
     "polarCredentials": "Credenziali API",
     "polarClientId": "Client ID",
     "polarClientSecret": "Client Secret",
-    "polarCredentialsSaved": "Credenziali salvate",
     "polarCredentialsSavedPlaceholder": "Salvato. Inserisci nuove per sostituire",
     "polarSaveCredentials": "Salva",
     "polarConnect": "Collega Polar",
@@ -7448,7 +7336,6 @@
     "ouraCredentials": "Credenziali API",
     "ouraClientId": "Client ID",
     "ouraClientSecret": "Client Secret",
-    "ouraCredentialsSaved": "Credenziali salvate",
     "ouraCredentialsSavedPlaceholder": "Salvato. Inserisci nuove per sostituire",
     "ouraSaveCredentials": "Salva",
     "ouraConnect": "Collega Oura",
@@ -7493,7 +7380,6 @@
     },
     "security": {
       "sessionsTitle": "Sessioni attive",
-      "sessionsLoadError": "Impossibile caricare le sessioni attive.",
       "sessionsEmpty": "Nessuna sessione attiva.",
       "currentSession": "Questo dispositivo",
       "lastActive": "Ultima attività {time}",
@@ -7504,7 +7390,6 @@
       "signOutEverywhereDone": "{count, plural, one {Disconnessa # altra sessione} other {Disconnesse # altre sessioni}}",
       "activityTitle": "Attività di sicurezza",
       "activityEmpty": "Nessuna attività di sicurezza.",
-      "activityLoadError": "Impossibile caricare l'attività di sicurezza.",
       "action": {
         "newDevice": "Accesso da nuovo dispositivo",
         "loginFailed": "Accesso non riuscito",
@@ -7561,7 +7446,6 @@
         "rename": "Rinomina",
         "renameFailed": "Impossibile rinominare la chiave di sicurezza.",
         "remove": "Rimuovi chiave di sicurezza",
-        "removeFailed": "Impossibile rimuovere la chiave di sicurezza.",
         "removeConfirm": "Questa chiave di sicurezza non funzionerà più come secondo fattore.",
         "lastUsed": "Usata l'ultima volta il {date}",
         "neverUsed": "Mai usata",
@@ -7577,7 +7461,6 @@
       "trustedDevices": {
         "title": "Dispositivi attendibili",
         "description": "I browser che hai scelto di considerare attendibili saltano il secondo fattore per 30 giorni. La password è comunque richiesta. Revoca quelli che non riconosci.",
-        "loadError": "Impossibile caricare i dispositivi attendibili.",
         "revokeError": "Impossibile revocare il dispositivo. Riprova.",
         "revoke": "Revoca",
         "revokeAll": "Dimentica tutti i dispositivi",
@@ -7619,9 +7502,8 @@
       },
       "workoutRoutes": {
         "title": "Percorsi degli allenamenti",
-        "description": "Conserva il tracciato GPS dei nuovi allenamenti dall’app per iPhone, dall’esportazione di Apple Salute, dai file di attività e da Garmin.",
-        "detail": "Un percorso mostra dove vivi, lavori e ti alleni. Nessuna funzione IA legge mai un percorso.",
-        "loadError": "Impossibile caricare l’impostazione dei percorsi."
+        "description": "Conserva il tracciato GPS dei nuovi allenamenti dall’app per iPhone, da Health Connect, dall’esportazione di Apple Salute, dai file di attività e da Garmin.",
+        "detail": "Un percorso mostra dove vivi, lavori e ti alleni. Nessuna funzione IA legge mai un percorso."
       },
       "retention": {
         "title": "Conservazione",
@@ -7637,8 +7519,8 @@
         "title": "Elimina o reimposta",
         "description": "Elimina completamente il tuo account oppure cancella i tuoi dati sanitari mantenendo l'account.",
         "openAdvanced": "Elimina o reimposta",
-        "immediateNotice": "L'eliminazione rimuove subito i tuoi dati. Se questo server conserva backup esterni cifrati, le copie dei tuoi dati vengono eliminate da quello spazio subito dopo, o alla successiva esecuzione notturna se non è raggiungibile. Le copie nei backup di questo server scadono al termine del loro periodo di conservazione.",
-        "graceNotice": "Quando elimini il tuo account, viene bloccato subito e cancellato dopo {days, plural, one {# giorno} other {# giorni}}, insieme a ogni copia che questo server ne conserva, incluse le copie cifrate fuori dal server. Fino ad allora un amministratore di questo server può annullare l’eliminazione. Eliminare tutti i dati funziona allo stesso modo: una copia della cartella viene conservata per {days, plural, one {# giorno} other {# giorni}}, così un amministratore può ripristinarla. Le copie nei backup di questo server scadono al termine del loro periodo di conservazione."
+        "immediateNotice": "L'eliminazione rimuove subito i tuoi dati. Se questo server conserva backup esterni cifrati, le copie dei tuoi dati vengono eliminate da quello spazio subito dopo, o alla successiva esecuzione notturna se non è raggiungibile. Le copie nei backup dell’intero database scadono al termine del loro periodo di conservazione.",
+        "graceNotice": "Quando elimini il tuo account, viene bloccato subito e cancellato dopo {days, plural, one {# giorno} other {# giorni}}, insieme ai backup di questo account, inclusi quelli cifrati fuori dal server. Fino ad allora un amministratore di questo server può annullare l’eliminazione. Eliminare tutti i dati funziona allo stesso modo: una copia della cartella viene conservata per {days, plural, one {# giorno} other {# giorni}}, così un amministratore può ripristinarla. Le copie nei backup dell’intero database scadono al termine del loro periodo di conservazione."
       },
       "posture": {
         "title": "Impostazione privacy",
@@ -7698,7 +7580,6 @@
     "stravaCredentials": "Credenziali API",
     "stravaClientId": "ID client",
     "stravaClientSecret": "Secret client",
-    "stravaCredentialsSaved": "Credenziali salvate",
     "stravaCredentialsSavedPlaceholder": "Salvate. Inseriscine di nuove per sostituirle",
     "stravaSaveCredentials": "Salva",
     "stravaConnect": "Collega Strava",
@@ -7743,7 +7624,7 @@
         "lastTriggerLabel": "L'ultima sincronizzazione è arrivata",
         "lastBackgroundLabel": "Ultima sincronizzazione in background",
         "backgroundNever": "Mai: finora ogni sincronizzazione è arrivata con l'app aperta",
-        "noSyncYet": "Non è ancora arrivata alcuna sincronizzazione, quindi qui non c'è nulla da riferire.",
+        "noSyncYet": "Ancora nessuna sincronizzazione.",
         "trigger": {
           "foreground": "con l'app aperta",
           "background": "in background",
@@ -7769,7 +7650,6 @@
       "title": "Banda di riferimento della glicemia",
       "enable": "Usa la banda obiettivo per il diabete",
       "disclaimer": "Questo sceglie solo una fascia di riferimento: non è una diagnosi e non viene mai dedotta da una misurazione.",
-      "error": "Non è stato possibile salvare l'impostazione.",
       "guideLink": "Le due bande"
     },
     "deleteAccountCardDetail": "Questa azione non può essere annullata.",
@@ -7830,9 +7710,9 @@
       "removeTitle": "Rimuovere questa cartella?",
       "removeBody": "HealthLog smette di leggerla e dimentica la chiave. I documenti già importati restano.",
       "outcome": {
-        "imported": "{count, plural, one {# nuovi} other {# nuovi}}",
+        "imported": "{count, plural, one {# nuovo} other {# nuovi}}",
         "nothingNew": "niente di nuovo",
-        "morePending": "{count, plural, one {# nuovi, altri in arrivo} other {# nuovi, altri in arrivo}}",
+        "morePending": "{count, plural, one {# nuovo, altri in arrivo} other {# nuovi, altri in arrivo}}",
         "authRefused": "chiave rifiutata",
         "apiDisabled": "API di Drive disattivata",
         "keyMissing": "chiave mancante",
@@ -7938,8 +7818,7 @@
         "unavailableList": "Non disponibile: {list}",
         "causePlan": "piano",
         "causePermission": "autorizzazione",
-        "failureStreak": "Serie di errori: {count} su {threshold}",
-        "copyFailed": "Copia non riuscita. Seleziona il testo e copialo a mano."
+        "failureStreak": "Serie di errori: {count} su {threshold}"
       },
       "historyEnds": {
         "horizon": "{type}: importato fino al {date}. Le misurazioni più vecchie superano il limite di importazione.",
@@ -7976,7 +7855,6 @@
     "dawarichHomeCountry": "Paese di residenza",
     "dawarichHomeCountryHelp": "Codice paese di due lettere, ad esempio DE. Se lo lasci vuoto, vale il paese in cui hai passato più giorni nell’ultimo anno.",
     "dawarichHomeSave": "Salva",
-    "dawarichHomeSaved": "Salvato.",
     "dawarichErrors": {
       "invalid": "Questo indirizzo non funziona. Usa l’indirizzo dell’istanza senza credenziali.",
       "privateOrigin": "Questa istanza è in una rete privata. Chiedi all’operatore del server di autorizzarla.",
@@ -7990,14 +7868,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Nutrizione",
-    "sparkyfitnessDescription": "Pasti, nutrienti e acqua giornaliera dalla tua istanza SparkyFitness.",
+    "sparkyfitnessDescription": "Pasti, nutrienti e acqua giornaliera.",
     "sparkyfitnessViewData": "Vedi nutrizione",
     "sparkyfitnessUrl": "Indirizzo SparkyFitness",
     "sparkyfitnessUrlSavedPlaceholder": "Salvato. Inserisci un nuovo indirizzo per sostituirlo",
     "sparkyfitnessApiKey": "Chiave API in sola lettura",
     "sparkyfitnessApiKeySavedPlaceholder": "Salvata. Inserisci una nuova chiave per sostituirla",
-    "sparkyfitnessPrivateOperatorTitle": "L'accesso privato a SparkyFitness richiede l'approvazione dell'operatore.",
-    "sparkyfitnessPrivateOperatorDescription": "Chiedi all'operatore del server di approvare questa origine SparkyFitness esatta.",
     "sparkyfitnessConnect": "Connetti",
     "sparkyfitnessUpdate": "Salva modifiche",
     "sparkyfitnessConnected": "SparkyFitness connesso. Gli ultimi 90 giorni verranno sincronizzati a breve.",
@@ -8013,21 +7889,19 @@
       "credentials": "SparkyFitness ha rifiutato la chiave API in sola lettura.",
       "unreachable": "SparkyFitness non è raggiungibile. Controlla indirizzo e istanza.",
       "rateLimited": "Troppi tentativi con SparkyFitness. Attendi un momento e riprova.",
-      "notConnected": "SparkyFitness non è connesso.",
-      "generic": "Impossibile salvare SparkyFitness."
+      "notConnected": "SparkyFitness non è connesso."
     },
     "passkeyAddedToast": "Passkey aggiunta.",
     "passkeyRemovedToast": "Passkey rimossa.",
     "integrationDisconnected": "{provider} disconnesso.",
     "integrationDisconnectFailed": "Impossibile disconnettere {provider}.",
-    "timezoneSaved": "Fuso orario salvato.",
     "moduleState": {
       "change": "Cambia in Moduli"
     },
     "timezoneUseDevice": "Usa il fuso orario di questo dispositivo ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Questa azione elimina tutto ciò che contiene la tua cartella: misurazioni, farmaci, voci dell’umore, risultati di laboratorio, voci del ciclo, documenti, conversazioni con l’IA e ogni connessione di integrazione, insieme a tutto ciò che ne deriva e a tutto quello che avevi eliminato prima. I link di condivisione consegnati a uno studio medico smettono subito di funzionare. Il tuo account resta, insieme alle credenziali con cui accedi e alle impostazioni di visualizzazione come lingua, fuso orario e unità. Una copia della tua cartella viene conservata per {days, plural, one {# giorno} other {# giorni}}, così un amministratore di questo server può ripristinarla fino ad allora. Dopo, l’eliminazione è definitiva.",
     "deleteAccountCardDetailGrace": "Bloccato subito, cancellato dopo {days, plural, one {# giorno} other {# giorni}}.",
-    "deleteAccountConfirmDescriptionGrace": "Vieni disconnesso e il tuo account viene bloccato subito. Dopo {days, plural, one {# giorno} other {# giorni}} viene cancellato definitivamente, con tutti i dati sanitari, le passkey, le sessioni e le voci di audit. Fino ad allora un amministratore di questo server può annullare l’eliminazione. Le copie nei backup di questo server scadono al termine del loro periodo di conservazione.",
+    "deleteAccountConfirmDescriptionGrace": "Vieni disconnesso e il tuo account viene bloccato subito. Dopo {days, plural, one {# giorno} other {# giorni}} viene cancellato definitivamente, con tutti i dati sanitari, le passkey, le sessioni e le voci di audit. Fino ad allora un amministratore di questo server può annullare l’eliminazione. Le copie nei backup dell’intero database scadono al termine del loro periodo di conservazione.",
     "deleteAccountScheduled": "Il tuo account è bloccato e verrà cancellato il {date}. Disconnessione in corso.",
     "dangerZoneSuccessGrace": "La tua cartella sanitaria è stata eliminata. Un amministratore di questo server può ripristinarla fino al {date}.",
     "dangerZoneRestoreLimits": "Finisce anche l’accesso: ciò che condividi con altri, ciò che altri condividono con te e ogni ruolo di persona responsabile. Un ripristino riporta la cartella com’è adesso. Ciò che si aggiunge dopo l’eliminazione viene sostituito, e le connessioni di integrazione, le condivisioni, i ruoli di persona responsabile e i link di condivisione non tornano; vanno configurati di nuovo.",
@@ -8068,7 +7942,6 @@
       "generic": "Non ha funzionato. Riprova."
     },
     "garminKeyValidityMenu": "Validità della chiave",
-    "garminValiditySaved": "Validità salvata.",
     "garminKeyCreatedOn": "Creata il",
     "garminUnavailable": "Garmin non fornisce questi dati per il tuo account: {list}.",
     "garminResource": {
@@ -8079,11 +7952,10 @@
       "weight": "pesate",
       "cycle": "ciclo mestruale",
       "heartRate": "frequenza cardiaca durante il giorno",
-      "spo2": "letture di SpO2",
+      "spo2": "letture di SpO₂",
       "hrvReadings": "letture notturne di HRV"
     },
     "passkeyRenameFailed": "Impossibile rinominare la passkey.",
-    "passkeyRemoveFailed": "Impossibile rimuovere la passkey.",
     "integrationList": {
       "channels": "Canali di recapito",
       "sources": "Fonti di dati",
@@ -8137,8 +8009,8 @@
         "nightscout": "Glucosio continuo",
         "dawarich": "Luoghi e percorsi come contesto",
         "sparkyfitness": "Pasti, nutrienti e acqua",
-        "healthConnectFolder": "Esportazione Health Connect da WebDAV o Nextcloud",
-        "documentSources": "Documenti da Paperless-ngx, Papra, Google Drive o una cartella del server",
+        "healthConnectFolder": "Esportazione da WebDAV o Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, cartella",
         "telegram": "Una chat Telegram tramite il tuo bot",
         "ntfy": "Un argomento ntfy",
         "webPush": "Questo browser",
@@ -8160,7 +8032,6 @@
       "revoked": "Revocato",
       "hideRevoked": "Nascondi revocati",
       "menuLabel": "Azioni per {name}",
-      "copied": "Copiato",
       "scope": {
         "all": "Accesso completo",
         "measurements": "Valori misurati",
@@ -8182,7 +8053,6 @@
       "create": {
         "failed": "Impossibile creare il token. Riprova.",
         "createdTitle": "Token creato",
-        "shownOnce": "Il token viene mostrato solo ora.",
         "expiry": "Valido per",
         "expiryYear": "1 anno",
         "expiryDays": "{days, plural, one {# giorno} other {# giorni}}"
@@ -8208,15 +8078,14 @@
       "to": "Al",
       "addRange": "Ignora queste date",
       "rangeConsequence": "Le misurazioni già salvate per queste date vengono eliminate definitivamente.",
-      "docs": "Come funziona l'esclusione dei dati",
-      "error": "Impossibile salvare la modifica"
+      "docs": "Come funziona l'esclusione dei dati"
     },
     "homesToken": {
       "namePlaceholder": "Nome, ad es. Home Assistant"
     }
   },
   "admin": {
-    "title": "Administration",
+    "title": "Amministrazione",
     "settingsSaveError": "Impossibile salvare le impostazioni",
     "database": "Database",
     "databaseConnected": "Connesso",
@@ -8227,8 +8096,6 @@
     "activeTokens": "Token API attivi",
     "activeSessions": "Sessioni attive",
     "loadingStatus": "Caricamento stato…",
-    "systemStatusLoadError": "Impossibile caricare lo stato del sistema.",
-    "systemStatusRetry": "Riprova",
     "adminSettingsLoadError": "Impossibile caricare le impostazioni di amministrazione. Gli interruttori sottostanti potrebbero non riflettere lo stato attuale: ricarica la pagina.",
     "hostMetrics": {
       "title": "Carico dell'host",
@@ -8236,8 +8103,7 @@
       "memUsedPercent": "Memoria",
       "diskBusyPercent": "Disk I/O",
       "last2hours": "Ultime 2 ore",
-      "empty": "Campionamento avviato: i dati compaiono tra 1–2 minuti.",
-      "loadError": "Impossibile caricare le metriche dell'host. Prova a ricaricare la pagina."
+      "empty": "Campionamento avviato: i dati compaiono tra 1–2 minuti."
     },
     "aiServerKey": {
       "title": "Chiave IA del server",
@@ -8252,7 +8118,6 @@
       "removeTitle": "Rimuovere la chiave del server?",
       "removeBody": "Gli account senza una chiave propria perdono subito le funzioni IA. Dopo il salvataggio la chiave non è più visibile da nessuna parte: per rimetterla ti servirà l’originale.",
       "removeConfirm": "Rimuovi chiave",
-      "saved": "Impostazioni della chiave IA del server salvate",
       "error": "Salvataggio della chiave IA del server non riuscito",
       "legacyGrantTitle": "ALLOW_LOCAL_AI_PRIVATE_HOSTS=true è deprecato",
       "legacyGrantBody": "Consente ancora alla chiave del server qui sopra e alle impostazioni IA salvate su un account amministratore di raggiungere la tua rete, e verrà rimosso in una versione successiva. Gli altri account hanno già bisogno del loro endpoint IA in AI_PRIVATE_ORIGINS. Imposta AI_PRIVATE_ORIGINS nell'ambiente del server, riavvia e poi rimuovi ALLOW_LOCAL_AI_PRIVATE_HOSTS.",
@@ -8263,7 +8128,6 @@
       "title": "Stato dei provider IA",
       "description": "Stato di consegna di ogni provider IA, aggregato dal registro dei tentativi per utente.",
       "loading": "Caricamento dello stato dei provider…",
-      "loadError": "Impossibile caricare lo stato dei provider.",
       "empty": "Non è stata ancora registrata alcuna chiamata IA.",
       "trackedUsers": "{count, plural, one {# utente tracciato} other {# utenti tracciati}}",
       "lastOk": "ultimo successo {at}",
@@ -8287,7 +8151,6 @@
     "aiQuality": {
       "title": "Qualità delle analisi",
       "loading": "Caricamento riepilogo feedback…",
-      "loadError": "Impossibile caricare il riepilogo sulla qualità delle analisi. Prova a ricaricare la pagina.",
       "empty": "Ancora nessun feedback.",
       "windowLabel": "{days, plural, =1 {Ultimo giorno} other {Ultimi # giorni}}",
       "generatedAtLabel": "Generato",
@@ -8302,7 +8165,6 @@
     "coachFeedback": {
       "title": "Feedback del Coach",
       "loading": "Caricamento riepilogo feedback del Coach…",
-      "loadError": "Impossibile caricare il riepilogo dei feedback del Coach. Prova a ricaricare la pagina.",
       "empty": "Ancora nessun feedback sul Coach.",
       "windowLabel": "{days, plural, =1 {Ultimo giorno} other {Ultimi # giorni}}",
       "generatedAtLabel": "Generato",
@@ -8415,25 +8277,19 @@
     },
     "invites": {
       "title": "Link di invito",
-      "description": "Ogni link consente una registrazione anche quando la registrazione è chiusa.",
       "create": "Crea invito",
       "createTitle": "Crea invito",
       "createDescription": "Il link consente una registrazione anche quando la registrazione è chiusa.",
       "ttlLegend": "Valido per",
       "createDays": "{days, plural, one {# giorno} other {# giorni}}",
       "maxUsesLabel": "Utilizzi massimi",
-      "maxUsesHint": "Quante registrazioni consente questo link (1–50).",
+      "maxUsesHint": "Da 1 a 50.",
       "createConfirm": "Crea invito",
       "createdToast": "Invito creato",
       "createError": "Impossibile creare l'invito.",
       "tokenTitle": "Link di invito",
-      "tokenOnceHint": "Copiabile solo adesso: copia il link o fai scansionare il codice QR.",
-      "hashExplainer": "Viene salvato solo un hash del link: non potrà più essere mostrato. Se va perso, revoca l'invito e creane uno nuovo.",
       "copyLink": "Copia link",
-      "copiedToast": "Link copiato",
-      "copyError": "Copia non riuscita.",
       "qrAlt": "Codice QR del link di invito",
-      "loadError": "Impossibile caricare gli inviti.",
       "emptyTitle": "Ancora nessun invito",
       "colStatus": "Stato",
       "colCreated": "Creato",
@@ -8532,8 +8388,7 @@
       "ok": "OK",
       "error": "Non riuscite",
       "skipped": "Saltate",
-      "autoDisabled": "Canali disattivati automaticamente",
-      "loadError": "Non è stato possibile caricare lo stato dei recapiti."
+      "autoDisabled": "Canali disattivati automaticamente"
     },
     "reminderLateMinutes": "Soglia di ritardo, app per iPhone (minuti)",
     "reminderMissedMinutes": "Soglia di mancata assunzione, app per iPhone (minuti)",
@@ -8566,11 +8421,9 @@
       "versionTileUpdateAvailable": "Aggiornamento disponibile: {tag}",
       "versionTileUpToDate": "Aggiornato",
       "versionTileCheckOff": "Controllo aggiornamenti disattivato",
-      "snapshotLoadError": "Impossibile caricare l'istantanea del sistema.",
       "snapshotLoading": "Caricamento istantanea…",
       "auditTitle": "Attività recente",
       "auditEmpty": "Nessuna voce di audit recente.",
-      "auditLoadError": "Impossibile caricare l'attività recente.",
       "auditLoading": "Caricamento attività…",
       "auditViewAll": "Mostra tutto"
     },
@@ -8684,7 +8537,7 @@
         "viewDetails": "Dettagli: {action}, {timestamp}",
         "showing": "Visualizzati {count} di un massimo di {bufferMax} eventi nel buffer",
         "empty": "Il buffer è vuoto",
-        "emptyDescription": "Nessun evento corrisponde ancora ai filtri attuali. Premi Aggiorna dopo aver generato un po' di traffico.",
+        "emptyDescription": "Nessun evento corrisponde ancora ai filtri attuali.",
         "refresh": "Aggiorna",
         "eventDetails": "Dettagli dell'evento",
         "cardTitle": "Eventi recenti",
@@ -8697,7 +8550,6 @@
         "runEnqueued": "Processo di backup messo in coda",
         "runFailed": "Impossibile mettere in coda il backup",
         "loading": "Caricamento backup…",
-        "loadError": "Impossibile caricare i backup.",
         "emptyTitle": "Ancora nessun backup",
         "emptyDescription": "I backup vengono eseguiti automaticamente ogni domenica alle 03:00, oppure avviane uno ora per creare la prima istantanea.",
         "colUser": "Utente",
@@ -8792,7 +8644,6 @@
         "offhost": {
           "title": "Copie fuori host",
           "description": "Quando questo host ha messo per l'ultima volta la copia cifrata di ogni account nel tuo bucket.",
-          "loadError": "Impossibile caricare lo stato fuori host.",
           "notConfiguredTitle": "Il backup fuori host non è configurato",
           "notConfiguredDescription": "Non sono impostati né bucket né chiave, quindi nessun backup lascia questo host. Imposta BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY e BACKUP_ENCRYPTION_KEY per attivare il caricamento notturno.",
           "stateFresh": "Recente",
@@ -8929,7 +8780,6 @@
       },
       "encryption": {
         "title": "Crittografia",
-        "loadError": "Impossibile caricare lo stato della crittografia.",
         "coverageTitle": "Copertura",
         "activeKeyId": "Id chiave attiva",
         "configuredKeys": "Chiavi configurate",
@@ -8983,7 +8833,6 @@
         "tableSize": "Tabella con indici",
         "indexSize": "Indici",
         "loading": "Verifica dello stato della manutenzione…",
-        "loadError": "Impossibile leggere lo stato della manutenzione.",
         "unavailable": "Nessun processo in background è collegato, quindi la manutenzione non può essere eseguita qui.",
         "purgePending": "La pulizia dei vecchi residui di sincronizzazione è ancora in corso. La manutenzione potrà partire quando sarà terminata.",
         "state": {
@@ -9012,7 +8861,6 @@
           "weighted": "Ore rade ponderate"
         },
         "loading": "Controllo della media giornaliera del polso…",
-        "loadError": "Impossibile leggere lo stato della media giornaliera del polso.",
         "state": {
           "queued": "La prova è in attesa del processo in background.",
           "running": "La prova è in corso.",
@@ -9060,8 +8908,6 @@
     "mfaEnforcedOnHint": "Per questo utente è richiesto un secondo fattore. Clicca per non richiederlo più.",
     "mfaEnforcedOffHint": "Richiedi un secondo fattore per questo utente.",
     "copyIp": "Copia indirizzo IP",
-    "ipCopied": "Indirizzo IP copiato",
-    "copyFailed": "Impossibile copiare.",
     "documentMaxFile": "Limite di caricamento documenti",
     "documentMaxFileDescription": "1–100 MB",
     "documentQuota": "Quota di archiviazione documenti",
@@ -9115,8 +8961,6 @@
       "title": "Rapporto di assistenza",
       "description": "Senza nomi né valori.",
       "body": "Gli account compaiono come “Account 1”, “Account 2” e così via. Leggi il rapporto prima di condividerlo.",
-      "copy": "Copia",
-      "copied": "Copiato",
       "download": "Scarica",
       "loadError": "Non è stato possibile creare il rapporto di assistenza."
     },
@@ -9134,7 +8978,6 @@
       "description": "Ogni chiave necessaria per ripristinare questo server, con ID e impronta.",
       "intro": "Conserva una copia di ogni chiave fuori da questo server.",
       "loading": "Caricamento del kit di recupero…",
-      "loadError": "Impossibile caricare il kit di recupero.",
       "badgeDue": "Da fare",
       "badgeDone": "Salvato",
       "keyId": "ID",
@@ -9180,7 +9023,6 @@
       "checkFailed": "La verifica non è riuscita.",
       "confirmButton": "Ho una copia di ogni chiave",
       "confirmed": "Kit di recupero confermato.",
-      "confirmFailed": "Impossibile salvare la conferma.",
       "stale": "Il kit è cambiato da quando questa pagina è stata caricata. Controlla le chiavi che elenca ora, poi conferma di nuovo.",
       "confirmedAt": "Confermato il {date}.",
       "confirmedAtBy": "Confermato il {date} da {who}.",
@@ -9190,7 +9032,6 @@
       "title": "Preparazione al ripristino",
       "description": "Se questo server potrebbe essere rimesso in piedi dopo una perdita, valutato in base a ogni backup che esegue.",
       "loading": "Controllo dei backup…",
-      "loadError": "Impossibile caricare la preparazione al ripristino.",
       "state": {
         "ok": "Pronto",
         "attention": "Richiede attenzione",
@@ -9316,7 +9157,6 @@
       "unbindsPending": "Scollegamenti di dispositivi in attesa del relay: {count}",
       "unreachable": "Ancora registrato presso {host}, che l'impostazione attuale di PUSH_RELAY_MODE o PUSH_RELAY_URL non raggiunge: ripristinala, poi disattiva qui il relay.",
       "since": "dal {time}",
-      "docs": "Scopri di più",
       "privacy": "Informativa sulla privacy",
       "terms": "Condizioni del relay",
       "dialogTitle": "Attivare il relay push di HealthLog",
@@ -9329,7 +9169,6 @@
       "disable": "Disattiva",
       "enabled": "Il relay push di HealthLog è attivo",
       "disabled": "Il relay push di HealthLog è disattivato",
-      "saveFailed": "Non è stato possibile salvare l'impostazione del relay",
       "reconfirm": {
         "notice": "Le condizioni del relay sono cambiate; il relay continua a funzionare finché non le confermi.",
         "button": "Leggi e conferma",
@@ -9337,7 +9176,6 @@
         "confirm": "Conferma",
         "done": "Condizioni aggiornate del relay confermate"
       },
-      "loadError": "Impossibile leggere lo stato del relay push.",
       "state": {
         "ok": "Connesso",
         "degraded": "Disturbato",
@@ -9430,7 +9268,7 @@
         "milliseconds": "{value} ms",
         "seconds": "{value} s",
         "empty": "Nessuna notifica push {hours, plural, =1 {nell'ultima ora} other {nelle ultime # ore}}",
-        "helper": "Dall'inserimento in coda su questo server alla risposta del relay. Il relay risponde quando Apple ha accettato la notifica."
+        "helper": "Dall'inserimento in coda su questo server alla risposta del relay."
       },
       "termsLink": "condizioni del relay",
       "privacyLink": "informativa sulla privacy del relay",
@@ -9447,7 +9285,6 @@
     "setupHealth": {
       "title": "Verifica della configurazione",
       "description": "Chiavi, cookie, backup e l'indirizzo a cui si raggiunge questo server.",
-      "loadError": "Non è stato possibile caricare la verifica della configurazione.",
       "fix": "Apri",
       "docs": "Come risolvere",
       "openSetup": "Apri la configurazione del server",
@@ -9530,7 +9367,6 @@
       "days": "{count, plural, one {# giorno} other {# giorni}}",
       "oneYear": "1 anno",
       "lockedByEnv": "Disattivato tramite DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "Impossibile leggere l'impostazione delle misurazioni giornaliere.",
       "confirmTitle": "Raggruppare le misurazioni più vecchie?",
       "confirmBody": "Alla prossima esecuzione notturna, le misurazioni più vecchie di {period} diventano medie orarie. Le singole misurazioni non si possono recuperare.",
       "confirmAction": "Raggruppa"
@@ -9822,7 +9658,6 @@
   },
   "notifications": {
     "title": "Notifiche per canale",
-    "loadError": "Impossibile caricare le impostazioni di notifica.",
     "channelDisabled": "Disabilitato",
     "admin": {
       "deployFailedTitle": "Distribuzione fallita: {application}",
@@ -9834,8 +9669,8 @@
       "tlsPinChangedTitle": "Certificato foglia TLS modificato: {host}",
       "tlsPinChangedBody": "La foglia TLS servita da {host} ora ha il pin SPKI {servedPin}, che non è nell'insieme dei pin noti. I client con pin fisso (l'app nativa) non potranno più connettersi una volta scomparso il vecchio pin. Riestrai il nuovo pin della foglia, aggiungilo a TLS_LEAF_SPKI_PINS e all'insieme dei pin del client nativo, e pubblica una build prima che questo certificato scada il {validTo}. Vedi docs/ops/tls-cert-pin.md.",
       "accountErasureRefusedTitle": "Impossibile cancellare l’account: {username}",
-      "accountErasureRefusedBody": "Il periodo di eliminazione di {username} è terminato, ma l’account è l’ultima persona responsabile attiva di un profilo gestito, quindi non è stato cancellato. Resta bloccato. Aggiungi un’altra persona responsabile al profilo, elimina il profilo o annulla l’eliminazione in Administration, Utenti.",
-      "accountErasureFailedBody": "Il periodo di eliminazione di {username} è terminato, ma la cancellazione dell’account non è riuscita. Resta bloccato e viene ritentata ogni ora, dopo gli altri account in scadenza. L’errore è nella scheda dei job non riusciti in Administration."
+      "accountErasureRefusedBody": "Il periodo di eliminazione di {username} è terminato, ma l’account è l’ultima persona responsabile attiva di un profilo gestito, quindi non è stato cancellato. Resta bloccato. Aggiungi un’altra persona responsabile al profilo, elimina il profilo o annulla l’eliminazione in Amministrazione, Utenti.",
+      "accountErasureFailedBody": "Il periodo di eliminazione di {username} è terminato, ma la cancellazione dell’account non è riuscita. Resta bloccato e viene ritentata ogni ora, dopo gli altri account in scadenza. L’errore è nella scheda dei job non riusciti in Amministrazione."
     },
     "user": {
       "telegramTestBody": "HealthLog: connessione riuscita. Le notifiche Telegram sono attive.",
@@ -9847,10 +9682,8 @@
       "toggleAria": "Attiva o disattiva il promemoria quotidiano dell’umore",
       "enabledToast": "Promemoria dell’umore attivato.",
       "disabledToast": "Promemoria dell’umore disattivato.",
-      "saveError": "Salvataggio non riuscito. Riprova.",
       "hourLabel": "Ora del promemoria",
-      "hourAria": "Ora del promemoria dell’umore",
-      "hourSavedToast": "Ora del promemoria aggiornata"
+      "hourAria": "Ora del promemoria dell’umore"
     },
     "coachNudge": {
       "title": "Coach proattivo",
@@ -9864,7 +9697,6 @@
       "frequencyAria": "Seleziona la frequenza degli avvisi",
       "enabledToast": "Avvisi proattivi del Coach attivati.",
       "disabledToast": "Avvisi proattivi del Coach disattivati.",
-      "saveError": "Impossibile salvare. Riprova più tardi.",
       "aiComposedLabel": "Lascia che sia il Coach a formulare il promemoria",
       "aiComposedAria": "Attiva o disattiva il promemoria proattivo scritto dall'IA"
     },
@@ -9875,11 +9707,8 @@
       "daysAria": "Seleziona la soglia delle scorte in giorni",
       "leadLabel": "Tempo di riordino (giorni)",
       "leadAria": "Tempo di riordino in giorni",
-      "leadSavedToast": "Tempo di riordino salvato",
-      "savedToast": "Soglia delle scorte salvata",
       "enabledToast": "Avvisi di scorte basse attivati.",
-      "disabledToast": "Avvisi di scorte basse disattivati.",
-      "saveError": "Salvataggio non riuscito. Riprova."
+      "disabledToast": "Avvisi di scorte basse disattivati."
     },
     "eventMedicationReminder": "Promemoria farmaco",
     "eventMedicationReminderDesc": "Inviato a ogni orario di dose programmato.",
@@ -9971,8 +9800,7 @@
       "title": "Valori di salute nelle notifiche",
       "description": "I valori compaiono allora anche nella schermata di blocco.",
       "detailedToast": "Le notifiche ora includono valori di salute.",
-      "genericToast": "Le notifiche non includono più valori di salute.",
-      "saveError": "Impossibile salvare. Riprova più tardi."
+      "genericToast": "Le notifiche non includono più valori di salute."
     },
     "checkupReminders": {
       "title": "Promemoria dei controlli"
@@ -10019,7 +9847,7 @@
       "body": "Il tuo server ha raggiunto questo dispositivo tramite il relay push."
     },
     "eventEmergencyCardWalletReady": "Tessera di emergenza pronta per Wallet",
-    "eventEmergencyCardWalletReadyDesc": "La tua tessera in Apple Wallet, appena ne è stato creato un pass."
+    "eventEmergencyCardWalletReadyDesc": "Quando la tua tessera di emergenza può essere aggiunta ad Apple Wallet."
   },
   "i18n": {
     "maintainershipBanner": {
@@ -10065,8 +9893,6 @@
       "resetBody": "L’intervallo torna al valore predefinito. I valori impostati non sono salvati altrove e non possono essere recuperati.",
       "resetBodyBp": "Sia l’intervallo sistolico sia quello diastolico tornano al valore predefinito. I valori impostati non sono salvati altrove e non possono essere recuperati.",
       "resetConfirm": "Reimposta obiettivo",
-      "saveSuccess": "Range obiettivo aggiornato",
-      "saveError": "Impossibile salvare il range obiettivo",
       "resetSuccess": "Range obiettivo ripristinato",
       "validationOrder": "Il minimo deve essere inferiore al massimo.",
       "validationBounds": "Inserisci valori entro l'intervallo consentito indicato sotto."
@@ -10305,7 +10131,6 @@
       "confirmTitle": "Eliminare tutti i dati del ciclo?",
       "confirmBody": "Vengono eliminati tutti i giorni, i cicli, le previsioni, le note, i tuoi sintomi personali e i dati sulla gravidanza. I backup, le conversazioni con il Coach e ciò che ha memorizzato restano. Non può essere annullato.",
       "success": "Dati del ciclo eliminati",
-      "error": "Impossibile eliminare i dati del ciclo.",
       "unclear": "Nessuna risposta chiara dal server. Ricarica la pagina tra un minuto per vedere se i dati del ciclo sono stati eliminati."
     },
     "symptomCategory": {
@@ -10459,7 +10284,7 @@
       "PERIMENOPAUSE": "Perimenopausa",
       "OFF": "Monitoraggio disattivato",
       "label": "Obiettivo",
-      "description": "Questo definisce il linguaggio e quali previsioni vedi. Le indicazioni sulla finestra fertile compaiono solo se cerchi una gravidanza."
+      "description": "La finestra fertile compare solo se cerchi una gravidanza."
     },
     "ring": {
       "dayOfCycle": "Giorno {day}",
@@ -10504,7 +10329,7 @@
       "stillLearningBody": "Registra almeno tre cicli completi e le previsioni miglioreranno. Fino ad allora è una stima approssimativa.",
       "rawMode": "Previsione disattivata",
       "rawModeBody": "Hai disattivato le previsioni: vengono mostrati solo i tuoi dati registrati, senza previsione.",
-      "none": "Nessuna previsione ancora. Registra un ciclo per iniziare.",
+      "none": "Nessuna previsione ancora.",
       "ovulationConfirmed": "Ovulazione (confermata)"
     },
     "history": {
@@ -10548,7 +10373,6 @@
       "notePlaceholder": "Qualcosa che vuoi ricordare di oggi…",
       "save": "Salva",
       "saving": "Salvataggio…",
-      "saveError": "Impossibile salvare. Riprova.",
       "emptyHint": "Scegli un flusso o un sintomo per salvare questo giorno, oppure usa in alto il pulsante di inizio mestruazioni.",
       "intermenstrualBleeding": "Spotting tra i cicli",
       "pregnancyTest": "Test di gravidanza",
@@ -10572,30 +10396,27 @@
       "typicalCycleLength": "Durata tipica del ciclo (giorni)",
       "typicalPeriodLength": "Durata tipica delle mestruazioni (giorni)",
       "lutealPhaseLength": "Durata della fase luteale (giorni)",
-      "priorsDescription": "Questi valori aiutano le previsioni prima di aver registrato molti cicli. Lascia vuoto per usare i valori predefiniti.",
+      "priorsDescription": "Valori iniziali per le previsioni (vuoto: predefinito)",
       "rawChartMode": "Modalità grafico grezzo",
-      "rawChartModeDescription": "Mostra solo i tuoi dati registrati, senza previsioni né interpretazioni.",
+      "rawChartModeDescription": "Solo dati registrati, senza previsioni.",
       "secondarySymptomLabel": "Secondo segno di fertilità",
-      "secondarySymptomDescription": "Il secondo segno abbinato alla tua temperatura per il doppio controllo sintotermico. La maggior parte osserva il muco cervicale; passa all'osservazione della cervice se preferisci.",
+      "secondarySymptomDescription": "Completa la temperatura nel metodo sintotermico.",
       "secondarySymptomCitation": "Scopri di più sul metodo (studio)",
       "secondarySymptom": {
         "MUCUS": "Muco cervicale",
         "CERVIX": "Cervice"
       },
       "prediction": "Previsioni",
-      "predictionDescription": "Prevedi il prossimo ciclo e, quando rilevante, la tua finestra fertile.",
+      "predictionDescription": "Prossimo ciclo e, secondo l'obiettivo, finestra fertile.",
       "encryption": "Cifra le voci sensibili",
-      "encryptionDescription": "Cifra a riposo i campi che rivelano l'intenzione (test di gravidanza, contraccezione, rapporti), oltre alle note sempre cifrate.",
+      "encryptionDescription": "Test di gravidanza, contraccezione e rapporti. Le note sono sempre cifrate.",
       "discreet": "Notifiche discrete",
-      "discreetDescription": "Nascondi i dettagli del ciclo nel testo delle notifiche sulla schermata di blocco.",
-      "saved": "Impostazioni salvate",
-      "saveError": "Impossibile salvare. Riprova.",
+      "discreetDescription": "Nessun dettaglio del ciclo sulla schermata di blocco.",
       "save": "Salva",
       "reminders": "Promemoria",
-      "remindersDescription": "Attiva i promemoria del ciclo per canale nelle impostazioni di notifica.",
       "remindersLink": "Impostazioni di notifica",
       "fertileReminder": "Promemoria finestra fertile",
-      "fertileReminderDescription": "Ricevi un avviso alcuni giorni prima della tua finestra fertile stimata. Disattivato per impostazione predefinita: attivalo per canale nelle impostazioni di notifica."
+      "fertileReminderDescription": "Alcuni giorni prima, disattivato per impostazione predefinita."
     },
     "testResult": {
       "POSITIVE": "Positivo",
@@ -10614,28 +10435,15 @@
       "EMERGENCY": "Emergenza"
     },
     "loadError": "Impossibile caricare i dati del ciclo.",
-    "saveError": "Impossibile salvare la voce del ciclo.",
-    "deleteError": "Impossibile eliminare la voce.",
     "bbt": {
       "title": "Temperatura basale",
-      "caption": "La tua temperatura mattutina in questo ciclo. Un rialzo prolungato di circa 0,2 °C segue l'ovulazione.",
+      "caption": "Un rialzo prolungato di circa 0,2 °C segue l'ovulazione.",
       "empty": "Ancora nessuna misurazione della temperatura",
       "emptyHint": "Registra la temperatura basale ogni mattina per vedere il rialzo termico del tuo ciclo.",
       "ovulationEstimate": "Ovulazione stim.",
       "tooltipTemp": "{temp} {unit}",
       "ovulationConfirmed": "Ovulazione confermata"
     },
-    "fieldInfo": {
-      "pregnancyTest": "Risultato di un test di gravidanza (hCG) domestico.",
-      "pregnancyTestLabel": "Cos'è un test di gravidanza?",
-      "progesteroneTest": "Un test che conferma l'avvenuta ovulazione: il progesterone sale dopo.",
-      "progesteroneTestLabel": "Cos'è un test del progesterone?",
-      "intercourse": "Se in questo giorno ci sono stati rapporti sessuali.",
-      "intercourseLabel": "Cosa registra i rapporti?",
-      "protected": "Se durante il rapporto è stata usata la contraccezione.",
-      "protectedLabel": "Cosa significa protetto?"
-    },
-    "saveSuccess": "Voce salvata",
     "deleteSuccess": "Voce eliminata",
     "periodStartSaved": "Inizio delle mestruazioni salvato",
     "periodEndSaved": "Fine delle mestruazioni salvata",
@@ -10651,10 +10459,7 @@
       "error": "Non è stato possibile modificare l'abbonamento al calendario. Riprova.",
       "linkHidden": "È attivo un link che inizia con {prefix}. Viene mostrato una sola volta, quando viene creato; rinnovalo per averne uno nuovo.",
       "linkLabel": "Link di abbonamento",
-      "linkOnce": "Visibile solo adesso. Incollalo nella tua app di calendario, oppure rinnovalo più tardi per averne uno nuovo.",
       "copy": "Copia link",
-      "copied": "Link copiato.",
-      "copyFailed": "La copia non è riuscita. Seleziona il link e copialo a mano.",
       "openInCalendar": "Apri nell'app di calendario",
       "notFetched": "Non ancora scaricato.",
       "lastFetched": "Ultimo scaricamento {when} da {fetcher}.",
@@ -10816,6 +10621,8 @@
     "overdueSinceYesterday": "In ritardo da ieri",
     "cadence": {
       "everyNDays": "Ogni {days, plural, =1 {giorno} other {# giorni}}",
+      "everyNYears": "{years, plural, =1 {Ogni anno} other {Ogni # anni}}",
+      "once": "Una volta",
       "custom": "Pianificazione personalizzata",
       "customInterval": "Personalizzato (ogni N giorni)",
       "rruleOption": "Regola personalizzata (RRULE)"
@@ -10899,7 +10706,6 @@
       "empty": "Nessun promemoria da personalizzare."
     },
     "showMeasurements": "Mostra le misurazioni",
-    "loadError": "Impossibile caricare i promemoria.",
     "fileVisit": "Registra una visita",
     "appointmentPushTitle": "Visita medica"
   },
@@ -10926,8 +10732,6 @@
     "deleteConfirmDescription": "Questo risultato di laboratorio verrà eliminato. Subito dopo potrai annullare l’operazione per un breve momento.",
     "deleteAppleHealthNote": "Non tornerà con la prossima importazione da Apple Health.",
     "deletedToast": "Risultato eliminato",
-    "deleteError": "Impossibile eliminare il risultato",
-    "loadError": "Impossibile caricare i risultati",
     "localOcr": {
       "heading": "Leggi le scansioni su questo dispositivo",
       "description": "Legge la foto sul tuo dispositivo e invia solo il testo al tuo provider IA."
@@ -10939,8 +10743,7 @@
       "recentAsc": "Misurazione più vecchia prima",
       "alphaAsc": "Nome (A–Z)",
       "alphaDesc": "Nome (Z–A)",
-      "manual": "Ordina manualmente",
-      "hint": "Con l'ordinamento manuale puoi trascinare i biomarcatori qui sotto nel tuo ordine."
+      "manual": "Ordina manualmente"
     },
     "range": {
       "inRange": "Nella norma",
@@ -10955,8 +10758,6 @@
       "requiredError": "Inserisci un valore.",
       "save": "Salva",
       "saveAndAddAnother": "Valore successivo",
-      "savedToast": "Risultato salvato",
-      "saveError": "Impossibile salvare il risultato",
       "biomarker": "Biomarcatore",
       "biomarkerPlaceholder": "Scegli un biomarcatore",
       "defineNew": "+ Definisci nuovo biomarcatore",
@@ -10973,14 +10774,13 @@
       "sourceRange": "Intervallo stampato sul referto",
       "sourceRangePlaceholder": "es. 3,5 - 5,0 oppure < 5",
       "sourceRangeAdd": "+ Aggiungi l'intervallo dal referto",
-      "sourceRangeHint": "Facoltativo. Vale solo per questa misura; l'intervallo salvato resta invariato.",
+      "sourceRangeHint": "Vale solo per questa misura; l'intervallo salvato resta invariato.",
       "sourceRangeUnparsed": "Conservato così com'è: non è stato letto alcun intervallo numerico."
     },
     "backToLabs": "Torna ai risultati",
     "hasNote": "Nota",
     "editTitle": "Modifica misurazione",
     "editDescription": "Correggi valore, data o nota di questa misurazione.",
-    "editedToast": "Misurazione aggiornata",
     "editError": "Impossibile aggiornare la misurazione",
     "editTimestampError": "Inserisci una data valida.",
     "editReading": "Modifica misurazione",
@@ -10992,7 +10792,6 @@
       "title": "Biomarcatore",
       "genericDescription": "Un biomarcatore di laboratorio che monitori. Aggiungi misurazioni per seguirne l'andamento rispetto all'intervallo di riferimento.",
       "valuesTitle": "{marker}: tutte le letture",
-      "valuesDescription": "Ogni lettura di questo biomarcatore. Modifica o rimuovi una voce direttamente.",
       "backToMarker": "Torna a {marker}",
       "latestResult": "Ultimo risultato",
       "latestValues": "Ultimi valori",
@@ -11013,7 +10812,6 @@
     },
     "biomarker": {
       "manageTitle": "Biomarcatori",
-      "managerDescription": "Definisci un marcatore una volta: unità e intervallo valgono per ogni misurazione.",
       "define": "Definisci",
       "defineFirst": "Definisci il tuo primo biomarcatore",
       "defineTitle": "Definisci biomarcatore",
@@ -11022,7 +10820,6 @@
       "edit": "Modifica",
       "delete": "Elimina",
       "deletedToast": "Biomarcatore eliminato",
-      "deleteError": "Impossibile eliminare il biomarcatore",
       "deleteConfirmTitle": "Eliminare il biomarcatore?",
       "deleteConfirmDescription": "Il biomarcatore e tutti i suoi valori registrati vengono eliminati definitivamente. L'operazione non è reversibile.",
       "emptyTitle": "Ancora nessun biomarcatore",
@@ -11030,8 +10827,8 @@
       "noRange": "Nessun intervallo di riferimento",
       "form": {
         "seedLabel": "Parti da un marcatore comune",
-        "seedPlaceholder": "Scegli un marcatore (facoltativo)",
-        "seedHint": "Sceglierne uno compila i campi. Adatta l'intervallo al tuo laboratorio.",
+        "seedPlaceholder": "Scegli un marcatore",
+        "seedHint": "Adatta l'intervallo al tuo laboratorio.",
         "name": "Nome",
         "namePlaceholder": "es. Colesterolo LDL",
         "unit": "Unità",
@@ -11051,10 +10848,7 @@
         "rangeHint": "Uno dei limiti può restare vuoto.",
         "requiredError": "Nome e unità sono obbligatori.",
         "rangeOrderError": "Il limite inferiore non deve superare quello superiore.",
-        "save": "Salva biomarcatore",
-        "savedToast": "Biomarcatore salvato",
-        "updatedToast": "Biomarcatore aggiornato",
-        "saveError": "Impossibile salvare il biomarcatore"
+        "save": "Salva biomarcatore"
       },
       "hide": "Nascondi",
       "unhide": "Ripristina",
@@ -11233,7 +11027,6 @@
       "savedPartialUnitToast": "{count, plural, one {# risultato salvato.} other {# risultati salvati.}} Non salvati perché l’unità è diversa da quella del marcatore: {analytes}",
       "savedNothingUnitToast": "Nulla salvato: l’unità è diversa da quella del marcatore per {analytes}",
       "nameTakenToast": "Risultati saltati: {analytes}. Il nome del biomarcatore è già in uso. Assegna un nome diverso a ogni risultato.",
-      "saveFailed": "Impossibile salvare i valori. Riprova.",
       "providerUnsupported": "Il tuo provider IA non può leggere le immagini. Configura un modello con visione.",
       "consentRequired": "Per scansionare un referto è richiesto il consenso al trattamento tramite IA.",
       "rateLimited": "Troppe scansioni. Riprova più tardi.",
@@ -11264,9 +11057,7 @@
       "openExpanded": "Tutte",
       "openFlagged": "Solo fuori norma",
       "openCollapsed": "Nessuna",
-      "orderWithinGroups": "L’ordine vale all’interno di ogni categoria.",
       "orderHeading": "Ordine delle categorie",
-      "orderDefault": "Finché non ne sposti una, le categorie predefinite seguono un ordine fisso, le tue l’ordine alfabetico e {other} viene per ultima.",
       "singleCategory": "Tutti i tuoi valori rientrano in una sola categoria, quindi l’elenco resta senza gruppi."
     },
     "sourceRange": {
@@ -11283,7 +11074,6 @@
     "aliases": {
       "title": "Scritto anche come",
       "taken": "{alias} appartiene già a un altro biomarcatore.",
-      "saveError": "Non è stato possibile salvare i nomi. Riprova.",
       "remove": "Rimuovi {alias}",
       "empty": "Ancora nessun altro nome.",
       "placeholder": "es. ALP",
@@ -11299,8 +11089,7 @@
       "add": "Aggiungi",
       "remove": "Rimuovi {unit}",
       "sameAsMarker": "{unit} è già l’unità di questo biomarcatore.",
-      "duplicate": "{unit} è già nell’elenco.",
-      "saveError": "Non è stato possibile salvare le unità. Riprova."
+      "duplicate": "{unit} è già nell’elenco."
     },
     "merge": {
       "open": "Unisci",
@@ -11454,7 +11243,6 @@
   },
   "vaccinations": {
     "title": "Vaccinazioni",
-    "listLoadError": "Impossibile caricare le vaccinazioni.",
     "view": {
       "byVaccine": "Per vaccino",
       "byDate": "Per data"
@@ -11500,12 +11288,8 @@
     },
     "createTitle": "Registra una vaccinazione",
     "editTitle": "Modifica vaccinazione",
-    "created": "Vaccinazione salvata",
-    "updated": "Vaccinazione aggiornata",
-    "saveFailed": "Impossibile salvare la vaccinazione.",
     "deleteTitle": "Eliminare questa vaccinazione?",
     "deleteDescription": "La voce viene rimossa dal tuo libretto. Un promemoria di richiamo programmato rimane.",
-    "deleteFailed": "Impossibile eliminare la vaccinazione.",
     "info": {
       "primarySeriesOne": "Ciclo primario: {count} dose",
       "primarySeriesFew": "Ciclo primario: {count} dosi",
@@ -11601,15 +11385,11 @@
       "components": "Protegge da",
       "seriesDoses": "Dosi del ciclo primario",
       "boosterMonths": "Richiamo ogni (mesi)",
-      "saved": "Vaccino salvato",
       "deleted": "Vaccino rimosso",
       "deleteConfirm": "Rimuovere questo vaccino? Le dosi già registrate mantengono il loro nome.",
-      "saveFailed": "Impossibile salvare il vaccino.",
       "nameTaken": "Hai già un vaccino con questo nome.",
       "editTitle": "Modifica vaccino personale",
       "description": "Un vaccino assente dal catalogo, contato come qualsiasi voce del catalogo.",
-      "componentsHint": "Scegli tutte le malattie da cui protegge.",
-      "boosterHint": "Lascia vuoto se non serve un richiamo.",
       "protectsAgainst": "Protegge da {list}.",
       "deleteTitle": "Rimuovere il vaccino personale?",
       "catalogGroup": "Catalogo"
@@ -11659,7 +11439,6 @@
       "onset": "Iniziato il",
       "note": "Nota",
       "notePlaceholder": "Qualcosa da ricordare (cifrato).",
-      "saveError": "Impossibile salvare l'episodio. Riprova.",
       "parent": "Parte di",
       "parentNone": "Non collegato",
       "resolved": "Conclusa il",
@@ -11675,7 +11454,6 @@
       "noteSet": "Impostata",
       "notePlaceholder": "Com'è andata la giornata (cifrato).",
       "severityFor": "Intensità di {symptom}",
-      "saveError": "Impossibile salvare la giornata. Riprova.",
       "day": "Giorno"
     },
     "impact": {
@@ -11723,9 +11501,9 @@
       "typicalGap": "Divario di recupero tipico: {days, plural, one {# giorno} other {# giorni}} tra il sentirti meglio e la stabilizzazione dei valori.",
       "typicalGapWithDriver": "Divario di recupero tipico: {days, plural, one {# giorno} other {# giorni}}: di solito ti senti meglio prima che {vital} si stabilizzi.",
       "typicalGapLearning": "Ancora qualche episodio risolto e qui apparirà un divario di recupero tipico.",
-      "none": "Nessun episodio registrato in questo periodo.",
+      "none": "Nessun episodio negli ultimi 12 mesi.",
       "analyze": "Analizza il divario di recupero",
-      "count": "Hai registrato {count, plural, one {# episodio in questo periodo} other {# episodi in questo periodo}}."
+      "count": "{count, plural, one {# episodio} other {# episodi}} negli ultimi 12 mesi."
     },
     "section": {
       "active": "Attivi",
@@ -11736,7 +11514,6 @@
     },
     "timeline": {
       "title": "Cronologia del giorno",
-      "error": "Impossibile caricare la cronologia.",
       "severity": "Intensità {severity}",
       "noSymptoms": "Nessun sintomo registrato.",
       "impact": "Come ti sei sentito: {impact}",
@@ -11771,8 +11548,7 @@
       "PULSE": "Polso",
       "WEIGHT": "Peso",
       "FUNCTIONAL_IMPACT": "Impatto funzionale"
-    },
-    "listLoadError": "Impossibile caricare gli episodi."
+    }
   },
   "coach": {
     "reminderSuggestion": {
@@ -11830,7 +11606,7 @@
       "removeTitle": "Rimuovere questo piano?",
       "removeBody": "Il piano e il suo andamento spariscono dalla cronologia. Non può essere recuperato.",
       "removeConfirm": "Rimuovi piano",
-      "empty": "Ancora nessun piano.",
+      "empty": "Ancora nessun piano",
       "groupProposed": "Proposte",
       "groupActive": "Attivi",
       "groupPast": "Conclusi",
@@ -12070,7 +11846,6 @@
     "back": "Indietro",
     "submit": "Vedi il mio risultato",
     "submitting": "Salvataggio…",
-    "saved": "Salvato",
     "error": "Qualcosa è andato storto. Riprova.",
     "instrument": {
       "phq9": "PHQ-9 (umore)",
@@ -12113,7 +11888,7 @@
     },
     "history": {
       "title": "La tua cronologia",
-      "empty": "Ancora nessun check-in. Il tuo andamento apparirà qui dopo che ne avrai completato uno.",
+      "empty": "Ancora nessun check-in.",
       "flaggedBadge": "Supporto mostrato",
       "totalLabel": "Punteggio",
       "bandLabel": "Categoria",
@@ -12132,13 +11907,13 @@
         "name": "TelefonSeelsorge (24/7, gratuito e riservato)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (per i giovani)"
+        "name": "Nummer gegen Kummer (per i giovani, dal lunedì al sabato dalle 14:00 alle 20:00)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (24/7, gratuito e riservato)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (24/7, gratuito e riservato)"
+        "name": "Die Dargebotene Hand (24/7, riservato)"
       },
       "krisenchat": {
         "name": "krisenchat (chat 24/7, per i giovani)"
@@ -12147,7 +11922,7 @@
         "name": "Find a Helpline (elenco mondiale)"
       },
       "euEmotionalSupport": {
-        "name": "Linea di supporto emotivo"
+        "name": "Linea di supporto emotivo (in diversi Paesi europei)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +11931,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brasile, 24/7, gratuito e riservato)"
+        "name": "CVV, Centro de Valorização da Vida (Brasile, al telefono 24/7, gratuito e riservato)"
       },
       "samu": {
         "name": "SAMU, emergenza sanitaria (Brasile)"
@@ -12283,8 +12058,6 @@
       "sectionAlcohol": "Consumo di alcol",
       "sectionShiftSchedule": "Orario di lavoro",
       "save": "Salva accesso",
-      "savedToast": "Accesso dell'IA al profilo salvato",
-      "saveError": "Impossibile salvare l'accesso dell'IA al profilo",
       "loadError": "Impossibile caricare l'accesso dell'IA al profilo"
     },
     "profileFacts": {
@@ -12323,7 +12096,6 @@
       "emptyTitle": "Nessuna allergia registrata",
       "loadError": "Impossibile caricare le tue allergie.",
       "deletedToast": "Allergia eliminata",
-      "deleteError": "Impossibile eliminare l'allergia.",
       "deleteConfirmTitle": "Eliminare questa allergia?",
       "deleteConfirmDescription": "Questo rimuove il record. Non può essere annullato.",
       "category": {
@@ -12360,15 +12132,10 @@
         "reactionPlaceholder": "es. orticaria, gonfiore, anafilassi",
         "note": "Nota",
         "notePlaceholder": "Qualsiasi altra cosa da ricordare",
-        "requiredError": "Inserisci la sostanza.",
-        "savedToast": "Allergia salvata",
-        "updatedToast": "Allergia aggiornata",
-        "saveError": "Impossibile salvare l'allergia."
+        "requiredError": "Inserisci la sostanza."
       },
       "freeText": {
-        "label": "Nota a testo libero (allergie e intolleranze)",
-        "savedToast": "Nota sulle allergie salvata",
-        "saveError": "Impossibile salvare. Riprova."
+        "label": "Nota a testo libero (allergie e intolleranze)"
       }
     },
     "family": {
@@ -12382,7 +12149,6 @@
       "emptyTitle": "Nessuna anamnesi familiare",
       "loadError": "Impossibile caricare la tua anamnesi familiare.",
       "deletedToast": "Voce eliminata",
-      "deleteError": "Impossibile eliminare la voce.",
       "deleteConfirmTitle": "Eliminare questa voce?",
       "deleteConfirmDescription": "Questo rimuove il record. Non può essere annullato.",
       "ageAtOnsetShort": "Età {age}",
@@ -12412,19 +12178,14 @@
         "note": "Nota",
         "notePlaceholder": "Qualsiasi altra cosa da ricordare",
         "requiredError": "Inserisci la patologia.",
-        "ageError": "Inserisci un'età tra 0 e 120.",
-        "savedToast": "Voce salvata",
-        "updatedToast": "Voce aggiornata",
-        "saveError": "Impossibile salvare la voce."
+        "ageError": "Inserisci un'età tra 0 e 120."
       }
     },
     "conditions": {
       "cardTitle": "Patologie preesistenti",
       "conditionsLabel": "Patologie croniche",
       "focusLabel": "Cosa tiene d'occhio il Coach",
-      "loadError": "Impossibile caricare le tue patologie.",
-      "savedToast": "Patologie salvate",
-      "saveError": "Impossibile salvare. Riprova."
+      "loadError": "Impossibile caricare le tue patologie."
     },
     "emergency": {
       "cardTitle": "Informazioni di emergenza",
@@ -12460,8 +12221,6 @@
       "implantsPlaceholder": "es. pacemaker, microinfusore, impianto metallico",
       "notePlaceholder": "Qualsiasi cosa un medico dovrebbe sapere in emergenza",
       "save": "Salva",
-      "savedToast": "Informazioni di emergenza salvate",
-      "saveError": "Impossibile salvare le informazioni di emergenza.",
       "loadError": "Impossibile caricare le informazioni di emergenza.",
       "cardLink": "Apri la tessera di emergenza"
     },
@@ -12478,20 +12237,15 @@
       "notAnswered": "Non ancora compilato",
       "unreadable": "Questa risposta non può essere letta su questo server.",
       "save": "Salva sezione",
-      "savedToast": "Sezione salvata",
-      "saveError": "Impossibile salvare la sezione.",
       "review": {
         "question": "È ancora così? La tua ultima risposta ha più di un anno.",
         "confirm": "È ancora così",
-        "confirmedToast": "Grazie, segnato come ancora valido",
-        "confirmError": "Impossibile salvare la conferma."
+        "confirmedToast": "Grazie, segnato come ancora valido"
       },
       "ai": {
         "label": "Condividi questa sezione con l'IA",
         "shiftLabel": "Condividi il lavoro a turni con l'IA",
-        "hint": "Se disattivato, il Coach e i riepiloghi non vedono mai queste risposte.",
-        "savedToast": "Condivisione con l'IA aggiornata",
-        "saveError": "Impossibile salvare l'impostazione dell'IA."
+        "hint": "Se disattivato, il Coach e i riepiloghi non vedono mai queste risposte."
       },
       "sections": {
         "tobacco": {
@@ -12612,8 +12366,6 @@
         "offerDue": "Basta un'occhiata una volta all'anno.",
         "notValidated": "Non c'è ancora una traduzione validata per la tua lingua, per questo le domande sono in inglese.",
         "submit": "Salva le risposte",
-        "savedToast": "Risposte salvate",
-        "saveError": "Impossibile salvare le risposte.",
         "result": "{score} punti su 12",
         "above": "Pari o sopra la soglia di screening di {cutoff}.",
         "below": "Sotto la soglia di screening di {cutoff}.",
@@ -12624,15 +12376,13 @@
         "removeConfirmTitle": "Rimuovere questa voce?",
         "removeConfirmBody": "La voce esce dalla tua cronologia. Qui non si può annullare.",
         "removedToast": "Voce rimossa",
-        "removeError": "Impossibile rimuovere la voce.",
         "historyEntry": "{date}: {score} su 12",
         "legacyLabel": "Risposta precedente {value}",
         "legacyHint": "Dalla breve domanda sull’alcol posta prima di questo questionario. Quando c’è un risultato del questionario, il Coach non la legge più.",
         "legacyRemove": "Rimuovi risposta precedente",
         "legacyRemoveConfirmTitle": "Rimuovere la risposta precedente?",
         "legacyRemoveConfirmBody": "La risposta precedente esce dai tuoi dati. I risultati del questionario restano.",
-        "legacyRemovedToast": "Risposta precedente rimossa",
-        "legacyRemoveError": "Non è stato possibile rimuovere la risposta precedente."
+        "legacyRemovedToast": "Risposta precedente rimossa"
       },
       "takeOver": {
         "conditionsButton": "Riporta in Malattia",
@@ -12651,36 +12401,6 @@
         "keep": "Tienilo",
         "clearedToast": "Testo libero cancellato",
         "clearError": "Impossibile cancellare il testo libero."
-      },
-      "screening": {
-        "cardTitle": "Indicazioni di screening",
-        "noReminder": "È solo un'indicazione; se vuoi un promemoria, crealo tu.",
-        "source": "Fonte {source}",
-        "titles": {
-          "lung_ldct": "TC a basso dosaggio per il tumore del polmone",
-          "aaa_ultrasound": "Ecografia dell'aorta addominale"
-        },
-        "status": {
-          "suggested": "Potrebbe riguardarti",
-          "not_eligible": "Non ti riguarda",
-          "unknown": "Informazioni insufficienti"
-        },
-        "reasons": {
-          "never_smoked": "Non hai mai fumato.",
-          "missing_birth_date": "Manca la tua data di nascita.",
-          "age_out_of_range": "La tua età è fuori dall'intervallo.",
-          "missing_smoking_status": "Manca la tua abitudine al fumo.",
-          "no_cigarettes": "La regola conta solo le sigarette.",
-          "missing_smoking_history": "Mancano le sigarette al giorno o l'anno di inizio.",
-          "pack_years_below_15": "Meno di 15 pacchetti-anno.",
-          "pack_years_below_20": "Meno di 20 pacchetti-anno.",
-          "smoked_years_below_25": "Meno di 25 anni di fumo.",
-          "missing_quit_date": "Manca la data in cui hai smesso.",
-          "quit_over_10_years": "Hai smesso più di 10 anni fa.",
-          "quit_over_15_years": "Hai smesso più di 15 anni fa.",
-          "missing_sex": "Nel profilo manca il sesso.",
-          "sex_not_male": "La regola vale per gli uomini."
-        }
       }
     }
   },
@@ -12793,9 +12513,6 @@
       "count": "{count} selezionati",
       "clear": "Annulla selezione"
     },
-    "list": {
-      "loadError": "Impossibile caricare i tuoi documenti."
-    },
     "empty": {
       "title": "Il tuo archivio documenti è vuoto",
       "description": "Conserva lettere mediche, referti di laboratorio, imaging, prescrizioni e certificati vaccinali. Sono cifrati e ricercabili per tipo, patologia e anno.",
@@ -12824,8 +12541,6 @@
         }
       },
       "loadError": "Impossibile caricare questo documento.",
-      "saveError": "Impossibile salvare la modifica.",
-      "deleteError": "Impossibile eliminare il documento.",
       "download": "Scarica",
       "openInNewTab": "Apri in una nuova scheda",
       "delete": "Elimina",
@@ -12841,7 +12556,6 @@
       "sourceReportSchedule": "pianificazione dei referti",
       "share": "Condividi",
       "labValuesLink": "Vedi {count, plural, one {# risultato di laboratorio} other {# risultati di laboratorio}}",
-      "saved": "Modifiche salvate",
       "saving": "Salvataggio…",
       "sourceServerFolder": "una cartella di questo server"
     },
@@ -12941,7 +12655,6 @@
       "verify": "Controlla",
       "verifySave": "Salva valore",
       "verifyInvalid": "Indica un nome e un valore numerico oppure un risultato testuale, non entrambi.",
-      "verifyFailed": "La correzione non è stata salvata. Riprova.",
       "fieldName": "Nome",
       "fieldDate": "Data",
       "fieldValue": "Valore",
@@ -12952,7 +12665,6 @@
       "unverifiedNoteFew": "{count} valori devono ancora essere controllati e restano in sospeso.",
       "unverifiedNoteOther": "{count} valori devono ancora essere controllati e restano in sospeso.",
       "finish": "Concludi la revisione",
-      "confirmFailed": "La revisione non è stata salvata. Riprova.",
       "savedToastOne": "1 valore salvato",
       "savedToastFew": "{count} valori salvati",
       "savedToastOther": "{count} valori salvati",
@@ -13061,8 +12773,7 @@
     "layout": {
       "arrangementHeading": "Disposizione",
       "stacked": "Mesi impilati",
-      "flow": "Continuo",
-      "saveFailed": "Impossibile salvare la visualizzazione."
+      "flow": "Continuo"
     },
     "deleteConfirm": {
       "titleOne": "Eliminare questo documento?",
@@ -13075,7 +12786,6 @@
       "subtitle": "Eliminati definitivamente dopo {days, plural, one {# giorno} other {# giorni}}.",
       "back": "Documenti",
       "entryLabel": "Eliminati di recente ({count})",
-      "loadError": "Impossibile caricare Eliminati di recente.",
       "emptyTitle": "Niente in Eliminati di recente",
       "count": "Documenti eliminati ({count})",
       "restoreAll": "Ripristina tutto",
@@ -13089,7 +12799,6 @@
       "restoreDuplicate": "Un documento identico è già salvato, quindi questa copia non può essere ripristinata.",
       "restorePartial": "{failed} su {total} non sono stati ripristinati",
       "purged": "Documento eliminato definitivamente",
-      "purgeFailed": "Impossibile eliminare il documento.",
       "purgeConfirmTitle": "Eliminare definitivamente questo documento?",
       "purgeConfirmBody": "Viene rimosso ora anziché alla fine del periodo di attesa e non può essere ripristinato."
     },
@@ -13119,10 +12828,8 @@
     "deleteConfirmTitle": "Eliminare questa metrica personalizzata?",
     "deleteConfirmDescription": "La metrica viene rimossa dal tuo elenco. I valori registrati vengono mantenuti.",
     "deletedToast": "Metrica personalizzata eliminata",
-    "deleteError": "Impossibile eliminare la metrica personalizzata",
     "showAllValues": "Mostra tutti i valori",
     "noValuesYet": "Ancora nessun valore",
-    "loadError": "Impossibile caricare le metriche personalizzate",
     "loadMore": "Carica altri valori",
     "showingLatestOf": "Mostrati gli ultimi {shown} di {total}",
     "backToMeasurements": "Torna alle misurazioni",
@@ -13138,16 +12845,12 @@
       "targetHigh": "Obiettivo massimo",
       "targetHighPlaceholder": "Limite superiore",
       "description": "Descrizione",
-      "descriptionPlaceholder": "Cosa misura (facoltativo)",
-      "targetHint": "L'intervallo obiettivo è facoltativo e viene disegnato come una banda sul grafico.",
+      "descriptionPlaceholder": "Cosa misura",
       "correlationEnabled": "Usa nell’analisi delle correlazioni",
-      "correlationEnabledHint": "Aggiunge questa metrica come canale comportamentale giornaliero con un limite. È disattivata per impostazione predefinita.",
+      "correlationEnabledHint": "Confronta questa metrica anche con gli altri tuoi valori.",
       "requiredError": "Nome e unità sono obbligatori",
       "rangeOrderError": "L'obiettivo minimo non può superare quello massimo",
       "save": "Salva",
-      "savedToast": "Metrica personalizzata salvata",
-      "updatedToast": "Metrica personalizzata aggiornata",
-      "saveError": "Impossibile salvare la metrica personalizzata",
       "nameTaken": "Esiste già una metrica personalizzata con questo nome."
     },
     "entry": {
@@ -13165,12 +12868,10 @@
       "timestampError": "Inserisci una data valida",
       "savedToast": "Valore registrato",
       "saveError": "Impossibile registrare il valore",
-      "editedToast": "Valore aggiornato",
       "editError": "Impossibile aggiornare il valore",
       "deletedToast": "Valore eliminato",
       "restoredToast": "Valore ripristinato",
-      "restoreError": "Ripristino non riuscito",
-      "deleteError": "Impossibile eliminare il valore"
+      "restoreError": "Ripristino non riuscito"
     },
     "chart": {
       "empty": "Nessun valore in questo intervallo",
@@ -13184,7 +12885,6 @@
       "title": "Metrica personalizzata",
       "emptyTitle": "Ancora nessun valore",
       "valuesTitle": "{metric}: tutti i valori",
-      "valuesDescription": "Tutti i valori registrati per questa metrica.",
       "backToMetric": "Torna a {metric}"
     }
   },
@@ -13244,7 +12944,6 @@
       "moduleOffCta": "Attiva nutrienti",
       "emptyTitle": "Nessun dato sui nutrienti negli ultimi 30 giorni",
       "emptyTokenAction": "Crea un token per le misurazioni",
-      "loadError": "Non è stato possibile caricare i tuoi dati sui nutrienti",
       "lastAttemptTitle": "È arrivata una sincronizzazione, ma non è stato possibile salvare nulla",
       "lastAttemptAt": "Ultimo tentativo: {date}",
       "lastAttemptReason": {
@@ -13284,13 +12983,11 @@
       "directionLabel": "Tipo di obiettivo",
       "directionTarget": "Raggiungere almeno",
       "directionLimit": "Restare sotto",
-      "saveFailed": "Non è stato possibile salvare l'obiettivo. Riprova.",
       "loadError": "Impossibile caricare energia e macronutrienti.",
       "gearLabel": "Imposta l'obiettivo giornaliero per {name}"
     },
     "energyBalance": {
       "title": "Bilancio energetico",
-      "loadError": "Non è stato possibile caricare il bilancio energetico.",
       "needsProfile": "La tua assunzione c'è, ma non è arrivata energia a riposo. Aggiungi altezza, data di nascita e sesso al profilo, con una misura del peso, e il bilancio verrà stimato.",
       "needsExpenditure": "La tua assunzione c'è, ma negli stessi giorni non è arrivata energia attiva, quindi non c'è ancora un bilancio.",
       "needsFinishedDay": "Il bilancio inizia domani.",
@@ -13788,7 +13485,7 @@
     },
     "invite": {
       "title": "Invita qualcuno",
-      "needsAccount": "Non viene inviato nulla.",
+      "needsAccount": "Non parte nessuna e-mail.",
       "identifierLabel": "Nome utente o e-mail",
       "identifierPlaceholder": "Il nome con cui accede",
       "identifierHint": "Serve un account su questa istanza. Non è possibile inviare inviti a un indirizzo non registrato.",
@@ -13797,7 +13494,7 @@
       "accessReadCapability": "Può leggere tutto ciò che questa cartella condivide. Non può aggiungere né modificare nulla.",
       "accessWriteLabel": "Può vedere e aggiungere",
       "accessWriteCapability": "Può aggiungere alla cartella, ma non può modificare né eliminare nulla, nemmeno ciò che ha aggiunto.",
-      "accessWriteDetail": "Può aggiungere misurazioni, risultati di laboratorio, un nuovo analita da seguire, una voce di malattia, un effetto collaterale di un farmaco e un nuovo farmaco, e segnare una dose come presa o saltata. Non può modificare né eliminare nulla, nemmeno ciò che ha aggiunto, e non può rimandare uno dei tuoi promemoria. Solo tu puoi.",
+      "accessWriteDetail": "Può aggiungere misurazioni, risultati di laboratorio, un nuovo analita da seguire, un esame di diagnostica per immagini, una visita medica, uno studio medico, una vaccinazione, una voce di malattia, un sintomo, una crisi epilettica, un effetto collaterale di un farmaco e un nuovo farmaco, e segnare una dose come presa o saltata. Non può modificare né eliminare nulla, nemmeno ciò che ha aggiunto, e non può rimandare uno dei tuoi promemoria. Solo tu puoi.",
       "accessManageLabel": "Può gestire",
       "accessManageCapability": "Può aggiungere, modificare ed eliminare voci, comprese quelle inserite da te.",
       "accessManageDetail": "Può anche leggere le analisi generate dalla tua cartella. Non può cambiare il tuo accesso, le tue impostazioni di sicurezza, i tuoi servizi collegati né chi altro ha accesso. Puoi terminare tutto questo in qualsiasi momento.",
@@ -13812,7 +13509,7 @@
       "scopeAggregateNote": "La panoramica della dashboard, il punteggio di salute e il riepilogo giornaliero compaiono solo se viene condivisa l'intera cartella.",
       "scopeDocumentsNote": "Un documento può contenere qualsiasi cosa. Condividi questa sezione solo se quella persona può leggere tutto.",
       "scopeEmptyHint": "Scegli almeno una sezione oppure torna a condividere l'intera cartella.",
-      "expiresLabel": "L'accesso termina il (facoltativo)",
+      "expiresLabel": "L'accesso termina il",
       "submit": "Invia invito",
       "submitting": "Invio…",
       "sent": "Invito inviato a {name}.",
@@ -13829,7 +13526,6 @@
     },
     "given": {
       "title": "Chi può aprire la mia cartella",
-      "loadError": "Non è stato possibile caricare l'elenco.",
       "revoke": "Termina accesso",
       "withdrawInvite": "Ritira",
       "revokeTitle": "Terminare l'accesso di {name}?",
@@ -13840,7 +13536,6 @@
     },
     "received": {
       "title": "Cartelle che posso aprire",
-      "loadError": "Non è stato possibile caricare l'elenco.",
       "accept": "Accetta",
       "accepting": "Accettazione…",
       "writeConsent": "Se accetti, ciò che aggiungi entra a far parte della cartella di {name}. Dopo non potrai più modificare o rimuovere le voci; può farlo solo {name}.",
@@ -13853,7 +13548,6 @@
     },
     "activity": {
       "title": "Quando è stata aperta la mia cartella",
-      "loadError": "Non è stato possibile caricare l'attività.",
       "opened": "{name} ha aperto la tua cartella {count}×",
       "acted": "{name} ha fatto una modifica nella tua cartella",
       "deletedAccount": "Un account eliminato"
@@ -13876,17 +13570,15 @@
     },
     "managed": {
       "title": "Profili di cui ti occupi",
-      "explainer": "Un profilo gestito è una cartella sanitaria per qualcuno che non accede da sé, come un bambino o una persona di cui ti prendi cura. Non ha credenziali né indirizzo e-mail, e tu ne diventi la prima persona responsabile. Più avanti puoi aggiungerne altre, e ognuna può entrare nella cartella per tenerla aggiornata.",
+      "explainer": "Un profilo gestito è una cartella sanitaria per qualcuno che non accede da sé, come un bambino o una persona di cui ti prendi cura. Non ha credenziali né indirizzo e-mail, e tu ne diventi la prima persona responsabile.",
       "nameLabel": "Nome",
       "namePlaceholder": "Il nome con cui riconoscerai questa cartella",
-      "nameHint": "Fino a 80 caratteri. Compare ovunque appaia questa cartella.",
       "nameRequired": "Dai un nome alla cartella.",
       "nameTooLong": "Questo nome supera gli 80 caratteri.",
-      "dobLabel": "Data di nascita (facoltativa)",
-      "dobHint": "Lascia il campo vuoto se preferisci non registrarla.",
+      "dobLabel": "Data di nascita",
       "localeLabel": "Lingua di questa cartella",
       "localeHint": "La lingua dei testi scritti in questa cartella.",
-      "genderLabel": "Sesso (facoltativo)",
+      "genderLabel": "Sesso",
       "genderHint": "Determina se il monitoraggio del ciclo parte attivo per questa scheda.",
       "genderNone": "Non specificato",
       "genderMale": "Uomo",
@@ -13903,9 +13595,7 @@
       "edit": "Modifica",
       "editSave": "Salva le modifiche",
       "editSaving": "Salvataggio…",
-      "editLoadError": "Non è stato possibile caricare questi dati.",
       "editErrorGone": "Questa scheda non esiste più, oppure non te ne occupi più.",
-      "editErrorFailed": "Non è stato possibile salvare le modifiche.",
       "delete": "Elimina profilo",
       "deleteTitle": "Eliminare {name}?",
       "deleteBody": "Tutto ciò che è stato registrato per {name} sparisce insieme al profilo: misurazioni, farmaci, documenti e note. Non si può annullare.",
@@ -13928,7 +13618,7 @@
       "guardianInvite": "Invia invito",
       "guardianInviting": "Invio in corso…",
       "guardianInvited": "Invito inviato a {name}.",
-      "guardianExpiresHint": "Facoltativo. L'accesso termina alla fine di quel giorno nel tuo fuso orario.",
+      "guardianExpiresHint": "L'accesso termina alla fine di quel giorno nel tuo fuso orario.",
       "guardianPendingNote": "Una persona invitata conta solo quando accetta. Fino ad allora sei ancora l'ultima, e restituire il tuo accesso viene comunque rifiutato.",
       "guardianErrorDuplicate": "Quell'account ha già accesso a questa cartella.",
       "guardianErrorManagedInvitee": "Un profilo gestito non può occuparsi di un'altra cartella. Invita un account che accede da sé.",
@@ -13936,7 +13626,6 @@
       "guardianErrorRateLimit": "Troppi inviti nell'ultima ora. Aspetta un po' e riprova.",
       "guardianErrorFailed": "Non è stato possibile inviare l'invito.",
       "errorMfaRequired": "Serve un secondo fattore o una passkey e il tuo account non ha ancora né l'uno né l'altra. Impostane uno in Impostazioni > Sicurezza e riprova.",
-      "rosterLoadError": "Non è stato possibile caricare chi si occupa di questa cartella.",
       "errorRateLimit": "Troppi profili creati nell'ultima ora. Aspetta un po' e riprova.",
       "handover": {
         "action": "Consegna",
@@ -13962,9 +13651,6 @@
         "linkOnce": "Questo link viene mostrato solo ora. Consegnalo a {name} di persona o tramite un canale di fiducia, oppure fai scansionare il codice.",
         "qrAlt": "Codice QR del link di consegna per {name}",
         "urlLabel": "Link di consegna",
-        "copy": "Copia",
-        "copied": "Link copiato",
-        "copyError": "Impossibile copiare il link. Selezionalo e copialo a mano.",
         "linkExpires": "Valido fino al {date}.",
         "done": "Fatto",
         "pending": "Un link di consegna è aperto fino al {date}.",
@@ -13975,7 +13661,6 @@
         "errorFailed": "Impossibile creare il link di consegna.",
         "errorRosterChanged": "Nel frattempo è cambiato chi si occupa della cartella. Chiudi e riapri.",
         "oidcOnly": "Su questo server non è possibile consegnare un profilo.",
-        "loadError": "Impossibile caricare lo stato della consegna.",
         "entryHint": "Quando {name} vuole tenere questa cartella in autonomia.",
         "methodSso": "{name} accede con il single sign-on quando usa il link.",
         "methodBoth": "{name} può impostare una password oppure accedere con il single sign-on."
@@ -14214,7 +13899,6 @@
       "revokeFailed": "Non è stato possibile terminare l'accesso.",
       "renounceFailed": "Non è stato possibile restituire l'accesso.",
       "profileNotFound": "Quel profilo non c'è più: potrebbe essere già stato eliminato, o il tuo accesso è terminato.",
-      "deleteProfileFailed": "Non è stato possibile eliminare il profilo.",
       "removeGuardianFailed": "Non è stato possibile terminare quell'accesso."
     },
     "anamnesis": {
@@ -14230,8 +13914,6 @@
       "save": "Conferma",
       "saving": "Salvataggio…",
       "decideLater": "Più tardi",
-      "errorFailed": "Impossibile salvare la tua decisione. Riprova.",
-      "loadError": "Impossibile caricare chi teneva la tua cartella.",
       "notificationsTitle": "Imposta i tuoi promemoria",
       "notificationsBody": "Finora i promemoria di questa cartella arrivavano alle persone che la tenevano. D'ora in poi arrivano a te, appena aggiungi un canale di notifica.",
       "notificationsAction": "Apri le notifiche"
@@ -14265,9 +13947,6 @@
     "pastHeading": "Passati",
     "createTitle": "Registra una visita",
     "editTitle": "Modifica visita",
-    "created": "Visita salvata",
-    "updated": "Visita aggiornata",
-    "saveFailed": "Non è stato possibile salvare la visita.",
     "checkupNotClosed": "Visita salvata. Il controllo resta aperto: il tuo accesso non lo comprende.",
     "status": {
       "planned": "Previsto",
@@ -14285,7 +13964,6 @@
       "dateDerivesStatusHint": "Una data futura indica una visita prenotata.",
       "status": "Stato",
       "practitioner": "Studio o medico",
-      "practitionerHint": "Facoltativo: puoi aggiungere il nome più tardi.",
       "practitionerNone": "Non indicato",
       "practitionerSearch": "Cerca nome o studio",
       "practitionerNoMatch": "Nessuna voce trovata.",
@@ -14306,12 +13984,10 @@
     "questions": {
       "title": "Domande per la visita",
       "add": "Aggiungi una domanda",
-      "saveFailed": "Non è stato possibile salvare la domanda.",
       "none": "Nessuna"
     },
     "deleteTitle": "Eliminare questa visita?",
     "deleteDescription": "La voce viene rimossa. Se la visita è prenotata, anche il promemoria sparisce.",
-    "deleteFailed": "Non è stato possibile eliminare la visita.",
     "suggestion": {
       "single": "Appartiene a questa visita?",
       "choose": "A quale visita appartiene?"
@@ -14334,8 +14010,7 @@
       "emptyTitle": "Nessun intervento registrato",
       "emptyDescription": "Registra una visita del tipo Procedura o intervento chirurgico, oppure cambia una visita esistente in questo tipo.",
       "noMatchTitle": "Nessun risultato per questo filtro",
-      "clearFilter": "Rimuovi filtro",
-      "loadError": "Non è stato possibile caricare gli interventi."
+      "clearFilter": "Rimuovi filtro"
     },
     "preparation": {
       "practitioner": "Dalla tua ultima visita con {name} del {date}",
@@ -14354,14 +14029,75 @@
     "tabVorsorge": "Controlli",
     "tabVisits": "Visite",
     "tabProcedures": "Interventi",
-    "tabBodySites": "Parti del corpo"
+    "tabBodySites": "Parti del corpo",
+    "recommendations": {
+      "title": "Consigliati per te",
+      "add": "Aggiungi un promemoria per {name}",
+      "hide": "Nascondi",
+      "hidden": "Nascosti",
+      "restore": "Mostra di nuovo",
+      "off": "Disattivato",
+      "missing": {
+        "birthDate": "Aggiungi la data di nascita",
+        "sex": "Aggiungi il sesso",
+        "both": "Aggiungi la data di nascita e il sesso"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Ogni anno} other {Ogni # anni}}",
+        "yearsOr": "Ogni {years} o {second, plural, one {# anno} other {# anni}}",
+        "yearsUpTo": "Ogni {years}-{upTo, plural, one {# anno} other {# anni}}",
+        "months": "{months, plural, one {Ogni mese} other {Ogni # mesi}}",
+        "once": "Una volta",
+        "doses": "{doses, plural, one {# dose} other {# dosi}}"
+      },
+      "age": {
+        "range": "da {min} a {max} anni",
+        "from": "dai {min} anni",
+        "under": "sotto i {below}"
+      },
+      "condition": {
+        "sexually_active": "con vita sessuale"
+      },
+      "names": {
+        "check_up": "Controllo generale",
+        "skin_cancer": "Controllo della pelle",
+        "bowel_cancer": "Test delle feci o colonscopia",
+        "cervical_cancer": {
+          "pap": "Pap test",
+          "pap_hpv": "Pap test e test HPV",
+          "pap_or_hpv": "Pap test o test HPV"
+        },
+        "breast_exam": "Visita al seno",
+        "mammography": "Mammografia",
+        "prostate_cancer": "Controllo della prostata",
+        "aaa_ultrasound": "Ecografia aorta addominale",
+        "lung_ldct": "TC polmonare a bassa dose",
+        "dental": "Controllo dentistico",
+        "chlamydia": "Test per la clamidia",
+        "chlamydia_gonorrhea": "Test per clamidia e gonorrea",
+        "blood_pressure": "Controllo della pressione",
+        "hepatitis_c": "Test per l'epatite C",
+        "hiv": "Test HIV",
+        "osteoporosis": "Densitometria ossea",
+        "td_vaccine": "Vaccino tetano-difterite",
+        "influenza_vaccine": "Vaccino antinfluenzale",
+        "pneumococcal_vaccine": "Vaccino pneumococcico",
+        "zoster_vaccine": "Vaccino herpes zoster",
+        "rsv_vaccine": "Vaccino RSV",
+        "covid_vaccine": "Vaccino COVID-19"
+      },
+      "ageShort": {
+        "range": "{min}-{max}",
+        "from": "dai {min}",
+        "under": "sotto i {below}"
+      }
+    }
   },
   "practitioners": {
     "title": "Studi e medici",
     "description": "La tua rubrica: scrivi uno studio una volta e selezionalo ovunque.",
     "linkLabel": "Rubrica",
     "searchPlaceholder": "Cerca nome, studio o specializzazione",
-    "loadError": "Impossibile caricare la rubrica.",
     "emptyTitle": "Nessuna voce",
     "noMatchTitle": "Nessuna corrispondenza",
     "createTitle": "Aggiungi una voce",
@@ -14374,10 +14110,8 @@
     "phone": "Telefono",
     "note": "Nota",
     "noteHint": "Salvata cifrata.",
-    "saveFailed": "Non è stato possibile salvare la voce.",
     "deleteTitle": "Eliminare questa voce?",
     "deleteDescription": "Le tue visite esistenti restano e conservano questo nome.",
-    "deleteFailed": "Non è stato possibile eliminare la voce.",
     "noSpecialtyGroup": "Senza specializzazione",
     "deleted": "Voce eliminata",
     "restoreFailed": "Non è stato possibile ripristinare la voce."
@@ -14421,8 +14155,7 @@
         "medication": "Farmaci",
         "vaccination": "Vaccinazioni"
       },
-      "nothingToOffer": "Ancora niente da collegare.",
-      "saveError": "Non è stato possibile salvare il collegamento."
+      "nothingToOffer": "Ancora niente da collegare."
     },
     "row": {
       "add": "Collega",
@@ -14432,7 +14165,6 @@
   "bodySites": {
     "title": "Parti del corpo",
     "description": "Interventi e malattie in base alla parte del corpo.",
-    "loadError": "Non è stato possibile caricare le parti del corpo.",
     "emptyTitle": "Nessuna parte del corpo registrata",
     "emptyDescription": "Aggiungi una parte del corpo a un intervento o a una malattia e comparirà qui.",
     "sitesLabel": "Parti del corpo",
@@ -14523,7 +14255,6 @@
       "Stethoscope": "Stetoscopio"
     },
     "limitReached": "Hai {limit, plural, one {# sintomo} other {# sintomi}}. Nascondine uno per aggiungerne un altro.",
-    "saveError": "Impossibile salvare il sintomo. Riprova.",
     "nameRequired": "Dai un nome al sintomo.",
     "unreadableLabel": "Sintomo illeggibile",
     "intensityPill": "{value}/10",
@@ -14549,14 +14280,12 @@
       "severalHint": "Scegline più di uno se sono comparsi insieme.",
       "filterPlaceholder": "Cerca un sintomo",
       "filterEmpty": "Nessun sintomo corrisponde.",
-      "whenHint": "Modifica data e ora per registrare una voce passata.",
       "intensityShort": "{value}/{max}",
-      "intensityPreset": "Impostato sulla tua ultima valutazione. Cambiala se oggi è diverso."
+      "intensityPreset": "Impostato sulla tua ultima valutazione."
     },
     "section": {
       "title": "I tuoi sintomi",
       "log": "Registra",
-      "loadError": "Impossibile caricare i tuoi sintomi.",
       "summaryOne": "Una volta in 30 giorni, {max}/10, l'ultima {date}",
       "summaryFew": "{count} volte in 30 giorni, fino a {max}/10, l'ultima {date}",
       "summaryOther": "{count} volte in 30 giorni, fino a {max}/10, l'ultima {date}",
@@ -14647,7 +14376,6 @@
     "notShared": "Alcune aree non sono condivise con te.",
     "inTimeline": "Nella cronologia",
     "askCoach": "Chiedi al Coach di questo giorno",
-    "loadFailed": "Impossibile caricare questo giorno.",
     "dayOf": "Giorno {n} di {m}",
     "dayN": "Giorno {n}",
     "seizure": "Crisi",
@@ -14703,8 +14431,7 @@
       "allFew": "Mostra tutte le {count}",
       "allOther": "Mostra tutte le {count}",
       "fewer": "Mostra meno",
-      "report": "Referto medico dal {date} a oggi",
-      "loadError": "Impossibile caricare ciò che è successo dall’ultima visita."
+      "report": "Referto medico dal {date} a oggi"
     },
     "travel": "In viaggio",
     "event": {
@@ -14797,7 +14524,7 @@
       "title": "Cosa contiene già la tua cronologia",
       "subtitle": "Un inventario onesto prima di aprirla.",
       "menuEntry": "Copertura dei dati",
-      "hint": "Le corsie vuote restano nascoste finché non c’è qualcosa. I moduli disattivati non compaiono mai. Ritroverai questa panoramica più avanti in Copertura dei dati, nella cronologia.",
+      "hint": "Le corsie vuote restano nascoste finché non c’è qualcosa. I moduli disattivati non compaiono mai.",
       "later": "Più tardi",
       "open": "Apri cronologia",
       "verdict": {
@@ -14817,7 +14544,6 @@
       },
       "meter": "{carrying} corsie su {total, plural, other {#}} hanno contenuto",
       "carriesDetail": "{carrying} corsie su {total, plural, other {#}} danno una panoramica da {since}.",
-      "loadFailed": "Impossibile caricare l’inventario.",
       "card": {
         "title": "Cosa contiene già la cronologia",
         "summary": "Risale fino a {since}; {carrying} corsie su {total, plural, other {#}} hanno già contenuto.",
@@ -14912,7 +14638,6 @@
     "zoomLabel": "Intervallo visualizzato",
     "chartLabel": "Cronologia da {from} a {to}",
     "keyboardHint": "Le frecce spostano la selezione, Inizio e Fine vanno agli estremi, Invio apre il giorno.",
-    "loadFailed": "Impossibile caricare la cronologia.",
     "empty": {
       "title": "Ancora niente nella cronologia",
       "description": "Le voci con data compariranno qui appena ce ne saranno."
@@ -15026,7 +14751,6 @@
     "emptyHint": "Un trasloco, una nascita o un nuovo lavoro danno agli anni un punto di riferimento.",
     "save": "Salva",
     "delete": "Elimina evento di vita",
-    "saved": "Evento di vita salvato",
     "deleted": "Evento di vita eliminato",
     "fields": {
       "title": "Titolo",
@@ -15179,7 +14903,6 @@
       "load": "Carico di allenamento",
       "workouts": "Allenamenti"
     },
-    "loadError": "Impossibile caricare il calendario attività.",
     "cell": {
       "steps": "{value, plural, one {# passo} other {# passi}}",
       "activeMinutes": "{value} minuti attivi",
@@ -15205,8 +14928,7 @@
     "goalOf": "{value} di {target}",
     "goalsSheet": {
       "none": "Nessun obiettivo",
-      "invalid": "Un numero intero da {min} a {max}.",
-      "saveError": "Impossibile salvare gli obiettivi."
+      "invalid": "Un numero intero da {min} a {max}."
     },
     "crossLink": {
       "title": "Calendario attività",
@@ -15221,7 +14943,6 @@
     "metric": "Misura",
     "day": "Giorno",
     "dayTitle": "Fonti di questo giorno",
-    "loadError": "Impossibile caricare le fonti.",
     "dayEmpty": "Nessun valore di questa misura in questo giorno.",
     "reason": {
       "highest_on_ladder": "Viene usata {source}: tra le fonti di questo giorno è la più alta nella tua priorità delle fonti.",
@@ -15579,8 +15300,6 @@
       "seizureDaysValue": "in {count, plural, one {# giorno} other {# giorni}}"
     },
     "title": "Diario delle crisi",
-    "loadError": "Impossibile caricare il diario delle crisi.",
-    "saveError": "Impossibile salvare. Riprova.",
     "untyped": "Nessun tipo",
     "notRecorded": "Non registrato",
     "ilaeWith2017": "{current} (ILAE 2017: {legacy})",
@@ -15716,7 +15435,6 @@
       "editTitle": "Dettagli della crisi",
       "description": "Serve solo l'inizio. Aggiungi ciò che sai.",
       "created": "Crisi registrata",
-      "updated": "Crisi aggiornata",
       "type": "Tipo di crisi",
       "onset": "Inizio",
       "onsetPrecision": "Quanto è certa l'ora di inizio",
@@ -15789,7 +15507,6 @@
       "noAsNeeded": "Aggiungi prima il farmaco di soccorso come farmaco al bisogno.",
       "dose": "Dose",
       "unit": "Unità",
-      "saved": "Tipo di crisi salvato",
       "archive": "Archivia",
       "unarchive": "Usa di nuovo",
       "archived": "Archiviato",
@@ -15803,8 +15520,7 @@
       "explainer": "Un grappolo è questo numero di crisi entro questo numero di ore. Usa la regola del piano d'emergenza; NICE usa {niceCount} in {niceHours, plural, one {# ora} other {# ore}}, e il riepilogo conta i grappoli con entrambe le regole.",
       "count": "Crisi",
       "hours": "Intervallo (ore)",
-      "invalid": "Usa da 2 a 20 crisi entro 1 a 168 ore.",
-      "saved": "Regola delle crisi a grappolo salvata"
+      "invalid": "Usa da 2 a 20 crisi entro 1 a 168 ore."
     },
     "observation": {
       "YES": "Sì",
@@ -15816,9 +15532,7 @@
     "sectionTitle": "Calendario",
     "title": "Calendario della salute",
     "description": "Le visite prenotate al loro orario, i controlli e i richiami dei vaccini nel giorno della scadenza.",
-    "loadError": "Non è stato possibile caricare l'abbonamento al calendario.",
     "linkHidden": "È attivo un link che inizia con {prefix}. Viene mostrato una sola volta, alla creazione; disattiva e riattiva l'abbonamento per averne uno nuovo.",
-    "linkOnce": "Mostrato solo ora. Incollalo nella tua app calendario.",
     "visits": "Visite prenotate",
     "checkups": "Controlli in scadenza",
     "vaccinations": "Richiami dei vaccini in scadenza",
@@ -15838,8 +15552,6 @@
   "reportSchedule": {
     "title": "Referto medico pianificato",
     "description": "Archivia da solo il referto medico nei tuoi documenti quando finisce un mese, un trimestre o un anno.",
-    "loadError": "Impossibile caricare il referto pianificato.",
-    "saveError": "Impossibile salvare il referto pianificato. Riprova.",
     "cadenceLabel": "Con che frequenza",
     "windowLabel": "Cosa copre ogni referto",
     "cadence": {
@@ -15893,7 +15605,6 @@
       "missTitle": "Questo link alla tessera di emergenza non funziona",
       "missBody": "Il link potrebbe essere stato revocato o essere scaduto. La persona a cui appartiene la tessera può crearne uno nuovo.",
       "title": "Link QR",
-      "loadError": "Impossibile caricare lo stato del link.",
       "disclosure": "Chi scansiona il codice vede le voci selezionate, senza accedere.",
       "fieldsLabel": "Cosa mostra il link",
       "expiryLabel": "Scadenza del link",
@@ -15921,7 +15632,6 @@
     },
     "page": {
       "title": "Tessera di emergenza",
-      "loadError": "Impossibile caricare la tessera di emergenza.",
       "offlineHint": "L'app non funziona offline di proposito. Salva una copia sul telefono per avere la tessera senza connessione; mostra il contenuto del giorno in cui l'hai salvata.",
       "downloadError": "Il download non è riuscito. Riprova.",
       "saveOffline": "Copia offline",
@@ -15973,7 +15683,6 @@
     },
     "appleWallet": {
       "title": "Apple Wallet",
-      "learnMore": "Scopri di più",
       "add": "Aggiungi a Apple Wallet",
       "addAnother": "Aggiungi su un altro dispositivo",
       "makeNew": "Crea un nuovo pass",
@@ -16063,9 +15772,6 @@
       "series": "Ciclo di trattamento",
       "seriesNone": "Nessuno"
     },
-    "created": "Ciclo salvato",
-    "updated": "Ciclo aggiornato",
-    "saveFailed": "Non è stato possibile salvare il ciclo.",
     "ended": "Ciclo concluso",
     "reopened": "Ciclo riaperto",
     "end": "Concludi ciclo",
@@ -16073,7 +15779,6 @@
     "deleteTitle": "Eliminare questo ciclo?",
     "deleteDescription": "Le visite restano. Semplicemente non sono più raggruppate.",
     "deleted": "Ciclo eliminato",
-    "deleteFailed": "Non è stato possibile eliminare il ciclo.",
     "reportTitle": "Cicli di trattamento",
     "reportColSeries": "Ciclo",
     "reportColSessions": "Sedute",
@@ -16284,7 +15989,6 @@
       },
       "units": {
         "title": "Regione e unità",
-        "body": "Giorni, orari e unità in tutta l'app seguono queste impostazioni.",
         "name": "Nome visualizzato",
         "timezoneHint": "Preso da questo browser."
       },
@@ -16295,7 +15999,6 @@
       },
       "sources": {
         "title": "Collega la provenienza delle tue misurazioni",
-        "body": "Da quel momento ogni collegamento si aggiorna da solo.",
         "connect": "Collega",
         "connected": "Collegato",
         "chooseFile": "Scegli file",
@@ -16325,7 +16028,6 @@
         }
       },
       "reminders": {
-        "body": "Scegli un canale ora; puoi aggiungerne altri più tardi.",
         "app": "L'app per iPhone",
         "appRelay": "Tramite il relay push di HealthLog",
         "appLocal": "L'app te lo ricorda direttamente sull'iPhone",
@@ -16383,8 +16085,8 @@
         "yesHint": "Promemoria, Attività Live e carte Wallet sull'iPhone",
         "noHint": "I promemoria restano sull'iPhone stesso",
         "unavailable": "Questo server invia le sue notifiche push senza il relay, quindi qui non c'è nulla da decidere.",
-        "decidedOn": "Questo server usa il relay. Puoi cambiarlo in Administration, Push e canali.",
-        "decidedOff": "Questo server non usa il relay. Puoi cambiarlo in Administration, Push e canali.",
+        "decidedOn": "Questo server usa il relay. Puoi cambiarlo in Amministrazione, Push e canali.",
+        "decidedOff": "Questo server non usa il relay. Puoi cambiarlo in Amministrazione, Push e canali.",
         "body": "Notifiche per l'app dell'App Store.",
         "more": "Altro",
         "detail": "Crittografate end-to-end: il relay vede solo quando ne viene inviata una."
@@ -16427,7 +16129,6 @@
       "cardTitle": "Primo avvio",
       "progress": "{done} di {total} decisi.",
       "resume": "Continua la configurazione del server",
-      "loadError": "Impossibile caricare la configurazione.",
       "link": "Configurazione del server"
     },
     "tasks": {
@@ -16440,7 +16141,7 @@
         "about-youSub": "Altezza, data di nascita",
         "reading": "Registra la tua prima misurazione",
         "source": "Collega una fonte di dati",
-        "second-channel": "Un secondo canale per i promemoria",
+        "second-channel": "Secondo canale per i promemoria",
         "second-channelSub": "Telegram o ntfy",
         "coach": "Coach",
         "managed-profile": "Crea il profilo che gestisci"
@@ -16504,12 +16205,7 @@
     "addFirst": "Aggiungi il primo esame",
     "createTitle": "Nuovo esame",
     "editTitle": "Modifica esame",
-    "created": "Esame salvato",
-    "updated": "Esame aggiornato",
     "deleted": "Esame eliminato",
-    "saveFailed": "Impossibile salvare l'esame.",
-    "deleteFailed": "Impossibile eliminare l'esame.",
-    "loadError": "Impossibile caricare gli esami di diagnostica.",
     "uploadFailed": "Impossibile caricare il file.",
     "deleteTitle": "Eliminare questo esame?",
     "deleteDescription": "Il referto e le immagini restano nei tuoi documenti.",
@@ -16543,16 +16239,16 @@
     }
   },
   "healthCard": {
-    "title": "Tessera sanitaria",
+    "title": "SMART Health Card",
     "selected": "{selected} di {total}",
-    "create": "Crea tessera",
+    "create": "Crea card",
     "download": "Scarica",
-    "again": "Nuova tessera",
+    "again": "Nuova card",
     "qrAlt": "Codice QR per Apple Salute",
-    "error": "Non è stato possibile creare la tessera.",
+    "error": "Non è stato possibile creare la card.",
     "nameMissing": "Aggiungi prima il tuo nome nel profilo.",
     "unavailable": "Questo server non ha un indirizzo https pubblico",
     "docsLink": "Importare in Apple Salute",
-    "footLink": "Tessera sanitaria per Apple Salute"
+    "footLink": "SMART Health Card per Apple Salute"
   }
 }

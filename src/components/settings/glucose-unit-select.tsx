@@ -69,7 +69,7 @@ export function GlucoseUnitSelect({
     },
     onError: (err) => {
       setOptimistic(null);
-      showErrorToast(t("settings.dashboard.glucoseUnit.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: err,
       });
     },

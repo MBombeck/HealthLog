@@ -126,7 +126,7 @@ describe("formatSlotDelta", () => {
   });
 
   it("renders a take before the slot with a minus sign", () => {
-    expect(formatSlotDelta("2026-06-01T04:30:00.000Z", slot)).toBe("-30 min");
+    expect(formatSlotDelta("2026-06-01T04:30:00.000Z", slot)).toBe("−30 min");
   });
 
   it("renders whole hours without a minutes part", () => {

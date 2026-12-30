@@ -87,12 +87,7 @@ export function RecentAuditPreview() {
             </span>
           </div>
         ) : isError ? (
-          <QueryErrorRow
-            inset
-            error={error}
-            message={t("admin.overview.auditLoadError")}
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         ) : entries.length === 0 ? (
           // v1.4.15: compact + plain so it nests inside the
           // overview card without doubling the dashed border. Reuses

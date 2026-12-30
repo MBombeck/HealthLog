@@ -235,7 +235,6 @@ export function CoachReadStrip({
               inset
               error={error}
               slot="coach-read-strip-error"
-              message={t("insights.coach.readStrip.loadError")}
               onRetry={() => void refetch()}
               className="flex-row items-center justify-between"
             />

@@ -299,7 +299,7 @@ function SyncExclusionType({
       refresh(hidden > 0);
     },
     onError: (failure) =>
-      showErrorToast(t("settings.syncExclusions.error"), { cause: failure }),
+      showErrorToast(t("common.saveFailed"), { cause: failure }),
   });
   const remove = useMutation({
     // Confirms in place: the switch turns, the range leaves the list.
@@ -308,7 +308,7 @@ function SyncExclusionType({
       apiDelete(`/api/integrations/sync-exclusions/${encodeURIComponent(id)}`),
     onSuccess: () => refresh(false),
     onError: (failure) =>
-      showErrorToast(t("settings.syncExclusions.error"), { cause: failure }),
+      showErrorToast(t("common.saveFailed"), { cause: failure }),
   });
 
   // The profile's days, the ones the rows and the ranges above are shown in: a

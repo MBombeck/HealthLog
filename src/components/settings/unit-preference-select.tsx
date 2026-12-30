@@ -60,7 +60,7 @@ export function UnitPreferenceSelect({
     },
     onError: (err) => {
       setOptimistic(null);
-      showErrorToast(t("settings.dashboard.units.saveError"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
 

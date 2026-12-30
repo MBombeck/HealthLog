@@ -18,6 +18,7 @@ import {
   snoozeMeasurementReminderSchema,
   listReminderHistorySchema,
 } from "@/lib/validations/measurement-reminders";
+import { checkupRecommendationsDto } from "@/lib/validations/checkup-recommendations";
 import {
   dataEnvelope,
   errorEnvelope,
@@ -62,7 +63,7 @@ export const measurementReminderPaths: NonNullable<ZodOpenApiObject["paths"]> =
         tags: ["MeasurementReminders"],
         summary: "Create a Vorsorge reminder (v1.17.1)",
         description:
-          "Creates a reminder and computes its server-authoritative nextDueAt. Exactly one of intervalDays (rolling) or rrule (RFC-5545) is required. Wrapped in withIdempotency. 201 on insert.",
+          "Creates a reminder and computes its server-authoritative nextDueAt. Send one of intervalDays (rolling) or rrule (RFC-5545), or neither with an anchorDate for a one-time reminder. Wrapped in withIdempotency. 201 on insert.",
         parameters: [idempotencyKeyParameter],
         requestBody: {
           required: true,
@@ -80,6 +81,29 @@ export const measurementReminderPaths: NonNullable<ZodOpenApiObject["paths"]> =
                 schema: dataEnvelope(
                   measurementReminderDto,
                   "MeasurementReminderCreatedEnvelope",
+                ),
+              },
+            },
+          },
+          ...stdResponses,
+        },
+      },
+    },
+    "/api/measurement-reminders/recommendations": {
+      get: {
+        tags: ["MeasurementReminders"],
+        summary: "List the recommended check-ups",
+        description:
+          "The officially recommended check-ups that apply to the record by age, sex, smoking answers and vaccination log: Germany (G-BA directives, STIKO) or the United States (USPSTF A and B). One leaves `items` while a live reminder was made from it (`recommendationId` on create), while a logged dose still holds, or once it is put away (`hiddenRecommendations` on `PUT /api/settings/module-list-layout`). Nothing is scheduled without the person. A grant that does not open the health background gets an empty answer.",
+        responses: {
+          ...recordRefusal(),
+          "200": {
+            description: "The recommended check-ups.",
+            content: {
+              "application/json": {
+                schema: dataEnvelope(
+                  checkupRecommendationsDto,
+                  "CheckupRecommendationsEnvelope",
                 ),
               },
             },

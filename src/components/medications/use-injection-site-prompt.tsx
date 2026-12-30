@@ -42,7 +42,7 @@ export function useInjectionSitePrompt(
         injectionSite: site,
       });
     } catch (err) {
-      showErrorToast(t("medications.logInjectionSiteSaveFailed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: err,
       });
       throw err;

@@ -13,6 +13,7 @@
  * recomputes).
  */
 import { z } from "zod/v4";
+import { RECOMMENDATION_IDS } from "@/lib/checkups/recommendation-rules";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 /**
@@ -99,20 +100,25 @@ const rruleField = z
   });
 
 /**
- * Shared cadence refinement: exactly one of `intervalDays` / `rrule` is
- * required on create. Both NULL would leave `nextDueAt` uncomputable.
+ * Shared cadence refinement: one of `intervalDays` / `rrule`, or neither with
+ * an `anchorDate`, which plans the reminder once on that day. Without any of
+ * the three `nextDueAt` would be uncomputable.
  */
 const cadenceRefinement = (
-  data: { intervalDays?: number | null; rrule?: string | null },
+  data: {
+    intervalDays?: number | null;
+    rrule?: string | null;
+    anchorDate?: string | null;
+  },
   ctx: z.RefinementCtx,
 ): void => {
   const hasInterval =
     data.intervalDays !== undefined && data.intervalDays !== null;
   const hasRrule = data.rrule !== undefined && data.rrule !== null;
-  if (!hasInterval && !hasRrule) {
+  if (!hasInterval && !hasRrule && !data.anchorDate) {
     ctx.addIssue({
       code: "custom",
-      message: "Provide either intervalDays or rrule",
+      message: "Provide intervalDays, rrule or an anchorDate",
       path: ["intervalDays"],
     });
   }
@@ -141,12 +147,13 @@ export const createMeasurementReminderSchema = z
     notifyHour: z.number().int().min(0).max(23).default(9),
     location: z.string().trim().max(200).nullish(),
     enabled: z.boolean().default(true),
+    recommendationId: z.enum(RECOMMENDATION_IDS).nullish(),
   })
   .superRefine(cadenceRefinement)
   .meta({
     id: "MeasurementReminderCreate",
     description:
-      "Create a Vorsorge reminder. Exactly one of intervalDays (rolling, every N days) or rrule (RFC-5545, e.g. FREQ=YEARLY) is required. measurementType enables auto-resolve from an incoming reading; omit it for a free-text checklist reminder.",
+      "Create a Vorsorge reminder. Send one of intervalDays (rolling, every N days) or rrule (RFC-5545, e.g. FREQ=YEARLY); neither, with an anchorDate, plans the reminder once on that day. recommendationId names the recommended check-up it is made from, which then leaves `GET /api/measurement-reminders/recommendations` while the reminder exists; one for a vaccination is settled by the next logged dose. measurementType enables auto-resolve from an incoming reading; omit it for a free-text checklist reminder.",
   });
 
 export type CreateMeasurementReminderInput = z.infer<

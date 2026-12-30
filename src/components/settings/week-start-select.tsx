@@ -50,7 +50,7 @@ export function WeekStartSelect({
     },
     onSuccess: async (next) => {
       storeWeekStart(next);
-      toastWrittenOutcome("success", t("settings.weekStart.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
       // The server words units and days into the answers it caches, so every
       // read is stale. The choice stays on screen until the account is back.
       void invalidateAfterBulkWrite(queryClient);

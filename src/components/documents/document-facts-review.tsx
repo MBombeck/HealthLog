@@ -467,7 +467,7 @@ export function FactRow({
           ) : null}
           {editFact.isError ? (
             <p role="alert" className="text-destructive text-xs">
-              {t("documents.review.verifyFailed")}
+              {t("common.saveFailed")}
             </p>
           ) : null}
           <ActionPair>
@@ -705,7 +705,7 @@ export function DocumentFactsSection({
               ) : null}
               {confirmFacts.isError ? (
                 <p role="alert" className="text-destructive text-sm">
-                  {t("documents.review.confirmFailed")}
+                  {t("common.saveFailed")}
                 </p>
               ) : null}
               <ActionPair>

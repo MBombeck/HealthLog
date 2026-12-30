@@ -530,7 +530,7 @@ model User {
   timeFormat                    TimeFormatPreference @default(AUTO) @map("time_format")
   // Date display preference. AUTO follows the active locale convention
   // (de → dd.MM.yyyy, en → MM/dd/yyyy); DMY pins day-month-year,
-  // MDY pins month-day-year, YMD pins ISO yyyy-MM-dd. Display-time only —
+  // DMY_SLASH the same order with slashes, MDY pins month-day-year, YMD pins ISO yyyy-MM-dd. Display-time only —
   // canonical storage stays UTC instants.
   dateFormat                    DateFormatPreference @default(AUTO) @map("date_format")
   // First day of the week. AUTO: calendars and pickers follow the region
@@ -2305,10 +2305,12 @@ enum TimeFormatPreference {
 }
 
 // Date display preference for rendered dates. AUTO defers to the active
-// locale's convention; DMY/MDY/YMD pin the field order regardless of locale.
+// locale's convention; DMY (dots), DMY_SLASH, MDY and YMD pin order and
+// separator regardless of locale.
 enum DateFormatPreference {
   AUTO
   DMY
+  DMY_SLASH
   MDY
   YMD
 
@@ -7285,6 +7287,11 @@ model MeasurementReminder {
   /// excluded everywhere), whereas a booster is the engine's native case —
   /// recurring, satisfiable, cadence-bearing.
   vaccinationAntigen String?          @map("vaccination_antigen")
+  /// The recommended check-up this reminder was made from, an id of
+  /// `src/lib/checkups/recommendation-rules.ts`; NULL on one made by hand.
+  /// Read by `resolveCheckupRecommendations`: the recommendation stays off the
+  /// list while a live reminder carries its id.
+  recommendationId   String?          @map("recommendation_id")
   /// v1.37.20 — snooze cursor. Non-NULL and in the future = "pushed back until
   /// this instant". The snooze write sets `nextDueAt` to the SAME instant, so
   /// every due-state consumer (digest, dashboard, cron, AI block) moves with

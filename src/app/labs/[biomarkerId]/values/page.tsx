@@ -60,7 +60,6 @@ export default function LabBiomarkerValuesPage({
   return (
     <SubPageShell
       title={t("labs.detail.valuesTitle", { marker: markerName })}
-      info={t("labs.detail.valuesDescription")}
       backLink={
         <BackLink
           href={`/labs/${biomarkerId}`}

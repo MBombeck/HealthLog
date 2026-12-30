@@ -65,7 +65,7 @@ export function WorkoutRoutesCard() {
                 onCheckedChange={(checked) =>
                   update.mutate(checked, {
                     onSuccess: () =>
-                      toastWrittenOutcome("success", t("settings.saved")),
+                      toastWrittenOutcome("success", t("common.saved")),
                     onError: (failure) =>
                       showErrorToast(t("settings.savingError"), {
                         cause: failure,
@@ -82,7 +82,6 @@ export function WorkoutRoutesCard() {
             inset
             error={pref.error}
             onRetry={() => void pref.refetch()}
-            message={t("settings.privacy.workoutRoutes.loadError")}
           />
         ) : null}
       </SettingsCard>

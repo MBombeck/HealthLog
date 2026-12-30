@@ -36,6 +36,8 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import {
   computeReminderNextDueAt,
+  isOneShot,
+  oneShotDueAt,
   type ReminderScheduleInput,
 } from "@/lib/measurement-reminders/scheduling";
 
@@ -151,6 +153,11 @@ export function satisfiedNextDueAt(
     createdAt: reminder.createdAt,
     endsOn: reminder.endsOn,
   };
+  // A one-shot nothing has settled is due on its day again: the dose that
+  // settled it was deleted.
+  if (anchorAt === null && isOneShot(scheduleInput)) {
+    return oneShotDueAt(scheduleInput, timezone);
+  }
   return computeReminderNextDueAt(
     scheduleInput,
     timezone,

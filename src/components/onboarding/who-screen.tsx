@@ -90,7 +90,6 @@ export function WhoScreen({
       <StepHeading
         id="onboarding-who-title"
         title={t("onboarding.flow.who.title")}
-        description={t("onboarding.flow.who.body")}
       />
       <fieldset className="grid gap-2" data-slot="onboarding-question-who">
         <legend className="sr-only">{t("onboarding.flow.who.title")}</legend>

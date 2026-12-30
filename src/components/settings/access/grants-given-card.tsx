@@ -71,11 +71,7 @@ export function GrantsGivenCard() {
         )}
         {isError && (
           <div className="p-4 md:px-6">
-            <QueryErrorCard
-              error={error}
-              title={t("recordSharing.given.loadError")}
-              onRetry={() => void refetch()}
-            />
+            <QueryErrorCard error={error} onRetry={() => void refetch()} />
           </div>
         )}
         {given.length > 0 && (
