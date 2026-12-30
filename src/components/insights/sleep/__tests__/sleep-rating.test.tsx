@@ -11,9 +11,12 @@ import { I18nProvider } from "@/lib/i18n/context";
  * record's measurements.
  */
 
-const caps = { write: true };
+const caps = { write: true, manage: true };
 vi.mock("@/hooks/use-record-capabilities", () => ({
-  useRecordCapabilities: () => ({ canWriteDomain: () => caps.write }),
+  useRecordCapabilities: () => ({
+    canWriteDomain: () => caps.write,
+    canManageDomain: () => caps.manage,
+  }),
 }));
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: () => undefined }),
@@ -51,6 +54,16 @@ describe("<SleepNightRating>", () => {
     const html = render(4);
     expect(html).toMatch(/aria-checked="true"[^>]*data-level="4"/);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+  });
+
+  it("shows a stored rating without a tap for a reader who may only add", () => {
+    caps.manage = false;
+    try {
+      expect(render(4).match(/ disabled=""/g)).toHaveLength(5);
+      expect(render(null)).not.toContain(' disabled=""');
+    } finally {
+      caps.manage = true;
+    }
   });
 
   it("draws a tired face for the lowest level, not the angry mood face", () => {

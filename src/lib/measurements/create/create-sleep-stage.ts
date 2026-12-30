@@ -43,6 +43,7 @@ import {
   toSleepStageSegment,
   type sleepStageEntrySchema,
 } from "@/lib/validations/sleep-stage-entry";
+import { REPLACEMENT_REFUSED, ReplacementRefused } from "./create-readings";
 import { writeOnlyAnswer } from "@/lib/measurements/write-only-answer";
 import { reconcileExternalMeasurement } from "@/lib/measurements/reconcile-external-measurement";
 import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
@@ -64,9 +65,11 @@ export async function createNamedSleepStage(
     /** The bridge token, set exactly when `scoped` (#1272). */
     ingestTokenId: string | null;
     ipAddress: string | null;
+    /** Whether a stored segment may be corrected in place (`ReadingWriter`). */
+    mayReplace: boolean;
   },
   entry: z.output<typeof sleepStageEntrySchema>,
-): Promise<Response> {
+): Promise<Response | typeof REPLACEMENT_REFUSED> {
   const { userId, scoped } = args;
   const segment = toSleepStageSegment(entry);
   // Under a scoped credential the source is resolved from the credential,
@@ -111,28 +114,42 @@ export async function createNamedSleepStage(
     }
   }
 
-  const verdict = await prisma.$transaction((tx) =>
-    reconcileExternalMeasurement(
-      tx,
-      {
-        userId,
-        type,
-        value: segment.minutes,
-        unit: getUnitForType(type),
-        source,
-        measuredAt: segment.end,
-        externalId: segment.externalId,
-        externalSourceVersion: null,
-        sleepStage: segment.stage,
-        deviceType: entry.deviceType ?? null,
-        // The token an EXTERNAL row came from (#1272).
-        ...(scoped && args.ingestTokenId
-          ? { ingestTokenId: args.ingestTokenId }
-          : {}),
-      },
-      { exactExternalMatch: "duplicate" },
-    ),
-  );
+  const verdict = await prisma
+    .$transaction(async (tx) => {
+      const settled = await reconcileExternalMeasurement(
+        tx,
+        {
+          userId,
+          type,
+          value: segment.minutes,
+          unit: getUnitForType(type),
+          source,
+          measuredAt: segment.end,
+          externalId: segment.externalId,
+          externalSourceVersion: null,
+          sleepStage: segment.stage,
+          deviceType: entry.deviceType ?? null,
+          // The token an EXTERNAL row came from (#1272).
+          ...(scoped && args.ingestTokenId
+            ? { ingestTokenId: args.ingestTokenId }
+            : {}),
+        },
+        { exactExternalMatch: "duplicate" },
+      );
+      if (
+        !args.mayReplace &&
+        (settled.status === "updated" || settled.status === "resurrected")
+      ) {
+        throw new ReplacementRefused();
+      }
+      return settled;
+    })
+    .catch((err: unknown) => {
+      if (err instanceof ReplacementRefused) return REPLACEMENT_REFUSED;
+      throw err;
+    });
+
+  if ("refused" in verdict) return verdict;
 
   if (verdict.status === "failed") {
     throw new MeasurementReconciliationError(verdict);

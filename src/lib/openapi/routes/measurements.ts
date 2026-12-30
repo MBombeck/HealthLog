@@ -1431,7 +1431,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       responses: {
         ...idempotentWrite(),
         ...recordRefusal(
-          "Refused: the body holds a kind of measurement that belongs to a section the grant does not open, such as `MINDFUL_MINUTES` under a grant without `mind` (`meta.errorCode` = `sharing.not_permitted`). Nothing of the request is written, the answer is the same whether or not such a value exists, and the grant itself is alive: stay in the record.",
+          "Refused: the body holds a kind of measurement that belongs to a section the grant does not open, such as `MINDFUL_MINUTES` under a grant without `mind` (`meta.errorCode` = `sharing.not_permitted`). Nothing of the request is written, the answer is the same whether or not such a value exists, and the grant itself is alive: stay in the record. The same code answers an add-only delegate whose entry would replace a stored one (a `PAP_*` night, a sleep stage) or bring back a deleted one; that needs MANAGE.",
         ),
         "201": {
           description:
@@ -1802,7 +1802,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Measurements"],
       summary: "Rate a night (own sleep quality, v1.51)",
       description:
-        "Stores the person's own rating of one night, keyed by its wake day (the key `GET /api/sleep/night?date=` answers for, which returns it as `rating`). One rating per night: a second PUT for the same `date` overwrites the first (200), a first rating answers 201. Stored as a `SLEEP_QUALITY_SELF` measurement (unit `score`, source `MANUAL`, `externalId` `sleep-rating:<date>`, `measuredAt` the main night's end or noon of the day), so it lists, exports and backs up like any reading and is removed by deleting that reading (`DELETE /api/measurements/{id}`). A night after today in the profile zone is refused (422, `meta.errorCode` `sleep.rating.future_night`), and so is one more than a year back (422, `sleep.rating.too_old`). Cookie session or a full-access token; gated on the sleep module. Feature `sleep.night-rating`.",
+        "Stores the person's own rating of one night, keyed by its wake day (the key `GET /api/sleep/night?date=` answers for, which returns it as `rating`). One rating per night: a second PUT for the same `date` overwrites the first (200), a first rating answers 201. A delegate with add-only access rates a night that never had a rating; replacing one, or rating a night whose rating was deleted, needs MANAGE (403 `sharing.not_permitted`). Stored as a `SLEEP_QUALITY_SELF` measurement (unit `score`, source `MANUAL`, `externalId` `sleep-rating:<date>`, `measuredAt` the main night's end or noon of the day), so it lists, exports and backs up like any reading and is removed by deleting that reading (`DELETE /api/measurements/{id}`). A night after today in the profile zone is refused (422, `meta.errorCode` `sleep.rating.future_night`), and so is one more than a year back (422, `sleep.rating.too_old`). Cookie session or a full-access token; gated on the sleep module. Feature `sleep.night-rating`.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: putSleepRatingSchema } },

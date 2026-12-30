@@ -138,7 +138,8 @@ export function SleepRatingFaces({
  * The rating row of the night card: under a hairline across the card, the
  * five faces of the night shown. A tap shows at once and saves; a failed
  * save falls back to the stored rating. Absent where the reader may not
- * write the record's measurements.
+ * write the record's measurements; a stored rating only shows where they may
+ * add but not change.
  */
 export function SleepNightRating({
   night,
@@ -148,7 +149,7 @@ export function SleepNightRating({
   rating: number | null;
 }) {
   const { t } = useTranslations();
-  const { canWriteDomain } = useRecordCapabilities();
+  const { canWriteDomain, canManageDomain } = useRecordCapabilities();
   const save = useSaveSleepRating();
   if (!canWriteDomain("measurements")) return null;
   const shown =
@@ -162,6 +163,7 @@ export function SleepNightRating({
     >
       <SleepRatingFaces
         value={shown}
+        disabled={rating !== null && !canManageDomain("measurements")}
         label={t("insights.sleep.rating.label")}
         onSelect={(value) => {
           if (value !== shown) save.mutate({ date: night, rating: value });

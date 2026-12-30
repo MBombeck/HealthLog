@@ -127,21 +127,20 @@ async function ratingInstant(
     : localHmAsUtc(startOfLocalDayKey(wakeDay, tz), tz, 12, 0);
 }
 
-/**
- * Rates a night, or rates it again: one row per wake day, overwritten in
- * place (a tombstoned row comes back). One upsert on the external-id unique,
- * so two taps racing each other end on one row. `created` is whether the
- * night had no live rating before. `priorityJson` is the account's source
- * priority (`loadUserSourcePriority`), read here when the caller has not
- * read it once for many nights.
- */
-export async function writeSleepRating(args: {
+interface SleepRatingWrite {
   userId: string;
   wakeDay: string;
   rating: number;
   tz: string;
+  /**
+   * The account's source priority (`loadUserSourcePriority`), read here when
+   * the caller has not read it once for many nights.
+   */
   priorityJson?: unknown;
-}): Promise<{ created: boolean; measuredAt: Date }> {
+}
+
+/** The row a rating is stored as: its key and what it holds. */
+async function ratingRow(args: SleepRatingWrite) {
   // The route's schema already holds the scale; the shared band check stays
   // so no other caller can store a value off it.
   const outOfRange = validateMeasurementRange(SLEEP_RATING_TYPE, args.rating);
@@ -157,12 +156,43 @@ export async function writeSleepRating(args: {
     args.tz,
     priorityJson,
   );
-  const key = {
-    userId: args.userId,
-    type: SLEEP_RATING_TYPE,
-    source: "MANUAL" as const,
-    externalId,
+  return {
+    key: {
+      userId: args.userId,
+      type: SLEEP_RATING_TYPE,
+      source: "MANUAL" as const,
+      externalId,
+    },
+    values: { value: args.rating, unit: SLEEP_RATING_UNIT, measuredAt },
   };
+}
+
+/**
+ * Rates a night that never had a rating. Null when it has one, or had one
+ * that was deleted: whoever may only add leaves both as they are. One insert
+ * that skips a taken key, so a rating saved beside it is not written over.
+ */
+export async function addSleepRating(
+  args: SleepRatingWrite,
+): Promise<{ created: boolean; measuredAt: Date } | null> {
+  const { key, values } = await ratingRow(args);
+  const { count } = await prisma.measurement.createMany({
+    data: [{ ...key, ...values }],
+    skipDuplicates: true,
+  });
+  return count === 0 ? null : { created: true, measuredAt: values.measuredAt };
+}
+
+/**
+ * Rates a night, or rates it again: one row per wake day, overwritten in
+ * place (a tombstoned row comes back). One upsert on the external-id unique,
+ * so two taps racing each other end on one row. `created` is whether the
+ * night had no live rating before.
+ */
+export async function writeSleepRating(
+  args: SleepRatingWrite,
+): Promise<{ created: boolean; measuredAt: Date }> {
+  const { key, values } = await ratingRow(args);
   const before = await prisma.measurement.findUnique({
     where: { userId_type_source_externalId: key },
     select: { deletedAt: true },
@@ -170,22 +200,15 @@ export async function writeSleepRating(args: {
   await prisma.measurement.upsert({
     where: { userId_type_source_externalId: key },
     update: {
-      value: args.rating,
-      unit: SLEEP_RATING_UNIT,
-      measuredAt,
+      ...values,
       deletedAt: null,
       deletedByPersonAt: null,
       syncVersion: { increment: 1 },
     },
-    create: {
-      userId: args.userId,
-      type: SLEEP_RATING_TYPE,
-      source: "MANUAL",
-      externalId,
-      value: args.rating,
-      unit: SLEEP_RATING_UNIT,
-      measuredAt,
-    },
+    create: { ...key, ...values },
   });
-  return { created: before === null || before.deletedAt !== null, measuredAt };
+  return {
+    created: before === null || before.deletedAt !== null,
+    measuredAt: values.measuredAt,
+  };
 }
