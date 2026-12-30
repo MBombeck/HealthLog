@@ -49,9 +49,11 @@ vi.mock("../conditions-note-card", () => ({
 vi.mock("@/components/symptoms/symptoms-section", () => ({
   SymptomsSection: () => null,
 }));
-vi.mock("../new-episode-sheet", () => ({ NewEpisodeSheet: () => null }));
-vi.mock("../log-day-sheet", () => ({
+vi.mock("../illness-sheets.lazy", () => ({
   LogDaySheet: () => null,
+  NewEpisodeSheet: () => null,
+}));
+vi.mock("../last-loggable-day", () => ({
   useLastLoggableDay: (today: string) => today,
 }));
 vi.mock("@/components/day/day-link", () => ({

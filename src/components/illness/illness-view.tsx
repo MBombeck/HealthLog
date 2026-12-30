@@ -49,8 +49,8 @@ import {
 import { useTodayKey } from "@/components/day/use-today-key";
 import { applyOrder, useModuleListPrefs } from "@/lib/module-list-prefs";
 
-import { LogDaySheet, useLastLoggableDay } from "./log-day-sheet";
-import { NewEpisodeSheet } from "./new-episode-sheet";
+import { LogDaySheet, NewEpisodeSheet } from "./illness-sheets.lazy";
+import { useLastLoggableDay } from "./last-loggable-day";
 import { EpisodeMenu } from "./episode-menu";
 import { ConditionsNoteCard } from "./conditions-note-card";
 import { IllnessInsightsCard } from "./illness-insights-card";

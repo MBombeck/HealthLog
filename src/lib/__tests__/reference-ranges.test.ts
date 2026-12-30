@@ -80,7 +80,12 @@ describe("reference-ranges backbone", () => {
   });
 
   it("never gets milder further away from normal", () => {
-    const severity = { within: 0, "slightly-outside": 1, outside: 2 };
+    const severity = {
+      within: 0,
+      unremarkable: 0,
+      "slightly-outside": 1,
+      outside: 2,
+    };
     for (const metric of REFERENCE_METRICS) {
       const bands = REFERENCE_RANGES[metric].bands;
       if (bands.length === 0) continue;

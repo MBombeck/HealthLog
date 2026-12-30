@@ -33,8 +33,8 @@ import { canReadBodySites } from "@/hooks/use-body-sites";
 
 import { IllnessCorrelationCard } from "./illness-correlation-card";
 import { IllnessDayTimeline } from "./illness-day-timeline";
-import { LogDaySheet, useLastLoggableDay } from "./log-day-sheet";
-import { NewEpisodeSheet } from "./new-episode-sheet";
+import { LogDaySheet, NewEpisodeSheet } from "./illness-sheets.lazy";
+import { useLastLoggableDay } from "./last-loggable-day";
 import { EpisodeMenu } from "./episode-menu";
 import { useIllnessEpisode, useResolveEpisode } from "./use-illness";
 import { userDayKey } from "@/lib/tz/format";
