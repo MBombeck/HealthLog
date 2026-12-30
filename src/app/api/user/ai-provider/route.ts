@@ -25,6 +25,7 @@ import {
 } from "@/lib/ai/provider-chain";
 import { reasoningEffortFor } from "@/lib/ai/reasoning-effort";
 import { forgetProviderHealth } from "@/lib/ai/provider-health-ledger";
+import { forgetLastWorkingProvider } from "@/lib/ai/provider-runner";
 import type { ProviderChainType } from "@/lib/ai/provider-chain";
 import { clearStatusNegativeWindows } from "@/lib/insights/status-negative-window";
 import {
@@ -51,9 +52,11 @@ const USER_SETTINGS_PROVIDERS: readonly ProviderChainType[] = [
  * #1279 — after the changed provider settings are written, start background
  * work afresh: it skips a provider the health ledger benched, and a status
  * note waits out its negative window, so without this a fixed setup would sit
- * out a pause the old one earned.
+ * out a pause the old one earned. The last-working memo goes too: it would
+ * otherwise lead with the provider that answered before for up to an hour.
  */
 async function startProviderWorkAfresh(userId: string): Promise<void> {
+  forgetLastWorkingProvider(userId);
   await Promise.all([
     ...USER_SETTINGS_PROVIDERS.map((providerType) =>
       forgetProviderHealth({ userId, providerType }),

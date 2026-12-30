@@ -10,10 +10,8 @@
  */
 
 import type { CorrelationResult } from "@/lib/analytics/correlations";
-import type {
-  CorrelationKey,
-  MoodMetricCorrelation,
-} from "@/lib/insights/mood-aggregates";
+import type { MoodMetricCorrelation } from "@/lib/insights/mood-aggregates";
+import type { CorrelationKey } from "@/lib/insights/mood-correlation-channels";
 import type {
   InfluenceConfidence,
   TagInfluence,

@@ -38,11 +38,12 @@ function connect(): pg.Pool {
  * suspended metadata boundary, which can reveal after the page body has
  * painted. Measured under CPU throttling: the decision is on screen for about
  * 200 ms before the title arrives. A scan in that stretch audits the
- * navigation, not the screen, so the title is waited for first, and asserted:
- * a screen that never gets one still fails here.
+ * navigation, not the screen, so the screen's own title is waited for first,
+ * and asserted: a screen that never gets one, or keeps the previous one,
+ * still fails here.
  */
-async function expectNoAxeViolations(page: Page): Promise<void> {
-  await expect(page).toHaveTitle("HealthLog");
+async function expectNoAxeViolations(page: Page, title: string): Promise<void> {
+  await expect(page).toHaveTitle(title);
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -186,7 +187,7 @@ test.describe("managed profile handover", () => {
       ).toBeVisible();
       const url = await linkPanel.getAttribute("data-handover-url");
       expect(url).toMatch(/\/claim\/hlp_[0-9a-f]{64}$/);
-      await expectNoAxeViolations(page);
+      await expectNoAxeViolations(page, "Shared access | HealthLog");
 
       // ── The person, on a browser that never signed in ────────────────
       const person = await browser.newContext({ baseURL });
@@ -204,7 +205,10 @@ test.describe("managed profile handover", () => {
           ),
         ).toHaveCount(1);
 
-        await expectNoAxeViolations(claimPage);
+        await expectNoAxeViolations(
+          claimPage,
+          "Take over your health record | HealthLog",
+        );
         await claimPage.locator("#claim-username").fill(claimant);
         await claimPage
           .locator("#claim-email")
@@ -222,7 +226,10 @@ test.describe("managed profile handover", () => {
         await expect(
           claimPage.locator('[data-slot="handover-notification-hint"]'),
         ).toBeVisible();
-        await expectNoAxeViolations(claimPage);
+        await expectNoAxeViolations(
+          claimPage,
+          "Who keeps access to your record | HealthLog",
+        );
         // The person decides: view only, not managing.
         await decision
           .locator('[data-slot="handover-decision-choice"]')

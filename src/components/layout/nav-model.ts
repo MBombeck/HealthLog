@@ -662,6 +662,41 @@ export function mobileMoreHubDestinations(opts: {
 }
 
 /**
+ * The pages of one record, named by its kind, so opening it from the list
+ * changes the title and is announced. The record's own name (a medication, a
+ * marker) stays out: a title lands in the browser's history and its sync.
+ */
+const RECORD_PAGE_TITLES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/medications\/[^/]+/, "palette.records.kind.medication"],
+  [/^\/labs\/[^/]+\/values$/, "insights.scorePage.allValues"],
+  [/^\/labs\/[^/]+$/, "palette.records.kind.lab"],
+  [/^\/illness\/[^/]+$/, "palette.records.kind.condition"],
+];
+
+/**
+ * The name a page takes in `document.title` from the navigation: a record's
+ * page by its kind, any other by the most specific rail or account-menu
+ * destination it sits under, the dashboard only at `/`. Null for a page no
+ * destination claims; the surface that renders it names it
+ * (`useDocumentTitle`).
+ */
+export function navRouteTitleKey(pathname: string): string | null {
+  const record = RECORD_PAGE_TITLES.find(([path]) => path.test(pathname));
+  if (record) return record[1];
+  let best: { href: string; tKey: string } | null = null;
+  for (const d of [...NAV_DESTINATIONS, ...NAV_ACCOUNT_MENU_DESTINATIONS]) {
+    const matches =
+      d.href === "/"
+        ? pathname === "/"
+        : pathname === d.href || pathname.startsWith(`${d.href}/`);
+    if (matches && (best === null || d.href.length > best.href.length)) {
+      best = d;
+    }
+  }
+  return best?.tKey ?? null;
+}
+
+/**
  * Whether `href` is the active nav destination for the current `pathname`,
  * resolved against the full destination set so the most-specific entry
  * wins. Without this, a plain `startsWith("/insights")` would light up

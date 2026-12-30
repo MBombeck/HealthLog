@@ -7,13 +7,15 @@
  */
 import { withBriefingGeneratedAt } from "@/lib/insights/briefing-generated-at";
 import {
-  findUngroundedBriefingNumbers,
-  readBriefingBlock,
-  buildBriefingGroundingCorrection,
-} from "@/lib/ai/briefing-grounding";
+  acceptableBriefingReply,
+  groundBriefingReply,
+  parseOrRepairBriefingReply,
+  type BriefingGateInputs,
+  type BriefingRetry,
+} from "@/lib/insights/briefing-gate";
 import { screenInsightPayloadProse } from "@/lib/ai/safety/insight-payload-screen";
 import { computeCitationCoverage } from "@/lib/ai/citation-coverage";
-import { buildRetryCorrectionMessage } from "@/lib/ai/retry-correction";
+import { ConsentRequiredError } from "@/lib/ai/consent-guard";
 import { AllProvidersFailedError } from "@/lib/ai/provider-runner";
 import { chainFailureFacts } from "@/lib/insights/chain-failure-facts";
 import {
@@ -47,15 +49,7 @@ import {
   type ModelRun,
   type StepResult,
 } from "@/lib/insights/comprehensive-support";
-import {
-  parseInsightReply,
-  type ParsedInsight,
-  type ParsedReply,
-} from "@/lib/insights/insight-reply";
-import {
-  briefingRequiredFor,
-  previousRenderableBriefing,
-} from "@/lib/ai/briefing-blocks";
+import type { ParsedInsight, ParsedReply } from "@/lib/insights/insight-reply";
 import { noteAiJobFailure } from "@/lib/ai/job-failure/witness";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -299,19 +293,6 @@ export async function runFirstPass(
   return { next: { result, workingProviderType } };
 }
 
-/** The correction the one repair pass is sent with, by what the reply missed. */
-function replyCorrection(miss: Extract<ParsedReply, { ok: false }>): string {
-  return miss.reason === "invalid-json"
-    ? buildRetryCorrectionMessage(
-        "Response was not valid JSON",
-        "The previous reply could not be parsed as a JSON object.",
-      )
-    : buildRetryCorrectionMessage(
-        "The dailyBriefing block did not match its schema",
-        `${miss.issues.join("; ")}. dailyBriefing needs a non-empty "paragraph", "keyFindings" (0-5 rows) and optional "signalsOfDay" (0-3 rows); every row carries "delta" (a string or null) and a "sourceMetric" from the listed enum.`,
-      );
-}
-
 /**
  * Annotate and mark a reply that may not be stored, and stop the run. The
  * provider answered, so the job's witness saw it served and would clear the
@@ -353,225 +334,103 @@ export async function parseOrRepairReply(
   ctx: GenerationContext,
   first: { result: BriefingReply; workingProviderType: string },
 ): Promise<StepResult<ModelRun>> {
-  const {
-    userId,
-    locale,
-    signal,
-    effectiveTimeoutMs,
-    chain,
-    userPrompt,
-    systemPrompt,
-  } = ctx;
-  const gate = {
-    briefingRequired: briefingRequiredFor(ctx.features.signalsOfDay),
-  };
-  let { result, workingProviderType } = first;
-  // Anthropic + local have no native JSON mode, so a ```json-fenced or
-  // sentence-prefixed reply would otherwise fail the whole generation.
-  // Strip the fence before parsing; clean JSON passes through unchanged.
-  let parsed = parseInsightReply(result.content, gate);
-  if (!parsed.ok) {
-    // One corrective retry before declaring failure, reusing the same
-    // `buildRetryCorrectionMessage` the strict insight wrapper uses next
-    // door. A briefing the card could not render gets the same one pass as
-    // a reply that is not JSON: it is the model's output that missed, and
-    // the correction names what it missed.
-    annotate({
-      action: {
-        name:
-          parsed.reason === "invalid-json"
-            ? "insights.generate.json_retry"
-            : "insights.generate.briefing_schema_retry",
-      },
-      meta: { locale, issueCount: parsed.issues.length },
-    });
-    try {
-      const retry = await runBriefingCompletion({
-        userId,
-        chain,
-        systemPrompt,
-        userPrompt: `${userPrompt}\n\n${replyCorrection(parsed)}`,
-        temperature: AI_BUDGETS.comprehensive.temperature,
-        maxTokens: resolveInsightsMaxTokens(),
-        // Wider upstream budget; see the first generation call.
-        // Honours the per-user response-timeout setting.
-        timeoutMs: effectiveTimeoutMs,
-        signal,
-        stage: "json-retry",
+  const { locale } = ctx;
+  const repaired = await parseOrRepairBriefingReply({
+    first,
+    inputs: gateInputs(ctx),
+    retry: backgroundRetry(ctx),
+  });
+  if (repaired.ok) {
+    const { insights, result, workingProviderType } = repaired;
+    return { next: { insights, result, workingProviderType } };
+  }
+  const { miss, result, workingProviderType, retryError } = repaired;
+  if (retryError !== null) {
+    // The first pass already landed and was charged; the correction pass is
+    // what the ceiling refused. Same `skipped` treatment as the first call —
+    // a budget refusal is not a provider fault to retry against.
+    if (retryError instanceof BriefingBudgetExceededError) {
+      annotate({
+        action: { name: "insights.generate.budget_exceeded" },
+        meta: {
+          locale,
+          stage: retryError.stage,
+          totalAfter: retryError.totalAfter,
+        },
       });
-      result = retry.result;
-      workingProviderType = retry.workingProvider.providerType;
-    } catch (retryErr) {
-      // The first pass already landed and was charged; the correction pass is
-      // what the ceiling refused. Same `skipped` treatment as the first call —
-      // a budget refusal is not a provider fault to retry against.
-      if (retryErr instanceof BriefingBudgetExceededError) {
-        annotate({
-          action: { name: "insights.generate.budget_exceeded" },
-          meta: {
-            locale,
-            stage: retryErr.stage,
-            totalAfter: retryErr.totalAfter,
-          },
-        });
-        return { stop: { status: "skipped", reason: "budget" } };
-      }
-      // Annotate alongside the marker so the night is greppable under the
-      // same action as every other failure class.
-      return failReply(
-        ctx,
-        parsed,
-        retryErr instanceof Error
-          ? retryErr.message.slice(0, 240)
-          : "retry-transport-failed",
-        workingProviderType,
-      );
+      return { stop: { status: "skipped", reason: "budget" } };
     }
-    parsed = parseInsightReply(result.content, gate);
-    if (!parsed.ok) {
-      // Truncation-aware: a `length` finish means the token ceiling cut the
-      // reply mid-string, a budget problem, not a model-quality one.
-      return failReply(
-        ctx,
-        parsed,
-        result.finishReason === "length"
-          ? "response-truncated-at-token-ceiling"
-          : parsed.reason === "invalid-json"
-            ? "retry-also-invalid-json"
-            : "retry-also-invalid-briefing",
-        workingProviderType,
-      );
+    // Consent was withdrawn while the first pass ran: nothing was sent again
+    // and no provider failed.
+    if (retryError instanceof ConsentRequiredError) {
+      return { stop: { status: "skipped", reason: "no-consent" } };
     }
+    return failReply(
+      ctx,
+      miss,
+      retryError instanceof Error
+        ? retryError.message.slice(0, 240)
+        : "retry-transport-failed",
+      workingProviderType,
+    );
   }
-  if (parsed.repairs.length > 0) {
-    annotate({
-      action: { name: "insights.generate.briefing_repaired" },
-      meta: { locale, repairs: parsed.repairs.join(",") },
+  // Truncation-aware: a `length` finish means the token ceiling cut the
+  // reply mid-string, a budget problem, not a model-quality one.
+  return failReply(
+    ctx,
+    miss,
+    result.finishReason === "length"
+      ? "response-truncated-at-token-ceiling"
+      : miss.reason === "invalid-json"
+        ? "retry-also-invalid-json"
+        : "retry-also-invalid-briefing",
+    workingProviderType,
+  );
+}
+
+/** What the background run's prompt handed the model. */
+function gateInputs(ctx: GenerationContext): BriefingGateInputs {
+  return {
+    features: ctx.features,
+    groundingExtra: ctx.groundingExtra,
+    locale: ctx.locale,
+  };
+}
+
+/** The background run's corrective call: its prompt, budget and bound. */
+function backgroundRetry(ctx: GenerationContext): BriefingRetry {
+  return async (correction, stage) =>
+    runBriefingCompletion({
+      userId: ctx.userId,
+      chain: ctx.chain,
+      systemPrompt: ctx.systemPrompt,
+      userPrompt: `${ctx.userPrompt}\n\n${correction}`,
+      temperature: AI_BUDGETS.comprehensive.temperature,
+      maxTokens: resolveInsightsMaxTokens(),
+      // Wider upstream budget; see the first generation call. Honours the
+      // per-user response-timeout setting.
+      timeoutMs: ctx.effectiveTimeoutMs,
+      signal: ctx.signal,
+      stage,
     });
-  }
-  return { next: { insights: parsed.insights, result, workingProviderType } };
 }
 
 /**
  * Screen: the number-grounding gate over the briefing, with one corrective
  * retry, then the previous briefing (or none) in place of an ungrounded one.
+ * The cron and force-warm path produces the same briefing the POST route
+ * does, so it runs the same gate (`briefing-gate.ts`).
  */
 export async function applyBriefingGroundingGate(
   ctx: GenerationContext,
   run: ModelRun,
 ): Promise<GroundedRun> {
-  const {
-    userId,
-    locale,
-    signal,
-    cachedText,
-    effectiveTimeoutMs,
-    chain,
-    features,
-    groundingExtra,
-    userPrompt,
-    systemPrompt,
-  } = ctx;
-  let { insights, result, workingProviderType } = run;
-  // Daily-briefing number-grounding gate. The cron +
-  // force-warm path produces the same briefing the POST route does, so it
-  // enforces the same cross-check: every number the briefing restates must
-  // trace to a `features.signalsOfDay` figure. One corrective retry, then strip
-  // the briefing rather than persist a fabricated number.
-  // True when the grounding gate stripped the briefing HARD (no
-  // previous-cached fallback available). Persisted as a dated marker after
-  // the cache write so the read path can render the honest "briefing
-  // withheld" state instead of a silent generic empty card.
-  let briefingStrippedHard = false;
-  {
-    const signals = features.signalsOfDay ?? null;
-    let retryTransportFailed = false;
-    let ungrounded = findUngroundedBriefingNumbers(
-      readBriefingBlock(insights),
-      signals,
-      features,
-      groundingExtra,
-    );
-    if (ungrounded.length > 0) {
-      annotate({
-        action: { name: "insights.generate.briefing_grounding_retry" },
-        meta: { locale, ungroundedCount: ungrounded.length },
-      });
-      try {
-        const retry = await runBriefingCompletion({
-          userId,
-          chain,
-          systemPrompt,
-          userPrompt: `${userPrompt}\n\n${buildBriefingGroundingCorrection(ungrounded)}`,
-          temperature: AI_BUDGETS.comprehensive.temperature,
-          maxTokens: resolveInsightsMaxTokens(),
-          // Wider upstream budget; see the first generation call.
-          // Honours the per-user response-timeout setting.
-          timeoutMs: effectiveTimeoutMs,
-          signal,
-          stage: "grounding-retry",
-        });
-        // The corrected reply passes the same commit gate as a first pass:
-        // one the card could not render is no better than an ungrounded one.
-        const retryParsed = parseInsightReply(retry.result.content, {
-          briefingRequired: briefingRequiredFor(signals),
-        });
-        const retryUngrounded = retryParsed.ok
-          ? findUngroundedBriefingNumbers(
-              readBriefingBlock(retryParsed.insights),
-              signals,
-              features,
-              groundingExtra,
-            )
-          : ungrounded;
-        if (retryParsed.ok && retryUngrounded.length === 0) {
-          insights = retryParsed.insights;
-          result = retry.result;
-          workingProviderType = retry.workingProvider.providerType;
-          ungrounded = [];
-        } else {
-          ungrounded = retryUngrounded;
-        }
-      } catch {
-        // Retry failed on TRANSPORT (provider outage / timeout) or on the
-        // day's budget ceiling, rather than on content. Recorded for the
-        // annotation only — the disposal below no longer forks on it.
-        retryTransportFailed = true;
-      }
-    }
-    if (ungrounded.length > 0 && insights && typeof insights === "object") {
-      // The freshly generated briefing is DISCARDED either way — that is the
-      // anti-fabrication guarantee and it is absolute. The only question left
-      // is what stands in its place, and the answer does not depend on WHY the
-      // retry failed.
-      //
-      // This used to fall back to the previous payload's briefing on a
-      // transport failure but leave a hole on a content failure. The asymmetry
-      // had no justification: the previous briefing passed this identical gate
-      // when it was written, so it carries no fabricated figure in either
-      // case, and the user never sees the rejected text either way. All the
-      // hole did was cost the reader their paragraph, signals-of-day, key
-      // findings and recommendations over one unverifiable number — while the
-      // "briefing withheld" notice told them something had gone wrong without
-      // giving them anything usable. A day-old grounded briefing beats a
-      // vanished one on both paths, and the next successful run replaces it.
-      // Only a previous briefing that renders may stand in.
-      const fallbackBriefing = previousRenderableBriefing(cachedText);
-      (insights as Record<string, unknown>).dailyBriefing = fallbackBriefing;
-      briefingStrippedHard = fallbackBriefing == null;
-      annotate({
-        action: { name: "insights.generate.briefing_grounding_stripped" },
-        meta: {
-          locale,
-          ungroundedCount: ungrounded.length,
-          retryFailure: retryTransportFailed ? "transport" : "content",
-          briefing_fallback:
-            fallbackBriefing != null ? "previous-cached" : "stripped",
-        },
-      });
-    }
-  }
-  return { insights, result, workingProviderType, briefingStrippedHard };
+  return groundBriefingReply({
+    reply: run,
+    inputs: gateInputs(ctx),
+    cachedText: ctx.cachedText,
+    retry: backgroundRetry(ctx),
+  });
 }
 
 export function annotateCitationCoverage(
@@ -620,8 +479,6 @@ export async function screenAndRepairOutbound(
     signal,
     effectiveTimeoutMs,
     chain,
-    features,
-    groundingExtra,
     userPrompt,
     systemPrompt,
   } = ctx;
@@ -667,24 +524,14 @@ export async function screenAndRepairOutbound(
         signal,
         stage: "screen-retry",
       });
-      // The repaired payload passes the same commit gate as a first pass.
-      const retryParsed = parseInsightReply(retry.result.content, {
-        briefingRequired: briefingRequiredFor(features.signalsOfDay),
-      });
-      const retryUngrounded = retryParsed.ok
-        ? findUngroundedBriefingNumbers(
-            readBriefingBlock(retryParsed.insights),
-            features.signalsOfDay ?? null,
-            features,
-            groundingExtra,
-          )
-        : [];
-      if (
-        retryParsed.ok &&
-        retryUngrounded.length === 0 &&
-        screenInsightPayloadProse(retryParsed.insights, locale) === null
-      ) {
-        insights = retryParsed.insights;
+      // The repaired payload passes the same commit gate and number check as
+      // a first pass, and the screen.
+      const accepted = acceptableBriefingReply(
+        retry.result.content,
+        gateInputs(ctx),
+      );
+      if (accepted && screenInsightPayloadProse(accepted, locale) === null) {
+        insights = accepted;
         result = retry.result;
         workingProviderType = retry.workingProvider.providerType;
         briefingStrippedHard = false;

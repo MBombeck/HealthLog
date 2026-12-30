@@ -18,24 +18,22 @@
  * mapping is a closed deterministic table in the deterministic fallback, the
  * interpretation can never hallucinate a verdict either.
  */
-import { extractNumbers } from "@/lib/ai/briefing-grounding";
+import type { Locale } from "@/lib/i18n/config";
+import {
+  isStructuralInteger,
+  refusedProseNumbers,
+} from "@/lib/ai/prose-numbers";
 import type { MetricSignal } from "@/lib/insights/metric-signal";
 
 /** Same tolerance basis as the briefing + Coach verifiers. */
 const ABS_TOLERANCE = 0.15;
 const REL_TOLERANCE = 0.02;
 
-/** Window lengths + small ordinals the prose uses structurally. */
+/**
+ * Window lengths the prose uses structurally, and 100, the score denominator
+ * ("64 out of 100").
+ */
 const STRUCTURAL_INTEGERS = new Set([7, 14, 30, 31, 90, 100, 365]);
-
-function isStructural(value: number, raw: string): boolean {
-  if (raw.includes(".") || raw.includes(",")) return false;
-  if (!Number.isInteger(value)) return false;
-  const abs = Math.abs(value);
-  if (abs <= 3) return true;
-  // 100 is the score denominator ("64 out of 100"); always allowed.
-  return STRUCTURAL_INTEGERS.has(abs);
-}
 
 /** One score-prose number that traces to no authoritative score figure. */
 export interface UngroundedScoreNumber {
@@ -80,14 +78,15 @@ function isGrounded(value: number, authoritative: readonly number[]): boolean {
 export function findUngroundedScoreNumbers(
   summary: string,
   signal: MetricSignal,
+  locale: Locale,
 ): UngroundedScoreNumber[] {
   if (!summary) return [];
   const authoritative = authoritativeScoreValues(signal);
-  const findings: UngroundedScoreNumber[] = [];
-  for (const { value, raw } of extractNumbers(summary)) {
-    if (isStructural(value, raw)) continue;
-    if (isGrounded(value, authoritative)) continue;
-    findings.push({ value, source: raw.slice(0, 32) });
-  }
-  return findings;
+  return refusedProseNumbers(
+    summary,
+    locale,
+    (token) =>
+      isStructuralInteger(token, STRUCTURAL_INTEGERS) ||
+      isGrounded(token.value, authoritative),
+  ).map(({ value, raw }) => ({ value, source: raw.slice(0, 32) }));
 }

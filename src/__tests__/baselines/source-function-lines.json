@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 277,
-  "total": 84239,
+  "total": 84231,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 211,
@@ -150,7 +150,7 @@
     "components/settings/access/managed-profile-guardians.tsx :: ManagedProfileGuardians": 234,
     "components/settings/account-section/index.tsx :: AccountSection": 628,
     "components/settings/ai/codex-provider-form.tsx :: CodexProviderForm": 257,
-    "components/settings/ai/fallback-chain-card.tsx :: FallbackChainCard": 219,
+    "components/settings/ai/fallback-chain-card.tsx :: FallbackChainCard": 212,
     "components/settings/ai/runtime-actions-row.tsx :: RuntimeActionsRow": 258,
     "components/settings/coach-nudge-card.tsx :: CoachNudgeCard": 223,
     "components/settings/coach-prefs-section.tsx :: CoachPrefsSection": 258,
@@ -173,7 +173,7 @@
     "components/settings/security-section/security-keys-card.tsx :: SecurityKeysCard": 279,
     "components/settings/security-section/totp-card.tsx :: TotpCard": 522,
     "components/settings/security-sessions-card.tsx :: SecuritySessionsCard": 241,
-    "components/settings/settings-shell.tsx :: SettingsShell": 250,
+    "components/settings/settings-shell.tsx :: SettingsShell": 249,
     "components/settings/share-link-create-form.tsx :: ShareLinkCreateForm": 426,
     "components/settings/sharing-section.tsx :: ShareLinksCard": 258,
     "components/settings/sources-section.tsx :: SourcesSection": 558,

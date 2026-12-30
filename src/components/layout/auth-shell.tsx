@@ -29,6 +29,8 @@ import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/query-persister";
 // and nothing else.
 import { isManageDelegateSettingsDestination } from "@/lib/record-settings/classification";
 import { isSharedRecordPathOpen } from "@/lib/navigation/shared-record";
+import { useShellDocumentTitle } from "@/lib/navigation/route-title";
+import { navRouteTitleKey } from "./nav-model";
 import { BottomNav } from "./bottom-nav";
 import { GlobalShortcuts } from "./global-shortcuts";
 import { CommandPaletteMount } from "@/components/command-palette/command-palette.lazy";
@@ -153,6 +155,17 @@ function useShellScrollMemory(pathname: string): void {
       for (const type of inputs) window.removeEventListener(type, stop, true);
     };
   }, [pathname]);
+}
+
+/**
+ * The page's name in `document.title` from the navigation, so the route
+ * announcer speaks a navigation (`route-title.ts`). Only where the app shell
+ * renders the page: the sign-in, setup and legal pages name themselves.
+ */
+function useNavDocumentTitle(appShell: boolean, pathname: string): void {
+  const { t } = useTranslations();
+  const key = appShell ? navRouteTitleKey(pathname) : null;
+  useShellDocumentTitle(key === null ? null : t(key));
 }
 
 /**
@@ -286,6 +299,7 @@ export function AuthShell({
   );
 
   useShellScrollMemory(pathname);
+  useNavDocumentTitle(rendersAppShell && !outsideSharedRecord, pathname);
 
   // Session END on a protected page (`/api/auth/me` answered 401/403): wipe
   // every client cache, since the QueryClient outlives navigation and health
@@ -318,7 +332,6 @@ export function AuthShell({
   ]);
   useSignInPageOfflineWipe(pathname);
 
-  // Redirect non-admins away from /admin
   useEffect(() => {
     if (
       !isLoading &&
