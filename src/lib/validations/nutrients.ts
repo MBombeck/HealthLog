@@ -32,7 +32,7 @@ export const nutrientCodeEnum = z.enum(NUTRIENT_CODES).meta({
 export const syncableNutrientCodeEnum = z.enum(SYNCABLE_NUTRIENT_CODES).meta({
   id: "SyncableNutrientCode",
   description:
-    "A nutrient code the batch accepts: the HealthKit Dietary vitamin, mineral, energy and macronutrient types, water and caffeine, plus `alcohol` (no HealthKit type; a bridge token posts it). Never `dha` or `epa`.",
+    "A nutrient code the batch accepts: the HealthKit Dietary vitamin, mineral, energy and macronutrient types, water and caffeine, plus `alcohol` (grams of ethanol; HealthKit counts drinks, so the caller converts). Never `dha` or `epa`.",
 });
 
 /**

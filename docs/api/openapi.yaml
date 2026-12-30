@@ -28013,7 +28013,9 @@ paths:
         server-side write failure for the entry's whole write group, nothing was stored, and the entry should be sent
         again on a later sync; a response carrying it is not replayed for its `Idempotency-Key`. Behind the opt-in
         `nutrients` module (403 `module.disabled` when off). Query HealthKit with exactly the listed unit per code (`ug`
-        = microgram; do not convert to IU). `alcohol` has no HealthKit type and is posted by bridges only, in g:
+        = microgram; do not convert to IU). `alcohol` is grams of ethanol and any caller may post it. HealthKit has no
+        such type: it counts drinks (`HKQuantityTypeIdentifierNumberOfAlcoholicBeverages`), so an app multiplies a day's
+        drinks by the grams per drink the person entered, and posts nothing without that figure. The listed codes:
 
 
         | code | HealthKit identifier | unit |
@@ -49574,7 +49576,8 @@ components:
         - unsaturated_fat
         - energy_from_fat
       description: "A nutrient code the batch accepts: the HealthKit Dietary vitamin, mineral, energy and macronutrient types,
-        water and caffeine, plus `alcohol` (no HealthKit type; a bridge token posts it). Never `dha` or `epa`."
+        water and caffeine, plus `alcohol` (grams of ethanol; HealthKit counts drinks, so the caller converts). Never
+        `dha` or `epa`."
     NutrientCode:
       type: string
       enum:
