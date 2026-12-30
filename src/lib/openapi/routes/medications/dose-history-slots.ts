@@ -6,6 +6,8 @@ import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
 
+import { slotDoseField } from "./slot-dose";
+
 export const doseHistoryMissedAfter = isoDateTime()
   .optional()
   .describe(
@@ -21,6 +23,7 @@ export const earlierSlotsFields = {
         missedAfter: isoDateTime().describe(
           "The last instant the dose could be taken, as on a slot row.",
         ),
+        slotDose: slotDoseField,
       }),
     )
     .optional()

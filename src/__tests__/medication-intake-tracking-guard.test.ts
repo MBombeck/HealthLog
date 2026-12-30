@@ -109,6 +109,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "whether the slot a Live Activity shows was answered, to end it, no rate; open doses come from openActivityDoses, which filters by tracking",
   "lib/medications/ingredients/recompute.ts":
     "sums the nutrients of doses that were taken; a recorded dose counts whatever the switch says",
+  "lib/medications/rolling-takes.ts":
+    "the takes that place a plan counted from the last dose, to name an amount, no rate",
 };
 
 /**
@@ -123,18 +125,18 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   // v1.44 — the CSV import writes new medications and reads only their names
   // and doses to skip duplicates; it derives nothing due.
   "lib/import/medications-csv.ts": "imports new rows, derives nothing due",
-  // v1.43 — the units a taken dose consumed, resolved per slot exactly as
-  // the inventory does. It reads only doses already recorded as taken.
-  "lib/medications/ingredients/recompute.ts":
-    "units per slot of doses already taken",
+  // Which amount a slot is for. The caller names the slot; the stock and the
+  // ingredient sums ask only about doses already recorded.
+  "lib/medications/scheduling/slot-dose.ts":
+    "the amount of a slot its caller names, derives nothing due",
+  "lib/medications/scheduled-doses.ts":
+    "the amounts the plans of active medications name, derives nothing due",
   "app/api/export/route.ts": "data export of the stored record",
   "app/api/export/medications/route.ts": "medication CSV export of the record",
   // Intake WRITE helpers: they run only when a dose is being recorded, bind
   // it to the slot it belongs to and consume stock. They derive nothing due.
   "lib/medications/scheduling/slot-upsert.ts":
     "binds a recorded dose to its slot",
-  "lib/medications/inventory/consumption.ts":
-    "units consumed by a recorded dose",
   "lib/medications/intake-slot-dedup.ts":
     "removes open rows of doses already recorded",
   // The medication create and edit write the schedule rows and answer

@@ -22,7 +22,7 @@ import {
 } from "@/lib/medications/injection-sites";
 import type { MedicationDeliveryForm } from "@/lib/validations/medication";
 import { UnitsPerDoseField } from "@/components/medications/units-per-dose-field";
-import { DOSE_UNIT_KEYS } from "@/lib/medications/dose-units";
+import { COUNT_UNITS, DOSE_UNIT_KEYS } from "@/lib/medications/dose-units";
 import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -34,23 +34,6 @@ const DELIVERY_FORM_KEYS: readonly MedicationDeliveryForm[] = [
   "INJECTION",
   "OTHER",
 ];
-
-/**
- * Units counted from the supply one by one. With one of these the dose
- * itself says how many units a dose takes ("2 tablets"), so the step does not
- * ask "tablets per dose" a second time; with a strength unit (mg, ml, …) it
- * does, because "5 mg" does not say how many tablets that is.
- */
-const COUNT_UNITS = new Set([
-  "tablets",
-  "capsules",
-  "sachets",
-  "drops",
-  "puffs",
-  "sprays",
-  "pumps",
-  "pieces",
-]);
 
 /** Text after the amount that is none of the offered units. */
 const isOwnUnit = (unit: string): boolean =>

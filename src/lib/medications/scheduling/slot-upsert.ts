@@ -105,18 +105,16 @@ export interface ApplyCanonicalSlotWriteInput {
    */
   attributionSource?: "AUTO" | "USER_PIN";
   /**
-   * v1.16.4 — per-intake dose override to persist on a taken write.
-   * `null` / omitted = no override (the column stays untouched on an
-   * update, NULL on a create). Never clears a previously-recorded
-   * override — like `injectionSite`, a pending echo or skip cannot wash
-   * a recorded dose away.
+   * The amount written with this take. It lives and goes with the take: a
+   * take that brings none and a skip leave the row without one. A pending
+   * echo writes nothing.
    */
   doseTaken?: string | null;
   /**
    * v1.28 — external dose-event identifier (HealthKit
    * `HKMedicationDoseEvent` UUID) to persist on the row. `null` / omitted
    * = no external id (the column stays untouched on an update, NULL on a
-   * create). Like `injectionSite` / `doseTaken`, a write that carries no
+   * create). Like `injectionSite`, a write that carries no
    * id never clears a previously-recorded one. The bulk route dedups the
    * batch against the live `(userId, externalId)` unique before the
    * upsert, so a carried id is trusted fresh here.
@@ -512,9 +510,11 @@ async function applyToExisting(
       // decision (pin / band re-attribution). A pending echo or skip never
       // overwrites a recorded USER_PIN.
       ...(attributionSource !== undefined && { attributionSource }),
-      // v1.16.4 — dose override only when this write carries one; never
-      // clear a previously-recorded override with a null re-post.
-      ...(doseTaken !== null && { doseTaken }),
+      // The amount belongs to the take it came with: a take brings its own or
+      // none, a skip has none. An older one never carries over.
+      ...(!incomingIsPendingEcho && {
+        doseTaken: isExplicitTaken ? doseTaken : null,
+      }),
       // v1.28 — external dose-event id only when this write carries one
       // (an Apple dose converging onto a pre-minted pending slot row);
       // never clears a previously-recorded id.

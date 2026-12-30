@@ -379,6 +379,9 @@ async function editIntakeInPlace(
             fromAppleHealth: false,
             takenVia: ctx.takenVia,
           })),
+        // An amount belongs to its take: it goes when the take does, and a
+        // dose taken only now starts without one.
+        ...(!(isTaken(row) && next.takenAt !== null) && { doseTaken: null }),
         // The key names the write whose outcome the row holds: another
         // outcome takes it off (`replaced-outcome.ts`), a corrected time not.
         ...((next.skipped !== row.skipped ||
@@ -482,7 +485,10 @@ async function moveIntakeToSlot(
           move.injectionSite !== undefined
             ? move.injectionSite
             : (event.injectionSite as InjectionSiteKey | null),
-        doseTaken: event.doseTaken,
+        doseTaken:
+          wasTaken && nextTakenAt !== null && !nextSkipped
+            ? event.doseTaken
+            : null,
         ...(!wasTaken && { takenVia: ctx.takenVia }),
         stockByCaller: true,
       }),

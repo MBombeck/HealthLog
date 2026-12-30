@@ -2995,7 +2995,7 @@
   {
     "name": "get_medication_schedule",
     "title": "Get the medication schedule",
-    "description": "Fetch when the user's active medications are next due, and which are overdue right now. Reuses the same server-authoritative recurrence engine the medication cards render (an open dose, due or overdue, wins over a future one). Returns one row per active medication: its id (med:<id>, which fetch accepts), name, dose, the person's own note on it (directions such as when to take it relative to food; null when none), next-due time in the user's own time zone with its UTC offset, an overdue flag (the resolver's overdue: past the on-time window), the next dose's resolved state (doseState: upcoming, due, overdue, taken, skipped or missed, with takenLate for a late take; a missed dose taken now still counts, late), an as-needed (PRN) flag, an intakeTracked flag, and its directly linked records (links: conditions, documents and visits, each with an id fetch accepts, a label, a date, and for a document imported from Paperless-ngx or Papra its sourceSystem and sourceId; [] when none; at most 25 with linksTruncated; documents only while the Documents module is on). As-needed medications and medications whose intake tracking is off (intakeTracked: false, kept as a record only) have no due time (nextDueAt: null). Returns { present: false } when no medications are tracked, and { present: false, reason: \"module_disabled\" } when the medications module is switched off.",
+    "description": "Fetch when the user's active medications are next due, and which are overdue right now. Reuses the same server-authoritative recurrence engine the medication cards render (an open dose, due or overdue, wins over a future one). Returns one row per active medication: its id (med:<id>, which fetch accepts), name, dose (the amount of the next dose, which can differ by weekday or time of day; without a next dose the medication's own; null with doseUnclear: true when the plan names another amount than usual without saying how much, or two plans disagree: say so and point to the plan, never guess), the person's own note on it (directions such as when to take it relative to food; null when none), next-due time in the user's own time zone with its UTC offset, an overdue flag (the resolver's overdue: past the on-time window), the next dose's resolved state (doseState: upcoming, due, overdue, taken, skipped or missed, with takenLate for a late take; a missed dose taken now still counts, late), an as-needed (PRN) flag, an intakeTracked flag, and its directly linked records (links: conditions, documents and visits, each with an id fetch accepts, a label, a date, and for a document imported from Paperless-ngx or Papra its sourceSystem and sourceId; [] when none; at most 25 with linksTruncated; documents only while the Documents module is on). As-needed medications and medications whose intake tracking is off (intakeTracked: false, kept as a record only) have no due time (nextDueAt: null). Returns { present: false } when no medications are tracked, and { present: false, reason: \"module_disabled\" } when the medications module is switched off.",
     "inputSchema": {
       "type": "object",
       "properties": {}
@@ -3025,6 +3025,9 @@
                   "string",
                   "null"
                 ]
+              },
+              "doseUnclear": {
+                "type": "boolean"
               },
               "note": {
                 "type": [
@@ -3131,6 +3134,7 @@
               "id",
               "name",
               "dose",
+              "doseUnclear",
               "note",
               "nextDueAt",
               "overdue",

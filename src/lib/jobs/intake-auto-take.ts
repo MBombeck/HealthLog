@@ -569,6 +569,7 @@ async function applyDecision(
         takenAt: at,
         autoRecorded: true,
         takenVia: "AUTO",
+        doseTaken: null,
         syncVersion: { increment: 1 },
       },
     });

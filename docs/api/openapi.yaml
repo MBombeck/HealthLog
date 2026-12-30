@@ -53024,6 +53024,46 @@ components:
         - GLP1
       description: Prisma-level treatment-class discriminator. `GLP1` unlocks the GLP-1 specialist surfaces (injection-site
         rotation, titration history, pen inventory, GLP-1-aware Coach).
+    SlotDose:
+      type: object
+      properties:
+        dose:
+          description: The dose text that applies to this slot. Null when no text does for certain; then read `units` and `unit`.
+          type:
+            - string
+            - "null"
+        units:
+          description: How many units the slot takes from stock (halves and quarters included). Null when `ambiguous`, and where
+            an earlier version of the plan took another amount than today's.
+          type:
+            - number
+            - "null"
+        unit:
+          description: "What `units` counts, a dose unit key such as `tablets`, `capsules` or `puffs`. Null when the record does
+            not say it for certain: never put a unit of your own beside `units` then."
+          type:
+            - string
+            - "null"
+        differs:
+          type: boolean
+          description: The slot is for another amount than the medication's `dose` says. With `dose` and `unit` both null, say
+            that the amount differs and point to the plan.
+        ambiguous:
+          type: boolean
+          description: "Two plans with different amounts share this instant. No amount is given: never add them up or pick one,
+            point to the plan."
+      required:
+        - dose
+        - units
+        - unit
+        - differs
+        - ambiguous
+      description: "Since v1.51.0. The amount one scheduled dose is for, resolved from the plan the slot belongs to by the
+        plan's own rhythm (weekday, interval, cycle, validity). A slot a clock change moved keeps the amount of the plan
+        it came from. Show it in this order: `ambiguous`, point to the plan and name no amount; `dose`, that text;
+        `units` with `unit`, the count (\"2 tablets\"); `differs`, say that the amount differs from the usual one and
+        point to the plan. A strength is never converted into a count or back. An amount recorded with the dose
+        (`doseTaken`) goes before all of it. Never fall back to the medication's `dose` where this is null."
     MedicationSchedule:
       type: object
       properties:
@@ -56952,6 +56992,7 @@ components:
               - medication.dose-history-earlier-slots
               - health-connect.pair-link
               - mutations.create-retry
+              - medication.slot-dose
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -57422,7 +57463,14 @@ components:
             actions have no body, so a key per reminder would swallow the next real one. Two creates behave differently,
             because their answer holds a secret that is never stored: a repeat of POST /api/share-links or POST
             /api/mcp/tokens creates nothing and answers 409 idempotency.already_created with meta.id, the row that
-            exists, and X-Idempotent-Replay: true; do not send it again, load the list."
+            exists, and X-Idempotent-Replay: true; do not send it again, load the list. `medication.slot-dose`: slotDose
+            { dose, units, unit, differs, ambiguous } on every row of GET /api/medications/intake?scope=today, on every
+            row and earlierSlots entry of GET /api/medications/{id}/dose-history and on complianceDisplay.currentDose,
+            and nextDose beside nextDueAt on the medication list and detail: the amount of the plan the slot belongs to,
+            by the plan's own weekday, interval, cycle and validity. dose, units and unit null with differs true:
+            another amount than today's, point to the plan. Null is no slot or an amount that is not on record; never
+            show the medication's dose in its place. doseTaken, the amount written with a dose or null, goes before it:
+            on every row of the today list, and in intake on the dose history."
       required:
         - version
         - buildSha
@@ -75055,6 +75103,29 @@ components:
           description: "A take recorded for this dose now still counts for it (as `taken_late` after the on-time window): true
             while `due`, `overdue` and `missed`. A client that shows `missed` with a take action says that a late take
             still counts."
+        slotDose:
+          anyOf:
+            - $ref: "#/components/schemas/SlotDoseOutput"
+            - type: "null"
+          description: "Since v1.51.0. The amount of a dose still to be recorded (see `SlotDose`): one coming, due or overdue, or
+            one missed today or in the last six hours of the day before. The day list, the dose history and the current
+            dose give the same answer for the same slot. Where the slot belongs to an earlier version of the plan with
+            another amount than today's, `differs` is true with `dose`, `units` and `unit` null, for an older missed
+            dose too: name no amount and point to the plan, the supply takes the units of that time. Null means the
+            amount is not known, and never lets a client show the medication's `dose` instead: the row is on no slot,
+            the dose is answered (only `doseTaken` says what was taken) or too old to be caught up on, or it is an older
+            missed one whose plan is the same today. A dose on no slot counts as the as-needed plan's when the
+            medication has one (or several alike), else as the medication's own `dose` and `unitsPerDose`, never as a
+            scheduled plan's; when the as-needed plans differ, name no amount. One exception: when all plans of the
+            medication count from the last dose (`rollingIntervalDays`), every dose counts as theirs, an extra one
+            included. Announced by the key `medication.slot-dose` in `features` on `GET /api/version`."
+        doseTaken:
+          description: Since v1.51.0. The amount written with this dose, as `intake.doseTaken` of the dose history. Goes before
+            `slotDose`. Null when none was written; then a taken dose has no known amount, and the medication's `dose`
+            is not it.
+          type:
+            - string
+            - "null"
       required:
         - id
         - medicationId
@@ -75072,6 +75143,8 @@ components:
         - overdueSince
         - missedAfter
         - lateTakeCounts
+        - slotDose
+        - doseTaken
       additionalProperties: false
       description: One of today's dose slots, flattened for the dose sheet and the dashboard tile. A deliberately narrow
         projection — not the full intake-event row.
@@ -76641,6 +76714,10 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
+        nextDose:
+          anyOf:
+            - $ref: "#/components/schemas/SlotDoseOutput"
+            - type: "null"
         nextDueOverdue:
           type: boolean
         lastTakenAt:
@@ -76862,6 +76939,7 @@ components:
         - snoozedUntil
         - remindersActive
         - nextDueAt
+        - nextDose
         - nextDueOverdue
         - lastTakenAt
         - startsOn
@@ -77213,6 +77291,13 @@ components:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+        nextDose:
+          description: Since v1.51.0. The amount of the dose `nextDueAt` names (see `SlotDose`), present where `nextDueAt` is
+            computed. Null when no dose is next, or when its amount is not known; never show the medication's `dose` as
+            its amount then. Announced by the key `medication.slot-dose`.
+          anyOf:
+            - $ref: "#/components/schemas/SlotDoseOutput"
             - type: "null"
         nextDueOverdue:
           description: "Present on the READ paths only, alongside `nextDueAt`. True when the dose at `nextDueAt` is `overdue` by
@@ -78900,6 +78985,23 @@ components:
             takenLate:
               type: boolean
               description: "With `state: taken`: taken after the on-time window."
+            slotDose:
+              anyOf:
+                - $ref: "#/components/schemas/SlotDoseOutput"
+                - type: "null"
+              description: "Since v1.51.0. The amount of a dose still to be recorded (see `SlotDose`): one coming, due or overdue, or
+                one missed today or in the last six hours of the day before. The day list, the dose history and the
+                current dose give the same answer for the same slot. Where the slot belongs to an earlier version of the
+                plan with another amount than today's, `differs` is true with `dose`, `units` and `unit` null, for an
+                older missed dose too: name no amount and point to the plan, the supply takes the units of that time.
+                Null means the amount is not known, and never lets a client show the medication's `dose` instead: the
+                row is on no slot, the dose is answered (only `doseTaken` says what was taken) or too old to be caught
+                up on, or it is an older missed one whose plan is the same today. A dose on no slot counts as the
+                as-needed plan's when the medication has one (or several alike), else as the medication's own `dose` and
+                `unitsPerDose`, never as a scheduled plan's; when the as-needed plans differ, name no amount. One
+                exception: when all plans of the medication count from the last dose (`rollingIntervalDays`), every dose
+                counts as theirs, an extra one included. Announced by the key `medication.slot-dose` in `features` on
+                `GET /api/version`."
             dueAt:
               anyOf:
                 - type: string
@@ -78939,6 +79041,7 @@ components:
             - targetAt
             - state
             - takenLate
+            - slotDose
             - dueAt
             - overdueSince
             - missedAfter
@@ -79782,10 +79885,28 @@ components:
                 format: date-time
                 pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
                 description: The last instant the dose could be taken, as on a slot row.
+              slotDose:
+                anyOf:
+                  - $ref: "#/components/schemas/SlotDoseOutput"
+                  - type: "null"
+                description: "Since v1.51.0. The amount of a dose still to be recorded (see `SlotDose`): one coming, due or overdue, or
+                  one missed today or in the last six hours of the day before. The day list, the dose history and the
+                  current dose give the same answer for the same slot. Where the slot belongs to an earlier version of
+                  the plan with another amount than today's, `differs` is true with `dose`, `units` and `unit` null, for
+                  an older missed dose too: name no amount and point to the plan, the supply takes the units of that
+                  time. Null means the amount is not known, and never lets a client show the medication's `dose`
+                  instead: the row is on no slot, the dose is answered (only `doseTaken` says what was taken) or too old
+                  to be caught up on, or it is an older missed one whose plan is the same today. A dose on no slot
+                  counts as the as-needed plan's when the medication has one (or several alike), else as the
+                  medication's own `dose` and `unitsPerDose`, never as a scheduled plan's; when the as-needed plans
+                  differ, name no amount. One exception: when all plans of the medication count from the last dose
+                  (`rollingIntervalDays`), every dose counts as theirs, an extra one included. Announced by the key
+                  `medication.slot-dose` in `features` on `GET /api/version`."
             required:
               - at
               - timeOfDay
               - missedAfter
+              - slotDose
             additionalProperties: false
         addedAt:
           description: "Since v1.51.0, beside `earlierSlots`: the medication's `createdAt`. For a dose logged at a later time than
@@ -79847,6 +79968,22 @@ components:
         takenLate:
           type: boolean
           description: True when the take came after the on-time window; `state` is then `taken`.
+        slotDose:
+          anyOf:
+            - $ref: "#/components/schemas/SlotDoseOutput"
+            - type: "null"
+          description: "Since v1.51.0. The amount of a dose still to be recorded (see `SlotDose`): one coming, due or overdue, or
+            one missed today or in the last six hours of the day before. The day list, the dose history and the current
+            dose give the same answer for the same slot. Where the slot belongs to an earlier version of the plan with
+            another amount than today's, `differs` is true with `dose`, `units` and `unit` null, for an older missed
+            dose too: name no amount and point to the plan, the supply takes the units of that time. Null means the
+            amount is not known, and never lets a client show the medication's `dose` instead: the row is on no slot,
+            the dose is answered (only `doseTaken` says what was taken) or too old to be caught up on, or it is an older
+            missed one whose plan is the same today. A dose on no slot counts as the as-needed plan's when the
+            medication has one (or several alike), else as the medication's own `dose` and `unitsPerDose`, never as a
+            scheduled plan's; when the as-needed plans differ, name no amount. One exception: when all plans of the
+            medication count from the last dose (`rollingIntervalDays`), every dose counts as theirs, an extra one
+            included. Announced by the key `medication.slot-dose` in `features` on `GET /api/version`."
         missedAfter:
           description: "Since v1.51.0, on a slot row and only with `earlierSlots=true`: the last instant the dose can be taken,
             from the slot's own dose window. Past it an unanswered dose is `missed`. `state` says how the slot stands
@@ -79938,6 +80075,7 @@ components:
         - status
         - state
         - takenLate
+        - slotDose
         - intake
       additionalProperties: false
     GetResolvedMedicationSlotsResponse:
@@ -126725,6 +126863,47 @@ components:
       description: "The day around a mood entry: work, contacts, leisure and one notable event. Every field optional. Sleep,
         activity, vitals and body symptoms are deliberately ABSENT — they are owned by their own modules and are read
         from there, never captured a second time here."
+    SlotDoseOutput:
+      type: object
+      properties:
+        dose:
+          description: The dose text that applies to this slot. Null when no text does for certain; then read `units` and `unit`.
+          type:
+            - string
+            - "null"
+        units:
+          description: How many units the slot takes from stock (halves and quarters included). Null when `ambiguous`, and where
+            an earlier version of the plan took another amount than today's.
+          type:
+            - number
+            - "null"
+        unit:
+          description: "What `units` counts, a dose unit key such as `tablets`, `capsules` or `puffs`. Null when the record does
+            not say it for certain: never put a unit of your own beside `units` then."
+          type:
+            - string
+            - "null"
+        differs:
+          type: boolean
+          description: The slot is for another amount than the medication's `dose` says. With `dose` and `unit` both null, say
+            that the amount differs and point to the plan.
+        ambiguous:
+          type: boolean
+          description: "Two plans with different amounts share this instant. No amount is given: never add them up or pick one,
+            point to the plan."
+      required:
+        - dose
+        - units
+        - unit
+        - differs
+        - ambiguous
+      additionalProperties: false
+      description: "Since v1.51.0. The amount one scheduled dose is for, resolved from the plan the slot belongs to by the
+        plan's own rhythm (weekday, interval, cycle, validity). A slot a clock change moved keeps the amount of the plan
+        it came from. Show it in this order: `ambiguous`, point to the plan and name no amount; `dose`, that text;
+        `units` with `unit`, the count (\"2 tablets\"); `differs`, say that the amount differs from the usual one and
+        point to the plan. A strength is never converted into a count or back. An amount recorded with the dose
+        (`doseTaken`) goes before all of it. Never fall back to the medication's `dose` where this is null."
     MedicationScheduleOutput:
       type: object
       properties:
@@ -127143,6 +127322,13 @@ components:
             - type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+        nextDose:
+          description: Since v1.51.0. The amount of the dose `nextDueAt` names (see `SlotDose`), present where `nextDueAt` is
+            computed. Null when no dose is next, or when its amount is not known; never show the medication's `dose` as
+            its amount then. Announced by the key `medication.slot-dose`.
+          anyOf:
+            - $ref: "#/components/schemas/SlotDoseOutput"
             - type: "null"
         nextDueOverdue:
           description: "Present on the READ paths only, alongside `nextDueAt`. True when the dose at `nextDueAt` is `overdue` by

@@ -1636,6 +1636,20 @@
       "logIntake": "记录服药",
       "newMedication": "新药物"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, other {{amount}片}}",
+        "capsules": "{count, plural, other {{amount}粒}}",
+        "sachets": "{count, plural, other {{amount}袋}}",
+        "drops": "{count, plural, other {{amount}滴}}",
+        "puffs": "{count, plural, other {{amount}喷}}",
+        "sprays": "{count, plural, other {{amount}揿}}",
+        "pumps": "{count, plural, other {{amount}泵}}",
+        "pieces": "{count, plural, other {{amount}支}}"
+      },
+      "differs": "与平常用量不同，请查看计划",
+      "ambiguous": "用量不明确，请查看计划"
+    },
     "takeAllDue": {
       "button": "全部服用",
       "dialogTitle": "服用到期的药物",
@@ -2454,6 +2468,7 @@
         "quantityUnderOneDose": "不足 1 剂",
         "expiredSuffix": "另 {units, plural, other {# 单位}}已过期",
         "packagingTitle": "包装与剂量",
+        "plansDisagree": "两个计划对下一次剂量的用量不同。库存按此用量扣减。",
         "packagingUnitsPerDose": "1 剂 = {units, plural, other {# 单位}}",
         "packagingDefaultPack": "默认包装规格：{units, plural, other {# 单位}}",
         "packagingNoDefaultPack": "未设定默认包装规格",
