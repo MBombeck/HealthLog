@@ -76,7 +76,7 @@ export async function loadNextDoses(input: {
     medicationIds: medications.filter((m) => m.autoMarkTaken).map((m) => m.id),
     now,
     userTz,
-    lastIntakeAt: (id) => ledgers.get(id)?.lastIntakeAt ?? null,
+    lastIntakeAt: (id) => ledgers.get(id)?.rollingAnchor ?? null,
   });
   for (const medication of await withRollingTakes(
     prisma,

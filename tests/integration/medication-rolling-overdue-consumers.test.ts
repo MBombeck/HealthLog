@@ -34,6 +34,7 @@ const NOW = new Date("2026-07-29T10:00:00.000Z");
 const LAST_TAKEN = new Date("2026-07-21T06:00:00.000Z");
 const OVERDUE_OCCURRENCE = new Date("2026-07-28T06:00:00.000Z");
 const NEXT_OCCURRENCE = new Date("2026-08-04T06:00:00.000Z");
+const A_WEEK_LATE = new Date("2026-08-04T09:58:00.000Z");
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -49,7 +50,10 @@ beforeEach(async () => {
     },
   });
   const session = await prisma.session.create({
-    data: { userId: USER_ID, expiresAt: new Date(NOW.getTime() + 86_400_000) },
+    data: {
+      userId: USER_ID,
+      expiresAt: new Date(NOW.getTime() + 30 * 86_400_000),
+    },
   });
   cookieJar.clear();
   cookieJar.set("healthlog_session", session.id);
@@ -217,6 +221,90 @@ describe("rolling weekly overdue occurrence — shared consumers", () => {
       expect(state.takeAllDue).toBeNull();
     },
   );
+
+  // The phone sends the moment of the tap, not the slot. A week late that lies
+  // in no window of the open dose, so the skip answered nothing and the dose
+  // stayed due with its old date.
+  it("a skip recorded a week late answers the open dose and leaves today's due", async () => {
+    const prisma = getPrismaClient();
+    const medicationId = await createMounjaro();
+    vi.setSystemTime(A_WEEK_LATE);
+    const skip = async (key: string) => {
+      const { POST } = await import("@/app/api/medications/intake/bulk/route");
+      const res = await (
+        POST as unknown as (r: NextRequest) => Promise<Response>
+      )(
+        new NextRequest("http://localhost/api/medications/intake/bulk", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            entries: [
+              {
+                medicationId,
+                scheduledFor: new Date().toISOString(),
+                skipped: true,
+                idempotencyKey: key,
+              },
+            ],
+          }),
+        }),
+      );
+      expect(res.status).toBeLessThan(300);
+    };
+    const nextDue = async () => {
+      const list = await buildMedicationsList(USER_ID, USER_TZ);
+      return list.find((row) => row.id === medicationId)?.nextDueAt;
+    };
+    const skippedSlots = async () =>
+      (
+        await prisma.medicationIntakeEvent.findMany({
+          where: { medicationId, skipped: true, deletedAt: null },
+          orderBy: { scheduledFor: "asc" },
+          select: { scheduledFor: true },
+        })
+      ).map((row) => row.scheduledFor.toISOString());
+
+    await skip("late-skip-1");
+    expect(await skippedSlots()).toEqual([OVERDUE_OCCURRENCE.toISOString()]);
+    expect(await nextDue()).toBe(NEXT_OCCURRENCE.toISOString());
+
+    // A second tap in the same minute, and a resend, are the same skip.
+    await skip("late-skip-1");
+    await skip("late-skip-2");
+    expect(await skippedSlots()).toEqual([OVERDUE_OCCURRENCE.toISOString()]);
+    expect(await nextDue()).toBe(NEXT_OCCURRENCE.toISOString());
+
+    // Skipping today's as well moves on to next week, on the same weekday.
+    vi.setSystemTime(new Date(A_WEEK_LATE.getTime() + 10 * 60_000));
+    await skip("late-skip-3");
+    expect(await skippedSlots()).toEqual([
+      OVERDUE_OCCURRENCE.toISOString(),
+      NEXT_OCCURRENCE.toISOString(),
+    ]);
+    expect(await nextDue()).toBe("2026-08-11T06:00:00.000Z");
+  });
+
+  it("a late skip stored before this rule, on its own moment, counts too", async () => {
+    const prisma = getPrismaClient();
+    const medicationId = await createMounjaro();
+    vi.setSystemTime(A_WEEK_LATE);
+    await prisma.medicationIntakeEvent.create({
+      data: {
+        userId: USER_ID,
+        medicationId,
+        scheduledFor: A_WEEK_LATE,
+        skipped: true,
+        source: "API",
+      },
+    });
+    const list = await buildMedicationsList(USER_ID, USER_TZ);
+    expect(list.find((row) => row.id === medicationId)?.nextDueAt).toBe(
+      NEXT_OCCURRENCE.toISOString(),
+    );
+    expect((await readCurrentDose(medicationId))?.targetAt).toBe(
+      NEXT_OCCURRENCE.toISOString(),
+    );
+  });
 
   it("concurrent and retried writes converge onto one live exact-occurrence row", async () => {
     const prisma = getPrismaClient();

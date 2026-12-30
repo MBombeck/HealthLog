@@ -64,6 +64,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
   "app/api/export/medications/route.ts": "export of the recorded history",
   "app/api/export/route.ts": "export of the recorded history",
   "lib/export/medications-backup.ts": "backup of the recorded history",
+  "lib/medications/scheduling/rolling-anchor.ts":
+    "skips of the medications its callers chose, for the next dose, no rate",
   "lib/medications/delete-intakes-by-external-ids.ts":
     "deletes the Apple Health doses the app reports gone, whatever the medication tracks, no rate",
   "lib/export/seizures-backup.ts":

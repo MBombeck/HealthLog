@@ -101,7 +101,7 @@ export const GET = apiHandler(
       schedules: med.schedules,
       now: asOf,
       userTz,
-      lastIntakeAt: ledger.lastIntakeAt,
+      lastIntakeAt: ledger.rollingAnchor,
     });
     const streaks = (rows: DoseHistoryRow[]) =>
       streaksFromLedger(rows, asOf, userTz, nextDueAt);

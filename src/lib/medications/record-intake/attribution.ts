@@ -18,6 +18,7 @@
  *     `forceSlotInstant` pins an off-window take onto a chosen real slot
  *     ("diesem Slot zuordnen?"); a pin that is not a real slot is a 422.
  */
+import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot";
 import { annotate } from "@/lib/logging/context";
 import type { SessionUser } from "@/lib/auth/session-user";
 import {
@@ -28,7 +29,6 @@ import {
 import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
-  resolveNamedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
 
@@ -74,6 +74,7 @@ async function attributeSkip(input: AttributionInput): Promise<Date | null> {
     medicationId: input.medicationId,
     userTz: input.user.timezone,
     instant: input.incomingScheduledFor,
+    skip: true,
   });
 }
 

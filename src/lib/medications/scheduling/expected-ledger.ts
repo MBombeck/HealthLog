@@ -59,6 +59,11 @@ export interface ExpectedLedgerInput {
    * except a rolling dose due before it and taken in it.
    */
   intakes: HistoryIntake[];
+  /**
+   * Where the open dose of a rolling cadence is counted from, past the doses
+   * that were skipped (`rolling-anchor.ts`). Absent: the last take.
+   */
+  rollingAnchor?: Date | null;
 }
 
 export interface ExpectedLedger {
@@ -149,7 +154,10 @@ export function buildExpectedLedger(
         buildBandsForSchedules({
           medication,
           schedules: schedules.filter((s) => s.rollingIntervalDays !== null),
-          ctx,
+          ctx: {
+            ...ctx,
+            lastIntakeAt: input.rollingAnchor ?? ctx.lastIntakeAt,
+          },
           userTz: plan.timeZone,
           range: { from, to },
           now,

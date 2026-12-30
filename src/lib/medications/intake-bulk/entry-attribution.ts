@@ -8,6 +8,7 @@
  * echoes and skips carry no take to attribute by, so they keep the canonical
  * anchor snap that binds them to the projector/worker-minted slot row.
  */
+import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot";
 import type { SessionUser } from "@/lib/auth/session-user";
 import {
   findPinConflictRow,
@@ -17,7 +18,6 @@ import {
 import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
-  resolveNamedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { slotHeldByAnotherDose } from "@/lib/medications/scheduling/extra-dose";
 import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
@@ -167,6 +167,7 @@ export async function attributeEntry(
       medicationId: entry.medicationId,
       userTz: user.timezone,
       instant: incomingScheduledFor,
+      skip: flags.isExplicitSkip,
     }),
     attributionSource: undefined,
     heldByAnotherDose: false,
