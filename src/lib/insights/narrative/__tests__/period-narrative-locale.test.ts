@@ -97,8 +97,8 @@ function promptHash(locale: "de" | "en"): string {
  * bleeding, seizures and the other emergencies that carry no reading.
  */
 const FROZEN_PROMPT_HASHES: Record<"de" | "en", string> = {
-  de: "65637cb666fd89616cf0956ee0939164be4830f2fcf0975b146af5ce523b352d",
-  en: "44540f0e772496639da6333e8fa730d991e24c6ab67c92be15113b3e19b773d2",
+  de: "f618c24fe5cf7cbe65e2c7c3b6d9cf3bcd27d1186c8269f05249254d3b46f8ea",
+  en: "4da90cf311c29cbc73b9f4668ffe351896ac015053546c4ce419de4c9b916e7d",
 };
 
 describe("period-narrative output language", () => {

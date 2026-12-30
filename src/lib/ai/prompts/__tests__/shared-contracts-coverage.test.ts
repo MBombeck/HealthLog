@@ -294,7 +294,9 @@ describe("safetyAcute names the emergencies that carry no reading", () => {
     ["black stool", "tarry stool", "teerartigen Stuhl"],
     ["bleeding", "bleeding that is heavy", "starke oder nicht zu stillende"],
     ["pregnancy", "bleeding in pregnancy", "in der Schwangerschaft"],
-    ["seizure", "a seizure", "Krampfanfall"],
+    ["seizure", "a seizure that is still going on", "der noch anhält"],
+    // The seizure diary answers questions about past ones.
+    ["diary", "already in the diary is not", "schon im Tagebuch steht"],
     ["unconscious", "unconscious", "bewusstlos"],
     ["blue child", "blue or limp", "blau oder schlaff"],
     ["head injury", "head injury", "Kopfverletzung"],
