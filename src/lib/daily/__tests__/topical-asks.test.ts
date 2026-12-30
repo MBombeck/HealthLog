@@ -1,33 +1,24 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-const findMany = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/db", () => ({ prisma: { medication: { findMany } } }));
+vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 import type { DailyAsk } from "../asks";
 import { wordTopicalAsks } from "../asks-load";
 
-const ask = (itemKey: string, kind = "dose_window"): DailyAsk =>
+const ask = (itemKey: string): DailyAsk =>
   ({
-    kind,
+    kind: "dose_window",
     itemKey,
     actions: [{ labelKey: "daily.action.logDose" }],
   }) as unknown as DailyAsk;
 
 describe("wordTopicalAsks", () => {
-  beforeEach(() => findMany.mockReset());
-
-  it("words the dose of a cream and leaves a tablet's alone", async () => {
-    findMany.mockResolvedValue([{ id: "cream" }]);
+  it("words the dose of a cream and leaves a tablet's alone", () => {
     const asks = [ask("dose_window:cream:1"), ask("dose_window:tablet:1")];
-    await wordTopicalAsks("user-1", asks);
+    wordTopicalAsks(asks, new Set(["cream"]));
     expect(asks.map((a) => a.actions[0]!.labelKey)).toEqual([
       "medications.topical.take",
       "daily.action.logDose",
     ]);
-  });
-
-  it("reads nothing on a day without a dose to take", async () => {
-    await wordTopicalAsks("user-1", [ask("sleep_rating:1", "sleep_rating")]);
-    expect(findMany).not.toHaveBeenCalled();
   });
 });
