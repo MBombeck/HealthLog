@@ -38349,11 +38349,13 @@ components:
             - H24
         dateFormat:
           description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
-            MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+            DMY_SLASH pins the same order with slashes (dd/MM/yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO
+            yyyy-MM-dd.
           type: string
           enum:
             - AUTO
             - DMY
+            - DMY_SLASH
             - MDY
             - YMD
         weekStart:
@@ -39234,6 +39236,8 @@ components:
                   - tennis
                   - basketball
                   - soccer
+                  - surfing
+                  - climbing
                   - crossTraining
                   - mixedCardio
                   - other
@@ -51776,6 +51780,7 @@ components:
           enum:
             - AUTO
             - DMY
+            - DMY_SLASH
             - MDY
             - YMD
       additionalProperties: false
@@ -57920,6 +57925,8 @@ components:
               - health-connect.pair-link
               - mutations.create-retry
               - medication.slot-dose
+              - profile.date-format-slashes
+              - workouts.surfing-climbing
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -58460,7 +58467,14 @@ components:
             interval, cycle and validity. dose, units and unit null with differs true: another amount than today's,
             point to the plan. Null is no slot or an amount that is not on record; never show the medication's dose in
             its place. doseTaken, the amount written with a dose or null, goes before it: on every row of the today
-            list, and in intake on the dose history."
+            list, and in intake on the dose history. `profile.date-format-slashes`: PATCH /api/user/profile takes
+            dateFormat DMY_SLASH, day-month-year with slashes (dd/MM/yyyy), beside AUTO, DMY (dots), MDY and YMD. Every
+            read that carries dateFormat carries dateFormatExact, the stored value: read that first. dateFormat answers
+            DMY for the slashed format. A server without the key refuses DMY_SLASH. `workouts.surfing-climbing`: surfing
+            (with kitesurfing and windsurfing) and climbing are values of sportType, in POST /api/workouts/batch and
+            every workout read; they used to arrive as other or crossTraining. Stored workouts whose source names the
+            activity move over, updated_at with them. A server without the key refuses either value in a batch with 422,
+            so send other there."
       required:
         - version
         - buildSha
@@ -84335,8 +84349,19 @@ components:
             - DMY
             - MDY
             - YMD
-          description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
-            MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
         weekStart:
           type: string
           enum:
@@ -84399,6 +84424,7 @@ components:
         - timezone
         - timeFormat
         - dateFormat
+        - dateFormatExact
         - weekStart
         - moodReminderEnabled
         - fullName
@@ -84484,8 +84510,19 @@ components:
             - DMY
             - MDY
             - YMD
-          description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
-            MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
         weekStart:
           type: string
           enum:
@@ -84545,6 +84582,7 @@ components:
         - timezone
         - timeFormat
         - dateFormat
+        - dateFormatExact
         - weekStart
         - moodReminderEnabled
         - fullName
@@ -118652,6 +118690,26 @@ components:
           description: "#1113 — whether the navigation shows its counts (doses due on Medications, check-ups due on Checkups).
             `true` by default. When `false`, show no count and do not call `GET /api/nav/counts`. Set it with `PATCH
             /api/auth/me/show-nav-counts`."
+        dateFormat:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - MDY
+            - YMD
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
         weekStart:
           type: string
           enum:
@@ -118794,6 +118852,8 @@ components:
         - timezoneSet
         - medicineRegistry
         - showNavCounts
+        - dateFormat
+        - dateFormatExact
         - weekStart
         - weekStartDay
         - dismissedHints
@@ -121402,6 +121462,19 @@ components:
             - DMY
             - MDY
             - YMD
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
       required:
         - displayName
         - heightCm
@@ -121412,6 +121485,7 @@ components:
         - unitPreference
         - timeFormat
         - dateFormat
+        - dateFormatExact
       additionalProperties: false
     RecordModuleSettings:
       type: object

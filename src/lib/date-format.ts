@@ -19,7 +19,9 @@
 
 import type { Locale } from "./i18n/config";
 import {
+  DATE_FORMAT_PREFERENCES,
   type DateFormatPreference,
+  dateOrderLocale,
   formatWithUiWeekday,
   resolveIntlLocale,
 } from "./format-locale";
@@ -28,8 +30,6 @@ export type { DateFormatPreference } from "./format-locale";
 
 const STORAGE_KEY = "healthlog-date-format";
 const CHANGE_EVENT = "healthlog:date-format-change";
-
-export const DATE_FORMAT_PREFERENCES = ["AUTO", "DMY", "MDY", "YMD"] as const;
 
 /**
  * Ordered option list for the profile dropdown. `labelKey` resolves through
@@ -42,6 +42,7 @@ export const DATE_FORMAT_OPTIONS: ReadonlyArray<{
 }> = [
   { value: "AUTO", labelKey: "settings.dateFormat.auto" },
   { value: "DMY", labelKey: "settings.dateFormat.dmy" },
+  { value: "DMY_SLASH", labelKey: "settings.dateFormat.dmySlash" },
   { value: "MDY", labelKey: "settings.dateFormat.mdy" },
   { value: "YMD", labelKey: "settings.dateFormat.ymd" },
 ];
@@ -95,26 +96,14 @@ export function subscribeDateFormat(onChange: () => void): () => void {
 
 /**
  * The Intl locale tag a (preference, locale) pair renders numeric dates
- * through. Mirrors `dateOrderLocale` in `format-locale.ts`: AUTO keeps the
- * user's own locale, DMY/MDY/YMD pin a canonical locale whose default
- * numeric order matches (de-DE → dd.MM.yyyy, en-US → MM/dd/yyyy, en-CA →
- * yyyy-MM-dd). Exported so `<DateField>` and the formatter agree on order.
+ * through: `dateOrderLocale` of `format-locale.ts`, so `<DateField>` and the
+ * formatters agree on order and separator.
  */
 export function resolveDateLocale(
   pref: DateFormatPreference,
   locale: Locale,
 ): string {
-  const localeTag = resolveIntlLocale(locale);
-  switch (pref) {
-    case "DMY":
-      return "de-DE";
-    case "MDY":
-      return "en-US";
-    case "YMD":
-      return "en-CA";
-    default:
-      return localeTag;
-  }
+  return dateOrderLocale(pref, resolveIntlLocale(locale));
 }
 
 /**

@@ -29,7 +29,6 @@ import {
   mapDistance,
   mapFloors,
   mapGoogleHealthSleepStage,
-  mapGoogleHealthSportType,
   mapHeartRate,
   mapHeartRateVariability,
   mapHeight,
@@ -46,6 +45,7 @@ import {
   type GoogleHealthDataType,
   type GoogleHealthRollupPoint,
 } from "../mappers";
+import { mapGoogleHealthSportType } from "../sport-map";
 import {
   buildDailyRollUpBody,
   chunkCivilRange,

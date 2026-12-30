@@ -64,7 +64,7 @@ const PROVIDER_INGESTS: ProviderIngest[] = [
   {
     provider: "Google Health",
     mapper: "mapGoogleHealthSportType",
-    mapperFile: "lib/google-health/mappers.ts",
+    mapperFile: "lib/google-health/sport-map.ts",
     captureFile: "lib/google-health/mappers.ts",
     captureField: "sportTypeRaw",
     writeFile: "lib/google-health/sync-workout.ts",

@@ -16,6 +16,7 @@ import { describe, expect, it } from "vitest";
 
 import { chunkCivilRange } from "../client";
 import { mapVo2Max } from "@/lib/google-health/mappers";
+import { mapGoogleHealthSportType } from "@/lib/google-health/sport-map";
 import {
   formatCivilBound,
   incrementalFilter,
@@ -29,7 +30,6 @@ import {
   mapDistance,
   mapFloors,
   mapGoogleHealthSleepStage,
-  mapGoogleHealthSportType,
   mapHeartRate,
   mapHeartRateVariability,
   mapHeight,
@@ -654,9 +654,9 @@ describe("mapWorkout — exercise session", () => {
     // whether Google reported a sport the map has never heard of or a genuine
     // OTHER_WORKOUT, and the answer is not recoverable from anywhere else.
     const w = mapWorkout({
-      name: "users/me/dataTypes/exercise/dataPoints/kite1",
+      name: "users/me/dataTypes/exercise/dataPoints/glide1",
       exercise: {
-        exerciseType: " KITESURFING ",
+        exerciseType: " PARAGLIDING ",
         interval: {
           startTime: "2026-06-04T10:00:00.000Z",
           endTime: "2026-06-04T11:00:00.000Z",
@@ -664,7 +664,7 @@ describe("mapWorkout — exercise session", () => {
       },
     });
     expect(w!.sportType).toBe("other");
-    expect(w!.sportTypeRaw).toBe("KITESURFING");
+    expect(w!.sportTypeRaw).toBe("PARAGLIDING");
   });
 
   it("reports a missing or blank exerciseType as null, not an empty string", () => {
@@ -699,7 +699,7 @@ describe("mapWorkout — exercise session", () => {
     expect(mapGoogleHealthSportType("CYCLING")).toBe("cycling");
     // Lossy by design — `Workout.metadata.googleExerciseType` is what carries
     // the original (see the mapWorkout provenance cases above).
-    expect(mapGoogleHealthSportType("KITESURFING")).toBe("other");
+    expect(mapGoogleHealthSportType("PARAGLIDING")).toBe("other");
     expect(mapGoogleHealthSportType("")).toBe("other");
   });
 

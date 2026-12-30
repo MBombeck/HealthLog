@@ -4279,6 +4279,8 @@
         "tennis": "网球",
         "basketball": "篮球",
         "soccer": "足球",
+        "surfing": "冲浪",
+        "climbing": "攀岩",
         "crossTraining": "交叉训练",
         "mixedCardio": "混合有氧",
         "other": "其他"
@@ -5663,10 +5665,7 @@
           "automatic": "自动",
           "hour12": "12小时制",
           "hour24": "24小时制",
-          "dateFormat": "日期格式",
-          "dateDmy": "日 / 月 / 年",
-          "dateMdy": "月 / 日 / 年",
-          "dateYmd": "年 / 月 / 日"
+          "dateFormat": "日期格式"
         },
         "modules": {
           "title": "模块"
@@ -6519,6 +6518,7 @@
       "title": "日期格式",
       "auto": "自动（跟随语言）",
       "dmy": "DD.MM.YYYY",
+      "dmySlash": "DD/MM/YYYY",
       "mdy": "MM/DD/YYYY",
       "ymd": "YYYY-MM-DD",
       "saved": "日期格式已保存",

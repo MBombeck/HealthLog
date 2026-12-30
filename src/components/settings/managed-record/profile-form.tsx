@@ -4,6 +4,7 @@ import { DateField } from "@/components/ui/date-field";
 import { FieldGroup } from "@/components/ui/field-group";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { DATE_FORMAT_OPTIONS } from "@/lib/date-format";
 import { locales } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
 import { HEIGHT_CM_STEP } from "@/lib/profile/height-unit-display";
@@ -183,23 +184,16 @@ export function ProfileSettingsForm({
         label={t("settings.sharedRecord.managedSettings.profile.dateFormat")}
       >
         <NativeSelect
-          defaultValue={asString(settings.dateFormat, "AUTO")}
+          defaultValue={asString(settings.dateFormatExact, "AUTO")}
           disabled={disabled}
           id="managed-date-format"
           name="dateFormat"
         >
-          <option value="AUTO">
-            {t("settings.sharedRecord.managedSettings.profile.automatic")}
-          </option>
-          <option value="DMY">
-            {t("settings.sharedRecord.managedSettings.profile.dateDmy")}
-          </option>
-          <option value="MDY">
-            {t("settings.sharedRecord.managedSettings.profile.dateMdy")}
-          </option>
-          <option value="YMD">
-            {t("settings.sharedRecord.managedSettings.profile.dateYmd")}
-          </option>
+          {DATE_FORMAT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {t(option.labelKey)}
+            </option>
+          ))}
         </NativeSelect>
       </FieldGroup>
       <FormFooter

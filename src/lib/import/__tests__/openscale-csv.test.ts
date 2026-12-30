@@ -224,6 +224,7 @@ describe("the order a slashed date is read in", () => {
   it("falls back to the account's date format", async () => {
     const { accountDayMonthOrder } = await import("@/lib/format-locale");
     expect(accountDayMonthOrder("DMY", "en")).toBe("dmy");
+    expect(accountDayMonthOrder("DMY_SLASH", "en")).toBe("dmy");
     expect(accountDayMonthOrder("MDY", "de")).toBe("mdy");
     expect(accountDayMonthOrder("AUTO", "de")).toBe("dmy");
     expect(accountDayMonthOrder("YMD", "de")).toBeNull();

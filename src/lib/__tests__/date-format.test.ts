@@ -3,7 +3,7 @@
  *
  * `formatDate` and `resolveDateLocale` are the single source of truth for the
  * field order the `<DateField>` primitive and `useFormatters().date()` render.
- * AUTO defers to the active locale; DMY / MDY / YMD pin the order regardless.
+ * AUTO defers to the active locale; DMY / DMY_SLASH / MDY / YMD pin the order regardless.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,9 +14,14 @@ import {
   parseIsoDate,
   resolveDateLocale,
   isDateFormatPreference,
-  DATE_FORMAT_PREFERENCES,
   DATE_FORMAT_OPTIONS,
 } from "../date-format";
+import {
+  DATE_FORMAT_PREFERENCES,
+  makeFormatters,
+  publishedDateFormat,
+} from "../format-locale";
+import { locales } from "../i18n/config";
 
 const ISO = "2026-02-19";
 
@@ -35,6 +40,31 @@ describe("resolveDateLocale", () => {
 });
 
 describe("formatDate", () => {
+  it("renders DMY_SLASH as dd/MM/yyyy in every language", () => {
+    for (const locale of locales) {
+      expect(formatDate(ISO, "DMY_SLASH", locale)).toBe("19/02/2026");
+      const fmt = makeFormatters(locale, "UTC", "AUTO", "DMY_SLASH");
+      expect(fmt.date(ISO)).toBe("19/02/2026");
+      expect(fmt.dateShort(`${ISO}T12:00:00Z`)).toBe("19/02");
+      expect(fmt.dateTime(`${ISO}T12:00:00Z`)).toBe("19/02/2026, 12:00");
+    }
+  });
+
+  it("sends released apps DMY for the slashed format, and every other choice as it is", () => {
+    // Every released iOS build (up to 1.7.4) and Android build maps these
+    // four and reads anything else as AUTO, the device's own order.
+    const known = ["AUTO", "DMY", "MDY", "YMD"];
+    for (const preference of DATE_FORMAT_PREFERENCES) {
+      const sent = publishedDateFormat(preference);
+      expect(known).toContain(sent.dateFormat);
+      expect(sent.dateFormatExact).toBe(preference);
+      expect(sent.dateFormat).toBe(
+        preference === "DMY_SLASH" ? "DMY" : preference,
+      );
+    }
+    expect(publishedDateFormat(null).dateFormat).toBe("AUTO");
+  });
+
   it("renders DMY as dd.MM.yyyy", () => {
     expect(formatDate(ISO, "DMY", "en")).toBe("19.02.2026");
   });
@@ -175,10 +205,17 @@ describe("preference list", () => {
   });
 
   it("exposes all four preferences and matching options", () => {
-    expect(DATE_FORMAT_PREFERENCES).toEqual(["AUTO", "DMY", "MDY", "YMD"]);
+    expect(DATE_FORMAT_PREFERENCES).toEqual([
+      "AUTO",
+      "DMY",
+      "DMY_SLASH",
+      "MDY",
+      "YMD",
+    ]);
     expect(DATE_FORMAT_OPTIONS.map((o) => o.value)).toEqual([
       "AUTO",
       "DMY",
+      "DMY_SLASH",
       "MDY",
       "YMD",
     ]);

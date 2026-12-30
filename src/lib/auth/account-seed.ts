@@ -45,6 +45,7 @@ export const ACCOUNT_SEED_FIELDS = [
   "unitPreference",
   "timeFormat",
   "dateFormat",
+  "dateFormatExact",
   "weekStart",
   "weekStartDay",
   "medicineRegistry",

@@ -54,7 +54,7 @@ describe("mapPolarSportType", () => {
     expect(mapPolarSportType("FUNCTIONAL_TRAINING", null)).toBe(
       "crossTraining",
     );
-    expect(mapPolarSportType("CLIMBING", null)).toBe("crossTraining");
+    expect(mapPolarSportType("CLIMBING", null)).toBe("climbing");
     expect(mapPolarSportType("PILATES", null)).toBe("mindAndBody");
     expect(mapPolarSportType("E_BIKE", null)).toBe("cycling");
     expect(mapPolarSportType("ALPINE_SKIING", null)).toBe("other");

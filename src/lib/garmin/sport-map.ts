@@ -52,6 +52,14 @@ const GARMIN_SPORT_TABLE: ReadonlyArray<readonly [string, WorkoutSportType]> = [
   ["kayaking", "rowing"],
   ["paddling", "rowing"],
   ["stand_up_paddleboarding", "rowing"],
+  ["surfing", "surfing"],
+  ["wind_kite_surfing", "surfing"],
+  ["windsurfing", "surfing"],
+  ["kiteboarding", "surfing"],
+  // climbing
+  ["bouldering", "climbing"],
+  ["rock_climbing", "climbing"],
+  ["indoor_climbing", "climbing"],
   // machines
   ["elliptical", "elliptical"],
   ["stair_climbing", "stairClimber"],
@@ -62,9 +70,6 @@ const GARMIN_SPORT_TABLE: ReadonlyArray<readonly [string, WorkoutSportType]> = [
   ["indoor_cardio", "mixedCardio"],
   ["cardio", "mixedCardio"],
   ["fitness_equipment", "crossTraining"],
-  ["bouldering", "crossTraining"],
-  ["rock_climbing", "crossTraining"],
-  ["indoor_climbing", "crossTraining"],
   // mind and body
   ["yoga", "yoga"],
   ["pilates", "mindAndBody"],
@@ -91,7 +96,6 @@ const GARMIN_SPORT_TABLE: ReadonlyArray<readonly [string, WorkoutSportType]> = [
   ["cross_country_skate_skiing", "other"],
   ["resort_snowboarding", "other"],
   ["inline_skating", "other"],
-  ["surfing", "other"],
   ["boxing", "other"],
   ["multi_sport", "other"],
   ["triathlon", "other"],

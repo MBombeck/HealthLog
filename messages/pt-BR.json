@@ -4279,6 +4279,8 @@
         "tennis": "Tênis",
         "basketball": "Basquete",
         "soccer": "Futebol",
+        "surfing": "Surfe",
+        "climbing": "Escalada",
         "crossTraining": "Treino cruzado",
         "mixedCardio": "Cardio misto",
         "other": "Outro"
@@ -5663,10 +5665,7 @@
           "automatic": "Automático",
           "hour12": "12 horas",
           "hour24": "24 horas",
-          "dateFormat": "Formato de data",
-          "dateDmy": "Dia / mês / ano",
-          "dateMdy": "Mês / dia / ano",
-          "dateYmd": "Ano / mês / dia"
+          "dateFormat": "Formato de data"
         },
         "modules": {
           "title": "Módulos"
@@ -6519,6 +6518,7 @@
       "title": "Formato de data",
       "auto": "Automático (idioma)",
       "dmy": "DD.MM.AAAA",
+      "dmySlash": "DD/MM/AAAA",
       "mdy": "MM/DD/AAAA",
       "ymd": "AAAA-MM-DD",
       "saved": "Formato de data salvo",

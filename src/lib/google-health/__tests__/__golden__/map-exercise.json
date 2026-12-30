@@ -106,7 +106,7 @@
     "tz": null,
     "workout": {
       "externalId": "exercise:2026-06-04T04:30:00.000Z",
-      "sportType": "other",
+      "sportType": "surfing",
       "sportTypeRaw": "KITESURFING",
       "startedAt": "2026-06-04T04:30:00.000Z",
       "endedAt": "2026-06-04T05:15:00.000Z",
@@ -123,7 +123,7 @@
     "tz": "Europe/Berlin",
     "workout": {
       "externalId": "exercise:2026-06-04T04:30:00.000Z",
-      "sportType": "other",
+      "sportType": "surfing",
       "sportTypeRaw": "KITESURFING",
       "startedAt": "2026-06-04T04:30:00.000Z",
       "endedAt": "2026-06-04T05:15:00.000Z",
@@ -140,7 +140,7 @@
     "tz": "America/New_York",
     "workout": {
       "externalId": "exercise:2026-06-04T04:30:00.000Z",
-      "sportType": "other",
+      "sportType": "surfing",
       "sportTypeRaw": "KITESURFING",
       "startedAt": "2026-06-04T04:30:00.000Z",
       "endedAt": "2026-06-04T05:15:00.000Z",

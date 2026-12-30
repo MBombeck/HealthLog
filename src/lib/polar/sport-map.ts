@@ -24,8 +24,9 @@
  *   - paddle sports (canoe, kayak, stand-up paddling) → `"rowing"`.
  *   - racket / paddle-court sports (padel, squash, table tennis, tennis,
  *     pickleball, racquetball) → `"tennis"`; badminton has its own bucket.
- *   - functional / mixed-modal + climbing (functional training, crossfit,
- *     climbing) → `"crossTraining"`.
+ *   - functional / mixed-modal (functional training, crossfit) →
+ *     `"crossTraining"`.
+ *   - surfing, windsurfing and kitesurfing → `"surfing"`, as Apple has them.
  *   - recovery / mobility work (pilates, stretching, mobility, physiotherapy)
  *     → `"mindAndBody"`.
  *   - e-bike / mountain-bike / indoor cycling with no dedicated bucket →
@@ -33,7 +34,7 @@
  *   - snow-sliding sports (alpine / cross-country / backcountry ski, snowboard,
  *     roller ski, skating) → `"other"`, same as Strava/WHOOP.
  *   - team / niche sports with no matching bucket (ice hockey, floorball,
- *     handball, volleyball, martial arts, boxing, water sports, surfing,
+ *     handball, volleyball, martial arts, boxing, water sports,
  *     sailing, skateboarding, triathlon, group exercise, generic
  *     indoor/outdoor) → `"other"` — the row still persists, just outside a
  *     canonical sport bucket, matching an unmapped Strava/Fitbit activity.
@@ -108,9 +109,9 @@ export const POLAR_SPORT_TABLE: readonly PolarSportTableRow[] = [
   // ── functional / cross-training + climbing ──
   { name: "FUNCTIONAL_TRAINING", canonical: "crossTraining" },
   { name: "CROSSFIT", canonical: "crossTraining" },
-  { name: "CLIMBING", canonical: "crossTraining" },
-  { name: "INDOOR_CLIMBING", canonical: "crossTraining" },
-  { name: "ROCK_CLIMBING", canonical: "crossTraining" },
+  { name: "CLIMBING", canonical: "climbing" },
+  { name: "INDOOR_CLIMBING", canonical: "climbing" },
+  { name: "ROCK_CLIMBING", canonical: "climbing" },
   // ── yoga / mind & body ──
   { name: "YOGA", canonical: "yoga" },
   { name: "PILATES", canonical: "mindAndBody" },
@@ -156,9 +157,9 @@ export const POLAR_SPORT_TABLE: readonly PolarSportTableRow[] = [
   { name: "BOXING", canonical: "other" },
   { name: "KICKBOXING", canonical: "other" },
   { name: "WATER_SPORTS", canonical: "other" },
-  { name: "SURFING", canonical: "other" },
-  { name: "WINDSURFING", canonical: "other" },
-  { name: "KITESURFING", canonical: "other" },
+  { name: "SURFING", canonical: "surfing" },
+  { name: "WINDSURFING", canonical: "surfing" },
+  { name: "KITESURFING", canonical: "surfing" },
   { name: "SAILING", canonical: "other" },
   { name: "SKATEBOARDING", canonical: "other" },
   { name: "TRIATHLON", canonical: "other" },

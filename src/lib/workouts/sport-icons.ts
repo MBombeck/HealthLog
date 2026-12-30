@@ -6,6 +6,7 @@ import {
   HeartPulse,
   Mountain,
   PersonStanding,
+  Waves,
   type LucideIcon,
 } from "lucide-react";
 import { ownValue } from "@/lib/own-key";
@@ -37,6 +38,8 @@ export const SPORT_TYPE_ICON: Record<string, LucideIcon> = {
   tennis: Activity,
   basketball: Activity,
   soccer: Activity,
+  surfing: Waves,
+  climbing: Mountain,
   crossTraining: Activity,
   mixedCardio: HeartPulse,
   other: Activity,

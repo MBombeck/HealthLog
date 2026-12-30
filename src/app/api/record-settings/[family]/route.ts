@@ -24,6 +24,7 @@ import {
 } from "@/lib/cache/invalidate";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma, toJson } from "@/lib/db";
+import { publishedDateFormat } from "@/lib/format-locale";
 import { withUserRowLock } from "@/lib/user-row-lock";
 import {
   getAllEffectiveRanges,
@@ -304,7 +305,7 @@ export const GET = apiHandler(
           timezone: record.timezone,
           unitPreference: record.unitPreference,
           timeFormat: record.timeFormat,
-          dateFormat: record.dateFormat,
+          ...publishedDateFormat(record.dateFormat),
         };
         break;
       case "modules": {

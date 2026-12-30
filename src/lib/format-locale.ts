@@ -53,10 +53,38 @@ export type TimeFormatPreference = "AUTO" | "H12" | "H24";
 /**
  * Date-order display preference (mirrors the `DateFormatPreference` Prisma
  * enum). AUTO defers to the locale's own field order (de-DE → dd.MM.yyyy,
- * en-US → MM/dd/yyyy); DMY pins day-month-year, MDY pins month-day-year,
- * YMD pins ISO yyyy-MM-dd. Display-time only — stored instants stay UTC.
+ * en-US → MM/dd/yyyy); DMY pins day-month-year with dots, DMY_SLASH the same
+ * order with slashes, MDY pins month-day-year, YMD pins ISO yyyy-MM-dd.
+ * Display-time only — stored instants stay UTC.
  */
-export type DateFormatPreference = "AUTO" | "DMY" | "MDY" | "YMD";
+export const DATE_FORMAT_PREFERENCES = [
+  "AUTO",
+  "DMY",
+  "DMY_SLASH",
+  "MDY",
+  "YMD",
+] as const;
+export type DateFormatPreference = (typeof DATE_FORMAT_PREFERENCES)[number];
+
+/**
+ * The two fields a response carries the preference in. Released iOS and
+ * Android apps know only AUTO, DMY, MDY and YMD and read anything else as
+ * AUTO, the device's own order, so `dateFormat` keeps to those four: the
+ * slashed day-first choice reads DMY there. `dateFormatExact` is the stored
+ * choice. Every response that names the preference spreads this.
+ */
+export function publishedDateFormat(
+  preference: DateFormatPreference | null | undefined,
+): {
+  dateFormat: Exclude<DateFormatPreference, "DMY_SLASH">;
+  dateFormatExact: DateFormatPreference;
+} {
+  const exact = preference ?? "AUTO";
+  return {
+    dateFormat: exact === "DMY_SLASH" ? "DMY" : exact,
+    dateFormatExact: exact,
+  };
+}
 
 /**
  * Intl options for the requested hour cycle. AUTO contributes nothing so
@@ -90,17 +118,20 @@ export function hourCycleOptions(
  * option, so we pin a canonical locale whose default numeric date order
  * matches the requested preference and reuse the user's own locale only
  * for AUTO. DMY is rendered through de-DE so it carries the app-wide
- * dotted separator (dd.MM.yyyy); MDY through en-US (MM/dd/yyyy); YMD
+ * dotted separator (dd.MM.yyyy); DMY_SLASH through en-GB (dd/MM/yyyy); MDY
+ * through en-US (MM/dd/yyyy); YMD
  * through the ISO-canonical en-CA / sv (yyyy-MM-dd). The day/month/year
  * `2-digit`/`numeric` field set is supplied by the caller.
  */
-function dateOrderLocale(
+export function dateOrderLocale(
   dateFormat: DateFormatPreference,
   localeTag: string,
 ): string {
   switch (dateFormat) {
     case "DMY":
       return "de-DE";
+    case "DMY_SLASH":
+      return "en-GB";
     case "MDY":
       return "en-US";
     case "YMD":
@@ -138,7 +169,7 @@ export function accountDayMonthOrder(
 /**
  * Format `date` in the field order of `dateLocale` with the weekday name in
  * the UI language. A DMY / MDY / YMD preference pins a canonical locale
- * (de-DE, en-US, en-CA) only to get its numeric order; letting that locale
+ * (de-DE, en-GB, en-US, en-CA) only to get its numeric order; letting that locale
  * spell the weekday too printed "Mi., 02.12." on an English page and
  * "Wed, 12/02" on a German one. The pinned formatter's parts are kept and
  * only the weekday part is swapped for the UI-language name.
