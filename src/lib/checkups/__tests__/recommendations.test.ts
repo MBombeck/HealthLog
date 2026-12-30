@@ -214,6 +214,18 @@ describe("sex", () => {
 });
 
 describe("the two hints", () => {
+  it("prints the ages the hint is given by", () => {
+    const ages = RECOMMENDATION_RULES.filter((rule) => rule.hint).map(
+      ({ country, id, minAge, maxAge }) => [country, id, minAge, maxAge],
+    );
+    expect(ages).toEqual([
+      ["DE", "aaa_ultrasound", 65, null],
+      ["DE", "lung_ldct", 50, 75],
+      ["US", "aaa_ultrasound", 65, 75],
+      ["US", "lung_ldct", 50, 80],
+    ]);
+  });
+
   it("leaves the lung CT out without the smoking answers", () => {
     expect(ids({ ageYears: 60 })).not.toContain("lung_ldct");
     expect(ids({ ageYears: 60, ...SMOKER })).toContain("lung_ldct");
