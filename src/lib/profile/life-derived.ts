@@ -368,8 +368,10 @@ function aaaHint(
 }
 
 /** Both hints, always in this order. A hint, never a reminder: nothing is scheduled. */
-export function screeningHints(input: ScreeningInputs): ScreeningHint[] {
-  const region = screeningRegion(input.locale);
+export function screeningHints(
+  input: ScreeningInputs,
+  region: ScreeningRegion = screeningRegion(input.locale),
+): ScreeningHint[] {
   return [lungHint(input, region), aaaHint(input, region)];
 }
 

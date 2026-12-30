@@ -9,6 +9,7 @@ import {
   FilterBarSelect,
   type FilterBarSelectOption,
 } from "@/components/ui/filter-bar";
+import { ComplianceInfoTip } from "@/components/medications/card-parts/compliance-info-tip";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { ALL_MEDICATION_CATEGORIES } from "@/lib/medications/category-filter";
 
@@ -60,11 +61,16 @@ export function MedicationFilterRail({
         onReset={onResetFilters}
         total={total}
         count={
-          total !== undefined
-            ? tCount("medications.filter.count", total, {
+          total !== undefined ? (
+            // What the adherence on every row below means, said once. Beside
+            // the page title it wrapped onto a line of its own on a phone.
+            <span className="inline-flex items-center gap-2">
+              {tCount("medications.filter.count", total, {
                 count: fmt.integer(total),
-              })
-            : undefined
+              })}
+              <ComplianceInfoTip />
+            </span>
+          ) : undefined
         }
         search={
           <FilterBarSearch

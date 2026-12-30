@@ -226,7 +226,8 @@ function WeekCard({
       <CardContent className="space-y-3">
         {anyMean ? (
           <ValueRow items={items} slot="bp-home-week-means" />
-        ) : (
+        ) : active ? null : (
+          // While the week runs, the count below says it.
           <p className="text-sm" data-slot="bp-home-week-not-enough">
             {notEnough}
           </p>

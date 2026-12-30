@@ -51,6 +51,8 @@ const mockModulePrefs: ModuleListPrefs = {
   categoryOrder: [],
   summary: true,
   summaryMeasure: "steps",
+  recommendationCountry: null,
+  hiddenRecommendations: [],
 };
 
 vi.mock("@/lib/module-list-prefs", async (importOriginal) => {

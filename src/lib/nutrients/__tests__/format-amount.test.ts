@@ -21,6 +21,11 @@ describe("formatNutrientAmount", () => {
     expect(formatNutrientAmount(de, 400)).toBe("400");
   });
 
+  it("writes a negative balance with a minus sign, not a hyphen", () => {
+    expect(formatNutrientAmount(de, -412)).toBe("\u2212412");
+    expect(formatNutrientAmount(en, -2150.4)).toBe("\u22122,150");
+  });
+
   it("prints milligram and microgram amounts whole from 100 up", () => {
     expect(formatNutrientAmount(de, 230.3, "mg")).toBe("230");
     expect(formatNutrientAmount(de, 120.5, "ug")).toBe("121");

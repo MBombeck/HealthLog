@@ -16,12 +16,15 @@ import { withIdempotency } from "@/lib/idempotency";
 import { createMeasurementReminderSchema } from "@/lib/validations/measurement-reminders";
 import {
   computeReminderNextDueAt,
+  isOneShot,
+  oneShotDueAt,
   parseReminderAnchor,
   type ReminderScheduleInput,
 } from "@/lib/measurement-reminders/scheduling";
 import { toMeasurementReminderDto } from "@/lib/measurement-reminders/dto";
 import { listMeasurementReminders } from "@/lib/measurement-reminders/list-read";
 import { actingHiddenMeasurementTypes } from "@/lib/sharing/acting-domains";
+import { recommendationAntigen } from "@/lib/checkups/recommendation-rules";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -100,7 +103,9 @@ async function postReminder(request: NextRequest): Promise<Response> {
     lastSatisfiedAt: null,
     createdAt: now,
   };
-  const nextDueAt = computeReminderNextDueAt(scheduleInput, timezone, now);
+  const nextDueAt = isOneShot(scheduleInput)
+    ? oneShotDueAt(scheduleInput, timezone)
+    : computeReminderNextDueAt(scheduleInput, timezone, now);
 
   // Field-by-field — no mass assignment.
   const created = await prisma.measurementReminder.create({
@@ -115,6 +120,10 @@ async function postReminder(request: NextRequest): Promise<Response> {
       location: data.location ?? null,
       enabled: data.enabled,
       nextDueAt,
+      recommendationId: data.recommendationId ?? null,
+      // Resolved here, never sent: a logged dose then settles the reminder
+      // the way it settles a planned booster.
+      vaccinationAntigen: recommendationAntigen(data.recommendationId),
     },
   });
 

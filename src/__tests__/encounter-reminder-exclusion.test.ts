@@ -113,6 +113,7 @@ function reminderRow(
     lastNotifiedAt: null,
     enabled: true,
     vaccinationAntigen: null,
+    recommendationId: null,
     createdAt: at,
     updatedAt: at,
     deletedAt: null,

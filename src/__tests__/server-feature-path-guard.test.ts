@@ -38,6 +38,7 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/health-connect/state": "health-connect.sync",
   "/api/health-connect/batch": "health-connect.sync",
   "/api/screen-time": "health-connect.screen-time",
+  "/api/measurement-reminders/recommendations": "checkups.recommendations",
   "/api/auth/me/dismissed-hints": "account.dismissed-hints",
   "/api/insights/context": "insights.chart-context",
   "/api/insights/intraday": "insights.vital-intraday",

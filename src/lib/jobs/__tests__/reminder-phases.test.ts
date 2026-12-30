@@ -241,6 +241,15 @@ describe("getPhaseKeyboard — localised", () => {
     );
   });
 
+  it("asks to apply a cream, not to take it", () => {
+    const button = (phase: "YELLOW" | "RED") =>
+      getPhaseKeyboard(phase, "med-1", "de", undefined, "TOPICAL")
+        .inline_keyboard.flat()
+        .find((b) => b.callback_data === "taken:med-1")?.text;
+    expect(button("YELLOW")).toBe("✅ Anwenden");
+    expect(button("RED")).toBe("✅ Anwenden (zählt verspätet)");
+  });
+
   it("RED phase offers a late take and leaving the dose missed, localised", () => {
     const en = getPhaseKeyboard("RED", "med-1", "en").inline_keyboard[0];
     expect(en.find((b) => b.callback_data === "ack:med-1")?.text).toBe(

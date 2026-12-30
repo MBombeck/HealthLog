@@ -1674,6 +1674,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Zastosuj",
+      "takeFor": "Zastosuj {name}",
+      "takeExtra": "Zastosuj dodatkową dawkę",
+      "takeExtraFor": "Zastosuj dodatkową dawkę: {name}",
+      "taken": "Zastosowane",
+      "takenLate": "Zastosowane z opóźnieniem",
+      "next": "Następne zastosowanie",
+      "last": "Ostatnie zastosowanie",
+      "toastTaken": "{name}: zastosowane, {time}",
+      "toastTakenFor": "{name}: zastosowane, {time}, jako dawka z {slot}",
+      "toastExtra": "{name}: zastosowane, {time}, jako dodatkowa dawka",
+      "alreadyTaken": "{name} był już zapisany jako zastosowany. Nic nowego nie zapisano.",
+      "markAsTaken": "Oznacz jako zastosowaną",
+      "takenAt": "Zastosowano {time}",
+      "title": "Zastosowanie",
+      "asNeededCount": "{count, plural, =0 {Niezastosowane przez {days} dni.} one {Zastosowane raz w ciągu {days} dni.} few {Zastosowane # razy w ciągu {days} dni.} many {Zastosowane # razy w ciągu {days} dni.} other {Zastosowane # razy w ciągu {days} dni.}}",
+      "asNeededToday": "Zastosowane dziś {count, plural, one {raz} few {# razy} many {# razy} other {# razy}}.",
+      "legendTaken": "{count, plural, one {# zastosowana} few {# zastosowane} many {# zastosowanych} other {# zastosowanej}}",
+      "takenAtLabel": "Zastosowano o",
+      "button": "✅ Zastosuj",
+      "buttonLate": "✅ Zastosuj (liczy się z opóźnieniem)",
+      "recorded": "{name} zarejestrowane jako zastosowane.",
+      "empty": "Brak zastosowań w tym okresie."
+    },
     "title": "Leki",
     "loginRequired": "Zaloguj się, aby zarządzać lekami.",
     "addMedication": "Dodaj",
@@ -2482,8 +2507,8 @@
         "minimumValue": "Minimalny zapas: {count, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
         "minimumNone": "Nie ustawiono minimalnego zapasu",
         "minimumBelow": "Czas uzupełnić zapas",
-        "minimumLabel": "Minimalny zapas (dawki)",
-        "minimumHelper": "Gdy zostanie mniej dawek, informacja będzie widoczna, dopóki nie uzupełnisz zapasu. Zostaw puste, jeśli nie chcesz.",
+        "minimumLabel": "Dawki",
+        "minimumHelper": "Zostaw puste, jeśli nie chcesz powiadomienia.",
         "addTitle": "Zarejestruj opakowanie lub pojemnik",
         "addDescription": "Zapisz nowy zapas z liczbą jednostek; data ważności jest opcjonalna.",
         "addQuantityLabel": "Ilość (jednostki)",
@@ -3356,7 +3381,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkCta": "Otwórz VO₂ max"
+      "cardioLinkCta": "Otwórz"
     },
     "trendAnnotation": {
       "confidenceHigh": "Wysoka pewność",
@@ -6214,7 +6239,7 @@
                 "retry": "Błąd, spróbuj ponownie"
               }
             },
-            "fileHint": ".fit, .fit.gz lub .zip, do 10 MB każdy"
+            "fileHint": ".fit, .gz lub .zip, do 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +8015,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Odżywianie",
-    "sparkyfitnessDescription": "Posiłki, składniki odżywcze i dzienna woda z Twojej instancji SparkyFitness.",
+    "sparkyfitnessDescription": "Posiłki, składniki odżywcze i dzienna woda.",
     "sparkyfitnessViewData": "Zobacz odżywianie",
     "sparkyfitnessUrl": "Adres SparkyFitness",
     "sparkyfitnessUrlSavedPlaceholder": "Zapisano. Wpisz nowy adres, aby go zastąpić",
     "sparkyfitnessApiKey": "Klucz API tylko do odczytu",
     "sparkyfitnessApiKeySavedPlaceholder": "Zapisano. Wpisz nowy klucz, aby go zastąpić",
-    "sparkyfitnessPrivateOperatorTitle": "Prywatny dostęp do SparkyFitness wymaga zgody administratora serwera.",
-    "sparkyfitnessPrivateOperatorDescription": "Poproś administratora serwera o zatwierdzenie dokładnie tego adresu źródłowego SparkyFitness.",
     "sparkyfitnessConnect": "Połącz",
     "sparkyfitnessUpdate": "Zapisz zmiany",
     "sparkyfitnessConnected": "Połączono ze SparkyFitness. Ostatnie 90 dni zsynchronizują się wkrótce.",
@@ -8137,8 +8160,8 @@
         "nightscout": "Ciągły pomiar glukozy",
         "dawarich": "Miejsca i trasy jako kontekst",
         "sparkyfitness": "Posiłki, składniki odżywcze i woda",
-        "healthConnectFolder": "Eksport Health Connect z WebDAV lub Nextcloud",
-        "documentSources": "Dokumenty z Paperless-ngx, Papra, Google Drive lub folderu serwera",
+        "healthConnectFolder": "Eksport z WebDAV lub Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, katalog",
         "telegram": "Czat Telegram przez twojego bota",
         "ntfy": "Temat ntfy",
         "webPush": "Ta przeglądarka",
@@ -10459,7 +10482,7 @@
       "PERIMENOPAUSE": "Perimenopauza",
       "OFF": "Śledzenie wyłączone",
       "label": "Cel",
-      "description": "To dostosowuje język i widoczne prognozy. Wskazówki dotyczące okna płodnego pojawiają się tylko przy staraniu o dziecko."
+      "description": "Okno płodne pojawia się tylko przy staraniu o dziecko."
     },
     "ring": {
       "dayOfCycle": "Dzień {day}",
@@ -10572,30 +10595,29 @@
       "typicalCycleLength": "Typowa długość cyklu (dni)",
       "typicalPeriodLength": "Typowa długość miesiączki (dni)",
       "lutealPhaseLength": "Długość fazy lutealnej (dni)",
-      "priorsDescription": "Te wartości pomagają prognozom, zanim zapiszesz wiele cykli. Zostaw puste, aby użyć wartości domyślnych.",
+      "priorsDescription": "Wartości początkowe prognoz (puste: domyślne)",
       "rawChartMode": "Tryb surowego wykresu",
-      "rawChartModeDescription": "Pokazuj tylko zapisane dane, bez prognoz i interpretacji.",
+      "rawChartModeDescription": "Tylko zapisane dane, bez prognoz.",
       "secondarySymptomLabel": "Drugi objaw płodności",
-      "secondarySymptomDescription": "Drugi objaw łączony z temperaturą w podwójnej kontroli objawowo-termicznej. Większość obserwuje śluz szyjkowy; przełącz na obserwację szyjki macicy, jeśli wolisz.",
+      "secondarySymptomDescription": "Uzupełnia temperaturę w metodzie objawowo-termicznej.",
       "secondarySymptomCitation": "Więcej o metodzie (badanie)",
       "secondarySymptom": {
         "MUCUS": "Śluz szyjkowy",
         "CERVIX": "Szyjka macicy"
       },
       "prediction": "Prognozy",
-      "predictionDescription": "Prognozuj następną miesiączkę oraz, gdy to istotne, okno płodne.",
+      "predictionDescription": "Następna miesiączka i, zależnie od celu, okno płodne.",
       "encryption": "Szyfruj wrażliwe wpisy",
-      "encryptionDescription": "Szyfruj w spoczynku pola ujawniające intencje (testy ciążowe, antykoncepcja, współżycie), obok zawsze szyfrowanych notatek.",
+      "encryptionDescription": "Testy ciążowe, antykoncepcja i współżycie. Notatki są zawsze szyfrowane.",
       "discreet": "Dyskretne powiadomienia",
-      "discreetDescription": "Ukryj szczegóły cyklu w treści powiadomień na ekranie blokady.",
+      "discreetDescription": "Bez szczegółów cyklu na ekranie blokady.",
       "saved": "Ustawienia zapisane",
       "saveError": "Nie udało się zapisać. Spróbuj ponownie.",
       "save": "Zapisz",
       "reminders": "Przypomnienia",
-      "remindersDescription": "Włącz przypomnienia o okresie dla każdego kanału w ustawieniach powiadomień.",
       "remindersLink": "Ustawienia powiadomień",
       "fertileReminder": "Przypomnienie o oknie płodności",
-      "fertileReminderDescription": "Otrzymaj powiadomienie kilka dni przed szacowanym oknem płodności. Domyślnie wyłączone; włącz je dla każdego kanału w ustawieniach powiadomień."
+      "fertileReminderDescription": "Kilka dni wcześniej, domyślnie wyłączone."
     },
     "testResult": {
       "POSITIVE": "Pozytywny",
@@ -10816,6 +10838,8 @@
     "overdueSinceYesterday": "Zaległe od wczoraj",
     "cadence": {
       "everyNDays": "Co {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "everyNYears": "{years, plural, =1 {Co rok} one {Co # rok} few {Co # lata} many {Co # lat} other {Co # roku}}",
+      "once": "Jednorazowo",
       "custom": "Własny harmonogram",
       "customInterval": "Niestandardowe (co N dni)",
       "rruleOption": "Własna reguła (RRULE)"
@@ -11723,9 +11747,9 @@
       "typicalGap": "Typowa luka rekonwalescencji: {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} między poprawą a ustabilizowaniem wartości.",
       "typicalGapWithDriver": "Typowa luka rekonwalescencji: {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Zwykle czujesz się lepiej, zanim {vital} się ustabilizuje.",
       "typicalGapLearning": "Jeszcze kilka zakończonych epizodów i pojawi się tu typowa luka rekonwalescencji.",
-      "none": "Brak epizodów zapisanych w tym okresie.",
+      "none": "Brak epizodów w ostatnich 12 miesiącach.",
       "analyze": "Przeanalizuj lukę rekonwalescencji",
-      "count": "W tym okresie zapisano {count, plural, one {# epizod} few {# epizody} many {# epizodów} other {# epizodu}}."
+      "count": "{count, plural, one {# epizod} few {# epizody} many {# epizodów} other {# epizodu}} w ostatnich 12 miesiącach."
     },
     "section": {
       "active": "Aktywne",
@@ -11830,7 +11854,7 @@
       "removeTitle": "Usunąć ten plan?",
       "removeBody": "Plan i jego przebieg znikną z historii. Nie da się go przywrócić.",
       "removeConfirm": "Usuń plan",
-      "empty": "Nie ma jeszcze planów.",
+      "empty": "Nie ma jeszcze planów",
       "groupProposed": "Propozycje",
       "groupActive": "Aktywne",
       "groupPast": "Zakończone",
@@ -12651,36 +12675,6 @@
         "keep": "Zostaw",
         "clearedToast": "Tekst wyczyszczony",
         "clearError": "Nie udało się wyczyścić tekstu."
-      },
-      "screening": {
-        "cardTitle": "Wskazówki dotyczące badań przesiewowych",
-        "noReminder": "To tylko wskazówka; przypomnienie ustaw sam, jeśli chcesz.",
-        "source": "Źródło {source}",
-        "titles": {
-          "lung_ldct": "Niskodawkowa TK w kierunku raka płuca",
-          "aaa_ultrasound": "USG aorty brzusznej"
-        },
-        "status": {
-          "suggested": "Może Cię dotyczyć",
-          "not_eligible": "Nie dotyczy Cię",
-          "unknown": "Za mało informacji"
-        },
-        "reasons": {
-          "never_smoked": "Nigdy nie paliłeś.",
-          "missing_birth_date": "Brakuje daty urodzenia.",
-          "age_out_of_range": "Wiek poza zakresem.",
-          "missing_smoking_status": "Brakuje informacji o paleniu.",
-          "no_cigarettes": "Reguła liczy tylko papierosy.",
-          "missing_smoking_history": "Brakuje liczby papierosów dziennie lub roku rozpoczęcia.",
-          "pack_years_below_15": "Mniej niż 15 paczkolat.",
-          "pack_years_below_20": "Mniej niż 20 paczkolat.",
-          "smoked_years_below_25": "Mniej niż 25 lat palenia.",
-          "missing_quit_date": "Brakuje daty rzucenia.",
-          "quit_over_10_years": "Rzucenie ponad 10 lat temu.",
-          "quit_over_15_years": "Rzucenie ponad 15 lat temu.",
-          "missing_sex": "W profilu brakuje płci.",
-          "sex_not_male": "Reguła dotyczy mężczyzn."
-        }
       }
     }
   },
@@ -13790,7 +13784,7 @@
     },
     "invite": {
       "title": "Zaproś kogoś",
-      "needsAccount": "Nic nie jest wysyłane.",
+      "needsAccount": "E-mail nie jest wysyłany.",
       "identifierLabel": "Nazwa użytkownika lub e-mail",
       "identifierPlaceholder": "Nazwa, którą się loguje",
       "identifierHint": "Ta osoba potrzebuje konta na tej instancji. Nie można wysłać zaproszenia na niezarejestrowany adres.",
@@ -14356,7 +14350,60 @@
     "tabVorsorge": "Profilaktyka",
     "tabVisits": "Wizyty",
     "tabProcedures": "Zabiegi",
-    "tabBodySites": "Miejsca na ciele"
+    "tabBodySites": "Miejsca na ciele",
+    "recommendations": {
+      "title": "Zalecane dla Ciebie",
+      "add": "Dodaj przypomnienie: {name}",
+      "hide": "Ukryj",
+      "hidden": "Ukryte",
+      "restore": "Pokaż ponownie",
+      "off": "Wyłączone",
+      "missing": {
+        "birthDate": "Uzupełnij datę urodzenia",
+        "sex": "Uzupełnij płeć",
+        "both": "Uzupełnij datę urodzenia i płeć"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Co rok} one {Co # rok} few {Co # lata} many {Co # lat} other {Co # roku}}",
+        "yearsOr": "{years, plural, =1 {Co rok lub co} one {Co # lub} few {Co # lub} many {Co # lub} other {Co # lub}} {second, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
+        "yearsUpTo": "Co {years} do {upTo, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
+        "months": "Co {months, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiąca}}",
+        "once": "Jednorazowo",
+        "doses": "{doses, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}"
+      },
+      "age": {
+        "range": "od {min} do {max} lat",
+        "from": "od {min} lat",
+        "upTo": "do {max} lat"
+      },
+      "condition": {
+        "sexually_active": "przy aktywności seksualnej"
+      },
+      "names": {
+        "check_up": "Badanie ogólne",
+        "skin_cancer": "Badanie skóry",
+        "bowel_cancer": "Test kału lub kolonoskopia",
+        "cervical_cancer": "Badanie szyjki macicy",
+        "breast_exam": "Badanie piersi",
+        "mammography": "Mammografia",
+        "prostate_cancer": "Badanie prostaty",
+        "aaa_ultrasound": "USG aorty brzusznej",
+        "lung_ldct": "Niskodawkowa TK płuc",
+        "dental": "Kontrola u dentysty",
+        "chlamydia": "Test na chlamydię",
+        "chlamydia_gonorrhea": "Test na chlamydię i rzeżączkę",
+        "blood_pressure": "Kontrola ciśnienia krwi",
+        "hepatitis_c": "Test na WZW C",
+        "hiv": "Test na HIV",
+        "osteoporosis": "Badanie gęstości kości",
+        "td_vaccine": "Szczepienie: tężec i błonica",
+        "influenza_vaccine": "Szczepienie przeciw grypie",
+        "pneumococcal_vaccine": "Szczepienie: pneumokoki",
+        "zoster_vaccine": "Szczepienie: półpasiec",
+        "rsv_vaccine": "Szczepienie: RSV",
+        "covid_vaccine": "Szczepienie: COVID-19"
+      }
+    }
   },
   "practitioners": {
     "title": "Gabinety i lekarze",

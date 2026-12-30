@@ -376,7 +376,7 @@ function PickRow({
         onSelect={() => setOpen(true)}
         title={label}
         trailing={
-          <RowValue>
+          <RowValue chevron>
             {t("healthCard.selected", {
               selected: selected.size,
               total: picks.length,

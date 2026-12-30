@@ -124,6 +124,14 @@ export function scorePartMeta(
 ): string | null {
   const observed = part.observed;
   if (!observed) return null;
+  // A part that is itself a 0 to 100 score reads the same as its own points.
+  if (
+    !part.usual &&
+    observed.unit === "score" &&
+    observed.value === part.value
+  ) {
+    return null;
+  }
   const reading = observedText(metric, part, observed, t, fmt);
   if (!part.usual) return reading;
   const usual =

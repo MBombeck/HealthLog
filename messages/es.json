@@ -1674,6 +1674,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Aplicar",
+      "takeFor": "Aplicar {name}",
+      "takeExtra": "Aplicar una dosis extra",
+      "takeExtraFor": "Aplicar una dosis extra de {name}",
+      "taken": "Aplicada",
+      "takenLate": "Aplicada tarde",
+      "next": "Próxima aplicación",
+      "last": "Última aplicación",
+      "toastTaken": "{name}: aplicada, {time}",
+      "toastTakenFor": "{name}: aplicada, {time}, para la dosis de las {slot}",
+      "toastExtra": "{name}: aplicada, {time}, como dosis extra",
+      "alreadyTaken": "{name} ya estaba registrado como aplicado. No se guardó nada nuevo.",
+      "markAsTaken": "Marcar como aplicada",
+      "takenAt": "Aplicada {time}",
+      "title": "Aplicación",
+      "asNeededCount": "{count, plural, =0 {No aplicada en {days} días.} one {Aplicada una vez en {days} días.} other {Aplicada # veces en {days} días.}}",
+      "asNeededToday": "Aplicada {count, plural, one {una vez} other {# veces}} hoy.",
+      "legendTaken": "{count, plural, one {# aplicada} other {# aplicadas}}",
+      "takenAtLabel": "Aplicada a las",
+      "button": "✅ Aplicar",
+      "buttonLate": "✅ Aplicar (cuenta como tardía)",
+      "recorded": "{name} registrado como aplicado.",
+      "empty": "Aún no hay aplicaciones en este periodo."
+    },
     "title": "Medicamentos",
     "loginRequired": "Inicia sesión para gestionar medicamentos.",
     "addMedication": "Añadir",
@@ -2482,8 +2507,8 @@
         "minimumValue": "Reserva mínima: {count, plural, one {# dosis} other {# dosis}}",
         "minimumNone": "Sin reserva mínima",
         "minimumBelow": "Toca reponer",
-        "minimumLabel": "Reserva mínima (dosis)",
-        "minimumHelper": "Si quedan menos dosis, verás un aviso hasta que repongas. Déjalo vacío si no quieres ninguna.",
+        "minimumLabel": "Dosis",
+        "minimumHelper": "Déjalo vacío si no quieres aviso.",
         "addTitle": "Registrar un envase o recipiente",
         "addDescription": "Registra una nueva existencia con su número de unidades; la fecha de caducidad es opcional.",
         "addQuantityLabel": "Cantidad (unidades)",
@@ -3356,7 +3381,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ máx",
-      "cardioLinkCta": "Abrir VO₂ máx"
+      "cardioLinkCta": "Abrir"
     },
     "trendAnnotation": {
       "confidenceHigh": "Confianza alta",
@@ -6214,7 +6239,7 @@
                 "retry": "Error, inténtalo de nuevo"
               }
             },
-            "fileHint": ".fit, .fit.gz o .zip, hasta 10 MB cada uno"
+            "fileHint": ".fit, .gz o .zip, hasta 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +8015,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Nutrición",
-    "sparkyfitnessDescription": "Comidas, nutrientes y agua diaria desde tu instancia de SparkyFitness.",
+    "sparkyfitnessDescription": "Comidas, nutrientes y agua diaria.",
     "sparkyfitnessViewData": "Ver nutrición",
     "sparkyfitnessUrl": "Dirección de SparkyFitness",
     "sparkyfitnessUrlSavedPlaceholder": "Guardada. Introduce una nueva dirección para sustituirla",
     "sparkyfitnessApiKey": "Clave API de solo lectura",
     "sparkyfitnessApiKeySavedPlaceholder": "Guardada. Introduce una nueva clave para sustituirla",
-    "sparkyfitnessPrivateOperatorTitle": "El acceso privado a SparkyFitness requiere aprobación del operador.",
-    "sparkyfitnessPrivateOperatorDescription": "Pide al operador del servidor que apruebe este origen exacto de SparkyFitness.",
     "sparkyfitnessConnect": "Conectar",
     "sparkyfitnessUpdate": "Guardar cambios",
     "sparkyfitnessConnected": "SparkyFitness conectado. Los últimos 90 días se sincronizarán enseguida.",
@@ -8137,8 +8160,8 @@
         "nightscout": "Glucosa continua",
         "dawarich": "Lugares y rutas como contexto",
         "sparkyfitness": "Comidas, nutrientes y agua",
-        "healthConnectFolder": "Exportación de Health Connect desde WebDAV o Nextcloud",
-        "documentSources": "Documentos de Paperless-ngx, Papra, Google Drive o una carpeta del servidor",
+        "healthConnectFolder": "Exportación de WebDAV o Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, carpeta",
         "telegram": "Un chat de Telegram mediante tu bot",
         "ntfy": "Un tema de ntfy",
         "webPush": "Este navegador",
@@ -10459,7 +10482,7 @@
       "PERIMENOPAUSE": "Perimenopausia",
       "OFF": "Seguimiento desactivado",
       "label": "Objetivo",
-      "description": "Esto define el lenguaje y qué predicciones ves. La guía de ventana fértil solo aparece si buscas embarazo."
+      "description": "La ventana fértil solo aparece si buscas embarazo."
     },
     "ring": {
       "dayOfCycle": "Día {day}",
@@ -10572,30 +10595,29 @@
       "typicalCycleLength": "Duración típica del ciclo (días)",
       "typicalPeriodLength": "Duración típica del periodo (días)",
       "lutealPhaseLength": "Duración de la fase lútea (días)",
-      "priorsDescription": "Estos valores ayudan a tus predicciones antes de registrar muchos ciclos. Déjalos en blanco para usar los predeterminados.",
+      "priorsDescription": "Valores iniciales para predicciones (vacío: predeterminado)",
       "rawChartMode": "Modo de gráfico en bruto",
-      "rawChartModeDescription": "Muestra solo tus datos registrados, sin predicciones ni interpretación.",
+      "rawChartModeDescription": "Solo datos registrados, sin predicciones.",
       "secondarySymptomLabel": "Segundo signo de fertilidad",
-      "secondarySymptomDescription": "El segundo signo que se combina con tu temperatura para la doble comprobación sintotérmica. La mayoría observa el moco cervical; cambia a la observación del cuello uterino si lo prefieres.",
+      "secondarySymptomDescription": "Complementa la temperatura en el método sintotérmico.",
       "secondarySymptomCitation": "Más sobre el método (estudio)",
       "secondarySymptom": {
         "MUCUS": "Moco cervical",
         "CERVIX": "Cuello uterino"
       },
       "prediction": "Predicciones",
-      "predictionDescription": "Pronostica tu próximo periodo y, cuando corresponda, tu ventana fértil.",
+      "predictionDescription": "Próximo periodo y, según el objetivo, ventana fértil.",
       "encryption": "Cifrar entradas sensibles",
-      "encryptionDescription": "Cifra en reposo los campos que revelan intención (test de embarazo, anticoncepción, relaciones), además de las notas siempre cifradas.",
+      "encryptionDescription": "Test de embarazo, anticoncepción y relaciones. Las notas siempre se cifran.",
       "discreet": "Notificaciones discretas",
-      "discreetDescription": "Oculta los detalles del ciclo en el texto de las notificaciones de tu pantalla de bloqueo.",
+      "discreetDescription": "Sin detalles del ciclo en la pantalla de bloqueo.",
       "saved": "Ajustes guardados",
       "saveError": "No se pudo guardar. Inténtalo de nuevo.",
       "save": "Guardar",
       "reminders": "Recordatorios",
-      "remindersDescription": "Activa los recordatorios de período por canal en los ajustes de notificaciones.",
       "remindersLink": "Ajustes de notificaciones",
       "fertileReminder": "Recordatorio de ventana fértil",
-      "fertileReminderDescription": "Recibe un aviso unos días antes de tu ventana fértil estimada. Desactivado por defecto: actívalo por canal en los ajustes de notificaciones."
+      "fertileReminderDescription": "Unos días antes, desactivado por defecto."
     },
     "testResult": {
       "POSITIVE": "Positivo",
@@ -10816,6 +10838,8 @@
     "overdueSinceYesterday": "Vencido desde ayer",
     "cadence": {
       "everyNDays": "Cada {days, plural, one {# día} other {# días}}",
+      "everyNYears": "{years, plural, =1 {Cada año} other {Cada # años}}",
+      "once": "Una vez",
       "custom": "Programación personalizada",
       "customInterval": "Personalizado (cada N días)",
       "rruleOption": "Regla propia (RRULE)"
@@ -11723,9 +11747,9 @@
       "typicalGap": "Brecha de recuperación típica: {days, plural, one {# día} other {# días}} entre sentirte mejor y la estabilización de tus valores.",
       "typicalGapWithDriver": "Brecha de recuperación típica: {days, plural, one {# día} other {# días}}: sueles sentirte mejor antes de que {vital} se estabilice.",
       "typicalGapLearning": "Con unos pocos episodios resueltos más aparecerá aquí una brecha de recuperación típica.",
-      "none": "Sin episodios registrados en este período.",
+      "none": "Ningún episodio en los últimos 12 meses.",
       "analyze": "Analizar la brecha de recuperación",
-      "count": "Registraste {count, plural, one {# episodio en este período} other {# episodios en este período}}."
+      "count": "{count, plural, one {# episodio} other {# episodios}} en los últimos 12 meses."
     },
     "section": {
       "active": "Activos",
@@ -11830,7 +11854,7 @@
       "removeTitle": "¿Eliminar este plan?",
       "removeBody": "El plan y cómo fue desaparecen de tu historial. No se puede recuperar.",
       "removeConfirm": "Eliminar plan",
-      "empty": "Aún no hay planes.",
+      "empty": "Aún no hay planes",
       "groupProposed": "Propuestas",
       "groupActive": "Activos",
       "groupPast": "Completados",
@@ -12651,36 +12675,6 @@
         "keep": "Conservarlo",
         "clearedToast": "Texto libre borrado",
         "clearError": "No se pudo borrar el texto libre."
-      },
-      "screening": {
-        "cardTitle": "Indicaciones de cribado",
-        "noReminder": "Es solo una indicación; si quieres un recordatorio, créalo tú.",
-        "source": "Fuente {source}",
-        "titles": {
-          "lung_ldct": "TC de baja dosis para cáncer de pulmón",
-          "aaa_ultrasound": "Ecografía de la aorta abdominal"
-        },
-        "status": {
-          "suggested": "Podría aplicarse a ti",
-          "not_eligible": "No se aplica a ti",
-          "unknown": "Falta información"
-        },
-        "reasons": {
-          "never_smoked": "Nunca has fumado.",
-          "missing_birth_date": "Falta tu fecha de nacimiento.",
-          "age_out_of_range": "Tu edad está fuera del rango.",
-          "missing_smoking_status": "Falta tu consumo de tabaco.",
-          "no_cigarettes": "La norma solo cuenta cigarrillos.",
-          "missing_smoking_history": "Faltan los cigarrillos al día o el año de inicio.",
-          "pack_years_below_15": "Menos de 15 paquetes-año.",
-          "pack_years_below_20": "Menos de 20 paquetes-año.",
-          "smoked_years_below_25": "Menos de 25 años fumando.",
-          "missing_quit_date": "Falta la fecha en que lo dejaste.",
-          "quit_over_10_years": "Lo dejaste hace más de 10 años.",
-          "quit_over_15_years": "Lo dejaste hace más de 15 años.",
-          "missing_sex": "Falta el sexo en tu perfil.",
-          "sex_not_male": "La norma se aplica a hombres."
-        }
       }
     }
   },
@@ -13790,7 +13784,7 @@
     },
     "invite": {
       "title": "Invitar a alguien",
-      "needsAccount": "No se envía nada.",
+      "needsAccount": "No se envía ningún correo.",
       "identifierLabel": "Usuario o correo electrónico",
       "identifierPlaceholder": "El nombre con el que inicia sesión",
       "identifierHint": "Necesita una cuenta en esta instancia. No se pueden enviar invitaciones a una dirección que no se haya registrado.",
@@ -14356,7 +14350,60 @@
     "tabVorsorge": "Revisiones",
     "tabVisits": "Citas",
     "tabProcedures": "Procedimientos",
-    "tabBodySites": "Zonas del cuerpo"
+    "tabBodySites": "Zonas del cuerpo",
+    "recommendations": {
+      "title": "Recomendado para ti",
+      "add": "Añadir un recordatorio para {name}",
+      "hide": "Ocultar",
+      "hidden": "Ocultas",
+      "restore": "Volver a mostrar",
+      "off": "Desactivado",
+      "missing": {
+        "birthDate": "Añadir la fecha de nacimiento",
+        "sex": "Añadir el sexo",
+        "both": "Añadir la fecha de nacimiento y el sexo"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Cada año} other {Cada # años}}",
+        "yearsOr": "{years, plural, =1 {Cada año o cada} other {Cada # o}} {second, plural, one {# año} other {# años}}",
+        "yearsUpTo": "Cada {years} a {upTo, plural, one {# año} other {# años}}",
+        "months": "{months, plural, one {Cada mes} other {Cada # meses}}",
+        "once": "Una vez",
+        "doses": "{doses, plural, one {# dosis} other {# dosis}}"
+      },
+      "age": {
+        "range": "de {min} a {max} años",
+        "from": "desde los {min} años",
+        "upTo": "hasta los {max} años"
+      },
+      "condition": {
+        "sexually_active": "si es sexualmente activa"
+      },
+      "names": {
+        "check_up": "Revisión general",
+        "skin_cancer": "Revisión de cáncer de piel",
+        "bowel_cancer": "Test de heces o colonoscopia",
+        "cervical_cancer": "Cribado de cuello uterino",
+        "breast_exam": "Exploración de mama",
+        "mammography": "Mamografía",
+        "prostate_cancer": "Revisión de próstata",
+        "aaa_ultrasound": "Ecografía de la aorta abdominal",
+        "lung_ldct": "TC de pulmón de baja dosis",
+        "dental": "Revisión dental",
+        "chlamydia": "Prueba de clamidia",
+        "chlamydia_gonorrhea": "Prueba de clamidia y gonorrea",
+        "blood_pressure": "Control de la presión arterial",
+        "hepatitis_c": "Prueba de hepatitis C",
+        "hiv": "Prueba de VIH",
+        "osteoporosis": "Densitometría ósea",
+        "td_vaccine": "Vacuna de tétanos y difteria",
+        "influenza_vaccine": "Vacuna de la gripe",
+        "pneumococcal_vaccine": "Vacuna neumocócica",
+        "zoster_vaccine": "Vacuna del herpes zóster",
+        "rsv_vaccine": "Vacuna del VRS",
+        "covid_vaccine": "Vacuna de la COVID-19"
+      }
+    }
   },
   "practitioners": {
     "title": "Consultas y médicos",
@@ -16442,7 +16489,7 @@
         "about-youSub": "Altura, fecha de nacimiento",
         "reading": "Registra tu primera medición",
         "source": "Conecta una fuente de datos",
-        "second-channel": "Una segunda vía para los recordatorios",
+        "second-channel": "Segunda vía para recordatorios",
         "second-channelSub": "Telegram o ntfy",
         "coach": "Coach",
         "managed-profile": "Crea el perfil que gestionas"

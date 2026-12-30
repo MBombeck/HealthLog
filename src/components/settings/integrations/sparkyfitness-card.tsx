@@ -247,8 +247,7 @@ export function SparkyFitnessCard({
           className="text-sm"
           data-testid="sparkyfitness-private-operator-required"
         >
-          {t("settings.sparkyfitnessPrivateOperatorTitle")}{" "}
-          {t("settings.sparkyfitnessPrivateOperatorDescription")}
+          {t("settings.sparkyfitnessErrors.privateOrigin")}
         </p>
       ) : null}
       <ActionResultLines provider="sparkyfitness" sync={sync} test={test} />

@@ -29,7 +29,10 @@ const payload = {
   ],
 };
 
-function render(courseStatus: "UPCOMING" | "CURRENT" | "ENDED") {
+function render(
+  courseStatus: "UPCOMING" | "CURRENT" | "ENDED",
+  schedules = payload.schedules,
+) {
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
       <QueryClientProvider client={new QueryClient()}>
@@ -38,7 +41,7 @@ function render(courseStatus: "UPCOMING" | "CURRENT" | "ENDED") {
           dose="500 mg"
           active
           courseStatus={courseStatus}
-          payload={payload}
+          payload={{ ...payload, schedules }}
           oneShot={false}
           startsOn="2026-09-20T00:00:00.000Z"
         />
@@ -78,6 +81,34 @@ describe("<MedicationDetailSummary> — one line", () => {
     // The start and end dates moved into the overview's plan card.
     expect(html).not.toContain("Start");
     expect(html).not.toContain("medication-detail-note");
+  });
+});
+
+describe("<MedicationDetailSummary> — several schedule rows", () => {
+  const row = (time: string, rrule = "FREQ=DAILY") => ({
+    windowStart: time,
+    windowEnd: time,
+    timesOfDay: [time],
+    rrule,
+  });
+  const line = (...rows: ReturnType<typeof row>[]) =>
+    render("CURRENT", rows).match(
+      /data-slot="medication-detail-cadence-line".*?<span class="text-muted-foreground">([^<]+)</,
+    )![1];
+
+  it("names the times of every row of one cadence, in order", () => {
+    const both = line(row("20:00"), row("08:00"));
+    expect(both).toMatch(/08:00 AM and 08:00 PM$/);
+    expect(both).toBe(
+      line({ ...row("08:00"), timesOfDay: ["08:00", "20:00"] }),
+    );
+  });
+
+  it("names a second cadence instead of dropping it", () => {
+    const both = line(row("08:00"), row("20:00", "FREQ=WEEKLY;BYDAY=MO"));
+    expect(both).toBe(
+      `${line(row("08:00"))}; ${line(row("20:00", "FREQ=WEEKLY;BYDAY=MO"))}`,
+    );
   });
 });
 

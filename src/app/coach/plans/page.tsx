@@ -254,7 +254,6 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
         ) : groups.length === 0 ? (
           <div data-slot="coach-plans-empty">
             <EmptyState
-              variant="plain"
               icon={<Target className="size-6" />}
               title={t("coach.plans.empty")}
             />

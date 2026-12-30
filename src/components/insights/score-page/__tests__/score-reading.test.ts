@@ -41,3 +41,25 @@ describe("the activity pillar's reading", () => {
     expect(meta.endsWith("charts.perWeek")).toBe(true);
   });
 });
+
+describe("a part that is a 0 to 100 score itself", () => {
+  const mood = (value: number, usual: number | null) =>
+    ({
+      ...activity("score", value),
+      key: "mood",
+      usual: usual === null ? null : { value: usual },
+    }) as ScoreDetailComponent;
+
+  it("does not repeat its points", () => {
+    expect(scorePartMeta("READINESS", mood(80, null), t, fmt)).toBeNull();
+  });
+
+  it("keeps a reading that differs, or stands against a usual", () => {
+    expect(scorePartMeta("READINESS", mood(44, null), t, fmt)).toContain(
+      "insights.scorePage.stabilityValue",
+    );
+    expect(scorePartMeta("READINESS", mood(80, 70), t, fmt)).toContain(
+      "insights.scorePage.againstUsual",
+    );
+  });
+});

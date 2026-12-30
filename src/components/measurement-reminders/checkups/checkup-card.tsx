@@ -50,7 +50,7 @@ import { isScreeningReminderType } from "@/lib/measurement-reminders/screening";
 import { cn } from "@/lib/utils";
 
 import { CheckupPostponeSheet } from "./postpone-sheet";
-import { DAY_MS, resolveReminderLabel } from "./reminder-form";
+import { DAY_MS, intervalLabel, resolveReminderLabel } from "./reminder-form";
 
 /**
  * Progress through the current interval toward the next due date, 0 to 100:
@@ -509,12 +509,10 @@ export function VorsorgeCard({
   const due = relativeDueKey(reminder.nextDueAt, now, displayTz);
   const cadence =
     reminder.intervalDays != null
-      ? t("measurementReminders.cadence.everyNDays", {
-          days: reminder.intervalDays,
-        })
+      ? intervalLabel(reminder.intervalDays, t)
       : reminder.rrule
         ? t("measurementReminders.cadence.custom")
-        : "";
+        : t("measurementReminders.cadence.once");
   const isLinked = reminder.measurementType != null;
   // A screening reminder's action starts the check-in, never numeric entry.
   const isScreening = isScreeningReminderType(reminder.measurementType);
@@ -525,7 +523,7 @@ export function VorsorgeCard({
   // The cadence rides the metric line in the same muted style. No category
   // chip: a typed reminder's title already names its measurement, and
   // "self-planned" said nothing the reader could act on.
-  const cadenceText = cadence || null;
+  const cadenceText = cadence;
 
   // A typed reminder's heading links to its readings; a free-text one has
   // none and stays a plain heading.
