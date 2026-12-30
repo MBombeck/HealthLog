@@ -1,33 +1,67 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const findMany = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/db", () => ({ prisma: { medication: { findMany } } }));
+const db = vi.hoisted(() => ({
+  medication: { findMany: vi.fn() },
+  dismissedPriorityItem: { findMany: vi.fn() },
+}));
+vi.mock("@/lib/db", () => ({ prisma: db }));
+vi.mock("@/lib/logging/context", () => ({ annotate: vi.fn() }));
 
 import type { DailyAsk } from "../asks";
-import { wordTopicalAsks } from "../asks-load";
+import { readAskInputs, wordTopicalAsks } from "../asks-load";
 
-const ask = (itemKey: string, kind = "dose_window"): DailyAsk =>
+const now = new Date("2026-12-30T08:00:00Z");
+const ask = (itemKey: string): DailyAsk =>
   ({
-    kind,
+    kind: "dose_window",
     itemKey,
     actions: [{ labelKey: "daily.action.logDose" }],
   }) as unknown as DailyAsk;
 
-describe("wordTopicalAsks", () => {
-  beforeEach(() => findMany.mockReset());
+const read = (options: Parameters<typeof readAskInputs>[3]) =>
+  readAskInputs(
+    { id: "u1", role: "USER", timezone: "Europe/Berlin" } as Parameters<
+      typeof readAskInputs
+    >[0],
+    {
+      dueCandidates: ["cream", "tablet"].map((id) => ({
+        medicationId: id,
+        medicationName: id,
+        dueAt: now.toISOString(),
+        overdue: false,
+      })),
+    } as Parameters<typeof readAskInputs>[1],
+    now,
+    options,
+  );
 
-  it("words the dose of a cream and leaves a tablet's alone", async () => {
-    findMany.mockResolvedValue([{ id: "cream" }]);
+describe("the dose of a medication applied to the skin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    db.dismissedPriorityItem.findMany.mockResolvedValue([]);
+    db.medication.findMany.mockResolvedValue([
+      { id: "cream", snoozedUntil: null, deliveryForm: "TOPICAL" },
+      { id: "tablet", snoozedUntil: null, deliveryForm: "ORAL" },
+    ]);
+  });
+
+  it("is noted for the web by the one read of the due doses", async () => {
+    const { noted } = await read({ topicalVerb: true });
+    expect([...noted.topicalMedicationIds]).toEqual(["cream"]);
+    expect(db.medication.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not noted for an app, which does not know the wording", async () => {
+    const { noted } = await read({});
+    expect(noted.topicalMedicationIds.size).toBe(0);
+  });
+
+  it("is worded apply, and a tablet's is left alone", () => {
     const asks = [ask("dose_window:cream:1"), ask("dose_window:tablet:1")];
-    await wordTopicalAsks("user-1", asks);
+    wordTopicalAsks(asks, new Set(["cream"]));
     expect(asks.map((a) => a.actions[0]!.labelKey)).toEqual([
       "medications.topical.take",
       "daily.action.logDose",
     ]);
-  });
-
-  it("reads nothing on a day without a dose to take", async () => {
-    await wordTopicalAsks("user-1", [ask("sleep_rating:1", "sleep_rating")]);
-    expect(findMany).not.toHaveBeenCalled();
   });
 });
