@@ -28015,7 +28015,8 @@ paths:
         `nutrients` module (403 `module.disabled` when off). Query HealthKit with exactly the listed unit per code (`ug`
         = microgram; do not convert to IU). `alcohol` is grams of ethanol and any caller may post it. HealthKit has no
         such type: it counts drinks (`HKQuantityTypeIdentifierNumberOfAlcoholicBeverages`), so an app multiplies a day's
-        drinks by the grams per drink the person entered, and posts nothing without that figure. The listed codes:
+        drinks by the grams per drink the person entered, and posts nothing without that figure. `choline` and `silicon`
+        (mg) have no HealthKit type either and come from bridges. The listed codes:
 
 
         | code | HealthKit identifier | unit |
@@ -28150,12 +28151,12 @@ paths:
           name: x-healthlog-hero-item-kinds
           schema:
             description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them this route
-              leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`,
-              which apps released before 1.51 cannot name. The web always gets them.
+              leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat`, `energy_from_fat`,
+              `choline` and `silicon`, which apps released before 1.51 cannot name. The web always gets them.
             type: string
           description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them this route
-            leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`, which
-            apps released before 1.51 cannot name. The web always gets them.
+            leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat`, `energy_from_fat`,
+            `choline` and `silicon`, which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: The window summary.
@@ -49575,9 +49576,11 @@ components:
         - trans_fat
         - unsaturated_fat
         - energy_from_fat
+        - choline
+        - silicon
       description: "A nutrient code the batch accepts: the HealthKit Dietary vitamin, mineral, energy and macronutrient types,
-        water and caffeine, plus `alcohol` (grams of ethanol; HealthKit counts drinks, so the caller converts). Never
-        `dha` or `epa`."
+        water and caffeine, plus `alcohol` (grams of ethanol; HealthKit counts drinks, so the caller converts),
+        `choline` and `silicon` (no HealthKit type). Never `dha` or `epa`."
     NutrientCode:
       type: string
       enum:
@@ -49625,6 +49628,8 @@ components:
         - trans_fat
         - unsaturated_fat
         - energy_from_fat
+        - choline
+        - silicon
         - dha
         - epa
       description: "Closed nutrient catalog code: the vitamins and minerals (sodium and potassium included), water, caffeine,
@@ -50441,6 +50446,42 @@ components:
                       type: number
                       exclusiveMinimum: 0
                       maximum: 10000
+                    direction:
+                      type: string
+                      enum:
+                        - target
+                        - limit
+                  required:
+                    - value
+                    - direction
+                  additionalProperties: false
+                - type: "null"
+            choline:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 20000
+                    direction:
+                      type: string
+                      enum:
+                        - target
+                        - limit
+                  required:
+                    - value
+                    - direction
+                  additionalProperties: false
+                - type: "null"
+            silicon:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 3000
                     direction:
                       type: string
                       enum:
@@ -58373,10 +58414,11 @@ components:
             work, contacts, leisure, events, linkedDay, details, each { key, visible }, in the person's order) and
             entrySliders (a1 to a5, { key, visible }): what a mood entry shows below the tags, resolved over the
             defaults. PUT /api/mood/tags/layout takes either list and keeps every field it is not sent. A hidden section
-            still shows when editing an entry that holds something in it. `nutrients.meal-codes`: The nutrient codes a
-            Health Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g),
-            unsaturated_fat (g) and energy_from_fat (kcal). POST /api/nutrients/batch takes them; a server without the
-            key refuses the whole batch for one of them. Over Bearer GET /api/nutrients sends their rows only when the
+            still shows when editing an entry that holds something in it. `nutrients.meal-codes`: The nutrient codes
+            added in 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
+            (kcal), which a Health Connect meal or a token brings, and choline (mg) and silicon (mg), which a
+            supplement's composition or a token brings. POST /api/nutrients/batch takes them; a server without the key
+            refuses the whole batch for one of them. Over Bearer GET /api/nutrients sends their rows only when the
             request names this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's
             name in the response language, or null for a code without one: show it as given, else the app's own name,
             never the code. `measurements.batch-gzip`: POST /api/measurements/batch and POST /api/workouts/batch take a

@@ -13235,7 +13235,9 @@
       "folic_acid": "Folsäure",
       "trans_fat": "Transfette",
       "unsaturated_fat": "Ungesättigte Fette",
-      "energy_from_fat": "Energie aus Fett"
+      "energy_from_fat": "Energie aus Fett",
+      "choline": "Cholin",
+      "silicon": "Silicium"
     },
     "page": {
       "title": "Nährstoffaufnahme",
