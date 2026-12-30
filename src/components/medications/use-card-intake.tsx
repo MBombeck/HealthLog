@@ -2,10 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 
-import {
-  LogIntakeDialog,
-  type LogIntakeMedication,
-} from "@/components/medications/log-intake-dialog";
+import type { LogIntakeMedication } from "@/components/medications/log-intake-dialog";
+import { LogIntakeDialog } from "@/components/medications/medication-dialogs.lazy";
 import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
 import { useMedicationIntake } from "@/components/medications/use-medication-intake";
 import type { IntakeOutcome } from "@/components/medications/intake-form/intake-form";

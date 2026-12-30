@@ -60,3 +60,19 @@ export const SideEffectLogSheet = openOnDemand(
     { ssr: false },
   ),
 );
+
+export const LogIntakeDialog = openOnDemand(
+  dynamic(() => import("./log-intake-dialog").then((m) => m.LogIntakeDialog), {
+    ssr: false,
+  }),
+);
+
+export const LogInjectionSiteDialog = openOnDemand(
+  dynamic(
+    () =>
+      import("./log-injection-site-dialog").then(
+        (m) => m.LogInjectionSiteDialog,
+      ),
+    { ssr: false },
+  ),
+);
