@@ -13797,7 +13797,7 @@
       "accessReadCapability": "Puede leer todo lo que este historial comparte. No puede añadir ni cambiar nada.",
       "accessWriteLabel": "Puede ver y añadir",
       "accessWriteCapability": "Puede añadir a la ficha, pero no puede editar ni borrar nada, ni siquiera lo que añadió.",
-      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una visita médica, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
+      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una cita, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
       "accessManageLabel": "Puede gestionar",
       "accessManageCapability": "Puede añadir, cambiar y eliminar entradas, incluidas las que has escrito tú.",
       "accessManageDetail": "También puede leer los análisis generados a partir de tu ficha. No puede cambiar tu inicio de sesión, tus ajustes de seguridad, tus servicios conectados ni quién más tiene acceso. Puedes terminarlo cuando quieras.",
