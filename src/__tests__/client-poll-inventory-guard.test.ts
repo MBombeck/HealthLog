@@ -95,6 +95,18 @@ const INVENTORY: Readonly<Record<string, Poll>> = {
     shape: "until-done",
     cadence: "2 s until the job reports a terminal status",
   },
+  "components/settings/import-panel/health-connect-remote-card.tsx": {
+    sites: 1,
+    shape: "until-done",
+    cadence:
+      "3 s after Fetch now until the run stamped its attempt, startedRunInterval, at most 100 attempts",
+  },
+  "components/settings/integrations/document-folders-card.tsx": {
+    sites: 1,
+    shape: "until-done",
+    cadence:
+      "3 s after Read now until the read stamped its attempt, startedRunInterval, at most 100 attempts",
+  },
   "components/settings/import-panel/record-file-import-card.tsx": {
     sites: 1,
     shape: "until-done",

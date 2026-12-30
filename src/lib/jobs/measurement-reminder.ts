@@ -42,9 +42,11 @@ import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { coerceLocale, type Locale } from "@/lib/i18n/config";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import {
   claimNotificationEvent,
+  releaseNotificationEvent,
   REMINDER_DEDUP_LOOKBACK_MS,
 } from "@/lib/notifications/reminder-dedup";
 import { getEvent } from "@/lib/logging/context";
@@ -211,6 +213,27 @@ export function reminderSlotHour(
   return reminder.notifyHour;
 }
 
+/** Whether `now` lies in the hour from `from` on. */
+function inHourFrom(from: Date | null, now: Date): boolean {
+  const passed = from === null ? -1 : now.getTime() - from.getTime();
+  return passed >= 0 && passed < 60 * 60_000;
+}
+
+/**
+ * The instant a reminder was put off to, while that is its current slot. A
+ * Telegram "Later" names a time and not a day, so the reminder comes back in
+ * the hour after it, whatever its own hour is.
+ */
+function putOffTo(reminder: {
+  nextDueAt: Date | null;
+  snoozedUntil?: Date | null;
+}): Date | null {
+  const { nextDueAt, snoozedUntil } = reminder;
+  return snoozedUntil && snoozedUntil.getTime() === nextDueAt?.getTime()
+    ? snoozedUntil
+    : null;
+}
+
 /**
  * Pure due-predicate: at this instant, is the reminder due AND inside the
  * local hour of its current slot?
@@ -228,6 +251,7 @@ export function evaluateMeasurementReminderDue(
     nextDueAt: Date | null;
     notifyHour: number;
     rrule?: string | null;
+    snoozedUntil?: Date | null;
   },
   timezone: string,
   now: Date,
@@ -238,7 +262,9 @@ export function evaluateMeasurementReminderDue(
   const tz = timezone || DEFAULT_TIMEZONE;
   const isDue = now.getTime() >= reminder.nextDueAt.getTime();
   const parts = wallClockInTz(now, tz);
-  const inHourWindow = parts.hour === reminderSlotHour(reminder, tz);
+  const inHourWindow =
+    parts.hour === reminderSlotHour(reminder, tz) ||
+    inHourFrom(putOffTo(reminder), now);
   return { fire: isDue && inHourWindow, inHourWindow, isDue };
 }
 
@@ -295,7 +321,8 @@ function appointmentTime(
 /**
  * What a send is claimed under. A checkup goes out once a local day, a
  * multi-hour rule once for each slot hour, an appointment once for each time
- * it is booked for: moved after its nudge, it gets one for the new time.
+ * it is booked for: moved after its nudge, it gets one for the new time. One
+ * put off goes out once more, on the day of the first one too.
  */
 function sendClaimKey(
   reminder: {
@@ -305,6 +332,7 @@ function sendClaimKey(
     nextDueAt: Date | null;
     notifyHour: number;
     rrule: string | null;
+    snoozedUntil: Date | null;
   },
   timezone: string,
   now: Date,
@@ -312,8 +340,10 @@ function sendClaimKey(
   if (reminder.origin === "ENCOUNTER" && reminder.anchorDate !== null) {
     return `measurement:${reminder.id}:${reminder.anchorDate.toISOString()}`;
   }
-  const slotSuffix =
-    reminderFireHours(reminder).length > 1
+  const until = putOffTo(reminder);
+  const slotSuffix = until
+    ? `:later-${until.getTime()}`
+    : reminderFireHours(reminder).length > 1
       ? `T${String(reminderSlotHour(reminder, timezone)).padStart(2, "0")}`
       : "";
   return `measurement:${reminder.id}:${userDayKey(now, timezone)}${slotSuffix}`;
@@ -451,16 +481,7 @@ export async function runMeasurementReminderTick(
         }
       }
 
-      const decision = evaluateMeasurementReminderDue(
-        {
-          enabled: reminder.enabled,
-          nextDueAt: reminder.nextDueAt,
-          notifyHour: reminder.notifyHour,
-          rrule: reminder.rrule,
-        },
-        timezone,
-        now,
-      );
+      const decision = evaluateMeasurementReminderDue(reminder, timezone, now);
 
       if (!decision.isDue) {
         summary.skippedNotDue += 1;
@@ -523,10 +544,13 @@ export async function runMeasurementReminderTick(
       // same one the medication tick accepts: a crash mid-dispatch burns
       // the slot for this local day rather than risking a repeat, and the
       // next local day starts clean.
-      const claimed = await claimNotificationEvent(prisma, {
+      const claim = {
         recordUserId: reminder.user.id,
         eventType: "MEASUREMENT_REMINDER",
         dedupKey: sendClaimKey(reminder, timezone, now),
+      };
+      const claimed = await claimNotificationEvent(prisma, {
+        ...claim,
         since: new Date(now.getTime() - REMINDER_DEDUP_LOOKBACK_MS),
       });
       if (!claimed) {
@@ -571,12 +595,15 @@ export async function runMeasurementReminderTick(
         },
       });
 
-      // No channel succeeded — leave `nextDueAt` where it is. The claim
-      // above holds for the rest of the local day (claim-first burns the
-      // slot rather than re-flooding a failing channel — see
-      // reminder-dedup.ts); the reminder stays overdue and visible on the
-      // surface, and the next local day retries with a fresh key.
+      // No channel succeeded: `nextDueAt` stays, so the reminder stays
+      // visible as overdue. A failed delivery gives its claim back and is
+      // tried again within the hour, and no longer: a channel that keeps
+      // failing is switched off after five attempts, for every reminder.
       if (!outcome.dispatched) {
+        const again = !appointment || inHourFrom(reminder.nextDueAt, now);
+        if (again && wentUndelivered(outcome)) {
+          await releaseNotificationEvent(prisma, claim);
+        }
         summary.skippedNoChannel += 1;
         continue;
       }

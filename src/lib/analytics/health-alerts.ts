@@ -20,6 +20,12 @@ import { classifyBP } from "@/lib/analytics/classifications";
 import type { Locale } from "@/lib/i18n/config";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import {
+  applyDisplayTransformDelta,
+  getReadingTransform,
+  type UnitPreferences,
+} from "@/lib/measurements/display-transform";
+import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { STATUS_CATEGORY_KEY } from "@/lib/targets/status-category-keys";
 
 export type HealthAlertLevel = "success" | "info" | "warning" | "danger";
@@ -36,7 +42,10 @@ export interface HealthAlertSpec {
   level: HealthAlertLevel;
   /** Entry under `serverText.alerts.*` holding `title` and `message`. */
   key: AlertKey;
-  /** Numbers are formatted for the reader's locale, strings go in as written. */
+  /**
+   * Numbers are formatted for the reader's locale, strings go in as written.
+   * `kg` is a weight change; the sentence names it in the reader's unit.
+   */
   params: Record<string, string | number>;
   /** Parameters that are themselves catalog keys, resolved in the reader's language. */
   keyParams?: Record<string, string>;
@@ -183,10 +192,11 @@ export function generateAlertSpecs(input: AlertInput): HealthAlertSpec[] {
   return alerts;
 }
 
-/** Word the alerts in the reader's language. */
+/** Word the alerts in the reader's language and units. */
 export function localiseAlerts(
   specs: readonly HealthAlertSpec[],
   locale: Locale,
+  units: UnitPreferences,
 ): HealthAlert[] {
   const { t } = getServerTranslator(locale);
   const number = new Intl.NumberFormat(resolveIntlLocale(locale), {
@@ -201,6 +211,13 @@ export function localiseAlerts(
         typeof value === "number" && name !== "count"
           ? number.format(value)
           : value;
+    }
+    if (typeof spec.params.kg === "number") {
+      const transform = getReadingTransform("WEIGHT", units);
+      params.change = number.format(
+        applyDisplayTransformDelta(spec.params.kg, transform),
+      );
+      params.unit = measurementUnitLabel("WEIGHT", transform.displayUnit, t);
     }
     for (const [name, key] of Object.entries(spec.keyParams ?? {})) {
       params[name] = t(key);

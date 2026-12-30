@@ -7710,7 +7710,8 @@
         "unreachable": "Drive non raggiungibile",
         "rootMissing": "cartella non disponibile",
         "quotaExceeded": "spazio documenti esaurito",
-        "unknown": "sconosciuto"
+        "unknown": "sconosciuto",
+        "someFailed": "alcuni file non sono stati salvati"
       },
       "error": {
         "invalidFolder": "Inserisci un link o un ID di cartella Drive.",
@@ -15810,11 +15811,11 @@
       },
       "weightIncreasing": {
         "title": "Peso in aumento",
-        "message": "Il tuo peso aumenta di circa {kg} kg a settimana negli ultimi 30 giorni."
+        "message": "Il tuo peso aumenta di circa {change} {unit} a settimana negli ultimi 30 giorni."
       },
       "weightDecreasing": {
         "title": "Peso in calo",
-        "message": "Il tuo peso cala di circa {kg} kg a settimana negli ultimi 30 giorni."
+        "message": "Il tuo peso cala di circa {change} {unit} a settimana negli ultimi 30 giorni."
       },
       "pulseOutliers": {
         "title": "Valori di polso anomali",

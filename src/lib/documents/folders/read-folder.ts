@@ -31,8 +31,8 @@
  * Limits: at most {@link FOLDER_IMPORTS_PER_PASS} documents a read, and
  * {@link FOLDER_IMPORTS_PER_HOUR} an hour per account across both kinds; a
  * read that stops at either is `more_pending` and due again in an hour. A
- * read that found everything is due again in six hours. A failure backs off
- * from thirty minutes, doubling up to a day. Outcomes are closed codes;
+ * read of the whole folder is due again in six hours, also when a file in it
+ * could not be stored (`some_failed`). A failure backs off from thirty minutes, doubling up to a day. Outcomes are closed codes;
  * nothing from a file or an answer's body is logged or stored.
  */
 import { rm } from "node:fs/promises";
@@ -106,7 +106,7 @@ export function nextFolderAttempt(
   failures: number,
   now: Date = new Date(),
 ): Date {
-  if (outcome === "ok") {
+  if (outcome === "ok" || outcome === "some_failed") {
     return new Date(now.getTime() + FOLDER_SUCCESS_INTERVAL_MS);
   }
   if (outcome === "more_pending") {
@@ -318,7 +318,7 @@ async function takeExport(state: ReadState, file: Candidate): Promise<void> {
     return;
   }
   const staged = await file.stage();
-  if (!staged) return;
+  if (!staged) throw new Error("the export could not be read");
   let queued: Awaited<ReturnType<typeof queueStagedHealthConnectImport>>;
   try {
     queued = await queueStagedHealthConnectImport({
@@ -516,6 +516,8 @@ export async function readFolderSource(
       // A server folder of an account that is no longer an administrator.
       outcome = "root_missing";
     }
+    // "Nothing new" would hide a file that was there and could not be stored.
+    if (outcome === "ok" && state.filesFailed > 0) outcome = "some_failed";
   } catch (err) {
     if (err instanceof StopRead) outcome = err.outcome;
     else if (err instanceof DriveError) outcome = err.outcome;

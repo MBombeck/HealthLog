@@ -142,10 +142,25 @@ export const PATCH = apiHandler(
       return apiError("targetLow must not exceed targetHigh", 422);
     }
 
-    const updated = await prisma.customMetric.update({
-      where: { id },
-      data,
-      include: CUSTOM_METRIC_LATEST_INCLUDE,
+    const updated = await prisma.$transaction(async (tx) => {
+      // The name's key holds for deleted metrics too: one gives its name up.
+      if (d.name !== undefined && d.name !== existing.name) {
+        const deleted = await tx.customMetric.findFirst({
+          where: { userId: user.id, name: d.name, deletedAt: { not: null } },
+          select: { id: true },
+        });
+        if (deleted) {
+          await tx.customMetric.update({
+            where: { id: deleted.id },
+            data: { name: `${d.name} (${deleted.id})` },
+          });
+        }
+      }
+      return tx.customMetric.update({
+        where: { id },
+        data,
+        include: CUSTOM_METRIC_LATEST_INCLUDE,
+      });
     });
 
     await auditLog("customMetric.update", {

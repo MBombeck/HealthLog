@@ -827,7 +827,7 @@ describe("a folder on this server", () => {
     expect((await save("server", { folder: "one-bad" })).status).toBe(200);
     ingestFails.add("b.pdf");
     expect(await read("SERVER_FOLDER")).toEqual({
-      outcome: "ok",
+      outcome: "some_failed",
       imported: 2,
       filesFailed: 1,
     });
@@ -840,7 +840,7 @@ describe("a folder on this server", () => {
         where: { userId, kind: "SERVER_FOLDER" },
       }),
     ).toMatchObject({
-      lastOutcome: "ok",
+      lastOutcome: "some_failed",
       lastImportedCount: 2,
       consecutiveFailures: 0,
     });
@@ -850,7 +850,7 @@ describe("a folder on this server", () => {
       data: { nextAttemptAt: new Date(0) },
     });
     const pass = await readDueFolderSources();
-    expect(pass.counts).toEqual({ ok: 1 });
+    expect(pass.counts).toEqual({ some_failed: 1 });
     expect(pass.tally.failed).toBe(1);
     ingestFails.clear();
     expect(await read("SERVER_FOLDER")).toMatchObject({

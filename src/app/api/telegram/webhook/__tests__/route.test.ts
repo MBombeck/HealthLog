@@ -36,7 +36,8 @@ vi.mock("@/lib/db", () => ({
       findUnique: vi.fn(),
       delete: vi.fn(),
     },
-    moodReminderDispatch: {
+    notificationEvent: {
+      create: vi.fn(),
       deleteMany: vi.fn(),
     },
     measurementReminder: {
@@ -225,9 +226,6 @@ beforeEach(() => {
   vi.mocked(prisma.telegramPromptContext.create).mockResolvedValue({} as never);
   vi.mocked(prisma.telegramPromptContext.findUnique).mockResolvedValue(null);
   vi.mocked(prisma.telegramPromptContext.delete).mockResolvedValue({} as never);
-  vi.mocked(prisma.moodReminderDispatch.deleteMany).mockResolvedValue({
-    count: 0,
-  } as never);
   vi.mocked(prisma.measurementReminder.findFirst).mockResolvedValue(null);
   vi.mocked(prisma.measurementReminder.update).mockResolvedValue({} as never);
 });
@@ -1223,10 +1221,13 @@ describe("Telegram webhook — interactive mood (v1.19.0)", () => {
     expect(attachTelegramMoodNote).not.toHaveBeenCalled();
   });
 
-  it("mood_later clears today's dispatch ledger and deletes the prompt", async () => {
+  it("mood_later puts the prompt off by the hour it answers with, and deletes it", async () => {
     const res = await POST(tgRequest(callbackUpdate("mood_later:120")));
     expect(res.status).toBe(200);
-    expect(prisma.moodReminderDispatch.deleteMany).toHaveBeenCalledTimes(1);
+    const { data } = vi.mocked(prisma.notificationEvent.create).mock
+      .calls[0][0];
+    const minutes = ((data.createdAt as Date).getTime() - Date.now()) / 60_000;
+    expect(Math.round(minutes)).toBe(60);
     expect(deleteMessage).toHaveBeenCalled();
     expect(logTelegramMood).not.toHaveBeenCalled();
   });
@@ -1268,6 +1269,7 @@ describe("Telegram webhook — interactive measurement reminder (v1.19.0)", () =
     const arg = vi.mocked(prisma.measurementReminder.update).mock.calls[0][0];
     expect(arg.where).toEqual({ id: "rem-2" });
     expect(arg.data.nextDueAt).toBeInstanceOf(Date);
+    expect(arg.data.snoozedUntil).toEqual(arg.data.nextDueAt);
     expect(deleteMessage).toHaveBeenCalled();
   });
 });

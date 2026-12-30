@@ -39,6 +39,34 @@ export function pollAttemptCount(state: {
   return state.dataUpdateCount + state.errorUpdateCount;
 }
 
+/** How often a card asks for the outcome of a run started from it. */
+const STARTED_RUN_POLL_MS = 3_000;
+/** Five minutes: a run no worker picks up must not be asked for all day. */
+const STARTED_RUN_POLL_MAX = 100;
+
+/** A background run started from a card: its status as it was before. */
+export interface StartedRun {
+  lastAttemptAt: string | null;
+  /** {@link pollAttemptCount} when the run was started. */
+  polls: number;
+}
+
+/**
+ * The poll of a card whose button starts a run in the background: until the
+ * run has stamped its attempt, so the card shows this run's outcome and not
+ * the one before it.
+ */
+export function startedRunInterval(
+  run: StartedRun | null,
+  lastAttemptAt: string | null,
+  state: { dataUpdateCount: number; errorUpdateCount: number },
+): number | false {
+  if (!run || lastAttemptAt !== run.lastAttemptAt) return false;
+  return pollAttemptCount(state) - run.polls < STARTED_RUN_POLL_MAX
+    ? STARTED_RUN_POLL_MS
+    : false;
+}
+
 /*
  * ── Every client poll, in one place ─────────────────────────────────────
  *

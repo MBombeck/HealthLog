@@ -7699,6 +7699,7 @@
       "outcome": {
         "imported": "{count, plural, one {# new} other {# new}}",
         "nothingNew": "nothing new",
+        "someFailed": "some files could not be stored",
         "morePending": "{count, plural, one {# new, more to follow} other {# new, more to follow}}",
         "authRefused": "key refused",
         "apiDisabled": "Drive API switched off",
@@ -15810,11 +15811,11 @@
       },
       "weightIncreasing": {
         "title": "Weight increasing",
-        "message": "Your weight is increasing by approx. {kg} kg per week over the last 30 days."
+        "message": "Your weight is increasing by approx. {change} {unit} per week over the last 30 days."
       },
       "weightDecreasing": {
         "title": "Weight decreasing",
-        "message": "Your weight is decreasing by approx. {kg} kg per week over the last 30 days."
+        "message": "Your weight is decreasing by approx. {change} {unit} per week over the last 30 days."
       },
       "pulseOutliers": {
         "title": "Pulse outliers detected",

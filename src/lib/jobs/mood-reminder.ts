@@ -33,6 +33,7 @@ import {
   DEFAULT_MOOD_REMINDER_HOUR,
   resolveMoodReminderHour,
 } from "@/lib/validations/notification-prefs";
+import { MOOD_LATER_MINUTES } from "@/lib/mood/put-off-minutes";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
 /**
@@ -48,6 +49,147 @@ import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
  * the contract without scraping the handler internals.
  */
 export const MOOD_REMINDER_LOCAL_HOUR = DEFAULT_MOOD_REMINDER_HOUR;
+
+/** The prompt comes back at a tick within this long of the time it was put off to. */
+const LATER_WINDOW_MS = 60 * 60_000;
+
+const LATER_PREFIX = "later:";
+
+/** A prompt that was put off, as a row in the event ledger; one an account. */
+const PUT_OFF = {
+  eventType: "MOOD_REMINDER",
+  dedupKey: { startsWith: LATER_PREFIX },
+};
+
+/**
+ * Put the prompt of `localDate` off. The row is dated at the instant the
+ * prompt comes back; the day's own dispatch row stays, so the tick does not
+ * send the prompt again before then.
+ */
+export async function putOffMoodPrompt(
+  prisma: PrismaClient,
+  userId: string,
+  localDate: string,
+  now: Date,
+): Promise<void> {
+  await prisma.$transaction([
+    prisma.notificationEvent.deleteMany({
+      where: { recordUserId: userId, ...PUT_OFF },
+    }),
+    prisma.notificationEvent.create({
+      data: {
+        recordUserId: userId,
+        eventType: "MOOD_REMINDER",
+        dedupKey: `${LATER_PREFIX}${localDate}`,
+        createdAt: new Date(now.getTime() + MOOD_LATER_MINUTES * 60_000),
+      },
+    }),
+  ]);
+}
+
+/** A prompt that was put off: the local day of the tap and when it is due. */
+interface PutOffPrompt {
+  localDate: string;
+  dueAt: Date;
+}
+
+/** Each account's prompt that was put off, due back now or still to come. */
+async function promptsPutOff(
+  prisma: PrismaClient,
+  now: Date,
+): Promise<Map<string, PutOffPrompt>> {
+  // account-deletion: matched against the active accounts the tick has read
+  const rows = await prisma.notificationEvent.findMany({
+    where: {
+      ...PUT_OFF,
+      createdAt: { gt: new Date(now.getTime() - LATER_WINDOW_MS) },
+    },
+    select: { recordUserId: true, dedupKey: true, createdAt: true },
+  });
+  return new Map(
+    rows.map((r) => [
+      r.recordUserId,
+      {
+        localDate: r.dedupKey.slice(LATER_PREFIX.length),
+        dueAt: r.createdAt,
+      },
+    ]),
+  );
+}
+
+/**
+ * When the prompt that was put off went out. An entry since then answers it,
+ * whichever day the entry is filed under. Without a record of it, the tap.
+ */
+async function promptedAt(
+  prisma: PrismaClient,
+  userId: string,
+  putOff: PutOffPrompt,
+): Promise<Date> {
+  const last = await prisma.moodReminderDispatch.findFirst({
+    where: { userId, dispatchedAt: { lt: putOff.dueAt } },
+    orderBy: { dispatchedAt: "desc" },
+    select: { dispatchedAt: true },
+  });
+  return (
+    last?.dispatchedAt ??
+    new Date(putOff.dueAt.getTime() - MOOD_LATER_MINUTES * 60_000)
+  );
+}
+
+/**
+ * Take a prompt that was put off, before it is sent: its row goes, which only
+ * one worker can do. `ownDay` is the day whose own prompt this one stands in
+ * for, or null; it counts as prompted, so its hour does not ask again.
+ * Answers how to give both back when the delivery fails, or null when another
+ * worker has it.
+ */
+async function claimPutOff(
+  prisma: PrismaClient,
+  userId: string,
+  putOff: PutOffPrompt,
+  ownDay: string | null,
+  now: Date,
+): Promise<(() => Promise<void>) | null> {
+  const row = {
+    eventType: PUT_OFF.eventType,
+    dedupKey: `${LATER_PREFIX}${putOff.localDate}`,
+    createdAt: putOff.dueAt,
+  };
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.notificationEvent.deleteMany({
+      where: { recordUserId: userId, ...row },
+    });
+    if (count === 0) return null;
+    const waitAgain = () =>
+      prisma.notificationEvent.create({
+        data: { recordUserId: userId, ...row },
+      });
+    if (!ownDay) {
+      return async () => {
+        await waitAgain();
+      };
+    }
+    const day = { userId_date: { userId, date: ownDay } };
+    const before = await tx.moodReminderDispatch.findUnique({
+      where: day,
+      select: { dispatchedAt: true },
+    });
+    await tx.moodReminderDispatch.upsert({
+      where: day,
+      create: { userId, date: ownDay, dispatchedAt: now },
+      update: { dispatchedAt: now },
+    });
+    return async () => {
+      await prisma.$transaction([
+        waitAgain(),
+        before
+          ? prisma.moodReminderDispatch.update({ where: day, data: before })
+          : prisma.moodReminderDispatch.delete({ where: day }),
+      ]);
+    };
+  });
+}
 
 export interface MoodReminderSummary {
   candidatesScanned: number;
@@ -98,6 +240,22 @@ export function evaluateMoodReminderWindow(
     localDate: inWindow ? userDayKey(now, tz) : null,
     localHour: parts.hour,
   };
+}
+
+/**
+ * The day a prompt that was put off stands in for: sent in the day's own hour
+ * or the one before it, it is that day's prompt too. At any other time null,
+ * and the day still asks at its hour.
+ */
+function ownDay(
+  hours: Parameters<typeof evaluateMoodReminderWindow>[0],
+  now: Date,
+): string | null {
+  const inAnHour = new Date(now.getTime() + 60 * 60_000);
+  return (
+    evaluateMoodReminderWindow(hours, now).localDate ??
+    evaluateMoodReminderWindow(hours, inAnHour).localDate
+  );
 }
 
 /**
@@ -166,24 +324,35 @@ export async function runMoodReminderTick(
     select: { id: true, timezone: true, locale: true, notificationPrefs: true },
   });
 
+  const putOffs = await promptsPutOff(prisma, now);
+
   for (const user of candidates) {
     summary.candidatesScanned += 1;
     try {
-      const decision = evaluateMoodReminderWindow(
-        {
-          timezone: user.timezone,
-          moodReminderEnabled: true,
-          reminderHour: resolveMoodReminderHour(user.notificationPrefs),
-        },
-        now,
-      );
+      const hours = {
+        timezone: user.timezone,
+        moodReminderEnabled: true,
+        reminderHour: resolveMoodReminderHour(user.notificationPrefs),
+      };
+      const decision = evaluateMoodReminderWindow(hours, now);
 
-      if (!decision.fire || !decision.localDate) {
+      const waiting = putOffs.get(user.id);
+      const putOff = waiting && waiting.dueAt <= now ? waiting : null;
+      const localDate = putOff
+        ? userDayKey(now, user.timezone || DEFAULT_TIMEZONE)
+        : decision.localDate;
+      if (!localDate) {
         summary.skippedOutsideWindow += 1;
         continue;
       }
 
       summary.inWindow += 1;
+
+      // The prompt comes at the time the person chose, not at its hour too.
+      if (waiting && !putOff) {
+        summary.skippedAlreadyDispatched += 1;
+        continue;
+      }
 
       // v1.18.0 module gate — a user who turned the Mood module off never
       // receives its reminder. Checked after the window gate so the gate
@@ -196,10 +365,12 @@ export async function runMoodReminderTick(
 
       // Cheaper guard first: the ledger lookup is a single indexed row
       // while the mood-entry scan touches today's mood writes.
-      const existingDispatch = await prisma.moodReminderDispatch.findUnique({
-        where: { userId_date: { userId: user.id, date: decision.localDate } },
-        select: { id: true },
-      });
+      const existingDispatch = putOff
+        ? null
+        : await prisma.moodReminderDispatch.findUnique({
+            where: { userId_date: { userId: user.id, date: localDate } },
+            select: { id: true },
+          });
       if (existingDispatch) {
         summary.skippedAlreadyDispatched += 1;
         continue;
@@ -208,10 +379,31 @@ export async function runMoodReminderTick(
       const existingMood = await prisma.moodEntry.findFirst({
         // v1.7.0 sync — a tombstoned entry no longer counts as "logged
         // today", so a deleted entry must not suppress the daily nudge.
-        where: { userId: user.id, date: decision.localDate, deletedAt: null },
+        where: {
+          userId: user.id,
+          deletedAt: null,
+          ...(putOff
+            ? {
+                OR: [
+                  { date: putOff.localDate },
+                  {
+                    moodLoggedAt: {
+                      gte: await promptedAt(prisma, user.id, putOff),
+                    },
+                  },
+                ],
+              }
+            : { date: localDate }),
+        },
         select: { id: true },
       });
       if (existingMood) {
+        // Answered; from here the prompt of the day's own hour counts again.
+        if (putOff) {
+          await prisma.notificationEvent.deleteMany({
+            where: { recordUserId: user.id, ...PUT_OFF },
+          });
+        }
         summary.skippedAlreadyLogged += 1;
         continue;
       }
@@ -220,6 +412,14 @@ export async function runMoodReminderTick(
         await resolveJobLocale(user.locale),
       );
 
+      const giveBack = putOff
+        ? await claimPutOff(prisma, user.id, putOff, ownDay(hours, now), now)
+        : null;
+      if (putOff && !giveBack) {
+        summary.skippedAlreadyDispatched += 1;
+        continue;
+      }
+
       const outcome = await dispatchImpl({
         eventType: "MOOD_REMINDER",
         userId: user.id,
@@ -227,7 +427,7 @@ export async function runMoodReminderTick(
         message: body,
         metadata: {
           scheduledAt: now.toISOString(),
-          localDate: decision.localDate,
+          localDate,
         },
       });
 
@@ -237,13 +437,19 @@ export async function runMoodReminderTick(
       // concurrent-worker race may emit two pushes; in exchange a
       // transient blip never silently nukes the nudge for the day.
       if (!outcome.dispatched) {
+        await giveBack?.();
         summary.skippedNoChannel += 1;
+        continue;
+      }
+
+      if (putOff) {
+        summary.dispatched += 1;
         continue;
       }
 
       try {
         await prisma.moodReminderDispatch.create({
-          data: { userId: user.id, date: decision.localDate },
+          data: { userId: user.id, date: localDate, dispatchedAt: now },
         });
         summary.dispatched += 1;
       } catch (err: unknown) {

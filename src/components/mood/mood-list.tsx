@@ -105,6 +105,7 @@ import {
 } from "./mood-entry-sections";
 import { useEntryLinkedDay } from "./use-linked-day-context";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
+import { restoreDeleted } from "@/lib/api/restore-deleted";
 import { MOOD_LIST_PAGE_SIZE as PAGE_SIZE } from "@/lib/mood/list-page-size";
 import { localizedApiError } from "@/lib/api/localized-error";
 import {
@@ -335,14 +336,13 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     onEmptyChange?.(listEmpty);
   }, [listEmpty, onEmptyChange]);
 
-  // v1.16.4 — deletes are soft (tombstones), so the success toast can
-  // carry a real Undo: it POSTs the ids to `/api/mood-entries/restore`,
-  // which clears `deletedAt` and re-fires the same dependent-key bundle.
-  // Mirrors the measurements list and the intake-Undo pattern.
+  // v1.16.4 — deletes are soft (tombstones), so the success toast can carry
+  // a real Undo, which clears `deletedAt` and re-fires the same dependent-key
+  // bundle. Mirrors the measurements list and the intake-Undo pattern.
   const restoreEntries = useCallback(
     async (ids: string[]) => {
       try {
-        await apiPost("/api/mood-entries/restore", { ids });
+        await restoreDeleted("/api/mood-entries/restore", ids);
         toast.success(t("mood.restoredToast"));
         void invalidateKeys(queryClient, moodDependentKeys);
         void refetchInactiveDailyReads(queryClient);
