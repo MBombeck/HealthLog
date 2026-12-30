@@ -327,8 +327,8 @@
         "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
-        "createdAt": "2026-05-01T11:54:01.000Z",
-        "updatedAt": "2026-05-01T11:55:01.000Z"
+        "createdAt": "2026-05-01T11:55:01.000Z",
+        "updatedAt": "2026-05-01T11:56:01.000Z"
       },
       {
         "id": "<id:10>",
@@ -368,8 +368,8 @@
         "minimumStockDoses": 6,
         "externalSource": "WEB",
         "externalId": "rt-Medication-externalId",
-        "createdAt": "2026-05-01T11:54:00.000Z",
-        "updatedAt": "2026-05-01T11:55:00.000Z"
+        "createdAt": "2026-05-01T11:55:00.000Z",
+        "updatedAt": "2026-05-01T11:56:00.000Z"
       }
     ],
     "MedicationSchedule": [
