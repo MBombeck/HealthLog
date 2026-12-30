@@ -69,6 +69,10 @@ export function PageCustomizeButton(
  * - `icon`: a detail page, whose header also holds the record's menu beside a
  *   title of any length; only the plus shows, the label stays its name.
  *
+ *
+ * As the third control or later in the header it shows only the plus on a
+ * phone, on every page: three controls and a word left no room for the title.
+ *
  * It takes the button's own props, so it also works as the trigger of a menu
  * (`<DropdownMenuTrigger asChild>`). Guard: `header-add-pattern.test.ts`.
  */
@@ -86,15 +90,21 @@ export function PageAddButton({
       type="button"
       data-slot="page-add"
       className={cn(
-        "shrink-0",
+        "group/page-add shrink-0",
         onPhone === "hide" && "shell-mobile:hidden",
         onPhone === "icon" && "max-sm:min-w-11",
+        "max-sm:nth-[n+3]:min-w-11",
         className,
       )}
       {...props}
     >
       <Plus className="size-4" aria-hidden="true" />
-      <span className={onPhone === "icon" ? "max-sm:sr-only" : undefined}>
+      <span
+        className={cn(
+          onPhone === "icon" && "max-sm:sr-only",
+          "max-sm:group-nth-[n+3]/page-add:sr-only",
+        )}
+      >
         {children ?? t("common.add")}
       </span>
     </Button>

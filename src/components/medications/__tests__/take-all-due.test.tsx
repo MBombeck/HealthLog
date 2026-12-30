@@ -614,8 +614,8 @@ describe("<TakeAllDueDialog> — confirm dialog lists the due medications", () =
     expect(html).toContain("07:00 bis 09:00 Uhr");
     expect(html).toContain("11:00 bis 13:00 Uhr");
     // Title + confirm carrying the count, German du-Form copy.
-    expect(html).toContain("Fällige Medikamente einnehmen");
-    expect(html).toContain("Alle einnehmen (2)");
+    expect(html).toContain("Fällige Dosen erfassen");
+    expect(html).toContain("Alle erfassen (2)");
     expect(html).toContain("Abbrechen");
   });
 

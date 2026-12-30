@@ -439,7 +439,7 @@ test.describe("the top of the dashboard", () => {
     expect(failures).toEqual([]);
   });
 
-  test("a long name ends in an ellipsis on one line, whole in its name and tooltip", async ({
+  test("a long name takes a second line and is never cut before it", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -457,12 +457,10 @@ test.describe("the top of the dashboard", () => {
     const box = await title.evaluate((el) => ({
       height: el.getBoundingClientRect().height,
       lineHeight: parseFloat(getComputedStyle(el).lineHeight),
-      cut: el.scrollWidth > el.clientWidth,
-      overflow: getComputedStyle(el).textOverflow,
+      cut: el.scrollHeight > el.clientHeight + 1,
     }));
-    expect(box.height).toBeLessThanOrEqual(box.lineHeight + 0.5);
-    expect(box.cut).toBe(true);
-    expect(box.overflow).toBe("ellipsis");
+    expect(box.height).toBeCloseTo(box.lineHeight * 2, 0);
+    expect(box.cut).toBe(false);
     // The meta under it is whole.
     const meta = (await lines(page)).filter((l) => l.slot === "today-ask-meta");
     expect(meta.every((l) => !l.cut)).toBe(true);

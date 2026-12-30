@@ -368,7 +368,6 @@ export function UserManagementSection() {
           </div>
         ) : (
           <div className="@container">
-            {/* About 800 px wide, so the card's width decides, not the window's. */}
             <div className="relative hidden overflow-x-auto @4xl:block">
               <table className="w-full text-sm">
                 <thead>
@@ -429,7 +428,7 @@ export function UserManagementSection() {
               </table>
             </div>
 
-            {/* Below that a card per user, all four actions in reach. */}
+            {/* The card's width decides: the table needs about 800 px. */}
             <ul
               className="space-y-2 @4xl:hidden"
               data-slot="admin-user-rows"

@@ -1697,7 +1697,8 @@
       "button": "✅ Aanbrengen",
       "buttonLate": "✅ Aanbrengen (telt als te laat)",
       "recorded": "{name} geregistreerd als aangebracht.",
-      "empty": "In deze periode nog niets aangebracht."
+      "empty": "In deze periode nog niets aangebracht.",
+      "sharedRecordApplied": "{medication}: door {name} gemarkeerd als aangebracht."
     },
     "title": "Medicatie",
     "loginRequired": "Log in om je medicatie te beheren.",
@@ -1722,13 +1723,13 @@
       "ambiguous": "hoeveelheid onduidelijk, zie het schema"
     },
     "takeAllDue": {
-      "button": "Alle geplande innemen",
-      "dialogTitle": "Geplande medicatie innemen",
-      "dialogDescription": "Deze medicijnen moeten nu worden ingenomen. Bevestig om ze allemaal als ingenomen te registreren.",
-      "confirm": "Alle innemen ({count})",
-      "successToast": "{count, plural, one {# inname geregistreerd} other {# innames geregistreerd}}",
+      "button": "Alle geplande vastleggen",
+      "dialogTitle": "Geplande doses vastleggen",
+      "dialogDescription": "Deze medicijnen zijn nu aan de beurt. Bevestig dat je ze allemaal hebt ingenomen of aangebracht.",
+      "confirm": "Alles vastleggen ({count})",
+      "successToast": "{count, plural, one {# dosis vastgelegd} other {# doses vastgelegd}}",
       "partialToast": "{taken} geregistreerd, {failed} mislukt. Probeer het opnieuw",
-      "failedToast": "Geen inname geregistreerd. Probeer het opnieuw"
+      "failedToast": "Geen dosis vastgelegd. Probeer het opnieuw"
     },
     "emptyTitle": "Nog geen medicatie",
     "loadFailed": "Medicatie kon niet worden geladen",
@@ -3145,7 +3146,8 @@
       "complianceHeatmap": "Heatmap van therapietrouw van {start} tot {end}, {days} actieve dagen.",
       "complianceHeatmapEmpty": "Heatmap van therapietrouw, nog geen actieve dagen."
     },
-    "rangeLabel": "Periode"
+    "rangeLabel": "Periode",
+    "legendRecorded": "Vastgelegd"
   },
   "chart": {
     "overlay": {
@@ -4149,7 +4151,7 @@
     },
     "medicationCompliance": "Therapietrouw",
     "compliance30d": "Therapietrouw (30 dagen)",
-    "taken": "ingenomen",
+    "taken": "vastgelegd",
     "skipped": "overgeslagen",
     "missed": "gemist",
     "assessmentTitle": "Beoordeling",
@@ -7257,7 +7259,6 @@
     "dangerZoneDeleteFailed": "Verwijderen mislukt",
     "finalDelete": "Definitief verwijderen",
     "deleteAccountCardTitle": "Account volledig verwijderen",
-    "deleteAccountCta": "Account verwijderen",
     "deleteAccountConfirmTitle": "Account definitief verwijderen?",
     "deleteAccountConfirmTitleGrace": "Je account verwijderen?",
     "deleteAccountConfirmDescription": "Je account, alle gezondheidsgegevens, passkeys, sessies en auditregistraties worden definitief verwijderd. Je wordt daarna direct uitgelogd. Kopieën in de back-ups van deze server verlopen na hun bewaartermijn.",
@@ -10617,9 +10618,7 @@
       "saveError": "Opslaan is mislukt. Probeer het opnieuw.",
       "save": "Opslaan",
       "reminders": "Herinneringen",
-      "remindersLink": "Meldingsinstellingen",
-      "fertileReminder": "Herinnering vruchtbare periode",
-      "fertileReminderDescription": "Een paar dagen vooraf, standaard uit."
+      "fertileReminderDescription": "De herinnering aan de vruchtbare periode komt een paar dagen vooraf en staat standaard uit."
     },
     "contraceptive": {
       "NONE": "Geen",

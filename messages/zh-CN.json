@@ -1697,7 +1697,8 @@
       "button": "✅ 涂用",
       "buttonLate": "✅ 涂用（计为迟用）",
       "recorded": "{name} 已记录为已涂用。",
-      "empty": "此期间还没有涂用记录。"
+      "empty": "此期间还没有涂用记录。",
+      "sharedRecordApplied": "{medication}：由 {name} 标记为已涂用。"
     },
     "title": "用药",
     "loginRequired": "请登录后管理用药。",
@@ -1722,13 +1723,13 @@
       "ambiguous": "用量不明确，请查看计划"
     },
     "takeAllDue": {
-      "button": "全部服用",
-      "dialogTitle": "服用到期的药物",
-      "dialogDescription": "这些药物现在到期。确认后将把它们全部记为已服。",
-      "confirm": "全部服用（{count}）",
-      "successToast": "{count, plural, other {已记录 #次服药}}",
+      "button": "全部记录",
+      "dialogTitle": "记录到期的剂量",
+      "dialogDescription": "这些药物现在到期。请确认你已全部服用或涂用。",
+      "confirm": "全部记录（{count}）",
+      "successToast": "{count, plural, other {已记录 #次剂量}}",
       "partialToast": "已记录 {taken}次，{failed}次失败。请重试",
-      "failedToast": "未记录任何服药。请重试"
+      "failedToast": "未记录任何剂量。请重试"
     },
     "emptyTitle": "还没有药物",
     "loadFailed": "无法加载药物",
@@ -3145,7 +3146,8 @@
       "complianceHeatmap": "服药依从性热力图，{start} 至 {end}，{days}个有效日。",
       "complianceHeatmapEmpty": "服药依从性热力图，还没有有效日。"
     },
-    "rangeLabel": "时间范围"
+    "rangeLabel": "时间范围",
+    "legendRecorded": "已记录"
   },
   "chart": {
     "overlay": {
@@ -4149,7 +4151,7 @@
     },
     "medicationCompliance": "服药依从性",
     "compliance30d": "依从性（30天）",
-    "taken": "已服用",
+    "taken": "已记录",
     "skipped": "已跳过",
     "missed": "漏服",
     "assessmentTitle": "评估",
@@ -7257,7 +7259,6 @@
     "dangerZoneDeleteFailed": "删除失败",
     "finalDelete": "永久删除",
     "deleteAccountCardTitle": "彻底删除账户",
-    "deleteAccountCta": "删除账户",
     "deleteAccountConfirmTitle": "永久删除账户？",
     "deleteAccountConfirmTitleGrace": "删除你的账户？",
     "deleteAccountConfirmDescription": "你的账户、全部健康数据、通行密钥、会话与审计条目将被永久删除。随后你会立即被登出。本服务器备份中的副本会在保留期过后过期。",
@@ -10617,9 +10618,7 @@
       "saveError": "无法保存，请重试。",
       "save": "保存",
       "reminders": "提醒",
-      "remindersLink": "通知设置",
-      "fertileReminder": "易孕窗口提醒",
-      "fertileReminderDescription": "提前几天提示，默认关闭。"
+      "fertileReminderDescription": "易孕窗口提醒会提前几天发送，默认关闭。"
     },
     "contraceptive": {
       "NONE": "无",

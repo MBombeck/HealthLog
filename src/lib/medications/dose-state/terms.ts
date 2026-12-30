@@ -65,8 +65,18 @@ export const TOPICAL_TERM: Readonly<Record<string, string>> = {
   "medicationReminders.buttonTaken": "medications.topical.button",
   "medicationReminders.buttonTakenLate": "medications.topical.buttonLate",
   "telegram.recordedAsTaken": "medications.topical.recorded",
+  "notifications.sharedRecordIntake.bodyTaken":
+    "medications.topical.sharedRecordApplied",
   "daily.action.logDose": "medications.topical.take",
 };
+
+/** The message key that names `key` for a medication of this delivery form. */
+export function doseTermKey(
+  key: string,
+  deliveryForm: string | null | undefined,
+): string {
+  return deliveryForm === "TOPICAL" ? (TOPICAL_TERM[key] ?? key) : key;
+}
 
 /**
  * `t` with the verb of the medication it speaks about, picked from the
@@ -78,7 +88,7 @@ export function doseTranslator<
   T extends (key: string, params?: any) => string,
 >(t: T, deliveryForm: string | null | undefined): T {
   if (deliveryForm !== "TOPICAL") return t;
-  return ((key, params) => t(TOPICAL_TERM[key] ?? key, params)) as T;
+  return ((key, params) => t(doseTermKey(key, deliveryForm), params)) as T;
 }
 
 /**

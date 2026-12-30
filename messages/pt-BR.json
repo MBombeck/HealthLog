@@ -1697,7 +1697,8 @@
       "button": "✅ Aplicar",
       "buttonLate": "✅ Aplicar (conta como atrasada)",
       "recorded": "{name} registrado como aplicado.",
-      "empty": "Nenhuma aplicação neste período ainda."
+      "empty": "Nenhuma aplicação neste período ainda.",
+      "sharedRecordApplied": "{medication}: marcada como aplicada por {name}."
     },
     "title": "Medicamentos",
     "loginRequired": "Entre para gerenciar medicamentos.",
@@ -1722,13 +1723,13 @@
       "ambiguous": "quantidade não definida, veja o plano"
     },
     "takeAllDue": {
-      "button": "Tomar todos os previstos",
-      "dialogTitle": "Tomar medicamentos previstos",
-      "dialogDescription": "Estes medicamentos estão previstos agora. Confirme para registrar todos como tomados.",
-      "confirm": "Tomar todos ({count})",
-      "successToast": "{count, plural, one {# tomada registrada} other {# tomadas registradas}}",
+      "button": "Registrar todas as previstas",
+      "dialogTitle": "Registrar doses previstas",
+      "dialogDescription": "Estes medicamentos estão previstos agora. Confirme que você tomou ou aplicou todos.",
+      "confirm": "Registrar todas ({count})",
+      "successToast": "{count, plural, one {# dose registrada} other {# doses registradas}}",
       "partialToast": "{taken} registradas, {failed} falharam. Tente novamente",
-      "failedToast": "Nenhuma tomada registrada. Tente novamente"
+      "failedToast": "Nenhuma dose registrada. Tente novamente"
     },
     "emptyTitle": "Nenhum medicamento ainda",
     "loadFailed": "Não foi possível carregar os medicamentos",
@@ -3145,7 +3146,8 @@
       "complianceHeatmap": "Mapa de calor de adesão a medicamentos de {start} a {end}, {days} dias ativos.",
       "complianceHeatmapEmpty": "Mapa de calor de adesão a medicamentos, nenhum dia ativo ainda."
     },
-    "rangeLabel": "Período"
+    "rangeLabel": "Período",
+    "legendRecorded": "Registradas"
   },
   "chart": {
     "overlay": {
@@ -4149,7 +4151,7 @@
     },
     "medicationCompliance": "Adesão à medicação",
     "compliance30d": "Adesão (30 dias)",
-    "taken": "tomado",
+    "taken": "registrada",
     "skipped": "pulada",
     "missed": "perdida",
     "assessmentTitle": "Avaliação",
@@ -7257,7 +7259,6 @@
     "dangerZoneDeleteFailed": "Falha na exclusão",
     "finalDelete": "Excluir permanentemente",
     "deleteAccountCardTitle": "Excluir conta por completo",
-    "deleteAccountCta": "Excluir conta",
     "deleteAccountConfirmTitle": "Excluir conta permanentemente?",
     "deleteAccountConfirmTitleGrace": "Excluir sua conta?",
     "deleteAccountConfirmDescription": "Sua conta, todos os dados de saúde, chaves de acesso, sessões e registros de auditoria serão excluídos permanentemente. Você será desconectado imediatamente depois. As cópias nos backups deste servidor expiram depois do período de retenção.",
@@ -10617,9 +10618,7 @@
       "saveError": "Não foi possível salvar. Tente novamente.",
       "save": "Salvar",
       "reminders": "Lembretes",
-      "remindersLink": "Configurações de notificação",
-      "fertileReminder": "Lembrete da janela fértil",
-      "fertileReminderDescription": "Alguns dias antes, desativado por padrão."
+      "fertileReminderDescription": "O lembrete da janela fértil chega alguns dias antes e fica desativado por padrão."
     },
     "contraceptive": {
       "NONE": "Nenhum",

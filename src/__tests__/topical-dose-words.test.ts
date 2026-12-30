@@ -86,13 +86,11 @@ describe("the words for a medication applied to the skin", () => {
           !path.startsWith("components/medications/") &&
           path !== "lib/medications/dose-state/terms.ts" &&
           usual.some((key) => text.includes(key)) &&
-          !text.includes("doseTranslator("),
+          !/doseTranslator\(|doseTermKey\(/.test(text),
       )
       .map((file) => file.path)
       .sort();
     expect(unworded).toEqual([
-      // One heatmap for all medications together.
-      "components/charts/compliance-heatmap.tsx",
       // The label is on the wire; `wordTopicalAsks` words it for the web.
       "lib/daily/asks.ts",
       "lib/daily/digest.ts",

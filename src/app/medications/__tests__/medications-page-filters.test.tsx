@@ -138,7 +138,7 @@ describe("/medications — filter rail on the page", () => {
     expect(html).toContain('data-slot="medication-filter-rail"');
     expect(html).toContain("Aspirin Protect");
     expect(html).toContain("Ramipril HCT");
-    expect(html).toContain("Take all due");
+    expect(html).toContain("Log all due");
   });
 
   it("shows the empty cabinet state, without the filter rail, when there are no medications", () => {

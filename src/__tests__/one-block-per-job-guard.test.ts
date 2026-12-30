@@ -163,7 +163,6 @@ describe("one building block per job", () => {
 
 /** Hand-made header adds still to move. Only ever shorter. */
 const HEADER_ADD_RATCHET: Record<string, number> = {
-  "app/medications/page-client.tsx": 2,
   "components/care/care-page-header.tsx": 1,
 };
 

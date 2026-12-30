@@ -1697,7 +1697,8 @@
       "button": "✅ Apply",
       "buttonLate": "✅ Apply (counts as late)",
       "recorded": "{name} recorded as applied.",
-      "empty": "No applications in this period yet."
+      "empty": "No applications in this period yet.",
+      "sharedRecordApplied": "{medication}: marked as applied by {name}."
     },
     "title": "Medications",
     "loginRequired": "Please sign in to manage medications.",
@@ -1722,13 +1723,13 @@
       "ambiguous": "amount unclear, see the plan"
     },
     "takeAllDue": {
-      "button": "Take all due",
-      "dialogTitle": "Take due medications",
-      "dialogDescription": "These medications are due now. Confirm to record all of them as taken.",
-      "confirm": "Take all ({count})",
-      "successToast": "{count, plural, one {# intake recorded} other {# intakes recorded}}",
+      "button": "Log all due",
+      "dialogTitle": "Log due doses",
+      "dialogDescription": "These medications are due now. Confirm that you have taken or applied all of them.",
+      "confirm": "Log all ({count})",
+      "successToast": "{count, plural, one {# dose recorded} other {# doses recorded}}",
       "partialToast": "{taken} recorded, {failed} failed. Please try again",
-      "failedToast": "No intake recorded. Please try again"
+      "failedToast": "No dose recorded. Please try again"
     },
     "emptyTitle": "No medications yet",
     "loadFailed": "Could not load medications",
@@ -3145,7 +3146,8 @@
       "complianceHeatmap": "Medication compliance heatmap from {start} to {end}, {days} active days.",
       "complianceHeatmapEmpty": "Medication compliance heatmap, no active days yet."
     },
-    "rangeLabel": "Time range"
+    "rangeLabel": "Time range",
+    "legendRecorded": "Recorded"
   },
   "chart": {
     "overlay": {
@@ -4149,7 +4151,7 @@
     },
     "medicationCompliance": "Medication adherence",
     "compliance30d": "Adherence (30 days)",
-    "taken": "taken",
+    "taken": "recorded",
     "skipped": "skipped",
     "missed": "missed",
     "assessmentTitle": "Assessment",
@@ -7257,7 +7259,6 @@
     "dangerZoneDeleteFailed": "Deletion failed",
     "finalDelete": "Delete permanently",
     "deleteAccountCardTitle": "Delete account entirely",
-    "deleteAccountCta": "Delete account",
     "deleteAccountConfirmTitle": "Delete account permanently?",
     "deleteAccountConfirmTitleGrace": "Delete your account?",
     "deleteAccountConfirmDescription": "Your account, all health data, passkeys, sessions, and audit entries will be permanently deleted. You will be signed out immediately after. Copies in this server's backups age out after their retention period.",
@@ -10617,9 +10618,7 @@
       "saveError": "Could not save. Try again.",
       "save": "Save",
       "reminders": "Reminders",
-      "remindersLink": "Notification settings",
-      "fertileReminder": "Fertile-window reminder",
-      "fertileReminderDescription": "A few days before, off by default."
+      "fertileReminderDescription": "The fertile-window reminder comes a few days before and is off by default."
     },
     "contraceptive": {
       "NONE": "None",
