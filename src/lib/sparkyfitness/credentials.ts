@@ -13,6 +13,8 @@ export interface SparkyFitnessCredentials {
   baseUrl: string;
   apiKey: string;
   lastFullSyncAt: Date | null;
+  /** The stored ciphertext: another one means the person connected again. */
+  storedUrl: string;
 }
 
 /**
@@ -39,5 +41,6 @@ export async function getUserSparkyFitnessCredentials(
     baseUrl: decrypt(user.sparkyfitnessUrlEncrypted),
     apiKey: decrypt(user.sparkyfitnessApiKeyEncrypted),
     lastFullSyncAt: user.sparkyfitnessLastFullSyncAt,
+    storedUrl: user.sparkyfitnessUrlEncrypted,
   };
 }

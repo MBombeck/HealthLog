@@ -216,12 +216,14 @@ interface FoodSyncCounters {
 
 /**
  * Sync one calendar-month food-entries chunk. A failed, truncated, or
- * malformed read never deletes any stored meals.
+ * malformed read never deletes any stored meals, and nothing before
+ * `deleteFrom` is deleted.
  */
 async function syncFoodEntryChunk(
   userId: string,
   conn: { baseUrl: string; apiKey: string },
   chunk: MonthRange,
+  deleteFrom: string,
   tz: string,
   now: Date,
   timeoutMs: number | undefined,
@@ -293,7 +295,7 @@ async function syncFoodEntryChunk(
   // that disappeared upstream using source-deletion semantics, then recompute
   // the meal-derived day totals under the account lock.
   try {
-    const { dayStart: windowStart } = localDayWindow(chunk.from, tz);
+    const { dayStart: windowStart } = localDayWindow(deleteFrom, tz);
     const { dayEnd: windowEnd } = localDayWindow(chunk.to, tz);
     await underMeasurementLock(prisma, userId, async (tx) => {
       const liveInWindow = await tx.mealEntry.findMany({
@@ -467,6 +469,9 @@ export async function syncUserSparkyFitness(
         userId,
         conn,
         chunk,
+        // The day before the pass was not read. After a move eastwards its
+        // evening meals, stored under the old zone, stand on the first day.
+        chunk.from === plan.fromDate ? shiftDateKey(chunk.from, 1) : chunk.from,
         tz,
         now,
         opts.timeoutMs,
@@ -528,8 +533,9 @@ export async function syncUserSparkyFitness(
   }
 
   if (plan.isFullPass) {
-    await prisma.user.update({
-      where: { id: userId },
+    // Another instance connected meanwhile still needs its own full pass.
+    await prisma.user.updateMany({
+      where: { id: userId, sparkyfitnessUrlEncrypted: creds.storedUrl },
       data: { sparkyfitnessLastFullSyncAt: now },
     });
   }

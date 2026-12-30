@@ -14,6 +14,8 @@ const wire = vi.hoisted(() => ({
   food: [] as Record<string, unknown>[],
   foodStatus: 200,
   water: {} as Record<string, number>,
+  /** Runs once, while the first food read is open. */
+  meanwhile: null as (() => Promise<unknown>) | null,
 }));
 
 vi.mock("@/lib/safe-fetch", async (importOriginal) => ({
@@ -27,6 +29,9 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => ({
     }
     const range = /^\/api\/food-entries\/range\/([^/]+)\/([^/]+)$/.exec(path);
     if (range) {
+      const act = wire.meanwhile;
+      wire.meanwhile = null;
+      await act?.();
       return json(
         wire.food.filter(
           (row) =>
@@ -89,6 +94,7 @@ beforeEach(async () => {
   wire.food = [];
   wire.foodStatus = 200;
   wire.water = {};
+  wire.meanwhile = null;
 });
 
 describe("SparkyFitness sync", () => {
@@ -161,5 +167,41 @@ describe("SparkyFitness sync", () => {
     await syncUserSparkyFitness(user.id, { now: later(1) });
     expect(await live(user.id)).toEqual([]);
     expect(await totals(user.id)).toEqual({});
+  });
+
+  it("keeps the evening before the window after a move eastwards", async () => {
+    const user = await connected();
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { timezone: "America/New_York" },
+    });
+    // The evening before the first of the 14 days, already 2 April in Berlin.
+    wire.food = [
+      row("a", { entry_date: "2026-04-01", entry_time: "20:00:00" }),
+    ];
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { timezone: "Europe/Berlin" },
+    });
+
+    const result = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(result).toMatchObject({ isFullPass: false, deletedMeals: 0 });
+    expect(await live(user.id)).toHaveLength(1);
+  });
+
+  it("leaves the full pass open for an instance connected during a sync", async () => {
+    const user = await connected();
+    wire.meanwhile = () =>
+      prisma.user.update({
+        where: { id: user.id },
+        data: {
+          sparkyfitnessUrlEncrypted: encrypt("https://other.example.com"),
+          sparkyfitnessLastFullSyncAt: null,
+        },
+      });
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    const next = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(next.isFullPass).toBe(true);
   });
 });
