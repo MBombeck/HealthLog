@@ -48,6 +48,8 @@ export function ReminderFormSheet({
   onSubmit: () => void;
 }) {
   const { t } = useTranslations();
+  // Without a rhythm the server would take it for a one-time reminder.
+  const blankRule = form.cadenceChoice === CADENCE_RRULE && !form.rrule.trim();
   return (
     <ResponsiveSheet
       open={open}
@@ -68,7 +70,7 @@ export function ReminderFormSheet({
           <Button
             type="button"
             onClick={onSubmit}
-            disabled={!form.label.trim() || saving}
+            disabled={!form.label.trim() || blankRule || saving}
           >
             {t("measurementReminders.form.save")}
           </Button>

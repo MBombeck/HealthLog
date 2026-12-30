@@ -21,6 +21,8 @@ describe("resolveModuleListLayout", () => {
       categoryOrder: [],
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
       saved: false,
     });
     expect(layout.lists.illness.view).toBe("cards");
@@ -42,6 +44,8 @@ describe("resolveModuleListLayout", () => {
       categoryOrder: [],
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
       saved: true,
     });
     expect(layout.lists.labs.saved).toBe(false);
@@ -61,6 +65,8 @@ describe("resolveModuleListLayout", () => {
       categoryOrder: [],
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
       saved: false,
     });
     expect(layout.lists.vorsorge.saved).toBe(false);
@@ -76,11 +82,15 @@ describe("summary choices", () => {
     expect(layout.lists.workouts).toMatchObject({
       summary: false,
       summaryMeasure: "load",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
       saved: true,
     });
     expect(layout.lists.labs).toMatchObject({
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
       saved: false,
     });
   });
@@ -103,6 +113,8 @@ describe("category choices", () => {
       categoryOrder: [],
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
       saved: false,
     });
   });
@@ -181,5 +193,27 @@ describe("mergeCategoryOrder", () => {
 
   it("is the shown order when nothing else was saved", () => {
     expect(mergeCategoryOrder(["b", "a"], [])).toEqual(["b", "a"]);
+  });
+});
+
+describe("recommended check-ups", () => {
+  it("keeps the country and the put-away ids, and drops malformed ones", () => {
+    const { lists } = resolveModuleListLayout({
+      vorsorge: {
+        recommendationCountry: "off",
+        hiddenRecommendations: ["dental", "dental", 7],
+      },
+      labs: { recommendationCountry: "FR", hiddenRecommendations: "dental" },
+    });
+    expect(lists.vorsorge).toMatchObject({
+      recommendationCountry: "off",
+      hiddenRecommendations: ["dental"],
+      saved: true,
+    });
+    expect(lists.labs).toMatchObject({
+      recommendationCountry: null,
+      hiddenRecommendations: [],
+      saved: false,
+    });
   });
 });
