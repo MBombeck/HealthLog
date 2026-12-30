@@ -176,6 +176,7 @@ function DataResetCard() {
           variant="destructive"
           size="sm"
           disabled={deleting || grace.pending}
+          aria-label={t("settings.dangerZone")}
           className="shrink-0"
         >
           {deleting ? (
@@ -183,7 +184,7 @@ function DataResetCard() {
           ) : (
             <Trash2 className="h-3.5 w-3.5" />
           )}
-          {t("settings.dangerZone")}
+          {t("common.delete")}
         </Button>
         <ConfirmDialog
           open={confirmOpen}
