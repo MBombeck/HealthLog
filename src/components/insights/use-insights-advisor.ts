@@ -119,11 +119,8 @@ export interface InsightAdvisorPayload {
 }
 
 /**
- * v1.4.31 — bound the advisor READ (GET) with an 8-second
- * `AbortController` so a cache-miss path (server still warming out of
- * band) does not pin the mother-page main thread. The strip stays
- * interactive in the DOM; dropping the worst case from 30 s to 8 s
- * eliminates the mobile-tap-block window.
+ * Bounds the advisor READ (GET), so a cache miss (server still warming out
+ * of band) does not leave the page waiting on it.
  */
 const ADVISOR_TIMEOUT_MS = 8_000;
 
