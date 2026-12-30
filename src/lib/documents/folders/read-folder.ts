@@ -120,6 +120,7 @@ export interface FolderSourceRow {
   serviceAccountKeyEncrypted: string | null;
   lastExportChecksum: string | null;
   consecutiveFailures: number;
+  nextAttemptAt: Date;
 }
 
 export const FOLDER_SOURCE_SELECT = {
@@ -130,6 +131,7 @@ export const FOLDER_SOURCE_SELECT = {
   serviceAccountKeyEncrypted: true,
   lastExportChecksum: true,
   consecutiveFailures: true,
+  nextAttemptAt: true,
 } as const;
 
 export interface FolderReadDeps {
@@ -510,8 +512,11 @@ export async function readFolderSource(
   const failures = DOCUMENT_FOLDER_SUCCESS.has(outcome)
     ? 0
     : row.consecutiveFailures + 1;
-  await prisma.documentFolderSource.update({
-    where: { id: row.id },
+  // Marked due again while this read ran (another folder, a new key, "read
+  // now"): the stamp would put that read off for hours and show this outcome
+  // for the new folder. Removed meanwhile: nothing left to stamp.
+  await prisma.documentFolderSource.updateMany({
+    where: { id: row.id, nextAttemptAt: row.nextAttemptAt },
     data: {
       lastAttemptAt: now,
       lastOutcome: outcome,

@@ -555,6 +555,57 @@ describe("reading a Drive folder", () => {
 
 // ── 4. Deletions and changes ───────────────────────────────────────────────
 
+describe("one file Drive will not hand out", () => {
+  it.each([
+    ["downloads switched off", 403, "cannotDownloadFile"],
+    ["flagged by Google", 403, "cannotDownloadAbusiveFile"],
+    ["deleted after the listing", 404, "notFound"],
+  ])(
+    "does not hold back the files behind it: %s",
+    async (_label, status, reason) => {
+      await seedUser();
+      await storeDrive();
+      drive.state.files = [pdfFile(1), pdfFile(2)];
+      drive.state.refusedDownloads.set(pdfFile(1).id, { status, reason });
+      expect(await read()).toEqual({
+        outcome: "ok",
+        imported: 1,
+        filesFailed: 1,
+      });
+      // Handed out later, it comes in.
+      drive.state.refusedDownloads.clear();
+      expect(await read()).toMatchObject({ outcome: "ok", imported: 1 });
+      expect(await vault()).toHaveLength(2);
+    },
+  );
+});
+
+describe("a change while a read runs", () => {
+  it("leaves the folder due when it was changed or asked for again meanwhile", async () => {
+    await seedUser();
+    await storeDrive();
+    const running = await row();
+    const asked = new Date(Date.now() + 1000);
+    await getPrismaClient().documentFolderSource.updateMany({
+      where: { userId },
+      data: { folderRef: "1AnotherFolder0123456789", nextAttemptAt: asked },
+    });
+    expect(await readFolderSource(running)).toMatchObject({ outcome: "ok" });
+    expect(await row()).toMatchObject({
+      nextAttemptAt: asked,
+      lastOutcome: null,
+    });
+  });
+
+  it("ends quietly when the folder was removed meanwhile", async () => {
+    await seedUser();
+    await storeDrive();
+    const running = await row();
+    await remove("drive");
+    expect(await readFolderSource(running)).toMatchObject({ outcome: "ok" });
+  });
+});
+
 describe("deletions and changes", () => {
   it("keeps a document whose file was deleted at the source", async () => {
     await seedUser();

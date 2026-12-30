@@ -54,6 +54,18 @@ export class DriveError extends Error {
   }
 }
 
+/**
+ * Drive will not hand out this one file: it was deleted after the listing, its
+ * owner switched downloads off, or Google flagged it. Says nothing about the
+ * folder, so the read goes on with the next file.
+ */
+export class DriveFileRefused extends Error {
+  constructor(readonly upstreamStatus: number) {
+    super(`google drive: file refused (${upstreamStatus})`);
+    this.name = "DriveFileRefused";
+  }
+}
+
 /** One file of the folder as Drive lists it. */
 export interface DriveFile {
   id: string;
@@ -352,19 +364,32 @@ export class DriveClient {
     }
   }
 
-  /** A file's bytes as a stream, or a closed outcome. */
+  /**
+   * A file's bytes as a stream. A 403 or 404 is about this file alone
+   * ({@link DriveFileRefused}): the folder answered at the start of the read.
+   */
   async download(fileId: string): Promise<Response> {
-    if (!DRIVE_FOLDER_ID.test(fileId)) throw new DriveError("folder_not_found");
-    const response = await this.get(
-      `${DRIVE_API_BASE}/files/${fileId}?alt=media&supportsAllDrives=true`,
-      DRIVE_DOWNLOAD_TIMEOUT_MS,
-    );
+    if (!DRIVE_FOLDER_ID.test(fileId)) throw new DriveFileRefused(404);
+    let response: Response;
+    try {
+      response = await this.get(
+        `${DRIVE_API_BASE}/files/${fileId}?alt=media&supportsAllDrives=true`,
+        DRIVE_DOWNLOAD_TIMEOUT_MS,
+      );
+    } catch (err) {
+      if (
+        err instanceof DriveError &&
+        err.outcome === "auth_refused" &&
+        err.upstreamStatus === 403
+      ) {
+        throw new DriveFileRefused(403);
+      }
+      throw err;
+    }
     if (!response.ok || !response.body) {
       await discard(response);
-      throw new DriveError(
-        response.status === 404 ? "folder_not_found" : "upstream_error",
-        response.status,
-      );
+      if (response.status === 404) throw new DriveFileRefused(404);
+      throw new DriveError("upstream_error", response.status);
     }
     return response;
   }
