@@ -292,6 +292,10 @@ Guards: `today-scores.test.tsx`, `score-ring-tile.test.tsx` (1.50.0), `e2e/insig
 ## 17. Text; a heading plus one sentence
 
 - **A surface is a heading plus at most one sentence.** Explanations, setup steps and long notes sit behind "More", a `Disclosure` or a popover. A subtitle that tells people what they do not need to know is removed, not shortened.
+- **A label speaks for itself.** No row, field, switch or option explains its own name, says that it is optional (`Label optional`) or repeats the title above it.
+- **An explanation has one place per topic:** the (i) beside the page or card title (`PageHeader info`, `SettingsCardHeader info`, `InfoPopover` in `TileHeader right`), or the help page behind `LearnMoreLink`. Never on every row.
+- **A sentence stays on the surface for five reasons only:** it prevents harm, a wrong value, data loss, unwanted sharing or a dead end. Then `Hint` carries it, or `SwitchRow description` / `FieldGroup hint` for one control: one sentence, only in the state it is about. Guard for the rows: `card-title-no-hint-guard.test.ts`.
+- **The same message has one key.** `common.loadFailed`, `saveFailed`, `deleteFailed`, `saved`, `copied`, `copyFailed`, `shownOnce`, `learnMore`; a line of its own only when it says more (which file, how to get out).
 - **Word budgets per page are frozen** in `e2e/text-budgets.json`, counted on a phone the way a reader meets the page (closed disclosures left out). Raise a number only in a reviewed change that says why; lower it when a page gets shorter. Guard: `e2e/text-budget.spec.ts`.
 - **One disclaimer component, once per page.** "Not a diagnosis" and "not a cause" each have one key under `selfDescription.*` and one renderer, `MedicalDisclaimer` (`common/medical-disclaimer.tsx`); every Insights metric page closes with it through `SubPageShell`. No other string says it again, except the reasoned in-context list in the guard. Guard: `disclaimer-central-guard.test.ts`.
 
