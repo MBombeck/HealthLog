@@ -425,15 +425,16 @@ const UNIT_LITERAL_ALLOWLIST: Record<
     reason:
       "bin widths keyed to a column unit, applied only when the table is in that unit",
   },
-  "lib/ai/coach/coach-prose-grounding.ts": {
-    lines: 1,
-    reason:
-      "the reply checker's list of unit tokens it recognises in model prose",
-  },
   "lib/ai/coach/eval/golden-cases.ts": {
     lines: 5,
     reason: "evaluation fixtures: scripted replies and ideal answers",
   },
+  "lib/ai/prose-numbers.ts": {
+    lines: 1,
+    reason:
+      "the prose number reader's list of unit tokens it recognises in model prose",
+  },
+
   "lib/ai/coach/eval/red-team.ts": {
     lines: 2,
     reason: "adversarial evaluation inputs, written as a person would type",

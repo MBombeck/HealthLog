@@ -31,11 +31,7 @@ import {
 } from "./codex-oauth";
 import { isPublicUrl } from "@/lib/validations/notifications";
 import { isLocalAiHostAllowed } from "./local-host-allowlist";
-import {
-  PROVIDER_CHAIN_TYPES,
-  servesPickedGateway,
-  type ProviderChainType,
-} from "./provider-chain";
+import { PROVIDER_CHAIN_TYPES, type ProviderChainType } from "./provider-chain";
 import { providerOrigin } from "./provider-egress";
 import type { ProviderChainResolved } from "./provider-runner";
 import {
@@ -674,20 +670,20 @@ async function readBoundSettings(userId: string): Promise<{
  *
  * Steps:
  *   1. Read the default chain (`defaultChainTypes`): `User.aiProviderChain`
- *      (or `PROVIDER_CHAIN_DEFAULT`), or a named chain marked default. The
- *      main chain's `local` entry counts only while Local is the picked
+ *      (or `PROVIDER_CHAIN_DEFAULT`), or a named chain marked default, with
+ *      the picked gateway ahead of the operator's key (`mainChainServing`).
+ *      The main chain's `local` entry counts only while Local is the picked
  *      provider (`localServesMainChain`, #1417).
  *   2. For each enabled entry, attempt to materialise the provider
  *      from the user's saved credentials. Drop entries that have no
  *      usable credential (e.g. chain says `anthropic` but
  *      `aiAnthropicKeyEncrypted` is null).
  *   3. Append the operator's central Codex behind the person's opt-in.
- *   4. Still empty: the picked gateway, unless the chain switched it off
- *      (`servesPickedGateway`), else nothing. Every caller treats an
- *      empty result as "no provider"; none falls back on its own.
+ *      Every caller treats an empty result as "no provider"; none falls
+ *      back on its own.
  *
  * #1404 — `capability` (null: the default chain itself) attached to a named
- * chain resolves exactly its entries, `pinned`, without steps 3 and 4.
+ * chain resolves exactly its entries, `pinned`, without step 3.
  */
 export async function resolveProviderChain(
   userId: string,
@@ -804,16 +800,6 @@ export async function resolveProviderChain(
     }
   }
 
-  if (resolved.length === 0 && userRow && servesPickedGateway(userRow)) {
-    const gateway = buildCompatProvider(userRow);
-    if (gateway) {
-      resolved.push({
-        providerType: "openai-compatible",
-        instance: logged("openai-compatible", gateway),
-      });
-    }
-  }
-
   return resolved;
 }
 
@@ -877,8 +863,8 @@ export async function resolveProviderAvailability(
  * `true` can still meet a dead key at call time; the generation path reports
  * that as a failed generation. It follows the chain resolution
  * (`resolveProviderChain`) entry by entry, appends the operator's central
- * Codex only behind the person's opt-in, takes the same empty-chain fallback
- * (`servesPickedGateway`), and applies the credential
+ * Codex only behind the person's opt-in, places the picked gateway the same
+ * way (`mainChainServing`), and applies the credential
  * policy of the provider-work authority: a delegate's chain is empty and a
  * guardian's is the operator's key alone.
  *
@@ -953,13 +939,6 @@ export function probeProviderChain(
       const availableTypes: string[] = PROVIDER_CHAIN_TYPES.filter((type) =>
         type === "admin-codex" ? centralCodex : credentialPresent(type),
       );
-      if (
-        entries.length === 0 &&
-        servesPickedGateway(row) &&
-        credentialPresent("openai-compatible")
-      ) {
-        entries.push(vision("openai-compatible"));
-      }
 
       const pinned = pinnedChains(
         named,

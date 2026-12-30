@@ -26,10 +26,13 @@
  * user-plan ceiling, so their hardware is never rationed by the operator's
  * bill.
  *
- * Callers own the consent gate and MUST apply it before calling in — a
- * consent-blocked user must never have budget reserved against them, because
- * nothing is ever sent upstream on their behalf.
+ * Callers own the consent gate of the first call and MUST apply it before
+ * calling in — a consent-blocked user must never have budget reserved against
+ * them, because nothing is ever sent upstream on their behalf. Every later
+ * call of a run (a retry, the re-roll) checks again here: the first reply
+ * takes minutes, and a withdrawal in that time stops the data going out twice.
  */
+import { assertConsentForChain } from "@/lib/ai/consent-guard";
 import {
   runRawCompletionWithFallback,
   type ProviderChainResolved,
@@ -129,6 +132,8 @@ export interface RunBriefingCompletionArgs {
  * every existing caller keeps its own parsing, grounding, and error mapping.
  *
  * Failure semantics:
+ *   - consent withdrawn since the first call → `ConsentRequiredError`, nothing
+ *     reserved, no egress.
  *   - over the ceiling  → `BriefingBudgetExceededError`, nothing reserved
  *     (the reservation is refunded inside `reserveBudget`), no egress.
  *   - provider threw    → the reservation is refunded IN FULL and the original
@@ -142,6 +147,13 @@ export async function runBriefingCompletion(
   args: RunBriefingCompletionArgs,
 ): Promise<RunRawWithFallbackResult> {
   args.signal?.throwIfAborted();
+  if (args.stage !== "generate") {
+    await assertConsentForChain({
+      userId: args.userId,
+      chain: args.chain,
+      surface: "insights",
+    });
+  }
   const dateKey = args.dateKey ?? (await buildDateKey(args.userId));
 
   // v1.41 — one resolution per call: the operator's switch and cap, the payer

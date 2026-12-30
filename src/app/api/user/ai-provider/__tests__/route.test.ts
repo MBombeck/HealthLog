@@ -86,6 +86,11 @@ vi.mock("@/lib/insights/status-negative-window", () => ({
   clearStatusNegativeWindows: vi.fn(),
 }));
 
+vi.mock("@/lib/ai/provider-runner", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/provider-runner")>()),
+  forgetLastWorkingProvider: vi.fn(),
+}));
+
 import { GET, PATCH } from "../route";
 import { prisma } from "@/lib/db";
 import { resolveProviderAvailability } from "@/lib/ai/provider";
@@ -98,6 +103,7 @@ import { hasActiveConsentForSurface } from "@/lib/ai/consent-guard";
 import { auditLog } from "@/lib/auth/audit";
 import { forgetProviderHealth } from "@/lib/ai/provider-health-ledger";
 import { clearStatusNegativeWindows } from "@/lib/insights/status-negative-window";
+import { forgetLastWorkingProvider } from "@/lib/ai/provider-runner";
 
 function patchRequest(body: unknown): Request {
   return new Request("http://localhost/api/user/ai-provider", {
@@ -425,6 +431,8 @@ describe("PATCH /api/user/ai-provider — the gateway's own columns (#470)", () 
       ]),
     );
     expect(clearStatusNegativeWindows).toHaveBeenCalledWith("u-1");
+    // The provider that answered before no longer leads for the next hour.
+    expect(forgetLastWorkingProvider).toHaveBeenCalledWith("u-1");
   });
 
   it("refuses a private base URL the operator has not allowlisted", async () => {

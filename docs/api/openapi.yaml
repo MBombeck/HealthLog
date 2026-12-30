@@ -42227,7 +42227,8 @@ components:
               - enabled
             additionalProperties: false
           description: The whole chain, in the order it should be walked. At least one entry and at most one per known provider
-            type; a repeated type is refused.
+            type; a repeated type is refused. Leaving out the gateway while it is the picked provider keeps it as a last
+            entry that is switched off.
       required:
         - chain
       additionalProperties: false
@@ -96978,7 +96979,9 @@ components:
               - n
             additionalProperties: false
           description: "Mood against five health channels, keyed `sleep`, `steps`, `pulse`, `weight`, `bloodPressureSystolic`.
-            Every key is always present; an empty channel carries `result: null` with no points."
+            `pulse` is the resting pulse (resting heart-rate readings, else a low-percentile daily estimate from the
+            pulse readings), as the pulse page scores mood against it. Every key is always present; an empty channel
+            carries `result: null` with no points."
         patterns:
           description: v1.43 — the patterns that passed the gate over the `?days` window, on the account's mood day. Empty means
             none was found.
