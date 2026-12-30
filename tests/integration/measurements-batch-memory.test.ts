@@ -15,7 +15,9 @@ import vm from "node:vm";
 
 import { expect, it } from "vitest";
 
+import { deleteRecords } from "@/lib/health-connect/batch-deletes";
 import { ingestMeasurementBatch } from "@/lib/measurements/batch-ingest/ingest";
+import { findSameReadings } from "@/lib/measurements/same-reading";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -75,3 +77,32 @@ it("holds no more after pages of many lengths than after one", async () => {
   }
   expect(liveHeapMb() - before).toBeLessThan(GROWTH_BUDGET_MB);
 }, 120_000);
+
+it("the Health Connect pages hold no plan per length either", async () => {
+  const prisma = getPrismaClient();
+  await truncateAllTables(prisma);
+  const { id } = await prisma.user.create({
+    data: { username: "hc-memory", timezone: "UTC" },
+  });
+  const start = Date.parse("2026-01-01T00:00:00Z");
+  const ask = async (size: number) => {
+    const rows = Array.from({ length: size }, (_, i) => ({
+      type: "WEIGHT" as const,
+      value: 80,
+      measuredAt: new Date(start + i * 60_000),
+    }));
+    await findSameReadings(prisma, id, { not: "HEALTH_CONNECT" }, rows);
+    await findSameReadings(prisma, id, "WITHINGS", rows, {
+      deletedByPerson: true,
+    });
+    const uuids = rows.map(
+      (_, i) => `aaaaaaaa-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    );
+    await deleteRecords(prisma, id, uuids, [], "UTC");
+  };
+  // Every size the deletion fills up to, once.
+  for (const size of [500, 256]) await ask(size);
+  const before = liveHeapMb();
+  for (let n = 1; n <= PAGES; n++) await ask(500 - n * 3);
+  expect(liveHeapMb() - before).toBeLessThan(GROWTH_BUDGET_MB);
+}, 240_000);

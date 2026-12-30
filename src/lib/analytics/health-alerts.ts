@@ -80,6 +80,9 @@ function bpCategoryKey(category: string): string {
   return key ? `targets.status.${key}` : category;
 }
 
+/** From this share of readings on target, adherence reads as good. */
+const GOOD_ADHERENCE_PCT = 80;
+
 export function generateAlertSpecs(input: AlertInput): HealthAlertSpec[] {
   const alerts: HealthAlertSpec[] = [];
 
@@ -111,6 +114,9 @@ export function generateAlertSpecs(input: AlertInput): HealthAlertSpec[] {
       });
     } else if (
       bpClass.severity === "warning" &&
+      // The band widens with age; an average this person's readings hit the
+      // target with is not also "slightly elevated".
+      (input.bpPctInTarget ?? 0) < GOOD_ADHERENCE_PCT &&
       isWindowSufficient(input.bpReadings30 ?? 0)
     ) {
       alerts.push({
@@ -124,7 +130,7 @@ export function generateAlertSpecs(input: AlertInput): HealthAlertSpec[] {
 
   if (input.bpPctInTarget != null) {
     const percent = input.bpPctInTarget;
-    if (percent >= 80) {
+    if (percent >= GOOD_ADHERENCE_PCT) {
       alerts.push({
         level: "success",
         key: "bpTargetGood",

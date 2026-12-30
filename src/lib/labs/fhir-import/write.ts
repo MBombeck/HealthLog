@@ -57,6 +57,7 @@ import {
   type FhirLabWriteStatus,
   type MappedFhirLab,
 } from "./types";
+import { readingKind } from "@/lib/labs/marker-name-match";
 
 const CHUNK = 200;
 
@@ -160,7 +161,7 @@ export async function writeFhirLabReadings(args: {
       }
       const hit = resolveInIndex(index, reading.analyte, reading.unit, {
         catalogKey: reading.catalogKey,
-        resultKind: reading.valueText === null ? "numeric" : "qualitative",
+        resultKind: readingKind(reading.valueText),
       });
       const unitFits =
         !hit ||
@@ -358,7 +359,7 @@ async function buildRow(
     userId,
     {
       analyte: reading.analyte,
-      resultKind: reading.valueText === null ? "numeric" : "qualitative",
+      resultKind: readingKind(reading.valueText),
       unit: reading.unit ?? "",
       referenceLow: reading.sourceReferenceLow,
       referenceHigh: reading.sourceReferenceHigh,

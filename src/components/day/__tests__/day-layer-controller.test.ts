@@ -92,6 +92,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // A write still waiting for the router holds a timer; without `window` it
+  // would fire into whichever file this worker runs next.
+  resetUrlStateForTests();
   const g = globalThis as unknown as Record<string, unknown>;
   delete g.window;
   delete g.document;

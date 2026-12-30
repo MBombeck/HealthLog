@@ -15,6 +15,8 @@ export interface UrlStateBrowser {
   /** `replaceState` hrefs, in order. */
   replace: ReturnType<typeof vi.fn>;
   current: () => string;
+  /** The browser arrives on another entry (Back, or a link's navigation). */
+  arrive: (href: string, how: "traverse" | "navigate") => void;
   uninstall: () => void;
 }
 
@@ -63,13 +65,18 @@ export function installUrlStateBrowser(
     },
     back() {},
   };
+  const popstate = new Set<() => void>();
   const g = globalThis as unknown as Record<string, unknown>;
   const previous = g.window;
   g.window = {
     location,
     history,
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(type: string, listener: () => void) {
+      if (type === "popstate") popstate.add(listener);
+    },
+    removeEventListener(type: string, listener: () => void) {
+      if (type === "popstate") popstate.delete(listener);
+    },
     dispatchEvent() {
       return true;
     },
@@ -83,6 +90,11 @@ export function installUrlStateBrowser(
     push,
     replace,
     current: () => url,
+    arrive: (href, how) => {
+      url = href;
+      state = null;
+      if (how === "traverse") for (const listener of popstate) listener();
+    },
     uninstall: () => {
       resetUrlStateForTests();
       if (previous === undefined) delete g.window;

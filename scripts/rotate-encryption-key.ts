@@ -687,6 +687,14 @@ async function main() {
     ),
   );
 
+  // The recording app's own title and note on a workout.
+  results.push(
+    await rotateBytesColumn("Workout", "titleEncrypted", prisma.workout),
+  );
+  results.push(
+    await rotateBytesColumn("Workout", "notesEncrypted", prisma.workout),
+  );
+
   // ───── v1.18.1 clinical-spine notes (Bytes columns) ─────
   // "noteEncrypted" (LabResult / IllnessEpisode / IllnessDayLog) +
   // "contextEncrypted" (Biomarker). Mirror the CoachFact.factEncrypted block.

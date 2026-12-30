@@ -170,6 +170,54 @@ describe("POST /api/labs/fhir-batch", () => {
     ]);
   });
 
+  it("keeps a bound without a unit on the marker it measures, as text", async () => {
+    const marker = await prisma.biomarker.create({
+      data: { userId: USER_ID, name: "CRP", unit: "mg/L" },
+    });
+    const batch = await import("@/app/api/labs/fhir-batch/route");
+    const sent = await batch.POST(
+      post({
+        records: [
+          record(
+            observation("crp-bound", {
+              code: { text: "CRP" },
+              valueQuantity: undefined,
+              valueString: "<0.5",
+            }),
+          ),
+        ],
+      }),
+    );
+    expect(((await sent.json()) as BatchBody).data).toMatchObject({
+      inserted: 1,
+      failed: 0,
+    });
+
+    const single = await import("@/app/api/labs/route");
+    const typed = await single.POST(
+      new NextRequest("http://localhost/api/labs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          analyte: "CRP",
+          valueText: "< 0.3",
+          takenAt: "2026-05-02T08:00:00.000Z",
+        }),
+      }),
+    );
+    expect(typed.status).toBe(201);
+
+    const rows = await prisma.labResult.findMany({
+      where: { userId: USER_ID },
+      orderBy: { valueText: "asc" },
+      select: { value: true, valueText: true, biomarkerId: true },
+    });
+    expect(rows).toEqual([
+      { value: null, valueText: "< 0.3", biomarkerId: marker.id },
+      { value: null, valueText: "<0.5", biomarkerId: marker.id },
+    ]);
+  });
+
   it("writes a batch with its panel, and a resend writes nothing", async () => {
     const { POST } = await import("@/app/api/labs/fhir-batch/route");
     const body = {

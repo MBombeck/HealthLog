@@ -12,6 +12,7 @@ import {
   documentFolderRoot,
   listServerFolder,
   normaliseFolderRef,
+  openServerFile,
   readServerFile,
   resolveServerFolder,
   serverFileKey,
@@ -130,5 +131,15 @@ describe("listServerFolder", () => {
       1024,
     );
     expect(read).toEqual({ kind: "gone" });
+    await expect(
+      openServerFile(join(root, "inbox", "escape.pdf")),
+    ).rejects.toThrow();
+  });
+
+  it("reads a file of exactly the cap whole", async () => {
+    const path = join(root, "inbox", "exact.bin");
+    await writeFile(path, Buffer.alloc(200_000, 7));
+    const read = await readServerFile({ path }, 200_000);
+    expect(read.kind === "bytes" && read.bytes.byteLength).toBe(200_000);
   });
 });

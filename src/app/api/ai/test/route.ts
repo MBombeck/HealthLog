@@ -224,6 +224,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
   }
 
+  // What the first call cost, once it answered: the tool probe after it may
+  // still fail, and that first call is paid for all the same.
+  let spent = 0;
   try {
     const result = await provider.generateCompletion(
       singleUserTurn({
@@ -237,6 +240,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       }),
     );
 
+    spent = result.tokensUsed ?? reservation.reserved;
     const toolTokens = await probeTools(provider);
 
     await reconcileSpend(
@@ -270,11 +274,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
       bodyExcerpt?: string;
       kind?: string;
     };
-    // A failed probe produced no reported usage — refund the reservation so a
-    // provider that is simply misconfigured doesn't burn the caller's ledger
-    // while they fix it.
-    await reconcileSpend(user.id, reservation.reserved, 0, dateKey, 0, {
-      servedBy: null,
+    // A call that failed reported no usage, so a provider that is simply
+    // misconfigured doesn't burn the caller's ledger while they fix it.
+    const servedBy = provider.type === "admin-key" ? "admin-openai" : "local";
+    await reconcileSpend(user.id, reservation.reserved, spent, dateKey, 0, {
+      servedBy: spent === 0 ? null : servedBy,
       reservedOwner: reservation.owner,
     });
     annotate({
