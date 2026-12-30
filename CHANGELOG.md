@@ -459,6 +459,7 @@
 ### Thanks
 
 - @michael-bohr for keeping text results out of numeric lab markers, sent as a pull request with tests. (#2307)
+- @timcappalli for pointing to Google Cloud's Personal mode and testing it. (#2314)
 - @cwagner223355 for spelling out, section by section, what makes a daily mood entry too long. (#2029)
 - @TastyComputer for the codes from a real sync that made the repair of the Android workouts stored before possible. (#2006)
 - @heller-adrian for asking for real nutrition analytics and weighing in on the design. (#1876)
