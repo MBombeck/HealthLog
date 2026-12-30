@@ -44,10 +44,11 @@ function resolveLabel(
   return reminder.label;
 }
 
-export function VorsorgeSettings() {
+/** The checkups in the person's order, with the handles that change it. */
+export function CheckupOrderEditor() {
   const { t } = useTranslations();
   const { data: reminders, isLoading } = useMeasurementReminders(true);
-  const { prefs, setView, setOrder } = useModuleListPrefs("vorsorge");
+  const { prefs, setOrder } = useModuleListPrefs("vorsorge");
 
   const ordered = applyOrder(reminders ?? [], prefs.order, (r) => r.id);
   const reorderItems: ReorderItem[] = ordered.map((r) => ({
@@ -57,6 +58,22 @@ export function VorsorgeSettings() {
       ? t(`measurementReminders.types.${r.measurementType}`)
       : t("measurementReminders.selfPlanned"),
   }));
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+    );
+  }
+  return <ModuleOrderEditor items={reorderItems} onSave={setOrder} />;
+}
+
+export function VorsorgeSettings() {
+  const { t } = useTranslations();
+  const { prefs, setView } = useModuleListPrefs("vorsorge");
 
   // v1.18.10 — the Vorsorge settings groups adopt the shared
   // `SettingsCard` + `SettingsCardHeader` contract (rounded-xl bordered
@@ -82,15 +99,7 @@ export function VorsorgeSettings() {
           title={t("moduleList.reorder.heading")}
         />
         <div>
-          {isLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : (
-            <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
-          )}
+          <CheckupOrderEditor />
         </div>
       </SettingsCard>
     </div>

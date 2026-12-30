@@ -10838,6 +10838,8 @@
     "overdueSinceYesterday": "In ritardo da ieri",
     "cadence": {
       "everyNDays": "Ogni {days, plural, =1 {giorno} other {# giorni}}",
+      "everyNYears": "{years, plural, =1 {Ogni anno} other {Ogni # anni}}",
+      "once": "Una volta",
       "custom": "Pianificazione personalizzata",
       "customInterval": "Personalizzato (ogni N giorni)",
       "rruleOption": "Regola personalizzata (RRULE)"
@@ -12673,36 +12675,6 @@
         "keep": "Tienilo",
         "clearedToast": "Testo libero cancellato",
         "clearError": "Impossibile cancellare il testo libero."
-      },
-      "screening": {
-        "cardTitle": "Indicazioni di screening",
-        "noReminder": "È solo un'indicazione; se vuoi un promemoria, crealo tu.",
-        "source": "Fonte {source}",
-        "titles": {
-          "lung_ldct": "TC a basso dosaggio per il tumore del polmone",
-          "aaa_ultrasound": "Ecografia dell'aorta addominale"
-        },
-        "status": {
-          "suggested": "Potrebbe riguardarti",
-          "not_eligible": "Non ti riguarda",
-          "unknown": "Informazioni insufficienti"
-        },
-        "reasons": {
-          "never_smoked": "Non hai mai fumato.",
-          "missing_birth_date": "Manca la tua data di nascita.",
-          "age_out_of_range": "La tua età è fuori dall'intervallo.",
-          "missing_smoking_status": "Manca la tua abitudine al fumo.",
-          "no_cigarettes": "La regola conta solo le sigarette.",
-          "missing_smoking_history": "Mancano le sigarette al giorno o l'anno di inizio.",
-          "pack_years_below_15": "Meno di 15 pacchetti-anno.",
-          "pack_years_below_20": "Meno di 20 pacchetti-anno.",
-          "smoked_years_below_25": "Meno di 25 anni di fumo.",
-          "missing_quit_date": "Manca la data in cui hai smesso.",
-          "quit_over_10_years": "Hai smesso più di 10 anni fa.",
-          "quit_over_15_years": "Hai smesso più di 15 anni fa.",
-          "missing_sex": "Nel profilo manca il sesso.",
-          "sex_not_male": "La regola vale per gli uomini."
-        }
       }
     }
   },
@@ -14376,7 +14348,60 @@
     "tabVorsorge": "Controlli",
     "tabVisits": "Visite",
     "tabProcedures": "Interventi",
-    "tabBodySites": "Parti del corpo"
+    "tabBodySites": "Parti del corpo",
+    "recommendations": {
+      "title": "Consigliati per te",
+      "add": "Aggiungi un promemoria per {name}",
+      "hide": "Nascondi",
+      "hidden": "Nascosti",
+      "restore": "Mostra di nuovo",
+      "off": "Disattivato",
+      "missing": {
+        "birthDate": "Aggiungi la data di nascita",
+        "sex": "Aggiungi il sesso",
+        "both": "Aggiungi la data di nascita e il sesso"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Ogni anno} other {Ogni # anni}}",
+        "yearsOr": "{years, plural, =1 {Ogni anno oppure ogni} other {Ogni # o}} {second, plural, one {# anno} other {# anni}}",
+        "yearsUpTo": "Ogni {years}-{upTo, plural, one {# anno} other {# anni}}",
+        "months": "{months, plural, one {Ogni mese} other {Ogni # mesi}}",
+        "once": "Una volta",
+        "doses": "{doses, plural, one {# dose} other {# dosi}}"
+      },
+      "age": {
+        "range": "da {min} a {max} anni",
+        "from": "dai {min} anni",
+        "upTo": "fino a {max} anni"
+      },
+      "condition": {
+        "sexually_active": "se sessualmente attiva"
+      },
+      "names": {
+        "check_up": "Controllo generale",
+        "skin_cancer": "Controllo per il tumore della pelle",
+        "bowel_cancer": "Test delle feci o colonscopia",
+        "cervical_cancer": "Screening del collo dell'utero",
+        "breast_exam": "Visita al seno",
+        "mammography": "Mammografia",
+        "prostate_cancer": "Controllo della prostata",
+        "aaa_ultrasound": "Ecografia dell'aorta addominale",
+        "lung_ldct": "TC polmonare a basso dosaggio",
+        "dental": "Controllo dentistico",
+        "chlamydia": "Test per la clamidia",
+        "chlamydia_gonorrhea": "Test per clamidia e gonorrea",
+        "blood_pressure": "Controllo della pressione",
+        "hepatitis_c": "Test per l'epatite C",
+        "hiv": "Test HIV",
+        "osteoporosis": "Densitometria ossea",
+        "td_vaccine": "Vaccino tetano e difterite",
+        "influenza_vaccine": "Vaccino antinfluenzale",
+        "pneumococcal_vaccine": "Vaccino pneumococcico",
+        "zoster_vaccine": "Vaccino herpes zoster",
+        "rsv_vaccine": "Vaccino RSV",
+        "covid_vaccine": "Vaccino COVID-19"
+      }
+    }
   },
   "practitioners": {
     "title": "Studi e medici",

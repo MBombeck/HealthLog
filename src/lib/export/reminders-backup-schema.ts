@@ -44,6 +44,7 @@ export const measurementReminderBackupSchema = z
     lastSatisfiedAt: isoDateTime.nullable().optional(),
     enabled: z.boolean().optional(),
     vaccinationAntigen: z.string().nullable().optional(),
+    recommendationId: z.string().nullable().optional(),
     snoozedUntil: isoDateTime.nullable().optional(),
     lastSkippedAt: isoDateTime.nullable().optional(),
     skipCount: z.number().int().min(0).optional(),

@@ -65,6 +65,7 @@ export interface MeasurementReminderBackupEntry {
   lastSatisfiedAt: string | null;
   enabled: boolean;
   vaccinationAntigen: string | null;
+  recommendationId: string | null;
   /** v1.37.20 — the snooze cursor. Verbatim: a snooze that has since expired
    *  restores as an instant in the past, which every consumer already treats
    *  as "not snoozed". */
@@ -121,6 +122,7 @@ const MEASUREMENT_REMINDER_BACKUP_SELECT = {
   lastSatisfiedAt: true,
   enabled: true,
   vaccinationAntigen: true,
+  recommendationId: true,
   snoozedUntil: true,
   lastSkippedAt: true,
   skipCount: true,
@@ -196,6 +198,7 @@ export async function buildRemindersBackupSection(
       lastSatisfiedAt: row.lastSatisfiedAt?.toISOString() ?? null,
       enabled: row.enabled,
       vaccinationAntigen: row.vaccinationAntigen,
+      recommendationId: row.recommendationId,
       snoozedUntil: row.snoozedUntil?.toISOString() ?? null,
       lastSkippedAt: row.lastSkippedAt?.toISOString() ?? null,
       skipCount: row.skipCount,
@@ -274,6 +277,7 @@ export type RestoredMeasurementReminder = Pick<
       | "lastSatisfiedAt"
       | "enabled"
       | "vaccinationAntigen"
+      | "recommendationId"
       | "snoozedUntil"
       | "lastSkippedAt"
       | "skipCount"
@@ -343,6 +347,7 @@ export async function restoreRemindersData(
           : null,
         enabled: entry.enabled ?? true,
         vaccinationAntigen: entry.vaccinationAntigen ?? null,
+        recommendationId: entry.recommendationId ?? null,
         snoozedUntil: entry.snoozedUntil ? new Date(entry.snoozedUntil) : null,
         lastSkippedAt: entry.lastSkippedAt
           ? new Date(entry.lastSkippedAt)

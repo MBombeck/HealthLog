@@ -23,6 +23,8 @@ const LAZY = "src/components/dashboard/quick-entry-forms.lazy.tsx";
  */
 const ON_DEMAND: Record<string, readonly string[]> = {
   "@/components/measurements/list/delete-matching-dialog": [],
+  "@/components/care/care-customize-sheet": [],
+  "@/components/measurement-reminders/checkups/reminder-form-sheet": [],
   "@/components/documents/document-share-sheet": [],
   "@/components/illness/log-day-sheet": [],
   "@/components/illness/new-episode-sheet": [],

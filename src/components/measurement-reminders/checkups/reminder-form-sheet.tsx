@@ -14,10 +14,12 @@ import { isScreeningReminderType } from "@/lib/measurement-reminders/screening";
 
 import {
   CADENCE_CUSTOM,
+  CADENCE_ONCE,
   CADENCE_RRULE,
   INTERVAL_PRESETS,
   MENTAL_SCREENING_DEFAULT_INTERVAL,
   TYPE_GROUPS,
+  intervalLabel,
   type FormState,
 } from "./reminder-form";
 
@@ -46,6 +48,8 @@ export function ReminderFormSheet({
   onSubmit: () => void;
 }) {
   const { t } = useTranslations();
+  // Without a rhythm the server would take it for a one-time reminder.
+  const blankRule = form.cadenceChoice === CADENCE_RRULE && !form.rrule.trim();
   return (
     <ResponsiveSheet
       open={open}
@@ -65,8 +69,9 @@ export function ReminderFormSheet({
           </Button>
           <Button
             type="button"
+            data-slot="reminder-save"
             onClick={onSubmit}
-            disabled={!form.label.trim() || saving}
+            disabled={!form.label.trim() || blankRule || saving}
           >
             {t("measurementReminders.form.save")}
           </Button>
@@ -218,9 +223,12 @@ function CadenceFields({
           >
             {INTERVAL_PRESETS.map((days) => (
               <option key={days} value={String(days)}>
-                {t("measurementReminders.cadence.everyNDays", { days })}
+                {intervalLabel(days, t)}
               </option>
             ))}
+            <option value={CADENCE_ONCE}>
+              {t("measurementReminders.cadence.once")}
+            </option>
             <option value={CADENCE_CUSTOM}>
               {t("measurementReminders.cadence.customInterval")}
             </option>

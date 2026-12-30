@@ -10838,6 +10838,8 @@
     "overdueSinceYesterday": "自昨天起已逾期",
     "cadence": {
       "everyNDays": "每 {days, plural, other {#天}}",
+      "everyNYears": "{years, plural, =1 {每年} other {每#年}}",
+      "once": "一次",
       "custom": "自定义计划",
       "customInterval": "自定义（每 N 天）",
       "rruleOption": "自定义规则（RRULE）"
@@ -12673,36 +12675,6 @@
         "keep": "保留",
         "clearedToast": "自由文本已清除",
         "clearError": "无法清除自由文本。"
-      },
-      "screening": {
-        "cardTitle": "筛查提示",
-        "noReminder": "这只是提示；需要提醒的话请自行设置。",
-        "source": "来源 {source}",
-        "titles": {
-          "lung_ldct": "肺癌低剂量 CT",
-          "aaa_ultrasound": "腹主动脉超声"
-        },
-        "status": {
-          "suggested": "可能适用于你",
-          "not_eligible": "不适用于你",
-          "unknown": "信息不足"
-        },
-        "reasons": {
-          "never_smoked": "你从不吸烟。",
-          "missing_birth_date": "缺少你的出生日期。",
-          "age_out_of_range": "你的年龄不在适用范围内。",
-          "missing_smoking_status": "缺少你的吸烟状况。",
-          "no_cigarettes": "该规则只统计香烟。",
-          "missing_smoking_history": "缺少每日吸烟支数或开始吸烟的年份。",
-          "pack_years_below_15": "少于 15 包年。",
-          "pack_years_below_20": "少于 20 包年。",
-          "smoked_years_below_25": "吸烟不足 25年。",
-          "missing_quit_date": "缺少戒烟日期。",
-          "quit_over_10_years": "你戒烟已超过 10年。",
-          "quit_over_15_years": "你戒烟已超过 15年。",
-          "missing_sex": "档案中缺少性别。",
-          "sex_not_male": "该规则适用于男性。"
-        }
       }
     }
   },
@@ -14376,7 +14348,60 @@
     "tabVorsorge": "保健",
     "tabVisits": "就诊",
     "tabProcedures": "操作",
-    "tabBodySites": "身体部位"
+    "tabBodySites": "身体部位",
+    "recommendations": {
+      "title": "为你推荐",
+      "add": "为{name}添加提醒",
+      "hide": "隐藏",
+      "hidden": "已隐藏",
+      "restore": "重新显示",
+      "off": "关闭",
+      "missing": {
+        "birthDate": "补充出生日期",
+        "sex": "补充性别",
+        "both": "补充出生日期和性别"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {每年} other {每#年}}",
+        "yearsOr": "{years, plural, =1 {每年或} other {每#年或}}{second, plural, other {每#年}}",
+        "yearsUpTo": "每 {years} 至 {upTo, plural, other {#年}}",
+        "months": "{months, plural, other {每#个月}}",
+        "once": "一次",
+        "doses": "{doses, plural, other {# 剂}}"
+      },
+      "age": {
+        "range": "{min} 至 {max}岁",
+        "from": "{min}岁起",
+        "upTo": "{max}岁及以下"
+      },
+      "condition": {
+        "sexually_active": "有性生活者"
+      },
+      "names": {
+        "check_up": "常规体检",
+        "skin_cancer": "皮肤癌检查",
+        "bowel_cancer": "粪便检测或结肠镜检查",
+        "cervical_cancer": "宫颈筛查",
+        "breast_exam": "乳房检查",
+        "mammography": "乳腺 X 线摄影",
+        "prostate_cancer": "前列腺检查",
+        "aaa_ultrasound": "腹主动脉超声",
+        "lung_ldct": "肺部低剂量 CT",
+        "dental": "口腔检查",
+        "chlamydia": "衣原体检测",
+        "chlamydia_gonorrhea": "衣原体和淋病检测",
+        "blood_pressure": "血压检查",
+        "hepatitis_c": "丙型肝炎检测",
+        "hiv": "HIV 检测",
+        "osteoporosis": "骨密度检查",
+        "td_vaccine": "破伤风和白喉疫苗",
+        "influenza_vaccine": "流感疫苗",
+        "pneumococcal_vaccine": "肺炎球菌疫苗",
+        "zoster_vaccine": "带状疱疹疫苗",
+        "rsv_vaccine": "RSV 疫苗",
+        "covid_vaccine": "新冠疫苗"
+      }
+    }
   },
   "practitioners": {
     "title": "诊所与医生",

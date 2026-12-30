@@ -17,16 +17,18 @@ import { useTranslations } from "@/lib/i18n/context";
 
 /**
  * The Care page's one header, the same on every tab: the title, the wrench
- * to the page's settings and "Add". "Add" opens the one thing the tab adds,
+ * with the page's settings and "Add". "Add" opens the one thing the tab adds,
  * or a menu where the tab adds two (`careAddKinds`). The page draws this, not
  * the tab, so nothing above the view switch moves on a switch.
  */
 export function CarePageHeader({
   addKinds,
   onAdd,
+  onCustomize,
 }: {
   addKinds: readonly CareAddKind[];
   onAdd: (kind: CareAddKind) => void;
+  onCustomize: () => void;
 }) {
   const { t } = useTranslations();
   const { inSharedRecord } = useRecordCapabilities();
@@ -35,11 +37,9 @@ export function CarePageHeader({
       title={t("measurementReminders.sectionTitle")}
       actions={
         <>
-          {/* `/settings` is the caller's, not the record's, so no grant
-                reaches it. */}
-          {!inSharedRecord && (
-            <PageCustomizeButton href="/settings/layout/checkups" />
-          )}
+          {/* The page's settings are the caller's, not the record's, so no
+              grant reaches them. */}
+          {!inSharedRecord && <PageCustomizeButton onClick={onCustomize} />}
           {addKinds.length === 1 ? (
             <Button
               type="button"

@@ -23,6 +23,9 @@
  * - `summary` / `summaryMeasure`: a page's summary card ("Seite anpassen" ›
  *   Anzeige): whether it shows, and what it shows. Only the workouts page
  *   reads them today (the activity calendar and its measure).
+ * - `recommendationCountry` / `hiddenRecommendations`: only the checkups list
+ *   reads them: whose official recommendations it lists (null follows the
+ *   account language) and the ids the person put away.
  *
  * Null / missing column = the defaults below. The GET never lazy-writes, and
  * the PUT stores only the fields a person has actually chosen, so a default
@@ -69,6 +72,14 @@ export const MODULE_SUMMARY_MEASURES = [
   "load",
 ] as const;
 export type ModuleSummaryMeasure = (typeof MODULE_SUMMARY_MEASURES)[number];
+
+/** Whose recommended check-ups the checkups list shows, or none. */
+export const RECOMMENDATION_COUNTRY_CHOICES = ["DE", "US", "off"] as const;
+export type RecommendationCountryChoice =
+  (typeof RECOMMENDATION_COUNTRY_CHOICES)[number];
+
+/** Most put-away recommendations a list keeps. */
+export const HIDDEN_RECOMMENDATIONS_MAX = 100;
 
 /** Longest order a list keeps; a longer one is cut, never refused. */
 export const MODULE_LIST_ORDER_MAX = 500;
@@ -138,6 +149,8 @@ export interface ModuleListPrefs {
   categoryOrder: string[];
   summary: boolean;
   summaryMeasure: ModuleSummaryMeasure;
+  recommendationCountry: RecommendationCountryChoice | null;
+  hiddenRecommendations: string[];
 }
 
 export interface ModuleListPrefsEntry extends ModuleListPrefs {
@@ -159,6 +172,8 @@ const BASE_DEFAULTS: ModuleListPrefs = {
   categoryOrder: [],
   summary: true,
   summaryMeasure: "steps",
+  recommendationCountry: null,
+  hiddenRecommendations: [],
 };
 
 /** Labs opens on the compact list, the dense reading table (#40). */
@@ -177,6 +192,7 @@ export function moduleListDefaults(list: ModuleListKey): ModuleListPrefs {
     ...defaults,
     order: [...defaults.order],
     categoryOrder: [...defaults.categoryOrder],
+    hiddenRecommendations: [...defaults.hiddenRecommendations],
   };
 }
 
@@ -217,6 +233,15 @@ export function isModuleSummaryMeasure(
   );
 }
 
+export function isRecommendationCountryChoice(
+  value: unknown,
+): value is RecommendationCountryChoice {
+  return (
+    typeof value === "string" &&
+    (RECOMMENDATION_COUNTRY_CHOICES as readonly string[]).includes(value)
+  );
+}
+
 /** Keep string ids of a sane length, first occurrence wins, capped. */
 export function normaliseModuleListOrder(
   raw: unknown,
@@ -253,11 +278,17 @@ export function storedModuleListChoices(
     categoryOrder?: unknown;
     summary?: unknown;
     summaryMeasure?: unknown;
+    recommendationCountry?: unknown;
+    hiddenRecommendations?: unknown;
   };
   const order = normaliseModuleListOrder(blob.order);
   const categoryOrder = normaliseModuleListOrder(
     blob.categoryOrder,
     MODULE_LIST_CATEGORY_ORDER_MAX,
+  );
+  const hiddenRecommendations = normaliseModuleListOrder(
+    blob.hiddenRecommendations,
+    HIDDEN_RECOMMENDATIONS_MAX,
   );
   return {
     ...(isModuleListView(blob.view) ? { view: blob.view } : {}),
@@ -272,6 +303,10 @@ export function storedModuleListChoices(
     ...(isModuleSummaryMeasure(blob.summaryMeasure)
       ? { summaryMeasure: blob.summaryMeasure }
       : {}),
+    ...(isRecommendationCountryChoice(blob.recommendationCountry)
+      ? { recommendationCountry: blob.recommendationCountry }
+      : {}),
+    ...(hiddenRecommendations !== null ? { hiddenRecommendations } : {}),
   };
 }
 
