@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "Powiadomienie",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Nie udało się załadować tagów."
+    "tagCatalogLoadError": "Nie udało się załadować tagów.",
+    "entrySections": {
+      "title": "Sekcje wpisu"
+    }
   },
   "medications": {
     "title": "Leki",
@@ -6342,7 +6345,7 @@
             "title": "Leki"
           },
           "mood": {
-            "title": "Tagi nastroju"
+            "title": "Nastrój"
           },
           "labs": {
             "title": "Wyniki badań"

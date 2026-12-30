@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "Notification",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Impossible de charger les étiquettes."
+    "tagCatalogLoadError": "Impossible de charger les étiquettes.",
+    "entrySections": {
+      "title": "Sections de l’entrée"
+    }
   },
   "medications": {
     "title": "Médicaments",
@@ -6342,7 +6345,7 @@
             "title": "Médicaments"
           },
           "mood": {
-            "title": "Étiquettes d’humeur"
+            "title": "Humeur"
           },
           "labs": {
             "title": "Résultats de laboratoire"

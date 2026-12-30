@@ -9,6 +9,7 @@ import {
   parseStoredMoodTagLayout,
   resolveMoodTagPlacement,
 } from "@/lib/mood/tag-layout";
+import { resolveMoodEntryLayout } from "@/lib/mood/entry-layout";
 
 export const dynamic = "force-dynamic";
 
@@ -196,5 +197,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
     },
   });
 
-  return apiSuccess({ categories: responseCategories });
+  return apiSuccess({
+    categories: responseCategories,
+    // Which sections and sliders the entry form shows, in the read the form
+    // opens with anyway.
+    ...resolveMoodEntryLayout(layout),
+  });
 });

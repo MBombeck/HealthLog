@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "Benachrichtigung",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Die Tags konnten nicht geladen werden."
+    "tagCatalogLoadError": "Die Tags konnten nicht geladen werden.",
+    "entrySections": {
+      "title": "Abschnitte im Eintrag"
+    }
   },
   "medications": {
     "title": "Medikamente",
@@ -6342,7 +6345,7 @@
             "title": "Medikamente"
           },
           "mood": {
-            "title": "Stimmungs-Tags"
+            "title": "Stimmung"
           },
           "labs": {
             "title": "Laborwerte"

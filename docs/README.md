@@ -71,6 +71,8 @@ notes, and machine-readable specs that ship alongside the source:
   and the Coach.
   [`using/meals.md`](./using/meals.md) covers meals from a food tracker, the
   after-meal view, and the meal batch for developers.
+  [`using/mood-entry.md`](./using/mood-entry.md) shows how to choose which
+  sections a mood entry shows, and in what order.
   [`using/scheduled-doctor-report.md`](./using/scheduled-doctor-report.md)
   covers filing the doctor report into the documents every month, quarter
   or year.

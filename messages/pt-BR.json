@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "Notificação",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Não foi possível carregar as tags."
+    "tagCatalogLoadError": "Não foi possível carregar as tags.",
+    "entrySections": {
+      "title": "Seções da entrada"
+    }
   },
   "medications": {
     "title": "Medicamentos",
@@ -6342,7 +6345,7 @@
             "title": "Medicamentos"
           },
           "mood": {
-            "title": "Tags de humor"
+            "title": "Humor"
           },
           "labs": {
             "title": "Resultados laboratoriais"

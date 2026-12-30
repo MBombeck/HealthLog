@@ -36,6 +36,10 @@ function renderForm(footerSlot: HTMLElement | null = null): string {
 }
 
 const formSrc = readFileSync(resolve(__dirname, "../mood-form.tsx"), "utf8");
+const detailsSrc = readFileSync(
+  resolve(__dirname, "../mood-details-section.tsx"),
+  "utf8",
+);
 const listSrc = readFileSync(resolve(__dirname, "../mood-list.tsx"), "utf8");
 
 describe("MoodForm — 5-face hero (v1.12.0)", () => {
@@ -70,10 +74,10 @@ describe("MoodForm — 5-face hero (v1.12.0)", () => {
 
 describe("MoodForm — note character counter (v1.11.5)", () => {
   it("ties the textarea cap to the shared NOTE_MAX_LENGTH constant", () => {
-    expect(formSrc).toContain("const NOTE_MAX_LENGTH = 500");
-    expect(formSrc).toContain("maxLength={NOTE_MAX_LENGTH}");
+    expect(detailsSrc).toContain("const NOTE_MAX_LENGTH = 500");
+    expect(detailsSrc).toContain("maxLength={NOTE_MAX_LENGTH}");
     // The counter reads off `note.length` against the same constant.
-    expect(formSrc).toMatch(
+    expect(detailsSrc).toMatch(
       /<CharCount[\s\S]*used=\{note\.length\}[\s\S]*max=\{NOTE_MAX_LENGTH\}/,
     );
   });
@@ -136,13 +140,13 @@ describe("MoodForm — level A replaces the factor ratings (v1.37)", () => {
   });
 
   it("offers the five level-A sliders and sends only the answered ones", () => {
-    expect(formSrc).toContain("<MoodLevelASection");
+    expect(formSrc).toContain("<MoodEntrySections");
     expect(formSrc).toContain("...levelACreatePayload(levelA)");
     // Picking a face seeds pleasantness; moving that slider ends the seeding.
     expect(formSrc).toMatch(
       /function pickMood\(value: string\) \{[\s\S]*seedA1FromMood\(prev, value, a1Touched\)/,
     );
-    expect(formSrc).toContain("onA1Touched={() => setA1Touched(true)}");
+    expect(formSrc).toContain("onA1Touched: () => setA1Touched(true)");
     // Nothing here defaults a value: the state starts empty and stays empty.
     expect(formSrc).toContain("useState<LevelAState>(EMPTY_LEVEL_A)");
   });
@@ -186,7 +190,7 @@ describe("MoodList — level A on the edit path (v1.37)", () => {
     // in a trend and nowhere else is a value the person cannot correct.
     expect(listSrc).toContain("levelA: levelAFromEntry(entry)");
     expect(listSrc).toContain("setEditLevelA(seed.levelA)");
-    expect(listSrc).toContain("<MoodLevelASection");
+    expect(listSrc).toContain("<MoodEntrySections");
     // Nulls travel: this path replaces, so a cleared value has to be stated.
     expect(listSrc).toContain("...levelAUpdatePayload(levelA)");
   });

@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "Melding",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "De tags konden niet worden geladen."
+    "tagCatalogLoadError": "De tags konden niet worden geladen.",
+    "entrySections": {
+      "title": "Onderdelen van een registratie"
+    }
   },
   "medications": {
     "title": "Medicatie",
@@ -6342,7 +6345,7 @@
             "title": "Medicatie"
           },
           "mood": {
-            "title": "Stemmingstags"
+            "title": "Stemming"
           },
           "labs": {
             "title": "Labuitslagen"

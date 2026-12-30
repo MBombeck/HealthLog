@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "Notificación",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "No se pudieron cargar las etiquetas."
+    "tagCatalogLoadError": "No se pudieron cargar las etiquetas.",
+    "entrySections": {
+      "title": "Secciones de la entrada"
+    }
   },
   "medications": {
     "title": "Medicamentos",
@@ -6342,7 +6345,7 @@
             "title": "Medicamentos"
           },
           "mood": {
-            "title": "Etiquetas de ánimo"
+            "title": "Estado de ánimo"
           },
           "labs": {
             "title": "Resultados de laboratorio"

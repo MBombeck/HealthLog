@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "알림",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "태그를 불러오지 못했어요."
+    "tagCatalogLoadError": "태그를 불러오지 못했어요.",
+    "entrySections": {
+      "title": "기록 항목 구성"
+    }
   },
   "medications": {
     "title": "복약",
@@ -6342,7 +6345,7 @@
             "title": "약"
           },
           "mood": {
-            "title": "기분 태그"
+            "title": "기분"
           },
           "labs": {
             "title": "검사 결과"

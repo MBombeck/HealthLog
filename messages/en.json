@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "Notification",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Could not load the tags."
+    "tagCatalogLoadError": "Could not load the tags.",
+    "entrySections": {
+      "title": "Entry sections"
+    }
   },
   "medications": {
     "title": "Medications",
@@ -6342,7 +6345,7 @@
             "title": "Medications"
           },
           "mood": {
-            "title": "Mood tags"
+            "title": "Mood"
           },
           "labs": {
             "title": "Lab results"

@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "Уведомление",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Не удалось загрузить теги."
+    "tagCatalogLoadError": "Не удалось загрузить теги.",
+    "entrySections": {
+      "title": "Разделы записи"
+    }
   },
   "medications": {
     "title": "Лекарства",
@@ -6342,7 +6345,7 @@
             "title": "Лекарства"
           },
           "mood": {
-            "title": "Теги настроения"
+            "title": "Настроение"
           },
           "labs": {
             "title": "Результаты анализов"

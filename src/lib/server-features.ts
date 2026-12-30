@@ -106,6 +106,7 @@ export const SERVER_FEATURES = [
   "insights.glp1-plateau-medication",
   "medication.schedule-revision-rhythm",
   "measurements.series-day-totals",
+  "mood.entry-sections",
   "nutrients.meal-codes",
   "measurements.batch-gzip",
   "apple-health.record-origin",
@@ -367,4 +368,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "Every entries[] element of GET and POST /api/medications/{id}/schedule-revisions and PATCH .../{revisionId} carries the phase's rhythm beside its times: rrule, rollingIntervalDays, daysOfWeek, cyclicOnWeeks and cyclicOffWeeks, each present and null when not set, in the names and encoding of the medication's schedules, and rhythmUnreadable: every field null means every day only while it is false; when true say the rhythm cannot be read. PATCH keeps the phase's rhythm, dose and label and takes the period alone when timesOfDay is left out; POST adds a daily phase.",
   "measurements.series-day-totals":
     "GET /api/measurements/series with kind steps (or steps among kinds) carries dayTotals: { day, value, source } per local day, oldest first, exactly days local days with today included, one source per day by the person's source order, a day without a reading absent, a source whose day adds up to 0 giving way to one that counted something. Build day values from it, never by adding up points. change compares the first and the last finished day, today left out.",
+  "mood.entry-sections":
+    "GET /api/mood/tags and GET /api/mood/tags/layout carry entrySections (stateOfMind, work, contacts, leisure, events, linkedDay, details, each { key, visible }, in the person's order) and entrySliders (a1 to a5, { key, visible }): what a mood entry shows below the tags, resolved over the defaults. PUT /api/mood/tags/layout takes either list and keeps every field it is not sent. A hidden section still shows when editing an entry that holds something in it.",
 };

@@ -1668,7 +1668,10 @@
     },
     "sourceNotification": "通知",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "无法加载标签。"
+    "tagCatalogLoadError": "无法加载标签。",
+    "entrySections": {
+      "title": "记录中的栏目"
+    }
   },
   "medications": {
     "title": "用药",
@@ -6342,7 +6345,7 @@
             "title": "用药"
           },
           "mood": {
-            "title": "心情标签"
+            "title": "心情"
           },
           "labs": {
             "title": "化验结果"

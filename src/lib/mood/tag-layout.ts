@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { ownValue } from "@/lib/own-key";
+import type { EntryPart } from "@/lib/mood/entry-layout";
 
 /**
  * v1.17.0 — per-user mood-tag layout blob (`User.moodTagLayoutJson`).
@@ -20,6 +21,8 @@ import { ownValue } from "@/lib/own-key";
  *                 in their home category after placed ones, in `sortOrder`.
  *                 This is how a CATALOGUE tag "moves" into a user's group —
  *                 its `categoryId` never changes.
+ *   entrySections, entrySliders — which sections and state-of-mind sliders
+ *                 the mood entry shows, resolved in `entry-layout.ts`.
  */
 
 /** Upper bound on a single category/tag key on the wire. */
@@ -31,8 +34,13 @@ export const MOOD_TAG_LAYOUT_MAX_PLACEMENTS = 400;
 
 const layoutKeySchema = z.string().min(1).max(MOOD_TAG_LAYOUT_KEY_MAX_LENGTH);
 
+/** Unknown keys are tolerated, like everywhere else in the blob. */
+const entryPartsSchema = z
+  .array(z.object({ key: layoutKeySchema, visible: z.boolean() }))
+  .max(MOOD_TAG_LAYOUT_MAX_GROUPS);
+
 /**
- * PUT body / stored-blob schema. Both fields optional so a client can PUT
+ * PUT body / stored-blob schema. Every field optional so a client can PUT
  * exactly the field it changed (preserve-when-absent merge in the handler).
  */
 export const moodTagLayoutSchema = z
@@ -42,6 +50,8 @@ export const moodTagLayoutSchema = z
       .max(MOOD_TAG_LAYOUT_MAX_GROUPS)
       .optional(),
     placements: z.record(layoutKeySchema, z.array(layoutKeySchema)).optional(),
+    entrySections: entryPartsSchema.optional(),
+    entrySliders: entryPartsSchema.optional(),
   })
   .superRefine((value, ctx) => {
     if (!value.placements) return;
@@ -69,6 +79,8 @@ export const moodTagLayoutSchema = z
 export interface MoodTagLayout {
   groupOrder?: string[];
   placements?: Record<string, string[]>;
+  entrySections?: EntryPart[];
+  entrySliders?: EntryPart[];
 }
 
 /**
@@ -78,37 +90,32 @@ export interface MoodTagLayout {
  */
 export function parseStoredMoodTagLayout(value: unknown): MoodTagLayout {
   const parsed = moodTagLayoutSchema.safeParse(value);
-  if (!parsed.success) return {};
-  return {
-    ...(parsed.data.groupOrder !== undefined
-      ? { groupOrder: parsed.data.groupOrder }
-      : {}),
-    ...(parsed.data.placements !== undefined
-      ? { placements: parsed.data.placements }
-      : {}),
-  };
+  return parsed.success ? mergeMoodTagLayout({}, parsed.data) : {};
 }
 
 /**
- * Preserve-when-absent merge: a PUT carrying only `groupOrder` must not wipe
- * the stored `placements` and vice versa (the medications-layout contract).
+ * Preserve-when-absent merge: a PUT carrying one field must not wipe the
+ * others (the medications-layout contract). An app build that knows only the
+ * tag groups therefore never resets the entry sections.
  */
 export function mergeMoodTagLayout(
   stored: MoodTagLayout,
   incoming: MoodTagLayout,
 ): MoodTagLayout {
-  return {
-    ...(incoming.groupOrder !== undefined
-      ? { groupOrder: incoming.groupOrder }
-      : stored.groupOrder !== undefined
-        ? { groupOrder: stored.groupOrder }
-        : {}),
-    ...(incoming.placements !== undefined
-      ? { placements: incoming.placements }
-      : stored.placements !== undefined
-        ? { placements: stored.placements }
-        : {}),
-  };
+  const merged: MoodTagLayout = { ...stored };
+  if (incoming.groupOrder !== undefined) {
+    merged.groupOrder = incoming.groupOrder;
+  }
+  if (incoming.placements !== undefined) {
+    merged.placements = incoming.placements;
+  }
+  if (incoming.entrySections !== undefined) {
+    merged.entrySections = incoming.entrySections;
+  }
+  if (incoming.entrySliders !== undefined) {
+    merged.entrySliders = incoming.entrySliders;
+  }
+  return merged;
 }
 
 /**
@@ -120,7 +127,7 @@ export function stripGroupFromLayout(
   layout: MoodTagLayout,
   groupKey: string,
 ): MoodTagLayout {
-  const next: MoodTagLayout = {};
+  const next: MoodTagLayout = { ...layout };
   if (layout.groupOrder !== undefined) {
     next.groupOrder = layout.groupOrder.filter((k) => k !== groupKey);
   }
