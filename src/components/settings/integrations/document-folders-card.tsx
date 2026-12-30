@@ -49,6 +49,11 @@ import type {
   DocumentFoldersStatusDto,
 } from "@/lib/documents/folders/types";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  pollAttemptCount,
+  startedRunInterval,
+  type StartedRun,
+} from "@/lib/queries/refetch-interval";
 import { queryKeys } from "@/lib/query-keys";
 
 /** The setup guide: service account, sharing the folder, the server folder. */
@@ -62,8 +67,14 @@ const SLUG: Record<DocumentFolderKind, string> = {
 };
 const K = "settings.documentFolders";
 
-/** The person's folders, read only in their own record. */
-export function useDocumentFolders() {
+/**
+ * The person's folders, read only in their own record. With `started`, the
+ * read of `kind` a card just asked for, until it has stamped its outcome.
+ */
+export function useDocumentFolders(
+  kind?: DocumentFolderKind,
+  started: StartedRun | null = null,
+) {
   const { user } = useAuth();
   const caps = useRecordCapabilities();
   const ownRecord = user !== null && user !== undefined && !caps.inSharedRecord;
@@ -72,6 +83,12 @@ export function useDocumentFolders() {
     enabled: ownRecord,
     queryFn: () => apiGet<DocumentFoldersStatusDto>(ROUTE),
     staleTime: 30_000,
+    refetchInterval: ({ state }) =>
+      startedRunInterval(
+        started,
+        state.data?.sources.find((s) => s.kind === kind)?.lastAttemptAt ?? null,
+        state,
+      ),
   });
   return { ownRecord, query };
 }
@@ -173,6 +190,8 @@ function useFolderForm(
   const [keyText, setKeyText] = useState<string | null>(null);
   const [keyName, setKeyName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [started, setStarted] = useState<StartedRun | null>(null);
+  useDocumentFolders(kind, started);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.documentFolders() });
@@ -195,8 +214,17 @@ function useFolderForm(
   });
   const readNow = useMutation({
     mutationFn: () => apiPost(`${route}/read`, {}),
-    onMutate: () => setError(null),
-    onSuccess: () => {
+    onMutate: (): StartedRun => {
+      setError(null);
+      const state = queryClient.getQueryState(queryKeys.documentFolders());
+      return {
+        lastAttemptAt: source?.lastAttemptAt ?? null,
+        polls: state ? pollAttemptCount(state) : 0,
+      };
+    },
+    onSuccess: (_answer, _vars, before) => {
+      // The read runs in the background; its outcome lands on this card.
+      setStarted(before);
       toastWrittenOutcome("success", t(`${K}.readStarted`));
       void refresh();
     },
@@ -414,6 +442,7 @@ function FolderCard({
 /** The last read's outcome as the person reads it. */
 const OUTCOME_KEY: Record<DocumentFolderOutcome, string> = {
   ok: "nothingNew",
+  some_failed: "someFailed",
   more_pending: "morePending",
   auth_refused: "authRefused",
   api_disabled: "apiDisabled",
@@ -435,6 +464,12 @@ function outcomeText(
   if (!outcome) return t(`${K}.outcome.unknown`);
   if (outcome === "ok" && source.lastImportedCount > 0) {
     return t(`${K}.outcome.imported`, { count: source.lastImportedCount });
+  }
+  if (outcome === "some_failed" && source.lastImportedCount > 0) {
+    const imported = t(`${K}.outcome.imported`, {
+      count: source.lastImportedCount,
+    });
+    return `${imported}, ${t(`${K}.outcome.someFailed`)}`;
   }
   return t(`${K}.outcome.${OUTCOME_KEY[outcome]}`, {
     count: source.lastImportedCount,

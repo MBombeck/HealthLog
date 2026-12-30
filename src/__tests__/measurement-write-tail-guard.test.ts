@@ -166,6 +166,8 @@ const WRITE_SITES: Record<string, string> = {
     "corrects the value of a folded stats: mean in place, takes the window's live samples into it, and refolds the DAY rollup of a touched daily mean itself; no instant or type changes",
   // The folds' sample writes (#2224); a call of one counts as a write in the
   // caller too, so each pass stays listed with its own reason.
+  "lib/measurements/yield-deleted-reading.ts":
+    "moves a reading that is already deleted by a millisecond; no total or chart counts it",
   "lib/measurements/fold-sample-writes.ts":
     "deletes or tombstones the samples a consolidation pass has just folded, inside its transaction; the pass refolds the touched days",
   "lib/measurements/fold-constituents.ts":

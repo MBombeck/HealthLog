@@ -27,6 +27,11 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+// Each notice here fails for the first time, so its failure counts.
+vi.mock("@/lib/notifications/reminder-dedup", () => ({
+  claimNotificationEvent: vi.fn(async () => true),
+}));
+
 vi.mock("@/lib/auth/audit", () => ({
   auditLog: vi.fn(async () => undefined),
 }));
@@ -34,6 +39,7 @@ vi.mock("@/lib/auth/audit", () => ({
 vi.mock("@/lib/crypto", () => ({
   encrypt: (s: string) => s,
   decrypt: (s: string) => s,
+  deriveSubkey: () => Buffer.alloc(32, 7),
 }));
 
 vi.mock("@/lib/logging/context", () => ({

@@ -10,6 +10,7 @@
  */
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import type { Locale } from "@/lib/i18n/config";
+import { MOOD_LATER_MINUTES } from "@/lib/mood/put-off-minutes";
 
 export interface TelegramInlineKeyboard {
   inline_keyboard: { text: string; callback_data: string }[][];
@@ -20,7 +21,7 @@ export interface TelegramInlineKeyboard {
  *
  *   mood:<score>      → log a MoodEntry with that score
  *   mood_note         → open a force_reply prompt to attach a note
- *   mood_later:<min>  → re-enqueue the nudge after <min> minutes
+ *   mood_later:<min>  → the prompt comes back after MOOD_LATER_MINUTES
  */
 export function buildMoodKeyboard(locale: Locale): TelegramInlineKeyboard {
   const { t } = getServerTranslator(locale);
@@ -37,7 +38,7 @@ export function buildMoodKeyboard(locale: Locale): TelegramInlineKeyboard {
         },
         {
           text: t("telegram.buttonLater"),
-          callback_data: "mood_later:120",
+          callback_data: `mood_later:${MOOD_LATER_MINUTES}`,
         },
       ],
     ],

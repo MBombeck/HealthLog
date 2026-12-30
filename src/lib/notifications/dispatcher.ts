@@ -74,8 +74,14 @@ const NO_RECIPIENT_REASONS: ReadonlySet<string> = new Set([
 /** What the channel state writers need of a channel and its event. */
 const channelRef = (
   { id, userId, type }: { id: string; userId: string; type: string },
-  eventType: string,
-) => ({ id, userId, type: type as ChannelType, eventType });
+  { eventType, recordUserId, title, message }: NotificationPayload,
+) => ({
+  id,
+  userId,
+  type: type as ChannelType,
+  eventType,
+  noticeKey: JSON.stringify([eventType, recordUserId, title, message]),
+});
 
 /**
  * Sender outcomes that mean the event was none for this channel: nothing was
@@ -431,7 +437,7 @@ export async function dispatchNotification(
         continue;
       }
 
-      const ref = channelRef(channel, recipientPayload.eventType);
+      const ref = channelRef(channel, recipientPayload);
       try {
         const prepared = prepareChannelSend(
           ref.type,

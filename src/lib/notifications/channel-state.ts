@@ -5,6 +5,9 @@
  * making the "auto-disable on hard reject" + "exponential backoff on
  * soft reject" rules unit-testable and audit-loggable in one place.
  */
+import { createHmac } from "node:crypto";
+
+import { deriveSubkey } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { auditLog } from "@/lib/auth/audit";
@@ -16,6 +19,7 @@ import {
   shouldAutoDisableAfterTransient,
   type SendOutcome,
 } from "@/lib/notifications/retry-policy";
+import { claimNotificationEvent } from "@/lib/notifications/reminder-dedup";
 import type { ChannelType } from "@/lib/notifications/types";
 
 interface ChannelRef {
@@ -24,6 +28,38 @@ interface ChannelRef {
   type: ChannelType;
   /** The event a dispatch sends; absent where no event is behind the write. */
   eventType?: string;
+  /**
+   * Names the notice itself, the same for each attempt at it. It may hold the
+   * notice's text; only a keyed hash of it is stored.
+   */
+  noticeKey?: string;
+}
+
+/** Attempts at one notice within this time are one failure of the channel. */
+const SAME_NOTICE_MS = 20 * 60 * 60_000;
+
+const NOTICE_SUBKEY_INFO = "healthlog:channel-failure-notice:v1";
+
+/**
+ * Whether this notice already failed on this channel. A producer that gives
+ * its claim back tries again at every tick, and those repeats say nothing new
+ * about the channel: counted, one due check-up reached the limit on the
+ * second day and took the medication reminders down with it.
+ */
+async function failedBefore(channel: ChannelRef, now: Date): Promise<boolean> {
+  if (!channel.noticeKey) return false;
+  // Keyed, because the text can name a visit's place or a treatment, which
+  // the database holds encrypted. A new key costs one more counted failure.
+  const notice = createHmac("sha256", deriveSubkey(NOTICE_SUBKEY_INFO))
+    .update(channel.noticeKey)
+    .digest("hex");
+  return !(await claimNotificationEvent(prisma, {
+    recordUserId: channel.userId,
+    eventType: "CHANNEL_FAILURE",
+    dedupKey: `${channel.id}:${notice}`,
+    since: new Date(now.getTime() - SAME_NOTICE_MS),
+    at: now,
+  }));
 }
 
 /**
@@ -114,9 +150,14 @@ export async function recordChannelTransientFailure(
   // push within its deadline, and five relay outages in a row must not turn
   // a person's iPhone notifications off. The reason is kept for the status
   // screen; the counter, the backoff and the auto-disable stay untouched.
-  // The same goes for a notice that is told again every hour: its repeats
-  // alone would turn one night's outage into a channel switched off for good.
-  if (outcome.relayTransport || isToldAgain(channel.eventType)) {
+  // The same goes for a notice that is told again every hour, and for each
+  // further attempt at any other: the repeats alone would turn one night's
+  // outage into a channel switched off for good.
+  if (
+    outcome.relayTransport ||
+    isToldAgain(channel.eventType) ||
+    (await failedBefore(channel, now))
+  ) {
     await prisma.notificationChannel.update({
       where: { id: channel.id },
       data: {

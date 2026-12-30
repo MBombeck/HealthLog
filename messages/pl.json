@@ -7723,7 +7723,8 @@
         "unreachable": "Drive nieosiągalny",
         "rootMissing": "folder niedostępny",
         "quotaExceeded": "magazyn dokumentów pełny",
-        "unknown": "nieznany"
+        "unknown": "nieznany",
+        "someFailed": "nie udało się zapisać niektórych plików"
       },
       "error": {
         "invalidFolder": "Wpisz link lub ID folderu Drive.",
@@ -15851,11 +15852,11 @@
       },
       "weightIncreasing": {
         "title": "Waga rośnie",
-        "message": "W ostatnich 30 dniach Twoja waga rośnie o około {kg} kg tygodniowo."
+        "message": "W ostatnich 30 dniach Twoja waga rośnie o około {change} {unit} tygodniowo."
       },
       "weightDecreasing": {
         "title": "Waga spada",
-        "message": "W ostatnich 30 dniach Twoja waga spada o około {kg} kg tygodniowo."
+        "message": "W ostatnich 30 dniach Twoja waga spada o około {change} {unit} tygodniowo."
       },
       "pulseOutliers": {
         "title": "Nietypowe wartości tętna",

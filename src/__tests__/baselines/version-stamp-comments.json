@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2708,
-  "total": 8019,
+  "total": 8018,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -2602,7 +2602,7 @@
     "lib/targets/types.ts": 1,
     "lib/targets/vitals-builder.ts": 1,
     "lib/telegram-cleanup.ts": 1,
-    "lib/telegram-webhook-handlers.ts": 7,
+    "lib/telegram-webhook-handlers.ts": 6,
     "lib/telegram.ts": 2,
     "lib/time-window-format.ts": 1,
     "lib/timeline/__tests__/lane-access.test.ts": 1,

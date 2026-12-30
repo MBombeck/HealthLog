@@ -3,6 +3,10 @@
 import { Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  holdsOwnerRights,
+  useRecordCapabilities,
+} from "@/hooks/use-record-capabilities";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +25,8 @@ export function hasGarminOriginal(workout: {
 /**
  * The detail page's FIT download: a ghost icon in the page header cluster,
  * beside edit and delete. A plain link, so the browser saves the file the
- * route answers. Renders nothing for a workout without a Garmin original.
+ * route answers. Renders nothing for a workout without a Garmin original, and
+ * nothing without the owner's rights: the route is the owner's alone.
  */
 export function DownloadFitButton({
   workout,
@@ -29,7 +34,8 @@ export function DownloadFitButton({
   workout: { id: string; source: string; externalId: string | null };
 }) {
   const { t } = useTranslations();
-  if (!hasGarminOriginal(workout)) return null;
+  const caps = useRecordCapabilities();
+  if (!holdsOwnerRights(caps) || !hasGarminOriginal(workout)) return null;
   const label = t("insights.workouts.downloadFit");
   return (
     <Button
