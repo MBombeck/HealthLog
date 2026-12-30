@@ -13235,7 +13235,9 @@
       "folic_acid": "엽산(합성)",
       "trans_fat": "트랜스 지방",
       "unsaturated_fat": "불포화 지방",
-      "energy_from_fat": "지방 유래 에너지"
+      "energy_from_fat": "지방 유래 에너지",
+      "choline": "콜린",
+      "silicon": "규소"
     },
     "page": {
       "title": "영양소 섭취",

@@ -1,18 +1,21 @@
 /**
  * Nutrient catalog — the closed code set for nutrient intake.
  *
- * 44 syncable codes: the HealthKit `Dietary*` vitamin and mineral quantity
+ * 46 syncable codes: the HealthKit `Dietary*` vitamin and mineral quantity
  * types (sodium and potassium among them), water and caffeine, dietary energy
  * and the macronutrients (protein, carbohydrates, fat with its saturated,
  * monounsaturated and polyunsaturated parts, sugar, fiber, cholesterol),
- * alcohol, and the rest of what a Health Connect meal carries (chloride, folic
- * acid, trans and unsaturated fat, energy from fat). Energy and the macros
+ * alcohol, the rest of what a Health Connect meal carries (chloride, folic
+ * acid, trans and unsaturated fat, energy from fat), and choline and silicon
+ * from supplement labels. Energy and the macros
  * came in by maintainer decision on #1402, once users asked to bring the day
  * totals a food tracker already computes. "Syncable" means the batch accepts
  * the code; whether HealthKit carries it is a separate question, answered by
  * `hkIdentifier !== null`. Alcohol, folic acid, trans and unsaturated fat and
  * the energy from fat have no HealthKit dietary type: a bridge token or a
- * Health Connect meal brings them. Two
+ * Health Connect meal brings them. Choline and silicon are in neither store: a
+ * supplement's composition, a bridge token or a SparkyFitness custom nutrient
+ * brings them. Two
  * further codes (`dha`, `epa`) come only from a supplement's composition; they
  * appear in responses and never in the batch.
  *
@@ -49,7 +52,7 @@
  * figure). Energy, the fats, sugar, cholesterol and alcohol carry no
  * reference: EFSA's energy requirement depends on age, sex and activity, fat
  * is a share of energy, saturated fat is "as low as possible" with no number,
- * EFSA set no value for cholesterol, and sugar and alcohol have no intake to
+ * EFSA set no value for cholesterol, no body set one for silicon, and sugar and alcohol have no intake to
  * aim for.
  */
 
@@ -112,6 +115,9 @@ export const SYNCABLE_NUTRIENT_CODES = [
   "trans_fat",
   "unsaturated_fat",
   "energy_from_fat",
+  // On supplement labels, in neither HealthKit nor Health Connect (#2246)
+  "choline",
+  "silicon",
 ] as const;
 
 /**
@@ -125,6 +131,8 @@ export const NEWER_NUTRIENT_CODES = [
   "trans_fat",
   "unsaturated_fat",
   "energy_from_fat",
+  "choline",
+  "silicon",
 ] as const satisfies readonly (typeof SYNCABLE_NUTRIENT_CODES)[number][];
 
 /**
@@ -315,7 +323,8 @@ const IU_FACTOR: Partial<Record<NutrientCode, number>> = {
  * The tolerable upper intake levels for adults, from EFSA's overview of the
  * tolerable upper intake levels (2024 edition), each citing the opinion it
  * rests on. A code that is absent has no established UL: EFSA set none
- * (vitamin C, K, B1, B2, B5, B12, biotin, phosphorus, chromium), set a safe
+ * (vitamin C, K, B1, B2, B5, B12, biotin, choline, phosphorus, chromium,
+ * silicon), set a safe
  * level of intake instead of a UL (iron 2024, manganese 2023), or set one that
  * depends on a chemical form the composition cannot say (niacin: nicotinic
  * acid 10 mg, nicotinamide 900 mg). EPA and DHA have none: EFSA (2012) found
@@ -453,14 +462,15 @@ function def(
 }
 
 /**
- * A code the batch accepts that no HealthKit dietary type carries, so only a
- * bridge token or a Health Connect meal brings it. It names no reference.
+ * A code the batch accepts that no HealthKit dietary type carries, so it comes
+ * from a bridge token, a Health Connect meal or a supplement's composition.
  */
 function tokenOnly(
   code: NutrientCode,
   group: NutrientGroup,
   unit: NutrientUnit,
   plausibleDailyMax: number,
+  reference: NutrientReference | null = null,
 ): NutrientDefinition {
   return {
     code,
@@ -471,7 +481,7 @@ function tokenOnly(
     unit,
     labelKey: `nutrients.names.${code}`,
     plausibleDailyMax,
-    reference: null,
+    reference,
     inputUnits: inputUnitsFor(code, unit),
     upperLimit: UPPER_LIMITS[code] ?? null,
   };
@@ -828,6 +838,19 @@ export const NUTRIENT_CATALOG: Readonly<
   trans_fat: tokenOnly("trans_fat", "energy_macro", "g", 200),
   unsaturated_fat: tokenOnly("unsaturated_fat", "energy_macro", "g", 1000),
   energy_from_fat: tokenOnly("energy_from_fat", "energy_macro", "kcal", 10000),
+  // ── From supplement labels (#2246) ───────────────────────────────
+  // Listed with the vitamins, as in EFSA's reference values.
+  // https://doi.org/10.2903/j.efsa.2016.4484 (400 mg a day for all adults)
+  choline: tokenOnly("choline", "vitamin", "mg", 20000, {
+    authority: "EFSA",
+    kind: "AI",
+    direction: "target",
+    adult: 400,
+    source: "EFSA DRV 2016 (adults)",
+  }),
+  // No reference: EFSA found no functional role in humans established and no
+  // data for an upper level. https://doi.org/10.2903/j.efsa.2004.60
+  silicon: tokenOnly("silicon", "mineral", "mg", 3000),
   // ── Supplement-only (v1.43) ──────────────────────────────────────
   // Omega-3 fatty acids from fish or algae oil capsules. The cap sits well
   // above the 5 g a day EFSA reviewed, so only a unit slip trips it.

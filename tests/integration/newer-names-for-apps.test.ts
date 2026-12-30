@@ -62,6 +62,8 @@ beforeAll(async () => {
       ["trans_fat", "g", 0.4],
       ["unsaturated_fat", "g", 41],
       ["energy_from_fat", "kcal", 610],
+      ["choline", "mg", 250],
+      ["silicon", "mg", 10],
     ].map(([nutrient, unit, amount]) => ({
       userId: USER_ID,
       nutrient: nutrient as string,
@@ -244,7 +246,7 @@ it("sends the newer nutrient rows to the web and to an app that names them", asy
     ).nutrients;
   const all = await rows("web");
   expect(all.map((r) => r.nutrient)).toEqual(
-    expect.arrayContaining(["magnesium", "trans_fat", "energy_from_fat"]),
+    expect.arrayContaining(["magnesium", "trans_fat", "choline", "silicon"]),
   );
   expect(all.find((r) => r.nutrient === "trans_fat")?.label).toBe("Trans fat");
   expect(await rows("currentApp")).toEqual(all);
@@ -257,6 +259,8 @@ it("sends the newer nutrient rows to the web and to an app that names them", asy
         "trans_fat",
         "unsaturated_fat",
         "energy_from_fat",
+        "choline",
+        "silicon",
       ].every((code) => code !== r.nutrient),
     ),
   );

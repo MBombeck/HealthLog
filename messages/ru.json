@@ -13235,7 +13235,9 @@
       "folic_acid": "Фолиевая кислота",
       "trans_fat": "Трансжиры",
       "unsaturated_fat": "Ненасыщенные жиры",
-      "energy_from_fat": "Энергия из жиров"
+      "energy_from_fat": "Энергия из жиров",
+      "choline": "Холин",
+      "silicon": "Кремний"
     },
     "page": {
       "title": "Приём нутриентов",
