@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { encrypt } from "@/lib/crypto";
 import { runMeasurementReminderTick } from "@/lib/jobs/measurement-reminder";
 import { runMoodReminderTick } from "@/lib/jobs/mood-reminder";
+import { recordChannelTransientFailure } from "@/lib/notifications/channel-state";
 import { handleCallback } from "@/lib/telegram-webhook-handlers";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -190,5 +191,97 @@ describe("a mood prompt put off by an hour", () => {
     });
     await moods(after(75));
     expect(sent).toEqual([FIRST]);
+  });
+
+  // Yesterday's prompt, tapped today. Its hour is 09:00 to 10:00.
+  it.each([
+    ["five to nine", -71, 0],
+    ["the middle of the hour", -30, 30],
+  ])("comes once when it is due at %s", async (_, tapped, comes) => {
+    const day = 24 * 60;
+    await moods(FIRST);
+    await tap("mood_later:60", after(day + tapped));
+    for (let minutes = -30; minutes <= 120; minutes += 15) {
+      await moods(after(day + minutes));
+    }
+    expect(sent).toEqual([FIRST, after(day + comes)]);
+  });
+
+  it("is sent by one of two workers", async () => {
+    await moods(FIRST);
+    await tap("mood_later:60", after(10));
+    // The second worker's tick runs while the first one is still sending.
+    await runMoodReminderTick(getPrismaClient(), after(75), {
+      isModuleEnabled,
+      dispatch: async () => {
+        await moods(after(75));
+        return send(after(75))();
+      },
+    });
+    expect(sent).toEqual([FIRST, after(75)]);
+  });
+
+  it("is tried again when it could not be delivered", async () => {
+    await moods(FIRST);
+    await tap("mood_later:60", after(10));
+    delivers = false;
+    await moods(after(75));
+    delivers = true;
+    await moods(after(90));
+    await moods(after(105));
+    expect(sent).toEqual([FIRST, after(90)]);
+  });
+
+  it("stays away once the mood is logged after midnight", async () => {
+    const prisma = getPrismaClient();
+    await prisma.user.update({
+      where: { id: userId },
+      data: { notificationPrefs: { mood: { reminderHour: 23 } } },
+    });
+    // 23:06 in Berlin.
+    const prompt = after(14 * 60);
+    await moods(prompt);
+    expect(sent).toEqual([prompt]);
+    await tap("mood_later:60", after(14 * 60 + 20));
+    await prisma.moodEntry.create({
+      data: {
+        userId,
+        date: "2026-06-16",
+        mood: "GUT",
+        score: 4,
+        moodLoggedAt: after(15 * 60 + 5),
+      },
+    });
+    for (const minutes of [15, 30, 45]) {
+      await moods(after(15 * 60 + minutes));
+    }
+    expect(sent).toEqual([prompt]);
+  });
+});
+
+describe("a channel that keeps failing", () => {
+  it("counts one failure for one notice, however often it is tried", async () => {
+    const prisma = getPrismaClient();
+    const channel = await prisma.notificationChannel.create({
+      data: { userId, type: "NTFY", config: "x" },
+    });
+    const fail = (noticeKey: string, minutes: number) =>
+      recordChannelTransientFailure(
+        { id: channel.id, userId, type: "NTFY", noticeKey },
+        { reason: "ntfy_500" },
+        after(minutes),
+      );
+    const failures = async () =>
+      (
+        await prisma.notificationChannel.findUniqueOrThrow({
+          where: { id: channel.id },
+        })
+      ).consecutiveFailures;
+    for (const minutes of [0, 15, 30, 45]) await fail("check-up", minutes);
+    expect(await failures()).toBe(1);
+    await fail("dose", 45);
+    expect(await failures()).toBe(2);
+    await fail("check-up", 24 * 60);
+    expect(await failures()).toBe(3);
   });
 });

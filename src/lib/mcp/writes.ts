@@ -98,6 +98,16 @@ function checkMcpIdempotencyKey(
   };
 }
 
+/**
+ * A deleted entry keeps the key it was logged under, so the same key was
+ * answered `already_logged` for a value that is no longer there. It gives the
+ * key up and the value is written; undoing the deletion still works.
+ */
+const givingUpItsKey = (id: string) => ({
+  where: { id },
+  data: { externalId: null },
+});
+
 function mcpExternalId(
   prefix: "measure" | "mood" | "bp",
   idempotencyKey: string,
@@ -330,9 +340,15 @@ export async function logMcpMeasurement(input: {
         externalId,
       },
     },
-    select: { id: true, value: true, unit: true, measuredAt: true },
+    select: {
+      id: true,
+      value: true,
+      unit: true,
+      measuredAt: true,
+      deletedAt: true,
+    },
   });
-  if (existing) {
+  if (existing && !existing.deletedAt) {
     annotate({
       action: { name: "mcp.tool.write" },
       meta: { tool: "log_measurement", status: "already_logged" },
@@ -351,6 +367,7 @@ export async function logMcpMeasurement(input: {
 
   // No mass assignment — every column is set explicitly from validated input.
   const created = await prisma.$transaction(async (tx) => {
+    if (existing) await tx.measurement.update(givingUpItsKey(existing.id));
     await yieldDeletedReading(tx, {
       userId: input.userId,
       type: input.type,
@@ -450,17 +467,8 @@ export async function logMcpBloodPressure(input: {
   }
 
   const unit = "mmHg";
-  const measuredAt = input.measuredAt ?? new Date();
   // ONE externalId for both rows — the shared idempotency namespace.
   const externalId = mcpExternalId("bp", input.idempotencyKey);
-
-  const record: McpBloodPressureRecord = {
-    systolic: input.systolic,
-    diastolic: input.diastolic,
-    unit,
-    measuredAt: measuredAt.toISOString(),
-    source: MCP_SOURCE,
-  };
 
   const [existingSys, existingDia] = await Promise.all([
     prisma.measurement.findUnique({
@@ -472,7 +480,7 @@ export async function logMcpBloodPressure(input: {
           externalId,
         },
       },
-      select: { value: true, measuredAt: true },
+      select: { id: true, value: true, measuredAt: true, deletedAt: true },
     }),
     prisma.measurement.findUnique({
       where: {
@@ -483,10 +491,12 @@ export async function logMcpBloodPressure(input: {
           externalId,
         },
       },
-      select: { value: true },
+      select: { id: true, value: true, measuredAt: true, deletedAt: true },
     }),
   ]);
-  if (existingSys && existingDia) {
+  const liveSys = existingSys?.deletedAt ? null : existingSys;
+  const liveDia = existingDia?.deletedAt ? null : existingDia;
+  if (liveSys && liveDia) {
     annotate({
       action: { name: "mcp.tool.write" },
       meta: { tool: "log_blood_pressure", status: "already_logged" },
@@ -494,23 +504,36 @@ export async function logMcpBloodPressure(input: {
     return {
       status: "already_logged",
       bloodPressure: {
-        systolic: existingSys.value,
-        diastolic: existingDia.value,
+        systolic: liveSys.value,
+        diastolic: liveDia.value,
         unit,
-        measuredAt: existingSys.measuredAt.toISOString(),
+        measuredAt: liveSys.measuredAt.toISOString(),
         source: MCP_SOURCE,
       },
     };
   }
 
+  // A half that is left keeps its instant, and the other one joins it.
+  const measuredAt =
+    (liveSys ?? liveDia)?.measuredAt ?? input.measuredAt ?? new Date();
+  const record: McpBloodPressureRecord = {
+    systolic: liveSys?.value ?? input.systolic,
+    diastolic: liveDia?.value ?? input.diastolic,
+    unit,
+    measuredAt: measuredAt.toISOString(),
+    source: MCP_SOURCE,
+  };
+
   // Both rows in one transaction so a partial BP pair can never persist. No
   // mass assignment — every column is set explicitly from validated input.
   const created = await prisma.$transaction(async (tx) => {
     const rows = [];
-    for (const [type, value] of [
-      ["BLOOD_PRESSURE_SYS", input.systolic],
-      ["BLOOD_PRESSURE_DIA", input.diastolic],
+    for (const [type, value, held] of [
+      ["BLOOD_PRESSURE_SYS", record.systolic, existingSys],
+      ["BLOOD_PRESSURE_DIA", record.diastolic, existingDia],
     ] as const) {
+      if (held && !held.deletedAt) continue; // its other half was deleted
+      if (held) await tx.measurement.update(givingUpItsKey(held.id));
       await yieldDeletedReading(tx, {
         userId: input.userId,
         type,
@@ -615,9 +638,11 @@ export async function logMcpMood(input: {
       note: true,
       noteEncrypted: true,
       date: true,
+      id: true,
+      deletedAt: true,
     },
   });
-  if (existing) {
+  if (existing && !existing.deletedAt) {
     annotate({
       action: { name: "mcp.tool.write" },
       meta: { tool: "log_mood", status: "already_logged" },
@@ -636,6 +661,7 @@ export async function logMcpMood(input: {
 
   // No mass assignment — every column is set explicitly from validated input.
   // v1.23 — encrypt the note at rest; legacy plaintext column nulled.
+  if (existing) await prisma.moodEntry.update(givingUpItsKey(existing.id));
   const entry = await prisma.moodEntry.create({
     data: {
       userId: input.userId,

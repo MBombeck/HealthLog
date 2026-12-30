@@ -277,7 +277,10 @@ describe("runMoodReminderTick", () => {
     expect(call.metadata?.localDate).toBe("2026-05-17");
     expect(typeof call.metadata?.scheduledAt).toBe("string");
     expect(state.dispatches).toHaveLength(1);
-    expect(state.dispatches[0]).toEqual({ userId: "u-1", date: "2026-05-17" });
+    expect(state.dispatches[0]).toMatchObject({
+      userId: "u-1",
+      date: "2026-05-17",
+    });
   });
 
   it("v1.7.0 — fires in the user's per-user hour from notificationPrefs", async () => {
