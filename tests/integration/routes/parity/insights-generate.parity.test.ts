@@ -842,12 +842,17 @@ describe("insights-generate parity walk", { shuffle: false }, () => {
       });
       await resetBriefing(OWNER_ID);
       seams.script.push({ content: reply(GROUNDED_BRIEFING) });
-      await post("P12-generated-de-short");
-      await prisma.allergy.deleteMany({ where: { userId: OWNER_ID } });
-      await prisma.user.update({
-        where: { id: OWNER_ID },
-        data: { locale: "en", aiUsageLevel: null, dashboardWidgetsJson: {} },
-      });
+      // Restored even when the snapshot differs: a leftover German locale would
+      // turn every later case red as well.
+      try {
+        await post("P12-generated-de-short");
+      } finally {
+        await prisma.allergy.deleteMany({ where: { userId: OWNER_ID } });
+        await prisma.user.update({
+          where: { id: OWNER_ID },
+          data: { locale: "en", aiUsageLevel: null, dashboardWidgetsJson: {} },
+        });
+      }
     });
 
     it("P13 an oversized raw payload, downgraded once", async () => {
