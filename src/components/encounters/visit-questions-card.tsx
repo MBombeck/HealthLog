@@ -355,7 +355,6 @@ function EditRow({
       >
         <Textarea
           autoFocus
-          className="bg-transparent"
           rows={2}
           value={text}
           maxLength={ENCOUNTER_QUESTION_TEXT_MAX}

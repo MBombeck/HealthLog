@@ -137,7 +137,12 @@ describe("the capture form's description", () => {
 });
 
 describe("the tab bar's plus on a domain page", () => {
-  it("opens the workout form on the workouts page and the chooser elsewhere", () => {
+  it("opens the page's own form where it is the same one, the chooser elsewhere", () => {
+    expect(captureKindForPath("/measurements")).toBe("measurement");
+    expect(captureKindForPath("/mood")).toBe("mood");
+    expect(captureKindForPath("/timeline")).toBeNull();
+    expect(captureKindForPath("/medications")).toBeNull();
+    expect(captureKindForPath("/cycle")).toBeNull();
     expect(captureKindForPath("/insights/workouts")).toBe("workout");
     expect(captureKindForPath("/insights/workouts/w-1")).toBeNull();
     expect(captureKindForPath("/")).toBeNull();

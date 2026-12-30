@@ -327,31 +327,23 @@ test.describe("cycle page at 390 px", () => {
     viewport: { width: 390, height: 844 },
   });
 
-  test("the reminder rows keep their text beside a long button", async ({
+  test("the settings link to the reminders once, in a row that fits", async ({
     page,
   }) => {
     await mockCycle(page, { goal: "TRYING_TO_CONCEIVE" });
     await page.goto("/cycle?tab=settings");
-    const links = page
+    const link = page
       .getByRole("tabpanel")
       .locator('a[href^="/settings/notifications"]');
-    await expect(links).toHaveCount(2);
-    for (const link of await links.all()) {
-      const row = link.locator("..");
-      // The longest label of the eleven languages (German).
-      await link.evaluate((el) => {
-        el.textContent = "Benachrichtigungseinstellungen";
-      });
-      const text = (await row
-        .locator("p")
-        .first()
-        .locator("..")
-        .boundingBox())!;
-      const action = (await link.boundingBox())!;
-      const under = action.y >= text.y + text.height;
-      const beside = text.width >= 191 && action.x >= text.x + text.width;
-      expect(under || beside, JSON.stringify({ text, action })).toBe(true);
-    }
+    await expect(link).toHaveCount(1);
+    // The link stretches over its row, so the row is what a finger meets.
+    const row = page
+      .getByRole("tabpanel")
+      .locator('[data-slot="setting-link-row"]');
+    await expect(row).toHaveCount(1);
+    const box = (await row.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
   });
 
   test("the day marker lies inside the ring's drawing", async ({ page }) => {

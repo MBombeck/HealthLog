@@ -515,7 +515,7 @@ function MedicationTableRowItem({
         : null;
 
   const statusCell = escalation ? (
-    <DoseStateLabel state={escalation} emphasis className="text-sm" />
+    <DoseStateLabel state={escalation} className="text-sm" />
   ) : pill ? (
     <MedicationStatusPill
       compact
@@ -528,7 +528,7 @@ function MedicationTableRowItem({
   );
 
   // Next-intake cell — the card's value logic, compacted: overdue slot
-  // in calm amber, in-window shows the matched take-window range, a
+  // by its shared label, in-window shows the matched take-window range, a
   // future slot shows the relative day + canonical next-due time.
   const nextSchedule = sortedSchedules[0] ?? null;
   let nextCell: React.ReactNode = (

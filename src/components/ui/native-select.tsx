@@ -54,9 +54,9 @@ import { cn } from "@/lib/utils";
 // theme's `--muted-foreground` — same colour the shadcn `<SelectTrigger>`
 // chevron uses.
 
-// Fill: the field fill of `<Input>` and the shadcn `<SelectTrigger>` on the
-// dark theme (`dark:bg-input/30`). On the page colour alone a select on a card
-// read as a hole with no frame beside the inputs of the same form. The option
+// Fill: the one field fill of every field (`bg-transparent dark:bg-input/30`,
+// `field-fill.test.ts`). In the page colour a select on a card read as a hole
+// beside the inputs of the same form. The option
 // list names its own surface, because some engines paint it in the select's
 // (here translucent) colour.
 //
@@ -64,7 +64,7 @@ import { cn } from "@/lib/utils";
 // (`pointer-fine`, globals.css). iOS Safari zooms the page into a focused
 // `<select>` whose text is smaller than 16 px, the same as into an input.
 export const NATIVE_SELECT_CLASS =
-  "border-input bg-background dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground [&_optgroup]:bg-popover [&_optgroup]:text-popover-foreground text-foreground placeholder:text-muted-foreground focus-visible:border-input-focus flex h-11 sm:h-(--control-h) w-full appearance-none rounded-md border ps-3 pe-9 py-1 text-base pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 bg-[image:var(--native-select-chevron)] bg-[length:1rem] bg-[position:right_0.75rem_center] bg-no-repeat";
+  "border-input bg-transparent dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground [&_optgroup]:bg-popover [&_optgroup]:text-popover-foreground text-foreground placeholder:text-muted-foreground focus-visible:border-input-focus flex h-11 sm:h-(--control-h) w-full appearance-none rounded-md border ps-3 pe-9 py-1 text-base pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 bg-[image:var(--native-select-chevron)] bg-[length:1rem] bg-[position:right_0.75rem_center] bg-no-repeat";
 
 export type NativeSelectProps = React.SelectHTMLAttributes<HTMLSelectElement>;
 

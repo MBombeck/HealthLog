@@ -65,10 +65,10 @@ export function PageCustomizeButton(
  *
  * On a phone it stays, except (`onPhone`):
  * - `hide`: the tab bar's plus opens this page's form directly
- *   (`captureKindForPath`), so a second one in the header would be a double.
+ *   (`captureKindForPath`) or offers it in the chooser (start page, timeline),
+ *   so a second one in the header would be a double.
  * - `icon`: a detail page, whose header also holds the record's menu beside a
  *   title of any length; only the plus shows, the label stays its name.
- *
  *
  * As the third control or later in the header it shows only the plus on a
  * phone, on every page: three controls and a word left no room for the title.

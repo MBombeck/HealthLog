@@ -154,6 +154,7 @@ export default function MeasurementsPage() {
         actions={
           canAddMeasurement && !listEmpty ? (
             <PageAddButton
+              onPhone="hide"
               data-slot="measurement-add"
               onClick={() => {
                 setReturnTo(null);

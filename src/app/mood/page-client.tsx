@@ -158,6 +158,7 @@ export default function MoodPageClient() {
                 path here, a guardian or a MANAGE delegate does. */}
             {canAddMood && !listEmpty && (
               <PageAddButton
+                onPhone="hide"
                 onClick={() => setDialogOpen(true)}
                 data-slot="mood-add-entry"
               />

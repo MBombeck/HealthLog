@@ -245,6 +245,27 @@ function useSeriesLabel(
             t(MEASUREMENT_TYPE_LABEL_KEYS[key as MeasurementType] ?? key));
 }
 
+/**
+ * Adds a life event. The header's is hidden on a phone, where the tab bar's
+ * plus offers the same entry in its chooser; the empty state keeps its own at
+ * every width.
+ */
+function AddLifeEventButton(
+  props: Pick<
+    React.ComponentProps<typeof PageAddButton>,
+    "onPhone" | "onClick"
+  >,
+) {
+  const { t } = useTranslations();
+  return (
+    <PageAddButton
+      {...props}
+      title={t("lifeEvents.add")}
+      data-slot="timeline-add-life-event"
+    />
+  );
+}
+
 export function TimelineView() {
   const { t } = useTranslations();
   const { user } = useAuth();
@@ -462,18 +483,14 @@ export function TimelineView() {
     { value: "month", label: t("timeline.chronicle.months") },
   ];
 
-  const addButton = canAddLifeEvent ? (
-    // The page header's primary "+ Add", the same button the dashboard and
-    // medications headers carry; the sheet it opens names the life event.
-    <PageAddButton
-      onClick={() => {
-        setEditing(null);
-        setSheetOpen(true);
-      }}
-      title={t("lifeEvents.add")}
-      data-slot="timeline-add-life-event"
-    />
-  ) : null;
+  const openNew = () => {
+    setEditing(null);
+    setSheetOpen(true);
+  };
+  const addButton = (onPhone: "show" | "hide") =>
+    canAddLifeEvent && (
+      <AddLifeEventButton onPhone={onPhone} onClick={openNew} />
+    );
 
   // A chosen stretch with nothing in it keeps its fields on the page, so the
   // next choice is one step away; everywhere else they open in a popover
@@ -506,7 +523,7 @@ export function TimelineView() {
 
   return (
     <div className="space-y-6" data-slot="timeline-page">
-      <PageHeader title={t("timeline.title")} actions={addButton} />
+      <PageHeader title={t("timeline.title")} actions={addButton("hide")} />
 
       {readiness.data && showReadinessCard(readiness.data, cardDismissed) && (
         <ReadinessCard
@@ -566,7 +583,10 @@ export function TimelineView() {
           }
         />
       ) : isEmpty || !data || !window_ ? (
-        <EmptyState title={t("timeline.empty.title")} action={addButton} />
+        <EmptyState
+          title={t("timeline.empty.title")}
+          action={addButton("show")}
+        />
       ) : (
         <>
           {/* Desktop and tablet: the chart. */}
