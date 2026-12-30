@@ -378,5 +378,5 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "auth.session-ends-at":
     "Every answer with refreshTokenExpiresAt (password, passkey, second factor, single sign-on and web handoff, password change, POST /api/auth/refresh) carries sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for good. It stays the same across renewals; after it a refresh answers 401 and the person signs in again. The server setting REFRESH_TOKEN_MAX_LIFETIME_DAYS decides the length, so read the newest answer.",
   "nutrients.water-set-zero":
-    "POST /api/nutrients/water with mode set takes amountMl 0, so the day's only entry can be undone; before, 0 was refused with 422. mode add still needs at least 1.",
+    "POST /api/nutrients/water with mode set takes amountMl 0 and removes the hand-entered total, so undoing the day's only entry leaves the day unrecorded, not recorded as 0; the total of another source stays, and the answer carries amount 0. Before, 0 was refused with 422. mode add still needs at least 1.",
 };

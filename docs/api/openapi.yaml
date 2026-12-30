@@ -28245,9 +28245,9 @@ paths:
       summary: Manual water quick-add (v1.29)
       description: "Writes ONLY the `source=\"MANUAL\"` row for `(day, \"water\")` — never the `source=\"APPLE_HEALTH\"` row
         the batch endpoint owns, so a manual entry and an Apple sync coexist instead of one clobbering the other. `mode:
-        \"add\"` increments the manual day total (quick-add chips); `mode: \"set\"` overwrites it (the \"edit today's
-        total\" undo path — there is no per-entry ledger). `day` defaults to the caller's current local day when
-        omitted. Idempotency-Key supported; rate limit 60/min. Behind the opt-in `nutrients` module."
+        \"add\"` increments the manual day total (quick-add chips); `mode: \"set\"` overwrites it (the undo path, as
+        there is no per-entry ledger), and 0 removes it. `day` defaults to the caller's current local day when omitted.
+        Idempotency-Key supported; rate limit 60/min. Behind the opt-in `nutrients` module."
       parameters:
         - *a9
       requestBody:
@@ -28258,7 +28258,7 @@ paths:
               $ref: "#/components/schemas/NutrientWaterWriteRequest"
       responses:
         "200":
-          description: The MANUAL water row after the write.
+          description: The hand-entered water after the write; `amount` 0 when it was removed.
           content:
             application/json:
               schema:
@@ -49650,9 +49650,10 @@ components:
       required:
         - amountMl
         - mode
-      description: Manual water quick-add against the MANUAL source row. add increments today's manual total by at least 1 ml;
-        set overwrites it, and since v1.51.0 (`nutrients.water-set-zero`) takes 0 to undo the day's only entry. Never
-        touches the APPLE_HEALTH row.
+      description: "Manual water quick-add against the MANUAL source row. add increments today's manual total by at least 1
+        ml; set overwrites it, and since v1.51.0 (`nutrients.water-set-zero`) takes 0, which removes the hand-entered
+        total: the day is then as unrecorded as before its first entry, unless another source has a total. Never touches
+        the APPLE_HEALTH row."
     NutrientTargetsPatchRequest:
       type: object
       properties:
@@ -58471,8 +58472,9 @@ components:
             carries sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for good. It stays the same across renewals;
             after it a refresh answers 401 and the person signs in again. The server setting
             REFRESH_TOKEN_MAX_LIFETIME_DAYS decides the length, so read the newest answer. `nutrients.water-set-zero`:
-            POST /api/nutrients/water with mode set takes amountMl 0, so the day's only entry can be undone; before, 0
-            was refused with 422. mode add still needs at least 1."
+            POST /api/nutrients/water with mode set takes amountMl 0 and removes the hand-entered total, so undoing the
+            day's only entry leaves the day unrecorded, not recorded as 0; the total of another source stays, and the
+            answer carries amount 0. Before, 0 was refused with 422. mode add still needs at least 1."
       required:
         - version
         - buildSha

@@ -16,7 +16,8 @@ vi.mock("@/lib/db", () => ({
       // audit row can name what a `set` replaced.
       findUnique: vi.fn(),
       upsert: vi.fn(),
-      update: vi.fn(),
+      updateMany: vi.fn(),
+      deleteMany: vi.fn(),
     },
   },
 }));
@@ -204,14 +205,22 @@ describe("POST /api/nutrients/water", () => {
     );
   });
 
-  it("set mode takes 0, so the day's only glass can be undone", async () => {
+  it("set mode with 0 removes the MANUAL row", async () => {
     const res = await POST(
       postReq({ amountMl: 0, mode: "set", day: "2026-07-16" }),
     );
     expect(res.status).toBe(200);
-    expect(prisma.nutrientIntakeDay.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ update: { amount: 0 } }),
-    );
+    expect(prisma.nutrientIntakeDay.deleteMany).toHaveBeenCalledWith({
+      where: {
+        userId: "user-1",
+        day: "2026-07-16",
+        nutrient: "water",
+        source: "MANUAL",
+      },
+    });
+    expect(prisma.nutrientIntakeDay.upsert).not.toHaveBeenCalled();
+    expect(((await res.json()) as WaterResponse).data.amount).toBe(0);
+    expect(invalidateUserHealthContext).toHaveBeenCalledWith("user-1");
   });
 
   it("defaults `day` to the caller's current local day when omitted", async () => {
@@ -311,17 +320,9 @@ describe("POST /api/nutrients/water — day bound and increment cap", () => {
       amount: 99_000,
       unit: "ml",
     } as never);
-    vi.mocked(prisma.nutrientIntakeDay.update).mockResolvedValue({
-      day: "2026-07-16",
-      nutrient: "water",
-      source: "MANUAL",
-      amount: NUTRIENT_CATALOG.water.plausibleDailyMax,
-      unit: "ml",
-    } as never);
-
     const res = await POST(postReq({ amountMl: 500, mode: "add" }));
     expect(res.status).toBe(200);
-    expect(prisma.nutrientIntakeDay.update).toHaveBeenCalledWith(
+    expect(prisma.nutrientIntakeDay.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: { amount: NUTRIENT_CATALOG.water.plausibleDailyMax },
       }),
@@ -333,6 +334,6 @@ describe("POST /api/nutrients/water — day bound and increment cap", () => {
   it("leaves a total under the cap untouched", async () => {
     const res = await POST(postReq({ amountMl: 500, mode: "add" }));
     expect(res.status).toBe(200);
-    expect(prisma.nutrientIntakeDay.update).not.toHaveBeenCalled();
+    expect(prisma.nutrientIntakeDay.updateMany).not.toHaveBeenCalled();
   });
 });
