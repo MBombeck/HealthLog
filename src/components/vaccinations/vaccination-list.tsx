@@ -239,14 +239,18 @@ function DoseRow({
         )
       }
       meta={
-        meta.length > 0
-          ? meta.map((part, index) => (
+        // Wraps rather than cut: the end of the line is the expiry date and
+        // the practice.
+        meta.length > 0 ? (
+          <span className="block whitespace-normal">
+            {meta.map((part, index) => (
               <span key={part.key} data-slot={part.slot}>
                 {index > 0 ? ", " : null}
                 <span>{part.text}</span>
               </span>
-            ))
-          : undefined
+            ))}
+          </span>
+        ) : undefined
       }
     />
   );

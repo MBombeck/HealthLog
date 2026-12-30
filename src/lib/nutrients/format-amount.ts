@@ -29,7 +29,9 @@ export function formatNutrientAmount(
     Math.abs(amount) >= wholeFrom
       ? Math.round(amount)
       : Math.round(amount * 10) / 10;
-  return Number.isInteger(rounded)
+  const text = Number.isInteger(rounded)
     ? fmt.integer(rounded)
     : fmt.number(rounded, 1);
+  // An energy balance can be negative: the minus sign, not a hyphen.
+  return text.replace("-", "\u2212");
 }
