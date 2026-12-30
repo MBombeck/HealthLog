@@ -10816,6 +10816,8 @@
     "overdueSinceYesterday": "En retard depuis hier",
     "cadence": {
       "everyNDays": "{days, plural, =1 {Tous les jours} other {Tous les # jours}}",
+      "everyNYears": "{years, plural, =1 {Tous les ans} other {Tous les # ans}}",
+      "once": "Une seule fois",
       "custom": "Planning personnalisé",
       "customInterval": "Personnalisé (tous les N jours)",
       "rruleOption": "Règle personnalisée (RRULE)"
@@ -12651,36 +12653,6 @@
         "keep": "Le garder",
         "clearedToast": "Texte libre effacé",
         "clearError": "Impossible d'effacer le texte libre."
-      },
-      "screening": {
-        "cardTitle": "Indications de dépistage",
-        "noReminder": "Ce n'est qu'une indication ; créez vous-même un rappel si vous en voulez un.",
-        "source": "Source {source}",
-        "titles": {
-          "lung_ldct": "Scanner faible dose pour le cancer du poumon",
-          "aaa_ultrasound": "Échographie de l'aorte abdominale"
-        },
-        "status": {
-          "suggested": "Pourrait vous concerner",
-          "not_eligible": "Ne vous concerne pas",
-          "unknown": "Informations insuffisantes"
-        },
-        "reasons": {
-          "never_smoked": "Vous n'avez jamais fumé.",
-          "missing_birth_date": "Votre date de naissance manque.",
-          "age_out_of_range": "Votre âge est hors de la tranche.",
-          "missing_smoking_status": "Votre statut tabagique manque.",
-          "no_cigarettes": "La règle ne compte que les cigarettes.",
-          "missing_smoking_history": "Il manque les cigarettes par jour ou l'année de début.",
-          "pack_years_below_15": "Moins de 15 paquets-années.",
-          "pack_years_below_20": "Moins de 20 paquets-années.",
-          "smoked_years_below_25": "Moins de 25 ans de tabagisme.",
-          "missing_quit_date": "La date d'arrêt manque.",
-          "quit_over_10_years": "Arrêt il y a plus de 10 ans.",
-          "quit_over_15_years": "Arrêt il y a plus de 15 ans.",
-          "missing_sex": "Le sexe manque dans votre profil.",
-          "sex_not_male": "La règle s'applique aux hommes."
-        }
       }
     }
   },
@@ -14354,7 +14326,60 @@
     "tabVorsorge": "Examens",
     "tabVisits": "Rendez-vous",
     "tabProcedures": "Interventions",
-    "tabBodySites": "Parties du corps"
+    "tabBodySites": "Parties du corps",
+    "recommendations": {
+      "title": "Recommandé pour vous",
+      "add": "Ajouter un rappel pour {name}",
+      "hide": "Masquer",
+      "hidden": "Masqués",
+      "restore": "Afficher à nouveau",
+      "off": "Désactivé",
+      "missing": {
+        "birthDate": "Ajouter la date de naissance",
+        "sex": "Ajouter le sexe",
+        "both": "Ajouter la date de naissance et le sexe"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Tous les ans} other {Tous les # ans}}",
+        "yearsOr": "{years, plural, =1 {Tous les ans} other {Tous les # ans}} ou tous les {other} ans",
+        "yearsUpTo": "Tous les {years} à {upTo} ans",
+        "months": "Tous les {months} mois",
+        "once": "Une seule fois",
+        "doses": "{doses, plural, one {# dose} other {# doses}}"
+      },
+      "age": {
+        "range": "de {min} à {max} ans",
+        "from": "dès {min} ans",
+        "upTo": "jusqu'à {max} ans"
+      },
+      "condition": {
+        "sexually_active": "si sexuellement active"
+      },
+      "names": {
+        "check_up": "Bilan de santé",
+        "skin_cancer": "Dépistage du cancer de la peau",
+        "bowel_cancer": "Test de selles ou coloscopie",
+        "cervical_cancer": "Dépistage du col de l'utérus",
+        "breast_exam": "Examen des seins",
+        "mammography": "Mammographie",
+        "prostate_cancer": "Dépistage de la prostate",
+        "aaa_ultrasound": "Échographie de l'aorte abdominale",
+        "lung_ldct": "Scanner pulmonaire faible dose",
+        "dental": "Contrôle dentaire",
+        "chlamydia": "Test de chlamydia",
+        "chlamydia_gonorrhea": "Test de chlamydia et gonorrhée",
+        "blood_pressure": "Contrôle de la tension",
+        "hepatitis_c": "Test de l'hépatite C",
+        "hiv": "Test VIH",
+        "osteoporosis": "Mesure de la densité osseuse",
+        "td_vaccine": "Vaccin tétanos et diphtérie",
+        "influenza_vaccine": "Vaccin contre la grippe",
+        "pneumococcal_vaccine": "Vaccin contre le pneumocoque",
+        "zoster_vaccine": "Vaccin contre le zona",
+        "rsv_vaccine": "Vaccin contre le VRS",
+        "covid_vaccine": "Vaccin contre la COVID-19"
+      }
+    }
   },
   "practitioners": {
     "title": "Cabinets et médecins",

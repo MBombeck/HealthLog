@@ -42,8 +42,12 @@ export const SETTINGS_ANCHOR_FORWARDS: Readonly<
     "injection-sites": "/settings/modules/medications#injection-sites",
   },
   "/settings/layout/checkups": {
-    "screening-hints": "/settings/anamnesis#screening-hints",
+    "screening-hints": "/care",
     "vorsorge-reminders": "/settings/notifications#vorsorge-reminders",
+  },
+  // v1.51: the screening hints stand among the recommended check-ups.
+  "/settings/anamnesis": {
+    "screening-hints": "/care",
   },
 };
 

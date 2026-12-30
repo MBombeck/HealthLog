@@ -24,15 +24,18 @@ import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { changedReminderFields } from "@/lib/measurement-reminders/edit-body";
 import { isScreeningReminderType } from "@/lib/measurement-reminders/screening";
 import { applyOrder, useModuleListPrefs } from "@/lib/module-list-prefs";
+import { userDayKey } from "@/lib/tz/format";
 
 import { VorsorgeCard } from "./checkups/checkup-card";
 import {
   EMPTY_FORM,
+  formFromRecommendation,
   formFromReminder,
   toEditBody,
   type FormState,
 } from "./checkups/reminder-form";
 import { ReminderFormSheet } from "./checkups/reminder-form-sheet";
+import { RecommendedCheckups } from "./checkups/recommended-checkups";
 
 /**
  * The checkups surface (the `/care` page and its settings card): the
@@ -105,11 +108,17 @@ export function VorsorgeSection({
   const sheetOpen = editing !== null;
   const isEdit = editing !== null && editing !== "new";
 
-  function openCreate() {
-    setForm(EMPTY_FORM);
-    setInitialForm(EMPTY_FORM);
+  // The recommended check-up a new reminder is being made from, if any.
+  const [recommendationId, setRecommendationId] = useState<string | null>(null);
+
+  function openNew(opened: FormState, recommendation: string | null) {
+    setForm(opened);
+    setInitialForm(opened);
+    setRecommendationId(recommendation);
     setEditing("new");
   }
+
+  const openCreate = () => openNew(EMPTY_FORM, null);
 
   function openEdit(reminder: MeasurementReminder) {
     const opened = formFromReminder(reminder, t, timeZone);
@@ -126,19 +135,23 @@ export function VorsorgeSection({
   function submit() {
     const trimmed = form.label.trim();
     if (!trimmed) return;
-    const body = toEditBody(form);
+    const today = userDayKey(new Date(), timeZone);
+    const body = toEditBody(form, today);
     if (isEdit) {
       // Only what changed: an untouched first due date resent as local
       // midnight used to read as a new one and move an overdue check-up on.
       update.mutate(
         {
           id: (editing as MeasurementReminder).id,
-          body: changedReminderFields(toEditBody(initialForm), body),
+          body: changedReminderFields(toEditBody(initialForm, today), body),
         },
         { onSuccess: closeSheet },
       );
     } else {
-      create.mutate(body, { onSuccess: closeSheet });
+      create.mutate(
+        { ...body, ...(recommendationId ? { recommendationId } : {}) },
+        { onSuccess: closeSheet },
+      );
     }
   }
 
@@ -310,6 +323,14 @@ export function VorsorgeSection({
           )}
         </ul>
       )}
+      {variant === "page" ? (
+        <RecommendedCheckups
+          enabled={enabled}
+          onAdd={(name, item) =>
+            openNew(formFromRecommendation(name, item.intervalDays), item.id)
+          }
+        />
+      ) : null}
       <EncounterSheet
         key={visitSession}
         open={visitForReminder !== null}

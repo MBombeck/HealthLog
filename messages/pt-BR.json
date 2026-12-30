@@ -10816,6 +10816,8 @@
     "overdueSinceYesterday": "Atrasado desde ontem",
     "cadence": {
       "everyNDays": "A cada {days, plural, one {# dia} other {# dias}}",
+      "everyNYears": "{years, plural, =1 {Todo ano} other {A cada # anos}}",
+      "once": "Uma vez",
       "custom": "Agenda personalizada",
       "customInterval": "Personalizado (a cada N dias)",
       "rruleOption": "Regra personalizada (RRULE)"
@@ -12651,36 +12653,6 @@
         "keep": "Manter",
         "clearedToast": "Texto livre limpo",
         "clearError": "O texto livre não pôde ser limpo."
-      },
-      "screening": {
-        "cardTitle": "Dicas de triagem",
-        "noReminder": "Isto é apenas uma dica; defina um lembrete você mesmo se quiser.",
-        "source": "Fonte {source}",
-        "titles": {
-          "lung_ldct": "TC de baixa dose para câncer de pulmão",
-          "aaa_ultrasound": "Ultrassom da aorta abdominal"
-        },
-        "status": {
-          "suggested": "Pode se aplicar a você",
-          "not_eligible": "Não se aplica a você",
-          "unknown": "Informação insuficiente"
-        },
-        "reasons": {
-          "never_smoked": "Você nunca fumou.",
-          "missing_birth_date": "Sua data de nascimento está ausente.",
-          "age_out_of_range": "Sua idade está fora da faixa.",
-          "missing_smoking_status": "Seu status de tabagismo está ausente.",
-          "no_cigarettes": "A regra conta apenas cigarros.",
-          "missing_smoking_history": "Cigarros por dia ou o ano de início está ausente.",
-          "pack_years_below_15": "Menos de 15 anos-maço.",
-          "pack_years_below_20": "Menos de 20 anos-maço.",
-          "smoked_years_below_25": "Menos de 25 anos de tabagismo.",
-          "missing_quit_date": "A data em que parou está ausente.",
-          "quit_over_10_years": "Você parou há mais de 10 anos.",
-          "quit_over_15_years": "Você parou há mais de 15 anos.",
-          "missing_sex": "Seu sexo está ausente no perfil.",
-          "sex_not_male": "A regra se aplica a homens."
-        }
       }
     }
   },
@@ -14354,7 +14326,60 @@
     "tabVorsorge": "Prevenção",
     "tabVisits": "Consultas",
     "tabProcedures": "Procedimentos",
-    "tabBodySites": "Locais do corpo"
+    "tabBodySites": "Locais do corpo",
+    "recommendations": {
+      "title": "Recomendado para você",
+      "add": "Adicionar lembrete para {name}",
+      "hide": "Ocultar",
+      "hidden": "Ocultos",
+      "restore": "Mostrar novamente",
+      "off": "Desativado",
+      "missing": {
+        "birthDate": "Adicionar data de nascimento",
+        "sex": "Adicionar sexo",
+        "both": "Adicionar data de nascimento e sexo"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Todo ano} other {A cada # anos}}",
+        "yearsOr": "{years, plural, =1 {Todo ano} other {A cada # anos}} ou a cada {other} anos",
+        "yearsUpTo": "A cada {years} a {upTo} anos",
+        "months": "A cada {months} meses",
+        "once": "Uma vez",
+        "doses": "{doses, plural, one {# dose} other {# doses}}"
+      },
+      "age": {
+        "range": "de {min} a {max} anos",
+        "from": "a partir dos {min} anos",
+        "upTo": "até {max} anos"
+      },
+      "condition": {
+        "sexually_active": "se sexualmente ativa"
+      },
+      "names": {
+        "check_up": "Check-up geral",
+        "skin_cancer": "Exame de câncer de pele",
+        "bowel_cancer": "Exame de fezes ou colonoscopia",
+        "cervical_cancer": "Rastreamento do colo do útero",
+        "breast_exam": "Exame das mamas",
+        "mammography": "Mamografia",
+        "prostate_cancer": "Exame da próstata",
+        "aaa_ultrasound": "Ultrassom da aorta abdominal",
+        "lung_ldct": "TC de pulmão de baixa dose",
+        "dental": "Consulta odontológica",
+        "chlamydia": "Teste de clamídia",
+        "chlamydia_gonorrhea": "Teste de clamídia e gonorreia",
+        "blood_pressure": "Controle da pressão arterial",
+        "hepatitis_c": "Teste de hepatite C",
+        "hiv": "Teste de HIV",
+        "osteoporosis": "Densitometria óssea",
+        "td_vaccine": "Vacina contra tétano e difteria",
+        "influenza_vaccine": "Vacina contra a gripe",
+        "pneumococcal_vaccine": "Vacina pneumocócica",
+        "zoster_vaccine": "Vacina contra herpes zoster",
+        "rsv_vaccine": "Vacina contra o VSR",
+        "covid_vaccine": "Vacina contra a COVID-19"
+      }
+    }
   },
   "practitioners": {
     "title": "Clínicas e médicos",

@@ -7285,6 +7285,11 @@ model MeasurementReminder {
   /// excluded everywhere), whereas a booster is the engine's native case —
   /// recurring, satisfiable, cadence-bearing.
   vaccinationAntigen String?          @map("vaccination_antigen")
+  /// The recommended check-up this reminder was made from, an id of
+  /// `src/lib/checkups/recommendation-rules.ts`; NULL on one made by hand.
+  /// Read by `resolveCheckupRecommendations`: the recommendation stays off the
+  /// list while a live reminder carries its id.
+  recommendationId   String?          @map("recommendation_id")
   /// v1.37.20 — snooze cursor. Non-NULL and in the future = "pushed back until
   /// this instant". The snooze write sets `nextDueAt` to the SAME instant, so
   /// every due-state consumer (digest, dashboard, cron, AI block) moves with

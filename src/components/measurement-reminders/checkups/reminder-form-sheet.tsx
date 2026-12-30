@@ -14,10 +14,12 @@ import { isScreeningReminderType } from "@/lib/measurement-reminders/screening";
 
 import {
   CADENCE_CUSTOM,
+  CADENCE_ONCE,
   CADENCE_RRULE,
   INTERVAL_PRESETS,
   MENTAL_SCREENING_DEFAULT_INTERVAL,
   TYPE_GROUPS,
+  intervalLabel,
   type FormState,
 } from "./reminder-form";
 
@@ -218,9 +220,12 @@ function CadenceFields({
           >
             {INTERVAL_PRESETS.map((days) => (
               <option key={days} value={String(days)}>
-                {t("measurementReminders.cadence.everyNDays", { days })}
+                {intervalLabel(days, t)}
               </option>
             ))}
+            <option value={CADENCE_ONCE}>
+              {t("measurementReminders.cadence.once")}
+            </option>
             <option value={CADENCE_CUSTOM}>
               {t("measurementReminders.cadence.customInterval")}
             </option>

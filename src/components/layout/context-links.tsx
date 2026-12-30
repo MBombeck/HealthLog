@@ -3,8 +3,8 @@
 /**
  * The links from a feature page to the settings and feeds that act on it:
  * the report schedule on Documents, the care calendar on Vaccinations, the
- * emergency card on the profile, the reminders, the screening hints and the
- * care calendar on Check-ups.
+ * emergency card on the profile, the reminders and the care calendar on
+ * Check-ups.
  *
  * A link of this kind is never a chip row between the page header and the
  * content (`page-header-chip-row-guard.test.ts`). A setting or a feed is a
@@ -48,11 +48,6 @@ export const CONTEXT_LINKS = {
       surface: "settings:notifications#vorsorge-reminders",
       href: "/settings/notifications#vorsorge-reminders",
       labelKey: "notifications.checkupReminders.title",
-    },
-    {
-      surface: "settings:anamnesis#screening-hints",
-      href: "/settings/anamnesis#screening-hints",
-      labelKey: "records.life.screening.cardTitle",
     },
     {
       surface: "settings:health-record#calendar",

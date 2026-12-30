@@ -1194,7 +1194,6 @@
     "components/records/family-history-manager.tsx": 1,
     "components/records/free-text-take-over.tsx": 1,
     "components/records/life-circumstances-manager.tsx": 1,
-    "components/records/screening-hints-card.tsx": 1,
     "components/settings/__tests__/about-section-update-badge.test.tsx": 1,
     "components/settings/__tests__/account-section-timezone-seed.test.ts": 1,
     "components/settings/__tests__/advanced-account-delete.test.tsx": 2,
