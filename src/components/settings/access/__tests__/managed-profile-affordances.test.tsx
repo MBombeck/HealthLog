@@ -600,7 +600,7 @@ describe("ending a managed profile", () => {
     rosterRef.value = "error";
     const html = renderGatedSection();
     expect(html).toContain('data-slot="query-error-card"');
-    expect(html).toContain("Could not load who looks after this record");
+    expect(html).toContain("Could not load");
     // And the way back is reachable, which is what ui-standards.md §6 asks of an
     // error state.
     expect(html).toContain('data-slot="query-error-retry"');

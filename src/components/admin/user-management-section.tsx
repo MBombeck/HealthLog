@@ -232,10 +232,9 @@ export function UserManagementSection() {
   }
 
   /**
-   * Action buttons are reused for both the desktop-table (cramped) row
-   * and the mobile-card layout. Pulling them into a single helper keeps
-   * the two layouts in lock-step — when we add a new admin action we
-   * never have to remember to add it to both.
+   * Action buttons for both the desktop-table (cramped) row and the
+   * mobile-card layout, in one helper so that a new admin action never
+   * has to be added twice.
    */
   const renderUserActions = (u: AdminUser) => (
     <>

@@ -54,15 +54,6 @@ const EXCEPTIONS: { match: RegExp; reason: string }[] = [
   },
   {
     match:
-      /^medications\.(?:category\.custom\.saveFailed|course\.error\.generic)$/,
-    reason: "failure line of two different sheets",
-  },
-  {
-    match: /^notifications\.(?:coachNudge|content)\.saveError$/,
-    reason: "a toast for the one save that failed",
-  },
-  {
-    match:
       /^records\.(?:allergies\.freeText\.saveError|conditions\.saveError|(?:allergies|family)\.deleteConfirmDescription)$/,
     reason: "a toast or confirm dialog for one action at a time",
   },
@@ -82,10 +73,6 @@ const EXCEPTIONS: { match: RegExp; reason: string }[] = [
   {
     match: /^mentalHealth\.followUpHint\./,
     reason: "a result page shows one questionnaire",
-  },
-  {
-    match: /^nutrients\.(?:page|micronutrients)\.loadError$/,
-    reason: "the page error replaces the page, the card error only the card",
   },
   {
     match: /^seizures\.(?:report\.daysSinceLast|summary\.sinceLast)$/,

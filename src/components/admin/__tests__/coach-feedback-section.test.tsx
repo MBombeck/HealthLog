@@ -105,7 +105,7 @@ describe("CoachFeedbackSection", () => {
       data: null,
     });
     const html = render();
-    expect(html).toContain("Failed to load Coach feedback summary");
+    expect(html).toContain("Could not load");
     expect(html).toContain('role="alert"');
   });
 

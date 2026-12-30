@@ -294,9 +294,8 @@ export function GrantInviteCard() {
                       onToggle={() => toggleSection(domain)}
                       label={t(`recordSharing.section.${domain}.label`)}
                       detail={t(`recordSharing.section.${domain}.detail`)}
-                      // A document can hold a letter, a scan, a whole file
-                      // somebody else wrote. It is the one section whose name
-                      // does not bound what is inside it, so it says so.
+                      // A document can hold anything somebody else wrote: the
+                      // one section whose name does not bound its content.
                       warning={
                         domain === "documents"
                           ? t("recordSharing.invite.scopeDocumentsNote")

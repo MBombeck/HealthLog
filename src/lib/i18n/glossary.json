@@ -1793,7 +1793,7 @@
         },
         "zh-CN": {
           "name": "疫苗接种",
-          "item": "接种记录已保存"
+          "item": "接种记录"
         }
       },
       "anchors": [
@@ -1821,6 +1821,11 @@
           "key": "timeline.lanes.vaccinations",
           "form": "name",
           "match": "exact"
+        },
+        {
+          "key": "vaccinations.deleted",
+          "form": "item",
+          "match": "contains"
         }
       ],
       "forbidden": {
@@ -1901,6 +1906,11 @@
           "key": "modules.imaging.label",
           "form": "name",
           "match": "exact"
+        },
+        {
+          "key": "imaging.deleteTitle",
+          "form": "item",
+          "match": "contains"
         }
       ],
       "forbidden": {

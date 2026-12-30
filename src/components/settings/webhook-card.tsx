@@ -166,11 +166,7 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                   <NativeSelect
                     id="webhook-format"
                     value={format}
-                    onChange={(e) =>
-                      setFormat(
-                        e.target.value === "gotify" ? "gotify" : "generic",
-                      )
-                    }
+                    onChange={(e) => setFormat(e.target.value as typeof format)}
                   >
                     <option value="generic">
                       {t("settings.webhookFormatGeneric")}
