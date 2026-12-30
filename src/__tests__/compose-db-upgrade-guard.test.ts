@@ -32,7 +32,7 @@ const { app, db } = compose.services;
 const upgrade = compose.services["db-upgrade"];
 
 function major(image: string | undefined): number {
-  const match = image?.match(/^postgres:(\d+)\./);
+  const match = image?.match(/^(?:docker\.io\/library\/)?postgres:(\d+)\./);
   if (!match) throw new Error(`not a pinned postgres image: ${image}`);
   return Number(match[1]);
 }

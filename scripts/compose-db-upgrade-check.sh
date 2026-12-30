@@ -103,10 +103,10 @@ mkdir -p "$WORK/old-prisma"
 git -C "$ROOT" archive "$OLD_REF" prisma | tar -x -C "$WORK/old-prisma"
 # The current compose file with its database pointed back at Postgres 16, the
 # way docs/ops/postgres-major-upgrade.md "Going back" describes it.
-sed -e 's|image: postgres:18\.[0-9]*-alpine|image: postgres:16.15-alpine|' \
+sed -e 's|image: postgres:18\.[0-9]*-alpine|image: postgres:16.16-alpine|' \
   -e 's|- postgres-data:/var/lib/postgresql$|- pgdata:/var/lib/postgresql/data|' \
   "$ROOT/docker-compose.yml" >"$WORK/back.yml"
-grep -q 'image: postgres:16.15-alpine' "$WORK/back.yml" && grep -q -- '- pgdata:/var/lib/postgresql/data' "$WORK/back.yml" ||
+grep -q 'image: postgres:16.16-alpine' "$WORK/back.yml" && grep -q -- '- pgdata:/var/lib/postgresql/data' "$WORK/back.yml" ||
   { echo "FAIL: could not derive the going-back compose file" >&2; exit 1; }
 back() { docker compose -p "$PROJECT" -f "$WORK/back.yml" "$@"; }
 
@@ -153,7 +153,7 @@ upgrade_log | tail -1 | grep -q 'nothing to do' || fail "the second start did no
 
 step "a move cut short after the restore runs again from scratch"
 new down >/dev/null 2>&1
-docker run --rm -v "${PROJECT}_pgdata:/old" postgres:16.15-alpine \
+docker run --rm -v "${PROJECT}_pgdata:/old" postgres:16.16-alpine \
   mv /old/HEALTHLOG_MOVED_TO_POSTGRES_18 /old/HEALTHLOG_MOVING_TO_POSTGRES_18
 CODE=$(run_upgrade)
 [ "$CODE" = 0 ] || fail "db-upgrade exited $CODE when resuming a cut-short move"
@@ -176,7 +176,7 @@ CODE=$(run_upgrade)
 step "going back to 16 after a move that did not finish leaves 16 alone"
 new down >/dev/null 2>&1
 docker volume rm "${PROJECT}_postgres-data" >/dev/null
-docker run --rm -v "${PROJECT}_pgdata:/old" postgres:16.15-alpine \
+docker run --rm -v "${PROJECT}_pgdata:/old" postgres:16.16-alpine \
   mv /old/HEALTHLOG_MOVED_TO_POSTGRES_18 /old/HEALTHLOG_MOVING_TO_POSTGRES_18
 back up -d db-upgrade >/dev/null 2>&1 || true
 CODE=$(docker wait healthlog-db-upgrade)
