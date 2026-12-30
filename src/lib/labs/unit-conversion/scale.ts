@@ -45,10 +45,22 @@ const MASS_UNITS: ReadonlyArray<[string, Volume]> = [
   ["mg", "dL"],
   ["µg", "L"],
   ["µg", "dL"],
+  ["µg", "mL"],
   ["ng", "L"],
   ["ng", "mL"],
   ["ng", "dL"],
   ["pg", "mL"],
+];
+
+/** Powers of ten per volume a cell count is printed in. */
+const COUNT_POWERS: ReadonlyArray<[number, Volume]> = [
+  [6, "L"],
+  [9, "L"],
+  [12, "L"],
+  [3, "mL"],
+  [6, "mL"],
+  [3, "µL"],
+  [6, "µL"],
 ];
 
 const exponent = (table: ReadonlyArray<[string, number]>, prefix: string) =>
@@ -76,17 +88,15 @@ const SCALE_UNITS: ReadonlyMap<string, readonly [FamilyName, number]> = new Map<
   ["U/L", ["activity", 0]] as const,
   ["mIU/L", ["activity", -3]] as const,
   ["µIU/mL", ["activity", -6 - VOLUME.mL]] as const,
-  // Base: 10^9/L. A blood count is printed either way.
-  ["10⁹/L", ["count", 9]] as const,
-  ["10^9/L", ["count", 9]] as const,
-  ["G/L", ["count", 9]] as const,
-  ["10³/µL", ["count", 3 - VOLUME.µL]] as const,
-  ["10^3/µL", ["count", 3 - VOLUME.µL]] as const,
-  ["10¹²/L", ["count", 12]] as const,
-  ["10^12/L", ["count", 12]] as const,
-  ["T/L", ["count", 12]] as const,
-  ["10⁶/µL", ["count", 6 - VOLUME.µL]] as const,
-  ["10^6/µL", ["count", 6 - VOLUME.µL]] as const,
+  // Base: 1/L. Every blood-count exponent is derived from its power of ten and
+  // volume (`10^3/mL` and `10^6/L` are 6; `10^6/mL`, `10^3/µL` and `10^9/L`
+  // are 9; `10^6/µL` and `10^12/L` are 12).
+  ...COUNT_POWERS.map(
+    ([power, volume]) =>
+      [`10^${power}/${volume}`, ["count", power - VOLUME[volume]]] as const,
+  ),
+  ["G/L", ["count", 9 - VOLUME.L]] as const,
+  ["T/L", ["count", 12 - VOLUME.L]] as const,
   // The US lab spellings of the same counts: thousands and millions per
   // microlitre, `E` for the power of ten.
   ["x10E3/µL", ["count", 3 - VOLUME.µL]] as const,
@@ -107,13 +117,13 @@ const CUBIC_MILLIMETRE = /\/(?:mm³|mm\^?3|cu ?mm|cmm)$/i;
 const NANO_OR_PICO_LITRE = /\/([np])l$/i;
 /**
  * A count's multiplier written as a word. Only words that mean one number in
- * every language that prints them: German `Tsd.` and `Mio.`, English `thou`,
- * `thousand`, `million`. `mil` is left out on purpose: it is a thousand on
- * Spanish and Portuguese reports and a million on US ones, so a report that
- * prints it is not converted by a guess.
+ * every language that prints them: German `Tsd.` and `Mio.`, Polish `tys.`
+ * and `mln.`, English `thou`, `thousand`, `million`. `mil` is left out on
+ * purpose: it is a thousand on Spanish and Portuguese reports and a million on
+ * US ones, so a report that prints it is not converted by a guess.
  */
-const THOUSAND = /^(?:tsd\.?|thou\.?|thousand) ?\//i;
-const MILLION = /^(?:mio\.?|million) ?\//i;
+const THOUSAND = /^(?:tsd\.?|tys\.?|thou\.?|thousand) ?\//i;
+const MILLION = /^(?:mio\.?|mln\.?|million) ?\//i;
 
 /**
  * Other ways a blood count's unit is printed, in the spelling the table

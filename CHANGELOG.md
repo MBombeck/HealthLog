@@ -4,10 +4,18 @@
 
 ### Fixed
 
+- A lab import recognises more ways to print the same unit, so it joins your existing marker instead of offering a new one: a footnote asterisk at the end (`g/dl*`), `fl` and `fL`, `sek.` and `s`, `10⁶/µL` and `10^6/µL`, `µg/ml` and `mg/L`, `10^3/mL` and `10^6/L`, and the Polish `mln` and `tys` for cell counts. Where the scale differs, the value and its reference range are converted (#2312).
+- "Suggest details" stays in a document's menu when documents are read automatically with AI. The automatic reading fills in neither the title nor the date, so the entry was missing exactly where it helps (#2266).
+- Claude 4.7 and newer work through an OpenAI-compatible gateway. These models refuse the `temperature` setting that HealthLog always sent, so every request failed with an error. HealthLog now asks again without it and remembers that for the endpoint and model (#2325).
 - Lab readings in IU/L link to markers tracked in U/L, and the reverse, with the value and reference range kept at 1:1.
 - An eGFR reading printed in mL/min/1.73 matches a marker in mL/min/1.73m², including plain m2 and UCUM spellings of the surface area.
 - Lab scans recognise more US names for free T4, calculated LDL cholesterol, red and white blood cell counts and platelet counts, so those readings join existing markers instead of being offered as new ones.
-- A text lab result with no unit, such as a urine glucose reported as negative, offers a blood marker as a suggestion instead of linking to it automatically. The scan review, document review and their writes use the same guard; an alias saved by the account still wins. A reading whose new marker name is already used is skipped with a note to give it a distinct name; the other readings still save.
+- A text lab result with no unit, such as a urine glucose reported as negative, offers a blood marker as a suggestion instead of linking to it automatically. The scan review, document review and their writes use the same guard; an alias saved by the account still wins. A reading whose new marker name is already used, in any capitalization, is not saved until it has a name of its own: the scan review keeps it open for that, and the other readings still save.
+- A custom metric you just added is in the list when you go back to Measurements. It was missing there until you reloaded the page (#2324).
+
+### Security
+
+- node-forge moves to 1.5.0 for CVE-2026-161164 and CVE-2026-159117. It arrives with the Apple push client; HealthLog signs push requests with a token key and does not use the certificate and host name checks concerned.
 
 ## [1.50.3] - 2026-12-26
 

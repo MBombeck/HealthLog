@@ -150,7 +150,9 @@ overrides:
   # (multi-prime RSA keys) in 1.4.3. It arrives only through
   # @parse/node-apn, which pins 1.4.2 exactly; the app signs APNs requests
   # with a token key and never reaches its certificate path.
-  "node-forge@<1.4.4": "^1.4.4"
+  # CVE-2026-161164 (<= 1.4.5) and CVE-2026-159117 (1.4.3 to 1.4.6) raised
+  # the floor to 1.5.0.
+  "node-forge@<1.5.0": "^1.5.0"
   # CVE-2026-140009 (ws < 7.5.14, HIGH), reached only through
   # @next/bundle-analyzer -> webpack-bundle-analyzer, a dev dependency for the
   # bundle report. The bound stops at the 7.x line so the 8.x copy stays put.
