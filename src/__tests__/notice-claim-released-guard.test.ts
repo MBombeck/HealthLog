@@ -14,6 +14,8 @@ import { productionSources, readSrc } from "./helpers/source-metrics";
 const KEEPS_ITS_CLAIM: Readonly<Record<string, string>> = {
   "lib/jobs/reminder/medication-reminder-check.ts":
     "the next phase of the dose sends again under a key of its own",
+  "lib/notifications/channel-state.ts":
+    "claims a failure, not a notice: the same notice counts once",
 };
 
 const CLAIMS = /\bclaimNotificationEvent\(/;

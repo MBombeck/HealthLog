@@ -11,8 +11,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PATCH as patchCustomMetric } from "@/app/api/custom-metrics/[id]/route";
 import { PUT as putMeasurement } from "@/app/api/measurements/[id]/route";
+import { POST as restoreMeasurements } from "@/app/api/measurements/restore/route";
 import { PUT as putMood } from "@/app/api/mood-entries/[id]/route";
-import { logMcpBloodPressure, logMcpMeasurement } from "@/lib/mcp/writes";
+import {
+  logMcpBloodPressure,
+  logMcpMeasurement,
+  logMcpMood,
+} from "@/lib/mcp/writes";
+import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -179,6 +185,129 @@ describe("a time a deleted row holds", () => {
     expect(live.every((r) => r.measuredAt.getTime() === EIGHT.getTime())).toBe(
       true,
     );
+  });
+});
+
+describe("a deleted blood pressure that made room", () => {
+  it("comes back whole, pulse included", async () => {
+    const prisma = getPrismaClient();
+    const reading = (measuredAt: Date) =>
+      Promise.all(
+        (
+          [
+            ["BLOOD_PRESSURE_SYS", 140],
+            ["BLOOD_PRESSURE_DIA", 90],
+            ["PULSE", 66],
+          ] as const
+        ).map(([type, value]) =>
+          prisma.measurement.create({
+            data: {
+              userId,
+              type,
+              value,
+              unit: "x",
+              source: "MANUAL",
+              measuredAt,
+            },
+          }),
+        ),
+      );
+    const gone = await reading(EIGHT);
+    const [systolic] = await reading(NINE);
+    await prisma.measurement.updateMany({
+      where: { id: { in: gone.map((row) => row.id) } },
+      data: { deletedAt: DELETED, deletedByPersonAt: DELETED },
+    });
+    const moved = await edit(putMeasurement, systolic.id, {
+      measuredAt: EIGHT.toISOString(),
+    });
+    expect(moved.status).toBe(200);
+    const undone = await edit(restoreMeasurements, "restore", {
+      ids: [gone[0].id],
+    });
+    expect(undone.body.data).toEqual({ restored: 3 });
+  });
+});
+
+describe("a sample deleted in Apple Health that is back", () => {
+  const write = (type: "WEIGHT", externalId: string, value: number) => ({
+    userId,
+    type,
+    value,
+    unit: "kg",
+    source: "APPLE_HEALTH" as const,
+    measuredAt: EIGHT,
+    externalId,
+  });
+
+  it("does not delete the live reading on its instant", async () => {
+    const prisma = getPrismaClient();
+    await prisma.measurement.create({
+      data: {
+        ...write("WEIGHT", "sample-a", 81),
+        deletedAt: DELETED,
+        appleHealthDeletedAt: DELETED,
+      },
+    });
+    const live = await prisma.measurement.create({
+      data: { ...write("WEIGHT", "sample-b", 80), measuredAt: NINE },
+    });
+    await edit(putMeasurement, live.id, { measuredAt: EIGHT.toISOString() });
+    const [verdict] = await prisma.$transaction((tx) =>
+      reconcileExternalMeasurements(tx, [write("WEIGHT", "sample-a", 81)], {
+        exactExternalMatch: "duplicate",
+      }),
+    );
+    expect(verdict).toMatchObject({
+      status: "duplicate",
+      row: { id: live.id },
+    });
+    const rows = await prisma.measurement.findMany({
+      where: { userId, deletedAt: null },
+      select: { id: true, value: true, measuredAt: true },
+    });
+    expect(rows).toEqual([{ id: live.id, value: 80, measuredAt: EIGHT }]);
+  });
+});
+
+describe("a key an assistant used for a value that was deleted", () => {
+  it("writes the value again instead of calling it logged", async () => {
+    const prisma = getPrismaClient();
+    const log = async () => [
+      (
+        await logMcpMeasurement({
+          userId,
+          type: "WEIGHT",
+          value: 80,
+          measuredAt: EIGHT,
+          idempotencyKey: "same-weight-key",
+        })
+      ).status,
+      (
+        await logMcpBloodPressure({
+          userId,
+          systolic: 121,
+          diastolic: 79,
+          measuredAt: EIGHT,
+          idempotencyKey: "same-pressure-key",
+        })
+      ).status,
+      (await logMcpMood({ userId, score: 4, idempotencyKey: "same-mood-key" }))
+        .status,
+    ];
+    expect(await log()).toEqual(["written", "written", "written"]);
+    expect(await log()).toEqual([
+      "already_logged",
+      "already_logged",
+      "already_logged",
+    ]);
+    const gone = { where: { userId }, data: { deletedAt: DELETED } };
+    await prisma.measurement.updateMany(gone);
+    await prisma.moodEntry.updateMany(gone);
+    expect(await log()).toEqual(["written", "written", "written"]);
+    const live = { where: { userId, deletedAt: null } };
+    expect(await prisma.measurement.count(live)).toBe(3);
+    expect(await prisma.moodEntry.count(live)).toBe(1);
   });
 });
 
