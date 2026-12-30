@@ -458,24 +458,18 @@
 
 ### Thanks
 
-- @michael-bohr for keeping text results out of numeric lab markers, sent as a pull request with tests. (#2307)
-- @timcappalli for pointing to Google Cloud's Personal mode and testing it. (#2314)
+- @michael-bohr for two finished pull requests with tests: text results stay out of numeric lab markers, and US lab units and test names find their markers. (#2307, #2245)
 - @cwagner223355 for spelling out, section by section, what makes a daily mood entry too long. (#2029)
 - @TastyComputer for the codes from a real sync that made the repair of the Android workouts stored before possible. (#2006)
 - @heller-adrian for asking for real nutrition analytics and weighing in on the design. (#1876)
-- @VocAddict for asking to see nutrients over the whole record and which source counted a day. ([healthlog-android-sync#7](https://github.com/MBombeck/healthlog-android-sync/issues/7))
+- @timcappalli for pointing to Google Cloud's Personal mode and testing it. (#2314)
+- @VocAddict for three requests: seeing nutrients over the whole record and which source counted a day, a place to say how a night felt next to what the watch measured, and an archive that does not thin out its own readings. (#1953, [#1956](https://github.com/MBombeck/HealthLog/discussions/1956), [healthlog-android-sync#7](https://github.com/MBombeck/healthlog-android-sync/issues/7)
 - @ferges123 for reading Markdown tables in Coach answers as tables, on screen while the answer still arrives and without a Markdown library. (#2028)
-- @VocAddict for asking for a place to say how a night felt, next to what the watch measured. (#1953)
 - @steffenrapp for four requests from daily use: suggestions from the practices already in the address book and from shared address books, the expiry date of a vaccine batch, and the vaccinations listed by date. ([#2040](https://github.com/MBombeck/HealthLog/issues/2040), [#2065](https://github.com/MBombeck/HealthLog/issues/2065), [#2056](https://github.com/MBombeck/HealthLog/issues/2056), [#2062](https://github.com/MBombeck/HealthLog/issues/2062))
-- @twcau for finding that a SMART Health Card is the way to bring lab results and vaccinations into Apple Health. ([#1437](https://github.com/MBombeck/HealthLog/issues/1437))
-- @twcau for the proposal to put sleep apnea therapy next to the rest of the sleep record, and for where it should stop. ([#2235](https://github.com/MBombeck/HealthLog/discussions/2235))
+- @twcau for finding that a SMART Health Card is the way to bring lab results and vaccinations into Apple Health, and for the proposal to put sleep apnea therapy next to the rest of the sleep record, with where it should stop. ([#1437](https://github.com/MBombeck/HealthLog/issues/1437), [#2235](https://github.com/MBombeck/HealthLog/discussions/2235))
 - @marvin-zhao for finding that a hand-picked effect marker stayed hidden, down to the answer the server gave, and for the case for the INR. ([#2348](https://github.com/MBombeck/HealthLog/issues/2348))
 - @magicdude4eva for timing the history sync after an export import page by page, which showed the readings the last fix had missed. ([#2174](https://github.com/MBombeck/HealthLog/issues/2174))
-- @VocAddict for pointing out that an archive should not thin out its own readings, which made the fold a setting. ([#1956](https://github.com/MBombeck/HealthLog/discussions/1956))
-- @2q2code for the LAN-only setup that made a send-only Telegram worth doing properly. (#2085)
-- @2q2code for noticing that sachets and pumps were missing from the dose units. (#2233)
-- @michael-bohr for the US lab units and test names that now find their markers, sent as a finished pull request with tests. (#2245)
-- @2q2code for the migraine medication that made it plain that two doses left can be far too late. (#2248)
+- @2q2code for the LAN-only setup that made a send-only Telegram worth doing properly, for the missing sachets and pumps in the dose units, and for the migraine medication that made it plain that two doses left can be far too late. (#2085, #2233, #2248)
 
 ## [1.50.3] - 2026-12-26
 
