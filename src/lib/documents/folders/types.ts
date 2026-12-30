@@ -26,8 +26,8 @@ export function folderKindFromSlug(
 
 /**
  * How one read of a folder ended. `ok` read the whole folder; `more_pending`
- * stopped at the per-pass or per-hour cap and is due again in an hour. The
- * rest are failures, each with a growing backoff.
+ * stopped at the per-pass or per-hour cap, or left a file on this server that
+ * had only just changed, and is due again in an hour. The rest are failures, each with a growing backoff.
  */
 export const DOCUMENT_FOLDER_OUTCOMES = [
   "ok",

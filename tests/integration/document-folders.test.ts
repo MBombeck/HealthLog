@@ -26,7 +26,8 @@ import {
   mkdtemp,
   rm,
   symlink,
-  writeFile,
+  utimes,
+  writeFile as writeFileNow,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,6 +47,13 @@ process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 process.env.API_TOKEN_HMAC_KEY ??=
   "test-hmac-key-document-folders-32-bytes-min-0987654321abcd";
+
+/** A file that has been in its folder for a while. */
+async function writeFile(path: string, data: string | Buffer): Promise<void> {
+  await writeFileNow(path, data);
+  const anHourAgo = new Date(Date.now() - 3_600_000);
+  await utimes(path, anHourAgo, anHourAgo);
+}
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -776,6 +784,38 @@ describe("a folder on this server", () => {
     });
     expect(await keys()).toBe(before);
   }, 240_000);
+
+  it("leaves a file that is still arriving to the next read", async () => {
+    await seedUser("ADMIN");
+    const dir = join(base, "root", "arriving");
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "a.pdf"), PDF("whole"));
+    await writeFileNow(join(dir, "b.pdf"), PDF("half"));
+    expect((await save("server", { folder: "arriving" })).status).toBe(200);
+    expect(await read("SERVER_FOLDER")).toMatchObject({
+      outcome: "more_pending",
+      imported: 1,
+    });
+
+    await writeFile(join(dir, "b.pdf"), PDF("half and the rest"));
+    expect(await read("SERVER_FOLDER")).toMatchObject({
+      outcome: "ok",
+      imported: 1,
+    });
+    expect((await vault()).map((d) => d.filename).sort()).toEqual([
+      "a.pdf",
+      "b.pdf",
+    ]);
+  });
+
+  it("takes a first save from two devices at once", async () => {
+    await seedUser("ADMIN");
+    const saves = await Promise.all(
+      [1, 2, 3, 4].map(() => save("server", { folder: "inbox" })),
+    );
+    expect(saves.map((res) => res.status)).toEqual([200, 200, 200, 200]);
+    expect(await getPrismaClient().documentFolderSource.count()).toBe(1);
+  });
 
   it("stores the files behind one that fails and tries that one again, without calling the folder unavailable", async () => {
     await seedUser("ADMIN");
