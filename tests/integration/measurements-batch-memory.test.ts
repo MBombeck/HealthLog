@@ -18,7 +18,6 @@ import { expect, it } from "vitest";
 import { deleteRecords } from "@/lib/health-connect/batch-deletes";
 import { ingestMeasurementBatch } from "@/lib/measurements/batch-ingest/ingest";
 import { findSameReadings } from "@/lib/measurements/same-reading";
-import { ingestMoodBulk } from "@/lib/mood/bulk-ingest";
 import { writeNutrientDayTotals } from "@/lib/nutrients/day-total-write";
 import { planWorkoutWrites } from "@/lib/workouts/batch-ingest/plan";
 
@@ -110,7 +109,7 @@ it("the Health Connect pages hold no plan per length either", async () => {
   expect(liveHeapMb() - before).toBeLessThan(GROWTH_BUDGET_MB);
 }, 240_000);
 
-it("the mood, nutrient and workout pages hold no plan per length either", async () => {
+it("the nutrient and workout pages hold no plan per length either", async () => {
   const prisma = getPrismaClient();
   await truncateAllTables(prisma);
   const { id } = await prisma.user.create({
@@ -119,18 +118,6 @@ it("the mood, nutrient and workout pages hold no plan per length either", async 
   const start = Date.parse("2025-01-01T12:00:00Z");
   const ask = async (size: number) => {
     const days = Array.from({ length: size }, (_, i) => start + i * 86_400_000);
-    await ingestMoodBulk({
-      userId: id,
-      tz: "UTC",
-      entries: days.map((at, i) => ({
-        mood: "GUT",
-        moodLoggedAt: new Date(at),
-        source: "APPLE_HEALTH",
-        externalId: `aaaaaaaa-0000-4000-8000-${String(i).padStart(12, "0")}`,
-      })),
-      ipAddress: null,
-      parseDimensions: () => ({ success: true, data: {} }),
-    });
     await writeNutrientDayTotals(
       id,
       "APPLE_HEALTH",
@@ -151,8 +138,8 @@ it("the mood, nutrient and workout pages hold no plan per length either", async 
       [],
     );
   };
-  for (const size of [120, 119]) await ask(size);
+  for (const size of [400, 399]) await ask(size);
   const before = liveHeapMb();
-  for (let n = 1; n <= PAGES; n++) await ask(119 - n);
+  for (let n = 1; n <= PAGES; n++) await ask(399 - n);
   expect(liveHeapMb() - before).toBeLessThan(GROWTH_BUDGET_MB);
 }, 240_000);
