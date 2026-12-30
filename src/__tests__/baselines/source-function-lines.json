@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 266,
-  "total": 80651,
+  "total": 80616,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 274,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -128,7 +128,7 @@
     "components/mood/manage/tag-groups-card.tsx :: TagGroupsCard": 251,
     "components/mood/manage/tag-manager-card.tsx :: TagManagerCard": 261,
     "components/mood/mood-form.tsx :: MoodForm": 370,
-    "components/mood/mood-list.tsx :: MoodList": 903,
+    "components/mood/mood-list.tsx :: MoodList": 899,
     "components/mood/mood-tag-picker.tsx :: MoodTagPicker": 257,
     "components/onboarding/tour.tsx :: OnboardingTour": 519,
     "components/records/allergy-form.tsx :: AllergyForm": 223,
@@ -188,7 +188,7 @@
     "lib/ai/coach/turn/reply-guards.ts :: guardReply": 308,
     "lib/ai/codex-client.ts :: parseResponse": 296,
     "lib/ai/local-client.ts :: generateCompletionStream": 221,
-    "lib/ai/openai-client.ts :: generateCompletion": 258,
+    "lib/ai/openai-client.ts :: generateCompletion": 227,
     "lib/analytics/bp-in-target-fast-path.ts :: computeFromRollups": 203,
     "lib/analytics/correlations-fast-path.ts :: computeCorrelationHypothesesFastPath": 240,
     "lib/analytics/intraday-pulse-io.ts :: loadIntradayPulse": 204,

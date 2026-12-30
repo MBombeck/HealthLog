@@ -6773,6 +6773,7 @@
       "testReasonServerError": "Il provider IA ha restituito un errore del server.",
       "testReasonBadRequest": "Il provider ha rifiutato la richiesta (HTTP {status}): l'endpoint ha risposto, quindi il problema riguarda il formato della richiesta o il nome del modello, non la connessione.",
       "testReasonEmpty": "Il provider ha risposto, ma senza testo. Controlla il nome del modello.",
+      "testReasonToolsRefused": "Il modello risponde, ma rifiuta gli strumenti di cui il Coach ha bisogno. Scegli un altro modello per il Coach.",
       "testReasonUnreachable": "Impossibile raggiungere il provider IA.",
       "coachMemory": {
         "title": "Ciò che il Coach ricorda",

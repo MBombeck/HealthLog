@@ -82230,6 +82230,7 @@ components:
                 - rate_limited
                 - server_error
                 - bad_request
+                - tools_refused
                 - unreachable
             reason:
               type: string

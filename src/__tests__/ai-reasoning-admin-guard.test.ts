@@ -104,6 +104,7 @@ describe("the switch and the cap win, behaviourally", () => {
 const WIRE_LAYER = (rel: string) =>
   /^lib\/ai\/[a-z-]+-client\.ts$/.test(rel) ||
   rel === "lib/ai/provider-runner.ts" ||
+  rel === "lib/ai/responses-wire.ts" ||
   rel.startsWith("lib/ai/reasoning/");
 
 const SETTERS = [

@@ -6773,6 +6773,7 @@
       "testReasonServerError": "The AI provider returned a server error.",
       "testReasonBadRequest": "The provider rejected the request (HTTP {status}). The endpoint answered, so this is a request-shape or model-name problem, not connectivity.",
       "testReasonEmpty": "The provider answered, but without any text. Check the model name.",
+      "testReasonToolsRefused": "The model answers, but refuses the tools the Coach needs. Choose another model for the Coach.",
       "testReasonUnreachable": "Could not reach the AI provider.",
       "coachMemory": {
         "title": "What the Coach remembers",

@@ -6773,6 +6773,7 @@
       "testReasonServerError": "Der KI-Anbieter hat einen Serverfehler zurückgegeben.",
       "testReasonBadRequest": "Der Anbieter hat die Anfrage abgelehnt (HTTP {status}). Der Endpunkt hat geantwortet; das Problem liegt also am Anfrageformat oder Modellnamen, nicht an der Verbindung.",
       "testReasonEmpty": "Der Anbieter hat geantwortet, aber ohne Text. Prüf den Modellnamen.",
+      "testReasonToolsRefused": "Das Modell antwortet, lehnt aber die Werkzeuge ab, die der Coach braucht. Wähle für den Coach ein anderes Modell.",
       "testReasonUnreachable": "Der KI-Anbieter war nicht erreichbar.",
       "coachMemory": {
         "title": "Woran sich der Coach erinnert",

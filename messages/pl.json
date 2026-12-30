@@ -6773,6 +6773,7 @@
       "testReasonServerError": "Dostawca AI zwrócił błąd serwera.",
       "testReasonBadRequest": "Dostawca odrzucił żądanie (HTTP {status}). Punkt końcowy odpowiedział, więc problem dotyczy formatu żądania lub nazwy modelu, a nie łączności.",
       "testReasonEmpty": "Dostawca odpowiedział, ale bez tekstu. Sprawdź nazwę modelu.",
+      "testReasonToolsRefused": "Model odpowiada, ale odrzuca narzędzia, których potrzebuje Coach. Wybierz dla Coacha inny model.",
       "testReasonUnreachable": "Nie udało się połączyć z dostawcą AI.",
       "coachMemory": {
         "title": "Co Coach pamięta",

@@ -1,5 +1,6 @@
 import { isAnthropicBaseUrl } from "./anthropic-host";
 import { openAIModelFamily } from "./openai-model-family";
+import type { CompletionParams } from "./types";
 
 export type OpenAIChatCompletionsCapabilities =
   | {
@@ -172,6 +173,62 @@ export function isMaxTokensRejection(status: number, body: string): boolean {
 }
 
 /**
+ * #2321 — endpoint and model pairs that pointed a request at the Responses
+ * API, for the process lifetime. An Azure deployment name says nothing about
+ * the model behind it, so there the refusal is the only sign.
+ */
+const chatCompletionsRefused = new Set<string>();
+
+export function rememberChatCompletionsRefused(
+  baseUrl: string,
+  model: string,
+): void {
+  chatCompletionsRefused.add(refusalKey(baseUrl, model));
+}
+
+/** Test hook: clears the learned Chat Completions refusals. */
+export function resetChatCompletionsRefusals(): void {
+  chatCompletionsRefused.clear();
+}
+
+/**
+ * True when the refusal names the Responses API as the one to use, on a host
+ * that has it. A gateway's Chat Completions endpoint is all we know of it.
+ */
+export function isChatCompletionsRejection(
+  baseUrl: string,
+  status: number,
+  body: string,
+): boolean {
+  return (
+    (status === 400 || status === 404) &&
+    /\bv1\/responses\b/.test(body) &&
+    speaksResponses(baseUrl)
+  );
+}
+
+function speaksResponses(baseUrl: string): boolean {
+  return isCanonicalOpenAIEndpoint(baseUrl) || isAzureOpenAIV1Endpoint(baseUrl);
+}
+
+/**
+ * #2321 — whether a call goes to the Responses API: a reasoning model's tool
+ * call on OpenAI or Azure, which Chat Completions refuses for the newer ones,
+ * and every call of a model that refused Chat Completions.
+ */
+export function takesResponsesApi(
+  baseUrl: string,
+  model: string,
+  hasTools: boolean,
+): boolean {
+  if (!speaksResponses(baseUrl)) return false;
+  return (
+    (hasTools && isModernCanonicalModel(model)) ||
+    chatCompletionsRefused.has(refusalKey(baseUrl, model))
+  );
+}
+
+/**
  * Endpoints that refused the `seed` field, for the process lifetime. Google's
  * Gemini OpenAI-compatible endpoint answers a request carrying `seed` with
  * HTTP 400 `Unknown name "seed": Cannot find field.`, so every seeded call
@@ -252,4 +309,38 @@ export function selectOpenAIChatCompletionsCapabilities(
     isModernCanonicalModel(model)
     ? MODERN_CANONICAL_CAPABILITIES
     : LEGACY_COMPATIBLE_CAPABILITIES;
+}
+
+/**
+ * The token budget and, where the wire takes them, the sampling controls.
+ * An endpoint that refused `seed` or `temperature` is asked without it.
+ */
+export function samplingParams(
+  params: CompletionParams,
+  caps: OpenAIChatCompletionsCapabilities,
+  tokenBudget: number,
+  { baseUrl, model }: { baseUrl: string; model: string },
+): {
+  capabilityParams: Record<string, unknown>;
+  sendSeed: boolean;
+  sendTemperature: boolean;
+} {
+  if (!caps.supportsSamplingControls) {
+    return {
+      capabilityParams: { [caps.tokenBudgetField]: tokenBudget },
+      sendSeed: false,
+      sendTemperature: false,
+    };
+  }
+  const sendSeed = params.seed !== undefined && !refusesSeed(baseUrl);
+  const sendTemperature = !refusesTemperature(baseUrl, model);
+  return {
+    capabilityParams: {
+      [caps.tokenBudgetField]: tokenBudget,
+      ...(sendTemperature ? { temperature: params.temperature ?? 0.3 } : {}),
+      ...(sendSeed ? { seed: params.seed } : {}),
+    },
+    sendSeed,
+    sendTemperature,
+  };
 }

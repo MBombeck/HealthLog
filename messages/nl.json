@@ -6773,6 +6773,7 @@
       "testReasonServerError": "De AI-provider gaf een serverfout.",
       "testReasonBadRequest": "De provider heeft het verzoek geweigerd (HTTP {status}). Het endpoint antwoordde, dus dit is een probleem met de opbouw van het verzoek of de modelnaam, niet met de verbinding.",
       "testReasonEmpty": "De provider antwoordde, maar zonder tekst. Controleer de modelnaam.",
+      "testReasonToolsRefused": "Het model antwoordt, maar weigert de tools die de Coach nodig heeft. Kies een ander model voor de Coach.",
       "testReasonUnreachable": "Kan de AI-provider niet bereiken.",
       "coachMemory": {
         "title": "Wat de Coach onthoudt",

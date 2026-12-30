@@ -6773,6 +6773,7 @@
       "testReasonServerError": "Le fournisseur d’IA a renvoyé une erreur serveur.",
       "testReasonBadRequest": "Le fournisseur a rejeté la requête (HTTP {status}). Le point de terminaison a répondu ; le problème vient donc du format de la requête ou du nom du modèle, pas de la connexion.",
       "testReasonEmpty": "Le fournisseur a répondu, mais sans aucun texte. Vérifiez le nom du modèle.",
+      "testReasonToolsRefused": "Le modèle répond, mais refuse les outils dont le Coach a besoin. Choisissez un autre modèle pour le Coach.",
       "testReasonUnreachable": "Impossible de joindre le fournisseur d’IA.",
       "coachMemory": {
         "title": "Ce dont le Coach se souvient",

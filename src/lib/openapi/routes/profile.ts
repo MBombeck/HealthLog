@@ -1220,6 +1220,7 @@ const aiTestResponse = z
         "rate_limited",
         "server_error",
         "bad_request",
+        "tools_refused",
         "unreachable",
       ]),
       reason: z
