@@ -531,6 +531,24 @@ export const ONBOARDING_ALWAYS_ON_MODULES: readonly ModuleKey[] = [
 ];
 
 /**
+ * Modules a connection fills without the person doing anything: a sensor, a
+ * watch, the phone's health store. "Not ticked" says nothing about the
+ * readings that arrive next week, so setup never stores an off for them;
+ * stored as one, it hid a glucose sensor's values and silenced the check on a
+ * dangerous reading. None of them has a place in the navigation, and their
+ * tiles, charts and Insights pages show only once there is something to show,
+ * so an empty one is not in the way (`onboarding-needs-map.test.ts` holds
+ * both).
+ */
+export const SELF_FILLING_MODULES: ReadonlySet<ModuleKey> = new Set<ModuleKey>([
+  "glucose",
+  "sleep",
+  "recovery",
+  "workouts",
+  "environment",
+]);
+
+/**
  * The answers the module derivation actually reads. The flow stores more than
  * this (the sources, the units); nothing else changes which modules are on.
  *
@@ -542,6 +560,8 @@ export const ONBOARDING_ALWAYS_ON_MODULES: readonly ModuleKey[] = [
 export interface OnboardingModuleNeeds {
   recordTarget: "me" | "someone-else" | "both";
   areas: readonly OnboardingAreaKey[];
+  /** The areas question was skipped: `areas` still turns on, never off. */
+  areasSkipped?: boolean;
   /** `null` when the question was not asked or was skipped. */
   medication: "yes" | "no" | "sometimes" | null;
   visit: "within-a-month" | "later" | "no" | null;
@@ -558,12 +578,12 @@ export const OWNED_MODULE_KEYS: readonly OwnedModuleKey[] = MODULE_KEYS.filter(
 
 export interface DerivedModuleDefaults {
   /**
-   * An explicit value for every directly-owned module: `true` for what the
-   * answers named, `false` for the rest. Explicit `false` rather than absence
-   * is the "ordering versus removal" decision from the design spec — the
-   * stored map is a disabled allowlist, so absence would mean ON.
+   * `true` for what the answers named, `false` for what they left out. A
+   * module the answers say nothing about is absent and keeps its default: one
+   * that fills itself ({@link SELF_FILLING_MODULES}), and, when the areas
+   * question was skipped, every module no other question decides.
    */
-  preferences: Record<OwnedModuleKey, boolean>;
+  preferences: Partial<Record<OwnedModuleKey, boolean>>;
   /**
    * Whether the answers asked for cycle tracking. Only ever `true` here: the
    * gate derives an unanswered cycle from recorded sex, and an area the person
@@ -577,9 +597,7 @@ export interface DerivedModuleDefaults {
 /**
  * Turn the needs answers into the module map the record starts from.
  *
- * Pure and total: every directly-owned key gets a value, so the caller never
- * has to reason about which keys the answers happened to mention. It says
- * nothing about what the record already holds — merging is
+ * Pure. It says nothing about what the record already holds — merging is
  * {@link mergeDerivedModulePreferences}, deliberately a second step, because
  * "what the answers imply" and "what this person already decided by hand" are
  * different questions and only one of them may be overwritten.
@@ -606,8 +624,13 @@ export function deriveOnboardingModuleDefaults(
     on.add("vaccinations");
   }
 
-  const preferences = {} as Record<OwnedModuleKey, boolean>;
-  for (const key of OWNED_MODULE_KEYS) preferences[key] = on.has(key);
+  const preferences: Partial<Record<OwnedModuleKey, boolean>> = {};
+  for (const key of OWNED_MODULE_KEYS) {
+    const asked =
+      key === "medications" || key === "doctorReport" || !needs.areasSkipped;
+    if (on.has(key)) preferences[key] = true;
+    else if (asked && !SELF_FILLING_MODULES.has(key)) preferences[key] = false;
+  }
 
   return { preferences, cycleTracking: on.has("cycle") };
 }
@@ -640,7 +663,7 @@ export function deriveOnboardingModuleDefaults(
  */
 export function mergeDerivedModulePreferences(
   existing: Readonly<Record<string, boolean>>,
-  derived: Readonly<Record<OwnedModuleKey, boolean>>,
+  derived: Readonly<Partial<Record<OwnedModuleKey, boolean>>>,
   holdsData: ReadonlySet<string>,
 ): OwnRecord<boolean> {
   const merged = ownRecord<boolean>();
