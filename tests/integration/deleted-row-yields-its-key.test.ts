@@ -270,6 +270,36 @@ describe("a sample deleted in Apple Health that is back", () => {
   });
 });
 
+describe("a provider whose values move on by an hour under their ids", () => {
+  it("keeps all of them", async () => {
+    const prisma = getPrismaClient();
+    const sync = (from: number, values: number[]) =>
+      prisma.$transaction((tx) =>
+        reconcileExternalMeasurements(
+          tx,
+          values.map((value, i) => ({
+            userId,
+            type: "PULSE" as const,
+            value,
+            unit: "bpm",
+            source: "WITHINGS" as const,
+            externalId: `reading-${i}`,
+            measuredAt: new Date(EIGHT.getTime() + (from + i) * 3_600_000),
+          })),
+          { exactExternalMatch: "update" },
+        ),
+      );
+    await sync(0, [61, 62, 63]);
+    await sync(1, [72, 73, 74]);
+    const live = await prisma.measurement.findMany({
+      where: { userId, deletedAt: null },
+      orderBy: { measuredAt: "asc" },
+      select: { value: true },
+    });
+    expect(live.map((row) => row.value)).toEqual([72, 73, 74]);
+  });
+});
+
 describe("a key an assistant used for a value that was deleted", () => {
   it("writes the value again instead of calling it logged", async () => {
     const prisma = getPrismaClient();

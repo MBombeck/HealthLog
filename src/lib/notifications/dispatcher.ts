@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import { prisma } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { defaultLocale, locales, type Locale } from "@/lib/i18n/config";
@@ -82,9 +80,7 @@ const channelRef = (
   userId,
   type: type as ChannelType,
   eventType,
-  noticeKey: createHash("sha256")
-    .update(JSON.stringify([eventType, recordUserId, title, message]))
-    .digest("hex"),
+  noticeKey: JSON.stringify([eventType, recordUserId, title, message]),
 });
 
 /**

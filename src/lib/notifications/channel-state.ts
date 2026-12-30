@@ -5,6 +5,9 @@
  * making the "auto-disable on hard reject" + "exponential backoff on
  * soft reject" rules unit-testable and audit-loggable in one place.
  */
+import { createHmac } from "node:crypto";
+
+import { deriveSubkey } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { auditLog } from "@/lib/auth/audit";
@@ -25,12 +28,17 @@ interface ChannelRef {
   type: ChannelType;
   /** The event a dispatch sends; absent where no event is behind the write. */
   eventType?: string;
-  /** Names the notice itself, the same for each attempt at it. */
+  /**
+   * Names the notice itself, the same for each attempt at it. It may hold the
+   * notice's text; only a keyed hash of it is stored.
+   */
   noticeKey?: string;
 }
 
 /** Attempts at one notice within this time are one failure of the channel. */
 const SAME_NOTICE_MS = 20 * 60 * 60_000;
+
+const NOTICE_SUBKEY_INFO = "healthlog:channel-failure-notice:v1";
 
 /**
  * Whether this notice already failed on this channel. A producer that gives
@@ -40,10 +48,15 @@ const SAME_NOTICE_MS = 20 * 60 * 60_000;
  */
 async function failedBefore(channel: ChannelRef, now: Date): Promise<boolean> {
   if (!channel.noticeKey) return false;
+  // Keyed, because the text can name a visit's place or a treatment, which
+  // the database holds encrypted. A new key costs one more counted failure.
+  const notice = createHmac("sha256", deriveSubkey(NOTICE_SUBKEY_INFO))
+    .update(channel.noticeKey)
+    .digest("hex");
   return !(await claimNotificationEvent(prisma, {
     recordUserId: channel.userId,
     eventType: "CHANNEL_FAILURE",
-    dedupKey: `${channel.id}:${channel.noticeKey}`,
+    dedupKey: `${channel.id}:${notice}`,
     since: new Date(now.getTime() - SAME_NOTICE_MS),
     at: now,
   }));
