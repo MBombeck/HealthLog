@@ -139,7 +139,7 @@ export function VorsorgeReminderSwitchesCard() {
                   { id: reminder.id, body: { enabled: next } },
                   {
                     onSuccess: () =>
-                      toastWrittenOutcome("success", t("settings.saved")),
+                      toastWrittenOutcome("success", t("common.saved")),
                   },
                 )
               }

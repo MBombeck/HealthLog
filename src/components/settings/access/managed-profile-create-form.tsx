@@ -191,12 +191,9 @@ export function ManagedProfileCreateForm({
             aria-invalid={
               displayName.length > 0 && nameIssue !== null ? "true" : undefined
             }
-            aria-describedby="managed-profile-name-hint"
           />
           <FieldGuidance
             slot="managed-profile-name"
-            hintId="managed-profile-name-hint"
-            hint={t("recordSharing.managed.nameHint")}
             // Only once somebody has typed. "Give the record a name" on an empty
             // field they have not reached yet is a telling-off, not guidance.
             error={
@@ -208,6 +205,7 @@ export function ManagedProfileCreateForm({
         <FieldGroup
           htmlFor="managed-profile-dob"
           label={t("recordSharing.managed.dobLabel")}
+          optional
         >
           <DateField
             id="managed-profile-dob"
@@ -216,14 +214,7 @@ export function ManagedProfileCreateForm({
             data-testid="managed-profile-dob-input"
             value={dateOfBirth}
             onChange={setDateOfBirth}
-            aria-describedby="managed-profile-dob-hint"
           />
-          <p
-            id="managed-profile-dob-hint"
-            className="text-muted-foreground text-xs"
-          >
-            {t("recordSharing.managed.dobHint")}
-          </p>
         </FieldGroup>
 
         <FieldGroup
@@ -249,6 +240,7 @@ export function ManagedProfileCreateForm({
         <FieldGroup
           htmlFor="managed-profile-gender"
           label={t("recordSharing.managed.genderLabel")}
+          optional
           hint={t("recordSharing.managed.genderHint")}
         >
           <NativeSelect
@@ -328,61 +320,30 @@ export function ManagedProfileCreateForm({
 }
 
 /**
- * A field's standing hint, and its refusal when there is one.
- *
- * Two nodes, never one that swaps. The form used to render a single muted
- * `<p>` whose TEXT changed from hint to error, which is wrong twice over:
- *
- *   * a refusal is content somebody has to act on, and ui-standards.md §3
- *     reserves `text-muted-foreground` for meta. The same reasoning is written
- *     out at `grant-action-error.tsx` — a refusal rendered as meta is a
- *     refusal nobody reads;
- *   * a node whose text changes in place is not announced. `role="alert"` is
- *     reliable when the node MOUNTS, which is why the panel's own alert is a
- *     separate element rather than a class on an existing one. Somebody who
- *     cannot see the screen pressed a button and got nothing, again.
- *
- * The hint stays where it was, muted, and keeps the id `aria-describedby`
- * points at. `hint` is optional for the one caller whose control renders its
- * own (the timezone picker), which needs only the error half.
+ * A field's refusal. Content somebody has to act on, so it is never muted
+ * (ui-standards.md §3), and a node of its own, because `role="alert"` is
+ * announced when it mounts and not when a text changes in place.
  *
  * Exported and pure because the form's error states are not reachable from a
- * static render — there is no click, so no field is ever invalid — and a
- * rendering nobody can test is a rendering that drifts back to muted.
+ * static render: there is no click, so no field is ever invalid.
  */
 export function FieldGuidance({
   slot,
-  hintId,
-  hint,
   error,
 }: {
-  /** `data-slot` stem: `<slot>-hint` and `<slot>-error`. */
+  /** `data-slot` stem: `<slot>-error`. */
   slot: string;
-  hintId?: string;
-  hint?: string;
   error: string | null;
 }) {
+  if (error === null) return null;
   return (
-    <>
-      {hint !== undefined && (
-        <p
-          id={hintId}
-          data-slot={`${slot}-hint`}
-          className="text-muted-foreground text-xs"
-        >
-          {hint}
-        </p>
-      )}
-      {error !== null && (
-        <p
-          data-slot={`${slot}-error`}
-          role="alert"
-          className="text-destructive text-sm"
-        >
-          {error}
-        </p>
-      )}
-    </>
+    <p
+      data-slot={`${slot}-error`}
+      role="alert"
+      className="text-destructive text-sm"
+    >
+      {error}
+    </p>
   );
 }
 

@@ -79,7 +79,7 @@ export async function runSetMedicationListView(deps: {
       toast.message(t("common.conflictReloaded"));
       return;
     }
-    showErrorToast(t("medications.viewSaveFailed"), { cause: err });
+    showErrorToast(t("common.saveFailed"), { cause: err });
   }
 }
 
@@ -185,7 +185,7 @@ export async function runSaveMedicationListCategoryOrder(deps: {
         prev ? { ...prev, ...saved } : saved,
       );
     }
-    toast.success(t("medications.reorderSaved"));
+    toast.success(t("common.saved"));
     return true;
   } catch (err) {
     // Explicit-Save disposition: on a 409 refetch so the token advances, keep
@@ -195,7 +195,7 @@ export async function runSaveMedicationListCategoryOrder(deps: {
       toast.message(t("common.conflictReloaded"));
       return false;
     }
-    showErrorToast(t("medications.reorderSaveFailed"), { cause: err });
+    showErrorToast(t("common.saveFailed"), { cause: err });
     return false;
   }
 }
@@ -222,7 +222,7 @@ export async function runSaveMedicationListOrder(deps: {
         prev ? { ...prev, ...saved } : saved,
       );
     }
-    toast.success(t("medications.reorderSaved"));
+    toast.success(t("common.saved"));
     return true;
   } catch (err) {
     // Explicit-Save disposition: on a 409 refetch so the token advances, keep
@@ -232,7 +232,7 @@ export async function runSaveMedicationListOrder(deps: {
       toast.message(t("common.conflictReloaded"));
       return false;
     }
-    showErrorToast(t("medications.reorderSaveFailed"), { cause: err });
+    showErrorToast(t("common.saveFailed"), { cause: err });
     return false;
   }
 }

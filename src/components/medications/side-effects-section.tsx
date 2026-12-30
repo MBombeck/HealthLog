@@ -128,7 +128,7 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
     // v1.16.4 — a failed delete used to fail silently, leaving the row
     // in place with no signal that the request was rejected.
     onError: (failure) => {
-      showErrorToast(t("medications.sideEffects.deleteError"), {
+      showErrorToast(t("common.deleteFailed"), {
         cause: failure,
       });
     },

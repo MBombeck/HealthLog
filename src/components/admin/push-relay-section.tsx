@@ -91,12 +91,7 @@ function PushRelayLoadError({
   return (
     <SettingsCard>
       <SettingsCardHeader icon={Send} title={t("admin.pushRelay.title")} />
-      <QueryErrorRow
-        inset
-        error={error}
-        message={t("admin.pushRelay.loadError")}
-        onRetry={onRetry}
-      />
+      <QueryErrorRow inset error={error} onRetry={onRetry} />
     </SettingsCard>
   );
 }
@@ -176,7 +171,7 @@ export function PushRelaySection() {
         );
       },
       onError: (failure) =>
-        showErrorToast(t("admin.pushRelay.saveFailed"), { cause: failure }),
+        showErrorToast(t("common.saveFailed"), { cause: failure }),
     });
   }
 
@@ -264,9 +259,7 @@ export function PushRelaySection() {
         offered={status.offered}
         registered={!!status.instanceId}
         learnMore={
-          <RelayLink href={status.docsUrl}>
-            {t("admin.pushRelay.docs")}
-          </RelayLink>
+          <RelayLink href={status.docsUrl}>{t("common.learnMore")}</RelayLink>
         }
       />
 

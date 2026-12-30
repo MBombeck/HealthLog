@@ -156,7 +156,7 @@ export function useDocumentDetailAi({
             if (result.persistence === "withheld") {
               showErrorToast(result.summary);
             } else if (result.persistence === "failed") {
-              showErrorToast(t("documents.detail.saveError"));
+              showErrorToast(t("common.saveFailed"));
             }
           }
           void queryClient.invalidateQueries({

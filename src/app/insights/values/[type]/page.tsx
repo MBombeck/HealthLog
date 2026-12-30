@@ -62,7 +62,6 @@ export default function InsightsMetricValuesPage({
   return (
     <SubPageShell
       title={t("insights.subPage.valuesPageTitle", { metric: metricLabel })}
-      info={t("insights.subPage.valuesPageDescription")}
       backLink={
         <BackLink
           href={backHref}

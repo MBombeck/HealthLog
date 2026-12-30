@@ -270,11 +270,11 @@ function TargetEditSheetBody({
       // The dashboard bands + score context read the same thresholds through
       // the daily reads, which are unmounted here — force their refetch.
       void refetchInactiveDailyReads(queryClient);
-      toast.success(t("targets.edit.saveSuccess"));
+      toast.success(t("common.saved"));
       onOpenChange(false);
     },
     onError: (err) =>
-      showErrorToast(localizedApiError(err, t, "targets.edit.saveError"), {
+      showErrorToast(localizedApiError(err, t, "common.saveFailed"), {
         cause: err,
       }),
   });
@@ -302,7 +302,7 @@ function TargetEditSheetBody({
       onOpenChange(false);
     },
     onError: (failure) =>
-      showErrorToast(t("targets.edit.saveError"), { cause: failure }),
+      showErrorToast(t("common.saveFailed"), { cause: failure }),
   });
 
   const busy = updateMutation.isPending || resetMutation.isPending;

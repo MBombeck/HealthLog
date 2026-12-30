@@ -109,10 +109,10 @@ export function GraceRow({
         : { reminderGraceMinutes: next };
       await apiPut(`/api/medications/${medicationId}`, body);
       await invalidateKeys(queryClient, medicationDependentKeys);
-      toast.success(t("medications.detail.settings.grace.saved"));
+      toast.success(t("common.saved"));
     } catch (failure) {
       setGraceValue(previous);
-      showErrorToast(t("medications.detail.settings.grace.failed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     } finally {
@@ -219,9 +219,9 @@ export function DrugCodingRow({
         rxNormCode: rxValue.trim() === "" ? null : rxValue.trim(),
       });
       await invalidateKeys(queryClient, medicationDependentKeys);
-      toast.success(t("medications.detail.settings.codes.saved"));
+      toast.success(t("common.saved"));
     } catch (failure) {
-      showErrorToast(t("medications.detail.settings.codes.failed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     } finally {

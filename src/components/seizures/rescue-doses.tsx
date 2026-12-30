@@ -57,7 +57,7 @@ export function RescueDoses({
     // it put the dose before the seizure it was given for.
     const at = instantFromField(givenAt, timeZone, event.onsetAt);
     if (at === null) {
-      setError(t("seizures.saveError"));
+      setError(t("common.saveFailed"));
       return;
     }
     try {
@@ -71,7 +71,7 @@ export function RescueDoses({
       });
       setMedicationId("");
     } catch (err) {
-      setError(localizedApiError(err, t, "seizures.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     }
   }
 

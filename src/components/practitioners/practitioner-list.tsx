@@ -75,8 +75,7 @@ export function deleteWithUndo(
             ),
         ),
       }),
-    (failure) =>
-      showErrorToast(t("practitioners.deleteFailed"), { cause: failure }),
+    (failure) => showErrorToast(t("common.deleteFailed"), { cause: failure }),
   );
 }
 
@@ -161,7 +160,6 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
       {list.isError ? (
         <QueryErrorCard
           error={list.error}
-          title={t("practitioners.loadError")}
           onRetry={() => void list.refetch()}
         />
       ) : list.isPending ? (

@@ -175,7 +175,6 @@ export function NutrientSeriesCard({
             inset
             error={query.error}
             slot={`nutrients-${code}-error`}
-            message={t("nutrients.page.loadError")}
             onRetry={() => void query.refetch()}
           />
         </CardContent>

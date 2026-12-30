@@ -84,7 +84,6 @@ export function EnergyBalanceCard({ range }: { range: number }) {
             inset
             error={error}
             slot="nutrients-energy-balance-error"
-            message={t("nutrients.energyBalance.loadError")}
             onRetry={() => void refetch()}
           />
         </CardContent>

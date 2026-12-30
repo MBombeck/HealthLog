@@ -97,7 +97,6 @@ export function ReportScheduleCard() {
       {status.isError ? (
         <QueryErrorCard
           error={status.error}
-          title={t("reportSchedule.loadError")}
           onRetry={() => void status.refetch()}
         />
       ) : status.isLoading || !status.data ? (
@@ -157,7 +156,7 @@ export function ReportScheduleCard() {
           {schedule ? <StatusLines schedule={schedule} /> : null}
           {save.isError || off.isError ? (
             <p className="text-destructive text-sm" role="alert">
-              {t("reportSchedule.saveError")}
+              {t("common.saveFailed")}
             </p>
           ) : null}
           <SettingsCardActions>

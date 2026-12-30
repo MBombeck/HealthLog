@@ -293,7 +293,7 @@ function useDocumentWrites({
       ]);
     },
     onError: () => {
-      setMutationError(t("documents.detail.saveError"));
+      setMutationError(t("common.saveFailed"));
       setLinkResets((n) => n + 1);
     },
   });
@@ -331,7 +331,7 @@ function useDocumentWrites({
         ...undoAction(t, () => restore.mutate(id)),
       });
     },
-    onError: () => setMutationError(t("documents.detail.deleteError")),
+    onError: () => setMutationError(t("common.deleteFailed")),
   });
 
   return { patch, remove, saved };

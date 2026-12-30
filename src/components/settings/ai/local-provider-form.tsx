@@ -95,7 +95,7 @@ export function LocalProviderForm({
     },
     onSuccess: () => {
       setOk(true);
-      setMsg(t("settings.ai.saved"));
+      setMsg(t("common.saved"));
       setApiKey("");
       void invalidateKeys(queryClient, aiInputDependentKeys);
     },
@@ -135,7 +135,9 @@ export function LocalProviderForm({
         />
       </div>
       <div>
-        <Label htmlFor="ai-local-key">{t("settings.ai.localKeyLabel")}</Label>
+        <Label htmlFor="ai-local-key" optional>
+          {t("settings.ai.localKeyLabel")}
+        </Label>
         <div className="mt-1 flex items-center gap-2 [&>div]:min-w-0 [&>div]:flex-1">
           <PasswordInput
             id="ai-local-key"

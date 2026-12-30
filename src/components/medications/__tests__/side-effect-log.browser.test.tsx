@@ -83,7 +83,7 @@ describe("logging a side effect", () => {
 
     await userEvent.click(page.getByRole("radio", { name: "Skin reaction" }));
     await userEvent.click(page.getByRole("radio", { name: "Moderate" }));
-    await userEvent.fill(page.getByLabelText("Notes (optional)"), "Left arm");
+    await userEvent.fill(page.getByLabelText(/^Notes/), "Left arm");
     await save();
 
     await expect.poll(() => api.calls("POST", PATH).length).toBe(1);

@@ -573,7 +573,6 @@ export default function MedicationsPageClient() {
       ) : isError ? (
         <QueryErrorCard
           error={error}
-          description={t("medications.loadFailed")}
           retryLabel={t("medications.retryLoad")}
           onRetry={() => void refetchMedications()}
         />

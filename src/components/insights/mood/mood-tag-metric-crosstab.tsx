@@ -99,7 +99,6 @@ export function MoodTagMetricCrosstab({
     <MetricCrosstab
       slot="mood-tag-metric-crosstab"
       rowSlot="mood-crosstab-row"
-      description={t("insights.mood.crosstab.description")}
       rows={rows.map((row) => {
         const tagLabel = row.label ?? t(row.labelKey);
         const metricLabel = t(METRIC_LABEL_KEY[row.metricKey] ?? row.metricKey);

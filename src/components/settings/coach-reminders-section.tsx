@@ -171,7 +171,6 @@ export function CoachRemindersSection({
         <QueryErrorRow
           inset
           error={query.error}
-          message={t("settings.ai.coachReminders.loadError")}
           onRetry={() => query.refetch()}
         />
       )}

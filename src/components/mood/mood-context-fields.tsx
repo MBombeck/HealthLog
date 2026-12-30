@@ -465,9 +465,6 @@ export function MoodContextSection({
         }
       >
         <div className="space-y-4" data-slot="mood-context-contacts">
-          <p className="text-muted-foreground text-xs">
-            {t("mood.dayContext.contactsHelp")}
-          </p>
           <MultiChoiceRow
             label={t(contextValueLabelKey("field", "contactCircles"))}
             field="contactCircles"
@@ -706,9 +703,6 @@ export function MoodLinkedDaySection({
       summary={<SheetSectionCount count={rows.length} />}
     >
       <div className="space-y-3" data-slot="mood-linked-day">
-        <p className="text-muted-foreground text-xs">
-          {t("mood.dayContext.linkedHelp")}
-        </p>
         <dl className="space-y-1.5">
           {rows.map((row) => (
             <div

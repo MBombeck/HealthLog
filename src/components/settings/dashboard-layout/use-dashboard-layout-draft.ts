@@ -154,7 +154,7 @@ export function useDashboardLayoutDraft() {
         refetchType: "all",
       });
       setDraft(null);
-      toast.success(t("dashboard.layoutSaveSuccess"));
+      toast.success(t("common.saved"));
     },
     onError: (err) => {
       // A 409 means another client committed since this edit was based.
@@ -167,7 +167,7 @@ export function useDashboardLayoutDraft() {
         toast.message(t("dashboard.layoutConflictReloaded"));
         return;
       }
-      showErrorToast(t("dashboard.layoutSaveError"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
 

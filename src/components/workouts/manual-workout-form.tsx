@@ -231,15 +231,13 @@ export function ManualWorkoutForm({
           t("insights.workouts.manual.alreadySaved"),
         );
       } else if (outcome === "updated") {
-        toastWrittenOutcome("success", t("insights.workouts.manual.updated"));
+        toastWrittenOutcome("success", t("common.saved"));
       } else {
         toastWrittenOutcome("success", t("common.saved"));
       }
       onSuccess?.();
     } catch (err) {
-      setSaveError(
-        localizedApiError(err, t, "insights.workouts.manual.saveError"),
-      );
+      setSaveError(localizedApiError(err, t, "common.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -397,6 +395,7 @@ export function ManualWorkoutForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <FieldGroup
           htmlFor={ids.distance}
+          optional
           label={t("insights.workouts.manual.distanceLabel", {
             unit: distanceUnit,
           })}
@@ -405,7 +404,6 @@ export function ManualWorkoutForm({
             id={ids.distance}
             inputMode="decimal"
             autoComplete="off"
-            placeholder={t("common.optional")}
             value={draft.distance}
             onChange={(e) => update("distance", e.target.value)}
             aria-invalid={!!errors.distance || undefined}
@@ -419,13 +417,13 @@ export function ManualWorkoutForm({
         </FieldGroup>
         <FieldGroup
           htmlFor={ids.energy}
+          optional
           label={t("insights.workouts.manual.energyLabel")}
         >
           <Input
             id={ids.energy}
             inputMode="decimal"
             autoComplete="off"
-            placeholder={t("common.optional")}
             value={draft.energyKcal}
             onChange={(e) => update("energyKcal", e.target.value)}
             aria-invalid={!!errors.energyKcal || undefined}

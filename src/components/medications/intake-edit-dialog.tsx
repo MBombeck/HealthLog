@@ -115,7 +115,7 @@ function IntakeEditDialogBody({
         takenAt: takenAtInstant,
       };
       await apiPut(`/api/medications/${medicationId}/intake/${event.id}`, body);
-      toast.success(t("medications.detail.intake.edit.savedToast"));
+      toast.success(t("common.saved"));
       onClose();
       // Editing today's dose (un-skip, retime) changes its due/taken state —
       // route through the blessed helper so the Today hero + dashboard clear

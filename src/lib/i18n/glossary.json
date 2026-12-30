@@ -1793,7 +1793,7 @@
         },
         "zh-CN": {
           "name": "疫苗接种",
-          "item": "接种记录已保存"
+          "item": "接种记录"
         }
       },
       "anchors": [
@@ -1823,7 +1823,7 @@
           "match": "exact"
         },
         {
-          "key": "vaccinations.created",
+          "key": "vaccinations.deleted",
           "form": "item",
           "match": "contains"
         }
@@ -1908,7 +1908,7 @@
           "match": "exact"
         },
         {
-          "key": "imaging.created",
+          "key": "imaging.deleteTitle",
           "form": "item",
           "match": "contains"
         }
@@ -13887,12 +13887,6 @@
     {
       "locale": "es",
       "key": "admin.recoveryReadiness.title",
-      "text": "preparación",
-      "reason": "Whether a backup can be restored (de \"Wiederherstellbarkeit\"), not the readiness score."
-    },
-    {
-      "locale": "es",
-      "key": "admin.recoveryReadiness.loadError",
       "text": "preparación",
       "reason": "Whether a backup can be restored (de \"Wiederherstellbarkeit\"), not the readiness score."
     }

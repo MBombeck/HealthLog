@@ -684,11 +684,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
         ) : isError ? (
           // A read failure is NOT an empty list — surface the error + Retry so
           // an outage never reads as "you have no mood entries".
-          <QueryErrorCard
-            error={error}
-            title={t("mood.loadError")}
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorCard error={error} onRetry={() => void refetch()} />
         ) : !data?.entries?.length ? (
           // v1.4.15: replace bare-text empty rectangle with
           // EmptyState. Filter-aware copy splits "no mood entries yet"

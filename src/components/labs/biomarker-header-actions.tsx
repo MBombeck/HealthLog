@@ -46,7 +46,7 @@ export function BiomarkerHeaderActions({
       router.push("/labs");
     },
     onError: (failure) =>
-      showErrorToast(t("labs.biomarker.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   return (

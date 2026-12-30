@@ -230,7 +230,7 @@ export function ScoreSection() {
       // without ever refetching — force the inactive refetch instead.
       void queryClient.invalidateQueries({ queryKey: queryKeys.analytics() });
       void refetchInactiveDailyReads(queryClient);
-      toastWrittenOutcome("success", t("settings.sections.score.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
     },
     onError: (err) => {
       if (isConflict(err)) {
@@ -256,7 +256,7 @@ export function ScoreSection() {
           return;
         }
       }
-      showErrorToast(t("settings.sections.score.error"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
 
@@ -276,7 +276,7 @@ export function ScoreSection() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.analytics() });
     },
     onError: (failure) => {
-      showErrorToast(t("settings.sections.score.notice.dismissError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     },
@@ -298,7 +298,7 @@ export function ScoreSection() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.analytics() });
     },
     onError: (failure) => {
-      showErrorToast(t("settings.sections.score.notice.dismissError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     },
@@ -362,7 +362,6 @@ export function ScoreSection() {
         {configQuery.isError ? (
           <QueryErrorCard
             error={configQuery.error}
-            title={t("settings.sections.score.loadFailed")}
             onRetry={() => void configQuery.refetch()}
           />
         ) : (

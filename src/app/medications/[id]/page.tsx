@@ -84,11 +84,7 @@ export default function MedicationDetailPage({
       <div className="space-y-6">
         <BackLink href="/medications" label={t("medications.back")} />
         <div data-slot="medication-detail-error-card">
-          <QueryErrorCard
-            error={error}
-            description={t("medications.detail.shell.loadFailed")}
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorCard error={error} onRetry={() => void refetch()} />
         </div>
       </div>
     );

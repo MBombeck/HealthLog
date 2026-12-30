@@ -194,7 +194,7 @@ describe("<SymptomEntryForm>", () => {
     try {
       const html = render();
       expect(html).toContain('data-slot="query-error-row"');
-      expect(html).toContain("load your symptoms");
+      expect(html).toContain("Could not load");
       expect(html).not.toContain("first symptom");
       expect(html).not.toContain('data-testid="symptom-add-chip"');
     } finally {

@@ -88,7 +88,7 @@ export function EditSymptomEventSheet({
     setError(null);
     const at = instantFromField(occurredAt, timeZone, event.occurredAt);
     if (at === null) {
-      setError(t("symptoms.saveError"));
+      setError(t("common.saveFailed"));
       return;
     }
     try {
@@ -105,7 +105,7 @@ export function EditSymptomEventSheet({
       });
       onClose();
     } catch (err) {
-      setError(localizedApiError(err, t, "symptoms.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     }
   }
 
@@ -216,7 +216,7 @@ export function EditSymptomDefinitionSheet({
       });
       onClose();
     } catch (err) {
-      setError(localizedApiError(err, t, "symptoms.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     }
   }
 

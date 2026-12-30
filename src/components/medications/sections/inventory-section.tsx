@@ -277,7 +277,7 @@ export function InventorySection({
       await invalidateSupplyQueries(queryClient, medicationId);
       toast.success(t("medications.detail.bestand.deleteSuccess"));
     } catch (failure) {
-      showErrorToast(t("medications.detail.bestand.deleteFailed"), {
+      showErrorToast(t("common.deleteFailed"), {
         cause: failure,
       });
     }

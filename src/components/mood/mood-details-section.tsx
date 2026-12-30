@@ -54,7 +54,7 @@ export function MoodDetailsSection({
         count, in all six languages. */}
         <div className="space-y-1.5 pt-1">
           <p className="text-muted-foreground text-xs">
-            {t("medications.sideEffectTagsHelp")}
+            {t("medications.sideEffects.section")}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {GLP1_SIDE_EFFECT_TAGS.map(({ key, labelKey }) => {

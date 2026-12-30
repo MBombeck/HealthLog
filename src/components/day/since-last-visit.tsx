@@ -239,7 +239,6 @@ export function SinceLastVisit({
             inset
             error={window.error}
             slot="since-last-visit-error"
-            message={t("day.sinceLastVisit.loadError")}
             onRetry={() => void window.refetch()}
           />
         </CardContent>

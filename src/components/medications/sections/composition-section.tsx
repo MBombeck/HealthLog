@@ -235,7 +235,7 @@ function CompositionEditor({
       );
       onOpenChange(false);
     } catch (err) {
-      setError(localizedApiError(err, t, "medications.composition.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -588,9 +588,6 @@ export function CompositionRow({
       <div className="space-y-1">
         <p className="text-foreground text-sm font-medium">
           {t("medications.composition.title")}
-        </p>
-        <p className="text-muted-foreground text-xs">
-          {t("medications.composition.rowHelper")}
         </p>
       </div>
       <Button

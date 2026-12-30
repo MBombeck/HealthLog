@@ -93,7 +93,7 @@ describe("<BiomarkerForm> unit lock", () => {
         );
       return typeof value === "string" ? value : key;
     };
-    expect(localizedApiError(err, t, "labs.biomarker.form.saveError")).toBe(
+    expect(localizedApiError(err, t, "common.saveFailed")).toBe(
       en.apiErrors.biomarkers.unit.locked,
     );
   });

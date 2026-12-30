@@ -264,7 +264,7 @@ export function LifeEventForm({
       } else {
         await create.mutateAsync(createBody(draft));
       }
-      toastWrittenOutcome("success", t("lifeEvents.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
       onSuccess?.();
     } catch (err) {
       setSaveError(localizedApiError(err, t, "lifeEvents.saveFailed"));

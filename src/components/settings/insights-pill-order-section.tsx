@@ -149,7 +149,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.insightsLayout(),
       });
-      toast.success(t("insights.pillOrder.saveSuccess"));
+      toast.success(t("common.saved"));
     },
     onError: (err) => {
       // v1.32.21 — explicit-Save disposition: on a 409 refetch so the

@@ -109,7 +109,7 @@ export function useModuleToggle(options?: {
         void queryClient.invalidateQueries({ queryKey: queryKeys.cycle() });
       }
       toast.success(
-        t("settings.sections.modules.saved"),
+        t("common.saved"),
         options?.undoable
           ? {
               ...undoAction(t, () =>
@@ -131,7 +131,7 @@ export function useModuleToggle(options?: {
         toast.message(t("common.conflictReloaded"));
         return;
       }
-      showErrorToast(t("settings.sections.modules.error"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
   return mutation;

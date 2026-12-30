@@ -98,7 +98,7 @@ export function ConditionsManager() {
         { signal: AbortSignal.timeout(saveTimeoutMs) },
       ),
     onSuccess: () => {
-      toast.success(t("records.conditions.savedToast"));
+      toast.success(t("common.saved"));
       setDrafts({ conditions: null, coachFocus: null });
       queryClient.invalidateQueries({ queryKey: queryKeys.coachAboutMe() });
       queryClient.invalidateQueries({
@@ -113,7 +113,7 @@ export function ConditionsManager() {
         toast.message(t("common.conflictReloaded"));
         return;
       }
-      showErrorToast(t("records.conditions.saveError"), { cause: failure });
+      showErrorToast(t("common.saveFailed"), { cause: failure });
     },
   });
 

@@ -243,7 +243,7 @@ export function NewTokenSheet({
               copyTestId="api-new-token-copy"
             />
             <p className="text-muted-foreground text-sm">
-              {t("settings.tokenList.create.shownOnce")}
+              {t("common.shownOnce")}
             </p>
           </div>
         ) : (

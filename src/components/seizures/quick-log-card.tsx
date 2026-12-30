@@ -120,7 +120,7 @@ export function QuickLogCard({
     } catch (err) {
       // The timer keeps running and keeps its start, so nothing is lost; the
       // carer can try again or add it by hand later.
-      setError(localizedApiError(err, t, "seizures.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     }
   }
 

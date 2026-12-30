@@ -427,7 +427,7 @@ function PassFacts({ pass }: { pass: Pass }) {
 function LearnMore({ apple }: { apple: EmergencyWalletApple }) {
   const { t } = useTranslations();
   return (
-    <Disclosure summary={t("emergencyCard.appleWallet.learnMore")}>
+    <Disclosure summary={t("common.learnMore")}>
       <p>{t("emergencyCard.appleWallet.more.frozen")}</p>
       <p>{t("emergencyCard.appleWallet.more.updates")}</p>
       <p>{t("emergencyCard.appleWallet.more.lock")}</p>

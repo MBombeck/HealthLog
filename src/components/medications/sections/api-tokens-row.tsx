@@ -144,7 +144,7 @@ export function ApiTokensRow({
       await navigator.clipboard.writeText(text);
       toast.success(label);
     } catch (failure) {
-      showErrorToast(t("medications.detail.api.copyFailed"), {
+      showErrorToast(t("common.copyFailed"), {
         cause: failure,
       });
     }
@@ -219,9 +219,7 @@ export function ApiTokensRow({
         <Button
           variant="ghost"
           size="icon"
-          onClick={() =>
-            void copy(endpoint, t("medications.detail.api.urlCopied"))
-          }
+          onClick={() => void copy(endpoint, t("common.copied"))}
           className="relative h-7 w-7 shrink-0 before:absolute before:inset-[-8px] before:content-['']"
           aria-label={t("medications.detail.api.copyUrl")}
           data-slot="api-tokens-copy-url"
@@ -254,7 +252,7 @@ export function ApiTokensRow({
           data-slot="api-tokens-minted"
         >
           <p className="text-foreground text-xs font-medium">
-            {t("medications.detail.api.mintedHint")}
+            {t("common.shownOnce")}
           </p>
           <code className="bg-background block rounded px-2 py-1.5 font-mono text-xs break-all">
             {mintedToken}
@@ -262,9 +260,7 @@ export function ApiTokensRow({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() =>
-              void copy(mintedToken, t("medications.detail.api.tokenCopied"))
-            }
+            onClick={() => void copy(mintedToken, t("common.copied"))}
             className="h-auto px-1 py-1 text-xs"
           >
             <Copy aria-hidden="true" className="h-3.5 w-3.5" />

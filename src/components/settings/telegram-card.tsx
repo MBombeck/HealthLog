@@ -96,7 +96,7 @@ export function TelegramCard({
       }).catch(() => null);
 
       if (res?.ok) {
-        toastWrittenOutcome("success", t("settings.saved"));
+        toastWrittenOutcome("success", t("common.saved"));
         setBotToken("");
         queryClient.invalidateQueries({ queryKey: queryKeys.telegram() });
       } else {

@@ -253,7 +253,7 @@ export function PasskeyListSection({
       setMsg(
         describeStepUp(
           err,
-          localizedApiError(err, t, "settings.passkeyRemoveFailed"),
+          localizedApiError(err, t, "common.deleteFailed"),
           t("settings.passkeyStepUpRequired"),
         ),
       );

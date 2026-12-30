@@ -55,7 +55,7 @@ import { EventSwitchRow } from "../event-switch-card";
 import { NotificationMatrix } from "../notification-matrix";
 import { NotificationsSection } from "../notifications-section";
 
-const LOAD_ERROR = "Notification preferences could not be loaded.";
+const LOAD_ERROR = "Could not load";
 
 beforeEach(() => {
   mutations.length = 0;
@@ -77,7 +77,8 @@ describe("Settings > Notifications errors", () => {
         <NotificationsSection />
       </I18nProvider>,
     );
-    expect(html.split(LOAD_ERROR)).toHaveLength(2);
+    // The preferences notice, and the snooze row, which reads its own route.
+    expect(html.split(LOAD_ERROR)).toHaveLength(3);
   });
 
   it("says several failed saves in one toast and rolls each switch back", () => {

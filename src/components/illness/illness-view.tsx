@@ -462,11 +462,7 @@ export function IllnessView() {
       ) : isError ? (
         // A read failure is NOT an empty journal — surface the error + Retry so
         // an outage never reads as "no episodes yet".
-        <QueryErrorCard
-          error={error}
-          title={t("illness.listLoadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorCard error={error} onRetry={() => void refetch()} />
       ) : hasEpisodes ? (
         <>
           {/* Retrospective summary sits above the list so a long history

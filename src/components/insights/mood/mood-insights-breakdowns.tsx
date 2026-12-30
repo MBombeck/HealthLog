@@ -250,7 +250,11 @@ export function MoodInsightsBreakdowns({
       )}
 
       {hasCrosstab && (
-        <SectionCard title={t("insights.mood.crosstab.title")} icon={Grid3x3}>
+        <SectionCard
+          title={t("insights.mood.crosstab.title")}
+          icon={Grid3x3}
+          info={t("insights.mood.crosstab.description")}
+        >
           <MoodTagMetricCrosstab rows={crosstabRows} />
         </SectionCard>
       )}
@@ -259,6 +263,7 @@ export function MoodInsightsBreakdowns({
         <SectionCard
           title={t("insights.mood.contextComparison.title")}
           icon={Briefcase}
+          info={t("insights.mood.contextComparison.description")}
         >
           <MoodContextComparison rows={contextRows} />
         </SectionCard>
@@ -268,6 +273,7 @@ export function MoodInsightsBreakdowns({
         <SectionCard
           title={t("insights.mood.factorCrosstab.title")}
           icon={Gauge}
+          info={t("insights.mood.factorCrosstab.description")}
         >
           <MoodFactorMetricCrosstab rows={factorCrosstabRows} />
         </SectionCard>

@@ -354,10 +354,9 @@ export function RecoveryKitCard() {
         await invalidate();
         return;
       }
-      showErrorToast(
-        localizedApiError(err, t, "admin.recoveryKit.confirmFailed"),
-        { cause: err },
-      );
+      showErrorToast(localizedApiError(err, t, "common.saveFailed"), {
+        cause: err,
+      });
     },
   });
 
@@ -372,7 +371,6 @@ export function RecoveryKitCard() {
           <QueryErrorRow
             inset
             error={status.error}
-            message={t("admin.recoveryKit.loadError")}
             onRetry={() => void status.refetch()}
           />
         ) : (

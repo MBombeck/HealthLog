@@ -170,12 +170,7 @@ export function SecuritySessionsCard({
         )}
 
         {isError && (
-          <QueryErrorRow
-            inset
-            error={error}
-            message={t("settings.security.sessionsLoadError")}
-            onRetry={() => refetch()}
-          />
+          <QueryErrorRow inset error={error} onRetry={() => refetch()} />
         )}
 
         {!isLoading && !isError && sessions.length === 0 && (

@@ -142,7 +142,7 @@ export function SymptomEntryForm({
     if (picked.length === 0) {
       setSymptomError(t("symptoms.entry.symptomRequired"));
     }
-    if (instant === null) setError(t("symptoms.saveError"));
+    if (instant === null) setError(t("common.saveFailed"));
     if (!picks.validate() || instant === null) return;
 
     let events: Array<{ id: string }>;
@@ -163,7 +163,7 @@ export function SymptomEntryForm({
       const reason = localizedApiError(
         err instanceof SymptomSaveError ? err.cause : err,
         t,
-        "symptoms.saveError",
+        "common.saveFailed",
       );
       setError(
         saved.length > 0
@@ -250,7 +250,6 @@ export function SymptomEntryForm({
       <FieldGroup
         htmlFor={`${formId}-occurred-at`}
         label={t("measurements.timestamp")}
-        hint={t("symptoms.entry.whenHint")}
       >
         <DateTimeField
           timeZone={timeZone}

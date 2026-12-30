@@ -271,7 +271,7 @@ export async function runSetModuleListPrefs(deps: {
       patch.groupBy !== undefined ||
       patch.groupsOpen !== undefined
     ) {
-      toastWrittenOutcome("success", t("settings.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
     }
     return true;
   } catch (failure) {

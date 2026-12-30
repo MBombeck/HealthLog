@@ -66,7 +66,7 @@ export function TravelSuggestions({
         queryKey: queryKeys.environmentTravelSuggestions(),
       }),
     onError: (failure) =>
-      showErrorToast(t("settings.sections.environment.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       }),
   });

@@ -226,11 +226,11 @@ export function SeizureSheet({
       }
       toastWrittenOutcome(
         "success",
-        t(editing ? "seizures.sheet.updated" : "seizures.sheet.created"),
+        t(editing ? "common.saved" : "seizures.sheet.created"),
       );
       onClose();
     } catch (err) {
-      setError(localizedApiError(err, t, "seizures.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     }
   }
 
@@ -301,7 +301,7 @@ export function SeizureSheet({
                 await remove.mutateAsync(event.id);
                 onClose();
               } catch (err) {
-                setError(localizedApiError(err, t, "seizures.saveError"));
+                setError(localizedApiError(err, t, "common.saveFailed"));
               }
             }}
           />

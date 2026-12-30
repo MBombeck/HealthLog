@@ -164,7 +164,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       });
     },
     onError: (failure) =>
-      showErrorToast(t("labs.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   const updateMutation = useMutation({
@@ -187,7 +187,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       }),
     onSuccess: () => {
       invalidate();
-      toast.success(t("labs.editedToast"));
+      toast.success(t("common.saved"));
       setEditSeed({
         value: editValue,
         valueText: editValueText,

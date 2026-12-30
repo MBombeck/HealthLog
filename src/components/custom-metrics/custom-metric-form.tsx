@@ -147,7 +147,7 @@ function saveRefusal(err: unknown, t: (key: string) => string): string {
   return err instanceof ApiError &&
     err.meta?.errorCode === "customMetric.name_taken"
     ? t("customMetrics.form.nameTaken")
-    : localizedApiError(err, t, "customMetrics.form.saveError");
+    : localizedApiError(err, t, "common.saveFailed");
 }
 
 /**
@@ -214,11 +214,7 @@ export function CustomMetricForm({
       const saved = await save(
         metricSaveBody(seed, fields, Boolean(existing), locale),
       );
-      toast.success(
-        existing
-          ? t("customMetrics.form.updatedToast")
-          : t("customMetrics.form.savedToast"),
-      );
+      toast.success(t("common.saved"));
       onSuccess?.(saved);
     } catch (err) {
       setError(saveRefusal(err, t));
@@ -315,7 +311,7 @@ export function CustomMetricForm({
           />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="custom-metric-description">
+          <Label htmlFor="custom-metric-description" optional>
             {t("customMetrics.form.description")}
           </Label>
           <Textarea
@@ -336,10 +332,6 @@ export function CustomMetricForm({
           onCheckedChange={setCorrelationEnabled}
         />
       </div>
-
-      <p className="text-muted-foreground text-xs">
-        {t("customMetrics.form.targetHint")}
-      </p>
 
       {error ? (
         <p className="text-destructive text-sm" role="alert">

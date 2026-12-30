@@ -94,7 +94,7 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.settingsWebhook() });
       setSaveError(null);
-      toastWrittenOutcome("success", t("settings.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
       setHeaderValue("");
     },
     // A form shows its refusal inline, next to the fields it is about.
@@ -166,11 +166,7 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                   <NativeSelect
                     id="webhook-format"
                     value={format}
-                    onChange={(e) =>
-                      setFormat(
-                        e.target.value === "gotify" ? "gotify" : "generic",
-                      )
-                    }
+                    onChange={(e) => setFormat(e.target.value as typeof format)}
                   >
                     <option value="generic">
                       {t("settings.webhookFormatGeneric")}
@@ -183,6 +179,7 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                 <FieldGroup
                   htmlFor="webhook-header-name"
                   label={t("settings.webhookHeaderName")}
+                  optional
                 >
                   <Input
                     id="webhook-header-name"
@@ -194,13 +191,14 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                 <FieldGroup
                   htmlFor="webhook-header-value"
                   label={t("settings.webhookHeaderValue")}
+                  optional
                 >
                   <PasswordInput
                     id="webhook-header-value"
                     placeholder={
                       settings?.hasHeaderValue
                         ? t("settings.withingsCredentialsSavedPlaceholder")
-                        : t("common.optional")
+                        : undefined
                     }
                     value={headerValue}
                     onChange={(e) => setHeaderValue(e.target.value)}

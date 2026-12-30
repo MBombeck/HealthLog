@@ -89,7 +89,7 @@ export function AddMedicationCategoryRow({
         <p className="text-destructive text-sm" role="alert">
           {isCategoryLimitError(create.error)
             ? t("medications.category.custom.limitReached")
-            : t("medications.category.custom.saveFailed")}
+            : t("common.saveFailed")}
         </p>
       ) : null}
       <ActionPair>

@@ -87,7 +87,7 @@ export function NtfyCard({ isAuthenticated }: { isAuthenticated: boolean }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.settingsNtfy() });
       setSaveError(null);
-      toastWrittenOutcome("success", t("settings.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
       setAuthToken("");
     },
     // A form shows its refusal inline, next to the fields it is about.
@@ -158,7 +158,7 @@ export function NtfyCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                   />
                 </FieldGroup>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="ntfy-auth">
+                  <Label htmlFor="ntfy-auth" optional>
                     {t("settings.ntfyAuthToken")}
                   </Label>
                   <PasswordInput
@@ -166,7 +166,7 @@ export function NtfyCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                     placeholder={
                       settings?.hasAuthToken
                         ? t("settings.withingsCredentialsSavedPlaceholder")
-                        : t("common.optional")
+                        : undefined
                     }
                     value={authToken}
                     onChange={(e) => setAuthToken(e.target.value)}

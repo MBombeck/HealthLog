@@ -107,9 +107,9 @@ export function ClusterRuleCard({
                     clusterCount: n,
                     clusterWindowHours: h,
                   });
-                  toastWrittenOutcome("success", t("seizures.rule.saved"));
+                  toastWrittenOutcome("success", t("common.saved"));
                 } catch (err) {
-                  setError(localizedApiError(err, t, "seizures.saveError"));
+                  setError(localizedApiError(err, t, "common.saveFailed"));
                 }
               }}
               data-slot="seizure-rule-save"

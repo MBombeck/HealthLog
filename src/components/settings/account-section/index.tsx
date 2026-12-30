@@ -337,7 +337,7 @@ export function AccountSection() {
           await refetch();
           setSeededUserId(null);
         } else {
-          setSaveMsg({ key: "settings.profileSaved" });
+          setSaveMsg({ key: "common.saved" });
           setSaveMsgType("success");
           setEmail(savedProfile.email);
           setDisplayName(savedProfile.displayName);

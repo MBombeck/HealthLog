@@ -275,7 +275,7 @@ export function LabForm({
         ...(visitId ? { encounterId: visitId } : {}),
       });
       toast.success(
-        t("labs.form.savedToast"),
+        t("common.saved"),
         recordName
           ? {
               description: t("recordSharing.toast.savedTo", {
@@ -314,7 +314,7 @@ export function LabForm({
         onSuccess?.(created);
       }
     } catch (err) {
-      setError(localizedApiError(err, t, "labs.form.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     } finally {
       setPendingAction(null);
     }

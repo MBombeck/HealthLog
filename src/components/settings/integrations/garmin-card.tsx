@@ -577,7 +577,7 @@ function GarminValidityForm() {
         }),
       });
       if (res.ok) {
-        setMsg({ kind: "success", text: t("settings.garminValiditySaved") });
+        setMsg({ kind: "success", text: t("common.saved") });
         queryClient.invalidateQueries({
           queryKey: queryKeys.integrationsStatus(),
         });

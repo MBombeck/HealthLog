@@ -84,7 +84,7 @@ export function IntakeTrackingBody({
             ? t("medications.trackIntake.helperOff")
             : courseEnded
               ? t("medications.trackIntake.helperEnded")
-              : t("medications.trackIntake.helperOn")
+              : undefined
       }
       id={SWITCH_ID}
       checked={localTracked}

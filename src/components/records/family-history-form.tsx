@@ -96,18 +96,10 @@ export function FamilyHistoryForm({
             body,
           )
         : await post<FamilyHistoryEntryDTO>("/api/family-history", body);
-      toast.success(
-        existing
-          ? t("records.family.form.updatedToast")
-          : t("records.family.form.savedToast"),
-      );
+      toast.success(t("common.saved"));
       onSuccess?.(saved);
     } catch (err) {
-      const message = localizedApiError(
-        err,
-        t,
-        "records.family.form.saveError",
-      );
+      const message = localizedApiError(err, t, "common.saveFailed");
       setError(message);
     } finally {
       setSubmitting(false);

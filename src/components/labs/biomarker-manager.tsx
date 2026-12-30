@@ -74,7 +74,7 @@ export function BiomarkerManager() {
       void invalidateKeys(queryClient, labDependentKeys);
     },
     onError: (failure) =>
-      showErrorToast(t("labs.biomarker.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   const hiddenMutation = useMutation({
@@ -197,11 +197,7 @@ export function BiomarkerManager() {
           ))}
         </div>
       ) : isError ? (
-        <QueryErrorCard
-          error={error}
-          title={t("labs.biomarker.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorCard error={error} onRetry={() => void refetch()} />
       ) : markers.length === 0 ? (
         <EmptyState
           icon={<FlaskConical className="size-6" />}

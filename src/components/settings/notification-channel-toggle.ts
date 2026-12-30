@@ -97,7 +97,7 @@ export function useChannelEnabledToggle<T extends EnabledSettings>(
       return optimisticallySetChannelEnabled<T>(queryClient, queryKey, enabled);
     },
     onSuccess: () => {
-      toastWrittenOutcome("success", t("settings.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
     },
     onError: (err, _enabled, previous) => {
       rollbackChannelEnabled(queryClient, queryKey, previous);

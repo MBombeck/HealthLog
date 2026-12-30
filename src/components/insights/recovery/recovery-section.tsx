@@ -237,13 +237,7 @@ export function RecoverySection() {
 
   // A failed read is said, never left as a skeleton that loads forever.
   if (error && summaries == null) {
-    return (
-      <QueryErrorCard
-        error={error}
-        title={t("insights.recovery.loadError")}
-        onRetry={refetch}
-      />
-    );
+    return <QueryErrorCard error={error} onRetry={refetch} />;
   }
 
   if (isLoading || summaries == null) {

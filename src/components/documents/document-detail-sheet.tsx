@@ -169,7 +169,6 @@ export function DocumentDetailSheet({
             inset
             error={detailQuery.error}
             slot="document-detail-error"
-            message={t("documents.detail.loadError")}
             onRetry={() => void detailQuery.refetch()}
           />
         ) : null}
