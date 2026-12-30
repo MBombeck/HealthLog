@@ -12,6 +12,7 @@
  * has every reason to fear their history goes with it.
  */
 import { ContactRound, Plus } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -43,7 +44,12 @@ import {
 import { CARE_VISITS_PATH as VISITS } from "@/lib/encounters/visit-links";
 import { useTranslations } from "@/lib/i18n/context";
 import { undoAction } from "@/lib/undo-toast";
-import { PractitionerSheet } from "./practitioner-sheet";
+
+/** Its fields and pickers load with the first open, not with the page. */
+const PractitionerSheet = dynamic(
+  () => import("./practitioner-sheet").then((m) => m.PractitionerSheet),
+  { ssr: false },
+);
 
 /**
  * Delete an entry, with an Undo: the delete is soft, and the restore brings
@@ -212,18 +218,20 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
         </div>
       )}
 
-      <PractitionerSheet
-        key={session}
-        open={editing !== null}
-        onOpenChange={(open) => {
-          if (!open) setEditing(null);
-        }}
-        practitioner={editing === "new" ? null : editing}
-        onDelete={(row) => {
-          setEditing(null);
-          setDeleting(row);
-        }}
-      />
+      {session > 0 ? (
+        <PractitionerSheet
+          key={session}
+          open={editing !== null}
+          onOpenChange={(open) => {
+            if (!open) setEditing(null);
+          }}
+          practitioner={editing === "new" ? null : editing}
+          onDelete={(row) => {
+            setEditing(null);
+            setDeleting(row);
+          }}
+        />
+      ) : null}
 
       <AlertDialog
         open={deleting !== null}

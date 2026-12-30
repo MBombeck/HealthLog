@@ -42,7 +42,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { DocumentBulkBar } from "./document-bulk-bar";
 import { DocumentDetailSheet } from "./document-detail-sheet";
 import { DocumentFilterBar } from "./document-filter-bar";
-import { DocumentShareSheet } from "./document-share-sheet";
+import { DocumentShareSheet } from "./document-share-sheet.lazy";
 import { DocumentTimeline } from "./document-timeline";
 import { DocumentStorageFoot, UploadZone } from "./upload-zone";
 import { countActiveFilters } from "./vault-utils";

@@ -23,6 +23,11 @@ const LAZY = "src/components/dashboard/quick-entry-forms.lazy.tsx";
  */
 const ON_DEMAND: Record<string, readonly string[]> = {
   "@/components/measurements/list/delete-matching-dialog": [],
+  "@/components/documents/document-share-sheet": [],
+  // The visit form's practitioner field opens it from inside its own sheet.
+  "@/components/practitioners/practitioner-sheet": [
+    "components/encounters/practitioner-combobox.tsx",
+  ],
   "@/components/vaccinations/vaccination-sheet": [],
   "@/components/vaccinations/booster-mint-prompt": [],
   // The dose form opens it from inside the dose sheet, itself on demand.
