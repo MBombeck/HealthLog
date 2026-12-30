@@ -54,8 +54,7 @@ export default function InsightsWorkoutsPageClient() {
   const { user } = useAuth();
   const capabilities = useRecordCapabilities();
   const showLog = canLogWorkout(capabilities, user?.modules);
-  const { prefs, setSummary, setSummaryMeasure } =
-    useModuleListPrefs("workouts");
+  const { prefs, setSummaryMeasure } = useModuleListPrefs("workouts");
   useScrollResetOnRoute();
   useCoachMetricScope("workouts");
 
@@ -118,9 +117,6 @@ export default function InsightsWorkoutsPageClient() {
       <WorkoutsCustomizeSheet
         open={customizeOpen}
         onOpenChange={setCustomizeOpen}
-        summary={prefs.summary}
-        onSummaryChange={setSummary}
-        onMeasureChange={setSummaryMeasure}
         sources={sources}
       />
 

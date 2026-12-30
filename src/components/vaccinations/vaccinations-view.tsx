@@ -24,6 +24,7 @@ import { ListItem } from "@/components/ui/list-row";
 import {
   PageCustomizeButton,
   PageCustomizeGroup,
+  PageCustomizeRows,
   PageCustomizeSheet,
 } from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
@@ -152,7 +153,9 @@ export function VaccinationsView() {
       <PageCustomizeSheet open={customizeOpen} onOpenChange={setCustomizeOpen}>
         {records.length > 0 ? (
           <PageCustomizeGroup group="display">
-            <VaccinationViewRow />
+            <PageCustomizeRows>
+              <VaccinationViewRow />
+            </PageCustomizeRows>
           </PageCustomizeGroup>
         ) : null}
         {feedLinks.length > 0 ? (

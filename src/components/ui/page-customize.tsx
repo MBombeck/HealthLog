@@ -7,6 +7,7 @@ import { ArrowLeft, Plus, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListGroup } from "@/components/ui/list-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { SettingRows } from "@/components/ui/setting-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -32,16 +33,20 @@ export type PageCustomizeGroupKey =
  * where the page's settings still live in Settings, leads there (`href`).
  * Glyph, colour, place and name are the same either way.
  */
-export function PageCustomizeButton(
-  target: { onClick: () => void } | { href: string },
-) {
+export function PageCustomizeButton({
+  label,
+  ...target
+}: ({ onClick: () => void } | { href: string }) & {
+  /** What it customizes, where several stand in one list (the module rows). */
+  label?: string;
+}) {
   const { t } = useTranslations();
   const shared = {
     variant: "ghost",
     size: "icon",
     "data-slot": "page-customize",
-    "aria-label": t("pageCustomize.title"),
-    title: t("pageCustomize.title"),
+    "aria-label": label ?? t("pageCustomize.title"),
+    title: label ?? t("pageCustomize.title"),
     className: cn(
       "text-muted-foreground hover:text-foreground relative",
       "before:absolute before:-inset-1.5 before:content-['']",
@@ -133,6 +138,20 @@ export function PageCustomizeGroup({
       </h3>
       <ListGroup>{children}</ListGroup>
     </section>
+  );
+}
+
+/**
+ * The page's display choices inside the "Anzeige" group: the same setting
+ * rows Settings > Arrangement shows, on the inset of the sheet's list rows.
+ */
+export function PageCustomizeRows({ children }: { children: React.ReactNode }) {
+  return (
+    <li>
+      <SettingRows className="mx-0 md:mx-0 md:[&_[data-setting-row]]:px-4">
+        {children}
+      </SettingRows>
+    </li>
   );
 }
 

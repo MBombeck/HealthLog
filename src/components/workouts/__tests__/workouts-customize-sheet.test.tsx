@@ -42,6 +42,13 @@ vi.mock("@/hooks/use-activity-calendar", () => ({
   }),
   useSaveActivityGoals: () => ({ mutate: vi.fn(), isPending: false }),
 }));
+vi.mock("@/lib/module-list-prefs", () => ({
+  useModuleListPrefs: () => ({
+    prefs: { summary: true },
+    setSummary: vi.fn(),
+    setSummaryMeasure: vi.fn(),
+  }),
+}));
 vi.mock("@/hooks/use-record-capabilities", async (importOriginal) => ({
   holdsOwnerRights: (
     await importOriginal<typeof import("@/hooks/use-record-capabilities")>()
@@ -57,9 +64,6 @@ function render() {
       <WorkoutsCustomizeSheet
         open
         onOpenChange={() => {}}
-        summary
-        onSummaryChange={() => {}}
-        onMeasureChange={() => {}}
         sources={["APPLE_HEALTH", "MANUAL"]}
       />
     </I18nProvider>,

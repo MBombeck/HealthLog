@@ -48,7 +48,7 @@ import {
 import { NAV_DESTINATIONS } from "@/components/layout/nav-model";
 import { CAPTURE_KIND_ORDER } from "@/components/layout/capture-kinds";
 import { SETTINGS_SECTIONS } from "@/components/settings/settings-shell";
-import { LAYOUT_GROUP_IDS } from "@/components/settings/layout-groups";
+import { LAYOUT_GROUPS } from "@/components/settings/layout-groups";
 import { MODULE_SETTINGS_PAGE_IDS } from "@/components/settings/module-settings-page-ids";
 import {
   DASHBOARD_WIDGET_CATALOGUE_IDS,
@@ -160,7 +160,7 @@ describe("every surface id names a surface that exists", () => {
   });
 
   it("settings-layout: a Layout group id", () => {
-    const ids = new Set<string>(LAYOUT_GROUP_IDS);
+    const ids = new Set<string>(LAYOUT_GROUPS.map((g) => g.id));
     for (const id of localIds("settings-layout")) {
       expect(ids.has(id), id).toBe(true);
     }

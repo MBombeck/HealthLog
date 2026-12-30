@@ -162,7 +162,7 @@ export default function LabsPage() {
                 page (view, sort order, biomarker CRUD + reorder). Mirrors the
                 medication page header's wrench glyph + slot + 44px tap floor. */}
             {!inSharedRecord && (
-              <PageCustomizeButton href="/settings/modules/labs" />
+              <PageCustomizeButton href="/settings/layout/labs" />
             )}
             {/* v1.18.10 — the "Add" action is a CHOICE when scanning is
                 available: scan a document (OCR) or add a value by hand. The scan

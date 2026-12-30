@@ -107,22 +107,10 @@ describe("<MedicationsSection> — SSR smoke", () => {
     expect(html).not.toContain('data-slot="settings-card-description"');
   });
 
-  it("hosts the view toggle bound to the persisted layout (cards pressed)", () => {
-    const html = render();
-    expect(html).toMatch(
-      /data-slot="medications-view-cards"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-slot="medications-view-cards"/,
-    );
-    expect(html).toMatch(
-      /data-slot="medications-view-table"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*data-slot="medications-view-table"/,
-    );
-  });
-
-  it("reflects a persisted table view on the toggle", () => {
+  it("shows the stored view as the row's value", () => {
+    expect(render()).toMatch(/<option value="cards" selected="">/);
     queryState.layout = { version: 1, view: "table", order: [] };
-    const html = render();
-    expect(html).toMatch(
-      /data-slot="medications-view-table"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-slot="medications-view-table"/,
-    );
+    expect(render()).toMatch(/<option value="table" selected="">/);
   });
 
   it("renders the order editor INLINE with active rows before inactive", () => {
@@ -144,10 +132,10 @@ describe("<MedicationsSection> — SSR smoke", () => {
     expect(html).not.toContain("Globally excluded injection sites");
   });
 
-  it("shows the grouping card, and its open-mode control only while grouping is on", () => {
+  it("shows the grouping row, and its open-mode row only while grouping is on", () => {
     const flat = render();
-    expect(flat).toContain('id="medications-groups"');
-    expect(flat).not.toContain('data-slot="medications-groups-open"');
+    expect(flat).toContain('id="medications-group-by"');
+    expect(flat).not.toContain('id="medications-groups-open"');
 
     queryState.layout = {
       version: 1,
@@ -157,7 +145,7 @@ describe("<MedicationsSection> — SSR smoke", () => {
       groupsOpen: "expanded",
     };
     const grouped = render("de");
-    expect(grouped).toContain('data-slot="medications-groups-open"');
+    expect(grouped).toContain('id="medications-groups-open"');
   });
 
   it("renders the category order card when grouping is on", () => {

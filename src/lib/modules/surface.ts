@@ -231,6 +231,9 @@ const STATIC_SURFACE_MODULE = {
   "settings-layout:labs": "labs",
   "settings-layout:illness": "illness",
   "settings-layout:documents": "inboundDocuments",
+  "settings-layout:vaccinations": "vaccinations",
+  "settings-layout:workouts": "workouts",
+  "settings-layout:mood": "mood",
 
   // ── Settings, a module's own page under Modules ──
   "settings-module:medications": "medications",

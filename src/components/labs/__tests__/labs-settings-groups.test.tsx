@@ -55,15 +55,15 @@ function render(prefs: Partial<ModuleListPrefs>) {
 describe("<LabsSettings> categories", () => {
   it("hides the open-on-load choice while categories are off", () => {
     const html = render({});
-    expect(html).toContain('data-slot="labs-group-by-none"');
-    expect(html).not.toContain('data-slot="labs-groups-open"');
+    expect(html).toContain('id="labs-group-by"');
+    expect(html).not.toContain('id="labs-groups-open"');
   });
 
   it("offers the three open-on-load choices while categories are on", () => {
     const html = render({ groupBy: "category", groupsOpen: "flagged" });
-    expect(html).toContain('data-slot="labs-groups-open"');
+    expect(html).toContain('id="labs-groups-open"');
     for (const value of ["expanded", "flagged", "collapsed"]) {
-      expect(html).toContain(`data-slot="labs-groups-open-${value}"`);
+      expect(html).toContain(`<option value="${value}"`);
     }
   });
 
