@@ -1687,7 +1687,8 @@
       "button": "✅ Zastosuj",
       "buttonLate": "✅ Zastosuj (liczy się z opóźnieniem)",
       "recorded": "{name} zarejestrowane jako zastosowane.",
-      "empty": "Brak zastosowań w tym okresie."
+      "empty": "Brak zastosowań w tym okresie.",
+      "sharedRecordApplied": "{medication}: oznaczona jako zastosowana przez {name}."
     },
     "title": "Leki",
     "loginRequired": "Zaloguj się, aby zarządzać lekami.",
@@ -1712,13 +1713,13 @@
       "ambiguous": "ilość niejednoznaczna, zobacz plan"
     },
     "takeAllDue": {
-      "button": "Przyjmij wszystkie zaległe",
-      "dialogTitle": "Przyjmij zaległe leki",
-      "dialogDescription": "Te leki są teraz do przyjęcia. Potwierdź, aby zarejestrować je wszystkie jako przyjęte.",
-      "confirm": "Przyjmij wszystkie ({count})",
-      "successToast": "Zarejestrowano {count, plural, one {# przyjęcie} few {# przyjęcia} many {# przyjęć} other {# przyjęcia}}",
+      "button": "Zapisz wszystkie zaległe",
+      "dialogTitle": "Zapisz zaległe dawki",
+      "dialogDescription": "Na te leki jest teraz pora. Potwierdź, że wszystkie zostały przyjęte lub zastosowane.",
+      "confirm": "Zapisz wszystkie ({count})",
+      "successToast": "Zapisano {count, plural, one {# dawkę} few {# dawki} many {# dawek} other {# dawki}}",
       "partialToast": "Zarejestrowano: {taken}, nieudane: {failed}. Spróbuj ponownie",
-      "failedToast": "Nie zarejestrowano żadnego przyjęcia. Spróbuj ponownie"
+      "failedToast": "Nie zapisano żadnej dawki. Spróbuj ponownie"
     },
     "emptyTitle": "Brak leków",
     "retryLoad": "Spróbuj ponownie",
@@ -3082,7 +3083,8 @@
       "complianceHeatmap": "Mapa cieplna przyjmowania leków od {start} do {end}, {days} aktywnych dni.",
       "complianceHeatmapEmpty": "Mapa cieplna przyjmowania leków, brak aktywnych dni."
     },
-    "rangeLabel": "Zakres czasu"
+    "rangeLabel": "Zakres czasu",
+    "legendRecorded": "Zapisane"
   },
   "chart": {
     "overlay": {
@@ -4068,7 +4070,7 @@
     },
     "medicationCompliance": "Przestrzeganie leków",
     "compliance30d": "Przestrzeganie 30 dni",
-    "taken": "Przyjęte",
+    "taken": "Zapisane",
     "skipped": "Pominięte",
     "missed": "Nieprzyjęte",
     "assessmentTitle": "Ocena",
@@ -7125,7 +7127,6 @@
     "dangerZoneDeleteFailed": "Usuwanie nie powiodło się",
     "finalDelete": "Usuń trwale",
     "deleteAccountCardTitle": "Usuń całe konto",
-    "deleteAccountCta": "Usuń konto",
     "deleteAccountConfirmTitle": "Trwale usunąć konto?",
     "deleteAccountConfirmTitleGrace": "Usunąć konto?",
     "deleteAccountConfirmDescription": "Twoje konto, wszystkie dane zdrowotne, klucze dostępu, sesje i wpisy audytu zostaną trwale usunięte. Zostaniesz wylogowany natychmiast po tym. Kopie w kopiach zapasowych całej bazy danych wygasają po upływie okresu przechowywania.",
@@ -8133,7 +8134,6 @@
       "lastOk": "ostatni sukces {at}",
       "lastFailure": "ostatnia awaria {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "Sprawny",
       "statusFailing": "{failing} z {tracked} zawodzi, {run} z rzędu",
       "typeAdminOpenai": "Klucz serwera (operator)",
       "typeAdminCodex": "Centralny ChatGPT (operator)",
@@ -8917,8 +8917,6 @@
     "centralCodex": {
       "title": "Wspólne połączenie AI",
       "honesty": "To jedno wspólne, zalogowane konto AI, a nie klucz API. Każdy, kto je włączy, wysyła przez nie zapytania, więc godzinowe i tygodniowe limity konta są dzielone między nimi, a te same limity zasilają już Coacha. Dostawcy subskrypcyjni mogą wykorzystywać treść do ulepszania swoich modeli i nie obejmuje tego żadna umowa powierzenia przetwarzania danych, dlatego nigdy nie jest to opcja domyślna i pozostaje poniżej dostawców bez trenowania przy odczycie dokumentów. Podłącz tylko konto, które chcesz udostępniać w ten sposób.",
-      "statusConnected": "Połączono",
-      "statusDisconnected": "Nie połączono",
       "statusExpired": "Wygasło",
       "connectButton": "Podłącz konto ChatGPT",
       "disconnectButton": "Rozłącz",
@@ -10414,9 +10412,7 @@
       "discreetDescription": "Bez szczegółów cyklu na ekranie blokady.",
       "save": "Zapisz",
       "reminders": "Przypomnienia",
-      "remindersLink": "Ustawienia powiadomień",
-      "fertileReminder": "Przypomnienie o oknie płodności",
-      "fertileReminderDescription": "Kilka dni wcześniej, domyślnie wyłączone."
+      "fertileReminderDescription": "Przypomnienie o oknie płodności przychodzi kilka dni wcześniej i jest domyślnie wyłączone."
     },
     "testResult": {
       "POSITIVE": "Pozytywny",

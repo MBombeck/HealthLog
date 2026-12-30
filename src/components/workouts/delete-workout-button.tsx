@@ -3,18 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { Loader2, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import {
@@ -30,6 +20,7 @@ import {
   workoutDependentKeys,
 } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 
 /**
  * Whether a workout can be deleted from its detail page: any workout in one's
@@ -75,9 +66,7 @@ export function DeleteWorkoutButton({ workout }: { workout: { id: string } }) {
 
   if (!canDeleteWorkout(capabilities)) return null;
 
-  async function handleDelete(e: React.MouseEvent) {
-    // Keep the dialog open while the request runs; it closes on success.
-    e.preventDefault();
+  async function handleDelete() {
     if (deleting) return;
     setDeleting(true);
     try {
@@ -109,34 +98,18 @@ export function DeleteWorkoutButton({ workout }: { workout: { id: string } }) {
       >
         <Trash2 className="size-4" aria-hidden="true" />
       </Button>
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("insights.workouts.manual.deleteConfirmTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("insights.workouts.manual.deleteConfirmDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>
-              {t("common.cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={deleting}
-              data-testid="workout-delete-confirm"
-            >
-              {deleting ? (
-                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-              ) : null}
-              {t("common.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t("insights.workouts.manual.deleteConfirmTitle")}
+        body={t("insights.workouts.manual.deleteConfirmDescription")}
+        confirmLabel={t("common.delete")}
+        onConfirm={() => void handleDelete()}
+        pending={deleting}
+        holdOpen
+        destructive
+        testId="workout-delete"
+      />
     </>
   );
 }

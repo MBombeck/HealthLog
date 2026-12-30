@@ -111,7 +111,6 @@ const KEPT =
  */
 const ALLOWED: Record<string, [number, string]> = {
   "src/components/admin/backups/database-dump-row.tsx": [1, DATA],
-  "src/components/admin/backups/restore-notices.tsx": [2, STATE],
   "src/components/auth/mfa-login-step.tsx": [1, STATE],
   "src/components/body-sites/body-sites-section.tsx": [1, DATA],
   "src/components/clinician/identity-sections.tsx": [
@@ -124,7 +123,6 @@ const ALLOWED: Record<string, [number, string]> = {
   ],
   "src/components/cycle/cycle-history-chart.tsx": [1, KEPT],
   "src/components/cycle/cycle-insight-summary-card.tsx": [1, DATA],
-  "src/components/cycle/cycle-settings.tsx": [1, KEPT],
   "src/components/cycle/predictions-panel.tsx": [2, DATA],
   "src/components/dashboard/medication-intake-quick-add.tsx": [1, STATE],
   "src/components/documents/document-card.tsx": [2, DATA],

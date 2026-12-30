@@ -21,8 +21,7 @@ import { Loader2, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
-import { Badge } from "@/components/ui/badge";
-import { SettingsInfoTile } from "@/components/settings/_info-tile";
+import { Notice } from "@/components/ui/notice";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -37,6 +36,7 @@ import {
   queryKeys,
 } from "@/lib/query-keys";
 import { InlineAction } from "@/components/ui/inline-action";
+import { StatusChip } from "@/components/ui/status-chip";
 
 interface CentralCodexStatus {
   status: string;
@@ -148,27 +148,21 @@ export function CentralCodexSection() {
         icon={Sparkles}
         title={t("admin.centralCodex.title")}
         status={
-          <Badge
-            variant={isConnected ? "default" : "outline"}
-            className={
-              status === "expired"
-                ? "border-warning/30 bg-warning/15 text-warning"
-                : undefined
-            }
-          >
-            {isConnected
-              ? t("admin.centralCodex.statusConnected")
-              : status === "expired"
-                ? t("admin.centralCodex.statusExpired")
-                : t("admin.centralCodex.statusDisconnected")}
-          </Badge>
+          status === "expired" ? (
+            <StatusChip
+              tone="attention"
+              label={t("admin.centralCodex.statusExpired")}
+            />
+          ) : (
+            <StatusChip tone={isConnected ? "active" : "off"} />
+          )
         }
       />
 
       <div className="space-y-4">
-        <SettingsInfoTile icon={ShieldAlert} tone="warning">
-          <p className="text-foreground">{t("admin.centralCodex.honesty")}</p>
-        </SettingsInfoTile>
+        <Notice icon={ShieldAlert} tone="warning">
+          {t("admin.centralCodex.honesty")}
+        </Notice>
 
         {data?.connectedAt && isConnected && (
           <p className="text-muted-foreground text-xs">

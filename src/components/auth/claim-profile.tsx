@@ -411,7 +411,7 @@ export function ClaimProfile({
             role="alert"
             aria-live="polite"
             data-slot="claim-error"
-            className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm"
+            className="text-destructive text-sm"
           >
             {errorText}
           </div>

@@ -27,7 +27,7 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { setAllParams, useUrlSearch, writeUrlState } from "@/lib/url-state";
-import { CalendarRange, Plus } from "lucide-react";
+import { CalendarRange } from "lucide-react";
 
 import { openDay as openDayLayer } from "@/components/day/day-layer-controller";
 import { parseDayParam } from "@/components/day/day-url";
@@ -71,6 +71,7 @@ import { ReadinessCard } from "./readiness-card";
 import { showReadinessCard } from "./readiness-model";
 import { TimelineReadinessSheet } from "./readiness-sheet";
 import { Segmented } from "@/components/ui/segmented";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { SERIES_PALETTE, assignSeriesColors } from "./series-colors";
 import { useSeriesValueFormat } from "./use-series-value-format";
 import { SelectionBar } from "./selection-bar";
@@ -464,18 +465,14 @@ export function TimelineView() {
   const addButton = canAddLifeEvent ? (
     // The page header's primary "+ Add", the same button the dashboard and
     // medications headers carry; the sheet it opens names the life event.
-    <Button
-      className="min-h-11 sm:min-h-9"
+    <PageAddButton
       onClick={() => {
         setEditing(null);
         setSheetOpen(true);
       }}
       title={t("lifeEvents.add")}
       data-slot="timeline-add-life-event"
-    >
-      <Plus className="size-4" aria-hidden="true" />
-      {t("common.add")}
-    </Button>
+    />
   ) : null;
 
   // A chosen stretch with nothing in it keeps its fields on the page, so the

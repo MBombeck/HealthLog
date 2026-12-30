@@ -5,6 +5,7 @@ import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { cn } from "@/lib/utils";
+import { ModalContent } from "@/components/ui/return-focus";
 import { ActionPair } from "@/components/ui/action-pair";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -60,7 +61,7 @@ function DialogContent({
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
-      <DialogPrimitive.Content
+      <ModalContent
         data-slot="dialog-content"
         className={cn(
           // v1.4.27 — cap `<DialogContent>` at the viewport's
@@ -108,7 +109,7 @@ function DialogContent({
             <span className="sr-only">{t("common.close")}</span>
           </DialogPrimitive.Close>
         )}
-      </DialogPrimitive.Content>
+      </ModalContent>
     </DialogPortal>
   );
 }

@@ -265,7 +265,7 @@ export function LoginOverviewSection() {
   }
 
   return (
-    <SettingsCard>
+    <SettingsCard className="@container">
       <SettingsCardHeader
         icon={ScrollText}
         title={t("admin.loginOverviewCardTitle")}
@@ -287,7 +287,7 @@ export function LoginOverviewSection() {
         />
 
         {/* Detailed filter row */}
-        <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+        <div className="grid gap-2 @md:grid-cols-2 @4xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
           <Input
             type="search"
             placeholder={t("admin.section.auditLog.filterActor")}

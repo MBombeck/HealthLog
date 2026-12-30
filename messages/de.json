@@ -1687,7 +1687,8 @@
       "button": "✅ Anwenden",
       "buttonLate": "✅ Anwenden (zählt verspätet)",
       "recorded": "{name} als angewendet erfasst.",
-      "empty": "Noch keine Anwendungen in diesem Zeitraum."
+      "empty": "Noch keine Anwendungen in diesem Zeitraum.",
+      "sharedRecordApplied": "{medication}: von {name} als angewendet markiert."
     },
     "title": "Medikamente",
     "loginRequired": "Bitte anmelden, um Medikamente zu verwalten.",
@@ -1712,13 +1713,13 @@
       "ambiguous": "Menge nicht eindeutig, siehe Plan"
     },
     "takeAllDue": {
-      "button": "Alle fälligen einnehmen",
-      "dialogTitle": "Fällige Medikamente einnehmen",
-      "dialogDescription": "Diese Medikamente sind jetzt fällig. Bestätige, um sie alle als genommen zu erfassen.",
-      "confirm": "Alle einnehmen ({count})",
-      "successToast": "{count, plural, one {# Einnahme erfasst} other {# Einnahmen erfasst}}",
+      "button": "Alle fälligen erfassen",
+      "dialogTitle": "Fällige Dosen erfassen",
+      "dialogDescription": "Diese Medikamente sind jetzt fällig. Bestätige, dass du alle genommen oder angewendet hast.",
+      "confirm": "Alle erfassen ({count})",
+      "successToast": "{count, plural, one {# Dosis erfasst} other {# Dosen erfasst}}",
       "partialToast": "{taken} erfasst, {failed} fehlgeschlagen. Bitte erneut versuchen",
-      "failedToast": "Keine Einnahme erfasst. Bitte erneut versuchen"
+      "failedToast": "Keine Dosis erfasst. Bitte erneut versuchen"
     },
     "emptyTitle": "Noch keine Medikamente",
     "retryLoad": "Erneut laden",
@@ -3082,7 +3083,8 @@
       "complianceHeatmap": "Heatmap zur Medikamenteneinnahme von {start} bis {end}, {days} aktive Tage.",
       "complianceHeatmapEmpty": "Heatmap zur Medikamenteneinnahme, noch keine aktiven Tage."
     },
-    "rangeLabel": "Zeitraum"
+    "rangeLabel": "Zeitraum",
+    "legendRecorded": "Erfasst"
   },
   "chart": {
     "overlay": {
@@ -4068,7 +4070,7 @@
     },
     "medicationCompliance": "Therapietreue",
     "compliance30d": "Therapietreue (30 Tage)",
-    "taken": "genommen",
+    "taken": "erfasst",
     "skipped": "übersprungen",
     "missed": "verpasst",
     "assessmentTitle": "Einschätzung",
@@ -7125,7 +7127,6 @@
     "dangerZoneDeleteFailed": "Löschen fehlgeschlagen",
     "finalDelete": "Endgültig löschen",
     "deleteAccountCardTitle": "Konto vollständig löschen",
-    "deleteAccountCta": "Konto löschen",
     "deleteAccountConfirmTitle": "Konto endgültig löschen?",
     "deleteAccountConfirmTitleGrace": "Konto löschen?",
     "deleteAccountConfirmDescription": "Dein Konto, alle Gesundheitsdaten, Passkeys, Sessions und Audit-Einträge werden unwiderruflich gelöscht. Du wirst danach automatisch abgemeldet. Kopien in Sicherungen der ganzen Datenbank verfallen nach ihrer Aufbewahrungsfrist.",
@@ -8133,7 +8134,6 @@
       "lastOk": "letzter Erfolg {at}",
       "lastFailure": "letzter Fehlschlag {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "In Ordnung",
       "statusFailing": "{failing} von {tracked} scheitern, {run} in Folge",
       "typeAdminOpenai": "Server-Schlüssel (Betreiber)",
       "typeAdminCodex": "Zentrales ChatGPT (Betreiber)",
@@ -8917,8 +8917,6 @@
     "centralCodex": {
       "title": "Gemeinsame KI-Verbindung",
       "honesty": "Dies ist ein einzelnes gemeinsames, angemeldetes KI-Konto, kein API-Schlüssel. Alle, die zustimmen, senden Anfragen darüber, sodass die Stunden- und Wochenlimits des Kontos unter ihnen geteilt werden; dieselben Limits speisen bereits den Coach. Abo-Anbieter dürfen die Inhalte zur Verbesserung ihrer Modelle verwenden, und keine Auftragsverarbeitungsvereinbarung deckt dies ab. Daher ist es nie Standard und steht beim Lesen von Dokumenten hinter Anbietern ohne Training. Verbinde nur ein Konto, das du auf diese Weise teilen möchtest.",
-      "statusConnected": "Verbunden",
-      "statusDisconnected": "Nicht verbunden",
       "statusExpired": "Abgelaufen",
       "connectButton": "ChatGPT-Konto verbinden",
       "disconnectButton": "Trennen",
@@ -10414,9 +10412,7 @@
       "discreetDescription": "Keine Zyklusdetails auf dem Sperrbildschirm.",
       "save": "Speichern",
       "reminders": "Erinnerungen",
-      "remindersLink": "Benachrichtigungseinstellungen",
-      "fertileReminder": "Erinnerung an das fruchtbare Fenster",
-      "fertileReminderDescription": "Einige Tage vorher, standardmäßig aus."
+      "fertileReminderDescription": "Die Erinnerung an das fruchtbare Fenster kommt einige Tage vorher und ist standardmäßig aus."
     },
     "testResult": {
       "POSITIVE": "Positiv",

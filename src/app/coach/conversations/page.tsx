@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { FilterBarSearch } from "@/components/ui/filter-bar";
 import { ListHeading } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { ConversationRename } from "@/components/insights/coach-panel/conversation-rename";
 import { ConversationTranscript } from "@/components/insights/coach-panel/conversation-transcript";
@@ -150,31 +152,30 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
         )}
       >
         {isLoading && visible.length === 0 ? (
-          <p
+          <div
             data-slot="coach-conversations-loading"
-            className="text-muted-foreground px-1 py-3 text-sm"
+            className="space-y-2"
+            aria-busy="true"
           >
-            {t("common.loading")}
-          </p>
+            {Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} className="h-14 w-full" />
+            ))}
+          </div>
         ) : isError && visible.length === 0 ? (
           // A load failure must not masquerade as "no conversations yet" —
           // that reads as a data-loss scare and offers no way back. Mirror
           // /coach/plans and surface a retry.
           <QueryErrorCard error={error} onRetry={() => refetch()} />
         ) : groups.length === 0 ? (
-          <div
-            data-slot="coach-conversations-empty"
-            className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center"
-          >
-            <span className="bg-muted/40 text-muted-foreground flex size-12 items-center justify-center rounded-full">
-              <MessagesSquare className="size-6" aria-hidden="true" />
-            </span>
-            <p className="text-muted-foreground max-w-xs text-sm leading-relaxed">
-              {isSearching
+          <EmptyState
+            icon={<MessagesSquare className="size-6" />}
+            title={
+              isSearching
                 ? t("insights.coach.historySearchEmpty")
-                : t("insights.coach.historyEmpty")}
-            </p>
-          </div>
+                : t("insights.coach.historyEmpty")
+            }
+            data-slot="coach-conversations-empty"
+          />
         ) : (
           groups.map((group) => (
             <section

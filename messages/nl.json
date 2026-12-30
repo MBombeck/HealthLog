@@ -1687,7 +1687,8 @@
       "button": "✅ Aanbrengen",
       "buttonLate": "✅ Aanbrengen (telt als te laat)",
       "recorded": "{name} geregistreerd als aangebracht.",
-      "empty": "In deze periode nog niets aangebracht."
+      "empty": "In deze periode nog niets aangebracht.",
+      "sharedRecordApplied": "{medication}: door {name} gemarkeerd als aangebracht."
     },
     "title": "Medicatie",
     "loginRequired": "Log in om je medicatie te beheren.",
@@ -1712,13 +1713,13 @@
       "ambiguous": "hoeveelheid onduidelijk, zie het schema"
     },
     "takeAllDue": {
-      "button": "Alle geplande innemen",
-      "dialogTitle": "Geplande medicatie innemen",
-      "dialogDescription": "Deze medicijnen moeten nu worden ingenomen. Bevestig om ze allemaal als ingenomen te registreren.",
-      "confirm": "Alle innemen ({count})",
-      "successToast": "{count, plural, one {# inname geregistreerd} other {# innames geregistreerd}}",
+      "button": "Alle geplande vastleggen",
+      "dialogTitle": "Geplande doses vastleggen",
+      "dialogDescription": "Deze medicijnen zijn nu aan de beurt. Bevestig dat je ze allemaal hebt ingenomen of aangebracht.",
+      "confirm": "Alles vastleggen ({count})",
+      "successToast": "{count, plural, one {# dosis vastgelegd} other {# doses vastgelegd}}",
       "partialToast": "{taken} geregistreerd, {failed} mislukt. Probeer het opnieuw",
-      "failedToast": "Geen inname geregistreerd. Probeer het opnieuw"
+      "failedToast": "Geen dosis vastgelegd. Probeer het opnieuw"
     },
     "emptyTitle": "Nog geen medicatie",
     "retryLoad": "Opnieuw proberen",
@@ -3082,7 +3083,8 @@
       "complianceHeatmap": "Heatmap van therapietrouw van {start} tot {end}, {days} actieve dagen.",
       "complianceHeatmapEmpty": "Heatmap van therapietrouw, nog geen actieve dagen."
     },
-    "rangeLabel": "Periode"
+    "rangeLabel": "Periode",
+    "legendRecorded": "Vastgelegd"
   },
   "chart": {
     "overlay": {
@@ -4068,7 +4070,7 @@
     },
     "medicationCompliance": "Therapietrouw",
     "compliance30d": "Therapietrouw (30 dagen)",
-    "taken": "ingenomen",
+    "taken": "vastgelegd",
     "skipped": "overgeslagen",
     "missed": "gemist",
     "assessmentTitle": "Beoordeling",
@@ -7125,7 +7127,6 @@
     "dangerZoneDeleteFailed": "Verwijderen mislukt",
     "finalDelete": "Definitief verwijderen",
     "deleteAccountCardTitle": "Account volledig verwijderen",
-    "deleteAccountCta": "Account verwijderen",
     "deleteAccountConfirmTitle": "Account definitief verwijderen?",
     "deleteAccountConfirmTitleGrace": "Je account verwijderen?",
     "deleteAccountConfirmDescription": "Je account, alle gezondheidsgegevens, passkeys, sessies en auditregistraties worden definitief verwijderd. Je wordt daarna direct uitgelogd. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
@@ -8133,7 +8134,6 @@
       "lastOk": "laatst geslaagd {at}",
       "lastFailure": "laatst mislukt {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "Gezond",
       "statusFailing": "{failing} van {tracked} mislukken, {run} keer op rij",
       "typeAdminOpenai": "Serversleutel (beheerder)",
       "typeAdminCodex": "Centrale ChatGPT (beheerder)",
@@ -8917,8 +8917,6 @@
     "centralCodex": {
       "title": "Gedeelde AI-verbinding",
       "honesty": "Dit is één gedeeld, ingelogd AI-account, geen API-sleutel. Elke gebruiker die ervoor kiest, stuurt verzoeken via dit account, dus de uur- en weeklimieten van het account worden door al deze gebruikers gedeeld, en dezelfde limieten gelden ook al voor de Coach. Abonnementsproviders kunnen de inhoud gebruiken om hun modellen te verbeteren en er is geen verwerkersovereenkomst die dit dekt. Daarom is dit nooit de standaard en staat het voor het lezen van documenten onder providers die niet met je gegevens trainen. Koppel alleen een account dat je op deze manier wilt delen.",
-      "statusConnected": "Verbonden",
-      "statusDisconnected": "Niet verbonden",
       "statusExpired": "Verlopen",
       "connectButton": "ChatGPT-account koppelen",
       "disconnectButton": "Ontkoppelen",
@@ -10419,9 +10417,7 @@
       "discreetDescription": "Geen cyclusdetails op het vergrendelscherm.",
       "save": "Opslaan",
       "reminders": "Herinneringen",
-      "remindersLink": "Meldingsinstellingen",
-      "fertileReminder": "Herinnering vruchtbare periode",
-      "fertileReminderDescription": "Een paar dagen vooraf, standaard uit."
+      "fertileReminderDescription": "De herinnering aan de vruchtbare periode komt een paar dagen vooraf en staat standaard uit."
     },
     "contraceptive": {
       "NONE": "Geen",

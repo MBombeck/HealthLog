@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useTranslations } from "@/lib/i18n/context";
@@ -215,33 +216,27 @@ function LegacyPrivateHostNotice({ originsInUse }: { originsInUse: string[] }) {
   const { t } = useTranslations();
   const line = `AI_PRIVATE_ORIGINS="${originsInUse.join(",")}"`;
   return (
-    <div
+    <Notice
+      icon={AlertTriangle}
+      tone="warning"
       role="status"
       data-slot="admin-ai-legacy-private-hosts"
-      className="border-warning/40 bg-warning/10 rounded-md border-l-4 p-3 text-sm"
+      title={t("admin.aiServerKey.legacyGrantTitle")}
     >
-      <div className="flex items-start gap-2">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <div className="min-w-0 space-y-1">
-          <p className="font-medium">
-            {t("admin.aiServerKey.legacyGrantTitle")}
-          </p>
-          <p>{t("admin.aiServerKey.legacyGrantBody")}</p>
-          {originsInUse.length > 0 ? (
-            <>
-              <p>{t("admin.aiServerKey.legacyGrantOrigins")}</p>
-              <code
-                data-slot="admin-ai-legacy-private-hosts-line"
-                className="bg-muted block overflow-x-auto rounded px-2 py-1 font-mono text-xs break-all select-all"
-              >
-                {line}
-              </code>
-            </>
-          ) : (
-            <p>{t("admin.aiServerKey.legacyGrantNoOrigins")}</p>
-          )}
-        </div>
-      </div>
-    </div>
+      <p>{t("admin.aiServerKey.legacyGrantBody")}</p>
+      {originsInUse.length > 0 ? (
+        <>
+          <p>{t("admin.aiServerKey.legacyGrantOrigins")}</p>
+          <code
+            data-slot="admin-ai-legacy-private-hosts-line"
+            className="bg-muted block overflow-x-auto rounded px-2 py-1 font-mono text-xs break-all select-all"
+          >
+            {line}
+          </code>
+        </>
+      ) : (
+        <p>{t("admin.aiServerKey.legacyGrantNoOrigins")}</p>
+      )}
+    </Notice>
   );
 }

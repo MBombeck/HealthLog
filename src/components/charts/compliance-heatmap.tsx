@@ -382,7 +382,7 @@ export function ComplianceHeatmap({
               rate: complianceDayRate(cell.data),
             }))}
             columns={[
-              { key: "taken", label: t("medications.dose.state.taken") },
+              { key: "taken", label: t("charts.legendRecorded") },
               { key: "expected", label: t("doctorReport.colExpected") },
               {
                 key: "rate",

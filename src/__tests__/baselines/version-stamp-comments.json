@@ -1005,7 +1005,7 @@
     "components/labs/biomarker-manager.tsx": 2,
     "components/labs/biomarker-merge-sheet.tsx": 1,
     "components/labs/lab-biomarker-chart.tsx": 3,
-    "components/labs/lab-biomarker-detail.tsx": 12,
+    "components/labs/lab-biomarker-detail.tsx": 11,
     "components/labs/lab-form.tsx": 4,
     "components/labs/lab-history-list.tsx": 2,
     "components/labs/lab-list.tsx": 5,

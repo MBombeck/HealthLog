@@ -27,6 +27,8 @@
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
 import { accountLabel } from "@/lib/sharing/account-access-view";
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
+import { doseTermKey } from "@/lib/medications/dose-state/terms";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
 
 /**
@@ -106,6 +108,8 @@ export async function notifyDelegatedIntake(
         where: { id: medicationId, userId: ownerId },
         select: {
           name: true,
+          deliveryForm: true,
+          appliedToSkin: true,
           user: { select: { managedProfileAt: true } },
         },
       }),
@@ -132,7 +136,7 @@ export async function notifyDelegatedIntake(
       userId: ownerId,
       eventType: "SHARED_RECORD_INTAKE",
       titleKey: "notifications.sharedRecordIntake.title",
-      messageKey,
+      messageKey: doseTermKey(messageKey, shownDeliveryForm(medication)),
       params: {
         name: accountLabel(actor),
         medication: medication.name,

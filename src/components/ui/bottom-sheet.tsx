@@ -8,6 +8,7 @@ import { useSheetDrag } from "@/hooks/use-sheet-drag";
 import { useTranslations } from "@/lib/i18n/context";
 import type { SheetSnap } from "@/lib/sheet-gesture";
 import { cn } from "@/lib/utils";
+import { ModalContent } from "@/components/ui/return-focus";
 
 /**
  * The bottom sheet: every `<SheetContent side="bottom">` renders through
@@ -17,9 +18,8 @@ import { cn } from "@/lib/utils";
  * Escape, the backdrop tap, `role="dialog"` and its name, and the scroll
  * lock on the page behind all stay Radix's. What this adds:
  *
- *   - focus goes back to whatever opened the sheet (Radix only knows a
- *     `Dialog.Trigger`, which most openers are not), unless the caller's
- *     `onCloseAutoFocus` places it itself; and `aria-modal`;
+ *   - focus goes back to whatever opened the sheet (`return-focus.tsx`);
+ *     and `aria-modal`;
  *   - a grip at the top edge; the grip and the header drag the sheet always,
  *     the content only while it is scrolled to its very top
  *     (`use-sheet-drag.ts`, rules in `lib/sheet-gesture.ts`);
@@ -137,8 +137,6 @@ export function BottomSheetContent({
   onPointerUp,
   onPointerCancel,
   onClickCapture,
-  onOpenAutoFocus,
-  onCloseAutoFocus,
   ...props
 }: BottomSheetContentProps) {
   const { t } = useTranslations();
@@ -146,10 +144,6 @@ export function BottomSheetContent({
   const overlayRef = React.useRef<HTMLDivElement | null>(null);
   const probeRef = React.useRef<HTMLDivElement | null>(null);
   const closeRef = React.useRef<HTMLButtonElement | null>(null);
-  // What had focus when the sheet opened. Radix hands focus back only to a
-  // `Dialog.Trigger`, and most bottom sheets open from a plain button (the
-  // More tab, a chart's tooltip), so focus fell to the body on close.
-  const openerRef = React.useRef<HTMLElement | null>(null);
   const initial: SheetSnap = preview ? "preview" : "full";
   const [snap, setSnap] = React.useState<SheetSnap>(initial);
   const [node, setNode] = React.useState<HTMLDivElement | null>(null);
@@ -183,7 +177,7 @@ export function BottomSheetContent({
         data-slot="sheet-overlay"
         className={OVERLAY_CLASS}
       />
-      <SheetPrimitive.Content
+      <ModalContent
         ref={setContent}
         data-slot="sheet-content"
         // Read by the keyboard rule in `globals.css`: a bottom sheet stands
@@ -228,21 +222,6 @@ export function BottomSheetContent({
         onClickCapture={(event) => {
           drag.onClickCapture?.(event);
           onClickCapture?.(event);
-        }}
-        onOpenAutoFocus={(event) => {
-          const active = document.activeElement;
-          openerRef.current =
-            active instanceof HTMLElement && active !== document.body
-              ? active
-              : null;
-          onOpenAutoFocus?.(event);
-        }}
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
-          const opener = openerRef.current;
-          if (event.defaultPrevented || !opener?.isConnected) return;
-          event.preventDefault();
-          opener.focus({ preventScroll: true });
         }}
         {...props}
       >
@@ -290,7 +269,7 @@ export function BottomSheetContent({
             data-slot="sheet-swipe-close"
           />
         ) : null}
-      </SheetPrimitive.Content>
+      </ModalContent>
     </SheetPrimitive.Portal>
   );
 }

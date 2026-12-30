@@ -330,6 +330,7 @@ function AccountDeleteCard() {
           variant="destructive"
           size="sm"
           disabled={deleting || grace.pending}
+          aria-label={t("settings.deleteAccountCardTitle")}
           className="shrink-0"
           data-slot="settings-account-delete-trigger"
         >
@@ -338,7 +339,7 @@ function AccountDeleteCard() {
           ) : (
             <Trash2 className="h-3.5 w-3.5" />
           )}
-          {t("settings.deleteAccountCta")}
+          {t("common.delete")}
         </Button>
         <ConfirmDialog
           open={confirmOpen}

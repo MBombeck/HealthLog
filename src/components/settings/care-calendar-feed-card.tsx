@@ -17,7 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Label } from "@/components/ui/label";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { RowValueSelect } from "@/components/ui/row-value";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -115,7 +115,8 @@ export function CareCalendarFeedCard() {
     <SettingsCard data-slot="care-calendar-feed">
       <SettingsCardHeader icon={CalendarSync} title={t("careFeed.title")} />
       {status.isError ? (
-        <QueryErrorCard
+        <QueryErrorRow
+          inset
           error={status.error}
           onRetry={() => void status.refetch()}
         />

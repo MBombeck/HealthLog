@@ -2,6 +2,7 @@
 
 import { Activity, Gauge, Moon, Repeat, Target, Waves } from "lucide-react";
 
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useTranslations } from "@/lib/i18n/context";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -30,7 +31,8 @@ import {
  */
 export function SleepQualitySection({ enabled }: { enabled: boolean }) {
   const { t } = useTranslations();
-  const { data, isLoading } = useInsightsAnalytics("SLEEP_DURATION");
+  const { data, isLoading, error, refetch } =
+    useInsightsAnalytics("SLEEP_DURATION");
   const summaries = data?.summaries;
   // The device's sleep score is named by the device that wrote it ("Oura
   // sleep score"), so it never reads as HealthLog's own sleep score. The
@@ -52,6 +54,14 @@ export function SleepQualitySection({ enabled }: { enabled: boolean }) {
   // present tiles or collapses to null — an in-page sub-section never shows a
   // standalone empty card (the page-level empties on /insights/recovery and
   // /labs own that treatment via <EmptyState>).
+  if (error && !summaries) {
+    return (
+      <section data-slot="sleep-quality-error" className="space-y-3">
+        <SectionHeading icon={Moon} title={t("insights.sleepQuality.title")} />
+        <QueryErrorRow error={error} onRetry={refetch} />
+      </section>
+    );
+  }
   if (isLoading || !summaries) {
     return (
       <section data-slot="sleep-quality-loading" className="space-y-3">

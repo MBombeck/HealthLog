@@ -21,7 +21,7 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import {
@@ -239,7 +239,8 @@ function ManagedProfileRow({
           Guardian of that profile, which is an answer, and the row correctly
           shows no destructive control for it. */}
       {guardians.isError && (
-        <QueryErrorCard
+        <QueryErrorRow
+          inset
           error={guardians.error}
           onRetry={() => void guardians.refetch()}
         />

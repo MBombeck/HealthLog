@@ -6,7 +6,7 @@ import { Info, Loader2, MessageCircle } from "lucide-react";
 
 import { FieldGroup } from "@/components/ui/field-group";
 import { Button } from "@/components/ui/button";
-import { SettingsInfoTile } from "@/components/settings/_info-tile";
+import { Notice } from "@/components/ui/notice";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Input } from "@/components/ui/input";
 import { SettingRows } from "@/components/ui/setting-row";
@@ -185,13 +185,13 @@ export function TelegramCard({
                 </FieldGroup>
               </div>
 
-              <SettingsInfoTile icon={Info} tone="neutral">
+              <Notice icon={Info} tone="neutral">
                 <ol className="list-decimal space-y-1 pl-4">
                   <li>{t("settings.telegramStep1")}</li>
                   <li>{t("settings.telegramStep2")}</li>
                   <li>{t("settings.telegramStep3")}</li>
                 </ol>
-              </SettingsInfoTile>
+              </Notice>
 
               {error && (
                 <p role="alert" className="text-destructive text-sm">

@@ -11,7 +11,7 @@
  * The confirmation says so in one sentence, because a person deleting a doctor
  * has every reason to fear their history goes with it.
  */
-import { ContactRound, Plus } from "lucide-react";
+import { ContactRound } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -27,13 +27,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterBarSearch } from "@/components/ui/filter-bar";
 import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import {
@@ -128,14 +128,10 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
   const showGroupHeadings = groups.some(([specialty]) => specialty !== null);
 
   const addButton = canAddPractitioner ? (
-    <Button
-      type="button"
+    <PageAddButton
       data-slot="practitioner-add"
       onClick={() => openSheet("new")}
-    >
-      <Plus className="size-4" aria-hidden />
-      {t("common.add")}
-    </Button>
+    />
   ) : null;
 
   return (

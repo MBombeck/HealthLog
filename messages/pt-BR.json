@@ -1687,7 +1687,8 @@
       "button": "✅ Aplicar",
       "buttonLate": "✅ Aplicar (conta como atrasada)",
       "recorded": "{name} registrado como aplicado.",
-      "empty": "Nenhuma aplicação neste período ainda."
+      "empty": "Nenhuma aplicação neste período ainda.",
+      "sharedRecordApplied": "{medication}: marcada como aplicada por {name}."
     },
     "title": "Medicamentos",
     "loginRequired": "Entre para gerenciar medicamentos.",
@@ -1712,13 +1713,13 @@
       "ambiguous": "quantidade não definida, veja o plano"
     },
     "takeAllDue": {
-      "button": "Tomar todos os previstos",
-      "dialogTitle": "Tomar medicamentos previstos",
-      "dialogDescription": "Estes medicamentos estão previstos agora. Confirme para registrar todos como tomados.",
-      "confirm": "Tomar todos ({count})",
-      "successToast": "{count, plural, one {# tomada registrada} other {# tomadas registradas}}",
+      "button": "Registrar todas as previstas",
+      "dialogTitle": "Registrar doses previstas",
+      "dialogDescription": "Estes medicamentos estão previstos agora. Confirme que você tomou ou aplicou todos.",
+      "confirm": "Registrar todas ({count})",
+      "successToast": "{count, plural, one {# dose registrada} other {# doses registradas}}",
       "partialToast": "{taken} registradas, {failed} falharam. Tente novamente",
-      "failedToast": "Nenhuma tomada registrada. Tente novamente"
+      "failedToast": "Nenhuma dose registrada. Tente novamente"
     },
     "emptyTitle": "Nenhum medicamento ainda",
     "retryLoad": "Tentar novamente",
@@ -3082,7 +3083,8 @@
       "complianceHeatmap": "Mapa de calor de adesão a medicamentos de {start} a {end}, {days} dias ativos.",
       "complianceHeatmapEmpty": "Mapa de calor de adesão a medicamentos, nenhum dia ativo ainda."
     },
-    "rangeLabel": "Período"
+    "rangeLabel": "Período",
+    "legendRecorded": "Registradas"
   },
   "chart": {
     "overlay": {
@@ -4068,7 +4070,7 @@
     },
     "medicationCompliance": "Adesão à medicação",
     "compliance30d": "Adesão (30 dias)",
-    "taken": "tomado",
+    "taken": "registrada",
     "skipped": "pulada",
     "missed": "perdida",
     "assessmentTitle": "Avaliação",
@@ -7125,7 +7127,6 @@
     "dangerZoneDeleteFailed": "Falha na exclusão",
     "finalDelete": "Excluir permanentemente",
     "deleteAccountCardTitle": "Excluir conta por completo",
-    "deleteAccountCta": "Excluir conta",
     "deleteAccountConfirmTitle": "Excluir conta permanentemente?",
     "deleteAccountConfirmTitleGrace": "Excluir sua conta?",
     "deleteAccountConfirmDescription": "Sua conta, todos os dados de saúde, chaves de acesso, sessões e registros de auditoria serão excluídos permanentemente. Você será desconectado imediatamente depois. As cópias nos backups do banco de dados inteiro expiram depois do período de retenção.",
@@ -8133,7 +8134,6 @@
       "lastOk": "último sucesso {at}",
       "lastFailure": "última falha {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "Saudável",
       "statusFailing": "{failing} de {tracked} falhando, {run} seguidas",
       "typeAdminOpenai": "Chave do servidor (operador)",
       "typeAdminCodex": "ChatGPT central (operador)",
@@ -8917,8 +8917,6 @@
     "centralCodex": {
       "title": "Conexão de IA compartilhada",
       "honesty": "Esta é uma única conta de IA compartilhada e logada, não uma chave de API. Cada usuário que optar por usar envia solicitações por ela, então os limites horários e semanais da conta são compartilhados entre todos, e os mesmos limites já alimentam o Coach. Provedores de assinatura podem usar o conteúdo para melhorar seus modelos e nenhum acordo de processamento de dados cobre isso, então nunca é o padrão e fica abaixo de provedores sem treinamento para leitura de documentos. Conecte apenas uma conta que você se sinta confortável em compartilhar dessa forma.",
-      "statusConnected": "Conectada",
-      "statusDisconnected": "Não conectada",
       "statusExpired": "Expirada",
       "connectButton": "Conectar uma conta do ChatGPT",
       "disconnectButton": "Desconectar",
@@ -10419,9 +10417,7 @@
       "discreetDescription": "Sem detalhes do ciclo na tela de bloqueio.",
       "save": "Salvar",
       "reminders": "Lembretes",
-      "remindersLink": "Configurações de notificação",
-      "fertileReminder": "Lembrete da janela fértil",
-      "fertileReminderDescription": "Alguns dias antes, desativado por padrão."
+      "fertileReminderDescription": "O lembrete da janela fértil chega alguns dias antes e fica desativado por padrão."
     },
     "contraceptive": {
       "NONE": "Nenhum",

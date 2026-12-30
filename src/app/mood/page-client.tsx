@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -12,8 +11,10 @@ import { useMounted } from "@/hooks/use-mounted";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { MoodForm } from "@/components/dashboard/quick-entry-forms.lazy";
 import { MoodList } from "@/components/mood/mood-list";
-import { Button } from "@/components/ui/button";
-import { PageCustomizeButton } from "@/components/ui/page-customize";
+import {
+  PageAddButton,
+  PageCustomizeButton,
+} from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageAuthGate } from "@/components/ui/page-auth-gate";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
@@ -21,11 +22,10 @@ import {
   ResponsiveSheet,
   sheetBodyHasUnsavedInput,
 } from "@/components/ui/responsive-sheet";
-import { ArrowRight, Plus } from "lucide-react";
+import { PageFoot } from "@/components/layout/page-foot";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { useTranslations } from "@/lib/i18n/context";
-import { InlineAction } from "@/components/ui/inline-action";
 import { writeUrlState } from "@/lib/url-state";
 
 export default function MoodPageClient() {
@@ -157,14 +157,10 @@ export default function MoodPageClient() {
             {/* A mood entry is a MANAGE create: a WRITE delegate gets no add
                 path here, a guardian or a MANAGE delegate does. */}
             {canAddMood && !listEmpty && (
-              <Button
+              <PageAddButton
                 onClick={() => setDialogOpen(true)}
-                className="min-h-11 sm:min-h-9"
                 data-slot="mood-add-entry"
-              >
-                <Plus className="h-4 w-4" />
-                {t("mood.addEntry")}
-              </Button>
+              />
             )}
           </>
         }
@@ -195,12 +191,15 @@ export default function MoodPageClient() {
           here (module-gated — no nav change) rather than a merge: capture
           vs. screener stay two defensible surfaces, just cross-linked. */}
       {user?.modules?.mentalHealth === true ? (
-        <InlineAction asChild tone="muted" size="sm" className="gap-1.5">
-          <Link href="/mental-wellbeing" data-slot="mood-mental-wellbeing-link">
-            {t("mood.mentalWellbeingLink")}
-            <ArrowRight className="size-3.5" aria-hidden="true" />
-          </Link>
-        </InlineAction>
+        <PageFoot
+          links={[
+            {
+              href: "/mental-wellbeing",
+              label: t("mood.mentalWellbeingLink"),
+              slot: "mood-mental-wellbeing-link",
+            },
+          ]}
+        />
       ) : null}
     </div>
   );

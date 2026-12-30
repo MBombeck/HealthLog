@@ -2,6 +2,7 @@
 
 import { Archive, Folders, ListChecks, Loader2, Tags } from "lucide-react";
 
+import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { ArchivedTagsCard } from "@/components/mood/manage/archived-tags-card";
@@ -33,7 +34,13 @@ import { useTranslations } from "@/lib/i18n/context";
 export function MoodSection() {
   const { t } = useTranslations();
   const { isAuthenticated } = useAuth();
-  const { data: catalog, isLoading } = useMoodTagManage(isAuthenticated);
+  const {
+    data: catalog,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useMoodTagManage(isAuthenticated);
 
   const loading = (
     <div className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -41,6 +48,11 @@ export function MoodSection() {
       {t("common.loading")}
     </div>
   );
+
+  // One read feeds every card, so its failure is said once.
+  if (isError && !catalog) {
+    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+  }
 
   // v1.18.6 — the visible heading + subtitle now come from the shared
   // `<SettingsSectionFrame>` in the route; this body is the mood-tag cards.

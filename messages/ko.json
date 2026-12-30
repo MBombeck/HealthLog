@@ -1687,7 +1687,8 @@
       "button": "✅ 바르기",
       "buttonLate": "✅ 바르기 (늦게 바름으로 기록)",
       "recorded": "{name}: 바름으로 기록했어요.",
-      "empty": "이 기간에는 바른 기록이 아직 없어요."
+      "empty": "이 기간에는 바른 기록이 아직 없어요.",
+      "sharedRecordApplied": "{medication}: {name} 님이 바름으로 표시했어요."
     },
     "title": "복약",
     "loginRequired": "복약을 관리하려면 로그인해 주세요.",
@@ -1712,13 +1713,13 @@
       "ambiguous": "양이 분명하지 않음, 계획을 확인하세요"
     },
     "takeAllDue": {
-      "button": "예정된 약 모두 복용",
-      "dialogTitle": "예정된 약 복용",
-      "dialogDescription": "지금 복용할 약이에요. 확인하면 모두 복용으로 기록해요.",
-      "confirm": "모두 복용 ({count})",
-      "successToast": "{count, plural, other {#건}} 복용을 기록했어요",
+      "button": "예정된 약 모두 기록",
+      "dialogTitle": "예정된 약 기록",
+      "dialogDescription": "지금 쓸 약이에요. 모두 복용했거나 발랐는지 확인해 주세요.",
+      "confirm": "모두 기록 ({count})",
+      "successToast": "{count, plural, other {#건}}을 기록했어요",
       "partialToast": "{taken}건 기록, {failed}건 실패. 다시 시도해 주세요",
-      "failedToast": "복용을 기록하지 못했어요. 다시 시도해 주세요"
+      "failedToast": "기록하지 못했어요. 다시 시도해 주세요"
     },
     "emptyTitle": "아직 등록한 약이 없어요",
     "retryLoad": "다시 시도",
@@ -3082,7 +3083,8 @@
     "days90Title": "최근 90일",
     "daysAllLabel": "전체",
     "daysAllTitle": "전체 기간",
-    "rangeLabel": "기간"
+    "rangeLabel": "기간",
+    "legendRecorded": "기록됨"
   },
   "chart": {
     "overlay": {
@@ -4068,7 +4070,7 @@
     },
     "medicationCompliance": "복약 순응도",
     "compliance30d": "복약 순응도(30일)",
-    "taken": "복용함",
+    "taken": "기록됨",
     "skipped": "건너뜀",
     "missed": "놓침",
     "assessmentTitle": "평가",
@@ -7125,7 +7127,6 @@
     "dangerZoneDeleteFailed": "삭제하지 못했어요",
     "finalDelete": "영구 삭제",
     "deleteAccountCardTitle": "계정 전체 삭제",
-    "deleteAccountCta": "계정 삭제",
     "deleteAccountConfirmTitle": "계정을 영구히 삭제할까요?",
     "deleteAccountConfirmTitleGrace": "계정을 삭제할까요?",
     "deleteAccountConfirmDescription": "계정과 모든 건강 데이터, 패스키, 세션, 감사 기록이 영구히 삭제돼요. 삭제 직후 로그아웃돼요. 전체 데이터베이스 백업에 남은 사본은 보관 기간이 지나면 사라져요.",
@@ -8893,8 +8894,6 @@
     "centralCodex": {
       "title": "공용 AI 연결",
       "honesty": "API 키가 아니라 로그인된 AI 계정 하나를 함께 쓰는 방식이에요. 사용을 선택한 모든 사용자가 이 계정으로 요청을 보내므로 시간·주간 한도를 다 같이 나눠 쓰고, 같은 한도를 코치도 이미 쓰고 있어요. 구독형 제공자는 내용을 모델 개선에 쓸 수 있고 데이터 처리 계약도 적용되지 않아서, 기본값으로 쓰지 않고 문서 읽기에서는 학습하지 않는 제공자보다 뒤에 둬요. 이렇게 공유해도 괜찮은 계정만 연결해 주세요.",
-      "statusConnected": "연결됨",
-      "statusDisconnected": "연결 안 됨",
       "statusExpired": "만료됨",
       "connectButton": "ChatGPT 계정 연결",
       "disconnectButton": "연결 해제",
@@ -8925,7 +8924,6 @@
       "lastOk": "마지막 성공 {at}",
       "lastFailure": "마지막 실패 {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "정상",
       "statusFailing": "{tracked}개 중 {failing}개 실패, {run}회 연속",
       "typeAdminOpenai": "서버 키 (운영자)",
       "typeAdminCodex": "중앙 ChatGPT (운영자)",
@@ -10419,9 +10417,7 @@
       "discreetDescription": "잠금 화면에 주기 내용을 표시하지 않아요.",
       "save": "저장",
       "reminders": "알림",
-      "remindersLink": "알림 설정",
-      "fertileReminder": "가임기 알림",
-      "fertileReminderDescription": "며칠 전에 알려요. 기본은 꺼짐이에요."
+      "fertileReminderDescription": "가임기 알림은 며칠 전에 오고, 기본은 꺼짐이에요."
     },
     "contraceptive": {
       "NONE": "없음",

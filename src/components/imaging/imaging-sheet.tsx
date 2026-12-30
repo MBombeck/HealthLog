@@ -27,16 +27,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import { Loader2, Trash2 } from "lucide-react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
@@ -60,6 +50,7 @@ import {
   type ImagingExam,
   type ImagingWriteBody,
 } from "./use-imaging";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 
 function draftFrom(exam: ImagingExam | null, today: string): ImagingDraft {
   return {
@@ -284,41 +275,27 @@ export function ImagingSheet({
       </form>
 
       {isEdit && !readOnly ? (
-        <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t("imaging.deleteTitle")}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {t("imaging.deleteDescription")}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={remove.isPending}>
-                {t("common.cancel")}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                data-slot="imaging-delete-confirm"
-                disabled={remove.isPending}
-                onClick={() =>
-                  remove.mutate(exam.id, {
-                    onSuccess: () => {
-                      toastWrittenOutcome("success", t("imaging.deleted"));
-                      settle([], null);
-                      onOpenChange(false);
-                    },
-                    onError: (failure) =>
-                      showErrorToast(t("common.deleteFailed"), {
-                        cause: failure,
-                      }),
-                  })
-                }
-              >
-                {t("common.delete")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open={confirmingDelete}
+          onOpenChange={setConfirmingDelete}
+          title={t("imaging.deleteTitle")}
+          body={t("imaging.deleteDescription")}
+          confirmLabel={t("common.delete")}
+          onConfirm={() =>
+            remove.mutate(exam.id, {
+              onSuccess: () => {
+                toastWrittenOutcome("success", t("imaging.deleted"));
+                settle([], null);
+                onOpenChange(false);
+              },
+              onError: (failure) =>
+                showErrorToast(t("common.deleteFailed"), { cause: failure }),
+            })
+          }
+          pending={remove.isPending}
+          destructive
+          slot="imaging-delete"
+        />
       ) : null}
     </ResponsiveSheet>
   );

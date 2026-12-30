@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { SlidersHorizontal, RotateCcw, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Badge } from "@/components/ui/badge";
-import { SettingsInfoTile } from "./_info-tile";
+import { Notice } from "@/components/ui/notice";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { queryKeys, refetchInactiveDailyReads } from "@/lib/query-keys";
 import {
@@ -75,7 +76,7 @@ export function ThresholdsEditorSection({ id }: { id: string }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: queryKeys.userThresholds(),
     queryFn: async () => {
       return apiGet<ThresholdsApiResponse>("/api/user/thresholds");
@@ -145,7 +146,11 @@ export function ThresholdsEditorSection({ id }: { id: string }) {
         title={t("thresholds.cardTitle")}
       />
 
-      {isLoading || !data ? (
+      {isError && !data ? (
+        <div className="border-t px-4 py-4 md:px-6">
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
+        </div>
+      ) : isLoading || !data ? (
         <ThresholdsSkeletonList />
       ) : (
         // One row per metric, a hairline between them. A row with its own
@@ -447,9 +452,9 @@ function MetricRow({
             defaultRange &&
             (override!.min < defaultRange.greenMin * 0.7 ||
               override!.max > defaultRange.greenMax * 1.3) && (
-              <SettingsInfoTile tone="warning" icon={AlertTriangle}>
+              <Notice tone="warning" icon={AlertTriangle}>
                 {t("thresholds.overrideWarning")}
-              </SettingsInfoTile>
+              </Notice>
             )}
         </div>
       )}

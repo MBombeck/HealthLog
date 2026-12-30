@@ -5,7 +5,7 @@ import { History, Loader2 } from "lucide-react";
 import { GRANT_CARD_BODY } from "@/components/settings/access/grant-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useInstant } from "@/hooks/use-instant";
 import { useTranslations } from "@/lib/i18n/context";
 import { recordActivityVerbLine } from "@/lib/record-activity/activity-verb";
@@ -66,7 +66,11 @@ export function RecordActivityCard() {
         )}
         {isError && (
           <div className="p-4 md:px-6">
-            <QueryErrorCard error={error} onRetry={() => void refetch()} />
+            <QueryErrorRow
+              inset
+              error={error}
+              onRetry={() => void refetch()}
+            />
           </div>
         )}
         {entries.length > 0 && (

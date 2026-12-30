@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
  * A settings row that leads somewhere: the name, the current value when
  * there is one, and a chevron. The whole row is the link, so it carries no
  * button. Without `href` it leads to a page inside the same sheet: the name
- * is a button and `onSelect` opens that page; the row looks the same.
+ * is a button and `onSelect` opens that page; the row looks the same. An
+ * `https:` address opens in a new tab and carries the outward arrow, as in
+ * `PageFoot`.
  *
  * It lives beside `setting-row.tsx`, not in it: the value is a `RowValue`,
  * and that module also holds the date and time values with their pickers.
@@ -35,6 +37,7 @@ function SettingLinkRow({
   value?: React.ReactNode;
   onClick?: React.MouseEventHandler<HTMLAnchorElement>;
 }) {
+  const external = href !== undefined && /^https?:/.test(href);
   const action =
     "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none";
   return (
@@ -55,6 +58,9 @@ function SettingLinkRow({
           <Link
             href={href}
             onClick={onClick}
+            {...(external
+              ? { target: "_blank", rel: "noopener noreferrer" }
+              : {})}
             data-slot="setting-row-action"
             className={action}
           >
@@ -62,7 +68,11 @@ function SettingLinkRow({
           </Link>
         )
       }
-      trailing={<RowValue chevron>{value}</RowValue>}
+      trailing={
+        <RowValue chevron external={external}>
+          {value}
+        </RowValue>
+      }
       className={cn(
         "hover:bg-muted/40 has-[[data-slot=setting-row-action]:focus-visible]:ring-ring/50 relative transition-colors has-[[data-slot=setting-row-action]:focus-visible]:ring-[3px] has-[[data-slot=setting-row-action]:focus-visible]:ring-inset",
         className,

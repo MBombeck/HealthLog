@@ -103,7 +103,7 @@ describe("ApiTokenOverviewSection — the shared token list", () => {
       refetch: vi.fn(),
     };
     const html = render();
-    expect(html).toContain('data-slot="query-error-card"');
+    expect(html).toContain('data-slot="query-error-row"');
     expect(html).not.toContain("No API tokens yet");
   });
 });

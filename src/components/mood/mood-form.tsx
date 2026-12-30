@@ -7,16 +7,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { FieldGroup } from "@/components/ui/field-group";
@@ -71,6 +61,7 @@ import {
   nowFieldValue,
   todayFieldValue,
 } from "@/lib/tz/instant-field";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 
 // v1.12.0 — best-on-the-left face order for the "How are you?" hero,
 // mirroring the iOS `Mood1…Mood5` imageset order. The numeric `score`
@@ -442,7 +433,7 @@ export function MoodForm({
           id={errorId}
           role="alert"
           aria-live="assertive"
-          className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm"
+          className="text-destructive text-sm"
         >
           {error}
         </div>
@@ -452,24 +443,15 @@ export function MoodForm({
 
       {/* v1.11.5 — Reset confirmation. Only opened by `requestReset` when
           the form is dirty; a pristine form skips it entirely. */}
-      <AlertDialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("mood.formResetConfirmTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("mood.formResetConfirmBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={resetForm}>
-              {t("mood.formResetConfirmAction")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={resetConfirmOpen}
+        onOpenChange={setResetConfirmOpen}
+        title={t("mood.formResetConfirmTitle")}
+        body={t("mood.formResetConfirmBody")}
+        confirmLabel={t("mood.formResetConfirmAction")}
+        onConfirm={resetForm}
+        destructive
+      />
     </form>
   );
 }
