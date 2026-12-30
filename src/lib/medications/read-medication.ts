@@ -49,6 +49,7 @@ import {
   type MedicineRegistryChoice,
 } from "@/lib/medications/leaflet-registries";
 import { resolvedLowStockTriggerDays } from "@/lib/medications/low-stock-trigger";
+import { resolveEffectiveTargets } from "@/lib/medications/efficacy/effective-targets";
 import { readsBelowMinimumStock } from "@/lib/medications/minimum-stock";
 
 export type ReadUser = Pick<SessionUser, "id" | "timezone" | "locale">;
@@ -313,6 +314,11 @@ export async function medicationDetail(input: {
     // the static template table; null when the caller chose no registry.
     // Nothing is fetched: a client opens `url` in a new tab.
     leafletSearch: buildLeafletSearch(input.leafletRegistry, medication),
+    // #2348: whether the effect view has a target, the person's own pick
+    // included. The same rule as `eligible` on the efficacy read.
+    hasEffectTarget:
+      !medication.oneShot &&
+      (await resolveEffectiveTargets(medication)).targets.length > 0,
     // The records this medication relates to (`src/lib/links/`).
     related: await buildRelated(prisma, {
       userId: user.id,

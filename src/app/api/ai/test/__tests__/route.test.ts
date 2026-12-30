@@ -336,6 +336,66 @@ describe("POST /api/ai/test — what real use sends, and the provider's words", 
     expect(body.data.providerMessage).toBeUndefined();
   });
 
+  describe("the tools the Coach needs (#2321)", () => {
+    const answer = {
+      content: '{"ok":true}',
+      tokensUsed: 12,
+      model: "m",
+      providerType: "admin-key",
+    };
+    function providerWhoseToolCall(second: () => Promise<unknown>, extra = {}) {
+      const generateCompletion = vi
+        .fn()
+        .mockResolvedValueOnce(answer)
+        .mockImplementationOnce(second);
+      vi.mocked(resolveProviderForTest).mockResolvedValue({
+        type: "admin-key",
+        generateCompletion,
+        ...extra,
+      } as unknown as AIProvider);
+      return generateCompletion;
+    }
+    const refuse = (error: object) => async () => {
+      throw Object.assign(new Error("refused"), error);
+    };
+    const run = async () =>
+      (await (await POST(emptyRequest() as NextRequest)).json()).data;
+
+    it("fails for a model that answers but refuses a request with tools", async () => {
+      providerWhoseToolCall(refuse({ httpStatus: 400 }));
+      expect(await run()).toMatchObject({
+        ok: false,
+        reasonCode: "tools_refused",
+      });
+    });
+
+    it("sends one tool, and passes on a tool call or an answer without text", async () => {
+      const call = providerWhoseToolCall(async () => ({
+        ...answer,
+        content: "",
+        toolCalls: [{ id: "c", name: "report_ready", arguments: "{}" }],
+      }));
+      expect(await run()).toMatchObject({ ok: true });
+      expect(call.mock.calls[1][0].tools).toHaveLength(1);
+
+      providerWhoseToolCall(refuse({ httpStatus: 0, kind: "empty_response" }));
+      expect(await run()).toMatchObject({ ok: true });
+    });
+
+    it("keeps a rate limit a rate limit", async () => {
+      providerWhoseToolCall(refuse({ httpStatus: 429 }));
+      expect(await run()).toMatchObject({ reasonCode: "rate_limited" });
+    });
+
+    it("does not ask a provider that takes no tools", async () => {
+      const call = providerWhoseToolCall(refuse({ httpStatus: 400 }), {
+        supportsTools: false,
+      });
+      expect(await run()).toMatchObject({ ok: true });
+      expect(call).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("calls an empty answer a model matter, not an unreachable host", async () => {
     providerThatThrows(
       Object.assign(new Error("OpenAI returned empty content"), {

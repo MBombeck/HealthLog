@@ -626,6 +626,12 @@ export const medicationDetailEntry = medicationResource
         "v1.50.0 — the runway in whole days at or below which the medication is low on stock, mirroring the list entry's field. Absent on older servers (feature key `medication.low-stock-trigger`).",
       ),
     belowMinimumStock: belowMinimumStockField,
+    hasEffectTarget: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the effect view has a target: the caller's own pick (`PUT /api/medications/{id}/efficacy/target`) or the one derived from the ATC code or the name. The same answer as `eligible` on `GET /api/medications/{id}/efficacy`, so clients show the effect view from this and do not re-derive it. False for a single dose. Absent on older servers. Read-only, computed, not stored.",
+      ),
     ingredients: z
       .array(medicationIngredient)
       .optional()

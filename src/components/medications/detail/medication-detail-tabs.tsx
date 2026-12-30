@@ -55,7 +55,6 @@ import { Segmented } from "@/components/ui/segmented";
 import { MedicationDetailSummary } from "@/components/medications/medication-detail-summary";
 import { useMayRetarget } from "@/components/medications/detail/efficacy/use-may-retarget";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
-import { resolveMedicationTargets } from "@/lib/medications/med-target-map";
 import type { StoredSchedule } from "@/lib/medications/schedule-input";
 import {
   EndCourseDialog,
@@ -222,6 +221,8 @@ export interface MedicationDetailSnapshot {
   ingredients?: MedicationIngredientDto[];
   /** v1.43 — the records this medication relates to (server-resolved). */
   related?: RelatedLink[];
+  /** Whether the effect view has a target to show (server-resolved). */
+  hasEffectTarget?: boolean;
 }
 
 /**
@@ -291,19 +292,9 @@ export function MedicationDetailTabs({
     (COMPOSITION_CATEGORIES.has(medication.category) || ingredients.length > 0);
   const isInjectable = medication.deliveryForm === "INJECTION";
 
-  // The effect tab and card appear only when the medication resolves to a
-  // known outcome target and is not a single dose: the same resolver the
-  // server's efficacy builder uses.
-  const hasEfficacyTarget = useMemo(
-    () =>
-      !oneShot &&
-      resolveMedicationTargets({
-        name: medication.name,
-        treatmentClass: medication.treatmentClass,
-        atcCode: medication.atcCode,
-      }) !== null,
-    [oneShot, medication.name, medication.treatmentClass, medication.atcCode],
-  );
+  // The effect tab and card appear when the server names an outcome target,
+  // the person's own pick included (#2348).
+  const hasEfficacyTarget = served.hasEffectTarget === true;
 
   const payload = useMemo(
     () => snapshotToWizardPayload(medication),

@@ -63,6 +63,7 @@ import {
   type EfficacyDisplay,
 } from "@/lib/medications/efficacy/account-units";
 import { withUnit } from "@/lib/format/unit-join";
+import { labUnitText } from "@/lib/labs/dimensionless";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -431,7 +432,8 @@ async function buildLabTarget(
     hist.present ? (hist.readings ?? []) : [],
   );
 
-  const unit = readings.at(-1)?.unit ?? null;
+  // A ratio such as the INR is stored in the unity and shown without a unit.
+  const unit = labUnitText(readings.at(-1)?.unit) || null;
   const withBounds = readings.find(
     (r) => r.referenceLow !== null || r.referenceHigh !== null,
   );

@@ -13,12 +13,12 @@
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { prisma } from "@/lib/db";
 import {
-  MEASURED_AT_TOLERANCE_MS,
   isMergeableSource,
   isSameReadingAcrossSource,
   oppositeMergeSource,
   type MergeCandidate,
 } from "@/lib/measurements/cross-source-merge";
+import { readMergeCandidates } from "@/lib/measurements/batch-ingest/merge-candidates";
 import {
   externalKeyOf,
   onceInBatch,
@@ -132,37 +132,22 @@ async function readStoredState(
   // Pull the opposite-source candidate rows in one widened query: for
   // every mergeable, non-`stats:*` incoming row, look for an opposite-
   // source row of the same type whose measuredAt falls inside the
-  // tolerance window. Compared in JS because the value match needs a
+  // tolerance window (`readMergeCandidates`). Compared in JS because the value match needs a
   // float epsilon the SQL `IN` can't express.
   const mergeProbes = prepared.filter(
     (p) =>
       isMergeableSource(p.row.source as string) &&
       !isStatsExternalId(p.row.externalId as string),
   );
-  const crossSourceCandidates: MergeCandidate[] = [];
-  if (mergeProbes.length > 0) {
-    const candidateRows = await prisma.measurement.findMany({
-      where: {
-        userId,
-        deletedAt: null,
-        OR: mergeProbes.map((p) => {
-          const measuredAt = p.row.measuredAt as Date;
-          return {
-            type: p.row.type as MeasurementType,
-            source: oppositeMergeSource(
-              p.row.source as "MANUAL" | "APPLE_HEALTH",
-            ),
-            measuredAt: {
-              gte: new Date(measuredAt.getTime() - MEASURED_AT_TOLERANCE_MS),
-              lte: new Date(measuredAt.getTime() + MEASURED_AT_TOLERANCE_MS),
-            },
-          };
-        }),
-      },
-      select: { type: true, source: true, value: true, measuredAt: true },
-    });
-    crossSourceCandidates.push(...candidateRows);
-  }
+  const crossSourceCandidates = await readMergeCandidates(
+    prisma,
+    userId,
+    mergeProbes.map((p) => ({
+      type: p.row.type as MeasurementType,
+      source: oppositeMergeSource(p.row.source as "MANUAL" | "APPLE_HEALTH"),
+      measuredAt: p.row.measuredAt as Date,
+    })),
+  );
 
   // Exact-duplicate prefilter. A re-sent sample used to cost one
   // interactive transaction of about ten round-trips (savepoint, three

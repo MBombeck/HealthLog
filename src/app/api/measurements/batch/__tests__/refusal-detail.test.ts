@@ -21,6 +21,8 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // The cross-source merge probe: no twin from the other source.
+    $queryRaw: vi.fn(async () => []),
     user: { update: vi.fn() },
     measurement: { findMany: vi.fn() },
     $transaction: vi.fn(async (fn: unknown) => {

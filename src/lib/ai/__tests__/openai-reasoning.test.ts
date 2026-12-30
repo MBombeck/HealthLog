@@ -115,13 +115,6 @@ describe("OpenAI reasoning", () => {
       await openai(model).generateCompletion(params({ maxTokens: 250 }));
       expect(body(mock).reasoning_effort).toBe(effort);
       expect(body(mock).max_completion_tokens).toBe(250 + 1024);
-
-      // With tools no level may be sent; the room stays.
-      await openai(model).generateCompletion(
-        params({ maxTokens: 250, tools: TOOLS }),
-      );
-      expect(body(mock, 1)).not.toHaveProperty("reasoning_effort");
-      expect(body(mock, 1).max_completion_tokens).toBe(250 + 1024);
     },
   );
 
@@ -168,16 +161,6 @@ describe("OpenAI reasoning", () => {
     expect(body(mock).max_completion_tokens).toBe(600 + 4096);
     expect(body(mock)).not.toHaveProperty("temperature");
     expect(result.reasoning).toEqual({ summary: [], tokens: 40 });
-  });
-
-  it("sends no effort on a tool round", async () => {
-    const mock = vi.fn().mockImplementation(plain("ok"));
-    vi.stubGlobal("fetch", mock);
-    await openai("gpt-5.5").generateCompletion(
-      params({ tools: TOOLS, reasoning: { effort: "high", summaries: true } }),
-    );
-    expect(body(mock)).not.toHaveProperty("reasoning_effort");
-    expect(body(mock).max_completion_tokens).toBe(600);
   });
 
   it("maps off onto each family's lowest effort, and skips non-reasoning models", async () => {

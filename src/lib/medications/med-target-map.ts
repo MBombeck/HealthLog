@@ -191,10 +191,15 @@ export type MedTarget =
 /**
  * The wider class set the efficacy resolver reasons about: the three
  * metric classes above plus the lab-analyte classes (statin→LDL,
- * thyroid→TSH) and the two supplement markers named in the plan.
+ * thyroid→TSH, vitamin K antagonist→INR) and the two supplement markers.
  */
 export type EfficacyMedClass =
-  MedTargetClass | "statin" | "thyroid" | "vitamin_d" | "iron";
+  | MedTargetClass
+  | "statin"
+  | "thyroid"
+  | "vitamin_k_antagonist"
+  | "vitamin_d"
+  | "iron";
 
 /** Class → its ordered target list (primary first). Closed + conservative. */
 const EFFICACY_TARGETS: Readonly<
@@ -213,6 +218,9 @@ const EFFICACY_TARGETS: Readonly<
   statin: [{ kind: "lab", analyte: "LDL", label: "LDL cholesterol" }],
   // Thyroid therapy is titrated against TSH — a lab analyte.
   thyroid: [{ kind: "lab", analyte: "TSH", label: "TSH" }],
+  // Vitamin K antagonists are dosed by the INR (#2348). The other
+  // anticoagulants are not, so they stay without a target.
+  vitamin_k_antagonist: [{ kind: "lab", analyte: "INR", label: "INR" }],
   // Supplements are tracked against their own marker.
   vitamin_d: [
     { kind: "lab", analyte: "Vitamin D", label: "Vitamin D (25-OH)" },
@@ -242,6 +250,9 @@ const ATC_PREFIX_CLASS: ReadonlyArray<readonly [string, EfficacyMedClass]> = [
   ["C10", "statin"],
   // Thyroid therapy → TSH.
   ["H03A", "thyroid"],
+  // Vitamin K antagonists (warfarin, phenprocoumon, acenocoumarol) → INR.
+  // Not B01A: heparins, antiplatelets and the direct inhibitors differ.
+  ["B01AA", "vitamin_k_antagonist"],
   // Vitamin D / analogues (A11CC) and vitamin-D-only combos (A11CB).
   ["A11CC", "vitamin_d"],
   ["A11CB", "vitamin_d"],
@@ -267,6 +278,11 @@ const THYROID_NEEDLES: readonly string[] = [
   "liothyronine",
   "thyroxine",
   "euthyrox",
+];
+const VITAMIN_K_ANTAGONIST_NEEDLES: readonly string[] = [
+  "warfarin",
+  "phenprocoumon",
+  "acenocoumarol",
 ];
 const VITAMIN_D_NEEDLES: readonly string[] = [
   "cholecalciferol",
@@ -304,6 +320,7 @@ const IRON_NEEDLES: readonly string[] = [
 
 const STATIN_STEMS = stemNeedles(STATIN_NEEDLES);
 const THYROID_STEMS = stemNeedles(THYROID_NEEDLES);
+const VITAMIN_K_ANTAGONIST_STEMS = stemNeedles(VITAMIN_K_ANTAGONIST_NEEDLES);
 const VITAMIN_D_STEMS = stemNeedles(VITAMIN_D_NEEDLES);
 const IRON_STEMS = stemNeedles(IRON_NEEDLES);
 
@@ -324,6 +341,7 @@ export const MED_NEEDLE_STEMS: Readonly<
   glp1: Object.values(GLP1_DRUGS).map((drug) => innTokens(drug.inn).join("_")),
   statin: STATIN_STEMS.map((t) => t.join("_")),
   thyroid: THYROID_STEMS.map((t) => t.join("_")),
+  vitamin_k_antagonist: VITAMIN_K_ANTAGONIST_STEMS.map((t) => t.join("_")),
   vitamin_d: VITAMIN_D_STEMS.map((t) => t.join("_")),
   iron: IRON_STEMS.map((t) => t.join("_")),
 };
@@ -354,6 +372,9 @@ function classFromName(
   if (tokens.length === 0) return null;
   if (matchesAny(tokens, STATIN_STEMS)) return "statin";
   if (matchesAny(tokens, THYROID_STEMS)) return "thyroid";
+  if (matchesAny(tokens, VITAMIN_K_ANTAGONIST_STEMS)) {
+    return "vitamin_k_antagonist";
+  }
   if (matchesAny(tokens, VITAMIN_D_STEMS)) return "vitamin_d";
   if (matchesAny(tokens, IRON_STEMS)) return "iron";
   return null;

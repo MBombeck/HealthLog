@@ -41,6 +41,7 @@ import {
   type MintedBiomarker,
 } from "@/lib/labs/biomarker-store";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
+import { BiomarkerNameTakenError } from "@/lib/labs/biomarker-name-taken";
 import {
   isUnreadableRange,
   parseReferenceRange,
@@ -149,11 +150,10 @@ export async function factsWithSharedNames(
       printed: printedNameOf(data),
       marker:
         chosen.get(id) ??
-        resolveInIndex(
-          index,
-          data.label,
-          typeof data.value === "number" ? data.unit : null,
-        )?.marker.id ??
+        resolveInIndex(index, data.label, data.unit, {
+          resultKind:
+            typeof data.value === "number" ? "numeric" : "qualitative",
+        })?.marker.id ??
         `new:${foldForMatch(data.label)}`,
     })),
   );
@@ -201,6 +201,7 @@ async function observationMarker(
     }
     return chosen;
   }
+  const resultKind = typeof data.value === "number" ? "numeric" : "qualitative";
   // Only a retyped name asks which markers there were before this one.
   const index = data.printedLabel
     ? await loadMarkerIndex(prisma, userId)
@@ -208,15 +209,13 @@ async function observationMarker(
   const known = new Set(index?.markers.map((m) => m.id));
   const printedResolves =
     index !== undefined &&
-    resolveInIndex(
-      index,
-      printedNameOf(data),
-      typeof data.value === "number" ? data.unit : null,
-    ) !== null;
+    resolveInIndex(index, printedNameOf(data), data.unit, { resultKind }) !==
+      null;
   const marker = await resolveOrMintBiomarker(
     userId,
     {
       analyte: data.label,
+      resultKind,
       unit: data.unit ?? "",
       // A text result mints with the window printed beside it as well: the
       // marker's next number is judged against it.
@@ -225,7 +224,10 @@ async function observationMarker(
       panel: null,
     },
     { index },
-  );
+  ).catch((error: unknown) => {
+    if (!(error instanceof BiomarkerNameTakenError)) throw error;
+    throw new FactCommitError("observation.nameTaken", error.message);
+  });
   if (
     data.printedLabel &&
     remembers &&

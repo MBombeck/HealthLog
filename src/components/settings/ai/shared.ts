@@ -222,6 +222,8 @@ function localisedCategory(
       return httpStatus != null
         ? t("settings.ai.testReasonBadRequest", { status: httpStatus })
         : t("settings.ai.testReasonEmpty");
+    case "tools_refused":
+      return t("settings.ai.testReasonToolsRefused");
     case "unreachable":
       return t("settings.ai.testReasonUnreachable");
     default:

@@ -249,18 +249,7 @@ async function postLabResult(request: NextRequest) {
   //    yields a linked, editable, detail-navigable reading.
   let biomarker: ResolvedBiomarker | null = null;
   if (biomarkerId) {
-    const found = await prisma.biomarker.findFirst({
-      where: { id: biomarkerId, userId: user.id },
-      select: {
-        id: true,
-        name: true,
-        unit: true,
-        lowerBound: true,
-        upperBound: true,
-        panel: true,
-        analyteKey: true,
-      },
-    });
+    const found = await findOwnedMarker(user.id, biomarkerId);
     if (!found) {
       return apiError("Biomarker not found", 404, {
         errorCode: "labs.biomarker.notFound",
@@ -270,6 +259,7 @@ async function postLabResult(request: NextRequest) {
   } else {
     biomarker = await resolveOrMintBiomarker(user.id, {
       analyte: analyte as string,
+      resultKind: isQualitative ? "qualitative" : "numeric",
       // A qualitative reading mints with an empty unit but the printed range;
       // a numeric one supplies its unit (Zod requires it on this path).
       unit: isQualitative ? (unit ?? "") : (unit as string),
@@ -459,4 +449,20 @@ function unitMismatchMessage(
     ? "tracked without a unit"
     : `tracked in ${markerUnit}`;
   return `${readingSide}, but ${markerName} is ${markerSide}.`;
+}
+
+/** Only an account-owned marker can be selected explicitly for a reading. */
+function findOwnedMarker(userId: string, biomarkerId: string) {
+  return prisma.biomarker.findFirst({
+    where: { id: biomarkerId, userId },
+    select: {
+      id: true,
+      name: true,
+      unit: true,
+      lowerBound: true,
+      upperBound: true,
+      panel: true,
+      analyteKey: true,
+    },
+  });
 }

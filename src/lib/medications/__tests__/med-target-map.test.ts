@@ -98,6 +98,30 @@ describe("resolveMedicationTargets — three-tier efficacy resolution", () => {
     expect(r?.targets[0].kind).toBe("lab");
   });
 
+  it("maps vitamin K antagonists to the INR and no other anticoagulant (#2348)", () => {
+    for (const med of [
+      { name: "x", atcCode: "B01AA03" },
+      { name: "x", atcCode: "B01AA04" },
+      { name: "Warfarin 5 mg" },
+      { name: "Warfarina" },
+      { name: "Phenprocoumon" },
+    ]) {
+      const r = resolveMedicationTargets(med);
+      expect(r?.cls).toBe("vitamin_k_antagonist");
+      expect(r?.targets).toEqual([
+        { kind: "lab", analyte: "INR", label: "INR" },
+      ]);
+    }
+    for (const med of [
+      { name: "Apixaban", atcCode: "B01AF02" },
+      { name: "Enoxaparin", atcCode: "B01AB05" },
+      { name: "Aspirin", atcCode: "B01AC06" },
+      { name: "Rivaroxaban" },
+    ]) {
+      expect(resolveMedicationTargets(med)).toBeNull();
+    }
+  });
+
   it("falls back to name inference when no valid ATC code is present", () => {
     const r = resolveMedicationTargets({ name: "Atorvastatin 20mg" });
     expect(r?.tier).toBe("name");

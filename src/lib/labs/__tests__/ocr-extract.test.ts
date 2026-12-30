@@ -47,6 +47,8 @@ import {
 } from "@/lib/documents/ocr-read";
 import { ocrChunkParams, runOcrExtraction } from "@/lib/labs/ocr-extract";
 import { OCR_MAX_ROWS } from "@/lib/validations/labs-ocr";
+import { prisma } from "@/lib/db";
+import { biomarkerFixture } from "./fixtures";
 
 const row = (analyte: string, value: number, unit = "mg/dl") => ({
   analyte,
@@ -117,6 +119,37 @@ const run = (
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(aiEgressRefusal).mockResolvedValue(null);
+});
+
+describe("qualitative marker review", () => {
+  it.each(["Glucose", "Blood glucose"])(
+    "offers rather than links a numeric marker for %s: Negative",
+    async (analyte) => {
+      vi.mocked(prisma.biomarker.findMany).mockResolvedValueOnce([
+        biomarkerFixture({ id: "bm-glucose" }),
+      ]);
+      const { provider: p } = provider(
+        reply(
+          envelope([
+            {
+              ...row(analyte, 1),
+              value: null,
+              valueText: "Negative",
+              unit: null,
+            },
+          ]),
+        ),
+      );
+      const out = await run(p, [photo]);
+      expect(out.data.rows[0]).toMatchObject({
+        biomarkerMatch: "new",
+        biomarkerId: null,
+        matchKind: null,
+        markerUnit: null,
+        suggestions: [{ biomarkerId: "bm-glucose" }],
+      });
+    },
+  );
 });
 
 describe("salvageTruncatedJson", () => {

@@ -1,8 +1,10 @@
 import type {
   AiContentPart,
   AiMessage,
+  AiProviderState,
   AiToolCall,
   AiToolDef,
+  CompletionParams,
   CompletionResult,
 } from "./types";
 
@@ -94,6 +96,51 @@ export function buildOpenAIMessages(
     out.push(mapped);
   }
   return out;
+}
+
+/**
+ * Assistant-message fields a gateway returns and needs back unmodified on the
+ * next tool round: OpenRouter's `reasoning_details` and the `thinking_blocks`
+ * LiteLLM carries for Claude upstreams (https://docs.litellm.ai/docs/reasoning_content).
+ */
+export const ROUND_TRIP_FIELDS = [
+  "reasoning_details",
+  "thinking_blocks",
+] as const;
+
+/**
+ * Put the reasoning state of earlier tool rounds back on their assistant
+ * messages. `buildOpenAIMessages` maps turn `i` to wire message `i + 1`
+ * (the system turn leads). Only state this client made for this model is
+ * used; anything else is dropped.
+ */
+export function withRoundTripState<T extends object>(
+  wire: T[],
+  params: CompletionParams,
+  owner: Pick<AiProviderState, "providerType" | "model">,
+): T[] {
+  params.messages.forEach((m, i) => {
+    const state = m.providerState;
+    if (
+      m.role !== "assistant" ||
+      !state ||
+      state.providerType !== owner.providerType ||
+      state.model !== owner.model
+    ) {
+      return;
+    }
+    const target = wire[i + 1] as Record<string, unknown> | undefined;
+    if (!target) return;
+    for (const item of state.items) {
+      if (!item || typeof item !== "object") continue;
+      for (const field of ROUND_TRIP_FIELDS) {
+        if (field in item) {
+          target[field] = (item as Record<string, unknown>)[field];
+        }
+      }
+    }
+  });
+  return wire;
 }
 
 /** Map tool defs into the OpenAI `tools` array. */
