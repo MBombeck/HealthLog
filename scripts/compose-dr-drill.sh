@@ -269,7 +269,7 @@ if [ "$MUTATION" = skip-table ]; then
   step "MUTATION: the dump loses the rows of public.measurements"
   # A scratch Postgres restores the real dump and dumps it again without that
   # table's rows; the files stay the app user's, read and written by root.
-  docker run --rm -v "$OFFSITE:/d" -e BASE="$BASE" --entrypoint sh postgres:18.6-alpine -ec '
+  docker run --rm -v "$OFFSITE:/d" -e BASE="$BASE" --entrypoint sh postgres:18.7-alpine -ec '
     gosu postgres initdb -D /tmp/pg >/dev/null
     gosu postgres pg_ctl -D /tmp/pg -o "-c listen_addresses=" -w start >/dev/null
     gosu postgres createdb scratch

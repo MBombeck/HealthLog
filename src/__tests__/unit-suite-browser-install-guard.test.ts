@@ -8,7 +8,7 @@
  * `pnpm test` without a browser from silently useless into loudly red.
  *
  * That is exactly what happened. The install step was added to the quality job
- * in `security.yml` and nowhere else, and `dependabot-auto-merge.yml` runs the
+ * in `security.yml` and nowhere else, and `dependabot-auto-merge.yml` ran the
  * same suite: every dependency bump failed on a launch error that said nothing
  * about the bump. One workflow was fixed, one class was not.
  *
