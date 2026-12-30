@@ -28,8 +28,7 @@ import type { CoachScopeSource, CoachScopeWindow } from "@/lib/ai/coach/types";
  *     and renders the children beneath the launch surface.
  *   - `useCoachLaunch()` returns `{ open, askCoach, setOpen, prefill }`
  *     so any descendant can open the drawer with an optional prefill
- *     string (the hero-strip suggested-prompt chips feed prefills;
- *     the sticky `<CoachLaunchButton>` opens without one).
+ *     string (the hero-strip suggested-prompt chips feed prefills).
  *
  * The provider is intentionally tiny — the actual drawer mount sits
  * next to it in the layout, reading the same state via the hook.

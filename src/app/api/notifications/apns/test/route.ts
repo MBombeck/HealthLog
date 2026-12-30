@@ -5,8 +5,7 @@
  * push to the calling user's iOS devices on the APNs channel
  * (`sendApnsTestPush`): sealed to a device with a push key, plaintext only
  * to one without, exactly as a real alert travels. The
- * `notification-status-card` UI on the Settings page maps the
- * "Test senden" button on the APNS channel row to this endpoint.
+ * channel's sheet under Settings, Integrations sends its test here.
  *
  * Why a separate endpoint per channel instead of `/api/admin/notifications/test`:
  * - The admin test endpoint requires admin role; the per-channel test

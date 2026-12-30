@@ -20,10 +20,7 @@ import {
   getDisplayTransform,
   TRANSFORMED_TYPES,
 } from "@/lib/measurements/display-transform";
-import {
-  measurementUnitLabel,
-  measurementUnitMetaLead,
-} from "@/lib/measurements/unit-label";
+import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { getUnitForType } from "@/lib/measurements/unit-map";
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 
@@ -137,11 +134,6 @@ describe("measurementUnitLabel", () => {
     expect(measurementUnitLabel("SLEEP_DISTURBANCE_COUNT", "count", t)).toBe(
       "",
     );
-  });
-
-  it("leads a meta line only when there is a unit to show", () => {
-    expect(measurementUnitMetaLead("WEIGHT", "kg", t)).toBe("kg, ");
-    expect(measurementUnitMetaLead("PHQ9_SCORE", "score", t)).toBeNull();
   });
 });
 

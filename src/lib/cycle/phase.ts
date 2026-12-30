@@ -87,26 +87,3 @@ export function phaseForDay(
   // LUTEAL = after the ovulatory window, to the day before nextStart.
   return { phase: "LUTEAL", dayOfCycle };
 }
-
-/**
- * Convenience: produce the daily phase series across `[from, to]` inclusive for
- * a single cycle. Days outside the cycle window carry `phase: null`. This is the
- * shape the CYCLE_PHASE behaviour channel consumes (one categorical value/day).
- */
-export function phaseSeries(
-  from: string,
-  to: string,
-  cycle: PhaseCycle,
-): { date: string; phase: CyclePhase | null; dayOfCycle: number | null }[] {
-  const span = dayDiff(to, from);
-  const out: {
-    date: string;
-    phase: CyclePhase | null;
-    dayOfCycle: number | null;
-  }[] = [];
-  for (let i = 0; i <= span; i++) {
-    const date = addDays(from, i);
-    out.push({ date, ...phaseForDay(date, cycle) });
-  }
-  return out;
-}

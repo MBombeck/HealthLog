@@ -1881,17 +1881,8 @@
         }
       },
       "cadence": {
-        "section": "주기",
-        "label": "빈도",
         "kind": {
           "daily": "매일",
-          "weekdays": "특정 요일",
-          "everyNWeeks": "N주마다 특정 요일",
-          "monthly": "매월 특정 날짜",
-          "everyNMonths": "N개월마다 특정 날짜",
-          "yearly": "1년에 한 번",
-          "rolling": "마지막 복용일부터 N일마다 (유연)",
-          "rollingExplainer": "마지막으로 기록한 복용부터 세요. 복용을 건너뛰면 멈춰요.",
           "oneShot": "1회 복용"
         },
         "weekdays": {
@@ -1905,24 +1896,6 @@
             "sa": "토요일",
             "su": "일요일"
           }
-        },
-        "intervalWeeks": {
-          "suffix": "주"
-        },
-        "dayOfMonth": {
-          "label": "일자"
-        },
-        "intervalMonths": {
-          "suffix": "개월",
-          "dayOnLabel": "일자"
-        },
-        "yearly": {
-          "date": {
-            "label": "날짜"
-          }
-        },
-        "rollingDays": {
-          "suffix": "일"
         }
       },
       "timesOfDay": {
@@ -2278,12 +2251,8 @@
       "intake": {
         "title": "복용 기록",
         "rowActions": {
-          "openMenu": "행 작업 열기",
           "edit": "편집",
           "delete": "삭제"
-        },
-        "selection": {
-          "rowToggleLabel": "행 선택"
         },
         "edit": {
           "dialogTitle": "복용 기록 편집",
@@ -3282,7 +3251,6 @@
     "narrativeTitle": "돌아보기",
     "narrativeWeek": "이번 주",
     "narrativeMonth": "이번 달",
-    "heroActionAskCoach": "코치에게 묻기",
     "healthScore": {
       "label": "건강 점수",
       "setter": {
@@ -3608,8 +3576,6 @@
         "detailAll": "제한이 없으면 코치는 최근 {dailyMonths, plural, other {#개월은}} 하루 단위로, 그 이전 측정값은 최대 {years, plural, other {#년}} 전까지 월별 값으로 읽어요. 검사 결과는 가장 최근에 측정한 항목들의 최신 값을 읽고, 물어본 항목은 이전 결과 {labRecent, plural, other {#개도}} 읽어요. 더 오래된 결과는 최대 {labYears, plural, other {#년}} 전까지 연도별로 요약하고, 그보다 이전 연도는 개수만 세요.",
         "note": "프로필, 현재 복용 중인 약, 진행 중인 질병, 예정된 진료는 계속 보여요. 더 긴 기록이 필요한 요약은 줄이거나 빼요. 예전 대화에서 코치가 이미 한 답변에는 더 오래된 값이 남아 있을 수 있어요."
       },
-      "showConversations": "대화 보기",
-      "hideConversations": "대화 숨기기",
       "heroGreeting": "내 데이터에 대해 무엇이든 물어보세요",
       "heroSubline": "추이, 약, 측정값에 대해 물어보세요.",
       "thinkingDuration": "{seconds}초 동안 생각했어요",
@@ -7288,12 +7254,6 @@
       }
     },
     "notificationStatus": {
-      "title": "발송 상태",
-      "lastSuccess": "마지막 성공 발송",
-      "lastFailure": "마지막 실패",
-      "consecutiveFailures": "연속 실패",
-      "disabledReason": "사유",
-      "nextRetry": "다음 재시도",
       "reEnable": "다시 사용",
       "sendTest": "테스트 발송"
     },

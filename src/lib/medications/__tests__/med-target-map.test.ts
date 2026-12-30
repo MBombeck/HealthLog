@@ -1,11 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   inferMedTargetClass,
-  primaryTargetForClass,
   MED_TARGET_MAP,
   MED_NEEDLE_STEMS,
   resolveMedicationTargets,
-  targetsForEfficacyClass,
 } from "@/lib/medications/med-target-map";
 
 describe("med-target-map — class inference", () => {
@@ -47,13 +45,6 @@ describe("med-target-map — class inference", () => {
 });
 
 describe("med-target-map — targets", () => {
-  it("leads antihypertensive with systolic", () => {
-    expect(primaryTargetForClass("antihypertensive")).toBe(
-      "BLOOD_PRESSURE_SYS",
-    );
-    expect(MED_TARGET_MAP.antihypertensive).toContain("BLOOD_PRESSURE_DIA");
-  });
-
   it("targets glucose for antidiabetics and glucose+weight for GLP-1", () => {
     expect(MED_TARGET_MAP.antidiabetic).toEqual(["BLOOD_GLUCOSE"]);
     expect(MED_TARGET_MAP.glp1).toEqual(["BLOOD_GLUCOSE", "WEIGHT"]);
@@ -152,15 +143,6 @@ describe("resolveMedicationTargets — three-tier efficacy resolution", () => {
   it("conservative-fails to null for an unknown med with no ATC", () => {
     expect(resolveMedicationTargets({ name: "Aspirin" })).toBeNull();
     expect(resolveMedicationTargets({ name: "" })).toBeNull();
-  });
-
-  it("exposes the ordered target list per efficacy class", () => {
-    expect(targetsForEfficacyClass("antihypertensive")).toHaveLength(2);
-    expect(targetsForEfficacyClass("thyroid")[0]).toEqual({
-      kind: "lab",
-      analyte: "TSH",
-      label: "TSH",
-    });
   });
 });
 

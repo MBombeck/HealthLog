@@ -60,9 +60,6 @@ vi.mock("@/components/insights/metric-target-summary", () => ({
 vi.mock("@/components/insights/insight-status-card", () => ({
   InsightStatusCard: () => null,
 }));
-vi.mock("@/components/insights/coach-launch-button", () => ({
-  CoachLaunchButton: () => null,
-}));
 vi.mock("@/components/charts/compliance-heatmap", () => ({
   ComplianceHeatmap: () => null,
 }));

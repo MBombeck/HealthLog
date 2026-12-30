@@ -8,26 +8,9 @@
  */
 
 /**
- * Whether an audit action belongs in the user-facing security-activity feed.
- * Pure so the contract can be unit-tested without a DB:
- *   - every `auth.*` event (login, mfa, password, token, bearer, session,
- *     register),
- *   - every export action (`export.download`, `health-record.export`,
- *     `user.export.*` — all contain "export"),
- *   - the two erasure actions (`user.account.delete`, `user.data.clear`).
- */
-export function matchesSecurityActivity(action: string): boolean {
-  return (
-    action.startsWith("auth.") ||
-    action.includes("export") ||
-    action === "user.account.delete" ||
-    action === "user.data.clear"
-  );
-}
-
-/**
- * Prisma `where` mirror of `matchesSecurityActivity`, scoped to one user. Kept
- * alongside the predicate so the two never drift.
+ * The audit actions of the user-facing security-activity feed, for one user:
+ * every `auth.*` event, every export action (`export.download`,
+ * `health-record.export`, `user.export.*`) and the two erasure actions.
  */
 export function securityActivityWhere(userId: string) {
   return {

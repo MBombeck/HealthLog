@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isValidKvnr, normaliseKvnr } from "../kvnr";
+import { isValidKvnr } from "../kvnr";
 
 describe("isValidKvnr", () => {
   // Synthetic KVNRs with a correctly computed mod-10 check digit.
@@ -31,11 +31,5 @@ describe("isValidKvnr", () => {
     expect(isValidKvnr(null)).toBe(false);
     // @ts-expect-error deliberate wrong type
     expect(isValidKvnr(undefined)).toBe(false);
-  });
-});
-
-describe("normaliseKvnr", () => {
-  it("strips whitespace and uppercases", () => {
-    expect(normaliseKvnr("  a123 456 780 ")).toBe("A123456780");
   });
 });

@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MedicationDetailSnapshot } from "@/components/medications/detail/medication-detail-tabs";
 import { snapshotToWizardPayload } from "@/components/medications/detail/snapshot-wizard-payload";
-import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
+import { encodeCadence } from "@/components/medications/scheduling/encode-cadence";
 import { scheduleBody } from "@/components/medications/scheduling/schedule-times-editor";
 import { rowPick } from "@/components/medications/wizard/steps/step5-cadence";
 import {

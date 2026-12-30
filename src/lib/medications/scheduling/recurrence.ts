@@ -417,23 +417,6 @@ export function nextOccurrenceAfter(
   return null;
 }
 
-/**
- * Convenience predicate: does this schedule emit an occurrence at
- * exactly `instant` (within a 1-minute tolerance)?
- */
-export function matchesInstant(
-  schedule: CanonicalSchedule,
-  instant: Date,
-  ctx: RecurrenceContext,
-): boolean {
-  const from = new Date(instant.getTime() - ONE_MINUTE_MS);
-  const to = new Date(instant.getTime() + ONE_MINUTE_MS);
-  const slots = occurrencesBetween(schedule, from, to, ctx);
-  return slots.some(
-    (s) => Math.abs(s.at.getTime() - instant.getTime()) <= ONE_MINUTE_MS,
-  );
-}
-
 // ────────────────────────────────────────────────────────────────────
 // Dispatch — one-shot
 // ────────────────────────────────────────────────────────────────────

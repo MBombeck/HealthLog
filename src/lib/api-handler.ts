@@ -31,16 +31,12 @@ import {
   runWithRateLimitCapture,
 } from "./rate-limit-context";
 
-export {
-  recentProofMethods,
-  type RecentProofMethod,
-} from "./auth/second-factor";
+export { recentProofMethods } from "./auth/second-factor";
 
 // The error classes live in the LEAF module `api-errors.ts` (moved to break
 // the api-handler ↔ record-session-fence import cycle) and are re-exported
 // here so the hundreds of existing importers read exactly as before.
 import {
-  AccountDeletionPendingError,
   AUTH_ERROR_CODES,
   HttpError,
   SharingAuthError,
@@ -53,7 +49,6 @@ import { fireAndForget } from "@/lib/logging/fire-and-forget";
 import { isP2025 } from "./prisma-errors";
 
 export {
-  AccountDeletionPendingError,
   AUTH_ERROR_CODES,
   HttpError,
   SharingAuthError,
@@ -433,41 +428,27 @@ export {
   isScopedCredential,
   type AuthContext,
 } from "./auth/guards/context";
-export {
-  requireSelfAuth,
-  requireBearerAuth,
-  type BearerAuthContext,
-} from "./auth/guards/caller";
+export { requireSelfAuth, requireBearerAuth } from "./auth/guards/caller";
 export {
   requireAuth,
   requireActorAuth,
   requireGuardianAuth,
   requireRecordAuth,
   type RecordAuthContext,
-  type RecordAuthOptions,
 } from "./auth/guards/record";
 export { requireAdmin, requireCookieAuth } from "./auth/guards/cookie";
-export {
-  MFA_STEP_UP_MAX_AGE_SECONDS,
-  type FreshFactorProofSource,
-} from "./auth/guards/fresh-factor";
+export { MFA_STEP_UP_MAX_AGE_SECONDS } from "./auth/guards/fresh-factor";
 export {
   requireFreshMfa,
   requireFreshMfaIfEnrolled,
   requireFreshMfaOrElevationIfEnrolled,
-  type ErasureAuthContext,
-  type FreshMfaContext,
 } from "./auth/guards/fresh-mfa";
 export {
   assertRecentCookieProof,
   requireRecentProof,
-  type RecentProofBearerRule,
 } from "./auth/guards/recent-proof";
 export { STEP_UP_ELEVATION_HEADER } from "./auth/guards/elevation";
-export {
-  requireMfaManagementAuth,
-  type MfaManagementContext,
-} from "./auth/guards/mfa-management";
+export { requireMfaManagementAuth } from "./auth/guards/mfa-management";
 
 /**
  * The selector header's name, re-exported.

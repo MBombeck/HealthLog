@@ -1,7 +1,7 @@
 {
   "$comment": "as never casts in tests, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
   "count": 513,
-  "total": 5174,
+  "total": 5173,
   "entries": {
     "__tests__/api/auth/login/mfa-branch.test.ts": 10,
     "__tests__/api/auth/mfa/verify.test.ts": 9,
@@ -291,7 +291,7 @@
     "lib/ai/__tests__/codex-oauth.test.ts": 5,
     "lib/ai/__tests__/openai-compatible-provider.test.ts": 2,
     "lib/ai/__tests__/provider-admin-host.test.ts": 2,
-    "lib/ai/__tests__/provider-health-ledger.test.ts": 5,
+    "lib/ai/__tests__/provider-health-ledger.test.ts": 4,
     "lib/ai/__tests__/provider-legacy-private-host.test.ts": 3,
     "lib/ai/__tests__/provider-presence.test.ts": 2,
     "lib/ai/__tests__/provider-reasoning-effort.test.ts": 5,

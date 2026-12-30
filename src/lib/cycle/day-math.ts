@@ -80,11 +80,6 @@ export function roundHalf(x: number, k = 0): number {
     : Math.round(x * factor) / factor;
 }
 
-/** `true` when `date` is on or before `other` (string compare is safe for ISO). */
-export function isOnOrBefore(date: string, other: string): boolean {
-  return dayDiff(date, other) <= 0;
-}
-
 /** `true` when `date` falls within the inclusive `[start, end]` span. */
 export function isWithin(date: string, start: string, end: string): boolean {
   return dayDiff(date, start) >= 0 && dayDiff(end, date) >= 0;

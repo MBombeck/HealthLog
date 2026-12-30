@@ -11,7 +11,6 @@ import {
   notificationPrefsSchema,
   parseNotificationPrefs,
   resolveCoachNudgePrefs,
-  resolveDeviceDelivery,
   resolveLowStockRunwayDays,
   resolveMoodReminderHour,
   resolveNotificationPrefs,
@@ -466,35 +465,6 @@ describe("resolveMoodReminderHour — cron hour gate", () => {
 });
 
 describe("resolveDeviceDelivery — per-device override", () => {
-  it("defaults to server when nothing is set", () => {
-    expect(resolveDeviceDelivery(null, null)).toBe("server");
-    expect(resolveDeviceDelivery(null, undefined)).toBe("server");
-  });
-
-  it("the device override wins over the user-level default", () => {
-    expect(
-      resolveDeviceDelivery(
-        { medication: { deliveryDefault: "server" } },
-        "client",
-      ),
-    ).toBe("client");
-    expect(
-      resolveDeviceDelivery(
-        { medication: { deliveryDefault: "client" } },
-        "server",
-      ),
-    ).toBe("server");
-  });
-
-  it("a null override inherits the user-level roaming default", () => {
-    expect(
-      resolveDeviceDelivery(
-        { medication: { deliveryDefault: "client" } },
-        null,
-      ),
-    ).toBe("client");
-  });
-
   it("returns false for a drifted persisted shape (forward-compat)", () => {
     expect(
       isMedicationReminderClientManaged({ notACategory: { foo: "bar" } }),

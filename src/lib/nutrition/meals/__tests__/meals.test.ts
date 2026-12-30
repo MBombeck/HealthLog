@@ -137,20 +137,24 @@ describe("the day row of a meal", () => {
 
 describe("Health Connect day totals from meals", () => {
   it("sums the app with the most meals, the first by name on a tie", async () => {
-    const { dayTotalFromMeals } =
+    const { mealsOfDayApp, sumMealNutrients } =
       await import("@/lib/nutrition/meals/day-totals");
     expect(
-      dayTotalFromMeals([
-        { sourceApp: "b.app", nutrients: { energy: 400 } },
-        { sourceApp: "a.app", nutrients: { energy: 400, protein: 20 } },
-        { sourceApp: "a.app", nutrients: { energy: 300 } },
-      ]),
+      sumMealNutrients(
+        mealsOfDayApp([
+          { sourceApp: "b.app", nutrients: { energy: 400 } },
+          { sourceApp: "a.app", nutrients: { energy: 400, protein: 20 } },
+          { sourceApp: "a.app", nutrients: { energy: 300 } },
+        ]),
+      ),
     ).toEqual({ energy: 700, protein: 20 });
     expect(
-      dayTotalFromMeals([
-        { sourceApp: "b.app", nutrients: { energy: 1 } },
-        { sourceApp: "a.app", nutrients: { energy: 2 } },
-      ]),
+      sumMealNutrients(
+        mealsOfDayApp([
+          { sourceApp: "b.app", nutrients: { energy: 1 } },
+          { sourceApp: "a.app", nutrients: { energy: 2 } },
+        ]),
+      ),
     ).toEqual({ energy: 2 });
   });
 });
@@ -179,7 +183,7 @@ describe("the meals a day shows", () => {
 
   it("shows one app of two mirroring the same lunch, and the rows add up to the total", async () => {
     const { mealsShownPerDay } = await import("@/lib/nutrition/meals/read");
-    const { dayTotalFromMeals } =
+    const { mealsOfDayApp, sumMealNutrients } =
       await import("@/lib/nutrition/meals/day-totals");
     const meals = [
       meal("HEALTH_CONNECT", "com.myfitnesspal", "2026-11-30T11:30:00Z", 520),
@@ -189,7 +193,7 @@ describe("the meals a day shows", () => {
     const shown = mealsShownPerDay(meals, TZ, []);
     expect(shown.map((m) => m.sourceApp)).toEqual(["com.yazio", "com.yazio"]);
     expect(shown.reduce((sum, m) => sum + m.nutrients.energy, 0)).toBe(
-      dayTotalFromMeals(meals).energy,
+      sumMealNutrients(mealsOfDayApp(meals)).energy,
     );
   });
 

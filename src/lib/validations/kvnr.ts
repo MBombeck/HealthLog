@@ -53,11 +53,3 @@ export function isValidKvnr(value: string): boolean {
   const checkDigit = value.charCodeAt(9) - "0".charCodeAt(0);
   return computeKvnrCheckDigit(letter, eightDigits) === checkDigit;
 }
-
-/**
- * Normalise free-text KVNR input: strip whitespace + uppercase. Returns
- * the cleaned string (NOT validated — pair with `isValidKvnr`).
- */
-export function normaliseKvnr(value: string): string {
-  return value.replace(/\s+/g, "").toUpperCase();
-}

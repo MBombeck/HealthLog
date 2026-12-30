@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 
-import { MEASUREMENT_CATEGORIES, getMeasurementCategory } from "../categories";
+import { MEASUREMENT_CATEGORIES } from "../categories";
 
 /** The types the category map assigns to `category`, in map order. */
 function measurementTypesForCategory(category: string): string[] {
@@ -39,12 +39,14 @@ describe("MEASUREMENT_CATEGORIES — completeness wall", () => {
   });
 });
 
-describe("getMeasurementCategory", () => {
+describe("MEASUREMENT_CATEGORIES lookups", () => {
   it("returns the category for a known type", () => {
-    expect(getMeasurementCategory("WEIGHT")).toBe("body");
-    expect(getMeasurementCategory("BLOOD_GLUCOSE")).toBe("metabolic");
-    expect(getMeasurementCategory("ACTIVITY_STEPS")).toBe("activity");
-    expect(getMeasurementCategory("AUDIO_EXPOSURE_HEADPHONE")).toBe("hearing");
+    expect(MEASUREMENT_CATEGORIES.get("WEIGHT")).toBe("body");
+    expect(MEASUREMENT_CATEGORIES.get("BLOOD_GLUCOSE")).toBe("metabolic");
+    expect(MEASUREMENT_CATEGORIES.get("ACTIVITY_STEPS")).toBe("activity");
+    expect(MEASUREMENT_CATEGORIES.get("AUDIO_EXPOSURE_HEADPHONE")).toBe(
+      "hearing",
+    );
   });
 });
 

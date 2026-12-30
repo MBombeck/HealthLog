@@ -4,14 +4,11 @@ import { getCoachSystemPrompt } from "@/lib/ai/coach/system-prompt";
 import {
   getStrictInsightsSystemPrompt,
   PROMPT_VERSION,
-  OUT_OF_SCOPE_REFUSAL_FR,
-  OUT_OF_SCOPE_REFUSAL_ES,
-  OUT_OF_SCOPE_REFUSAL_IT,
-  OUT_OF_SCOPE_REFUSAL_PL,
 } from "@/lib/ai/prompts/insight-generator";
 import {
   buildNativeCoachPrompt,
   buildNativeInsightsPrompt,
+  buildOutOfScopeRefusal,
 } from "@/lib/ai/prompts/native-prompts";
 import { loadSafetyContracts } from "@/lib/ai/prompts/safety-contracts";
 
@@ -209,10 +206,10 @@ describe("getStrictInsightsSystemPrompt — native machine-translated locales", 
 describe("OUT_OF_SCOPE_REFUSAL — locale parity", () => {
   it("FR / ES / IT / PL refusal payloads share the EN / DE shape", () => {
     for (const refusal of [
-      OUT_OF_SCOPE_REFUSAL_FR,
-      OUT_OF_SCOPE_REFUSAL_ES,
-      OUT_OF_SCOPE_REFUSAL_IT,
-      OUT_OF_SCOPE_REFUSAL_PL,
+      buildOutOfScopeRefusal("fr"),
+      buildOutOfScopeRefusal("es"),
+      buildOutOfScopeRefusal("it"),
+      buildOutOfScopeRefusal("pl"),
     ]) {
       expect(typeof refusal.summary).toBe("string");
       expect(refusal.summary.length).toBeGreaterThan(0);
@@ -225,10 +222,10 @@ describe("OUT_OF_SCOPE_REFUSAL — locale parity", () => {
   it("each native refusal carries the locale's reply language", () => {
     // FR contains "résumer" or "résumé"; ES has "resumir"; IT "riassumere";
     // PL has "podsumować". Smoke-test that the localisation actually took.
-    expect(OUT_OF_SCOPE_REFUSAL_FR.summary).toMatch(/résumer|résumé/i);
-    expect(OUT_OF_SCOPE_REFUSAL_ES.summary).toMatch(/resumir|resumen/i);
-    expect(OUT_OF_SCOPE_REFUSAL_IT.summary).toMatch(/riassum/i);
-    expect(OUT_OF_SCOPE_REFUSAL_PL.summary).toMatch(/podsumować/i);
+    expect(buildOutOfScopeRefusal("fr").summary).toMatch(/résumer|résumé/i);
+    expect(buildOutOfScopeRefusal("es").summary).toMatch(/resumir|resumen/i);
+    expect(buildOutOfScopeRefusal("it").summary).toMatch(/riassum/i);
+    expect(buildOutOfScopeRefusal("pl").summary).toMatch(/podsumować/i);
   });
 });
 

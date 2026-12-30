@@ -73,7 +73,6 @@ const KNOWN_GAPS = new Set([
   "components/settings/medications-section.tsx",
   "components/settings/mood-reminder-card.tsx",
   "components/settings/notification-content-card.tsx",
-  "components/settings/notification-status-card.tsx",
   "components/settings/nutrient-intake-card.tsx",
   "components/settings/security-section/index.tsx",
   "components/settings/security-section/passkey-list-section.tsx",

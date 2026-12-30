@@ -48,6 +48,7 @@ import { isLastNight, lastNightOnRecord } from "@/lib/sleep/last-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { bandForScoreKind } from "@/lib/analytics/score/shared";
 import {
+  clamp100,
   buildInsufficient,
   buildOk,
   deriveCoverage,
@@ -301,11 +302,6 @@ export function scoreTiming(
   const FULL_SCALE = 90;
   const dist = circularMinuteDistance(nightMidpoint, habitualMidpoint);
   return clamp100(100 * (1 - Math.min(dist, FULL_SCALE) / FULL_SCALE));
-}
-
-function clamp100(v: number): number {
-  if (!Number.isFinite(v)) return 0;
-  return Math.max(0, Math.min(100, Math.round(v)));
 }
 
 /**

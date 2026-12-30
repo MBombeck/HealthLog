@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addDays } from "../day-math";
-import { phaseForDay, phaseSeries, type PhaseCycle } from "../phase";
+import { phaseForDay, type PhaseCycle } from "../phase";
 
 /**
  * Phase boundary tests. A 28-day cycle starting 2024-01-01, period 5 days,
@@ -105,28 +105,6 @@ describe("cycle/phase — boundary mapping (§Phase channel)", () => {
 });
 
 describe("cycle/phase — phaseSeries", () => {
-  it("emits a categorical value per day across the span", () => {
-    const series = phaseSeries("2024-01-01", "2024-01-28", CYCLE);
-    expect(series).toHaveLength(28);
-    expect(series[0]).toEqual({
-      date: "2024-01-01",
-      phase: "MENSTRUAL",
-      dayOfCycle: 1,
-    });
-    expect(series[27]).toEqual({
-      date: "2024-01-28",
-      phase: "LUTEAL",
-      dayOfCycle: 28,
-    });
-  });
-
-  it("marks out-of-cycle days null at the span edges", () => {
-    const series = phaseSeries("2023-12-30", "2024-01-02", CYCLE);
-    expect(series[0].phase).toBeNull(); // 2023-12-30 before start
-    expect(series[1].phase).toBeNull(); // 2023-12-31 before start
-    expect(series[2].phase).toBe("MENSTRUAL"); // 2024-01-01
-  });
-
   it("is timezone-independent across a DST boundary", () => {
     // A cycle spanning the 2024-03-10 US DST change; the noon-UTC anchor keeps
     // day-of-cycle exact.

@@ -22,7 +22,7 @@ import {
   WIZARD_TREATMENT_MAPPING,
   type WizardTreatmentRow,
 } from "@/components/medications/wizard/wizard-payload";
-import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
+import { encodeCadence } from "@/components/medications/scheduling/encode-cadence";
 import { MEDICATION_CATEGORY_VALUES } from "@/lib/validations/medication";
 import {
   type CadenceKind,

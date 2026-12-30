@@ -43,7 +43,7 @@
  * reads. The mapping table is the single source of truth.
  */
 
-import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
+import { encodeCadence } from "@/components/medications/scheduling/encode-cadence";
 import { dateToIsoString } from "@/components/medications/scheduling/course-window-row";
 import {
   type CadenceSubControls,

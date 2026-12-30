@@ -16,10 +16,7 @@
  * "oidc"`, which is the shared core's default — so nothing in the OIDC callback
  * or token route had to change.
  */
-import {
-  buildHandoffCallbackUrl,
-  NATIVE_HANDOFF_TTL_MS,
-} from "@/lib/auth/native-handoff";
+import { buildHandoffCallbackUrl } from "@/lib/auth/native-handoff";
 import {
   NATIVE_OIDC_RETURN_PATH,
   nativeHttpsReturnOrigin,
@@ -41,9 +38,6 @@ export type NativeOidcReturn = "scheme" | "https";
  * corrected once before release; it remains a compile-time constant either way.
  */
 export const NATIVE_OIDC_REDIRECT_URI = "healthlog://oidc-callback";
-
-/** Back-compat alias — the OIDC leg's TTL is the shared handoff TTL. */
-export const OIDC_NATIVE_HANDOFF_TTL_MS = NATIVE_HANDOFF_TTL_MS;
 
 /**
  * Build the OIDC native callback redirect from a compiled-in target plus

@@ -56,12 +56,7 @@ import { scoreDeviation } from "@/lib/insights/derived/readiness";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { BaselineProfile } from "@/lib/insights/derived/baseline";
-import {
-  scoreDayKey,
-  scoreExternalId,
-  scoreMeasuredAt,
-  upsertScoreRow,
-} from "@/lib/insights/score-row";
+import { scoreDayKey, upsertScoreRow } from "@/lib/insights/score-row";
 
 /** The per-day idempotency-key prefix for a stored Stress score row. */
 export const STRESS_SCORE_EXTERNAL_ID_PREFIX = "stress:";
@@ -77,16 +72,6 @@ export const STRESS_BASELINE_WINDOW_DAYS = 7;
 export const STRESS_MIN_INTRADAY_SAMPLES = 3;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-/** The full `externalId` for a given run's Stress score row. */
-export function stressExternalId(now: Date): string {
-  return scoreExternalId(STRESS_SCORE_EXTERNAL_ID_PREFIX, now);
-}
-
-/** The canonical timestamp a stored Stress row carries (noon UTC, scored day). */
-export function stressMeasuredAt(now: Date): Date {
-  return scoreMeasuredAt(now);
-}
 
 /**
  * Map a day-mean SDNN below the personal baseline to a 0–100 stress proxy.

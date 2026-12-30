@@ -6,7 +6,7 @@
  *   1. Is a source that normally delivers unexpectedly silent?
  *      Only a CONTINUOUS source can be: a wearable, a CGM, a phone that
  *      records steps all day. Its own history decides "normally": it must have
- *      delivered on at least `NORMAL_DELIVERY_MIN_DAYS` of the previous
+ *      delivered on at least `MIN_DELIVERY_DAYS` of the previous
  *      `HISTORY_DAYS` days. An ON-DEMAND source (a scale, a blood-pressure
  *      cuff, a workout log) is silent whenever its owner does not measure,
  *      which says nothing about the pipe, so silence never counts for it; it
@@ -33,7 +33,6 @@ import type {
 } from "./connection-health";
 import {
   HISTORY_DAYS,
-  MIN_DELIVERY_DAYS,
   judgeStall,
   type Cadence,
 } from "@/lib/sync-stall/cadence";
@@ -70,7 +69,6 @@ const DAY_MS = 24 * HOUR_MS;
  * and the web read one rule.
  */
 export { HISTORY_DAYS };
-export const NORMAL_DELIVERY_MIN_DAYS = MIN_DELIVERY_DAYS;
 
 /** Whether a flagged silence of this source is an operator incident. */
 export function silenceIsIncident(profile: SourceProfile): boolean {

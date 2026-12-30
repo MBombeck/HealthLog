@@ -1881,17 +1881,8 @@
         }
       },
       "cadence": {
-        "section": "Rhythmus",
-        "label": "Wie oft",
         "kind": {
           "daily": "Jeden Tag",
-          "weekdays": "An bestimmten Wochentagen",
-          "everyNWeeks": "Alle N Wochen an bestimmten Tagen",
-          "monthly": "Monatlich an einem bestimmten Tag",
-          "everyNMonths": "Alle N Monate an einem bestimmten Tag",
-          "yearly": "Einmal im Jahr",
-          "rolling": "Alle N Tage seit der letzten Einnahme (flexibel)",
-          "rollingExplainer": "Zählt ab der letzten erfassten Einnahme und pausiert, wenn du eine Dosis überspringst.",
           "oneShot": "Einmaldosis"
         },
         "weekdays": {
@@ -1905,24 +1896,6 @@
             "sa": "Samstag",
             "su": "Sonntag"
           }
-        },
-        "intervalWeeks": {
-          "suffix": "Wochen"
-        },
-        "dayOfMonth": {
-          "label": "Tag"
-        },
-        "intervalMonths": {
-          "suffix": "Monate",
-          "dayOnLabel": "am Tag"
-        },
-        "yearly": {
-          "date": {
-            "label": "Datum"
-          }
-        },
-        "rollingDays": {
-          "suffix": "Tage"
         }
       },
       "timesOfDay": {
@@ -2278,12 +2251,8 @@
       "intake": {
         "title": "Einnahmeverlauf",
         "rowActions": {
-          "openMenu": "Zeilen-Aktionen öffnen",
           "edit": "Bearbeiten",
           "delete": "Löschen"
-        },
-        "selection": {
-          "rowToggleLabel": "Zeile auswählen"
         },
         "edit": {
           "dialogTitle": "Einnahme bearbeiten",
@@ -3282,7 +3251,6 @@
     "narrativeTitle": "Rückblick",
     "narrativeWeek": "Diese Woche",
     "narrativeMonth": "Dieser Monat",
-    "heroActionAskCoach": "Coach fragen",
     "healthScore": {
       "label": "Gesundheitsscore",
       "setter": {
@@ -3608,8 +3576,6 @@
         "detailAll": "Ohne Begrenzung liest der Coach {dailyMonths, plural, one {# Monat} other {# Monate}} tagesgenau und ältere Werte als Monatswerte bis {years, plural, one {# Jahr} other {# Jahre}} zurück. Von Laborwerten liest er den jüngsten Wert der zuletzt gemessenen Marker und, wenn du nach einem Marker fragst, dessen {labRecent, plural, one {# vorherigen Wert} other {# vorherige Werte}}; ältere Werte sind pro Jahr zusammengefasst, bis {labYears, plural, one {# Jahr} other {# Jahre}} zurück, noch frühere Jahre werden nur gezählt.",
         "note": "Dein Profil, aktuelle Medikamente, eine laufende Erkrankung und anstehende Termine bleiben sichtbar; Auswertungen, die mehr Verlauf brauchen, werden gekürzt oder weggelassen. Antworten, die der Coach früher in älteren Unterhaltungen gegeben hat, können noch ältere Werte nennen."
       },
-      "showConversations": "Unterhaltungen anzeigen",
-      "hideConversations": "Unterhaltungen ausblenden",
       "heroGreeting": "Frage mich etwas zu deinen Daten",
       "heroSubline": "Frag nach deinen Verläufen, Medikamenten oder Messwerten.",
       "thinkingDuration": "Nachgedacht für {seconds}s",
@@ -7288,12 +7254,6 @@
       }
     },
     "notificationStatus": {
-      "title": "Zustellstatus",
-      "lastSuccess": "Letzter erfolgreicher Versand",
-      "lastFailure": "Letzter Fehler",
-      "consecutiveFailures": "Fehler in Folge",
-      "disabledReason": "Grund",
-      "nextRetry": "Nächster Versuch",
       "reEnable": "Wieder aktivieren",
       "sendTest": "Test senden"
     },

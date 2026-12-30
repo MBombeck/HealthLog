@@ -44,33 +44,16 @@ import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys"
  * exact wording without a translator round-trip and cannot drift from what the
  * user is actually shown.
  */
-function coachRefusalCopy(reason: CoachRefusalReason, locale: Locale): string {
+export function coachRefusalCopy(
+  reason: CoachRefusalReason,
+  locale: Locale,
+): string {
   return getServerTranslator(locale).t(
     reason === "prompt_injection"
       ? "coach.refusal.promptInjection"
       : "coach.refusal.outOfScope",
   );
 }
-
-export const COACH_REFUSAL_OUT_OF_SCOPE_EN = coachRefusalCopy(
-  "out_of_scope",
-  "en",
-);
-
-export const COACH_REFUSAL_OUT_OF_SCOPE_DE = coachRefusalCopy(
-  "out_of_scope",
-  "de",
-);
-
-export const COACH_REFUSAL_INJECTION_EN = coachRefusalCopy(
-  "prompt_injection",
-  "en",
-);
-
-export const COACH_REFUSAL_INJECTION_DE = coachRefusalCopy(
-  "prompt_injection",
-  "de",
-);
 
 /**
  * Categorisation of a refusal hit, so the route can annotate the

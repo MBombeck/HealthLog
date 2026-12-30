@@ -43,7 +43,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { AskCoachAction } from "../ask-coach-action";
-import { CoachLaunchButton } from "../coach-launch-button";
 import { LayoutCoachFab } from "../layout-coach-fab";
 import { LayoutCoachMount } from "../layout-coach-mount";
 
@@ -65,11 +64,6 @@ interface Surface {
 }
 
 const SURFACES: Surface[] = [
-  {
-    name: "CoachLaunchButton",
-    mount: () => <CoachLaunchButton />,
-    proof: 'data-slot="coach-launch-inline"',
-  },
   {
     name: "AskCoachAction",
     mount: () => <AskCoachAction question="Why?" />,

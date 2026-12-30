@@ -1881,17 +1881,8 @@
         }
       },
       "cadence": {
-        "section": "频率",
-        "label": "多久一次",
         "kind": {
           "daily": "每天",
-          "weekdays": "每周的某几天",
-          "everyNWeeks": "每 N 周的某几天",
-          "monthly": "每月某一天",
-          "everyNMonths": "每 N 个月的某一天",
-          "yearly": "每年一次",
-          "rolling": "距上次服药每 N 天（灵活）",
-          "rollingExplainer": "从你上次记录的服药起算；跳过某次服药则暂停计时。",
           "oneShot": "一次性剂量"
         },
         "weekdays": {
@@ -1905,24 +1896,6 @@
             "sa": "周六",
             "su": "周日"
           }
-        },
-        "intervalWeeks": {
-          "suffix": "周"
-        },
-        "dayOfMonth": {
-          "label": "日"
-        },
-        "intervalMonths": {
-          "suffix": "个月",
-          "dayOnLabel": "于"
-        },
-        "yearly": {
-          "date": {
-            "label": "日期"
-          }
-        },
-        "rollingDays": {
-          "suffix": "天"
         }
       },
       "timesOfDay": {
@@ -2278,12 +2251,8 @@
       "intake": {
         "title": "服药历史",
         "rowActions": {
-          "openMenu": "打开行操作",
           "edit": "编辑",
           "delete": "删除"
-        },
-        "selection": {
-          "rowToggleLabel": "选择此行"
         },
         "edit": {
           "dialogTitle": "编辑服药记录",
@@ -3282,7 +3251,6 @@
     "narrativeTitle": "回顾",
     "narrativeWeek": "本周",
     "narrativeMonth": "本月",
-    "heroActionAskCoach": "询问教练",
     "healthScore": {
       "label": "健康评分",
       "setter": {
@@ -3608,8 +3576,6 @@
         "detailAll": "不设限时，教练读取最近 {dailyMonths, plural, other {#个月}}读数的每日明细，更早的读数按月汇总，最长回溯 {years, plural, other {#年}}。化验结果方面，读取最近测量指标的最新值；对你询问的指标，读取其 {labRecent, plural, other {#次历史结果}}，更早的按年汇总，最长回溯 {labYears, plural, other {#年}}；再早的年份只计入数量。",
         "note": "你的档案、当前用药、进行中的疾病与即将到来的就诊始终可见；需要更多历史的摘要会被缩短或省略。较早对话中教练给出的回答可能仍引用更早的数值。"
       },
-      "showConversations": "显示对话",
-      "hideConversations": "隐藏对话",
       "heroGreeting": "关于你的数据，随便问",
       "heroSubline": "问关于你的趋势、用药或读数的问题。",
       "thinkingDuration": "思考用时 {seconds}s",
@@ -7288,12 +7254,6 @@
       }
     },
     "notificationStatus": {
-      "title": "发送状态",
-      "lastSuccess": "上次成功发送",
-      "lastFailure": "上次失败",
-      "consecutiveFailures": "连续失败次数",
-      "disabledReason": "原因",
-      "nextRetry": "下次重试",
       "reEnable": "重新开启",
       "sendTest": "发送测试"
     },

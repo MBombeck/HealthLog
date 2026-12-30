@@ -9,18 +9,12 @@
  * `isHardProviderFailure` classifier — it never re-decides what a
  * failure is; it only remembers the outcome.
  *
- * Two jobs:
- *   1. **Negative cache** for an auth-class failure (401/403 =
- *      "credential dead, re-link required"). Instead of re-burning the
- *      dead round-trip on every generation, the runner skips a provider
- *      whose row reads `auth_failed` while `nextRetryAt` is in the
- *      future. The cooldown is far longer than the old 1h in-memory TTL
- *      so a single expired codex token does not silently kill every
- *      generation for the next hour-per-worker.
- *   2. **Proactive surfacing.** `findCredentialExpiredProviders` lets
- *      the coach route / a health check report a known-bad credential
- *      ("ChatGPT connection expired — reconnect") rather than leaving
- *      the failure invisible until the next manual Coach turn.
+ * The job is a **negative cache** for an auth-class failure (401/403 =
+ * "credential dead, re-link required"). Instead of re-burning the dead
+ * round-trip on every generation, the runner skips a provider whose row reads
+ * `auth_failed` while `nextRetryAt` is in the future. The cooldown is far
+ * longer than the old 1h in-memory TTL so a single expired codex token does
+ * not silently kill every generation for the next hour-per-worker.
  *
  * Resilience: every DB interaction is best-effort. The ledger is an
  * optimisation, never a gate — a transient DB error must never take
@@ -306,30 +300,6 @@ export async function forgetProviderHealth(target: {
   } catch {
     // A stale row lapses with its window; until then it keeps background
     // work off the replaced credential (#1279).
-  }
-}
-
-/**
- * Providers whose credential is currently known-bad (auth-class failure
- * inside the cooldown window) for a user. Drives the proactive
- * `credential_expired` surfacing — the gap that let an expired codex
- * token silently kill all generation. Fails open (empty).
- */
-export async function findCredentialExpiredProviders(
-  userId: string,
-): Promise<ProviderChainType[]> {
-  try {
-    const rows = await prisma.providerHealth.findMany({
-      where: {
-        userId,
-        lastResult: "auth_failed",
-        nextRetryAt: { gt: new Date() },
-      },
-      select: { providerType: true },
-    });
-    return rows.map((r) => r.providerType as ProviderChainType);
-  } catch {
-    return [];
   }
 }
 

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 
-import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
+import { encodeCadence } from "@/components/medications/scheduling/encode-cadence";
 import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { type CadenceSubControls } from "@/components/medications/scheduling/types";

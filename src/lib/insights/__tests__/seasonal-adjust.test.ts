@@ -15,7 +15,7 @@ import {
   seasonallyAdjustedPearson,
   type DayPair,
 } from "../correlations";
-import { lagJoin, type DailySeriesPoint } from "../correlation-discovery";
+import { lagJoinPairs, type DailySeriesPoint } from "../correlation-discovery";
 import {
   autocorrelation,
   basisForSpan,
@@ -274,9 +274,9 @@ describe("seasonallyAdjustedPearson: the seeded simulation", () => {
       startDoy: 0,
       missing: 0.2,
     });
-    const joined = lagJoin(temperature, systolic, 1);
+    const joined = lagJoinPairs(temperature, systolic, 1);
     const pairs = lagPairs(temperature, systolic);
-    expect(pairs.map((p) => p.x)).toEqual(joined.xs);
-    expect(pairs.map((p) => p.y)).toEqual(joined.ys);
+    expect(pairs.map((p) => p.x)).toEqual(joined.map((p) => p.x));
+    expect(pairs.map((p) => p.y)).toEqual(joined.map((p) => p.y));
   });
 });

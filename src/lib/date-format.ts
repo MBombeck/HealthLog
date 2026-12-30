@@ -145,35 +145,9 @@ export function formatDate(
 
 /**
  * Format a plain calendar date (ISO `yyyy-MM-dd` day key or a Date) as
- * short weekday + day + month — the `fmt.dateWithWeekday` field set
- * ("Di., 14.07." / "Tue, 07/14") — pinned to UTC like {@link formatDate}.
- *
- * Issue #490: for a value that is a DAY KEY (e.g. the dose-history
- * ledger's profile-timezone day groups), parsing it as a local-midnight
- * instant and re-formatting through a timezone-aware formatter can shift
- * the rendered day when browser and profile zones differ. The calendar
- * date (and therefore its weekday) is already fully determined by the
- * key, so it renders UTC-pinned — correct in every zone, no DST edge.
- */
-export function formatDateWithWeekday(
-  value: Date | string | null | undefined,
-  pref: DateFormatPreference,
-  locale: Locale,
-): string {
-  if (value === null || value === undefined || value === "") return "";
-  const date = value instanceof Date ? value : parseIsoDate(value);
-  if (date === null || Number.isNaN(date.getTime())) return "";
-  return formatWithUiWeekday(
-    date,
-    resolveDateLocale(pref, locale),
-    resolveIntlLocale(locale),
-    { timeZone: "UTC", weekday: "short", day: "2-digit", month: "2-digit" },
-  );
-}
-
-/**
- * Same field set as {@link formatDateWithWeekday}, but adds the year
- * whenever `value`'s UTC calendar year differs from the current UTC year
+ * short weekday + day + month ("Di., 14.07." / "Tue, 07/14"), pinned to UTC
+ * like {@link formatDate}: a day key already names its weekday, so no zone may
+ * shift it (#490). Adds the year whenever `value`'s UTC calendar year differs from the current UTC year
  * — issue #66 (date-format sweep). A day group from a previous year (e.g.
  * the dose-history ledger scrolled past a year boundary) must not read as
  * this year's "Di., 16.12.".

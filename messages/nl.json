@@ -1881,17 +1881,8 @@
         }
       },
       "cadence": {
-        "section": "Frequentie",
-        "label": "Hoe vaak",
         "kind": {
           "daily": "Elke dag",
-          "weekdays": "Bepaalde dagen van de week",
-          "everyNWeeks": "Om de N weken op bepaalde dagen",
-          "monthly": "Maandelijks op een vaste dag",
-          "everyNMonths": "Om de N maanden op een vaste dag",
-          "yearly": "Eén keer per jaar",
-          "rolling": "Elke N dagen vanaf de laatste inname (flexibel)",
-          "rollingExplainer": "Telt vanaf je laatst vastgelegde inname; pauzeert als je een dosis overslaat.",
           "oneShot": "Eenmalige dosis"
         },
         "weekdays": {
@@ -1905,24 +1896,6 @@
             "sa": "zaterdag",
             "su": "zondag"
           }
-        },
-        "intervalWeeks": {
-          "suffix": "weken"
-        },
-        "dayOfMonth": {
-          "label": "Dag"
-        },
-        "intervalMonths": {
-          "suffix": "maanden",
-          "dayOnLabel": "op dag"
-        },
-        "yearly": {
-          "date": {
-            "label": "Datum"
-          }
-        },
-        "rollingDays": {
-          "suffix": "dagen"
         }
       },
       "timesOfDay": {
@@ -2278,12 +2251,8 @@
       "intake": {
         "title": "Innamegeschiedenis",
         "rowActions": {
-          "openMenu": "Rijacties openen",
           "edit": "Bewerken",
           "delete": "Verwijderen"
-        },
-        "selection": {
-          "rowToggleLabel": "Rij selecteren"
         },
         "edit": {
           "dialogTitle": "Inname bewerken",
@@ -3282,7 +3251,6 @@
     "narrativeTitle": "Terugblik",
     "narrativeWeek": "Deze week",
     "narrativeMonth": "Deze maand",
-    "heroActionAskCoach": "Vraag het de Coach",
     "healthScore": {
       "label": "Gezondheidsscore",
       "setter": {
@@ -3608,8 +3576,6 @@
         "detailAll": "Zonder grens leest de Coach {dailyMonths, plural, one {# maand} other {# maanden}} aan metingen per dag en oudere metingen als maandwaarden tot {years, plural, one {# jaar} other {# jaar}} terug. Van labuitslagen leest hij de laatste waarde van de meest recent gemeten markers en, voor een marker waar je naar vraagt, ook de {labRecent, plural, one {# vorige uitslag} other {# vorige uitslagen}}; oudere worden per jaar samengevat tot {labYears, plural, one {# jaar} other {# jaar}} terug, nog oudere jaren alleen geteld.",
         "note": "Je profiel, je huidige medicatie, een lopende ziekte en komende bezoeken blijven zichtbaar; samenvattingen die meer geschiedenis nodig hebben, worden ingekort of weggelaten. Antwoorden die de Coach eerder in oudere gesprekken gaf, kunnen nog oudere waarden noemen."
       },
-      "showConversations": "Gesprekken tonen",
-      "hideConversations": "Gesprekken verbergen",
       "heroGreeting": "Vraag me alles over je gegevens",
       "heroSubline": "Stel een vraag over je trends, medicatie of metingen.",
       "thinkingDuration": "{seconds} s nagedacht",
@@ -7288,12 +7254,6 @@
       }
     },
     "notificationStatus": {
-      "title": "Bezorgstatus",
-      "lastSuccess": "Laatste geslaagde verzending",
-      "lastFailure": "Laatste fout",
-      "consecutiveFailures": "Opeenvolgende fouten",
-      "disabledReason": "Reden",
-      "nextRetry": "Volgende poging",
       "reEnable": "Opnieuw inschakelen",
       "sendTest": "Test versturen"
     },

@@ -9,40 +9,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  heartRateBucketExternalId,
   isAggregatedBucketExternalId,
   parseAggregatedBucketStart,
   targetsAggregatedBucket,
 } from "@/lib/measurements/apple-health-mapping";
-
-describe("heartRateBucketExternalId", () => {
-  it("floors to the 10-minute UTC bucket and mints the canonical stats id", () => {
-    const id = heartRateBucketExternalId(new Date("2026-07-18T14:37:42.913Z"));
-    expect(id).toBe(
-      "stats:HKQuantityTypeIdentifierHeartRate:2026-07-18T14:30:00.000Z",
-    );
-  });
-
-  it("is stable: two instants in the same 10-min window map to one id", () => {
-    const a = heartRateBucketExternalId(new Date("2026-07-18T14:30:00Z"));
-    const b = heartRateBucketExternalId(new Date("2026-07-18T14:39:59Z"));
-    expect(a).toBe(b);
-  });
-
-  it("keeps adjacent 10-min windows distinct", () => {
-    const a = heartRateBucketExternalId(new Date("2026-07-18T14:29:59Z"));
-    const b = heartRateBucketExternalId(new Date("2026-07-18T14:30:00Z"));
-    expect(a).not.toBe(b);
-  });
-
-  it("round-trips through the well-formedness guard and the parser", () => {
-    const id = heartRateBucketExternalId(new Date("2026-01-02T03:04:05Z"));
-    expect(isAggregatedBucketExternalId(id)).toBe(true);
-    expect(parseAggregatedBucketStart(id)?.toISOString()).toBe(
-      "2026-01-02T03:00:00.000Z",
-    );
-  });
-});
 
 describe("isAggregatedBucketExternalId", () => {
   it.each([

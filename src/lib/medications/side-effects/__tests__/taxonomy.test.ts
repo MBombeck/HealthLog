@@ -22,7 +22,6 @@ import {
   SIDE_EFFECT_SEVERITY_LADDER,
   categoryForEntry,
   entriesByCategory,
-  isSideEffectSeverity,
 } from "../taxonomy";
 
 const ALL_ENTRIES: MedicationSideEffectEntry[] = [
@@ -172,21 +171,5 @@ describe("SIDE_EFFECT_SEVERITY_LADDER", () => {
       "severe",
       "verySevere",
     ]);
-  });
-});
-
-describe("isSideEffectSeverity — type guard", () => {
-  it("accepts 1 through 5", () => {
-    expect(isSideEffectSeverity(1)).toBe(true);
-    expect(isSideEffectSeverity(5)).toBe(true);
-  });
-
-  it("rejects 0 and 6", () => {
-    expect(isSideEffectSeverity(0)).toBe(false);
-    expect(isSideEffectSeverity(6)).toBe(false);
-  });
-
-  it("rejects non-integer", () => {
-    expect(isSideEffectSeverity(2.5)).toBe(false);
   });
 });

@@ -1,10 +1,10 @@
 /**
  * v1.5.0 — legacy → v1.5 cadence bridge.
  *
- * Helpers that infer a `CadencePicker` initial value from the legacy
+ * Helpers that infer a `CadenceValue` from the legacy
  * `(daysOfWeek, intervalWeeks)` pair the pre-v1.5 form stored, and
  * convert weekday indexes (0-6, Sunday-anchored) into the RFC 5545
- * BYDAY tokens the picker emits. Used by the edit-only path of
+ * BYDAY tokens `encodeCadence` emits. Used by the edit-only path of
  * `medication-form.tsx` so a pre-v1.5 medication opens with the
  * correct picker selection and the form can dual-write both shapes
  * during the v1.5.x migration window.
@@ -12,7 +12,7 @@
  * Pure functions only — no React, no DOM — so the unit tests can pin
  * the mapping table without spinning up a render tree.
  */
-import { encodeCadence } from "./cadence-picker";
+import { encodeCadence } from "./encode-cadence";
 import {
   type CadenceSubControls,
   type CadenceValue,

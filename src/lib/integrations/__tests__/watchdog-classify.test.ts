@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectionHealth } from "../connection-health";
 import {
-  NORMAL_DELIVERY_MIN_DAYS,
   SOURCE_PROFILES,
   classifySilence,
   FIRST_RUN_ALERTED_AT,
@@ -10,6 +9,7 @@ import {
   silenceIsIncident,
   type WatchRow,
 } from "../watchdog-classify";
+import { MIN_DELIVERY_DAYS } from "@/lib/sync-stall/cadence";
 import { formatWatchdogMessage } from "../watchdog";
 
 const NOW = new Date("2026-10-15T12:00:00.000Z");
@@ -97,7 +97,7 @@ describe("classifySilence", () => {
       classifySilence({
         profile: wearable,
         lastDataAt: ago(30),
-        cadence: days(NORMAL_DELIVERY_MIN_DAYS),
+        cadence: days(MIN_DELIVERY_DAYS),
         currentSilentSince: null,
         now: NOW,
       }),
@@ -109,7 +109,7 @@ describe("classifySilence", () => {
       classifySilence({
         profile: wearable,
         lastDataAt: ago(30),
-        cadence: days(NORMAL_DELIVERY_MIN_DAYS - 1),
+        cadence: days(MIN_DELIVERY_DAYS - 1),
         currentSilentSince: null,
         now: NOW,
       }),

@@ -16,7 +16,6 @@ import {
   periodBounds,
   quantileSorted,
   shiftMonth,
-  weekStartOf,
   type ActivityDayInput,
   resolveCalendarMeasure,
 } from "../calendar-math";
@@ -99,9 +98,6 @@ describe("active minutes never double-count a workout", () => {
 describe("period bounds", () => {
   it("weeks run Monday to Sunday", () => {
     // 2026-10-21 is a Wednesday.
-    expect(weekStartOf("2026-10-21", 1)).toBe("2026-10-19");
-    expect(weekStartOf("2026-10-19", 1)).toBe("2026-10-19");
-    expect(weekStartOf("2026-10-25", 1)).toBe("2026-10-19");
     const b = periodBounds("week", "2026-10-21", 1);
     expect([b.start, b.end]).toEqual(["2026-10-19", "2026-10-25"]);
     expect(b.readStart).toBe(shiftDateKey("2026-10-19", -BASELINE_DAYS));

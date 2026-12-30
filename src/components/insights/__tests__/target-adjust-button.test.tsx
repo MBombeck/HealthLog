@@ -14,7 +14,7 @@ import { I18nProvider } from "@/lib/i18n/context";
  * mocked `requestAdjust` reference.
  *
  * The load-bearing visual contract: the gear must read as the *same*
- * size as the sibling `<CoachLaunchButton variant="icon">` (a flat 40 px
+ * size as the sibling `<AskCoachIconButton>` (a flat 40 px
  * `size-icon` box), with the WCAG 2.5.5 touch target restored through an
  * invisible `::before` overlay rather than a larger painted box. The
  * class assertions pin that the gear paints the `icon` size's own box

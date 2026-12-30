@@ -31,12 +31,7 @@ vi.mock("@/lib/insights/derived/readiness", () => ({
   computeReadiness: (...args: unknown[]) => computeReadinessMock(...args),
 }));
 
-import {
-  recoveryExternalId,
-  recoveryMeasuredAt,
-  persistRecoveryScore,
-  RECOVERY_SCORE_EXTERNAL_ID_PREFIX,
-} from "../recovery-score";
+import { persistRecoveryScore } from "../recovery-score";
 
 const NOW = new Date("2026-06-02T08:30:00Z");
 
@@ -102,21 +97,6 @@ function makePrisma() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-});
-
-describe("recovery-score helpers", () => {
-  it("scores the PREVIOUS UTC day (cron fires in the small hours)", () => {
-    // NOW is 2026-06-02 → the scored day is the just-completed 2026-06-01.
-    expect(recoveryExternalId(NOW)).toBe(
-      `${RECOVERY_SCORE_EXTERNAL_ID_PREFIX}2026-06-01`,
-    );
-  });
-
-  it("anchors the canonical timestamp at noon UTC on the scored (previous) day", () => {
-    expect(recoveryMeasuredAt(NOW).toISOString()).toBe(
-      "2026-06-01T12:00:00.000Z",
-    );
-  });
 });
 
 describe("persistRecoveryScore", () => {

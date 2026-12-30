@@ -311,29 +311,10 @@ function shiftDay(day: string, lagDays: number): string {
 }
 
 /**
- * Lag-join a behaviour series (day D) against an outcome series (day D+lag).
- * Returns the paired (behaviour, outcome) value arrays. Pure.
+ * Lag-join a behaviour series (day D) against an outcome series (day D+lag),
+ * each pair keyed on its behaviour day.
  */
-export function lagJoin(
-  behaviour: DailySeriesPoint[],
-  outcome: DailySeriesPoint[],
-  lagDays: number,
-): { xs: number[]; ys: number[] } {
-  const outcomeByDay = new Map(outcome.map((p) => [p.day, p.value]));
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (const b of behaviour) {
-    const target = outcomeByDay.get(shiftDay(b.day, lagDays));
-    if (target != null && Number.isFinite(b.value) && Number.isFinite(target)) {
-      xs.push(b.value);
-      ys.push(target);
-    }
-  }
-  return { xs, ys };
-}
-
-/** {@link lagJoin} keeping the behaviour day each pair is keyed on. */
-function lagJoinPairs(
+export function lagJoinPairs(
   behaviour: DailySeriesPoint[],
   outcome: DailySeriesPoint[],
   lagDays: number,

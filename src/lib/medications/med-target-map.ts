@@ -52,11 +52,6 @@ export const MED_TARGET_MAP: Readonly<
   glp1: ["BLOOD_GLUCOSE", "WEIGHT"],
 } as const;
 
-/** The primary (storyline-leading) target for a class. */
-export function primaryTargetForClass(cls: MedTargetClass): MeasurementType {
-  return MED_TARGET_MAP[cls][0];
-}
-
 /**
  * Whole-token INN needles per class, written ONCE in their English/Latin INN
  * form. Each list is conservative — common generics only — so a name we do not
@@ -168,7 +163,7 @@ export function inferMedTargetClass(
 // supplements→their marker) — the documented follow-on the v1.22 map left
 // out — and (b) consults the WHO ATC class prefix on `Medication.atcCode`
 // before falling back to name inference. It is ADDITIVE: the metric-only
-// `MED_TARGET_MAP` / `inferMedTargetClass` / `primaryTargetForClass` above
+// `MED_TARGET_MAP` / `inferMedTargetClass` above
 // stay byte-identical so the adherence-storyline safety path is untouched.
 //
 // Same discipline as the map above: closed tables, whole-word / fixed-prefix
@@ -413,11 +408,4 @@ export function resolveMedicationTargets(med: {
     return { cls: viaName, tier: "name", targets: EFFICACY_TARGETS[viaName] };
   }
   return null;
-}
-
-/** The ordered target list for an efficacy class (primary first). */
-export function targetsForEfficacyClass(
-  cls: EfficacyMedClass,
-): readonly MedTarget[] {
-  return EFFICACY_TARGETS[cls];
 }

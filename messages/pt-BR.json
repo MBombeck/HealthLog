@@ -1881,17 +1881,8 @@
         }
       },
       "cadence": {
-        "section": "Cadência",
-        "label": "Com que frequência",
         "kind": {
           "daily": "Todos os dias",
-          "weekdays": "Certos dias da semana",
-          "everyNWeeks": "A cada N semanas em certos dias",
-          "monthly": "Mensalmente em um dia específico",
-          "everyNMonths": "A cada N meses em um dia específico",
-          "yearly": "Uma vez por ano",
-          "rolling": "A cada N dias a partir da última vez que tomei (flexível)",
-          "rollingExplainer": "Conta a partir da sua última tomada registrada; pausa se você pular uma dose.",
           "oneShot": "Dose única"
         },
         "weekdays": {
@@ -1905,24 +1896,6 @@
             "sa": "Sábado",
             "su": "Domingo"
           }
-        },
-        "intervalWeeks": {
-          "suffix": "semanas"
-        },
-        "dayOfMonth": {
-          "label": "Dia"
-        },
-        "intervalMonths": {
-          "suffix": "meses",
-          "dayOnLabel": "no dia"
-        },
-        "yearly": {
-          "date": {
-            "label": "Data"
-          }
-        },
-        "rollingDays": {
-          "suffix": "dias"
         }
       },
       "timesOfDay": {
@@ -2278,12 +2251,8 @@
       "intake": {
         "title": "Histórico de tomadas",
         "rowActions": {
-          "openMenu": "Abrir ações da linha",
           "edit": "Editar",
           "delete": "Excluir"
-        },
-        "selection": {
-          "rowToggleLabel": "Selecionar linha"
         },
         "edit": {
           "dialogTitle": "Editar tomada",
@@ -3282,7 +3251,6 @@
     "narrativeTitle": "Em revisão",
     "narrativeWeek": "Esta semana",
     "narrativeMonth": "Este mês",
-    "heroActionAskCoach": "Perguntar ao coach",
     "healthScore": {
       "label": "Pontuação de saúde",
       "setter": {
@@ -3608,8 +3576,6 @@
         "detailAll": "Sem limite, o Coach lê {dailyMonths, plural, one {# mês} other {# meses}} de medições em detalhe diário e as mais antigas como valores mensais até {years, plural, one {# ano} other {# anos}} atrás. Dos exames, lê o valor mais recente dos marcadores medidos por último e, para um marcador sobre o qual você perguntar, {labRecent, plural, one {o # resultado anterior} other {os # resultados anteriores}}; os mais antigos são resumidos por ano até {labYears, plural, one {# ano} other {# anos}} atrás, e os anos anteriores são apenas contados.",
         "note": "Seu perfil, medicamentos atuais, uma doença em curso e consultas futuras permanecem visíveis; resumos que precisam de mais histórico são encurtados ou omitidos. Respostas que o Coach deu antes em conversas mais antigas ainda podem citar valores antigos."
       },
-      "showConversations": "Mostrar conversas",
-      "hideConversations": "Ocultar conversas",
       "heroGreeting": "Pergunte-me qualquer coisa sobre seus dados",
       "heroSubline": "Pergunte sobre suas tendências, medicamentos ou leituras.",
       "thinkingDuration": "Pensou por {seconds}s",
@@ -7288,12 +7254,6 @@
       }
     },
     "notificationStatus": {
-      "title": "Status de entrega",
-      "lastSuccess": "Último envio bem-sucedido",
-      "lastFailure": "Última falha",
-      "consecutiveFailures": "Falhas consecutivas",
-      "disabledReason": "Motivo",
-      "nextRetry": "Próxima tentativa",
       "reEnable": "Reativar",
       "sendTest": "Enviar teste"
     },

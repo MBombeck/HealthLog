@@ -170,9 +170,6 @@ export function categoryForEntry(
   return SIDE_EFFECT_CATEGORIES[entry];
 }
 
-/** 1-5 Likert severity scale. */
-export type SideEffectSeverity = 1 | 2 | 3 | 4 | 5;
-
 /** Locale-agnostic semantic labels for the severity ladder. */
 export type SideEffectSeverityLabel =
   "mild" | "moderate" | "significant" | "severe" | "verySevere";
@@ -188,16 +185,3 @@ export const SIDE_EFFECT_SEVERITY_LADDER: readonly SideEffectSeverityLabel[] = [
   "severe",
   "verySevere",
 ] as const;
-
-/**
- * Type guard — narrows a raw number into the SideEffectSeverity union.
- * The Zod schema enforces this on the wire; the guard is for code
- * paths that read the persisted integer back.
- */
-export function isSideEffectSeverity(
-  value: number,
-): value is SideEffectSeverity {
-  return (
-    value === 1 || value === 2 || value === 3 || value === 4 || value === 5
-  );
-}

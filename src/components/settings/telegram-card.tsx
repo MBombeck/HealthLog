@@ -15,7 +15,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { CardQueryBody } from "@/components/settings/_card-query-body";
-import { useChannelStatusTone } from "@/components/settings/notification-status-card";
+import { useChannelStatusTone } from "@/components/settings/use-channel-status-tone";
 import { StatusChip } from "@/components/ui/status-chip";
 import { TestConnectionButton } from "@/components/settings/test-connection-button";
 import { isTelegramFormDirty } from "@/components/settings/channel-form-dirty";

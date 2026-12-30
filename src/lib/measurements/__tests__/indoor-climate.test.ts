@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getUnitForType } from "@/lib/measurements/unit-map";
 import { getDisplayTransform } from "@/lib/measurements/display-transform";
-import { getMeasurementCategory } from "@/lib/measurements/categories";
+import { MEASUREMENT_CATEGORIES } from "@/lib/measurements/categories";
 import { createMeasurementSchema } from "@/lib/validations/measurement";
 
 /**
@@ -55,7 +55,7 @@ describe("indoor climate types", () => {
       "INDOOR_TEMPERATURE",
       "INDOOR_HUMIDITY",
     ] as const) {
-      expect(getMeasurementCategory(type)).toBe("environment");
+      expect(MEASUREMENT_CATEGORIES.get(type)).toBe("environment");
     }
   });
 });

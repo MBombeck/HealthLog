@@ -1,6 +1,6 @@
 /**
  * Prisma-row → engine-input adapters + calendar composition
- * (ios-contract §2.D). The engine itself (`predictCycle`, `phaseSeries`)
+ * (ios-contract §2.D). The engine itself (`predictCycle`)
  * is pure + DB-free; this module bridges the persisted rows to the plain
  * input shapes and assembles the `CalendarDayDTO` grid the read returns.
  */

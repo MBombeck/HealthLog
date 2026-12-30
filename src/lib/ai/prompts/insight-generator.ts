@@ -30,10 +30,7 @@ import {
   selectReferencesForMetrics,
   type MedicalReferenceMetric,
 } from "../medical-references";
-import {
-  buildNativeInsightsPrompt,
-  buildOutOfScopeRefusal,
-} from "./native-prompts";
+import { buildNativeInsightsPrompt } from "./native-prompts";
 import {
   grounding,
   toneContract,
@@ -1073,15 +1070,3 @@ export const OUT_OF_SCOPE_REFUSAL_DE = {
   citations: [] as never[],
   warnings: [] as never[],
 };
-
-/**
- * v1.4.25 — native out-of-scope refusal payloads. Lazy-built
- * from the safety-contract matrix so the summary copy stays in sync
- * with the prompt body that taught the model to emit it. The EN /
- * DE constants above remain authoritative for their locales — these
- * helpers cover the machine-translated locales.
- */
-export const OUT_OF_SCOPE_REFUSAL_FR = buildOutOfScopeRefusal("fr");
-export const OUT_OF_SCOPE_REFUSAL_ES = buildOutOfScopeRefusal("es");
-export const OUT_OF_SCOPE_REFUSAL_IT = buildOutOfScopeRefusal("it");
-export const OUT_OF_SCOPE_REFUSAL_PL = buildOutOfScopeRefusal("pl");

@@ -1,8 +1,8 @@
 /**
  * v1.5.0 — shared types for the medication-scheduling wizard
- * components (`CadencePicker`, `TimesOfDayChips`, `CourseWindowRow`).
+ * components (`TimesOfDayChips`, `CourseWindowRow`).
  *
- * The wizard layer composes these three primitives + a few non-
+ * The wizard layer composes these primitives + a few non-
  * scheduling steps (name/dose, reminders, summary) and maps the
  * resulting `CadenceValue` + `timesOfDay[]` + `{ startsOn, endsOn }`
  * into the create-medication request body shape declared in

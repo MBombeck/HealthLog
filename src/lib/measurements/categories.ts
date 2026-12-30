@@ -289,15 +289,3 @@ export const MEASUREMENT_CATEGORIES: ReadonlyMap<
   ["RUNNING_VERTICAL_OSCILLATION", "activity"],
   ["RUNNING_STRIDE_LENGTH", "activity"],
 ]);
-
-/**
- * Lookup the category for a `MeasurementType`. Returns `undefined`
- * only if a new enum value lands in the schema without a sibling
- * entry in the map — the completeness test in
- * `__tests__/categories.test.ts` is the regression sentinel.
- */
-export function getMeasurementCategory(
-  type: MeasurementType,
-): MeasurementCategory | undefined {
-  return MEASUREMENT_CATEGORIES.get(type);
-}

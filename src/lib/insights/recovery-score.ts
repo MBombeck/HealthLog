@@ -46,24 +46,10 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { computeReadiness } from "@/lib/insights/derived/readiness";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
-import {
-  scoreExternalId,
-  scoreMeasuredAt,
-  upsertScoreRow,
-} from "@/lib/insights/score-row";
+import { upsertScoreRow } from "@/lib/insights/score-row";
 
 /** The per-day idempotency-key prefix for a stored Recovery score row. */
 export const RECOVERY_SCORE_EXTERNAL_ID_PREFIX = "recovery:";
-
-/** The full `externalId` for a given run's Recovery score row. */
-export function recoveryExternalId(now: Date): string {
-  return scoreExternalId(RECOVERY_SCORE_EXTERNAL_ID_PREFIX, now);
-}
-
-/** The canonical timestamp a stored Recovery row carries (noon UTC, scored day). */
-export function recoveryMeasuredAt(now: Date): Date {
-  return scoreMeasuredAt(now);
-}
 
 export interface PersistRecoveryResult {
   /** "stored" when a row was upserted; "insufficient" when the blend gated. */

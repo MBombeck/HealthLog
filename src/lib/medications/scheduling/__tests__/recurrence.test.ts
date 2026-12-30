@@ -21,7 +21,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  matchesInstant,
   nextOccurrenceAfter,
   occurrencesBetween,
   type CanonicalSchedule,
@@ -1125,42 +1124,6 @@ describe("nextOccurrenceAfter + matchesInstant", () => {
         day: "2-digit",
       }).format(next!.at),
     ).toBe("2026-04-15");
-  });
-
-  it("matchesInstant returns true at an exact RRULE occurrence", () => {
-    const schedule = makeSchedule({
-      rrule: "FREQ=DAILY",
-      timesOfDay: ["08:00"],
-    });
-    const ctx = makeCtx({
-      medication: { startsOn: d("2026-06-01T00:00:00Z") },
-    });
-    const slots = occurrencesBetween(
-      schedule,
-      d("2026-06-01T00:00:00Z"),
-      d("2026-06-02T23:59:59Z"),
-      ctx,
-    );
-    expect(slots.length).toBeGreaterThan(0);
-    expect(matchesInstant(schedule, slots[0].at, ctx)).toBe(true);
-  });
-
-  it("matchesInstant returns false at a near-but-not-equal instant", () => {
-    const schedule = makeSchedule({
-      rrule: "FREQ=DAILY",
-      timesOfDay: ["08:00"],
-    });
-    const ctx = makeCtx({
-      medication: { startsOn: d("2026-06-01T00:00:00Z") },
-    });
-    const slots = occurrencesBetween(
-      schedule,
-      d("2026-06-01T00:00:00Z"),
-      d("2026-06-02T23:59:59Z"),
-      ctx,
-    );
-    const offByTenMin = new Date(slots[0].at.getTime() + 10 * 60_000);
-    expect(matchesInstant(schedule, offByTenMin, ctx)).toBe(false);
   });
 });
 

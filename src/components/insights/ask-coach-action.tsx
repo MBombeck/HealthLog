@@ -72,7 +72,7 @@ export function AskCoachAction({
   const launch = useCoachLaunch();
   const coach = useAiCapability("coach");
 
-  // Same gate posture as <CoachLaunchButton> / <LayoutCoachFab>: render
+  // Same gate posture as <LayoutCoachFab>: render
   // nothing unless the launch provider is mounted and the `coach`
   // capability is available.
   if (!launch) return null;

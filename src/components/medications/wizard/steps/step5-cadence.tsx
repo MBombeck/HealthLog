@@ -1,6 +1,6 @@
 "use client";
 
-import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
+import { encodeCadence } from "@/components/medications/scheduling/encode-cadence";
 import { useTranslations } from "@/lib/i18n/context";
 
 import type { WizardPayload } from "../wizard-payload";

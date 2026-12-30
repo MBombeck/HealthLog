@@ -11,10 +11,7 @@ import {
   weekStartForTags,
 } from "../weekdays";
 import { makeFormatters } from "@/lib/format-locale";
-import {
-  formatDateWithWeekday,
-  formatDateWithWeekdaySmart,
-} from "@/lib/date-format";
+import { formatDateWithWeekdaySmart } from "@/lib/date-format";
 
 describe("weekdayName", () => {
   it("names ISO weekdays in the UI language", () => {
@@ -155,9 +152,6 @@ describe("weekday in a date with a pinned date order", () => {
   });
 
   it("does the same for calendar-date keys", () => {
-    expect(formatDateWithWeekday("2026-12-02", "DMY", "en")).toBe(
-      "Wed, 02.12.",
-    );
     expect(formatDateWithWeekdaySmart("2025-12-02", "DMY", "en")).toBe(
       "Tue, 02.12.2025",
     );

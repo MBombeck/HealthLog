@@ -14,8 +14,8 @@
  * locale must survive the whole pipeline rather than being collapsed to a
  * binary on the way in. The
  * medication-compliance generator stores per-medication lines next to its
- * summary, so it shares `round`, `normalizeSummaryText`, `normalizeLocale`,
- * and `parseSummaryFromContent` but writes its note through `writeStatusNote`
+ * summary, so it shares `round`, `normalizeSummaryText` and
+ * `normalizeLocale` but writes its note through `writeStatusNote`
  * directly.
  */
 import type { DeletionMark } from "@/lib/cycle/deletion-guard";
@@ -293,22 +293,6 @@ export function extractAssessmentSummary(content: string): SummaryExtraction {
     return { kind: "unparseable" };
   }
   return { kind: "prose", text: content };
-}
-
-/**
- * Pull the `summary` string out of a model completion. The status prompts
- * return a `{ "summary": "…" }` envelope; a model that ignores the contract and
- * returns bare prose falls back to the raw content. A malformed / truncated /
- * summary-less structured envelope resolves to an EMPTY string (never the raw
- * JSON) so no caller can surface partial structured output.
- *
- * Prefer `extractAssessmentSummary` in new code: it distinguishes an
- * unparseable envelope from genuinely empty prose, which this thin wrapper
- * collapses to `""`.
- */
-export function parseSummaryFromContent(content: string): string {
-  const extracted = extractAssessmentSummary(content);
-  return extracted.kind === "unparseable" ? "" : extracted.text;
 }
 
 /**

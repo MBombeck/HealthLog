@@ -1325,18 +1325,6 @@ const AGGREGATED_BUCKET_HK_IDENTIFIERS = new Set<string>([
   "HKQuantityTypeIdentifierHeartRate",
 ]);
 
-/** Floor a Date down to its 10-minute UTC bucket start. */
-function floorToTenMinuteUtc(at: Date): Date {
-  const floored = new Date(at);
-  floored.setUTCMinutes(Math.floor(floored.getUTCMinutes() / 10) * 10, 0, 0);
-  return floored;
-}
-
-export function heartRateBucketExternalId(bucketStart: Date): string {
-  const floor = floorToTenMinuteUtc(bucketStart);
-  return `stats:HKQuantityTypeIdentifierHeartRate:${floor.toISOString()}`;
-}
-
 /**
  * The exact ISO 10-minute suffix shape an aggregated bucket externalId must
  * carry: full ISO-8601 UTC instant, minutes ∈ {00,10,20,30,40,50},
@@ -1378,8 +1366,8 @@ export function isAggregatedBucketExternalId(
     if (Number.isNaN(parsed.getTime())) return false;
     // Reject a non-canonical instant that PARSES via V8's silent rollover
     // (`T24:00`, `2026-04-31`, a non-leap `02-29`) — it would key a row under
-    // a literal string the canonical client (`heartRateBucketExternalId`, which
-    // mints via `toISOString()`) never emits, so the two would never collapse
+    // a literal string the client (which mints via `toISOString()`)
+    // never emits, so the two would never collapse
     // on the overwrite key. Round-trip equality pins the suffix to the one
     // canonical form.
     return parsed.toISOString() === suffix;

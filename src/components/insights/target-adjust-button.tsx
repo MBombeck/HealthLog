@@ -30,7 +30,7 @@ import {
  *     can do neither;
  *   - opens the primary registered target's `<TargetEditSheet>` on click.
  *
- * Sized to match `<CoachLaunchButton variant="icon">` so the gear + the
+ * Sized to match `<AskCoachIconButton>` so the gear + the
  * Coach sparkle read as a consistent icon cluster top-right of the
  * heading.
  */

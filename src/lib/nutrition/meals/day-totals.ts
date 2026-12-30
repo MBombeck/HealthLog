@@ -57,22 +57,6 @@ const MEAL_CODES: readonly NutrientCode[] = SYNCABLE_NUTRIENT_CODES.filter(
 export type AppRank = (sourceApp: string) => number;
 
 /**
- * Pick the day's app and sum its meals; exported for the unit suite. The app
- * is the best ranked one where a ranking is given (Health Connect's own app
- * priority, read from an export), else the one with the most meals, then the
- * first by name.
- */
-export function dayTotalFromMeals(
-  meals: ReadonlyArray<{
-    sourceApp: string | null;
-    nutrients: Prisma.JsonValue;
-  }>,
-  appRank?: AppRank,
-): Record<string, number> {
-  return sumMealNutrients(mealsOfDayApp(meals, appRank));
-}
-
-/**
  * The meals of the one app a day counts: the best ranked app where a ranking
  * is given, else the one with the most meals, then the first by name. The
  * day total sums these, and the meal list shows only these

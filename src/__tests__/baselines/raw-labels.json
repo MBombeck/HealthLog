@@ -1,7 +1,7 @@
 {
   "$comment": "Raw <label> elements per file under src/components and src/app, outside src/components/ui. Maintained by src/__tests__/form-field-ratchet.test.ts.",
-  "count": 19,
-  "total": 21,
+  "count": 18,
+  "total": 20,
   "entries": {
     "components/admin/backups/restore-dialog.tsx": 1,
     "components/auth/mfa-login-step.tsx": 1,
@@ -10,7 +10,6 @@
     "components/labs/lab-unit-input.tsx": 1,
     "components/labs/ocr-review-dialog.tsx": 1,
     "components/labs/ocr-row-editor.tsx": 1,
-    "components/medications/scheduling/cadence-picker.tsx": 1,
     "components/medications/wizard/steps/step2-class.tsx": 1,
     "components/medications/wizard/steps/step3-dose.tsx": 1,
     "components/medications/wizard/steps/step5-cadence.tsx": 1,

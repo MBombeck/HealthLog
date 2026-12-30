@@ -9,7 +9,7 @@
  * wizard has no control for (the label, the reminder window, a cyclic phase,
  * a wider intake window) comes back as it was.
  */
-import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
+import { encodeCadence } from "@/components/medications/scheduling/encode-cadence";
 import { isExplicitRange } from "@/components/medications/scheduling/dose-window";
 import {
   inferCadenceFromLegacy,

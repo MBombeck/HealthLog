@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   isBeforeLiveEra,
   liveEraStart,
-  liveEraStartsByMedication,
 } from "@/lib/medications/scheduling/live-era";
 
 const d = (iso: string) => new Date(iso);
@@ -24,13 +23,5 @@ describe("live era start", () => {
     expect(isBeforeLiveEra(d("2026-06-10T06:00:00Z"), start)).toBe(true);
     expect(isBeforeLiveEra(d("2026-06-10T12:30:00Z"), start)).toBe(false);
     expect(isBeforeLiveEra(d("2026-06-11T06:00:00Z"), start)).toBe(false);
-  });
-
-  it("maps a groupBy of active revisions", () => {
-    const map = liveEraStartsByMedication([
-      { medicationId: "a", _max: { validUntil: d("2026-06-10T12:30:00Z") } },
-      { medicationId: "b", _max: { validUntil: null } },
-    ]);
-    expect([...map.keys()]).toEqual(["a"]);
   });
 });

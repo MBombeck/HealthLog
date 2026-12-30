@@ -34,9 +34,9 @@ import {
   stampIssuedRefreshToken,
   NATIVE_OIDC_REDIRECT_URI,
   NATIVE_OIDC_RETURN_PATH,
-  OIDC_NATIVE_HANDOFF_TTL_MS,
   nativeHttpsReturnOrigin,
 } from "../oidc-native-handoff";
+import { NATIVE_HANDOFF_TTL_MS } from "../native-handoff";
 import { s256Challenge } from "@/lib/mcp/oauth/pkce";
 import { prisma } from "@/lib/db";
 
@@ -51,7 +51,7 @@ function storedRow(overrides: Record<string, unknown> = {}) {
     userId: "user-1",
     codeHash: "H(47)",
     codeChallenge: CHALLENGE,
-    expiresAt: new Date(Date.now() + OIDC_NATIVE_HANDOFF_TTL_MS),
+    expiresAt: new Date(Date.now() + NATIVE_HANDOFF_TTL_MS),
     consumedAt: null,
     issuedRefreshTokenHash: null,
     createdAt: new Date(),
@@ -91,8 +91,8 @@ describe("mintNativeHandoff", () => {
     expect(JSON.stringify(arg)).not.toContain(code);
     // 90-second TTL.
     const ttl = (arg.data.expiresAt as Date).getTime() - before;
-    expect(ttl).toBeGreaterThan(OIDC_NATIVE_HANDOFF_TTL_MS - 2000);
-    expect(ttl).toBeLessThanOrEqual(OIDC_NATIVE_HANDOFF_TTL_MS + 100);
+    expect(ttl).toBeGreaterThan(NATIVE_HANDOFF_TTL_MS - 2000);
+    expect(ttl).toBeLessThanOrEqual(NATIVE_HANDOFF_TTL_MS + 100);
   });
 });
 

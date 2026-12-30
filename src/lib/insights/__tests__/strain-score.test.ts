@@ -33,8 +33,6 @@ vi.mock("@/lib/rollups/measurement-read", async (importOriginal) => ({
 }));
 
 import {
-  strainExternalId,
-  strainMeasuredAt,
   tanakaHrMax,
   banisterTrimp,
   saturateToScore,
@@ -44,7 +42,6 @@ import {
   loadStrainInputs,
   canonicalDayActiveEnergy,
   STRAIN_ACTIVE_ENERGY_REFERENCE,
-  STRAIN_SCORE_EXTERNAL_ID_PREFIX,
   STRAIN_TRIMP_REFERENCE,
   STRAIN_MIN_TRAINING_DAYS,
   STRAIN_PERSONAL_REF_FLOOR,
@@ -59,20 +56,6 @@ beforeEach(() => {
 });
 
 describe("strain-score helpers", () => {
-  it("scores the PREVIOUS UTC day (cron fires in the small hours)", () => {
-    // NOW is 2026-06-02 → the scored day is the just-completed 2026-06-01,
-    // whose workouts + active-energy total are settled.
-    expect(strainExternalId(NOW)).toBe(
-      `${STRAIN_SCORE_EXTERNAL_ID_PREFIX}2026-06-01`,
-    );
-  });
-
-  it("anchors the canonical timestamp at noon UTC on the scored (previous) day", () => {
-    expect(strainMeasuredAt(NOW).toISOString()).toBe(
-      "2026-06-01T12:00:00.000Z",
-    );
-  });
-
   it("uses the Tanaka HRmax formula", () => {
     expect(tanakaHrMax(40)).toBeCloseTo(208 - 0.7 * 40, 6); // 180
   });

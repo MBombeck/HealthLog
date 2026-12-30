@@ -11,7 +11,7 @@
  * the mapping logic.
  */
 
-import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
+import { encodeCadence } from "@/components/medications/scheduling/encode-cadence";
 import { isoStringToDate } from "@/components/medications/scheduling/course-window-row";
 import {
   DEFAULT_SUB_CONTROLS,

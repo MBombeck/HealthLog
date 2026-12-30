@@ -1,7 +1,6 @@
 "use client";
 
 import { DayLinkAt } from "@/components/day/day-link";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useMemo, type ReactNode } from "react";
 import Link from "next/link";
@@ -13,7 +12,6 @@ import {
   History,
   Check,
   SkipForward,
-  MoreHorizontal,
   MapPin,
 } from "lucide-react";
 import {
@@ -32,14 +30,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ListRow } from "@/components/ui/list-row";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import {
@@ -60,8 +51,7 @@ import { apiGet } from "@/lib/api/api-fetch";
  * lost its dose timeline as a side effect — the maintainer reported the page
  * now shows only the heading for non-GLP-1 meds. This v2 restores a
  * read-only timeline for ALL medication kinds without the inline CRUD
- * the v1 carried (edit / delete still happen through the regular
- * medication-intake routes elsewhere).
+ * the v1 carried: edit and delete live in the dose-history ledger.
  *
  * Contract:
  *  - Paginated 25/page via the existing `?limit=&offset=` query on
@@ -113,54 +103,9 @@ interface IntakeListResponse {
   meta: { total: number; limit: number; offset: number };
 }
 
-/**
- * v1.5.5 — optional selection contract. When the wrapper
- * passes `selection`, each row renders a leading `<Checkbox>` that
- * mirrors the selected set. Single mode hides the bulk-toolbar; multi
- * mode wires through to `<BulkDeleteToolbar>`. The contract lives on
- * the list rather than on the wrapper so a future surface (e.g. the
- * full /history page) can re-use the same shape.
- */
-export interface IntakeHistoryListV2Selection {
-  mode: "single" | "multi";
-  selected: Set<string>;
-  onToggle: (id: string) => void;
-}
+type SortKey = "takenAt" | "scheduledFor";
 
-interface IntakeHistoryListV2Props {
-  medicationId: string;
-  /** Override the default page size — primarily for tests. */
-  pageSize?: number;
-  /**
-   * v1.5.5 — per-row Bearbeiten callback. When provided the
-   * row renders a kebab `<DropdownMenu>` with an Edit action. v1.5.6
-   * G-1 §9 Q1: threads the whole `IntakeEvent` (not just the id) so
-   * the edit dialog seeds from the row's real `takenAt` / `skipped`
-   * instead of an empty stub.
-   */
-  onEditIntake?: (event: IntakeEvent) => void;
-  /**
-   * v1.5.5 — per-row Löschen callback. When provided the row
-   * renders a kebab `<DropdownMenu>` with a Delete action.
-   */
-  onDeleteIntake?: (eventId: string) => void;
-  /**
-   * v1.5.5 — selection contract; see `IntakeHistoryListV2Selection`.
-   */
-  selection?: IntakeHistoryListV2Selection;
-  /**
-   * v1.7.0 — initial sort column. Defaults to `"takenAt"` to preserve
-   * the detail-page preview behaviour; the full-history view passes
-   * `"scheduledFor"` so skipped rows (`takenAt: null`) never float to
-   * the top of the descending order (O-1).
-   */
-  defaultSortBy?: IntakeHistorySortKey;
-}
-
-export type IntakeHistorySortKey = "takenAt" | "scheduledFor";
-type SortKey = IntakeHistorySortKey;
-
-const DEFAULT_PAGE_SIZE = 25;
+const PAGE_SIZE = 25;
 /**
  * v1.4.37 — pinned to "completed" for the detail-page surface so
  * planned / missed rows never leak into the table. Lifted to a
@@ -184,12 +129,9 @@ function rowStatus(isTaken: boolean, isSkipped: boolean): string {
 
 export function IntakeHistoryListV2({
   medicationId,
-  pageSize = DEFAULT_PAGE_SIZE,
-  onEditIntake,
-  onDeleteIntake,
-  selection,
-  defaultSortBy = "takenAt",
-}: IntakeHistoryListV2Props) {
+}: {
+  medicationId: string;
+}) {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslations();
   const formatters = useFormatters();
@@ -200,24 +142,18 @@ export function IntakeHistoryListV2({
   // to the stacked list after hydration.
   const isMobile = useIsMobile("md");
 
-  // v1.5.5 — the kebab + checkbox columns are gated by the
-  // caller-passed callbacks. The list never assumes a wrapper; it
-  // renders the extra columns only when explicitly opted-in.
-  const showRowActions = Boolean(onEditIntake || onDeleteIntake);
-  const showSelection = selection?.mode === "multi";
-
-  const [sortBy, setSortBy] = useState<SortKey>(defaultSortBy);
+  const [sortBy, setSortBy] = useState<SortKey>("takenAt");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
 
-  const offset = page * pageSize;
+  const offset = page * PAGE_SIZE;
 
   const { data, isLoading, isError, error, refetch } =
     useQuery<IntakeListResponse>({
       queryKey: queryKeys.medicationIntakeList(medicationId, {
         sortBy,
         sortDir,
-        limit: pageSize,
+        limit: PAGE_SIZE,
         offset,
         status: STATUS_FILTER,
       }),
@@ -225,7 +161,7 @@ export function IntakeHistoryListV2({
         const params = new URLSearchParams({
           sortBy,
           sortDir,
-          limit: String(pageSize),
+          limit: String(PAGE_SIZE),
           offset: String(offset),
           status: STATUS_FILTER,
         });
@@ -248,7 +184,7 @@ export function IntakeHistoryListV2({
   );
 
   const total = data?.meta.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const events = data?.events ?? [];
 
   const toggleSort = (key: SortKey) => {
@@ -315,12 +251,6 @@ export function IntakeHistoryListV2({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    {showSelection && (
-                      <TableHead
-                        className="w-8"
-                        data-slot="intake-history-select-col"
-                      />
-                    )}
                     <TableHead>
                       <SortHeaderButton
                         label={t("medications.intakeHistoryColTaken")}
@@ -343,12 +273,6 @@ export function IntakeHistoryListV2({
                     <TableHead>
                       {t("medications.intakeHistoryColSource")}
                     </TableHead>
-                    {showRowActions && (
-                      <TableHead
-                        className="w-8"
-                        data-slot="intake-history-actions-col"
-                      />
-                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -362,28 +286,12 @@ export function IntakeHistoryListV2({
                     // sneaks past as "Eingenommen".
                     const isTaken = !event.skipped && !!event.takenAt;
                     const isSkipped = event.skipped;
-                    const isSelected =
-                      selection?.selected.has(event.id) ?? false;
                     return (
                       <TableRow
                         key={event.id}
                         data-slot="intake-history-row"
                         data-status={rowStatus(isTaken, isSkipped)}
                       >
-                        {showSelection && (
-                          <TableCell className="w-8">
-                            <Checkbox
-                              checked={isSelected}
-                              onCheckedChange={() =>
-                                selection?.onToggle(event.id)
-                              }
-                              aria-label={t(
-                                "medications.detail.intake.selection.rowToggleLabel",
-                              )}
-                              data-slot="intake-history-row-select"
-                            />
-                          </TableCell>
-                        )}
                         <TableCell className="text-sm">
                           {/* v1.7.0 — the date column is always populated:
                               taken rows show `takenAt`, skipped rows fall
@@ -433,16 +341,6 @@ export function IntakeHistoryListV2({
                                 })}
                           </Badge>
                         </TableCell>
-                        {showRowActions && (
-                          <TableCell className="w-8 text-right">
-                            <IntakeRowActions
-                              event={event}
-                              onEditIntake={onEditIntake}
-                              onDeleteIntake={onDeleteIntake}
-                              t={t}
-                            />
-                          </TableCell>
-                        )}
                       </TableRow>
                     );
                   })}
@@ -455,32 +353,15 @@ export function IntakeHistoryListV2({
                 {events.map((event) => {
                   const isTaken = !event.skipped && !!event.takenAt;
                   const isSkipped = event.skipped;
-                  const isSelected = selection?.selected.has(event.id) ?? false;
                   return (
                     <ListRow
                       key={event.id}
                       data-slot="intake-history-row"
                       data-status={rowStatus(isTaken, isSkipped)}
-                      data-state={isSelected ? "selected" : undefined}
-                      className="bg-card border-border data-[state=selected]:border-primary/60 data-[state=selected]:bg-primary/5"
+                      className="bg-card border-border"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-start gap-2">
-                          {showSelection && (
-                            <div className="flex size-11 shrink-0 items-center justify-center">
-                              <Checkbox
-                                checked={isSelected}
-                                onCheckedChange={() =>
-                                  selection?.onToggle(event.id)
-                                }
-                                aria-label={t(
-                                  "medications.detail.intake.selection.rowToggleLabel",
-                                )}
-                                data-slot="intake-history-row-select"
-                                className="relative after:absolute after:-inset-3.5"
-                              />
-                            </div>
-                          )}
                           <div className="min-w-0 space-y-1">
                             <p className="text-sm font-medium">
                               {event.takenAt ? (
@@ -529,14 +410,6 @@ export function IntakeHistoryListV2({
                             </div>
                           </div>
                         </div>
-                        {showRowActions && (
-                          <IntakeRowActions
-                            event={event}
-                            onEditIntake={onEditIntake}
-                            onDeleteIntake={onDeleteIntake}
-                            t={t}
-                          />
-                        )}
                       </div>
                     </ListRow>
                   );
@@ -581,65 +454,6 @@ export function IntakeHistoryListV2({
         )}
       </CardContent>
     </Card>
-  );
-}
-
-/**
- * Per-row Bearbeiten/Löschen kebab, shared by the desktop table row and the
- * mobile stacked-card row. v1.30 mobile audit (M-1) — was a hard `h-8 w-8`
- * (32 px), sub-floor in an edit flow and inconsistent with the sort headers
- * in this same file and the dose-history ledger's kebab; now `size-11
- * sm:size-9` like the rest of the app's icon-button floor.
- */
-function IntakeRowActions({
-  event,
-  onEditIntake,
-  onDeleteIntake,
-  t,
-}: {
-  event: IntakeEvent;
-  onEditIntake?: (event: IntakeEvent) => void;
-  onDeleteIntake?: (eventId: string) => void;
-  t: ReturnType<typeof useTranslations>["t"];
-}) {
-  // v1.36.x — editing or deleting a recorded dose is the owner's.
-  const { canManageDomain } = useRecordCapabilities();
-  const canManageMedications = canManageDomain("medications");
-  if (!canManageMedications) return null;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-11 sm:size-9"
-          aria-label={t("medications.detail.intake.rowActions.openMenu")}
-          data-slot="intake-history-row-kebab"
-        >
-          <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {onEditIntake && (
-          <DropdownMenuItem
-            onSelect={() => onEditIntake(event)}
-            data-slot="intake-history-row-edit"
-          >
-            {t("medications.detail.intake.rowActions.edit")}
-          </DropdownMenuItem>
-        )}
-        {onDeleteIntake && (
-          <DropdownMenuItem
-            onSelect={() => onDeleteIntake(event.id)}
-            data-slot="intake-history-row-delete"
-            className="text-destructive focus:text-destructive"
-          >
-            {t("medications.detail.intake.rowActions.delete")}
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 

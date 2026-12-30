@@ -443,25 +443,6 @@ export function isMeasurementReminderClientManaged(raw: unknown): boolean {
 }
 
 /**
- * v1.7.0 — resolve the effective delivery channel for a device. The
- * per-device override wins; otherwise the user-level roaming default;
- * otherwise "server" (the safe default). The iOS display side of the
- * override: which device shows the local banner. The server's APNs
- * fan-out (#179) resolves the same override against the account-wide
- * client-managed flag instead, in `deviceDeliversLocally`
- * (`src/lib/notifications/client-managed-apns.ts`).
- */
-export function resolveDeviceDelivery(
-  raw: unknown,
-  deviceOverride: string | null | undefined,
-): "server" | "client" {
-  if (deviceOverride === "server" || deviceOverride === "client") {
-    return deviceOverride;
-  }
-  return parseNotificationPrefs(raw).medication.deliveryDefault;
-}
-
-/**
  * Cron-side helper. Resolve the user's local-time mood-reminder hour
  * (0–23) from the persisted prefs blob, falling back to the default
  * (22:00) for a null / drifted row. Pulled out so the mood-reminder

@@ -143,3 +143,9 @@ export function buildInsufficient<T>(args: {
 export function nowProvenanceTimestamp(now: Date = new Date()): string {
   return now.toISOString();
 }
+
+/** A score: a whole number from 0 to 100; a value that is no number is 0. */
+export function clamp100(v: number): number {
+  if (!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(100, Math.round(v)));
+}

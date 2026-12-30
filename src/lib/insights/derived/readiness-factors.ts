@@ -29,6 +29,7 @@ import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
+import { clamp100 } from "./coverage";
 import { loadNativeSleepDebt, type NativeSleepDebt } from "./native-sleep-debt";
 import type { NightVital } from "./readiness-night";
 import { computeSleepDebt } from "./sleep-debt";
@@ -47,11 +48,6 @@ export const TEMPERATURE_DAMPER_LADDER: readonly MeasurementType[] = [
 
 /** How long a training load stays today's input: its day or the day before. */
 const LOAD_MAX_AGE_DAYS = 2;
-
-function clamp100(v: number): number {
-  if (!Number.isFinite(v)) return 0;
-  return Math.max(0, Math.min(100, Math.round(v)));
-}
 
 /**
  * Map a today-vs-baseline deviation to a 0..100 part score. `spread` is the

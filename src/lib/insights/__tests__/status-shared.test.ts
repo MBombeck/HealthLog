@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   extractAssessmentSummary,
-  parseSummaryFromContent,
   stripJsonFences,
 } from "@/lib/insights/status-shared";
 
@@ -45,37 +44,6 @@ describe("stripJsonFences", () => {
 
   it("returns the trimmed input when there is no object body", () => {
     expect(stripJsonFences("  plain prose  ")).toBe("plain prose");
-  });
-});
-
-describe("parseSummaryFromContent", () => {
-  it("parses a clean JSON envelope", () => {
-    expect(parseSummaryFromContent('{"summary":"hello"}')).toBe("hello");
-  });
-
-  it("parses a ```json-fenced envelope (no native JSON mode)", () => {
-    expect(parseSummaryFromContent('```json\n{"summary":"hello"}\n```')).toBe(
-      "hello",
-    );
-  });
-
-  it("parses a sentence-prefixed envelope", () => {
-    expect(parseSummaryFromContent('Sure:\n{"summary":"hello"} — done')).toBe(
-      "hello",
-    );
-  });
-
-  it("falls back to the raw content for bare prose", () => {
-    expect(parseSummaryFromContent("just prose, no json")).toBe(
-      "just prose, no json",
-    );
-  });
-
-  it("returns empty string for a truncated envelope (never the raw JSON)", () => {
-    const out = parseSummaryFromContent(TRUNCATED_PULSE_ENVELOPE);
-    expect(out).toBe("");
-    expect(out).not.toContain('"summary"');
-    expect(out).not.toContain("{");
   });
 });
 

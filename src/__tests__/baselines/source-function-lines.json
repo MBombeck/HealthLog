@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 265,
-  "total": 80364,
+  "total": 80282,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 274,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -110,11 +110,11 @@
     "components/measurement-reminders/vorsorge-section.tsx :: VorsorgeSection": 285,
     "components/measurements/measurement-form.tsx :: MeasurementForm": 380,
     "components/medications/detail/efficacy/efficacy-chart.tsx :: EfficacyChart": 363,
-    "components/medications/detail/medication-detail-tabs.tsx :: MedicationDetailTabs": 429,
+    "components/medications/detail/medication-detail-tabs.tsx :: MedicationDetailTabs": 419,
     "components/medications/dose-strength-curve.tsx :: DoseStrengthCurve": 266,
     "components/medications/glp1-medication-card.tsx :: Glp1MedicationCard": 230,
     "components/medications/injection-site-picker.tsx :: InjectionSitePicker": 287,
-    "components/medications/intake-history-list-v2.tsx :: IntakeHistoryListV2": 401,
+    "components/medications/intake-history-list-v2.tsx :: IntakeHistoryListV2": 329,
     "components/medications/medication-card.tsx :: MedicationCard": 228,
     "components/medications/medication-table.tsx :: MedicationTableRowItem": 289,
     "components/medications/scheduling/natural-language-extractor.tsx :: NaturalLanguageExtractor": 208,

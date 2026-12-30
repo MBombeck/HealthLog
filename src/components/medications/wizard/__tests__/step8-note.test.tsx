@@ -9,7 +9,7 @@ import { I18nProvider } from "@/lib/i18n/context";
 import { MEDICATION_NOTE_MAX_CHARS } from "@/lib/validations/medication";
 
 import { Step8Summary } from "../steps/step8-summary";
-import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
+import { encodeCadence } from "@/components/medications/scheduling/encode-cadence";
 import { DEFAULT_SUB_CONTROLS } from "@/components/medications/scheduling/types";
 import { emptyWizardPayload, type WizardPayload } from "../wizard-payload";
 

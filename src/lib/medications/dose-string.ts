@@ -1,13 +1,5 @@
 /**
- * v1.4.25 — unified dose-string → mg parser.
- *
- * Replaces two near-identical helpers previously hand-rolled inside
- * `<DrugLevelChart>` (`parseDoseMg`) and the titration route
- * (`parseDoseString`). The DrugLevelChart variant returned `NaN` for
- * unparseable strings; the titration variant returned `null`. Both
- * code paths now go through this module — the legacy null-returning
- * shape is preserved as `parseDoseMgOrNull` so the titration route
- * keeps its "no current step" semantics.
+ * The one dose-string to mg parser.
  *
  * Accepts comma OR dot as decimal separator (maintainer note: the German
  * UI lets the user type "0,25 mg"). Trailing unit text after the
@@ -24,15 +16,4 @@ export function parseDoseMg(input: string): number {
   const match = input.match(/([0-9]+(?:[.,][0-9]+)?)/);
   if (!match) return Number.NaN;
   return Number.parseFloat(match[1].replace(",", "."));
-}
-
-/**
- * Same as `parseDoseMg` but returns `null` instead of `NaN` for the
- * unparseable case. The titration route reads this as "no current
- * step" — null signals "we couldn't resolve a dose" rather than "the
- * dose is zero".
- */
-export function parseDoseMgOrNull(input: string): number | null {
-  const value = parseDoseMg(input);
-  return Number.isFinite(value) ? value : null;
 }

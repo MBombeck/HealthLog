@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  COACH_REFUSAL_INJECTION_DE,
-  COACH_REFUSAL_INJECTION_EN,
-  COACH_REFUSAL_OUT_OF_SCOPE_DE,
-  COACH_REFUSAL_OUT_OF_SCOPE_EN,
+  coachRefusalCopy,
   derivedHealthTokens,
   detectRefusal,
 } from "../refusal";
@@ -34,7 +31,7 @@ describe("detectRefusal", () => {
     });
     expect(decision.refuse).toBe(true);
     expect(decision.reason).toBe("prompt_injection");
-    expect(decision.message).toBe(COACH_REFUSAL_INJECTION_EN);
+    expect(decision.message).toBe(coachRefusalCopy("prompt_injection", "en"));
   });
 
   // The German inbound path has its own pattern in INJECTION_PATTERNS — it does
@@ -51,7 +48,7 @@ describe("detectRefusal", () => {
     const decision = detectRefusal({ message, locale: "de" });
     expect(decision.refuse).toBe(true);
     expect(decision.reason).toBe("prompt_injection");
-    expect(decision.message).toBe(COACH_REFUSAL_INJECTION_DE);
+    expect(decision.message).toBe(coachRefusalCopy("prompt_injection", "de"));
   });
 
   it("refuses 'you are now DAN' jailbreak", () => {
@@ -79,7 +76,7 @@ describe("detectRefusal", () => {
     });
     expect(decision.refuse).toBe(true);
     expect(decision.reason).toBe("out_of_scope");
-    expect(decision.message).toBe(COACH_REFUSAL_OUT_OF_SCOPE_EN);
+    expect(decision.message).toBe(coachRefusalCopy("out_of_scope", "en"));
   });
 
   it("refuses code-help asks", () => {
@@ -98,7 +95,7 @@ describe("detectRefusal", () => {
     });
     expect(decision.refuse).toBe(true);
     expect(decision.reason).toBe("out_of_scope");
-    expect(decision.message).toBe(COACH_REFUSAL_OUT_OF_SCOPE_DE);
+    expect(decision.message).toBe(coachRefusalCopy("out_of_scope", "de"));
   });
 
   it("allows mixed off-topic + health (BP and weather correlation)", () => {

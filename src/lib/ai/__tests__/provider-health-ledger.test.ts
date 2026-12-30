@@ -32,7 +32,6 @@ import {
   classifyFailure,
   hardFailureCooldownMs,
   createInMemoryProviderHealthLedger,
-  findCredentialExpiredProviders,
   postgresProviderHealthLedger,
 } from "../provider-health-ledger";
 
@@ -147,22 +146,6 @@ describe("postgresProviderHealthLedger", () => {
     await expect(
       postgresProviderHealthLedger.recordFailure("u1", "codex", 500),
     ).resolves.toBeUndefined();
-  });
-});
-
-describe("findCredentialExpiredProviders", () => {
-  it("returns the auth-failed providers still inside cooldown", async () => {
-    vi.mocked(prisma.providerHealth.findMany).mockResolvedValue([
-      { providerType: "codex" },
-    ] as never);
-    expect(await findCredentialExpiredProviders("u1")).toEqual(["codex"]);
-  });
-
-  it("fails open on a DB error", async () => {
-    vi.mocked(prisma.providerHealth.findMany).mockRejectedValue(
-      new Error("db down"),
-    );
-    expect(await findCredentialExpiredProviders("u1")).toEqual([]);
   });
 });
 

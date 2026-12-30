@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  addDays,
-  dayDiff,
-  isOnOrBefore,
-  isWithin,
-  parseDayMs,
-  roundHalf,
-} from "../day-math";
+import { addDays, dayDiff, isWithin, parseDayMs, roundHalf } from "../day-math";
 
 /**
  * The day-math is the shared substrate iOS re-implements bit-for-bit. These
@@ -95,10 +88,8 @@ describe("cycle/day-math", () => {
     });
   });
 
-  describe("isOnOrBefore / isWithin", () => {
+  describe("isWithin", () => {
     it("handles inclusive spans", () => {
-      expect(isOnOrBefore("2024-01-01", "2024-01-01")).toBe(true);
-      expect(isOnOrBefore("2024-01-02", "2024-01-01")).toBe(false);
       expect(isWithin("2024-01-05", "2024-01-01", "2024-01-10")).toBe(true);
       expect(isWithin("2024-01-01", "2024-01-01", "2024-01-10")).toBe(true);
       expect(isWithin("2024-01-10", "2024-01-01", "2024-01-10")).toBe(true);

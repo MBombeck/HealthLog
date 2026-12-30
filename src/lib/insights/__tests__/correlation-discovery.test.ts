@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import {
   discoverCorrelations,
-  lagJoin,
+  lagJoinPairs,
   benjaminiHochberg,
   type DailySeriesPoint,
   type NamedSeries,
@@ -17,14 +17,16 @@ function series(values: number[], startDay = 1): DailySeriesPoint[] {
   }));
 }
 
-describe("lagJoin", () => {
+describe("lagJoinPairs", () => {
   it("pairs a behaviour day with the next day's outcome", () => {
     const behaviour = series([1, 2, 3]); // Mar 1,2,3
     const outcome = series([10, 20, 30]); // Mar 1,2,3
-    const { xs, ys } = lagJoin(behaviour, outcome, 1);
+    const pairs = lagJoinPairs(behaviour, outcome, 1);
     // Mar1→Mar2 (1,20), Mar2→Mar3 (2,30); Mar3→Mar4 has no outcome.
-    expect(xs).toEqual([1, 2]);
-    expect(ys).toEqual([20, 30]);
+    expect(pairs).toEqual([
+      { day: "2026-03-01", x: 1, y: 20 },
+      { day: "2026-03-02", x: 2, y: 30 },
+    ]);
   });
 });
 

@@ -13,7 +13,7 @@ import { InsightsLayoutShell } from "@/components/insights/insights-layout-shell
  * v1.4.27 — the Coach drawer mounts above the routed children
  * inside a `<CoachLaunchProvider>` so navigating into a sub-page no
  * longer unmounts the drawer. Every sub-page mounts a
- * `<CoachLaunchButton>` that calls `askCoach()` on the same context;
+ * Coach action that calls `askCoach()` on the same context;
  * the mother `/insights/page.tsx` consumes the same hook for its hero
  * strip + suggested-prompt chips.
  *

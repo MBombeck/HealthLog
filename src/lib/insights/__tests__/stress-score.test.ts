@@ -36,11 +36,8 @@ vi.mock("@/lib/rollups/measurement-read", () => ({
 }));
 
 import {
-  stressExternalId,
-  stressMeasuredAt,
   stressProxyFromSdnn,
   persistStressScore,
-  STRESS_SCORE_EXTERNAL_ID_PREFIX,
   STRESS_MIN_INTRADAY_SAMPLES,
 } from "../stress-score";
 
@@ -85,22 +82,6 @@ function makePrisma(
 
 beforeEach(() => {
   vi.clearAllMocks();
-});
-
-describe("stress-score helpers", () => {
-  it("scores the PREVIOUS UTC day (cron fires in the small hours)", () => {
-    // NOW is 2026-06-02 → the scored day is the just-completed 2026-06-01,
-    // whose intra-day SDNN set is complete rather than a few hours old.
-    expect(stressExternalId(NOW)).toBe(
-      `${STRESS_SCORE_EXTERNAL_ID_PREFIX}2026-06-01`,
-    );
-  });
-
-  it("anchors the canonical timestamp at noon UTC on the scored (previous) day", () => {
-    expect(stressMeasuredAt(NOW).toISOString()).toBe(
-      "2026-06-01T12:00:00.000Z",
-    );
-  });
 });
 
 describe("stressProxyFromSdnn — HRV suppression → higher stress", () => {

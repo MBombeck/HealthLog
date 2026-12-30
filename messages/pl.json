@@ -1881,17 +1881,8 @@
         }
       },
       "cadence": {
-        "section": "Częstotliwość",
-        "label": "Jak często",
         "kind": {
           "daily": "Codziennie",
-          "weekdays": "W określone dni tygodnia",
-          "everyNWeeks": "Co N tygodni w określone dni",
-          "monthly": "Co miesiąc w określonym dniu",
-          "everyNMonths": "Co N miesięcy w określonym dniu",
-          "yearly": "Raz w roku",
-          "rolling": "Co N dni od ostatniego przyjęcia (elastycznie)",
-          "rollingExplainer": "Liczy od ostatniego zarejestrowanego przyjęcia i wstrzymuje się, jeśli pominiesz dawkę.",
           "oneShot": "Dawka jednorazowa"
         },
         "weekdays": {
@@ -1905,24 +1896,6 @@
             "sa": "Sobota",
             "su": "Niedziela"
           }
-        },
-        "intervalWeeks": {
-          "suffix": "tygodni"
-        },
-        "dayOfMonth": {
-          "label": "Dzień"
-        },
-        "intervalMonths": {
-          "suffix": "miesięcy",
-          "dayOnLabel": "w dniu"
-        },
-        "yearly": {
-          "date": {
-            "label": "Data"
-          }
-        },
-        "rollingDays": {
-          "suffix": "dni"
         }
       },
       "timesOfDay": {
@@ -2278,12 +2251,8 @@
       "intake": {
         "title": "Historia przyjęć",
         "rowActions": {
-          "openMenu": "Otwórz akcje wiersza",
           "edit": "Edytuj",
           "delete": "Usuń"
-        },
-        "selection": {
-          "rowToggleLabel": "Zaznacz wiersz"
         },
         "edit": {
           "dialogTitle": "Edytuj przyjęcie",
@@ -3282,7 +3251,6 @@
     "narrativeTitle": "Przegląd",
     "narrativeWeek": "Ten tydzień",
     "narrativeMonth": "Ten miesiąc",
-    "heroActionAskCoach": "Zapytaj coacha",
     "healthScore": {
       "label": "Wynik zdrowia",
       "setter": {
@@ -3608,8 +3576,6 @@
         "detailAll": "Bez limitu Coach czyta {dailyMonths, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiąca}} pomiarów z dokładnością do dnia, a starsze pomiary jako wartości miesięczne do {years, plural, one {# roku} few {# lat} many {# lat} other {# roku}} wstecz. Z wyników badań czyta ostatnią wartość ostatnio mierzonych markerów, a dla markera, o który pytasz, także {labRecent, plural, one {# poprzedni wynik} few {# poprzednie wyniki} many {# poprzednich wyników} other {# poprzedniego wyniku}}; starsze są podsumowane rocznie do {labYears, plural, one {# roku} few {# lat} many {# lat} other {# roku}} wstecz, a wcześniejsze lata tylko zliczane.",
         "note": "Twój profil, obecne leki, trwająca choroba i nadchodzące wizyty pozostają widoczne; podsumowania wymagające dłuższej historii są skracane lub pomijane. Odpowiedzi, których Coach udzielił wcześniej w starszych rozmowach, mogą nadal przytaczać starsze wartości."
       },
-      "showConversations": "Pokaż rozmowy",
-      "hideConversations": "Ukryj rozmowy",
       "heroGreeting": "Zapytaj mnie o cokolwiek na temat twoich danych",
       "heroSubline": "Zapytaj o swoje trendy, leki lub pomiary.",
       "thinkingDuration": "Myślał przez {seconds}s",
@@ -7288,12 +7254,6 @@
       }
     },
     "notificationStatus": {
-      "title": "Niezawodność kanałów",
-      "lastSuccess": "Ostatnia udana wysyłka",
-      "lastFailure": "Ostatni błąd",
-      "consecutiveFailures": "Kolejne błędy",
-      "disabledReason": "Powód",
-      "nextRetry": "Następna próba",
       "reEnable": "Włącz ponownie",
       "sendTest": "Wyślij test"
     },

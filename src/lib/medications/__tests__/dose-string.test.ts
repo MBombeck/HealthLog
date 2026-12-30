@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseDoseMg, parseDoseMgOrNull } from "../dose-string";
+import { parseDoseMg } from "../dose-string";
 
 describe("parseDoseMg", () => {
   it("parses standard 'X mg' strings", () => {
@@ -27,29 +27,5 @@ describe("parseDoseMg", () => {
 
   it("strips leading whitespace when the regex picks the number", () => {
     expect(parseDoseMg("   5 mg")).toBe(5);
-  });
-});
-
-describe("parseDoseMgOrNull", () => {
-  it("returns the numeric value when parseable", () => {
-    expect(parseDoseMgOrNull("7.5 mg")).toBe(7.5);
-    expect(parseDoseMgOrNull("0,5")).toBe(0.5);
-  });
-
-  it("returns null on unparseable input rather than NaN", () => {
-    expect(parseDoseMgOrNull("")).toBeNull();
-    expect(parseDoseMgOrNull("as needed")).toBeNull();
-    expect(parseDoseMgOrNull("mg")).toBeNull();
-  });
-
-  it("returns null when the numeric portion is non-finite", () => {
-    // Defence-in-depth — Number.parseFloat itself never returns
-    // Infinity from this regex, but the guard belongs to the helper
-    // contract.
-    expect(parseDoseMgOrNull("not a dose")).toBeNull();
-  });
-
-  it("preserves zero as a valid dose (not null) when the user logs 0 mg", () => {
-    expect(parseDoseMgOrNull("0 mg")).toBe(0);
   });
 });

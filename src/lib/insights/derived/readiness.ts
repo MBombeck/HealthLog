@@ -64,6 +64,7 @@ import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { bandForScoreKind } from "@/lib/analytics/score/shared";
 import {
+  clamp100,
   buildInsufficient,
   buildOk,
   deriveCoverage,
@@ -194,11 +195,6 @@ export async function readReadinessHistory(
     take: SPARKLINE_MAX_POINTS,
   });
   return rows.map((row) => Math.round(row.value)).reverse();
-}
-
-function clamp100(v: number): number {
-  if (!Number.isFinite(v)) return 0;
-  return Math.max(0, Math.min(100, Math.round(v)));
 }
 
 /**

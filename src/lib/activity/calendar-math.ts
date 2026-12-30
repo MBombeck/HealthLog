@@ -182,11 +182,6 @@ export function metricValue(
   }
 }
 
-/** The first day of the week on or before `date` (the account's week start). */
-export function weekStartOf(date: string, firstDay: IsoWeekday): string {
-  return weekStartOfDateKey(date, firstDay);
-}
-
 export function monthStartOf(date: string): string {
   return `${date.slice(0, 7)}-01`;
 }
@@ -224,7 +219,7 @@ export function periodBounds(
   firstDay: IsoWeekday,
 ): PeriodBounds {
   if (period === "week") {
-    const start = weekStartOf(anchor, firstDay);
+    const start = weekStartOfDateKey(anchor, firstDay);
     const end = shiftDateKey(start, 6);
     return {
       period,
@@ -240,8 +235,8 @@ export function periodBounds(
   }
   const start = monthStartOf(anchor);
   const end = shiftDateKey(start, daysInMonth(start) - 1);
-  const gridStart = weekStartOf(start, firstDay);
-  const gridEnd = shiftDateKey(weekStartOf(end, firstDay), 6);
+  const gridStart = weekStartOfDateKey(start, firstDay);
+  const gridEnd = shiftDateKey(weekStartOfDateKey(end, firstDay), 6);
   // Date keys order lexically, so the earliest is the smallest string.
   const readStart = [
     shiftMonth(start, -REFERENCE_MONTHS),

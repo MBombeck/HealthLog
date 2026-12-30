@@ -8,39 +8,16 @@
  * INJECTION_SITE category and confuse the Coach aggregator.
  *
  * Severity is bounded 1-5 — the same range as the DB-level CHECK
- * constraint and the `SideEffectSeverity` type-guard. Notes are
+ * constraint. Notes are
  * capped to 280 chars (the chat-bubble length budget the timeline
  * renders inside).
  */
 
 import { z } from "zod/v4";
 
-import {
-  MedicationSideEffectCategory,
-  MedicationSideEffectEntry,
-} from "@/generated/prisma/client";
+import { MedicationSideEffectEntry } from "@/generated/prisma/client";
 import { SIDE_EFFECT_NOTE_MAX } from "@/lib/medications/side-effects/taxonomy";
 import { isoDateTime } from "@/lib/validations/datetime";
-
-/**
- * v1.4.25 (simp-M1) — these arrays used to restate the
- * Prisma enum keys verbatim, which meant adding a new entry required
- * three separate edits (schema, taxonomy map, validator array) that
- * could silently drift. The arrays are now derived from the Prisma
- * enum constant at module load. The drift-guard test
- * (`__tests__/drift-guard.test.ts`) asserts the three sources (Prisma
- * enum, taxonomy map, validator arrays) cover the same keys.
- *
- * Zod accepts the `nativeEnum` shape from the Prisma client const so
- * the schema stays expressed in the same TypeScript-narrowable form.
- */
-export const SIDE_EFFECT_CATEGORY_VALUES = Object.values(
-  MedicationSideEffectCategory,
-) as readonly MedicationSideEffectCategory[];
-
-export const SIDE_EFFECT_ENTRY_VALUES = Object.values(
-  MedicationSideEffectEntry,
-) as readonly MedicationSideEffectEntry[];
 
 /**
  * v1.4.25 (code-M6) — `category` was dropped from the wire

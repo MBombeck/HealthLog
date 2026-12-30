@@ -59,11 +59,6 @@ const INVENTORY: Readonly<Record<string, Poll>> = {
     cadence:
       "120 s, DASHBOARD_REFETCH_INTERVAL_MS; the score row moves with the digest it is shown beside",
   },
-  "components/settings/notification-status-card.tsx": {
-    sites: 1,
-    shape: "standing",
-    cadence: "30 s; last-delivery results move while the panel is open",
-  },
   "components/admin/app-log-preview-section.tsx": {
     sites: 1,
     shape: "standing",

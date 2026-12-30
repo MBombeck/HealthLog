@@ -42,23 +42,6 @@ export function liveEraStart(
   return newest;
 }
 
-/**
- * Live era starts per medication from a `medicationScheduleRevision.groupBy`
- * over active revisions with `_max: { validUntil: true }`.
- */
-export function liveEraStartsByMedication(
-  rows: readonly {
-    medicationId: string;
-    _max: { validUntil: Date | null };
-  }[],
-): Map<string, Date> {
-  const out = new Map<string, Date>();
-  for (const row of rows) {
-    if (row._max.validUntil) out.set(row.medicationId, row._max.validUntil);
-  }
-  return out;
-}
-
 /** True when a slot anchored at `slot` predates the live era. */
 export function isBeforeLiveEra(slot: Date, eraStart: Date | null): boolean {
   return eraStart !== null && slot.getTime() < eraStart.getTime();

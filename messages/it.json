@@ -1881,17 +1881,8 @@
         }
       },
       "cadence": {
-        "section": "Cadenza",
-        "label": "Con quale frequenza",
         "kind": {
           "daily": "Ogni giorno",
-          "weekdays": "In determinati giorni della settimana",
-          "everyNWeeks": "Ogni N settimane in determinati giorni",
-          "monthly": "Mensilmente in un giorno specifico",
-          "everyNMonths": "Ogni N mesi in un giorno specifico",
-          "yearly": "Una volta all’anno",
-          "rolling": "Ogni N giorni dall’ultima assunzione (flessibile)",
-          "rollingExplainer": "Conta dall’ultima assunzione registrata e si mette in pausa se salti una dose.",
           "oneShot": "Dose singola"
         },
         "weekdays": {
@@ -1905,24 +1896,6 @@
             "sa": "Sabato",
             "su": "Domenica"
           }
-        },
-        "intervalWeeks": {
-          "suffix": "settimane"
-        },
-        "dayOfMonth": {
-          "label": "Giorno"
-        },
-        "intervalMonths": {
-          "suffix": "mesi",
-          "dayOnLabel": "il giorno"
-        },
-        "yearly": {
-          "date": {
-            "label": "Data"
-          }
-        },
-        "rollingDays": {
-          "suffix": "giorni"
         }
       },
       "timesOfDay": {
@@ -2278,12 +2251,8 @@
       "intake": {
         "title": "Storico delle assunzioni",
         "rowActions": {
-          "openMenu": "Apri azioni della riga",
           "edit": "Modifica",
           "delete": "Elimina"
-        },
-        "selection": {
-          "rowToggleLabel": "Seleziona riga"
         },
         "edit": {
           "dialogTitle": "Modifica assunzione",
@@ -3282,7 +3251,6 @@
     "narrativeTitle": "Riepilogo",
     "narrativeWeek": "Questa settimana",
     "narrativeMonth": "Questo mese",
-    "heroActionAskCoach": "Chiedi al coach",
     "healthScore": {
       "label": "Punteggio di salute",
       "setter": {
@@ -3608,8 +3576,6 @@
         "detailAll": "Senza limite, il Coach legge {dailyMonths, plural, one {# mese} other {# mesi}} di misurazioni giorno per giorno e quelle più vecchie come valori mensili fino a {years, plural, one {# anno} other {# anni}} fa. Degli esami legge l’ultimo valore dei marcatori misurati più di recente e, per un marcatore su cui chiedi, {labRecent, plural, one {il suo # risultato precedente} other {i suoi # risultati precedenti}}; quelli più vecchi sono riassunti per anno fino a {labYears, plural, one {# anno} other {# anni}} fa, gli anni precedenti vengono solo contati.",
         "note": "Il tuo profilo, i farmaci attuali, una malattia in corso e le prossime visite restano visibili; i riepiloghi che richiedono più storico vengono accorciati o omessi. Le risposte date in precedenza dal Coach nelle conversazioni più vecchie possono ancora citare valori più vecchi."
       },
-      "showConversations": "Mostra conversazioni",
-      "hideConversations": "Nascondi conversazioni",
       "heroGreeting": "Chiedimi qualcosa sui tuoi dati",
       "heroSubline": "Chiedi dei tuoi andamenti, farmaci o misurazioni.",
       "thinkingDuration": "Ha riflettuto per {seconds}s",
@@ -7288,12 +7254,6 @@
       }
     },
     "notificationStatus": {
-      "title": "Affidabilità dei canali",
-      "lastSuccess": "Ultimo invio riuscito",
-      "lastFailure": "Ultimo errore",
-      "consecutiveFailures": "Errori consecutivi",
-      "disabledReason": "Motivo",
-      "nextRetry": "Prossimo tentativo",
       "reEnable": "Riattiva",
       "sendTest": "Invia prova"
     },

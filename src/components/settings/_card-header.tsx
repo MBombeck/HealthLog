@@ -8,7 +8,7 @@
  * optional short description below the title. Before this primitive
  * the codebase carried five different `flex flex-wrap items-start
  * justify-between` permutations across `account-section.tsx`,
- * `integrations-section.tsx`, `notification-status-card.tsx`,
+ * `integrations-section.tsx`,
  * `telegram-card.tsx`, `ntfy-card.tsx`, `web-push-card.tsx`,
  * `api-section.tsx`, and `advanced-section.tsx`. A mechanical drift
  * report listed

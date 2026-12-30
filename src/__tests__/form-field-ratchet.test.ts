@@ -56,7 +56,6 @@ const REASONS: Record<string, string> = {
   "components/labs/ocr-review-dialog.tsx": "the file picker's drop zone",
   "components/labs/ocr-row-editor.tsx":
     "a touch target around the row's confirm checkbox",
-  "components/medications/scheduling/cadence-picker.tsx": RADIO_CARD,
   "components/medications/wizard/steps/step2-class.tsx": RADIO_CARD,
   "components/medications/wizard/steps/step3-dose.tsx": CHECKBOX_ROW,
   "components/medications/wizard/steps/step5-cadence.tsx": RADIO_CARD,

@@ -147,12 +147,6 @@ function TagSearch({
   );
 }
 
-/** A tag label matches a search in any case and with or without accents. */
-export function matchesTagSearch(label: string, search: string): boolean {
-  const needle = foldLabel(search);
-  return needle === "" || foldLabel(label).includes(needle);
-}
-
 /**
  * Each tag's label in its match form, folded once per catalogue: the picker
  * updates the search field at once and the tiles a keystroke behind, so a

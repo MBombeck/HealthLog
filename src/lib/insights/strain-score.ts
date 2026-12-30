@@ -77,12 +77,7 @@ import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { ProfileSex } from "@/lib/profile/sex";
-import {
-  scoreDayKey,
-  scoreExternalId,
-  scoreMeasuredAt,
-  upsertScoreRow,
-} from "@/lib/insights/score-row";
+import { scoreDayKey, upsertScoreRow } from "@/lib/insights/score-row";
 import { shiftDateKey } from "@/lib/tz/format";
 import {
   canonicalWorkoutTrimps,
@@ -173,16 +168,6 @@ export const STRAIN_PERSONAL_REF_FLOOR = 10;
 
 /** Which anchor produced a day's score. */
 export type StrainAnchor = "personal" | "population";
-
-/** The full `externalId` for a given run's Strain score row. */
-export function strainExternalId(now: Date): string {
-  return scoreExternalId(STRAIN_SCORE_EXTERNAL_ID_PREFIX, now);
-}
-
-/** Noon UTC on the scored (previous) day — same convention as the other scores. */
-export function strainMeasuredAt(now: Date): Date {
-  return scoreMeasuredAt(now);
-}
 
 /** Tanaka 2001 age-predicted maximum heart rate. */
 export function tanakaHrMax(ageYears: number): number {

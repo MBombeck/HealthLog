@@ -50,11 +50,7 @@ vi.mock("@/hooks/use-auth", () => ({
 }));
 
 import { I18nProvider } from "@/lib/i18n/context";
-import {
-  MoodTagPicker,
-  TAG_SEARCH_FROM,
-  matchesTagSearch,
-} from "../mood-tag-picker";
+import { MoodTagPicker, TAG_SEARCH_FROM } from "../mood-tag-picker";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
 
 primeLocales("de");
@@ -169,12 +165,5 @@ describe("<MoodTagPicker> — custom labels + inline create", () => {
       categories: [CATALOG.categories[0], { ...custom, tags: many }],
     };
     expect(render()).toContain('data-slot="mood-tag-search"');
-  });
-
-  it("matches a search in any case and without accents", () => {
-    expect(matchesTagSearch("Rückenübungen", "rucken")).toBe(true);
-    expect(matchesTagSearch("Spaziergang mit dem Hund", "HUND")).toBe(true);
-    expect(matchesTagSearch("Gaming", "lesen")).toBe(false);
-    expect(matchesTagSearch("Gaming", "  ")).toBe(true);
   });
 });

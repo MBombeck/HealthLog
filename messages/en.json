@@ -1881,17 +1881,8 @@
         }
       },
       "cadence": {
-        "section": "Cadence",
-        "label": "How often",
         "kind": {
           "daily": "Every day",
-          "weekdays": "Certain days of the week",
-          "everyNWeeks": "Every N weeks on certain days",
-          "monthly": "Monthly on a specific day",
-          "everyNMonths": "Every N months on a specific day",
-          "yearly": "Once a year",
-          "rolling": "Every N days from when I last took it (flexible)",
-          "rollingExplainer": "Counts from your last logged intake; pauses if you skip a dose.",
           "oneShot": "One-time dose"
         },
         "weekdays": {
@@ -1905,24 +1896,6 @@
             "sa": "Saturday",
             "su": "Sunday"
           }
-        },
-        "intervalWeeks": {
-          "suffix": "weeks"
-        },
-        "dayOfMonth": {
-          "label": "Day"
-        },
-        "intervalMonths": {
-          "suffix": "months",
-          "dayOnLabel": "on day"
-        },
-        "yearly": {
-          "date": {
-            "label": "Date"
-          }
-        },
-        "rollingDays": {
-          "suffix": "days"
         }
       },
       "timesOfDay": {
@@ -2278,12 +2251,8 @@
       "intake": {
         "title": "Intake history",
         "rowActions": {
-          "openMenu": "Open row actions",
           "edit": "Edit",
           "delete": "Delete"
-        },
-        "selection": {
-          "rowToggleLabel": "Select row"
         },
         "edit": {
           "dialogTitle": "Edit intake",
@@ -3282,7 +3251,6 @@
     "narrativeTitle": "In review",
     "narrativeWeek": "This week",
     "narrativeMonth": "This month",
-    "heroActionAskCoach": "Ask the coach",
     "healthScore": {
       "label": "Health score",
       "setter": {
@@ -3608,8 +3576,6 @@
         "detailAll": "Without a limit, the Coach reads {dailyMonths, plural, one {# month} other {# months}} of readings in daily detail and older readings as monthly values up to {years, plural, one {# year} other {# years}} back. For lab results it reads the latest value of the most recently measured markers and, for a marker you ask about, its {labRecent, plural, one {# previous result} other {# previous results}}, with older ones summarized per year up to {labYears, plural, one {# year} other {# years}} back; earlier years are only counted.",
         "note": "Your profile, current medications, an ongoing illness and upcoming visits stay visible; summaries that need more history are shortened or left out. Answers the Coach gave earlier in older conversations may still quote older values."
       },
-      "showConversations": "Show conversations",
-      "hideConversations": "Hide conversations",
       "heroGreeting": "Ask me anything about your data",
       "heroSubline": "Ask about your trends, medications, or readings.",
       "thinkingDuration": "Thought for {seconds}s",
@@ -7288,12 +7254,6 @@
       }
     },
     "notificationStatus": {
-      "title": "Delivery status",
-      "lastSuccess": "Last successful send",
-      "lastFailure": "Last failure",
-      "consecutiveFailures": "Consecutive failures",
-      "disabledReason": "Reason",
-      "nextRetry": "Next retry",
       "reEnable": "Re-enable",
       "sendTest": "Send test"
     },
