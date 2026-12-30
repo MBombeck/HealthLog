@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Invita qualcuno",
-      "needsAccount": "La persona lo accetta in Impostazioni > Accesso condiviso.",
+      "needsAccount": "Non parte nessuna e-mail.",
       "identifierLabel": "Nome utente o e-mail",
       "identifierPlaceholder": "Il nome con cui accede",
       "identifierHint": "Serve un account su questa istanza. Non è possibile inviare inviti a un indirizzo non registrato.",

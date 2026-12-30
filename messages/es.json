@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Invitar a alguien",
-      "needsAccount": "La persona la acepta en Ajustes > Acceso compartido.",
+      "needsAccount": "No se envía ningún correo.",
       "identifierLabel": "Usuario o correo electrónico",
       "identifierPlaceholder": "El nombre con el que inicia sesión",
       "identifierHint": "Necesita una cuenta en esta instancia. No se pueden enviar invitaciones a una dirección que no se haya registrado.",

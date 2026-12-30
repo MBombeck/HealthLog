@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Jemanden einladen",
-      "needsAccount": "Die Person nimmt die Einladung unter Einstellungen > Geteilter Zugriff an.",
+      "needsAccount": "Es geht keine E-Mail raus.",
       "identifierLabel": "Benutzername oder E-Mail",
       "identifierPlaceholder": "Der Name, mit dem sie sich anmeldet",
       "identifierHint": "Die Person braucht ein Konto auf dieser Instanz. An eine E-Mail-Adresse ohne Registrierung lässt sich keine Einladung schicken.",

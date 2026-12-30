@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "邀请他人",
-      "needsAccount": "对方在“设置 > 共享访问”中接受邀请。",
+      "needsAccount": "不会发送电子邮件。",
       "identifierLabel": "用户名或邮箱",
       "identifierPlaceholder": "对方用于登录的名称",
       "identifierHint": "对方需要在本实例上有账户。无法向尚未注册的邮箱发送邀请。",

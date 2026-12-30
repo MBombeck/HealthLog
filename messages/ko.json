@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "다른 사람 초대",
-      "needsAccount": "상대방이 설정 > 공유 접근에서 수락합니다.",
+      "needsAccount": "이메일은 발송되지 않습니다.",
       "identifierLabel": "사용자 이름 또는 이메일",
       "identifierPlaceholder": "로그인에 쓰는 이름",
       "identifierHint": "이 인스턴스에 계정이 있어야 해요. 가입하지 않은 이메일 주소로는 초대를 보낼 수 없어요.",

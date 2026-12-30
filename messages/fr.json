@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Inviter quelqu'un",
-      "needsAccount": "La personne l'accepte dans Paramètres > Accès partagé.",
+      "needsAccount": "Aucun e-mail n'est envoyé.",
       "identifierLabel": "Nom d'utilisateur ou e-mail",
       "identifierPlaceholder": "Le nom avec lequel elle se connecte",
       "identifierHint": "Cette personne a besoin d'un compte sur cette instance. Une invitation ne peut pas être envoyée à une adresse non inscrite.",

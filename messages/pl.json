@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Zaproś kogoś",
-      "needsAccount": "Osoba akceptuje w Ustawienia > Udostępniony dostęp.",
+      "needsAccount": "E-mail nie jest wysyłany.",
       "identifierLabel": "Nazwa użytkownika lub e-mail",
       "identifierPlaceholder": "Nazwa, którą się loguje",
       "identifierHint": "Ta osoba potrzebuje konta na tej instancji. Nie można wysłać zaproszenia na niezarejestrowany adres.",

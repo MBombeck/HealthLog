@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Invite someone",
-      "needsAccount": "The person accepts it under Settings > Shared access.",
+      "needsAccount": "No e-mail sent.",
       "identifierLabel": "Username or e-mail",
       "identifierPlaceholder": "The name they sign in with",
       "identifierHint": "They need an account on this instance. Invitations cannot be sent to an e-mail address that has not registered.",

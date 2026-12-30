@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Iemand uitnodigen",
-      "needsAccount": "De persoon accepteert onder Instellingen > Gedeelde toegang.",
+      "needsAccount": "Er gaat geen e-mail uit.",
       "identifierLabel": "Gebruikersnaam of e-mailadres",
       "identifierPlaceholder": "De naam waarmee de ander inlogt",
       "identifierHint": "De ander heeft een account op deze instantie nodig. Uitnodigingen kunnen niet worden verstuurd naar een e-mailadres dat niet geregistreerd is.",

@@ -13786,7 +13786,7 @@
     },
     "invite": {
       "title": "Convidar alguém",
-      "needsAccount": "A pessoa aceita em Configurações > Acesso compartilhado.",
+      "needsAccount": "Nenhum e-mail é enviado.",
       "identifierLabel": "Nome de usuário ou e-mail",
       "identifierPlaceholder": "O nome com que ela entra",
       "identifierHint": "Ela precisa de uma conta nesta instância. Convites não podem ser enviados a um e-mail que não se registrou.",
