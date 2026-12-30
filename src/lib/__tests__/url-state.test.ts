@@ -82,6 +82,23 @@ describe("writeUrlState", () => {
     expect(browser.current()).toBe("/timeline?zoom=year&day=2026-01-03");
   });
 
+  it.each([
+    ["Back", "/documents?q=scan", "traverse"],
+    ["a link", "/labs", "navigate"],
+  ] as const)(
+    "drops what still waits when the person leaves by %s",
+    (_name, target, how) => {
+      vi.useFakeTimers();
+      browser = installUrlStateBrowser("/timeline", { autoAdopt: false });
+      writeUrlState((params) => params.set("zoom", "year"), { mode: "push" });
+      writeUrlState((params) => params.set("day", "2026-01-03"));
+      browser.arrive(target, how);
+      vi.advanceTimersByTime(ADOPTION_GRACE_MS);
+      expect(browser.current()).toBe(target);
+      expect(currentUrlSearch()).not.toContain("day=");
+    },
+  );
+
   it("coalesces a queued push with a queued replace into one new entry", () => {
     browser = installUrlStateBrowser("/mood", { autoAdopt: false });
     writeUrlState((params) => params.set("mood", "GUT"));
