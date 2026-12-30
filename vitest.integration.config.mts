@@ -61,7 +61,7 @@ export default defineConfig({
     pool: "forks",
     fileParallelism: true,
     maxWorkers: integrationWorkers(),
-    // `--shard` deals files out by measured duration (CI runs four shards), and
+    // `--shard` deals files out by measured duration (CI runs six shards), and
     // files start longest first so a parallel run does not end on one slow
     // file. Order dependence is surfaced on purpose by the nightly shuffled
     // run (`.github/workflows/test-nightly.yml`), which passes
