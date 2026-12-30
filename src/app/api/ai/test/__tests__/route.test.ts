@@ -382,6 +382,21 @@ describe("POST /api/ai/test — what real use sends, and the provider's words", 
       expect(await run()).toMatchObject({ ok: true });
     });
 
+    it("books the answered call when the tool call after it is refused", async () => {
+      const { reconcileSpend } = await import("@/lib/ai/coach/budget");
+      vi.mocked(reconcileSpend).mockClear();
+      providerWhoseToolCall(refuse({ httpStatus: 400 }));
+      await run();
+      expect(reconcileSpend).toHaveBeenCalledWith(
+        "u-1",
+        32,
+        answer.tokensUsed,
+        "2026-01-01",
+        0,
+        { servedBy: "admin-openai", reservedOwner: "operator" },
+      );
+    });
+
     it("keeps a rate limit a rate limit", async () => {
       providerWhoseToolCall(refuse({ httpStatus: 429 }));
       expect(await run()).toMatchObject({ reasonCode: "rate_limited" });

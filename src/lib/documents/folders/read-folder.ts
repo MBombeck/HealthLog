@@ -35,7 +35,6 @@
  * from thirty minutes, doubling up to a day. Outcomes are closed codes;
  * nothing from a file or an answer's body is logged or stored.
  */
-import { createReadStream } from "node:fs";
 import { rm } from "node:fs/promises";
 import { Readable } from "node:stream";
 
@@ -65,6 +64,7 @@ import {
 import { openServiceAccountKey } from "./drive-key";
 import {
   listServerFolder,
+  openServerFile,
   readServerFile,
   resolveServerFolder,
   serverPreKey,
@@ -460,9 +460,11 @@ async function readServer(
     },
     async stage() {
       if (file.size > REMOTE_MAX_BYTES) return null;
+      const handle = await openServerFile(file.path).catch(() => null);
+      if (!handle) return null;
       return streamToFile(
         Readable.toWeb(
-          createReadStream(file.path),
+          handle.createReadStream(),
         ) as unknown as ReadableStream<Uint8Array>,
       ).catch(() => null);
     },

@@ -22,7 +22,13 @@
  */
 import { createHash } from "node:crypto";
 import { constants as fsConstants } from "node:fs";
-import { open, opendir, realpath, stat } from "node:fs/promises";
+import {
+  open,
+  opendir,
+  realpath,
+  stat,
+  type FileHandle,
+} from "node:fs/promises";
 import { isAbsolute, join, normalize, relative, sep } from "node:path";
 
 import { folderFileRole, type FolderFileRole } from "./types";
@@ -179,9 +185,16 @@ export type ServerFileRead =
   | { kind: "gone" };
 
 /**
- * Read one listed file, refusing a symlink at the last step and holding the
- * cap on the opened file. The path is the real one `listServerFolder` found;
- * a file swapped for a symlink since then is not opened.
+ * Open one listed file. The path is the real one `listServerFolder` found; a
+ * file swapped for a symlink since then is refused.
+ */
+export function openServerFile(path: string): Promise<FileHandle> {
+  return open(path, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
+}
+
+/**
+ * Read one listed file, holding the cap on the opened file. A file still
+ * growing is read one byte past the cap and no further.
  */
 export async function readServerFile(
   file: Pick<ServerFolderFile, "path">,
@@ -189,10 +202,7 @@ export async function readServerFile(
 ): Promise<ServerFileRead> {
   let handle;
   try {
-    handle = await open(
-      file.path,
-      fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW,
-    );
+    handle = await openServerFile(file.path);
   } catch {
     return { kind: "gone" };
   }
@@ -200,7 +210,15 @@ export async function readServerFile(
     const info = await handle.stat();
     if (!info.isFile()) return { kind: "gone" };
     if (info.size > maxBytes) return { kind: "tooLarge" };
-    const bytes = await handle.readFile();
+    const chunks: Buffer[] = [];
+    for await (const chunk of handle.createReadStream({
+      start: 0,
+      end: maxBytes,
+      autoClose: false,
+    })) {
+      chunks.push(chunk as Buffer);
+    }
+    const bytes = Buffer.concat(chunks);
     if (bytes.byteLength > maxBytes) return { kind: "tooLarge" };
     return {
       kind: "bytes",
