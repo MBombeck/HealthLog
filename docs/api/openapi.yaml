@@ -57920,6 +57920,7 @@ components:
               - health-connect.pair-link
               - mutations.create-retry
               - medication.slot-dose
+              - auth.session-ends-at
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -58460,7 +58461,11 @@ components:
             interval, cycle and validity. dose, units and unit null with differs true: another amount than today's,
             point to the plan. Null is no slot or an amount that is not on record; never show the medication's dose in
             its place. doseTaken, the amount written with a dose or null, goes before it: on every row of the today
-            list, and in intake on the dose history."
+            list, and in intake on the dose history. `auth.session-ends-at`: Every answer with refreshTokenExpiresAt
+            (password, passkey, second factor, single sign-on and web handoff, password change, POST /api/auth/refresh)
+            carries sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for good. It stays the same across renewals;
+            after it a refresh answers 401 and the person signs in again. The server setting
+            REFRESH_TOKEN_MAX_LIFETIME_DAYS decides the length, so read the newest answer."
       required:
         - version
         - buildSha
@@ -66884,6 +66889,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        sessionEndsAt:
+          description: "Since v1.51.0 (`auth.session-ends-at`). When this sign-in ends for good, present with a refresh token.
+            Renewing moves `refreshTokenExpiresAt`, never this: the person has to sign in again by then, so an app can
+            say so in time."
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       required:
         - user
       additionalProperties: false
@@ -68555,6 +68567,13 @@ components:
             cookie-less native Bearer caller. Its previous refresh token is revoked.
           type: string
         refreshTokenExpiresAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        sessionEndsAt:
+          description: "Since v1.51.0 (`auth.session-ends-at`). When this sign-in ends for good, present with a refresh token.
+            Renewing moves `refreshTokenExpiresAt`, never this: the person has to sign in again by then, so an app can
+            say so in time."
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$

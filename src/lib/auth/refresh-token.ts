@@ -33,6 +33,11 @@ export interface IssuedRefreshBundle {
   accessTokenExpiresAt: Date;
   refreshToken: string;
   refreshTokenExpiresAt: Date;
+  /**
+   * When this sign-in ends for good, however often it is renewed. The same
+   * instant on every pair of a family.
+   */
+  sessionEndsAt: Date;
 }
 
 export interface IssueRefreshOpts {
@@ -152,6 +157,7 @@ async function createPair(
       accessTokenExpiresAt: access.expiresAt,
       refreshToken: refresh,
       refreshTokenExpiresAt: expiresAt,
+      sessionEndsAt: refreshFamilyHardEnd(familyStartedAt),
     },
     refreshId: created.id,
   };
@@ -273,6 +279,7 @@ async function pairIssuedForThisReplay(
     tokenHash: string;
     accessTokenHash: string;
     expiresAt: Date;
+    familyStartedAt: Date;
   },
   presented: string,
 ): Promise<IssuedRefreshBundle | null> {
@@ -302,6 +309,7 @@ async function pairIssuedForThisReplay(
     accessTokenExpiresAt: accessRow.expiresAt,
     refreshToken: refresh,
     refreshTokenExpiresAt: successor.expiresAt,
+    sessionEndsAt: refreshFamilyHardEnd(successor.familyStartedAt),
   };
 }
 
@@ -391,6 +399,7 @@ async function reissueLostRotation(
         usedAt: true,
         revokedAt: true,
         expiresAt: true,
+        familyStartedAt: true,
       },
     });
     if (!successor || successor.usedAt || successor.revokedAt) return null;
