@@ -1696,7 +1696,8 @@
       "takenAtLabel": "Applicata alle",
       "button": "✅ Applica",
       "buttonLate": "✅ Applica (conta in ritardo)",
-      "recorded": "{name} registrato come applicato."
+      "recorded": "{name} registrato come applicato.",
+      "empty": "Ancora nessuna applicazione in questo periodo."
     },
     "title": "Farmaci",
     "loginRequired": "Accedi per gestire i farmaci.",

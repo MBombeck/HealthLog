@@ -1696,7 +1696,8 @@
       "takenAtLabel": "Angewendet um",
       "button": "✅ Anwenden",
       "buttonLate": "✅ Anwenden (zählt verspätet)",
-      "recorded": "{name} als angewendet erfasst."
+      "recorded": "{name} als angewendet erfasst.",
+      "empty": "Noch keine Anwendungen in diesem Zeitraum."
     },
     "title": "Medikamente",
     "loginRequired": "Bitte anmelden, um Medikamente zu verwalten.",

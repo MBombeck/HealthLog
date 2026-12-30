@@ -1696,7 +1696,8 @@
       "takenAtLabel": "Appliquée à",
       "button": "✅ Appliquer",
       "buttonLate": "✅ Appliquer (compte en retard)",
-      "recorded": "{name} enregistré comme appliqué."
+      "recorded": "{name} enregistré comme appliqué.",
+      "empty": "Aucune application sur cette période pour l'instant."
     },
     "title": "Médicaments",
     "loginRequired": "Connectez-vous pour gérer vos médicaments.",

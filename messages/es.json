@@ -1696,7 +1696,8 @@
       "takenAtLabel": "Aplicada a las",
       "button": "✅ Aplicar",
       "buttonLate": "✅ Aplicar (cuenta como tardía)",
-      "recorded": "{name} registrado como aplicado."
+      "recorded": "{name} registrado como aplicado.",
+      "empty": "Aún no hay aplicaciones en este periodo."
     },
     "title": "Medicamentos",
     "loginRequired": "Inicia sesión para gestionar medicamentos.",

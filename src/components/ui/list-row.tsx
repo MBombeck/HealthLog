@@ -106,7 +106,8 @@ function ListGroup({
  * One record in a `ListGroup`: at most 64 px on a phone.
  *
  * Left to right: an optional `leading` control (a selection checkbox), the
- * `icon`, the `title` over one `meta` line (both cut to one line), the
+ * `icon`, the `title` over one `meta` line (both cut to one line; with
+ * `metaWrap` the meta takes the lines it needs instead), the
  * `trailing` value or chip, and a chevron when the row opens something and
  * shows no value. A row with a value never carries a chevron, whatever the
  * caller asks: the space goes to the value and its unit, which stay on one
@@ -126,6 +127,7 @@ function ListItem({
   leading,
   title,
   meta,
+  metaWrap = false,
   trailing,
   href,
   onSelect,
@@ -149,6 +151,8 @@ function ListItem({
   leading?: React.ReactNode;
   title: React.ReactNode;
   meta?: React.ReactNode;
+  /** The meta line wraps: for a line whose end must not be cut. */
+  metaWrap?: boolean;
   trailing?: React.ReactNode;
   /** A disclosure row: open or closed. */
   expanded?: boolean;
@@ -199,7 +203,7 @@ function ListItem({
           up on them. */}
       <div
         data-slot="list-item-row"
-        data-row-type={meta ? "meta" : "single"}
+        data-row-type={meta ? (metaWrap ? "wrapped" : "meta") : "single"}
         className={cn(
           "relative flex min-h-14 items-center gap-2.5 px-4 py-2",
           interactive &&
@@ -224,7 +228,10 @@ function ListItem({
           {meta ? (
             <div
               data-slot="list-item-meta"
-              className="text-muted-foreground truncate text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10"
+              className={cn(
+                "text-muted-foreground text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10",
+                !metaWrap && "truncate",
+              )}
             >
               {meta}
             </div>
