@@ -460,6 +460,7 @@ describe("inside somebody else's record (S8, a MANAGE delegate)", () => {
     const { userDayKey } = await import("@/lib/tz/format");
     await writeStatusNote({
       userId: recordId,
+      deletionMark: null,
       cacheAction: statusCacheAction("weight", "en"),
       todayKey: userDayKey(new Date(), "UTC"),
       text: "The owner's weight note.",

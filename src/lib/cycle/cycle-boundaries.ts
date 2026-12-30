@@ -19,7 +19,6 @@
  * it to the surviving neighbour restores exactly the state the start write
  * moved — and applying it twice changes nothing the second time.
  */
-import { prisma } from "@/lib/db";
 import { addDays, dayDiff } from "./day-math";
 import { HARD_CYCLE_MIN, PERIOD_MAX } from "./types";
 import type {
@@ -27,6 +26,7 @@ import type {
   Prisma,
   PrismaClient,
 } from "@/generated/prisma/client";
+import { withUserRowLock } from "@/lib/user-row-lock";
 
 /** The Prisma client or an interactive-transaction handle. */
 type CycleDb = PrismaClient | Prisma.TransactionClient;
@@ -289,14 +289,16 @@ export function bleedOpensCycle(
  * Open a cycle for a bleeding day when `bleedOpensCycle` says it starts one.
  * Returns the opened cycle's id, or null when the day changes nothing.
  *
- * Runs its own transaction so the boundary work is atomic even when the caller
- * is a plain day-log write with no transaction of its own.
+ * Runs in `tx`, or in a transaction of its own under the account's row lock,
+ * so the boundary work is atomic either way and always locks the account
+ * before its cycles.
  */
 export async function ensureCycleForBleedingDay(
   userId: string,
   date: string,
   tz: string | null,
   day: { flow: FlowLevel | null; intermenstrualBleeding: boolean },
+  tx?: Prisma.TransactionClient,
 ): Promise<string | null> {
   // Cheap pre-check before a transaction: most logged days are not a first
   // bleeding day, and the flow grade alone rules most of them out.
@@ -309,7 +311,7 @@ export async function ensureCycleForBleedingDay(
     return null;
   }
 
-  return prisma.$transaction(async (db) => {
+  const open = async (db: Prisma.TransactionClient) => {
     const prior = await db.menstrualCycle.findFirst({
       where: { userId, deletedAt: null, startDate: { lte: date } },
       orderBy: { startDate: "desc" },
@@ -343,7 +345,8 @@ export async function ensureCycleForBleedingDay(
     }
     const { cycleId } = await openCycleAt(db, userId, date, tz);
     return cycleId;
-  });
+  };
+  return tx ? open(tx) : withUserRowLock(userId, open);
 }
 
 /**

@@ -56,6 +56,8 @@ import {
   WEARABLE_CYCLE_REPAIR_QUEUE,
   WEARABLE_CYCLE_REPAIR_SINGLETON_KEY,
 } from "./wearable-cycle-repair-queue";
+import { withUserRowLock } from "@/lib/user-row-lock";
+import { findOwningCycleId } from "@/lib/cycle/cycle-attribution";
 
 /** The longest run of Garmin days read as one period. */
 const MAX_PERIOD_RUN_DAYS = 14;
@@ -161,40 +163,45 @@ async function repairAccount(
   const tz = user?.timezone ?? null;
   const openedGarminStarts: string[] = [];
   for (const row of rows) {
-    // Re-read. A cycle opened for an earlier row claims every day after it
+    // Re-read, under the account's row lock: a day deleted meanwhile opens no
+    // cycle. A cycle opened for an earlier row claims every day after it
     // until the next start, this one included, so a claimed row is still
     // asked whether it starts a cycle of its own.
-    const live = await prisma.cycleDayLog.findFirst({
-      where: { id: row.id, deletedAt: null },
-      select: {
-        source: true,
-        flow: true,
-        intermenstrualBleeding: true,
-        cycleId: true,
-      },
+    await withUserRowLock(userId, async (tx) => {
+      const live = await tx.cycleDayLog.findFirst({
+        where: { id: row.id, deletedAt: null },
+        select: {
+          source: true,
+          flow: true,
+          intermenstrualBleeding: true,
+          cycleId: true,
+        },
+      });
+      if (!live) return;
+      const opened = await ensureCycleForBleedingDay(
+        userId,
+        row.date,
+        tz,
+        {
+          flow: live.flow,
+          intermenstrualBleeding: live.intermenstrualBleeding,
+        },
+        tx,
+      );
+      if (opened) {
+        result.opened += 1;
+        if (live.source === "GARMIN") openedGarminStarts.push(row.date);
+        return;
+      }
+      if (live.cycleId !== null) return;
+      const owning = await findOwningCycleId(userId, row.date, tx);
+      if (!owning) return;
+      const moved = await tx.cycleDayLog.updateMany({
+        where: { id: row.id, cycleId: null },
+        data: { cycleId: owning, syncVersion: { increment: 1 } },
+      });
+      result.attributed += moved.count;
     });
-    if (!live) continue;
-    const opened = await ensureCycleForBleedingDay(userId, row.date, tz, {
-      flow: live.flow,
-      intermenstrualBleeding: live.intermenstrualBleeding,
-    });
-    if (opened) {
-      result.opened += 1;
-      if (live.source === "GARMIN") openedGarminStarts.push(row.date);
-      continue;
-    }
-    if (live.cycleId !== null) continue;
-    const owning = await prisma.menstrualCycle.findFirst({
-      where: { userId, deletedAt: null, startDate: { lte: row.date } },
-      orderBy: { startDate: "desc" },
-      select: { id: true },
-    });
-    if (!owning) continue;
-    const moved = await prisma.cycleDayLog.updateMany({
-      where: { id: row.id, cycleId: null },
-      data: { cycleId: owning.id, syncVersion: { increment: 1 } },
-    });
-    result.attributed += moved.count;
   }
   for (const start of openedGarminStarts) {
     const cycle = await prisma.menstrualCycle.findFirst({

@@ -135,6 +135,11 @@ export async function refreshPredictionCacheForUser(
     nights,
   );
 
-  await persistPredictionCache(userId, prediction, now);
+  await persistPredictionCache(
+    userId,
+    prediction,
+    now,
+    profile.dataDeletionMark,
+  );
   return "persisted";
 }

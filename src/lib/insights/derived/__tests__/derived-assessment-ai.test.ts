@@ -25,9 +25,15 @@ vi.mock("@/lib/insights/timeout-fallback", () => ({
 }));
 
 const findUnique = vi.fn();
-vi.mock("@/lib/db", () => ({
-  prisma: { user: { findUnique: (a: unknown) => findUnique(a) } },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      user: { findUnique: (a: unknown) => findUnique(a) },
+    }),
+  };
+});
 
 import {
   readFreshStatusText,

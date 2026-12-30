@@ -53,7 +53,11 @@ const prismaMock = vi.hoisted(() => ({
 vi.mock("@/lib/ai/coach/history-reach-read", () => ({
   readCoachExclusions: async () => new Set(),
 }));
-vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return { prisma: withRowLockDouble(prismaMock) };
+});
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));

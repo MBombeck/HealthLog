@@ -51,6 +51,50 @@ export interface ConsentWithdrawal {
 }
 
 /**
+ * Delete the model-written text whose prompts read the cycle and pregnancy
+ * context: the status notes, the cached briefing and the written period
+ * summaries. Also run by the cycle purge, which must not leave a sentence
+ * about data it deleted.
+ */
+export async function purgeHealthContextAiText(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<Pick<AiTextPurgeCounts, "statusNotes" | "briefing" | "narratives">> {
+  const [statusNotes, briefing, narratives] = await Promise.all([
+    tx.insightStatusCache.deleteMany({ where: { userId } }),
+    tx.user.updateMany({
+      where: {
+        id: userId,
+        OR: [
+          INSIGHTS_CACHE_PRESENT_WHERE,
+          { insightsCachedAt: { not: null } },
+          { insightsSnapshotHash: { not: null } },
+        ],
+      },
+      data: {
+        ...INSIGHTS_CACHE_CLEARED,
+        insightsCachedAt: null,
+        insightsSnapshotHash: null,
+      },
+    }),
+    tx.insightNarrative.deleteMany({
+      where: {
+        userId,
+        OR: [
+          { providerType: null },
+          { providerType: { not: DETERMINISTIC_PROVIDER_TYPE } },
+        ],
+      },
+    }),
+  ]);
+  return {
+    statusNotes: statusNotes.count,
+    briefing: briefing.count,
+    narratives: narratives.count,
+  };
+}
+
+/**
  * Delete the regenerable model-written text for one account, inside `tx`.
  * Exported for the transaction below and its tests; call it through
  * `withdrawConsent`, never on its own.
@@ -59,45 +103,18 @@ export async function purgeRegenerableAiText(
   tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<AiTextPurgeCounts> {
-  const [statusNotes, briefing, narratives, reactionLines, workoutParagraphs] =
-    await Promise.all([
-      tx.insightStatusCache.deleteMany({ where: { userId } }),
-      tx.user.updateMany({
-        where: {
-          id: userId,
-          OR: [
-            INSIGHTS_CACHE_PRESENT_WHERE,
-            { insightsCachedAt: { not: null } },
-            { insightsSnapshotHash: { not: null } },
-          ],
-        },
-        data: {
-          ...INSIGHTS_CACHE_CLEARED,
-          insightsCachedAt: null,
-          insightsSnapshotHash: null,
-        },
-      }),
-      tx.insightNarrative.deleteMany({
-        where: {
-          userId,
-          OR: [
-            { providerType: null },
-            { providerType: { not: DETERMINISTIC_PROVIDER_TYPE } },
-          ],
-        },
-      }),
-      // The marker is data (it drives the "just in" chip); only the sentence
-      // goes. `generatedAt` stays, so the worker does not write it again.
-      tx.arrivalReaction.updateMany({
-        where: { userId, lineEncrypted: { not: null } },
-        data: { lineEncrypted: null },
-      }),
-      tx.workoutInsight.deleteMany({ where: { userId } }),
-    ]);
+  const [healthContext, reactionLines, workoutParagraphs] = await Promise.all([
+    purgeHealthContextAiText(tx, userId),
+    // The marker is data (it drives the "just in" chip); only the sentence
+    // goes. `generatedAt` stays, so the worker does not write it again.
+    tx.arrivalReaction.updateMany({
+      where: { userId, lineEncrypted: { not: null } },
+      data: { lineEncrypted: null },
+    }),
+    tx.workoutInsight.deleteMany({ where: { userId } }),
+  ]);
   return {
-    statusNotes: statusNotes.count,
-    briefing: briefing.count,
-    narratives: narratives.count,
+    ...healthContext,
     reactionLines: reactionLines.count,
     workoutParagraphs: workoutParagraphs.count,
   };

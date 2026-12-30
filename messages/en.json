@@ -10295,6 +10295,14 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "Delete all cycle data",
+      "confirmTitle": "Delete all cycle data?",
+      "confirmBody": "All days, cycles, predictions, notes, your own symptoms and pregnancy details are deleted. Backups, conversations with the Coach and what it has remembered stay. This cannot be undone.",
+      "success": "Cycle data deleted",
+      "error": "Couldn't delete the cycle data.",
+      "unclear": "No clear answer from the server. Reload the page in a minute to see whether the cycle data is gone."
+    },
     "symptomCategory": {
       "physical": "Physical",
       "emotional": "Emotional",

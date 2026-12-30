@@ -22,33 +22,37 @@ const auditCreate = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock("@/lib/ai/coach/history-reach-read", () => ({
   readCoachExclusions: async () => new Set(),
 }));
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    // The briefing path now reserves against the day's token ledger before
-    // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
-    // over raw SQL. A zero prior total keeps every generation under the cap,
-    // so these suites keep testing what they were written to test.
-    $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
-    $executeRaw: vi.fn(async () => 0),
-    user: {
-      findUnique: (...a: unknown[]) => findUnique(...a),
-      update: (...a: unknown[]) => userUpdate(...a),
-      // the cache commit is now a privacy-mode-guarded
-      // updateMany; record it on the same spy but return a matched count so the
-      // guard proceeds (mode unchanged in these tests).
-      updateMany: (...a: unknown[]) => {
-        userUpdate(...a);
-        return Promise.resolve({ count: 1 });
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      // The briefing path now reserves against the day's token ledger before
+      // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
+      // over raw SQL. A zero prior total keeps every generation under the cap,
+      // so these suites keep testing what they were written to test.
+      $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
+      $executeRaw: vi.fn(async () => 0),
+      user: {
+        findUnique: (...a: unknown[]) => findUnique(...a),
+        update: (...a: unknown[]) => userUpdate(...a),
+        // the cache commit is now a privacy-mode-guarded
+        // updateMany; record it on the same spy but return a matched count so the
+        // guard proceeds (mode unchanged in these tests).
+        updateMany: (...a: unknown[]) => {
+          userUpdate(...a);
+          return Promise.resolve({ count: 1 });
+        },
       },
-    },
-    auditLog: {
-      deleteMany: vi.fn(),
-      create: (...a: unknown[]) => auditCreate(...a),
-    },
-    // the operator's reasoning controls; an untouched instance.
-    appSettings: { findUnique: vi.fn(async () => null) },
-  },
-}));
+      auditLog: {
+        deleteMany: vi.fn(),
+        create: (...a: unknown[]) => auditCreate(...a),
+      },
+      // the operator's reasoning controls; an untouched instance.
+      appSettings: { findUnique: vi.fn(async () => null) },
+    }),
+  };
+});
 // The `briefing` capability is available in these fixtures; the refusal
 // path has its own test in comprehensive-generate-force.test.ts.
 // The wire re-check (`aiEgressRefusal`) passes in these fixtures; its refusal

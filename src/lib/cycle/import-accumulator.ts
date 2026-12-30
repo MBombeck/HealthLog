@@ -21,6 +21,10 @@
  */
 import { prisma } from "@/lib/db";
 import { upsertCycleDayLog } from "@/lib/cycle/day-log-write";
+import {
+  unlessCycleDeleted,
+  type DeletionMark,
+} from "@/lib/cycle/deletion-guard";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { auditLog } from "@/lib/auth/audit";
 import {
@@ -39,6 +43,7 @@ import {
   pregnancyFieldsOf,
   pregnancyWriteData,
 } from "@/lib/cycle/pregnancy-store";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import { userDayKey } from "@/lib/tz/format";
 import type { CycleDayLogInput } from "@/lib/validations/cycle";
 import type { ContraceptiveKind } from "@/generated/prisma/client";
@@ -243,6 +248,8 @@ export class CycleImportAccumulator {
    * was consumed. Returns the terminal stats for the importer result.
    */
   async flush(): Promise<CycleImportStats> {
+    // A "delete all cycle data" that lands while this writes stops the rest.
+    const deletionMark = await cycleDeletionMark(prisma, this.userId);
     const stats: CycleImportStats = {
       samplesConsumed: this.samplesConsumed,
       samplesSkippedModuleDisabled: 0,
@@ -251,7 +258,7 @@ export class CycleImportAccumulator {
       daysFailed: 0,
       firstFailureReason: null,
       goalNudged: false,
-      pregnancyStateSet: await this.applyPregnancyStatus(),
+      pregnancyStateSet: await this.applyPregnancyStatus(deletionMark),
     };
     if (this.byDay.size === 0) return stats;
 
@@ -313,7 +320,9 @@ export class CycleImportAccumulator {
           this.userTimezone,
           cycleId,
           encryptSensitive,
+          { deletionMark },
         );
+        if (result.refused) break;
         stats.daysUpserted += 1;
         if (!result.existed) stats.daysInserted += 1;
       } catch (err: unknown) {
@@ -338,11 +347,16 @@ export class CycleImportAccumulator {
       contraceptiveNudge !== "NONE" &&
       contraceptiveNudge !== "UNSPECIFIED"
     ) {
-      const updated = await prisma.cycleProfile.updateMany({
-        where: { userId: this.userId, goal: "GENERAL_HEALTH" },
-        data: { goal: "AVOID_PREGNANCY" },
-      });
-      if (updated.count > 0) {
+      const updated = await unlessCycleDeleted(
+        this.userId,
+        deletionMark,
+        (tx) =>
+          tx.cycleProfile.updateMany({
+            where: { userId: this.userId, goal: "GENERAL_HEALTH" },
+            data: { goal: "AVOID_PREGNANCY" },
+          }),
+      );
+      if (updated !== null && updated.count > 0) {
         stats.goalNudged = true;
         // A server-side mutation of an intent-revealing setting must not be
         // invisible — record it on the audit trail.
@@ -367,9 +381,9 @@ export class CycleImportAccumulator {
    * goal nudge: a server-side change to an intent-revealing setting is never
    * invisible.
    */
-  private async applyPregnancyStatus(): Promise<
-    "PREGNANT" | "POSTPARTUM" | null
-  > {
+  private async applyPregnancyStatus(
+    deletionMark: DeletionMark,
+  ): Promise<"PREGNANT" | "POSTPARTUM" | null> {
     if (this.pregnancySamples.length + this.lactationSamples.length === 0) {
       return null;
     }
@@ -389,33 +403,40 @@ export class CycleImportAccumulator {
         decision.state === "POSTPARTUM" ? decision.deliveryDate : null,
       postpartumWeeks: null,
     });
-    const profile = await prisma.cycleProfile.findUnique({
-      where: { userId: this.userId },
-      select: PREGNANCY_PROFILE_SELECT,
-    });
-    if (!profile) {
-      // No cycle settings yet, so no choice of the owner's to respect.
-      await prisma.cycleProfile.create({
-        data: { userId: this.userId, ...data },
-      });
-    } else {
-      // A state the owner holds, or ever set or cleared, is theirs: an
-      // import never sets it behind them. Both live in the sealed state, so
-      // a profile without one is the only one an import may write, and the
-      // write claims exactly that.
-      const opened = pregnancyFieldsOf(profile);
-      if (opened.reproductiveState !== null || opened.ownerDecided) {
-        return null;
-      }
-      const written = await prisma.cycleProfile.updateMany({
-        where: {
-          userId: this.userId,
-          pregnancyEncrypted: profile.pregnancyEncrypted,
-        },
-        data: { pregnancyEncrypted: data.pregnancyEncrypted },
-      });
-      if (written.count === 0) return null;
-    }
+    const set = await unlessCycleDeleted(
+      this.userId,
+      deletionMark,
+      async (tx) => {
+        const profile = await tx.cycleProfile.findUnique({
+          where: { userId: this.userId },
+          select: PREGNANCY_PROFILE_SELECT,
+        });
+        if (!profile) {
+          // No cycle settings yet, so no choice of the owner's to respect.
+          await tx.cycleProfile.create({
+            data: { userId: this.userId, ...data },
+          });
+          return true;
+        }
+        // A state the owner holds, or ever set or cleared, is theirs: an
+        // import never sets it behind them. Both live in the sealed state, so
+        // a profile without one is the only one an import may write, and the
+        // write claims exactly that.
+        const opened = pregnancyFieldsOf(profile);
+        if (opened.reproductiveState !== null || opened.ownerDecided) {
+          return false;
+        }
+        const written = await tx.cycleProfile.updateMany({
+          where: {
+            userId: this.userId,
+            pregnancyEncrypted: profile.pregnancyEncrypted,
+          },
+          data: { pregnancyEncrypted: data.pregnancyEncrypted },
+        });
+        return written.count > 0;
+      },
+    );
+    if (!set) return null;
     await prisma.cyclePrediction.deleteMany({ where: { userId: this.userId } });
     await auditLog("cycle.profile.pregnancy-imported", {
       userId: this.userId,

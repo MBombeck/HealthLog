@@ -1815,6 +1815,8 @@ export async function seedAdminSession(prisma: PrismaClient) {
  * it left with. An entry here whose column no longer exists fails the run.
  */
 export const COLUMN_EXCLUSIONS: Readonly<Record<string, string>> = {
+  "CycleProfile.dataDeletionMark":
+    'the account\'s own deletion mark: a client reads a later one as "the deletion went through", so a restore keeps the one the account has',
   "ScreenTimeDay.deviceId":
     "which paired phone the day came from; the phones belong to the host, and a restored day names none, so the next phone to send it takes it over",
   "UserHealthProfile.aboutMeRevisedAt":

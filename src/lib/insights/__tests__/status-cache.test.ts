@@ -6,20 +6,24 @@ vi.mock("@/lib/insights/measurement-input-stamps", async () => ({
     .stampsFromMockedGroupBy,
 }));
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    insightStatusCache: {
-      findUnique: vi.fn(),
-      findMany: vi.fn(),
-      upsert: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    // v1.18.11 — the input gate / fingerprint probe salient inputs.
-    measurement: { groupBy: vi.fn() },
-    moodEntry: { aggregate: vi.fn() },
-    customMetric: { findMany: vi.fn() },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      insightStatusCache: {
+        findUnique: vi.fn(),
+        findMany: vi.fn(),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      // v1.18.11 — the input gate / fingerprint probe salient inputs.
+      measurement: { groupBy: vi.fn() },
+      moodEntry: { aggregate: vi.fn() },
+      customMetric: { findMany: vi.fn() },
+    }),
+  };
+});
 
 // A reversible stand-in for the at-rest codec: the store's own logic (what it
 // serves, what it re-dates, what it leaves alone) is what these tests pin, not
@@ -126,6 +130,7 @@ describe("writeStatusNote", () => {
     vi.mocked(prisma.insightStatusCache.upsert).mockResolvedValue({} as never);
     await writeStatusNote({
       userId: "u1",
+      deletionMark: null,
       cacheAction: "insights.weight-status.en",
       todayKey: TODAY,
       text: "Stable.",

@@ -57,6 +57,7 @@ import type {
   PeriodNarrativeContext,
   PeriodNarrativeResult,
 } from "@/lib/insights/narrative/period-narrative";
+import { withRowLockDouble } from "@/lib/cycle/__tests__/row-lock-double";
 import { toneContract } from "@/lib/ai/prompts/shared-contracts";
 
 function readyContext(
@@ -118,7 +119,7 @@ interface FakeRow {
 /** Minimal in-memory prisma double for the (user, period, locale) row + user. */
 function makePrisma(seedRow?: FakeRow) {
   let row: FakeRow | undefined = seedRow;
-  return {
+  return withRowLockDouble({
     _get: () => row,
     user: {
       findUnique: vi.fn(async () => ({ timezone: "Europe/Berlin" })),
@@ -136,7 +137,7 @@ function makePrisma(seedRow?: FakeRow) {
         },
       ),
     },
-  };
+  });
 }
 
 beforeEach(() => {

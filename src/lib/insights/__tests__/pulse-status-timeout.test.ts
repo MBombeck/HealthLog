@@ -40,22 +40,26 @@ vi.mock("@/lib/measurements/day-aggregates", async () => ({
   ).fakeReadDayAggregates,
 }));
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    user: { findUnique: vi.fn() },
-    insightStatusCache: {
-      findUnique: vi.fn(),
-      upsert: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    measurement: { findMany: vi.fn() },
-    measurementRollup: { findMany: vi.fn() },
-    // v1.28.25 — the graded-series cold-tier fallback day-buckets dense
-    // types (PULSE) via a raw aggregate instead of a full findMany walk.
-    $queryRaw: vi.fn(async () => []),
-    moodEntry: { findMany: vi.fn() },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      user: { findUnique: vi.fn() },
+      insightStatusCache: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      measurement: { findMany: vi.fn() },
+      measurementRollup: { findMany: vi.fn() },
+      // v1.28.25 — the graded-series cold-tier fallback day-buckets dense
+      // types (PULSE) via a raw aggregate instead of a full findMany walk.
+      $queryRaw: vi.fn(async () => []),
+      moodEntry: { findMany: vi.fn() },
+    }),
+  };
+});
 
 vi.mock("@/lib/insights/status-provider", () => ({
   runStatusCompletion: vi.fn(),

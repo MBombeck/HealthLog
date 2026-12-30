@@ -7,6 +7,8 @@ import { readCoachExclusions } from "@/lib/ai/coach/history-reach-read";
 import type { NextRequest } from "next/server";
 
 import type { Prisma } from "@/generated/prisma/client";
+import type { DeletionMark } from "@/lib/cycle/deletion-guard";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import { prisma } from "@/lib/db";
 import { AI_BUDGETS } from "@/lib/ai/ai-budgets";
 import { resolveEffectiveTimeoutMs } from "@/lib/ai/effective-timeout";
@@ -67,6 +69,8 @@ export interface GenerationScope {
   gender: GenerationUserRow["gender"];
   heightCm: GenerationUserRow["heightCm"];
   displayName: GenerationUserRow["displayName"];
+  /** The cycle data the prompt reads is deletable at one stroke. */
+  deletionMark: DeletionMark;
 }
 
 export interface GenerationContext {
@@ -111,6 +115,7 @@ export async function loadGenerationContext(args: {
   userLocale: string | null;
 }): Promise<GenerationContext> {
   const { request, userId } = args;
+  const deletionMark = await cycleDeletionMark(prisma, userId);
   const [dbUser, exclusions] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
@@ -127,6 +132,7 @@ export async function loadGenerationContext(args: {
     gender: dbUser?.gender ?? null,
     heightCm: dbUser?.heightCm ?? null,
     displayName: dbUser?.displayName ?? null,
+    deletionMark,
   };
 
   const effectiveTimeoutMs = resolveEffectiveTimeoutMs(

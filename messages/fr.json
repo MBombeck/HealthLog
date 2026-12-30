@@ -10295,6 +10295,14 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "Supprimer toutes les données de cycle",
+      "confirmTitle": "Supprimer toutes les données de cycle ?",
+      "confirmBody": "Tous les jours, cycles, prévisions, notes, vos propres symptômes et les informations de grossesse sont supprimés. Les sauvegardes, les conversations avec le Coach et ce qu’il a retenu restent. Cette action est irréversible.",
+      "success": "Données de cycle supprimées",
+      "error": "Impossible de supprimer les données de cycle.",
+      "unclear": "Pas de réponse claire du serveur. Rechargez la page dans une minute pour voir si les données de cycle sont supprimées."
+    },
     "symptomCategory": {
       "physical": "Physique",
       "emotional": "Émotionnel",

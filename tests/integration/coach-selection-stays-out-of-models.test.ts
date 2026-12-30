@@ -433,6 +433,7 @@ describe("the card of a deselected measure", () => {
       cacheAction: statusCacheAction("weight", "en"),
       todayKey: userDayKey(new Date(), "UTC"),
       text: "Your weight is 93.7 kg.",
+      deletionMark: null,
     };
     await writeStatusNote(note);
     await select([]);

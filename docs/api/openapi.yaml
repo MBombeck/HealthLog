@@ -246,6 +246,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "410":
+          description: "All cycle data was deleted while this write was under way (since v1.51.0). Nothing was written: treat it
+            as final and drop the entry. `meta.errorCode` = `cycle.symptom.custom.deleted_in_healthlog`, `meta.reason` =
+            `deleted_in_healthlog`, `meta.id` = null."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413": &a4
           description: The body is larger than this route accepts.
           content:
@@ -428,7 +436,8 @@ paths:
       description: "Upserts on `(userId, source, externalId)` when externalId present, else `(userId, date)`. `note` encrypts
         at rest. 201 on insert, 200 on update. An `APPLE_HEALTH` re-post whose `externalId` names a day the person
         deleted in HealthLog answers 410 (`cycle.day-log.deleted_in_healthlog`) and writes nothing; a `MANUAL` write
-        revives the day from empty fields. Gated: `cycle.disabled` 403 when the feature is off."
+        revives the day from empty fields. A write still under way when all cycle data is deleted gets the same 410 with
+        `meta.id` null (since v1.51.0). Gated: `cycle.disabled` 403 when the feature is off."
       parameters:
         - *a9
       requestBody:
@@ -489,7 +498,8 @@ paths:
       tags:
         - Cycle
       summary: Edit a single cycle day-log (v1.15.0)
-      description: Partial edit; an omitted field is left untouched. Owner-scoped (a cross-user id 404s). Gated.
+      description: Partial edit; an omitted field is left untouched. Owner-scoped (a cross-user id 404s, and so does an edit
+        still under way when all cycle data is deleted). Gated.
       parameters:
         - in: path
           name: id
@@ -636,6 +646,14 @@ paths:
         "401": *a1
         "403": *a2
         "409": *a10
+        "410":
+          description: "All cycle data was deleted while this write was under way (since v1.51.0). Nothing was written: treat it
+            as final and drop the entry. `meta.errorCode` = `cycle.period.deleted_in_healthlog`, `meta.reason` =
+            `deleted_in_healthlog`, `meta.id` = null."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413": *a4
         "415": *a5
         "422": *a7
@@ -772,9 +790,21 @@ paths:
       tags:
         - Cycle
       summary: Hard-purge all cycle data (v1.15.0)
-      description: "One-click privacy purge: HARD-deletes every cycle day-log (+ symptom links by cascade), menstrual cycle,
-        prediction, the cycle audit trail, and the cycle reminder rows in the push-attempts ledger — no dated
-        reproductive trace survives. The CycleProfile row is left in place. Gated + owner-scoped + audited."
+      description: "One-click privacy purge: HARD-deletes every cycle day-log (+ symptom links by cascade), custom symptom,
+        menstrual cycle, prediction, the cycle audit trail, the cycle reminder rows in the delivery ledgers and the
+        stored idempotent answers to cycle writes, clears the pregnancy state, the goal and the typical lengths, and
+        deletes the model-written notes, briefing and summaries that may have read them (`aiTexts`, since v1.51.0).
+        Coach conversations, what the Coach remembers, and backups stay. Since v1.51.0 it is NOT gated: it works while
+        cycle tracking is off. Idempotent, but a repeat also deletes what was logged since: a client whose request timed
+        out or got any 5xx holds its waiting cycle writes back and asks the person instead of repeating it;
+        `cycleDataDeletedAt` on `GET /api/auth/me/cycle-prefs` tells whether it went through; only a 4xx means nothing
+        was deleted. A batch that is still running when the purge lands writes nothing more: its remaining entries
+        answer `skipped` with `deleted_in_healthlog`, and a single write answers 410 (an edit of a day 404). Afterwards
+        `/api/sync/changes` answers `cursorExpired` with reason `sync_reset`. A Health Connect record whose
+        `lastModified` lies before the purge answers `skipped` with `deleted_in_healthlog`. A day-log sent by an app is
+        written, because `loggedAt` is the picked day and does not tell an entry that was waiting on the device from a
+        new one: a client sends no cycle write while this request runs, and drops the ones recorded before it once it is
+        confirmed. Owner-scoped + audited."
       responses:
         "200":
           description: Purge counts.
@@ -783,7 +813,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/CyclePurgeEnvelope"
         "401": *a1
-        "403": *a6
+        "403": &a12
+          description: "The credential is valid but its scope does not reach this operation. `meta.errorCode` =
+            `auth.scope.insufficient`: a narrow Bearer token on a route that names no scope it holds, or a
+            connector-bound token on a write. Retrying with the same token will not help; use a session, or a token
+            minted with the scope the route names."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a7
         "429": *a8
   /api/cycle/profile:
@@ -808,7 +846,15 @@ paths:
       tags:
         - Cycle
       summary: Read cycle preferences (v1.15.0)
-      description: Returns the resolved CycleProfileDTO. NOT gated — this is the surface that flips the gate.
+      description: 'Returns the resolved CycleProfileDTO, plus `hasCycleData` (v1.51.0): whether a day, a cycle, a custom
+        symptom or a pregnancy state is stored, so a client offers "delete all cycle data" only then, tracking on or
+        off, and `cycleDataDeletedAt` (v1.51.0): a UTC instant that rises with every successful `DELETE /api/cycle/all`,
+        also when nothing was left to delete, or null before the first. A client whose deletion got no clear answer
+        compares it with the value it read before: later means the deletion went through; equal, earlier or null leaves
+        it open, because the request may still be running. Compare the two values only with each other, never with a
+        device clock: the value may lie slightly ahead of the time. A restore from a backup never raises it; it is null
+        again after one without a cycle profile, or after the person deleted all their data. NOT gated — this is the
+        surface that flips the gate.'
       responses:
         "200":
           description: Cycle preferences.
@@ -817,15 +863,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CyclePrefsGetEnvelope"
         "401": *a1
-        "403": &a12
-          description: "The credential is valid but its scope does not reach this operation. `meta.errorCode` =
-            `auth.scope.insufficient`: a narrow Bearer token on a route that names no scope it holds, or a
-            connector-bound token on a write. Retrying with the same token will not help; use a session, or a token
-            minted with the scope the route names."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
+        "403": *a12
         "422": *a7
         "429": *a8
     patch:
@@ -860,6 +898,14 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
         "403": *a12
+        "410":
+          description: "All cycle data was deleted while this write was under way (since v1.51.0). Nothing was written: treat it
+            as final and drop the entry. `meta.errorCode` = `cycle-prefs.deleted_in_healthlog`, `meta.reason` =
+            `deleted_in_healthlog`, `meta.id` = null."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a7
         "429": *a8
   /api/cycle/feed/{token}:
@@ -54093,16 +54139,18 @@ components:
                 cycle.bulk.too_large, cycle.calendar.invalid, cycle.calendar.range, cycle.cycles.invalid,
                 cycle.day-log.conflict, cycle.day-log.deleted_in_healthlog, cycle.day-log.invalid, cycle.disabled,
                 cycle.feed.api_disabled, cycle.feed.cookie_only, cycle.feed.exists, cycle.feed.fertile_goal,
-                cycle.feed.none, cycle.feed.notFound, cycle.feed.rateLimited, cycle.period.invalid,
-                cycle.symptom.custom.invalid, cycle.symptom.custom.limit; cycle-prefs — cycle-prefs.body.invalid_json,
-                cycle-prefs.invalid, cycle-prefs.pregnancy.delivery_in_future, cycle-prefs.pregnancy.delivery_required,
-                cycle-prefs.pregnancy.due_before_start, cycle-prefs.pregnancy.start_in_future; disable-coach —
-                disable-coach.body.invalid_json; data_wipe — data_wipe.copy_failed; dawarich —
-                dawarich.credentials_rejected, dawarich.home_place_unknown, dawarich.https_required, dawarich.invalid,
-                dawarich.not_connected, dawarich.rate_limited, dawarich.unreachable; day — day.invalid; demo —
-                demo.readOnly; documents — documents.chat.conversationNotFound, documents.chat.invalid,
-                documents.folders.adminOnly, documents.folders.browserOnly, documents.folders.notConfigured,
-                documents.folders.rate_limited, documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
+                cycle.feed.none, cycle.feed.notFound, cycle.feed.rateLimited, cycle.period.deleted_in_healthlog,
+                cycle.period.invalid, cycle.symptom.custom.deleted_in_healthlog, cycle.symptom.custom.invalid,
+                cycle.symptom.custom.limit; cycle-prefs — cycle-prefs.body.invalid_json,
+                cycle-prefs.deleted_in_healthlog, cycle-prefs.invalid, cycle-prefs.pregnancy.delivery_in_future,
+                cycle-prefs.pregnancy.delivery_required, cycle-prefs.pregnancy.due_before_start,
+                cycle-prefs.pregnancy.start_in_future; disable-coach — disable-coach.body.invalid_json; data_wipe —
+                data_wipe.copy_failed; dawarich — dawarich.credentials_rejected, dawarich.home_place_unknown,
+                dawarich.https_required, dawarich.invalid, dawarich.not_connected, dawarich.rate_limited,
+                dawarich.unreachable; day — day.invalid; demo — demo.readOnly; documents —
+                documents.chat.conversationNotFound, documents.chat.invalid, documents.folders.adminOnly,
+                documents.folders.browserOnly, documents.folders.notConfigured, documents.folders.rate_limited,
+                documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
                 documents.inbound.alreadyPartlyConfirmed, documents.inbound.budgetExceeded,
                 documents.inbound.decryptFailed, documents.inbound.encounterNotFound, documents.inbound.episodeNotFound,
                 documents.inbound.extractFailed, documents.inbound.factNotFound, documents.inbound.factNotPending,
@@ -55722,6 +55770,10 @@ components:
               type: integer
               minimum: -9007199254740991
               maximum: 9007199254740991
+            customSymptoms:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
             predictions:
               type: integer
               minimum: -9007199254740991
@@ -55738,13 +55790,19 @@ components:
               type: integer
               minimum: -9007199254740991
               maximum: 9007199254740991
+            aiTexts:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
           required:
             - purged
             - dayLogs
+            - customSymptoms
             - predictions
             - cycles
             - auditRows
             - pushRows
+            - aiTexts
           additionalProperties: false
         error:
           type: "null"
@@ -55838,7 +55896,7 @@ components:
       type: object
       properties:
         data:
-          $ref: "#/components/schemas/CycleProfileDTO"
+          $ref: "#/components/schemas/CyclePrefsDTO"
         error:
           type: "null"
         meta:
@@ -55850,6 +55908,74 @@ components:
       required:
         - data
         - error
+      additionalProperties: false
+    CyclePrefsDTO:
+      type: object
+      properties:
+        goal:
+          $ref: "#/components/schemas/CycleTrackingGoal"
+        cycleTrackingEnabled:
+          type: boolean
+        secondarySymptom:
+          type: string
+          enum:
+            - MUCUS
+            - CERVIX
+        rawChartMode:
+          type: boolean
+        predictionEnabled:
+          type: boolean
+        discreetNotifications:
+          type: boolean
+        sensitiveCategoryEncryption:
+          type: boolean
+        typicalCycleLength:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        typicalPeriodLength:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        lutealPhaseLength:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        pregnancy:
+          $ref: "#/components/schemas/CyclePregnancyDTO"
+        hasCycleData:
+          type: boolean
+        cycleDataDeletedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+      required:
+        - goal
+        - cycleTrackingEnabled
+        - secondarySymptom
+        - rawChartMode
+        - predictionEnabled
+        - discreetNotifications
+        - sensitiveCategoryEncryption
+        - typicalCycleLength
+        - typicalPeriodLength
+        - lutealPhaseLength
+        - updatedAt
+        - pregnancy
+        - hasCycleData
+        - cycleDataDeletedAt
       additionalProperties: false
     CyclePrefsPatchEnvelope:
       type: object
@@ -60728,6 +60854,11 @@ components:
                 pregnancyOwnerDecided:
                   type: boolean
                 pregnancyEncrypted:
+                  anyOf:
+                    - type: string
+                      minLength: 1
+                    - type: "null"
+                dataDeletedAt:
                   anyOf:
                     - type: string
                       minLength: 1

@@ -46,6 +46,7 @@ import {
   generatePeriodNarrative,
   NARRATIVE_PROMPT_VERSION,
 } from "@/lib/insights/narrative/period-narrative-generate";
+import { withRowLockDouble } from "@/lib/cycle/__tests__/row-lock-double";
 import { loadSafetyContracts } from "@/lib/ai/prompts/safety-contracts";
 import { locales, type Locale } from "@/lib/i18n/config";
 import type { PeriodNarrativeContext } from "@/lib/insights/narrative/period-narrative";
@@ -194,10 +195,10 @@ describe("period-narrative locale storage", () => {
 
   it("keys the row by the reader's own locale and prompts in their language", async () => {
     const upsert = vi.fn(async (args: { create: { locale: string } }) => args);
-    const prisma = {
+    const prisma = withRowLockDouble({
       user: { findUnique: vi.fn(async () => ({ timezone: "Europe/Berlin" })) },
       insightNarrative: { findUnique: vi.fn(async () => null), upsert },
-    };
+    });
     let capturedSystemPrompt = "";
     const runCompletion = vi.fn(async (args: { systemPrompt: string }) => {
       capturedSystemPrompt = args.systemPrompt;

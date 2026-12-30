@@ -27,21 +27,25 @@ vi.mock("@/lib/measurements/day-aggregates", async () => ({
   ).fakeReadDayAggregates,
 }));
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    user: { findUnique: vi.fn() },
-    insightStatusCache: {
-      findUnique: vi.fn(),
-      upsert: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    // v1.18.11 — the input gate probes salient inputs via groupBy.
-    measurement: { findMany: vi.fn(), groupBy: vi.fn() },
-    measurementRollup: { findMany: vi.fn() },
-    // Weekly / monthly / yearly buckets are folded from the DAY tier in SQL.
-    $queryRaw: vi.fn(),
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      user: { findUnique: vi.fn() },
+      insightStatusCache: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      // v1.18.11 — the input gate probes salient inputs via groupBy.
+      measurement: { findMany: vi.fn(), groupBy: vi.fn() },
+      measurementRollup: { findMany: vi.fn() },
+      // Weekly / monthly / yearly buckets are folded from the DAY tier in SQL.
+      $queryRaw: vi.fn(),
+    }),
+  };
+});
 
 vi.mock("@/lib/insights/status-provider", () => ({
   runStatusCompletion: vi.fn(),

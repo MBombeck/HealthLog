@@ -6,6 +6,7 @@ import { Loader2, Trash2 } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { Button } from "@/components/ui/button";
+import { CycleDataDeleteCard } from "@/components/cycle/cycle-data-delete-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -18,6 +19,7 @@ import {
   useRecentProof,
 } from "@/components/settings/security-section/use-recent-proof";
 import { loadDocument } from "@/lib/navigation/load-document";
+import { useAuth } from "@/hooks/use-auth";
 import { useAccountDeletionGrace } from "@/lib/queries/use-privacy-summary";
 
 /**
@@ -59,8 +61,12 @@ export function AdvancedSection() {
   // v1.18.6.1 — the guided tour replay card was removed: the tour now exists
   // only as the first-time auto-start after onboarding. This page is the
   // data/account destructive controls.
+  // With cycle tracking off the cycle page, where its deletion lives, is
+  // closed; the stored data is deleted from here then.
+  const { user } = useAuth();
   return (
     <div className="space-y-4">
+      {user?.modules?.cycle === false ? <CycleDataDeleteCard /> : null}
       <DataResetCard />
       <AccountDeleteCard />
     </div>

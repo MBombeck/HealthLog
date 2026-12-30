@@ -9264,6 +9264,16 @@ model CycleProfile {
   /// the ordinary cycle (and its forecast) resumes on its own.
   postpartumWeeks    Int     @default(12) @map("postpartum_weeks")
 
+  /// When the person last deleted all their cycle data
+  /// (`DELETE /api/cycle/all`). The purge keeps no per-day trace, so this is
+  /// what a sync is held against (`src/lib/cycle/stored-data.ts`).
+  dataDeletedAt    DateTime? @map("data_deleted_at")
+  /// The same event as a mark clients compare, published as
+  /// `cycleDataDeletedAt`: it rises with every deletion, also when the server
+  /// clock stood still or went back, so it may run ahead of the clock and is
+  /// never held against an entry. A restore keeps the account's own mark.
+  dataDeletionMark DateTime? @map("data_deletion_mark")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

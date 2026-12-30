@@ -1,4 +1,4 @@
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 
 /**
@@ -30,8 +30,9 @@ export async function lockUserRow(
 export function withUserRowLock<T>(
   userId: string,
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  client: Pick<PrismaClient, "$transaction"> = prisma,
 ): Promise<T> {
-  return prisma.$transaction(async (tx) => {
+  return client.$transaction(async (tx) => {
     await lockUserRow(tx, userId);
     return fn(tx);
   });
