@@ -32,8 +32,8 @@ function render() {
   return renderToStaticMarkup(<PrivacyPage />);
 }
 
-const POLICY_VERSION = "1.49.0";
-const LAST_UPDATED = "2026-11-22";
+const POLICY_VERSION = "1.51.0";
+const LAST_UPDATED = "2026-12-30";
 
 describe("<PrivacyPage>", () => {
   it("renders without crashing and includes the bilingual H1", () => {
@@ -48,8 +48,8 @@ describe("<PrivacyPage>", () => {
     const html = render();
     expect(html).toContain(`Policy version ${POLICY_VERSION}`);
     // Each language writes the date its own way, on its own line.
-    expect(html).toContain("Stand: 22. November 2026");
-    expect(html).toContain("Last updated: 22 November 2026");
+    expect(html).toContain("Stand: 30. Dezember 2026");
+    expect(html).toContain("Last updated: 30 December 2026");
     expect(html).toContain(`dateTime="${LAST_UPDATED}"`);
     expect(html).toContain('data-slot="privacy-last-updated"');
   });
@@ -258,7 +258,9 @@ describe("<PrivacyPage>", () => {
     expect(html).toContain("server default: 365 days");
     expect(html).toContain("after 90 days");
     expect(html).toContain("No global five-year deletion job");
-    expect(html).toContain("active bucket lifecycle rule");
+    expect(html).toContain("keeps the last seven");
+    expect(html).toContain("lifecycle rule removes them by age");
+    expect(html).toContain("behält die letzten sieben");
   });
 
   it("discloses the current deletion route, MFA handoff, and cascade", () => {
