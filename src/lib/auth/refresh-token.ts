@@ -85,14 +85,23 @@ function generateRefreshTokenSecret(): string {
 export async function issueAccessAndRefresh(
   opts: IssueRefreshOpts,
 ): Promise<IssuedRefreshBundle> {
-  return (await createPair(opts, prisma)).bundle;
+  return (
+    await createPair(
+      { ...opts, familyStartedAt: opts.familyStartedAt ?? new Date() },
+      prisma,
+    )
+  ).bundle;
 }
 
 type PairWriter = Pick<Prisma.TransactionClient, "apiToken" | "refreshToken">;
 
-/** `issueAccessAndRefresh` on a given client, with the new row's id. */
+/**
+ * `issueAccessAndRefresh` on a given client, with the new row's id. The
+ * family's start is required here: a renewal that left it out would start the
+ * absolute lifetime again.
+ */
 async function createPair(
-  opts: IssueRefreshOpts,
+  opts: IssueRefreshOpts & { familyStartedAt: Date },
   db: PairWriter,
   secrets?: { access: string; refresh: string },
 ): Promise<{ bundle: IssuedRefreshBundle; refreshId: string }> {
@@ -102,7 +111,7 @@ async function createPair(
     );
   }
 
-  const familyStartedAt = opts.familyStartedAt ?? new Date();
+  const { familyStartedAt } = opts;
   const access = await issueApiToken(
     {
       userId: opts.userId,
@@ -238,6 +247,7 @@ type ReplayRow = {
   deviceId: string | null;
   usedAt: Date | null;
   replacedById: string | null;
+  familyStartedAt: Date;
   userAgent: string | null;
   ipAddress: string | null;
 };
@@ -410,6 +420,7 @@ async function reissueLostRotation(
         userAgent: input.userAgent ?? row.userAgent,
         ipAddress: input.ipAddress ?? row.ipAddress,
         source: "refresh",
+        familyStartedAt: row.familyStartedAt,
       },
       tx,
       {
