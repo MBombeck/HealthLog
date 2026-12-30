@@ -54,7 +54,7 @@ import {
 import { DocumentEncounterSuggestion } from "./document-encounter-suggestion";
 import { DocumentFactsSection } from "./document-facts-review";
 import { DocumentRecordLinks } from "./document-record-links";
-import { DocumentShareSheet } from "./document-share-sheet";
+import { DocumentShareSheet } from "./document-share-sheet.lazy";
 import { DocumentAiFailureNotes } from "./document-ai-failure-notes";
 import { DocumentSummaryBlock } from "./document-summary-block";
 

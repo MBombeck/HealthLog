@@ -23,6 +23,7 @@
  * The band position is computed HERE, server-side — never left to the model.
  */
 
+import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
 import { binaryReferenceSex, type BinaryReferenceSex } from "@/lib/profile/sex";
 
 /** How a band reads against health: the four-way valence the prose leans on. */
@@ -98,11 +99,21 @@ const INTERPRETATION_REGISTRY: Record<string, MetricInterpretation> = {
     source: "AHA 2024",
     bands: [
       {
-        upTo: 60,
-        label: "below the standard resting range (common in trained hearts)",
+        upTo: ADULT_RESTING_PULSE.unremarkableLow,
+        label: "well below the standard resting range",
+        valence: "caution",
+      },
+      {
+        upTo: ADULT_RESTING_PULSE.low,
+        label:
+          "below the standard resting range and unremarkable (common in trained hearts)",
         valence: "neutral",
       },
-      { upTo: 100, label: "the standard resting range", valence: "favourable" },
+      {
+        upTo: ADULT_RESTING_PULSE.high,
+        label: "the standard resting range",
+        valence: "favourable",
+      },
       {
         upTo: null,
         label: "above the standard resting range",

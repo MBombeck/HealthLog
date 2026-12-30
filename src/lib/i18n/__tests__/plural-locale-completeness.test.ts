@@ -93,12 +93,20 @@ describe("relative time honours Polish grammar", () => {
   });
 });
 
+const ONE_TABLET = {
+  dose: "1 tablet",
+  units: null,
+  unit: null,
+  differs: false,
+  ambiguous: false,
+};
+
 describe("medication reminder push", () => {
   it("addresses every translated locale in its own language", () => {
     const german = getPhaseMessage(
       "RED",
       "Medication",
-      "1 tablet",
+      ONE_TABLET,
       "08:00",
       -30,
       "de",
@@ -106,7 +114,7 @@ describe("medication reminder push", () => {
     const english = getPhaseMessage(
       "RED",
       "Medication",
-      "1 tablet",
+      ONE_TABLET,
       "08:00",
       -30,
       "en",
@@ -116,7 +124,7 @@ describe("medication reminder push", () => {
       const msg = getPhaseMessage(
         "RED",
         "Medication",
-        "1 tablet",
+        ONE_TABLET,
         "08:00",
         -30,
         locale,
@@ -138,7 +146,7 @@ describe("medication reminder push", () => {
     const unknown = getPhaseMessage(
       "RED",
       "Medication",
-      "1 tablet",
+      ONE_TABLET,
       "08:00",
       -30,
       "kl",
@@ -146,7 +154,7 @@ describe("medication reminder push", () => {
     const english = getPhaseMessage(
       "RED",
       "Medication",
-      "1 tablet",
+      ONE_TABLET,
       "08:00",
       -30,
       "en",

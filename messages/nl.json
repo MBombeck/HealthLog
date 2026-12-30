@@ -1679,6 +1679,20 @@
       "logIntake": "Inname vastleggen",
       "newMedication": "Nieuw medicijn"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} tablet} other {{amount} tabletten}}",
+        "capsules": "{count, plural, one {{amount} capsule} other {{amount} capsules}}",
+        "sachets": "{count, plural, one {{amount} zakje} other {{amount} zakjes}}",
+        "drops": "{count, plural, one {{amount} druppel} other {{amount} druppels}}",
+        "puffs": "{count, plural, one {{amount} puf} other {{amount} pufs}}",
+        "sprays": "{count, plural, one {{amount} spray} other {{amount} sprays}}",
+        "pumps": "{count, plural, one {{amount} pompje} other {{amount} pompjes}}",
+        "pieces": "{count, plural, one {{amount} stuk} other {{amount} stuks}}"
+      },
+      "differs": "andere hoeveelheid dan normaal, zie het schema",
+      "ambiguous": "hoeveelheid onduidelijk, zie het schema"
+    },
     "takeAllDue": {
       "button": "Alle geplande innemen",
       "dialogTitle": "Geplande medicatie innemen",
@@ -2501,6 +2515,7 @@
         "quantityUnderOneDose": "< 1 dosis",
         "expiredSuffix": "+ {units, plural, one {# eenheid} other {# eenheden}} verlopen",
         "packagingTitle": "Verpakking en dosis",
+        "plansDisagree": "Twee schema’s noemen verschillende hoeveelheden voor de volgende dosis. Deze gaat van de voorraad af.",
         "packagingUnitsPerDose": "1 dosis = {units, plural, one {# eenheid} other {# eenheden}}",
         "packagingDefaultPack": "Standaard verpakkingsgrootte: {units, plural, one {# eenheid} other {# eenheden}}",
         "packagingNoDefaultPack": "Geen standaard verpakkingsgrootte ingesteld",
@@ -3899,7 +3914,7 @@
       "loadError": "Deze meetwaarde kan nu niet worden geladen.",
       "blutdruckDescription": "Je systolische en diastolische trend met op je leeftijd afgestemde streefzones en een geschreven beoordeling.",
       "gewichtDescription": "Je gewichtstrend afgezet tegen een gezond bereik op basis van je lengte, plus een geschreven beoordeling.",
-      "pulsDescription": "Je hartslag in rust afgezet tegen een referentieband op basis van leeftijd en geslacht uit populatiepercentielen van CDC/NCHS, plus een geschreven beoordeling.",
+      "pulsDescription": "Je hartslag in rust afgezet tegen het normale bereik voor je leeftijd, plus een geschreven beoordeling.",
       "stimmungDescription": "Dagelijkse stemmingsscores door de tijd met een geschreven beoordeling.",
       "medikamenteDescription": "Therapietrouwkalenders per medicijn en een geschreven beoordeling.",
       "bmiDescription": "BMI berekend uit je gewicht en lengte, met een geschreven beoordeling.",
@@ -4656,10 +4671,10 @@
       "correlation": {
         "sleepTitle": "Stemming vs. slaap",
         "stepsTitle": "Stemming vs. activiteit",
-        "pulseTitle": "Stemming vs. hartslag",
+        "pulseTitle": "Stemming vs. rusthartslag",
         "sleepAxis": "Slaap (min)",
         "stepsAxis": "Stappen",
-        "pulseAxis": "Hartslag (bpm)",
+        "pulseAxis": "Rusthartslag (bpm)",
         "source": "{n, plural, one {# gekoppelde dag} other {# gekoppelde dagen}}, r = {r}",
         "sourceLabel": "Hoe dit is berekend",
         "emptyTitle": "Nog niet genoeg gekoppelde gegevens",
@@ -4680,8 +4695,8 @@
         "trendDown": "Je stemming daalt de afgelopen {days, plural, one {# dag} other {# dagen}} (-{delta} t.o.v. de vorige periode).",
         "weekendUp": "Je voelt je beter in het weekend (+{delta} t.o.v. doordeweekse dagen).",
         "weekendDown": "Je stemming is lager in het weekend (-{delta} t.o.v. doordeweekse dagen).",
-        "tagLift": "Dagen met de tag \"{tag}\" liggen gemiddeld {delta} boven je algemene stemming.",
-        "tagDrop": "Dagen met de tag \"{tag}\" liggen {delta} onder je gemiddelde.",
+        "tagLift": "Dagen met de tag \"{tag}\" liggen gemiddeld {delta} boven dagen zonder.",
+        "tagDrop": "Dagen met de tag \"{tag}\" liggen {delta} onder dagen zonder.",
         "inTarget": "Je zat {pct}% van de afgelopen 30 dagen binnen je bereik voor een goede stemming.",
         "streak": "Je hebt je stemming {days, plural, one {# dag} other {# dagen}} op rij vastgelegd. Ga zo door.",
         "timeOfDay": "Je voelt je het best in de {bucket}, met een gemiddelde van {value}."
@@ -4899,7 +4914,7 @@
           "method": "Je persoonlijke typische bereik is de mediaan van je dagwaarden over de periode, ± een robuuste spreiding (mediane absolute afwijking, geschaald). Het volgt JOUW metingen, geen populatienorm, dus een waarde binnen de band is typisch voor jou."
         },
         "HRV_BALANCE": {
-          "method": "Je recente gemiddelde HRV (SDNN), afgezet tegen je eigen voortschrijdende basislijn (mediaan ± een robuuste spreiding). In balans betekent dat de waarde binnen je persoonlijke bereik valt; de band wordt opgebouwd uit jouw gegevens, nooit uit een grenswaarde voor de bevolking."
+          "method": "Je recente gemiddelde HRV, afgezet tegen je eigen voortschrijdende basislijn (mediaan ± een robuuste spreiding). In balans betekent dat de waarde binnen je persoonlijke bereik valt; de band wordt opgebouwd uit jouw gegevens, nooit uit een grenswaarde voor de bevolking."
         },
         "BMI": {
           "method": "Gewicht ÷ lengte², ingedeeld volgens de WHO-categorieën voor volwassenen (ondergewicht / normaal / overgewicht / obesitas). Alleen een screeningsverhouding; er wordt geen onderscheid gemaakt tussen spieren en vet."
@@ -6662,7 +6677,7 @@
         "saveFailed": "Opslaan van de keten is mislukt",
         "resetDefaults": "Standaardwaarden herstellen",
         "resetConfirmTitle": "Keten terugzetten naar standaard?",
-        "resetConfirmBody": "De keten wordt teruggezet naar Codex, OpenAI, Anthropic, Lokaal, OpenAI van beheerder. Je opgeslagen inloggegevens blijven onaangeroerd."
+        "resetConfirmBody": "De keten wordt teruggezet naar {chain}. Je opgeslagen inloggegevens blijven onaangeroerd."
       },
       "namedChains": {
         "title": "Ketens per taak",

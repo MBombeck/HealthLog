@@ -73,8 +73,15 @@
         "lastTakenAt": null,
         "todayEventCount": 0,
         "nextDueAt": "2026-10-16T06:00:00.000Z",
-        "remindersActive": true,
         "nextDueOverdue": false,
+        "nextDose": {
+          "dose": "10mg",
+          "units": 1,
+          "unit": null,
+          "differs": false,
+          "ambiguous": false
+        },
+        "remindersActive": true,
         "nextDueScheduleId": "<id:3>",
         "courseStatus": "CURRENT",
         "intakeActionable": true,

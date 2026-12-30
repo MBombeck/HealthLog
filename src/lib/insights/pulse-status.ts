@@ -8,7 +8,10 @@ import {
   getPulseUserPrompt,
 } from "@/lib/ai/prompts/pulse";
 import { computeSteadyRun } from "@/lib/insights/assessment-context";
-import { isRestingPulseInTarget } from "@/lib/analytics/pulse-targets";
+import {
+  isRestingPulseInTarget,
+  type RestingPulseTarget,
+} from "@/lib/analytics/pulse-targets";
 import { resolveRestingPulseTarget } from "@/lib/analytics/effective-range";
 import { mergeRestingWithProxy } from "@/lib/analytics/resting-pulse";
 import {
@@ -194,7 +197,7 @@ async function buildPulseSnapshot(
     unit: "bpm",
     direction: "lower-better",
     graded: pulseGraded,
-    normalRange: { low: pulseTarget.greenMin, high: pulseTarget.greenMax },
+    normalRange: rangeOf(pulseTarget),
     newestDaysAgo: newestMeasurementDaysAgo,
   });
 
@@ -226,6 +229,7 @@ async function buildPulseSnapshot(
         greenMax: pulseTarget.greenMax,
         orangeMin: pulseTarget.orangeMin,
         orangeMax: pulseTarget.orangeMax,
+        unremarkableMin: pulseTarget.unremarkableMin,
         inTargetPctLast30DailyPoints,
       },
     },
@@ -267,6 +271,14 @@ async function buildPulseSnapshot(
   };
 }
 
+/** The target as the normal range the signal is placed against. */
+function rangeOf(target: RestingPulseTarget) {
+  const { greenMin: low, greenMax: high, unremarkableMin } = target;
+  return unremarkableMin === undefined
+    ? { low, high }
+    : { low, high, unremarkableLow: unremarkableMin };
+}
+
 /**
  * Resting-target in-target % over the RESTING series (preferring
  * RESTING_HEART_RATE, else the low-percentile PULSE proxy), NOT the raw PULSE
@@ -276,7 +288,7 @@ async function buildPulseSnapshot(
 async function restingInTargetPct(args: {
   userId: string;
   restingMeasurements: ReadonlyArray<{ measuredAt: Date; value: number }>;
-  target: { greenMin: number; greenMax: number };
+  target: RestingPulseTarget;
   now: Date;
   userTz: string;
 }): Promise<number | null> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lastLoggableDay } from "../log-day-sheet";
+import { lastLoggableDay } from "../last-loggable-day";
 
 /**
  * "Log day" on an illness opens on the day it suggests and bounds the picker

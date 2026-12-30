@@ -169,6 +169,9 @@ export function figuresForPersistence(
   for (const entry of ledger) {
     if (!PERSISTABLE_SOURCES.has(entry.source)) continue;
     if (!Number.isFinite(entry.value)) continue;
+    // A bare magnitude loses its kind: 05:15 would come back as 315 and ground
+    // a sleep of "5:12".
+    if (entry.kind === "clock") continue;
     seen.add(entry.value);
     if (seen.size >= MAX_PERSISTED_FIGURES) break;
   }

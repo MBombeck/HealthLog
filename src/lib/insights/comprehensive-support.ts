@@ -294,6 +294,7 @@ export async function rerollBriefingParagraph(args: {
     args.signals,
     args.features,
     args.comparison,
+    args.locale,
   );
   if (rerollUngrounded.length > 0) {
     return null;

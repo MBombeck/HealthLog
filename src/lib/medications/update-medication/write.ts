@@ -162,6 +162,7 @@ function revisionEntryOf(row: RevisionSourceRow) {
     doseWindows: row.doseWindows,
     label: row.label,
     dose: row.dose,
+    unitsPerDose: row.unitsPerDose,
     reminderGraceMinutes: row.reminderGraceMinutes,
   });
 }

@@ -17,7 +17,10 @@ import type { SessionUser } from "@/lib/auth/session-user";
 import { resolveMedicationCategories } from "@/lib/medication-category";
 import { resolveCourseFields } from "@/lib/medications/courses";
 import { DOSE_LEDGER_MEDICATION_INCLUDE } from "@/lib/medications/dose-state/ledger";
-import { loadNextDoses } from "@/lib/medications/dose-state/next-dose";
+import {
+  loadNextDoses,
+  nextDueFields,
+} from "@/lib/medications/dose-state/next-dose";
 import {
   effectiveUnitsPerDose,
   estimateUnitsRunwayDays,
@@ -276,13 +279,12 @@ export async function medicationDetail(input: {
       medication,
       siteOwner?.globalExcludedInjectionSites ?? [],
     ),
-    nextDueAt: next?.slotInstant.toISOString() ?? null,
+    ...nextDueFields(next),
     // The server's own reminder decision, published resolved.
     remindersActive: sendsMedicationReminders(medication, {
       now,
       timeZone: userTz,
     }),
-    nextDueOverdue: next?.state === "overdue",
     lastTakenAt: lastTake._max.takenAt?.toISOString() ?? null,
     // See `resolveIntakeActionability` (#1040).
     ...resolveIntakeActionability(

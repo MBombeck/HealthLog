@@ -73,6 +73,9 @@ interface Schedule {
   windowEnd: string;
   label: string | null;
   dose: string | null;
+  /** The plan's own units per dose; null inherits the medication's. */
+  unitsPerDose?: number | null;
+  scheduleType?: string | null;
   daysOfWeek: string | null;
   /** v1.5 — first-class times-of-day. */
   timesOfDay?: string[];
@@ -99,6 +102,7 @@ interface Medication {
   categoryLabel?: string | null;
   /** v1.4.25 — Prisma treatment class (GENERIC | GLP1). */
   treatmentClass?: string;
+  unitsPerDose?: number | null;
   /** v1.4.25 — doses per pen/vial for inventory math. */
   dosesPerUnit?: number | null;
   /** v1.6.0 — route of administration (ORAL | INJECTION | OTHER). */
@@ -694,6 +698,7 @@ export default function MedicationsPageClient() {
               id: m.id,
               name: m.name,
               dose: m.dose,
+              unitsPerDose: m.unitsPerDose,
               note: m.note ?? null,
               offeredInjectionSites: m.offeredInjectionSites,
               active: m.active,
@@ -702,15 +707,7 @@ export default function MedicationsPageClient() {
               todayEventCount: m.todayEventCount ?? 0,
               nextDueAt: m.nextDueAt,
               nextDueOverdue: m.nextDueOverdue,
-              schedules: m.schedules.map((s) => ({
-                windowStart: s.windowStart,
-                windowEnd: s.windowEnd,
-                daysOfWeek: s.daysOfWeek,
-                label: s.label,
-                dose: s.dose,
-                timesOfDay: s.timesOfDay,
-                doseWindows: s.doseWindows,
-              })),
+              schedules: m.schedules,
             }))}
         />
       )}

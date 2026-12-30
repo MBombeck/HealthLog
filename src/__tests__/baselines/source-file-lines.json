@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 62,
-  "total": 66153,
+  "count": 61,
+  "total": 64989,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1610,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
@@ -14,14 +14,13 @@
     "components/timeline/timeline-geometry.ts": 1123,
     "lib/ai/anthropic-client.ts": 803,
     "lib/ai/coach/about-me.ts": 1001,
-    "lib/ai/coach/coach-prose-grounding.ts": 1074,
     "lib/ai/coach/persistence.ts": 1217,
-    "lib/ai/coach/results/metric-table-tool.ts": 1063,
+    "lib/ai/coach/results/metric-table-tool.ts": 1023,
     "lib/ai/coach/stream-events.ts": 811,
     "lib/ai/coach/types.ts": 953,
     "lib/ai/codex-client.ts": 902,
-    "lib/ai/prompts/insight-generator.ts": 1112,
-    "lib/ai/provider.ts": 1364,
+    "lib/ai/prompts/insight-generator.ts": 1087,
+    "lib/ai/provider.ts": 1343,
     "lib/analytics/score/reader.ts": 898,
     "lib/analytics/sleep-night.ts": 1351,
     "lib/analytics/summaries-slice.ts": 880,
@@ -62,7 +61,7 @@
     "lib/search/search-records.ts": 1011,
     "lib/sharing/grants.ts": 806,
     "lib/support/report.ts": 849,
-    "lib/telegram-webhook-handlers.ts": 858,
+    "lib/telegram-webhook-handlers.ts": 854,
     "lib/validations/inbound-documents.ts": 985,
     "lib/withings/sync-sleep.ts": 874
   }

@@ -37,6 +37,7 @@ vi.mock("@/lib/ai/provider", () => ({
 vi.mock("@/lib/ai/provider-runner", () => ({
   getLastWorkingProvider: vi.fn(),
   forgetLastWorkingProvider: vi.fn(),
+  servingOrder: vi.fn(async (_userId: string, chain: unknown) => chain),
 }));
 
 vi.mock("@/lib/logging/context", () => ({
@@ -53,7 +54,7 @@ vi.mock("@/lib/db", () => ({
 
 import { GET } from "../route";
 import { probeProviderChain, resolveProviderChain } from "@/lib/ai/provider";
-import { getLastWorkingProvider } from "@/lib/ai/provider-runner";
+import { getLastWorkingProvider, servingOrder } from "@/lib/ai/provider-runner";
 import { prisma } from "@/lib/db";
 
 interface Envelope {
@@ -153,14 +154,49 @@ describe("GET /api/insights/provider-chain", () => {
       },
     ]);
     vi.mocked(getLastWorkingProvider).mockReturnValue("openai");
+    // The runner walks the memo's provider first.
+    vi.mocked(servingOrder).mockImplementationOnce(async (_id, chain) => [
+      chain[1],
+      chain[0],
+    ]);
 
     const res = await (GET as () => Promise<Response>)();
     const body = (await res.json()) as Envelope;
     expect(body.data?.cachedActiveProvider).toBe("openai");
-    // The chain still reports codex first (chain priority is the truth);
-    // only the cache hint is updated. The UI reads both — primary line
-    // is "Active provider: codex (cached: openai)".
-    expect(body.data?.activeProvider).toBe("codex");
+    // The active provider is the one the runner asks first, not the head of
+    // the stored chain.
+    expect(body.data?.activeProvider).toBe("openai");
+    expect(servingOrder).toHaveBeenCalledWith("u-1", expect.any(Array));
+  });
+
+  it("lists the picked gateway ahead of the operator's key on a chain never saved", async () => {
+    const row = { aiProviderChain: null, aiProvider: "OPENAI_COMPATIBLE" };
+    vi.mocked(prisma.user.findUnique).mockImplementation(
+      (async () => row) as unknown as typeof prisma.user.findUnique,
+    );
+    vi.mocked(resolveProviderChain).mockResolvedValue([]);
+    vi.mocked(probeProviderChain).mockResolvedValueOnce({
+      entries: [],
+      localOcrEnabled: false,
+      managedBy: null,
+      availableTypes: ["openai-compatible", "admin-openai"],
+    });
+
+    const res = await (GET as () => Promise<Response>)();
+    const body = (await res.json()) as Envelope;
+    const types = body.data?.configuredChain.map((e) => e.providerType) ?? [];
+    expect(types.indexOf("openai-compatible")).toBe(
+      types.indexOf("admin-openai") - 1,
+    );
+    expect(
+      body.data?.configuredChain.find(
+        (e) => e.providerType === "openai-compatible",
+      ),
+    ).toEqual({
+      providerType: "openai-compatible",
+      enabled: true,
+      available: true,
+    });
   });
 
   it("falls back to the default chain when nothing is configured", async () => {

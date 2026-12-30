@@ -1679,6 +1679,20 @@
       "logIntake": "Zarejestruj przyjęcie",
       "newMedication": "Nowy lek"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} tabletka} few {{amount} tabletki} many {{amount} tabletek} other {{amount} tabletki}}",
+        "capsules": "{count, plural, one {{amount} kapsułka} few {{amount} kapsułki} many {{amount} kapsułek} other {{amount} kapsułki}}",
+        "sachets": "{count, plural, one {{amount} saszetka} few {{amount} saszetki} many {{amount} saszetek} other {{amount} saszetki}}",
+        "drops": "{count, plural, one {{amount} kropla} few {{amount} krople} many {{amount} kropli} other {{amount} kropli}}",
+        "puffs": "{count, plural, one {{amount} wziew} few {{amount} wziewy} many {{amount} wziewów} other {{amount} wziewu}}",
+        "sprays": "{count, plural, one {{amount} rozpylenie} few {{amount} rozpylenia} many {{amount} rozpyleń} other {{amount} rozpylenia}}",
+        "pumps": "{count, plural, one {{amount} pompka} few {{amount} pompki} many {{amount} pompek} other {{amount} pompki}}",
+        "pieces": "{count, plural, one {{amount} sztuka} few {{amount} sztuki} many {{amount} sztuk} other {{amount} sztuki}}"
+      },
+      "differs": "inna ilość niż zwykle, zobacz plan",
+      "ambiguous": "ilość niejednoznaczna, zobacz plan"
+    },
     "takeAllDue": {
       "button": "Przyjmij wszystkie zaległe",
       "dialogTitle": "Przyjmij zaległe leki",
@@ -2501,6 +2515,7 @@
         "quantityUnderOneDose": "< 1 dawka",
         "expiredSuffix": "+ {units, plural, one {# przeterminowana jednostka} few {# przeterminowane jednostki} many {# przeterminowanych jednostek} other {# jednostki przeterminowanej}}",
         "packagingTitle": "Opakowanie i dawka",
+        "plansDisagree": "Dwa plany podają różne ilości następnej dawki. Z zapasu odejmowana jest ta.",
         "packagingUnitsPerDose": "1 dawka = {units, plural, one {# jednostka} few {# jednostki} many {# jednostek} other {# jednostki}}",
         "packagingDefaultPack": "Domyślny rozmiar opakowania: {units, plural, one {# jednostka} few {# jednostki} many {# jednostek} other {# jednostki}}",
         "packagingNoDefaultPack": "Brak domyślnego rozmiaru opakowania",
@@ -3899,7 +3914,7 @@
       "loadError": "Nie udało się teraz wczytać tej metryki.",
       "blutdruckDescription": "Twój przebieg skurczowego/rozkurczowego z zakresami docelowymi dopasowanymi do wieku i oceną tekstową.",
       "gewichtDescription": "Przebieg wagi na tle zdrowego pasma wyliczonego z twojego wzrostu, z oceną.",
-      "pulsDescription": "Tętno spoczynkowe na tle zakresu referencyjnego według wieku i płci, opartego na percentylach populacyjnych CDC/NCHS, wraz z oceną opisową.",
+      "pulsDescription": "Tętno spoczynkowe na tle zakresu prawidłowego dla Twojego wieku, wraz z oceną opisową.",
       "stimmungDescription": "Dzienne wartości nastroju w czasie wraz z oceną tekstową.",
       "medikamenteDescription": "Kalendarz przyjęć dla każdego leku plus ocena tekstowa.",
       "bmiDescription": "BMI obliczone z twojej wagi i wzrostu, z oceną.",
@@ -4656,10 +4671,10 @@
       "correlation": {
         "sleepTitle": "Nastrój a sen",
         "stepsTitle": "Nastrój a aktywność",
-        "pulseTitle": "Nastrój a tętno",
+        "pulseTitle": "Nastrój a tętno spoczynkowe",
         "sleepAxis": "Sen (min)",
         "stepsAxis": "Kroki",
-        "pulseAxis": "Tętno (bpm)",
+        "pulseAxis": "Tętno spoczynkowe (bpm)",
         "source": "{n, plural, one {# sparowany dzień} few {# sparowane dni} many {# sparowanych dni} other {# sparowanego dnia}}, r = {r}",
         "emptyTitle": "Za mało sparowanych danych",
         "emptyDescription": "Rejestruj nastrój i ten wskaźnik w te same dni, aby zobaczyć korelację.",
@@ -4680,8 +4695,8 @@
         "trendDown": "Twój nastrój spada w ciągu {days, plural, one {ostatniego # dnia} few {ostatnich # dni} many {ostatnich # dni} other {ostatnich # dnia}} (-{delta} względem poprzedniego okresu).",
         "weekendUp": "W weekendy czujesz się lepiej (+{delta} względem dni roboczych).",
         "weekendDown": "Twój nastrój jest niższy w weekendy (-{delta} względem dni roboczych).",
-        "tagLift": "Dni z tagiem „{tag}” są średnio o {delta} powyżej twojego ogólnego nastroju.",
-        "tagDrop": "Dni z tagiem „{tag}” są o {delta} poniżej twojej średniej.",
+        "tagLift": "Dni z tagiem „{tag}” są średnio o {delta} powyżej dni bez niego.",
+        "tagDrop": "Dni z tagiem „{tag}” są o {delta} poniżej dni bez niego.",
         "inTarget": "Przez {pct}% ostatnich 30 dni byłeś w zakresie dobrego nastroju.",
         "streak": "Rejestrujesz nastrój już {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} z rzędu. Tak trzymaj.",
         "timeOfDay": "Najlepiej czujesz się {bucket}, średnio {value}."
@@ -4899,7 +4914,7 @@
           "method": "Twój osobisty typowy zakres to mediana Twoich dziennych wartości w danym okresie ± odporne rozproszenie (skalowane medianowe odchylenie bezwzględne). Śledzi TWOJE odczyty, a nie normę populacyjną, więc wartość w obrębie pasma jest typowa dla Ciebie."
         },
         "HRV_BALANCE": {
-          "method": "Twoja niedawna średnia HRV (SDNN) na tle Twojej własnej ruchomej linii bazowej (mediana ± odporne rozproszenie). Zrównoważone oznacza, że mieści się w Twoim osobistym zakresie; pasmo budowane jest z Twoich danych, nigdy z progu populacyjnego."
+          "method": "Twoja niedawna średnia HRV na tle Twojej własnej ruchomej linii bazowej (mediana ± odporne rozproszenie). Zrównoważone oznacza, że mieści się w Twoim osobistym zakresie; pasmo budowane jest z Twoich danych, nigdy z progu populacyjnego."
         },
         "BMI": {
           "method": "Masa ÷ wzrost², sklasyfikowane według kategorii WHO dla dorosłych (niedowaga / norma / nadwaga / otyłość). To tylko wskaźnik przesiewowy, który nie odróżnia mięśni od tłuszczu."
@@ -6662,7 +6677,7 @@
         "saveFailed": "Zapis łańcucha nie powiódł się",
         "resetDefaults": "Przywróć domyślne",
         "resetConfirmTitle": "Przywrócić domyślny łańcuch?",
-        "resetConfirmBody": "Łańcuch wraca do Codex, OpenAI, Anthropic, Lokalny, OpenAI administratora. Zapisane dane logowania pozostają nienaruszone."
+        "resetConfirmBody": "Łańcuch wraca do {chain}. Zapisane dane logowania pozostają nienaruszone."
       },
       "namedChains": {
         "title": "Łańcuchy dla zadań",

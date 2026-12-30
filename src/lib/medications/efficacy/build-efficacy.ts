@@ -35,6 +35,7 @@ import {
   detectChangepoints,
 } from "@/lib/mcp/rich-reads";
 import { markerScope, resolveLabReadScope } from "@/lib/labs/lab-read-scope";
+import { storedSeriesFor } from "@/lib/measurements/bmi-read";
 import { labReadingsOnOneScale } from "@/lib/medications/efficacy/lab-series";
 import { resolveEffectiveTargets } from "@/lib/medications/efficacy/effective-targets";
 import type {
@@ -333,16 +334,21 @@ async function buildMetricTarget(
   const meta = resolveMetricMeta(mt);
   const display = efficacyDisplayFor(mt, meta.unit, account.preferences);
   const band = efficacyReferenceBand(mt, meta.band, account);
+  const stored = await storedSeriesFor(userId, mt);
   // The person's own days: the chart names and opens each point's day, and
   // the start it is split at is a day in their calendar.
-  const { points } = await readDayMeanSeries(
+  const read = await readDayMeanSeries(
     userId,
-    mt,
+    stored.type,
     windowDays,
     now,
     coverage,
     timezone,
   );
+  const points = read.points.map((p) => ({
+    day: p.day,
+    mean: p.mean * stored.factor,
+  }));
   const series: EfficacySeriesPoint[] = points.map((p) => ({
     t: p.day,
     value: display.abs(p.mean),

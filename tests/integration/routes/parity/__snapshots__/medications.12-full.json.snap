@@ -91,8 +91,15 @@
         "THIGH_RIGHT"
       ],
       "nextDueAt": "2026-10-19T16:30:00.000Z",
-      "remindersActive": false,
       "nextDueOverdue": false,
+      "nextDose": {
+        "dose": "0.5 pen",
+        "units": 1,
+        "unit": null,
+        "differs": true,
+        "ambiguous": false
+      },
+      "remindersActive": false,
       "lastTakenAt": null,
       "courseStatus": "CURRENT",
       "intakeActionable": true,

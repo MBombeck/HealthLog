@@ -59,6 +59,7 @@ import {
   RetargetSheet,
   useMayRetarget,
 } from "@/components/medications/detail/efficacy/retarget-sheet";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { resolveMedicationTargets } from "@/lib/medications/med-target-map";
 import { LedgerAddDialog } from "@/components/medications/dose-history-add-dialog";
 import type { StoredSchedule } from "@/lib/medications/schedule-input";
@@ -182,6 +183,8 @@ export interface MedicationDetailSnapshot {
   lastTakenAt?: string | null;
   /** True while `nextDueAt` is an open slot past its on-time window. */
   nextDueOverdue?: boolean;
+  /** The amount of the dose at `nextDueAt`, resolved by the server. */
+  nextDose?: SlotDose | null;
   /**
    * v1.37.19 — server-resolved slot-aware runway (days); null = inventory
    * tracking off or no consuming cadence. Preferred over the client
@@ -378,12 +381,6 @@ export function MedicationDetailTabs({
 
   const ledger = useOverviewLedger(id);
   const todayDoses = useTodayDoses(id, activeTab === "overview");
-  const schedulesForAdd = medication.schedules.map((s) => ({
-    windowStart: s.windowStart,
-    label: s.label,
-    dose: s.dose,
-    timesOfDay: s.timesOfDay,
-  }));
 
   const onEdit = canManageMedications ? () => setEditOpen(true) : undefined;
   const ownRecord = !inSharedRecord;
@@ -562,8 +559,9 @@ export function MedicationDetailTabs({
                 medicationId={id}
                 medicationName={medication.name}
                 medicationDose={medication.dose}
+                medicationUnitsPerDose={medication.unitsPerDose}
                 offeredInjectionSites={medication.offeredInjectionSites}
-                schedules={schedulesForAdd}
+                schedules={medication.schedules}
                 controls={historyToggle}
               />
             ) : (
@@ -639,7 +637,8 @@ export function MedicationDetailTabs({
           medicationId={id}
           medicationName={medication.name}
           medicationDose={medication.dose}
-          schedules={schedulesForAdd}
+          medicationUnitsPerDose={medication.unitsPerDose}
+          schedules={medication.schedules}
           ledgerKey={queryKeys.medicationDoseHistory(id, GRID_DAYS)}
         />
       )}

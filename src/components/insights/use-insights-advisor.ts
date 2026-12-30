@@ -119,11 +119,8 @@ export interface InsightAdvisorPayload {
 }
 
 /**
- * v1.4.31 — bound the advisor READ (GET) with an 8-second
- * `AbortController` so a cache-miss path (server still warming out of
- * band) does not pin the mother-page main thread. The strip stays
- * interactive in the DOM; dropping the worst case from 30 s to 8 s
- * eliminates the mobile-tap-block window.
+ * Bounds the advisor READ (GET), so a cache miss (server still warming out
+ * of band) does not leave the page waiting on it.
  */
 const ADVISOR_TIMEOUT_MS = 8_000;
 
@@ -135,16 +132,17 @@ const ADVISOR_TIMEOUT_MS = 8_000;
  * #1267 — the budget follows the person's response-timeout setting instead of
  * a constant 45 s, which cut every regenerate on a slow local model while the
  * server still had minutes left. The route makes up to two sequential model
- * calls (the generation and its grounding retry), and a reasoning model that
- * answered nothing is asked once more inside the first, so three calls at the
- * per-call timeout, at least the briefing's own 180 s default each. Never
- * shorter than the server: the abort is only for a request nobody answers.
+ * calls (the generation and one corrective retry, for the reply's shape or
+ * its numbers), and a reasoning model that answered nothing is asked once
+ * more inside the first, so three calls at the per-call timeout, at least the
+ * briefing's own 180 s default each. Never shorter than the server: the abort
+ * is only for a request nobody answers.
  *
- * Fewer than `COMPREHENSIVE_MODEL_CALLS` on purpose: the route runs its own
- * pipeline (`src/lib/insights/briefing-request/`), not the background
- * generator, and answers an unparseable reply or a screened payload with a
- * refusal instead of the generator's JSON retry and screen repair.
- * `ai-call-timeout-guard.test.ts` holds that pipeline to these two stages.
+ * Fewer than `COMPREHENSIVE_MODEL_CALLS` on purpose: the route runs the same
+ * gate as the background generator (`briefing-gate.ts`) but spends at most
+ * one corrective retry, and answers a screened payload with a refusal
+ * instead of the generator's screen repair. `ai-call-timeout-guard.test.ts`
+ * holds that pipeline to one retry.
  */
 const FORCE_ADVISOR_MODEL_CALLS = 3;
 

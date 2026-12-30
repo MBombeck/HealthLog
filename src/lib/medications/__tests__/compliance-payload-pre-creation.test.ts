@@ -76,6 +76,7 @@ for (const tz of ["Asia/Kolkata", "America/New_York"]) {
         pauseEras: [],
         schedules: [
           {
+            id: "sched-1",
             windowStart: "09:00",
             windowEnd: "09:00",
             timesOfDay: ["09:00", "14:00", "21:00"],

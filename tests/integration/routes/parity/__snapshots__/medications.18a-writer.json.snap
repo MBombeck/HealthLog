@@ -69,8 +69,15 @@
       "canStartCourse": false,
       "offeredInjectionSites": [],
       "nextDueAt": "2026-10-16T06:00:00.000Z",
-      "remindersActive": true,
       "nextDueOverdue": false,
+      "nextDose": {
+        "dose": "20mg",
+        "units": 1,
+        "unit": null,
+        "differs": false,
+        "ambiguous": false
+      },
+      "remindersActive": true,
       "lastTakenAt": null,
       "courseStatus": "CURRENT",
       "intakeActionable": true,

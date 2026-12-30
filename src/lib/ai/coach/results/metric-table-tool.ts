@@ -50,7 +50,6 @@ import {
 import { annotate } from "@/lib/logging/context";
 import { bucketTimeSeries } from "@/lib/charts/bucket-time-series";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
-import { getUnitForType } from "@/lib/validations/measurement";
 import {
   applyDisplayTransform,
   getReadingTransform,
@@ -58,6 +57,8 @@ import {
   type DisplayTransform,
   type UnitPreferences,
 } from "@/lib/measurements/display-transform";
+import { decimalsForType, unitTokenFor } from "./column-units";
+import { storedSeriesFor } from "@/lib/measurements/bmi-read";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
 import {
   COACH_RESULT_COLUMN_KEYS,
@@ -207,50 +208,6 @@ interface MetricDays {
   counts: Map<string, number>;
 }
 
-const UNIT_TOKENS: Readonly<Record<string, string>> = {
-  minutes: "min",
-};
-
-/**
- * Decimals for an untransformed type whose unit alone decides wrongly: a
- * count of loud-sound events has no fraction. A converted type (a step
- * length, a speed) takes its transform's decimals instead.
- */
-const DECIMALS_BY_TYPE: Readonly<Partial<Record<MeasurementType, number>>> = {
-  AUDIO_EXPOSURE_EVENT: 0,
-};
-
-/** Decimals a value is shown with: the type's own, else by unit. */
-function decimalsForType(type: MeasurementType, unit: string): number {
-  return DECIMALS_BY_TYPE[type] ?? decimalsFor(unit);
-}
-
-/** Decimals a value is shown with, by unit. */
-function decimalsFor(unit: string): number {
-  switch (unit) {
-    case "mmHg":
-    case "bpm":
-    case "steps":
-    case "kcal":
-    case "kJ":
-    case "flights":
-    case "min":
-    case "ms":
-    case "m":
-    case "dBA":
-    case "years":
-      return 0;
-    default:
-      return 1;
-  }
-}
-
-function unitTokenFor(type: MeasurementType): string | undefined {
-  const raw = getUnitForType(type);
-  if (raw === "unknown" || raw === "score") return undefined;
-  return UNIT_TOKENS[raw] ?? raw;
-}
-
 /** Short names for the two estimators the HRV domain unions. */
 const SERIES_SUFFIX: Readonly<Partial<Record<MeasurementType, string>>> = {
   HEART_RATE_VARIABILITY: "SDNN",
@@ -370,16 +327,18 @@ async function readMeasurementDays(args: {
   const columns = measurementColumns(metric, types, granularity, units);
   const priorityJson = await loadUserSourcePriority(userId);
   const rowsByType = await Promise.all(
-    columns.map((column) =>
-      readDailySeries({
+    columns.map(async (column) => {
+      const { type, factor } = await storedSeriesFor(userId, column.type);
+      const rows = await readDailySeries({
         userId,
-        type: column.type,
+        type,
         from: range.from,
         to: range.to,
         priorityJson,
         timeZone,
-      }),
-    ),
+      });
+      return rows.map((row) => ({ ...row, value: row.value * factor }));
+    }),
   );
   const total = aggregationKind(metric) === "total";
   const suffixes = new Map<string, string>();
@@ -451,10 +410,11 @@ async function readMeasurementMonths(args: {
   const byType = await Promise.all(
     columns.map(async (column) => {
       const months = new Map<string, { value: number; count: number }>();
+      const { type, factor } = await storedSeriesFor(userId, column.type);
       try {
         const buckets = await readCanonicalRollupBuckets({
           userId,
-          type: column.type,
+          type,
           granularity: "MONTH",
           from,
           to: range.to,
@@ -465,7 +425,7 @@ async function readMeasurementMonths(args: {
           // The fold's sum is every reading's value added up, which is the
           // total for a cumulative type and for an event count alike.
           months.set(utcDayKey(b.bucketStart).slice(0, 7), {
-            value: total ? (b.sumValue ?? b.mean * b.count) : b.mean,
+            value: total ? (b.sumValue ?? b.mean * b.count) : b.mean * factor,
             count: b.count,
           });
         }
@@ -481,7 +441,7 @@ async function readMeasurementMonths(args: {
       if (months.size === 0) {
         const rows = await readLiveBuckets({
           userId,
-          type: column.type,
+          type,
           from,
           to: range.to,
           cap: 1_000,
@@ -492,7 +452,7 @@ async function readMeasurementMonths(args: {
         for (const row of rows) {
           const count = row.count ?? 1;
           months.set(row.measuredAt.slice(0, 7), {
-            value: totalOrLevel(column.type, total, row.value, count),
+            value: totalOrLevel(column.type, total, row.value * factor, count),
             count,
           });
         }

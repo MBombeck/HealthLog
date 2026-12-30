@@ -35,6 +35,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
 import { isSurfaceVisible } from "@/lib/modules/surface";
+import { useDocumentTitle } from "@/lib/navigation/route-title";
 import { isSettingsDestinationListedForRecord } from "@/lib/record-settings/classification";
 import type { AccountAccessEntry } from "@/lib/sharing/account-access-view";
 import {
@@ -457,12 +458,10 @@ export function SettingsShell({
     (section) => section.slug === activeSlug,
   );
 
-  // v1.18.6.1 — resolve the heading once. Pages pass an explicit `heading`
-  // (the canonical path); the slug fallback keeps the shell renderable on
-  // its own (and in tests that mount it without a heading) by deriving the
-  // title from the active section. The heading lives in the shell so it can
-  // occupy its own grid row spanning only the content column — see the grid
-  // below.
+  // v1.18.6.1 — resolve the heading once, for the page and the document title.
+  // Pages pass an explicit `heading`; without one the active section stands
+  // in. It lives in the shell so it can occupy its own grid row spanning only
+  // the content column, see the grid below.
   const resolvedHeading =
     heading ??
     (activeSection
@@ -478,6 +477,7 @@ export function SettingsShell({
           headingAccessory: headingAccessoryFor(activeSection.slug),
         }
       : null);
+  useDocumentTitle(resolvedHeading?.title);
 
   // The desktop heading. On a phone the title is the section switcher
   // (`SettingsMobileNav`, a `role="heading"` copy), so only this one is a

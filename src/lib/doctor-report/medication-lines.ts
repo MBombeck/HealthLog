@@ -108,10 +108,10 @@ export function loggedDoseText(
     dose.status === "completed"
       ? t("doctorReport.colTaken")
       : t("doctorReport.colSkipped"),
-    dose.dose
-      ? withUnit(fmtRecorded(dose.dose.value), dose.dose.unit)
-      : dose.doseText
-        ? formatDose(dose.doseText, t, locale)
+    dose.doseText
+      ? formatDose(dose.doseText, t, locale)
+      : dose.dose
+        ? withUnit(fmtRecorded(dose.dose.value), dose.dose.unit)
         : null,
     dose.injectionSite ? injectionSiteText(dose.injectionSite, t) : null,
   ]

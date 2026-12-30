@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { formatTimeWindowRange } from "@/lib/time-window-format";
 import { MedicationCardHeader } from "@/components/medications/medication-card-header";
+import { OtherDoseAmount } from "@/components/medications/card-parts/next-dose-amount";
 import { MedicationStatusPill } from "@/components/medications/card-parts/medication-status-pill";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
 import {
@@ -23,6 +24,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { CurrentCycle } from "@/lib/analytics/compliance";
 import type { DoseState } from "@/lib/medications/dose-state/resolve";
 import type { MedicationWindowStatus } from "@/lib/medications/dose-state/pill";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
 
 /**
  * v1.15.9 — the ONE shared medication-card body.
@@ -89,6 +91,7 @@ export interface MedicationCardBodyProps {
     status: Exclude<MedicationWindowStatus, null>;
     windowStart: string;
     windowEnd: string;
+    slotDose?: SlotDose | null;
   } | null;
 
   /**
@@ -99,6 +102,8 @@ export interface MedicationCardBodyProps {
 
   /** Upcoming-intake line value, or null when there is nothing to show. */
   nextLine: ReactNode | null;
+  /** The amount of the dose `nextLine` is about (`medication.nextDose`). */
+  nextDose?: SlotDose | null;
   /** Last-intake line value, or null when the med has never been taken. */
   lastLine: ReactNode | null;
 
@@ -196,6 +201,7 @@ export function MedicationCardBody({
   windowStatus,
   doseState,
   nextLine,
+  nextDose,
   lastLine,
   compliance,
   complianceError = false,
@@ -287,6 +293,11 @@ export function MedicationCardBody({
             row otherwise. */}
           <MedicationNextLastSlot
             next={nextShown}
+            amount={
+              <OtherDoseAmount
+                slotDose={windowStatus ? windowStatus.slotDose : nextDose}
+              />
+            }
             last={lastLine}
             reserve={active}
           />

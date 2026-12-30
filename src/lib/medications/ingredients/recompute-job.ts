@@ -20,8 +20,6 @@ import { annotate } from "@/lib/logging/context";
 import { normalisePrefs } from "@/lib/modules/gate";
 import { isOptInModule } from "@/lib/modules/registry";
 
-import { recomputeSupplementNutrientsForUser } from "./recompute";
-
 export const SUPPLEMENT_NUTRIENT_RECOMPUTE_QUEUE =
   "supplement-nutrient-recompute";
 
@@ -31,6 +29,15 @@ export const SUPPLEMENT_NUTRIENT_RECOMPUTE_CONCURRENCY = 1;
 export interface SupplementNutrientRecomputePayload {
   userId: string;
   enqueuedAt: string;
+}
+
+/**
+ * Loaded when a pass runs: the registry imports this module for the queue's
+ * name, and the pass brings the whole schedule resolution with it.
+ */
+async function runRecompute(userId: string) {
+  const { recomputeSupplementNutrientsForUser } = await import("./recompute");
+  return recomputeSupplementNutrientsForUser(userId);
 }
 
 /**
@@ -65,7 +72,7 @@ export async function enqueueSupplementNutrientRecompute(
       });
     }
   }
-  await recomputeSupplementNutrientsForUser(userId);
+  await runRecompute(userId);
   return { queued: false };
 }
 
@@ -95,7 +102,7 @@ export async function recomputeSupplementsIfNutrientsTurnedOn(
 export async function runSupplementNutrientRecompute(
   payload: SupplementNutrientRecomputePayload,
 ): Promise<{ rowsWritten: number; ran: boolean }> {
-  return recomputeSupplementNutrientsForUser(payload.userId);
+  return runRecompute(payload.userId);
 }
 
 /** Whether a medication has a stored composition (its doses add nutrients). */

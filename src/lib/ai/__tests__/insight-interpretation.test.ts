@@ -44,9 +44,9 @@ describe("interpretation registry — pinned band edges (KB-derived)", () => {
     );
   });
 
-  it("resting heart rate: 60 / 100 (AHA)", () => {
+  it("resting heart rate: 40 / 60 / 100 (AHA)", () => {
     const interp = resolveInterpretation("RESTING_HEART_RATE", null);
-    expect(interp!.bands.map((b) => b.upTo)).toEqual([60, 100, null]);
+    expect(interp!.bands.map((b) => b.upTo)).toEqual([40, 60, 100, null]);
   });
 
   it("SpO₂: significant-low < 90, mild < 95, healthy above", () => {

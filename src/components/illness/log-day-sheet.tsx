@@ -25,13 +25,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { readOptionalDecimal } from "@/lib/measurements/entry-units";
-import { userDayKey } from "@/lib/tz/format";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 
 import { ILLNESS_SYMPTOM_CATALOG } from "./symptom-catalog";
@@ -54,29 +49,6 @@ interface LogDaySheetProps {
    * (a user ill Sat–Sun who opens Monday can still record either day).
    */
   onsetDate?: string;
-}
-
-/**
- * The last day a log can belong to: today, or the recovery day when the
- * episode ended before today. The recovery day is read in the profile zone,
- * the zone the server reads it in.
- */
-export function lastLoggableDay(
-  today: string,
-  resolvedAt: string | null | undefined,
-  timeZone: string,
-): string {
-  if (!resolvedAt) return today;
-  const resolvedDay = userDayKey(new Date(resolvedAt), timeZone);
-  return resolvedDay < today ? resolvedDay : today;
-}
-
-/** `lastLoggableDay` in the viewer's profile zone. */
-export function useLastLoggableDay(
-  today: string,
-  resolvedAt: string | null | undefined,
-): string {
-  return lastLoggableDay(today, resolvedAt, useDisplayTimezone());
 }
 
 /** Mini toggle chip — the shared selection vocabulary. */

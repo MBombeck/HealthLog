@@ -145,6 +145,7 @@ export function normaliseSchedule(
       doseWindows: s.doseWindows ?? null,
       label: s.label ?? null,
       dose: s.dose ?? null,
+      unitsPerDose: s.unitsPerDose ?? null,
       reminderGraceMinutes: s.reminderGraceMinutes ?? null,
     }),
   };

@@ -7,10 +7,12 @@ import { probeProviderChain, resolveProviderChain } from "@/lib/ai/provider";
 import {
   forgetLastWorkingProvider,
   getLastWorkingProvider,
+  servingOrder,
 } from "@/lib/ai/provider-runner";
 import { prisma } from "@/lib/db";
 import {
   localServesMainChain,
+  mainChainServing,
   parseProviderChain,
 } from "@/lib/ai/provider-chain";
 import { isReasoningProviderType } from "@/lib/ai/reasoning-effort";
@@ -20,8 +22,10 @@ import { withUserRowLock } from "@/lib/user-row-lock";
 /**
  * v1.4.16 — read-only chain summary for the Settings → AI
  * section. Returns:
- *   - `activeProvider`: first entry in the resolved chain (priority
- *     order). Null when the user has no providers configured at all.
+ *   - `activeProvider`: the provider a chain run would ask first, in the
+ *     order the runner walks (`servingOrder`: ledger skips and the
+ *     last-working memo included). Null when the user has no providers
+ *     configured at all.
  *   - `cachedActiveProvider`: the last working provider from the
  *     in-process cache, when one is set. Surfaces "Active: codex
  *     (cached: openai)" so a user can see the runner has rerouted to
@@ -47,19 +51,24 @@ export const GET = apiHandler(async () => {
   // to surface the resolveProviderChain()-filtered list, which DROPS
   // disabled entries. The Settings UI seeded `enabled: true` for every
   // returned row, so disabling an entry made it disappear from the
-  // list and lose its toggle position. Read the *persisted* chain
-  // directly via parseProviderChain() so disabled rows still round-
-  // trip and the user can re-enable them. The active-provider summary
-  // still uses resolveProviderChain so the displayed "active = …"
-  // matches the actual runner ordering (enabled entries only).
+  // list and lose its toggle position. Read the *persisted* chain as it
+  // serves (`mainChainServing`, the picked gateway placed) so disabled rows
+  // still round-trip and the user can re-enable them. The active-provider
+  // summary walks the runner's own order (`servingOrder`) so the displayed
+  // "active = …" is the provider that answers.
   const userRow = await prisma.user.findUnique({
     where: { id: user.id },
     select: { aiProviderChain: true, aiProvider: true },
   });
-  const persisted = parseProviderChain(userRow?.aiProviderChain ?? null);
+  const persisted = mainChainServing({
+    aiProvider: userRow?.aiProvider ?? null,
+    aiProviderChain: userRow?.aiProviderChain ?? null,
+  });
 
   const [resolved, presence] = await Promise.all([
-    resolveProviderChain(user.id, null),
+    resolveProviderChain(user.id, null).then((chain) =>
+      servingOrder(user.id, chain),
+    ),
     probeProviderChain(user.id),
   ]);
   const availableTypes = new Set(presence.availableTypes ?? []);
@@ -132,7 +141,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   const normalised = await withUserRowLock(user.id, async (tx) => {
     const stored = await tx.user.findUnique({
       where: { id: user.id },
-      select: { aiProviderChain: true },
+      select: { aiProviderChain: true, aiProvider: true },
     });
     const storedChain = parseProviderChain(stored?.aiProviderChain ?? null);
     const storedEffort = new Map(
@@ -140,16 +149,30 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     );
     // A disabled gateway entry with an effort is the holder the gateway form
     // writes, which the picked gateway still serves behind
-    // (`servesPickedGateway`). Switching the gateway off here is the person's
-    // word, so its effort goes with the switch.
+    // (`servesPickedGateway`). Whether it was on is read from the chain as it
+    // serves, the one the GET showed, so switching the holder off here is the
+    // person's word and its effort goes with the switch.
     const gatewayWasOn =
-      storedChain.find((e) => e.providerType === "openai-compatible")
-        ?.enabled !== false;
-    const chain = parsed.data.chain.map((entry, idx) => {
+      mainChainServing({
+        aiProvider: stored?.aiProvider ?? null,
+        aiProviderChain: stored?.aiProviderChain ?? null,
+      }).find((e) => e.providerType === "openai-compatible")?.enabled === true;
+    // A picked gateway serves unless the chain switches it off, so a chain
+    // that merely leaves it out would bring it back. The GET always lists it,
+    // so a body without it is the person removing it: it stays as a row that
+    // is switched off, last.
+    const sent = parsed.data.chain;
+    const gatewayRemoved =
+      stored?.aiProvider?.toUpperCase() === "OPENAI_COMPATIBLE" &&
+      !seen.has("openai-compatible");
+    const wanted: typeof sent = gatewayRemoved
+      ? [...sent, { providerType: "openai-compatible", enabled: false }]
+      : sent;
+    const chain = wanted.map((entry, idx) => {
       const switchedOff =
         entry.providerType === "openai-compatible" &&
         !entry.enabled &&
-        gatewayWasOn;
+        (gatewayWasOn || gatewayRemoved);
       const reasoningEffort =
         !isReasoningProviderType(entry.providerType) || switchedOff
           ? null

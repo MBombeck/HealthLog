@@ -123,6 +123,7 @@ export const SERVER_FEATURES = [
   "medication.dose-history-earlier-slots",
   "health-connect.pair-link",
   "mutations.create-retry",
+  "medication.slot-dose",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -317,6 +318,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/measurements/batch blood glucose entries take glucoseMealTime: postprandial is stored as glucoseContext POSTPRANDIAL, preprandial is accepted and stored without a context (just before a meal is not FASTING). A duplicate fills a stored context that is empty and unedited.",
   "workout.heart-rate-zones":
     "POST /api/workouts/batch APPLE_HEALTH entries take heartRateZones { source: system | user | app, zones: [{ zone, lowBpm?, highBpm?, seconds }] } with 3 to 9 zones, and GET /api/workouts/{id} returns them in the same shape, null without. A re-post attaches them to a stored workout that has none (enriched); invalid ones are left out, the workout is stored and its entry carries reason invalid_heart_rate_zones. Show them in place of zones when present.",
+  "medication.slot-dose":
+    "slotDose { dose, units, unit, differs, ambiguous } on every row of GET /api/medications/intake?scope=today, on every row and earlierSlots entry of GET /api/medications/{id}/dose-history and on complianceDisplay.currentDose, and nextDose beside nextDueAt on the medication list and detail: the amount of the plan the slot belongs to, by the plan's own weekday, interval, cycle and validity. dose, units and unit null with differs true: another amount than today's, point to the plan. Null is no slot or an amount that is not on record; never show the medication's dose in its place. doseTaken, the amount written with a dose or null, goes before it: on every row of the today list, and in intake on the dose history.",
   "medication.dose-history-earlier-slots":
     "GET /api/medications/{id}/dose-history?earlierSlots=true adds earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's createdAt that no recorded row answers, never one before a course began. They stay out of rows and are never missed; a dose logged for one with scheduledFor or forceSlotInstant counts for it. Without the parameter the field is absent.",
   "care.treatment-series-conditions":

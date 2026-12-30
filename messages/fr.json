@@ -1679,6 +1679,20 @@
       "logIntake": "Saisir une prise",
       "newMedication": "Nouveau médicament"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} comprimé} other {{amount} comprimés}}",
+        "capsules": "{count, plural, one {{amount} gélule} other {{amount} gélules}}",
+        "sachets": "{count, plural, one {{amount} sachet} other {{amount} sachets}}",
+        "drops": "{count, plural, one {{amount} goutte} other {{amount} gouttes}}",
+        "puffs": "{count, plural, one {{amount} bouffée} other {{amount} bouffées}}",
+        "sprays": "{count, plural, one {{amount} pulvérisation} other {{amount} pulvérisations}}",
+        "pumps": "{count, plural, one {{amount} pression} other {{amount} pressions}}",
+        "pieces": "{count, plural, one {{amount} pièce} other {{amount} pièces}}"
+      },
+      "differs": "quantité différente de d’habitude, voir le plan",
+      "ambiguous": "quantité incertaine, voir le plan"
+    },
     "takeAllDue": {
       "button": "Prendre toutes les doses dues",
       "dialogTitle": "Prendre les médicaments dus",
@@ -2501,6 +2515,7 @@
         "quantityUnderOneDose": "< 1 dose",
         "expiredSuffix": "+ {units, plural, one {# unité périmée} other {# unités périmées}}",
         "packagingTitle": "Conditionnement et dose",
+        "plansDisagree": "Deux plans indiquent des quantités différentes pour la prochaine dose. C’est celle-ci qui est retirée du stock.",
         "packagingUnitsPerDose": "1 dose = {units, plural, one {# unité} other {# unités}}",
         "packagingDefaultPack": "Taille de boîte par défaut : {units, plural, one {# unité} other {# unités}}",
         "packagingNoDefaultPack": "Aucune taille de boîte par défaut",
@@ -3899,7 +3914,7 @@
       "loadError": "Impossible de charger cette mesure pour le moment.",
       "blutdruckDescription": "Votre évolution systolique/diastolique avec des plages cibles adaptées à l’âge et une évaluation textuelle.",
       "gewichtDescription": "Évolution du poids face à la bande saine dérivée de votre taille, avec évaluation.",
-      "pulsDescription": "Pouls au repos comparé à une plage de référence selon l'âge et le sexe, issue des percentiles de population CDC/NCHS, avec une évaluation rédigée.",
+      "pulsDescription": "Pouls au repos comparé à la plage normale pour votre âge, avec une évaluation rédigée.",
       "stimmungDescription": "Valeurs d’humeur quotidiennes dans le temps, avec une évaluation textuelle.",
       "medikamenteDescription": "Calendrier des prises par médicament, ainsi qu’une évaluation textuelle.",
       "bmiDescription": "IMC dérivé de votre poids et de votre taille, avec évaluation.",
@@ -4656,10 +4671,10 @@
       "correlation": {
         "sleepTitle": "Humeur vs. sommeil",
         "stepsTitle": "Humeur vs. activité",
-        "pulseTitle": "Humeur vs. pouls",
+        "pulseTitle": "Humeur vs. pouls au repos",
         "sleepAxis": "Sommeil (min)",
         "stepsAxis": "Pas",
-        "pulseAxis": "Pouls (bpm)",
+        "pulseAxis": "Pouls au repos (bpm)",
         "source": "{n, plural, one {# jour apparié} other {# jours appariés}}, r = {r}",
         "emptyTitle": "Pas encore assez de données appariées",
         "emptyDescription": "Enregistrez l'humeur et cette mesure les mêmes jours pour voir une corrélation.",
@@ -4680,8 +4695,8 @@
         "trendDown": "Votre humeur recule {days, plural, =1 {sur le dernier jour} other {sur les # derniers jours}} (-{delta} par rapport à la période précédente).",
         "weekendUp": "Vous vous sentez mieux le week-end (+{delta} par rapport à la semaine).",
         "weekendDown": "Votre humeur est plus basse le week-end (-{delta} par rapport à la semaine).",
-        "tagLift": "Les jours marqués « {tag} » dépassent votre humeur générale de {delta} en moyenne.",
-        "tagDrop": "Les jours marqués « {tag} » sont {delta} sous votre moyenne.",
+        "tagLift": "Les jours marqués « {tag} » dépassent de {delta} en moyenne les jours sans.",
+        "tagDrop": "Les jours marqués « {tag} » sont {delta} sous les jours sans.",
         "inTarget": "Vous avez été dans votre plage de bonne humeur {pct} % des 30 derniers jours.",
         "streak": "Vous avez noté votre humeur {days, plural, one {# jour} other {# jours}} d'affilée. Continuez.",
         "timeOfDay": "Vous vous sentez mieux le {bucket}, en moyenne {value}."
@@ -4899,7 +4914,7 @@
           "method": "Votre plage typique personnelle est la médiane de vos valeurs quotidiennes sur la période, ± une dispersion robuste (écart absolu médian, mis à l’échelle). Elle suit VOS mesures, pas une norme de population : une valeur dans la bande est donc typique pour vous."
         },
         "HRV_BALANCE": {
-          "method": "Votre moyenne récente de VFC (SDNN) comparée à votre propre référence glissante (médiane ± dispersion robuste). Équilibrée signifie qu’elle se situe dans votre plage personnelle ; la bande est construite à partir de vos données, jamais d’un seuil de population."
+          "method": "Votre moyenne récente de VFC comparée à votre propre référence glissante (médiane ± dispersion robuste). Équilibrée signifie qu’elle se situe dans votre plage personnelle ; la bande est construite à partir de vos données, jamais d’un seuil de population."
         },
         "BMI": {
           "method": "Poids ÷ taille², classé selon les catégories adultes de l’OMS (maigreur / normal / surpoids / obésité). Un simple ratio de dépistage : il ne distingue pas le muscle de la graisse."
@@ -6662,7 +6677,7 @@
         "saveFailed": "Échec de l’enregistrement de la chaîne",
         "resetDefaults": "Réinitialiser",
         "resetConfirmTitle": "Réinitialiser la chaîne aux valeurs par défaut ?",
-        "resetConfirmBody": "La chaîne revient à Codex, OpenAI, Anthropic, Local, OpenAI administrateur. Vos identifiants enregistrés ne sont pas affectés."
+        "resetConfirmBody": "La chaîne revient à {chain}. Vos identifiants enregistrés ne sont pas affectés."
       },
       "namedChains": {
         "title": "Chaînes par tâche",

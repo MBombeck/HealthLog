@@ -30,6 +30,8 @@ vi.mock("@/lib/db", () => ({
     moodEntry: { findMany: vi.fn() },
     measurement: { findMany: vi.fn() },
     user: { findUnique: vi.fn() },
+    // The resting-pulse proxy's fold: no raw pulse in these fixtures.
+    $queryRaw: vi.fn(async () => []),
   },
 }));
 
@@ -65,9 +67,36 @@ vi.mock("@/lib/insights/memory", () => ({
 import { prisma } from "@/lib/db";
 import { runStatusCompletion } from "@/lib/insights/status-provider";
 import { generateMoodStatusForUser } from "../mood-status";
+import {
+  computeMoodAggregates,
+  type CrossMetricMeasurement,
+} from "../mood-aggregates";
+import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import { noteRow, upsertedNotes, writtenNotes } from "./status-note-fixtures";
 
 const dayMs = 24 * 60 * 60 * 1000;
+
+interface MoodRow {
+  date: string;
+  score: number;
+  tags: string[];
+  moodLoggedAt: Date;
+}
+
+function serveRows(
+  entries: MoodRow[],
+  measurements: CrossMetricMeasurement[] = [],
+) {
+  vi.mocked(prisma.moodEntry.findMany).mockResolvedValue(entries as never);
+  // A read of one type gets that type's rows, as the database answers it.
+  vi.mocked(prisma.measurement.findMany).mockImplementation((async (args: {
+    where: { type?: unknown };
+  }) =>
+    measurements.filter(
+      (row) =>
+        typeof args.where.type !== "string" || row.type === args.where.type,
+    )) as never);
+}
 
 function stubCompletion(
   content: string,
@@ -104,12 +133,7 @@ beforeEach(() => {
 describe("generateMoodStatusForUser — graded payload", () => {
   it("emits a graded {recent, weekly, monthly} mood series, not the full daily array", async () => {
     const now = new Date();
-    const entries: Array<{
-      date: string;
-      score: number;
-      tags: string[];
-      moodLoggedAt: Date;
-    }> = [];
+    const entries: MoodRow[] = [];
     for (let day = 0; day < 1000; day++) {
       const t = new Date(now.getTime() - day * dayMs);
       entries.push({
@@ -120,8 +144,7 @@ describe("generateMoodStatusForUser — graded payload", () => {
       });
     }
 
-    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue(entries as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    serveRows(entries);
 
     const captured: { userPrompt: string | null } = { userPrompt: null };
     stubCompletion('{"summary":"OK"}', captured);
@@ -152,15 +175,14 @@ describe("generateMoodStatusForUser — graded payload", () => {
 describe("generateMoodStatusForUser — timeout/error never persists", () => {
   it("serves the fallback without writing a cache row on timeout", async () => {
     const t = new Date();
-    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue([
+    serveRows([
       {
         date: t.toISOString().slice(0, 10),
         score: 4,
         tags: [],
         moodLoggedAt: t,
       },
-    ] as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    ]);
 
     vi.mocked(runStatusCompletion).mockResolvedValue({
       kind: "timeout",
@@ -199,15 +221,14 @@ describe("generateMoodStatusForUser — a negative window is not a note", () => 
         negativeReason: "timeout",
       }) as never,
     );
-    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue([
+    serveRows([
       {
         date: now.toISOString().slice(0, 10),
         score: 4,
         tags: [],
         moodLoggedAt: now,
       },
-    ] as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    ]);
 
     stubCompletion('{"summary":"Fresh mood assessment."}');
 
@@ -222,15 +243,14 @@ describe("generateMoodStatusForUser — a negative window is not a note", () => 
 describe("generateMoodStatusForUser — token-leak hardening (v1.4.27 F16)", () => {
   it("strips metric: tokens out of the cached text before persisting", async () => {
     const t = new Date();
-    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue([
+    serveRows([
       {
         date: t.toISOString().slice(0, 10),
         score: 4,
         tags: [],
         moodLoggedAt: t,
       },
-    ] as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    ]);
 
     stubCompletion('{"summary":"Mood stayed positive. metric:MOOD"}');
 
@@ -241,5 +261,62 @@ describe("generateMoodStatusForUser — token-leak hardening (v1.4.27 F16)", () 
     const notes = writtenNotes(prisma.insightStatusCache.upsert);
     expect(notes.length).toBeGreaterThan(0);
     expect(notes[0].text).not.toContain("metric:");
+  });
+});
+
+describe("generateMoodStatusForUser — mood and pulse", () => {
+  it("sends the model the resting-pulse correlation the mood page shows", async () => {
+    // Resting pulse rises with mood; the day-mean of all pulse readings falls
+    // with it (a workout on the low days). The page scores the resting
+    // series, so the model must be handed the same sign.
+    const now = new Date();
+    const entries: MoodRow[] = [];
+    const rows: CrossMetricMeasurement[] = [];
+    for (let day = 0; day < 30; day++) {
+      const t = new Date(now.getTime() - day * dayMs);
+      const score = (day % 5) + 1;
+      entries.push({
+        date: t.toISOString().slice(0, 10),
+        score,
+        tags: [],
+        moodLoggedAt: t,
+      });
+      const at = (h: number) => new Date(t.getTime() - h * 3_600_000);
+      rows.push({
+        type: "RESTING_HEART_RATE",
+        value: 50 + score * 2,
+        measuredAt: at(1),
+      });
+      for (let k = 0; k < 3; k++) {
+        rows.push({
+          type: "PULSE",
+          value: 120 - score * 10 + k,
+          measuredAt: at(2 + k),
+        });
+      }
+    }
+    entries.reverse();
+
+    serveRows(entries, rows);
+    const captured: { userPrompt: string | null } = { userPrompt: null };
+    stubCompletion('{"summary":"OK"}', captured);
+
+    await generateMoodStatusForUser("user-1", { locale: "en" });
+    const snapshot = JSON.parse(captured.userPrompt!.match(/\{[\s\S]*\}/)![0]);
+    const sent = snapshot.crossMetricContext.pulse.correlation.r;
+
+    const page = computeMoodAggregates({
+      entries,
+      measurements: rows,
+      restingDaily: rows
+        .filter((row) => row.type === "RESTING_HEART_RATE")
+        .map((row) => ({
+          day: userDayKey(row.measuredAt, DEFAULT_TIMEZONE),
+          value: row.value,
+        })),
+      now,
+    }).correlations.pulse.result?.r;
+    expect(sent).toBeGreaterThan(0.9);
+    expect(page).toBeGreaterThan(0.9);
   });
 });

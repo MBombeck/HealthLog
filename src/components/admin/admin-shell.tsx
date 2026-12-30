@@ -32,6 +32,7 @@ import {
 } from "@/components/layout/sub-shell-nav";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
+import { useDocumentTitle } from "@/lib/navigation/route-title";
 import { isAdminSectionSlug, type AdminSectionSlug } from "./section-slugs";
 
 /**
@@ -256,6 +257,13 @@ export function AdminShell({ active, title, children }: AdminShellProps) {
   const visibleSections = isConfirmedAdmin ? ADMIN_SECTIONS : [];
 
   const mobileStripRef = useActivePillInView(activeSlug);
+  // The overview shows the console title, a section its own; it names the tab.
+  const headingTitle =
+    title ??
+    (activeSlug === null
+      ? t("admin.title")
+      : t(`admin.section.${activeSlug}.title`));
+  useDocumentTitle(isConfirmedAdmin ? headingTitle : null);
 
   // The section bodies are already role-gated, but the shell frame
   // itself (the full section nav in two layouts) used to paint for a
@@ -266,13 +274,7 @@ export function AdminShell({ active, title, children }: AdminShellProps) {
 
   // v1.18.6.1 — the heading lives in the shell so it can occupy its own grid
   // row spanning only the content column; the nav's first item then lines up
-  // with the top of the first card by construction. `/admin` overview
-  // (activeSlug === null) shows the console title; each section shows its own.
-  const headingTitle =
-    title ??
-    (activeSlug === null
-      ? t("admin.title")
-      : t(`admin.section.${activeSlug}.title`));
+  // with the top of the first card by construction.
 
   // Same two-copy heading as the Settings shell (mobile above the chip strip,
   // desktop inside the grid row) and the same primitive, so the two consoles

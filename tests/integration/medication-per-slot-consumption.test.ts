@@ -91,6 +91,7 @@ describe("#219 per-schedule units-per-dose consumption — integration", () => {
         name: "Split tablet",
         dose: "10mg",
         deliveryForm: "ORAL",
+        createdAt: new Date("2026-08-01T00:00:00.000Z"),
         // Medication-level default is a WHOLE unit; the noon slot overrides it.
         unitsPerDose: 1,
         schedules: {
@@ -155,5 +156,55 @@ describe("#219 per-schedule units-per-dose consumption — integration", () => {
       select: { unitsRemaining: true },
     });
     expect(Number(item.unitsRemaining)).toBe(98.5);
+  });
+
+  it("draws the slot's amount for a day before the medication was added, once the course had begun", async () => {
+    const prisma = getPrismaClient();
+    await prisma.medication.update({
+      where: { id: medicationId },
+      data: {
+        startsOn: new Date("2026-08-01T00:00:00.000Z"),
+        createdAt: new Date("2026-08-20T10:00:00.000Z"),
+      },
+    });
+    const noon = await takeDose(
+      prisma,
+      medicationId,
+      new Date("2026-08-10T12:00:00.000Z"),
+    );
+    expect(await consumedUnits(prisma, noon)).toBe(0.5);
+  });
+
+  it("draws each weekday's own amount when two plans share a time", async () => {
+    const prisma = getPrismaClient();
+    await prisma.medicationSchedule.deleteMany({ where: { medicationId } });
+    for (const [day, unitsPerDose] of [
+      ["MO", 1],
+      ["TU", 0.5],
+    ] as const) {
+      await prisma.medicationSchedule.create({
+        data: {
+          medicationId,
+          windowStart: "08:00",
+          windowEnd: "09:00",
+          timesOfDay: ["08:00"],
+          rrule: `FREQ=WEEKLY;BYDAY=${day}`,
+          unitsPerDose,
+        },
+      });
+    }
+    // Monday, then Tuesday.
+    const monday = await takeDose(
+      prisma,
+      medicationId,
+      new Date("2026-08-10T08:00:00.000Z"),
+    );
+    const tuesday = await takeDose(
+      prisma,
+      medicationId,
+      new Date("2026-08-11T08:00:00.000Z"),
+    );
+    expect(await consumedUnits(prisma, monday)).toBe(1);
+    expect(await consumedUnits(prisma, tuesday)).toBe(0.5);
   });
 });

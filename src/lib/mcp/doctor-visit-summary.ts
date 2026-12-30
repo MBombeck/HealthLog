@@ -16,6 +16,10 @@
  * Absence is honest — a section is omitted rather than zero-filled. No verdict,
  * no diagnosis.
  */
+import { restingPulseRange } from "@/lib/insights/derived/norms";
+import { ageInYears } from "@/lib/tz/date-only";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import type { MetricNormalRange } from "@/lib/insights/normal-range";
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import { getMetricStatusMeta } from "@/lib/insights/metric-status-registry";
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
@@ -45,17 +49,22 @@ const FALLBACK_UNITS: Record<string, string> = {
   SLEEP_DURATION: "min",
 };
 
-function unitAndBandFor(type: string): {
+function unitAndBandFor(
+  type: string,
+  dateOfBirth: string | null,
+): {
   unit: string;
-  referenceBand: { low: number; high: number } | null;
+  referenceBand: MetricNormalRange | null;
 } {
   const meta = getMetricStatusMeta(type);
   if (meta) {
     return {
       unit: meta.unit,
-      referenceBand: meta.normalRange
-        ? { low: meta.normalRange.low, high: meta.normalRange.high }
-        : null,
+      // A child's resting pulse is read against the row of its age.
+      referenceBand:
+        type === "RESTING_HEART_RATE"
+          ? restingPulseRange(ageInYears(dateOfBirth, DEFAULT_TIMEZONE))
+          : (meta.normalRange ?? null),
     };
   }
   return { unit: ownValue(FALLBACK_UNITS, type) ?? "", referenceBand: null };
@@ -71,7 +80,10 @@ export function summariseForVisit(
   data: DoctorReportData,
 ): Record<string, unknown> {
   const vitals = Object.entries(data.stats).map(([type, s]) => {
-    const { unit, referenceBand } = unitAndBandFor(type);
+    const { unit, referenceBand } = unitAndBandFor(
+      type,
+      data.patient.dateOfBirth,
+    );
     return {
       metric: type,
       unit,

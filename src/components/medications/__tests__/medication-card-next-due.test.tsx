@@ -296,6 +296,80 @@ describe("<MedicationCard> — open overdue slot (v1.16.4)", () => {
   });
 });
 
+describe("<MedicationCard> — a due dose of another amount", () => {
+  const med = {
+    id: "med-due-amount",
+    name: "Levothyroxine",
+    dose: "100 mcg",
+    category: "OTHER",
+    active: true,
+    notificationsEnabled: true,
+    pausedAt: null,
+    lastTakenAt: null,
+    todayEventCount: 0,
+    schedules: [{ id: "s-due-amount", ...pastWindow }],
+  };
+
+  function renderDue(slotDose: Record<string, unknown>) {
+    const client = makeClient();
+    seedCompliance(client, med.id);
+    const key = ["medications", "compliance-summary"];
+    client.setQueryData(key, [
+      {
+        ...(client.getQueryData(key) as object[])[0],
+        complianceDisplay: {
+          shortDays: 7,
+          longDays: 30,
+          short: { rate: 90, streak: 0 },
+          long: { rate: 88 },
+          currentDose: {
+            state: "due",
+            targetAt: "2026-06-02T12:00:00Z",
+            dueAt: "2026-06-02T11:00:00Z",
+            overdueSince: "2026-06-02T13:00:00Z",
+            missedAfter: "2026-06-02T18:00:00Z",
+            pastOpenAt: null,
+            slotDose,
+          },
+          currentCycle: null,
+        },
+      },
+    ]);
+    return render(
+      <MedicationCard
+        medication={med}
+        onEdit={() => {}}
+        onOpenHistory={() => {}}
+      />,
+      client,
+    );
+  }
+
+  it("says the amount under the time", () => {
+    const html = renderDue({
+      dose: "50 mcg",
+      units: 0.5,
+      unit: null,
+      differs: true,
+      ambiguous: false,
+    });
+    expect(html).toContain(">Due<");
+    expect(html).toMatch(/medication-other-amount">50\s?(mcg|µg)/);
+  });
+
+  it("leaves the usual amount to the chip", () => {
+    const html = renderDue({
+      dose: "100 mcg",
+      units: 1,
+      unit: null,
+      differs: false,
+      ambiguous: false,
+    });
+    expect(html).toContain(">Due<");
+    expect(html).not.toContain("medication-other-amount");
+  });
+});
+
 /**
  * v1.16.11 (#316) — as-needed (PRN) card presentation: a calm
  * "As needed" marker where next-due normally sits, no due pill, no
@@ -425,5 +499,56 @@ describe("<MedicationCard> — ended course (#1040)", () => {
     );
     expect(html).toContain('data-slot="medication-intake-take"');
     expect(html).not.toContain('data-slot="medication-course-ended-badge"');
+  });
+});
+
+describe("<MedicationCard> names the amount of the dose that is next", () => {
+  const med = {
+    id: "med-split-1",
+    name: "Bisoprolol",
+    dose: "1 tablets",
+    category: "OTHER",
+    treatmentClass: undefined as string | undefined,
+    active: true,
+    notificationsEnabled: true,
+    pausedAt: null,
+    lastTakenAt: null,
+    todayEventCount: 0,
+    nextDueAt: "2026-06-03T01:00:00Z",
+    schedules: [
+      { id: "mo", ...pastWindow, dose: "1 tablets" },
+      { id: "we", ...pastWindow, dose: "0.5 tablets" },
+    ],
+  };
+  const slot = {
+    dose: "0.5 tablets" as string | null,
+    units: 1,
+    unit: null,
+    differs: true,
+    ambiguous: false,
+  };
+  const card = (nextDose: typeof slot | null) => {
+    const client = makeClient();
+    seedCompliance(client, med.id);
+    const html = render(
+      <MedicationCard
+        medication={{ ...med, nextDose }}
+        onEdit={() => {}}
+        onOpenHistory={() => {}}
+      />,
+      client,
+    );
+    return /text-dose-accent[^>]*>([^<]*(?:<!-- -->[^<]*)*)</.exec(html)?.[1];
+  };
+
+  it("takes it from the server, never from the first plan", () => {
+    expect(card(slot)).toContain("½\u00a0tablet");
+    expect(card({ ...slot, dose: null, ambiguous: true })).toContain(
+      "amount unclear, see the plan",
+    );
+  });
+
+  it("names none where the server knows none", () => {
+    expect(card(null)).toBeUndefined();
   });
 });

@@ -1679,6 +1679,20 @@
       "logIntake": "Registra assunzione",
       "newMedication": "Nuovo farmaco"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} compressa} other {{amount} compresse}}",
+        "capsules": "{count, plural, one {{amount} capsula} other {{amount} capsule}}",
+        "sachets": "{count, plural, one {{amount} bustina} other {{amount} bustine}}",
+        "drops": "{count, plural, one {{amount} goccia} other {{amount} gocce}}",
+        "puffs": "{count, plural, one {{amount} spruzzo} other {{amount} spruzzi}}",
+        "sprays": "{count, plural, one {{amount} spruzzo} other {{amount} spruzzi}}",
+        "pumps": "{count, plural, one {{amount} erogazione} other {{amount} erogazioni}}",
+        "pieces": "{count, plural, one {{amount} pezzo} other {{amount} pezzi}}"
+      },
+      "differs": "quantità diversa dal solito, vedi il piano",
+      "ambiguous": "quantità non chiara, vedi il piano"
+    },
     "takeAllDue": {
       "button": "Assumi tutte le dosi in scadenza",
       "dialogTitle": "Assumi i farmaci in scadenza",
@@ -2501,6 +2515,7 @@
         "quantityUnderOneDose": "< 1 dose",
         "expiredSuffix": "+ {units, plural, one {# unità scaduta} other {# unità scadute}}",
         "packagingTitle": "Confezione e dose",
+        "plansDisagree": "Due piani indicano quantità diverse per la prossima dose. Dalla scorta viene scalata questa.",
         "packagingUnitsPerDose": "1 dose = {units, plural, other {# unità}}",
         "packagingDefaultPack": "Dimensione confezione predefinita: {units, plural, other {# unità}}",
         "packagingNoDefaultPack": "Nessuna dimensione confezione predefinita",
@@ -3899,7 +3914,7 @@
       "loadError": "Impossibile caricare questa metrica al momento.",
       "blutdruckDescription": "Il tuo andamento sistolico/diastolico con range obiettivo adattati all’età e una valutazione testuale.",
       "gewichtDescription": "Andamento del peso rispetto alla fascia sana derivata dalla tua altezza, con valutazione.",
-      "pulsDescription": "Battito a riposo confrontato con una fascia di riferimento per età e sesso, basata sui percentili di popolazione CDC/NCHS, con una valutazione scritta.",
+      "pulsDescription": "Battito a riposo confrontato con l'intervallo normale per la tua età, con una valutazione scritta.",
       "stimmungDescription": "Valori giornalieri di umore nel tempo, con una valutazione testuale.",
       "medikamenteDescription": "Calendario delle assunzioni per farmaco e una valutazione testuale.",
       "bmiDescription": "BMI derivato dal tuo peso e dalla tua altezza, con valutazione.",
@@ -4656,10 +4671,10 @@
       "correlation": {
         "sleepTitle": "Umore vs. sonno",
         "stepsTitle": "Umore vs. attività",
-        "pulseTitle": "Umore vs. battito",
+        "pulseTitle": "Umore vs. battito a riposo",
         "sleepAxis": "Sonno (min)",
         "stepsAxis": "Passi",
-        "pulseAxis": "Battito (bpm)",
+        "pulseAxis": "Battito a riposo (bpm)",
         "source": "{n, plural, one {# giorno appaiato} other {# giorni appaiati}}, r = {r}",
         "emptyTitle": "Non ci sono ancora abbastanza dati appaiati",
         "emptyDescription": "Registra umore e questa metrica negli stessi giorni per vedere una correlazione.",
@@ -4680,8 +4695,8 @@
         "trendDown": "Il tuo umore è in calo {days, plural, =1 {nell'ultimo giorno} other {negli ultimi # giorni}} (-{delta} rispetto al periodo precedente).",
         "weekendUp": "Ti senti meglio nel weekend (+{delta} rispetto ai giorni feriali).",
         "weekendDown": "Il tuo umore è più basso nel weekend (-{delta} rispetto ai giorni feriali).",
-        "tagLift": "I giorni con l'etichetta «{tag}» superano in media il tuo umore generale di {delta}.",
-        "tagDrop": "I giorni con l'etichetta «{tag}» restano {delta} sotto la tua media.",
+        "tagLift": "I giorni con l'etichetta «{tag}» superano in media di {delta} i giorni senza.",
+        "tagDrop": "I giorni con l'etichetta «{tag}» restano {delta} sotto i giorni senza.",
         "inTarget": "Sei stato nel tuo intervallo di buon umore il {pct}% degli ultimi 30 giorni.",
         "streak": "Hai registrato il tuo umore per {days, plural, one {# giorno} other {# giorni}} di fila. Continua così.",
         "timeOfDay": "Ti senti meglio di {bucket}, con una media di {value}."
@@ -4899,7 +4914,7 @@
           "method": "Il tuo intervallo tipico personale è la mediana dei tuoi valori giornalieri nel periodo, ± una dispersione robusta (deviazione assoluta mediana, scalata). Segue le TUE letture, non una norma di popolazione: un valore dentro la banda è quindi tipico per te."
         },
         "HRV_BALANCE": {
-          "method": "La tua media recente di VFC (SDNN) confrontata con la tua linea di base mobile (mediana ± dispersione robusta). Equilibrata significa che rientra nel tuo intervallo personale; la banda è costruita sui tuoi dati, mai su una soglia di popolazione."
+          "method": "La tua media recente di VFC confrontata con la tua linea di base mobile (mediana ± dispersione robusta). Equilibrata significa che rientra nel tuo intervallo personale; la banda è costruita sui tuoi dati, mai su una soglia di popolazione."
         },
         "BMI": {
           "method": "Peso ÷ altezza², classificato secondo le categorie OMS per adulti (sottopeso / normale / sovrappeso / obesità). Solo un rapporto di screening: non distingue il muscolo dal grasso."
@@ -6662,7 +6677,7 @@
         "saveFailed": "Salvataggio della catena non riuscito",
         "resetDefaults": "Ripristina",
         "resetConfirmTitle": "Ripristinare la catena ai valori predefiniti?",
-        "resetConfirmBody": "La catena torna a Codex, OpenAI, Anthropic, Locale, OpenAI amministratore. Le credenziali salvate non vengono toccate."
+        "resetConfirmBody": "La catena torna a {chain}. Le credenziali salvate non vengono toccate."
       },
       "namedChains": {
         "title": "Catene per attività",

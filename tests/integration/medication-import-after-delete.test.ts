@@ -288,13 +288,18 @@ describe("importing a dose history again after deleting it", () => {
     expect(await liveInstants(med.id)).not.toContain(since);
 
     // The same job from its first row again, after one more dose was deleted.
+    // A finished job drops its dose list, so the list is put back as well.
     await prisma.medicationIntakeEvent.updateMany({
       where: { medicationId: med.id, scheduledFor: before, deletedAt: null },
       data: { deletedAt: new Date(createdAt.getTime() + 2) },
     });
     await prisma.medicationIntakeImportJob.update({
       where: { id: jobId },
-      data: { status: "queued", progress: queued.progress ?? {} },
+      data: {
+        status: "queued",
+        progress: queued.progress ?? {},
+        payload: queued.payload ?? {},
+      },
     });
     expect(await processMedicationIntakeImportJob(jobId)).toMatchObject({
       imported: 0,

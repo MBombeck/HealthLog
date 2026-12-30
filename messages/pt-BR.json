@@ -1679,6 +1679,20 @@
       "logIntake": "Registrar tomada",
       "newMedication": "Novo medicamento"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, one {{amount} comprimido} other {{amount} comprimidos}}",
+        "capsules": "{count, plural, one {{amount} cápsula} other {{amount} cápsulas}}",
+        "sachets": "{count, plural, one {{amount} sachê} other {{amount} sachês}}",
+        "drops": "{count, plural, one {{amount} gota} other {{amount} gotas}}",
+        "puffs": "{count, plural, one {{amount} inalação} other {{amount} inalações}}",
+        "sprays": "{count, plural, one {{amount} spray} other {{amount} sprays}}",
+        "pumps": "{count, plural, one {{amount} acionamento} other {{amount} acionamentos}}",
+        "pieces": "{count, plural, one {{amount} unidade} other {{amount} unidades}}"
+      },
+      "differs": "quantidade diferente da habitual, veja o plano",
+      "ambiguous": "quantidade não definida, veja o plano"
+    },
     "takeAllDue": {
       "button": "Tomar todos os previstos",
       "dialogTitle": "Tomar medicamentos previstos",
@@ -2501,6 +2515,7 @@
         "quantityUnderOneDose": "< 1 dose",
         "expiredSuffix": "+ {units, plural, one {# unidade expirada} other {# unidades expiradas}}",
         "packagingTitle": "Embalagem e dose",
+        "plansDisagree": "Dois planos indicam quantidades diferentes para a próxima dose. Esta é descontada do estoque.",
         "packagingUnitsPerDose": "1 dose = {units, plural, one {# unidade} other {# unidades}}",
         "packagingDefaultPack": "Tamanho padrão da embalagem: {units, plural, one {# unidade} other {# unidades}}",
         "packagingNoDefaultPack": "Nenhum tamanho padrão de embalagem definido",
@@ -3899,7 +3914,7 @@
       "loadError": "Não foi possível carregar esta métrica agora.",
       "blutdruckDescription": "Sua tendência sistólica / diastólica com faixas-alvo personalizadas por idade e uma avaliação escrita.",
       "gewichtDescription": "Tendência de peso mapeada contra sua faixa saudável derivada da altura, mais uma avaliação escrita.",
-      "pulsDescription": "Pulso em repouso contra uma faixa de referência baseada em idade e sexo, dos percentis populacionais do CDC/NCHS, mais uma avaliação escrita.",
+      "pulsDescription": "Pulso em repouso comparado à faixa normal para a sua idade, mais uma avaliação escrita.",
       "stimmungDescription": "Pontuações diárias de humor ao longo do tempo com uma avaliação escrita.",
       "medikamenteDescription": "Calendários de adesão por medicamento e uma avaliação escrita.",
       "bmiDescription": "IMC derivado do seu peso e altura, com uma avaliação escrita.",
@@ -4656,10 +4671,10 @@
       "correlation": {
         "sleepTitle": "Humor vs. sono",
         "stepsTitle": "Humor vs. atividade",
-        "pulseTitle": "Humor vs. pulso",
+        "pulseTitle": "Humor vs. pulso em repouso",
         "sleepAxis": "Sono (min)",
         "stepsAxis": "Passos",
-        "pulseAxis": "Pulso (bpm)",
+        "pulseAxis": "Pulso em repouso (bpm)",
         "source": "{n, plural, one {# dia pareado} other {# dias pareados}}, r = {r}",
         "sourceLabel": "Como isto foi calculado",
         "emptyTitle": "Ainda não há dados pareados suficientes",
@@ -4680,8 +4695,8 @@
         "trendDown": "Seu humor está em tendência de baixa {days, plural, one {no último # dia} other {nos últimos # dias}} (-{delta} vs o período anterior).",
         "weekendUp": "Você se sente melhor nos fins de semana (+{delta} vs dias de semana).",
         "weekendDown": "Seu humor fica mais baixo nos fins de semana (-{delta} vs dias de semana).",
-        "tagLift": "Dias marcados com \"{tag}\" ficam {delta} acima do seu humor geral.",
-        "tagDrop": "Dias marcados com \"{tag}\" ficam {delta} abaixo da sua média.",
+        "tagLift": "Dias marcados com \"{tag}\" ficam {delta} acima dos dias sem ela.",
+        "tagDrop": "Dias marcados com \"{tag}\" ficam {delta} abaixo dos dias sem ela.",
         "inTarget": "Você esteve na sua faixa de bom humor {pct}% dos últimos 30 dias.",
         "streak": "Você registrou seu humor {days, plural, one {# dia seguido} other {# dias seguidos}}. Continue assim.",
         "timeOfDay": "Você se sente melhor na {bucket}, com média de {value}."
@@ -4899,7 +4914,7 @@
           "method": "Sua faixa pessoal típica é a mediana dos seus valores diários na janela, ± uma dispersão robusta (desvio absoluto mediano, escalado). Ela acompanha as SUAS leituras, não uma norma populacional, então um valor dentro da faixa é típico para você."
         },
         "HRV_BALANCE": {
-          "method": "Sua média recente de VFC (SDNN) posicionada contra a sua própria base contínua (mediana ± uma dispersão robusta). Equilibrado significa que está dentro da sua faixa pessoal; a faixa é construída a partir dos seus dados, nunca de um corte populacional."
+          "method": "Sua média recente de VFC posicionada contra a sua própria base contínua (mediana ± uma dispersão robusta). Equilibrado significa que está dentro da sua faixa pessoal; a faixa é construída a partir dos seus dados, nunca de um corte populacional."
         },
         "BMI": {
           "method": "Peso ÷ altura², classificado contra as categorias adultas da OMS (abaixo do peso / normal / sobrepeso / obesidade). Apenas uma razão de triagem; não distingue músculo de gordura."
@@ -6662,7 +6677,7 @@
         "saveFailed": "Falha ao salvar a cadeia",
         "resetDefaults": "Redefinir para padrões",
         "resetConfirmTitle": "Redefinir a cadeia para padrões?",
-        "resetConfirmBody": "A cadeia volta a Codex, OpenAI, Anthropic, Local, OpenAI administrativo. Suas credenciais salvas não são alteradas."
+        "resetConfirmBody": "A cadeia volta a {chain}. Suas credenciais salvas não são alteradas."
       },
       "namedChains": {
         "title": "Cadeias por tarefa",

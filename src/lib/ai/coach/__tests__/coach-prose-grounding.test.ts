@@ -443,9 +443,20 @@ describe("G1 — fabricated figures still blocked", () => {
 });
 
 describe("stripUnverifiedNumbers", () => {
+  /** A finding for the last `source` in the prose. */
+  const at = (prose: string, source: string) => {
+    const start = prose.lastIndexOf(source);
+    return {
+      value: Number(source),
+      source,
+      start,
+      end: start + source.length,
+    };
+  };
+
   it("replaces only the flagged tokens, leaving grounded numbers intact", () => {
     const prose = "Systolic 128, but it spiked to 138 yesterday.";
-    const findings = [{ value: 138, source: "138" }];
+    const findings = [at(prose, "138")];
     const { prose: out, stripped } = stripUnverifiedNumbers(prose, findings);
     expect(stripped).toBe(1);
     expect(out).toContain("128");
@@ -456,9 +467,7 @@ describe("stripUnverifiedNumbers", () => {
   it("rewrites to the editorial elision mark, not the old QA literal", () => {
     // v1.32.14 — the user reads a deliberate omission, never an internal token.
     const prose = "Your 10-year risk is 42%.";
-    const { prose: out } = stripUnverifiedNumbers(prose, [
-      { value: 42, source: "42" },
-    ]);
+    const { prose: out } = stripUnverifiedNumbers(prose, [at(prose, "42")]);
     expect(UNVERIFIED_ELISION_MARK).toBe("[…]");
     expect(out).not.toContain("[unverified]");
     expect(out).toContain("[…]");
@@ -469,18 +478,14 @@ describe("stripUnverifiedNumbers", () => {
   it("reads cleanly before a surviving unit (the unit is not part of the token)", () => {
     // The tokenizer flags the bare magnitude, so "128 mmHg" strips to "[…] mmHg".
     const prose = "Your systolic was 128 mmHg.";
-    const { prose: out } = stripUnverifiedNumbers(prose, [
-      { value: 128, source: "128" },
-    ]);
+    const { prose: out } = stripUnverifiedNumbers(prose, [at(prose, "128")]);
     expect(out).toBe("Your systolic was […] mmHg.");
     expect(out).not.toContain("[unverified]");
   });
 
   it("reads cleanly as a range endpoint", () => {
     const prose = "between 118 and 130 mmHg";
-    const { prose: out } = stripUnverifiedNumbers(prose, [
-      { value: 118, source: "118" },
-    ]);
+    const { prose: out } = stripUnverifiedNumbers(prose, [at(prose, "118")]);
     expect(out).toBe("between […] and 130 mmHg");
   });
 
@@ -491,16 +496,23 @@ describe("stripUnverifiedNumbers", () => {
     expect(prose).not.toContain(UNVERIFIED_ELISION_MARK);
   });
 
-  it("is boundary-safe: a flagged '23' never clips a grounded '2023' (v1.32.7)", () => {
-    // The old plain indexOf produced "20[…]" here.
-    const prose = "Since 2023 your reading of 23 stood out.";
-    const { prose: out, stripped } = stripUnverifiedNumbers(prose, [
-      { value: 23, source: "23" },
-    ]);
-    expect(out).toContain("2023");
-    expect(out).not.toContain(`20${UNVERIFIED_ELISION_MARK}`);
-    expect(out).toContain(UNVERIFIED_ELISION_MARK);
-    expect(stripped).toBe(1);
+  it("replaces a figure where it stands, not the same digits elsewhere", () => {
+    const prose = "Since 2023 a pulse of 23 stood out, 23 of 2023.";
+    const findings = findUnverifiedCoachNumbers(prose, [{ metric: "x", n: 5 }]);
+    const { prose: out, stripped } = stripUnverifiedNumbers(prose, findings);
+    expect(out).toBe("Since 2023 a pulse of […] stood out, […] of 2023.");
+    expect(stripped).toBe(2);
+  });
+
+  it.each([
+    ["between 118 and 130 mmHg", "between […] and […] mmHg"],
+    [
+      "A pulse of 95 at rest, 95-99 bpm later.",
+      "A pulse of […] at rest, […]-[…] bpm later.",
+    ],
+  ])("replaces each end of a range: %s", (prose, expected) => {
+    const findings = findUnverifiedCoachNumbers(prose, [{ metric: "x", n: 5 }]);
+    expect(stripUnverifiedNumbers(prose, findings).prose).toBe(expected);
   });
 });
 

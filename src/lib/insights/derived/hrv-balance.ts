@@ -1,9 +1,10 @@
 /**
- * v1.10.0 — catalogue metric #8: HRV (SDNN) trend / balance.
+ * v1.10.0 — catalogue metric #8: HRV trend / balance.
  *
  * `computeHrvBalance(userId, profile, opts)` builds the personal-baseline
- * band for `HEART_RATE_VARIABILITY` (the same median ± k·MAD engine the
- * flagship vitals baseline uses) and places the recent 7-day SDNN average
+ * band for the account's HRV measure (`hrv-measure.ts`: RMSSD whenever it
+ * has any, SDNN only without; the same median ± k·MAD engine the flagship
+ * vitals baseline uses) and places the recent 7-day average of that measure
  * against it as a Balanced / Unbalanced / Low band — the honest day-scale
  * analogue of Garmin "HRV Status" / WHOOP "HRV Trend".
  *
@@ -16,10 +17,12 @@
  *     Low (red). The Low edge is the one that matters clinically (suppressed
  *     HRV); a high excursion is flagged but not alarmed.
  *
- * SDNN ≠ RMSSD. This is surfaced strictly as "HRV (SDNN) trend", never
- * relabelled RMSSD and never presented as a population-normed HRV grade — it
- * is a personal trend band. Cadence-gated: SDNN is not guaranteed nightly,
- * so the ≥ 7-distinct-day floor of the baseline engine gates the band.
+ * SDNN ≠ RMSSD. Band and recent average read one measure, the one the
+ * dashboard tile and the HRV page show, and `provenance.inputs` names it so
+ * the card labels it; the two are never mixed. It is never presented as a
+ * population-normed HRV grade — it is a personal trend band. Cadence-gated:
+ * HRV is not guaranteed nightly, so the ≥ 7-distinct-day floor of the
+ * baseline engine gates the band.
  *
  * Standard: Task Force of the European Society of Cardiology and the North
  * American Society of Pacing and Electrophysiology 1996, "Heart rate
@@ -29,7 +32,8 @@
  * Server-only — delegates the DB read to the baseline engine. The band
  * placement helper is exported pure for the unit tests.
  */
-import type { MeasurementType } from "@/generated/prisma/client";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import {
   probeRollupCoverage,
   type RollupCoverageMap,
@@ -50,17 +54,15 @@ import { dateOnlyKey } from "@/lib/tz/date-only";
 import { isDerivedOk, SPARKLINE_MAX_POINTS } from "./types";
 import type { Derived } from "./types";
 
-const HRV_TYPE: MeasurementType = "HEART_RATE_VARIABILITY";
-
 /** The recent trend rides the DAY means of this many trailing days. */
 const RECENT_TREND_DAYS = 7;
 
 /** Personal-trend balance placement. */
 export type HrvBalanceBand = "balanced" | "unbalanced" | "low";
 
-/** The successful `value` payload for the HRV (SDNN) balance card. */
+/** The successful `value` payload for the HRV balance card. */
 export interface HrvBalanceValue {
-  /** The SDNN average over the trailing 7 days (ms). */
+  /** The account's HRV measure averaged over the trailing 7 days (ms). */
   recentAvg: number;
   /** Personal-baseline center (median of DAY means, ms). */
   baselineCenter: number;
@@ -73,7 +75,7 @@ export interface HrvBalanceValue {
   /** Distinct days that backed the baseline. */
   sampleDays: number;
   /**
-   * Trailing per-day SDNN mean series (oldest → newest), capped to the last
+   * Trailing per-day mean series of the same measure (oldest → newest), capped to the last
    * `SPARKLINE_MAX_POINTS`. Reuses the day-mean read already done for the
    * recent average — no extra query.
    */
@@ -81,7 +83,7 @@ export interface HrvBalanceValue {
 }
 
 /**
- * Place a recent SDNN average against a personal-baseline band. Pure. Below
+ * Place a recent HRV average against a personal-baseline band. Pure. Below
  * the band's low edge → suppressed HRV ("low"); above the high edge →
  * "unbalanced" (a high excursion); within → "balanced".
  */
@@ -112,7 +114,7 @@ export function recentTrendPoints(
 }
 
 /**
- * HRV (SDNN) trend / balance — reuses the flagship baseline engine for the
+ * HRV trend / balance — reuses the flagship baseline engine for the
  * band, then places the recent 7-day average against it. Returns the
  * baseline engine's `insufficient` verbatim below the history floor so the
  * card shows the same "building your typical range — N of 7 days" state.
@@ -128,9 +130,14 @@ export async function computeHrvBalance(
   // recent-trend read (the pool-contention mitigation; the route passes a
   // pre-probed map).
   const coverageMap = opts?.coverage ?? (await probeRollupCoverage(userId));
+  // The account's measure, from the coverage map's live types, as readiness
+  // and the dashboard tile take it. With neither measure the baseline below
+  // answers "no readings" whichever it is asked for.
+  const measure =
+    (await readPrimaryHrvMeasure(userId, coverageMap)) ?? HRV_MEASURES[0];
 
   const baseline = await computeVitalsBaseline(userId, profile, {
-    type: HRV_TYPE,
+    type: measure,
     windowDays: opts?.windowDays,
     now,
     coverage: coverageMap,
@@ -158,7 +165,7 @@ export async function computeHrvBalance(
   // trailing week the placement falls back to the band center.
   const recent = await readDayMeanSeries(
     userId,
-    HRV_TYPE,
+    measure,
     baseline.provenance.windowDays,
     now,
     coverageMap,

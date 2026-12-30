@@ -70,9 +70,9 @@ export interface MetricSignal {
   /** Favourable-direction framing. */
   direction: MetricDirection;
   /** Coarse population anchor (age/sex when sharpened), optional. */
-  normalRange?: { low: number; high: number; source?: string };
+  normalRange?: NormRange & { source?: string };
   /** Pre-computed placement vs `normalRange`. */
-  placement?: "below band" | "in band" | "above band";
+  placement?: BandPlacement;
   /** Sample count backing the recent window. */
   n: number;
   /** Recency of the newest reading, in days (null when unknown). */
@@ -97,12 +97,17 @@ function meanOf(values: number[]): number | null {
   return sum / values.length;
 }
 
+/** Where a value sits against a coarse normal range. */
+export type BandPlacement =
+  "below band" | "below band, unremarkable" | "in band" | "above band";
+
 /** Placement of a value against a coarse normal range. */
-export function placeInBand(
-  value: number,
-  range: { low: number; high: number },
-): "below band" | "in band" | "above band" {
-  if (value < range.low) return "below band";
+export function placeInBand(value: number, range: NormRange): BandPlacement {
+  if (value < range.low) {
+    return range.unremarkableLow !== undefined && value >= range.unremarkableLow
+      ? "below band, unremarkable"
+      : "below band";
+  }
   if (value > range.high) return "above band";
   return "in band";
 }
@@ -199,14 +204,10 @@ export function buildMetricSignal(
 
   if (args.normalRange) {
     signal.normalRange = {
-      low: args.normalRange.low,
-      high: args.normalRange.high,
+      ...args.normalRange,
       ...(args.normalRangeSource ? { source: args.normalRangeSource } : {}),
     };
-    signal.placement = placeInBand(round(current, 2), {
-      low: args.normalRange.low,
-      high: args.normalRange.high,
-    });
+    signal.placement = placeInBand(round(current, 2), args.normalRange);
   }
 
   return signal;

@@ -122,10 +122,41 @@ function InventoryItemTitle({ item }: { item: InventoryItem }) {
   );
 }
 
+/** What a pack holds, and whose amount the supply gives where plans differ. */
+export function PackagingTerms({
+  dosesPerUnit,
+  plansDisagree,
+}: {
+  dosesPerUnit?: number | null;
+  plansDisagree: boolean;
+}) {
+  const { t } = useTranslations();
+  return (
+    <>
+      <span className="text-muted-foreground block text-xs font-normal">
+        {dosesPerUnit != null
+          ? t("medications.detail.bestand.packagingDefaultPack", {
+              units: dosesPerUnit,
+            })
+          : t("medications.detail.bestand.packagingNoDefaultPack")}
+      </span>
+      {plansDisagree && (
+        <span
+          className="text-muted-foreground block text-xs font-normal"
+          data-slot="inventory-plans-disagree"
+        >
+          {t("medications.detail.bestand.plansDisagree")}
+        </span>
+      )}
+    </>
+  );
+}
+
 export function InventorySection({
   medicationId,
   dosesPerUnit,
   unitsPerDose,
+  plansDisagree = false,
   deliveryForm,
   minimumStockDoses = null,
   belowMinimumStock = false,
@@ -135,6 +166,8 @@ export function InventorySection({
   dosesPerUnit?: number | null;
   /** Units one dose consumes; dose-derived readouts divide by it. */
   unitsPerDose?: number | null;
+  /** Two plans name different amounts for the next dose (`slot-dose.ts`). */
+  plansDisagree?: boolean;
   /** Defaults the register flow's container type. */
   deliveryForm?: string;
   /** #2248: the person's own minimum stock in doses; null = none set. */
@@ -330,13 +363,10 @@ export function InventorySection({
             {t("medications.detail.bestand.packagingUnitsPerDose", {
               units: formatUnitsPerDose(perDose, locale),
             })}
-            <span className="text-muted-foreground block text-xs font-normal">
-              {dosesPerUnit != null
-                ? t("medications.detail.bestand.packagingDefaultPack", {
-                    units: dosesPerUnit,
-                  })
-                : t("medications.detail.bestand.packagingNoDefaultPack")}
-            </span>
+            <PackagingTerms
+              dosesPerUnit={dosesPerUnit}
+              plansDisagree={plansDisagree}
+            />
           </p>
           <Button
             variant="outline"

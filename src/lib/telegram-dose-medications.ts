@@ -23,6 +23,16 @@ import { isModuleEnabled } from "@/lib/modules/gate";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
+import { doseToOffer } from "@/lib/medications/plan-amount";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
+import {
+  slotDosesAt,
+  SLOT_DOSE_MEDICATION_SELECT,
+} from "@/lib/medications/scheduling/slot-dose";
+import { resolveSlotForWriteByBand } from "@/lib/medications/scheduling/slot-upsert";
+import { slotDoseText } from "@/lib/medications/slot-dose-text";
+import type { Locale } from "@/lib/i18n/config";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 const DOSE_MEDICATION_SELECT = {
@@ -80,4 +90,60 @@ export async function findTelegramDoseMedication(
     orderBy: { id: "asc" },
   });
   return medications.find((m) => !courseEnded(m, timeZone, at)) ?? null;
+}
+
+/**
+ * The buttons of the `/add` list, one per row: each names the amount a tap on
+ * it records, the one of the slot a dose taken now lands on
+ * (`markMedicationTaken`), else the one a dose on no slot is booked with.
+ */
+export async function telegramDoseButtons(
+  user: { id: string; timezone: string | null },
+  locale: Locale,
+  medications: readonly { id: string; name: string }[],
+  callbackSuffix: string,
+): Promise<Array<Array<{ text: string; callback_data: string }>>> {
+  const { t } = getServerTranslator(locale);
+  const tz = user.timezone || DEFAULT_TIMEZONE;
+  const rows = await withRollingTakes(
+    prisma,
+    user.id,
+    await prisma.medication.findMany({
+      where: { userId: user.id, id: { in: medications.map((m) => m.id) } },
+      select: SLOT_DOSE_MEDICATION_SELECT,
+    }),
+  );
+  const buttons = [];
+  for (const { id, name } of medications) {
+    const row = rows.find((m) => m.id === id);
+    if (!row) continue;
+    const { slotInstant } = await resolveSlotForWriteByBand({
+      userId: user.id,
+      medicationId: id,
+      userTz: tz,
+      takenAt: new Date(),
+    });
+    const target = slotInstant
+      ? {
+          kind: "slot" as const,
+          slotDose: slotDosesAt(row, tz, [slotInstant]).publish(slotInstant),
+        }
+      : { kind: "extra" as const };
+    const offered = doseToOffer(target, {
+      dose: row.dose,
+      unitsPerDose: Number(row.unitsPerDose),
+      schedules: row.schedules.map((s) => ({
+        ...s,
+        unitsPerDose: s.unitsPerDose === null ? null : Number(s.unitsPerDose),
+      })),
+    });
+    const amount = slotDoseText(offered, t, locale);
+    buttons.push([
+      {
+        text: amount ? `${name} (${amount})` : name,
+        callback_data: `add:${id}${callbackSuffix}`,
+      },
+    ]);
+  }
+  return buttons;
 }

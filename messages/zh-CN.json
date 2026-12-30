@@ -1679,6 +1679,20 @@
       "logIntake": "记录服药",
       "newMedication": "新药物"
     },
+    "slotDose": {
+      "count": {
+        "tablets": "{count, plural, other {{amount}片}}",
+        "capsules": "{count, plural, other {{amount}粒}}",
+        "sachets": "{count, plural, other {{amount}袋}}",
+        "drops": "{count, plural, other {{amount}滴}}",
+        "puffs": "{count, plural, other {{amount}喷}}",
+        "sprays": "{count, plural, other {{amount}揿}}",
+        "pumps": "{count, plural, other {{amount}泵}}",
+        "pieces": "{count, plural, other {{amount}支}}"
+      },
+      "differs": "与平常用量不同，请查看计划",
+      "ambiguous": "用量不明确，请查看计划"
+    },
     "takeAllDue": {
       "button": "全部服用",
       "dialogTitle": "服用到期的药物",
@@ -2501,6 +2515,7 @@
         "quantityUnderOneDose": "不足 1 剂",
         "expiredSuffix": "另 {units, plural, other {# 单位}}已过期",
         "packagingTitle": "包装与剂量",
+        "plansDisagree": "两个计划对下一次剂量的用量不同。库存按此用量扣减。",
         "packagingUnitsPerDose": "1 剂 = {units, plural, other {# 单位}}",
         "packagingDefaultPack": "默认包装规格：{units, plural, other {# 单位}}",
         "packagingNoDefaultPack": "未设定默认包装规格",
@@ -3899,7 +3914,7 @@
       "loadError": "目前无法加载该指标。",
       "blutdruckDescription": "你的收缩压/舒张压趋势，配按年龄个性化的目标区间与文字评估。",
       "gewichtDescription": "你的体重趋势，对照由身高推导的健康区间，并附文字评估。",
-      "pulsDescription": "静息脉搏，对照来自 CDC/NCHS 人群百分位的年龄与性别参考区间，并附文字评估。",
+      "pulsDescription": "静息脉搏，对照你这个年龄的正常范围，并附文字评估。",
       "stimmungDescription": "随时间的每日心情评分，并附文字评估。",
       "medikamenteDescription": "每种药物的依从性日历，并附文字评估。",
       "bmiDescription": "由体重与身高推导的 BMI，并附文字评估。",
@@ -4656,10 +4671,10 @@
       "correlation": {
         "sleepTitle": "心情与睡眠",
         "stepsTitle": "心情与活动",
-        "pulseTitle": "心情与脉搏",
+        "pulseTitle": "心情与静息脉搏",
         "sleepAxis": "睡眠（分钟）",
         "stepsAxis": "步数",
-        "pulseAxis": "脉搏（bpm）",
+        "pulseAxis": "静息脉搏（bpm）",
         "source": "{n, plural, other {#个配对日}}，r = {r}",
         "sourceLabel": "这是如何计算的",
         "emptyTitle": "配对数据还不够",
@@ -4680,8 +4695,8 @@
         "trendDown": "最近 {days, plural, other {#天}}心情呈下降趋势（相较前一周期 -{delta}）。",
         "weekendUp": "你在周末感觉更好（相较工作日 +{delta}）。",
         "weekendDown": "你在周末心情偏低（相较工作日 -{delta}）。",
-        "tagLift": "带“{tag}”标签的日子比你的整体心情平均高 {delta}。",
-        "tagDrop": "带“{tag}”标签的日子比你的平均低 {delta}。",
+        "tagLift": "带“{tag}”标签的日子比没有它的日子平均高 {delta}。",
+        "tagDrop": "带“{tag}”标签的日子比没有它的日子低 {delta}。",
         "inTarget": "最近 30天里，你有 {pct}% 的时间处于良好心情区间。",
         "streak": "你已连续 {days, plural, other {#天}}记录心情。继续保持。",
         "timeOfDay": "你在{bucket}感觉最好，平均 {value}。"
@@ -4899,7 +4914,7 @@
           "method": "你的个人典型范围是该窗口内每日数值的中位数，± 一个稳健离散度（中位数绝对偏差，按比例缩放）。它追踪的是你自己的读数而非人群常模，因此落在带内的值对你而言就是典型的。"
         },
         "HRV_BALANCE": {
-          "method": "把你近期的心率变异性（SDNN）平均值与你自己的滚动基线（中位数 ± 稳健离散度）对照。均衡表示落在你的个人范围内；该区间由你的数据构建，绝不用人群阈值。"
+          "method": "把你近期的心率变异性平均值与你自己的滚动基线（中位数 ± 稳健离散度）对照。均衡表示落在你的个人范围内；该区间由你的数据构建，绝不用人群阈值。"
         },
         "BMI": {
           "method": "体重 ÷ 身高²，按 WHO 成人分类（体重不足 / 正常 / 超重 / 肥胖）归类。这只是一个筛查比值，无法区分肌肉与脂肪。"
@@ -6662,7 +6677,7 @@
         "saveFailed": "无法保存链",
         "resetDefaults": "恢复默认",
         "resetConfirmTitle": "将链恢复为默认？",
-        "resetConfirmBody": "链将恢复为 Codex、OpenAI、Anthropic、本地模型、管理员 OpenAI。你已保存的凭据不受影响。"
+        "resetConfirmBody": "链将恢复为 {chain}。你已保存的凭据不受影响。"
       },
       "namedChains": {
         "title": "按任务分链",

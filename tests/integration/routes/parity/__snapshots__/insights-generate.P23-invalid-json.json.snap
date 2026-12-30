@@ -12,13 +12,15 @@
     {
       "status": 422,
       "action": {
-        "name": "insights.feature_cache.miss"
+        "name": "insights.generate.json_retry"
       },
       "meta": {
         "ai_reasoning_effort": "medium",
         "ai_reasoning_job": "daily_briefing",
         "ai_reasoning_source": "job",
         "include_raw": false,
+        "issueCount": 0,
+        "locale": "en",
         "since_days": 400
       },
       "warnings": null,
@@ -50,8 +52,27 @@
               "summaries": false
             }
           },
-          "promptChars": 35073,
-          "promptSha256": "d0339ac2c7214090941858e34d133a9e3f46f1caa672dc1a5371a6b6981cfafd"
+          "promptChars": 35096,
+          "promptSha256": "46b17e26e70bb5af8007b2e5e7eacb0c9458552401b2cf02f2a015990ebebf0e"
+        }
+      ]
+    },
+    {
+      "effect": "provider",
+      "args": [
+        {
+          "surface": "job",
+          "chain": [
+            "anthropic"
+          ],
+          "params": {
+            "temperature": 0.3,
+            "maxTokens": 2500,
+            "responseFormat": "json",
+            "timeoutMs": 180000
+          },
+          "promptChars": 35705,
+          "promptSha256": "401e84efe3e5b2fc2e47f59186cd6f361880a28d8685e548201e5c774cb74ef3"
         }
       ]
     },
@@ -88,9 +109,9 @@
     "usage": [
       {
         "dateKey": "day+0",
-        "totalTokens": 1200,
+        "totalTokens": 2400,
         "operatorTokens": 0,
-        "messageCount": 1
+        "messageCount": 2
       }
     ]
   }

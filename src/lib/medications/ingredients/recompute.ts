@@ -19,7 +19,7 @@
  * them. A dose belongs to the local day of its `scheduledFor` in the account's
  * timezone, the same day the dose list and the compliance rollup put it on.
  * The units per dose resolve per slot exactly as the inventory consumption
- * does (`resolveUnitsPerDose`), so a half tablet at noon counts as half.
+ * does (`slot-dose.ts`), so a half tablet at noon counts as half.
  *
  * Module `nutrients` off: nothing is written and existing rows are left as
  * they are, like the other sources' rows.
@@ -27,7 +27,12 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { resolveUnitsPerDose } from "@/lib/medications/inventory/consumption";
+import {
+  slotDosesAt,
+  SLOT_DOSE_MEDICATION_SELECT,
+  type SlotDoseMedication,
+} from "@/lib/medications/scheduling/slot-dose";
+import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { NUTRIENT_CATALOG, isNutrientCode } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
@@ -48,17 +53,12 @@ export interface SupplementNutrientRow {
 export interface TakenSupplementSlot {
   medicationId: string;
   scheduledFor: Date;
+  takenAt?: Date | null;
+  attributionSource?: string;
 }
 
 /** What the pass needs to know about each medication with a composition. */
-export interface SupplementMedication {
-  id: string;
-  unitsPerDose: Prisma.Decimal;
-  schedules: ReadonlyArray<{
-    timesOfDay: string[];
-    windowStart: string;
-    unitsPerDose: Prisma.Decimal | null;
-  }>;
+export interface SupplementMedication extends SlotDoseMedication {
   ingredients: ReadonlyArray<{
     nutrient: string;
     amountPerUnit: number;
@@ -85,6 +85,18 @@ export function supplementNutrientRows(
   timezone: string,
 ): SupplementNutrientRow[] {
   const byId = new Map(medications.map((m) => [m.id, m]));
+  const instants = new Map<string, Date[]>();
+  for (const { medicationId, scheduledFor } of slots) {
+    const list = instants.get(medicationId);
+    if (list) list.push(scheduledFor);
+    else instants.set(medicationId, [scheduledFor]);
+  }
+  const dosesById = new Map(
+    medications.map((m) => [
+      m.id,
+      slotDosesAt(m, timezone, instants.get(m.id) ?? []),
+    ]),
+  );
   const seen = new Set<string>();
   const sums = new Map<string, SupplementNutrientRow>();
 
@@ -95,12 +107,9 @@ export function supplementNutrientRows(
     const medication = byId.get(slot.medicationId);
     if (!medication || medication.ingredients.length === 0) continue;
 
-    const units = resolveUnitsPerDose({
-      scheduledFor: slot.scheduledFor,
-      timeZone: timezone,
-      medicationUnitsPerDose: medication.unitsPerDose,
-      schedules: medication.schedules,
-    });
+    const { units } = dosesById
+      .get(slot.medicationId)!
+      .units(slot.scheduledFor, slot);
     if (!(units > 0)) continue;
     const day = userDayKey(slot.scheduledFor, timezone);
 
@@ -137,17 +146,14 @@ async function loadSupplementMedications(
   tx: Tx,
   userId: string,
 ): Promise<SupplementMedication[]> {
-  return tx.medication.findMany({
+  const medications = await tx.medication.findMany({
     where: { userId, ingredients: { some: {} } },
     select: {
-      id: true,
-      unitsPerDose: true,
-      schedules: {
-        select: { timesOfDay: true, windowStart: true, unitsPerDose: true },
-      },
+      ...SLOT_DOSE_MEDICATION_SELECT,
       ingredients: { select: { nutrient: true, amountPerUnit: true } },
     },
   });
+  return withRollingTakes(tx, userId, medications);
 }
 
 async function loadTakenSlots(
@@ -169,7 +175,12 @@ async function loadTakenSlots(
         ? { scheduledFor: { gte: window.start, lt: window.end } }
         : {}),
     },
-    select: { medicationId: true, scheduledFor: true },
+    select: {
+      medicationId: true,
+      scheduledFor: true,
+      takenAt: true,
+      attributionSource: true,
+    },
   });
 }
 

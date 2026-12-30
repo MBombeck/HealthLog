@@ -29,8 +29,22 @@ import { annotate } from "@/lib/logging/context";
 import type { BriefingCall } from "./completion";
 import type { BriefingRefusal } from "./context";
 import type { PreparedFeatures } from "./features";
-import type { GroundedReply } from "./grounding";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import type { ParsedInsight } from "@/lib/insights/insight-reply";
+import type { RunRawWithFallbackResult } from "@/lib/ai/provider-runner";
+
+/** A reply past the briefing gate (`briefing-gate.ts`), ready to commit. */
+export interface GroundedReply {
+  insights: ParsedInsight;
+  result: RunRawWithFallbackResult["result"];
+  workingProviderType: string;
+  /**
+   * Non-null when the gate stripped the briefing from THIS generation and no
+   * previous one could stand in, so the card can explain the hole instead
+   * of reading "no briefing yet" (#470).
+   */
+  briefingOmittedReason: "ungrounded" | null;
+}
 
 export type CommitOutcome =
   | { ok: true; data: Record<string, unknown> }

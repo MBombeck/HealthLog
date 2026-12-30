@@ -1,14 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Pencil, Plus, ScanLine } from "lucide-react";
 
-import { LabForm } from "@/components/labs/lab-form";
 import { LabList } from "@/components/labs/lab-list";
 import { useAiCapability } from "@/hooks/use-ai-capability";
-import { OcrReviewDialog } from "@/components/labs/ocr-review-dialog";
 import {
   shouldProbeOcrCapability,
   useOcrCapability,
@@ -21,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LabDocumentsFoot } from "@/components/labs/lab-documents-foot";
+import { openOnDemand } from "@/components/ui/open-on-demand";
 import { PageCustomizeButton } from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
@@ -43,6 +43,21 @@ import {
   analyteFromQuery,
   labHrefForAnalyteReading,
 } from "@/lib/labs/analyte-deep-link";
+
+// Both open on a tap; their code loads then, not with the page.
+const LabForm = dynamic(
+  () => import("@/components/labs/lab-form").then((m) => m.LabForm),
+  { ssr: false },
+);
+const OcrReviewDialog = openOnDemand(
+  dynamic(
+    () =>
+      import("@/components/labs/ocr-review-dialog").then(
+        (m) => m.OcrReviewDialog,
+      ),
+    { ssr: false },
+  ),
+);
 
 export default function LabsPage() {
   const { user, isAuthenticated, isLoading } = useAuth();
