@@ -476,6 +476,18 @@
 - @2q2code for noticing that sachets and pumps were missing from the dose units. (#2233)
 - @michael-bohr for the US lab units and test names that now find their markers, sent as a finished pull request with tests. (#2245)
 - @2q2code for the migraine medication that made it plain that two doses left can be far too late. (#2248)
+- @kim-ip2location for the IP2Location LITE databases as a second way to place a login without asking anyone, and one that needs no licence key. ([#2250](https://github.com/MBombeck/HealthLog/pull/2250))
+- @timcappalli for mpox in the vaccine catalogue, sent as a pull request. ([#2315](https://github.com/MBombeck/HealthLog/pull/2315))
+- @l1137l for the pull request that showed how many Garmin and Withings readings were on offer and never arrived. ([#1941](https://github.com/MBombeck/HealthLog/pull/1941))
+- @Gen-X-Jim for the SparkyFitness request, with the endpoints written out and a whole test day to check against, for the heart rate Garmin records through the day, and for spotting that the workout insight spoke of kilometres on an account set to miles. ([#2310](https://github.com/MBombeck/HealthLog/issues/2310), [#1831](https://github.com/MBombeck/HealthLog/issues/1831), [#1965](https://github.com/MBombeck/HealthLog/issues/1965))
+- @Scytheface for finding out why readings vanished when an app on the Android phone revised them. ([#2358](https://github.com/MBombeck/HealthLog/issues/2358))
+- @alexpostnik for reporting that the Coach failed with OpenAI's newer models while the test button said all was well. ([#2321](https://github.com/MBombeck/HealthLog/issues/2321))
+- @sylvainmetayer for tracing the failing Claude requests behind a gateway to one setting. ([#2325](https://github.com/MBombeck/HealthLog/issues/2325))
+- @BloodRedTape for asking to keep unwanted readings out of a sync and to delete the ones already there. ([#1814](https://github.com/MBombeck/HealthLog/issues/1814), [#1815](https://github.com/MBombeck/HealthLog/issues/1815))
+- @epixdonkey for the idea of importing the archived PDF from Paperless, which already carries its text. ([#1905](https://github.com/MBombeck/HealthLog/issues/1905))
+- @341-Bishop for asking for Google Drive as a source of documents. ([#1617](https://github.com/MBombeck/HealthLog/issues/1617))
+- @ch3funio for the lab result of a managed profile that had nowhere to go, because a guardian could not add documents there. ([#1403](https://github.com/MBombeck/HealthLog/issues/1403))
+- @blubbel42 for making the case for smaller machines, which led to a much quieter database. ([#1694](https://github.com/MBombeck/HealthLog/discussions/1694))
 
 ## [1.50.3] - 2026-12-26
 
