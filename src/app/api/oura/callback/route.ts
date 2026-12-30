@@ -156,6 +156,15 @@ async function completeCallback(
       annotate({ meta: { oura_scope_denied: missing } });
     }
 
+    const previous = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { ouraUserId: true },
+    });
+    const otherAccount =
+      previous?.ouraUserId != null &&
+      ouraUserId !== null &&
+      previous.ouraUserId !== ouraUserId;
+
     await prisma.user.update({
       where: { id: userId },
       data: {
@@ -166,8 +175,10 @@ async function completeCallback(
           missing && missing.length > 0 ? missing : Prisma.DbNull,
         // Open the history backfill again: a first connect has none yet,
         // and a reconnect may grant what the old grant refused. What was
-        // already walked stays in the progress note and is not read again.
+        // already walked stays in the progress note and is not read again,
+        // unless this is another account with a history of its own.
         ouraBackfillCompletedAt: null,
+        ...(otherAccount ? { ouraBackfillProgress: Prisma.DbNull } : {}),
       },
     });
 

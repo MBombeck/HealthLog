@@ -1862,7 +1862,7 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
  */
 const DELEGABLE_WRITE_ROUTES: Record<string, string> = {
   "app/api/sleep/rating/route.ts":
-    "Rating a night of the record, or rating it again. One row per wake day under the resolved record; a delegate who may enter its readings may say how a night went, as they may enter the night's other readings by hand.",
+    "Rating a night of the record that never had a rating. One row per wake day under the resolved record; a delegate who may enter its readings may say how a night went, as they may enter the night's other readings by hand. Rating it again asks for `manage` inside the handler.",
   "app/api/measurements/route.ts":
     "Entering a reading. Both POST arms — single and batch — land rows under the resolved record; the safety-floor check, the reminder satisfaction and the rollup recompute all address the same record and are correct under substitution. The narrow ingest scope this route also names never reaches the substitution: it is refused a selector outright, so every row it writes is its own holder's.",
   "app/api/labs/route.ts":
@@ -1899,6 +1899,20 @@ const DELEGABLE_WRITE_ROUTES: Record<string, string> = {
     "Marking a dose, canonical slot form. The cross-device sync, the web-push dose-clear and the badge recount stay addressed to the OWNER, which is correct: it is their dose and their devices. The owner also gets told who marked it.",
   "app/api/medications/[id]/intake/route.ts":
     "Marking a dose, per-medication form. Same family, same ownership guard against the record, same notification to the owner; this arm has no snooze, so the state is always one of the two markings.",
+};
+
+/**
+ * Add-only routes that write onto a stored row and may: what they replace is
+ * no entry the owner made. Every other one asks `grantIdAllows(grantId,
+ * "manage", …)` first and answers `refuseReplacement`.
+ */
+const REPLACES_NOTHING_OF_THE_OWNER: Record<string, string> = {
+  "app/api/labs/route.ts":
+    "Imports only the read side of `biomarker-units` (`withMarkerUnits`); the upsert there belongs to the marker's edit, which needs manage.",
+  "app/api/biomarkers/route.ts":
+    "Imports only the read side of `biomarker-units` and `biomarker-aliases`; the upserts there belong to the marker's edit, which needs manage.",
+  "app/api/vaccinations/custom/route.ts":
+    "A removed definition's name entered again takes that row, with every value new and no dose attached, because the name index covers removed rows. Nothing the owner removed is shown again.",
 };
 
 /**
@@ -3393,6 +3407,47 @@ describe("(d) the out-of-band Bearer surfaces stay out of the switch", () => {
 /* (e) the delegable WRITE set                                                */
 /* -------------------------------------------------------------------------- */
 
+/** The `lib` modules a route imports itself. */
+function libImports(rel: string): string[] {
+  const known = new Set(sourceFiles());
+  return ts
+    .preProcessFile(read(rel), true, true)
+    .importedFiles.map((ref) => resolveSpecifier(rel, ref.fileName, known))
+    .filter((m): m is string => m !== null && m.startsWith("lib/"));
+}
+
+/** Writes that can land on a stored row: an upsert, or a cleared deletion. */
+function replacingWrites(rel: string): string[] {
+  const found: string[] = [];
+  const clearsDeletion = (node: ts.Node): boolean =>
+    (ts.isPropertyAssignment(node) &&
+      node.name.getText() === "deletedAt" &&
+      node.initializer.kind === ts.SyntaxKind.NullKeyword) ||
+    (ts.forEachChild(node, clearsDeletion) ?? false);
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression)
+    ) {
+      const verb = node.expression.name.text;
+      const [arg] = node.arguments;
+      const data =
+        arg && ts.isObjectLiteralExpression(arg)
+          ? arg.properties.find((p) => p.name?.getText() === "data")
+          : undefined;
+      if (
+        verb === "upsert" ||
+        (/^update(Many)?$/.test(verb) && data && clearsDeletion(data))
+      ) {
+        found.push(node.expression.getText());
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(rel, read(rel), ts.ScriptTarget.Latest, true));
+  return found;
+}
+
 describe("(e) the delegable write set is frozen", () => {
   it("equals the frozen write list", () => {
     const scanned = routeModules();
@@ -3459,6 +3514,35 @@ describe("(e) the delegable write set is frozen", () => {
         handlerCallsSymbol(rel, "auditLog"),
         `${rel} never calls auditLog`,
       ).toBe(true);
+    }
+  });
+
+  it("asks for manage before an add-only write lands on a stored row", () => {
+    // "View and add" never consented to a replaced entry or to one the owner
+    // deleted coming back. An upsert, or an update that clears `deletedAt`,
+    // does both without a verb that says so: `PUT /api/sleep/rating` and a
+    // second `POST` of a sleep apnea night shipped that way in review.
+    const found = Object.keys(DELEGABLE_WRITE_ROUTES).filter(
+      (rel) =>
+        resolverVerbsIn(rel, "write").some((v) => v !== "POST") ||
+        [rel, ...libImports(rel)].some((m) => replacingWrites(m).length > 0),
+    );
+    // The two the rule was written for, so a blinded matcher fails here.
+    expect(found).toEqual(
+      expect.arrayContaining([
+        "app/api/measurements/route.ts",
+        "app/api/sleep/rating/route.ts",
+      ]),
+    );
+    expect(
+      found.filter(
+        (rel) =>
+          !handlerCallsSymbol(rel, "grantIdAllows") &&
+          !(rel in REPLACES_NOTHING_OF_THE_OWNER),
+      ),
+    ).toEqual([]);
+    for (const rel of Object.keys(REPLACES_NOTHING_OF_THE_OWNER)) {
+      expect(found, `${rel} no longer needs its entry`).toContain(rel);
     }
   });
 

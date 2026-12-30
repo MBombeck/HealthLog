@@ -50,6 +50,8 @@ import {
   actingHiddenMeasurements,
   actingHiddenMeasurementTypes,
 } from "@/lib/sharing/acting-domains";
+import { grantIdAllows } from "@/lib/sharing/grant-access";
+import { refuseReplacement } from "@/lib/sharing/refuse-replacement";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const DUPLICATE_MESSAGE = "A measurement with this data already exists";
@@ -217,6 +219,7 @@ async function postMeasurement(request: NextRequest) {
     // On the Bearer path the token's id rides `session.id`.
     ingestTokenId: scoped ? auth.session.id : null,
     ipAddress: getClientIp(request),
+    mayReplace: await grantIdAllows(grantId, "manage", "measurements"),
   };
 
   // One sleep-stage segment, the stage named rather than coded. A bridge
@@ -275,6 +278,7 @@ async function postMeasurement(request: NextRequest) {
     if ("excluded" in created) {
       return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
     }
+    if ("refused" in created) return refuseReplacedReading(writer);
     return answerWritten(
       created.rows.map(({ index, row }) =>
         answerRow(row, scoped, parsed.data.measurements[index]),
@@ -323,8 +327,16 @@ async function postMeasurement(request: NextRequest) {
   if ("excluded" in created) {
     return apiError(EXCLUDED_MESSAGE, 410, EXCLUDED_META);
   }
+  if ("refused" in created) return refuseReplacedReading(writer);
   return answerWritten(answerRow(created.row, scoped, parsed.data), created);
 }
+
+const refuseReplacedReading = (writer: ReadingWriter) =>
+  refuseReplacement({
+    action: "measurement.create.refused",
+    userId: writer.user.id,
+    ipAddress: writer.ipAddress,
+  });
 
 /** The written rows, with what was left out or kept named beside them. */
 function answerWritten(
@@ -380,13 +392,15 @@ async function postNamedSleepStage(
       errorCode: "measurement.create.invalid",
     });
   }
-  return createNamedSleepStage(
+  const answer = await createNamedSleepStage(
     {
       userId: writer.user.id,
       scoped: writer.scoped,
       ingestTokenId: writer.ingestTokenId,
       ipAddress: writer.ipAddress,
+      mayReplace: writer.mayReplace,
     },
     parsed.data,
   );
+  return "refused" in answer ? refuseReplacedReading(writer) : answer;
 }

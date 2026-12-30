@@ -29,7 +29,7 @@ const mockTx = {
 
 vi.mock("@/lib/db", () => ({
   prisma: {
-    user: { update: (...args: unknown[]) => userUpdateMock(...args) },
+    user: { updateMany: (...args: unknown[]) => userUpdateMock(...args) },
     mealEntry: {
       findMany: (...args: unknown[]) => mealEntryFindManyMock(...args),
     },
@@ -215,6 +215,7 @@ describe("syncUserSparkyFitness — first sync, correction, deletion, failure sa
       baseUrl: "https://sparky.example.com",
       apiKey: "sf-key",
       lastFullSyncAt: null,
+      storedUrl: "sealed-url",
     });
     fetchFoodEntriesRangeMock.mockResolvedValue({
       entries: [],
@@ -237,7 +238,7 @@ describe("syncUserSparkyFitness — first sync, correction, deletion, failure sa
       ["2026-04-01", "2026-04-15"],
     ]);
     expect(userUpdateMock).toHaveBeenCalledWith({
-      where: { id: "user-1" },
+      where: { id: "user-1", sparkyfitnessUrlEncrypted: "sealed-url" },
       data: { sparkyfitnessLastFullSyncAt: NOW },
     });
     expect(recordSyncSuccessMock).toHaveBeenCalledWith(

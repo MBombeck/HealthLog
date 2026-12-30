@@ -38,7 +38,13 @@ vi.mock("@/lib/api-handler", () => ({
 }));
 
 vi.mock("@/lib/db", () => ({
-  prisma: { user: { update: vi.fn(), findMany: vi.fn(async () => []) } },
+  prisma: {
+    user: {
+      update: vi.fn(),
+      findMany: vi.fn(async () => []),
+      findUnique: vi.fn(async () => null),
+    },
+  },
 }));
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn(async () => null) }));

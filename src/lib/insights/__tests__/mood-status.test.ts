@@ -274,10 +274,14 @@ describe("generateMoodStatusForUser — mood and pulse", () => {
     // with it (a workout on the low days). The page scores the resting
     // series, so the model must be handed the same sign.
     const now = new Date();
+    // Noon of the day before, so a row's hours stay on its entry's local day
+    // whenever the suite runs.
+    const noon = new Date(now.getTime() - dayMs);
+    noon.setUTCHours(12, 0, 0, 0);
     const entries: MoodRow[] = [];
     const rows: CrossMetricMeasurement[] = [];
     for (let day = 0; day < 30; day++) {
-      const t = new Date(now.getTime() - day * dayMs);
+      const t = new Date(noon.getTime() - day * dayMs);
       const score = (day % 5) + 1;
       entries.push({
         date: t.toISOString().slice(0, 10),

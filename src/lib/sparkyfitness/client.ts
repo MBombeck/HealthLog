@@ -262,10 +262,12 @@ export interface ParsedFoodEntriesResult {
   entries: MealWriteEntry[];
   /**
    * All `sf:<id>` externalIds observed in the response (including rows skipped
-   * for zero/missing serving_size) so an unscaled existing entry is not falsely
-   * treated as deleted upstream.
+   * for an unreadable date, time or serving_size) so a stored entry is not
+   * falsely treated as deleted upstream.
    */
   seenExternalIds: Set<string>;
+  /** A row had no readable id: it may be any stored meal, so none is missing. */
+  unidentifiedRow: boolean;
   /** Rows skipped because `serving_size` was missing/<=0 or `quantity` invalid. */
   skippedInvalidServing: number;
   /** Rows skipped because of missing id, invalid date, or malformed time. */
@@ -297,6 +299,7 @@ export function parseFoodEntriesResponse(
 
   const entries: MealWriteEntry[] = [];
   const seenExternalIds = new Set<string>();
+  let unidentifiedRow = false;
   let skippedInvalidServing = 0;
   let skippedInvalidRow = 0;
 
@@ -310,21 +313,27 @@ export function parseFoodEntriesResponse(
     }
     const parsed = sparkyFoodRowSchema.safeParse(item);
     if (!parsed.success) {
+      unidentifiedRow = true;
       skippedInvalidRow += 1;
       continue;
     }
     const row = parsed.data;
     const id = normaliseEntryId(row.id);
     const date = parseEntryDate(row.entry_date);
-    if (!id || !date) {
+    if (!id) {
+      unidentifiedRow = true;
       skippedInvalidRow += 1;
       continue;
     }
 
-    // Seen before anything else can skip the row: an unreadable time or
+    // Seen before anything else can skip the row: an unreadable date, time or
     // serving size is not a deletion upstream.
     const externalId = sparkyExternalId(id);
     seenExternalIds.add(externalId);
+    if (!date) {
+      skippedInvalidRow += 1;
+      continue;
+    }
 
     let time: { hour: number; minute: number; second: number } | null = null;
     if (
@@ -412,6 +421,7 @@ export function parseFoodEntriesResponse(
   return {
     entries,
     seenExternalIds,
+    unidentifiedRow,
     skippedInvalidServing,
     skippedInvalidRow,
   };

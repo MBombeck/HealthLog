@@ -11,11 +11,12 @@
  * Auth: cookie session or a full-access Bearer (`requireRecordAuth`, no
  * narrow scope), writing the record in hand. Gated on the sleep module.
  *
- * A delegate with write access may rate a night of the record, deliberately:
- * the rating is the person's account of the night, and someone who enters the
+ * A delegate with write access may rate a night of the record that never had
+ * a rating, deliberately: the rating is the person's account of the night, and someone who enters the
  * record's readings for them (a carer, a guardian) may enter it the way they
- * enter the night's other readings by hand. The audit row names the delegate
- * as actor. The start page asks only the person on their own record
+ * enter the night's other readings by hand. Rating a night again, or one whose
+ * rating was deleted, needs "manage", as editing any reading does. The audit
+ * row names the delegate as actor. The start page asks only the person on their own record
  * (`offersSleepAsk`); a delegate's answer there would be about their own
  * night, not the record's. Listed in `DELEGABLE_WRITE_ROUTES`
  * (`sharing-surface-guard.test.ts`).
@@ -31,7 +32,13 @@ import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
-import { SLEEP_RATING_TYPE, writeSleepRating } from "@/lib/sleep/rating";
+import { grantIdAllows } from "@/lib/sharing/grant-access";
+import { refuseReplacement } from "@/lib/sharing/refuse-replacement";
+import {
+  addSleepRating,
+  SLEEP_RATING_TYPE,
+  writeSleepRating,
+} from "@/lib/sleep/rating";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { putSleepRatingSchema } from "@/lib/validations/sleep-rating";
@@ -60,7 +67,7 @@ async function limited(userId: string) {
 }
 
 export const PUT = apiHandler(async (req: NextRequest) => {
-  const { user } = await requireRecordAuth("write", "measurements");
+  const { user, grantId } = await requireRecordAuth("write", "measurements");
   const gate = await requireModuleEnabled(user.id, "sleep");
   if (!gate.enabled) return gate.response;
   const refused = await limited(user.id);
@@ -86,12 +93,18 @@ export const PUT = apiHandler(async (req: NextRequest) => {
     });
   }
 
-  const { created, measuredAt } = await writeSleepRating({
-    userId: user.id,
-    wakeDay: date,
-    rating,
-    tz,
-  });
+  const save = (await grantIdAllows(grantId, "manage", "measurements"))
+    ? writeSleepRating
+    : addSleepRating;
+  const saved = await save({ userId: user.id, wakeDay: date, rating, tz });
+  if (!saved) {
+    return refuseReplacement({
+      action: "sleep.rating.refused",
+      userId: user.id,
+      ipAddress: getClientIp(req),
+    });
+  }
+  const { created, measuredAt } = saved;
   invalidateUserMeasurements(user.id);
   await afterMeasurementMutation(
     user.id,

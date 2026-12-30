@@ -48,7 +48,19 @@ export interface ReadingWriter {
    */
   ingestTokenId: string | null;
   ipAddress: string | null;
+  /**
+   * Whether an entry may replace a stored one or bring back a deleted one:
+   * the owner, or a delegate who manages the record. An add-only delegate
+   * gets {@link REPLACEMENT_REFUSED} instead, and nothing is written.
+   */
+  mayReplace: boolean;
 }
+
+/** An add-only delegate's entry meets one the record already holds. */
+export const REPLACEMENT_REFUSED = { refused: true } as const;
+
+/** Thrown inside the write so the readings beside it roll back too. */
+export class ReplacementRefused extends Error {}
 
 /** A unique index already holds this reading. */
 export const DUPLICATE_READING = { duplicate: true } as const;
@@ -119,6 +131,7 @@ async function writePapNight(
   tx: Prisma.TransactionClient,
   data: ReadingData,
   tz: string,
+  mayReplace: boolean,
 ): Promise<WrittenReading | null> {
   await lockPapNights(tx, data.userId);
   const nights = await PapNights.load(tx, data.userId, tz, [data]);
@@ -130,6 +143,7 @@ async function writePapNight(
     });
     return { row, replacedAt: null };
   }
+  if (!mayReplace) throw new ReplacementRefused();
   // An edit or a deletion of this row may be under way beside the script:
   // wait for it, then read what the person left.
   await tx.$queryRaw`SELECT 1 AS locked FROM measurements WHERE id = ${stored.id} FOR UPDATE`;
@@ -180,14 +194,18 @@ async function writePapNight(
  * for a MANUAL one it is not, and only MANUAL is revived. The revived row
  * takes every value the new entry writes and a raised `sync_version`, so a
  * device that had synced the deletion receives the reading again, which a
- * hard delete and fresh insert would not tell it.
+ * hard delete and fresh insert would not tell it. An add-only delegate does
+ * not bring it back: the deletion was the owner's.
  */
 async function writeReading(
   client: Prisma.TransactionClient,
   data: ReadingData,
   tz: string,
+  mayReplace: boolean,
 ): Promise<WrittenReading | null> {
-  if (isPapType(data.type)) return writePapNight(client, data, tz);
+  if (isPapType(data.type)) {
+    return writePapNight(client, data, tz, mayReplace);
+  }
   if (data.source === "MANUAL") {
     const tombstone = await client.measurement.findFirst({
       where: {
@@ -201,6 +219,7 @@ async function writeReading(
       select: { id: true },
     });
     if (tombstone) {
+      if (!mayReplace) throw new ReplacementRefused();
       const row = await client.measurement.update({
         where: { id: tombstone.id },
         data: {
@@ -269,6 +288,7 @@ export async function createReadings(
     }
   | typeof DUPLICATE_READING
   | typeof EXCLUDED_READING
+  | typeof REPLACEMENT_REFUSED
 > {
   const { user, scoped } = writer;
   const data: ReadingData[] = input.measurements.map((m) => ({
@@ -312,7 +332,7 @@ export async function createReadings(
       const out: typeof written = [];
       for (const row of kept) {
         const index = data.indexOf(row);
-        const one = await writeReading(tx, row, tz);
+        const one = await writeReading(tx, row, tz, writer.mayReplace);
         if (one) out.push({ ...one, index });
         else
           skipped.push({
@@ -324,6 +344,7 @@ export async function createReadings(
       return out;
     });
   } catch (err) {
+    if (err instanceof ReplacementRefused) return REPLACEMENT_REFUSED;
     if (isP2002(err)) return DUPLICATE_READING;
     throw err;
   }
@@ -378,6 +399,7 @@ export async function createReading(
   | { row: MeasurementWithMirrorInput; replaced: boolean; kept: KeptReading[] }
   | typeof DUPLICATE_READING
   | typeof EXCLUDED_READING
+  | typeof REPLACEMENT_REFUSED
 > {
   const { user, scoped } = writer;
   const {
@@ -426,8 +448,10 @@ export async function createReading(
     const tz = await resolveStoredTimezone(user.timezone);
     // A night is looked up and written under a lock, so in one transaction.
     written = isPapType(type)
-      ? await prisma.$transaction((tx) => writeReading(tx, data, tz))
-      : await writeReading(prisma, data, tz);
+      ? await prisma.$transaction((tx) =>
+          writeReading(tx, data, tz, writer.mayReplace),
+        )
+      : await writeReading(prisma, data, tz, writer.mayReplace);
   } catch (err) {
     // `isP2002` rather than `instanceof Prisma.PrismaClientKnownRequestError`.
     // The helper's own docblock says why it exists: the structural check
@@ -435,6 +459,7 @@ export async function createReading(
     // when it misses, a duplicate escapes as an unhandled error and the caller
     // gets a 500 for a condition the route has always meant to answer with a
     // 409. A retry loop that meets a 500 keeps retrying.
+    if (err instanceof ReplacementRefused) return REPLACEMENT_REFUSED;
     if (isP2002(err)) return DUPLICATE_READING;
     throw err;
   }

@@ -25,7 +25,7 @@ vi.mock("@/lib/db", () => ({
         ouraBackfillProgress: h.stored,
         ouraBackfillCompletedAt: h.completedAt,
       })),
-      update: vi.fn(
+      updateMany: vi.fn(
         async ({
           data,
         }: {
@@ -40,6 +40,7 @@ vi.mock("@/lib/db", () => ({
           if (data.ouraBackfillCompletedAt) {
             h.completedAt = data.ouraBackfillCompletedAt;
           }
+          return { count: 1 };
         },
       ),
     },

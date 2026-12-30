@@ -17,7 +17,10 @@ const { storeMock, clearMock } = vi.hoisted(() => ({
   storeMock: vi.fn(),
   clearMock: vi.fn(),
 }));
-vi.mock("@/lib/oura/credentials", () => ({
+vi.mock("@/lib/oura/credentials", async (importOriginal) => ({
+  OURA_DISCONNECTED: (
+    await importOriginal<typeof import("@/lib/oura/credentials")>()
+  ).OURA_DISCONNECTED,
   storeOuraClientCredentials: storeMock,
   clearOuraClientCredentials: clearMock,
 }));

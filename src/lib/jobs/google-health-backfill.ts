@@ -27,6 +27,10 @@ import {
 } from "@/lib/jobs/integration-backfill-admission";
 import { runWithGoogleHealthBackfillResume } from "@/lib/google-health/sync-core";
 import {
+  backfillConnection,
+  STORED_BACKFILL,
+} from "@/lib/google-health/backfill-connection";
+import {
   googleHealthBackfillProgressAfterCompletion,
   googleHealthBackfillRetryPending,
   readGoogleHealthBackfillProgress,
@@ -219,7 +223,7 @@ export async function runGoogleHealthBackfillForUser(
 
   const connection = await prisma.googleHealthConnection.findUnique({
     where: { userId },
-    select: { backfillProgress: true, backfillCompletedAt: true },
+    select: STORED_BACKFILL,
   });
   if (connection?.backfillCompletedAt) {
     // A slice queued behind the one that finished the import, or a boot
@@ -271,7 +275,7 @@ export async function runGoogleHealthBackfillForUser(
     failure,
   } = await withPageWalkLedger(() =>
     runWithGoogleHealthBackfillResume(
-      userId,
+      backfillConnection(userId, connection),
       done,
       () =>
         runWithGoogleHealthStop(
@@ -450,7 +454,7 @@ export async function runGoogleHealthBackfillForUser(
   // history ends and why.
   const kept = googleHealthBackfillProgressAfterCompletion(ended);
   await prisma.googleHealthConnection.update({
-    where: { userId },
+    where: backfillConnection(userId, connection),
     data: {
       backfillCompletedAt: new Date(),
       backfillProgress: kept ?? Prisma.DbNull,

@@ -402,6 +402,9 @@ function refusedAttemptVerb(
     case "measurements.create.batch.validation-failed":
       return t("recordSharing.activityVerb.rejectedMeasurementBatch", { name });
     case "measurements.update.validation-failed":
+    // An add-only delegate's entry met a stored one (`refuse-replacement.ts`).
+    case "measurement.create.refused":
+    case "sleep.rating.refused":
       return t("recordSharing.activityVerb.rejectedMeasurementUpdate", {
         name,
       });
