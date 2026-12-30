@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Jährlich} other {Alle # Jahre}}",
-        "yearsOr": "{years, plural, =1 {Jährlich oder alle} other {Alle # oder}} {second, plural, one {# Jahr} other {# Jahre}}",
+        "yearsOr": "Alle {years} oder {second, plural, one {# Jahr} other {# Jahre}}",
         "yearsUpTo": "Alle {years} bis {upTo, plural, one {# Jahr} other {# Jahre}}",
         "months": "{months, plural, one {Jeden Monat} other {Alle # Monate}}",
         "once": "Einmalig",
@@ -14350,24 +14350,28 @@
       "age": {
         "range": "{min} bis {max} Jahre",
         "from": "ab {min}",
-        "upTo": "bis {max} Jahre"
+        "under": "unter {below}"
       },
       "condition": {
-        "sexually_active": "wenn sexuell aktiv"
+        "sexually_active": "sexuell aktiv"
       },
       "names": {
         "check_up": "Gesundheitsuntersuchung",
-        "skin_cancer": "Hautkrebs-Früherkennung",
+        "skin_cancer": "Hautkrebs-Screening",
         "bowel_cancer": "Stuhltest oder Darmspiegelung",
-        "cervical_cancer": "Gebärmutterhals-Früherkennung",
+        "cervical_cancer": {
+          "pap": "Pap-Test",
+          "pap_hpv": "Pap- und HPV-Test",
+          "pap_or_hpv": "Pap- oder HPV-Test"
+        },
         "breast_exam": "Tastuntersuchung der Brust",
         "mammography": "Mammographie",
-        "prostate_cancer": "Prostata-Früherkennung",
-        "aaa_ultrasound": "Ultraschall der Bauchschlagader",
+        "prostate_cancer": "Prostata-Vorsorge",
+        "aaa_ultrasound": "Bauchaorten-Ultraschall",
         "lung_ldct": "Niedrigdosis-CT der Lunge",
         "dental": "Zahnvorsorge",
         "chlamydia": "Chlamydien-Test",
-        "chlamydia_gonorrhea": "Chlamydien- und Gonorrhö-Test",
+        "chlamydia_gonorrhea": "Chlamydien-Gonorrhö-Test",
         "blood_pressure": "Blutdruckkontrolle",
         "hepatitis_c": "Hepatitis-C-Test",
         "hiv": "HIV-Test",
@@ -14378,6 +14382,11 @@
         "zoster_vaccine": "Gürtelrose-Impfung",
         "rsv_vaccine": "RSV-Impfung",
         "covid_vaccine": "COVID-19-Impfung"
+      },
+      "ageShort": {
+        "range": "{min}-{max}",
+        "from": "ab {min}",
+        "under": "unter {below}"
       }
     }
   },

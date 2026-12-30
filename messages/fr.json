@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Tous les ans} other {Tous les # ans}}",
-        "yearsOr": "{years, plural, =1 {Tous les ans ou tous les} other {Tous les # ou}} {second, plural, one {# an} other {# ans}}",
+        "yearsOr": "Tous les {years} ou {second, plural, one {# an} other {# ans}}",
         "yearsUpTo": "Tous les {years} à {upTo, plural, one {# an} other {# ans}}",
         "months": "{months, plural, =1 {Tous les mois} other {Tous les # mois}}",
         "once": "Une seule fois",
@@ -14350,34 +14350,43 @@
       "age": {
         "range": "de {min} à {max} ans",
         "from": "dès {min} ans",
-        "upTo": "jusqu'à {max} ans"
+        "under": "avant {below} ans"
       },
       "condition": {
-        "sexually_active": "si sexuellement active"
+        "sexually_active": "si vie sexuelle"
       },
       "names": {
         "check_up": "Bilan de santé",
-        "skin_cancer": "Dépistage du cancer de la peau",
+        "skin_cancer": "Examen de la peau",
         "bowel_cancer": "Test de selles ou coloscopie",
-        "cervical_cancer": "Dépistage du col de l'utérus",
+        "cervical_cancer": {
+          "pap": "Frottis",
+          "pap_hpv": "Frottis et test HPV",
+          "pap_or_hpv": "Frottis ou test HPV"
+        },
         "breast_exam": "Examen des seins",
         "mammography": "Mammographie",
-        "prostate_cancer": "Dépistage de la prostate",
-        "aaa_ultrasound": "Échographie de l'aorte abdominale",
-        "lung_ldct": "Scanner pulmonaire faible dose",
+        "prostate_cancer": "Examen de la prostate",
+        "aaa_ultrasound": "Écho de l'aorte abdominale",
+        "lung_ldct": "Scanner pulmonaire",
         "dental": "Contrôle dentaire",
         "chlamydia": "Test de chlamydia",
-        "chlamydia_gonorrhea": "Test de chlamydia et gonorrhée",
+        "chlamydia_gonorrhea": "Test chlamydia et gonorrhée",
         "blood_pressure": "Contrôle de la tension",
         "hepatitis_c": "Test de l'hépatite C",
         "hiv": "Test VIH",
         "osteoporosis": "Mesure de la densité osseuse",
-        "td_vaccine": "Vaccin tétanos et diphtérie",
-        "influenza_vaccine": "Vaccin contre la grippe",
-        "pneumococcal_vaccine": "Vaccin contre le pneumocoque",
-        "zoster_vaccine": "Vaccin contre le zona",
-        "rsv_vaccine": "Vaccin contre le VRS",
-        "covid_vaccine": "Vaccin contre la COVID-19"
+        "td_vaccine": "Vaccin tétanos-diphtérie",
+        "influenza_vaccine": "Vaccin grippe",
+        "pneumococcal_vaccine": "Vaccin pneumocoque",
+        "zoster_vaccine": "Vaccin zona",
+        "rsv_vaccine": "Vaccin VRS",
+        "covid_vaccine": "Vaccin COVID-19"
+      },
+      "ageShort": {
+        "range": "{min} à {max}",
+        "from": "dès {min}",
+        "under": "avant {below} ans"
       }
     }
   },

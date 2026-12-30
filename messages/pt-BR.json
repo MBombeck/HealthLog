@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Todo ano} other {A cada # anos}}",
-        "yearsOr": "{years, plural, =1 {Todo ano ou a cada} other {A cada # ou}} {second, plural, one {# ano} other {# anos}}",
+        "yearsOr": "A cada {years} ou {second, plural, one {# ano} other {# anos}}",
         "yearsUpTo": "A cada {years} a {upTo, plural, one {# ano} other {# anos}}",
         "months": "{months, plural, =1 {Todo mês} other {A cada # meses}}",
         "once": "Uma vez",
@@ -14350,16 +14350,20 @@
       "age": {
         "range": "de {min} a {max} anos",
         "from": "a partir dos {min} anos",
-        "upTo": "até {max} anos"
+        "under": "até {max}"
       },
       "condition": {
-        "sexually_active": "se sexualmente ativa"
+        "sexually_active": "com vida sexual"
       },
       "names": {
         "check_up": "Check-up geral",
-        "skin_cancer": "Exame de câncer de pele",
-        "bowel_cancer": "Exame de fezes ou colonoscopia",
-        "cervical_cancer": "Rastreamento do colo do útero",
+        "skin_cancer": "Exame da pele",
+        "bowel_cancer": "Teste fecal ou colonoscopia",
+        "cervical_cancer": {
+          "pap": "Papanicolau",
+          "pap_hpv": "Papanicolau e teste de HPV",
+          "pap_or_hpv": "Papanicolau ou teste de HPV"
+        },
         "breast_exam": "Exame das mamas",
         "mammography": "Mamografia",
         "prostate_cancer": "Exame da próstata",
@@ -14368,16 +14372,21 @@
         "dental": "Consulta odontológica",
         "chlamydia": "Teste de clamídia",
         "chlamydia_gonorrhea": "Teste de clamídia e gonorreia",
-        "blood_pressure": "Controle da pressão arterial",
+        "blood_pressure": "Medição da pressão",
         "hepatitis_c": "Teste de hepatite C",
         "hiv": "Teste de HIV",
         "osteoporosis": "Densitometria óssea",
-        "td_vaccine": "Vacina contra tétano e difteria",
-        "influenza_vaccine": "Vacina contra a gripe",
+        "td_vaccine": "Vacina tétano-difteria",
+        "influenza_vaccine": "Vacina da gripe",
         "pneumococcal_vaccine": "Vacina pneumocócica",
-        "zoster_vaccine": "Vacina contra herpes zoster",
-        "rsv_vaccine": "Vacina contra o VSR",
-        "covid_vaccine": "Vacina contra a COVID-19"
+        "zoster_vaccine": "Vacina herpes zoster",
+        "rsv_vaccine": "Vacina VSR",
+        "covid_vaccine": "Vacina COVID-19"
+      },
+      "ageShort": {
+        "range": "{min} a {max}",
+        "from": "desde {min}",
+        "under": "até {max}"
       }
     }
   },

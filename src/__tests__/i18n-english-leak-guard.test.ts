@@ -114,6 +114,8 @@ const LEGIT_IDENTICAL = new Set<string>([
   // same across these locales. "Hib" carries its Latin binomial verbatim, and
   // "Hepatitis A" / "Hepatitis B" read identically in Spanish. The catalogue
   // ships no trade names, so these are disease names, not brands.
+  // "Pap test" is what the smear is called in Italian too.
+  "checkups.recommendations.names.cervical_cancer.pap",
   "vaccinations.catalog.hib",
   "vaccinations.catalog.hepatitis-a",
   "vaccinations.catalog.hepatitis-b",

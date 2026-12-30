@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {每年} other {每#年}}",
-        "yearsOr": "{years, plural, =1 {每年或} other {每#年或}}{second, plural, other {每#年}}",
+        "yearsOr": "每{years}或{second, plural, other {#年}}",
         "yearsUpTo": "每 {years} 至 {upTo, plural, other {#年}}",
         "months": "{months, plural, other {每#个月}}",
         "once": "一次",
@@ -14350,7 +14350,7 @@
       "age": {
         "range": "{min} 至 {max}岁",
         "from": "{min}岁起",
-        "upTo": "{max}岁及以下"
+        "under": "未满{below}岁"
       },
       "condition": {
         "sexually_active": "有性生活者"
@@ -14359,7 +14359,11 @@
         "check_up": "常规体检",
         "skin_cancer": "皮肤癌检查",
         "bowel_cancer": "粪便检测或结肠镜检查",
-        "cervical_cancer": "宫颈筛查",
+        "cervical_cancer": {
+          "pap": "宫颈涂片检查",
+          "pap_hpv": "宫颈涂片和 HPV 检测",
+          "pap_or_hpv": "宫颈涂片或 HPV 检测"
+        },
         "breast_exam": "乳房检查",
         "mammography": "乳腺 X 线摄影",
         "prostate_cancer": "前列腺检查",
@@ -14378,6 +14382,11 @@
         "zoster_vaccine": "带状疱疹疫苗",
         "rsv_vaccine": "RSV 疫苗",
         "covid_vaccine": "新冠疫苗"
+      },
+      "ageShort": {
+        "range": "{min} 至 {max}岁",
+        "from": "{min}岁起",
+        "under": "未满{below}岁"
       }
     }
   },

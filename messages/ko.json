@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {매년} other {#년마다}}",
-        "yearsOr": "{years, plural, =1 {매년} other {#년마다}} 또는 {second, plural, other {#년마다}}",
+        "yearsOr": "{years}년 또는 {second, plural, other {#년마다}}",
         "yearsUpTo": "{years}~{upTo, plural, other {#년마다}}",
         "months": "{months, plural, other {#개월마다}}",
         "once": "한 번",
@@ -14350,7 +14350,7 @@
       "age": {
         "range": "{min}~{max}세",
         "from": "{min}세부터",
-        "upTo": "{max}세까지"
+        "under": "{below}세 미만"
       },
       "condition": {
         "sexually_active": "성생활을 하는 경우"
@@ -14359,7 +14359,11 @@
         "check_up": "일반 건강검진",
         "skin_cancer": "피부암 검진",
         "bowel_cancer": "분변 검사 또는 대장내시경",
-        "cervical_cancer": "자궁경부 검진",
+        "cervical_cancer": {
+          "pap": "자궁경부 세포 검사",
+          "pap_hpv": "자궁경부 세포 및 HPV 검사",
+          "pap_or_hpv": "자궁경부 세포 또는 HPV 검사"
+        },
         "breast_exam": "유방 진찰",
         "mammography": "유방촬영술",
         "prostate_cancer": "전립선 검진",
@@ -14378,6 +14382,11 @@
         "zoster_vaccine": "대상포진 예방접종",
         "rsv_vaccine": "RSV 예방접종",
         "covid_vaccine": "코로나19 예방접종"
+      },
+      "ageShort": {
+        "range": "{min}~{max}세",
+        "from": "{min}세부터",
+        "under": "{below}세 미만"
       }
     }
   },

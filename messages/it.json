@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Ogni anno} other {Ogni # anni}}",
-        "yearsOr": "{years, plural, =1 {Ogni anno oppure ogni} other {Ogni # o}} {second, plural, one {# anno} other {# anni}}",
+        "yearsOr": "Ogni {years} o {second, plural, one {# anno} other {# anni}}",
         "yearsUpTo": "Ogni {years}-{upTo, plural, one {# anno} other {# anni}}",
         "months": "{months, plural, one {Ogni mese} other {Ogni # mesi}}",
         "once": "Una volta",
@@ -14350,21 +14350,25 @@
       "age": {
         "range": "da {min} a {max} anni",
         "from": "dai {min} anni",
-        "upTo": "fino a {max} anni"
+        "under": "sotto i {below}"
       },
       "condition": {
-        "sexually_active": "se sessualmente attiva"
+        "sexually_active": "con vita sessuale"
       },
       "names": {
         "check_up": "Controllo generale",
-        "skin_cancer": "Controllo per il tumore della pelle",
+        "skin_cancer": "Controllo della pelle",
         "bowel_cancer": "Test delle feci o colonscopia",
-        "cervical_cancer": "Screening del collo dell'utero",
+        "cervical_cancer": {
+          "pap": "Pap test",
+          "pap_hpv": "Pap test e test HPV",
+          "pap_or_hpv": "Pap test o test HPV"
+        },
         "breast_exam": "Visita al seno",
         "mammography": "Mammografia",
         "prostate_cancer": "Controllo della prostata",
-        "aaa_ultrasound": "Ecografia dell'aorta addominale",
-        "lung_ldct": "TC polmonare a basso dosaggio",
+        "aaa_ultrasound": "Ecografia aorta addominale",
+        "lung_ldct": "TC polmonare a bassa dose",
         "dental": "Controllo dentistico",
         "chlamydia": "Test per la clamidia",
         "chlamydia_gonorrhea": "Test per clamidia e gonorrea",
@@ -14372,12 +14376,17 @@
         "hepatitis_c": "Test per l'epatite C",
         "hiv": "Test HIV",
         "osteoporosis": "Densitometria ossea",
-        "td_vaccine": "Vaccino tetano e difterite",
+        "td_vaccine": "Vaccino tetano-difterite",
         "influenza_vaccine": "Vaccino antinfluenzale",
         "pneumococcal_vaccine": "Vaccino pneumococcico",
         "zoster_vaccine": "Vaccino herpes zoster",
         "rsv_vaccine": "Vaccino RSV",
         "covid_vaccine": "Vaccino COVID-19"
+      },
+      "ageShort": {
+        "range": "{min}-{max}",
+        "from": "dai {min}",
+        "under": "sotto i {below}"
       }
     }
   },

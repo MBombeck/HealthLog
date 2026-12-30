@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Every year} other {Every # years}}",
-        "yearsOr": "{years, plural, =1 {Every year or every} other {Every # or}} {second, plural, one {# year} other {# years}}",
+        "yearsOr": "Every {years} or {second, plural, one {# year} other {# years}}",
         "yearsUpTo": "Every {years} to {upTo, plural, one {# year} other {# years}}",
         "months": "{months, plural, one {Every month} other {Every # months}}",
         "once": "Once",
@@ -14350,7 +14350,7 @@
       "age": {
         "range": "ages {min} to {max}",
         "from": "from age {min}",
-        "upTo": "up to age {max}"
+        "under": "under {below}"
       },
       "condition": {
         "sexually_active": "if sexually active"
@@ -14359,12 +14359,16 @@
         "check_up": "General check-up",
         "skin_cancer": "Skin cancer check",
         "bowel_cancer": "Stool test or colonoscopy",
-        "cervical_cancer": "Cervical screening",
+        "cervical_cancer": {
+          "pap": "Pap test",
+          "pap_hpv": "Pap and HPV test",
+          "pap_or_hpv": "Pap or HPV test"
+        },
         "breast_exam": "Breast examination",
         "mammography": "Mammogram",
         "prostate_cancer": "Prostate check",
-        "aaa_ultrasound": "Ultrasound of the abdominal aorta",
-        "lung_ldct": "Low-dose CT of the lungs",
+        "aaa_ultrasound": "Abdominal aorta ultrasound",
+        "lung_ldct": "Low-dose lung CT",
         "dental": "Dental check-up",
         "chlamydia": "Chlamydia test",
         "chlamydia_gonorrhea": "Chlamydia and gonorrhea test",
@@ -14372,12 +14376,17 @@
         "hepatitis_c": "Hepatitis C test",
         "hiv": "HIV test",
         "osteoporosis": "Bone density scan",
-        "td_vaccine": "Tetanus and diphtheria vaccination",
-        "influenza_vaccine": "Flu vaccination",
-        "pneumococcal_vaccine": "Pneumococcal vaccination",
-        "zoster_vaccine": "Shingles vaccination",
-        "rsv_vaccine": "RSV vaccination",
-        "covid_vaccine": "COVID-19 vaccination"
+        "td_vaccine": "Tetanus-diphtheria vaccine",
+        "influenza_vaccine": "Flu vaccine",
+        "pneumococcal_vaccine": "Pneumococcal vaccine",
+        "zoster_vaccine": "Shingles vaccine",
+        "rsv_vaccine": "RSV vaccine",
+        "covid_vaccine": "COVID-19 vaccine"
+      },
+      "ageShort": {
+        "range": "{min} to {max}",
+        "from": "from {min}",
+        "under": "under {below}"
       }
     }
   },

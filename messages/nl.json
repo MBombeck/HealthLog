@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Elk jaar} other {Elke # jaar}}",
-        "yearsOr": "{years, plural, =1 {Elk jaar of elke} other {Elke # of}} {second, plural, one {# jaar} other {# jaar}}",
+        "yearsOr": "Elke {years} of {second, plural, one {# jaar} other {# jaar}}",
         "yearsUpTo": "Elke {years} tot {upTo, plural, one {# jaar} other {# jaar}}",
         "months": "{months, plural, one {Elke maand} other {Elke # maanden}}",
         "once": "Eenmalig",
@@ -14350,34 +14350,43 @@
       "age": {
         "range": "{min} tot en met {max} jaar",
         "from": "vanaf {min} jaar",
-        "upTo": "tot en met {max} jaar"
+        "under": "onder {below}"
       },
       "condition": {
-        "sexually_active": "indien seksueel actief"
+        "sexually_active": "seksueel actief"
       },
       "names": {
         "check_up": "Algemene controle",
         "skin_cancer": "Huidkankercontrole",
         "bowel_cancer": "Ontlastingstest of coloscopie",
-        "cervical_cancer": "Baarmoederhalsonderzoek",
+        "cervical_cancer": {
+          "pap": "Uitstrijkje",
+          "pap_hpv": "Uitstrijkje en HPV-test",
+          "pap_or_hpv": "Uitstrijkje of HPV-test"
+        },
         "breast_exam": "Borstonderzoek",
         "mammography": "Mammografie",
         "prostate_cancer": "Prostaatcontrole",
-        "aaa_ultrasound": "Echografie van de buikaorta",
-        "lung_ldct": "Lagedosis-CT van de longen",
+        "aaa_ultrasound": "Echo van de buikaorta",
+        "lung_ldct": "Lagedosis-CT longen",
         "dental": "Tandartscontrole",
         "chlamydia": "Chlamydiatest",
-        "chlamydia_gonorrhea": "Test op chlamydia en gonorroe",
+        "chlamydia_gonorrhea": "Chlamydia- en gonorroetest",
         "blood_pressure": "Bloeddrukcontrole",
         "hepatitis_c": "Hepatitis C-test",
         "hiv": "Hiv-test",
         "osteoporosis": "Botdichtheidsmeting",
-        "td_vaccine": "Tetanus- en difterievaccinatie",
+        "td_vaccine": "Tetanus-difterievaccinatie",
         "influenza_vaccine": "Griepvaccinatie",
         "pneumococcal_vaccine": "Pneumokokkenvaccinatie",
         "zoster_vaccine": "Gordelroosvaccinatie",
         "rsv_vaccine": "RSV-vaccinatie",
         "covid_vaccine": "COVID-19-vaccinatie"
+      },
+      "ageShort": {
+        "range": "{min} t/m {max}",
+        "from": "vanaf {min}",
+        "under": "onder {below}"
       }
     }
   },

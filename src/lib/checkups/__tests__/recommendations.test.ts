@@ -33,7 +33,7 @@ function resolve(over: Over = {}) {
     choice: choice ?? null,
     reminders: reminders ?? [],
     hidden: hidden ?? [],
-    nameOf: nameOf ?? ((id) => `name of ${id}`),
+    nameOf: nameOf ?? (({ id }) => `name of ${id}`),
     doses: doses === undefined ? new Map() : doses,
     screening: {
       ageYears: 40,
@@ -328,7 +328,7 @@ describe("a reminder made from one", () => {
     const typed = (label: string) =>
       ids({
         reminders: [reminder({ label, intervalDays: 365 })],
-        nameOf: (id) => (id === "dental" ? "Zahnvorsorge" : id),
+        nameOf: ({ id }) => (id === "dental" ? "Zahnvorsorge" : id),
       });
     expect(typed(" zahnvorsorge ")).not.toContain("dental");
     expect(typed("Zahnvorsorge beim Hausarzt")).toContain("dental");

@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Каждый год} one {Каждый # год} few {Каждые # года} many {Каждые # лет} other {Каждые # года}}",
-        "yearsOr": "{years, plural, =1 {Каждый год или раз в} one {Раз в # или} few {Раз в # или} many {Раз в # или} other {Раз в # или}} {second, plural, one {# год} few {# года} many {# лет} other {# года}}",
+        "yearsOr": "Раз в {years} или {second, plural, one {# год} few {# года} many {# лет} other {# года}}",
         "yearsUpTo": "Раз в {years}-{upTo, plural, one {# год} few {# года} many {# лет} other {# года}}",
         "months": "{months, plural, one {Каждый # месяц} few {Каждые # месяца} many {Каждые # месяцев} other {Каждые # месяца}}",
         "once": "Один раз",
@@ -14350,16 +14350,20 @@
       "age": {
         "range": "возраст от {min} до {max}",
         "from": "с {min} лет",
-        "upTo": "возраст до {max}"
+        "under": "до {below}"
       },
       "condition": {
-        "sexually_active": "при сексуальной активности"
+        "sexually_active": "при половой жизни"
       },
       "names": {
         "check_up": "Общий осмотр",
         "skin_cancer": "Осмотр кожи",
-        "bowel_cancer": "Анализ кала или колоноскопия",
-        "cervical_cancer": "Скрининг шейки матки",
+        "bowel_cancer": "Анализ кала / колоноскопия",
+        "cervical_cancer": {
+          "pap": "ПАП-тест",
+          "pap_hpv": "ПАП-тест и тест на ВПЧ",
+          "pap_or_hpv": "ПАП-тест или тест на ВПЧ"
+        },
         "breast_exam": "Осмотр груди",
         "mammography": "Маммография",
         "prostate_cancer": "Осмотр простаты",
@@ -14367,17 +14371,22 @@
         "lung_ldct": "Низкодозная КТ лёгких",
         "dental": "Осмотр у стоматолога",
         "chlamydia": "Тест на хламидиоз",
-        "chlamydia_gonorrhea": "Тест на хламидиоз и гонорею",
+        "chlamydia_gonorrhea": "Тест: хламидии и гонорея",
         "blood_pressure": "Контроль давления",
         "hepatitis_c": "Тест на гепатит C",
         "hiv": "Тест на ВИЧ",
-        "osteoporosis": "Измерение плотности костей",
-        "td_vaccine": "Прививка: столбняк и дифтерия",
+        "osteoporosis": "Денситометрия костей",
+        "td_vaccine": "Прививка АДС-М",
         "influenza_vaccine": "Прививка от гриппа",
         "pneumococcal_vaccine": "Прививка от пневмококка",
-        "zoster_vaccine": "Прививка от опоясывающего лишая",
+        "zoster_vaccine": "Прививка: опоясыв. герпес",
         "rsv_vaccine": "Прививка от РСВ",
         "covid_vaccine": "Прививка от COVID-19"
+      },
+      "ageShort": {
+        "range": "{min}-{max} лет",
+        "from": "с {min} лет",
+        "under": "до {below} лет"
       }
     }
   },

@@ -1,6 +1,8 @@
 /**
  * A recommendation in words, from the structured cadence and ages the server
- * publishes: "Every 2 years, from age 35".
+ * publishes: "Every 2 years, from 35". A row on a phone holds one short line,
+ * so every name and line has a width to keep in every language
+ * (`recommended-checkups-width.browser.test.tsx`).
  */
 import type { CheckupRecommendation } from "@/lib/checkups/recommendations";
 
@@ -39,18 +41,28 @@ function cadenceText(
 }
 
 function ageText(
-  { minAge: min, maxAge: max }: CheckupRecommendation,
+  { minAge: min, maxAge: max, cadence }: CheckupRecommendation,
   t: Translator,
 ): string | null {
-  if (min !== null && max !== null) return t(`${KEY}.age.range`, { min, max });
-  if (min !== null) return t(`${KEY}.age.from`, { min });
-  return max !== null ? t(`${KEY}.age.upTo`, { max }) : null;
+  // Bare numbers read as ages only behind a rhythm.
+  const AGE = `${KEY}.${cadence.kind === "open" ? "age" : "ageShort"}`;
+  if (min !== null && max !== null) return t(`${AGE}.range`, { min, max });
+  if (min !== null) return t(`${AGE}.from`, { min });
+  return max !== null ? t(`${AGE}.under`, { max, below: max + 1 }) : null;
 }
 
+/**
+ * The cervical screening goes by the test it asks for, which depends on the
+ * age and the country: a smear, a smear with an HPV test, or either.
+ */
 export function recommendationName(
-  item: Pick<CheckupRecommendation, "id">,
+  item: Pick<CheckupRecommendation, "id" | "cadence">,
   t: Translator,
 ): string {
+  if (item.id === "cervical_cancer" && item.cadence.kind === "interval") {
+    const tests = item.cadence.options.map((option) => option.method);
+    return t(`${KEY}.names.cervical_cancer.${tests.join("_or_")}`);
+  }
   return t(`${KEY}.names.${item.id}`);
 }
 

@@ -14341,7 +14341,7 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Cada año} other {Cada # años}}",
-        "yearsOr": "{years, plural, =1 {Cada año o cada} other {Cada # o}} {second, plural, one {# año} other {# años}}",
+        "yearsOr": "Cada {years} o {second, plural, one {# año} other {# años}}",
         "yearsUpTo": "Cada {years} a {upTo, plural, one {# año} other {# años}}",
         "months": "{months, plural, one {Cada mes} other {Cada # meses}}",
         "once": "Una vez",
@@ -14350,34 +14350,43 @@
       "age": {
         "range": "de {min} a {max} años",
         "from": "desde los {min} años",
-        "upTo": "hasta los {max} años"
+        "under": "hasta {max}"
       },
       "condition": {
-        "sexually_active": "si es sexualmente activa"
+        "sexually_active": "con vida sexual"
       },
       "names": {
         "check_up": "Revisión general",
-        "skin_cancer": "Revisión de cáncer de piel",
+        "skin_cancer": "Revisión de la piel",
         "bowel_cancer": "Test de heces o colonoscopia",
-        "cervical_cancer": "Cribado de cuello uterino",
+        "cervical_cancer": {
+          "pap": "Citología",
+          "pap_hpv": "Citología y prueba de VPH",
+          "pap_or_hpv": "Citología o prueba de VPH"
+        },
         "breast_exam": "Exploración de mama",
         "mammography": "Mamografía",
         "prostate_cancer": "Revisión de próstata",
-        "aaa_ultrasound": "Ecografía de la aorta abdominal",
+        "aaa_ultrasound": "Ecografía de aorta abdominal",
         "lung_ldct": "TC de pulmón de baja dosis",
         "dental": "Revisión dental",
         "chlamydia": "Prueba de clamidia",
-        "chlamydia_gonorrhea": "Prueba de clamidia y gonorrea",
-        "blood_pressure": "Control de la presión arterial",
+        "chlamydia_gonorrhea": "Prueba clamidia y gonorrea",
+        "blood_pressure": "Control de la tensión",
         "hepatitis_c": "Prueba de hepatitis C",
         "hiv": "Prueba de VIH",
         "osteoporosis": "Densitometría ósea",
-        "td_vaccine": "Vacuna de tétanos y difteria",
+        "td_vaccine": "Vacuna tétanos-difteria",
         "influenza_vaccine": "Vacuna de la gripe",
         "pneumococcal_vaccine": "Vacuna neumocócica",
         "zoster_vaccine": "Vacuna del herpes zóster",
         "rsv_vaccine": "Vacuna del VRS",
         "covid_vaccine": "Vacuna de la COVID-19"
+      },
+      "ageShort": {
+        "range": "{min} a {max}",
+        "from": "desde {min}",
+        "under": "hasta {max}"
       }
     }
   },
