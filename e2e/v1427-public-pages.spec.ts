@@ -24,7 +24,7 @@ test.describe("v1.4.27 — public pages", () => {
   // Force no storage state so we run as an anonymous visitor.
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("/about returns 200 and renders the GeoLite2 attribution", async ({
+  test("/about returns 200 and renders the database attributions", async ({
     page,
   }) => {
     const response = await page.goto("/about", {
@@ -47,7 +47,13 @@ test.describe("v1.4.27 — public pages", () => {
     await expect(
       page.getByText(/GeoLite End User License Agreement/i),
     ).toBeVisible();
-    await expect(page.getByText(/Attribution-ShareAlike 4\.0/i)).toBeVisible();
+    // One licence link per database: GeoLite2 and IP2Location LITE.
+    const shareAlike = page.getByRole("link", {
+      name: /Attribution-ShareAlike 4\.0/i,
+    });
+    await expect(shareAlike).toHaveCount(2);
+    await expect(shareAlike.first()).toBeVisible();
+    await expect(page.getByText(/IP2Location LITE/).first()).toBeVisible();
   });
 
   test("/this-route-does-not-exist keeps an anonymous visitor behind login", async ({
