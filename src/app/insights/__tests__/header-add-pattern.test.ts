@@ -16,6 +16,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readSource } from "@/__tests__/helpers/source-files";
+import { CAPTURE_KIND_FOR_PATH } from "@/components/layout/capture-kinds";
 
 const ROOT = process.cwd();
 const INSIGHTS = join(ROOT, "src/app/insights");
@@ -71,5 +72,68 @@ describe("Insights add actions", () => {
     expect(source).not.toMatch(/<Link\s+href="\/mood"\s+data-slot/);
     expect(source).not.toContain('href="/mental-wellbeing"');
     expect(source).not.toContain("insights.mood.mentalWellbeingLink");
+  });
+});
+
+/**
+ * One add per phone screen. The header button is hidden on a phone where the
+ * tab bar's plus opens the page's own form (`CAPTURE_KIND_FOR_PATH`) or offers
+ * the same entry in its chooser, and nowhere else, so no page loses its only
+ * way in. A new `PageAddButton` has to be sorted into one of the lists.
+ */
+describe("the header add on a phone", () => {
+  const DIRECT: Record<string, string> = {
+    "/insights/workouts": "src/app/insights/workouts/page-client.tsx",
+    "/measurements": "src/app/measurements/page.tsx",
+    "/mood": "src/app/mood/page-client.tsx",
+  };
+  const IN_CHOOSER = [
+    "src/components/dashboard/dashboard-header.tsx",
+    // Not a page of one domain; the chooser offers its life event.
+    "src/components/timeline/timeline-view.tsx",
+  ];
+  const KEPT: Record<string, string> = {
+    "src/app/medications/page-client.tsx": "a choice: intake or medication",
+    "src/app/labs/page.tsx": "a choice: scan or by hand",
+    "src/components/cycle/cycle-view.tsx": "no capture form",
+    "src/components/illness/illness-view.tsx": "no capture form for an episode",
+    "src/components/imaging/imaging-view.tsx": "no capture form",
+    "src/components/labs/lab-biomarker-detail.tsx": "adds to one marker",
+    "src/components/custom-metrics/custom-metric-detail.tsx":
+      "adds to one metric",
+    "src/components/practitioners/practitioner-list.tsx": "no capture form",
+    "src/components/settings/api-new-token-button.tsx": "settings",
+    "src/components/settings/integrations/integrations-add-button.tsx":
+      "settings",
+  };
+
+  function usersOf(dir: string, use: RegExp): string[] {
+    return readdirSync(dir).flatMap((name) => {
+      const full = join(dir, name);
+      if (name === "__tests__" || name === "generated") return [];
+      if (statSync(full).isDirectory()) return usersOf(full, use);
+      return name.endsWith(".tsx") && use.test(readFileSync(full, "utf8"))
+        ? [relative(ROOT, full)]
+        : [];
+    });
+  }
+
+  const hidden = [...Object.values(DIRECT), ...IN_CHOOSER];
+
+  it("knows the file of every page the plus serves directly", () => {
+    expect(Object.keys(DIRECT).sort()).toEqual(
+      Object.keys(CAPTURE_KIND_FOR_PATH).sort(),
+    );
+  });
+
+  it("hides the header button on exactly those pages", () => {
+    expect(
+      usersOf(join(ROOT, "src"), /onPhone="hide"|addButton\("hide"\)/).sort(),
+    ).toEqual([...hidden].sort());
+  });
+
+  it("every other header button stays, for a written reason", () => {
+    const users = usersOf(join(ROOT, "src"), /<PageAddButton[\s>]/);
+    expect(users.sort()).toEqual([...hidden, ...Object.keys(KEPT)].sort());
   });
 });

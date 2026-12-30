@@ -10,7 +10,6 @@ import { MeasurementForm } from "@/components/dashboard/quick-entry-forms.lazy";
 import { resolveAddToken } from "@/components/measurements/measurement-form-types";
 import { MeasurementList } from "@/components/measurements/measurement-list";
 import { CustomMetricList } from "@/components/custom-metrics/custom-metric-list";
-import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageAuthGate } from "@/components/ui/page-auth-gate";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
@@ -20,7 +19,7 @@ import {
 } from "@/components/ui/responsive-sheet";
 import { RevealWhenSettled } from "@/components/ui/reveal-when-settled";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus } from "lucide-react";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "@/lib/i18n/context";
 import { SUB_PAGE_SLUGS } from "@/lib/insights/sub-page-metric";
@@ -154,17 +153,14 @@ export default function MeasurementsPage() {
         // delegate loses it entirely rather than meeting a disabled one.
         actions={
           canAddMeasurement && !listEmpty ? (
-            <Button
+            <PageAddButton
+              onPhone="hide"
               data-slot="measurement-add"
-              className="min-h-11 sm:min-h-9"
               onClick={() => {
                 setReturnTo(null);
                 setDialogOpen(true);
               }}
-            >
-              <Plus className="h-4 w-4" />
-              {t("measurements.addMeasurement")}
-            </Button>
+            />
           ) : null
         }
       />

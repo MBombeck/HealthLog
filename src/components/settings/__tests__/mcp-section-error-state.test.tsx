@@ -1,7 +1,7 @@
 /**
  * A read failure on the MCP connector cards (connected assistants, connector
  * tokens) must not read as "nothing connected / no tokens". Both queries are
- * forced into their error state; each card has to render the `query-error-card`
+ * forced into their error state; each card has to render the `query-error-row`
  * slot with retry and never fall through to its empty copy — the §6
  * fall-through on another security surface.
  */
@@ -42,8 +42,8 @@ function render() {
 describe("McpSection — a read failure is honest, not empty", () => {
   it("renders query-error cards with retry and never the empty copy on error", () => {
     const html = render();
-    expect(html).toContain('data-slot="query-error-card"');
-    expect(html).toContain('data-slot="query-error-retry"');
+    expect(html).toContain('data-slot="query-error-row"');
+    expect(html).toContain('data-slot="query-error-row-retry"');
     // Neither empty copy may appear when the reads failed.
     expect(html).not.toContain("No connected assistants");
     expect(html).not.toContain("No active tokens");

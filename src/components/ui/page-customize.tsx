@@ -60,27 +60,53 @@ export function PageCustomizeButton(
 }
 
 /**
- * The page's add action on a wide screen: the filled "Hinzufügen", last in
- * the header. A phone has none in the header; the tab bar's plus opens the
- * domain's form there (`captureKindForPath`).
+ * The page's add action: the filled button with the plus, last in the header.
+ * It says "Hinzufügen" unless the page's own verb says more (`children`).
+ *
+ * On a phone it stays, except (`onPhone`):
+ * - `hide`: the tab bar's plus opens this page's form directly
+ *   (`captureKindForPath`) or offers it in the chooser (start page, timeline),
+ *   so a second one in the header would be a double.
+ * - `icon`: a detail page, whose header also holds the record's menu beside a
+ *   title of any length; only the plus shows, the label stays its name.
+ *
+ * As the third control or later in the header it shows only the plus on a
+ * phone, on every page: three controls and a word left no room for the title.
+ *
+ * It takes the button's own props, so it also works as the trigger of a menu
+ * (`<DropdownMenuTrigger asChild>`). Guard: `header-add-pattern.test.ts`.
  */
 export function PageAddButton({
-  onClick,
-  slot = "page-add",
-}: {
-  onClick: () => void;
-  slot?: string;
+  onPhone = "show",
+  children,
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "size" | "variant" | "asChild"> & {
+  onPhone?: "show" | "hide" | "icon";
 }) {
   const { t } = useTranslations();
   return (
     <Button
       type="button"
-      data-slot={slot}
-      onClick={onClick}
-      className="shell-mobile:hidden"
+      data-slot="page-add"
+      className={cn(
+        "group/page-add shrink-0",
+        onPhone === "hide" && "shell-mobile:hidden",
+        onPhone === "icon" && "max-sm:min-w-11",
+        "max-sm:nth-[n+3]:min-w-11",
+        className,
+      )}
+      {...props}
     >
       <Plus className="size-4" aria-hidden="true" />
-      {t("common.add")}
+      <span
+        className={cn(
+          onPhone === "icon" && "max-sm:sr-only",
+          "max-sm:group-nth-[n+3]/page-add:sr-only",
+        )}
+      >
+        {children ?? t("common.add")}
+      </span>
     </Button>
   );
 }

@@ -12,10 +12,10 @@ import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { Badge } from "@/components/ui/badge";
 import { InlineAction } from "@/components/ui/inline-action";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusChip } from "@/components/ui/status-chip";
 import {
   SETUP_HEALTH_SIGNALS,
   type SetupHealthSignal,
@@ -34,6 +34,12 @@ const STATE_ICON: Record<
   attention: AlertTriangle,
   failing: XCircle,
 };
+
+const HEALTH_TONE = {
+  ok: "active",
+  attention: "attention",
+  failing: "error",
+} as const;
 
 const STATE_TONE: Record<SetupHealthState, string> = {
   ok: "text-success",
@@ -112,18 +118,12 @@ export function SetupHealthCard() {
         title={t("admin.setupHealth.title")}
         status={
           data ? (
-            <Badge
-              variant="outline"
+            <StatusChip
               data-testid="setup-health-state"
               data-state={data.state}
-              className={cn(
-                data.state === "attention" && "border-warning/40 text-warning",
-                data.state === "failing" &&
-                  "border-destructive/40 text-destructive",
-              )}
-            >
-              {label[data.state]}
-            </Badge>
+              tone={HEALTH_TONE[data.state]}
+              label={label[data.state]}
+            />
           ) : null
         }
       />

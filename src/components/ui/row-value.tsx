@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
 
 import { DateField, type DateFieldProps } from "@/components/ui/date-field";
 import { TimeField, type TimeFieldProps } from "@/components/ui/time-field";
@@ -38,19 +38,22 @@ const FIELD = cn(
 /**
  * Plain text as a row's value, ending where a glyph would sit. `chevron` puts
  * the chevron in that slot, for a row whose value opens its editor (a
- * setting's current value, "Schritte ›").
+ * setting's current value, "Schritte ›"); `external` puts the arrow of a link
+ * that leaves the app there.
  */
 function RowValue({
   children,
   className,
   title,
   chevron = false,
+  external = false,
 }: {
   children?: React.ReactNode;
   className?: string;
   /** The full value as a tooltip, for one that is cut short. */
   title?: string;
   chevron?: boolean;
+  external?: boolean;
 }) {
   return (
     <span
@@ -71,9 +74,16 @@ function RowValue({
       </span>
       <span
         aria-hidden
-        className={cn(GLYPH_SLOT, chevron && "text-muted-foreground")}
+        className={cn(
+          GLYPH_SLOT,
+          (chevron || external) && "text-muted-foreground",
+        )}
       >
-        {chevron ? <ChevronRight className="size-4" /> : null}
+        {external ? (
+          <ArrowUpRight className="size-4" />
+        ) : chevron ? (
+          <ChevronRight className="size-4" />
+        ) : null}
       </span>
     </span>
   );

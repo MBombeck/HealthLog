@@ -436,6 +436,14 @@
 - `pnpm check-env` accepts the APNs key in every form the server reads. It called a setup with the recommended `APNS_KEY_B64` incomplete.
 - Some explanations in the app match what it does: which signals the readiness, recovery and strain scores use, which backups go when an account is deleted (backups of the whole database keep it until their retention period ends), and what someone with "Can view and add" can enter in your record. The field and every message about it now say "setup token" in all languages.
 - The privacy page inside the app describes the nightly dumps of the whole database, how long a deleted account stays in them, and what Apple Wallet signing sends to the push relay. It links the full list of outside services instead of claiming that its own is nearly complete.
+- Six places say that they could not load and offer a retry: the user list in the admin area, the reference ranges, the mood settings, the arrangement of the start page, the version card and the sleep quality section. They showed their loading state for good.
+- Closing a form or a sheet on a wide screen puts the keyboard back on the control that opened it. It went to the top of the page.
+- On a phone a page title is no longer broken inside a word when the header holds several buttons, and a medication card shows "Next intake" and its time in full. A long medication name on the start page wraps.
+- Fields on one form share one background in the light theme; selects and date fields were darker than number fields.
+- An overdue dose has the same colour and icon on a medication's page as on its card.
+- On a phone, the plus in the tab bar opens the page's own form on Measurements and Mood, and the second button in the page header is gone.
+- A push about a dose someone else marked says "applied" for a cream. The button that records every due dose, its toast and the counts across all medications no longer speak of taking alone.
+- In the list of all readings, the button no longer lies over a long name on a phone. In the admin area, the actions in the user list are in reach on a 1,280 pixel window without scrolling sideways, and the filters of the logs show their full labels.
 
 ### Security
 

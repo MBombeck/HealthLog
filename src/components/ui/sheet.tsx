@@ -5,6 +5,7 @@ import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 
 import { cn } from "@/lib/utils";
+import { ModalContent } from "@/components/ui/return-focus";
 import { ActionPair } from "@/components/ui/action-pair";
 import { useTranslations } from "@/lib/i18n/context";
 import {
@@ -93,7 +94,7 @@ function EdgeSheetContent({
   return (
     <SheetPortal>
       <SheetOverlay />
-      <SheetPrimitive.Content
+      <ModalContent
         data-slot="sheet-content"
         // Read by the safe-area rules in `globals.css`: the full-height
         // sides keep clear of the status bar and the notch. Its own
@@ -130,7 +131,7 @@ function EdgeSheetContent({
             <span className="sr-only">{t("common.close")}</span>
           </SheetPrimitive.Close>
         )}
-      </SheetPrimitive.Content>
+      </ModalContent>
     </SheetPortal>
   );
 }

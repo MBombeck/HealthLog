@@ -65,7 +65,7 @@ describe("cardWindowPill", () => {
     ).toBe("late");
     expect(
       cardWindowPill(dose, at("2026-11-21T16:30:00Z"), "UTC")?.status,
-    ).toBe("very_late");
+    ).toBe("late");
   });
 
   it("no pill before the window, after the miss cutoff, or without a dose", () => {

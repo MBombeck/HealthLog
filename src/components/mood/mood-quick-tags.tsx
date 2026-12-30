@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OptionChip } from "@/components/ui/option-chip";
 import { useAuth } from "@/hooks/use-auth";
 import { queryKeys } from "@/lib/query-keys";
 import { useTranslations } from "@/lib/i18n/context";
@@ -115,34 +116,27 @@ export function MoodQuickTags({
           const label = tag.label ?? t(tag.labelKey);
           const isActive = selectedSet.has(key);
           return (
-            <button
+            <OptionChip
               key={key}
-              type="button"
+              selected={isActive}
               onClick={() => onToggle(key)}
-              aria-pressed={isActive}
               data-slot="mood-quick-tag"
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-2 text-xs transition-colors ${
-                isActive
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "border-border/70 bg-muted text-foreground/75 hover:bg-accent hover:text-foreground"
-              }`}
             >
-              <TagIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <TagIcon className="size-4" aria-hidden="true" />
               {label}
-            </button>
+            </OptionChip>
           );
         })}
-        <button
-          type="button"
+        <OptionChip
+          dashed
           onClick={onExpand}
           aria-label={t("mood.quickTagsExpand")}
           title={t("mood.quickTagsExpand")}
           data-slot="mood-quick-tags-expand"
-          className="border-border/70 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed px-3 py-2 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <Plus className="size-4" aria-hidden="true" />
           {t("mood.quickTagsExpand")}
-        </button>
+        </OptionChip>
       </div>
     </div>
   );

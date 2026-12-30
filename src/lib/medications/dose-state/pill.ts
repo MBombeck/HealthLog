@@ -6,9 +6,8 @@
  * few minutes ago still turns due, overdue or missed on time.
  *
  *   - `due`     -> pill `in_window`, showing the dose window;
- *   - `overdue` -> pill `late`, and `very_late` past the midpoint between the
- *                  end of the on-time window and the miss cutoff, naming
- *                  the slot's time instead of the closed window;
+ *   - `overdue` -> pill `late`, naming the slot's time instead of the closed
+ *                  window;
  *   - anything else -> no pill (the card body states missed / taken itself).
  *
  * While the compliance block is still loading there is no dose and no pill;
@@ -31,7 +30,7 @@ import { doseStateFromWire } from "./terms";
 type Instant = Date | string | null;
 
 /** The take-window tier a card pill shows, null for none. */
-export type MedicationWindowStatus = "in_window" | "late" | "very_late" | null;
+export type MedicationWindowStatus = "in_window" | "late" | null;
 
 export interface ResolvedDoseWire {
   state: string | null;
@@ -123,9 +122,8 @@ export function cardWindowPill(
   // Past its window an overdue dose names its own time ("Overdue — 08:00"),
   // not the window that has closed: one time, so a 12 h clock fits the row.
   const slot = ms(dose.targetAt);
-  const veryLateFrom = overdueSince + (missedAfter - overdueSince) / 2;
   return {
-    status: now.getTime() >= veryLateFrom ? "very_late" : "late",
+    status: "late",
     ...(slot === null
       ? window
       : {

@@ -32,11 +32,9 @@ import { isoWeekdayOf, weekdayName } from "@/lib/i18n/weekdays";
  * both cards name the concept identically ("Next intake" / "Last intake");
  * only the value content stays per-card.
  *
- * Layout: each line is a `flex justify-between` row with the bold label
- * pinned left and the value flush right (`text-right`), so the label and the
- * time read as two distinct columns rather than crammed onto one run of text.
- * The label truncates first on a narrow viewport; the value (the time /
- * cadence) never truncates.
+ * Layout: each line has the bold label on the left and the value flush right.
+ * Neither is ever cut: where both do not fit on one line, the value moves
+ * under the label as a whole.
  */
 interface MedicationNextLastSlotProps {
   /**
@@ -69,21 +67,17 @@ export function MedicationNextLastSlot({
     <div className={cn(reserve && "min-h-[3.375rem]", "space-y-3.5 text-sm")}>
       {next && (
         <div>
-          <div className="text-muted-foreground flex items-baseline justify-between gap-3">
-            <span className="min-w-0 flex-shrink truncate font-medium">
-              {t("medications.nextIntake")}
-            </span>
-            <span className="text-right">{next}</span>
+          <div className="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="font-medium">{t("medications.nextIntake")}</span>
+            <span className="ms-auto text-right">{next}</span>
           </div>
           {amount}
         </div>
       )}
       {last && (
-        <div className="text-muted-foreground flex items-baseline justify-between gap-3">
-          <span className="min-w-0 flex-shrink truncate font-medium">
-            {t("medications.lastIntake")}
-          </span>
-          <span className="text-right">{last}</span>
+        <div className="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="font-medium">{t("medications.lastIntake")}</span>
+          <span className="ms-auto text-right">{last}</span>
         </div>
       )}
     </div>

@@ -99,6 +99,24 @@ describe("notifyDelegatedIntake", () => {
     });
   });
 
+  it("says a cream was applied, not taken", async () => {
+    medicationFindFirst.mockResolvedValue({
+      name: "Hydrocortisone",
+      deliveryForm: "OTHER",
+      appliedToSkin: true,
+      user: { managedProfileAt: null },
+    });
+    await notifyDelegatedIntake({
+      ownerId: OWNER,
+      actorId: DELEGATE,
+      medicationId: MEDICATION,
+      status: "taken",
+    });
+    expect(dispatchLocalisedMock.mock.calls[0][0].messageKey).toBe(
+      "medications.topical.sharedRecordApplied",
+    );
+  });
+
   it("sends nothing on a managed record, whose guardians do not get this event", async () => {
     medicationFindFirst.mockResolvedValue({
       name: "Ramipril",
@@ -176,7 +194,12 @@ describe("notifyDelegatedIntake", () => {
 
     expect(medicationFindFirst).toHaveBeenCalledWith({
       where: { id: MEDICATION, userId: OWNER },
-      select: { name: true, user: { select: { managedProfileAt: true } } },
+      select: {
+        name: true,
+        deliveryForm: true,
+        appliedToSkin: true,
+        user: { select: { managedProfileAt: true } },
+      },
     });
   });
 

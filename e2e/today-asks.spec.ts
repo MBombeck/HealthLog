@@ -362,7 +362,7 @@ test.describe("the top of the dashboard", () => {
       page.locator('[data-slot="today-scores-skeleton"]'),
     ).toHaveCount(0);
   });
-  /** Every title and meta line of the card is one line high. */
+  /** Every title and meta line of the card, measured. */
   async function lines(page: Page) {
     // Measure in Inter, never in the fallback face: each script's subset
     // (Latin, Cyrillic) loads only once text of it is on the page.
@@ -390,13 +390,15 @@ test.describe("the top of the dashboard", () => {
             text: el.textContent ?? "",
             height: el.getBoundingClientRect().height,
             lineHeight: parseFloat(style.lineHeight),
-            cut: text.scrollWidth > text.clientWidth + 1,
+            cut:
+              text.scrollWidth > text.clientWidth + 1 ||
+              el.scrollHeight > el.clientHeight + 1,
           };
         }),
       );
   }
 
-  test("title and meta are one line each, in every language, on the narrowest phone", async ({
+  test("no title is cut and every meta is one line, in every language, on the narrowest phone", async ({
     page,
     context,
   }) => {
@@ -421,10 +423,12 @@ test.describe("the top of the dashboard", () => {
           asks.length,
         );
         for (const line of await lines(page)) {
-          // A title may end in an ellipsis (a name the person typed); a
-          // meta never: the server words it to fit.
-          const cutWrongly = line.cut && line.slot === "today-ask-meta";
-          if (line.height > line.lineHeight + 0.5 || cutWrongly) {
+          // A title wraps when a name is long; the server words the meta to
+          // fit one line. Neither is ever cut.
+          const tooTall =
+            line.slot === "today-ask-meta" &&
+            line.height > line.lineHeight + 0.5;
+          if (tooTall || line.cut) {
             failures.push(
               `${locale}/${timeFormat} ${line.slot} "${line.text}": ${line.height}px (line ${line.lineHeight}px)${line.cut ? ", cut" : ""}`,
             );
@@ -439,9 +443,7 @@ test.describe("the top of the dashboard", () => {
     expect(failures).toEqual([]);
   });
 
-  test("a long name ends in an ellipsis on one line, whole in its name and tooltip", async ({
-    page,
-  }) => {
+  test("a long name wraps instead of being cut", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const name = "Gemeinschaftspraxis für Allgemeinmedizin am Stadtpark";
     const asks = serverAsks("en", { practitionerName: name });
@@ -457,12 +459,10 @@ test.describe("the top of the dashboard", () => {
     const box = await title.evaluate((el) => ({
       height: el.getBoundingClientRect().height,
       lineHeight: parseFloat(getComputedStyle(el).lineHeight),
-      cut: el.scrollWidth > el.clientWidth,
-      overflow: getComputedStyle(el).textOverflow,
+      cut: el.scrollHeight > el.clientHeight + 1,
     }));
-    expect(box.height).toBeLessThanOrEqual(box.lineHeight + 0.5);
-    expect(box.cut).toBe(true);
-    expect(box.overflow).toBe("ellipsis");
+    expect(box.height).toBeGreaterThan(box.lineHeight * 1.5);
+    expect(box.cut).toBe(false);
     // The meta under it is whole.
     const meta = (await lines(page)).filter((l) => l.slot === "today-ask-meta");
     expect(meta.every((l) => !l.cut)).toBe(true);

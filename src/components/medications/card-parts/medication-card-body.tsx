@@ -402,7 +402,7 @@ function NextDoseValue({
   if (escalation) {
     return (
       <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-sm">
-        <DoseStateLabel state={escalation} emphasis />
+        <DoseStateLabel state={escalation} />
         {windowStatus !== null ? (
           <span className="text-muted-foreground">
             {formatTimeWindowRange(

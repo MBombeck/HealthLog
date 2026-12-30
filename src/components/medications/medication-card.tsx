@@ -298,8 +298,8 @@ export function MedicationCard({
       ? (() => {
           const s = nextSchedule;
 
-          // v1.16.4 — an open overdue slot stays on the card as a calm
-          // amber "overdue · HH:mm — still takeable" line until its
+          // v1.16.4 — an open overdue slot stays on the card as an
+          // "overdue · HH:mm — still takeable" line until its
           // catch-up band closes (auto-miss); only then does the line
           // advance to the next future slot.
           if (medication.nextDueOverdue && nextAt) {

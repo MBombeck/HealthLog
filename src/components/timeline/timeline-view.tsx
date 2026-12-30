@@ -27,7 +27,7 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { setAllParams, useUrlSearch, writeUrlState } from "@/lib/url-state";
-import { CalendarRange, Plus } from "lucide-react";
+import { CalendarRange } from "lucide-react";
 
 import { openDay as openDayLayer } from "@/components/day/day-layer-controller";
 import { parseDayParam } from "@/components/day/day-url";
@@ -70,6 +70,7 @@ import { ReadinessCard } from "./readiness-card";
 import { showReadinessCard } from "./readiness-model";
 import { TimelineReadinessSheet } from "./readiness-sheet.lazy";
 import { Segmented } from "@/components/ui/segmented";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { SERIES_PALETTE, assignSeriesColors } from "./series-colors";
 import { useSeriesValueFormat } from "./use-series-value-format";
 import { SelectionBar } from "./selection-bar";
@@ -242,6 +243,27 @@ function useSeriesLabel(
           ? (symptomLabels.get(key) ?? t("timeline.symptoms.unnamed"))
           : (labNames.get(key) ??
             t(MEASUREMENT_TYPE_LABEL_KEYS[key as MeasurementType] ?? key));
+}
+
+/**
+ * Adds a life event. The header's is hidden on a phone, where the tab bar's
+ * plus offers the same entry in its chooser; the empty state keeps its own at
+ * every width.
+ */
+function AddLifeEventButton(
+  props: Pick<
+    React.ComponentProps<typeof PageAddButton>,
+    "onPhone" | "onClick"
+  >,
+) {
+  const { t } = useTranslations();
+  return (
+    <PageAddButton
+      {...props}
+      title={t("lifeEvents.add")}
+      data-slot="timeline-add-life-event"
+    />
+  );
 }
 
 export function TimelineView() {
@@ -461,22 +483,14 @@ export function TimelineView() {
     { value: "month", label: t("timeline.chronicle.months") },
   ];
 
-  const addButton = canAddLifeEvent ? (
-    // The page header's primary "+ Add", the same button the dashboard and
-    // medications headers carry; the sheet it opens names the life event.
-    <Button
-      className="min-h-11 sm:min-h-9"
-      onClick={() => {
-        setEditing(null);
-        setSheetOpen(true);
-      }}
-      title={t("lifeEvents.add")}
-      data-slot="timeline-add-life-event"
-    >
-      <Plus className="size-4" aria-hidden="true" />
-      {t("common.add")}
-    </Button>
-  ) : null;
+  const openNew = () => {
+    setEditing(null);
+    setSheetOpen(true);
+  };
+  const addButton = (onPhone: "show" | "hide") =>
+    canAddLifeEvent && (
+      <AddLifeEventButton onPhone={onPhone} onClick={openNew} />
+    );
 
   // A chosen stretch with nothing in it keeps its fields on the page, so the
   // next choice is one step away; everywhere else they open in a popover
@@ -509,7 +523,7 @@ export function TimelineView() {
 
   return (
     <div className="space-y-6" data-slot="timeline-page">
-      <PageHeader title={t("timeline.title")} actions={addButton} />
+      <PageHeader title={t("timeline.title")} actions={addButton("hide")} />
 
       {readiness.data && showReadinessCard(readiness.data, cardDismissed) && (
         <ReadinessCard
@@ -568,7 +582,10 @@ export function TimelineView() {
           }
         />
       ) : isEmpty || !data || !window_ ? (
-        <EmptyState title={t("timeline.empty.title")} action={addButton} />
+        <EmptyState
+          title={t("timeline.empty.title")}
+          action={addButton("show")}
+        />
       ) : (
         <>
           {/* Desktop and tablet: the chart. */}

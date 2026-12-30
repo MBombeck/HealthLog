@@ -137,9 +137,7 @@ describe("medication card-parts — shared presentational components", () => {
     expect(html).not.toContain("lucide-circle-check");
   });
 
-  it("status pill stamps the warning token + glyph when late (semantic, not Dracula yellow)", () => {
-    // v1.12.2 — the middle "late" tier converged off the lone
-    // `text-dracula-yellow` stray onto the semantic warning token.
+  it("an overdue pill reads in the one overdue look, red with the triangle", () => {
     const html = render(
       <MedicationStatusPill
         status="late"
@@ -147,22 +145,8 @@ describe("medication card-parts — shared presentational components", () => {
         windowEnd="20:00"
       />,
     );
-    expect(html).toContain("text-warning");
-    expect(html).not.toContain("text-dracula-yellow");
-    expect(html).toContain("lucide-circle-alert");
-  });
-
-  it("status pill stamps the destructive token + glyph when very late", () => {
-    // v1.12.2 — very-late is the most-urgent tier; it reads as destructive
-    // (red) so the pill is a clean success → warning → destructive ramp.
-    const html = render(
-      <MedicationStatusPill
-        status="very_late"
-        windowStart="08:00"
-        windowEnd="20:00"
-      />,
-    );
     expect(html).toContain("text-destructive");
+    expect(html).not.toContain("text-warning");
     expect(html).toContain("lucide-triangle-alert");
   });
 

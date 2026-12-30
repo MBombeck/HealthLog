@@ -17,6 +17,12 @@ import { cn } from "@/lib/utils";
  * - **Off**: not set up, paused, or switched off.
  * - **Running**: a run is under way (info).
  * - **Done**: a run finished (success).
+ * - **Attention**: it works, but the operator has a step left (warning). It
+ *   has no word of its own: the surface says which step, through `label`.
+ *
+ * `label` replaces the word where the five are not true: "Due soon", "Used
+ * up", "Reachable". The look stays the chip's. Integrations, channels,
+ * providers and modules keep the shared words.
  *
  * Settings used to say this five ways ("Working", "On", "Active",
  * "Auto-disabled", a red sentence in place of a badge), and Telegram, ntfy,
@@ -31,20 +37,27 @@ import { cn } from "@/lib/utils";
  */
 export type StatusChipTone = "active" | "error" | "off" | "running" | "done";
 
-const TONE: Record<StatusChipTone, string> = {
+/** The tones of a chip that brings its own `label`. */
+export type LabelledStatusTone = StatusChipTone | "attention";
+
+const TONE: Record<LabelledStatusTone, string> = {
   active: "border-success/30 bg-success/15 text-success",
   error: "",
   off: "border-border text-muted-foreground",
   running: "border-info/30 bg-info/15 text-info",
   done: "border-success/30 bg-success/15 text-success",
+  attention: "border-warning/30 bg-warning/15 text-warning",
 };
 
 export function StatusChip({
   tone,
+  label,
   className,
   ...props
-}: {
-  tone: StatusChipTone;
+}: (
+  | { tone: StatusChipTone; label?: string }
+  | { tone: LabelledStatusTone; label: string }
+) & {
   className?: string;
 } & Omit<React.ComponentProps<typeof Badge>, "variant" | "children">) {
   const { t } = useTranslations();
@@ -65,7 +78,7 @@ export function StatusChip({
       {...props}
     >
       <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      {word[tone]}
+      {label ?? (tone === "attention" ? null : word[tone])}
     </Badge>
   );
 }

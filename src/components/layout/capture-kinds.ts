@@ -2,7 +2,7 @@ import {
   holdsOwnerRights,
   type RecordCapabilities,
 } from "@/hooks/use-record-capabilities";
-import { WORKOUTS_HREF } from "@/lib/links/pages";
+import { PAGES, WORKOUTS_HREF } from "@/lib/links/pages";
 import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
 import type { ShareDomain } from "@/lib/sharing/scope";
 
@@ -117,10 +117,19 @@ export function visibleCaptureKinds(
 
 /**
  * The domain pages whose own form the tab bar's plus opens directly (domain
- * page template, rule 2). Every other page opens the chooser.
+ * page template, rule 2). Every other page opens the chooser. A page belongs
+ * here only when its own add button opens the same form; the button is then
+ * hidden on a phone. The pages left out, each on purpose
+ * (`header-add-pattern.test.ts` holds the list):
+ * - medications, labs: their button opens a choice, not one form;
+ * - cycle, illness, imaging: the capture forms do not include theirs;
+ * - timeline: not a page of one domain, so the plus opens the chooser, which
+ *   offers the life event its header button adds.
  */
-const CAPTURE_KIND_FOR_PATH: Readonly<Record<string, CaptureKind>> = {
+export const CAPTURE_KIND_FOR_PATH: Readonly<Record<string, CaptureKind>> = {
   [WORKOUTS_HREF]: "workout",
+  [PAGES.measurements]: "measurement",
+  [PAGES.mood]: "mood",
 };
 
 export function captureKindForPath(

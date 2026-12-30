@@ -433,7 +433,7 @@ const REGISTRY: DestructiveEntry[] = [
       "one logged symptom entry, or a person-defined symptom with every entry of it",
     triggers: ["components/symptoms/symptoms-section.tsx"],
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/insights/nutrients/meal-sheet.tsx",
@@ -448,14 +448,14 @@ const REGISTRY: DestructiveEntry[] = [
       "one imaging exam with its document links; the report and the pictures stay in the vault",
     triggers: ["components/imaging/imaging-sheet.tsx"],
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/imaging/imaging-sheet.tsx",
     destroys:
       "a file uploaded into the exam form in this sitting, when the form is discarded or saved without it",
     recovery: "restorable",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
     unconfirmed: [
       {
         control:
@@ -569,7 +569,7 @@ const REGISTRY: DestructiveEntry[] = [
     destroys:
       "one workout from any source, with the personal records it set; a synced one is remembered so its next sync is dropped",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
 
   // ── Visits and the address book ─────────────────────────────────────────
@@ -691,7 +691,7 @@ const REGISTRY: DestructiveEntry[] = [
     destroys:
       "every intake event for a medication, or the medication with its schedules and inventory",
     recovery: "permanent",
-    confirm: ["AlertDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/medications/side-effects-section.tsx",

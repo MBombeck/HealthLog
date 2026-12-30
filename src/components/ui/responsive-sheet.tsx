@@ -112,10 +112,9 @@ export interface ResponsiveSheetProps {
    */
   contentWidth?: "md" | "lg" | "2xl" | "3xl" | "4xl" | "6xl";
   /**
-   * Where focus goes when the surface closes. Radix returns it to a
-   * `Dialog.Trigger`, and this primitive has none, so a caller whose opener
-   * should get focus back (a gear, a menu button) hands it over here: call
-   * `event.preventDefault()` and focus the opener.
+   * Where focus goes when the surface closes. By default back to the control
+   * that opened it (`return-focus.tsx`); a caller that knows better calls
+   * `event.preventDefault()` and places it itself.
    */
   onCloseAutoFocus?: (event: Event) => void;
   /**

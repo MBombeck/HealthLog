@@ -15,6 +15,8 @@
 import { DocumentPickerSheet } from "@/components/documents/document-picker-sheet";
 import { useTranslations } from "@/lib/i18n/context";
 import type { InboundDocumentDto } from "@/lib/validations/inbound-documents";
+import { Notice } from "@/components/ui/notice";
+import { AlertTriangle } from "lucide-react";
 
 /** A picked document, carried by id + a display title (for the owner chips). */
 export interface PickedDocument {
@@ -62,12 +64,9 @@ export function ShareDocumentPicker({
       onToggle={(doc, title) => toggle(doc, title)}
       notice={
         atCap ? (
-          <p
-            className="text-warning bg-warning/10 rounded-md px-3 py-2 text-xs"
-            role="status"
-          >
+          <Notice icon={AlertTriangle} tone="warning" role="status">
             {t("settings.sharing.pickerMaxReached", { max })}
-          </p>
+          </Notice>
         ) : (
           <p className="text-muted-foreground text-xs" aria-live="polite">
             {t("settings.sharing.pickerSelectedCount", {

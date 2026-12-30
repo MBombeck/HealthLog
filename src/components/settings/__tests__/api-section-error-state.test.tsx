@@ -1,7 +1,7 @@
 /**
  * A read failure on the API-token list must not read as "no active tokens".
  * `useQuery` is forced into its error state; the card has to render the
- * `query-error-card` slot with retry and must never fall through to the empty
+ * `query-error-row` slot with retry and must never fall through to the empty
  * state — the same §6 fall-through the share-link surface had, on another
  * security surface.
  */
@@ -53,8 +53,8 @@ function render() {
 describe("ApiSection — a token-read failure is honest, not empty", () => {
   it("renders the query-error card with retry and never the empty state", () => {
     const html = render();
-    expect(html).toContain('data-slot="query-error-card"');
-    expect(html).toContain('data-slot="query-error-retry"');
+    expect(html).toContain('data-slot="query-error-row"');
+    expect(html).toContain('data-slot="query-error-row-retry"');
     expect(html).not.toContain(
       'data-testid="settings-api-tokens-active-empty"',
     );

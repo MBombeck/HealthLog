@@ -104,7 +104,8 @@ export default function InsightsWorkoutsPageClient() {
             <PageCustomizeButton onClick={() => setCustomizeOpen(true)} />
             {showLog ? (
               <PageAddButton
-                slot="workout-log-manual"
+                onPhone="hide"
+                data-slot="workout-log-manual"
                 onClick={() => setLogOpen(true)}
               />
             ) : null}

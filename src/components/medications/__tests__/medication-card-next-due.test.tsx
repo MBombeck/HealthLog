@@ -267,7 +267,7 @@ describe("<MedicationCard> — open overdue slot (v1.16.4)", () => {
 
     expect(html).toContain(">Overdue<");
     expect(html).toContain('data-slot="medication-overdue-slot"');
-    expect(html).toContain("text-warning");
+    expect(html).toContain("text-destructive");
     expect(html).not.toContain("Next intake Tomorrow,");
   });
 

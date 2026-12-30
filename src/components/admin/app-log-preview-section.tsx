@@ -142,7 +142,7 @@ export function AppLogPreviewSection() {
   );
 
   return (
-    <SettingsCard>
+    <SettingsCard className="@container">
       <SettingsCardHeader
         icon={FileText}
         title={t("admin.section.app-logs.cardTitle")}
@@ -151,7 +151,7 @@ export function AppLogPreviewSection() {
       {/* Filters and the refresh share one toolbar row above the table; the
           header status slot carries status, not actions (design standards
           §12). */}
-      <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto]">
+      <div className="grid gap-2 @md:grid-cols-2 @4xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]">
         <Input
           type="search"
           placeholder={t("admin.section.app-logs.filterErrorId")}

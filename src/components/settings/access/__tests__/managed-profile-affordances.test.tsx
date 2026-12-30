@@ -599,11 +599,11 @@ describe("ending a managed profile", () => {
     authRef.value = { accounts: [entry()], active: null };
     rosterRef.value = "error";
     const html = renderGatedSection();
-    expect(html).toContain('data-slot="query-error-card"');
+    expect(html).toContain('data-slot="query-error-row"');
     expect(html).toContain("Could not load");
     // And the way back is reachable, which is what ui-standards.md §6 asks of an
     // error state.
-    expect(html).toContain('data-slot="query-error-retry"');
+    expect(html).toContain('data-slot="query-error-row-retry"');
   });
 });
 

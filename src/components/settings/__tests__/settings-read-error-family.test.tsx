@@ -68,6 +68,11 @@ import { GlitchtipSection } from "@/components/admin/glitchtip-section";
 import { UmamiSection } from "@/components/admin/umami-section";
 import { RemindersSection } from "@/components/admin/reminders-section";
 import { WebPushVapidSection } from "@/components/admin/web-push-vapid-section";
+import { UserManagementSection } from "@/components/admin/user-management-section";
+import { AboutSection } from "../about-section";
+import { DashboardLayoutSection } from "../dashboard-layout-section";
+import { MoodSection } from "../mood-section";
+import { ThresholdsEditorSection } from "../thresholds-editor-section";
 import { WorkoutRoutesCard } from "../workout-routes-card";
 import { GlucoseReferenceCard } from "../glucose-reference-card";
 import { LabsModuleSettings } from "@/components/labs/labs-settings";
@@ -108,6 +113,11 @@ const cases: Array<[string, () => React.ReactNode]> = [
   ["WorkoutRoutesCard", () => <WorkoutRoutesCard />],
   ["GlucoseReferenceCard", () => <GlucoseReferenceCard />],
   ["LabsModuleSettings", () => <LabsModuleSettings />],
+  // These kept their loading line for good.
+  ["UserManagementSection", () => <UserManagementSection />],
+  ["ThresholdsEditorSection", () => <ThresholdsEditorSection id="t" />],
+  ["DashboardLayoutSection", () => <DashboardLayoutSection id="d" />],
+  ["AboutSection", () => <AboutSection />],
 ];
 
 describe("settings read-error family — a read failure is foreground and recoverable", () => {
@@ -120,6 +130,12 @@ describe("settings read-error family — a read failure is foreground and recove
     // No bare red line: the alert is the primitive now.
     expect(html).not.toContain('<p role="alert" class="text-destructive');
   });
+});
+
+it("the mood settings say the failure of their one read once", () => {
+  const html = renderCard(<MoodSection />);
+  expect(html.split('data-slot="query-error-card"')).toHaveLength(2);
+  expect(html).not.toContain("animate-spin");
 });
 
 // The file imports are rows on the page with their step in a sheet. A failed

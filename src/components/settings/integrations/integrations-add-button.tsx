@@ -5,10 +5,8 @@
  * settings shell can place it without loading the section's code: it only
  * writes `?add=1`, which the section reads to open its sheet.
  */
-import { Plus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { useTranslations } from "@/lib/i18n/context";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { writeUrlState } from "@/lib/url-state";
 
 export function openIntegrationsAdd(open: boolean) {
@@ -19,17 +17,10 @@ export function openIntegrationsAdd(open: boolean) {
 }
 
 export function IntegrationsAddButton() {
-  const { t } = useTranslations();
   return (
-    <Button
-      type="button"
-      size="sm"
-      className="min-h-11 sm:min-h-9"
+    <PageAddButton
       onClick={() => openIntegrationsAdd(true)}
       data-testid="integrations-add"
-    >
-      <Plus className="size-4" aria-hidden="true" />
-      {t("common.add")}
-    </Button>
+    />
   );
 }

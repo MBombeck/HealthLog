@@ -1679,7 +1679,8 @@
       "button": "✅ 涂用",
       "buttonLate": "✅ 涂用（计为迟用）",
       "recorded": "{name} 已记录为已涂用。",
-      "empty": "此期间还没有涂用记录。"
+      "empty": "此期间还没有涂用记录。",
+      "sharedRecordApplied": "{medication}：由 {name} 标记为已涂用。"
     },
     "title": "用药",
     "loginRequired": "请登录后管理用药。",
@@ -1704,13 +1705,13 @@
       "ambiguous": "用量不明确，请查看计划"
     },
     "takeAllDue": {
-      "button": "全部服用",
-      "dialogTitle": "服用到期的药物",
-      "dialogDescription": "这些药物现在到期。确认后将把它们全部记为已服。",
-      "confirm": "全部服用（{count}）",
-      "successToast": "{count, plural, other {已记录 #次服药}}",
+      "button": "全部记录",
+      "dialogTitle": "记录到期的剂量",
+      "dialogDescription": "这些药物现在到期。请确认你已全部服用或涂用。",
+      "confirm": "全部记录（{count}）",
+      "successToast": "{count, plural, other {已记录 #次剂量}}",
       "partialToast": "已记录 {taken}次，{failed}次失败。请重试",
-      "failedToast": "未记录任何服药。请重试"
+      "failedToast": "未记录任何剂量。请重试"
     },
     "emptyTitle": "还没有药物",
     "retryLoad": "重试",
@@ -3072,7 +3073,8 @@
       "complianceHeatmap": "服药依从性热力图，{start} 至 {end}，{days}个有效日。",
       "complianceHeatmapEmpty": "服药依从性热力图，还没有有效日。"
     },
-    "rangeLabel": "时间范围"
+    "rangeLabel": "时间范围",
+    "legendRecorded": "已记录"
   },
   "chart": {
     "overlay": {
@@ -4056,7 +4058,7 @@
     },
     "medicationCompliance": "服药依从性",
     "compliance30d": "依从性（30天）",
-    "taken": "已服用",
+    "taken": "已记录",
     "skipped": "已跳过",
     "missed": "漏服",
     "assessmentTitle": "评估",
@@ -7108,7 +7110,6 @@
     "dangerZoneDeleteFailed": "删除失败",
     "finalDelete": "永久删除",
     "deleteAccountCardTitle": "彻底删除账户",
-    "deleteAccountCta": "删除账户",
     "deleteAccountConfirmTitle": "永久删除账户？",
     "deleteAccountConfirmTitleGrace": "删除你的账户？",
     "deleteAccountConfirmDescription": "你的账户、全部健康数据、通行密钥、会话与审计条目将被永久删除。随后你会立即被登出。整个数据库备份中的副本会在保留期过后过期。",
@@ -8117,7 +8118,6 @@
       "lastOk": "上次成功 {at}",
       "lastFailure": "上次失败 {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "正常",
       "statusFailing": "{tracked}个中有 {failing}个失败，连续 {run}次",
       "typeAdminOpenai": "服务器密钥（运营方）",
       "typeAdminCodex": "中央 ChatGPT（运营方）",
@@ -8901,8 +8901,6 @@
     "centralCodex": {
       "title": "共享 AI 连接",
       "honesty": "这是一个共享的、已登录的 AI 账户，不是 API 密钥。每个选择加入的用户都通过它发送请求，因此该账户的每小时与每周限额由所有人共享，而这些额度同时也供给教练使用。订阅制提供商可能利用内容改进其模型，且没有数据处理协议覆盖，因此它绝不会成为默认选项，在读取文档时的优先级也低于不做训练的提供商。请只连接你愿意以这种方式共享的账户。",
-      "statusConnected": "已连接",
-      "statusDisconnected": "未连接",
       "statusExpired": "已过期",
       "connectButton": "连接 ChatGPT 账户",
       "disconnectButton": "断开连接",
@@ -10403,9 +10401,7 @@
       "discreetDescription": "锁屏上不显示周期细节。",
       "save": "保存",
       "reminders": "提醒",
-      "remindersLink": "通知设置",
-      "fertileReminder": "易孕窗口提醒",
-      "fertileReminderDescription": "提前几天提示，默认关闭。"
+      "fertileReminderDescription": "易孕窗口提醒会提前几天发送，默认关闭。"
     },
     "contraceptive": {
       "NONE": "无",

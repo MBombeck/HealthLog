@@ -67,6 +67,10 @@ import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api-fetch";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
+import {
+  StatusChip,
+  type LabelledStatusTone,
+} from "@/components/ui/status-chip";
 
 interface InviteRedemptionEntry {
   id: string;
@@ -128,49 +132,27 @@ function daysUntil(iso: string, now: Date): number {
   return Math.ceil(ms / (24 * 60 * 60 * 1000));
 }
 
-const STATUS_STYLES: Record<InviteStatus, { dot: string; chip: string }> = {
-  // Quiet tinted chips with a colour dot — the dot carries the state at
-  // a glance, the tint stays low so a table of mixed states reads calm.
-  active: {
-    dot: "bg-success",
-    chip: "border-success/30 bg-success/10 text-success",
-  },
-  expired: {
-    dot: "bg-muted-foreground/60",
-    chip: "border-border bg-muted/40 text-muted-foreground",
-  },
-  exhausted: {
-    dot: "bg-info",
-    chip: "border-info/30 bg-info/10 text-info",
-  },
-  revoked: {
-    dot: "bg-destructive",
-    chip: "border-destructive/30 bg-destructive/10 text-destructive",
-  },
-};
+/** Revoked and expired are the operator's own doing, not a failure. */
+const STATUS_TONE = {
+  active: "active",
+  expired: "off",
+  exhausted: "done",
+  revoked: "off",
+} as const satisfies Record<InviteStatus, LabelledStatusTone>;
 
-function StatusChip({
+function InviteChip({
   status,
   label,
 }: {
   status: InviteStatus;
   label: string;
 }) {
-  const styles = STATUS_STYLES[status];
   return (
-    <span
+    <StatusChip
       data-testid={`invite-status-${status}`}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
-        styles.chip,
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn("size-1.5 rounded-full", styles.dot)}
-      />
-      {label}
-    </span>
+      tone={STATUS_TONE[status]}
+      label={label}
+    />
   );
 }
 
@@ -355,7 +337,7 @@ export function InviteTokensSection() {
                       )}
                     >
                       <TableCell>
-                        <StatusChip
+                        <InviteChip
                           status={status}
                           label={statusLabel(status)}
                         />
@@ -435,7 +417,7 @@ export function InviteTokensSection() {
                   data-testid="admin-invite-row"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <StatusChip status={status} label={statusLabel(status)} />
+                    <InviteChip status={status} label={statusLabel(status)} />
                     <span className="text-sm tabular-nums">
                       {invite.uses}
                       <span className="text-muted-foreground">
