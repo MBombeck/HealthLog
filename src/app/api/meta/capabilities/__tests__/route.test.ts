@@ -41,7 +41,6 @@ vi.mock("next/headers", () => ({
 import { NextRequest } from "next/server";
 
 import { GET } from "../route";
-import * as apiHandlerModule from "@/lib/api-handler";
 import { getSession } from "@/lib/auth/session";
 import { DERIVED_METRIC_IDS } from "@/lib/insights/derived/registry";
 import { WRITABLE_MEASUREMENT_SOURCES } from "@/lib/validations/measurement";
@@ -278,6 +277,7 @@ describe("GET /api/meta/capabilities — drift guards", () => {
 
 describe("GET /api/meta/capabilities: the questions section for apps", () => {
   const share = async (authMethod: "cookie" | "bearer", names?: string) => {
+    const apiHandlerModule = await import("@/lib/api-handler");
     const signedIn = await apiHandlerModule.requireAuth();
     const auth = vi.spyOn(apiHandlerModule, "requireAuth");
     auth.mockResolvedValue({ ...signedIn, authMethod });
