@@ -28,10 +28,9 @@ import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
 import { updateMeasurementReminderSchema } from "@/lib/validations/measurement-reminders";
 import {
-  computeReminderNextDueAt,
   isOneShot,
-  oneShotDueAt,
   parseReminderAnchor,
+  rescheduledDueAt,
   type ReminderScheduleInput,
 } from "@/lib/measurement-reminders/scheduling";
 import { lockVisitsOfReminders } from "@/lib/encounters/visit-lock";
@@ -239,17 +238,11 @@ export const PATCH = apiHandler(
       existing.nextDueAt !== null &&
       holdsOpenAfterReminder(existing, timezone, existing.nextDueAt);
     if (cadenceChanged || (reEnabled && !keepsOpenSlot)) {
-      const after =
-        existing.lastSatisfiedAt && existing.lastSatisfiedAt > now
-          ? existing.lastSatisfiedAt
-          : now;
-      // A one-shot moves only with its day; switching a finished one off and
-      // on again does not plan it anew.
-      updateData.nextDueAt = !isOneShot(merged)
-        ? computeReminderNextDueAt(merged, timezone, after)
-        : cadenceChanged
-          ? oneShotDueAt(merged, timezone)
-          : existing.nextDueAt;
+      // Switching a finished one-shot off and on does not plan it anew.
+      updateData.nextDueAt =
+        isOneShot(merged) && !cadenceChanged
+          ? existing.nextDueAt
+          : rescheduledDueAt(merged, timezone, now);
       // v1.37.20 (#223) — a cadence edit recomputes `nextDueAt`, so it clears
       // the snooze cursor: the cycle the snooze pushed back no longer exists.
       updateData.snoozedUntil = null;

@@ -5,14 +5,12 @@ import { useRouter } from "next/navigation";
 import { CalendarClock, Plus } from "lucide-react";
 
 import { EncounterSheet } from "@/components/encounters/encounter-sheet";
-import { MeasurementForm } from "@/components/dashboard/quick-entry-forms.lazy";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { usePageAdd } from "@/components/layout/page-add";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useMeasurementReminderMutations,
@@ -26,6 +24,7 @@ import { isScreeningReminderType } from "@/lib/measurement-reminders/screening";
 import { applyOrder, useModuleListPrefs } from "@/lib/module-list-prefs";
 import { userDayKey } from "@/lib/tz/format";
 
+import { CaptureSheet } from "./checkups/capture-sheet";
 import { VorsorgeCard } from "./checkups/checkup-card";
 import {
   EMPTY_FORM,
@@ -96,9 +95,6 @@ export function VorsorgeSection({
   // The value-capture sheet: holds the reminder whose measurement we are
   // entering. Non-null ⇒ the MeasurementForm sheet is open for that row.
   const [capturing, setCapturing] = useState<MeasurementReminder | null>(null);
-  const [captureFooterEl, setCaptureFooterEl] = useState<HTMLDivElement | null>(
-    null,
-  );
 
   // The anchor of the relative-due labels, read once at mount: they name
   // days, so that is fresh enough and render stays pure.
@@ -228,28 +224,11 @@ export function VorsorgeSection({
         onSubmit={submit}
       />
 
-      {/* Value-capture sheet: a measurement-linked reminder opens
-          the real MeasurementForm pre-filled with its type, so completing a
-          BP reminder logs an actual reading. On success the reminder is
-          satisfied in the same action. */}
-      <ResponsiveSheet
-        open={capturing !== null}
-        onOpenChange={(open) => {
-          if (!open) setCapturing(null);
-        }}
-        title={t("measurementReminders.capture.title")}
-        note={t("measurementReminders.capture.description")}
-        footer={<div ref={setCaptureFooterEl} className="flex w-full" />}
-      >
-        {capturing && (
-          <MeasurementForm
-            defaultType={capturing.measurementType ?? undefined}
-            onSuccess={onCaptureSuccess}
-            onCancel={() => setCapturing(null)}
-            footerSlot={captureFooterEl}
-          />
-        )}
-      </ResponsiveSheet>
+      <CaptureSheet
+        reminder={capturing}
+        onClose={() => setCapturing(null)}
+        onSuccess={onCaptureSuccess}
+      />
 
       {isLoading && (
         <div className="grid gap-4 sm:grid-cols-2" data-slot="vorsorge-loading">

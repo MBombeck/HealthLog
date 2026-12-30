@@ -34,7 +34,7 @@ function cadenceText(
     });
   }
   return second
-    ? t(`${KEY}.cadence.yearsOr`, { years, other: second.everyMonths / 12 })
+    ? t(`${KEY}.cadence.yearsOr`, { years, second: second.everyMonths / 12 })
     : t(`${KEY}.cadence.years`, { years });
 }
 

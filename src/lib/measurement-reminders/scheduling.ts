@@ -221,3 +221,21 @@ export function oneShotDueAt(
     ? null
     : due;
 }
+
+/**
+ * When a reminder is due after an edit to when it recurs: past now, and past
+ * the last time it was done when that lies later.
+ */
+export function rescheduledDueAt(
+  reminder: ReminderScheduleInput,
+  timeZone: string,
+  now: Date,
+): Date | null {
+  if (isOneShot(reminder)) return oneShotDueAt(reminder, timeZone);
+  const done = reminder.lastSatisfiedAt;
+  return computeReminderNextDueAt(
+    reminder,
+    timeZone,
+    done !== null && done > now ? done : now,
+  );
+}

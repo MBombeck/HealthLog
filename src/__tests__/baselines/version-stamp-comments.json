@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2711,
-  "total": 8023,
+  "count": 2709,
+  "total": 8020,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1302,7 +1302,6 @@
     "components/settings/timezone-picker.tsx": 2,
     "components/settings/trusted-devices-card.tsx": 1,
     "components/settings/unit-preference-select.tsx": 1,
-    "components/settings/vorsorge-section.tsx": 2,
     "components/symptoms/symptom-entry-form.tsx": 1,
     "components/symptoms/use-symptoms.ts": 1,
     "components/targets/__tests__/consistency-strip.test.tsx": 1,

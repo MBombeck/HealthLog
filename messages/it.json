@@ -14341,9 +14341,9 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Ogni anno} other {Ogni # anni}}",
-        "yearsOr": "{years, plural, =1 {Ogni anno} other {Ogni # anni}} o ogni {other} anni",
-        "yearsUpTo": "Ogni {years}-{upTo} anni",
-        "months": "Ogni {months} mesi",
+        "yearsOr": "{years, plural, =1 {Ogni anno} other {Ogni # anni}} o {second, plural, other {ogni # anni}}",
+        "yearsUpTo": "Ogni {years}-{upTo, plural, one {# anno} other {# anni}}",
+        "months": "{months, plural, one {Ogni mese} other {Ogni # mesi}}",
         "once": "Una volta",
         "doses": "{doses, plural, one {# dose} other {# dosi}}"
       },

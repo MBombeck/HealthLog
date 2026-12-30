@@ -10816,7 +10816,7 @@
     "overdueSinceYesterday": "Zaległe od wczoraj",
     "cadence": {
       "everyNDays": "Co {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
-      "everyNYears": "{years, plural, =1 {Co rok} few {Co # lata} many {Co # lat} other {Co # roku}}",
+      "everyNYears": "{years, plural, =1 {Co rok} one {Co # rok} few {Co # lata} many {Co # lat} other {Co # roku}}",
       "once": "Jednorazowo",
       "custom": "Własny harmonogram",
       "customInterval": "Niestandardowe (co N dni)",
@@ -14340,9 +14340,9 @@
         "both": "Uzupełnij datę urodzenia i płeć"
       },
       "cadence": {
-        "years": "{years, plural, =1 {Co rok} few {Co # lata} many {Co # lat} other {Co # roku}}",
-        "yearsOr": "{years, plural, =1 {Co rok} few {Co # lata} many {Co # lat} other {Co # roku}} lub co {other} lat",
-        "yearsUpTo": "Co {years} do {upTo} lat",
+        "years": "{years, plural, =1 {Co rok} one {Co # rok} few {Co # lata} many {Co # lat} other {Co # roku}}",
+        "yearsOr": "{years, plural, =1 {Co rok} one {Co # rok} few {Co # lata} many {Co # lat} other {Co # roku}} lub {second, plural, one {co # rok} few {co # lata} many {co # lat} other {co # roku}}",
+        "yearsUpTo": "Co {years} do {upTo, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
         "months": "Co {months, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiąca}}",
         "once": "Jednorazowo",
         "doses": "{doses, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}"

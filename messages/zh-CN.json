@@ -10816,7 +10816,7 @@
     "overdueSinceYesterday": "自昨天起已逾期",
     "cadence": {
       "everyNDays": "每 {days, plural, other {#天}}",
-      "everyNYears": "{years, plural, =1 {每年} other {每 # 年}}",
+      "everyNYears": "{years, plural, =1 {每年} other {每#年}}",
       "once": "一次",
       "custom": "自定义计划",
       "customInterval": "自定义（每 N 天）",
@@ -14340,17 +14340,17 @@
         "both": "补充出生日期和性别"
       },
       "cadence": {
-        "years": "{years, plural, =1 {每年} other {每 # 年}}",
-        "yearsOr": "{years, plural, =1 {每年} other {每 # 年}}或每 {other} 年",
-        "yearsUpTo": "每 {years} 至 {upTo} 年",
-        "months": "每 {months} 个月",
+        "years": "{years, plural, =1 {每年} other {每#年}}",
+        "yearsOr": "{years, plural, =1 {每年} other {每#年}}或{second, plural, other {每#年}}",
+        "yearsUpTo": "每 {years} 至 {upTo, plural, other {#年}}",
+        "months": "{months, plural, other {每#个月}}",
         "once": "一次",
         "doses": "{doses, plural, other {# 剂}}"
       },
       "age": {
-        "range": "{min} 至 {max} 岁",
-        "from": "{min} 岁起",
-        "upTo": "{max} 岁及以下"
+        "range": "{min} 至 {max}岁",
+        "from": "{min}岁起",
+        "upTo": "{max}岁及以下"
       },
       "condition": {
         "sexually_active": "有性生活者"

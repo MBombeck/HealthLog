@@ -14341,9 +14341,9 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Cada año} other {Cada # años}}",
-        "yearsOr": "{years, plural, =1 {Cada año} other {Cada # años}} o cada {other} años",
-        "yearsUpTo": "Cada {years} a {upTo} años",
-        "months": "Cada {months} meses",
+        "yearsOr": "{years, plural, =1 {Cada año} other {Cada # años}} o {second, plural, other {cada # años}}",
+        "yearsUpTo": "Cada {years} a {upTo, plural, one {# año} other {# años}}",
+        "months": "{months, plural, one {Cada mes} other {Cada # meses}}",
         "once": "Una vez",
         "doses": "{doses, plural, one {# dosis} other {# dosis}}"
       },
@@ -14356,7 +14356,7 @@
         "sexually_active": "si es sexualmente activa"
       },
       "names": {
-        "check_up": "Chequeo general",
+        "check_up": "Revisión general",
         "skin_cancer": "Revisión de cáncer de piel",
         "bowel_cancer": "Test de heces o colonoscopia",
         "cervical_cancer": "Cribado de cuello uterino",

@@ -14341,8 +14341,8 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Каждый год} one {Каждый # год} few {Каждые # года} many {Каждые # лет} other {Каждые # года}}",
-        "yearsOr": "{years, plural, =1 {Каждый год} one {Каждый # год} few {Каждые # года} many {Каждые # лет} other {Каждые # года}} или каждые {other} лет",
-        "yearsUpTo": "Раз в {years}-{upTo} лет",
+        "yearsOr": "{years, plural, =1 {Каждый год} one {Каждый # год} few {Каждые # года} many {Каждые # лет} other {Каждые # года}} или {second, plural, one {каждый # год} few {каждые # года} many {каждые # лет} other {каждые # года}}",
+        "yearsUpTo": "Раз в {years}-{upTo, plural, one {# год} few {# года} many {# лет} other {# года}}",
         "months": "{months, plural, one {Каждый # месяц} few {Каждые # месяца} many {Каждые # месяцев} other {Каждые # месяца}}",
         "once": "Один раз",
         "doses": "{doses, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}"

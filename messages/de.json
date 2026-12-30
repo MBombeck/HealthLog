@@ -14341,9 +14341,9 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {Jährlich} other {Alle # Jahre}}",
-        "yearsOr": "{years, plural, =1 {Jährlich} other {Alle # Jahre}} oder alle {other} Jahre",
-        "yearsUpTo": "Alle {years} bis {upTo} Jahre",
-        "months": "Alle {months} Monate",
+        "yearsOr": "{years, plural, =1 {Jährlich} other {Alle # Jahre}} oder {second, plural, other {alle # Jahre}}",
+        "yearsUpTo": "Alle {years} bis {upTo, plural, one {# Jahr} other {# Jahre}}",
+        "months": "{months, plural, one {Jeden Monat} other {Alle # Monate}}",
         "once": "Einmalig",
         "doses": "{doses, plural, one {# Dosis} other {# Dosen}}"
       },
@@ -14356,7 +14356,7 @@
         "sexually_active": "wenn sexuell aktiv"
       },
       "names": {
-        "check_up": "Gesundheits-Check-up",
+        "check_up": "Gesundheitsuntersuchung",
         "skin_cancer": "Hautkrebs-Früherkennung",
         "bowel_cancer": "Stuhltest oder Darmspiegelung",
         "cervical_cancer": "Gebärmutterhals-Früherkennung",

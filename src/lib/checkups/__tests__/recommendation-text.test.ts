@@ -29,7 +29,7 @@ function listed(
       sex,
       smokingStatus: null,
       detail: null,
-      packYears: { value: null, status: "unknown" } as never,
+      packYears: { value: null, status: "missing_inputs" },
       locale: "de",
       now: new Date("2026-12-30T12:00:00.000Z"),
     },
@@ -66,6 +66,10 @@ describe("recommendationMeta", () => {
 });
 
 describe("the names", () => {
+  it("reads every locale", () => {
+    expect(LOCALES.length).toBeGreaterThanOrEqual(11);
+  });
+
   it.each(LOCALES)("%s names every recommendation, each its own", (locale) => {
     const messages = JSON.parse(
       readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),

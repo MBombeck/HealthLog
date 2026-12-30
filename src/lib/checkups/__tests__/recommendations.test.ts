@@ -19,6 +19,7 @@ import {
   type RecommendationReminder,
 } from "@/lib/checkups/recommendations";
 import type { AntigenSlug } from "@/lib/vaccinations/vaccine-catalog";
+import type { TobaccoDetailValue } from "@/lib/validations/life-circumstances";
 import { INTERVAL_PRESETS } from "@/components/measurement-reminders/checkups/reminder-form";
 
 const NOW = new Date("2026-12-30T12:00:00.000Z");
@@ -38,7 +39,7 @@ function resolve(over: Over = {}) {
       sex: "FEMALE",
       smokingStatus: null,
       detail: null,
-      packYears: { value: null, status: "unknown" } as never,
+      packYears: { value: null, status: "missing_inputs" },
       locale: "de",
       now: NOW,
       ...screening,
@@ -70,8 +71,15 @@ const log = (...entries: Array<[AntigenSlug, AntigenDoses]>) =>
 
 const SMOKER = {
   smokingStatus: "CURRENT",
-  detail: { startYear: 1980 } as never,
-  packYears: { value: 30, status: "ok" } as never,
+  detail: {
+    schema: 1,
+    products: ["cigarettes"],
+    cigarettesPerDay: 20,
+    startYear: 1980,
+    quitMonth: null,
+    secondhandSmoke: null,
+  } satisfies TobaccoDetailValue,
+  packYears: { value: 30, status: "computed" } as const,
 };
 
 /**

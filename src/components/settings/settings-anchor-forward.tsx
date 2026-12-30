@@ -45,7 +45,7 @@ export const SETTINGS_ANCHOR_FORWARDS: Readonly<
     "screening-hints": "/care",
     "vorsorge-reminders": "/settings/notifications#vorsorge-reminders",
   },
-  // v1.51: the screening hints stand among the recommended check-ups.
+  // The screening hints stand among the recommended check-ups.
   "/settings/anamnesis": {
     "screening-hints": "/care",
   },

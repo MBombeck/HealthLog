@@ -90,7 +90,7 @@ export function RecommendedCheckups({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="text-muted-foreground hover:text-foreground max-sm:size-11 sm:size-9"
+                      className="text-muted-foreground hover:text-foreground"
                       data-slot="recommendation-add"
                       aria-label={t("checkups.recommendations.add", { name })}
                       onClick={() => onAdd(name, item)}

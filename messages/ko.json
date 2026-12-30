@@ -14341,9 +14341,9 @@
       },
       "cadence": {
         "years": "{years, plural, =1 {매년} other {#년마다}}",
-        "yearsOr": "{years, plural, =1 {매년} other {#년마다}} 또는 {other}년마다",
-        "yearsUpTo": "{years}~{upTo}년마다",
-        "months": "{months}개월마다",
+        "yearsOr": "{years, plural, =1 {매년} other {#년마다}} 또는 {second, plural, other {#년마다}}",
+        "yearsUpTo": "{years}~{upTo, plural, other {#년마다}}",
+        "months": "{months, plural, other {#개월마다}}",
         "once": "한 번",
         "doses": "{doses, plural, other {#회 접종}}"
       },
