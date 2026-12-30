@@ -33,6 +33,7 @@ import {
   DEFAULT_MOOD_REMINDER_HOUR,
   resolveMoodReminderHour,
 } from "@/lib/validations/notification-prefs";
+import { MOOD_LATER_MINUTES } from "@/lib/mood/put-off-minutes";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
 /**
@@ -48,6 +49,61 @@ import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
  * the contract without scraping the handler internals.
  */
 export const MOOD_REMINDER_LOCAL_HOUR = DEFAULT_MOOD_REMINDER_HOUR;
+
+/** The prompt comes back at a tick within this long of the time it was put off to. */
+const LATER_WINDOW_MS = 60 * 60_000;
+
+const LATER_PREFIX = "later:";
+
+/** A prompt that was put off, as a row in the event ledger; one an account. */
+const PUT_OFF = {
+  eventType: "MOOD_REMINDER",
+  dedupKey: { startsWith: LATER_PREFIX },
+};
+
+/**
+ * Put the prompt of `localDate` off. The row is dated at the instant the
+ * prompt comes back; the day's own dispatch row stays, so the tick does not
+ * send the prompt again before then.
+ */
+export async function putOffMoodPrompt(
+  prisma: PrismaClient,
+  userId: string,
+  localDate: string,
+  now: Date,
+): Promise<void> {
+  await prisma.$transaction([
+    prisma.notificationEvent.deleteMany({
+      where: { recordUserId: userId, ...PUT_OFF },
+    }),
+    prisma.notificationEvent.create({
+      data: {
+        recordUserId: userId,
+        eventType: "MOOD_REMINDER",
+        dedupKey: `${LATER_PREFIX}${localDate}`,
+        createdAt: new Date(now.getTime() + MOOD_LATER_MINUTES * 60_000),
+      },
+    }),
+  ]);
+}
+
+/** The local day of each prompt that was put off and is due back now. */
+async function promptsDueBack(
+  prisma: PrismaClient,
+  now: Date,
+): Promise<Map<string, string>> {
+  // account-deletion: matched against the active accounts the tick has read
+  const rows = await prisma.notificationEvent.findMany({
+    where: {
+      ...PUT_OFF,
+      createdAt: { gt: new Date(now.getTime() - LATER_WINDOW_MS), lte: now },
+    },
+    select: { recordUserId: true, dedupKey: true },
+  });
+  return new Map(
+    rows.map((r) => [r.recordUserId, r.dedupKey.slice(LATER_PREFIX.length)]),
+  );
+}
 
 export interface MoodReminderSummary {
   candidatesScanned: number;
@@ -166,6 +222,8 @@ export async function runMoodReminderTick(
     select: { id: true, timezone: true, locale: true, notificationPrefs: true },
   });
 
+  const dueBack = await promptsDueBack(prisma, now);
+
   for (const user of candidates) {
     summary.candidatesScanned += 1;
     try {
@@ -178,7 +236,9 @@ export async function runMoodReminderTick(
         now,
       );
 
-      if (!decision.fire || !decision.localDate) {
+      const putOffFrom = dueBack.get(user.id);
+      const localDate = putOffFrom ?? decision.localDate;
+      if (!localDate) {
         summary.skippedOutsideWindow += 1;
         continue;
       }
@@ -196,10 +256,12 @@ export async function runMoodReminderTick(
 
       // Cheaper guard first: the ledger lookup is a single indexed row
       // while the mood-entry scan touches today's mood writes.
-      const existingDispatch = await prisma.moodReminderDispatch.findUnique({
-        where: { userId_date: { userId: user.id, date: decision.localDate } },
-        select: { id: true },
-      });
+      const existingDispatch = putOffFrom
+        ? null
+        : await prisma.moodReminderDispatch.findUnique({
+            where: { userId_date: { userId: user.id, date: localDate } },
+            select: { id: true },
+          });
       if (existingDispatch) {
         summary.skippedAlreadyDispatched += 1;
         continue;
@@ -208,7 +270,7 @@ export async function runMoodReminderTick(
       const existingMood = await prisma.moodEntry.findFirst({
         // v1.7.0 sync — a tombstoned entry no longer counts as "logged
         // today", so a deleted entry must not suppress the daily nudge.
-        where: { userId: user.id, date: decision.localDate, deletedAt: null },
+        where: { userId: user.id, date: localDate, deletedAt: null },
         select: { id: true },
       });
       if (existingMood) {
@@ -227,7 +289,7 @@ export async function runMoodReminderTick(
         message: body,
         metadata: {
           scheduledAt: now.toISOString(),
-          localDate: decision.localDate,
+          localDate,
         },
       });
 
@@ -241,9 +303,17 @@ export async function runMoodReminderTick(
         continue;
       }
 
+      if (putOffFrom) {
+        await prisma.notificationEvent.deleteMany({
+          where: { recordUserId: user.id, ...PUT_OFF },
+        });
+        summary.dispatched += 1;
+        continue;
+      }
+
       try {
         await prisma.moodReminderDispatch.create({
-          data: { userId: user.id, date: decision.localDate },
+          data: { userId: user.id, date: localDate },
         });
         summary.dispatched += 1;
       } catch (err: unknown) {

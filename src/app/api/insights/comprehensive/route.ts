@@ -9,6 +9,7 @@ import { overviewForModules } from "@/lib/insights/comprehensive-overview/module
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { localiseAlerts } from "@/lib/analytics/health-alerts";
 import { medicationShaper } from "@/lib/medications/for-client";
+import { resolveUnitPreferences } from "@/lib/measurements/display-transform";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   return apiSuccess({
     ...shown,
     medications: shown.medications.map(shape),
-    alerts: localiseAlerts(shown.alerts, locale),
+    alerts: localiseAlerts(shown.alerts, locale, resolveUnitPreferences(actor)),
     revalidating,
     ai: { briefing, statusText },
   });

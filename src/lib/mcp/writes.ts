@@ -38,6 +38,7 @@ import {
   afterReadingsCreated,
   REPORTED_READING_SELECT,
 } from "@/lib/measurements/create/after-readings-created";
+import { yieldDeletedReading } from "@/lib/measurements/yield-deleted-reading";
 import { invalidateUserMood } from "@/lib/cache/invalidate";
 import { recomputeMoodBucketsForEntry } from "@/lib/rollups/mood-rollups";
 import { MOOD_ENUM_BY_SCORE } from "@/lib/mood/labels";
@@ -349,18 +350,27 @@ export async function logMcpMeasurement(input: {
   }
 
   // No mass assignment — every column is set explicitly from validated input.
-  const created = await prisma.measurement.create({
-    data: {
+  const created = await prisma.$transaction(async (tx) => {
+    await yieldDeletedReading(tx, {
       userId: input.userId,
       type: input.type,
-      value,
-      unit,
       source: MCP_SOURCE,
+      sleepStage: null,
       measuredAt,
-      externalId,
-      glucoseContext,
-    },
-    select: REPORTED_READING_SELECT,
+    });
+    return tx.measurement.create({
+      data: {
+        userId: input.userId,
+        type: input.type,
+        value,
+        unit,
+        source: MCP_SOURCE,
+        measuredAt,
+        externalId,
+        glucoseContext,
+      },
+      select: REPORTED_READING_SELECT,
+    });
   });
 
   await afterMcpReadings(input.userId, [created]);
@@ -495,32 +505,36 @@ export async function logMcpBloodPressure(input: {
 
   // Both rows in one transaction so a partial BP pair can never persist. No
   // mass assignment — every column is set explicitly from validated input.
-  const created = await prisma.$transaction([
-    prisma.measurement.create({
-      data: {
+  const created = await prisma.$transaction(async (tx) => {
+    const rows = [];
+    for (const [type, value] of [
+      ["BLOOD_PRESSURE_SYS", input.systolic],
+      ["BLOOD_PRESSURE_DIA", input.diastolic],
+    ] as const) {
+      await yieldDeletedReading(tx, {
         userId: input.userId,
-        type: "BLOOD_PRESSURE_SYS",
-        value: input.systolic,
-        unit,
+        type,
         source: MCP_SOURCE,
+        sleepStage: null,
         measuredAt,
-        externalId,
-      },
-      select: REPORTED_READING_SELECT,
-    }),
-    prisma.measurement.create({
-      data: {
-        userId: input.userId,
-        type: "BLOOD_PRESSURE_DIA",
-        value: input.diastolic,
-        unit,
-        source: MCP_SOURCE,
-        measuredAt,
-        externalId,
-      },
-      select: REPORTED_READING_SELECT,
-    }),
-  ]);
+      });
+      rows.push(
+        await tx.measurement.create({
+          data: {
+            userId: input.userId,
+            type,
+            value,
+            unit,
+            source: MCP_SOURCE,
+            measuredAt,
+            externalId,
+          },
+          select: REPORTED_READING_SELECT,
+        }),
+      );
+    }
+    return rows;
+  });
 
   await afterMcpReadings(input.userId, created);
 

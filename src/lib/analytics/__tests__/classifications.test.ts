@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
 import {
   bmiCategory,
   bmiOf,
@@ -112,7 +113,7 @@ describe("classifyBP", () => {
 
 /** The English wording, the one these assertions read. */
 const generateAlerts = (input: AlertInput) =>
-  localiseAlerts(generateAlertSpecs(input), "en");
+  localiseAlerts(generateAlertSpecs(input), "en", DEFAULT_UNIT_PREFERENCES);
 
 describe("generateAlerts", () => {
   it("returns empty for empty input", () => {

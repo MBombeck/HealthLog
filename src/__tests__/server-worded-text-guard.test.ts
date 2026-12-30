@@ -10,6 +10,7 @@ import {
   localiseAlerts,
   type AlertKey,
 } from "@/lib/analytics/health-alerts";
+import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
 
 /**
  * Text the server words for a client goes through the message catalog.
@@ -30,6 +31,7 @@ import {
  */
 
 const SRC = join(process.cwd(), "src");
+const metric = DEFAULT_UNIT_PREFERENCES;
 
 /** The response-building code the sweep covers, relative to `src/`. */
 const SWEPT: readonly RegExp[] = [
@@ -192,16 +194,41 @@ describe("rule alerts are worded in every language", () => {
       bpAvgDia: 101,
       weightSlope30: 0.1,
     });
-    const [bp, weight] = localiseAlerts(specs, "de");
+    const [bp, weight] = localiseAlerts(specs, "de", metric);
     expect(bp.title).toBe("Blutdruck deutlich erhöht");
     expect(bp.message).toContain("165,4/101");
     expect(bp.message).toContain("„Hypertonie Grad 2“");
     expect(weight.message).toContain("0,7\u00a0kg");
 
-    const [bpEn] = localiseAlerts(specs, "en");
+    // In pounds for a reader who has chosen them.
+    const pounds = { ...DEFAULT_UNIT_PREFERENCES, system: "imperial" as const };
+    expect(localiseAlerts(specs, "de", pounds)[1].message).toContain(
+      "1,5\u00a0lb",
+    );
+
+    const [bpEn] = localiseAlerts(specs, "en", metric);
     expect(bpEn.message).toBe(
       'Your average blood pressure (165.4/101) is classified as "Hypertension Grade 2".',
     );
+  });
+
+  // A unit written into the sentence cannot follow the reader's choice. The
+  // doctor's report is the exception: it is read in clinical units.
+  it.each(locales)("%s fixes no convertible unit beside a number", (locale) => {
+    const fixed: string[] = [];
+    const walk = (node: unknown, path: string) => {
+      if (typeof node === "string") {
+        if (/\}[\s\u00a0]?(?:kg|кг|lb|mg\/dL|mmol\/L)(?!\/[mм])/.test(node)) {
+          fixed.push(path);
+        }
+      } else if (node && typeof node === "object") {
+        for (const [key, value] of Object.entries(node)) {
+          walk(value, path ? `${path}.${key}` : key);
+        }
+      }
+    };
+    walk(messages(locale), "");
+    expect(fixed).toEqual(["doctorReport.glp1WeightSummary"]);
   });
 
   it("no placeholder is left unfilled in any language", () => {
@@ -220,7 +247,7 @@ describe("rule alerts are worded in every language", () => {
     });
     expect(specs.length).toBeGreaterThanOrEqual(7);
     for (const locale of locales) {
-      for (const alert of localiseAlerts(specs, locale)) {
+      for (const alert of localiseAlerts(specs, locale, metric)) {
         expect(`${alert.title} ${alert.message}`).not.toMatch(
           /[{}]|serverText\./,
         );

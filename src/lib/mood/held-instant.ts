@@ -8,6 +8,7 @@
  * The second one moves forward to the first free millisecond, as an ad-hoc
  * dose does (`medications/ad-hoc-intake.ts`); no reader shows a millisecond.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 
 /** How far an entry may move off its instant: a second. */
@@ -16,7 +17,7 @@ const MAX_SHIFT_MS = 1_000;
 export interface MoodIdentity {
   userId: string;
   source: string;
-  externalId: string;
+  externalId: string | null;
 }
 
 function isOwn(
@@ -49,9 +50,10 @@ export async function otherMoodAt(
 export async function nextFreeMoodInstant(
   own: MoodIdentity,
   at: Date,
+  client: Prisma.TransactionClient = prisma,
 ): Promise<Date> {
   const from = at.getTime();
-  const held = await prisma.moodEntry.findMany({
+  const held = await client.moodEntry.findMany({
     where: {
       userId: own.userId,
       moodLoggedAt: { gt: at, lt: new Date(from + MAX_SHIFT_MS) },
@@ -69,4 +71,32 @@ export async function nextFreeMoodInstant(
     throw new Error("No free instant for a mood entry within a second");
   }
   return new Date(free);
+}
+
+/**
+ * An edit that moves an entry calls this first. A deleted entry gives up its instant to the live one moved onto it. The key
+ * holds for deleted rows too, so the move was refused by an entry nobody can
+ * see. It stays deleted, one free millisecond on.
+ */
+export async function yieldDeletedMood(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  edit: { date?: unknown; moodLoggedAt?: unknown },
+): Promise<void> {
+  const { date, moodLoggedAt: at } = edit;
+  if (typeof date !== "string" || !(at instanceof Date)) return;
+  const deleted = await tx.moodEntry.findFirst({
+    where: { userId, date, moodLoggedAt: at, deletedAt: { not: null } },
+    select: { id: true, source: true, externalId: true },
+  });
+  if (!deleted) return;
+  const moodLoggedAt = await nextFreeMoodInstant(
+    { ...deleted, userId },
+    at,
+    tx,
+  );
+  await tx.moodEntry.update({
+    where: { id: deleted.id },
+    data: { moodLoggedAt },
+  });
 }

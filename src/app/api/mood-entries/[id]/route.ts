@@ -13,6 +13,7 @@ import { NextRequest } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
+import { yieldDeletedMood } from "@/lib/mood/held-instant";
 import { moodDateKey } from "@/lib/mood/date-key";
 import { MOOD_ENTRY_WIRE_INCLUDE, toMoodEntryWire } from "@/lib/mood/list-read";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -179,6 +180,7 @@ export const PUT = apiHandler(
     // back the mood edit and its syncVersion increment as one unit.
     const persistUpdate = () =>
       prisma.$transaction(async (tx) => {
+        await yieldDeletedMood(tx, user.id, updateData);
         const updated = await tx.moodEntry.update({
           where: { id },
           data: updateData,
@@ -216,8 +218,7 @@ export const PUT = apiHandler(
           where: { moodEntryId: id },
         });
 
-        // Return the same split shape as list/create: binary keys are
-        // independent from rated-factor keys and their per-entry scores.
+        // Split as list and create answer: binary keys apart from rated ones.
         const links = await tx.moodEntryTagLink.findMany({
           where: { moodEntryId: id },
           select: {
