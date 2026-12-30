@@ -76,6 +76,10 @@ Client ID and secret are stored per HealthLog account, so several people on one
 server can each create a Personal mode project with their own Google account.
 The External way is for one project that serves all of them.
 
+Google's own [setup guide for the Health API](https://developers.google.com/health/setup)
+describes only External. Personal mode is described in Google's help for the
+Auth Platform.
+
 Sources: [Get started with the Google Auth Platform](https://support.google.com/cloud/answer/15544987#zippy=%2Cpersonal-mode),
 [Manage App Audience](https://support.google.com/cloud/answer/15549945).
 
@@ -373,7 +377,7 @@ Previously synced measurements stay in the database.
 
 ## Garmin owners
 
-Since Garmin Connect 5.14.1 (July 2025) the app writes to Google Health Connect,
-so this path brings Garmin data in on Android. The direct [Garmin](./garmin.md)
-integration reads more (Body Battery, stress, Garmin's sleep score) with a key
+This connection does not carry Garmin data. On Android, Garmin Connect writes to
+Health Connect, whose export HealthLog reads; see
+[Health Connect](./health-connect.md). The direct [Garmin](./garmin.md) integration reads more (Body Battery, stress, Garmin's sleep score) with a key
 from your own Garmin account.

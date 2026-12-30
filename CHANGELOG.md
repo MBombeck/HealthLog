@@ -408,6 +408,8 @@
 - When the Coach looks up a day, lab results, a visit or an illness, it gets the times in your time zone, also with a model that cannot use tools. It was handed them in UTC, so it could name an hour that was off by your offset, and a time it had converted correctly could be withheld as unverified.
 - Withdrawing the AI consent while a briefing is being written holds at once: no corrective request goes out after it, and the reply already on its way is not stored. The nightly briefing checked before storing, "Re-run analysis" did not.
 - "Re-run analysis" repairs a reply that is not JSON or whose briefing cannot be shown, with one corrective request, as the nightly briefing does. It showed "did not contain a briefing that can be shown" at once, most often with a reasoning model.
+- `pnpm check-env` accepts the APNs key in every form the server reads. It called a setup with the recommended `APNS_KEY_B64` incomplete.
+- Some explanations in the app match what it does: which signals the readiness and recovery scores use, which days count as free in the sleep rhythm, and what someone with "Can view and add" can enter in your record. The field and every message about it now say "setup token" in all languages.
 
 ### Security
 

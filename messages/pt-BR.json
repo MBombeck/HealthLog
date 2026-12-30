@@ -3979,7 +3979,7 @@
         "stairDescentSpeedBody": "A velocidade com que você desce um lance de escadas.",
         "breathingDisturbancesBody": "Uma estimativa de quantas vezes sua respiração foi interrompida durante o sono.",
         "stepsBody": "A contagem de passos é o total de passos que você dá por dia.",
-        "readinessBody": "A prontidão é uma única leitura diária de quão preparado seu corpo está para encarar o dia, combinando frequência cardíaca em repouso, variabilidade da frequência cardíaca e sono. É um proxy de dispositivo comparado à sua própria base, não uma medida clínica. Uma pontuação mais alta significa recuperado; uma mais baixa é um lembrete suave para diminuir o ritmo.",
+        "readinessBody": "A prontidão é uma única leitura diária de quão preparado seu corpo está para encarar o dia, combinando frequência cardíaca em repouso, variabilidade da frequência cardíaca, sono e outros sinais. É um proxy de dispositivo comparado à sua própria base, não uma medida clínica. Uma pontuação mais alta significa recuperado; uma mais baixa é um lembrete suave para diminuir o ritmo.",
         "sleepScoreBody": "Sua pontuação de sono destila uma noite inteira em um número: duração, eficiência, regularidade e o equilíbrio de sono leve, profundo e REM. Observe o padrão ao longo de semanas em vez de perseguir uma pontuação perfeita em qualquer noite isolada.",
         "recoveryBody": "A recuperação reflete quão bem seu corpo se recuperou, baseando-se em sinais noturnos como variabilidade da frequência cardíaca e frequência cardíaca em repouso. É uma leitura proxy derivada de dispositivo contra a sua própria base, não uma medida clínica, e não é comparável entre dispositivos. Uma pontuação forte é luz verde para se esforçar; uma mais suave sugere que seu sistema ainda está se reconstruindo.",
         "strainBody": "A tensão captura quanta carga cardiovascular e física você colocou no seu corpo, de treinos a um dia ativo em pé. É um índice derivado de dispositivo julgado contra o seu esforço típico, não uma medida clínica, e o número principal não é comparável entre dispositivos.",
@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "A diferença entre o horário de sono do seu dia de trabalho e do seu dia livre, como uma pequena mudança semanal de fuso.",
         "msfScValue": "Meio do sono corrigido {clock}",
         "msfScCaption": "Ajustado pelo sono que você recupera no fim de semana (MSFsc).",
-        "dayTypeNote": "Os dias livres são considerados fins de semana até que o acompanhamento do tipo de dia seja adicionado.",
+        "dayTypeNote": "Sábado e domingo contam como dias livres, a menos que você tenha informado outros.",
         "band": {
           "extreme_early": "Tipo matutino forte",
           "early": "Tipo matutino",
@@ -4937,12 +4937,12 @@
           "method": "Um sinalizador acionado quando dois ou mais dos seus sinais vitais ficam fora da sua faixa pessoal típica no mesmo dia. Cada faixa é a mediana robusta ± k·MAD do seu próprio histórico, então se adapta a você em vez de a um corte populacional."
         },
         "RECOVERY_SCORE": {
-          "method": "Um proxy noturno de recuperação de 0–100 combinado a partir da sua VFC, frequência cardíaca em repouso e sono contra a sua própria base. Mais alto significa melhor recuperado. Calculado uma vez por noite e lido aqui, nunca recalculado em tempo real.",
-          "description": "Um proxy noturno de recuperação a partir da sua VFC, frequência cardíaca em repouso e sono."
+          "method": "A mesma mistura de 0 a 100 da prontidão, em relação à sua própria base. Mais alto significa melhor recuperado. Calculada uma vez por noite e apenas lida aqui.",
+          "description": "Um indicador noturno de recuperação a partir dos mesmos sinais da prontidão."
         },
         "STRESS_SCORE": {
-          "method": "Um proxy noturno de estresse de 0–100 a partir da forma da sua VFC intradia contra a sua base. Mais alto significa mais carga fisiológica.",
-          "description": "Um proxy noturno de estresse a partir da forma da sua VFC intra-dia."
+          "method": "Um proxy noturno de estresse de 0–100 a partir da sua VFC ao longo do dia contra a sua base. Mais alto significa mais carga fisiológica.",
+          "description": "Um proxy noturno de estresse a partir da sua VFC ao longo do dia."
         },
         "STRAIN_SCORE": {
           "method": "Um proxy noturno de tensão de 0–100 a partir da sua carga de atividade ponderada pela frequência cardíaca (um modelo de impulso de treinamento estilo TRIMP). Mais alto significa um dia mais difícil.",
@@ -7619,7 +7619,7 @@
       },
       "workoutRoutes": {
         "title": "Rotas de treino",
-        "description": "Guardar o trajeto de GPS de novos treinos vindos do app para iPhone, da exportação do Apple Health, de arquivos de atividade e do Garmin.",
+        "description": "Guardar o trajeto de GPS de novos treinos vindos do app para iPhone, do Health Connect, da exportação do Apple Health, de arquivos de atividade e do Garmin.",
         "detail": "Uma rota mostra onde você mora, trabalha e treina. Nenhum recurso de IA lê uma rota.",
         "loadError": "Não foi possível carregar a configuração de rotas."
       },
@@ -13797,7 +13797,7 @@
       "accessReadCapability": "Ela pode ler tudo que este registro compartilha. Não pode adicionar nem alterar nada.",
       "accessWriteLabel": "Pode visualizar e adicionar",
       "accessWriteCapability": "Ela pode adicionar ao registro, mas não pode editar nem excluir nada, nem mesmo o que adicionou.",
-      "accessWriteDetail": "Ela pode adicionar leituras, resultados laboratoriais, um novo analito para acompanhar, uma entrada de doença, um efeito colateral contra um medicamento, um novo medicamento e marcar uma dose como tomada ou pulada. Não pode editar nem excluir nada, nem mesmo o que adicionou, e não pode adiar um dos seus lembretes. Só você pode.",
+      "accessWriteDetail": "Ela pode adicionar leituras, resultados laboratoriais, um novo analito para acompanhar, um exame de imagem, uma consulta, uma clínica, uma vacina, uma entrada de doença, um sintoma, uma crise epiléptica, um efeito colateral contra um medicamento, um novo medicamento e marcar uma dose como tomada ou pulada. Não pode editar nem excluir nada, nem mesmo o que adicionou, e não pode adiar um dos seus lembretes. Só você pode.",
       "accessManageLabel": "Pode gerenciar",
       "accessManageCapability": "Ela pode adicionar, alterar e remover entradas, incluindo as que você mesmo inseriu.",
       "accessManageDetail": "Ela também pode ler os insights gerados do seu registro. Não pode alterar seu login, suas configurações de segurança, suas conexões ou quem mais tem acesso. Você pode encerrar isso a qualquer momento.",
@@ -16349,8 +16349,8 @@
         "recovery": "Kit de recuperação"
       },
       "claim": {
-        "body": "O servidor grava o código de configuração no log a cada inicialização, ou ele é o SETUP_TOKEN definido no ambiente.",
-        "accepted": "Código de configuração aceito. Agora você cria a conta de administrador.",
+        "body": "O servidor grava o token de configuração no log a cada inicialização, ou ele é o SETUP_TOKEN definido no ambiente.",
+        "accepted": "Token de configuração aceito. Agora você cria a conta de administrador.",
         "sso": "Continuar com login único"
       },
       "account": {

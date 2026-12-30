@@ -3979,7 +3979,7 @@
         "stairDescentSpeedBody": "La vitesse à laquelle vous descendez un escalier.",
         "breathingDisturbancesBody": "Une estimation de la fréquence des interruptions de votre respiration pendant le sommeil.",
         "stepsBody": "Le nombre de pas est le total de pas que vous faites chaque jour.",
-        "readinessBody": "La disponibilité est une lecture quotidienne de la disposition de votre corps à affronter la journée, mêlant fréquence cardiaque au repos, variabilité de la fréquence cardiaque et sommeil. C'est une approximation de l'appareil rapportée à votre propre référence, pas une mesure clinique : un score élevé signifie récupéré, un score plus bas invite à lever le pied.",
+        "readinessBody": "La disponibilité est une lecture quotidienne de la disposition de votre corps à affronter la journée, mêlant fréquence cardiaque au repos, variabilité de la fréquence cardiaque, sommeil et d'autres signaux. C'est une approximation de l'appareil rapportée à votre propre référence, pas une mesure clinique : un score élevé signifie récupéré, un score plus bas invite à lever le pied.",
         "sleepScoreBody": "Votre score de sommeil résume toute une nuit en un seul chiffre : durée, efficacité, régularité des horaires et équilibre entre sommeil léger, profond et paradoxal. Observez la tendance sur plusieurs semaines plutôt que de courir après un score parfait sur une seule nuit.",
         "recoveryBody": "La récupération reflète la qualité du rétablissement de votre corps, à partir de signaux nocturnes comme la variabilité de la fréquence cardiaque et la fréquence au repos. Un score élevé est un feu vert pour pousser ; un score plus bas suggère que votre organisme se reconstruit encore.",
         "strainBody": "La charge mesure l'effort cardiovasculaire et physique que vous avez imposé à votre corps, des entraînements à une journée active debout. Dès qu'il y a assez d'historique, elle est évaluée par rapport à votre propre effort habituel, pas à un standard extérieur.",
@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "L'écart entre vos horaires de sommeil les jours travaillés et les jours libres, comme un petit décalage horaire hebdomadaire.",
         "msfScValue": "Milieu de sommeil corrigé {clock}",
         "msfScCaption": "Ajusté pour le sommeil rattrapé le week-end (MSFsc).",
-        "dayTypeNote": "Les jours libres sont supposés être les week-ends jusqu'à l'ajout du suivi du type de jour.",
+        "dayTypeNote": "Le samedi et le dimanche comptent comme jours libres, sauf si vous en avez indiqué d'autres.",
         "band": {
           "extreme_early": "Type du matin marqué",
           "early": "Type du matin",
@@ -4937,12 +4937,12 @@
           "method": "Un indicateur qui se déclenche lorsque deux de vos constantes ou plus sortent de leur plage typique personnelle le même jour. Chaque bande est la médiane robuste ± k·MAD de votre propre historique : elle s’adapte à vous et non à un seuil de population."
         },
         "RECOVERY_SCORE": {
-          "method": "Un indice de récupération nocturne de 0 à 100 combinant votre VFC, votre fréquence cardiaque au repos et votre sommeil par rapport à votre référence. Plus élevé signifie mieux récupéré. Calculé une fois par nuit et seulement relu ici, jamais recalculé à la volée.",
-          "description": "Un indice de récupération nocturne à partir de votre VFC, fréquence au repos et sommeil."
+          "method": "Le même mélange de 0 à 100 que la disponibilité, par rapport à votre référence. Plus élevé signifie mieux récupéré. Calculé une fois par nuit et seulement relu ici.",
+          "description": "Un indice de récupération nocturne à partir des mêmes signaux que la disponibilité."
         },
         "STRESS_SCORE": {
-          "method": "Un indice de stress nocturne de 0 à 100 à partir de la forme de votre VFC au cours de la journée par rapport à votre référence. Plus élevé signifie une charge physiologique plus forte.",
-          "description": "Un indice de stress nocturne à partir de la forme de votre VFC sur la journée."
+          "method": "Un indice de stress nocturne de 0 à 100 à partir de votre VFC au cours de la journée par rapport à votre référence. Plus élevé signifie une charge physiologique plus forte.",
+          "description": "Un indice de stress nocturne à partir de votre VFC au cours de la journée."
         },
         "STRAIN_SCORE": {
           "method": "Un indice d’effort nocturne de 0 à 100 à partir de votre charge d’activité pondérée par la fréquence cardiaque (un modèle d’impulsion d’entraînement de type TRIMP). Plus élevé signifie une journée plus exigeante.",
@@ -7619,7 +7619,7 @@
       },
       "workoutRoutes": {
         "title": "Parcours d’entraînement",
-        "description": "Conserver le tracé GPS des nouveaux entraînements de l’app iPhone, de l’export Apple Santé, des fichiers d’activité et de Garmin.",
+        "description": "Conserver le tracé GPS des nouveaux entraînements de l’app iPhone, de Health Connect, de l’export Apple Santé, des fichiers d’activité et de Garmin.",
         "detail": "Un parcours montre où vous habitez, travaillez et vous entraînez. Aucune fonction d’IA ne lit jamais un parcours.",
         "loadError": "Impossible de charger le réglage des parcours."
       },
@@ -13797,7 +13797,7 @@
       "accessReadCapability": "Elle peut lire tout ce que ce dossier partage. Elle ne peut rien ajouter ni rien modifier.",
       "accessWriteLabel": "Peut consulter et ajouter",
       "accessWriteCapability": "Elle peut ajouter au dossier, mais ne peut rien modifier ni supprimer, pas même ce qu'elle a ajouté.",
-      "accessWriteDetail": "Elle peut ajouter des mesures, des résultats de laboratoire, un nouvel analyte à suivre, une entrée de maladie, un effet indésirable lié à un médicament et un nouveau médicament, et marquer une dose comme prise ou sautée. Elle ne peut rien modifier ni supprimer, pas même ce qu'elle a ajouté, et elle ne peut pas reporter un de vos rappels. Vous seul le pouvez.",
+      "accessWriteDetail": "Elle peut ajouter des mesures, des résultats de laboratoire, un nouvel analyte à suivre, un examen d’imagerie, une consultation, un cabinet, une vaccination, une entrée de maladie, un symptôme, une crise d’épilepsie, un effet indésirable lié à un médicament et un nouveau médicament, et marquer une dose comme prise ou sautée. Elle ne peut rien modifier ni supprimer, pas même ce qu'elle a ajouté, et elle ne peut pas reporter un de vos rappels. Vous seul le pouvez.",
       "accessManageLabel": "Peut gérer",
       "accessManageCapability": "Elle peut ajouter, modifier et supprimer des entrées, y compris celles que vous avez saisies vous-même.",
       "accessManageDetail": "Elle peut aussi lire les analyses tirées de votre dossier. Elle ne peut modifier ni votre connexion, ni vos paramètres de sécurité, ni vos services connectés, ni la liste des personnes qui ont accès. Vous pouvez y mettre fin à tout moment.",

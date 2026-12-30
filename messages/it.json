@@ -3979,7 +3979,7 @@
         "stairDescentSpeedBody": "Quanto velocemente scendi una rampa di scale.",
         "breathingDisturbancesBody": "Una stima di quante volte il respiro si è interrotto durante il sonno.",
         "stepsBody": "Il conteggio dei passi è il totale dei passi che fai ogni giorno.",
-        "readinessBody": "La prontezza è una lettura giornaliera di quanto il tuo corpo sia pronto ad affrontare la giornata, combinando frequenza cardiaca a riposo, variabilità della frequenza cardiaca e sonno. È un'approssimazione del dispositivo rispetto alla tua baseline, non una misura clinica: un punteggio più alto indica recupero, uno più basso è un invito gentile a rallentare.",
+        "readinessBody": "La prontezza è una lettura giornaliera di quanto il tuo corpo sia pronto ad affrontare la giornata, combinando frequenza cardiaca a riposo, variabilità della frequenza cardiaca, sonno e altri segnali. È un'approssimazione del dispositivo rispetto alla tua baseline, non una misura clinica: un punteggio più alto indica recupero, uno più basso è un invito gentile a rallentare.",
         "sleepScoreBody": "Il tuo punteggio del sonno riassume un'intera notte in un solo numero: durata, efficienza, regolarità degli orari ed equilibrio tra sonno leggero, profondo e REM. Osserva l'andamento nell'arco delle settimane invece di rincorrere un punteggio perfetto in una singola notte.",
         "recoveryBody": "Il recupero riflette quanto bene il tuo corpo si è ripreso, basandosi su segnali notturni come la variabilità della frequenza cardiaca e la frequenza a riposo. Un punteggio alto è il via libera per spingere; uno più basso suggerisce che il tuo organismo si sta ancora ricostruendo.",
         "strainBody": "Lo sforzo misura quanto carico cardiovascolare e fisico hai imposto al tuo corpo, dagli allenamenti a una giornata attiva in piedi. Quando c'è abbastanza storico, viene valutato rispetto al tuo sforzo abituale, non rispetto a uno standard esterno.",
@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "La differenza tra gli orari del sonno nei giorni lavorativi e in quelli liberi, come un piccolo cambio di fuso orario settimanale.",
         "msfScValue": "Metà del sonno corretta {clock}",
         "msfScCaption": "Corretta per il sonno recuperato nel fine settimana (MSFsc).",
-        "dayTypeNote": "Si presume che i giorni liberi siano i fine settimana finché non verrà aggiunto il tracciamento del tipo di giorno.",
+        "dayTypeNote": "Il sabato e la domenica contano come giorni liberi, a meno che tu non ne abbia indicati altri.",
         "band": {
           "extreme_early": "Tipo mattutino marcato",
           "early": "Tipo mattutino",
@@ -4937,12 +4937,12 @@
           "method": "Un avviso che compare quando due o più dei tuoi parametri vitali escono dal loro intervallo tipico personale nello stesso giorno. Ogni banda è la mediana robusta ± k·MAD del tuo storico, quindi si adatta a te e non a una soglia di popolazione."
         },
         "RECOVERY_SCORE": {
-          "method": "Un indicatore notturno di recupero da 0 a 100 che combina VFC, frequenza cardiaca a riposo e sonno rispetto alla tua linea di base. Più alto significa più recuperato. Calcolato una volta a notte e qui solo riletto, mai ricalcolato al volo.",
-          "description": "Un indicatore notturno di recupero da VFC, frequenza a riposo e sonno."
+          "method": "La stessa miscela da 0 a 100 della prontezza, rispetto alla tua linea di base. Più alto significa più recuperato. Calcolata una volta a notte e qui solo riletta.",
+          "description": "Un indicatore notturno di recupero dagli stessi segnali della prontezza."
         },
         "STRESS_SCORE": {
-          "method": "Un indicatore notturno di stress da 0 a 100 dalla forma della tua VFC nel corso della giornata rispetto alla tua linea di base. Più alto significa maggiore carico fisiologico.",
-          "description": "Un indicatore notturno di stress dalla forma della tua VFC nel corso della giornata."
+          "method": "Un indicatore notturno di stress da 0 a 100 dalla tua VFC nel corso della giornata rispetto alla tua linea di base. Più alto significa maggiore carico fisiologico.",
+          "description": "Un indicatore notturno di stress dalla tua VFC nel corso della giornata."
         },
         "STRAIN_SCORE": {
           "method": "Un indicatore notturno di sforzo da 0 a 100 dal tuo carico di attività pesato sulla frequenza cardiaca (un modello di impulso d’allenamento tipo TRIMP). Più alto significa una giornata più impegnativa.",
@@ -7619,7 +7619,7 @@
       },
       "workoutRoutes": {
         "title": "Percorsi degli allenamenti",
-        "description": "Conserva il tracciato GPS dei nuovi allenamenti dall’app per iPhone, dall’esportazione di Apple Salute, dai file di attività e da Garmin.",
+        "description": "Conserva il tracciato GPS dei nuovi allenamenti dall’app per iPhone, da Health Connect, dall’esportazione di Apple Salute, dai file di attività e da Garmin.",
         "detail": "Un percorso mostra dove vivi, lavori e ti alleni. Nessuna funzione IA legge mai un percorso.",
         "loadError": "Impossibile caricare l’impostazione dei percorsi."
       },
@@ -13797,7 +13797,7 @@
       "accessReadCapability": "Può leggere tutto ciò che questa cartella condivide. Non può aggiungere né modificare nulla.",
       "accessWriteLabel": "Può vedere e aggiungere",
       "accessWriteCapability": "Può aggiungere alla cartella, ma non può modificare né eliminare nulla, nemmeno ciò che ha aggiunto.",
-      "accessWriteDetail": "Può aggiungere misurazioni, risultati di laboratorio, un nuovo analita da seguire, una voce di malattia, un effetto collaterale di un farmaco e un nuovo farmaco, e segnare una dose come presa o saltata. Non può modificare né eliminare nulla, nemmeno ciò che ha aggiunto, e non può rimandare uno dei tuoi promemoria. Solo tu puoi.",
+      "accessWriteDetail": "Può aggiungere misurazioni, risultati di laboratorio, un nuovo analita da seguire, un esame di diagnostica per immagini, una visita medica, uno studio medico, una vaccinazione, una voce di malattia, un sintomo, una crisi epilettica, un effetto collaterale di un farmaco e un nuovo farmaco, e segnare una dose come presa o saltata. Non può modificare né eliminare nulla, nemmeno ciò che ha aggiunto, e non può rimandare uno dei tuoi promemoria. Solo tu puoi.",
       "accessManageLabel": "Può gestire",
       "accessManageCapability": "Può aggiungere, modificare ed eliminare voci, comprese quelle inserite da te.",
       "accessManageDetail": "Può anche leggere le analisi generate dalla tua cartella. Non può cambiare il tuo accesso, le tue impostazioni di sicurezza, i tuoi servizi collegati né chi altro ha accesso. Puoi terminare tutto questo in qualsiasi momento.",

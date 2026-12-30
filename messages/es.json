@@ -3979,7 +3979,7 @@
         "stairDescentSpeedBody": "Qué tan rápido bajas un tramo de escaleras.",
         "breathingDisturbancesBody": "Una estimación de cuántas veces se interrumpió tu respiración durante el sueño.",
         "stepsBody": "El número de pasos es el total de pasos que das cada día.",
-        "readinessBody": "La disposición es una lectura diaria de lo listo que está tu cuerpo para afrontar el día, combinando la frecuencia cardíaca en reposo, la variabilidad de la frecuencia cardíaca y el sueño. Es una aproximación del dispositivo respecto a tu propia base, no una medida clínica: una puntuación más alta indica recuperación, una más baja es un aviso suave para bajar el ritmo.",
+        "readinessBody": "La disposición es una lectura diaria de lo listo que está tu cuerpo para afrontar el día, combinando la frecuencia cardíaca en reposo, la variabilidad de la frecuencia cardíaca, el sueño y otras señales. Es una aproximación del dispositivo respecto a tu propia base, no una medida clínica: una puntuación más alta indica recuperación, una más baja es un aviso suave para bajar el ritmo.",
         "sleepScoreBody": "Tu puntuación de sueño resume toda una noche en un solo número: duración, eficiencia, regularidad y el equilibrio entre sueño ligero, profundo y REM. Fíjate en el patrón a lo largo de las semanas en lugar de perseguir una puntuación perfecta una sola noche.",
         "recoveryBody": "La recuperación refleja lo bien que tu cuerpo se ha repuesto, a partir de señales nocturnas como la variabilidad de la frecuencia cardíaca y la frecuencia en reposo. Una puntuación alta es luz verde para exigirte; una más baja sugiere que tu organismo aún se está reconstruyendo.",
         "strainBody": "El esfuerzo capta cuánta carga cardiovascular y física le has impuesto a tu cuerpo, desde los entrenamientos hasta un día activo de pie. Cuando ya hay suficiente historial, se valora frente a tu propio esfuerzo habitual, no frente a un estándar ajeno.",
@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "La diferencia entre el horario de sueño laboral y el de los días libres, como un pequeño cambio de huso horario semanal.",
         "msfScValue": "Punto medio corregido {clock}",
         "msfScCaption": "Ajustado por el sueño que recuperas el fin de semana (MSFsc).",
-        "dayTypeNote": "Se asume que los días libres son los fines de semana hasta que se añada el registro del tipo de día.",
+        "dayTypeNote": "El sábado y el domingo cuentan como días libres, salvo que hayas indicado otros.",
         "band": {
           "extreme_early": "Matutino marcado",
           "early": "Matutino",
@@ -4937,12 +4937,12 @@
           "method": "Un aviso que aparece cuando dos o más de tus constantes quedan fuera de su rango típico personal el mismo día. Cada banda es la mediana robusta ± k·MAD de tu propio historial, así que se adapta a ti y no a un umbral poblacional."
         },
         "RECOVERY_SCORE": {
-          "method": "Un indicador nocturno de recuperación de 0 a 100 que combina tu VFC, frecuencia cardíaca en reposo y sueño frente a tu línea base. Más alto significa mejor recuperado. Se calcula una vez por noche y aquí solo se lee, nunca se recalcula al vuelo.",
-          "description": "Un indicador nocturno de recuperación a partir de tu VFC, frecuencia en reposo y sueño."
+          "method": "La misma mezcla de 0 a 100 que la disposición, frente a tu línea base. Más alto significa mejor recuperado. Se calcula una vez por noche y aquí solo se lee.",
+          "description": "Un indicador nocturno de recuperación a partir de las mismas señales que la disposición."
         },
         "STRESS_SCORE": {
-          "method": "Un indicador nocturno de estrés de 0 a 100 a partir de la forma de tu VFC a lo largo del día frente a tu línea base. Más alto significa más carga fisiológica.",
-          "description": "Un indicador nocturno de estrés a partir de la forma de tu VFC durante el día."
+          "method": "Un indicador nocturno de estrés de 0 a 100 a partir de tu VFC a lo largo del día frente a tu línea base. Más alto significa más carga fisiológica.",
+          "description": "Un indicador nocturno de estrés a partir de tu VFC a lo largo del día."
         },
         "STRAIN_SCORE": {
           "method": "Un indicador nocturno de esfuerzo de 0 a 100 a partir de tu carga de actividad ponderada por frecuencia cardíaca (un modelo de impulso de entrenamiento tipo TRIMP). Más alto significa un día más exigente.",
@@ -7619,7 +7619,7 @@
       },
       "workoutRoutes": {
         "title": "Rutas de entrenamiento",
-        "description": "Guardar el recorrido GPS de los entrenamientos nuevos de la app de iPhone, de la exportación de Apple Salud, de los archivos de actividad y de Garmin.",
+        "description": "Guardar el recorrido GPS de los entrenamientos nuevos de la app de iPhone, de Health Connect, de la exportación de Apple Salud, de los archivos de actividad y de Garmin.",
         "detail": "Una ruta muestra dónde vives, trabajas y entrenas. Ninguna función de IA lee nunca una ruta.",
         "loadError": "No se pudo cargar el ajuste de rutas."
       },
@@ -13797,7 +13797,7 @@
       "accessReadCapability": "Puede leer todo lo que este historial comparte. No puede añadir ni cambiar nada.",
       "accessWriteLabel": "Puede ver y añadir",
       "accessWriteCapability": "Puede añadir a la ficha, pero no puede editar ni borrar nada, ni siquiera lo que añadió.",
-      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, una entrada de enfermedad, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
+      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una visita médica, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
       "accessManageLabel": "Puede gestionar",
       "accessManageCapability": "Puede añadir, cambiar y eliminar entradas, incluidas las que has escrito tú.",
       "accessManageDetail": "También puede leer los análisis generados a partir de tu ficha. No puede cambiar tu inicio de sesión, tus ajustes de seguridad, tus servicios conectados ni quién más tiene acceso. Puedes terminarlo cuando quieras.",

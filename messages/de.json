@@ -3979,7 +3979,7 @@
         "stairDescentSpeedBody": "Wie schnell du eine Treppe hinabgehst.",
         "breathingDisturbancesBody": "Eine Schätzung, wie oft deine Atmung im Schlaf unterbrochen war.",
         "stepsBody": "Die Schrittzahl ist die Gesamtzahl der Schritte, die du täglich gehst.",
-        "readinessBody": "Die Bereitschaft ist ein einzelner Tageswert dafür, wie bereit dein Körper für den Tag ist. Er verbindet Ruhepuls, Herzfrequenzvariabilität und Schlaf. Es ist ein Geräte-Näherungswert an deinem eigenen Ausgangswert, keine klinische Messung: ein höherer Wert heißt erholt, ein niedrigerer ist ein sanfter Hinweis, einen Gang zurückzuschalten.",
+        "readinessBody": "Die Bereitschaft ist ein einzelner Tageswert dafür, wie bereit dein Körper für den Tag ist. Er verbindet Ruhepuls, Herzfrequenzvariabilität, Schlaf und weitere Werte. Es ist ein Geräte-Näherungswert an deinem eigenen Ausgangswert, keine klinische Messung: ein höherer Wert heißt erholt, ein niedrigerer ist ein sanfter Hinweis, einen Gang zurückzuschalten.",
         "sleepScoreBody": "Dein Schlafscore fasst eine ganze Nacht in einer Zahl zusammen, aus Dauer, Effizienz, Regelmäßigkeit und der Verteilung von Leicht-, Tief- und REM-Schlaf. Achte eher auf das Muster über Wochen als auf einen perfekten Wert in einer einzelnen Nacht.",
         "recoveryBody": "Die Erholung zeigt, wie gut sich dein Körper regeneriert hat, gestützt auf nächtliche Signale wie Herzfrequenzvariabilität und Ruhepuls. Es ist ein geräteabgeleiteter Näherungswert an deinem eigenen Ausgangswert, keine klinische Messung, und zwischen Geräten nicht vergleichbar. Ein hoher Wert ist grünes Licht, mehr zu geben; ein niedrigerer deutet an, dass dein System noch aufbaut.",
         "strainBody": "Die Belastung erfasst, wie viel kardiovaskuläre und körperliche Last du deinem Körper zugemutet hast, von Trainings bis zu einem aktiven Tag auf den Beinen. Es ist ein geräteabgeleiteter Index, gemessen an deinem eigenen üblichen Aufwand, keine klinische Messung, und der Kennwert ist zwischen Geräten nicht vergleichbar.",
@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "Der Unterschied zwischen deinem Schlaf an Arbeits- und freien Tagen, wie eine kleine wöchentliche Zeitzonenverschiebung.",
         "msfScValue": "Korrigierte Schlafmitte {clock}",
         "msfScCaption": "Bereinigt um den Schlaf, den du am Wochenende nachholst (MSFsc).",
-        "dayTypeNote": "Freie Tage werden als Wochenenden angenommen, bis eine Tagestyp-Erfassung ergänzt wird.",
+        "dayTypeNote": "Als freie Tage zählen Samstag und Sonntag, solange du keine anderen eingetragen hast.",
         "band": {
           "extreme_early": "Ausgeprägter Morgentyp",
           "early": "Morgentyp",
@@ -4937,8 +4937,8 @@
           "method": "Ein Hinweis, wenn zwei oder mehr deiner Vitalwerte am selben Tag außerhalb ihres persönlichen Normalbereichs liegen. Jedes Band ist der robuste Median ± k·MAD deiner eigenen Verlaufsdaten und passt sich an dich an, nicht an einen Bevölkerungswert."
         },
         "RECOVERY_SCORE": {
-          "method": "Ein nächtlicher 0–100-Erholungs-Proxy aus HRV, Ruhepuls und Schlaf gegenüber deiner Baseline. Höher heißt besser erholt. Einmal pro Nacht berechnet und hier nur ausgelesen, nie spontan neu berechnet.",
-          "description": "Ein nächtlicher Erholungs-Proxy aus HRV, Ruhepuls und Schlaf."
+          "method": "Dieselbe 0–100-Mischung wie die Bereitschaft, gegenüber deiner Baseline. Höher heißt besser erholt. Einmal pro Nacht berechnet und hier nur ausgelesen.",
+          "description": "Ein nächtlicher Erholungswert aus denselben Werten wie die Bereitschaft."
         },
         "STRESS_SCORE": {
           "method": "Ein nächtlicher 0–100-Stress-Proxy aus dem Verlauf deiner HRV über den Tag gegenüber deiner Baseline. Höher heißt mehr physiologische Belastung.",
@@ -7619,7 +7619,7 @@
       },
       "workoutRoutes": {
         "title": "Trainingsrouten",
-        "description": "Den GPS-Verlauf neuer Trainings aus der iPhone-App, dem Apple-Health-Export, Aktivitätsdateien und Garmin speichern.",
+        "description": "Den GPS-Verlauf neuer Trainings aus der iPhone-App, Health Connect, dem Apple-Health-Export, Aktivitätsdateien und Garmin speichern.",
         "detail": "Eine Route zeigt, wo du wohnst, arbeitest und trainierst. Keine KI-Funktion liest jemals eine Route.",
         "loadError": "Die Routen-Einstellung konnte nicht geladen werden."
       },
@@ -13797,7 +13797,7 @@
       "accessReadCapability": "Sie kann alles lesen, was von dieser Akte geteilt wird. Hinzufügen oder ändern kann sie nichts.",
       "accessWriteLabel": "Darf lesen und hinzufügen",
       "accessWriteCapability": "Sie kann Einträge hinzufügen, aber nichts ändern oder löschen, auch nicht das, was sie selbst eingetragen hat.",
-      "accessWriteDetail": "Sie kann Messwerte, Laborwerte, einen neuen Kennwert zum Verfolgen, einen Krankheitseintrag, eine Nebenwirkung zu einem Medikament und ein neues Medikament hinzufügen sowie eine Dosis als genommen oder übersprungen markieren. Ändern oder löschen kann sie nichts, auch nicht das Eigene, und eine deiner Erinnerungen verschieben kann sie nicht. Das kannst nur du.",
+      "accessWriteDetail": "Sie kann Messwerte, Laborwerte, einen neuen Kennwert zum Verfolgen, eine Bildgebung, einen Arztbesuch, eine Praxis, eine Impfung, einen Krankheitseintrag, ein Symptom, einen Anfall, eine Nebenwirkung zu einem Medikament und ein neues Medikament hinzufügen sowie eine Dosis als genommen oder übersprungen markieren. Ändern oder löschen kann sie nichts, auch nicht das Eigene, und eine deiner Erinnerungen verschieben kann sie nicht. Das kannst nur du.",
       "accessManageLabel": "Darf verwalten",
       "accessManageCapability": "Sie kann Einträge anlegen, ändern und löschen, auch solche, die du selbst erfasst hast.",
       "accessManageDetail": "Sie kann außerdem die daraus erzeugten Insights lesen. Deine Anmeldung, deine Sicherheitseinstellungen, deine Verbindungen und den Zugriff anderer Personen kann sie nicht ändern. Du kannst das jederzeit beenden.",

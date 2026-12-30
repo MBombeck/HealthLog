@@ -11,10 +11,19 @@
  *
  * Watched red: with the Daylio line removed from `data-import.md`, the
  * `daylio-csv` case fails.
+ *
+ * The type table is held to the code too: the CSV import takes the unit only
+ * as it is spelled in `unit-map.ts`, and the table once told readers to write
+ * `count` for steps and left out a third of the types.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  measurementTypeEnum,
+  ROUTE_OWNED_MEASUREMENT_TYPES,
+} from "@/lib/validations/measurement";
+import { getUnitForType } from "@/lib/measurements/unit-map";
 import { readSourceFolder, walkSourceFiles } from "./helpers/source-files";
 
 const IMPORT_DIR = join(process.cwd(), "src", "app", "api", "import");
@@ -44,5 +53,24 @@ describe("import routes are documented", () => {
   it.each(importers)("names /api/import/%s", (name) => {
     const path = new RegExp(`/api/import/${name}(?![\\w-])`);
     expect(docs).toMatch(path);
+  });
+});
+
+describe("the measurement type table", () => {
+  it("lists every type an import takes, with the unit to write", () => {
+    const page = readFileSync(
+      join(process.cwd(), "docs/integrations/data-import.md"),
+      "utf8",
+    );
+    const start = page.indexOf("### `MeasurementType` values");
+    const table = page.slice(start, page.indexOf("### Worked example", start));
+    const listed = [...table.matchAll(/^\| `([A-Z0-9_]+)` +\| `([^`]+)`/gm)]
+      .map(([, type, unit]) => `${type} ${unit}`)
+      .sort();
+    const taken = measurementTypeEnum.options
+      .filter((type) => !ROUTE_OWNED_MEASUREMENT_TYPES.has(type))
+      .map((type) => `${type} ${getUnitForType(type)}`)
+      .sort();
+    expect(listed).toEqual(taken);
   });
 });

@@ -20,8 +20,8 @@ chain hid the gap behind the Telegram > ntfy > Web Push path.
 pnpm check-env
 ```
 
-Runs against `process.env` (after the local `.env` / `.env.local` load,
-if any). Exit code 0 on green, 1 on at least one required variable
+Runs against the variables your shell has set. It loads no `.env` file; to
+check one, name it with `--file .env` as below. Exit code 0 on green, 1 on at least one required variable
 missing, 2 on a malformed manifest.
 
 ### Against a Coolify export / .env.production
@@ -75,14 +75,14 @@ Example output for a partial APNs config:
   [OK] APNS_KEY_ID
   [OK] APNS_TEAM_ID
   [OK] APNS_BUNDLE_ID
-  [missing-optional] APNS_KEY — Satisfied by any of: APNS_KEY, APNS_KEY_FILE
+  [missing-optional] APNS_KEY — Satisfied by any of: APNS_KEY_B64, APNS_KEY_B64_FILE, APNS_KEY, APNS_KEY_FILE
   [MISSING-REQUIRED] <all-or-none> — Group is all-or-none but only 3/4 variables are set. Either set all or unset all.
 ```
 
 The APNs group is `allOrNone: true`, so the partial config also emits
 the synthetic `<all-or-none>` row at REQUIRED severity and the run
-exits 1. A reviewer immediately sees that `APNS_KEY` (or its
-`APNS_KEY_FILE` alternative) is missing while the other three APNs
+exits 1. A reviewer immediately sees that the key (any one of its four
+sources) is missing while the other three APNs
 vars are set — the exact configuration that silently disables iOS
 push.
 

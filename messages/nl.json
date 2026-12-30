@@ -3979,7 +3979,7 @@
         "stairDescentSpeedBody": "Hoe snel je een trap af loopt.",
         "breathingDisturbancesBody": "Een schatting van hoe vaak je ademhaling tijdens de slaap werd onderbroken.",
         "stepsBody": "Het aantal stappen is het totaal aantal stappen dat je per dag zet.",
-        "readinessBody": "Paraatheid is een dagelijkse inschatting van hoe goed je lichaam voorbereid is op de dag, op basis van rusthartslag, hartslagvariabiliteit en slaap. Het is een benadering van een apparaat, afgezet tegen je eigen basiswaarde, geen klinische maat. Een hogere score betekent hersteld, een lagere is een zachte hint om het rustiger aan te doen.",
+        "readinessBody": "Paraatheid is een dagelijkse inschatting van hoe goed je lichaam voorbereid is op de dag, op basis van rusthartslag, hartslagvariabiliteit, slaap en andere signalen. Het is een benadering van een apparaat, afgezet tegen je eigen basiswaarde, geen klinische maat. Een hogere score betekent hersteld, een lagere is een zachte hint om het rustiger aan te doen.",
         "sleepScoreBody": "Je slaapscore vat een hele nacht samen in één getal: duur, efficiëntie, regelmaat en de verhouding tussen lichte slaap, diepe slaap en REM-slaap. Let op het patroon over weken in plaats van te jagen op een perfecte score voor één nacht.",
         "recoveryBody": "Herstel weerspiegelt hoe goed je lichaam is bijgekomen, op basis van nachtelijke signalen zoals hartslagvariabiliteit en rusthartslag. Het is een door een apparaat afgeleide benadering, afgezet tegen je eigen basiswaarde, geen klinische maat, en niet vergelijkbaar tussen apparaten. Een sterke score is groen licht om door te zetten; een lagere score geeft aan dat je lichaam nog aan het herstellen is.",
         "strainBody": "Belasting geeft aan hoeveel cardiovasculaire en lichamelijke belasting je je lichaam hebt opgelegd, van trainingen tot een actieve dag op de been. Het is een door een apparaat afgeleide index, beoordeeld ten opzichte van je eigen gebruikelijke inspanning, geen klinische maat, en het hoofdgetal is niet vergelijkbaar tussen apparaten.",
@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "Het verschil tussen je slaaptijden op werkdagen en vrije dagen, als een kleine wekelijkse verschuiving van tijdzone.",
         "msfScValue": "Gecorrigeerd slaapmidden {clock}",
         "msfScCaption": "Gecorrigeerd voor de slaap die je in het weekend inhaalt (MSFsc).",
-        "dayTypeNote": "Vrije dagen worden voorlopig als weekenddagen beschouwd, totdat het bijhouden van het type dag wordt toegevoegd.",
+        "dayTypeNote": "Zaterdag en zondag tellen als vrije dagen, tenzij je andere hebt ingevuld.",
         "band": {
           "extreme_early": "Uitgesproken ochtendtype",
           "early": "Ochtendtype",
@@ -4937,8 +4937,8 @@
           "method": "Een signaal dat verschijnt wanneer twee of meer van je vitale waarden op dezelfde dag buiten hun persoonlijke typische bereik liggen. Elke band is de robuuste mediaan ± k·MAD van je eigen geschiedenis, zodat die zich aan jou aanpast in plaats van aan een grenswaarde voor de bevolking."
         },
         "RECOVERY_SCORE": {
-          "method": "Een nachtelijke herstelindicatie van 0–100, samengesteld uit je HRV, rusthartslag en slaap ten opzichte van je eigen basislijn. Hoger betekent beter hersteld. Wordt elke nacht één keer berekend en hier uitgelezen, nooit ter plekke opnieuw berekend.",
-          "description": "Een nachtelijke herstelindicatie op basis van je HRV, rusthartslag en slaap."
+          "method": "Dezelfde mix van 0 tot 100 als paraatheid, ten opzichte van je eigen basislijn. Hoger betekent beter hersteld. Wordt elke nacht één keer berekend en hier uitgelezen.",
+          "description": "Een nachtelijke herstelindicatie op basis van dezelfde signalen als paraatheid."
         },
         "STRESS_SCORE": {
           "method": "Een nachtelijke stressindicatie van 0–100 op basis van het verloop van je HRV gedurende de dag, ten opzichte van je basislijn. Hoger betekent meer fysiologische belasting.",
@@ -7619,7 +7619,7 @@
       },
       "workoutRoutes": {
         "title": "Trainingsroutes",
-        "description": "Het GPS-spoor van nieuwe trainingen uit de iPhone-app, de Apple Gezondheid-export, activiteitsbestanden en Garmin bewaren.",
+        "description": "Het GPS-spoor van nieuwe trainingen uit de iPhone-app, Health Connect, de Apple Gezondheid-export, activiteitsbestanden en Garmin bewaren.",
         "detail": "Een route laat zien waar je woont, werkt en traint. Geen enkele AI-functie leest ooit een route.",
         "loadError": "De route-instelling kon niet worden geladen."
       },
@@ -13797,7 +13797,7 @@
       "accessReadCapability": "De ander kan alles lezen wat dit dossier deelt, maar niets toevoegen of wijzigen.",
       "accessWriteLabel": "Mag bekijken en toevoegen",
       "accessWriteCapability": "De ander kan iets aan het dossier toevoegen, maar niets bewerken of verwijderen, ook niet de eigen toevoegingen.",
-      "accessWriteDetail": "De ander kan meetwaarden, labuitslagen, een nieuwe te volgen biomarker, een ziekteregistratie, een bijwerking bij een geneesmiddel en een nieuw medicijn toevoegen, en een dosis als ingenomen of overgeslagen markeren. Bewerken of verwijderen kan niet, ook niet bij de eigen toevoegingen, en een van je herinneringen uitstellen kan ook niet. Dat kun alleen jij.",
+      "accessWriteDetail": "De ander kan meetwaarden, labuitslagen, een nieuwe te volgen biomarker, een beeldvormend onderzoek, een doktersbezoek, een praktijk, een vaccinatie, een ziekteregistratie, een symptoom, een aanval, een bijwerking bij een geneesmiddel en een nieuw medicijn toevoegen, en een dosis als ingenomen of overgeslagen markeren. Bewerken of verwijderen kan niet, ook niet bij de eigen toevoegingen, en een van je herinneringen uitstellen kan ook niet. Dat kun alleen jij.",
       "accessManageLabel": "Mag beheren",
       "accessManageCapability": "De ander kan registraties toevoegen, wijzigen en verwijderen, ook die je zelf hebt ingevoerd.",
       "accessManageDetail": "De ander kan ook de inzichten lezen die uit je dossier worden gegenereerd. Je login, je beveiligingsinstellingen, je koppelingen en wie er verder toegang heeft, kan de ander niet wijzigen. Je kunt dit op elk moment beëindigen.",

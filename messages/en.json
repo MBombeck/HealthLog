@@ -3979,7 +3979,7 @@
         "stairDescentSpeedBody": "How fast you go down a flight of stairs.",
         "breathingDisturbancesBody": "An estimate of how often your breathing was interrupted during sleep.",
         "stepsBody": "Step count is the total number of steps you take each day.",
-        "readinessBody": "Readiness is a single daily read on how prepared your body is to take on the day, blending resting heart rate, heart-rate variability, and sleep. It is a device proxy benchmarked against your own baseline, not a clinical measure. A higher score means recovered, a lower one is a gentle cue to ease off.",
+        "readinessBody": "Readiness is a single daily read on how prepared your body is to take on the day, blending resting heart rate, heart-rate variability, sleep and other signals. It is a device proxy benchmarked against your own baseline, not a clinical measure. A higher score means recovered, a lower one is a gentle cue to ease off.",
         "sleepScoreBody": "Your sleep score distils a whole night into one number: duration, efficiency, regularity, and the balance of light, deep, and REM. Watch the pattern across weeks rather than chasing a perfect score on any single night.",
         "recoveryBody": "Recovery reflects how well your body has bounced back, drawing on overnight signals like heart-rate variability and resting heart rate. It is a device-derived proxy read against your own baseline, not a clinical measure, and is not comparable across devices. A strong score is a green light to push; a softer one suggests your system is still rebuilding.",
         "strainBody": "Strain captures how much cardiovascular and physical load you have put on your body, from workouts to an active day on your feet. It is a device-derived index judged against your own typical effort, not a clinical measure, and the headline number is not comparable across devices.",
@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "The gap between your work-day and free-day sleep timing, like a small weekly time-zone shift.",
         "msfScValue": "Corrected mid-sleep {clock}",
         "msfScCaption": "Adjusted for the sleep you catch up on at the weekend (MSFsc).",
-        "dayTypeNote": "Free days are assumed to be weekends until day-type tracking is added.",
+        "dayTypeNote": "Saturday and Sunday count as free days unless your record names others.",
         "band": {
           "extreme_early": "Strong morning type",
           "early": "Morning type",
@@ -4937,12 +4937,12 @@
           "method": "A flag raised when two or more of your vitals sit outside their personal typical range on the same day. Each band is the robust median ± k·MAD of your own history, so it adapts to you rather than to a population cut-off."
         },
         "RECOVERY_SCORE": {
-          "method": "A nightly 0–100 recovery proxy blended from your HRV, resting heart rate and sleep against your own baseline. Higher means better-recovered. Computed once each night and read back here, never recomputed on the fly.",
-          "description": "A nightly recovery proxy from your HRV, resting heart rate and sleep."
+          "method": "The same 0–100 blend as readiness, against your own baseline. Higher means better recovered. Computed once each night and read back here.",
+          "description": "A nightly recovery value from the same signals as readiness."
         },
         "STRESS_SCORE": {
-          "method": "A nightly 0–100 stress proxy from the shape of your intra-day HRV against your baseline. Higher means more physiological load.",
-          "description": "A nightly stress proxy from the shape of your intra-day HRV."
+          "method": "A nightly 0–100 stress proxy from your HRV through the day against your baseline. Higher means more physiological load.",
+          "description": "A nightly stress proxy from your HRV through the day."
         },
         "STRAIN_SCORE": {
           "method": "A nightly 0–100 strain proxy from your heart-rate-weighted activity load (a TRIMP-style training-impulse model). Higher means a harder day.",
@@ -7619,7 +7619,7 @@
       },
       "workoutRoutes": {
         "title": "Workout routes",
-        "description": "Keep the GPS track of new workouts from the iPhone app, the Apple Health export, activity files and Garmin.",
+        "description": "Keep the GPS track of new workouts from the iPhone app, Health Connect, the Apple Health export, activity files and Garmin.",
         "detail": "A route shows where you live, work and train. No AI feature ever reads a route.",
         "loadError": "The route setting could not be loaded."
       },
@@ -13797,7 +13797,7 @@
       "accessReadCapability": "They can read everything this record shares. They cannot add or change anything.",
       "accessWriteLabel": "Can view and add",
       "accessWriteCapability": "They can add to the record but cannot edit or delete anything, not even what they added.",
-      "accessWriteDetail": "They can add readings, lab results, a new analyte to track, an illness entry, a side effect against a drug, a new medication, and mark a dose taken or skipped. They cannot edit or delete anything, not even what they added, and they cannot defer one of your reminders. Only you can.",
+      "accessWriteDetail": "They can add readings, lab results, a new analyte to track, an imaging exam, a doctor visit, a doctor or practice, a vaccination, an illness entry, a symptom, a seizure, a side effect against a drug and a new medication, and mark a dose taken or skipped. They cannot edit or delete anything, not even what they added, and they cannot defer one of your reminders. Only you can.",
       "accessManageLabel": "Can manage",
       "accessManageCapability": "They can add, change and remove entries, including ones you entered yourself.",
       "accessManageDetail": "They can also read the insights generated from your record. They cannot change your login, your security settings, your connections, or who else has access. You can end this at any time.",
@@ -16349,8 +16349,8 @@
         "recovery": "Recovery kit"
       },
       "claim": {
-        "body": "The server writes the setup code to its log on every start, or it is the SETUP_TOKEN set in its environment.",
-        "accepted": "Setup code accepted. Next you create the admin account.",
+        "body": "The server writes the setup token to its log on every start, or it is the SETUP_TOKEN set in its environment.",
+        "accepted": "Setup token accepted. Next you create the admin account.",
         "sso": "Continue with single sign-on"
       },
       "account": {

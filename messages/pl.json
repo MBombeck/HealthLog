@@ -3979,7 +3979,7 @@
         "stairDescentSpeedBody": "Jak szybko schodzisz po schodach.",
         "breathingDisturbancesBody": "Szacunek, jak często oddech przerywał się podczas snu.",
         "stepsBody": "Liczba kroków to łączna liczba kroków, które robisz każdego dnia.",
-        "readinessBody": "Gotowość to pojedynczy dzienny odczyt tego, jak przygotowane jest Twoje ciało, by zmierzyć się z dniem. Łączy tętno spoczynkowe, zmienność rytmu serca i sen. To przybliżenie z urządzenia względem Twojej własnej bazy, nie pomiar kliniczny: wyższy wynik oznacza wypoczęcie, niższy to delikatna wskazówka, by zwolnić tempo.",
+        "readinessBody": "Gotowość to pojedynczy dzienny odczyt tego, jak przygotowane jest Twoje ciało, by zmierzyć się z dniem. Łączy tętno spoczynkowe, zmienność rytmu serca, sen i inne sygnały. To przybliżenie z urządzenia względem Twojej własnej bazy, nie pomiar kliniczny: wyższy wynik oznacza wypoczęcie, niższy to delikatna wskazówka, by zwolnić tempo.",
         "sleepScoreBody": "Twój wynik snu streszcza całą noc w jednej liczbie: długość, efektywność, regularność pór oraz proporcje snu lekkiego, głębokiego i REM. Obserwuj wzorzec w ujęciu tygodni, zamiast gonić za idealnym wynikiem jednej nocy.",
         "recoveryBody": "Regeneracja odzwierciedla, jak dobrze Twoje ciało się odbudowało. Opiera się na nocnych sygnałach, takich jak zmienność rytmu serca i tętno spoczynkowe. Wysoki wynik to zielone światło, by przyspieszyć; niższy sugeruje, że organizm wciąż się regeneruje.",
         "strainBody": "Obciążenie ujmuje, ile wysiłku sercowo-naczyniowego i fizycznego nałożyłeś na swoje ciało, od treningów po aktywny dzień na nogach. Gdy zbierze się wystarczająco danych, jest oceniane względem Twojego własnego typowego wysiłku, a nie cudzej miary.",
@@ -4100,7 +4100,7 @@
         "socialJetlagCaption": "Różnica między porą snu w dni robocze i wolne, jak niewielka cotygodniowa zmiana strefy czasowej.",
         "msfScValue": "Skorygowany środek snu {clock}",
         "msfScCaption": "Skorygowany o sen nadrabiany w weekend (MSFsc).",
-        "dayTypeNote": "Dni wolne przyjmuje się jako weekendy, dopóki nie zostanie dodane śledzenie typu dnia.",
+        "dayTypeNote": "Dni wolne to sobota i niedziela, chyba że wpiszesz inne.",
         "band": {
           "extreme_early": "Wyraźny typ poranny",
           "early": "Typ poranny",
@@ -4937,12 +4937,12 @@
           "method": "Sygnał pojawiający się, gdy co najmniej dwa Twoje parametry życiowe wykraczają tego samego dnia poza swój osobisty typowy zakres. Każde pasmo to odporna mediana ± k·MAD Twojej historii, więc dostosowuje się do Ciebie, a nie do progu populacyjnego."
         },
         "RECOVERY_SCORE": {
-          "method": "Nocny wskaźnik regeneracji 0–100 łączący Twoje HRV, tętno spoczynkowe i sen względem Twojej linii bazowej. Wyższy oznacza lepszą regenerację. Liczony raz na noc i tu tylko odczytywany, nigdy nieprzeliczany na bieżąco.",
-          "description": "Nocny wskaźnik regeneracji z Twojego HRV, tętna spoczynkowego i snu."
+          "method": "Ta sama mieszanka 0–100 co gotowość, względem Twojej linii bazowej. Wyższy wynik oznacza lepszą regenerację. Liczona raz na noc i tu tylko odczytywana.",
+          "description": "Nocny wskaźnik regeneracji z tych samych sygnałów co gotowość."
         },
         "STRESS_SCORE": {
-          "method": "Nocny wskaźnik stresu 0–100 na podstawie kształtu Twojego HRV w ciągu dnia względem linii bazowej. Wyższy oznacza większe obciążenie fizjologiczne.",
-          "description": "Nocny wskaźnik stresu na podstawie kształtu Twojego HRV w ciągu dnia."
+          "method": "Nocny wskaźnik stresu 0–100 na podstawie Twojego HRV w ciągu dnia względem linii bazowej. Wyższy oznacza większe obciążenie fizjologiczne.",
+          "description": "Nocny wskaźnik stresu na podstawie Twojego HRV w ciągu dnia."
         },
         "STRAIN_SCORE": {
           "method": "Nocny wskaźnik obciążenia 0–100 na podstawie Twojego obciążenia aktywnością ważonego tętnem (model impulsu treningowego typu TRIMP). Wyższy oznacza cięższy dzień.",
@@ -7619,7 +7619,7 @@
       },
       "workoutRoutes": {
         "title": "Trasy treningów",
-        "description": "Zapisuj ślad GPS nowych treningów z aplikacji na iPhone’a, z eksportu Apple Zdrowie, z plików aktywności i z Garmina.",
+        "description": "Zapisuj ślad GPS nowych treningów z aplikacji na iPhone’a, z Health Connect, z eksportu Apple Zdrowie, z plików aktywności i z Garmina.",
         "detail": "Trasa pokazuje, gdzie mieszkasz, pracujesz i trenujesz. Żadna funkcja AI nigdy nie odczytuje trasy.",
         "loadError": "Nie udało się wczytać ustawienia tras."
       },
@@ -13797,7 +13797,7 @@
       "accessReadCapability": "Może czytać wszystko, co ta karta udostępnia. Nie może niczego dodać ani zmienić.",
       "accessWriteLabel": "Może przeglądać i dodawać",
       "accessWriteCapability": "Może dodawać do kartoteki, ale nie może niczego edytować ani usuwać, nawet tego, co sama dodała.",
-      "accessWriteDetail": "Może dodawać pomiary, wyniki badań, nowy analit do śledzenia, wpis o chorobie, działanie niepożądane leku i nowy lek oraz oznaczyć dawkę jako przyjętą lub pominiętą. Nie może niczego edytować ani usuwać, nawet tego, co sama dodała, ani odłożyć żadnego z Twoich przypomnień. Tylko Ty możesz.",
+      "accessWriteDetail": "Może dodawać pomiary, wyniki badań, nowy analit do śledzenia, badanie obrazowe, wizytę u lekarza, gabinet, szczepienie, wpis o chorobie, objaw, napad, działanie niepożądane leku i nowy lek oraz oznaczyć dawkę jako przyjętą lub pominiętą. Nie może niczego edytować ani usuwać, nawet tego, co sama dodała, ani odłożyć żadnego z Twoich przypomnień. Tylko Ty możesz.",
       "accessManageLabel": "Może zarządzać",
       "accessManageCapability": "Może dodawać, zmieniać i usuwać wpisy, także te, które wprowadziłeś samodzielnie.",
       "accessManageDetail": "Może też czytać analizy wygenerowane na podstawie Twojej kartoteki. Nie może zmienić Twojego logowania, ustawień bezpieczeństwa, połączonych usług ani tego, kto jeszcze ma dostęp. Możesz to zakończyć w dowolnym momencie.",
@@ -16349,8 +16349,8 @@
         "recovery": "Zestaw odzyskiwania"
       },
       "claim": {
-        "body": "Serwer zapisuje kod konfiguracji w swoim logu przy każdym starcie albo jest to SETUP_TOKEN ustawiony w jego środowisku.",
-        "accepted": "Kod konfiguracji przyjęty. Teraz utworzysz konto administratora.",
+        "body": "Serwer zapisuje token konfiguracji w swoim logu przy każdym starcie albo jest to SETUP_TOKEN ustawiony w jego środowisku.",
+        "accepted": "Token konfiguracji przyjęty. Teraz utworzysz konto administratora.",
         "sso": "Kontynuuj z logowaniem jednokrotnym"
       },
       "account": {
