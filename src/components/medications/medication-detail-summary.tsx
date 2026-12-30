@@ -83,6 +83,34 @@ export function summariseCadenceShort(
   return [cadenceLine, timesPhrase].filter(Boolean).join(", ");
 }
 
+/**
+ * The cadence of every schedule row. Rows that differ only in their time (or
+ * its dose) read as one plan with all its times; different cadences follow
+ * each other.
+ */
+export function summariseSchedulesShort(
+  payload: WizardPayload,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  wallTime: (hhmm: string) => string,
+  joinTimes: (times: string[]) => string,
+): string {
+  const plans = new Map<string, WizardPayload>();
+  for (const { mode, cadence, subControls, timesOfDay } of payload.schedules) {
+    const key = JSON.stringify([mode, cadence, subControls]);
+    const times = [...(plans.get(key)?.timesOfDay ?? []), ...timesOfDay];
+    plans.set(key, {
+      ...payload,
+      mode,
+      cadence,
+      subControls,
+      timesOfDay: [...new Set(times)],
+    });
+  }
+  return [...plans.values()]
+    .map((plan) => summariseCadenceShort(plan, t, wallTime, joinTimes))
+    .join("; ");
+}
+
 /** Clock times as a list in the reader's language: "08:00 und 20:00". */
 export function useJoinTimes(): (times: string[]) => string {
   const { locale } = useTranslations();
@@ -127,7 +155,7 @@ export function useCadenceLine({
         // plan, so the header says there is none (#1865).
         payload.schedules.length === 0
         ? t("medications.detail.cadence.noSchedule")
-        : summariseCadenceShort(
+        : summariseSchedulesShort(
             hydrateWizardPayload(payload),
             t,
             formatters.wallTime,
