@@ -57,6 +57,17 @@ describe("keys of 1.51 without a path of their own", () => {
         dateFormatExact: "DMY_SLASH",
       });
     },
+    "workouts.surfing-climbing": () => {
+      for (const sportType of ["surfing", "climbing"]) {
+        expect(
+          createWorkoutSchema.parse({
+            sportType,
+            startedAt: "2026-12-01T09:00:00Z",
+            endedAt: "2026-12-01T10:00:00Z",
+          }).sportType,
+        ).toBe(sportType);
+      }
+    },
     "vaccinations.lot-expiry": () =>
       expect(
         vaccinationUpdateSchema("UTC").parse({ lotExpiresOn: "2026-01-31" }),

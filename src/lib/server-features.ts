@@ -128,6 +128,7 @@ export const SERVER_FEATURES = [
   "mutations.create-retry",
   "medication.slot-dose",
   "profile.date-format-slashes",
+  "workouts.surfing-climbing",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -340,6 +341,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/measurements/batch takes HKQuantityTypeIdentifierPushCount (count) and HKQuantityTypeIdentifierDistanceWheelchair (m) as stats: day totals, stored as WHEELCHAIR_PUSHES (up to 100000 a day) and WHEELCHAIR_DISTANCE (up to 300000 m a day).",
   "profile.date-format-slashes":
     "PATCH /api/user/profile takes dateFormat DMY_SLASH, day-month-year with slashes (dd/MM/yyyy), beside AUTO, DMY (dots), MDY and YMD. Every read that carries dateFormat carries dateFormatExact, the stored value: read that first. dateFormat answers DMY for the slashed format. A server without the key refuses DMY_SLASH.",
+  "workouts.surfing-climbing":
+    "surfing (with kitesurfing and windsurfing) and climbing are values of sportType, in POST /api/workouts/batch and every workout read; they used to arrive as other or crossTraining. Stored workouts whose source names the activity move over, updated_at with them. A server without the key refuses either value in a batch with 422, so send other there.",
   "profile.week-start":
     "PATCH /api/user/profile takes weekStart (AUTO | MONDAY | SATURDAY | SUNDAY) and GET /api/auth/me carries it with weekStartDay, the ISO weekday (1 = Monday, 7 = Sunday) the server's weekly figures start on. Fold week buckets on weekStartDay; under AUTO a calendar may follow the device region.",
   "settings.vaccinations-group-by":

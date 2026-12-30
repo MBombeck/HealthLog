@@ -78,7 +78,7 @@ export const ANDROIDX_SPORT: Readonly<Record<number, string>> = {
   47: "other", // PARAGLIDING
   48: "mindAndBody", // PILATES
   50: "tennis", // RACQUETBALL
-  51: "crossTraining", // ROCK_CLIMBING
+  51: "climbing", // ROCK_CLIMBING
   52: "other", // ROLLER_HOCKEY
   53: "rowing", // ROWING
   54: "rowing", // ROWING_MACHINE
@@ -98,7 +98,7 @@ export const ANDROIDX_SPORT: Readonly<Record<number, string>> = {
   69: "stairClimber", // STAIR_CLIMBING_MACHINE
   70: "strength", // STRENGTH_TRAINING
   71: "mindAndBody", // STRETCHING
-  72: "other", // SURFING
+  72: "surfing", // SURFING
   73: "swimming", // SWIMMING_OPEN_WATER
   74: "swimming", // SWIMMING_POOL
   75: "tennis", // TABLE_TENNIS

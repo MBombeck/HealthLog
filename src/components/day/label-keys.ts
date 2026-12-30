@@ -85,6 +85,8 @@ export const WORKOUT_SPORT_KEY: Readonly<Record<WorkoutSportType, string>> = {
   tennis: "insights.workouts.sport.tennis",
   basketball: "insights.workouts.sport.basketball",
   soccer: "insights.workouts.sport.soccer",
+  surfing: "insights.workouts.sport.surfing",
+  climbing: "insights.workouts.sport.climbing",
   crossTraining: "insights.workouts.sport.crossTraining",
   mixedCardio: "insights.workouts.sport.mixedCardio",
   other: "insights.workouts.sport.other",

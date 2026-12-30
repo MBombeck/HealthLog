@@ -102,7 +102,7 @@ describe("platform ExerciseSessionType (the export database)", () => {
       25: "rowing", // PADDLING
       27: "mindAndBody",
       28: "tennis", // RACQUETBALL
-      29: "crossTraining", // ROCK_CLIMBING
+      29: "climbing", // ROCK_CLIMBING
       31: "rowing",
       33: "running",
       34: "running",

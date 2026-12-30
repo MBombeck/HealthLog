@@ -5,7 +5,7 @@
  * (`walking`, `cycling`, `strength_training`, `cross_country_skiing`, ...)
  * and publishes no closed list of it. The table below covers the activities
  * the Oura app offers; the bucket choices follow the Polar and Strava tables
- * (paddle sports → rowing, racket sports → tennis, climbing and functional
+ * (paddle sports → rowing, racket sports → tennis, functional
  * training → crossTraining, mobility work → mindAndBody, snow sports → other),
  * so the same real-world session lands in the same bucket whichever source
  * reported it. Anything unknown lands on `"other"`, the row still persists,
@@ -58,9 +58,9 @@ const OURA_SPORT_TABLE: ReadonlyArray<readonly [string, WorkoutSportType]> = [
   ["cross_training", "crossTraining"],
   ["crossfit", "crossTraining"],
   ["functional_training", "crossTraining"],
-  ["climbing", "crossTraining"],
-  ["bouldering", "crossTraining"],
-  ["rock_climbing", "crossTraining"],
+  ["climbing", "climbing"],
+  ["bouldering", "climbing"],
+  ["rock_climbing", "climbing"],
   ["mixed_cardio", "mixedCardio"],
   ["cardio", "mixedCardio"],
   ["aerobics", "dance"],
@@ -95,7 +95,7 @@ const OURA_SPORT_TABLE: ReadonlyArray<readonly [string, WorkoutSportType]> = [
   ["snowboarding", "other"],
   ["skating", "other"],
   ["ice_skating", "other"],
-  ["surfing", "other"],
+  ["surfing", "surfing"],
   ["boxing", "other"],
   ["martial_arts", "other"],
   ["volleyball", "other"],

@@ -333,7 +333,7 @@ const SPORTS: Array<{
   },
   {
     activity: "climbing",
-    expected: "crossTraining",
+    expected: "climbing",
     labels: {
       apple: "HKWorkoutActivityTypeClimbing",
       healthConnect: [51, 29],
@@ -343,7 +343,7 @@ const SPORTS: Array<{
       strava: "RockClimbing",
       whoop: "Rock Climbing",
       oura: "rock_climbing",
-      googleHealth: null,
+      googleHealth: "ROCK_CLIMBING",
     },
   },
   {
@@ -753,7 +753,7 @@ const SPORTS: Array<{
   },
   {
     activity: "surfing",
-    expected: "other",
+    expected: "surfing",
     labels: {
       apple: "HKWorkoutActivityTypeSurfingSports",
       healthConnect: [72, 47],
@@ -763,7 +763,38 @@ const SPORTS: Array<{
       strava: "Surfing",
       whoop: "Surfing",
       oura: "surfing",
-      googleHealth: null,
+      googleHealth: "SURFING",
+    },
+  },
+  {
+    // Apple's surf type covers both boards, so every source files them there.
+    activity: "windsurfing",
+    expected: "surfing",
+    labels: {
+      apple: "HKWorkoutActivityTypeSurfingSports",
+      healthConnect: null,
+      garmin: "windsurfing_v2",
+      fit: ["windsurfing", null],
+      polar: "WINDSURFING",
+      strava: "Windsurf",
+      whoop: null,
+      oura: null,
+      googleHealth: "WINDSURFING",
+    },
+  },
+  {
+    activity: "kitesurfing",
+    expected: "surfing",
+    labels: {
+      apple: "HKWorkoutActivityTypeSurfingSports",
+      healthConnect: null,
+      garmin: "kiteboarding_v2",
+      fit: ["kitesurfing", null],
+      polar: "KITESURFING",
+      strava: "Kitesurf",
+      whoop: "Kite Boarding",
+      oura: null,
+      googleHealth: "KITESURFING",
     },
   },
   {
@@ -840,6 +871,7 @@ describe("sport-map parity: the iPhone app's own table", () => {
     Pickleball: "other",
     Racquetball: "other",
     Squash: "other",
+    SurfingSports: "other",
     SwimBikeRun: "swimming",
     TableTennis: "other",
     WaterPolo: "other",
@@ -897,6 +929,28 @@ describe("sport-map parity: stored rows follow a moved bucket", () => {
     for (const move of MOVED_SPORTS) {
       expect(move.to, `${move.source} ${move.label}`).not.toBe(move.from);
     }
+  });
+
+  it("climbing and surfing move to their own sport from every source", () => {
+    const moved = (to: string) =>
+      [
+        ...new Set(
+          MOVED_SPORTS.filter((m) => m.to === to).map((m) => m.source),
+        ),
+      ].sort();
+    const sources = [
+      "APPLE_HEALTH",
+      "GARMIN",
+      "GOOGLE_HEALTH",
+      "HEALTH_CONNECT",
+      "IMPORT",
+      "OURA",
+      "POLAR",
+      "STRAVA",
+      "WHOOP",
+    ];
+    expect(moved("climbing")).toEqual(sources);
+    expect(moved("surfing")).toEqual(sources);
   });
 });
 

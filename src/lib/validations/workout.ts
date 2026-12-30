@@ -38,6 +38,8 @@ export const workoutSportTypeEnum = z.enum([
   "tennis",
   "basketball",
   "soccer",
+  "surfing",
+  "climbing",
   "crossTraining",
   "mixedCardio",
   "other",

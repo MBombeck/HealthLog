@@ -44,9 +44,10 @@
  *   - combat sports (Boxing, Martial Arts, Jiu Jitsu, Kickboxing, Wrestling)
  *     → `"other"`; interval-format classes (Box Fitness, Jumping Rope) →
  *     `"hiit"`.
- *   - functional / mixed-modal training (Functional Fitness, Rock Climbing,
+ *   - functional / mixed-modal training (Functional Fitness,
  *     Obstacle Course Racing, Parkour, F45, Barry's) → `"crossTraining"`;
  *     Gymnastics → `"other"`.
+ *   - Surfing and Kite Boarding → `"surfing"`, as Apple has them.
  *   - paddle sports (Kayaking, Paddleboarding) → `"rowing"` (closest
  *     upper-body cardio bucket).
  *   - racket / paddle-court sports (Squash, Pickleball, Table Tennis,
@@ -115,11 +116,11 @@ export const WHOOP_SPORT_TABLE: readonly WhoopSportTableRow[] = [
   { id: 56, name: "Martial Arts", canonical: "other" },
   { id: 57, name: "Mountain Biking", canonical: "cycling" },
   { id: 59, name: "Powerlifting", canonical: "strength" },
-  { id: 60, name: "Rock Climbing", canonical: "crossTraining" },
+  { id: 60, name: "Rock Climbing", canonical: "climbing" },
   { id: 61, name: "Paddleboarding", canonical: "rowing" },
   { id: 62, name: "Triathlon", canonical: "mixedCardio" },
   { id: 63, name: "Walking", canonical: "walking" },
-  { id: 64, name: "Surfing", canonical: "other" },
+  { id: 64, name: "Surfing", canonical: "surfing" },
   { id: 65, name: "Elliptical", canonical: "elliptical" },
   { id: 66, name: "Stairmaster", canonical: "stairClimber" },
   { id: 70, name: "Meditation", canonical: "mindAndBody" },
@@ -191,7 +192,7 @@ export const WHOOP_SPORT_TABLE: readonly WhoopSportTableRow[] = [
   { id: 261, name: "Stadium Steps", canonical: "stairClimber" },
   { id: 262, name: "Polo", canonical: "other" },
   { id: 263, name: "Musical Performance", canonical: "other" },
-  { id: 264, name: "Kite Boarding", canonical: "other" },
+  { id: 264, name: "Kite Boarding", canonical: "surfing" },
   { id: 266, name: "Dog Walking", canonical: "walking" },
   { id: 267, name: "Water Skiing", canonical: "other" },
   { id: 268, name: "Wakeboarding", canonical: "other" },
