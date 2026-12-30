@@ -28,7 +28,7 @@ import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
  * Filled up to a power of two with ids no record has: the client keeps a
  * compiled plan per number of distinct conditions (#2174).
  */
-function rowsOfRecords(uuids: readonly string[]) {
+export function rowsOfRecords(uuids: readonly string[]) {
   const asked = [...uuids];
   while (asked.length & (asked.length - 1)) asked.push(`none-${asked.length}`);
   return asked.flatMap((uuid) => [

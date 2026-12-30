@@ -255,7 +255,10 @@ export async function writeNutrientDayTotals(
     where: {
       userId,
       source,
-      OR: entries.map((e) => ({ day: e.day, nutrient: e.nutrient })),
+      // Lists, not a condition per entry: the client keeps a compiled plan
+      // per number of conditions (#2174). The key below decides.
+      day: { in: [...new Set(entries.map((e) => e.day))] },
+      nutrient: { in: [...new Set(entries.map((e) => e.nutrient))] },
     },
     select: { day: true, nutrient: true },
   });

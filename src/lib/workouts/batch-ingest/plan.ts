@@ -4,7 +4,7 @@
  * correct a hand-entered one in place, or nothing (a duplicate).
  */
 import { prisma } from "@/lib/db";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, MeasurementSource } from "@/generated/prisma/client";
 
 import {
   missingPerformanceFigures,
@@ -156,10 +156,14 @@ async function readStoredWorkouts(
     ? await prisma.workout.findMany({
         where: {
           userId,
-          OR: dedupCandidates.map((k) => ({
-            source: k.source as Prisma.WorkoutCreateManyInput["source"],
-            externalId: k.externalId,
-          })),
+          // Lists, not a condition per workout: the client keeps a compiled
+          // plan per number of conditions (#2174). The key below decides.
+          source: {
+            in: [
+              ...new Set(dedupCandidates.map((k) => k.source)),
+            ] as MeasurementSource[],
+          },
+          externalId: { in: dedupCandidates.map((k) => k.externalId) },
         },
         select: {
           id: true,
