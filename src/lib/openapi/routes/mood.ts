@@ -1195,7 +1195,6 @@ const moodAggregatesResponse = z
             "tag-lift",
             "tag-drop",
             "in-target",
-            "streak",
             "time-of-day",
           ]),
           messageKey: z

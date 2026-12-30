@@ -686,20 +686,12 @@
     "capture": {
       "title": "Enregistrer",
       "measurement": "Mesure",
-      "measurementDescription": "Poids, tension artérielle, pouls et plus",
       "medication": "Médicament",
-      "medicationDescription": "Saisir une dose, prise ou sautée",
       "mood": "Humeur",
-      "moodDescription": "Enregistrez votre humeur et des étiquettes",
       "workout": "Entraînement",
-      "workoutDescription": "Une séance que vos appareils n’ont pas enregistrée",
       "symptom": "Symptôme",
-      "symptomDescription": "L'un de vos propres symptômes, avec son intensité",
-      "lifeEventDescription": "Un déménagement, une naissance, un nouvel emploi",
       "lifeEvent": "Événement de vie",
-      "seizure": "Crise",
-      "seizureDescription": "Lancer le chronomètre ou enregistrer une crise non chronométrée",
-      "recentMeasurementDescription": "Mesure saisie récemment"
+      "seizure": "Crise"
     },
     "cycle": "Cycle",
     "labs": "Résultats de laboratoire",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "Que signifie l'observance ?",
     "lastIntake": "Dernière prise",
     "nextIntake": "Prochaine prise",
-    "dayStreak": "jours de série",
-    "dayStreakOne": "jour de série",
     "cycleDueToday": "À prendre aujourd'hui",
     "intakeToastTaken": "{name} : prise, {time}",
     "intakeToastTakenFor": "{name} : prise, {time}, pour la dose de {slot}",
@@ -3125,9 +3115,7 @@
       "restore": "Afficher à nouveau",
       "dismissError": "Impossible d’ignorer ce schéma.",
       "restoreError": "Impossible de restaurer ce schéma.",
-      "empty": "Aucun schéma pour l'instant.",
-      "seasonalNote": "Depuis la version 1.42, HealthLog retire la saison et la tendance de fond avant de comparer les valeurs. Vous verrez moins de liens, mais ceux qui restent sont plus solides. Beaucoup des schémas d’avant n’étaient que le calendrier.",
-      "seasonalNoteDismiss": "Fermer la remarque"
+      "empty": "Aucun schéma pour l'instant."
     },
     "correlation": {
       "direction": {
@@ -4644,7 +4632,6 @@
         "tagLift": "Les jours marqués « {tag} » dépassent de {delta} en moyenne les jours sans.",
         "tagDrop": "Les jours marqués « {tag} » sont {delta} sous les jours sans.",
         "inTarget": "Vous avez été dans votre plage de bonne humeur {pct} % des 30 derniers jours.",
-        "streak": "Vous avez noté votre humeur {days, plural, one {# jour} other {# jours}} d'affilée. Continuez.",
         "timeOfDay": "Vous vous sentez mieux le {bucket}, en moyenne {value}."
       },
       "timeOfDay": {
@@ -5994,8 +5981,7 @@
             "reasonDuplicate": "déjà importée",
             "reasonUnknown": "ignorée",
             "rowMeta": "Mesures d’un tableur",
-            "fileMeta": ".csv, jusqu’à 16 Mo",
-            "guideMeta": "type, value, unit, measuredAt avec décalage"
+            "fileMeta": ".csv, jusqu’à 16 Mo"
           },
           "doseHistory": {
             "title": "Historique des prises",
@@ -10554,6 +10540,10 @@
         "resumes": "Les prévisions reprennent le {date}.",
         "paused": "Les prévisions de règles et de fertilité sont en pause."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "Un test confirmant que l'ovulation a eu lieu : la progestérone augmente ensuite.",
+      "progesteroneTestLabel": "Qu'est-ce qu'un test de progestérone ?"
     }
   },
   "cycleReminders": {
@@ -13522,7 +13512,7 @@
       "accessReadCapability": "Elle peut lire tout ce que ce dossier partage. Elle ne peut rien ajouter ni rien modifier.",
       "accessWriteLabel": "Peut consulter et ajouter",
       "accessWriteCapability": "Elle peut ajouter au dossier, mais ne peut rien modifier ni supprimer, pas même ce qu'elle a ajouté.",
-      "accessWriteDetail": "Elle peut ajouter des mesures, des résultats de laboratoire, un nouvel analyte à suivre, une entrée de maladie, un effet indésirable lié à un médicament et un nouveau médicament, et marquer une dose comme prise ou sautée. Elle ne peut rien modifier ni supprimer, pas même ce qu'elle a ajouté, et elle ne peut pas reporter un de vos rappels. Vous seul le pouvez.",
+      "accessWriteDetail": "Elle peut ajouter des mesures, des résultats de laboratoire, un nouvel analyte à suivre, une entrée de maladie, un effet indésirable lié à un médicament et un nouveau médicament, et marquer une dose comme prise ou sautée. Elle ne peut pas reporter un de vos rappels. Vous seul le pouvez.",
       "accessManageLabel": "Peut gérer",
       "accessManageCapability": "Elle peut ajouter, modifier et supprimer des entrées, y compris celles que vous avez saisies vous-même.",
       "accessManageDetail": "Elle peut aussi lire les analyses tirées de votre dossier. Elle ne peut modifier ni votre connexion, ni vos paramètres de sécurité, ni vos services connectés, ni la liste des personnes qui ont accès. Vous pouvez y mettre fin à tout moment.",
@@ -14075,7 +14065,6 @@
     "location": "Adresse",
     "phone": "Téléphone",
     "note": "Note",
-    "noteHint": "Enregistrée chiffrée.",
     "deleteTitle": "Supprimer cette entrée ?",
     "deleteDescription": "Vos rendez-vous existants restent et conservent ce nom.",
     "noSpecialtyGroup": "Sans spécialité",
@@ -15833,7 +15822,7 @@
       },
       "complianceExcellent": {
         "title": "Excellente observance : {name}",
-        "message": "{percent} % d’observance sur les 7 derniers jours. Continuez ainsi !"
+        "message": "{percent} % d’observance sur les 7 derniers jours."
       }
     },
     "targetLabels": {

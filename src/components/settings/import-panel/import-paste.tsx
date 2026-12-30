@@ -30,7 +30,6 @@ export function ImportPasteBody({
   onTextChange,
   onReadFailed,
   guideTitle,
-  guideMeta,
   guide,
   status,
 }: {
@@ -45,7 +44,6 @@ export function ImportPasteBody({
   onTextChange: (text: string) => void;
   onReadFailed: () => void;
   guideTitle: string;
-  guideMeta?: string;
   /** What the guide row opens: the example, the columns, the docs link. */
   guide: React.ReactNode;
   /** The preview or result, and an error, announced as they change. */
@@ -126,7 +124,6 @@ export function ImportPasteBody({
         <ListItem
           data-testid={`import-${slug}-guide`}
           title={guideTitle}
-          meta={guideMeta}
           expanded={guideOpen}
           controls={guideId}
           onSelect={() => setGuideOpen((open) => !open)}

@@ -686,20 +686,12 @@
     "capture": {
       "title": "Vastleggen",
       "measurement": "Meting",
-      "measurementDescription": "Gewicht, bloeddruk, hartslag en meer",
       "medication": "Medicijn",
-      "medicationDescription": "Een dosis vastleggen, ingenomen of overgeslagen",
       "mood": "Stemming",
-      "moodDescription": "Je stemming en tags vastleggen",
       "workout": "Training",
-      "workoutDescription": "Een sessie die je apparaten niet hebben geregistreerd",
       "symptom": "Symptoom",
-      "symptomDescription": "Een van je eigen symptomen, met de ernst",
-      "lifeEventDescription": "Een verhuizing, een geboorte, een nieuwe baan",
       "lifeEvent": "Levensgebeurtenis",
-      "seizure": "Aanval",
-      "seizureDescription": "Start de timer of leg een niet getimede aanval vast",
-      "recentMeasurementDescription": "Onlangs vastgelegde meting"
+      "seizure": "Aanval"
     },
     "cycle": "Cyclus",
     "labs": "Labuitslagen",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "Wat betekent therapietrouw?",
     "lastIntake": "Laatste inname",
     "nextIntake": "Volgende inname",
-    "dayStreak": "dagen op rij",
-    "dayStreakOne": "dag op rij",
     "cycleDueToday": "Vandaag gepland",
     "intakeToastTaken": "{name}: ingenomen, {time}",
     "intakeToastTakenFor": "{name}: ingenomen, {time}, voor de dosis van {slot}",
@@ -3125,9 +3115,7 @@
       "restore": "Opnieuw tonen",
       "dismissError": "Dit patroon kan niet worden genegeerd.",
       "restoreError": "Dit patroon kan niet worden hersteld.",
-      "empty": "Nog geen patroon.",
-      "seasonalNote": "Sinds versie 1.42 haalt HealthLog seizoensinvloeden en langetermijntrends weg voordat waarden worden vergeleken. Je ziet minder verbanden, maar de verbanden die overblijven zijn betrouwbaarder. Veel van de eerdere patronen kwamen gewoon door de kalender.",
-      "seasonalNoteDismiss": "Opmerking sluiten"
+      "empty": "Nog geen patroon."
     },
     "correlation": {
       "direction": {
@@ -4644,7 +4632,6 @@
         "tagLift": "Dagen met de tag \"{tag}\" liggen gemiddeld {delta} boven dagen zonder.",
         "tagDrop": "Dagen met de tag \"{tag}\" liggen {delta} onder dagen zonder.",
         "inTarget": "Je zat {pct}% van de afgelopen 30 dagen binnen je bereik voor een goede stemming.",
-        "streak": "Je hebt je stemming {days, plural, one {# dag} other {# dagen}} op rij vastgelegd. Ga zo door.",
         "timeOfDay": "Je voelt je het best in de {bucket}, met een gemiddelde van {value}."
       },
       "timeOfDay": {
@@ -5994,8 +5981,7 @@
             "reasonDuplicate": "al geïmporteerd",
             "reasonUnknown": "overgeslagen",
             "rowMeta": "Metingen uit een spreadsheet",
-            "fileMeta": ".csv, tot 16 MB",
-            "guideMeta": "type, value, unit, measuredAt met offset"
+            "fileMeta": ".csv, tot 16 MB"
           },
           "doseHistory": {
             "title": "Doseringsgeschiedenis medicatie",
@@ -10554,6 +10540,10 @@
         "resumes": "Voorspellingen hervatten op {date}.",
         "paused": "Menstruatie- en vruchtbaarheidsvoorspellingen staan stil."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "Een test die bevestigt dat de ovulatie heeft plaatsgevonden; progesteron stijgt daarna.",
+      "progesteroneTestLabel": "Wat is een progesterontest?"
     }
   },
   "cycleReminders": {
@@ -13522,7 +13512,7 @@
       "accessReadCapability": "De ander kan alles lezen wat dit dossier deelt, maar niets toevoegen of wijzigen.",
       "accessWriteLabel": "Mag bekijken en toevoegen",
       "accessWriteCapability": "De ander kan iets aan het dossier toevoegen, maar niets bewerken of verwijderen, ook niet de eigen toevoegingen.",
-      "accessWriteDetail": "De ander kan meetwaarden, labuitslagen, een nieuwe te volgen biomarker, een ziekteregistratie, een bijwerking bij een geneesmiddel en een nieuw medicijn toevoegen, en een dosis als ingenomen of overgeslagen markeren. Bewerken of verwijderen kan niet, ook niet bij de eigen toevoegingen, en een van je herinneringen uitstellen kan ook niet. Dat kun alleen jij.",
+      "accessWriteDetail": "De ander kan meetwaarden, labuitslagen, een nieuwe te volgen biomarker, een ziekteregistratie, een bijwerking bij een geneesmiddel en een nieuw medicijn toevoegen, en een dosis als ingenomen of overgeslagen markeren. Een van je herinneringen uitstellen kan niet. Dat kun alleen jij.",
       "accessManageLabel": "Mag beheren",
       "accessManageCapability": "De ander kan registraties toevoegen, wijzigen en verwijderen, ook die je zelf hebt ingevoerd.",
       "accessManageDetail": "De ander kan ook de inzichten lezen die uit je dossier worden gegenereerd. Je login, je beveiligingsinstellingen, je koppelingen en wie er verder toegang heeft, kan de ander niet wijzigen. Je kunt dit op elk moment beëindigen.",
@@ -14075,7 +14065,6 @@
     "location": "Adres",
     "phone": "Telefoon",
     "note": "Notitie",
-    "noteHint": "Wordt versleuteld opgeslagen.",
     "deleteTitle": "Deze vermelding verwijderen?",
     "deleteDescription": "Je bestaande bezoeken blijven bestaan en houden deze naam.",
     "noSpecialtyGroup": "Geen specialisme",
@@ -15833,7 +15822,7 @@
       },
       "complianceExcellent": {
         "title": "Uitstekende therapietrouw: {name}",
-        "message": "{percent}% therapietrouw in de afgelopen 7 dagen. Ga zo door!"
+        "message": "{percent}% therapietrouw in de afgelopen 7 dagen."
       }
     },
     "targetLabels": {

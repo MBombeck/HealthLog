@@ -686,20 +686,12 @@
     "capture": {
       "title": "Erfassen",
       "measurement": "Messwert",
-      "measurementDescription": "Gewicht, Blutdruck, Puls und mehr",
       "medication": "Medikament",
-      "medicationDescription": "Eine Dosis erfassen, genommen oder übersprungen",
       "mood": "Stimmung",
-      "moodDescription": "Stimmung und Tags erfassen",
       "workout": "Training",
-      "workoutDescription": "Eine Einheit, die kein Gerät aufgezeichnet hat",
       "symptom": "Symptom",
-      "symptomDescription": "Eines deiner eigenen Symptome, mit Stärke",
-      "lifeEventDescription": "Umzug, Geburt, neue Stelle",
       "lifeEvent": "Lebensereignis",
-      "seizure": "Anfall",
-      "seizureDescription": "Timer starten oder einen nicht gestoppten Anfall eintragen",
-      "recentMeasurementDescription": "Zuletzt erfasster Messwert"
+      "seizure": "Anfall"
     },
     "cycle": "Zyklus",
     "labs": "Laborwerte",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "Was bedeutet Therapietreue?",
     "lastIntake": "Letzte Einnahme",
     "nextIntake": "Nächste Einnahme",
-    "dayStreak": "Tage Serie",
-    "dayStreakOne": "Tag Serie",
     "cycleDueToday": "Heute fällig",
     "intakeToastTaken": "{name}: genommen, {time}",
     "intakeToastTakenFor": "{name}: genommen, {time}, für die Dosis um {slot}",
@@ -3125,9 +3115,7 @@
       "restore": "Wieder anzeigen",
       "dismissError": "Dieses Muster konnte nicht ausgeblendet werden.",
       "restoreError": "Dieses Muster konnte nicht wiederhergestellt werden.",
-      "empty": "Noch kein Muster.",
-      "seasonalNote": "Seit Version 1.42 rechnet HealthLog Jahreszeit und Langzeittrend heraus, bevor es Werte vergleicht. Du siehst dadurch weniger Zusammenhänge, aber die verbliebenen halten besser. Viele der früheren Muster waren der Kalender.",
-      "seasonalNoteDismiss": "Hinweis schließen"
+      "empty": "Noch kein Muster."
     },
     "correlation": {
       "direction": {
@@ -4644,7 +4632,6 @@
         "tagLift": "Tage mit „{tag}“ liegen im Schnitt {delta} über Tagen ohne.",
         "tagDrop": "Tage mit „{tag}“ liegen {delta} unter Tagen ohne.",
         "inTarget": "Du warst an {pct} % der letzten 30 Tage in deinem guten Stimmungsbereich.",
-        "streak": "Du hast deine Stimmung {days, plural, one {# Tag} other {# Tage}} in Folge erfasst. Weiter so.",
         "timeOfDay": "Am {bucket} fühlst du dich am besten, im Schnitt {value}."
       },
       "timeOfDay": {
@@ -5994,8 +5981,7 @@
             "reasonDuplicate": "bereits importiert",
             "reasonUnknown": "übersprungen",
             "rowMeta": "Messwerte aus einer Tabelle",
-            "fileMeta": ".csv, bis 16 MB",
-            "guideMeta": "type, value, unit, measuredAt mit Offset"
+            "fileMeta": ".csv, bis 16 MB"
           },
           "doseHistory": {
             "title": "Einnahmeverlauf",
@@ -10554,6 +10540,10 @@
         "resumes": "Die Prognosen laufen ab {date} wieder.",
         "paused": "Perioden- und Fruchtbarkeitsprognosen ruhen."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "Ein Test, der bestätigt, dass der Eisprung stattgefunden hat. Das Progesteron steigt danach an.",
+      "progesteroneTestLabel": "Was ist ein Progesterontest?"
     }
   },
   "cycleReminders": {
@@ -13522,7 +13512,7 @@
       "accessReadCapability": "Sie kann alles lesen, was von dieser Akte geteilt wird. Hinzufügen oder ändern kann sie nichts.",
       "accessWriteLabel": "Darf lesen und hinzufügen",
       "accessWriteCapability": "Sie kann Einträge hinzufügen, aber nichts ändern oder löschen, auch nicht das, was sie selbst eingetragen hat.",
-      "accessWriteDetail": "Sie kann Messwerte, Laborwerte, einen neuen Kennwert zum Verfolgen, einen Krankheitseintrag, eine Nebenwirkung zu einem Medikament und ein neues Medikament hinzufügen sowie eine Dosis als genommen oder übersprungen markieren. Ändern oder löschen kann sie nichts, auch nicht das Eigene, und eine deiner Erinnerungen verschieben kann sie nicht. Das kannst nur du.",
+      "accessWriteDetail": "Sie kann Messwerte, Laborwerte, einen neuen Kennwert zum Verfolgen, einen Krankheitseintrag, eine Nebenwirkung zu einem Medikament und ein neues Medikament hinzufügen sowie eine Dosis als genommen oder übersprungen markieren. Eine deiner Erinnerungen verschieben kann sie nicht. Das kannst nur du.",
       "accessManageLabel": "Darf verwalten",
       "accessManageCapability": "Sie kann Einträge anlegen, ändern und löschen, auch solche, die du selbst erfasst hast.",
       "accessManageDetail": "Sie kann außerdem die daraus erzeugten Insights lesen. Deine Anmeldung, deine Sicherheitseinstellungen, deine Verbindungen und den Zugriff anderer Personen kann sie nicht ändern. Du kannst das jederzeit beenden.",
@@ -14075,7 +14065,6 @@
     "location": "Adresse",
     "phone": "Telefon",
     "note": "Notiz",
-    "noteHint": "Verschlüsselt gespeichert.",
     "deleteTitle": "Eintrag löschen?",
     "deleteDescription": "Deine bisherigen Termine bleiben erhalten und behalten diesen Namen.",
     "noSpecialtyGroup": "Ohne Fachrichtung",
@@ -15833,7 +15822,7 @@
       },
       "complianceExcellent": {
         "title": "Sehr gute Therapietreue: {name}",
-        "message": "{percent} % Therapietreue in den letzten 7 Tagen. Weiter so!"
+        "message": "{percent} % Therapietreue in den letzten 7 Tagen."
       }
     },
     "targetLabels": {

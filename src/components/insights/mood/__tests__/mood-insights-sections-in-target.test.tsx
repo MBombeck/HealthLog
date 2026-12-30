@@ -98,9 +98,9 @@ function baseData(inTargetPct: number | null): Response {
         vars: { pct: "72" },
       },
       {
-        kind: "streak",
-        messageKey: "insights.mood.narrative.streak",
-        vars: { days: "5" },
+        kind: "time-of-day",
+        messageKey: "insights.mood.narrative.timeOfDay",
+        vars: { bucket: "morning", value: "4.2" },
       },
     ],
     correlations: {
@@ -124,7 +124,7 @@ describe("<MoodInsightsBreakdowns> — in-target dedup", () => {
     expect(html).toContain("In your range");
     expect(html).not.toContain("of recent days in your good-mood range");
     // Other narratives survive.
-    expect(html).toContain("5 days in a row");
+    expect(html).toContain("4.2");
   });
 
   it("keeps the in-target narrative when no tile renders", () => {

@@ -25,10 +25,10 @@ interface ComplianceLike {
   complianceDisplay?: {
     shortDays: number;
     longDays: number;
-    short: DisplayRow & { streak: number };
+    short: DisplayRow;
     long: DisplayRow;
   } | null;
-  compliance7?: { rate: number; scored?: boolean; streak?: number } | null;
+  compliance7?: { rate: number; scored?: boolean } | null;
   compliance30?: { rate: number; scored?: boolean } | null;
 }
 
@@ -39,7 +39,6 @@ export interface ShownAdherence {
   rate7: number | null;
   /** Null when the long window holds no dose to score. */
   rate30: number | null;
-  streak: number;
 }
 
 /**
@@ -76,7 +75,6 @@ export function shownAdherence(
       longDays: display.longDays,
       rate7: scored(display.short),
       rate30: scored(display.long),
-      streak: display.short.streak,
     };
   }
   const legacy = (
@@ -87,6 +85,5 @@ export function shownAdherence(
     longDays: 30,
     rate7: legacy(compliance?.compliance7),
     rate30: legacy(compliance?.compliance30),
-    streak: compliance?.compliance7?.streak ?? 0,
   };
 }

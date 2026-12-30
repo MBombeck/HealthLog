@@ -98169,7 +98169,6 @@ components:
                   - tag-lift
                   - tag-drop
                   - in-target
-                  - streak
                   - time-of-day
               messageKey:
                 type: string

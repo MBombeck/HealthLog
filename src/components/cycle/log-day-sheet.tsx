@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -86,8 +87,7 @@ import type {
 } from "./types";
 
 /**
- * v1.15.0 — the fast-entry log-day sheet.
- *
+ * The fast-entry log-day sheet.
  * One-tap "started my period today" posts the period-boundary shortcut; the
  * detailed form posts a single day-log (flow, symptoms, BBT, OPK, mucus,
  * intercourse + protection, free-text note). The write is optimistic-ish
@@ -500,8 +500,6 @@ export function PhaseDayHeader({
     rawChartMode ||
     cyclesObserved < MIN_CYCLES_FOR_PHASE;
 
-  // Nothing trustworthy to anchor to (no phase + no day count) → render no
-  // strip at all rather than an empty tile.
   if (stillLearning && dayOfCycle == null) return null;
 
   const hue = phase ? PHASE_HUE[phase] : PHASE_HUE.LUTEAL;
@@ -561,7 +559,6 @@ function Chip({
   );
 }
 
-/** One labelled row of cervix-sign chips (position / firmness / opening). */
 function CervixRow<T extends string>({
   label,
   values,
@@ -994,7 +991,6 @@ export function LogDaySheet({
         </div>
       </Field>
 
-      {/* Symptoms */}
       <SheetSection
         title={t("cycle.sheet.symptoms")}
         summary={<SheetSectionCount count={symptomsCount(formState)} />}
@@ -1069,7 +1065,6 @@ export function LogDaySheet({
           <SheetSectionCount count={temperatureCount(formState, showCervix)} />
         }
       >
-        {/* BBT */}
         <Field label={t("cycle.sheet.temperature")}>
           <Input
             type="number"
@@ -1095,7 +1090,6 @@ export function LogDaySheet({
           )}
         </Field>
 
-        {/* Ovulation test */}
         <Field label={t("cycle.sheet.ovulationTest")}>
           <div className="flex flex-wrap gap-2">
             {OPK_VALUES.map((v) => (
@@ -1162,12 +1156,10 @@ export function LogDaySheet({
         )}
       </SheetSection>
 
-      {/* Intimacy & contraception */}
       <SheetSection
         title={t("cycle.sheet.intimacySection")}
         summary={<SheetSectionCount count={intimacyCount(formState)} />}
       >
-        {/* Intercourse + protection */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="cycle-intercourse" className="text-sm font-medium">
@@ -1193,7 +1185,6 @@ export function LogDaySheet({
           ) : null}
         </div>
 
-        {/* Contraceptive */}
         <Field label={t("cycle.sheet.contraceptive")}>
           <div className="flex flex-wrap gap-2">
             {CONTRACEPTIVE_KINDS.map((v) => (
@@ -1211,12 +1202,10 @@ export function LogDaySheet({
         </Field>
       </SheetSection>
 
-      {/* Tests */}
       <SheetSection
         title={t("cycle.sheet.testsSection")}
         summary={<SheetSectionCount count={testsCount(formState)} />}
       >
-        {/* Pregnancy test */}
         <Field label={t("cycle.sheet.pregnancyTest")}>
           <div className="flex flex-wrap gap-2">
             {TEST_RESULTS.map((v) => (
@@ -1233,8 +1222,11 @@ export function LogDaySheet({
           </div>
         </Field>
 
-        {/* Progesterone test */}
-        <Field label={t("cycle.sheet.progesteroneTest")}>
+        <Field
+          label={t("cycle.sheet.progesteroneTest")}
+          info={t("cycle.fieldInfo.progesteroneTest")}
+          infoLabel={t("cycle.fieldInfo.progesteroneTestLabel")}
+        >
           <div className="flex flex-wrap gap-2">
             {TEST_RESULTS.map((v) => (
               <Chip
@@ -1251,7 +1243,6 @@ export function LogDaySheet({
         </Field>
       </SheetSection>
 
-      {/* Note */}
       <SheetSection
         title={t("cycle.sheet.note")}
         summary={<SheetSectionCount count={noteCount(formState)} />}
@@ -1301,14 +1292,22 @@ export function LogDaySheet({
 
 function Field({
   label,
+  info,
+  infoLabel,
   children,
 }: {
   label: string;
+  /** Behind an (i) beside the label, for a term that has to be looked up. */
+  info?: string;
+  infoLabel?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">{label}</p>
+      <div className="flex items-center gap-1">
+        <p className="text-sm font-medium">{label}</p>
+        {info && <InfoPopover label={infoLabel} content={info} align="start" />}
+      </div>
       {children}
     </div>
   );
@@ -1320,12 +1319,8 @@ function Field({
  * render identically). A custom row additionally carries a remove control that
  * soft-hides the symptom from the catalogue.
  *
- * The intensity used to appear inline next to a chip in a wrapping row, so
- * selecting a symptom widened its chip and pushed every chip after it along,
- * often right out from under the finger reaching for the intensity. The row
- * now reserves the intensity's space whether or not it is shown: selecting a
- * symptom changes colours and reveals the intensity in place, and nothing on
- * the sheet moves.
+ * Each row keeps its height when picked, so nothing else on the sheet moves
+ * out from under the finger reaching for the intensity.
  */
 export function SymptomRow({
   symptomKey,
@@ -1374,18 +1369,18 @@ export function SymptomRow({
         aria-pressed={active}
         onClick={() => onToggle(symptomKey)}
         className={cn(
-          "focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border px-3 py-1.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:min-h-9",
+          "focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border px-3 py-0.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:min-h-9",
           active
             ? "border-primary bg-primary/10 text-primary"
             : "border-border text-foreground hover:bg-accent",
         )}
       >
         <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-        {/* Wraps rather than truncates: the intensity column leaves a narrow
-            label on a phone, and a symptom name cut to "Breast tendern…" is
-            not a name. A wrapped row is taller in both states, so it still
-            never moves on select. */}
-        <span className="min-w-0 leading-snug break-words">{label}</span>
+        {/* Wraps at a syllable rather than truncates. Two lines still fit the
+            44 px of the row, so it keeps its height when picked. */}
+        <span className="min-w-0 leading-tight break-words hyphens-auto">
+          {label}
+        </span>
       </button>
       {custom ? (
         <>
@@ -1411,10 +1406,13 @@ export function SymptomRow({
           />
         </>
       ) : null}
-      {/* Always laid out, only shown while the symptom is selected: the
-          reserved width is what keeps the row still when it appears. */}
+      {/* Shown while the symptom is selected. From `sm` up its width stays
+          reserved; on a phone it would take half the row from the label. */}
       <div
-        className={cn("flex shrink-0 gap-1", !active && "invisible")}
+        className={cn(
+          "flex shrink-0 gap-1",
+          !active && "invisible max-sm:hidden",
+        )}
         role="group"
         aria-label={t("cycle.sheet.severity")}
         aria-hidden={active ? undefined : true}

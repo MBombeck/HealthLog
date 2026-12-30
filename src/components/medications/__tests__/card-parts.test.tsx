@@ -30,7 +30,7 @@ import type { DoseState } from "@/lib/medications/dose-state/resolve";
  * call sites) rather than two hand-synced JSX blocks.
  *
  * These tests pin the load-bearing seams of the extracted parts and the
- * unified streak/warning token so a regression can't reopen the drift.
+ * unified warning token so a regression can't reopen the drift.
  */
 
 function makeClient(): QueryClient {
@@ -59,51 +59,35 @@ function render(node: React.ReactNode, client?: QueryClient) {
 }
 
 describe("medication card-parts — shared presentational components", () => {
-  it("compliance bars render one window, the 30-day label, and the day-streak flame", () => {
-    const html = render(<MedicationComplianceBars rate30={88} streak={5} />);
+  it("compliance bars render one window, and the 30-day label, without a streak", () => {
+    const html = render(<MedicationComplianceBars rate30={88} />);
     expect(html).not.toContain("Adherence (7 days)");
     expect(html).toContain("Adherence (30 days)");
     expect(html).toContain("88%");
     // The explanation sits once beside the page title, not on every card.
     expect(html).not.toContain('data-hint="compliance-info-trigger"');
-    expect(html).toContain("lucide-flame");
-    // v1.12.2 — semantic warning token, NOT the Tailwind-stock drift nor the
-    // raw Dracula palette token.
-    expect(html).toContain("text-warning");
-    expect(html).not.toContain("text-orange-400");
-    expect(html).not.toContain("text-dracula-orange");
+    expect(html).not.toContain("lucide-flame");
   });
 
   it("compliance bars scale the row label to the chosen window", () => {
     // v1.8.6 — a sparse cadence steps the window up; the label follows.
     const html = render(
-      <MedicationComplianceBars rate30={80} streak={0} longDays={365} />,
+      <MedicationComplianceBars rate30={80} longDays={365} />,
     );
     expect(html).toContain("Adherence (365 days)");
     expect(html).not.toContain("Adherence (7 days)");
     expect(html).not.toContain("Adherence (30 days)");
   });
 
-  it("compliance bars hide the streak flame when streak is zero", () => {
-    const html = render(<MedicationComplianceBars rate30={88} streak={0} />);
-    expect(html).not.toContain("lucide-flame");
-  });
-
-  it("compliance bars reserve the streak row across loaded, zero-streak, skeleton, and error states", () => {
-    // A streak arriving used to ADD a row, growing the card and shifting
-    // the grid; the `min-h-4` slot is now always mounted in every state so
-    // the card height is invariant to the streak.
-    const withStreak = render(
-      <MedicationComplianceBars rate30={88} streak={5} />,
-    );
-    const withoutStreak = render(
-      <MedicationComplianceBars rate30={88} streak={0} />,
-    );
+  it("compliance bars reserve the meta row across loaded, skeleton, and error states", () => {
+    // The `min-h-4` slot is mounted in every state, so the low-stock notice
+    // arriving never changes the card height.
+    const loaded = render(<MedicationComplianceBars rate30={88} />);
     const skeleton = render(<MedicationComplianceSkeleton />);
     const error = render(
       <MedicationComplianceError onRetry={() => undefined} />,
     );
-    for (const html of [withStreak, withoutStreak, skeleton, error]) {
+    for (const html of [loaded, skeleton, error]) {
       expect(html).toContain("min-h-4");
     }
   });
@@ -122,7 +106,7 @@ describe("medication card-parts — shared presentational components", () => {
     // The auto-miss engine now makes the two windows' percentages genuinely
     // diverge, so the per-row count (`· 12 / 12`) is gone: percentage + bar
     // + window-days label only.
-    const html = render(<MedicationComplianceBars rate30={92} streak={3} />);
+    const html = render(<MedicationComplianceBars rate30={92} />);
     expect(html).toContain("92%");
     // No middle-dot separator and no "doses" count caption anywhere.
     expect(html).not.toContain("·");
@@ -390,13 +374,8 @@ describe("medication cycle status — open-cycle line", () => {
   });
 });
 
-/**
- * Cross-variant streak-token parity: with a positive streak seeded, the
- * flame on BOTH the generic and the GLP-1 card resolves to the semantic
- * `text-warning` token (v1.12.2), and neither carries the legacy
- * `text-orange-400` nor the raw `text-dracula-orange`.
- */
-describe("streak-token parity — generic vs GLP-1 card", () => {
+/** The server still publishes a streak for the iPhone app; no web card shows it. */
+describe("no streak on the generic and the GLP-1 card", () => {
   const ramipril = {
     id: "med-ramipril-streak",
     name: "Ramipril",
@@ -460,7 +439,7 @@ describe("streak-token parity — generic vs GLP-1 card", () => {
     ]);
   }
 
-  it("both cards render the flame with the canonical token, never the drift", () => {
+  it("neither card shows the streak the server sends", () => {
     const client = makeClient();
     seedStreak(client, ramipril.id);
     seedStreak(client, mounjaro.id);
@@ -488,10 +467,7 @@ describe("streak-token parity — generic vs GLP-1 card", () => {
     );
 
     for (const html of [ramiprilHtml, mounjaroHtml]) {
-      expect(html).toContain("lucide-flame");
-      expect(html).toContain("text-warning");
-      expect(html).not.toContain("text-orange-400");
-      expect(html).not.toContain("text-dracula-orange");
+      expect(html).not.toContain("lucide-flame");
     }
   });
 });
@@ -530,7 +506,6 @@ describe("medication card body — shared shell + dose-state presentation", () =
         lastLine="Today, 07:30"
         compliance={{
           rate30: 88,
-          streak: 0,
           longDays: 30,
         }}
         currentCycle={null}
@@ -685,10 +660,10 @@ describe("compliance bars — fixed geometry (v1.16.6)", () => {
   }
 
   it("pins the row to the same fixed-height markup regardless of rates", () => {
-    const low = render(<MedicationComplianceBars rate30={13} streak={0} />);
-    const high = render(<MedicationComplianceBars rate30={100} streak={9} />);
+    const low = render(<MedicationComplianceBars rate30={13} />);
+    const high = render(<MedicationComplianceBars rate30={100} />);
     const wide = render(
-      <MedicationComplianceBars rate30={50} streak={0} longDays={365} />,
+      <MedicationComplianceBars rate30={50} longDays={365} />,
     );
 
     for (const html of [low, high, wide]) {
@@ -701,9 +676,9 @@ describe("compliance bars — fixed geometry (v1.16.6)", () => {
     }
   });
 
-  it("rate / streak changes alter text only, never the geometry classes", () => {
-    const a = render(<MedicationComplianceBars rate30={0} streak={0} />);
-    const b = render(<MedicationComplianceBars rate30={42} streak={0} />);
+  it("rate changes alter text only, never the geometry classes", () => {
+    const a = render(<MedicationComplianceBars rate30={0} />);
+    const b = render(<MedicationComplianceBars rate30={42} />);
     // Strip text nodes; the remaining tag/class skeleton must be identical
     // between a 0% and a 100% card (transform style varies with the value
     // by design, so it is normalised too — as is the rate attribute the
@@ -749,9 +724,7 @@ describe("compliance error fallback (v1.16.8)", () => {
         doseState="pending"
         nextLine="Tomorrow, 08:00"
         lastLine="Today, 07:30"
-        compliance={
-          args.compliance ? { rate30: 88, streak: 0, longDays: 30 } : null
-        }
+        compliance={args.compliance ? { rate30: 88, longDays: 30 } : null}
         complianceError={args.complianceError}
         complianceNotApplicable={args.complianceNotApplicable}
         onRetryCompliance={() => {}}

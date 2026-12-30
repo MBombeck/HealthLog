@@ -113,7 +113,6 @@ export interface MedicationCardBodyProps {
    */
   compliance: {
     rate30: number | null;
-    streak: number;
     longDays: number;
   } | null;
 
@@ -317,8 +316,7 @@ export function MedicationCardBody({
             sitting on the skeleton forever.
 
             v1.16.12 — the low-stock runway notice rides the bars' always-
-            mounted meta row (beside the streak flame, flush right) rather
-            than a standalone line above the bars. The former line inserted
+            mounted meta row rather than a standalone line above the bars. The former line inserted
             a conditional flow row only on low-supply cards, pushing their
             bars down and breaking the two-bar baseline across a grid row;
             the meta row is reserved on every card in every state, so the
@@ -331,7 +329,6 @@ export function MedicationCardBody({
             ) : compliance ? (
               <MedicationComplianceBars
                 rate30={compliance.rate30}
-                streak={compliance.streak}
                 longDays={compliance.longDays}
                 supplyNotice={supplyNotice}
               />

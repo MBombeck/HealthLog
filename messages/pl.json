@@ -686,20 +686,12 @@
     "capture": {
       "title": "Zapisz",
       "measurement": "Pomiar",
-      "measurementDescription": "Waga, ciśnienie, tętno i więcej",
       "medication": "Lek",
-      "medicationDescription": "Zapisz dawkę, przyjętą lub pominiętą",
       "mood": "Nastrój",
-      "moodDescription": "Zapisz nastrój i tagi",
       "workout": "Trening",
-      "workoutDescription": "Sesja, której nie zapisały twoje urządzenia",
       "symptom": "Objaw",
-      "symptomDescription": "Jeden z twoich objawów, z nasileniem",
-      "lifeEventDescription": "Przeprowadzka, narodziny, nowa praca",
       "lifeEvent": "Wydarzenie życiowe",
-      "seizure": "Napad",
-      "seizureDescription": "Uruchom stoper lub zapisz napad, którego czasu nie mierzono",
-      "recentMeasurementDescription": "Ostatnio zapisany pomiar"
+      "seizure": "Napad"
     },
     "cycle": "Cykl",
     "labs": "Wyniki badań",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "Co oznacza przestrzeganie zaleceń?",
     "lastIntake": "Ostatnie przyjęcie",
     "nextIntake": "Następne przyjęcie",
-    "dayStreak": "dni serii",
-    "dayStreakOne": "dzień serii",
     "cycleDueToday": "Termin dzisiaj",
     "intakeToastTaken": "{name}: przyjęte, {time}",
     "intakeToastTakenFor": "{name}: przyjęte, {time}, jako dawka z {slot}",
@@ -3125,9 +3115,7 @@
       "restore": "Pokaż ponownie",
       "dismissError": "Nie udało się odrzucić tego wzorca.",
       "restoreError": "Nie udało się przywrócić tego wzorca.",
-      "empty": "Jeszcze brak wzorca.",
-      "seasonalNote": "Od wersji 1.42 HealthLog usuwa porę roku i długoterminowy trend, zanim porówna wartości. Zobaczysz mniej zależności, ale te, które zostały, są pewniejsze. Wiele wcześniejszych wzorców wynikało po prostu z kalendarza.",
-      "seasonalNoteDismiss": "Zamknij uwagę"
+      "empty": "Jeszcze brak wzorca."
     },
     "correlation": {
       "direction": {
@@ -4644,7 +4632,6 @@
         "tagLift": "Dni z tagiem „{tag}” są średnio o {delta} powyżej dni bez niego.",
         "tagDrop": "Dni z tagiem „{tag}” są o {delta} poniżej dni bez niego.",
         "inTarget": "Przez {pct}% ostatnich 30 dni byłeś w zakresie dobrego nastroju.",
-        "streak": "Rejestrujesz nastrój już {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} z rzędu. Tak trzymaj.",
         "timeOfDay": "Najlepiej czujesz się {bucket}, średnio {value}."
       },
       "timeOfDay": {
@@ -5994,8 +5981,7 @@
             "reasonDuplicate": "już zaimportowano",
             "reasonUnknown": "pominięto",
             "rowMeta": "Pomiary z arkusza",
-            "fileMeta": ".csv, do 16 MB",
-            "guideMeta": "type, value, unit, measuredAt z przesunięciem"
+            "fileMeta": ".csv, do 16 MB"
           },
           "doseHistory": {
             "title": "Historia dawek",
@@ -10554,6 +10540,10 @@
         "resumes": "Prognozy wracają {date}.",
         "paused": "Prognozy miesiączki i płodności są wstrzymane."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "Test potwierdzający, że doszło do owulacji: progesteron rośnie po niej.",
+      "progesteroneTestLabel": "Czym jest test progesteronu?"
     }
   },
   "cycleReminders": {
@@ -13522,7 +13512,7 @@
       "accessReadCapability": "Może czytać wszystko, co ta karta udostępnia. Nie może niczego dodać ani zmienić.",
       "accessWriteLabel": "Może przeglądać i dodawać",
       "accessWriteCapability": "Może dodawać do kartoteki, ale nie może niczego edytować ani usuwać, nawet tego, co sama dodała.",
-      "accessWriteDetail": "Może dodawać pomiary, wyniki badań, nowy analit do śledzenia, wpis o chorobie, działanie niepożądane leku i nowy lek oraz oznaczyć dawkę jako przyjętą lub pominiętą. Nie może niczego edytować ani usuwać, nawet tego, co sama dodała, ani odłożyć żadnego z Twoich przypomnień. Tylko Ty możesz.",
+      "accessWriteDetail": "Może dodawać pomiary, wyniki badań, nowy analit do śledzenia, wpis o chorobie, działanie niepożądane leku i nowy lek oraz oznaczyć dawkę jako przyjętą lub pominiętą. Nie może odłożyć żadnego z Twoich przypomnień. Tylko Ty możesz.",
       "accessManageLabel": "Może zarządzać",
       "accessManageCapability": "Może dodawać, zmieniać i usuwać wpisy, także te, które wprowadziłeś samodzielnie.",
       "accessManageDetail": "Może też czytać analizy wygenerowane na podstawie Twojej kartoteki. Nie może zmienić Twojego logowania, ustawień bezpieczeństwa, połączonych usług ani tego, kto jeszcze ma dostęp. Możesz to zakończyć w dowolnym momencie.",
@@ -14075,7 +14065,6 @@
     "location": "Adres",
     "phone": "Telefon",
     "note": "Notatka",
-    "noteHint": "Zapisywana w postaci zaszyfrowanej.",
     "deleteTitle": "Usunąć ten wpis?",
     "deleteDescription": "Twoje dotychczasowe wizyty pozostają i zachowują tę nazwę.",
     "noSpecialtyGroup": "Bez specjalizacji",
@@ -15833,7 +15822,7 @@
       },
       "complianceExcellent": {
         "title": "Doskonałe przestrzeganie zaleceń: {name}",
-        "message": "{percent}% przestrzegania zaleceń w ostatnich 7 dniach. Tak trzymaj!"
+        "message": "{percent}% przestrzegania zaleceń w ostatnich 7 dniach."
       }
     },
     "targetLabels": {

@@ -15,7 +15,6 @@ import { hintId, isDismissibleHintId } from "./dismissible-hints";
 const PER_VIEWER = [
   ["healthlog.ai-setup-hint.dismissed", "ai-setup"],
   ["healthlog.ai-consent-request.dismissed", "ai-consent-request"],
-  ["healthlog.correlation-seasonal-note.dismissed", "correlation-seasonal"],
 ] as const;
 
 /** The timeline readiness card's key; held `true` as JSON. */
