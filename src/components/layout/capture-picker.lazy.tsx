@@ -22,13 +22,14 @@ export function CapturePicker(props: CapturePickerProps) {
   const [wanted, setWanted] = useState(false);
   if (props.open && !wanted) setWanted(true);
   if (!wanted) return null;
+  const close = () => props.onOpenChange(false);
   return (
     <OnDemandPart
       part={capturePickerPart}
       props={props}
       wanted={props.open}
-      loading={<SheetLoading />}
-      onFailed={() => props.onOpenChange(false)}
+      loading={props.open ? <SheetLoading onCancel={close} /> : null}
+      onFailed={close}
     />
   );
 }

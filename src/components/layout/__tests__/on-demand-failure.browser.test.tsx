@@ -4,16 +4,24 @@
  * open the sheet on the next tap once the file is there. The file is refused
  * on the network (`loseFile`), so the real `import()` fails.
  */
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 
+import { openDay, toggleDay } from "@/components/day/day-layer-controller";
+import { DAY_PANEL_ID, DayLayerMount } from "@/components/day/day-layer";
 import { WebVitalsReporter } from "@/components/monitoring/web-vitals-reporter";
 import { Toaster } from "@/components/ui/sonner";
 
+import { stubFetch } from "../../../../tests/browser/fetch-stub";
 import { renderWithApp } from "../../../../tests/browser/render";
 
 import { BottomNav } from "../bottom-nav";
+import { ShellStripOutlet } from "../shell-dock";
+import { onDemand, OnDemandPart } from "../on-demand";
+import { SheetLoading } from "../sheet-loading";
+import { ShellSidePanelOutlet } from "../shell-side-panel";
 
 beforeEach(() => {
   // No load ahead: the tap is the first to ask.
@@ -56,6 +64,180 @@ describe("a sheet whose code does not arrive", () => {
     await expect.poll(() => content(sheet)).toBeTruthy();
     // Behind the open sheet the bar is hidden from the locator, not the DOM.
     expect(content(id)?.getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("the message", () => {
+  function Part({ part }: { part: ReturnType<typeof onDemand<object>> }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>Open</button>
+        <OnDemandPart
+          part={part}
+          props={{}}
+          wanted={open}
+          loading={null}
+          onFailed={() => setOpen(false)}
+        />
+        <Toaster />
+      </>
+    );
+  }
+  const failOnce = () =>
+    onDemand<object>(
+      vi
+        .fn()
+        .mockRejectedValueOnce(new Error("Failed to load chunk /x.js"))
+        .mockResolvedValue(() => <p>The part</p>),
+    );
+
+  it("offers a reload online, and goes once the part is there", async () => {
+    await renderWithApp(<Part part={failOnce()} />);
+    await userEvent.click(page.getByRole("button", { name: "Open" }));
+    const reload = page.getByRole("button", { name: "Reload" });
+    await expect.element(reload).toBeVisible();
+
+    await userEvent.click(page.getByRole("button", { name: "Open" }));
+    await expect.element(page.getByText("The part")).toBeVisible();
+    await expect
+      .element(page.getByText("Could not load"))
+      .not.toBeInTheDocument();
+  });
+
+  it("goes when loading ahead brings the part", async () => {
+    const part = failOnce();
+    await renderWithApp(<Part part={part} />);
+    await userEvent.click(page.getByRole("button", { name: "Open" }));
+    await expect.element(page.getByText("Could not load")).toBeVisible();
+    part.preload();
+    await expect
+      .element(page.getByText("Could not load"))
+      .not.toBeInTheDocument();
+  });
+
+  it("offers no reload offline, where it would lose the page", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await renderWithApp(<Part part={failOnce()} />);
+    await userEvent.click(page.getByRole("button", { name: "Open" }));
+    await expect.element(page.getByText("Could not load")).toBeVisible();
+    expect(page.getByRole("button", { name: "Reload" }).query()).toBeNull();
+  });
+});
+
+describe("a sheet that is still loading", () => {
+  const frame = () => document.querySelector('[data-slot="sheet-loading"]');
+  const mount = async () => {
+    let arrive!: (c: (p: { open: boolean }) => ReactNode) => void;
+    const part = onDemand<{ open: boolean }>(
+      () => new Promise((resolve) => (arrive = resolve)),
+    );
+    function Bar() {
+      const [open, setOpen] = useState(false);
+      const close = () => setOpen(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <OnDemandPart
+            part={part}
+            props={{ open }}
+            wanted={open}
+            loading={open ? <SheetLoading onCancel={close} /> : null}
+            onFailed={close}
+          />
+        </>
+      );
+    }
+    await renderWithApp(<Bar />);
+    await userEvent.click(page.getByRole("button", { name: "Open" }));
+    await expect.poll(frame).toBeTruthy();
+    return () => arrive(({ open }) => <p>{open ? "It opened" : "It waits"}</p>);
+  };
+
+  it.each([
+    ["Escape", () => userEvent.keyboard("{Escape}")],
+    ["Back", async () => window.dispatchEvent(new PopStateEvent("popstate"))],
+    [
+      "a tap on it",
+      async () => {
+        const tap = () =>
+          document
+            .elementFromPoint(20, 20)
+            ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        // The second half of a double tap changes nothing.
+        tap();
+        expect(frame()).toBeTruthy();
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        tap();
+      },
+    ],
+  ])("is taken back by %s and does not open later", async (_name, leave) => {
+    const arrive = await mount();
+    await leave();
+    await expect.poll(frame).toBeNull();
+    arrive();
+    await expect.element(page.getByText("It waits")).toBeVisible();
+  });
+
+  it("covers the tab bar", async () => {
+    await page.viewport(390, 844);
+    await renderWithApp(
+      <>
+        <BottomNav />
+        <SheetLoading onCancel={() => {}} />
+      </>,
+    );
+    const bar = document
+      .querySelector('[data-testid="bottom-nav-more"]')!
+      .getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      bar.x + bar.width / 2,
+      bar.y + bar.height / 2,
+    );
+    expect(frame()?.contains(hit)).toBe(true);
+  });
+});
+
+describe("the docked day", () => {
+  it("asks again when it is opened while it still slides shut", async () => {
+    await page.viewport(1440, 900);
+    stubFetch();
+    // Twice: closing puts focus on the strip, which asks ahead on its own.
+    await commands.loseFile("day-view.tsx", 2);
+    await renderWithApp(
+      <div className="flex h-screen">
+        <DayLayerMount />
+        <ShellSidePanelOutlet />
+        <ShellStripOutlet />
+        <Toaster />
+      </div>,
+    );
+    const dock = () => document.getElementById(DAY_PANEL_ID);
+    await expect.poll(dock).toBeTruthy();
+    // Opening and the failure are a few milliseconds apart: watch, not poll.
+    const failed = new Promise<void>((resolve) => {
+      let opened = false;
+      new MutationObserver(() => {
+        const state = dock()?.dataset.state;
+        if (state === "open") opened = true;
+        else if (opened) resolve();
+      }).observe(dock()!, { attributeFilter: ["data-state"] });
+    });
+    openDay("2026-01-05");
+    await failed;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The column still holds its day, so nothing has been unmounted.
+    expect(
+      dock()?.querySelector('[data-slot="day-view-loading"]'),
+    ).toBeTruthy();
+
+    toggleDay();
+    await expect.poll(() => dock()?.dataset.state).toBe("open");
+    await expect
+      .poll(() => dock()?.querySelector('[data-slot="day-view-loading"]'))
+      .toBeNull();
+    expect(dock()?.querySelector("h2")).toBeTruthy();
+    expect(await commands.findFile("day-view.tsx")).toBe(2);
   });
 });
 

@@ -262,15 +262,24 @@ export function takeDayYield(): boolean {
   return was;
 }
 
+/** The history entry a close is already going Back from. */
+let leaving: unknown = null;
+
 /**
  * Close the layer. An entry the layer pushed is consumed with Back, so the
  * next Back reaches the page before; a deep link only loses its parameter.
+ * Back takes effect a moment later: a second close in between (two parts of
+ * the day that failed to load) finds the same entry and does nothing, or it
+ * would leave the page as well.
  */
 export function closeDay(): void {
   if (typeof window === "undefined") return;
   memory.focus = null;
   emit();
-  if (historyEntryOwnedByLayer(window.history.state)) {
+  const entry: unknown = window.history.state;
+  if (historyEntryOwnedByLayer(entry)) {
+    if (entry === leaving) return;
+    leaving = entry;
     window.history.back();
     return;
   }
