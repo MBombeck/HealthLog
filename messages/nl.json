@@ -12132,13 +12132,13 @@
         "name": "TelefonSeelsorge (dag en nacht, gratis, vertrouwelijk)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (voor jongeren)"
+        "name": "Nummer gegen Kummer (voor jongeren, maandag tot en met zaterdag van 14.00 tot 20.00 uur)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (dag en nacht, gratis, vertrouwelijk)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (dag en nacht, gratis, vertrouwelijk)"
+        "name": "Die Dargebotene Hand (dag en nacht, vertrouwelijk)"
       },
       "krisenchat": {
         "name": "krisenchat (24/7 chat, jongeren)"
@@ -12147,7 +12147,7 @@
         "name": "Find a Helpline (wereldwijd overzicht)"
       },
       "euEmotionalSupport": {
-        "name": "Hulplijn voor emotionele steun"
+        "name": "Hulplijn voor emotionele steun (in meerdere Europese landen)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +12156,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brazilië, dag en nacht, gratis, vertrouwelijk)"
+        "name": "CVV, Centro de Valorização da Vida (Brazilië, telefonisch dag en nacht, gratis, vertrouwelijk)"
       },
       "samu": {
         "name": "SAMU, medische spoedhulp (Brazilië)"
@@ -16543,7 +16543,7 @@
     }
   },
   "healthCard": {
-    "title": "Gezondheidskaart",
+    "title": "SMART Health Card",
     "selected": "{selected} van {total}",
     "create": "Kaart maken",
     "download": "Downloaden",
@@ -16553,6 +16553,6 @@
     "nameMissing": "Vul eerst je naam in je profiel in.",
     "unavailable": "Deze server heeft geen openbaar https-adres",
     "docsLink": "Importeren in Apple Gezondheid",
-    "footLink": "Gezondheidskaart voor Apple Gezondheid"
+    "footLink": "SMART Health Card voor Apple Gezondheid"
   }
 }

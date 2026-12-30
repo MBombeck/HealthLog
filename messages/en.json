@@ -12132,13 +12132,13 @@
         "name": "TelefonSeelsorge (24/7, free, confidential)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (for young people)"
+        "name": "Nummer gegen Kummer (for young people, Monday to Saturday, 2 pm to 8 pm)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (24/7, free, confidential)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (24/7, free, confidential)"
+        "name": "Die Dargebotene Hand (24/7, confidential)"
       },
       "krisenchat": {
         "name": "krisenchat (24/7 chat, young people)"
@@ -12147,7 +12147,7 @@
         "name": "Find a helpline (worldwide directory)"
       },
       "euEmotionalSupport": {
-        "name": "Emotional-support helpline"
+        "name": "Emotional-support helpline (several European countries)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +12156,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brazil, 24/7, free, confidential)"
+        "name": "CVV, Centro de Valorização da Vida (Brazil, by phone 24/7, free, confidential)"
       },
       "samu": {
         "name": "SAMU medical emergency service (Brazil)"
@@ -16543,7 +16543,7 @@
     }
   },
   "healthCard": {
-    "title": "Health card",
+    "title": "SMART Health Card",
     "selected": "{selected} of {total}",
     "create": "Create card",
     "download": "Download",
@@ -16553,6 +16553,6 @@
     "nameMissing": "Add your name to your profile first.",
     "unavailable": "This server has no public https address",
     "docsLink": "Import into Apple Health",
-    "footLink": "Health card for Apple Health"
+    "footLink": "SMART Health Card for Apple Health"
   }
 }

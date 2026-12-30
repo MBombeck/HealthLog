@@ -27,7 +27,12 @@ export interface CrisisResourceSet {
   resources: readonly CrisisResource[];
 }
 
-/** International fallback set (used when a region has no dedicated entry). */
+/**
+ * International fallback set (used when a region has no dedicated entry).
+ * 116 123 is the harmonised European number for emotional support, in service
+ * in some countries only (Germany, Poland, the United Kingdom and Ireland
+ * among them), so its label says Europe.
+ */
 const INTERNATIONAL: CrisisResourceSet = {
   emergencyNumber: "112",
   resources: [
@@ -36,7 +41,11 @@ const INTERNATIONAL: CrisisResourceSet = {
   ],
 };
 
-/** Germany (de) — TelefonSeelsorge + youth lines + acute emergency. */
+/**
+ * Germany (de) — TelefonSeelsorge + youth lines + acute emergency. Nummer
+ * gegen Kummer answers young people Monday to Saturday from 14:00 to 20:00
+ * (nummergegenkummer.de), so its label carries the hours.
+ */
 const DE: CrisisResourceSet = {
   emergencyNumber: "112",
   resources: [
@@ -59,7 +68,11 @@ const AT: CrisisResourceSet = {
   ],
 };
 
-/** Switzerland (ch) — Die Dargebotene Hand + acute emergency. */
+/**
+ * Switzerland (ch) — Die Dargebotene Hand + acute emergency. 143 answers
+ * around the clock; the service is free, the call may be charged by the
+ * phone provider (143.ch), so the label does not call it free.
+ */
 const CH: CrisisResourceSet = {
   emergencyNumber: "112",
   resources: [
@@ -104,7 +117,8 @@ const US: CrisisResourceSet = {
  * are not a region signal: the web folds every Portuguese reader into that
  * one bundle, so they get PT_BR_AMBIGUOUS. CVV by phone and chat, SAMU as
  * the emergency number. Both numbers are free and answer around the clock
- * (cvv.org.br; the Ministry of Health's SAMU 192 page).
+ * (cvv.org.br; the Ministry of Health's SAMU 192 page). The chat has hours,
+ * so the label says the phone is the one open all day.
  */
 const BR: CrisisResourceSet = {
   emergencyNumber: "192",

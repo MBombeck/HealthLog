@@ -12132,13 +12132,13 @@
         "name": "TelefonSeelsorge (rund um die Uhr, kostenlos, vertraulich)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (für junge Menschen)"
+        "name": "Nummer gegen Kummer (für junge Menschen, Montag bis Samstag 14 bis 20 Uhr)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (rund um die Uhr, kostenlos, vertraulich)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (rund um die Uhr, kostenlos, vertraulich)"
+        "name": "Die Dargebotene Hand (rund um die Uhr, vertraulich)"
       },
       "krisenchat": {
         "name": "krisenchat (24/7-Chat, junge Menschen)"
@@ -12147,7 +12147,7 @@
         "name": "Find a Helpline (weltweites Verzeichnis)"
       },
       "euEmotionalSupport": {
-        "name": "Telefonseelsorge-Hotline"
+        "name": "Telefonseelsorge-Hotline (in mehreren europäischen Ländern)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +12156,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brasilien, rund um die Uhr, kostenlos, vertraulich)"
+        "name": "CVV, Centro de Valorização da Vida (Brasilien, telefonisch rund um die Uhr, kostenlos, vertraulich)"
       },
       "samu": {
         "name": "SAMU, medizinischer Notruf (Brasilien)"
@@ -16543,7 +16543,7 @@
     }
   },
   "healthCard": {
-    "title": "Gesundheitskarte",
+    "title": "SMART Health Card",
     "selected": "{selected} von {total}",
     "create": "Karte erstellen",
     "download": "Herunterladen",
@@ -16553,6 +16553,6 @@
     "nameMissing": "Trag zuerst deinen Namen im Profil ein.",
     "unavailable": "Dieser Server hat keine öffentliche https-Adresse",
     "docsLink": "In Apple Health importieren",
-    "footLink": "Gesundheitskarte für Apple Health"
+    "footLink": "SMART Health Card für Apple Health"
   }
 }

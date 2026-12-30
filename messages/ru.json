@@ -12132,13 +12132,13 @@
         "name": "TelefonSeelsorge (круглосуточно, бесплатно, конфиденциально)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (для молодёжи)"
+        "name": "Nummer gegen Kummer (для молодёжи, с понедельника по субботу с 14:00 до 20:00)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (круглосуточно, бесплатно, конфиденциально)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (круглосуточно, бесплатно, конфиденциально)"
+        "name": "Die Dargebotene Hand (круглосуточно, конфиденциально)"
       },
       "krisenchat": {
         "name": "krisenchat (чат круглосуточно, для молодёжи)"
@@ -12147,7 +12147,7 @@
         "name": "Find a helpline (всемирный справочник)"
       },
       "euEmotionalSupport": {
-        "name": "Линия эмоциональной поддержки"
+        "name": "Линия эмоциональной поддержки (в нескольких странах Европы)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +12156,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Бразилия, круглосуточно, бесплатно, конфиденциально)"
+        "name": "CVV, Centro de Valorização da Vida (Бразилия, по телефону круглосуточно, бесплатно, конфиденциально)"
       },
       "samu": {
         "name": "SAMU, служба скорой медицинской помощи (Бразилия)"
@@ -16543,7 +16543,7 @@
     }
   },
   "healthCard": {
-    "title": "Карта здоровья",
+    "title": "SMART Health Card",
     "selected": "{selected} из {total}",
     "create": "Создать карту",
     "download": "Скачать",
@@ -16553,6 +16553,6 @@
     "nameMissing": "Сначала укажите имя в профиле.",
     "unavailable": "У этого сервера нет публичного адреса https",
     "docsLink": "Импорт в Apple Здоровье",
-    "footLink": "Карта здоровья для Apple Здоровье"
+    "footLink": "SMART Health Card для Apple Здоровье"
   }
 }

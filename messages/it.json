@@ -12132,13 +12132,13 @@
         "name": "TelefonSeelsorge (24/7, gratuito e riservato)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (per i giovani)"
+        "name": "Nummer gegen Kummer (per i giovani, dal lunedì al sabato dalle 14:00 alle 20:00)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (24/7, gratuito e riservato)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (24/7, gratuito e riservato)"
+        "name": "Die Dargebotene Hand (24/7, riservato)"
       },
       "krisenchat": {
         "name": "krisenchat (chat 24/7, per i giovani)"
@@ -12147,7 +12147,7 @@
         "name": "Find a Helpline (elenco mondiale)"
       },
       "euEmotionalSupport": {
-        "name": "Linea di supporto emotivo"
+        "name": "Linea di supporto emotivo (in diversi Paesi europei)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +12156,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brasile, 24/7, gratuito e riservato)"
+        "name": "CVV, Centro de Valorização da Vida (Brasile, al telefono 24/7, gratuito e riservato)"
       },
       "samu": {
         "name": "SAMU, emergenza sanitaria (Brasile)"
@@ -16543,16 +16543,16 @@
     }
   },
   "healthCard": {
-    "title": "Tessera sanitaria",
+    "title": "SMART Health Card",
     "selected": "{selected} di {total}",
-    "create": "Crea tessera",
+    "create": "Crea card",
     "download": "Scarica",
-    "again": "Nuova tessera",
+    "again": "Nuova card",
     "qrAlt": "Codice QR per Apple Salute",
-    "error": "Non è stato possibile creare la tessera.",
+    "error": "Non è stato possibile creare la card.",
     "nameMissing": "Aggiungi prima il tuo nome nel profilo.",
     "unavailable": "Questo server non ha un indirizzo https pubblico",
     "docsLink": "Importare in Apple Salute",
-    "footLink": "Tessera sanitaria per Apple Salute"
+    "footLink": "SMART Health Card per Apple Salute"
   }
 }

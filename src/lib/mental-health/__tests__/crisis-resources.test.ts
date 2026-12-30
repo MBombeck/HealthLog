@@ -298,4 +298,27 @@ describe("crisisResourcesForLocale", () => {
       }
     }
   });
+
+  it("promises no more than the operators do, in every language", () => {
+    const FREE =
+      /free|kostenlos|gratis|gratuit|kostenfrei|bezpłat|бесплат|무료|免费/i;
+    const name = (locale: (typeof locales)[number], id: string) =>
+      getServerTranslator(locale).t(`mentalHealth.crisisResource.${id}.name`);
+    const phone = /phone|telefon|teléfono|téléphone|전화|телефон|电话/i;
+    const europe = /europ|유럽|Европ|欧洲/i;
+    for (const locale of locales) {
+      // The matcher knows the word in every language: this line is free.
+      expect(name(locale, "telefonSeelsorge"), locale).toMatch(FREE);
+      // 143.ch: "Je nach Telefonanbieter:in können Gebühren anfallen."
+      expect(name(locale, "dargeboteneHand"), locale).not.toMatch(FREE);
+      // nummergegenkummer.de: Monday to Saturday, 14:00 to 20:00.
+      expect(name(locale, "nummerGegenKummer"), locale).toMatch(
+        /(14|2 pm).*(20|8 pm)/,
+      );
+      // cvv.org.br: 188 answers around the clock, the chat has hours.
+      expect(name(locale, "cvv"), locale).toMatch(phone);
+      // 116 123 is no worldwide number.
+      expect(name(locale, "euEmotionalSupport"), locale).toMatch(europe);
+    }
+  });
 });

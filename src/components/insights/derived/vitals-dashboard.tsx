@@ -322,18 +322,16 @@ function VascularAgeTile({ read, isLoading }: TileProps) {
   const data = read<VascularAgeDeltaValue>({ metric: "VASCULAR_AGE_DELTA" });
   if (isLoading || !data || data.status !== "ok" || !data.value) return null;
   const v = data.value;
+  // Rounded before it is compared: a third of a year is not "0 years above".
+  const years = v.deltaYears == null ? null : Math.round(v.deltaYears);
   const framing =
-    v.deltaYears != null
-      ? v.deltaYears < 0
-        ? t("insights.derived.vitals.vascularBelow", {
-            years: Math.abs(Math.round(v.deltaYears)),
-          })
-        : v.deltaYears > 0
-          ? t("insights.derived.vitals.vascularAbove", {
-              years: Math.round(v.deltaYears),
-            })
-          : t("insights.derived.vitals.vascularMatch")
-      : t("insights.derived.vitals.vascularNoAge");
+    years == null
+      ? t("insights.derived.vitals.vascularNoAge")
+      : years < 0
+        ? t("insights.derived.vitals.vascularBelow", { years: -years })
+        : years > 0
+          ? t("insights.derived.vitals.vascularAbove", { years })
+          : t("insights.derived.vitals.vascularMatch");
   return (
     <div
       data-slot="vitals-tile"

@@ -12132,13 +12132,13 @@
         "name": "TelefonSeelsorge (24시간 연중무휴, 무료, 비밀 보장)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (청소년 대상)"
+        "name": "Nummer gegen Kummer (청소년 대상, 월~토 14:00~20:00)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (24시간 연중무휴, 무료, 비밀 보장)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (24시간 연중무휴, 무료, 비밀 보장)"
+        "name": "Die Dargebotene Hand (24시간 연중무휴, 비밀 보장)"
       },
       "krisenchat": {
         "name": "krisenchat (24시간 채팅, 청소년 대상)"
@@ -12147,7 +12147,7 @@
         "name": "Find a helpline (전 세계 상담 전화 목록)"
       },
       "euEmotionalSupport": {
-        "name": "정서 지원 상담 전화"
+        "name": "정서 지원 상담 전화 (유럽 여러 국가)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +12156,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (브라질, 24시간 연중무휴, 무료, 비밀 보장)"
+        "name": "CVV, Centro de Valorização da Vida (브라질, 전화 24시간 연중무휴, 무료, 비밀 보장)"
       },
       "samu": {
         "name": "SAMU 응급의료 서비스 (브라질)"
@@ -16543,7 +16543,7 @@
     }
   },
   "healthCard": {
-    "title": "건강 카드",
+    "title": "SMART Health Card",
     "selected": "{total}개 중 {selected}개",
     "create": "카드 만들기",
     "download": "다운로드",
@@ -16553,6 +16553,6 @@
     "nameMissing": "먼저 프로필에 이름을 입력하세요.",
     "unavailable": "이 서버에는 공개 https 주소가 없습니다",
     "docsLink": "Apple 건강으로 가져오기",
-    "footLink": "Apple 건강용 건강 카드"
+    "footLink": "Apple 건강용 SMART Health Card"
   }
 }

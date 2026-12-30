@@ -12132,13 +12132,13 @@
         "name": "TelefonSeelsorge（7×24小时，免费，保密）"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer（面向青少年）"
+        "name": "Nummer gegen Kummer（面向青少年，周一至周六 14:00 至 20:00）"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich（7×24小时，免费，保密）"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand（7×24小时，免费，保密）"
+        "name": "Die Dargebotene Hand（7×24小时，保密）"
       },
       "krisenchat": {
         "name": "krisenchat（7×24小时文字聊天，面向青少年）"
@@ -12147,7 +12147,7 @@
         "name": "Find a helpline（全球热线目录）"
       },
       "euEmotionalSupport": {
-        "name": "情绪支持热线"
+        "name": "情绪支持热线（部分欧洲国家）"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +12156,7 @@
         "name": "Crisis Text Line（短信求助）"
       },
       "cvv": {
-        "name": "CVV，Centro de Valorização da Vida（巴西，7×24小时，免费，保密）"
+        "name": "CVV，Centro de Valorização da Vida（巴西，电话7×24小时，免费，保密）"
       },
       "samu": {
         "name": "SAMU 医疗急救服务（巴西）"
@@ -16543,16 +16543,16 @@
     }
   },
   "healthCard": {
-    "title": "健康卡",
+    "title": "SMART Health Card",
     "selected": "已选 {selected}/{total}",
-    "create": "创建健康卡",
+    "create": "创建卡片",
     "download": "下载",
-    "again": "新建健康卡",
+    "again": "新建卡片",
     "qrAlt": "用于 Apple 健康的二维码",
-    "error": "无法创建健康卡。",
+    "error": "无法创建卡片。",
     "nameMissing": "请先在个人资料中填写姓名。",
     "unavailable": "此服务器没有公开的 https 地址",
     "docsLink": "导入 Apple 健康",
-    "footLink": "用于 Apple 健康的健康卡"
+    "footLink": "用于 Apple 健康的 SMART Health Card"
   }
 }

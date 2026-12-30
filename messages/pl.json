@@ -12132,13 +12132,13 @@
         "name": "TelefonSeelsorge (całodobowo, bezpłatnie i poufnie)"
       },
       "nummerGegenKummer": {
-        "name": "Nummer gegen Kummer (dla młodych ludzi)"
+        "name": "Nummer gegen Kummer (dla młodych ludzi, od poniedziałku do soboty od 14:00 do 20:00)"
       },
       "telefonSeelsorgeAt": {
         "name": "Telefonseelsorge Österreich (całodobowo, bezpłatnie i poufnie)"
       },
       "dargeboteneHand": {
-        "name": "Die Dargebotene Hand (całodobowo, bezpłatnie i poufnie)"
+        "name": "Die Dargebotene Hand (całodobowo, poufnie)"
       },
       "krisenchat": {
         "name": "krisenchat (czat całodobowy, dla młodych ludzi)"
@@ -12147,7 +12147,7 @@
         "name": "Find a Helpline (światowy katalog)"
       },
       "euEmotionalSupport": {
-        "name": "Telefon wsparcia emocjonalnego"
+        "name": "Telefon wsparcia emocjonalnego (w kilku krajach europejskich)"
       },
       "lifeline988": {
         "name": "988 Suicide & Crisis Lifeline"
@@ -12156,7 +12156,7 @@
         "name": "Crisis Text Line"
       },
       "cvv": {
-        "name": "CVV, Centro de Valorização da Vida (Brazylia, całodobowo, bezpłatnie i poufnie)"
+        "name": "CVV, Centro de Valorização da Vida (Brazylia, telefonicznie całodobowo, bezpłatnie i poufnie)"
       },
       "samu": {
         "name": "SAMU, pogotowie ratunkowe (Brazylia)"
@@ -16543,7 +16543,7 @@
     }
   },
   "healthCard": {
-    "title": "Karta zdrowia",
+    "title": "SMART Health Card",
     "selected": "{selected} z {total}",
     "create": "Utwórz kartę",
     "download": "Pobierz",
@@ -16553,6 +16553,6 @@
     "nameMissing": "Najpierw dodaj swoje imię w profilu.",
     "unavailable": "Ten serwer nie ma publicznego adresu https",
     "docsLink": "Import do aplikacji Zdrowie",
-    "footLink": "Karta zdrowia dla aplikacji Zdrowie"
+    "footLink": "SMART Health Card dla aplikacji Zdrowie"
   }
 }
