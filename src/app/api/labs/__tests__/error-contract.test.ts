@@ -124,6 +124,14 @@ describe("lab result error contract", () => {
     );
     expect(res.status).toBe(409);
     expect((await res.json()).meta?.errorCode).toBe("labs.biomarker.duplicate");
+    expect(resolveOrMintBiomarker).toHaveBeenCalledWith(
+      SESSION.user.id,
+      expect.objectContaining({
+        analyte: "Glucose",
+        resultKind: "qualitative",
+        unit: "",
+      }),
+    );
     expect(prisma.labResult.create).not.toHaveBeenCalled();
   });
 

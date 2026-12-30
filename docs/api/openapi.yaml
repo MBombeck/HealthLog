@@ -20549,7 +20549,18 @@ paths:
                 $ref: "#/components/schemas/CreateLabResultResponse"
         "401": *a1
         "403": *a18
-        "409": *a7
+        "409":
+          description: "A request with this `Idempotency-Key` is already in progress. Nothing was written by this call. Retry
+            after a short delay; the response carries `X-Idempotent-Replay: false` to separate it from a replay. Or,
+            with `meta.errorCode` = `labs.biomarker.duplicate`: a text result without a unit names a marker that is
+            tracked in one, so it needs a name of its own or a `biomarkerId`. Nothing was written; sending it again
+            unchanged gets the same answer."
+          headers:
+            X-Idempotent-Replay: *a19
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "422":
           description: "Nothing was written. `meta.errorCode` = `labs.create.invalid` when the body failed validation (every issue
             under `details.issues`), `labs.unit.unset` when the marker has no unit and already holds numbers stored

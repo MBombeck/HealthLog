@@ -39,8 +39,25 @@ describe("a name collision after OCR save", () => {
       expect(de).toContain("Glucose");
       expect(de).toContain("eigenen Namen");
       expect(de).not.toContain("Dubletten");
+      expect(en.startsWith("0 ")).toBe(false);
     },
   );
+
+  it("still counts what else was skipped, in full sentences", () => {
+    const { t } = getServerTranslator("en");
+    const skipped = [
+      { analyte: "Glucose", reason: "name_taken" as const },
+      { analyte: "LDL", reason: "duplicate" as const },
+    ];
+    expect(
+      commitOutcomeMessage({ outcome: "partial", inserted: [{}], skipped }, t),
+    ).toMatch(/^1 lab result saved, 1 skipped as duplicates\. Skipped Glucose/);
+    expect(
+      commitOutcomeMessage({ outcome: "failed", inserted: [], skipped }, t),
+    ).toMatch(
+      /^Nothing saved: 1 reading was already recorded\. Skipped Glucose/,
+    );
+  });
 });
 
 const hookState = vi.hoisted(() => ({

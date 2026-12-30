@@ -1,5 +1,7 @@
 import { HttpError } from "@/lib/api-errors";
 
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
+
 import {
   canAutoMatchMarker,
   type MarkerIndex,
@@ -18,14 +20,20 @@ export class BiomarkerNameTakenError extends HttpError {
   }
 }
 
-/** A guarded marker still occupies its unique name, including in a preview. */
+/**
+ * A guarded marker still occupies its name, including in a preview. Names
+ * compare the way `resolveByOwnNames` reads them: "GLUCOSE" minted beside
+ * "Glucose" would take the next number printed in capitals.
+ */
 export function markerNameTaken(
   index: MarkerIndex,
   rawName: string,
   reading: MarkerReading,
 ): boolean {
-  const name = rawName.trim();
+  const name = foldForMatch(rawName.trim());
   return index.markers.some(
-    (marker) => marker.name === name && !canAutoMatchMarker(marker, reading),
+    (marker) =>
+      foldForMatch(marker.name) === name &&
+      !canAutoMatchMarker(marker, reading),
   );
 }

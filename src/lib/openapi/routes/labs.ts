@@ -264,7 +264,10 @@ export const labsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         content: { "application/json": { schema: createLabResultRequest } },
       },
       responses: {
-        ...idempotentWrite(),
+        "409": {
+          ...idempotentWrite()["409"],
+          description: `${idempotentWrite()["409"].description} Or, with \`meta.errorCode\` = \`labs.biomarker.duplicate\`: a text result without a unit names a marker that is tracked in one, so it needs a name of its own or a \`biomarkerId\`. Nothing was written; sending it again unchanged gets the same answer.`,
+        },
         ...recordRefusal(),
         "201": {
           description: "Created lab result.",

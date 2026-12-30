@@ -69,24 +69,27 @@ describe("resolveOrMintBiomarker", () => {
     expect(out.unit).toBe("");
   });
 
-  it("reports an occupied numeric name before trying to mint", async () => {
-    const blood = marker({ id: "bm-blood", name: "Glucose", unit: "mg/dL" });
-    db.biomarker.findMany.mockResolvedValue([blood]);
-    db.biomarker.create.mockRejectedValue(new Error("unique constraint"));
-    db.biomarker.findFirst.mockResolvedValue(blood);
-    await expect(
-      resolveOrMintBiomarker("u1", {
-        ...baseInput,
-        analyte: "Glucose",
-        unit: "",
-        resultKind: "qualitative",
-      }),
-    ).rejects.toMatchObject({
-      statusCode: 409,
-      errorCode: "labs.biomarker.duplicate",
-    });
-    expect(db.biomarker.create).not.toHaveBeenCalled();
-  });
+  it.each(["Glucose", "GLUCOSE", " glucose "])(
+    "reports an occupied numeric name before trying to mint: %j",
+    async (analyte) => {
+      const blood = marker({ id: "bm-blood", name: "Glucose", unit: "mg/dL" });
+      db.biomarker.findMany.mockResolvedValue([blood]);
+      db.biomarker.create.mockRejectedValue(new Error("unique constraint"));
+      db.biomarker.findFirst.mockResolvedValue(blood);
+      await expect(
+        resolveOrMintBiomarker("u1", {
+          ...baseInput,
+          analyte,
+          unit: "",
+          resultKind: "qualitative",
+        }),
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        errorCode: "labs.biomarker.duplicate",
+      });
+      expect(db.biomarker.create).not.toHaveBeenCalled();
+    },
+  );
 
   it("reports a numeric race winner with the dedicated per-row refusal", async () => {
     db.biomarker.create.mockRejectedValue(new Error("unique constraint"));

@@ -37,7 +37,11 @@ import {
   seedReviewRows,
   type OcrReviewRow,
 } from "./ocr-review-types";
-import { collectRowErrors, planSave } from "./ocr-review-validation";
+import {
+  collectRowErrors,
+  planSave,
+  rowsToRename,
+} from "./ocr-review-validation";
 import {
   useOcrCommit,
   useOcrExtract,
@@ -90,33 +94,42 @@ export function commitOutcomeMessage(
   result: Pick<OcrCommitResponseDto, "outcome" | "inserted" | "skipped">,
   t: ReturnType<typeof useTranslations>["t"],
 ): string {
-  const unitSkipped = skippedAnalytes(result.skipped);
-  const nameTaken = skippedAnalytes(result.skipped, "name_taken");
-  const message =
-    result.outcome === "success" || (nameTaken && !unitSkipped)
-      ? t("labs.ocr.savedToast", { count: result.inserted.length })
-      : result.outcome === "partial"
-        ? unitSkipped
-          ? t("labs.ocr.savedPartialUnitToast", {
-              count: result.inserted.length,
-              analytes: unitSkipped,
-            })
-          : t("labs.ocr.savedPartialToast", {
-              count: result.inserted.length,
-              skipped: result.skipped.length,
-            })
-        : result.outcome === "failed"
-          ? unitSkipped
-            ? t("labs.ocr.savedNothingUnitToast", {
-                analytes: unitSkipped,
-              })
-            : t("labs.ocr.savedNothingToast", {
-                skipped: result.skipped.length,
-              })
-          : t("labs.ocr.savedEmptyToast");
-  return nameTaken
-    ? `${message} ${t("labs.ocr.nameTakenToast", { analytes: nameTaken })}`
-    : message;
+  const count = result.inserted.length;
+  const others = result.skipped.filter((row) => row.reason !== "name_taken");
+  if (others.length === result.skipped.length) {
+    return savedMessage(count, others, result.outcome, t);
+  }
+  const nameTaken = t("labs.ocr.nameTakenToast", {
+    analytes: skippedAnalytes(result.skipped, "name_taken") ?? "",
+  });
+  if (count === 0 && others.length === 0) return nameTaken;
+  const outcome =
+    others.length === 0 ? "success" : count > 0 ? "partial" : "failed";
+  const saved = savedMessage(count, others, outcome, t);
+  return `${/[.。]$/u.test(saved) ? saved : `${saved}.`} ${nameTaken}`;
+}
+
+function savedMessage(
+  count: number,
+  skipped: readonly OcrSkippedRowDto[],
+  outcome: OcrCommitResponseDto["outcome"],
+  t: ReturnType<typeof useTranslations>["t"],
+): string {
+  const analytes = skippedAnalytes(skipped);
+  switch (outcome) {
+    case "success":
+      return t("labs.ocr.savedToast", { count });
+    case "partial":
+      return analytes
+        ? t("labs.ocr.savedPartialUnitToast", { count, analytes })
+        : t("labs.ocr.savedPartialToast", { count, skipped: skipped.length });
+    case "failed":
+      return analytes
+        ? t("labs.ocr.savedNothingUnitToast", { analytes })
+        : t("labs.ocr.savedNothingToast", { skipped: skipped.length });
+    default:
+      return t("labs.ocr.savedEmptyToast");
+  }
 }
 
 /**
@@ -230,9 +243,8 @@ export function OcrReviewDialog({
   const extract = mode === "text" ? textExtract : visionExtract;
   const commit = useOcrCommit();
   // v1.43 — the account's markers, so a matched row names its marker and a
-  // chosen suggestion brings the analyte it converts with. Only once rows are
-  // on screen; the review works without it (names fall back to the printed
-  // analyte).
+  // chosen suggestion brings the analyte it converts with. Only once rows are on
+  // screen; without it, names fall back to the printed analyte.
   const markers = useQuery({
     queryKey: queryKeys.biomarkers(),
     queryFn: () => apiGet<BiomarkerListResponse>("/api/biomarkers"),
@@ -329,13 +341,14 @@ export function OcrReviewDialog({
       setFocusRequest((n) => n + 1);
       return;
     }
-    const { payload } = plan;
     commit.mutate(
-      { rows: payload, file: pickedFile, encounterId: visitId },
+      { rows: plan.payload, file: pickedFile, encounterId: visitId },
       {
         onSuccess: (result) => {
           toastWrittenOutcome(result.outcome, commitOutcomeMessage(result, t));
-          handleClose(false);
+          const left = rowsToRename(rows, result.skipped);
+          if (left.length === 0) return handleClose(false);
+          setRows(left);
         },
         onError: (failure) =>
           showErrorToast(t("labs.ocr.saveFailed"), { cause: failure }),
