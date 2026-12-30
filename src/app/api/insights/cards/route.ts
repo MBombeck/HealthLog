@@ -19,6 +19,7 @@ import {
   localiseAlerts,
   type HealthAlert,
 } from "@/lib/analytics/health-alerts";
+import { resolveUnitPreferences } from "@/lib/measurements/display-transform";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { alertsForModules } from "@/lib/insights/comprehensive-overview/module-mask";
 import { readComprehensiveOverview } from "@/lib/insights/comprehensive-overview/overview";
@@ -76,7 +77,9 @@ export const GET = apiHandler(async () => {
     userLocale: actor.locale ?? null,
   });
   const alerts = alertsForModules(body.alerts, await resolveModuleMap(user.id));
-  return apiSuccess(toCards(localiseAlerts(alerts, locale)));
+  return apiSuccess(
+    toCards(localiseAlerts(alerts, locale, resolveUnitPreferences(actor))),
+  );
 });
 
 /** Each alert as an iOS insight card. The rule engine wrote them, not a model. */

@@ -16146,11 +16146,11 @@
       },
       "weightIncreasing": {
         "title": "체중 증가 중",
-        "message": "최근 30일 동안 체중이 주당 약 {kg}kg씩 늘고 있습니다."
+        "message": "최근 30일 동안 체중이 주당 약 {change}{unit}씩 늘고 있습니다."
       },
       "weightDecreasing": {
         "title": "체중 감소 중",
-        "message": "최근 30일 동안 체중이 주당 약 {kg}kg씩 줄고 있습니다."
+        "message": "최근 30일 동안 체중이 주당 약 {change}{unit}씩 줄고 있습니다."
       },
       "pulseOutliers": {
         "title": "특이한 맥박 값 감지",

@@ -16146,11 +16146,11 @@
       },
       "weightIncreasing": {
         "title": "Gewicht stijgt",
-        "message": "Je gewicht stijgt de afgelopen 30 dagen met ongeveer {kg} kg per week."
+        "message": "Je gewicht stijgt de afgelopen 30 dagen met ongeveer {change} {unit} per week."
       },
       "weightDecreasing": {
         "title": "Gewicht daalt",
-        "message": "Je gewicht daalt de afgelopen 30 dagen met ongeveer {kg} kg per week."
+        "message": "Je gewicht daalt de afgelopen 30 dagen met ongeveer {change} {unit} per week."
       },
       "pulseOutliers": {
         "title": "Afwijkende polswaarden",

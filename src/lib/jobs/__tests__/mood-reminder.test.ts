@@ -83,6 +83,7 @@ function makePrisma(state: FakePrismaState) {
         },
       ),
     },
+    notificationEvent: { findMany: vi.fn(async () => []) },
     moodReminderDispatch: {
       findUnique: vi.fn(
         async ({

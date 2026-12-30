@@ -39,6 +39,7 @@ import {
   logTelegramMeasurement,
   isTelegramCapturableType,
   parseTelegramNumber,
+  telegramValuePrompt,
 } from "@/lib/measurements/create-from-telegram";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
@@ -51,6 +52,8 @@ beforeEach(() => {
     ...data,
   }));
 });
+
+const METRIC = { system: "metric", glucoseUnit: "mg/dL" } as const;
 
 describe("parseTelegramNumber", () => {
   it("parses an integer", () => {
@@ -84,12 +87,25 @@ describe("isTelegramCapturableType", () => {
   });
 });
 
+describe("telegramValuePrompt", () => {
+  const imperial = { system: "imperial", glucoseUnit: "mmol/L" } as const;
+  it.each([
+    ["WEIGHT", imperial, "ask (lb)"],
+    ["WEIGHT", METRIC, "ask (kg)"],
+    ["BLOOD_GLUCOSE", imperial, "ask (mmol/L)"],
+    ["PULSE", imperial, "ask (bpm)"],
+  ] as const)("names the unit of a %s", (type, units, prompt) => {
+    expect(telegramValuePrompt(type, units, () => "ask")).toBe(prompt);
+  });
+});
+
 describe("logTelegramMeasurement", () => {
   it("writes a Measurement with source=TELEGRAM and the canonical unit", async () => {
     const result = await logTelegramMeasurement({
       userId: "user-1",
       type: "WEIGHT",
       rawText: "82,5",
+      units: METRIC,
       tz: "Europe/Berlin",
       externalId: "telegram:measure:7777:555",
     });
@@ -115,11 +131,35 @@ describe("logTelegramMeasurement", () => {
     expect(satisfyAfterEntry).toHaveBeenCalledWith("user-1");
   });
 
+  // The number is typed in the unit the app shows this person.
+  it.each([
+    ["WEIGHT", "imperial", "mg/dL", "176", 79.83],
+    ["BODY_TEMPERATURE", "imperial", "mg/dL", "98.6", 37],
+    ["BLOOD_GLUCOSE", "metric", "mmol/L", "5,6", 100.9],
+    ["PULSE", "imperial", "mmol/L", "60", 60],
+  ] as const)(
+    "stores a %s typed under %s and %s in the canonical unit",
+    async (type, system, glucoseUnit, rawText, stored) => {
+      const result = await logTelegramMeasurement({
+        userId: "user-1",
+        type,
+        rawText,
+        units: { system, glucoseUnit },
+        tz: null,
+        externalId: "telegram:measure:7777:560",
+      });
+      expect(result.status).toBe("ok");
+      const { value } = measurement.create.mock.calls[0][0].data;
+      expect(value).toBeCloseTo(stored, 1);
+    },
+  );
+
   it("rejects a non-numeric reply without writing", async () => {
     const result = await logTelegramMeasurement({
       userId: "user-1",
       type: "WEIGHT",
       rawText: "heavy",
+      units: METRIC,
       tz: null,
       externalId: "telegram:measure:7777:556",
     });
@@ -132,6 +172,7 @@ describe("logTelegramMeasurement", () => {
       userId: "user-1",
       type: "WEIGHT",
       rawText: "999",
+      units: METRIC,
       tz: null,
       externalId: "telegram:measure:7777:557",
     });
@@ -144,6 +185,7 @@ describe("logTelegramMeasurement", () => {
       userId: "user-1",
       type: "BLOOD_PRESSURE_SYS",
       rawText: "120",
+      units: METRIC,
       tz: null,
       externalId: "telegram:measure:7777:558",
     });
@@ -157,6 +199,7 @@ describe("logTelegramMeasurement", () => {
       userId: "user-1",
       type: "PULSE",
       rawText: "60",
+      units: METRIC,
       tz: null,
       externalId: "telegram:measure:7777:559",
     });

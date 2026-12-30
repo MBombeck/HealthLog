@@ -16146,11 +16146,11 @@
       },
       "weightIncreasing": {
         "title": "Poids en hausse",
-        "message": "Votre poids augmente d’environ {kg} kg par semaine sur les 30 derniers jours."
+        "message": "Votre poids augmente d’environ {change} {unit} par semaine sur les 30 derniers jours."
       },
       "weightDecreasing": {
         "title": "Poids en baisse",
-        "message": "Votre poids baisse d’environ {kg} kg par semaine sur les 30 derniers jours."
+        "message": "Votre poids baisse d’environ {change} {unit} par semaine sur les 30 derniers jours."
       },
       "pulseOutliers": {
         "title": "Valeurs de pouls atypiques",

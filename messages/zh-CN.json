@@ -16146,11 +16146,11 @@
       },
       "weightIncreasing": {
         "title": "体重上升",
-        "message": "最近 30天你的体重每周约增加 {kg} kg。"
+        "message": "最近 30天你的体重每周约增加 {change} {unit}。"
       },
       "weightDecreasing": {
         "title": "体重下降",
-        "message": "最近 30天你的体重每周约减少 {kg} kg。"
+        "message": "最近 30天你的体重每周约减少 {change} {unit}。"
       },
       "pulseOutliers": {
         "title": "检测到脉搏异常值",

@@ -16146,11 +16146,11 @@
       },
       "weightIncreasing": {
         "title": "Peso em alta",
-        "message": "Seu peso está subindo cerca de {kg} kg por semana nos últimos 30 dias."
+        "message": "Seu peso está subindo cerca de {change} {unit} por semana nos últimos 30 dias."
       },
       "weightDecreasing": {
         "title": "Peso em queda",
-        "message": "Seu peso está caindo cerca de {kg} kg por semana nos últimos 30 dias."
+        "message": "Seu peso está caindo cerca de {change} {unit} por semana nos últimos 30 dias."
       },
       "pulseOutliers": {
         "title": "Valores de pulso atípicos",

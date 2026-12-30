@@ -1,14 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
+vi.mock("@/lib/db", () => {
+  const prisma = {
     measurement: {
       findFirst: vi.fn(),
       update: vi.fn(),
     },
-  },
-}));
+    // No deleted reading holds the instant an edit moves to.
+    $transaction: async (run: (tx: unknown) => unknown) =>
+      run({
+        measurement: { ...prisma.measurement, findFirst: async () => null },
+      }),
+  };
+  return { prisma };
+});
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 

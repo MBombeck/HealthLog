@@ -27,6 +27,14 @@ import {
   afterReadingsCreated,
   REPORTED_READING_SELECT,
 } from "@/lib/measurements/create/after-readings-created";
+import {
+  getReadingTransform,
+  invertDisplayTransform,
+  transformRescales,
+  type UnitPreferences,
+} from "@/lib/measurements/display-transform";
+import { measurementUnitLabel } from "@/lib/measurements/unit-label";
+import { roundTo } from "@/lib/stats/central";
 
 /**
  * The single-value measurement types a numeric Telegram reply can capture.
@@ -66,6 +74,18 @@ export function isTelegramCapturableType(
   return type != null && TELEGRAM_CAPTURABLE_TYPES.has(type);
 }
 
+/** The question for the value, naming the unit the reply is read in. */
+export function telegramValuePrompt(
+  type: MeasurementType,
+  units: UnitPreferences,
+  t: (key: string) => string,
+): string {
+  const shown = getReadingTransform(type, units).displayUnit;
+  const unit = measurementUnitLabel(type, shown || getUnitForType(type), t);
+  const prompt = t("telegram.measureValuePrompt");
+  return unit ? `${prompt} (${unit})` : prompt;
+}
+
 export interface TelegramMeasurementResult {
   /** `ok` — a row was written (or already existed under the dedup key).
    *  `invalid_number` — the reply did not parse to a finite number.
@@ -100,6 +120,8 @@ export async function logTelegramMeasurement(input: {
   userId: string;
   type: MeasurementType;
   rawText: string;
+  /** The units the person reads and types in. */
+  units: UnitPreferences;
   tz: string | null;
   /** Stable per-prompt id for Telegram redelivery dedup. */
   externalId: string;
@@ -111,10 +133,15 @@ export async function logTelegramMeasurement(input: {
     return { status: "unsupported_type" };
   }
 
-  const value = parseTelegramNumber(input.rawText);
-  if (value === null) {
+  const typed = parseTelegramNumber(input.rawText);
+  if (typed === null) {
     return { status: "invalid_number" };
   }
+  // Typed in the unit the app shows this person, stored in the canonical one.
+  const transform = getReadingTransform(input.type, input.units);
+  const value = transformRescales(transform)
+    ? roundTo(invertDisplayTransform(typed, transform), 2)
+    : typed;
 
   if (validateMeasurementRange(input.type, value) !== null) {
     return { status: "out_of_range" };
