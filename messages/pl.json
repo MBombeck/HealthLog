@@ -15838,11 +15838,11 @@
       },
       "weightIncreasing": {
         "title": "Waga rośnie",
-        "message": "W ostatnich 30 dniach Twoja waga rośnie o około {change} {unit} tygodniowo."
+        "message": "W ostatnich 30 dniach Twoja waga rośnie o około {change} {unit} tygodniowo."
       },
       "weightDecreasing": {
         "title": "Waga spada",
-        "message": "W ostatnich 30 dniach Twoja waga spada o około {change} {unit} tygodniowo."
+        "message": "W ostatnich 30 dniach Twoja waga spada o około {change} {unit} tygodniowo."
       },
       "pulseOutliers": {
         "title": "Nietypowe wartości tętna",
