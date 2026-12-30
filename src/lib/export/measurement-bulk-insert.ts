@@ -422,9 +422,13 @@ export interface MeasurementOverwrite {
   /** The entry's computed-at: a row holding a newer one is left alone. */
   computedAt: Date | null;
   /**
-   * The columns to write; a field left out keeps its stored value. The
-   * identity is always written, unchanged, and a row that left it since the
-   * read is not written at all.
+   * The external id the row held when read, for a row found by its instant
+   * that takes the entry's id. Left out, the row already holds `set`'s.
+   */
+  heldExternalId?: string | null;
+  /**
+   * The columns to write; a field left out keeps its stored value. A row that
+   * left the identity it was read under is not written at all.
    */
   set: Partial<Record<OverwriteField, unknown>> & {
     type: string;
@@ -494,7 +498,7 @@ function overwriteStatement(fields: readonly OverwriteField[]): string {
       AND m.user_id = u."k_userId"
       AND m.type = u."k_type"::measurement_type
       AND m.source = u."k_source"::measurement_source
-      AND m.external_id = u."k_externalId"
+      AND m.external_id IS NOT DISTINCT FROM u."k_externalId"
       AND m.measured_at = u."k_measuredAt"::timestamp(3)
       AND m.sleep_stage IS NOT DISTINCT FROM u."k_sleepStage"::sleep_stage
       AND (m.deleted_at IS NOT NULL) = u."k_wasDeleted"
@@ -546,7 +550,9 @@ export async function overwriteMeasurementRows(
         slice.map((r) => r.userId),
         slice.map((r) => r.set.type),
         slice.map((r) => r.set.source),
-        slice.map((r) => r.set.externalId),
+        slice.map((r) =>
+          r.heldExternalId === undefined ? r.set.externalId : r.heldExternalId,
+        ),
         slice.map((r) => cell(r.set.measuredAt, "timestamp")),
         slice.map((r) => r.set.sleepStage),
         slice.map((r) => r.wasDeleted),

@@ -402,14 +402,51 @@ function externalKey(row: {
   return JSON.stringify([row.userId, row.type, row.source, row.externalId]);
 }
 
-function naturalKey(desired: ExternalMeasurementWrite): string {
+function naturalKey(
+  row: Pick<
+    ExternalMeasurementWrite,
+    "userId" | "type" | "source" | "measuredAt" | "sleepStage"
+  >,
+): string {
   return JSON.stringify([
-    desired.userId,
-    desired.type,
-    desired.source,
-    desired.measuredAt.getTime(),
-    desired.sleepStage ?? null,
+    row.userId,
+    row.type,
+    row.source,
+    row.measuredAt.getTime(),
+    row.sleepStage ?? null,
   ]);
+}
+
+/**
+ * The stored rows at the entries' instants, by natural key, for the entries
+ * whose external id no row holds: the same reading under another id, as an
+ * Apple Health export stored it before the phone sent it (#2174).
+ *
+ * A row whose own external id another entry of the batch names is left out.
+ * Which of the two entries gets it depends on their order, so both go
+ * through the reconciler.
+ */
+async function readRowsAtInstants(
+  tx: PrismaTypes.TransactionClient,
+  userId: string,
+  entries: readonly Entry[],
+  batchExternalKeys: ReadonlySet<string>,
+) {
+  if (entries.length === 0) return new Map<string, never>();
+  const rows = await tx.measurement.findMany({
+    where: {
+      userId,
+      type: { in: [...new Set(entries.map((e) => e.desired.type))] },
+      source: { in: [...new Set(entries.map((e) => e.desired.source!))] },
+      measuredAt: { in: entries.map((e) => e.desired.measuredAt) },
+    },
+    select: writtenSelect,
+  });
+  return new Map(
+    rows
+      .filter((row) => !batchExternalKeys.has(externalKey(row)))
+      .map((row) => [naturalKey(row), row]),
+  );
 }
 
 type Entry = { desired: ExternalMeasurementWrite; index: number };
@@ -547,15 +584,18 @@ async function insertFresh(
 }
 
 /**
- * Settle the entries whose row already holds both of their identities: one
- * read and the set overwrite for all of them (or each one's duplicate
- * verdict). The overwrite repeats the identity, so a row that changed since
- * the read is left alone and its entry goes through the reconciler.
+ * Settle the entries one stored row answers: the row holding both of their
+ * identities, or the row at their instant when no row holds their external
+ * id, which then takes it over. Two reads and the set overwrite for all of
+ * them (or each one's duplicate verdict). The overwrite repeats the identity
+ * the row was read under, so a row that changed since the read is left alone
+ * and its entry goes through the reconciler.
  */
-async function settleExactMatches(
+async function settleStoredMatches(
   tx: PrismaTypes.TransactionClient,
   entries: readonly Entry[],
   options: MeasurementReconciliationOptions,
+  batchExternalKeys: ReadonlySet<string>,
 ): Promise<Array<[number, MeasurementReconciliationVerdict]>> {
   const settled: Array<[number, MeasurementReconciliationVerdict]> = [];
   const writes: Array<[number, MeasurementReconciliationVerdict, string]> = [];
@@ -580,19 +620,28 @@ async function settleExactMatches(
         })
       ).map((row) => [externalKey(row), row]),
     );
+    const atInstant = await readRowsAtInstants(
+      tx,
+      userId,
+      list.filter((e) => !held.has(externalKey(e.desired))),
+      batchExternalKeys,
+    );
     const confirmed: ConfirmedTotal[] = [];
     for (const { desired, index } of list) {
-      const row = held.get(externalKey(desired));
+      const byExternalId = held.get(externalKey(desired));
+      const row = byExternalId ?? atInstant.get(naturalKey(desired));
       if (!row || !sameNaturalIdentity(row, desired)) continue;
       // Another bridge's row (its token not read here, so taken as live)
       // goes through the reconciler, which decides with the token.
       if (heldByAnotherToken(row, desired)) continue;
       const reconciled = reconciledRow(row);
-      // The no-write answers for a row holding both identities: a weaker
-      // aggregate, a newer `stats:` total, a caller that keeps the stored row
-      // (unless deleted in Apple Health), or a no-op.
+      // The no-write answers: a weaker aggregate, a newer `stats:` total, a
+      // row whose deletion stands, and for a row holding both identities a
+      // caller that keeps the stored row (unless deleted in Apple Health) or
+      // a no-op.
       const keeps =
-        (exactMatchFor(options, desired) === "duplicate" &&
+        (byExternalId !== undefined &&
+          exactMatchFor(options, desired) === "duplicate" &&
           (row.deletedAt === null || deletedInHealthLog(row))) ||
         deletionKeepsOut(row, options.origin);
       const refused = refusedTotal(row, desired, options);
@@ -602,7 +651,11 @@ async function settleExactMatches(
           aggregationAuthority(row.aggregationProvenance);
       const write = keepingSampleDetail(row, desired);
       const unchanged =
-        !weaker && !refused && !keeps && measurementWriteUnchanged(row, write);
+        byExternalId !== undefined &&
+        !weaker &&
+        !refused &&
+        !keeps &&
+        measurementWriteUnchanged(row, write);
       if (unchanged) confirmed.push(confirmation(row, desired));
       if (weaker || refused || keeps || unchanged) {
         settled.push([
@@ -628,13 +681,14 @@ async function settleExactMatches(
         userId,
         wasDeleted: row.deletedAt !== null,
         computedAt: computedAt instanceof Date ? computedAt : null,
+        heldExternalId: row.externalId,
         set: set as MeasurementOverwrite["set"],
       });
       writes.push([
         index,
         {
           status: row.deletedAt === null ? "updated" : "resurrected",
-          row: reconciled,
+          row: { ...reconciled, externalId: desired.externalId },
           dirtyIdentities: [{ type: row.type, measuredAt: row.measuredAt }],
         },
         row.id,
@@ -679,6 +733,9 @@ async function settleExactMatches(
  *     holds its natural identity is the reconciler's plain overwrite (or its
  *     duplicate, under `exactExternalMatch: "duplicate"`); one read finds
  *     those rows for the whole batch.
+ *   - A skipped entry whose external identity no row holds meets a row at its
+ *     instant under another id; the overwrite gives that row the entry's id,
+ *     as the reconciler does. A second read finds those rows.
  *
  * Everything else (an identity shared within the batch, the two identities
  * held by two rows, a refused value)
@@ -749,7 +806,12 @@ async function reconcileBatch(
     if (skipped.length > 0) {
       settle(
         await underSavepoint(tx, () =>
-          settleExactMatches(tx, skipped, options),
+          settleStoredMatches(
+            tx,
+            skipped,
+            options,
+            new Set(batch.map(externalKey)),
+          ),
         ),
       );
     }
