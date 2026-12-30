@@ -58,7 +58,6 @@ export default function CustomMetricValuesPage({
   return (
     <SubPageShell
       title={t("customMetrics.detail.valuesTitle", { metric: metricName })}
-      info={t("customMetrics.detail.valuesDescription")}
       backLink={
         <BackLink
           href={`/custom-metrics/${id}`}

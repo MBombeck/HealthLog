@@ -1455,7 +1455,6 @@
     "tagSearch": "搜索标签",
     "manage": {
       "groupsTitle": "分组",
-      "groupsDescription": "创建自己的分组，并设定选择器中显示的顺序。",
       "newGroup": "新建分组",
       "groupLabel": "分组名称",
       "groupIcon": "图标",
@@ -1466,7 +1465,6 @@
       "groupEmpty": "还没有自建分组。",
       "groupLimitReached": "已达分组数量上限",
       "tagsTitle": "标签",
-      "tagsDescription": "隐藏、重排、移动或编辑选择器中显示的标签。",
       "newTag": "新建标签",
       "tagLabel": "标签名称",
       "tagIcon": "图标",
@@ -1502,10 +1500,9 @@
     },
     "sectionMoreTags": "更多标签",
     "sectionNoteDetails": "备注与详情",
-    "quickTagsHelp": "常用标签，一点即选",
+    "quickTagsHelp": "常用标签",
     "quickTagsExpand": "更多",
     "sectionLevelA": "心境",
-    "sectionLevelAHelp": "可选。没有填写的项保持为空。",
     "dimensionNotAnswered": "未记录",
     "dimensionClear": "清除",
     "dimensionValueText": "{value} / {max}：从{low}到{high}",
@@ -1647,11 +1644,9 @@
     },
     "dayContext": {
       "minutesPlaceholder": "分钟",
-      "contactsHelp": "接触了几个人并不能说明这一天，重要的是接触带来的感受。",
       "notePlaceholder": "关于这一天还想补充的",
       "notRecorded": "未记录",
       "linkedTitle": "来自其他模块",
-      "linkedHelp": "这些数据从原处读取，在那边修改这里也会同步。",
       "linkedSleep": "睡眠",
       "linkedInBed": "在床时间",
       "linkedSteps": "步数",
@@ -1765,7 +1760,6 @@
     "trackIntake": {
       "title": "服药追踪",
       "label": "追踪服药",
-      "helperOn": "药物会按此计划到期，并带有提醒与依从性统计。",
       "helperOff": "仅作记录：没有到期项、没有提醒，也不统计依从性。",
       "helperEnded": "疗程已结束，因此没有到期项。新建疗程会重新启用此计划。",
       "enabledToast": "服药追踪已开启",
@@ -1779,7 +1773,7 @@
     },
     "autoMarkTaken": {
       "label": "自动记录服药",
-      "helper": "HealthLog 会在计划时间把每次服药记为已服。你仍可手动修改或跳过某次服药。不会发送提醒。",
+      "helper": "HealthLog 会在计划时间把每次服药记为已服。不会发送提醒。",
       "badge": "自动",
       "enabledToast": "现在会自动记录服药",
       "disabledToast": "不再自动记录服药",
@@ -2083,7 +2077,7 @@
         "step8": {
           "title": "检查并保存",
           "remindersLabel": "开启提醒",
-          "remindersDescription": "提醒会按你在“通知”中的设置送达：Web 推送、Telegram 或 ntfy。iPhone 应用会自行安排提醒。",
+          "remindersDescription": "iPhone 应用会自行安排提醒。",
           "noChannelHint": "提醒需要一个通知渠道，当前没有可用的渠道。",
           "noChannelHintLink": "设置通知"
         }
@@ -2188,11 +2182,11 @@
       "tooltipLabel": "剂量",
       "currentDose": "当前剂量：{dose} {unit}",
       "noCurrentDose": "还没有记录剂量。",
-      "empty": "还没有滴定记录。记录一次剂量变更即可看到强度曲线。"
+      "empty": "还没有滴定记录。"
     },
     "titration": {
       "title": "滴定计划",
-      "empty": "还没有记录加量步骤。添加带日期的剂量变更即可绘出计划。",
+      "empty": "还没有记录加量步骤。",
       "youAreHere": "你在这里",
       "doseStep": "{dose} {unit}",
       "plannedFor": "计划于 {date}"
@@ -2211,7 +2205,6 @@
     "siteThighRight": "右大腿",
     "siteUpperArmLeft": "左上臂",
     "siteUpperArmRight": "右上臂",
-    "sideEffectTagsHelp": "点击标签即可加入当天心情记录的标签。",
     "sideEffectTagNausea": "恶心",
     "sideEffectTagConstipation": "便秘",
     "sideEffectTagDiarrhea": "腹泻",
@@ -2340,8 +2333,6 @@
       "notifications": {
         "title": "通知",
         "switchLabel": "此剂量到期时发送提醒",
-        "helperOn": "提醒已开启。",
-        "helperOff": "提醒已关闭。",
         "enabledToast": "提醒已开启",
         "disabledToast": "提醒已关闭",
         "toggleFailed": "无法更改提醒设置。",
@@ -2363,7 +2354,7 @@
         },
         "codes": {
           "label": "临床编码（ATC / RxNorm）",
-          "note": "可选。用于 FHIR 健康记录导出。编码按输入原样保存，绝不猜测。",
+          "note": "用于 FHIR 健康记录导出。",
           "atcLabel": "ATC",
           "rxNormLabel": "RxNorm"
         }
@@ -2546,7 +2537,6 @@
       "zeitplan": {
         "title": "计划",
         "timesTitle": "服药时间",
-        "timesNote": "调整每次服药的时间与准时窗口。频率（每日、每周……）在“高级”里的编辑器中修改。",
         "scheduleLabel": "计划 {index}",
         "fullEditNote": "频率、治疗类别与疗程在“高级 > 生命周期”的编辑器中修改。",
         "graceEcho": "提醒持续时长：{minutes, plural, other {#分钟}}",
@@ -2654,7 +2644,6 @@
     "logInjectionSiteNoneAvailable": "没有可用的注射部位。你的设置中已排除所有部位。",
     "perSlotUnits": "每次 {units}",
     "trackInjectionSitesToggle": "追踪注射部位",
-    "trackInjectionSitesHint": "服药后询问使用了哪个部位，并推荐下一次轮换的位置。",
     "allowedSitesLabel": "允许的部位",
     "allowedSitesHint": "全部保留即为不限制。你在全局设置中排除的部位永远不会被推荐。",
     "viewToggleLabel": "视图",
@@ -2805,7 +2794,7 @@
       "note": "备注",
       "notePlaceholder": "例如：三月那次流感",
       "title": "疗程",
-      "helper": "记录你实际服用的时间段。只有疗程内才会产生应服剂量。",
+      "helper": "只有疗程内才会产生应服剂量。",
       "none": "持续服用，没有单独的疗程。",
       "range": "{start} 至 {end}",
       "since": "自 {start} 起",
@@ -2833,7 +2822,6 @@
       "perUnitNote": "按每片或每粒计；每次服药都会把这一份加入当天的微量营养素。",
       "add": "添加",
       "edit": "编辑",
-      "rowHelper": "一片或一粒所含的成分，用于微量营养素统计。",
       "sheetTitle": "一单位所含的成分",
       "sheetDescription": "按标签标注的写法，填写每片或每粒的含量。",
       "nutrientLabel": "营养素",
@@ -2842,7 +2830,7 @@
       "choose": "选择营养素",
       "addRow": "添加营养素",
       "removeRow": "移除{name}",
-      "editorEmpty": "还没有营养素。按标签的每一行添加一项。",
+      "editorEmpty": "还没有营养素。",
       "labelPhoto": "从标签照片读取",
       "labelReading": "正在读取标签……",
       "labelWaiting": "仍在等待后台任务接手。",
@@ -3965,7 +3953,6 @@
       },
       "showAllValues": "显示全部读数",
       "valuesPageTitle": "{metric}：全部读数",
-      "valuesPageDescription": "该指标背后的每一次读数。可以直接编辑或删除某项。",
       "valuesBack": "返回洞察",
       "valuesBackToMetric": "返回{metric}",
       "scoresBack": "返回洞察",
@@ -4001,7 +3988,7 @@
         "inBed": "在床",
         "nap": "小睡",
         "napCount": "{count, plural, other {#次小睡}}",
-        "unavailable": "还没有阶段数据。已连接的来源一提供，睡眠阶段就会出现在这里。"
+        "unavailable": "还没有阶段数据。"
       },
       "hypnogram": {
         "title": "夜间时间线",
@@ -4060,7 +4047,7 @@
         "socialJetlagCaption": "工作日与自由日睡眠时间之间的差距，就像每周一次小小的时区偏移。",
         "msfScValue": "校正后的睡眠中点 {clock}",
         "msfScCaption": "已按你周末补觉的量校正（MSFsc）。",
-        "dayTypeNote": "在加入日别追踪之前，自由日按周末假定。",
+        "dayTypeNote": "周末按自由日计算。",
         "band": {
           "extreme_early": "强晨型",
           "early": "晨型",
@@ -4325,7 +4312,6 @@
         },
         "advanced": {
           "toggle": "高级指标",
-          "intro": "供深入查看的研究级复合指标。每一项都把读数折算成一个风险加权数值。",
           "jIndex": {
             "label": "J 指数",
             "help": "把平均值与其离散度合成的单一分数；越低表示控制越紧。"
@@ -5033,7 +5019,6 @@
     "navBreathingDisturbances": "呼吸",
     "rhythmEvents": {
       "sectionTitle": "设备健康提醒",
-      "sectionIntro": "你的手表自行发送的提醒。HealthLog 只做展示，不会检测、确认或解读它们。",
       "loadError": "无法加载你的设备提醒。",
       "disclaimer": "这些是你设备自身的提醒，不是 HealthLog 的评估；如果其中一条让你担心，请咨询医生。",
       "event": {
@@ -5442,7 +5427,6 @@
     "metricBodyWater": "体水",
     "metricBoneMass": "骨量",
     "metricOxygenSaturation": "血氧饱和度（SpO₂）",
-    "unsetExplanation": "未覆盖，使用计算得出的默认值。",
     "cardTitle": "各指标的范围"
   },
   "onboarding": {
@@ -5491,7 +5475,6 @@
     "flow": {
       "who": {
         "title": "这份记录是给谁的？",
-        "body": "接下来的回答适用于这份记录。",
         "options": {
           "me": "我",
           "someone-else": "我照护的人",
@@ -6774,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "使用服务器的共享 AI 访问",
-        "subLabel": "通过服务器的共享连接发送 AI 请求，并以你自己的提供商作为兜底。",
+        "subLabel": "当你自己的提供商没有响应时接替。",
         "honesty": "共享访问是运营方为这台服务器上所有人连接的一个已登录 AI 账户，而不是你自己的密钥。在其上发起的请求，提供商默认会用于训练，且没有任何数据处理协议覆盖；该账户的每小时与每周额度与所有选择加入的用户共享；同时，你自己配置的提供商仍会优先尝试。只有在你接受这一取舍时才开启。",
         "confirm": "我了解，使用该连接"
       },
@@ -7293,7 +7276,6 @@
       "scopeInsuranceExcluded": "保险信息绝不会通过链接分享。",
       "statusNeedsReselect": "重新选择内容",
       "reselectAction": "创建替代链接",
-      "createDetail": "令牌只显示一次。",
       "revokedToast": "链接已撤销。",
       "accessCount": "查看次数",
       "revokeFailed": "无法撤销该链接。"
@@ -7642,7 +7624,7 @@
         "lastTriggerLabel": "最近一次同步到达",
         "lastBackgroundLabel": "上次后台同步",
         "backgroundNever": "从未：至今每次同步都是应用打开时到达的",
-        "noSyncYet": "还没有任何同步到达，因此这里没有可显示的内容。",
+        "noSyncYet": "还没有同步。",
         "trigger": {
           "foreground": "应用打开时",
           "background": "后台",
@@ -8295,19 +8277,17 @@
     },
     "invites": {
       "title": "邀请链接",
-      "description": "即使注册关闭，每条链接也能让一个人注册。",
       "create": "创建邀请",
       "createTitle": "创建邀请",
       "createDescription": "即使注册关闭，该链接也能让一个人注册。",
       "ttlLegend": "有效期",
       "createDays": "{days, plural, other {#天}}",
       "maxUsesLabel": "最大使用次数",
-      "maxUsesHint": "该链接允许多少次注册（1–50）。",
+      "maxUsesHint": "1 到 50。",
       "createConfirm": "创建邀请",
       "createdToast": "邀请已创建",
       "createError": "无法创建该邀请。",
       "tokenTitle": "邀请链接",
-      "hashExplainer": "系统只保存链接的哈希，因此之后无法再次显示。若链接丢失，请撤销该邀请并新建一个。",
       "copyLink": "复制链接",
       "qrAlt": "邀请链接的二维码",
       "emptyTitle": "还没有邀请",
@@ -8557,7 +8537,7 @@
         "viewDetails": "详情：{action}，{timestamp}",
         "showing": "显示最多 {bufferMax}条缓冲事件中的 {count}条",
         "empty": "缓冲区为空",
-        "emptyDescription": "目前没有事件符合当前筛选条件。产生一些请求后点击刷新。",
+        "emptyDescription": "目前没有事件符合当前筛选条件。",
         "refresh": "刷新",
         "eventDetails": "事件详情",
         "cardTitle": "最近事件",
@@ -9288,7 +9268,7 @@
         "milliseconds": "{value} ms",
         "seconds": "{value} s",
         "empty": "最近 {hours, plural, other {#小时}}内没有推送",
-        "helper": "从本服务器入队到中继应答。中继在 Apple 接受推送之后才应答。"
+        "helper": "从本服务器入队到中继应答。"
       },
       "termsLink": "中继条款",
       "privacyLink": "中继的隐私声明",
@@ -10349,7 +10329,7 @@
       "stillLearningBody": "记录满三个完整周期后，预测会更准确。在那之前这只是粗略估计。",
       "rawMode": "预测已关闭",
       "rawModeBody": "你关闭了预测。这里只显示已记录的数据，不做任何预报。",
-      "none": "还没有预测。记录一次月经即可开始。",
+      "none": "还没有预测。",
       "ovulationConfirmed": "排卵（已确认）"
     },
     "history": {
@@ -10457,22 +10437,12 @@
     "loadError": "无法加载你的周期数据。",
     "bbt": {
       "title": "基础体温",
-      "caption": "本周期内你每天早晨的体温。排卵后会跟随一次约 0.2 °C 的持续升高。",
+      "caption": "排卵后会跟随一次约 0.2 °C 的持续升高。",
       "empty": "还没有体温读数",
       "emptyHint": "每天早晨记录基础体温，就能看到本周期的体温升高。",
       "ovulationEstimate": "预计排卵",
       "tooltipTemp": "{temp} {unit}",
       "ovulationConfirmed": "已确认排卵"
-    },
-    "fieldInfo": {
-      "pregnancyTest": "家用验孕（hCG）检测的结果。",
-      "pregnancyTestLabel": "什么是验孕？",
-      "progesteroneTest": "用于确认已经排卵的检测；排卵之后孕酮会升高。",
-      "progesteroneTestLabel": "什么是孕酮检测？",
-      "intercourse": "这一天是否发生了性行为。",
-      "intercourseLabel": "性行为记录的是什么？",
-      "protected": "性行为时是否采取了避孕措施。",
-      "protectedLabel": "“有防护”是什么意思？"
     },
     "deleteSuccess": "记录已删除",
     "periodStartSaved": "月经开始已保存",
@@ -10771,8 +10741,7 @@
       "recentAsc": "最早读数在前",
       "alphaAsc": "名称（A–Z）",
       "alphaDesc": "名称（Z–A）",
-      "manual": "手动排序",
-      "hint": "选择手动排序后，可以把下面的生物标志物拖动成你要的顺序。"
+      "manual": "手动排序"
     },
     "range": {
       "inRange": "范围内",
@@ -10803,7 +10772,7 @@
       "sourceRange": "化验单上印的范围",
       "sourceRangePlaceholder": "例如：3.5 - 5.0 或 < 5",
       "sourceRangeAdd": "+ 添加化验单上的范围",
-      "sourceRangeHint": "可选。仅对这次读数生效；你保存的范围保持不变。",
+      "sourceRangeHint": "仅对这次读数生效；你保存的范围保持不变。",
       "sourceRangeUnparsed": "按原文保留，没有从中读出数值范围。"
     },
     "backToLabs": "返回化验结果",
@@ -10821,7 +10790,6 @@
       "title": "生物标志物",
       "genericDescription": "你追踪的一项化验指标。添加读数即可对照参考范围观察趋势。",
       "valuesTitle": "{marker}：全部读数",
-      "valuesDescription": "这项生物标志物的所有读数。可直接编辑或删除。",
       "backToMarker": "返回 {marker}",
       "latestResult": "最新结果",
       "latestValues": "最新数值",
@@ -10842,7 +10810,6 @@
     },
     "biomarker": {
       "manageTitle": "生物标志物",
-      "managerDescription": "只定义一次，单位与范围对所有读数复用。",
       "define": "定义",
       "defineFirst": "定义第一项生物标志物",
       "defineTitle": "定义生物标志物",
@@ -10859,7 +10826,7 @@
       "form": {
         "seedLabel": "从常见指标开始",
         "seedPlaceholder": "选择指标",
-        "seedHint": "选择后会填入下面的字段。请按你的化验单调整范围。",
+        "seedHint": "请按你的化验单调整范围。",
         "name": "名称",
         "namePlaceholder": "例如：LDL 胆固醇",
         "unit": "单位",
@@ -11088,9 +11055,7 @@
       "openExpanded": "全部",
       "openFlagged": "仅超出范围",
       "openCollapsed": "不展开",
-      "orderWithinGroups": "顺序在每个类别内生效。",
       "orderHeading": "类别顺序",
-      "orderDefault": "在你调整之前，内置类别保持固定顺序，自建类别按字母排在后面，{other} 排最后。",
       "singleCategory": "你的所有数值都属于同一类别，因此列表不分组。"
     },
     "sourceRange": {
@@ -11423,8 +11388,6 @@
       "nameTaken": "你已有同名疫苗。",
       "editTitle": "编辑自建疫苗",
       "description": "目录中未列出的疫苗，按普通目录条目的方式统计。",
-      "componentsHint": "选择它预防的每一种疾病。",
-      "boosterHint": "没有加强针就留空。",
       "protectsAgainst": "预防{list}。",
       "deleteTitle": "移除自建疫苗？",
       "catalogGroup": "目录"
@@ -11923,7 +11886,7 @@
     },
     "history": {
       "title": "你的历史",
-      "empty": "还没有自评记录。完成一次后，你的趋势会出现在这里。",
+      "empty": "还没有自评记录。",
       "flaggedBadge": "已展示支持资源",
       "totalLabel": "分数",
       "bandLabel": "分级",
@@ -12911,9 +12874,8 @@
       "targetHighPlaceholder": "上界",
       "description": "描述",
       "descriptionPlaceholder": "这项测量的是什么",
-      "targetHint": "目标区间是可选的，会在图表上以带状区域绘制。",
       "correlationEnabled": "用于相关性发现",
-      "correlationEnabledHint": "将此指标作为一个有界的行为通道加入日常数据。默认保持关闭。",
+      "correlationEnabledHint": "也会将此指标与你的其他数值进行比较。",
       "requiredError": "名称与单位为必填",
       "rangeOrderError": "目标下限不能大于目标上限",
       "save": "保存",
@@ -12951,7 +12913,6 @@
       "title": "自定义指标",
       "emptyTitle": "还没有数值",
       "valuesTitle": "{metric}：全部数值",
-      "valuesDescription": "该指标记录的全部数值。",
       "backToMetric": "返回 {metric}"
     }
   },
@@ -13637,14 +13598,12 @@
     },
     "managed": {
       "title": "你照护的记录",
-      "explainer": "受管档案是属于某个自己不会登录的人的健康记录，例如孩子或你照护的人。它没有登录方式也没有邮箱，你会成为它的第一位监护人。之后你可以添加更多监护人，你们中任何人都可以切换到该记录进行更新。",
+      "explainer": "受管档案是属于某个自己不会登录的人的健康记录，例如孩子或你照护的人。它没有登录方式也没有邮箱，你会成为它的第一位监护人。",
       "nameLabel": "名称",
       "namePlaceholder": "你用来识别这份记录的名称",
-      "nameHint": "最多 80个字符。在此记录出现的所有地方显示。",
       "nameRequired": "请为这份记录起个名字。",
       "nameTooLong": "该名称超过 80个字符。",
       "dobLabel": "出生日期",
-      "dobHint": "如果你不想记录，可以留空。",
       "localeLabel": "此记录的语言",
       "localeHint": "写入此记录的文本所使用的语言。",
       "genderLabel": "性别",
@@ -13687,7 +13646,7 @@
       "guardianInvite": "发送邀请",
       "guardianInviting": "正在发送……",
       "guardianInvited": "已向 {name} 发出邀请。",
-      "guardianExpiresHint": "可选。访问将在你所在时区的当天结束时终止。",
+      "guardianExpiresHint": "访问将在你所在时区的当天结束时终止。",
       "guardianPendingNote": "被邀请的监护人只有在接受之后才计入。在此之前你仍是最后一位，交回自己的访问权仍会被拒绝。",
       "guardianErrorDuplicate": "该账户已有此记录的访问权。",
       "guardianErrorManagedInvitee": "受管档案不能照护其他记录。请邀请一个能登录的账户。",
@@ -14033,7 +13992,6 @@
       "dateDerivesStatusHint": "未来的日期表示已预约的就诊。",
       "status": "状态",
       "practitioner": "诊所或医生",
-      "practitionerHint": "可选：你可以之后再添加名称。",
       "practitionerNone": "未指定",
       "practitionerSearch": "搜索名称或诊所",
       "practitionerNoMatch": "没有找到记录。",
@@ -14288,9 +14246,8 @@
       "severalHint": "如果同时出现，可以多选。",
       "filterPlaceholder": "查找症状",
       "filterEmpty": "没有匹配的症状。",
-      "whenHint": "调整日期与时间即可补录过去的记录。",
       "intensityShort": "{value}/{max}",
-      "intensityPreset": "已设为你的上次评分。如果今天不同，请更改。"
+      "intensityPreset": "已设为你的上次评分。"
     },
     "section": {
       "title": "你的症状",
@@ -14533,7 +14490,7 @@
       "title": "你的时间线已经承载了什么",
       "subtitle": "打开之前的一份诚实盘点。",
       "menuEntry": "数据覆盖",
-      "hint": "空泳道会一直隐藏，直到其中有内容。你关闭的模块永不出现。之后可以在时间线的“数据覆盖”下找到这份概览。",
+      "hint": "空泳道会一直隐藏，直到其中有内容。你关闭的模块永不出现。",
       "later": "稍后",
       "open": "打开时间线",
       "verdict": {
@@ -15998,7 +15955,6 @@
       },
       "units": {
         "title": "地区和单位",
-        "body": "整个应用中的日期、时间和单位都以此为准。",
         "name": "显示名称",
         "timezoneHint": "取自此浏览器。"
       },
@@ -16009,7 +15965,6 @@
       },
       "sources": {
         "title": "连接你的测量数据来源",
-        "body": "每个连接此后都会自动保持更新。",
         "connect": "连接",
         "connected": "已连接",
         "chooseFile": "选择文件",
@@ -16039,7 +15994,6 @@
         }
       },
       "reminders": {
-        "body": "现在选一种方式；之后还可以添加更多。",
         "app": "iPhone 应用",
         "appRelay": "通过 HealthLog 推送中继",
         "appLocal": "由应用在 iPhone 上直接提醒",

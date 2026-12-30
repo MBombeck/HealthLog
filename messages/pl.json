@@ -1455,7 +1455,6 @@
     "tagSearch": "Szukaj tagów",
     "manage": {
       "groupsTitle": "Grupy",
-      "groupsDescription": "Twórz własne grupy i ustal ich kolejność w wyborze.",
       "newGroup": "Nowa grupa",
       "groupLabel": "Nazwa grupy",
       "groupIcon": "Ikona",
@@ -1466,7 +1465,6 @@
       "groupEmpty": "Brak własnych grup.",
       "groupLimitReached": "Osiągnięto limit grup",
       "tagsTitle": "Tagi",
-      "tagsDescription": "Ukrywaj, porządkuj, przenoś lub edytuj tagi widoczne w wyborze.",
       "newTag": "Nowy tag",
       "tagLabel": "Nazwa tagu",
       "tagIcon": "Ikona",
@@ -1502,10 +1500,9 @@
     },
     "sectionMoreTags": "Więcej tagów",
     "sectionNoteDetails": "Notatka i szczegóły",
-    "quickTagsHelp": "Twoje częste tagi: jedno dotknięcie",
+    "quickTagsHelp": "Często używane",
     "quickTagsExpand": "Więcej",
     "sectionLevelA": "Samopoczucie",
-    "sectionLevelAHelp": "Opcjonalne. To, czego nie ruszysz, zostaje puste.",
     "dimensionNotAnswered": "nie podano",
     "dimensionClear": "wyczyść",
     "dimensionValueText": "{value} z {max}: od {low} do {high}",
@@ -1647,11 +1644,9 @@
     },
     "dayContext": {
       "minutesPlaceholder": "Minuty",
-      "contactsHelp": "Liczba osób nic nie mówi o dniu. Liczy się to, jak kontakt został odebrany.",
       "notePlaceholder": "Co jeszcze należy do tego dnia",
       "notRecorded": "nie zapisano",
       "linkedTitle": "Z pozostałych modułów",
-      "linkedHelp": "Odczytane stamtąd, gdzie jest przechowywane. Zmień to tam, a zmieni się tutaj.",
       "linkedSleep": "Sen",
       "linkedInBed": "W łóżku",
       "linkedSteps": "Kroki",
@@ -1765,7 +1760,6 @@
     "trackIntake": {
       "title": "Rejestrowanie przyjęć",
       "label": "Rejestruj przyjęcia",
-      "helperOn": "Dawki przypadają według tego harmonogramu, z przypomnieniami i przestrzeganiem.",
       "helperOff": "Tylko zapis: nic nie przypada, bez przypomnień i bez przestrzegania.",
       "helperEnded": "Kuracja się zakończyła, więc nic nie przypada. Nowa kuracja wznowi ten plan.",
       "enabledToast": "Rejestrowanie przyjęć włączone",
@@ -1779,7 +1773,7 @@
     },
     "autoMarkTaken": {
       "label": "Zapisuj przyjęcia automatycznie",
-      "helper": "HealthLog zapisuje każdą zaplanowaną dawkę jako przyjętą o jej porze. Nadal możesz ręcznie zmienić lub pominąć dawkę. Przypomnienia nie są wysyłane.",
+      "helper": "HealthLog zapisuje każdą zaplanowaną dawkę jako przyjętą o jej porze. Przypomnienia nie są wysyłane.",
       "badge": "Automatycznie",
       "enabledToast": "Przyjęcia są teraz zapisywane automatycznie",
       "disabledToast": "Przyjęcia nie są już zapisywane automatycznie",
@@ -2083,7 +2077,7 @@
         "step8": {
           "title": "Sprawdź i zapisz",
           "remindersLabel": "Przypomnienia włączone",
-          "remindersDescription": "Przypomnienia docierają tak, jak ustawisz je w Powiadomieniach: web push, Telegram lub ntfy. Aplikacja na iPhone’a sama planuje swoje przypomnienia.",
+          "remindersDescription": "Aplikacja na iPhone’a sama planuje swoje przypomnienia.",
           "noChannelHint": "Przypomnienia wymagają kanału powiadomień, a obecnie żaden nie jest aktywny.",
           "noChannelHintLink": "Skonfiguruj powiadomienia"
         }
@@ -2188,11 +2182,11 @@
       "tooltipLabel": "Dawka",
       "currentDose": "Aktualna dawka: {dose} {unit}",
       "noCurrentDose": "Nie zapisano jeszcze żadnej dawki.",
-      "empty": "Brak historii titracji. Zapisz zmianę dawki, aby zobaczyć krzywą dawki."
+      "empty": "Brak historii titracji."
     },
     "titration": {
       "title": "Plan titracji",
-      "empty": "Nie zarejestrowano jeszcze kroków zwiększania dawki. Dodaj datowane zmiany dawki, aby nakreślić plan.",
+      "empty": "Nie zarejestrowano jeszcze kroków zwiększania dawki.",
       "youAreHere": "Jesteś tutaj",
       "doseStep": "{dose} {unit}",
       "plannedFor": "Zaplanowano na {date}"
@@ -2211,7 +2205,6 @@
     "siteThighRight": "Prawe udo",
     "siteUpperArmLeft": "Lewe ramię",
     "siteUpperArmRight": "Prawe ramię",
-    "sideEffectTagsHelp": "Stuknij chip, aby dodać go do tagów nastroju.",
     "sideEffectTagNausea": "Nudności",
     "sideEffectTagConstipation": "Zaparcia",
     "sideEffectTagDiarrhea": "Biegunka",
@@ -2340,8 +2333,6 @@
       "notifications": {
         "title": "Przypomnienia",
         "switchLabel": "Wyślij przypomnienie, gdy nadejdzie czas tej dawki",
-        "helperOn": "Przypomnienia są włączone.",
-        "helperOff": "Przypomnienia są wyłączone.",
         "enabledToast": "Przypomnienia włączone",
         "disabledToast": "Przypomnienia wyłączone",
         "toggleFailed": "Nie udało się zmienić ustawienia przypomnień.",
@@ -2363,7 +2354,7 @@
         },
         "codes": {
           "label": "Kody kliniczne (ATC / RxNorm)",
-          "note": "Opcjonalne. Używane w eksporcie FHIR dokumentacji zdrowotnej. Kody są zapisywane dokładnie tak, jak wprowadzone, i nigdy nie są zgadywane.",
+          "note": "Używane w eksporcie FHIR dokumentacji zdrowotnej.",
           "atcLabel": "ATC",
           "rxNormLabel": "RxNorm"
         }
@@ -2546,7 +2537,6 @@
       "zeitplan": {
         "title": "Harmonogram",
         "timesTitle": "Godziny przyjęcia",
-        "timesNote": "Dostosuj godzinę i okno punktualności każdej dawki. Częstotliwość (codziennie, co tydzień…) zmieniasz w edytorze w sekcji Zaawansowane.",
         "scheduleLabel": "Harmonogram {index}",
         "fullEditNote": "Częstotliwość, klasę leczenia i okres leczenia edytujesz w edytorze w sekcji Zaawansowane > Cykl życia.",
         "graceEcho": "Czas przypomnień: {minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}",
@@ -2654,7 +2644,6 @@
     "logInjectionSiteNoneAvailable": "Brak dostępnego miejsca iniekcji: wszystkie miejsca są wykluczone w Twoich ustawieniach.",
     "perSlotUnits": "{units} na dawkę",
     "trackInjectionSitesToggle": "Rejestruj miejsca iniekcji",
-    "trackInjectionSitesHint": "Po przyjęciu dawki zapytaj, którego miejsca użyto, i zaproponuj kolejną rotację.",
     "allowedSitesLabel": "Dozwolone miejsca",
     "allowedSitesHint": "Pozostaw wszystkie zaznaczone, aby nie stosować ograniczeń. Miejsca wykluczone globalnie nigdy nie są proponowane.",
     "viewToggleLabel": "Widok",
@@ -2805,7 +2794,7 @@
       "note": "Notatka",
       "notePlaceholder": "np. grypa w marcu",
       "title": "Kuracje",
-      "helper": "Kiedy go przyjmowano. Dawki są oczekiwane tylko w trakcie kuracji.",
+      "helper": "Dawki są oczekiwane tylko w trakcie kuracji.",
       "none": "Przyjmowany stale, bez osobnych kuracji.",
       "range": "Od {start} do {end}",
       "since": "Od {start}",
@@ -2833,7 +2822,6 @@
       "perUnitNote": "Na tabletkę lub kapsułkę; każda przyjęta dawka dolicza się do mikroskładników dnia.",
       "add": "Dodaj",
       "edit": "Edytuj",
-      "rowHelper": "Co zawiera jedna tabletka lub kapsułka, dla mikroskładników.",
       "sheetTitle": "Co zawiera jedna jednostka",
       "sheetDescription": "Wpisz ilości na tabletkę lub kapsułkę tak, jak podano na etykiecie.",
       "nutrientLabel": "Składnik",
@@ -2842,7 +2830,7 @@
       "choose": "Wybierz składnik",
       "addRow": "Dodaj składnik",
       "removeRow": "Usuń {name}",
-      "editorEmpty": "Brak składników. Dodaj jeden na każdą linię etykiety.",
+      "editorEmpty": "Brak składników.",
       "labelPhoto": "Odczytaj ze zdjęcia etykiety",
       "labelReading": "Odczytywanie etykiety…",
       "labelWaiting": "Usługa w tle jeszcze nie zajęła się etykietą.",
@@ -3965,7 +3953,6 @@
       },
       "showAllValues": "Pokaż wszystkie pomiary",
       "valuesPageTitle": "{metric}: wszystkie pomiary",
-      "valuesPageDescription": "Każdy pomiar stojący za tą metryką. Edytuj lub usuń wpis bezpośrednio.",
       "valuesBack": "Powrót do Analiz",
       "valuesBackToMetric": "Powrót do {metric}",
       "scoresBack": "Powrót do Analiz",
@@ -4001,7 +3988,7 @@
         "inBed": "W łóżku",
         "nap": "Drzemka",
         "napCount": "{count, plural, one {# drzemka} few {# drzemki} many {# drzemek} other {# drzemki}}",
-        "unavailable": "Brak danych o fazach. Fazy snu pojawią się tutaj, gdy tylko dostarczy je połączone źródło."
+        "unavailable": "Brak danych o fazach."
       },
       "hypnogram": {
         "title": "Przebieg nocy",
@@ -4060,7 +4047,7 @@
         "socialJetlagCaption": "Różnica między porą snu w dni robocze i wolne, jak niewielka cotygodniowa zmiana strefy czasowej.",
         "msfScValue": "Skorygowany środek snu {clock}",
         "msfScCaption": "Skorygowany o sen nadrabiany w weekend (MSFsc).",
-        "dayTypeNote": "Dni wolne przyjmuje się jako weekendy, dopóki nie zostanie dodane śledzenie typu dnia.",
+        "dayTypeNote": "Za dni wolne uznaje się weekendy.",
         "band": {
           "extreme_early": "Wyraźny typ poranny",
           "early": "Typ poranny",
@@ -4325,7 +4312,6 @@
         },
         "advanced": {
           "toggle": "Wskaźniki zaawansowane",
-          "intro": "Złożone miary o poziomie badawczym dla bliższego spojrzenia. Każda sprowadza Twoje pomiary do jednej liczby ważonej ryzykiem.",
           "jIndex": {
             "label": "Indeks J",
             "help": "Pojedynczy wynik łączący średnią i jej rozrzut. Niższy oznacza ściślejszą kontrolę."
@@ -5033,7 +5019,6 @@
     "navBreathingDisturbances": "Oddychanie",
     "rhythmEvents": {
       "sectionTitle": "Powiadomienia zdrowotne urządzenia",
-      "sectionIntro": "Powiadomienia, które zegarek wysłał samodzielnie. HealthLog jedynie je wyświetla: nie wykrywa ich, nie potwierdza ani nie interpretuje.",
       "loadError": "Nie udało się wczytać powiadomień urządzenia.",
       "disclaimer": "To alerty Twojego urządzenia, a nie ocena HealthLog; jeśli któryś Cię niepokoi, porozmawiaj z lekarzem.",
       "event": {
@@ -5442,7 +5427,6 @@
     "metricBodyWater": "Woda w organizmie",
     "metricBoneMass": "Masa kostna",
     "metricOxygenSaturation": "Saturacja tlenem (SpO₂)",
-    "unsetExplanation": "Brak własnej wartości, aktywna jest wartość domyślna.",
     "cardTitle": "Zakresy według metryki"
   },
   "onboarding": {
@@ -5491,7 +5475,6 @@
     "flow": {
       "who": {
         "title": "Dla kogo jest ta kartoteka?",
-        "body": "Kolejne odpowiedzi dotyczą tej kartoteki.",
         "options": {
           "me": "Dla mnie",
           "someone-else": "Dla osoby, którą się opiekuję",
@@ -6774,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "Użyj wspólnego dostępu AI serwera",
-        "subLabel": "Zapytania AI idą przez wspólne połączenie serwera, a Twoi dostawcy służą jako zapas.",
+        "subLabel": "Włącza się, gdy Twoi dostawcy nie odpowiadają.",
         "honesty": "Wspólny dostęp to jedno zalogowane konto AI, które operator podłączył dla wszystkich na tym serwerze, a nie Twój własny klucz. Zapytania, które przez nie wysyłasz, są domyślnie wykorzystywane do trenowania modeli dostawcy i nie obejmuje ich żadna umowa powierzenia przetwarzania danych, godzinowe i tygodniowe limity konta dzielisz z wszystkimi innymi, którzy się zgodzili, a Twoi właśni dostawcy są próbowani jako pierwsi. Włącz to tylko, jeśli akceptujesz ten kompromis.",
         "confirm": "Rozumiem, użyj połączenia"
       },
@@ -7293,7 +7276,6 @@
       "scopeInsuranceExcluded": "Dane ubezpieczenia nigdy nie są udostępniane przez link.",
       "statusNeedsReselect": "Wybierz zawartość ponownie",
       "reselectAction": "Utwórz zamiennik",
-      "createDetail": "Token jest pokazywany tylko raz.",
       "revokedToast": "Unieważniono link.",
       "accessCount": "Wyświetlenia",
       "revokeFailed": "Nie udało się unieważnić linku."
@@ -7642,7 +7624,7 @@
         "lastTriggerLabel": "Ostatnia synchronizacja dotarła",
         "lastBackgroundLabel": "Ostatnia synchronizacja w tle",
         "backgroundNever": "Nigdy: jak dotąd każda synchronizacja dotarła przy otwartej aplikacji",
-        "noSyncYet": "Żadna synchronizacja jeszcze nie dotarła, więc nie ma tu nic do zgłoszenia.",
+        "noSyncYet": "Brak synchronizacji.",
         "trigger": {
           "foreground": "przy otwartej aplikacji",
           "background": "w tle",
@@ -8295,19 +8277,17 @@
     },
     "invites": {
       "title": "Linki z zaproszeniem",
-      "description": "Każdy link pozwala na rejestrację nawet przy zamkniętej rejestracji.",
       "create": "Utwórz zaproszenie",
       "createTitle": "Utwórz zaproszenie",
       "createDescription": "Link umożliwia rejestrację nawet przy zamkniętej rejestracji.",
       "ttlLegend": "Ważne przez",
       "createDays": "{days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
       "maxUsesLabel": "Maksymalna liczba użyć",
-      "maxUsesHint": "Ile rejestracji dopuszcza ten link (1–50).",
+      "maxUsesHint": "Od 1 do 50.",
       "createConfirm": "Utwórz zaproszenie",
       "createdToast": "Zaproszenie utworzone",
       "createError": "Nie udało się utworzyć zaproszenia.",
       "tokenTitle": "Link z zaproszeniem",
-      "hashExplainer": "Zapisywany jest tylko hash linku, więc nie można go później ponownie wyświetlić. W razie utraty unieważnij zaproszenie i utwórz nowe.",
       "copyLink": "Kopiuj link",
       "qrAlt": "Kod QR linku z zaproszeniem",
       "emptyTitle": "Brak zaproszeń",
@@ -8557,7 +8537,7 @@
         "viewDetails": "Szczegóły: {action}, {timestamp}",
         "showing": "Wyświetlono {count} z maksymalnie {bufferMax} buforowanych zdarzeń",
         "empty": "Bufor jest pusty",
-        "emptyDescription": "Żadne zdarzenie nie pasuje jeszcze do bieżących filtrów. Kliknij Odśwież po wygenerowaniu ruchu.",
+        "emptyDescription": "Żadne zdarzenie nie pasuje jeszcze do bieżących filtrów.",
         "refresh": "Odśwież",
         "eventDetails": "Szczegóły zdarzenia",
         "cardTitle": "Ostatnie zdarzenia",
@@ -9288,7 +9268,7 @@
         "milliseconds": "{value} ms",
         "seconds": "{value} s",
         "empty": "Brak powiadomień push w ciągu {hours, plural, one {ostatniej # godziny} few {ostatnich # godzin} many {ostatnich # godzin} other {ostatnich # godziny}}",
-        "helper": "Od dodania do kolejki na tym serwerze do odpowiedzi przekaźnika. Przekaźnik odpowiada, gdy Apple przyjmie powiadomienie."
+        "helper": "Od dodania do kolejki na tym serwerze do odpowiedzi przekaźnika."
       },
       "termsLink": "warunki przekaźnika",
       "privacyLink": "informacją o prywatności przekaźnika",
@@ -10349,7 +10329,7 @@
       "stillLearningBody": "Zapisz co najmniej trzy pełne cykle, a prognozy się wyostrzą. Do tego czasu to zgrubne oszacowanie.",
       "rawMode": "Prognoza wyłączona",
       "rawModeBody": "Wyłączyłaś prognozy: pokazywane są tylko zapisane dane, bez przewidywań.",
-      "none": "Brak prognozy. Zapisz miesiączkę, aby zacząć.",
+      "none": "Brak prognozy.",
       "ovulationConfirmed": "Owulacja (potwierdzona)"
     },
     "history": {
@@ -10457,22 +10437,12 @@
     "loadError": "Nie udało się wczytać danych cyklu.",
     "bbt": {
       "title": "Podstawowa temperatura ciała",
-      "caption": "Twoja poranna temperatura w tym cyklu. Trwały wzrost o około 0,2 °C następuje po owulacji.",
+      "caption": "Trwały wzrost o około 0,2 °C następuje po owulacji.",
       "empty": "Brak pomiarów temperatury",
       "emptyHint": "Zapisuj podstawową temperaturę ciała każdego ranka, aby zobaczyć przesunięcie temperatury w cyklu.",
       "ovulationEstimate": "Szac. owulacja",
       "tooltipTemp": "{temp} {unit}",
       "ovulationConfirmed": "Potwierdzona owulacja"
-    },
-    "fieldInfo": {
-      "pregnancyTest": "Wynik domowego testu ciążowego (hCG).",
-      "pregnancyTestLabel": "Czym jest test ciążowy?",
-      "progesteroneTest": "Test potwierdzający, że doszło do owulacji: progesteron rośnie po niej.",
-      "progesteroneTestLabel": "Czym jest test progesteronu?",
-      "intercourse": "Czy tego dnia doszło do stosunku.",
-      "intercourseLabel": "Co śledzi stosunek?",
-      "protected": "Czy podczas stosunku zastosowano antykoncepcję.",
-      "protectedLabel": "Co oznacza zabezpieczony?"
     },
     "deleteSuccess": "Wpis usunięty",
     "periodStartSaved": "Początek miesiączki zapisany",
@@ -10771,8 +10741,7 @@
       "recentAsc": "Najstarszy pomiar najpierw",
       "alphaAsc": "Nazwa (A–Z)",
       "alphaDesc": "Nazwa (Z–A)",
-      "manual": "Sortuj ręcznie",
-      "hint": "Przy sortowaniu ręcznym możesz przeciągnąć biomarkery poniżej we własnej kolejności."
+      "manual": "Sortuj ręcznie"
     },
     "range": {
       "inRange": "W normie",
@@ -10803,7 +10772,7 @@
       "sourceRange": "Zakres wydrukowany na wyniku",
       "sourceRangePlaceholder": "np. 3,5 - 5,0 lub < 5",
       "sourceRangeAdd": "+ Dodaj zakres z wyniku",
-      "sourceRangeHint": "Opcjonalne. Dotyczy tylko tego pomiaru; zapisany zakres pozostaje bez zmian.",
+      "sourceRangeHint": "Dotyczy tylko tego pomiaru; zapisany zakres pozostaje bez zmian.",
       "sourceRangeUnparsed": "Zapisane bez zmian, nie odczytano z tego zakresu liczbowego."
     },
     "backToLabs": "Wróć do wyników",
@@ -10821,7 +10790,6 @@
       "title": "Biomarker",
       "genericDescription": "Biomarker laboratoryjny, który śledzisz. Dodaj pomiary, aby obserwować jego trend względem zakresu referencyjnego.",
       "valuesTitle": "{marker}: wszystkie odczyty",
-      "valuesDescription": "Każdy odczyt tego biomarkera. Edytuj lub usuń wpis bezpośrednio.",
       "backToMarker": "Powrót do {marker}",
       "latestResult": "Ostatni wynik",
       "latestValues": "Ostatnie wyniki",
@@ -10842,7 +10810,6 @@
     },
     "biomarker": {
       "manageTitle": "Biomarkery",
-      "managerDescription": "Zdefiniuj marker raz, a jednostka i zakres będą używane dla każdego pomiaru.",
       "define": "Zdefiniuj",
       "defineFirst": "Zdefiniuj pierwszy biomarker",
       "defineTitle": "Zdefiniuj biomarker",
@@ -10859,7 +10826,7 @@
       "form": {
         "seedLabel": "Zacznij od popularnego markera",
         "seedPlaceholder": "Wybierz marker",
-        "seedHint": "Wybór wypełnia pola poniżej. Dopasuj zakres do swojego laboratorium.",
+        "seedHint": "Dopasuj zakres do swojego laboratorium.",
         "name": "Nazwa",
         "namePlaceholder": "np. Cholesterol LDL",
         "unit": "Jednostka",
@@ -11088,9 +11055,7 @@
       "openExpanded": "Wszystkie",
       "openFlagged": "Tylko poza normą",
       "openCollapsed": "Żadne",
-      "orderWithinGroups": "Kolejność obowiązuje w obrębie każdej kategorii.",
       "orderHeading": "Kolejność kategorii",
-      "orderDefault": "Dopóki żadnej nie przesuniesz, wbudowane kategorie mają stałą kolejność, twoje własne idą alfabetycznie, a {other} na końcu.",
       "singleCategory": "Wszystkie Twoje wartości należą do jednej kategorii, więc lista pozostaje bez grup."
     },
     "sourceRange": {
@@ -11423,8 +11388,6 @@
       "nameTaken": "Masz już szczepionkę o tej nazwie.",
       "editTitle": "Edytuj własną szczepionkę",
       "description": "Szczepionka spoza katalogu, liczona jak każdy wpis z katalogu.",
-      "componentsHint": "Wybierz wszystkie choroby, przed którymi chroni.",
-      "boosterHint": "Zostaw puste, jeśli nie ma dawki przypominającej.",
       "protectsAgainst": "Chroni przed: {list}.",
       "deleteTitle": "Usunąć własną szczepionkę?",
       "catalogGroup": "Katalog"
@@ -11923,7 +11886,7 @@
     },
     "history": {
       "title": "Twoja historia",
-      "empty": "Brak sprawdzeń. Twój trend pojawi się tutaj po ukończeniu pierwszego.",
+      "empty": "Brak sprawdzeń.",
       "flaggedBadge": "Pokazano wsparcie",
       "totalLabel": "Wynik",
       "bandLabel": "Kategoria",
@@ -12911,9 +12874,8 @@
       "targetHighPlaceholder": "Górna granica",
       "description": "Opis",
       "descriptionPlaceholder": "Co to mierzy",
-      "targetHint": "Zakres docelowy jest opcjonalny i jest rysowany jako pasmo na wykresie.",
       "correlationEnabled": "Używaj w analizie korelacji",
-      "correlationEnabledHint": "Dodaje tę metrykę jako ograniczony dzienny kanał zachowania. Domyślnie jest wyłączona.",
+      "correlationEnabledHint": "Porównuje tę metrykę także z innymi Twoimi wartościami.",
       "requiredError": "Nazwa i jednostka są wymagane",
       "rangeOrderError": "Cel dolny nie może przekraczać celu górnego",
       "save": "Zapisz",
@@ -12951,7 +12913,6 @@
       "title": "Metryka własna",
       "emptyTitle": "Brak wartości",
       "valuesTitle": "{metric}: wszystkie wartości",
-      "valuesDescription": "Wszystkie zapisane wartości tej metryki.",
       "backToMetric": "Powrót do {metric}"
     }
   },
@@ -13637,14 +13598,12 @@
     },
     "managed": {
       "title": "Profile, którymi się opiekujesz",
-      "explainer": "Profil zarządzany to karta zdrowia osoby, która sama się nie loguje, na przykład dziecka albo kogoś, kim się opiekujesz. Nie ma logowania ani adresu e-mail, a Ty stajesz się pierwszym opiekunem profilu. Później możesz dodać kolejnych, a każdy z was może wejść do karty i ją uzupełniać.",
+      "explainer": "Profil zarządzany to karta zdrowia osoby, która sama się nie loguje, na przykład dziecka albo kogoś, kim się opiekujesz. Nie ma logowania ani adresu e-mail, a Ty stajesz się pierwszym opiekunem profilu.",
       "nameLabel": "Nazwa",
       "namePlaceholder": "Nazwa, po której rozpoznasz tę kartę",
-      "nameHint": "Do 80 znaków. Wyświetla się wszędzie tam, gdzie pojawia się ta karta.",
       "nameRequired": "Nadaj karcie nazwę.",
       "nameTooLong": "Ta nazwa ma więcej niż 80 znaków.",
       "dobLabel": "Data urodzenia",
-      "dobHint": "Zostaw puste, jeśli wolisz jej nie zapisywać.",
       "localeLabel": "Język tej karty",
       "localeHint": "Język tekstów zapisywanych w tej karcie.",
       "genderLabel": "Płeć",
@@ -13687,7 +13646,7 @@
       "guardianInvite": "Wyślij zaproszenie",
       "guardianInviting": "Wysyłanie…",
       "guardianInvited": "Zaproszenie wysłane do osoby {name}.",
-      "guardianExpiresHint": "Opcjonalnie. Dostęp kończy się z końcem tego dnia w Twojej strefie czasowej.",
+      "guardianExpiresHint": "Dostęp kończy się z końcem tego dnia w Twojej strefie czasowej.",
       "guardianPendingNote": "Zaproszona osoba liczy się dopiero po przyjęciu zaproszenia. Do tego czasu wciąż jesteś ostatnia, a oddanie własnego dostępu nadal będzie odrzucane.",
       "guardianErrorDuplicate": "To konto ma już dostęp do tej karty.",
       "guardianErrorManagedInvitee": "Profil zarządzany nie może opiekować się inną kartą. Zaproś konto, które samo się loguje.",
@@ -14033,7 +13992,6 @@
       "dateDerivesStatusHint": "Data w przyszłości oznacza umówiony termin.",
       "status": "Status",
       "practitioner": "Gabinet lub lekarz",
-      "practitionerHint": "Opcjonalne: nazwę możesz dodać później.",
       "practitionerNone": "Nie podano",
       "practitionerSearch": "Szukaj nazwiska lub gabinetu",
       "practitionerNoMatch": "Nie znaleziono wpisu.",
@@ -14288,9 +14246,8 @@
       "severalHint": "Wybierz kilka, jeśli wystąpiły razem.",
       "filterPlaceholder": "Szukaj objawu",
       "filterEmpty": "Żaden objaw nie pasuje.",
-      "whenHint": "Zmień datę i godzinę, aby zapisać wcześniejszy wpis.",
       "intensityShort": "{value}/{max}",
-      "intensityPreset": "Ustawiono na Twoją ostatnią ocenę. Zmień ją, jeśli dziś jest inaczej."
+      "intensityPreset": "Ustawiono na Twoją ostatnią ocenę."
     },
     "section": {
       "title": "Twoje objawy",
@@ -14533,7 +14490,7 @@
       "title": "Co już zawiera Twoja oś czasu",
       "subtitle": "Uczciwy przegląd, zanim ją otworzysz.",
       "menuEntry": "Stan danych",
-      "hint": "Puste ścieżki pozostają ukryte, dopóki coś się nie pojawi. Wyłączone moduły nigdy się nie pojawiają. Ten przegląd znajdziesz później w sekcji Stan danych na osi czasu.",
+      "hint": "Puste ścieżki pozostają ukryte, dopóki coś się nie pojawi. Wyłączone moduły nigdy się nie pojawiają.",
       "later": "Później",
       "open": "Otwórz oś czasu",
       "verdict": {
@@ -15998,7 +15955,6 @@
       },
       "units": {
         "title": "Region i jednostki",
-        "body": "Według tych ustawień aplikacja pokazuje dni, godziny i jednostki.",
         "name": "Nazwa wyświetlana",
         "timezoneHint": "Pobrano z tej przeglądarki."
       },
@@ -16009,7 +15965,6 @@
       },
       "sources": {
         "title": "Połącz źródła swoich pomiarów",
-        "body": "Każde połączenie od tej chwili samo się synchronizuje.",
         "connect": "Połącz",
         "connected": "Połączono",
         "chooseFile": "Wybierz plik",
@@ -16039,7 +15994,6 @@
         }
       },
       "reminders": {
-        "body": "Wybierz teraz jeden sposób; kolejne możesz dodać później.",
         "app": "Aplikacja na iPhone'a",
         "appRelay": "Przez przekaźnik push HealthLog",
         "appLocal": "Aplikacja przypomina Ci bezpośrednio na iPhonie",

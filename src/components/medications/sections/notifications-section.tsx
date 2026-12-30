@@ -135,13 +135,9 @@ export function NotificationsBody({
         <SwitchRow
           label={t("medications.detail.notifications.switchLabel")}
           description={
-            compact
-              ? undefined
-              : autoMarkTaken
-                ? t("medications.detail.notifications.helperAutoRecorded")
-                : localEnabled
-                  ? t("medications.detail.notifications.helperOn")
-                  : t("medications.detail.notifications.helperOff")
+            autoMarkTaken && !compact
+              ? t("medications.detail.notifications.helperAutoRecorded")
+              : undefined
           }
           id={SWITCH_ID}
           checked={localEnabled}

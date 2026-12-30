@@ -1455,7 +1455,6 @@
     "tagSearch": "Search tags",
     "manage": {
       "groupsTitle": "Groups",
-      "groupsDescription": "Create your own groups and set the order the picker shows them in.",
       "newGroup": "New group",
       "groupLabel": "Group name",
       "groupIcon": "Icon",
@@ -1466,7 +1465,6 @@
       "groupEmpty": "No own groups yet.",
       "groupLimitReached": "Group limit reached",
       "tagsTitle": "Tags",
-      "tagsDescription": "Hide, rearrange, move, or edit the tags the picker shows.",
       "newTag": "New tag",
       "tagLabel": "Tag name",
       "tagIcon": "Icon",
@@ -1502,10 +1500,9 @@
     },
     "sectionMoreTags": "More tags",
     "sectionNoteDetails": "Note & details",
-    "quickTagsHelp": "Your frequent tags, one tap",
+    "quickTagsHelp": "Often used",
     "quickTagsExpand": "More",
     "sectionLevelA": "State of mind",
-    "sectionLevelAHelp": "Optional. Anything you leave alone stays empty.",
     "dimensionNotAnswered": "not recorded",
     "dimensionClear": "clear",
     "dimensionValueText": "{value} of {max}: {low} to {high}",
@@ -1647,11 +1644,9 @@
     },
     "dayContext": {
       "minutesPlaceholder": "Minutes",
-      "contactsHelp": "How many people it was says nothing about the day. What counts is how the contact felt.",
       "notePlaceholder": "Anything else that belongs to this day",
       "notRecorded": "not recorded",
       "linkedTitle": "From your other modules",
-      "linkedHelp": "Read from where it is kept. Change it there and it changes here.",
       "linkedSleep": "Asleep",
       "linkedInBed": "In bed",
       "linkedSteps": "Steps",
@@ -1765,7 +1760,6 @@
     "trackIntake": {
       "title": "Intake tracking",
       "label": "Track intake",
-      "helperOn": "Doses fall due on this schedule, with reminders and adherence.",
       "helperOff": "Kept as a record: nothing falls due, no reminders, no adherence.",
       "helperEnded": "The course has ended, so nothing falls due. A new course picks this schedule up again.",
       "enabledToast": "Intake tracking on",
@@ -1779,7 +1773,7 @@
     },
     "autoMarkTaken": {
       "label": "Record doses automatically",
-      "helper": "HealthLog records each scheduled dose as taken at its time. You can still change or skip a dose by hand. No reminders are sent.",
+      "helper": "HealthLog records each scheduled dose as taken at its time. No reminders are sent.",
       "badge": "Automatic",
       "enabledToast": "Doses are now recorded automatically",
       "disabledToast": "Doses are no longer recorded automatically",
@@ -2083,7 +2077,7 @@
         "step8": {
           "title": "Review and save",
           "remindersLabel": "Reminders on",
-          "remindersDescription": "Reminders arrive the way you set them up under Notifications: web push, Telegram or ntfy. The iPhone app plans its own reminders.",
+          "remindersDescription": "The iPhone app plans its own reminders.",
           "noChannelHint": "Reminders need a notification channel, and none is active right now.",
           "noChannelHintLink": "Set up notifications"
         }
@@ -2188,11 +2182,11 @@
       "tooltipLabel": "Dose",
       "currentDose": "Current dose: {dose} {unit}",
       "noCurrentDose": "No dose recorded yet.",
-      "empty": "No titration history yet. Log a dose change to see the strength curve."
+      "empty": "No titration history yet."
     },
     "titration": {
       "title": "Titration plan",
-      "empty": "No dose-escalation steps recorded yet. Add dated dose changes to plot the plan.",
+      "empty": "No dose-escalation steps recorded yet.",
       "youAreHere": "You are here",
       "doseStep": "{dose} {unit}",
       "plannedFor": "Planned for {date}"
@@ -2211,7 +2205,6 @@
     "siteThighRight": "Right thigh",
     "siteUpperArmLeft": "Left upper arm",
     "siteUpperArmRight": "Right upper arm",
-    "sideEffectTagsHelp": "Tap a chip to add it to your mood-entry tags.",
     "sideEffectTagNausea": "nausea",
     "sideEffectTagConstipation": "constipation",
     "sideEffectTagDiarrhea": "diarrhea",
@@ -2340,8 +2333,6 @@
       "notifications": {
         "title": "Notifications",
         "switchLabel": "Send a reminder when this dose is due",
-        "helperOn": "Reminders are on.",
-        "helperOff": "Reminders are off.",
         "enabledToast": "Reminders on",
         "disabledToast": "Reminders off",
         "toggleFailed": "Could not change the reminder setting.",
@@ -2363,7 +2354,7 @@
         },
         "codes": {
           "label": "Clinical codes (ATC / RxNorm)",
-          "note": "Optional. Used on the FHIR health-record export. Codes are taken exactly as entered, never guessed.",
+          "note": "Used on the FHIR health-record export.",
           "atcLabel": "ATC",
           "rxNormLabel": "RxNorm"
         }
@@ -2546,7 +2537,6 @@
       "zeitplan": {
         "title": "Schedule",
         "timesTitle": "Dose times",
-        "timesNote": "Adjust each dose's time and on-time window. The frequency (daily, weekly…) is edited in the editor under Advanced.",
         "scheduleLabel": "Schedule {index}",
         "fullEditNote": "Frequency, treatment class and course are edited in the editor under Advanced > Lifecycle.",
         "graceEcho": "Reminder duration: {minutes, plural, one {# minute} other {# minutes}}",
@@ -2654,7 +2644,6 @@
     "logInjectionSiteNoneAvailable": "No injection site is available. Every site is excluded in your settings.",
     "perSlotUnits": "{units} per dose",
     "trackInjectionSitesToggle": "Track injection sites",
-    "trackInjectionSitesHint": "After a dose is taken, ask which site was used and suggest the next rotation.",
     "allowedSitesLabel": "Allowed sites",
     "allowedSitesHint": "Leave all selected for no restriction. Sites you excluded globally are never offered.",
     "viewToggleLabel": "View",
@@ -2805,7 +2794,7 @@
       "note": "Note",
       "notePlaceholder": "e.g. the flu in March",
       "title": "Courses",
-      "helper": "When you took it. Doses are expected only inside a course.",
+      "helper": "Doses are expected only inside a course.",
       "none": "Taken continuously, no separate courses.",
       "range": "{start} to {end}",
       "since": "Since {start}",
@@ -2833,7 +2822,6 @@
       "perUnitNote": "Per tablet or capsule; every dose taken adds this to the day's micronutrients.",
       "add": "Add",
       "edit": "Edit",
-      "rowHelper": "What one tablet or capsule contains, for its micronutrients.",
       "sheetTitle": "What one unit contains",
       "sheetDescription": "Enter the amounts per tablet or capsule as the label states them.",
       "nutrientLabel": "Nutrient",
@@ -2842,7 +2830,7 @@
       "choose": "Choose a nutrient",
       "addRow": "Add a nutrient",
       "removeRow": "Remove {name}",
-      "editorEmpty": "No nutrient yet. Add one per line of the label.",
+      "editorEmpty": "No nutrient yet.",
       "labelPhoto": "Read from a label photo",
       "labelReading": "Reading the label…",
       "labelWaiting": "Still waiting for the background worker to pick this up.",
@@ -3965,7 +3953,6 @@
       },
       "showAllValues": "Show all readings",
       "valuesPageTitle": "{metric}: all readings",
-      "valuesPageDescription": "Every reading behind this metric. Edit or remove an entry directly.",
       "valuesBack": "Back to insights",
       "valuesBackToMetric": "Back to {metric}",
       "scoresBack": "Back to insights",
@@ -4001,7 +3988,7 @@
         "inBed": "In bed",
         "nap": "Nap",
         "napCount": "{count, plural, one {# nap} other {# naps}}",
-        "unavailable": "No stage data yet. Sleep stages appear here as soon as a connected source delivers them."
+        "unavailable": "No stage data yet."
       },
       "hypnogram": {
         "title": "Night timeline",
@@ -4060,7 +4047,7 @@
         "socialJetlagCaption": "The gap between your work-day and free-day sleep timing, like a small weekly time-zone shift.",
         "msfScValue": "Corrected mid-sleep {clock}",
         "msfScCaption": "Adjusted for the sleep you catch up on at the weekend (MSFsc).",
-        "dayTypeNote": "Free days are assumed to be weekends until day-type tracking is added.",
+        "dayTypeNote": "Weekends count as free days.",
         "band": {
           "extreme_early": "Strong morning type",
           "early": "Morning type",
@@ -4325,7 +4312,6 @@
         },
         "advanced": {
           "toggle": "Advanced indices",
-          "intro": "Research-grade composites for a closer look. Each folds your readings into a single risk-weighted number.",
           "jIndex": {
             "label": "J-index",
             "help": "A single score blending your average and its spread; lower reads as tighter control."
@@ -5033,7 +5019,6 @@
     "navBreathingDisturbances": "Breathing",
     "rhythmEvents": {
       "sectionTitle": "Device health notifications",
-      "sectionIntro": "Notifications your watch sent on its own. HealthLog only shows these. It does not detect, confirm, or interpret them.",
       "loadError": "Could not load your device notifications.",
       "disclaimer": "These are your device's own alerts, not an assessment by HealthLog; if one concerns you, talk to your doctor.",
       "event": {
@@ -5442,7 +5427,6 @@
     "metricBodyWater": "Body water",
     "metricBoneMass": "Bone mass",
     "metricOxygenSaturation": "Oxygen saturation (SpO₂)",
-    "unsetExplanation": "No override, using computed default.",
     "cardTitle": "Ranges per metric"
   },
   "onboarding": {
@@ -5491,7 +5475,6 @@
     "flow": {
       "who": {
         "title": "Who is this record for?",
-        "body": "The answers that follow apply to this record.",
         "options": {
           "me": "Me",
           "someone-else": "Someone I look after",
@@ -6774,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "Use the server's shared AI access",
-        "subLabel": "Send AI requests through the server's shared connection, with your own providers as the fallback.",
+        "subLabel": "Steps in when your own providers do not answer.",
         "honesty": "The shared access is a single signed-in AI account the operator connected for everyone on this server, not your own key. Requests you make on it are trained on by the provider by default and no data-processing agreement covers them, the account's hourly and weekly limits are shared with every other user who opted in, and your own configured providers are still tried first. Turn it on only if you accept this trade.",
         "confirm": "I understand, use connection"
       },
@@ -7293,7 +7276,6 @@
       "scopeInsuranceExcluded": "Insurance details are never shared through a link.",
       "statusNeedsReselect": "Pick contents again",
       "reselectAction": "Create a replacement",
-      "createDetail": "The token is shown only once.",
       "revokedToast": "Link revoked.",
       "accessCount": "Views",
       "revokeFailed": "Could not revoke the link."
@@ -7642,7 +7624,7 @@
         "lastTriggerLabel": "Latest sync arrived",
         "lastBackgroundLabel": "Last background sync",
         "backgroundNever": "Never: every sync so far arrived with the app open",
-        "noSyncYet": "No sync has arrived yet, so there is nothing to report here.",
+        "noSyncYet": "No sync yet.",
         "trigger": {
           "foreground": "with the app open",
           "background": "in the background",
@@ -8295,19 +8277,17 @@
     },
     "invites": {
       "title": "Invite links",
-      "description": "Each link admits a signup even while registration is closed.",
       "create": "Create invite",
       "createTitle": "Create invite",
       "createDescription": "The link admits a signup even while registration is closed.",
       "ttlLegend": "Valid for",
       "createDays": "{days, plural, one {# day} other {# days}}",
       "maxUsesLabel": "Maximum uses",
-      "maxUsesHint": "How many signups this link admits (1–50).",
+      "maxUsesHint": "1 to 50.",
       "createConfirm": "Create invite",
       "createdToast": "Invite created",
       "createError": "Could not create the invite.",
       "tokenTitle": "Invite link",
-      "hashExplainer": "Only a hash of the link is stored, so it cannot be shown again later. If it gets lost, revoke the invite and create a new one.",
       "copyLink": "Copy link",
       "qrAlt": "QR code for the invite link",
       "emptyTitle": "No invites yet",
@@ -8557,7 +8537,7 @@
         "viewDetails": "Details: {action}, {timestamp}",
         "showing": "Showing {count} of up to {bufferMax} buffered events",
         "empty": "Buffer is empty",
-        "emptyDescription": "No events match the current filters yet. Hit refresh after triggering some traffic.",
+        "emptyDescription": "No events match the current filters yet.",
         "refresh": "Refresh",
         "eventDetails": "Event details",
         "cardTitle": "Recent events",
@@ -9288,7 +9268,7 @@
         "milliseconds": "{value} ms",
         "seconds": "{value} s",
         "empty": "No pushes in the last {hours, plural, one {# hour} other {# hours}}",
-        "helper": "From queueing on this server to the relay's answer. The relay answers once Apple has accepted the push."
+        "helper": "From queueing on this server to the relay's answer."
       },
       "termsLink": "relay terms",
       "privacyLink": "relay's privacy notice",
@@ -10349,7 +10329,7 @@
       "stillLearningBody": "Log at least three full cycles and your predictions sharpen. Until then this is a rough estimate.",
       "rawMode": "Prediction is off",
       "rawModeBody": "You turned predictions off. Only your logged data is shown, with no forecast.",
-      "none": "No prediction yet. Log a period to get started.",
+      "none": "No prediction yet.",
       "ovulationConfirmed": "Ovulation (confirmed)"
     },
     "history": {
@@ -10457,22 +10437,12 @@
     "loadError": "Couldn't load your cycle data.",
     "bbt": {
       "title": "Basal body temperature",
-      "caption": "Your morning temperature across this cycle. A sustained rise of about 0.2 °C follows ovulation.",
+      "caption": "A sustained rise of about 0.2 °C follows ovulation.",
       "empty": "No temperature readings yet",
       "emptyHint": "Log your basal body temperature each morning to see your cycle's temperature shift.",
       "ovulationEstimate": "Est. ovulation",
       "tooltipTemp": "{temp} {unit}",
       "ovulationConfirmed": "Confirmed ovulation"
-    },
-    "fieldInfo": {
-      "pregnancyTest": "Result of a home pregnancy (hCG) test.",
-      "pregnancyTestLabel": "What is a pregnancy test?",
-      "progesteroneTest": "A test confirming ovulation has occurred; progesterone rises afterward.",
-      "progesteroneTestLabel": "What is a progesterone test?",
-      "intercourse": "Whether sexual intercourse took place on this day.",
-      "intercourseLabel": "What does intercourse track?",
-      "protected": "Whether contraception was used during intercourse.",
-      "protectedLabel": "What does protected mean?"
     },
     "deleteSuccess": "Entry deleted",
     "periodStartSaved": "Period start saved",
@@ -10771,8 +10741,7 @@
       "recentAsc": "Oldest reading first",
       "alphaAsc": "Name (A–Z)",
       "alphaDesc": "Name (Z–A)",
-      "manual": "Sort manually",
-      "hint": "With manual sorting you can drag the biomarkers below into your own order."
+      "manual": "Sort manually"
     },
     "range": {
       "inRange": "In range",
@@ -10803,7 +10772,7 @@
       "sourceRange": "Range printed on the report",
       "sourceRangePlaceholder": "e.g. 3.5 - 5.0 or < 5",
       "sourceRangeAdd": "+ Add the range from the report",
-      "sourceRangeHint": "Optional. Applies to this reading only; your saved range stays as it is.",
+      "sourceRangeHint": "Applies to this reading only; your saved range stays as it is.",
       "sourceRangeUnparsed": "Kept as written, no numeric range read from it."
     },
     "backToLabs": "Back to lab results",
@@ -10821,7 +10790,6 @@
       "title": "Biomarker",
       "genericDescription": "A lab biomarker you track. Add readings to follow how it trends against its reference range.",
       "valuesTitle": "{marker}: all readings",
-      "valuesDescription": "Every reading for this biomarker. Edit or remove an entry directly.",
       "backToMarker": "Back to {marker}",
       "latestResult": "Latest result",
       "latestValues": "Latest values",
@@ -10842,7 +10810,6 @@
     },
     "biomarker": {
       "manageTitle": "Biomarkers",
-      "managerDescription": "Define a marker once; its unit and range are reused for every reading.",
       "define": "Define",
       "defineFirst": "Define your first biomarker",
       "defineTitle": "Define biomarker",
@@ -10859,7 +10826,7 @@
       "form": {
         "seedLabel": "Start from a common marker",
         "seedPlaceholder": "Choose a marker",
-        "seedHint": "Picking one fills the fields below. Adjust the range to match your lab.",
+        "seedHint": "Adjust the range to match your lab.",
         "name": "Name",
         "namePlaceholder": "e.g. LDL cholesterol",
         "unit": "Unit",
@@ -11088,9 +11055,7 @@
       "openExpanded": "All",
       "openFlagged": "Outside range only",
       "openCollapsed": "None",
-      "orderWithinGroups": "The order applies within each category.",
       "orderHeading": "Category order",
-      "orderDefault": "Until you move one, built-in categories keep a fixed order, your own follow alphabetically and {other} comes last.",
       "singleCategory": "All your values fall into one category, so the list stays flat."
     },
     "sourceRange": {
@@ -11423,8 +11388,6 @@
       "nameTaken": "You already have a vaccine with this name.",
       "editTitle": "Edit own vaccine",
       "description": "A vaccine the catalog does not list, counted like any catalog entry.",
-      "componentsHint": "Choose every disease it protects against.",
-      "boosterHint": "Leave empty if there is no booster.",
       "protectsAgainst": "Protects against {list}.",
       "deleteTitle": "Remove own vaccine?",
       "catalogGroup": "Catalog"
@@ -11923,7 +11886,7 @@
     },
     "history": {
       "title": "Your history",
-      "empty": "No check-ins yet. Your trend will appear here once you complete one.",
+      "empty": "No check-ins yet.",
       "flaggedBadge": "Support shown",
       "totalLabel": "Score",
       "bandLabel": "Category",
@@ -12911,9 +12874,8 @@
       "targetHighPlaceholder": "Upper bound",
       "description": "Description",
       "descriptionPlaceholder": "What this measures",
-      "targetHint": "The target range is optional and is drawn as a band on the chart.",
       "correlationEnabled": "Use in correlation discovery",
-      "correlationEnabledHint": "Adds this metric as a bounded daily behavior channel. It remains off by default.",
+      "correlationEnabledHint": "Also compares this metric with your other values.",
       "requiredError": "Name and unit are required",
       "rangeOrderError": "Target low must not exceed target high",
       "save": "Save",
@@ -12951,7 +12913,6 @@
       "title": "Custom metric",
       "emptyTitle": "No values yet",
       "valuesTitle": "{metric}: all values",
-      "valuesDescription": "Every logged value for this metric.",
       "backToMetric": "Back to {metric}"
     }
   },
@@ -13637,14 +13598,12 @@
     },
     "managed": {
       "title": "Records you look after",
-      "explainer": "A managed profile is a health record for somebody who does not sign in themselves, such as a child or a person you care for. It has no login and no e-mail address, and you become its first guardian. You can add more guardians later, and any of you can switch into the record to keep it up to date.",
+      "explainer": "A managed profile is a health record for somebody who does not sign in themselves, such as a child or a person you care for. It has no login and no e-mail address, and you become its first guardian.",
       "nameLabel": "Name",
       "namePlaceholder": "The name you will recognize this record by",
-      "nameHint": "Up to 80 characters. Shown wherever this record appears.",
       "nameRequired": "Give the record a name.",
       "nameTooLong": "That name is longer than 80 characters.",
       "dobLabel": "Date of birth",
-      "dobHint": "Leave it empty if you would rather not record one.",
       "localeLabel": "Language of this record",
       "localeHint": "The language used for text written into this record.",
       "genderLabel": "Gender",
@@ -13687,7 +13646,7 @@
       "guardianInvite": "Send invitation",
       "guardianInviting": "Sending…",
       "guardianInvited": "Invitation sent to {name}.",
-      "guardianExpiresHint": "Optional. Access ends at the end of that day in your timezone.",
+      "guardianExpiresHint": "Access ends at the end of that day in your timezone.",
       "guardianPendingNote": "An invited guardian counts only once they accept. Until then you are still the last one, and handing your own access back is still refused.",
       "guardianErrorDuplicate": "That account already has access to this record.",
       "guardianErrorManagedInvitee": "A managed profile cannot look after another record. Invite an account that signs in.",
@@ -14033,7 +13992,6 @@
       "dateDerivesStatusHint": "A date in the future is a booked visit.",
       "status": "Status",
       "practitioner": "Practice or doctor",
-      "practitionerHint": "Optional: you can add the name later.",
       "practitionerNone": "Not specified",
       "practitionerSearch": "Search name or practice",
       "practitionerNoMatch": "No entry found.",
@@ -14288,9 +14246,8 @@
       "severalHint": "Pick several if they came together.",
       "filterPlaceholder": "Find a symptom",
       "filterEmpty": "No symptom matches.",
-      "whenHint": "Adjust the date and time to log a past entry.",
       "intensityShort": "{value}/{max}",
-      "intensityPreset": "Set to your last rating. Change it if today is different."
+      "intensityPreset": "Set to your last rating."
     },
     "section": {
       "title": "Your symptoms",
@@ -14533,7 +14490,7 @@
       "title": "What your timeline already carries",
       "subtitle": "An honest inventory before you open it.",
       "menuEntry": "Data coverage",
-      "hint": "Empty lanes stay hidden until something is there. Modules you switched off never appear. You find this overview later under Data coverage in the timeline.",
+      "hint": "Empty lanes stay hidden until something is there. Modules you switched off never appear.",
       "later": "Later",
       "open": "Open timeline",
       "verdict": {
@@ -15998,7 +15955,6 @@
       },
       "units": {
         "title": "Region and units",
-        "body": "Days, times and units across the app follow these.",
         "name": "Display name",
         "timezoneHint": "Taken from this browser."
       },
@@ -16009,7 +15965,6 @@
       },
       "sources": {
         "title": "Connect where your readings come from",
-        "body": "Each connection keeps itself up to date from then on.",
         "connect": "Connect",
         "connected": "Connected",
         "chooseFile": "Choose file",
@@ -16039,7 +15994,6 @@
         }
       },
       "reminders": {
-        "body": "Pick one way now; you can add more later.",
         "app": "The iPhone app",
         "appRelay": "Through the HealthLog push relay",
         "appLocal": "The app reminds you on the iPhone itself",

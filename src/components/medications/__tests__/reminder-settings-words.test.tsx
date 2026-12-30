@@ -3,7 +3,7 @@
  * resolved next dose (when it turns overdue, when it counts as missed), the
  * phases are reachable for every scheduled medication (they were GLP-1 only)
  * and named after the dose state they announce, and an automatically
- * recorded medication no longer reads "Reminders are on".
+ * recorded medication says that no reminder is sent.
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -71,7 +71,6 @@ describe("reminder settings in words", () => {
       />,
     );
     expect(html).toContain("no reminders are sent");
-    expect(html).not.toContain("Reminders are on.");
   });
 
   it("offers the reminder phases for any medication", () => {

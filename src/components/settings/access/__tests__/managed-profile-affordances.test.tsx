@@ -383,27 +383,14 @@ describe("how a field says what is wrong with it", () => {
    * pulled out into a pure component. These legs are the whole of the claim
    * the HIGH finding was about: a refusal is content and it is announced.
    */
-  it("renders the hint as muted meta and nothing else when the field is fine", () => {
-    const html = render(
-      <FieldGuidance
-        slot="f"
-        hintId="f-hint"
-        hint="Up to 80 characters."
-        error={null}
-      />,
-    );
-    expect(html).toContain('data-slot="f-hint"');
-    expect(html).toContain("text-muted-foreground");
-    expect(html).not.toContain('data-slot="f-error"');
-    expect(html).not.toContain('role="alert"');
+  it("renders nothing while the field is fine", () => {
+    expect(render(<FieldGuidance slot="f" error={null} />)).toBe("");
   });
 
   it("announces the refusal, in content contrast, on its own node", () => {
     const html = render(
       <FieldGuidance
         slot="f"
-        hintId="f-hint"
-        hint="Up to 80 characters."
         error="That name is longer than 80 characters."
       />,
     );
@@ -417,34 +404,11 @@ describe("how a field says what is wrong with it", () => {
     // refusal nobody reads.
     expect(alert).toContain("text-destructive");
     expect(alert).not.toContain("text-muted-foreground");
-    // And the hint survives beside it rather than being overwritten, so the
-    // bound the person is being held to is still on screen.
-    expect(html).toContain('data-slot="f-hint"');
-    expect(html).toContain("Up to 80 characters.");
   });
 
-  it("renders the error alone for a control that brings its own hint", () => {
-    // The timezone picker labels itself; the form owes only the refusal, and
-    // that refusal is the only explanation for a submit button that will not
-    // press.
-    const html = render(
-      <FieldGuidance slot="tz" error="This browser does not know that zone." />,
-    );
-    expect(html).toContain('data-slot="tz-error"');
-    expect(html).toContain('role="alert"');
-    expect(html).not.toContain('data-slot="tz-hint"');
-  });
-
-  it("keeps the standing hint muted on the rendered form", () => {
-    // The other half, on the real component: the default state is guidance,
-    // and guidance IS meta.
+  it("shows no refusal on the form as it opens", () => {
     authRef.value = { accounts: [], active: null };
     const html = renderGatedSection();
-    const hint = /<p[^>]*data-slot="managed-profile-name-hint"[^>]*>/.exec(
-      html,
-    )?.[0];
-    expect(hint).toBeDefined();
-    expect(hint).toContain("text-muted-foreground");
     expect(html).not.toContain('data-slot="managed-profile-name-error"');
     expect(html).not.toContain('data-slot="managed-profile-timezone-error"');
   });

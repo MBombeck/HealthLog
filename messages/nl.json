@@ -1455,7 +1455,6 @@
     "tagSearch": "Tags zoeken",
     "manage": {
       "groupsTitle": "Groepen",
-      "groupsDescription": "Maak je eigen groepen aan en bepaal in welke volgorde de kiezer ze toont.",
       "newGroup": "Nieuwe groep",
       "groupLabel": "Groepsnaam",
       "groupIcon": "Pictogram",
@@ -1466,7 +1465,6 @@
       "groupEmpty": "Nog geen eigen groepen.",
       "groupLimitReached": "Maximumaantal groepen bereikt",
       "tagsTitle": "Tags",
-      "tagsDescription": "Verberg, orden, verplaats of bewerk de tags die de kiezer toont.",
       "newTag": "Nieuwe tag",
       "tagLabel": "Tagnaam",
       "tagIcon": "Pictogram",
@@ -1502,10 +1500,9 @@
     },
     "sectionMoreTags": "Meer tags",
     "sectionNoteDetails": "Notitie en details",
-    "quickTagsHelp": "Je vaakst gebruikte tags, met één tik",
+    "quickTagsHelp": "Vaak gebruikt",
     "quickTagsExpand": "Meer",
     "sectionLevelA": "Gemoedstoestand",
-    "sectionLevelAHelp": "Optioneel. Wat je niet aanraakt, blijft leeg.",
     "dimensionNotAnswered": "niet vastgelegd",
     "dimensionClear": "wissen",
     "dimensionValueText": "{value} van {max}: {low} tot {high}",
@@ -1647,11 +1644,9 @@
     },
     "dayContext": {
       "minutesPlaceholder": "Minuten",
-      "contactsHelp": "Hoeveel mensen het waren, zegt niets over de dag. Het gaat erom hoe het contact voelde.",
       "notePlaceholder": "Wat verder nog bij deze dag hoort",
       "notRecorded": "niet vastgelegd",
       "linkedTitle": "Uit je andere modules",
-      "linkedHelp": "Gelezen uit de plek waar het is opgeslagen. Pas je het daar aan, dan verandert het hier ook.",
       "linkedSleep": "Geslapen",
       "linkedInBed": "In bed",
       "linkedSteps": "Stappen",
@@ -1765,7 +1760,6 @@
     "trackIntake": {
       "title": "Inname bijhouden",
       "label": "Inname bijhouden",
-      "helperOn": "Doses worden volgens dit schema gepland, met herinneringen en therapietrouw.",
       "helperOff": "Alleen ter registratie: niets wordt gepland, geen herinneringen, geen therapietrouw.",
       "helperEnded": "De kuur is afgelopen, dus er wordt niets gepland. Een nieuwe kuur pakt dit schema weer op.",
       "enabledToast": "Inname bijhouden aan",
@@ -1779,7 +1773,7 @@
     },
     "autoMarkTaken": {
       "label": "Doses automatisch registreren",
-      "helper": "HealthLog registreert elke geplande dosis op het geplande tijdstip als ingenomen. Je kunt een dosis nog steeds handmatig wijzigen of overslaan. Er worden geen herinneringen verstuurd.",
+      "helper": "HealthLog registreert elke geplande dosis op het geplande tijdstip als ingenomen. Er worden geen herinneringen verstuurd.",
       "badge": "Automatisch",
       "enabledToast": "Doses worden nu automatisch geregistreerd",
       "disabledToast": "Doses worden niet meer automatisch geregistreerd",
@@ -2083,7 +2077,7 @@
         "step8": {
           "title": "Controleren en opslaan",
           "remindersLabel": "Herinneringen aan",
-          "remindersDescription": "Herinneringen komen aan zoals je ze bij Meldingen hebt ingesteld: webpush, Telegram of ntfy. De iPhone-app plant zijn herinneringen zelf.",
+          "remindersDescription": "De iPhone-app plant zijn herinneringen zelf.",
           "noChannelHint": "Voor herinneringen is een meldingskanaal nodig, en er is er op dit moment geen actief.",
           "noChannelHintLink": "Meldingen instellen"
         }
@@ -2188,11 +2182,11 @@
       "tooltipLabel": "Dosis",
       "currentDose": "Huidige dosis: {dose} {unit}",
       "noCurrentDose": "Nog geen dosis geregistreerd.",
-      "empty": "Nog geen titratiegeschiedenis. Leg een dosiswijziging vast om de sterktecurve te zien."
+      "empty": "Nog geen titratiegeschiedenis."
     },
     "titration": {
       "title": "Titratieschema",
-      "empty": "Nog geen stappen voor dosisverhoging vastgelegd. Voeg gedateerde dosiswijzigingen toe om het schema weer te geven.",
+      "empty": "Nog geen stappen voor dosisverhoging vastgelegd.",
       "youAreHere": "Je bent hier",
       "doseStep": "{dose} {unit}",
       "plannedFor": "Gepland voor {date}"
@@ -2211,7 +2205,6 @@
     "siteThighRight": "Rechterdij",
     "siteUpperArmLeft": "Linkerbovenarm",
     "siteUpperArmRight": "Rechterbovenarm",
-    "sideEffectTagsHelp": "Tik op een label om het toe te voegen aan de tags van je stemmingsregistratie.",
     "sideEffectTagNausea": "misselijkheid",
     "sideEffectTagConstipation": "obstipatie",
     "sideEffectTagDiarrhea": "diarree",
@@ -2340,8 +2333,6 @@
       "notifications": {
         "title": "Meldingen",
         "switchLabel": "Herinnering sturen wanneer deze dosis gepland is",
-        "helperOn": "Herinneringen staan aan.",
-        "helperOff": "Herinneringen staan uit.",
         "enabledToast": "Herinneringen aan",
         "disabledToast": "Herinneringen uit",
         "toggleFailed": "De herinneringsinstelling kon niet worden gewijzigd.",
@@ -2363,7 +2354,7 @@
         },
         "codes": {
           "label": "Klinische codes (ATC / RxNorm)",
-          "note": "Optioneel. Wordt gebruikt bij de FHIR-export van je gezondheidsdossier. Codes worden precies zo overgenomen als ingevoerd, nooit geraden.",
+          "note": "Wordt gebruikt bij de FHIR-export van je gezondheidsdossier.",
           "atcLabel": "ATC",
           "rxNormLabel": "RxNorm"
         }
@@ -2546,7 +2537,6 @@
       "zeitplan": {
         "title": "Schema",
         "timesTitle": "Innametijden",
-        "timesNote": "Pas per dosis het tijdstip en het venster voor op tijd aan. De frequentie (dagelijks, wekelijks…) bewerk je in de editor onder Geavanceerd.",
         "scheduleLabel": "Schema {index}",
         "fullEditNote": "Frequentie, behandelklasse en kuurperiode bewerk je in de editor onder Geavanceerd > Levenscyclus.",
         "graceEcho": "Herinneringsduur: {minutes, plural, one {# minuut} other {# minuten}}",
@@ -2654,7 +2644,6 @@
     "logInjectionSiteNoneAvailable": "Er is geen injectieplaats beschikbaar. Alle plaatsen zijn uitgesloten in je instellingen.",
     "perSlotUnits": "{units} per dosis",
     "trackInjectionSitesToggle": "Injectieplaatsen bijhouden",
-    "trackInjectionSitesHint": "Vraag na een ingenomen dosis welke plaats is gebruikt en stel de volgende plaats in de rotatie voor.",
     "allowedSitesLabel": "Toegestane plaatsen",
     "allowedSitesHint": "Laat alles geselecteerd voor geen beperking. Plaatsen die je algemeen hebt uitgesloten, worden nooit aangeboden.",
     "viewToggleLabel": "Weergave",
@@ -2805,7 +2794,7 @@
       "note": "Notitie",
       "notePlaceholder": "bijv. de griep in maart",
       "title": "Kuren",
-      "helper": "Wanneer je het hebt ingenomen. Doses worden alleen binnen een kuur verwacht.",
+      "helper": "Doses worden alleen binnen een kuur verwacht.",
       "none": "Doorlopend ingenomen, geen afzonderlijke kuren.",
       "range": "{start} tot {end}",
       "since": "Sinds {start}",
@@ -2833,7 +2822,6 @@
       "perUnitNote": "Per tablet of capsule; elke ingenomen dosis telt dit op bij de micronutriënten van die dag.",
       "add": "Toevoegen",
       "edit": "Bewerken",
-      "rowHelper": "Wat één tablet of capsule bevat, voor de micronutriënten.",
       "sheetTitle": "Wat één eenheid bevat",
       "sheetDescription": "Voer de hoeveelheden per tablet of capsule in zoals ze op het etiket staan.",
       "nutrientLabel": "Voedingsstof",
@@ -2842,7 +2830,7 @@
       "choose": "Kies een voedingsstof",
       "addRow": "Voedingsstof toevoegen",
       "removeRow": "{name} verwijderen",
-      "editorEmpty": "Nog geen voedingsstof. Voeg er een toe per regel van het etiket.",
+      "editorEmpty": "Nog geen voedingsstof.",
       "labelPhoto": "Uitlezen van een foto van het etiket",
       "labelReading": "Etiket wordt gelezen…",
       "labelWaiting": "Nog aan het wachten tot het achtergrondproces dit oppakt.",
@@ -3965,7 +3953,6 @@
       },
       "showAllValues": "Alle metingen tonen",
       "valuesPageTitle": "{metric}: alle metingen",
-      "valuesPageDescription": "Alle metingen achter deze waarde. Bewerk of verwijder een registratie direct.",
       "valuesBack": "Terug naar inzichten",
       "valuesBackToMetric": "Terug naar {metric}",
       "scoresBack": "Terug naar inzichten",
@@ -4001,7 +3988,7 @@
         "inBed": "In bed",
         "nap": "Dutje",
         "napCount": "{count, plural, one {# dutje} other {# dutjes}}",
-        "unavailable": "Nog geen gegevens over slaapfasen. Slaapfasen verschijnen hier zodra een gekoppelde bron ze aanlevert."
+        "unavailable": "Nog geen gegevens over slaapfasen."
       },
       "hypnogram": {
         "title": "Verloop van de nacht",
@@ -4060,7 +4047,7 @@
         "socialJetlagCaption": "Het verschil tussen je slaaptijden op werkdagen en vrije dagen, als een kleine wekelijkse verschuiving van tijdzone.",
         "msfScValue": "Gecorrigeerd slaapmidden {clock}",
         "msfScCaption": "Gecorrigeerd voor de slaap die je in het weekend inhaalt (MSFsc).",
-        "dayTypeNote": "Vrije dagen worden voorlopig als weekenddagen beschouwd, totdat het bijhouden van het type dag wordt toegevoegd.",
+        "dayTypeNote": "Weekenden tellen als vrije dagen.",
         "band": {
           "extreme_early": "Uitgesproken ochtendtype",
           "early": "Ochtendtype",
@@ -4325,7 +4312,6 @@
         },
         "advanced": {
           "toggle": "Geavanceerde indices",
-          "intro": "Samengestelde maten op onderzoeksniveau voor een nadere blik. Elk ervan vat je metingen samen in één risicogewogen getal.",
           "jIndex": {
             "label": "J-index",
             "help": "Eén score die je gemiddelde en de spreiding ervan combineert; lager wijst op een strakkere regulatie."
@@ -5033,7 +5019,6 @@
     "navBreathingDisturbances": "Ademhaling",
     "rhythmEvents": {
       "sectionTitle": "Gezondheidsmeldingen van je apparaat",
-      "sectionIntro": "Meldingen die je horloge zelf heeft verstuurd. HealthLog toont deze alleen. Het detecteert, bevestigt of interpreteert ze niet.",
       "loadError": "Je apparaatmeldingen kunnen niet worden geladen.",
       "disclaimer": "Dit zijn meldingen van je eigen apparaat, geen beoordeling door HealthLog; maak je je zorgen over een melding, praat dan met je arts.",
       "event": {
@@ -5442,7 +5427,6 @@
     "metricBodyWater": "Lichaamsvocht",
     "metricBoneMass": "Botmassa",
     "metricOxygenSaturation": "Zuurstofsaturatie (SpO₂)",
-    "unsetExplanation": "Niet aangepast, de berekende standaardwaarde wordt gebruikt.",
     "cardTitle": "Bereiken per meetwaarde"
   },
   "onboarding": {
@@ -5491,7 +5475,6 @@
     "flow": {
       "who": {
         "title": "Voor wie is dit dossier?",
-        "body": "De antwoorden die volgen gelden voor dit dossier.",
         "options": {
           "me": "Mijzelf",
           "someone-else": "Iemand voor wie ik zorg",
@@ -6774,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "De gedeelde AI-toegang van de server gebruiken",
-        "subLabel": "Stuur AI-verzoeken via de gedeelde koppeling van de server, met je eigen providers als terugvaloptie.",
+        "subLabel": "Springt in als je eigen providers niet antwoorden.",
         "honesty": "De gedeelde toegang is één ingelogd AI-account dat de beheerder voor iedereen op deze server heeft gekoppeld, niet je eigen sleutel. De provider traint standaard op de verzoeken die je hierlangs doet en er is geen verwerkersovereenkomst die ze dekt, de uur- en weeklimieten van het account worden gedeeld met elke andere gebruiker die zich heeft aangemeld, en je eigen ingestelde providers worden nog steeds als eerste geprobeerd. Schakel het alleen in als je deze afweging accepteert.",
         "confirm": "Ik begrijp het, koppeling gebruiken"
       },
@@ -7293,7 +7276,6 @@
       "scopeInsuranceExcluded": "Verzekeringsgegevens worden nooit via een link gedeeld.",
       "statusNeedsReselect": "Inhoud opnieuw kiezen",
       "reselectAction": "Vervanging aanmaken",
-      "createDetail": "Het token wordt maar één keer getoond.",
       "revokedToast": "Link ingetrokken.",
       "accessCount": "Weergaven",
       "revokeFailed": "De link kon niet worden ingetrokken."
@@ -7642,7 +7624,7 @@
         "lastTriggerLabel": "Laatste synchronisatie ontvangen",
         "lastBackgroundLabel": "Laatste synchronisatie op de achtergrond",
         "backgroundNever": "Nooit: elke synchronisatie tot nu toe kwam binnen terwijl de app open was",
-        "noSyncYet": "Er is nog geen synchronisatie binnengekomen, dus er valt hier nog niets te melden.",
+        "noSyncYet": "Nog geen synchronisatie.",
         "trigger": {
           "foreground": "terwijl de app open was",
           "background": "op de achtergrond",
@@ -8295,19 +8277,17 @@
     },
     "invites": {
       "title": "Uitnodigingslinks",
-      "description": "Met elke link kan iemand zich registreren, ook als de registratie gesloten is.",
       "create": "Uitnodiging maken",
       "createTitle": "Uitnodiging maken",
       "createDescription": "Met de link kan iemand zich registreren, ook als de registratie gesloten is.",
       "ttlLegend": "Geldig voor",
       "createDays": "{days, plural, one {# dag} other {# dagen}}",
       "maxUsesLabel": "Maximaal aantal keer te gebruiken",
-      "maxUsesHint": "Hoeveel registraties deze link toestaat (1–50).",
+      "maxUsesHint": "1 tot en met 50.",
       "createConfirm": "Uitnodiging maken",
       "createdToast": "Uitnodiging gemaakt",
       "createError": "De uitnodiging kon niet worden gemaakt.",
       "tokenTitle": "Uitnodigingslink",
-      "hashExplainer": "Er wordt alleen een hash van de link opgeslagen, dus hij kan later niet opnieuw worden getoond. Raakt hij kwijt, trek de uitnodiging dan in en maak een nieuwe.",
       "copyLink": "Link kopiëren",
       "qrAlt": "QR-code voor de uitnodigingslink",
       "emptyTitle": "Nog geen uitnodigingen",
@@ -8557,7 +8537,7 @@
         "viewDetails": "Details: {action}, {timestamp}",
         "showing": "{count} van maximaal {bufferMax} gebufferde gebeurtenissen weergegeven",
         "empty": "Buffer is leeg",
-        "emptyDescription": "Nog geen gebeurtenissen die aan de huidige filters voldoen. Klik op vernieuwen nadat je wat verkeer hebt veroorzaakt.",
+        "emptyDescription": "Nog geen gebeurtenissen die aan de huidige filters voldoen.",
         "refresh": "Vernieuwen",
         "eventDetails": "Gebeurtenisdetails",
         "cardTitle": "Recente gebeurtenissen",
@@ -9288,7 +9268,7 @@
         "milliseconds": "{value} ms",
         "seconds": "{value} s",
         "empty": "Geen pushberichten in de afgelopen {hours, plural, one {# uur} other {# uur}}",
-        "helper": "Van het in de wachtrij zetten op deze server tot het antwoord van de relay. De relay antwoordt zodra Apple het pushbericht heeft aangenomen."
+        "helper": "Van het in de wachtrij zetten op deze server tot het antwoord van de relay."
       },
       "termsLink": "relayvoorwaarden",
       "privacyLink": "privacyverklaring van de relay",
@@ -10349,7 +10329,7 @@
       "stillLearningBody": "Registreer minstens drie volledige cycli, dan worden je voorspellingen nauwkeuriger. Tot die tijd is dit een ruwe schatting.",
       "rawMode": "Voorspelling staat uit",
       "rawModeBody": "Je hebt voorspellingen uitgezet. Alleen je geregistreerde gegevens worden getoond, zonder prognose.",
-      "none": "Nog geen voorspelling. Registreer een menstruatie om te beginnen.",
+      "none": "Nog geen voorspelling.",
       "ovulationConfirmed": "Ovulatie (bevestigd)"
     },
     "history": {
@@ -10457,22 +10437,12 @@
     "loadError": "Je cyclusgegevens konden niet worden geladen.",
     "bbt": {
       "title": "Basale lichaamstemperatuur",
-      "caption": "Je ochtendtemperatuur gedurende deze cyclus. Na de ovulatie volgt een aanhoudende stijging van ongeveer 0,2 °C.",
+      "caption": "Na de ovulatie volgt een aanhoudende stijging van ongeveer 0,2 °C.",
       "empty": "Nog geen temperatuurmetingen",
       "emptyHint": "Registreer elke ochtend je basale lichaamstemperatuur om de temperatuursprong in je cyclus te zien.",
       "ovulationEstimate": "Geschatte ovulatie",
       "tooltipTemp": "{temp} {unit}",
       "ovulationConfirmed": "Bevestigde ovulatie"
-    },
-    "fieldInfo": {
-      "pregnancyTest": "Uitslag van een zwangerschapstest (hCG) voor thuis.",
-      "pregnancyTestLabel": "Wat is een zwangerschapstest?",
-      "progesteroneTest": "Een test die bevestigt dat de ovulatie heeft plaatsgevonden; progesteron stijgt daarna.",
-      "progesteroneTestLabel": "Wat is een progesterontest?",
-      "intercourse": "Of er op deze dag geslachtsgemeenschap heeft plaatsgevonden.",
-      "intercourseLabel": "Wat legt het veld geslachtsgemeenschap vast?",
-      "protected": "Of er tijdens de geslachtsgemeenschap anticonceptie is gebruikt.",
-      "protectedLabel": "Wat betekent beschermd?"
     },
     "deleteSuccess": "Registratie verwijderd",
     "periodStartSaved": "Begin van menstruatie opgeslagen",
@@ -10771,8 +10741,7 @@
       "recentAsc": "Oudste meting eerst",
       "alphaAsc": "Naam (A–Z)",
       "alphaDesc": "Naam (Z–A)",
-      "manual": "Handmatig sorteren",
-      "hint": "Bij handmatig sorteren kun je de biomarkers hieronder in je eigen volgorde slepen."
+      "manual": "Handmatig sorteren"
     },
     "range": {
       "inRange": "Binnen bereik",
@@ -10803,7 +10772,7 @@
       "sourceRange": "Bereik vermeld op het rapport",
       "sourceRangePlaceholder": "bijv. 3,5 - 5,0 of < 5",
       "sourceRangeAdd": "+ Bereik van het rapport toevoegen",
-      "sourceRangeHint": "Optioneel. Geldt alleen voor deze meting; je opgeslagen bereik blijft zoals het is.",
+      "sourceRangeHint": "Geldt alleen voor deze meting; je opgeslagen bereik blijft zoals het is.",
       "sourceRangeUnparsed": "Bewaard zoals ingevoerd, er is geen numeriek bereik uit gelezen."
     },
     "backToLabs": "Terug naar labuitslagen",
@@ -10821,7 +10790,6 @@
       "title": "Biomarker",
       "genericDescription": "Een labbiomarker die je bijhoudt. Voeg metingen toe om de trend ten opzichte van het referentiebereik te volgen.",
       "valuesTitle": "{marker}: alle metingen",
-      "valuesDescription": "Alle metingen van deze biomarker. Bewerk of verwijder een registratie direct.",
       "backToMarker": "Terug naar {marker}",
       "latestResult": "Laatste uitslag",
       "latestValues": "Laatste waarden",
@@ -10842,7 +10810,6 @@
     },
     "biomarker": {
       "manageTitle": "Biomarkers",
-      "managerDescription": "Definieer een marker één keer; de eenheid en het bereik worden voor elke meting hergebruikt.",
       "define": "Definiëren",
       "defineFirst": "Je eerste biomarker definiëren",
       "defineTitle": "Biomarker definiëren",
@@ -10859,7 +10826,7 @@
       "form": {
         "seedLabel": "Beginnen met een veelgebruikte marker",
         "seedPlaceholder": "Kies een marker",
-        "seedHint": "Als je er een kiest, worden de velden hieronder ingevuld. Pas het bereik aan zodat het overeenkomt met je lab.",
+        "seedHint": "Pas het bereik aan zodat het overeenkomt met je lab.",
         "name": "Naam",
         "namePlaceholder": "bijv. LDL-cholesterol",
         "unit": "Eenheid",
@@ -11088,9 +11055,7 @@
       "openExpanded": "Alle",
       "openFlagged": "Alleen buiten bereik",
       "openCollapsed": "Geen",
-      "orderWithinGroups": "De volgorde geldt binnen elke categorie.",
       "orderHeading": "Volgorde van de categorieën",
-      "orderDefault": "Tot je er een verplaatst, staan de ingebouwde categorieën in een vaste volgorde, je eigen alfabetisch daarna en {other} als laatste.",
       "singleCategory": "Al je waarden vallen in één categorie, dus de lijst blijft zonder groepen."
     },
     "sourceRange": {
@@ -11423,8 +11388,6 @@
       "nameTaken": "Je hebt al een vaccin met deze naam.",
       "editTitle": "Eigen vaccin bewerken",
       "description": "Een vaccin dat niet in de catalogus staat en net als elk catalogusitem wordt meegeteld.",
-      "componentsHint": "Kies elke ziekte waartegen het beschermt.",
-      "boosterHint": "Laat leeg als er geen booster is.",
       "protectsAgainst": "Beschermt tegen {list}.",
       "deleteTitle": "Eigen vaccin verwijderen?",
       "catalogGroup": "Catalogus"
@@ -11923,7 +11886,7 @@
     },
     "history": {
       "title": "Je geschiedenis",
-      "empty": "Nog geen check-ins. Je trend verschijnt hier zodra je er een hebt ingevuld.",
+      "empty": "Nog geen check-ins.",
       "flaggedBadge": "Hulp getoond",
       "totalLabel": "Score",
       "bandLabel": "Categorie",
@@ -12911,9 +12874,8 @@
       "targetHighPlaceholder": "Bovengrens",
       "description": "Beschrijving",
       "descriptionPlaceholder": "Wat dit meet",
-      "targetHint": "Het streefbereik is optioneel en wordt als band in de grafiek getekend.",
       "correlationEnabled": "Gebruiken bij het ontdekken van verbanden",
-      "correlationEnabledHint": "Voegt deze meting toe als begrensd dagelijks gedragskanaal. Dit staat standaard uit.",
+      "correlationEnabledHint": "Vergelijkt deze metriek ook met je andere waarden.",
       "requiredError": "Naam en eenheid zijn verplicht",
       "rangeOrderError": "De ondergrens van het doel mag niet hoger zijn dan de bovengrens",
       "save": "Opslaan",
@@ -12951,7 +12913,6 @@
       "title": "Eigen meting",
       "emptyTitle": "Nog geen waarden",
       "valuesTitle": "{metric}: alle waarden",
-      "valuesDescription": "Alle vastgelegde waarden voor deze meting.",
       "backToMetric": "Terug naar {metric}"
     }
   },
@@ -13637,14 +13598,12 @@
     },
     "managed": {
       "title": "Dossiers waar je voor zorgt",
-      "explainer": "Een beheerd profiel is een gezondheidsdossier voor iemand die zelf niet inlogt, zoals een kind of iemand voor wie je zorgt. Het heeft geen login en geen e-mailadres, en jij wordt de eerste verzorger. Je kunt later meer verzorgers toevoegen, en ieder van jullie kan naar het dossier overschakelen om het bij te houden.",
+      "explainer": "Een beheerd profiel is een gezondheidsdossier voor iemand die zelf niet inlogt, zoals een kind of iemand voor wie je zorgt. Het heeft geen login en geen e-mailadres, en jij wordt de eerste verzorger.",
       "nameLabel": "Naam",
       "namePlaceholder": "De naam waaraan je dit dossier herkent",
-      "nameHint": "Maximaal 80 tekens. Wordt getoond overal waar dit dossier verschijnt.",
       "nameRequired": "Geef het dossier een naam.",
       "nameTooLong": "Die naam is langer dan 80 tekens.",
       "dobLabel": "Geboortedatum",
-      "dobHint": "Laat dit leeg als je liever geen geboortedatum vastlegt.",
       "localeLabel": "Taal van dit dossier",
       "localeHint": "De taal voor tekst die in dit dossier wordt geschreven.",
       "genderLabel": "Geslacht",
@@ -13687,7 +13646,7 @@
       "guardianInvite": "Uitnodiging versturen",
       "guardianInviting": "Versturen…",
       "guardianInvited": "Uitnodiging verstuurd naar {name}.",
-      "guardianExpiresHint": "Optioneel. De toegang eindigt aan het einde van die dag in jouw tijdzone.",
+      "guardianExpiresHint": "De toegang eindigt aan het einde van die dag in jouw tijdzone.",
       "guardianPendingNote": "Een uitgenodigde verzorger telt pas mee na acceptatie. Tot die tijd ben jij nog steeds de laatste, en wordt het teruggeven van je eigen toegang nog steeds geweigerd.",
       "guardianErrorDuplicate": "Dat account heeft al toegang tot dit dossier.",
       "guardianErrorManagedInvitee": "Een beheerd profiel kan niet voor een ander dossier zorgen. Nodig een account uit dat zelf inlogt.",
@@ -14033,7 +13992,6 @@
       "dateDerivesStatusHint": "Een datum in de toekomst is een gepland bezoek.",
       "status": "Status",
       "practitioner": "Praktijk of arts",
-      "practitionerHint": "Optioneel: je kunt de naam later toevoegen.",
       "practitionerNone": "Niet opgegeven",
       "practitionerSearch": "Zoek op naam of praktijk",
       "practitionerNoMatch": "Geen vermelding gevonden.",
@@ -14288,9 +14246,8 @@
       "severalHint": "Kies er meerdere als ze samen optraden.",
       "filterPlaceholder": "Symptoom zoeken",
       "filterEmpty": "Geen symptoom komt overeen.",
-      "whenHint": "Pas datum en tijd aan om een eerdere invoer vast te leggen.",
       "intensityShort": "{value}/{max}",
-      "intensityPreset": "Ingesteld op je laatste beoordeling. Pas aan als het vandaag anders is."
+      "intensityPreset": "Ingesteld op je laatste beoordeling."
     },
     "section": {
       "title": "Je symptomen",
@@ -14533,7 +14490,7 @@
       "title": "Wat je tijdlijn al te bieden heeft",
       "subtitle": "Een eerlijke inventaris voordat je hem opent.",
       "menuEntry": "Gegevensdekking",
-      "hint": "Lege rijen blijven verborgen tot er iets in staat. Modules die je hebt uitgeschakeld, verschijnen nooit. Je vindt dit overzicht later onder Gegevensdekking in de tijdlijn.",
+      "hint": "Lege rijen blijven verborgen tot er iets in staat. Modules die je hebt uitgeschakeld, verschijnen nooit.",
       "later": "Later",
       "open": "Tijdlijn openen",
       "verdict": {
@@ -15998,7 +15955,6 @@
       },
       "units": {
         "title": "Regio en eenheden",
-        "body": "Dagen, tijden en eenheden in de hele app volgen deze instellingen.",
         "name": "Weergavenaam",
         "timezoneHint": "Overgenomen uit deze browser."
       },
@@ -16009,7 +15965,6 @@
       },
       "sources": {
         "title": "Koppel waar je metingen vandaan komen",
-        "body": "Elke koppeling houdt zichzelf daarna bij.",
         "connect": "Koppelen",
         "connected": "Gekoppeld",
         "chooseFile": "Bestand kiezen",
@@ -16039,7 +15994,6 @@
         }
       },
       "reminders": {
-        "body": "Kies nu één manier; je kunt er later meer toevoegen.",
         "app": "De iPhone-app",
         "appRelay": "Via de HealthLog-pushrelay",
         "appLocal": "De app herinnert je op de iPhone zelf",

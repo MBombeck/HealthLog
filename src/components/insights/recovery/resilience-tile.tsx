@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { LearningGate } from "@/components/ui/learning-gate";
 import { LearnMoreLink } from "@/components/ui/learn-more-link";
 import { TileHeader } from "@/components/insights/tile-header";
+import { InfoPopover } from "@/components/ui/info-popover";
 
 /**
  * v1.19.2 — calm readout for Oura's daily resilience level.
@@ -100,21 +101,21 @@ export function ResilienceTile() {
           reserveLines={2}
           className="min-w-0"
           right={
-            bandKey != null ? (
-              <span
-                data-slot="resilience-band"
-                className="text-foreground text-lg font-semibold"
-              >
-                {t(bandKey)}
-              </span>
-            ) : undefined
+            <span className="flex items-center gap-1">
+              {bandKey != null ? (
+                <span
+                  data-slot="resilience-band"
+                  className="text-foreground text-lg font-semibold"
+                >
+                  {t(bandKey)}
+                </span>
+              ) : null}
+              <InfoPopover content={t("insights.resilience.explainer")} />
+            </span>
           }
         />
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-foreground text-sm leading-relaxed">
-          {t("insights.resilience.explainer")}
-        </p>
         {count < MIN_TREND_READINGS ? (
           <LearningGate
             compact

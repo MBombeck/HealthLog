@@ -148,9 +148,6 @@ export function MoodLevelASection({
       }
     >
       <div className="space-y-4" data-slot="mood-level-a">
-        <p className="text-muted-foreground text-xs">
-          {t("mood.sectionLevelAHelp")}
-        </p>
         {MOOD_DIMENSIONS.filter((dimension) =>
           sliders.includes(dimension.key),
         ).map((dimension) => {
