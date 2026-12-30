@@ -155,6 +155,7 @@ const PROVIDER_INGESTS: ProviderIngest[] = [
 const READ_TIME_NARROWERS = [
   "closedSportType", // lib/ai/coach/workout-evidence.ts — evidence payload
   "narrowSportType", // lib/workouts/insight-evidence.ts — insight claims
+  "isWorkoutSportType", // lib/workouts/sport-types.ts: is it one of ours
 ];
 
 describe("T1 — the set of sport-label mappers is frozen", () => {

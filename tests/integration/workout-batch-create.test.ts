@@ -467,6 +467,43 @@ describe("POST /api/workouts/batch (real Postgres)", () => {
     expect(stored).toBe(2);
   });
 
+  it("takes a stored workout only by its own key, not by one entry's source and another's id", async () => {
+    const { POST } = await import("@/app/api/workouts/batch/route");
+    const on = (day: string) => ({
+      startedAt: `2026-05-${day}T06:30:00.000Z`,
+      endedAt: `2026-05-${day}T07:15:00.000Z`,
+    });
+    const post = async (workouts: WorkoutFixture[]) => {
+      const res = await POST(makeRequest({ workouts }));
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as {
+        data: { entries: Array<{ status: string }> };
+      };
+      return json.data.entries.map((e) => e.status);
+    };
+    await post([baseWorkout("b", on("10")), baseWorkout("c", on("11"))]);
+
+    expect(
+      await post([
+        baseWorkout("a", on("12")),
+        baseWorkout("c", on("11")),
+        baseWorkout("b", { ...on("13"), source: "MANUAL" }),
+      ]),
+    ).toEqual(["inserted", "duplicate", "inserted"]);
+
+    const stored = await getPrismaClient().workout.findMany({
+      where: { userId: TEST_USER_ID },
+      orderBy: { startedAt: "asc" },
+      select: { source: true, externalId: true },
+    });
+    expect(stored).toEqual([
+      { source: "APPLE_HEALTH", externalId: "b" },
+      { source: "APPLE_HEALTH", externalId: "c" },
+      { source: "APPLE_HEALTH", externalId: "a" },
+      { source: "MANUAL", externalId: "b" },
+    ]);
+  });
+
   it("stores a session re-sent under a new id once, the way the list shows it", async () => {
     // HealthKit can hand the same session over twice with two external ids.
     // The list collapses it to one workout; the write keeps one row and

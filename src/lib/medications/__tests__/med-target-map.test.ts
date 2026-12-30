@@ -85,6 +85,15 @@ describe("resolveMedicationTargets — three-tier efficacy resolution", () => {
     });
   });
 
+  it("reads tirzepatide's own ATC code as glucose+weight", () => {
+    // Classified outside the A10BJ leaf, beside unrelated A10BX agents.
+    const coded = resolveMedicationTargets({ name: "x", atcCode: "A10BX16" });
+    const leaf = resolveMedicationTargets({ name: "x", atcCode: "A10BJ06" });
+    expect(coded).toEqual(leaf);
+    const sibling = resolveMedicationTargets({ name: "x", atcCode: "A10BX02" });
+    expect(sibling).not.toEqual(leaf);
+  });
+
   it("routes the GLP-1 ATC leaf to glucose+weight, not the A10 fallback", () => {
     const r = resolveMedicationTargets({ name: "x", atcCode: "A10BJ06" });
     expect(r?.cls).toBe("glp1");

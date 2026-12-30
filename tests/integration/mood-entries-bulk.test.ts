@@ -149,6 +149,54 @@ describe("POST /api/mood-entries/bulk (real Postgres)", () => {
     expect(stored[0].score).toBe(5);
   });
 
+  it("takes a stored entry only by its own key, not by one entry's source and another's id", async () => {
+    const { POST } = await import("@/app/api/mood-entries/bulk/route");
+    const at = (hour: number) => `2026-05-16T${hour}:00:00.000Z`;
+    const post = async (entries: unknown[]) => {
+      const res = await POST(makeRequest({ entries }));
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as {
+        data: { entries: Array<{ status: string }> };
+      };
+      return json.data.entries.map((e) => e.status);
+    };
+    // Its source is in the page below, and so is its id, on two entries.
+    await post([
+      { mood: "GUT", moodLoggedAt: at(10), source: "DAYLIO", externalId: "b" },
+      { mood: "GUT", moodLoggedAt: at(11) },
+    ]);
+
+    expect(
+      await post([
+        {
+          mood: "OKAY",
+          moodLoggedAt: at(12),
+          source: "DAYLIO",
+          externalId: "a",
+        },
+        { mood: "OKAY", moodLoggedAt: at(11) },
+        {
+          mood: "OKAY",
+          moodLoggedAt: at(13),
+          source: "MANUAL",
+          externalId: "b",
+        },
+      ]),
+    ).toEqual(["inserted", "duplicate", "inserted"]);
+
+    const stored = await getPrismaClient().moodEntry.findMany({
+      where: { userId: TEST_USER_ID },
+      orderBy: { moodLoggedAt: "asc" },
+      select: { source: true, externalId: true, mood: true },
+    });
+    expect(stored).toEqual([
+      { source: "DAYLIO", externalId: "b", mood: "GUT" },
+      { source: "MANUAL", externalId: null, mood: "OKAY" },
+      { source: "DAYLIO", externalId: "a", mood: "OKAY" },
+      { source: "MANUAL", externalId: "b", mood: "OKAY" },
+    ]);
+  });
+
   it("persists structured tagKeys as MoodEntryTagLink rows (v1.12.0)", async () => {
     const { POST } = await import("@/app/api/mood-entries/bulk/route");
     const res = await POST(

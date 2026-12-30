@@ -93,12 +93,12 @@ the way back.
 
 ## Going back
 
-Stop the stack, put the two lines of the `db` service back the way v1.45 had
-them, and start it with the v1.45 image:
+Stop the stack, point the two lines of the `db` service back at Postgres 16
+and the old volume, and start it with the v1.45 image:
 
 ```yaml
 db:
-  image: postgres:16.15-alpine
+  image: postgres:16.16-alpine
   volumes:
     - pgdata:/var/lib/postgresql/data
 ```

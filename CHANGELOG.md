@@ -126,6 +126,7 @@
 
 ### Fixed
 
+- A tirzepatide medication with its ATC code filled in shows its effect on weight as well as glucose. It was read as a plain diabetes medication, so weight was missing.
 - A value sent to the Telegram bot as the answer to a check-up is read in the unit you have chosen. With pounds, "176" was stored as 176 kg, and a temperature in °F or a glucose value in mmol/L was refused as out of range. The bot now names the unit when it asks. Values already stored this way are not changed: if you use pounds and answered the bot, look at your weights from Telegram and correct them.
 - "Later" on a Telegram reminder keeps its word. A check-up put off by three hours came back the next day at its usual hour; it now comes back after three hours. The mood prompt put off by an hour came back within minutes or not at all; it now comes back after the hour, unless you have logged your mood by then. "Later" on an old message whose check-up has been answered since says so and leaves the next date alone, where it used to make the finished check-up due again.
 - An undo that could bring nothing back says so. The lists of readings, mood entries, lab values and own metrics reported "restored" even when the entry stayed deleted, for example a lab value whose marker has a different unit by now.
@@ -467,6 +468,7 @@
 - An admin no longer reads the medication in other people's access tokens ("API Endpoint: Sertraline") or its name and dose in the reminder check; both show whose it is.
 - The browser keeps no copy of your start page on the device. It held the date of birth, mood and glucose readable for up to a day, longer on a phone nobody opened again. The copy an earlier version left is deleted the next time HealthLog opens.
 - Connecting Dawarich at a public address needs `https://`; over plain `http://` the API key could be read on the way. A connection you already have keeps working, and so does a server in your own network that the operator listed.
+- The bundled database moves from PostgreSQL 18.6 to 18.7, which closes the holes published on 12 November 2026. Most of them need a login to the database; CVE-2026-116322 does not, and lets anyone who reaches the database port force the server to restart. The bundled compose file does not publish that port. The one-time move from Postgres 16 runs on 16.16 for the same reason.
 
 ### Updating
 
@@ -496,6 +498,7 @@
 - Announced for 1.52: the compose file will no longer set `APP_URL` and `NEXT_PUBLIC_APP_URL` to `http://localhost:3000`. Set both to the address people open; connecting an assistant to a server on localhost will then need them as well.
 - A server whose `API_TOKEN_HMAC_KEY` is shorter than 32 characters stops at the start with that message; it could not sign anybody in before. If the start log says that the key is still the example file's text, replace it with a generated one (`openssl rand -hex 32`): anybody can read that text. Changing it ends every sign-in, app token, share link and calendar feed, and all containers have to restart together. A new server with that text cannot be claimed until it is changed.
 - Migration 0731 adds an empty column to `medications` for the minimum stock. It rewrites nothing, and no medication has a minimum until you set one.
+- PostgreSQL 18.7 comes with the new `docker-compose.yml`; pulling only the app image keeps the database you run. It needs no dump and restore. Earlier 18 releases could leave a GIN index damaged, and the update does not repair one; the schema has a single small one, and `docs/ops/deploy.md`, "A Postgres minor update", has the command that rebuilds it. If you run your own Postgres 16, 17 or 18, move it to 16.16, 17.12 or 18.7.
 
 ### Thanks
 
