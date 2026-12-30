@@ -26,7 +26,8 @@
  *     upserts within each domain to avoid resurrecting a row whose
  *     delete and a later re-insert both fall in the page.
  *   - Tombstone identity per the iOS §7.3 table: measurements key on
- *     `externalId` (the cross-device key); mood + intakes key on the
+ *     `externalId` (the cross-device key), or on the server `id` where it
+ *     is null (a reading Health Connect took back); mood + intakes key on the
  *     server `id` (the client mirrors those by server id).
  *   - `hasMore` is true when ANY served domain still has rows past its
  *     page; the next `cursor` advances every domain that returned rows.

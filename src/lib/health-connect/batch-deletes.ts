@@ -14,12 +14,77 @@ import {
 import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { hcExternalId } from "@/lib/import/health-connect/mapper";
+import type { PendingRow } from "@/lib/import/health-connect/pending";
+import { releasedRow } from "@/lib/import/health-connect/released-rows";
 import { HC_SOURCE } from "@/lib/import/health-connect/sink";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import { deleteMealsByExternalId } from "@/lib/nutrition/meals/write";
 import { userDayKey } from "@/lib/tz/format";
 import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
+
+/**
+ * The rows of the listed records: `hc:<uuid>` and every `hc:<uuid>:<n>`.
+ * Filled up to a power of two with ids no record has: the client keeps a
+ * compiled plan per number of distinct conditions (#2174).
+ */
+function rowsOfRecords(uuids: readonly string[]) {
+  const asked = [...uuids];
+  while (asked.length & (asked.length - 1)) asked.push(`none-${asked.length}`);
+  return asked.flatMap((uuid) => [
+    { externalId: hcExternalId(uuid) },
+    { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
+  ]);
+}
+
+/**
+ * Take back the stages a sleep session sent again no longer has. Its rows are
+ * keyed by where a stage starts, so a night whose stages moved would keep the
+ * old ones beside the new. Called before the session's `rows` are written.
+ */
+export async function retireDroppedStages(
+  prisma: PrismaClient,
+  userId: string,
+  uuids: readonly string[],
+  rows: readonly PendingRow[],
+  touched: Array<{ type: MeasurementType; measuredAt: Date }>,
+): Promise<void> {
+  if (uuids.length === 0) return;
+  const key = (r: {
+    externalId: string | null;
+    measuredAt: Date;
+    sleepStage: string | null;
+  }) => `${r.externalId}|${r.measuredAt.getTime()}|${r.sleepStage}`;
+  const kept = new Set(rows.map(key));
+  const stored = await prisma.measurement.findMany({
+    where: {
+      userId,
+      source: HC_SOURCE,
+      type: "SLEEP_DURATION",
+      deletedAt: null,
+      OR: rowsOfRecords([...new Set(uuids)]),
+    },
+    select: {
+      id: true,
+      type: true,
+      measuredAt: true,
+      externalId: true,
+      sleepStage: true,
+    },
+  });
+  const dropped = stored.filter((r) => !kept.has(key(r)));
+  if (dropped.length === 0) return;
+  await underMeasurementLock(prisma, userId, (tx) =>
+    tx.measurement.updateMany({
+      where: { userId, id: { in: dropped.map((r) => r.id) }, deletedAt: null },
+      data: releasedRow(),
+    }),
+  );
+  invalidateUserMeasurements(userId);
+  touched.push(
+    ...dropped.map(({ type, measuredAt }) => ({ type, measuredAt })),
+  );
+}
 
 /**
  * Soft-delete the rows the listed records became: `hc:<uuid>` and every
@@ -35,18 +100,11 @@ export async function deleteRecords(
   timezone: string,
 ): Promise<Set<string>> {
   const unique = [...new Set(uuids)];
-  // Filled up to a power of two with ids no record has: the client keeps a
-  // compiled plan per number of distinct conditions (#2174).
-  const asked = [...unique];
-  while (asked.length & (asked.length - 1)) asked.push(`none-${asked.length}`);
   const where = {
     userId,
     source: HC_SOURCE,
     deletedAt: null,
-    OR: asked.flatMap((uuid) => [
-      { externalId: hcExternalId(uuid) },
-      { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
-    ]),
+    OR: rowsOfRecords(unique),
   };
   const rows = await prisma.measurement.findMany({
     where,
@@ -57,7 +115,7 @@ export async function deleteRecords(
     await underMeasurementLock(prisma, userId, (tx) =>
       tx.measurement.updateMany({
         where: { userId, id: { in: rows.map((r) => r.id) }, deletedAt: null },
-        data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+        data: releasedRow(),
       }),
     );
     invalidateUserMeasurements(userId);
