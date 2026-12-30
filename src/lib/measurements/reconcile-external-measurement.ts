@@ -48,6 +48,7 @@ import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { writeFailureKind, type WriteFailureKind } from "@/lib/prisma-errors";
 import {
   MeasurementReconciliationError,
+  type ExactExternalMatch,
   type ExternalMeasurementWrite,
   type MeasurementReconciliationVerdict,
   type MeasurementReconciliationOptions,
@@ -171,6 +172,29 @@ function readingOf(desired: ExternalMeasurementWrite) {
   };
 }
 
+/**
+ * The answer for an immutable sample that is deleted here while another live
+ * one has its instant: a live reading does not make room for a deleted one. A
+ * provider that overwrites (`update`) moves its values on under their ids, and
+ * a day total is one figure under two ids, so there the write goes on.
+ */
+async function liveRowStays(
+  tx: PrismaTypes.TransactionClient,
+  exactMatch: ExactExternalMatch | undefined,
+  canonical: StoredRow,
+  redundant: StoredRow | undefined,
+): Promise<MeasurementReconciliationVerdict | null> {
+  if (
+    exactMatch !== "duplicate" ||
+    canonical.deletedAt === null ||
+    redundant?.deletedAt !== null
+  ) {
+    return null;
+  }
+  await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
+  return { status: "duplicate", row: reconciledRow(redundant) };
+}
+
 async function reconcileOne(
   tx: PrismaTypes.TransactionClient,
   desired: ExternalMeasurementWrite,
@@ -285,6 +309,8 @@ async function reconcileOne(
       return { status: "duplicate", row: kept, tombstoned: true };
     }
 
+    const stays = await liveRowStays(tx, exactMatch, canonical, redundant);
+    if (stays) return stays;
     // A newer `stats:` total stays, and so does a higher one the entry does
     // not name; an entry that states neither time nor total overwrites.
     const refused = refusedTotal(canonical, desired, options);

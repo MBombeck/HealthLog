@@ -4,6 +4,8 @@ const { measurement, moodEntry, user, $transaction } = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   measurement: {
     findUnique: vi.fn(),
+    /** No deleted reading holds the instant. */
+    findFirst: vi.fn(async () => null),
     create: vi.fn(),
   },
   moodEntry: {
@@ -64,8 +66,8 @@ beforeEach(() => {
     id: "m-1",
     ...data,
   }));
-  $transaction.mockImplementation((writes: Promise<unknown>[]) =>
-    Promise.all(writes),
+  $transaction.mockImplementation((run: (tx: unknown) => unknown) =>
+    run({ measurement }),
   );
   moodEntry.findUnique.mockResolvedValue(null);
   moodEntry.create.mockResolvedValue({

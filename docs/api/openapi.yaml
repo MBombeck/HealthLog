@@ -129003,6 +129003,7 @@ components:
             - type: string
               enum:
                 - ok
+                - some_failed
                 - more_pending
                 - auth_refused
                 - api_disabled
@@ -129015,9 +129016,10 @@ components:
                 - root_missing
                 - quota_exceeded
             - type: "null"
-          description: How the last read ended. `ok` read the whole folder; `more_pending` stopped at the per-read or per-hour
-            cap, or left a server file that had only just changed, and is due again in an hour; the rest are failures
-            with a growing backoff.
+          description: How the last read ended. `ok` read the whole folder; `some_failed` did too, but could not store every file
+            and tries those again with the next read; `more_pending` stopped at the per-read or per-hour cap, or left a
+            server file that had only just changed, and is due again in an hour; the rest are failures with a growing
+            backoff.
         lastImportedCount:
           type: integer
           minimum: -9007199254740991

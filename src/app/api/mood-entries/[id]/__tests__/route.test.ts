@@ -6,6 +6,7 @@ import { NextRequest } from "next/server";
 import type * as TagLinksModule from "@/lib/mood/tag-links";
 const txClient = vi.hoisted(() => ({
   moodEntry: {
+    findFirst: vi.fn(),
     update: vi.fn(),
   },
   moodEntryTagLink: {

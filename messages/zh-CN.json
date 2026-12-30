@@ -7709,6 +7709,7 @@
       "outcome": {
         "imported": "{count, plural, one {新增 #个} other {新增 #个}}",
         "nothingNew": "没有新内容",
+        "someFailed": "部分文件无法保存",
         "morePending": "{count, plural, one {新增 #个，还有更多} other {新增 #个，还有更多}}",
         "authRefused": "密钥被拒绝",
         "apiDisabled": "云端硬盘 API 已关闭",
@@ -15848,11 +15849,11 @@
       },
       "weightIncreasing": {
         "title": "体重上升",
-        "message": "最近 30天你的体重每周约增加 {kg} kg。"
+        "message": "最近 30天你的体重每周约增加 {change} {unit}。"
       },
       "weightDecreasing": {
         "title": "体重下降",
-        "message": "最近 30天你的体重每周约减少 {kg} kg。"
+        "message": "最近 30天你的体重每周约减少 {change} {unit}。"
       },
       "pulseOutliers": {
         "title": "检测到脉搏异常值",

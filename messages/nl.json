@@ -7709,6 +7709,7 @@
       "outcome": {
         "imported": "{count, plural, one {# nieuw} other {# nieuw}}",
         "nothingNew": "niets nieuws",
+        "someFailed": "sommige bestanden konden niet worden opgeslagen",
         "morePending": "{count, plural, one {# nieuw, er volgt meer} other {# nieuw, er volgt meer}}",
         "authRefused": "sleutel geweigerd",
         "apiDisabled": "Drive-API uitgeschakeld",
@@ -15848,11 +15849,11 @@
       },
       "weightIncreasing": {
         "title": "Gewicht stijgt",
-        "message": "Je gewicht stijgt de afgelopen 30 dagen met ongeveer {kg} kg per week."
+        "message": "Je gewicht stijgt de afgelopen 30 dagen met ongeveer {change} {unit} per week."
       },
       "weightDecreasing": {
         "title": "Gewicht daalt",
-        "message": "Je gewicht daalt de afgelopen 30 dagen met ongeveer {kg} kg per week."
+        "message": "Je gewicht daalt de afgelopen 30 dagen met ongeveer {change} {unit} per week."
       },
       "pulseOutliers": {
         "title": "Afwijkende polswaarden",

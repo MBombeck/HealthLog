@@ -168,8 +168,8 @@ export function SleepNightRating({
       </p>
       <SleepRatingFaces
         value={shown}
-        disabled={rating !== null && !canManageDomain("measurements")}
         labelledBy={headingId}
+        disabled={rating !== null && !canManageDomain("measurements")}
         onSelect={(value) => {
           if (value !== shown) save.mutate({ date: night, rating: value });
         }}

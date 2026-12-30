@@ -4,6 +4,7 @@ import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { prisma } from "@/lib/db";
 import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
+import { yieldDeletedReading } from "@/lib/measurements/yield-deleted-reading";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { isHiddenMeasurement } from "@/lib/measurements/computed-readiness";
@@ -401,7 +402,22 @@ async function writeEdit(
       },
       include: APPLE_HEALTH_MIRROR_INCLUDE,
     });
-  if (!isPapType(existing.type)) return updateRow(prisma);
+  if (!isPapType(existing.type)) {
+    const { measuredAt } = data;
+    if (!measuredAt || measuredAt.getTime() === existing.measuredAt.getTime()) {
+      return updateRow(prisma);
+    }
+    return prisma.$transaction(async (tx) => {
+      await yieldDeletedReading(tx, {
+        userId: existing.userId,
+        type: existing.type,
+        source: existing.source,
+        sleepStage: existing.sleepStage,
+        measuredAt,
+      });
+      return updateRow(tx);
+    });
+  }
   const tz = await resolveStoredTimezone(storedTimezone);
   return prisma.$transaction(async (tx) => {
     const night = await papNightColumns(tx, existing, data, tz);

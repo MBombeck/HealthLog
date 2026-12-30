@@ -284,7 +284,7 @@ describe("sendViaTelegram — interactive mood + measurement (v1.19.0)", () => {
     ).toEqual(["mood:1", "mood:2", "mood:3", "mood:4", "mood:5"]);
     expect(
       rows[1].map((b: { callback_data: string }) => b.callback_data),
-    ).toEqual(["mood_note", "mood_later:120"]);
+    ).toEqual(["mood_note", "mood_later:60"]);
   });
 
   it("schedules the unanswered mood prompt for ~30-min self-clean", async () => {

@@ -7709,6 +7709,7 @@
       "outcome": {
         "imported": "{count, plural, one {# neu} other {# neu}}",
         "nothingNew": "nichts Neues",
+        "someFailed": "einige Dateien ließen sich nicht speichern",
         "morePending": "{count, plural, one {# neu, weitere folgen} other {# neu, weitere folgen}}",
         "authRefused": "Schlüssel abgelehnt",
         "apiDisabled": "Drive-API ausgeschaltet",
@@ -15848,11 +15849,11 @@
       },
       "weightIncreasing": {
         "title": "Gewicht steigt",
-        "message": "Dein Gewicht steigt in den letzten 30 Tagen um etwa {kg} kg pro Woche."
+        "message": "Dein Gewicht steigt in den letzten 30 Tagen um etwa {change} {unit} pro Woche."
       },
       "weightDecreasing": {
         "title": "Gewicht sinkt",
-        "message": "Dein Gewicht sinkt in den letzten 30 Tagen um etwa {kg} kg pro Woche."
+        "message": "Dein Gewicht sinkt in den letzten 30 Tagen um etwa {change} {unit} pro Woche."
       },
       "pulseOutliers": {
         "title": "Auffällige Pulswerte",

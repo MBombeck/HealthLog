@@ -7720,7 +7720,8 @@
         "unreachable": "Drive no está accesible",
         "rootMissing": "carpeta no disponible",
         "quotaExceeded": "almacenamiento de documentos lleno",
-        "unknown": "desconocido"
+        "unknown": "desconocido",
+        "someFailed": "algunos archivos no se pudieron guardar"
       },
       "error": {
         "invalidFolder": "Introduce un enlace o ID de carpeta de Drive.",
@@ -15848,11 +15849,11 @@
       },
       "weightIncreasing": {
         "title": "El peso aumenta",
-        "message": "Tu peso aumenta unos {kg} kg por semana en los últimos 30 días."
+        "message": "Tu peso aumenta unos {change} {unit} por semana en los últimos 30 días."
       },
       "weightDecreasing": {
         "title": "El peso disminuye",
-        "message": "Tu peso disminuye unos {kg} kg por semana en los últimos 30 días."
+        "message": "Tu peso disminuye unos {change} {unit} por semana en los últimos 30 días."
       },
       "pulseOutliers": {
         "title": "Valores de pulso atípicos",

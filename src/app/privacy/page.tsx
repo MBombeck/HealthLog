@@ -36,8 +36,8 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-const POLICY_VERSION = "1.49.0";
-const LAST_UPDATED = "2026-11-22";
+const POLICY_VERSION = "1.51.0";
+const LAST_UPDATED = "2026-12-30";
 const LAST_UPDATED_DATE = new Date(`${LAST_UPDATED}T12:00:00Z`);
 // The date as each language writes it, on the line that language reads.
 const LAST_UPDATED_DE = new Intl.DateTimeFormat("de-DE", {
@@ -451,8 +451,18 @@ export default function PrivacyPage() {
               <p>
                 HealthLog speichert Beobachtungen, die der Nutzer selbst
                 erfasst, sowie Gesundheitssignale, die der Nutzer ausdrücklich
-                über eine Integration verbunden hat. Die folgenden Kategorien
-                sind für den veröffentlichten Funktionsumfang abschließend.
+                über eine Integration verbunden hat. Die folgenden Abschnitte
+                beschreiben die wichtigsten Kategorien; was jede optionale
+                Funktion der Software darüber hinaus speichert, steht unter{" "}
+                <a
+                  href="https://healthlog.dev/de/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline underline-offset-2"
+                >
+                  healthlog.dev/privacy
+                </a>
+                .
               </p>
               <h3 className="text-foreground pt-2 text-base font-semibold">
                 2.1 Konto und Authentifizierung
@@ -840,8 +850,18 @@ export default function PrivacyPage() {
               <p>
                 HealthLog is designed to record observations the user enters
                 themselves and to consume health signals the user has explicitly
-                connected through a third-party integration. The categories
-                below are exhaustive for the released feature set.
+                connected through a third-party integration. The sections below
+                describe the main categories; what every optional feature of the
+                software stores beyond them is described at{" "}
+                <a
+                  href="https://healthlog.dev/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline underline-offset-2"
+                >
+                  healthlog.dev/privacy
+                </a>
+                .
               </p>
               <h3 className="text-foreground pt-2 text-base font-semibold">
                 2.1 Account and authentication
@@ -1327,9 +1347,19 @@ export default function PrivacyPage() {
                 oder BYO-Nutzer einen lokalen oder generischen HTTPS-Endpunkt
                 mit OpenAI-kompatibler API festlegen. Für ein solches nutzer-
                 oder betreiberdefiniertes Ziel gelten dessen eigene Angaben zu
-                Verantwortlichkeit, Ort und Speicherdauer; deshalb ist die Liste
-                nicht als abschließend für frei konfigurierbare Ziele zu
-                verstehen.
+                Verantwortlichkeit, Ort und Speicherdauer; die Liste ist deshalb
+                nicht abschließend. Alle externen Dienste, die die Software
+                ansprechen kann, vom Wetterdienst bis zur Passwortprüfung,
+                stehen unter{" "}
+                <a
+                  href="https://healthlog.dev/de/privacy#sub-processors"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline underline-offset-2"
+                >
+                  healthlog.dev/privacy
+                </a>
+                .
               </p>
               <p className="text-xs">
                 Die englische Übersetzung enthält die detaillierte Auflistung
@@ -1346,7 +1376,17 @@ export default function PrivacyPage() {
                 generic HTTPS endpoint with an OpenAI-compatible API. That user-
                 or operator-specified destination is governed by its own
                 controller, location, and retention terms, so this list is not
-                exhaustive for freely configurable destinations.
+                exhaustive. Every outside service the software can contact, from
+                the weather service to the password check, is listed at{" "}
+                <a
+                  href="https://healthlog.dev/privacy#sub-processors"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline underline-offset-2"
+                >
+                  healthlog.dev/privacy
+                </a>
+                .
               </p>
               <ul className="grid gap-3">
                 <SubProcessor
@@ -1403,8 +1443,8 @@ export default function PrivacyPage() {
                   name="HealthLog push relay (push.healthlog.dev)"
                   roleDe="Optionale Zustellung von Benachrichtigungen an die HealthLog-iPhone-App aus dem App Store. Aus, bis der Administrator dieser Instanz es einschaltet, und dann nur für Personen, die es in der App einschalten. Betrieben vom Maintainer des HealthLog-Projekts als eigenständig Verantwortlicher für die Metadaten des Relays."
                   roleEn="Optional delivery of notifications to the HealthLog iPhone app from the App Store. Off until the administrator of this instance switches it on, and then used only for people who turn it on in the app. Run by the maintainer of the HealthLog project as an independent controller for the relay's metadata."
-                  dataDe="Ein auf der Instanz für ein Gerät versiegelter Umschlag, den das Relay nicht öffnen kann, sowie die Zustell-Metadaten aus Abschnitt 2.9. Keine Gesundheitsdaten, Namen oder Kontodaten."
-                  dataEn="An envelope sealed on the instance for one device, which the relay cannot open, and the delivery metadata listed in section 2.9. No health data, names or account data."
+                  dataDe="Ein auf der Instanz für ein Gerät versiegelter Umschlag, den das Relay nicht öffnen kann, sowie die Zustell-Metadaten aus Abschnitt 2.9. Für eine Notfallkarte in Apple Wallet die Namen und Prüfsummen der Dateien in der Wallet-Karte, nie deren Inhalt. Keine Gesundheitsdaten, Namen oder Kontodaten."
+                  dataEn="An envelope sealed on the instance for one device, which the relay cannot open, and the delivery metadata listed in section 2.9. For an emergency card in Apple Wallet, the names and checksums of the files in the pass, never their content. No health data, names or account data."
                   locationDe="Deutschland. Speicherdauer laut Datenschutzhinweis des Relays."
                   locationEn="Germany. Retention as stated in the relay's privacy notice."
                   policyUrl="https://push.healthlog.dev/privacy"
@@ -1488,12 +1528,14 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <span className="text-foreground font-medium">Backups</span> —
-                sofern der Betreiber die optionale Off-Host-Sicherung aktiviert,
-                werden tägliche Konto-Exporte mit einem separaten
+                in der Voreinstellung schreibt die Anwendung jede Nacht ein
+                Abbild der ganzen Datenbank auf den Server und behält die
+                letzten sieben sowie bis zu zwei von vor einer Aktualisierung.
+                Aktiviert der Betreiber die optionale Off-Host-Sicherung, werden
+                dieses Abbild und tägliche Konto-Exporte mit einem separaten
                 AES-256-GCM-Schlüssel in einen S3-kompatiblen Objektspeicher
-                geschrieben. Die Aufbewahrung wird vom Betreiber und der
-                kanonischen Bucket-Lifecycle-Regel festgelegt; die Codebasis
-                kann die aktuell eingesetzte Produktionsregel nicht belegen.
+                geschrieben. Dort entfernt sie nach Alter nur die
+                Lifecycle-Regel des Buckets.
               </li>
               <li>
                 <span className="text-foreground font-medium">
@@ -1541,8 +1583,9 @@ export default function PrivacyPage() {
                 Audit-Log, Integrations-Token, Push- Abonnements, Erfolge,
                 hochgeladene Dateien. Die Löschung erfolgt sofort im aktiven
                 Serverbestand; neue Backups enthalten das Konto danach nicht
-                mehr, ältere Sicherungskopien laufen nach der aktiven
-                Bucket-Lifecycle-Regel des Betreibers aus.
+                mehr, ältere Abbilder der Datenbank enthalten es, bis sie
+                auslaufen, auf dem Server nach der dort eingestellten Zahl von
+                Nächten, im Bucket nach dessen Lifecycle-Regel.
               </li>
             </ul>
           }
@@ -1574,11 +1617,13 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <span className="text-foreground font-medium">Backups</span> —
-                when the operator enables optional off-host backup, daily
-                account exports are encrypted under a separate AES-256-GCM key
-                and written to an S3-compatible object store. Retention is set
-                by the operator and the canonical bucket lifecycle rule; the
-                source tree cannot prove the currently deployed production rule.
+                by default the application writes a dump of the whole database
+                to the server every night and keeps the last seven, plus up to
+                two from before an update. When the operator enables optional
+                off-host backup, that dump and daily account exports are
+                encrypted under a separate AES-256-GCM key and written to an
+                S3-compatible object store. There, only the bucket&apos;s
+                lifecycle rule removes them by age.
               </li>
               <li>
                 <span className="text-foreground font-medium">Health data</span>{" "}
@@ -1621,8 +1666,9 @@ export default function PrivacyPage() {
                 table: health observations, sessions, audit log, integration
                 tokens, push subscriptions, achievements, uploaded files.
                 Deletion is immediate in the active server store. New backups
-                then omit the account; older backup copies age out under the
-                operator&apos;s active bucket lifecycle rule.
+                then omit the account; older database dumps contain it until
+                they age out, on the server after the number of nights set
+                there, in the bucket under its lifecycle rule.
               </li>
             </ul>
           }
@@ -1670,7 +1716,7 @@ export default function PrivacyPage() {
                   onDelete: Cascade
                 </code>
                 . Neue Sicherungen enthalten das gelöschte Konto nicht; ältere
-                Kopien laufen nach der aktiven Bucket-Lifecycle-Regel aus.
+                Kopien laufen aus, wie in Abschnitt 5 beschrieben.
               </li>
               <li>
                 <span className="text-foreground font-medium">
@@ -1741,8 +1787,8 @@ export default function PrivacyPage() {
                 <code className="bg-muted rounded px-1 py-0.5 text-xs">
                   onDelete: Cascade
                 </code>
-                . New backups omit the deleted account; older copies age out
-                under the active bucket lifecycle rule.
+                . New backups omit the deleted account; older copies age out as
+                described in section 5.
               </li>
               <li>
                 <span className="text-foreground font-medium">

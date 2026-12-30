@@ -5,6 +5,7 @@
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import { decrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
+import { resolveUnitPreferences } from "@/lib/measurements/display-transform";
 
 /**
  * The account linked to a chat and its bot token, or null. `sender` is the bot
@@ -28,6 +29,9 @@ export async function linkedAccount(chatId: string, sender?: number | string) {
       // Pulled into the select so the post-write dose-day refresh can
       // anchor the user's local day.
       timezone: true,
+      // A number typed in the chat is in the unit the app shows this person.
+      unitPreference: true,
+      glucoseUnit: true,
     },
   });
   if (!user?.telegramBotToken) return null;
@@ -35,5 +39,5 @@ export async function linkedAccount(chatId: string, sender?: number | string) {
   if (sender !== undefined && String(sender) !== botToken.split(":")[0]) {
     return null;
   }
-  return { user, botToken };
+  return { user: { ...user, units: resolveUnitPreferences(user) }, botToken };
 }

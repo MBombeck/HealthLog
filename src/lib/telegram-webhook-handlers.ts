@@ -9,8 +9,8 @@ import {
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { putOffMoodPrompt } from "@/lib/jobs/mood-reminder";
+import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import { attachTelegramMoodNote } from "@/lib/mood/create-from-telegram";
 import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import {
@@ -18,9 +18,11 @@ import {
   satisfyReminder,
   VALUE_PROMPT_MS,
 } from "@/lib/measurement-reminders/satisfy";
+import { putOffCheckup } from "@/lib/measurement-reminders/put-off";
 import {
   isTelegramCapturableType,
   logTelegramMeasurement,
+  telegramValuePrompt,
 } from "@/lib/measurements/create-from-telegram";
 // Every Telegram path that offers, records or snoozes a dose resolves the
 // medication here: tracked, active, course not ended, Medications module on.
@@ -367,22 +369,10 @@ export async function handleCallback(update: TelegramUpdate) {
       t,
     });
   } else if (data.startsWith("mood_later")) {
-    // v1.19.0 — restrained "remind me later" for the mood nudge. Clears
-    // today's dispatch ledger so the next cron tick (inside the user's
-    // reminder-hour window) re-fires the prompt, mirroring how the
-    // medication snooze lets the tick re-remind. The prompt is deleted now.
-    const tz = user.timezone || DEFAULT_TIMEZONE;
-    const parts = wallClockInTz(new Date(), tz);
-    const localDate = `${parts.year.toString().padStart(4, "0")}-${parts.month
-      .toString()
-      .padStart(2, "0")}-${parts.day.toString().padStart(2, "0")}`;
-    try {
-      await prisma.moodReminderDispatch.deleteMany({
-        where: { userId: user.id, date: localDate },
-      });
-    } catch {
-      // Best-effort — a failure just means the day's nudge isn't re-armed.
-    }
+    // The prompt is deleted now and comes back after the hour the answer names.
+    const now = new Date();
+    const today = userDayKey(now, user.timezone || DEFAULT_TIMEZONE);
+    await putOffMoodPrompt(prisma, user.id, today, now);
     await answerTelegramCallbackQuery(
       botToken,
       callback.id,
@@ -446,7 +436,7 @@ export async function handleCallback(update: TelegramUpdate) {
       const valuePrompt = await sendTelegramMessage(
         botToken,
         chatId,
-        t("telegram.measureValuePrompt"),
+        telegramValuePrompt(reminder.measurementType, user.units, t),
         {
           replyMarkup: {
             force_reply: true,
@@ -501,7 +491,7 @@ export async function handleCallback(update: TelegramUpdate) {
         deletedAt: null,
         origin: { not: "ENCOUNTER" },
       },
-      select: { id: true },
+      select: { id: true, label: true, lastNotifiedAt: true },
     });
     if (!reminder) {
       await answerTelegramCallbackQuery(
@@ -511,10 +501,16 @@ export async function handleCallback(update: TelegramUpdate) {
       );
       return;
     }
-    await prisma.measurementReminder.update({
-      where: { id: reminder.id },
-      data: { nextDueAt: new Date(Date.now() + minutes * 60000) },
-    });
+    const until = new Date(Date.now() + minutes * 60000);
+    if (!(await putOffCheckup(prisma, reminder, until))) {
+      await answerTelegramCallbackQuery(
+        botToken,
+        callback.id,
+        t("telegram.alreadyRecorded", { name: reminder.label }),
+      );
+      if (messageId) await deleteMessage(botToken, chatId, messageId);
+      return;
+    }
     const duration =
       minutes <= 60
         ? t("telegram.snoozeOneHour")
@@ -605,9 +601,8 @@ export async function handleTextMessage(update: TelegramUpdate) {
       if (context.kind === "measure_value") {
         // v1.19.2 — numeric value capture for a measurement reminder. The
         // reminder named on the context row carries the expected metric; the
-        // userId is the chat-resolved one (never the payload). A non-numeric
-        // / out-of-range reply gets a calm hint, not a write. The reply, the
-        // prompt, and the confirmation all self-clean on the ~30-min sweep.
+        // userId is the chat-resolved one (never the payload). A reply that is
+        // no number or out of range gets a hint, not a write.
         const reminder = await prisma.measurementReminder.findFirst({
           where: { id: context.refId, userId: user.id, deletedAt: null },
           select: { measurementType: true },
@@ -624,6 +619,7 @@ export async function handleTextMessage(update: TelegramUpdate) {
             userId: user.id,
             type: reminder.measurementType,
             rawText: text,
+            units: user.units,
             tz: user.timezone,
             externalId,
           });

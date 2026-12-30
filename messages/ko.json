@@ -7709,6 +7709,7 @@
       "outcome": {
         "imported": "{count, plural, one {새 문서 #개} other {새 문서 #개}}",
         "nothingNew": "새 항목 없음",
+        "someFailed": "일부 파일을 저장하지 못했어요",
         "morePending": "{count, plural, one {새 문서 #개, 더 있음} other {새 문서 #개, 더 있음}}",
         "authRefused": "키 거부됨",
         "apiDisabled": "드라이브 API 꺼짐",
@@ -15848,11 +15849,11 @@
       },
       "weightIncreasing": {
         "title": "체중 증가 중",
-        "message": "최근 30일 동안 체중이 주당 약 {kg}kg씩 늘고 있습니다."
+        "message": "최근 30일 동안 체중이 주당 약 {change}{unit}씩 늘고 있습니다."
       },
       "weightDecreasing": {
         "title": "체중 감소 중",
-        "message": "최근 30일 동안 체중이 주당 약 {kg}kg씩 줄고 있습니다."
+        "message": "최근 30일 동안 체중이 주당 약 {change}{unit}씩 줄고 있습니다."
       },
       "pulseOutliers": {
         "title": "특이한 맥박 값 감지",
