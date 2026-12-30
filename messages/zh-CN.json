@@ -686,20 +686,12 @@
     "capture": {
       "title": "记录",
       "measurement": "测量",
-      "measurementDescription": "体重、血压、脉搏等",
       "medication": "用药",
-      "medicationDescription": "记录一次服药，已服或跳过",
       "mood": "心情",
-      "moodDescription": "记录心情与标签",
       "workout": "运动",
-      "workoutDescription": "设备没有记录的一次训练",
       "symptom": "症状",
-      "symptomDescription": "自定义症状及其严重程度",
-      "lifeEventDescription": "搬家、生育、换工作",
       "lifeEvent": "生活事件",
-      "seizure": "发作",
-      "seizureDescription": "开始计时，或补记一次未计时的发作",
-      "recentMeasurementDescription": "最近记录的测量"
+      "seizure": "发作"
     },
     "cycle": "周期",
     "labs": "化验结果",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "依从性是什么意思？",
     "lastIntake": "上次服药",
     "nextIntake": "下次服药",
-    "dayStreak": "天连续",
-    "dayStreakOne": "天连续",
     "cycleDueToday": "今天到期",
     "intakeToastTaken": "{name}：已服，{time}",
     "intakeToastTakenFor": "{name}：已服，{time}，对应{slot}",
@@ -3125,9 +3115,7 @@
       "restore": "再次显示",
       "dismissError": "无法忽略此规律。",
       "restoreError": "无法恢复此规律。",
-      "empty": "暂无规律。",
-      "seasonalNote": "自 1.42 版起，HealthLog 在比较数值之前会先去除季节性与长期趋势。你看到的关系更少了，但留下的那些更站得住脚。此前的许多规律其实只是日历效应。",
-      "seasonalNoteDismiss": "忽略此说明"
+      "empty": "暂无规律。"
     },
     "correlation": {
       "direction": {
@@ -4646,7 +4634,6 @@
         "tagLift": "带“{tag}”标签的日子比没有它的日子平均高 {delta}。",
         "tagDrop": "带“{tag}”标签的日子比没有它的日子低 {delta}。",
         "inTarget": "最近 30天里，你有 {pct}% 的时间处于良好心情区间。",
-        "streak": "你已连续 {days, plural, other {#天}}记录心情。继续保持。",
         "timeOfDay": "你在{bucket}感觉最好，平均 {value}。"
       },
       "timeOfDay": {
@@ -5993,8 +5980,7 @@
             "reasonDuplicate": "已导入过",
             "reasonUnknown": "已跳过",
             "rowMeta": "来自电子表格的测量",
-            "fileMeta": ".csv，最大 16 MB",
-            "guideMeta": "type、value、unit、带时区偏移的 measuredAt"
+            "fileMeta": ".csv，最大 16 MB"
           },
           "doseHistory": {
             "title": "用药剂量历史",
@@ -10555,6 +10541,10 @@
         "resumes": "预测将于 {date} 恢复。",
         "paused": "经期与生育力预测已暂停。"
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "用于确认已经排卵的检测；排卵之后孕酮会升高。",
+      "progesteroneTestLabel": "什么是孕酮检测？"
     }
   },
   "cycleReminders": {
@@ -13495,7 +13485,7 @@
       "accessReadCapability": "对方可以阅读此记录共享的全部内容，但无法添加或更改任何内容。",
       "accessWriteLabel": "可查看并添加",
       "accessWriteCapability": "对方可以向记录添加内容，但无法编辑或删除任何内容，包括自己添加的。",
-      "accessWriteDetail": "对方可以添加读数、化验结果、新的追踪分析物、影像检查、就诊、诊所或医生、疫苗接种、疾病记录、症状、癫痫发作、药物副作用、新药物，并标记某次服药已服用或已跳过。对方无法编辑或删除任何内容（包括自己添加的），也无法推迟你的提醒。只有你可以。",
+      "accessWriteDetail": "对方可以添加读数、化验结果、新的追踪分析物、影像检查、就诊、诊所或医生、疫苗接种、疾病记录、症状、癫痫发作、药物副作用、新药物，并标记某次服药已服用或已跳过。对方无法推迟你的提醒。只有你可以。",
       "accessManageLabel": "可管理",
       "accessManageCapability": "对方可以添加、更改和删除条目，包括你自己录入的。",
       "accessManageDetail": "对方还可以阅读由你的记录生成的洞察。对方无法更改你的登录信息、安全设置、连接，也无法更改还有谁拥有访问权。你随时可以终止。",
@@ -14110,7 +14100,6 @@
     "location": "地址",
     "phone": "电话",
     "note": "备注",
-    "noteHint": "加密存储。",
     "deleteTitle": "删除这个条目？",
     "deleteDescription": "已有就诊会保留，并继续使用这个名称。",
     "noSpecialtyGroup": "无专科",
@@ -15868,7 +15857,7 @@
       },
       "complianceExcellent": {
         "title": "依从性优秀：{name}",
-        "message": "最近 7天依从性 {percent}%。请继续保持！"
+        "message": "最近 7天依从性 {percent}%。"
       }
     },
     "targetLabels": {

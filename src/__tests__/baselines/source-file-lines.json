@@ -1,9 +1,9 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 60,
-  "total": 63916,
+  "total": 63911,
   "entries": {
-    "components/cycle/log-day-sheet.tsx": 1567,
+    "components/cycle/log-day-sheet.tsx": 1566,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
     "components/insights/coach-panel/use-coach.ts": 1484,
     "components/insights/insights-tab-strip.tsx": 832,
@@ -44,7 +44,7 @@
     "lib/insights/correlation-discovery.ts": 1012,
     "lib/insights/correlations.ts": 1026,
     "lib/insights/features.ts": 1733,
-    "lib/insights/mood-aggregates.ts": 1025,
+    "lib/insights/mood-aggregates.ts": 1021,
     "lib/integrations/status.ts": 1432,
     "lib/jobs/coach-nudge.ts": 1068,
     "lib/jobs/insight-pregenerate.ts": 1188,

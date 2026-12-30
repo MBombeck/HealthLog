@@ -300,7 +300,7 @@ export function Glp1MedicationCard({
   const complianceNotApplicable = compliance?.applicable === false;
   const display = compliance?.complianceDisplay ?? undefined;
   // A window with no dose to score shows "no doses yet", never a rate.
-  const { longDays, rate30, streak } = shownAdherence(compliance);
+  const { longDays, rate30 } = shownAdherence(compliance);
   // v1.15.9 — the open dose's server-derived status drives the green
   // take-window highlight + the overdue / heavily-overdue top line, shared
   // verbatim with the generic card. No state (calm) without a dose.
@@ -426,9 +426,7 @@ export function Glp1MedicationCard({
       nextDose={medication.nextDose}
       lastLine={lastLine}
       compliance={
-        compliance && !complianceNotApplicable
-          ? { rate30, streak, longDays }
-          : null
+        compliance && !complianceNotApplicable ? { rate30, longDays } : null
       }
       complianceError={complianceError}
       complianceNotApplicable={complianceNotApplicable}

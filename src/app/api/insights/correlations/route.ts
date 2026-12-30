@@ -149,7 +149,7 @@ async function buildCorrelationsResponse(
   //
   // The earlier-findings probe is one indexed lookup on the pattern store; it
   // tells the client whether this record had findings under the engine before
-  // the seasonal adjustment, which is what earns the one-time explanation.
+  // the seasonal adjustment, which the iPhone app explains once.
   const [matrix, labDraws, findingsBeforeSeasonalAdjustment] =
     await Promise.all([
       assembleDiscoveryMatrix(userId, {

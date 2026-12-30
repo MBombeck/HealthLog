@@ -686,20 +686,12 @@
     "capture": {
       "title": "Log",
       "measurement": "Measurement",
-      "measurementDescription": "Weight, blood pressure, pulse and more",
       "medication": "Medication",
-      "medicationDescription": "Log a dose, taken or skipped",
       "mood": "Mood",
-      "moodDescription": "Log your mood and tags",
       "workout": "Workout",
-      "workoutDescription": "A session your devices did not record",
       "symptom": "Symptom",
-      "symptomDescription": "One of your own symptoms, with how strong",
-      "lifeEventDescription": "A move, a birth, a new job",
       "lifeEvent": "Life event",
-      "seizure": "Seizure",
-      "seizureDescription": "Start the timer or record one that was not timed",
-      "recentMeasurementDescription": "Recently logged measurement"
+      "seizure": "Seizure"
     },
     "cycle": "Cycle",
     "labs": "Lab results",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "What does adherence mean?",
     "lastIntake": "Last intake",
     "nextIntake": "Next intake",
-    "dayStreak": "day streak",
-    "dayStreakOne": "day streak",
     "cycleDueToday": "Due today",
     "intakeToastTaken": "{name}: taken, {time}",
     "intakeToastTakenFor": "{name}: taken, {time}, for the {slot} dose",
@@ -3125,9 +3115,7 @@
       "restore": "Show again",
       "dismissError": "Could not dismiss this pattern.",
       "restoreError": "Could not restore this pattern.",
-      "empty": "No pattern yet.",
-      "seasonalNote": "Since version 1.42, HealthLog removes season and long-term trend before it compares values. You see fewer relationships, but the ones that remain hold up better. Many of the earlier patterns were just the calendar.",
-      "seasonalNoteDismiss": "Dismiss note"
+      "empty": "No pattern yet."
     },
     "correlation": {
       "direction": {
@@ -4646,7 +4634,6 @@
         "tagLift": "Days tagged \"{tag}\" average {delta} above days without it.",
         "tagDrop": "Days tagged \"{tag}\" run {delta} below days without it.",
         "inTarget": "You've been in your good-mood range {pct}% of the last 30 days.",
-        "streak": "You've logged your mood {days, plural, one {# day} other {# days}} in a row. Keep it up.",
         "timeOfDay": "You feel best in the {bucket}, averaging {value}."
       },
       "timeOfDay": {
@@ -5993,8 +5980,7 @@
             "reasonDuplicate": "already imported",
             "reasonUnknown": "skipped",
             "rowMeta": "Readings from a spreadsheet",
-            "fileMeta": ".csv, up to 16 MB",
-            "guideMeta": "type, value, unit, measuredAt with offset"
+            "fileMeta": ".csv, up to 16 MB"
           },
           "doseHistory": {
             "title": "Medication dose history",
@@ -10555,6 +10541,10 @@
         "resumes": "Predictions resume on {date}.",
         "paused": "Period and fertility predictions are paused."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "A test confirming ovulation has occurred; progesterone rises afterward.",
+      "progesteroneTestLabel": "What is a progesterone test?"
     }
   },
   "cycleReminders": {
@@ -13495,7 +13485,7 @@
       "accessReadCapability": "They can read everything this record shares. They cannot add or change anything.",
       "accessWriteLabel": "Can view and add",
       "accessWriteCapability": "They can add to the record but cannot edit or delete anything, not even what they added.",
-      "accessWriteDetail": "They can add readings, lab results, a new analyte to track, an imaging exam, a doctor visit, a doctor or practice, a vaccination, an illness entry, a symptom, a seizure, a side effect against a drug and a new medication, and mark a dose taken or skipped. They cannot edit or delete anything, not even what they added, and they cannot defer one of your reminders. Only you can.",
+      "accessWriteDetail": "They can add readings, lab results, a new analyte to track, an imaging exam, a doctor visit, a doctor or practice, a vaccination, an illness entry, a symptom, a seizure, a side effect against a drug and a new medication, and mark a dose taken or skipped. They cannot defer one of your reminders. Only you can.",
       "accessManageLabel": "Can manage",
       "accessManageCapability": "They can add, change and remove entries, including ones you entered yourself.",
       "accessManageDetail": "They can also read the insights generated from your record. They cannot change your login, your security settings, your connections, or who else has access. You can end this at any time.",
@@ -14110,7 +14100,6 @@
     "location": "Address",
     "phone": "Phone",
     "note": "Note",
-    "noteHint": "Stored encrypted.",
     "deleteTitle": "Delete this entry?",
     "deleteDescription": "Your existing visits stay, and they keep this name.",
     "noSpecialtyGroup": "No specialty",
@@ -15868,7 +15857,7 @@
       },
       "complianceExcellent": {
         "title": "Excellent compliance: {name}",
-        "message": "{percent}% compliance over the last 7 days. Keep it up!"
+        "message": "{percent}% compliance over the last 7 days."
       }
     },
     "targetLabels": {

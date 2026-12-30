@@ -6,14 +6,12 @@ import {
   MOOD_NARRATIVE_MIN_EFFECT,
   MOOD_NARRATIVE_MIN_TAG_COUNT,
   MOOD_NARRATIVE_TREND_WINDOW,
-  MOOD_NARRATIVE_MIN_STREAK,
   MOOD_NARRATIVE_MAX_ITEMS,
   computeMoodNarratives,
   type MoodNarrativeInput,
 } from "../mood-narratives";
 import type { TagInfluenceRow } from "../mood-tag-influence";
 
-const dayMs = 24 * 60 * 60 * 1000;
 /** 2026-06-01 is a Monday in UTC. */
 const NOW = new Date("2026-06-01T12:00:00.000Z");
 
@@ -57,7 +55,6 @@ function emptyInput(): MoodNarrativeInput {
     timeOfDay: { buckets: [], reliable: false, best: null, worst: null },
     tagInfluence: { flat: [], structured: [] },
     inTargetPct: null,
-    loggedDayKeys: [],
     now: NOW,
   };
 }
@@ -397,44 +394,6 @@ describe("computeMoodNarratives — anti-platitude thresholds", () => {
     ).toBeUndefined();
   });
 
-  it("fires the streak takeaway only at or above the minimum run", () => {
-    const keys = (n: number) =>
-      Array.from({ length: n }, (_, i) =>
-        new Date(NOW.getTime() - i * dayMs).toISOString().slice(0, 10),
-      );
-    const below: MoodNarrativeInput = {
-      ...emptyInput(),
-      loggedDayKeys: keys(MOOD_NARRATIVE_MIN_STREAK - 1),
-    };
-    expect(
-      computeMoodNarratives(below).find((n) => n.kind === "streak"),
-    ).toBeUndefined();
-
-    const above: MoodNarrativeInput = {
-      ...emptyInput(),
-      loggedDayKeys: keys(MOOD_NARRATIVE_MIN_STREAK),
-    };
-    const streak = computeMoodNarratives(above).find(
-      (n) => n.kind === "streak",
-    );
-    expect(streak?.vars.days).toBe(String(MOOD_NARRATIVE_MIN_STREAK));
-  });
-
-  it("breaks the streak on a gap in consecutive days", () => {
-    const today = NOW.toISOString().slice(0, 10);
-    const twoDaysAgo = new Date(NOW.getTime() - 2 * dayMs)
-      .toISOString()
-      .slice(0, 10);
-    const input: MoodNarrativeInput = {
-      ...emptyInput(),
-      // today + a gap → run length 1, below the min.
-      loggedDayKeys: [today, twoDaysAgo],
-    };
-    expect(
-      computeMoodNarratives(input).find((n) => n.kind === "streak"),
-    ).toBeUndefined();
-  });
-
   it("fires the weekend effect above the effect threshold", () => {
     // Build a daily series where weekend days (Sat/Sun) score higher.
     // dayOffset 0 = Mon (NOW). offsets 5,6 = Wed/Tue back; use explicit days.
@@ -490,9 +449,6 @@ describe("computeMoodNarratives — ranking and capping", () => {
         structured: [],
       },
       inTargetPct: 80,
-      loggedDayKeys: Array.from({ length: 10 }, (_, i) =>
-        new Date(NOW.getTime() - i * dayMs).toISOString().slice(0, 10),
-      ),
       now: NOW,
     };
     const out = computeMoodNarratives(input);

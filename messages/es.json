@@ -686,20 +686,12 @@
     "capture": {
       "title": "Registrar",
       "measurement": "Medición",
-      "measurementDescription": "Peso, presión arterial, pulso y más",
       "medication": "Medicamento",
-      "medicationDescription": "Registrar una dosis, tomada u omitida",
       "mood": "Estado de ánimo",
-      "moodDescription": "Registra tu estado de ánimo y etiquetas",
       "workout": "Entrenamiento",
-      "workoutDescription": "Una sesión que tus dispositivos no registraron",
       "symptom": "Síntoma",
-      "symptomDescription": "Uno de tus propios síntomas, con su intensidad",
-      "lifeEventDescription": "Una mudanza, un nacimiento, un nuevo trabajo",
       "lifeEvent": "Acontecimiento vital",
-      "seizure": "Crisis",
-      "seizureDescription": "Inicia el cronómetro o registra una crisis no cronometrada",
-      "recentMeasurementDescription": "Medición registrada hace poco"
+      "seizure": "Crisis"
     },
     "cycle": "Ciclo",
     "labs": "Resultados de laboratorio",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "¿Qué significa el cumplimiento?",
     "lastIntake": "Última toma",
     "nextIntake": "Próxima toma",
-    "dayStreak": "días de racha",
-    "dayStreakOne": "día de racha",
     "cycleDueToday": "Pendiente hoy",
     "intakeToastTaken": "{name}: tomada, {time}",
     "intakeToastTakenFor": "{name}: tomada, {time}, para la dosis de las {slot}",
@@ -3125,9 +3115,7 @@
       "restore": "Mostrar de nuevo",
       "dismissError": "No se pudo descartar este patrón.",
       "restoreError": "No se pudo restaurar este patrón.",
-      "empty": "Aún no hay ningún patrón.",
-      "seasonalNote": "Desde la versión 1.42, HealthLog descuenta la estación del año y la tendencia a largo plazo antes de comparar valores. Verás menos relaciones, pero las que quedan son más sólidas. Muchos de los patrones anteriores eran solo el calendario.",
-      "seasonalNoteDismiss": "Cerrar aviso"
+      "empty": "Aún no hay ningún patrón."
     },
     "correlation": {
       "direction": {
@@ -4646,7 +4634,6 @@
         "tagLift": "Los días con la etiqueta «{tag}» promedian {delta} por encima de los días sin ella.",
         "tagDrop": "Los días con la etiqueta «{tag}» quedan {delta} por debajo de los días sin ella.",
         "inTarget": "Has estado en tu rango de buen ánimo el {pct} % de los últimos 30 días.",
-        "streak": "Has registrado tu ánimo {days, plural, one {# día seguido} other {# días seguidos}}: sigue así.",
         "timeOfDay": "Te sientes mejor por la {bucket}, con una media de {value}."
       },
       "timeOfDay": {
@@ -5993,8 +5980,7 @@
             "reasonDuplicate": "ya importada",
             "reasonUnknown": "omitida",
             "rowMeta": "Mediciones de una hoja de cálculo",
-            "fileMeta": ".csv, hasta 16 MB",
-            "guideMeta": "type, value, unit, measuredAt con desfase"
+            "fileMeta": ".csv, hasta 16 MB"
           },
           "doseHistory": {
             "title": "Historial de dosis",
@@ -10555,6 +10541,10 @@
         "resumes": "Las previsiones vuelven el {date}.",
         "paused": "Las previsiones de periodo y fertilidad están en pausa."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "Una prueba que confirma que ha ocurrido la ovulación: la progesterona sube después.",
+      "progesteroneTestLabel": "¿Qué es una prueba de progesterona?"
     }
   },
   "cycleReminders": {
@@ -13495,7 +13485,7 @@
       "accessReadCapability": "Puede leer todo lo que este historial comparte. No puede añadir ni cambiar nada.",
       "accessWriteLabel": "Puede ver y añadir",
       "accessWriteCapability": "Puede añadir a la ficha, pero no puede editar ni borrar nada, ni siquiera lo que añadió.",
-      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una cita, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
+      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una cita, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede aplazar uno de tus recordatorios. Solo tú puedes.",
       "accessManageLabel": "Puede gestionar",
       "accessManageCapability": "Puede añadir, cambiar y eliminar entradas, incluidas las que has escrito tú.",
       "accessManageDetail": "También puede leer los análisis generados a partir de tu ficha. No puede cambiar tu inicio de sesión, tus ajustes de seguridad, tus servicios conectados ni quién más tiene acceso. Puedes terminarlo cuando quieras.",
@@ -14110,7 +14100,6 @@
     "location": "Dirección",
     "phone": "Teléfono",
     "note": "Nota",
-    "noteHint": "Se guarda cifrada.",
     "deleteTitle": "¿Eliminar esta entrada?",
     "deleteDescription": "Tus citas anteriores se mantienen y conservan este nombre.",
     "noSpecialtyGroup": "Sin especialidad",
@@ -15868,7 +15857,7 @@
       },
       "complianceExcellent": {
         "title": "Cumplimiento excelente: {name}",
-        "message": "{percent} % de cumplimiento en los últimos 7 días. ¡Sigue así!"
+        "message": "{percent} % de cumplimiento en los últimos 7 días."
       }
     },
     "targetLabels": {

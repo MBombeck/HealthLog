@@ -23,7 +23,7 @@ interface MedicationCycleStatusProps {
  * next-intake slot at the top, so repeating it would be a duplicate. The same
  * reasoning retired the `missed` tier in v1.27.5 — an overdue dose already
  * escalates on the next-intake value line (the destructive "Überfällig" /
- * "Stark überfällig" row), so a second overdue line below the streak row
+ * "Stark überfällig" row), so a second overdue line below the rate row
  * doubled the signal. Only the `due` tier earns this line.
  *
  * Driven by `currentCycle.state` (`on_track` / `due` / `missed` / `none`) plus

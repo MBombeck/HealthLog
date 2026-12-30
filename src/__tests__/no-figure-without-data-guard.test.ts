@@ -78,7 +78,6 @@ describe("adherence without a dose to score", () => {
     const shown = shownAdherence({ complianceDisplay: display });
     expect(shown.rate7).toBeNull();
     expect(shown.rate30).toBeNull();
-    expect(shown.streak).toBe(0);
   });
 
   it("keeps a rate that has a denominator", () => {

@@ -24,7 +24,10 @@ export const DISMISSIBLE_HINTS = [
   "ai-setup",
   /** The AI consent request tile on the Insights overview. */
   "ai-consent-request",
-  /** The note on the correlation surface after the seasonal adjustment. */
+  /**
+   * The note on the seasonal adjustment. The web no longer shows it; the
+   * iPhone app still sends the id.
+   */
   "correlation-seasonal",
   /** The machine-translation banner, per language. */
   "i18n-banner",
