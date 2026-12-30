@@ -78685,6 +78685,12 @@ components:
             notification. Absent on older servers (feature key `medication.minimum-stock`). Read-only, computed, not
             stored.
           type: boolean
+        hasEffectTarget:
+          description: "Whether the effect view has a target: the caller's own pick (`PUT /api/medications/{id}/efficacy/target`)
+            or the one derived from the ATC code or the name. The same answer as `eligible` on `GET
+            /api/medications/{id}/efficacy`, so clients show the effect view from this and do not re-derive it. False
+            for a single dose. Absent on older servers. Read-only, computed, not stored."
+          type: boolean
         ingredients:
           description: v1.43 — the composition per unit, empty when none is stored. Absent on older servers.
           type: array

@@ -77,9 +77,15 @@ export function RetargetSheet({
     setBusy(true);
     try {
       await apiPut(`/api/medications/${medicationId}/efficacy/target`, body);
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.medicationEfficacy(medicationId),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.medicationEfficacy(medicationId),
+        }),
+        // Clearing the pick can leave the medication without a target.
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.medicationDetail(medicationId),
+        }),
+      ]);
       setValue("");
       onOpenChange(false);
     } catch (failure) {

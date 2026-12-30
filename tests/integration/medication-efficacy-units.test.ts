@@ -10,6 +10,8 @@ import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { buildMedicationEfficacy } from "@/lib/medications/efficacy/build-efficacy";
+import { resolveMedicineRegistry } from "@/lib/medications/medicine-registry";
+import { readMedication } from "@/lib/medications/read-medication";
 import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { shiftDateKey } from "@/lib/tz/format";
 import { localHmAsUtc, startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -210,4 +212,93 @@ describe("medication efficacy on the account's own days", () => {
       expect(weight.beforeAfter.after).toMatchObject({ mean: 90, count: 30 });
     },
   );
+});
+
+describe("a lab marker as the effect target (#2348)", () => {
+  async function anticoagulated(username: string, med: object) {
+    const prisma = getPrismaClient();
+    const user = await prisma.user.create({
+      data: {
+        username,
+        email: `${username}@example.test`,
+        timezone: "UTC",
+      },
+    });
+    const inr = await prisma.biomarker.create({
+      data: {
+        userId: user.id,
+        name: "INR",
+        unit: "1",
+        lowerBound: 2,
+        upperBound: 3,
+      },
+    });
+    await prisma.labResult.createMany({
+      data: [1.8, 2.4, 3.2].map((value, i) => ({
+        userId: user.id,
+        biomarkerId: inr.id,
+        analyte: "INR",
+        value,
+        unit: "1",
+        takenAt: new Date(PIVOT + i * 7 * DAY),
+      })),
+    });
+    const medication = await prisma.medication.create({
+      data: {
+        userId: user.id,
+        name: "Medication",
+        dose: "5 mg",
+        treatmentClass: "GENERIC",
+        startsOn: new Date(PIVOT),
+        ...med,
+      },
+    });
+    const read = async () =>
+      (await readMedication({
+        user: { id: user.id, timezone: "UTC", locale: "en" },
+        grantId: null,
+        id: medication.id,
+        leafletRegistry: resolveMedicineRegistry(user),
+      }))!.hasEffectTarget;
+    const efficacy = () =>
+      buildMedicationEfficacy(user.id, medication.id, "UTC", NOW);
+    return { inr, medication, read, efficacy };
+  }
+
+  it("shows a hand-picked marker on a medication without a built-in target", async () => {
+    const { inr, medication, read, efficacy } = await anticoagulated(
+      "efficacy-picked",
+      {},
+    );
+    expect(await read()).toBe(false);
+    expect((await efficacy())!.eligible).toBe(false);
+
+    await getPrismaClient().medicationEfficacyTarget.create({
+      data: { medicationId: medication.id, biomarkerId: inr.id },
+    });
+    expect(await read()).toBe(true);
+    const dto = await efficacy();
+    expect(dto!.eligible).toBe(true);
+    expect(dto!.resolution.tier).toBe("override");
+  });
+
+  it("reads warfarin against the INR, without a unit and in the set range", async () => {
+    const { read, efficacy } = await anticoagulated("efficacy-warfarin", {
+      atcCode: "B01AA03",
+    });
+    expect(await read()).toBe(true);
+    const [target] = (await efficacy())!.targets;
+    expect(target.label).toBe("INR");
+    expect(target.unit).toBeNull();
+    expect(target.referenceBand).toEqual({ low: 2, high: 3 });
+    expect(target.series.map((p) => p.value)).toEqual([1.8, 2.4, 3.2]);
+  });
+
+  it("offers no effect view for a single dose", async () => {
+    const { read } = await anticoagulated("efficacy-one-shot", {
+      atcCode: "B01AA03",
+      oneShot: true,
+    });
+    expect(await read()).toBe(false);
+  });
 });
