@@ -204,6 +204,16 @@ describe("POST /api/nutrients/water", () => {
     );
   });
 
+  it("set mode takes 0, so the day's only glass can be undone", async () => {
+    const res = await POST(
+      postReq({ amountMl: 0, mode: "set", day: "2026-07-16" }),
+    );
+    expect(res.status).toBe(200);
+    expect(prisma.nutrientIntakeDay.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { amount: 0 } }),
+    );
+  });
+
   it("defaults `day` to the caller's current local day when omitted", async () => {
     await POST(postReq({ amountMl: 200, mode: "add" }));
     const call = vi.mocked(prisma.nutrientIntakeDay.upsert).mock

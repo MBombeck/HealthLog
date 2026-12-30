@@ -327,7 +327,7 @@ export const nutrientWaterWriteSchema = z
     amountMl: z
       .number()
       .finite()
-      .min(1)
+      .min(0)
       .max(NUTRIENT_CATALOG.water.plausibleDailyMax),
     mode: z.enum(["add", "set"]),
     day: z
@@ -335,10 +335,15 @@ export const nutrientWaterWriteSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .optional(),
   })
+  // Setting a day to 0 takes back its only glass; adding nothing is a slip.
+  .refine((write) => write.mode === "set" || write.amountMl >= 1, {
+    message: "An added amount is at least 1 ml.",
+    path: ["amountMl"],
+  })
   .meta({
     id: "NutrientWaterWriteRequest",
     description:
-      "Manual water quick-add against the MANUAL source row. add increments today's manual total; set overwrites it. Never touches the APPLE_HEALTH row.",
+      "Manual water quick-add against the MANUAL source row. add increments today's manual total by at least 1 ml; set overwrites it, and since v1.51.0 (`nutrients.water-set-zero`) takes 0 to undo the day's only entry. Never touches the APPLE_HEALTH row.",
   });
 
 export const nutrientWaterWriteResponseSchema = z

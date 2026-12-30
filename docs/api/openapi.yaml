@@ -49637,7 +49637,7 @@ components:
       properties:
         amountMl:
           type: number
-          minimum: 1
+          minimum: 0
           maximum: 20000
         mode:
           type: string
@@ -49650,8 +49650,9 @@ components:
       required:
         - amountMl
         - mode
-      description: Manual water quick-add against the MANUAL source row. add increments today's manual total; set overwrites
-        it. Never touches the APPLE_HEALTH row.
+      description: Manual water quick-add against the MANUAL source row. add increments today's manual total by at least 1 ml;
+        set overwrites it, and since v1.51.0 (`nutrients.water-set-zero`) takes 0 to undo the day's only entry. Never
+        touches the APPLE_HEALTH row.
     NutrientTargetsPatchRequest:
       type: object
       properties:
@@ -57924,6 +57925,7 @@ components:
               - mutations.create-retry
               - medication.slot-dose
               - auth.session-ends-at
+              - nutrients.water-set-zero
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -58468,7 +58470,9 @@ components:
             (password, passkey, second factor, single sign-on and web handoff, password change, POST /api/auth/refresh)
             carries sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for good. It stays the same across renewals;
             after it a refresh answers 401 and the person signs in again. The server setting
-            REFRESH_TOKEN_MAX_LIFETIME_DAYS decides the length, so read the newest answer."
+            REFRESH_TOKEN_MAX_LIFETIME_DAYS decides the length, so read the newest answer. `nutrients.water-set-zero`:
+            POST /api/nutrients/water with mode set takes amountMl 0, so the day's only entry can be undone; before, 0
+            was refused with 422. mode add still needs at least 1."
       required:
         - version
         - buildSha
