@@ -127,7 +127,7 @@ describe("runtime package pins", () => {
     const pg16 = froms().find((f) => f.stage === "pgclient16");
     expect(pg16, "the Dockerfile has a pgclient16 stage").toBeDefined();
     expect(pg16!.image).toMatch(
-      /^postgres:16\.\d+-trixie@sha256:[0-9a-f]{64}$/,
+      /^docker\.io\/library\/postgres:16\.\d+-trixie@sha256:[0-9a-f]{64}$/,
     );
     const runner = runnerInstructions();
     expect(runner).toContain(

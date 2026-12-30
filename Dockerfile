@@ -201,8 +201,10 @@ RUN set -eu; \
 # does not have, and the restore stops there (#1431). The dump and restore
 # code takes the oldest client whose major is not below the server's, so a
 # 16 server is dumped and restored by this one. It links the same libraries
-# as the newer client and uses that client's libpq.
-FROM postgres:16.16-trixie@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084 AS pgclient16
+# as the newer client and uses that client's libpq. The name is spelled out
+# in full so that Dependabot tracks it apart from the stage above: two majors
+# under one name are one dependency to it, and it then updates neither.
+FROM docker.io/library/postgres:16.16-trixie@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084 AS pgclient16
 RUN set -eu; \
     mkdir -p /out/bin; \
     cp /usr/lib/postgresql/16/bin/pg_dump /usr/lib/postgresql/16/bin/pg_restore /out/bin/
