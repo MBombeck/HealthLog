@@ -16,6 +16,7 @@ import { describe, expect, it } from "vitest";
 
 import { chunkCivilRange } from "../client";
 import { mapVo2Max } from "@/lib/google-health/mappers";
+import { mapGoogleHealthSportType } from "@/lib/google-health/sport-map";
 import {
   formatCivilBound,
   incrementalFilter,
@@ -29,7 +30,6 @@ import {
   mapDistance,
   mapFloors,
   mapGoogleHealthSleepStage,
-  mapGoogleHealthSportType,
   mapHeartRate,
   mapHeartRateVariability,
   mapHeight,

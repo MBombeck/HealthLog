@@ -41,7 +41,7 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { mapFitSportType } from "@/lib/fit/sport-map";
 import { mapGarminSportType } from "@/lib/garmin/sport-map";
-import { mapGoogleHealthSportType } from "@/lib/google-health/mappers";
+import { mapGoogleHealthSportType } from "@/lib/google-health/sport-map";
 import {
   HC_EXERCISE_TYPE_SCHEME_KEY,
   mapHealthConnectSportType,

@@ -11,7 +11,7 @@
  * rows as the same sport clusters a same-source brick session (a Strava
  * "Ride" ending 15:00 immediately followed by a Strava "Run" starting
  * 15:03) into one and silently drops a leg. Google Health
- * (`mapGoogleHealthSportType()` in `src/lib/google-health/mappers.ts`) and
+ * (`mapGoogleHealthSportType()` in `src/lib/google-health/sport-map.ts`) and
  * WHOOP (`mapWhoopSportType()` in `src/lib/whoop/sport-map.ts`) all
  * normalise at ingest time; this module brings Strava to parity.
  *

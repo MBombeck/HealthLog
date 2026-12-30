@@ -3,7 +3,7 @@
  *
  * WHOOP is the only workout integration that shipped WITHOUT this mapping —
  * Google Health (`GOOGLE_HEALTH_EXERCISE_TYPE_MAP` in
- * `src/lib/google-health/mappers.ts`) normalises at ingest time. Before
+ * `src/lib/google-health/sport-map.ts`) normalises at ingest time. Before
  * this module, `sync-workout.ts` wrote WHOOP's raw `sport_name` or a literal
  * `whoop_sport_<id>` placeholder straight into `Workout.sportType`, so WHOOP
  * rows never matched a canonical bucket and the `/insights/workouts` list

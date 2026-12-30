@@ -21,7 +21,7 @@ import { describe, expect, it } from "vitest";
 
 import { mapFitSportType } from "@/lib/fit/sport-map";
 import { mapGarminSportType } from "@/lib/garmin/sport-map";
-import { mapGoogleHealthSportType } from "@/lib/google-health/mappers";
+import { mapGoogleHealthSportType } from "@/lib/google-health/sport-map";
 import {
   ANDROIDX_SPORT,
   PLATFORM_TO_ANDROIDX,

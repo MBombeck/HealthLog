@@ -243,7 +243,7 @@ describe("Health Connect exercise type repair", () => {
         "79:androidx:hiit",
         "74:androidx:swimming",
         "70:androidx:strength",
-        "72:androidx:other",
+        "72:androidx:surfing",
         "3:platform:basketball",
         "56:-:other",
         "37:-:other",
