@@ -146,7 +146,7 @@ describe("<ManualWorkoutForm>", () => {
   it("lays out for a phone: duration side by side, distance over energy", async () => {
     await page.viewport(390, 844);
     const { screen, save } = await mount();
-    const top = (label: string) =>
+    const top = (label: string | RegExp) =>
       screen.getByLabelText(label).element().getBoundingClientRect().top;
     expect(top("Hours")).toBe(top("Minutes"));
     expect(top(/^Active energy \(kcal\)/)).toBeGreaterThan(
