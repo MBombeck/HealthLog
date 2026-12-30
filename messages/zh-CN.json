@@ -11723,7 +11723,7 @@
       "typicalGapLearning": "再多几次已康复的发作记录，这里就会显示典型的恢复滞后。",
       "none": "过去 12个月没有发作。",
       "analyze": "分析恢复滞后",
-      "count": "过去12个月共{count, plural, other {#次发作}}。"
+      "count": "过去 12个月共{count, plural, other {#次发作}}。"
     },
     "section": {
       "active": "活跃",
