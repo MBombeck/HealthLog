@@ -21,7 +21,6 @@
     "pullToRefresh": "Aggiornamento…",
     "no": "No",
     "noData": "Nessun dato disponibile",
-    "optional": "Opzionale",
     "active": "Attivo",
     "inactive": "Inattivo",
     "disabled": "Disabilitato",
@@ -1500,7 +1499,7 @@
     },
     "sectionMoreTags": "Altri tag",
     "sectionNoteDetails": "Nota e dettagli",
-    "quickTagsHelp": "Usati spesso",
+    "quickTagsHelp": "Selezione rapida",
     "quickTagsExpand": "Altro",
     "sectionLevelA": "Stato d'animo",
     "dimensionNotAnswered": "non indicato",
@@ -6758,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "Usa l'accesso IA condiviso del server",
-        "subLabel": "Subentra quando i tuoi provider non rispondono.",
+        "subLabel": "Subentra quando nessuno dei tuoi provider risponde.",
         "honesty": "L'accesso condiviso è un unico account IA con accesso eseguito che l'operatore ha collegato per tutti su questo server, non la tua chiave. Le richieste che vi effettui vengono usate per impostazione predefinita per addestrare i modelli del provider e nessun accordo sul trattamento dei dati le copre, i limiti orari e settimanali dell'account sono condivisi con tutti gli altri che hanno aderito, e i tuoi provider vengono comunque provati per primi. Attivalo solo se accetti questo compromesso.",
         "confirm": "Ho capito, usa la connessione"
       },

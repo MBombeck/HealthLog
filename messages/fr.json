@@ -21,7 +21,6 @@
     "pullToRefresh": "Actualisation…",
     "no": "Non",
     "noData": "Aucune donnée disponible",
-    "optional": "Facultatif",
     "active": "Actif",
     "inactive": "Inactif",
     "disabled": "Désactivé",
@@ -1500,7 +1499,7 @@
     },
     "sectionMoreTags": "Plus de tags",
     "sectionNoteDetails": "Note et détails",
-    "quickTagsHelp": "Souvent utilisés",
+    "quickTagsHelp": "Sélection rapide",
     "quickTagsExpand": "Plus",
     "sectionLevelA": "État d'esprit",
     "dimensionNotAnswered": "non renseigné",
@@ -6758,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "Utiliser l'accès IA partagé du serveur",
-        "subLabel": "Prend le relais quand vos propres fournisseurs ne répondent pas.",
+        "subLabel": "Prend le relais quand aucun de vos propres fournisseurs ne répond.",
         "honesty": "L'accès partagé est un unique compte IA connecté que l'opérateur a relié pour tout le monde sur ce serveur, et non votre propre clé. Les requêtes que vous y faites servent par défaut à entraîner les modèles du fournisseur et aucun accord de traitement des données ne les couvre, les limites horaires et hebdomadaires du compte sont partagées avec tous les autres qui ont accepté, et vos propres fournisseurs sont essayés en premier. Ne l'activez que si vous acceptez ce compromis.",
         "confirm": "Compris, utiliser la connexion"
       },

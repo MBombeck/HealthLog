@@ -537,14 +537,15 @@ export function UserManagementSection() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="edit-email">{t("admin.userEmail")}</Label>
+              <Label htmlFor="edit-email" optional>
+                {t("admin.userEmail")}
+              </Label>
               <Input
                 id="edit-email"
                 type="email"
                 disabled={editingUser.managedProfile}
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
-                placeholder={t("common.optional")}
                 autoComplete="off"
                 data-lpignore="true"
                 data-1p-ignore="true"

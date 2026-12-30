@@ -21,7 +21,6 @@
     "pullToRefresh": "Refreshing…",
     "no": "No",
     "noData": "No data available",
-    "optional": "Optional",
     "active": "Active",
     "inactive": "Inactive",
     "disabled": "Disabled",
@@ -1500,7 +1499,7 @@
     },
     "sectionMoreTags": "More tags",
     "sectionNoteDetails": "Note & details",
-    "quickTagsHelp": "Often used",
+    "quickTagsHelp": "Quick pick",
     "quickTagsExpand": "More",
     "sectionLevelA": "State of mind",
     "dimensionNotAnswered": "not recorded",
@@ -6758,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "Use the server's shared AI access",
-        "subLabel": "Steps in when your own providers do not answer.",
+        "subLabel": "Steps in when none of your own providers answers.",
         "honesty": "The shared access is a single signed-in AI account the operator connected for everyone on this server, not your own key. Requests you make on it are trained on by the provider by default and no data-processing agreement covers them, the account's hourly and weekly limits are shared with every other user who opted in, and your own configured providers are still tried first. Turn it on only if you accept this trade.",
         "confirm": "I understand, use connection"
       },

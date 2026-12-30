@@ -21,7 +21,6 @@
     "pullToRefresh": "Odświeżanie…",
     "no": "Nie",
     "noData": "Brak danych",
-    "optional": "Opcjonalne",
     "active": "Aktywne",
     "inactive": "Nieaktywne",
     "disabled": "Wyłączone",
@@ -1500,7 +1499,7 @@
     },
     "sectionMoreTags": "Więcej tagów",
     "sectionNoteDetails": "Notatka i szczegóły",
-    "quickTagsHelp": "Często używane",
+    "quickTagsHelp": "Szybki wybór",
     "quickTagsExpand": "Więcej",
     "sectionLevelA": "Samopoczucie",
     "dimensionNotAnswered": "nie podano",
@@ -6758,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "Użyj wspólnego dostępu AI serwera",
-        "subLabel": "Włącza się, gdy Twoi dostawcy nie odpowiadają.",
+        "subLabel": "Włącza się, gdy żaden z Twoich dostawców nie odpowiada.",
         "honesty": "Wspólny dostęp to jedno zalogowane konto AI, które operator podłączył dla wszystkich na tym serwerze, a nie Twój własny klucz. Zapytania, które przez nie wysyłasz, są domyślnie wykorzystywane do trenowania modeli dostawcy i nie obejmuje ich żadna umowa powierzenia przetwarzania danych, godzinowe i tygodniowe limity konta dzielisz z wszystkimi innymi, którzy się zgodzili, a Twoi właśni dostawcy są próbowani jako pierwsi. Włącz to tylko, jeśli akceptujesz ten kompromis.",
         "confirm": "Rozumiem, użyj połączenia"
       },

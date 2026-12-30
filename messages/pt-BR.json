@@ -21,7 +21,6 @@
     "pullToRefresh": "Atualizando…",
     "no": "Não",
     "noData": "Nenhum dado disponível",
-    "optional": "Opcional",
     "active": "Ativo",
     "inactive": "Inativo",
     "disabled": "Desativado",
@@ -1500,7 +1499,7 @@
     },
     "sectionMoreTags": "Mais tags",
     "sectionNoteDetails": "Nota e detalhes",
-    "quickTagsHelp": "Mais usadas",
+    "quickTagsHelp": "Seleção rápida",
     "quickTagsExpand": "Mais",
     "sectionLevelA": "Estado de espírito",
     "dimensionNotAnswered": "não registrado",
@@ -6758,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "Usar o acesso compartilhado de IA do servidor",
-        "subLabel": "Entra em ação quando seus próprios provedores não respondem.",
+        "subLabel": "Entra em ação quando nenhum dos seus próprios provedores responde.",
         "honesty": "O acesso compartilhado é uma única conta de IA conectada que a administração conectou para todos neste servidor, não a sua própria chave. As solicitações que você faz por ela são usadas para treinamento pelo provedor por padrão e nenhum acordo de processamento de dados as cobre; os limites horários e semanais da conta são compartilhados com todos os outros usuários que optaram por participar; e seus próprios provedores configurados ainda são tentados primeiro. Ative apenas se aceitar essa troca.",
         "confirm": "Entendi, usar conexão"
       },

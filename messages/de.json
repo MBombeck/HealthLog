@@ -21,7 +21,6 @@
     "pullToRefresh": "Wird aktualisiert…",
     "no": "Nein",
     "noData": "Keine Daten vorhanden",
-    "optional": "Optional",
     "active": "Aktiv",
     "inactive": "Inaktiv",
     "disabled": "Deaktiviert",
@@ -1500,7 +1499,7 @@
     },
     "sectionMoreTags": "Weitere Tags",
     "sectionNoteDetails": "Notiz & Details",
-    "quickTagsHelp": "Häufig genutzt",
+    "quickTagsHelp": "Schnellauswahl",
     "quickTagsExpand": "Weitere",
     "sectionLevelA": "Gefühlslage",
     "dimensionNotAnswered": "nicht angegeben",
@@ -6758,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "Gemeinsamen KI-Zugang des Servers nutzen",
-        "subLabel": "Springt ein, wenn deine eigenen Anbieter nicht antworten.",
+        "subLabel": "Springt ein, wenn keiner deiner eigenen Anbieter antwortet.",
         "honesty": "Der gemeinsame Zugang ist ein einzelnes angemeldetes KI-Konto, das der Betreiber für alle auf diesem Server verbunden hat, nicht dein eigener Schlüssel. Anfragen darüber werden vom Anbieter standardmäßig zum Training genutzt und von keiner Auftragsverarbeitungsvereinbarung gedeckt, die Stunden- und Wochenlimits des Kontos teilst du dir mit allen anderen, die zugestimmt haben, und deine eigenen Anbieter werden weiterhin zuerst versucht. Aktiviere es nur, wenn du diesen Kompromiss akzeptierst.",
         "confirm": "Verstanden, Verbindung nutzen"
       },

@@ -21,7 +21,6 @@
     "pullToRefresh": "Vernieuwen…",
     "no": "Nee",
     "noData": "Geen gegevens beschikbaar",
-    "optional": "Optioneel",
     "active": "Actief",
     "inactive": "Inactief",
     "disabled": "Uitgeschakeld",
@@ -1500,7 +1499,7 @@
     },
     "sectionMoreTags": "Meer tags",
     "sectionNoteDetails": "Notitie en details",
-    "quickTagsHelp": "Vaak gebruikt",
+    "quickTagsHelp": "Snelkeuze",
     "quickTagsExpand": "Meer",
     "sectionLevelA": "Gemoedstoestand",
     "dimensionNotAnswered": "niet vastgelegd",
@@ -6758,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "De gedeelde AI-toegang van de server gebruiken",
-        "subLabel": "Springt in als je eigen providers niet antwoorden.",
+        "subLabel": "Springt in als geen van je eigen providers antwoordt.",
         "honesty": "De gedeelde toegang is één ingelogd AI-account dat de beheerder voor iedereen op deze server heeft gekoppeld, niet je eigen sleutel. De provider traint standaard op de verzoeken die je hierlangs doet en er is geen verwerkersovereenkomst die ze dekt, de uur- en weeklimieten van het account worden gedeeld met elke andere gebruiker die zich heeft aangemeld, en je eigen ingestelde providers worden nog steeds als eerste geprobeerd. Schakel het alleen in als je deze afweging accepteert.",
         "confirm": "Ik begrijp het, koppeling gebruiken"
       },

@@ -395,6 +395,7 @@ export function ManualWorkoutForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <FieldGroup
           htmlFor={ids.distance}
+          optional
           label={t("insights.workouts.manual.distanceLabel", {
             unit: distanceUnit,
           })}
@@ -403,7 +404,6 @@ export function ManualWorkoutForm({
             id={ids.distance}
             inputMode="decimal"
             autoComplete="off"
-            placeholder={t("common.optional")}
             value={draft.distance}
             onChange={(e) => update("distance", e.target.value)}
             aria-invalid={!!errors.distance || undefined}
@@ -417,13 +417,13 @@ export function ManualWorkoutForm({
         </FieldGroup>
         <FieldGroup
           htmlFor={ids.energy}
+          optional
           label={t("insights.workouts.manual.energyLabel")}
         >
           <Input
             id={ids.energy}
             inputMode="decimal"
             autoComplete="off"
-            placeholder={t("common.optional")}
             value={draft.energyKcal}
             onChange={(e) => update("energyKcal", e.target.value)}
             aria-invalid={!!errors.energyKcal || undefined}

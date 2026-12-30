@@ -21,7 +21,6 @@
     "pullToRefresh": "正在刷新……",
     "no": "否",
     "noData": "暂无数据",
-    "optional": "可选",
     "active": "启用中",
     "inactive": "已停用",
     "disabled": "已禁用",
@@ -1500,7 +1499,7 @@
     },
     "sectionMoreTags": "更多标签",
     "sectionNoteDetails": "备注与详情",
-    "quickTagsHelp": "常用标签",
+    "quickTagsHelp": "快速选择",
     "quickTagsExpand": "更多",
     "sectionLevelA": "心境",
     "dimensionNotAnswered": "未记录",
@@ -6758,7 +6757,7 @@
       },
       "centralCodex": {
         "title": "使用服务器的共享 AI 访问",
-        "subLabel": "当你自己的提供商没有响应时接替。",
+        "subLabel": "当你自己的提供商都没有响应时接替。",
         "honesty": "共享访问是运营方为这台服务器上所有人连接的一个已登录 AI 账户，而不是你自己的密钥。在其上发起的请求，提供商默认会用于训练，且没有任何数据处理协议覆盖；该账户的每小时与每周额度与所有选择加入的用户共享；同时，你自己配置的提供商仍会优先尝试。只有在你接受这一取舍时才开启。",
         "confirm": "我了解，使用该连接"
       },
