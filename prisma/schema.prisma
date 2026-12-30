@@ -11389,7 +11389,8 @@ model MealEntry {
   /// The app that logged the meal, where the source names it (the Health
   /// Connect `dataOrigin` package). The Android sync derives the day totals
   /// from one app per day, as the export import does, so two apps mirroring
-  /// the same meals are not added up.
+  /// the same meals are not added up. On a SparkyFitness meal the stamp of the
+  /// connection that wrote it, the only one that may remove it again.
   sourceApp         String?   @map("source_app")
   /// "APPLE_HEALTH" | "HEALTH_CONNECT" | "EXTERNAL", resolved from the
   /// credential, never from the body.

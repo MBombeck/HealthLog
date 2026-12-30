@@ -3,7 +3,8 @@
  * `SPARKYFITNESS` source.
  *
  * Meals in `meal_entries` (source `SPARKYFITNESS`) are summed per local day for
- * every syncable catalog nutrient except `water`. Daily water comes from
+ * every syncable catalog nutrient except `water`, those of one connection a
+ * day (`mealsOfDayApp`), so two instances are never added up. Daily water comes from
  * SparkyFitness's own water-intake endpoint and lands on the `water` code under
  * the same `SPARKYFITNESS` source.
  *
@@ -25,7 +26,7 @@ import {
   type ValidNutrientEntry,
 } from "@/lib/nutrients/day-total-write";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
-import { sumMealNutrients } from "@/lib/nutrition/meals/day-totals";
+import { dayTotalFromMeals } from "@/lib/nutrition/meals/day-totals";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { isCalendarDateKey } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
@@ -84,7 +85,7 @@ async function refreshMealChunk(
         deletedAt: null,
         occurredAt: { gte: from, lt: to },
       },
-      select: { occurredAt: true, nutrients: true },
+      select: { occurredAt: true, sourceApp: true, nutrients: true },
     }),
     tx.nutrientIntakeDay.findMany({
       where: {
@@ -114,7 +115,7 @@ async function refreshMealChunk(
   let idx = 0;
 
   for (const day of dayList) {
-    const sum = sumMealNutrients(mealsByDay.get(day) ?? []);
+    const sum = dayTotalFromMeals(mealsByDay.get(day) ?? []);
     for (const code of MEAL_NUTRIENT_CODES) {
       const def = NUTRIENT_CATALOG[code];
       const rawAmount = sum[code] ?? 0;
@@ -172,12 +173,14 @@ async function refreshMealChunk(
 /**
  * Write validly fetched SparkyFitness daily water totals (`ml`) through
  * `writeNutrientDayTotals`. A day with 0 ml removes its stored `SPARKYFITNESS`
- * water row if one exists; days absent from `waterByDay` are untouched.
+ * water row if one exists; days absent from `waterByDay` are untouched. An
+ * amount another connection wrote gives way only to one at least as large.
  */
 export async function writeSparkyFitnessWaterDayTotals(
   db: PrismaClient | Prisma.TransactionClient,
   userId: string,
   waterByDay: ReadonlyMap<string, number>,
+  stamp: string,
 ): Promise<number> {
   const days = [...waterByDay.keys()].filter(isCalendarDateKey).sort();
   if (days.length === 0) return 0;
@@ -191,11 +194,9 @@ export async function writeSparkyFitnessWaterDayTotals(
         nutrient: "water",
         day: { in: days },
       },
-      select: { day: true, amount: true },
+      select: { day: true, amount: true, externalSourceVersion: true },
     });
-    const stored = new Map<string, number>(
-      existingRows.map((row) => [row.day, row.amount]),
-    );
+    const stored = new Map(existingRows.map((row) => [row.day, row]));
 
     const entries: ValidNutrientEntry[] = [];
     let idx = 0;
@@ -203,6 +204,8 @@ export async function writeSparkyFitnessWaterDayTotals(
       const amount = importValue(waterByDay.get(day)!, 3);
       if (!(amount >= 0 && amount <= def.plausibleDailyMax)) continue;
       const prior = stored.get(day);
+      const own = prior?.externalSourceVersion === stamp;
+      if (prior && !own && amount < prior.amount) continue;
       if (amount === 0) {
         if (prior !== undefined) {
           entries.push({
@@ -217,14 +220,14 @@ export async function writeSparkyFitnessWaterDayTotals(
         }
         continue;
       }
-      if (prior !== undefined && prior === amount) continue;
+      if (own && prior?.amount === amount) continue;
       entries.push({
         index: idx++,
         day,
         nutrient: "water",
         amount,
         unit: def.unit,
-        externalSourceVersion: null,
+        externalSourceVersion: stamp,
       });
     }
 

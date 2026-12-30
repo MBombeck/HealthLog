@@ -59,7 +59,11 @@ export interface BoosterMintInput {
 export type BoosterMintResult =
   | { outcome: "unknown-record" }
   | { outcome: "no-antigen" }
-  | { outcome: "minted" | "reanchored"; reminderId: string; antigen: string };
+  | {
+      outcome: "minted" | "reanchored" | "kept";
+      reminderId: string;
+      antigen: string;
+    };
 
 /** The reminder engine's hard ceiling on a rolling interval (ten years). */
 const MAX_INTERVAL_DAYS = 3650;
@@ -93,6 +97,8 @@ export async function mintOrReanchorBooster(
   userId: string,
   input: BoosterMintInput,
   timezone: string,
+  /** False for an add-only delegate: a reminder already there stays as it is. */
+  mayReanchor: boolean,
 ): Promise<BoosterMintResult> {
   const record = await tx.vaccinationRecord.findFirst({
     where: { id: input.vaccinationId, userId, deletedAt: null },
@@ -152,6 +158,9 @@ export async function mintOrReanchorBooster(
     select: { id: true },
   });
 
+  if (existing && !mayReanchor) {
+    return { outcome: "kept", reminderId: existing.id, antigen };
+  }
   if (existing) {
     // Only the cadence changes here. Where the reminder counts from is the
     // one rule's business: the newest live dose, never the dose this offer

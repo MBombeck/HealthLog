@@ -7051,9 +7051,6 @@
       "cycleDays": "Zyklustage",
       "cycleDaysCount": "Zyklustage ({count})"
     },
-    "integrationFallback": {
-      "description": "Für dieses Konto eingerichtet, hat aber keine eigene Einstellungskarte."
-    },
     "healthConnectFolder": {
       "name": "Health Connect aus einem Ordner"
     },

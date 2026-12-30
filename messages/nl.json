@@ -7051,9 +7051,6 @@
       "cycleDays": "Cyclusdagen",
       "cycleDaysCount": "Cyclusdagen ({count})"
     },
-    "integrationFallback": {
-      "description": "Ingesteld op dit account zonder eigen instellingenkaart."
-    },
     "healthConnectFolder": {
       "name": "Health Connect uit een map"
     },

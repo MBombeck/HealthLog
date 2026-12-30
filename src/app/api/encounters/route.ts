@@ -53,6 +53,7 @@ import {
   type RestoreSkipLog,
 } from "@/lib/export/restore-skips";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
+import { grantIdAllows } from "@/lib/sharing/grant-access";
 import {
   loadEncounterSeriesRefs,
   resolveOwnedSeries,
@@ -203,7 +204,6 @@ async function postEncounter(request: NextRequest): Promise<Response> {
   const skips: RestoreSkipLog = [];
 
   const created = await prisma.$transaction(async (tx) => {
-    const visible = await actingDomainVisibility(tx, grantId);
     // A practitioner the caller does not own is a refusal rather than a
     // silently dropped field: the person named a practice and would otherwise
     // see the visit save without it.
@@ -276,13 +276,14 @@ async function postEncounter(request: NextRequest): Promise<Response> {
       reminderId = checkup.id;
       // Filing a visit as done against a due checkup closes it — but closing
       // one re-anchors a preventive-care cadence, which is a write in the
-      // measurements domain. A delegate holding only the health background may
-      // file the visit and may not perform that side effect, so the visit
+      // measurements domain that needs MANAGE there, like completing it
+      // directly. A delegate without it may file the visit and may not perform
+      // that side effect, so the visit
       // saves and the closure is reported as skipped rather than done in
       // silence: somebody who believes a checkup was closed will not look at
       // it again.
       if (entry.status === "DONE") {
-        if (visible("measurements")) {
+        if (await grantIdAllows(grantId, "manage", "measurements", tx)) {
           await closeCheckupForVisit(tx, checkup, timezone, occurredAt, now);
         } else {
           recordUnknownKeys(

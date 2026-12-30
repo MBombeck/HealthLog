@@ -57,7 +57,6 @@ import { DocumentSourcesCard } from "./document-sources-card";
 import { GarminCard } from "./garmin-card";
 import { GoogleHealthCard } from "./google-health-card";
 import { IntegrationCard } from "./integration-card";
-import { IntegrationFallbackRow } from "./integration-fallback-row";
 import { formatInstant } from "@/lib/i18n/relative-time";
 import {
   INTEGRATION_BRINGS_KEY,
@@ -422,24 +421,20 @@ function IntegrationController({
       return <GarminCard viewModel={pickStatus(envelope, "garmin")} />;
     case "nightscout":
       return <NightscoutCard viewModel={pickStatus(envelope, "nightscout")} />;
-    case "dawarich": {
-      const viewModel = pickStatus(envelope, "dawarich");
-      // With the environment module off the card's forms have nowhere to
-      // write, so a stored connection shows its status read-only.
-      if (user?.modules?.environment !== true) {
-        return viewModel ? <IntegrationFallbackRow status={viewModel} /> : null;
-      }
-      return <DawarichCard viewModel={viewModel} />;
-    }
-    case "sparkyfitness": {
-      const viewModel = pickStatus(envelope, "sparkyfitness");
-      // Behind the nutrients module: while it is off, show any stored
-      // connection read-only.
-      if (user?.modules?.nutrients !== true) {
-        return viewModel ? <IntegrationFallbackRow status={viewModel} /> : null;
-      }
-      return <SparkyFitnessCard viewModel={viewModel} />;
-    }
+    case "dawarich":
+      return (
+        <DawarichCard
+          viewModel={pickStatus(envelope, "dawarich")}
+          moduleOff={user?.modules?.environment !== true}
+        />
+      );
+    case "sparkyfitness":
+      return (
+        <SparkyFitnessCard
+          viewModel={pickStatus(envelope, "sparkyfitness")}
+          moduleOff={user?.modules?.nutrients !== true}
+        />
+      );
     case "health-connect-remote": {
       const viewModel = pickStatus(envelope, "health-connect-remote");
       return (

@@ -47,7 +47,10 @@ import {
   SparkyFitnessPolicyError,
   type ParsedFoodEntriesResult,
 } from "./client";
-import { getUserSparkyFitnessCredentials } from "./credentials";
+import {
+  getUserSparkyFitnessCredentials,
+  type SparkyFitnessCredentials,
+} from "./credentials";
 import type { CustomNutrientUnits } from "./custom-nutrients";
 import {
   refreshSparkyFitnessMealDayTotals,
@@ -239,7 +242,7 @@ interface FoodSyncCounters {
  */
 async function syncFoodEntryChunk(
   userId: string,
-  conn: { baseUrl: string; apiKey: string },
+  conn: SparkyFitnessCredentials,
   chunk: MonthRange,
   deleteFrom: string,
   tz: string,
@@ -282,7 +285,7 @@ async function syncFoodEntryChunk(
         prisma,
         userId,
         MEAL_SOURCE.SPARKYFITNESS,
-        parsed.entries,
+        parsed.entries.map((e) => ({ ...e, sourceApp: conn.stamp })),
         { now, onFailure: "throw" },
       );
       results.forEach((res, i) => {
@@ -311,7 +314,8 @@ async function syncFoodEntryChunk(
 
   // Complete, valid window: tombstone live SparkyFitness meals in this window
   // that disappeared upstream using source-deletion semantics, then recompute
-  // the meal-derived day totals under the account lock.
+  // the meal-derived day totals under the account lock. Only this connection's
+  // own: another instance or account knows nothing of the rest.
   try {
     const { dayStart: windowStart } = localDayWindow(deleteFrom, tz);
     const { dayEnd: windowEnd } = localDayWindow(chunk.to, tz);
@@ -320,6 +324,7 @@ async function syncFoodEntryChunk(
         where: {
           userId,
           source: MEAL_SOURCE.SPARKYFITNESS,
+          sourceApp: conn.stamp,
           deletedAt: null,
           occurredAt: { gte: windowStart, lt: windowEnd },
         },
@@ -364,7 +369,7 @@ async function syncFoodEntryChunk(
 /** Fetch and write daily water totals for `[fromDate, toDate]`. */
 async function syncWaterIntakeRange(
   userId: string,
-  conn: { baseUrl: string; apiKey: string },
+  conn: SparkyFitnessCredentials,
   fromDate: string,
   toDate: string,
   timeoutMs: number | undefined,
@@ -408,7 +413,12 @@ async function syncWaterIntakeRange(
     const written =
       waterByDay.size === 0
         ? 0
-        : await writeSparkyFitnessWaterDayTotals(prisma, userId, waterByDay);
+        : await writeSparkyFitnessWaterDayTotals(
+            prisma,
+            userId,
+            waterByDay,
+            conn.stamp,
+          );
     acc.waterRead = daysRead > 0;
     return written;
   } catch (error) {
@@ -461,7 +471,6 @@ export async function syncUserSparkyFitness(
     now,
     opts.forceFull === true,
   );
-  const conn = { baseUrl: creds.baseUrl, apiKey: creds.apiKey };
 
   const acc: FoodSyncCounters = {
     inserted: 0,
@@ -480,7 +489,7 @@ export async function syncUserSparkyFitness(
   // carry, so a failed read leaves the meals of this run alone.
   let customUnits: CustomNutrientUnits | null = null;
   try {
-    customUnits = await fetchCustomNutrientUnits(conn, opts.timeoutMs);
+    customUnits = await fetchCustomNutrientUnits(creds, opts.timeoutMs);
   } catch (error) {
     if (isAbortingError(error)) {
       await recordSparkyFitnessSyncFailure(userId, error);
@@ -497,7 +506,7 @@ export async function syncUserSparkyFitness(
     for (const chunk of plan.chunks) {
       await syncFoodEntryChunk(
         userId,
-        conn,
+        creds,
         chunk,
         // The day before the pass was not read. After a move eastwards its
         // evening meals, stored under the old zone, stand on the first day.
@@ -513,7 +522,7 @@ export async function syncUserSparkyFitness(
 
   const waterDaysWritten = await syncWaterIntakeRange(
     userId,
-    conn,
+    creds,
     plan.fromDate,
     plan.toDate,
     opts.timeoutMs,
