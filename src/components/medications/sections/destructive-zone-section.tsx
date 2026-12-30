@@ -33,24 +33,15 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { Archive, Loader2, Trash2 } from "lucide-react";
+import { Archive, Trash2 } from "lucide-react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { invalidateMedicationReads, queryKeys } from "@/lib/query-keys";
 import { apiDelete, apiPost, apiPut } from "@/lib/api/api-fetch";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 
 const PAUSE_SWITCH_ID = "medication-detail-pause-switch";
 
@@ -204,41 +195,19 @@ export function EndCourseDialog({
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {t("medications.detail.zone.end.dialogTitle", {
-              name: medicationName,
-            })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {t("medications.detail.zone.end.dialogBody")}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={(e) => {
-              e.preventDefault();
-              void end();
-            }}
-            disabled={busy}
-            aria-busy={busy || undefined}
-            className="font-semibold"
-          >
-            {busy && (
-              <Loader2
-                aria-hidden="true"
-                className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none"
-              />
-            )}
-            {t("medications.detail.zone.end.button")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("medications.detail.zone.end.dialogTitle", {
+        name: medicationName,
+      })}
+      body={t("medications.detail.zone.end.dialogBody")}
+      confirmLabel={t("medications.detail.zone.end.button")}
+      onConfirm={() => void end()}
+      pending={busy}
+      holdOpen
+      destructive
+    />
   );
 }
 
@@ -529,36 +498,17 @@ function DestructiveConfirm({
   busy: boolean;
   onConfirm: () => void;
 }) {
-  const { t } = useTranslations();
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{body}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={(e) => {
-              e.preventDefault();
-              onConfirm();
-            }}
-            disabled={busy}
-            aria-busy={busy || undefined}
-            className="font-semibold"
-          >
-            {busy && (
-              <Loader2
-                aria-hidden="true"
-                className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none"
-              />
-            )}
-            {action}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      body={body}
+      confirmLabel={action}
+      onConfirm={onConfirm}
+      pending={busy}
+      holdOpen
+      destructive
+    />
   );
 }

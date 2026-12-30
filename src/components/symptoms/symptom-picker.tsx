@@ -16,8 +16,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
+import { OptionChip } from "@/components/ui/option-chip";
 import { useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 
 import { AddSymptomChip } from "./add-symptom-chip";
 import {
@@ -169,23 +169,16 @@ function SymptomChip({
   autoFocus: boolean;
 }) {
   return (
-    <button
-      type="button"
+    <OptionChip
       autoFocus={autoFocus}
       role="checkbox"
-      aria-checked={selected}
+      selected={selected}
       data-testid="symptom-chip"
       onClick={onToggle}
-      className={cn(
-        "focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:min-h-8",
-        selected
-          ? "border-primary bg-primary/10 text-foreground"
-          : "border-border text-foreground hover:bg-accent",
-      )}
     >
       <SymptomIcon name={icon} className="size-4" />
       {label}
-    </button>
+    </OptionChip>
   );
 }
 

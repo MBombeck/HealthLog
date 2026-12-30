@@ -8269,7 +8269,6 @@
       "lastOk": "last success {at}",
       "lastFailure": "last failure {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "Healthy",
       "statusFailing": "{failing} of {tracked} failing, {run} in a row",
       "typeAdminOpenai": "Server key (operator)",
       "typeAdminCodex": "Central ChatGPT (operator)",
@@ -9071,8 +9070,6 @@
     "centralCodex": {
       "title": "Shared AI connection",
       "honesty": "This is a single shared, signed-in AI account, not an API key. Every user who opts in sends requests through it, so the account's hourly and weekly limits are shared across all of them, and the same limits already feed the Coach. Subscription providers may use the content to improve their models and no data-processing agreement covers it, so it is never the default and stays below no-training providers for document reads. Only connect an account you are comfortable sharing this way.",
-      "statusConnected": "Connected",
-      "statusDisconnected": "Not connected",
       "statusExpired": "Expired",
       "connectButton": "Connect a ChatGPT account",
       "disconnectButton": "Disconnect",

@@ -24,6 +24,7 @@ import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { OptionChip } from "@/components/ui/option-chip";
 import { cn } from "@/lib/utils";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { readOptionalDecimal } from "@/lib/measurements/entry-units";
@@ -51,33 +52,6 @@ interface LogDaySheetProps {
   onsetDate?: string;
 }
 
-/** Mini toggle chip — the shared selection vocabulary. */
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm transition-colors sm:min-h-8",
-        active
-          ? "border-primary bg-primary/10 text-foreground"
-          : "border-border text-muted-foreground hover:bg-muted",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** A symptom chip with an inline 0–3 severity selector once active. */
 function SymptomChip({
   label,
@@ -97,20 +71,10 @@ function SymptomChip({
   const { t } = useTranslations();
   return (
     <div className="flex flex-col gap-1">
-      <button
-        type="button"
-        aria-pressed={active}
-        onClick={onToggle}
-        className={cn(
-          "flex min-h-11 items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors sm:min-h-8",
-          active
-            ? "border-primary bg-primary/10 text-foreground"
-            : "border-border text-muted-foreground hover:bg-muted",
-        )}
-      >
+      <OptionChip selected={active} onClick={onToggle}>
         <Icon className="h-4 w-4" />
         {label}
-      </button>
+      </OptionChip>
       {active ? (
         <div
           className="flex gap-1 pl-2"
@@ -329,15 +293,15 @@ export function LogDaySheet({
         >
           <div className="flex flex-wrap gap-2 pt-2">
             {[0, 1, 2, 3].map((value) => (
-              <Chip
+              <OptionChip
                 key={value}
-                active={functionalImpact === value}
+                selected={functionalImpact === value}
                 onClick={() =>
                   setFunctionalImpact(functionalImpact === value ? null : value)
                 }
               >
                 {impactLabels[value]}
-              </Chip>
+              </OptionChip>
             ))}
           </div>
         </SheetSection>

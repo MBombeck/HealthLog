@@ -9,7 +9,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Gauge, ListOrdered, Pencil, Plus } from "lucide-react";
+import { Gauge, ListOrdered, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { MetricStatStrip } from "@/components/insights/metric-stat-strip";
 import { apiDelete, apiGet } from "@/lib/api/api-fetch";
 import { summarize, type DataSummary } from "@/lib/analytics/trends";
@@ -186,7 +187,7 @@ export function CustomMetricDetail({
         />
         <QueryErrorCard
           error={metricError ? metricFailure : listFailure}
-          description={t("customMetrics.loadError")}
+          title={t("customMetrics.loadError")}
           onRetry={() => {
             if (metricError) void refetchMetric();
             if (listError) void refetchList();
@@ -211,16 +212,9 @@ export function CustomMetricDetail({
               onEdit={() => setEditOpen(true)}
               onDelete={() => deleteMetric.mutate()}
             />
-            <Button
-              onClick={() => setAddOpen(true)}
-              className="min-h-11 min-w-11 shrink-0 sm:min-h-9 sm:min-w-0"
-              aria-label={t("customMetrics.addValue")}
-            >
-              <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">
-                {t("customMetrics.addValue")}
-              </span>
-            </Button>
+            <PageAddButton onPhone="icon" onClick={() => setAddOpen(true)}>
+              {t("customMetrics.addValue")}
+            </PageAddButton>
           </>
         }
       />

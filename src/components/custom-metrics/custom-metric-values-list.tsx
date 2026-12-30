@@ -79,7 +79,7 @@ export function CustomMetricValuesList({
     return (
       <QueryErrorCard
         error={error}
-        description={t("customMetrics.loadError")}
+        title={t("customMetrics.loadError")}
         onRetry={() => void refetch()}
       />
     );

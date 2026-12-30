@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Key } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Formatters } from "@/lib/format-locale";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -92,7 +92,7 @@ export function ApiTokenOverviewSection() {
       <SettingsCardHeader icon={Key} title={t("admin.apiTokens")} rows />
       {isError ? (
         <div className="border-t px-4 py-4 md:px-6">
-          <QueryErrorCard error={error} onRetry={() => void refetch()} />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         </div>
       ) : isLoading ? (
         <div className="border-t px-4 py-4 md:px-6">

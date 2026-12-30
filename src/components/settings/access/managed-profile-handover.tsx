@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Loader2 } from "lucide-react";
+import { Check, Copy, Info, Loader2 } from "lucide-react";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { Notice } from "@/components/ui/notice";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -341,12 +342,13 @@ function HandoverProposalForm({
       </div>
 
       {minor && (
-        <p
+        <Notice
+          icon={Info}
+          tone="info"
           data-slot="managed-profile-handover-minor"
-          className="bg-info/10 text-info rounded-md p-3 text-sm"
         >
           {t("recordSharing.managed.handover.minorHint", { name: profileName })}
-        </p>
+        </Notice>
       )}
 
       <div className="space-y-2 text-sm">

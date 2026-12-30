@@ -187,7 +187,7 @@ export default function InsightsMedikamentePage() {
       >
         <QueryErrorCard
           error={comprehensiveError}
-          description={t("insights.loadError")}
+          title={t("insights.loadError")}
           onRetry={() => refetchComprehensive()}
         />
       </SubPageShell>

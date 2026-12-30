@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { OptionChip } from "@/components/ui/option-chip";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { localizedApiError } from "@/lib/api/localized-error";
@@ -252,21 +253,15 @@ function EntryPicker({
           )}
           <div className="flex flex-wrap gap-1.5">
             {group.entries.map((candidate) => (
-              <button
-                type="button"
+              <OptionChip
                 key={candidate.entry}
                 role="radio"
-                aria-checked={candidate === value}
+                selected={candidate === value}
                 onClick={() => onChange(candidate)}
                 {...getRadioProps(entries.indexOf(candidate))}
-                className={`flex min-h-11 items-center justify-center rounded-full border px-2.5 py-1 text-xs transition-colors sm:min-h-9 ${
-                  candidate === value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:bg-muted"
-                }`}
               >
                 {candidate.label}
-              </button>
+              </OptionChip>
             ))}
           </div>
         </div>

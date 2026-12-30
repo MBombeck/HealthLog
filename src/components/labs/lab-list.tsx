@@ -69,7 +69,7 @@ function LabTable({
     // branch carries `lab-list-loading` instead, so the marker cannot stand
     // for a silhouette.
     <div data-slot="lab-list" className="space-y-3">
-      <Card className="@container">
+      <Card className="@container overflow-hidden py-0 md:py-0">
         <CardContent className={LIST_GRID_CLASS}>
           {groups
             ? groups.map((group) => (

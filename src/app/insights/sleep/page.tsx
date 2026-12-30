@@ -132,7 +132,7 @@ export default function InsightsSchlafPage() {
       {rhythmError ? (
         <QueryErrorCard
           error={rhythmFailure}
-          description={t("insights.sleep.rhythm.loadError")}
+          title={t("insights.sleep.rhythm.loadError")}
           onRetry={() => void refetchRhythm()}
         />
       ) : (

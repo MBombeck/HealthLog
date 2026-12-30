@@ -8269,7 +8269,6 @@
       "lastOk": "letzter Erfolg {at}",
       "lastFailure": "letzter Fehlschlag {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "In Ordnung",
       "statusFailing": "{failing} von {tracked} scheitern, {run} in Folge",
       "typeAdminOpenai": "Server-Schlüssel (Betreiber)",
       "typeAdminCodex": "Zentrales ChatGPT (Betreiber)",
@@ -9071,8 +9070,6 @@
     "centralCodex": {
       "title": "Gemeinsame KI-Verbindung",
       "honesty": "Dies ist ein einzelnes gemeinsames, angemeldetes KI-Konto, kein API-Schlüssel. Alle, die zustimmen, senden Anfragen darüber, sodass die Stunden- und Wochenlimits des Kontos unter ihnen geteilt werden; dieselben Limits speisen bereits den Coach. Abo-Anbieter dürfen die Inhalte zur Verbesserung ihrer Modelle verwenden, und keine Auftragsverarbeitungsvereinbarung deckt dies ab. Daher ist es nie Standard und steht beim Lesen von Dokumenten hinter Anbietern ohne Training. Verbinde nur ein Konto, das du auf diese Weise teilen möchtest.",
-      "statusConnected": "Verbunden",
-      "statusDisconnected": "Nicht verbunden",
       "statusExpired": "Abgelaufen",
       "connectButton": "ChatGPT-Konto verbinden",
       "disconnectButton": "Trennen",

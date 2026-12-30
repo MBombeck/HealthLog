@@ -8269,7 +8269,6 @@
       "lastOk": "último éxito {at}",
       "lastFailure": "último fallo {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "Correcto",
       "statusFailing": "{failing} de {tracked} fallan, {run} seguidos",
       "typeAdminOpenai": "Clave del servidor (operador)",
       "typeAdminCodex": "ChatGPT central (operador)",
@@ -9071,8 +9070,6 @@
     "centralCodex": {
       "title": "Conexión de IA compartida",
       "honesty": "Es una única cuenta de IA compartida con sesión iniciada, no una clave de API. Todos los que se unen envían solicitudes a través de ella, por lo que los límites por hora y semanales de la cuenta se comparten entre ellos, y esos mismos límites ya alimentan al Coach. Los proveedores de suscripción pueden usar el contenido para mejorar sus modelos y ningún acuerdo de tratamiento de datos lo cubre, por lo que nunca es la opción predeterminada y queda por debajo de los proveedores sin entrenamiento al leer documentos. Conecta solo una cuenta que te sientas cómodo compartiendo así.",
-      "statusConnected": "Conectado",
-      "statusDisconnected": "No conectado",
       "statusExpired": "Caducado",
       "connectButton": "Conectar una cuenta de ChatGPT",
       "disconnectButton": "Desconectar",

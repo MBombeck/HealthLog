@@ -8269,7 +8269,6 @@
       "lastOk": "ostatni sukces {at}",
       "lastFailure": "ostatnia awaria {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "Sprawny",
       "statusFailing": "{failing} z {tracked} zawodzi, {run} z rzędu",
       "typeAdminOpenai": "Klucz serwera (operator)",
       "typeAdminCodex": "Centralny ChatGPT (operator)",
@@ -9071,8 +9070,6 @@
     "centralCodex": {
       "title": "Wspólne połączenie AI",
       "honesty": "To jedno wspólne, zalogowane konto AI, a nie klucz API. Każdy, kto je włączy, wysyła przez nie zapytania, więc godzinowe i tygodniowe limity konta są dzielone między nimi, a te same limity zasilają już Coacha. Dostawcy subskrypcyjni mogą wykorzystywać treść do ulepszania swoich modeli i nie obejmuje tego żadna umowa powierzenia przetwarzania danych, dlatego nigdy nie jest to opcja domyślna i pozostaje poniżej dostawców bez trenowania przy odczycie dokumentów. Podłącz tylko konto, które chcesz udostępniać w ten sposób.",
-      "statusConnected": "Połączono",
-      "statusDisconnected": "Nie połączono",
       "statusExpired": "Wygasło",
       "connectButton": "Podłącz konto ChatGPT",
       "disconnectButton": "Rozłącz",

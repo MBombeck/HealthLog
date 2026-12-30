@@ -8269,7 +8269,6 @@
       "lastOk": "laatst geslaagd {at}",
       "lastFailure": "laatst mislukt {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "Gezond",
       "statusFailing": "{failing} van {tracked} mislukken, {run} keer op rij",
       "typeAdminOpenai": "Serversleutel (beheerder)",
       "typeAdminCodex": "Centrale ChatGPT (beheerder)",
@@ -9071,8 +9070,6 @@
     "centralCodex": {
       "title": "Gedeelde AI-verbinding",
       "honesty": "Dit is één gedeeld, ingelogd AI-account, geen API-sleutel. Elke gebruiker die ervoor kiest, stuurt verzoeken via dit account, dus de uur- en weeklimieten van het account worden door al deze gebruikers gedeeld, en dezelfde limieten gelden ook al voor de Coach. Abonnementsproviders kunnen de inhoud gebruiken om hun modellen te verbeteren en er is geen verwerkersovereenkomst die dit dekt. Daarom is dit nooit de standaard en staat het voor het lezen van documenten onder providers die niet met je gegevens trainen. Koppel alleen een account dat je op deze manier wilt delen.",
-      "statusConnected": "Verbonden",
-      "statusDisconnected": "Niet verbonden",
       "statusExpired": "Verlopen",
       "connectButton": "ChatGPT-account koppelen",
       "disconnectButton": "Ontkoppelen",

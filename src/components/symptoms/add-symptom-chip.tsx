@@ -18,6 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { OptionChip } from "@/components/ui/option-chip";
 import { ApiError } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { MAX_ACTIVE_SYMPTOM_DEFINITIONS } from "@/lib/symptoms/shared";
@@ -77,14 +78,10 @@ export function AddSymptomChip({
       }}
     >
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          data-testid="symptom-add-chip"
-          className="border-border text-muted-foreground hover:border-primary hover:text-primary focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-2 rounded-full border border-dashed px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:min-h-8"
-        >
+        <OptionChip dashed data-testid="symptom-add-chip">
           <Plus className="size-3.5" aria-hidden="true" />
           {t("symptoms.add")}
-        </button>
+        </OptionChip>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 space-y-3">
         <div className="space-y-1.5">

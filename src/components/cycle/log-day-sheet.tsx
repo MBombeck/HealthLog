@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/popover";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
+import { OptionChip } from "@/components/ui/option-chip";
 import { useTranslations } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { resolveIntlLocale } from "@/lib/format-locale";
@@ -536,32 +537,6 @@ export function PhaseDayHeader({
   );
 }
 
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "focus-visible:ring-ring/50 inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:min-h-8",
-        active
-          ? "border-primary bg-primary/10 text-primary"
-          : "border-border text-foreground hover:bg-accent",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** One labelled row of cervix-sign chips (position / firmness / opening). */
 function CervixRow<T extends string>({
   label,
@@ -581,9 +556,13 @@ function CervixRow<T extends string>({
       <p className="text-muted-foreground text-xs font-medium">{label}</p>
       <div className="flex flex-wrap gap-2">
         {values.map((v) => (
-          <Chip key={v} active={current === v} onClick={() => onToggle(v)}>
+          <OptionChip
+            key={v}
+            selected={current === v}
+            onClick={() => onToggle(v)}
+          >
             {labelFor(v)}
-          </Chip>
+          </OptionChip>
         ))}
       </div>
     </div>
@@ -969,13 +948,13 @@ export function LogDaySheet({
       <Field label={t("cycle.sheet.flow")}>
         <div className="flex flex-wrap gap-2">
           {FLOW_LEVELS.map((f) => (
-            <Chip
+            <OptionChip
               key={f}
-              active={flow === f}
+              selected={flow === f}
               onClick={() => setFlow((cur) => (cur === f ? null : f))}
             >
               {t(`cycle.flow.${f}`)}
-            </Chip>
+            </OptionChip>
           ))}
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
@@ -1100,13 +1079,13 @@ export function LogDaySheet({
         <Field label={t("cycle.sheet.ovulationTest")}>
           <div className="flex flex-wrap gap-2">
             {OPK_VALUES.map((v) => (
-              <Chip
+              <OptionChip
                 key={v}
-                active={opk === v}
+                selected={opk === v}
                 onClick={() => setOpk((cur) => (cur === v ? null : v))}
               >
                 {t(`cycle.ovulationTest.${v}`)}
-              </Chip>
+              </OptionChip>
             ))}
           </div>
         </Field>
@@ -1150,13 +1129,13 @@ export function LogDaySheet({
           <Field label={t("cycle.sheet.mucus")}>
             <div className="flex flex-wrap gap-2">
               {MUCUS_VALUES.map((v) => (
-                <Chip
+                <OptionChip
                   key={v}
-                  active={mucus === v}
+                  selected={mucus === v}
                   onClick={() => setMucus((cur) => (cur === v ? null : v))}
                 >
                   {t(`cycle.mucus.${v}`)}
-                </Chip>
+                </OptionChip>
               ))}
             </div>
           </Field>
@@ -1218,15 +1197,15 @@ export function LogDaySheet({
         <Field label={t("cycle.sheet.contraceptive")}>
           <div className="flex flex-wrap gap-2">
             {CONTRACEPTIVE_KINDS.map((v) => (
-              <Chip
+              <OptionChip
                 key={v}
-                active={contraceptive === v}
+                selected={contraceptive === v}
                 onClick={() =>
                   setContraceptive((cur) => (cur === v ? null : v))
                 }
               >
                 {t(`cycle.contraceptive.${v}`)}
-              </Chip>
+              </OptionChip>
             ))}
           </div>
         </Field>
@@ -1249,15 +1228,15 @@ export function LogDaySheet({
         >
           <div className="flex flex-wrap gap-2">
             {TEST_RESULTS.map((v) => (
-              <Chip
+              <OptionChip
                 key={v}
-                active={pregnancyTest === v}
+                selected={pregnancyTest === v}
                 onClick={() =>
                   setPregnancyTest((cur) => (cur === v ? null : v))
                 }
               >
                 {t(`cycle.testResult.${v}`)}
-              </Chip>
+              </OptionChip>
             ))}
           </div>
         </Field>
@@ -1274,15 +1253,15 @@ export function LogDaySheet({
         >
           <div className="flex flex-wrap gap-2">
             {TEST_RESULTS.map((v) => (
-              <Chip
+              <OptionChip
                 key={v}
-                active={progesteroneTest === v}
+                selected={progesteroneTest === v}
                 onClick={() =>
                   setProgesteroneTest((cur) => (cur === v ? null : v))
                 }
               >
                 {t(`cycle.testResult.${v}`)}
-              </Chip>
+              </OptionChip>
             ))}
           </div>
         </Field>

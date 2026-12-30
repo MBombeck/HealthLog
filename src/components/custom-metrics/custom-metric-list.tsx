@@ -103,7 +103,7 @@ export function CustomMetricList() {
       ) : isError ? (
         <QueryErrorCard
           error={error}
-          description={t("customMetrics.loadError")}
+          title={t("customMetrics.loadError")}
           onRetry={() => refetch()}
         />
       ) : (

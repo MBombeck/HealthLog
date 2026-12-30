@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MedicalDisclaimer } from "@/components/common/medical-disclaimer";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -154,11 +154,8 @@ export function AiInsightsCard({
     writeUrlState((params) => params.set("provider", next));
   }
 
-  // v1.42 — one card per concern. The page used to be a single "AI provider"
-  // card (repeating the page title) holding seven grey panels, three of them
-  // with their own primary Save, each left-aligned mid-card. Every concern is
-  // its own Settings card now, each with one action row at its foot
-  // (design standards §12/§13).
+  // v1.42 — one card per concern, each with one action row at its foot
+  // (design standards §12/§13), not one card holding seven grey panels.
   return (
     <div className="space-y-4">
       <SettingsCard data-slot="ai-provider-card">
@@ -174,7 +171,8 @@ export function AiInsightsCard({
           }
         />
         {hasReadError ? (
-          <QueryErrorCard
+          <QueryErrorRow
+            inset
             error={settingsFailure ?? providerFailure ?? chainFailure}
             onRetry={retryReads}
           />

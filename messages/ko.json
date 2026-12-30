@@ -9046,8 +9046,6 @@
     "centralCodex": {
       "title": "공용 AI 연결",
       "honesty": "API 키가 아니라 로그인된 AI 계정 하나를 함께 쓰는 방식이에요. 사용을 선택한 모든 사용자가 이 계정으로 요청을 보내므로 시간·주간 한도를 다 같이 나눠 쓰고, 같은 한도를 코치도 이미 쓰고 있어요. 구독형 제공자는 내용을 모델 개선에 쓸 수 있고 데이터 처리 계약도 적용되지 않아서, 기본값으로 쓰지 않고 문서 읽기에서는 학습하지 않는 제공자보다 뒤에 둬요. 이렇게 공유해도 괜찮은 계정만 연결해 주세요.",
-      "statusConnected": "연결됨",
-      "statusDisconnected": "연결 안 됨",
       "statusExpired": "만료됨",
       "connectButton": "ChatGPT 계정 연결",
       "disconnectButton": "연결 해제",
@@ -9079,7 +9077,6 @@
       "lastOk": "마지막 성공 {at}",
       "lastFailure": "마지막 실패 {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "정상",
       "statusFailing": "{tracked}개 중 {failing}개 실패, {run}회 연속",
       "typeAdminOpenai": "서버 키 (운영자)",
       "typeAdminCodex": "중앙 ChatGPT (운영자)",

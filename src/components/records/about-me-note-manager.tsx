@@ -36,7 +36,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { SettingsInfoTile } from "@/components/settings/_info-tile";
+import { Notice } from "@/components/ui/notice";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -156,7 +156,7 @@ export function AboutMeNoteManager() {
       </div>
 
       {pendingQuestions.length > 0 && (
-        <SettingsInfoTile
+        <Notice
           icon={MessageCircleQuestion}
           tone="primary"
           data-testid="settings-about-me-questions"
@@ -179,7 +179,7 @@ export function AboutMeNoteManager() {
               </Link>
             </p>
           ) : null}
-        </SettingsInfoTile>
+        </Notice>
       )}
 
       {query.isError && (

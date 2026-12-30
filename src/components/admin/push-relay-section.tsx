@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { Send } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -13,8 +12,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 import { SettingRows } from "@/components/ui/setting-row";
+import { StatusChip } from "@/components/ui/status-chip";
 import { SettingsToggle } from "./_shared";
 import {
   usePushRelayStatus,
@@ -41,14 +40,14 @@ const SUMMARY_LABEL = {
   unavailable: "admin.pushRelay.state.unavailable",
 } as const;
 
-const SUMMARY_TONE: Record<AdminPushRelayStatus["summaryState"], string> = {
-  ok: "border-success/30 bg-success/15 text-success",
-  degraded: "border-warning/30 bg-warning/15 text-warning",
-  down: "",
-  off: "text-muted-foreground",
-  own_apns_key: "border-info/30 bg-info/15 text-info",
-  unavailable: "text-muted-foreground",
-};
+const SUMMARY_TONE = {
+  ok: "active",
+  degraded: "attention",
+  down: "error",
+  off: "off",
+  own_apns_key: "active",
+  unavailable: "off",
+} as const;
 
 /**
  * The relay's state as a pill in the card header, a dot and one word, from
@@ -61,15 +60,12 @@ export function PushRelayStatusPill({
 }) {
   const { t } = useTranslations();
   return (
-    <Badge
+    <StatusChip
       data-slot="push-relay-status"
       data-state={state}
-      variant={state === "down" ? "destructive" : "outline"}
-      className={cn("gap-1.5", SUMMARY_TONE[state])}
-    >
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      {t(SUMMARY_LABEL[state])}
-    </Badge>
+      tone={SUMMARY_TONE[state]}
+      label={t(SUMMARY_LABEL[state])}
+    />
   );
 }
 

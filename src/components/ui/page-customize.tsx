@@ -60,27 +60,43 @@ export function PageCustomizeButton(
 }
 
 /**
- * The page's add action on a wide screen: the filled "Hinzufügen", last in
- * the header. A phone has none in the header; the tab bar's plus opens the
- * domain's form there (`captureKindForPath`).
+ * The page's add action: the filled button with the plus, last in the header.
+ * It says "Hinzufügen" unless the page's own verb says more (`children`).
+ *
+ * On a phone it stays, except (`onPhone`):
+ * - `hide`: the tab bar's plus opens this page's form directly
+ *   (`captureKindForPath`), so a second one in the header would be a double.
+ * - `icon`: a detail page, whose header also holds the record's menu beside a
+ *   title of any length; only the plus shows, the label stays its name.
+ *
+ * It takes the button's own props, so it also works as the trigger of a menu
+ * (`<DropdownMenuTrigger asChild>`). Guard: `header-add-pattern.test.ts`.
  */
 export function PageAddButton({
-  onClick,
-  slot = "page-add",
-}: {
-  onClick: () => void;
-  slot?: string;
+  onPhone = "show",
+  children,
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "size" | "variant" | "asChild"> & {
+  onPhone?: "show" | "hide" | "icon";
 }) {
   const { t } = useTranslations();
   return (
     <Button
       type="button"
-      data-slot={slot}
-      onClick={onClick}
-      className="shell-mobile:hidden"
+      data-slot="page-add"
+      className={cn(
+        "shrink-0",
+        onPhone === "hide" && "shell-mobile:hidden",
+        onPhone === "icon" && "max-sm:min-w-11",
+        className,
+      )}
+      {...props}
     >
       <Plus className="size-4" aria-hidden="true" />
-      {t("common.add")}
+      <span className={onPhone === "icon" ? "max-sm:sr-only" : undefined}>
+        {children ?? t("common.add")}
+      </span>
     </Button>
   );
 }

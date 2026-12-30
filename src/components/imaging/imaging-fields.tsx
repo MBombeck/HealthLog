@@ -62,7 +62,7 @@ export function ImagingFields({
             className="w-full"
             data-slot="imaging-modality"
           >
-            <SelectValue />
+            <SelectValue placeholder={t("dataList.select")} />
           </SelectTrigger>
           <SelectContent>
             {IMAGING_MODALITIES.map((value) => (

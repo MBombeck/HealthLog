@@ -5,9 +5,8 @@
  * the settings shell can place it without loading the section's code: it
  * only writes `?new-token=1`, which the section reads to open its sheet.
  */
-import { Plus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { useTranslations } from "@/lib/i18n/context";
 import { writeUrlState } from "@/lib/url-state";
 
@@ -23,15 +22,11 @@ export function openNewToken(open: boolean) {
 export function ApiNewTokenButton() {
   const { t } = useTranslations();
   return (
-    <Button
-      type="button"
-      size="sm"
-      className="min-h-11 sm:min-h-9"
+    <PageAddButton
       onClick={() => openNewToken(true)}
       data-testid="api-new-token"
     >
-      <Plus className="size-4" aria-hidden="true" />
       {t("settings.tokenList.newToken")}
-    </Button>
+    </PageAddButton>
   );
 }

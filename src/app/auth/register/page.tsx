@@ -26,6 +26,7 @@ import {
   signOutRequest,
   useAuth,
 } from "@/hooks/use-auth";
+import { Notice } from "@/components/ui/notice";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -145,7 +146,7 @@ export default function RegisterPage() {
             <div
               role="alert"
               aria-live="polite"
-              className="bg-destructive/10 text-destructive mt-6 rounded-lg p-3 text-sm"
+              className="text-destructive mt-6 text-sm"
             >
               {error}
             </div>
@@ -191,14 +192,15 @@ export default function RegisterPage() {
         </div>
 
         {inviteToken && (
-          <div
+          <Notice
+            icon={MailOpen}
+            tone="primary"
             role="status"
-            className="bg-primary/10 text-primary mt-6 flex items-center gap-2 rounded-lg p-3 text-sm"
+            className="mt-6"
             data-testid="register-invite-banner"
           >
-            <MailOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t("auth.invitedBanner")}
-          </div>
+          </Notice>
         )}
 
         <form onSubmit={handleRegister} className="mt-8 space-y-4">
@@ -262,12 +264,7 @@ export default function RegisterPage() {
           </FieldGroup>
 
           {error && (
-            <div
-              id={errorId}
-              role="alert"
-              aria-live="polite"
-              className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm"
-            >
+            <div id={errorId} role="alert" className="text-destructive text-sm">
               {error}
             </div>
           )}

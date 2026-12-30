@@ -16,18 +16,19 @@ import {
   Flag,
   Footprints,
   Pill,
-  Plus,
   Stethoscope,
   Waves,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PageCustomizeButton } from "@/components/ui/page-customize";
+import {
+  PageAddButton,
+  PageCustomizeButton,
+} from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { useTranslations } from "@/lib/i18n/context";
 import { useAuth } from "@/hooks/use-auth";
@@ -104,14 +105,10 @@ export function DashboardHeader({
                   44 px tall under finger pressure and shrinks back to
                   the desktop-friendly 36 px on `sm:` upwards. The icon
                   + label keep the same visual contract. */}
-                <Button
-                  size="default"
-                  className="shell-mobile:hidden min-h-11 sm:min-h-9"
+                <PageAddButton
+                  onPhone="hide"
                   data-tour-id="dashboard-quick-add"
-                >
-                  <Plus className="h-4 w-4" />
-                  {t("common.add")}
-                </Button>
+                />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"

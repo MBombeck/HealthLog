@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { SwitchRow } from "@/components/ui/switch-row";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -79,9 +79,10 @@ export function CycleCalendarFeedCard() {
         description={t("cycle.feed.description")}
       />
       {status.isError ? (
-        <QueryErrorCard
+        <QueryErrorRow
+          inset
           error={status.error}
-          title={t("cycle.loadError")}
+          message={t("cycle.loadError")}
           onRetry={() => void status.refetch()}
         />
       ) : status.isLoading || !status.data ? (

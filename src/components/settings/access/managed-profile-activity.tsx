@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useAuth } from "@/hooks/use-auth";
 import { useInstant } from "@/hooks/use-instant";
 import { useTranslations } from "@/lib/i18n/context";
@@ -77,9 +77,10 @@ function ManagedProfileActivityList({ profileId }: { profileId: string }) {
         />
       )}
       {isError && (
-        <QueryErrorCard
+        <QueryErrorRow
+          inset
           error={error}
-          title={t("recordSharing.activity.loadError")}
+          message={t("recordSharing.activity.loadError")}
           onRetry={() => void refetch()}
         />
       )}

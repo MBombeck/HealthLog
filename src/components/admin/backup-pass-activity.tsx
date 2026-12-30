@@ -13,6 +13,7 @@ import { AlertTriangle } from "lucide-react";
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { BackupPassActivity } from "@/lib/jobs/backup-pass-attempts";
+import { Notice } from "@/components/ui/notice";
 
 export function BackupPassActivityNotice({
   activity,
@@ -39,39 +40,30 @@ export function BackupPassActivityNotice({
         </p>
       ) : null}
       {activity.interrupted.length > 0 ? (
-        <div
+        <Notice
+          icon={AlertTriangle}
+          tone="destructive"
           role="alert"
           data-slot="backup-pass-interrupted"
-          className="border-destructive/40 bg-destructive/10 rounded-md border-l-4 p-3 text-sm"
+          title={t("admin.section.backups.activity.interruptedTitle")}
         >
-          <div className="flex items-start gap-2">
-            <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="font-medium">
-                {t("admin.section.backups.activity.interruptedTitle")}
-              </p>
-              <ul className="text-xs">
-                {activity.interrupted.map((attempt) => (
-                  <li
-                    key={attempt.userId}
-                    data-interrupted-username={attempt.username}
-                  >
-                    {t("admin.section.backups.activity.interruptedAccount", {
-                      username: attempt.username,
-                      when: fmt.dateTime(attempt.startedAt),
-                    })}
-                  </li>
-                ))}
-              </ul>
-              <p className="text-muted-foreground mt-2 text-xs">
-                {t("admin.section.backups.activity.interruptedRemedy")}
-              </p>
-            </div>
-          </div>
-        </div>
+          <ul>
+            {activity.interrupted.map((attempt) => (
+              <li
+                key={attempt.userId}
+                data-interrupted-username={attempt.username}
+              >
+                {t("admin.section.backups.activity.interruptedAccount", {
+                  username: attempt.username,
+                  when: fmt.dateTime(attempt.startedAt),
+                })}
+              </li>
+            ))}
+          </ul>
+          <p className="text-muted-foreground text-xs">
+            {t("admin.section.backups.activity.interruptedRemedy")}
+          </p>
+        </Notice>
       ) : null}
     </div>
   );

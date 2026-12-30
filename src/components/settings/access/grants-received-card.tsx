@@ -15,7 +15,7 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useAccountSwitch } from "@/hooks/use-account-switch";
 import { useTranslations } from "@/lib/i18n/context";
 import { accountLabel } from "@/lib/sharing/account-access-view";
@@ -87,9 +87,10 @@ export function GrantsReceivedCard() {
         )}
         {isError && (
           <div className="p-4 md:px-6">
-            <QueryErrorCard
+            <QueryErrorRow
+              inset
               error={error}
-              title={t("recordSharing.received.loadError")}
+              message={t("recordSharing.received.loadError")}
               onRetry={() => void refetch()}
             />
           </div>

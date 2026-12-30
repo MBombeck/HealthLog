@@ -24,7 +24,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -153,7 +153,7 @@ function McpConnectionsCard() {
       />
       {isError ? (
         <div className="border-t px-4 py-4 md:px-6">
-          <QueryErrorCard error={error} onRetry={() => void refetch()} />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         </div>
       ) : isLoading ? (
         <div className="border-t px-4 py-4 md:px-6">
@@ -379,7 +379,7 @@ function McpTokensCard() {
 
       {isError ? (
         <div className="border-t px-4 py-4 md:px-6">
-          <QueryErrorCard error={error} onRetry={() => void refetch()} />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         </div>
       ) : isLoading ? (
         <div className="border-t px-4 py-4 md:px-6">

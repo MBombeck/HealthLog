@@ -411,6 +411,9 @@
 - When the Coach looks up a day, lab results, a visit or an illness, it gets the times in your time zone, also with a model that cannot use tools. It was handed them in UTC, so it could name an hour that was off by your offset, and a time it had converted correctly could be withheld as unverified.
 - Withdrawing the AI consent while a briefing is being written holds at once: no corrective request goes out after it, and the reply already on its way is not stored. The nightly briefing checked before storing, "Re-run analysis" did not.
 - "Re-run analysis" repairs a reply that is not JSON or whose briefing cannot be shown, with one corrective request, as the nightly briefing does. It showed "did not contain a briefing that can be shown" at once, most often with a reasoning model.
+- Six places say that they could not load and offer a retry: the user list in the admin area, the reference ranges, the mood settings, the arrangement of the start page, the version card and the sleep quality section. They showed their loading state for good.
+- Closing a form or a sheet on a wide screen puts the keyboard back on the control that opened it. It went to the top of the page.
+- In the list of all readings, the button no longer lies over a long name on a phone. In the admin area, the actions in the user list are in reach on a 1,280 pixel window without scrolling sideways, and the filters of the logs show their full labels.
 
 ### Security
 

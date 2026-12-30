@@ -8269,7 +8269,6 @@
       "lastOk": "上次成功 {at}",
       "lastFailure": "上次失败 {at}",
       "lastFailureStatus": "HTTP {status}",
-      "statusHealthy": "正常",
       "statusFailing": "{tracked}个中有 {failing}个失败，连续 {run}次",
       "typeAdminOpenai": "服务器密钥（运营方）",
       "typeAdminCodex": "中央 ChatGPT（运营方）",
@@ -9071,8 +9070,6 @@
     "centralCodex": {
       "title": "共享 AI 连接",
       "honesty": "这是一个共享的、已登录的 AI 账户，不是 API 密钥。每个选择加入的用户都通过它发送请求，因此该账户的每小时与每周限额由所有人共享，而这些额度同时也供给教练使用。订阅制提供商可能利用内容改进其模型，且没有数据处理协议覆盖，因此它绝不会成为默认选项，在读取文档时的优先级也低于不做训练的提供商。请只连接你愿意以这种方式共享的账户。",
-      "statusConnected": "已连接",
-      "statusDisconnected": "未连接",
       "statusExpired": "已过期",
       "connectButton": "连接 ChatGPT 账户",
       "disconnectButton": "断开连接",

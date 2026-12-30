@@ -2,6 +2,7 @@
 
 import { LayoutDashboard, Loader2 } from "lucide-react";
 
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ArrangeActions } from "@/components/settings/_arrange-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -50,7 +51,13 @@ export function DashboardLayoutSection({ id }: { id: string }) {
       )}
       {hydrated && layout && <HeroRingPicker layout={layout} draft={draft} />}
 
-      {isLoading || !layout ? (
+      {draft.read.isError && !layout ? (
+        <QueryErrorRow
+          inset
+          error={draft.read.error}
+          onRetry={() => void draft.read.refetch()}
+        />
+      ) : isLoading || !layout ? (
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
           <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
           {t("common.loading")}

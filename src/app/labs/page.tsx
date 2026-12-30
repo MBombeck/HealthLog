@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Pencil, Plus, ScanLine } from "lucide-react";
+import { Loader2, Pencil, ScanLine } from "lucide-react";
 
 import { LabList } from "@/components/labs/lab-list";
 import { useAiCapability } from "@/hooks/use-ai-capability";
@@ -12,7 +12,6 @@ import {
   shouldProbeOcrCapability,
   useOcrCapability,
 } from "@/components/labs/use-ocr-extract";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +20,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LabDocumentsFoot } from "@/components/labs/lab-documents-foot";
 import { openOnDemand } from "@/components/ui/open-on-demand";
-import { PageCustomizeButton } from "@/components/ui/page-customize";
+import {
+  PageAddButton,
+  PageCustomizeButton,
+} from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
 import {
@@ -171,10 +173,7 @@ export default function LabsPage() {
             {ocrCapability.data?.available && holdsOwnerRights(caps) ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="min-h-11 sm:min-h-9">
-                    <Plus className="h-4 w-4" />
-                    {t("common.add")}
-                  </Button>
+                  <PageAddButton />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => setScanOpen(true)}>
@@ -190,13 +189,7 @@ export default function LabsPage() {
             ) : canAddLab && !listEmpty ? (
               // Hidden while the list is empty: its empty state carries the
               // manual add then. The scan choice above has no such twin.
-              <Button
-                onClick={() => setDialogOpen(true)}
-                className="min-h-11 sm:min-h-9"
-              >
-                <Plus className="h-4 w-4" />
-                {t("common.add")}
-              </Button>
+              <PageAddButton onClick={() => setDialogOpen(true)} />
             ) : null}
           </>
         }

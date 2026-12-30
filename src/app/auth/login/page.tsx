@@ -582,7 +582,7 @@ export default function LoginPage() {
                 id={errorId}
                 role="alert"
                 aria-live="polite"
-                className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm"
+                className="text-destructive text-sm"
               >
                 {error}
               </div>

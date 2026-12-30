@@ -30,7 +30,7 @@ import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { SettingsInfoTile } from "@/components/settings/_info-tile";
+import { Notice } from "@/components/ui/notice";
 import { SettingsLinkRowsCard } from "@/components/settings/_link-rows-card";
 import { WhoHasAccessCard } from "@/components/settings/who-has-access-card";
 import { WorkoutRoutesCard } from "@/components/settings/workout-routes-card";
@@ -179,13 +179,13 @@ export function PrivacySection() {
           title={t("settings.privacy.delete.title")}
         />
         {summary && (
-          <SettingsInfoTile icon={Info} tone="warning">
+          <Notice icon={Info} tone="warning">
             {summary.retention.accountDeletionGraceDays > 0
               ? t("settings.privacy.delete.graceNotice", {
                   days: summary.retention.accountDeletionGraceDays,
                 })
               : t("settings.privacy.delete.immediateNotice")}
-          </SettingsInfoTile>
+          </Notice>
         )}
         <SettingsCardActions>
           <Button asChild variant="outline" size="sm">
