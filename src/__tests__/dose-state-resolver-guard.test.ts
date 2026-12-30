@@ -51,6 +51,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   "lib/analytics/compliance/dose-status.ts":
     "the default band of a dose the ledger has not minted, resolved by the resolver",
   // Write and job paths: they decide what to record, not what to show.
+  "lib/medications/scheduling/rolling-anchor.ts":
+    "how early a skip answers a rolling dose",
   "lib/medications/auto-take.ts": "which slots the auto-take records",
   "lib/medications/intake-slot-dedup.ts": "which open rows a take serves",
   "lib/jobs/intake-auto-skip.ts": "when the auto-miss pass closes a slot",

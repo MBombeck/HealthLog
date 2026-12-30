@@ -175,6 +175,7 @@ export async function readRollingAnchors(
             skipped: false,
             autoMissed: false,
             attributionSource: "AUTO" as const,
+            updatedAt: takenAt,
           },
         ]
       : [],

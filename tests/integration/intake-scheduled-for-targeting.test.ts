@@ -16,14 +16,12 @@
  *   2. Marking the morning dose does NOT mark the evening dose (the evening
  *      slot stays pending) and vice-versa.
  */
+import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
-import {
-  applyCanonicalSlotWrite,
-  resolveNamedSlotForWrite,
-} from "@/lib/medications/scheduling/slot-upsert";
+import { applyCanonicalSlotWrite } from "@/lib/medications/scheduling/slot-upsert";
 import { localHmAsUtc } from "@/lib/tz/local-day";
 
 const TEST_USER_ID = "user-intake-scheduledfor-targeting";

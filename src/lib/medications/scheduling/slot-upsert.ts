@@ -590,7 +590,7 @@ const MEDICATION_SELECT = {
  * the shared band attributor's projection, so a caller can run the band
  * attribution and the named-slot check from one load.
  */
-async function loadAttributeMedication(input: {
+export async function loadAttributeMedication(input: {
   userId: string;
   medicationId: string;
   client: PrismaLike;
@@ -745,27 +745,6 @@ export async function resolveForcedSlotBandForWrite(
     ),
     now: input.now,
   });
-}
-
-/**
- * The slot a skip, or a row without an outcome, belongs to when the client
- * names an instant: the slot at that instant, else the one whose band holds
- * it. Read against the plan that was live then, as a take is, so skipping
- * yesterday's dose after moving its time answers yesterday's dose.
- */
-export async function resolveNamedSlotForWrite(input: {
-  userId: string;
-  medicationId: string;
-  userTz: string;
-  instant: Date;
-  now?: Date;
-  client?: PrismaLike;
-}): Promise<Date | null> {
-  const { instant, ...rest } = input;
-  return (
-    (await resolveForcedSlotForWrite({ ...rest, slotInstant: instant })) ??
-    (await resolveSlotForWriteByBand({ ...rest, takenAt: instant })).slotInstant
-  );
 }
 
 /**
