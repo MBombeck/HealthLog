@@ -101,9 +101,7 @@ export function AboutMeNoteManager() {
     onSuccess: (next) => {
       const cleared = !next.aboutMe;
       toast.success(
-        cleared
-          ? t("settings.ai.aboutMe.clearedToast")
-          : t("settings.ai.aboutMe.savedToast"),
+        cleared ? t("settings.ai.aboutMe.clearedToast") : t("common.saved"),
       );
       setDraft(null);
       queryClient.invalidateQueries({ queryKey: queryKeys.coachAboutMe() });
@@ -120,7 +118,7 @@ export function AboutMeNoteManager() {
         toast.message(t("common.conflictReloaded"));
         return;
       }
-      showErrorToast(t("settings.ai.aboutMe.saveError"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
 
@@ -183,11 +181,7 @@ export function AboutMeNoteManager() {
       )}
 
       {query.isError && (
-        <QueryErrorRow
-          error={query.error}
-          message={t("settings.ai.aboutMe.loadError")}
-          onRetry={() => query.refetch()}
-        />
+        <QueryErrorRow error={query.error} onRetry={() => query.refetch()} />
       )}
 
       <SettingsCardActions>

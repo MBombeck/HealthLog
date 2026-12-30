@@ -191,7 +191,6 @@ export function EncryptionSection() {
               inset
               error={statusQuery.error}
               slot="encryption-status-error"
-              message={t("admin.section.encryption.loadError")}
               onRetry={() => void statusQuery.refetch()}
             />
           ) : null}

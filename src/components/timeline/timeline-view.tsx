@@ -528,7 +528,6 @@ export function TimelineView() {
       ) : timeline.isError ? (
         <QueryErrorCard
           error={timeline.error}
-          description={t("timeline.loadFailed")}
           onRetry={() => void timeline.refetch()}
         />
       ) : zoom === "range" && (isEmpty || !data || !window_) ? (

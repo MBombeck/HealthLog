@@ -390,7 +390,7 @@ export function LogDaySheet({
 
         {upsert.isError ? (
           <p className="text-destructive text-sm" role="alert">
-            {t("illness.sheet.saveError")}
+            {t("common.saveFailed")}
           </p>
         ) : null}
       </div>

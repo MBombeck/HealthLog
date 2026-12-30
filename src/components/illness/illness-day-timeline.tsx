@@ -129,7 +129,6 @@ export function IllnessDayTimeline({
             inset
             error={error}
             slot="illness-timeline-error"
-            message={t("illness.timeline.error")}
             onRetry={() => void refetch()}
           />
         ) : dayLogs.length === 0 ? (

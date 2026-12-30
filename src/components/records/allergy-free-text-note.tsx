@@ -87,7 +87,7 @@ export function AllergyFreeTextNote({
       );
     },
     onSuccess: () => {
-      toast.success(t("records.allergies.freeText.savedToast"));
+      toast.success(t("common.saved"));
       setDraft(null);
       queryClient.invalidateQueries({ queryKey: queryKeys.coachAboutMe() });
       queryClient.invalidateQueries({
@@ -100,7 +100,7 @@ export function AllergyFreeTextNote({
         toast.message(t("common.conflictReloaded"));
         return;
       }
-      showErrorToast(t("records.allergies.freeText.saveError"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
 
@@ -126,11 +126,7 @@ export function AllergyFreeTextNote({
       />
       {query.isError ? (
         <>
-          <QueryErrorRow
-            error={query.error}
-            message={t("settings.ai.aboutMe.loadError")}
-            onRetry={() => query.refetch()}
-          />
+          <QueryErrorRow error={query.error} onRetry={() => query.refetch()} />
           {leadingAction ? (
             <SettingsCardActions>{leadingAction}</SettingsCardActions>
           ) : null}

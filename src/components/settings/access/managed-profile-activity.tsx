@@ -77,11 +77,7 @@ function ManagedProfileActivityList({ profileId }: { profileId: string }) {
         />
       )}
       {isError && (
-        <QueryErrorCard
-          error={error}
-          title={t("recordSharing.activity.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorCard error={error} onRetry={() => void refetch()} />
       )}
       {entries.length > 0 && (
         <ul data-slot="managed-profile-activity-list" className="divide-y">

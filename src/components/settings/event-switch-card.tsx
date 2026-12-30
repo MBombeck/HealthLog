@@ -96,7 +96,7 @@ export function EventSwitchRow({
       }
     },
     onError: (error) => {
-      showErrorToast(t("settings.sections.notifications.alerts.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         id: PREFERENCE_SAVE_ERROR_TOAST_ID,
         cause: error,
       });

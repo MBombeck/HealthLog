@@ -155,7 +155,11 @@ export function Step7Times({ payload, applyPartial }: StepProps) {
               {t("medications.wizard.steps.step7.overrideHint")}
             </p>
             <div className="space-y-2">
-              <Label htmlFor="wizard-schedule-dose" className="text-sm">
+              <Label
+                htmlFor="wizard-schedule-dose"
+                className="text-sm"
+                optional
+              >
                 {t("medications.wizard.steps.step7.doseOverrideLabel")}
               </Label>
               <Input

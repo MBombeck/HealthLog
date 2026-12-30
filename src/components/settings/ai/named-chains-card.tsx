@@ -213,7 +213,7 @@ function NamedChainsEditor({ data }: { data: NamedChainsData }) {
         attachments: next.attachments,
       }),
     onSuccess: (saved) => {
-      setResult({ ok: true, message: t("settings.ai.namedChains.saved") });
+      setResult({ ok: true, message: t("common.saved") });
       queryClient.setQueryData(queryKeys.insightsProviderChains(), saved);
       void invalidateKeys(queryClient, aiInputDependentKeys);
     },

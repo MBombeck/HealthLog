@@ -130,7 +130,7 @@ export function useChannelToggle() {
       return { prev };
     },
     onError: (err, _vars, context) => {
-      showErrorToast(t("settings.sections.notifications.alerts.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         id: PREFERENCE_SAVE_ERROR_TOAST_ID,
         cause: err,
       });
@@ -252,10 +252,6 @@ export function NotificationPreferencesLoadError({
   const prefs = useNotificationPreferences(isAuthenticated);
   if (!isAuthenticated || !prefs.isError) return null;
   return (
-    <QueryErrorRow
-      error={prefs.error}
-      message={t("notifications.loadError")}
-      onRetry={() => void prefs.refetch()}
-    />
+    <QueryErrorRow error={prefs.error} onRetry={() => void prefs.refetch()} />
   );
 }

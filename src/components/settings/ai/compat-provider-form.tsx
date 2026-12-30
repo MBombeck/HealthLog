@@ -76,7 +76,7 @@ export function CompatProviderForm({
     },
     onSuccess: () => {
       setOk(true);
-      setMsg(t("settings.ai.saved"));
+      setMsg(t("common.saved"));
       setApiKey("");
       void invalidateKeys(queryClient, aiInputDependentKeys);
     },
@@ -116,7 +116,7 @@ export function CompatProviderForm({
         />
       </div>
       <div>
-        <Label htmlFor="ai-compat-key">
+        <Label htmlFor="ai-compat-key" optional>
           {t("settings.ai.compat.keyLabel")}
         </Label>
         <div className="mt-1 flex items-center gap-2 [&>div]:min-w-0 [&>div]:flex-1">

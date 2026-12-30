@@ -86,7 +86,7 @@ export function DeleteWorkoutButton({ workout }: { workout: { id: string } }) {
       setOpen(false);
       router.replace("/insights/workouts");
     } catch {
-      toastWrittenOutcome("failed", t("insights.workouts.manual.deleteError"));
+      toastWrittenOutcome("failed", t("common.deleteFailed"));
     } finally {
       setDeleting(false);
     }

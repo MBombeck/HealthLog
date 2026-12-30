@@ -55,7 +55,7 @@ import { EventSwitchRow } from "../event-switch-card";
 import { NotificationMatrix } from "../notification-matrix";
 import { NotificationsSection } from "../notifications-section";
 
-const LOAD_ERROR = "Notification preferences could not be loaded.";
+const LOAD_ERROR = "Could not load";
 
 beforeEach(() => {
   mutations.length = 0;

@@ -95,7 +95,6 @@ export function DataStep() {
       {fold.isError ? (
         <QueryErrorRow
           error={fold.error}
-          message={t("admin.denseFold.loadError")}
           onRetry={() => void fold.refetch()}
           retryLabel={t("common.retry")}
         />

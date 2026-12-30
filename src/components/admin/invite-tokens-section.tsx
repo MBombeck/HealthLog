@@ -241,10 +241,10 @@ export function InviteTokensSection() {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast.success(t("admin.invites.copiedToast"));
+      toast.success(t("common.copied"));
       window.setTimeout(() => setCopied(false), 2_000);
     } catch (failure) {
-      showErrorToast(t("admin.invites.copyError"), { cause: failure });
+      showErrorToast(t("common.copyFailed"), { cause: failure });
     }
   }
 
@@ -304,7 +304,6 @@ export function InviteTokensSection() {
         icon={Ticket}
         titleId="admin-invites-title"
         title={t("admin.invites.title")}
-        description={t("admin.invites.description")}
       />
 
       {isError && (
@@ -312,7 +311,6 @@ export function InviteTokensSection() {
           inset
           error={error}
           slot="admin-invites-error"
-          message={t("admin.invites.loadError")}
           onRetry={() => void refetch()}
         />
       )}
@@ -597,9 +595,7 @@ export function InviteTokensSection() {
             <>
               <DialogHeader>
                 <DialogTitle>{t("admin.invites.tokenTitle")}</DialogTitle>
-                <DialogDescription>
-                  {t("admin.invites.tokenOnceHint")}
-                </DialogDescription>
+                <DialogDescription>{t("common.shownOnce")}</DialogDescription>
               </DialogHeader>
               {/* The ticket — dashed edge marks the one-time nature. */}
               <div
@@ -640,9 +636,6 @@ export function InviteTokensSection() {
                   </Button>
                 </div>
               </div>
-              <p className="text-muted-foreground text-xs">
-                {t("admin.invites.hashExplainer")}
-              </p>
             </>
           )}
         </DialogContent>

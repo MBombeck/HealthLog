@@ -142,7 +142,7 @@ export function CustomVaccineSheet({
       const saved = isEdit
         ? await update.mutateAsync({ id: customVaccine.id, body })
         : await create.mutateAsync(body);
-      toastWrittenOutcome("success", t("vaccinations.custom.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
       onOpenChange(false);
       onSaved?.(saved);
     } catch (err) {
@@ -150,7 +150,7 @@ export function CustomVaccineSheet({
         err instanceof ApiError &&
         err.meta?.errorCode === "vaccination.custom.name-taken"
           ? t("vaccinations.custom.nameTaken")
-          : t("vaccinations.custom.saveFailed");
+          : t("common.saveFailed");
       setError(message);
       showErrorToast(message, { cause: err });
     }
@@ -203,9 +203,6 @@ export function CustomVaccineSheet({
           <legend className="text-sm font-medium">
             {t("vaccinations.custom.components")}
           </legend>
-          <p className="text-muted-foreground text-xs">
-            {t("vaccinations.custom.componentsHint")}
-          </p>
           <div
             className="grid max-h-56 grid-cols-1 gap-x-3 overflow-y-auto overscroll-contain rounded-md border p-2 sm:grid-cols-2"
             data-slot="custom-vaccine-components"
@@ -254,7 +251,7 @@ export function CustomVaccineSheet({
           <FieldGroup
             htmlFor="custom-vaccine-booster"
             label={t("vaccinations.custom.boosterMonths")}
-            hint={t("vaccinations.custom.boosterHint")}
+            optional
           >
             <Input
               id="custom-vaccine-booster"
@@ -316,7 +313,7 @@ export function CustomVaccineSheet({
                         onOpenChange(false);
                       },
                       onError: (failure) =>
-                        showErrorToast(t("vaccinations.custom.saveFailed"), {
+                        showErrorToast(t("common.saveFailed"), {
                           cause: failure,
                         }),
                     });

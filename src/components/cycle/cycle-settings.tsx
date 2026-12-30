@@ -253,12 +253,12 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
 
         {update.isSuccess ? (
           <p className="text-muted-foreground text-right text-sm" role="status">
-            {t("cycle.settings.saved")}
+            {t("common.saved")}
           </p>
         ) : null}
         {update.isError ? (
           <p className="text-destructive text-right text-sm" role="alert">
-            {t("cycle.settings.saveError")}
+            {t("common.saveFailed")}
           </p>
         ) : null}
         <SettingsCardActions>

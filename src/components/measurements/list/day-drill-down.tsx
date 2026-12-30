@@ -71,7 +71,6 @@ export function DayDrillDown({
       <QueryErrorRow
         error={error}
         slot="measurement-drilldown-error"
-        message={t("measurements.loadError")}
         onRetry={() => void refetch()}
         className={layout === "desktop" ? "m-2" : "mt-2"}
       />

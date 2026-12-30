@@ -122,7 +122,7 @@ describe("runSetMedicationListView", () => {
     expect(queryClient.getQueryData(queryKeys.medicationListLayout())).toEqual(
       previous,
     );
-    expect(toast.error).toHaveBeenCalledWith("medications.viewSaveFailed");
+    expect(toast.error).toHaveBeenCalledWith("common.saveFailed");
   });
 });
 
@@ -255,7 +255,7 @@ describe("runSaveMedicationListCategoryOrder", () => {
     expect(queryClient.getQueryData(queryKeys.medicationListLayout())).toEqual(
       saved,
     );
-    expect(toast.success).toHaveBeenCalledWith("medications.reorderSaved");
+    expect(toast.success).toHaveBeenCalledWith("common.saved");
   });
 
   it("protects existing medication order if server returns a partial payload", async () => {
@@ -301,7 +301,7 @@ describe("runSaveMedicationListCategoryOrder", () => {
     });
 
     expect(ok).toBe(false);
-    expect(toast.error).toHaveBeenCalledWith("medications.reorderSaveFailed");
+    expect(toast.error).toHaveBeenCalledWith("common.saveFailed");
   });
 });
 
@@ -329,7 +329,7 @@ describe("runSaveMedicationListOrder", () => {
     expect(queryClient.getQueryData(queryKeys.medicationListLayout())).toEqual(
       saved,
     );
-    expect(toast.success).toHaveBeenCalledWith("medications.reorderSaved");
+    expect(toast.success).toHaveBeenCalledWith("common.saved");
   });
 
   it("returns false and surfaces a toast when the PUT fails", async () => {
@@ -343,7 +343,7 @@ describe("runSaveMedicationListOrder", () => {
     });
 
     expect(ok).toBe(false);
-    expect(toast.error).toHaveBeenCalledWith("medications.reorderSaveFailed");
+    expect(toast.error).toHaveBeenCalledWith("common.saveFailed");
   });
 });
 
@@ -534,7 +534,7 @@ describe("medications layout — optimistic concurrency (client)", () => {
       categoryOrder: ["CAT_3", "CAT_1", "CAT_2"],
       baseUpdatedAt: "2026-07-24T10:00:00.000Z",
     });
-    expect(toast.success).toHaveBeenCalledWith("medications.reorderSaved");
+    expect(toast.success).toHaveBeenCalledWith("common.saved");
   });
 
   it("category order Save: a 409 keeps draft open (returns false), invalidates, nudges, and succeeds on retry", async () => {
@@ -603,6 +603,6 @@ describe("medications layout — optimistic concurrency (client)", () => {
     expect(queryClient.getQueryData(queryKeys.medicationListLayout())).toEqual(
       savedLayout,
     );
-    expect(toast.success).toHaveBeenCalledWith("medications.reorderSaved");
+    expect(toast.success).toHaveBeenCalledWith("common.saved");
   });
 });

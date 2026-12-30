@@ -290,7 +290,7 @@ export function DetailsPanel({
           {copy === "copied"
             ? t("common.copied")
             : copy === "failed"
-              ? t("settings.integrationCard.details.copyFailed")
+              ? t("common.copyFailed")
               : ""}
         </span>
       </div>

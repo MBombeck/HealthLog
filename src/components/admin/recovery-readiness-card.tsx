@@ -201,12 +201,7 @@ export function RecoveryReadinessCard() {
       {data ? (
         <RecoveryReadinessList readiness={data} currentPath={currentPath} />
       ) : isError ? (
-        <QueryErrorRow
-          inset
-          error={error}
-          message={t("admin.recoveryReadiness.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
       ) : (
         // Holds the list's height while it loads. The card opens the backups
         // page, and a one-line spinner here pushed every card below it down

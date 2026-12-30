@@ -78,7 +78,7 @@ export function EmailCard({ isAuthenticated }: { isAuthenticated: boolean }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.settingsEmail() });
       setSaveError(null);
-      toastWrittenOutcome("success", t("settings.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
     },
     // A form shows its refusal inline, next to the field it is about.
     onError: (err) => {

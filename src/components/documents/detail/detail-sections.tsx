@@ -437,7 +437,7 @@ export function DocumentSaveStatus({
       data-slot="document-detail-saved"
     >
       <Check className="size-3.5" aria-hidden />
-      {t("documents.detail.saved")}
+      {t("common.saved")}
     </p>
   );
 }

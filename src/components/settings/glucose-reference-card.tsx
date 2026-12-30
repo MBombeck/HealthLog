@@ -101,7 +101,7 @@ export function GlucoseReferenceCard() {
             className="text-destructive border-border/70 border-t px-4 py-2 text-sm md:px-6"
             role="alert"
           >
-            {t("settings.glucoseReference.error")}
+            {t("common.saveFailed")}
           </p>
         ) : null}
       </SettingsCard>

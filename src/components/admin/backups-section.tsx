@@ -139,12 +139,7 @@ export function BackupsSection() {
           </span>
         </div>
       ) : isError ? (
-        <QueryErrorRow
-          inset
-          error={error}
-          message={t("admin.section.backups.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
       ) : rows.length === 0 ? (
         // The one "Backup now" is the card action below; the empty line
         // carries no second copy of it.

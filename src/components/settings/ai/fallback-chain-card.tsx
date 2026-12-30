@@ -96,7 +96,7 @@ export function FallbackChainCard({
     },
     onSuccess: () => {
       setOk(true);
-      setMsg(t("settings.ai.providerChain.saved"));
+      setMsg(t("common.saved"));
       void invalidateKeys(queryClient, aiInputDependentKeys);
     },
     onError: (e) => {

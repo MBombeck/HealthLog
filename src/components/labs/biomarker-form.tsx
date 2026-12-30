@@ -80,11 +80,7 @@ function useBiomarkerSave(
       const saved = existing
         ? await apiPut<BiomarkerDto>(`/api/biomarkers/${existing.id}`, body)
         : await apiPost<BiomarkerDto>("/api/biomarkers", body);
-      toast.success(
-        existing
-          ? t("labs.biomarker.form.updatedToast")
-          : t("labs.biomarker.form.savedToast"),
-      );
+      toast.success(t("common.saved"));
       onSuccess?.(saved);
     } catch (err) {
       const count = stampCount(err);
@@ -92,7 +88,7 @@ function useBiomarkerSave(
         setStamp({ body, count });
         return;
       }
-      setError(localizedApiError(err, t, "labs.biomarker.form.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -233,7 +229,7 @@ export function BiomarkerForm({
     <form id={formId} onSubmit={handleSubmit} className="space-y-4">
       {!existing ? (
         <div className="space-y-1.5">
-          <Label htmlFor="biomarker-seed">
+          <Label htmlFor="biomarker-seed" optional>
             {t("labs.biomarker.form.seedLabel")}
           </Label>
           <Select onValueChange={applySeed}>

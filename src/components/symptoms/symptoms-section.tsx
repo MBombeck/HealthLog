@@ -406,7 +406,6 @@ export function SymptomsSection() {
     return (
       <QueryErrorCard
         error={definitions.error ?? events.error}
-        title={t("symptoms.section.loadError")}
         onRetry={() => {
           void definitions.refetch();
           void events.refetch();

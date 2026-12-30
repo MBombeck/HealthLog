@@ -43,7 +43,7 @@ const FAILED_KEY: Record<GrantAction, string> = {
   accept: "recordSharing.actionError.acceptFailed",
   revoke: "recordSharing.actionError.revokeFailed",
   renounce: "recordSharing.actionError.renounceFailed",
-  deleteProfile: "recordSharing.actionError.deleteProfileFailed",
+  deleteProfile: "common.deleteFailed",
   removeGuardian: "recordSharing.actionError.removeGuardianFailed",
 };
 

@@ -96,16 +96,16 @@ export function VaccinationSheet({
     try {
       if (isEdit) {
         await update.mutateAsync({ id: vaccination.id, body });
-        toastWrittenOutcome("success", t("vaccinations.updated"));
+        toastWrittenOutcome("success", t("common.saved"));
         onOpenChange(false);
       } else {
         const created = await create.mutateAsync(body);
-        toastWrittenOutcome("success", t("vaccinations.created"));
+        toastWrittenOutcome("success", t("common.saved"));
         onOpenChange(false);
         onCreated?.(created);
       }
     } catch (err) {
-      const message = localizedApiError(err, t, "vaccinations.saveFailed");
+      const message = localizedApiError(err, t, "common.saveFailed");
       setError(message);
       showErrorToast(message, { cause: err });
     }
@@ -226,7 +226,7 @@ export function VaccinationSheet({
                         });
                       },
                       onError: (failure) =>
-                        showErrorToast(t("vaccinations.deleteFailed"), {
+                        showErrorToast(t("common.deleteFailed"), {
                           cause: failure,
                         }),
                     });

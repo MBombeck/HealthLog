@@ -94,7 +94,7 @@ export function DeleteMatchingDialog({
         void preview.refetch();
         return;
       }
-      showErrorToast(t("measurements.deleteMatchingError"), {
+      showErrorToast(t("common.deleteFailed"), {
         cause: failure,
       });
     },

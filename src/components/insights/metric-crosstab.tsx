@@ -153,7 +153,8 @@ export function MetricCrosstab({
   slot: string;
   /** `data-slot` of each row. */
   rowSlot: string;
-  description: string;
+  /** For a board without a titled card; elsewhere it is the card's (i). */
+  description?: string;
   rows: readonly MetricCrosstabRow[];
 }) {
   const { t } = useTranslations();
@@ -163,7 +164,9 @@ export function MetricCrosstab({
 
   return (
     <div data-slot={slot}>
-      <p className="text-muted-foreground mb-2 text-sm">{description}</p>
+      {description ? (
+        <p className="text-muted-foreground mb-2 text-sm">{description}</p>
+      ) : null}
       <ul className="divide-border divide-y">
         {rows.map((row) => {
           const patternId = row.patternId;

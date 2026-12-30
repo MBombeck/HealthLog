@@ -144,7 +144,7 @@ export function CoachPrefsSection({ isAuthenticated }: CoachPrefsSectionProps) {
 
   const save = useSaveCoachPrefs({
     onSuccess: () => {
-      toast.success(t("insights.coach.settingsSaved"));
+      toast.success(t("common.saved"));
     },
     // v1.32.22 — a concurrent write advanced the row since this edit was
     // based. The hook already refetched (so the form re-syncs to server truth

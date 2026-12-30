@@ -231,15 +231,13 @@ export function ManualWorkoutForm({
           t("insights.workouts.manual.alreadySaved"),
         );
       } else if (outcome === "updated") {
-        toastWrittenOutcome("success", t("insights.workouts.manual.updated"));
+        toastWrittenOutcome("success", t("common.saved"));
       } else {
         toastWrittenOutcome("success", t("common.saved"));
       }
       onSuccess?.();
     } catch (err) {
-      setSaveError(
-        localizedApiError(err, t, "insights.workouts.manual.saveError"),
-      );
+      setSaveError(localizedApiError(err, t, "common.saveFailed"));
     } finally {
       setSaving(false);
     }

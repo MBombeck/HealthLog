@@ -228,7 +228,7 @@ describe("what a refused sharing action says", () => {
     {
       action: "deleteProfile",
       err: apiError(500),
-      key: "recordSharing.actionError.deleteProfileFailed",
+      key: "common.deleteFailed",
       why: "anything the delete route does not classify becomes the generic envelope and must not borrow a diagnosis",
     },
     {

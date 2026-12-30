@@ -92,14 +92,14 @@ export function TreatmentSeriesSheet({
     try {
       if (isEdit) {
         await update.mutateAsync({ id: series.id, body });
-        toastWrittenOutcome("success", t("treatmentSeries.updated"));
+        toastWrittenOutcome("success", t("common.saved"));
       } else {
         await create.mutateAsync(body);
-        toastWrittenOutcome("success", t("treatmentSeries.created"));
+        toastWrittenOutcome("success", t("common.saved"));
       }
       onOpenChange(false);
     } catch (err) {
-      const message = localizedApiError(err, t, "treatmentSeries.saveFailed");
+      const message = localizedApiError(err, t, "common.saveFailed");
       setError(message);
       showErrorToast(message, { cause: err });
     }
@@ -115,7 +115,7 @@ export function TreatmentSeriesSheet({
       );
       onOpenChange(false);
     } catch (err) {
-      showErrorToast(t("treatmentSeries.saveFailed"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     }
   };
 
@@ -223,18 +223,15 @@ export function TreatmentSeriesSheet({
                               t,
                               () =>
                                 void restore.mutateAsync(id).catch((failure) =>
-                                  showErrorToast(
-                                    t("treatmentSeries.saveFailed"),
-                                    {
-                                      cause: failure,
-                                    },
-                                  ),
+                                  showErrorToast(t("common.saveFailed"), {
+                                    cause: failure,
+                                  }),
                                 ),
                             ),
                           });
                         },
                         onError: (failure) =>
-                          showErrorToast(t("treatmentSeries.deleteFailed"), {
+                          showErrorToast(t("common.deleteFailed"), {
                             cause: failure,
                           }),
                       });

@@ -477,13 +477,7 @@ export function LabList({
   if (isError) {
     // A read failure is NOT an empty list — surface the error + Retry so an
     // outage never reads as "you have no lab results".
-    return (
-      <QueryErrorCard
-        error={error}
-        title={t("labs.loadError")}
-        onRetry={() => void refetch()}
-      />
-    );
+    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
   }
 
   if (rawRows.length === 0) {

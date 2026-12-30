@@ -89,12 +89,7 @@ export function SystemStatusSummary() {
           />
         </div>
       ) : isError ? (
-        <QueryErrorRow
-          inset
-          error={error}
-          message={t("admin.overview.snapshotLoadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
       ) : (
         <div className="flex items-center gap-2">
           <Loader2

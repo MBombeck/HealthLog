@@ -107,7 +107,6 @@ export function AiQualitySection() {
         <QueryErrorRow
           inset
           error={query.error}
-          message={t("admin.aiQuality.loadError")}
           onRetry={() => void query.refetch()}
         />
       ) : !hasData ? (

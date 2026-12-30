@@ -130,9 +130,9 @@ export function ScheduleTimesEditor({
 
       await apiPut(`/api/medications/${medicationId}`, body);
       await invalidateKeys(queryClient, medicationDependentKeys);
-      toast.success(t("medications.detail.zeitplan.saved"));
+      toast.success(t("common.saved"));
     } catch (failure) {
-      showErrorToast(t("medications.detail.zeitplan.failed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     } finally {
@@ -169,9 +169,6 @@ export function ScheduleTimesEditor({
               <Label className="text-foreground text-sm font-medium">
                 {t("medications.detail.zeitplan.timesTitle")}
               </Label>
-              <p className="text-muted-foreground text-xs">
-                {t("medications.detail.zeitplan.timesNote")}
-              </p>
               <TimesOfDayChips
                 value={edit.timesOfDay}
                 onChange={(timesOfDay) => patchSchedule(i, { timesOfDay })}

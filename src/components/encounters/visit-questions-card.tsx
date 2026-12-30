@@ -118,10 +118,9 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
       await write.mutateAsync(change);
       return true;
     } catch (error) {
-      showErrorToast(
-        localizedApiError(error, t, "encounters.questions.saveFailed"),
-        { cause: error },
-      );
+      showErrorToast(localizedApiError(error, t, "common.saveFailed"), {
+        cause: error,
+      });
       return false;
     }
   };
@@ -306,7 +305,7 @@ function StrandedRow({
     >
       <p className="text-sm break-words whitespace-pre-wrap">{text}</p>
       <p role="status" className="text-muted-foreground text-xs">
-        {`${t("encounters.questions.saveFailed")} ${t(why)}`}
+        {`${t("common.saveFailed")} ${t(why)}`}
       </p>
       <ActionPair variant="compact">
         <Button type="button" variant="outline" size="sm" onClick={clear}>

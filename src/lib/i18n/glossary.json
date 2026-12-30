@@ -1821,11 +1821,6 @@
           "key": "timeline.lanes.vaccinations",
           "form": "name",
           "match": "exact"
-        },
-        {
-          "key": "vaccinations.created",
-          "form": "item",
-          "match": "contains"
         }
       ],
       "forbidden": {
@@ -1906,11 +1901,6 @@
           "key": "modules.imaging.label",
           "form": "name",
           "match": "exact"
-        },
-        {
-          "key": "imaging.created",
-          "form": "item",
-          "match": "contains"
         }
       ],
       "forbidden": {
@@ -13756,12 +13746,6 @@
     {
       "locale": "es",
       "key": "admin.recoveryReadiness.title",
-      "text": "preparación",
-      "reason": "Whether a backup can be restored (de \"Wiederherstellbarkeit\"), not the readiness score."
-    },
-    {
-      "locale": "es",
-      "key": "admin.recoveryReadiness.loadError",
       "text": "preparación",
       "reason": "Whether a backup can be restored (de \"Wiederherstellbarkeit\"), not the readiness score."
     }

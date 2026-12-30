@@ -146,7 +146,6 @@ export function SeizuresView() {
       ) : diary.isError ? (
         <QueryErrorCard
           error={diary.error}
-          title={t("seizures.loadError")}
           onRetry={() => void diary.refetch()}
         />
       ) : data && recordId ? (

@@ -229,13 +229,12 @@ function PhaseConfigForm({
         ...medicationDependentKeys,
         queryKeys.medicationPhaseConfig(medicationId),
       ]);
-      toast.success(t("medications.phaseSaved"));
+      toast.success(t("common.saved"));
       onClose();
     } catch (err) {
-      showErrorToast(
-        localizedApiError(err, t, "medications.detail.phases.saveFailed"),
-        { cause: err },
-      );
+      showErrorToast(localizedApiError(err, t, "common.saveFailed"), {
+        cause: err,
+      });
     } finally {
       setSaving(false);
     }

@@ -142,7 +142,7 @@ export function HandoverDecisionForm({
         >
           {t(
             decide.error instanceof ApiError
-              ? "recordSharing.handoverDecision.errorFailed"
+              ? "common.saveFailed"
               : "recordSharing.managed.errorOffline",
           )}
         </p>

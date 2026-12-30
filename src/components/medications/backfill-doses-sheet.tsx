@@ -196,7 +196,6 @@ export function BackfillDosesSheet({
             inset
             error={preview.error}
             slot="backfill-preview-error"
-            message={t("medications.backfillRange.loadFailed")}
             onRetry={() => void preview.refetch()}
           />
         ) : preview.isLoading ? (

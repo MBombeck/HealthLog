@@ -89,7 +89,6 @@ export function ManagedProfileHandover({
     return (
       <QueryErrorCard
         error={status.error}
-        title={t("recordSharing.managed.handover.loadError")}
         onRetry={() => void status.refetch()}
       />
     );
@@ -410,13 +409,10 @@ function HandoverLink({
     try {
       await navigator.clipboard.writeText(link.url);
       setCopied(true);
-      toastWrittenOutcome(
-        "success",
-        t("recordSharing.managed.handover.copied"),
-      );
+      toastWrittenOutcome("success", t("common.copied"));
       window.setTimeout(() => setCopied(false), 2_000);
     } catch (failure) {
-      showErrorToast(t("recordSharing.managed.handover.copyError"), {
+      showErrorToast(t("common.copyFailed"), {
         cause: failure,
       });
     }
@@ -468,7 +464,7 @@ function HandoverLink({
               ) : (
                 <Copy className="size-4" aria-hidden="true" />
               )}
-              {t("recordSharing.managed.handover.copy")}
+              {t("common.copy")}
             </Button>
           </div>
           <p className="text-muted-foreground text-xs">

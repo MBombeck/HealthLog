@@ -185,7 +185,7 @@ export function CoachNudgeCard({
         scheduleClear();
       } else {
         setOptimistic({});
-        setMsg(t("notifications.coachNudge.saveError"));
+        setMsg(t("common.saveFailed"));
         setMsgType("error");
         scheduleClear();
       }

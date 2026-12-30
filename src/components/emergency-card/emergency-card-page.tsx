@@ -145,7 +145,6 @@ export function EmergencyCardPage() {
             {card.isError ? (
               <QueryErrorCard
                 error={card.error}
-                title={t("emergencyCard.page.loadError")}
                 onRetry={() => void card.refetch()}
               />
             ) : !card.data ? (
@@ -274,7 +273,6 @@ function LinkCard({
         {status.isError ? (
           <QueryErrorCard
             error={status.error}
-            title={t("emergencyCard.link.loadError")}
             onRetry={() => void status.refetch()}
           />
         ) : !status.data ? (

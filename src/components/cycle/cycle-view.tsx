@@ -438,7 +438,6 @@ export function CycleView() {
                   <QueryErrorRow
                     inset
                     error={calendar.error}
-                    message={t("cycle.loadError")}
                     onRetry={() => void calendar.refetch()}
                   />
                 ) : (
@@ -481,7 +480,6 @@ export function CycleView() {
             {calendarError ? (
               <QueryErrorCard
                 error={calendar.error}
-                title={t("cycle.loadError")}
                 onRetry={() => void calendar.refetch()}
               />
             ) : (
@@ -516,7 +514,6 @@ export function CycleView() {
             {insights.isError ? (
               <QueryErrorCard
                 error={insights.error}
-                title={t("cycle.loadError")}
                 onRetry={() => void insights.refetch()}
               />
             ) : (
@@ -536,7 +533,6 @@ export function CycleView() {
             {profileQuery.isError ? (
               <QueryErrorCard
                 error={profileQuery.error}
-                title={t("cycle.loadError")}
                 onRetry={() => void profileQuery.refetch()}
               />
             ) : profileQuery.isLoading ? (

@@ -288,7 +288,7 @@ function DawarichHome({
       homeCountry?: string | null;
     }) => apiPatch("/api/dawarich/settings", body),
     onSuccess: () => {
-      toast.success(t("settings.dawarichHomeSaved"));
+      toast.success(t("common.saved"));
       onEditingChange(false);
       setPlaceId("");
       setCountry("");

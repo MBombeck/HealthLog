@@ -66,11 +66,7 @@ export function RecordActivityCard() {
         )}
         {isError && (
           <div className="p-4 md:px-6">
-            <QueryErrorCard
-              error={error}
-              title={t("recordSharing.activity.loadError")}
-              onRetry={() => void refetch()}
-            />
+            <QueryErrorCard error={error} onRetry={() => void refetch()} />
           </div>
         )}
         {entries.length > 0 && (

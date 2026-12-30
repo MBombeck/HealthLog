@@ -131,7 +131,7 @@ describe("<ManualWorkoutForm>", () => {
     // The form's own sentence, never the server's English prose.
     await expect
       .element(screen.getByRole("alert"))
-      .toHaveTextContent("The workout could not be saved");
+      .toHaveTextContent("Could not save. Please try again.");
     expect(onSuccess).not.toHaveBeenCalled();
 
     api.on("POST", BATCH, {

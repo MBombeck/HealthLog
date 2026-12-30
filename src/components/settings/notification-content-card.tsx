@@ -100,7 +100,7 @@ export function NotificationContentCard({
         setMsg(t("common.conflictReloaded"));
         setMsgType("error");
       } else {
-        setMsg(t("notifications.content.saveError"));
+        setMsg(t("common.saveFailed"));
         setMsgType("error");
       }
       scheduleClear();

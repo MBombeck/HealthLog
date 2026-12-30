@@ -33,13 +33,13 @@ describe("DocumentSaveStatus", () => {
     const html = render({ error: null, pending: false, saved: true });
     expect(html).toContain('data-slot="document-detail-saved"');
     expect(html).toContain('role="status"');
-    expect(html).toContain("Changes saved");
+    expect(html).toContain(">Saved<");
   });
 
   it("shows a newer edit in flight rather than the older confirmation", () => {
     const html = render({ error: null, pending: true, saved: true });
     expect(html).toContain("Saving…");
-    expect(html).not.toContain("Changes saved");
+    expect(html).not.toContain(">Saved<");
   });
 
   it("lets a failed write win over everything else", () => {

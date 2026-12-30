@@ -53,7 +53,6 @@ import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
 import { SymptomIconPicker } from "@/components/symptoms/symptom-icon-picker";
-import { FieldInfo } from "./field-info";
 import { CYCLE_SYMPTOM_CATALOG } from "./symptom-catalog";
 import { FLOW_HUE, PHASE_HUE } from "./phase-tokens";
 import type { CalendarDay, CyclePhase, CycleGoal } from "./types";
@@ -1169,50 +1168,30 @@ export function LogDaySheet({
         summary={<SheetSectionCount count={intimacyCount(formState)} />}
       >
         {/* Intercourse + protection */}
-        <Field label={t("cycle.sheet.intercourse")}>
-          <div className="space-y-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="cycle-intercourse" className="text-sm font-medium">
+              {t("cycle.sheet.intercourse")}
+            </Label>
+            <Switch
+              id="cycle-intercourse"
+              checked={intercourse}
+              onCheckedChange={setIntercourse}
+            />
+          </div>
+          {intercourse ? (
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Label
-                  htmlFor="cycle-intercourse"
-                  className="text-sm font-normal"
-                >
-                  {t("cycle.sheet.intercourse")}
-                </Label>
-                <FieldInfo
-                  label={t("cycle.fieldInfo.intercourseLabel")}
-                  detail={t("cycle.fieldInfo.intercourse")}
-                />
-              </div>
+              <Label htmlFor="cycle-protected" className="text-sm font-normal">
+                {t("cycle.sheet.protected")}
+              </Label>
               <Switch
-                id="cycle-intercourse"
-                checked={intercourse}
-                onCheckedChange={setIntercourse}
+                id="cycle-protected"
+                checked={protectedSex}
+                onCheckedChange={setProtectedSex}
               />
             </div>
-            {intercourse ? (
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Label
-                    htmlFor="cycle-protected"
-                    className="text-muted-foreground text-sm font-normal"
-                  >
-                    {t("cycle.sheet.protected")}
-                  </Label>
-                  <FieldInfo
-                    label={t("cycle.fieldInfo.protectedLabel")}
-                    detail={t("cycle.fieldInfo.protected")}
-                  />
-                </div>
-                <Switch
-                  id="cycle-protected"
-                  checked={protectedSex}
-                  onCheckedChange={setProtectedSex}
-                />
-              </div>
-            ) : null}
-          </div>
-        </Field>
+          ) : null}
+        </div>
 
         {/* Contraceptive */}
         <Field label={t("cycle.sheet.contraceptive")}>
@@ -1238,15 +1217,7 @@ export function LogDaySheet({
         summary={<SheetSectionCount count={testsCount(formState)} />}
       >
         {/* Pregnancy test */}
-        <Field
-          label={t("cycle.sheet.pregnancyTest")}
-          info={
-            <FieldInfo
-              label={t("cycle.fieldInfo.pregnancyTestLabel")}
-              detail={t("cycle.fieldInfo.pregnancyTest")}
-            />
-          }
-        >
+        <Field label={t("cycle.sheet.pregnancyTest")}>
           <div className="flex flex-wrap gap-2">
             {TEST_RESULTS.map((v) => (
               <Chip
@@ -1263,15 +1234,7 @@ export function LogDaySheet({
         </Field>
 
         {/* Progesterone test */}
-        <Field
-          label={t("cycle.sheet.progesteroneTest")}
-          info={
-            <FieldInfo
-              label={t("cycle.fieldInfo.progesteroneTestLabel")}
-              detail={t("cycle.fieldInfo.progesteroneTest")}
-            />
-          }
-        >
+        <Field label={t("cycle.sheet.progesteroneTest")}>
           <div className="flex flex-wrap gap-2">
             {TEST_RESULTS.map((v) => (
               <Chip
@@ -1314,7 +1277,7 @@ export function LogDaySheet({
 
       {logDay.isError || patchDay.isError ? (
         <p className="text-destructive text-sm" role="alert">
-          {t("cycle.sheet.saveError")}
+          {t("common.saveFailed")}
         </p>
       ) : null}
       <ConfirmDialog
@@ -1338,20 +1301,14 @@ export function LogDaySheet({
 
 function Field({
   label,
-  info,
   children,
 }: {
   label: string;
-  /** Optional inline "?" explainer rendered next to the label (FieldInfo). */
-  info?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-1.5">
-        <p className="text-sm font-medium">{label}</p>
-        {info}
-      </div>
+      <p className="text-sm font-medium">{label}</p>
       {children}
     </div>
   );

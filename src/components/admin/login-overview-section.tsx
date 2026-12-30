@@ -164,12 +164,12 @@ export function LoginOverviewSection() {
     try {
       await navigator.clipboard.writeText(ip);
       setCopiedIp(id);
-      toast.success(t("admin.ipCopied"));
+      toast.success(t("common.copied"));
       window.setTimeout(() => {
         setCopiedIp((current) => (current === id ? null : current));
       }, 2_000);
     } catch (failure) {
-      showErrorToast(t("admin.copyFailed"), { cause: failure });
+      showErrorToast(t("common.copyFailed"), { cause: failure });
     }
   }
 

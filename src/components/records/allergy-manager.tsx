@@ -66,7 +66,7 @@ export function AllergyManager({
       void invalidateKeys(queryClient, allergyDependentKeys);
     },
     onError: (failure) =>
-      showErrorToast(t("records.allergies.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   function openNew() {

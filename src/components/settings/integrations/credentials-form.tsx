@@ -68,7 +68,7 @@ export function CredentialsForm({
         }),
       });
       if (res.ok) {
-        setMsg({ kind: "success", text: t(`${i18nPrefix}CredentialsSaved`) });
+        setMsg({ kind: "success", text: t("common.saved") });
         setClientId("");
         setClientSecret("");
         queryClient.invalidateQueries({ queryKey: statusQueryKey });

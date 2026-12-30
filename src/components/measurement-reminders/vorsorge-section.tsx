@@ -253,11 +253,7 @@ export function VorsorgeSection({
       )}
 
       {!isLoading && isError && (
-        <QueryErrorRow
-          error={error}
-          message={t("measurementReminders.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorRow error={error} onRetry={() => void refetch()} />
       )}
 
       {!isLoading && !isError && (reminders?.length ?? 0) === 0 && (

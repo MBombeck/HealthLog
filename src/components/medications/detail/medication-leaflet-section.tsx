@@ -279,13 +279,11 @@ function SavedLeafletEditor({
       await invalidateMedicationReads(queryClient);
       toastWrittenOutcome(
         "success",
-        next
-          ? t("medications.leaflet.savedToast")
-          : t("medications.leaflet.removedToast"),
+        next ? t("common.saved") : t("medications.leaflet.removedToast"),
       );
       setEditing(false);
     } catch (failure) {
-      showErrorToast(t("medications.leaflet.saveError"), { cause: failure });
+      showErrorToast(t("common.saveFailed"), { cause: failure });
     } finally {
       setBusy(false);
     }

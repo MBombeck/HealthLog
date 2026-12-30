@@ -124,10 +124,10 @@ export function SeizureTypeSheet({
       } else {
         await create.mutateAsync(body);
       }
-      toastWrittenOutcome("success", t("seizures.types.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
       onClose();
     } catch (err) {
-      setError(localizedApiError(err, t, "seizures.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     }
   }
 
@@ -378,7 +378,7 @@ function TypeActions({
             });
             onClose();
           } catch (err) {
-            setError(localizedApiError(err, t, "seizures.saveError"));
+            setError(localizedApiError(err, t, "common.saveFailed"));
           }
         }}
       >
@@ -399,7 +399,7 @@ function TypeActions({
             await remove.mutateAsync(type.id);
             onClose();
           } catch (err) {
-            setError(localizedApiError(err, t, "seizures.saveError"));
+            setError(localizedApiError(err, t, "common.saveFailed"));
           }
         }}
       />

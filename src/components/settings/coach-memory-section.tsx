@@ -301,7 +301,6 @@ export function CoachMemorySection({
         <QueryErrorRow
           inset
           error={query.error}
-          message={t("settings.ai.coachMemory.loadError")}
           onRetry={() => query.refetch()}
         />
       )}

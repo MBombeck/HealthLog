@@ -30,7 +30,6 @@ export function AdminSetupPage() {
       {setup.isError ? (
         <QueryErrorRow
           error={setup.error}
-          message={t("setup.admin.loadError")}
           onRetry={() => void setup.refetch()}
         />
       ) : !setup.data ? (

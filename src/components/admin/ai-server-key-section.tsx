@@ -88,7 +88,7 @@ export function AiServerKeySection() {
       });
       // The server key is a provider input of the admin's own AI answer.
       void invalidateKeys(queryClient, aiInputDependentKeys);
-      toast.success(t("admin.aiServerKey.saved"));
+      toast.success(t("common.saved"));
     },
     onError: (error: unknown) => {
       showErrorToast(localizedApiError(error, t, "admin.aiServerKey.error"), {

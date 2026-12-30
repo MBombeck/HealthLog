@@ -96,10 +96,10 @@ export function ThresholdsEditorSection({ id }: { id: string }) {
       // The dashboard bands + score context read the same thresholds through
       // the daily reads, which are unmounted on Settings — force the refetch.
       void refetchInactiveDailyReads(queryClient);
-      toast.success(t("thresholds.saveSuccess"));
+      toast.success(t("common.saved"));
     },
     onError: (err) =>
-      showErrorToast(localizedApiError(err, t, "thresholds.saveError"), {
+      showErrorToast(localizedApiError(err, t, "common.saveFailed"), {
         cause: err,
       }),
   });
@@ -130,7 +130,7 @@ export function ThresholdsEditorSection({ id }: { id: string }) {
       toast.success(t("thresholds.resetSuccess"));
     },
     onError: (failure) =>
-      showErrorToast(t("thresholds.saveError"), { cause: failure }),
+      showErrorToast(t("common.saveFailed"), { cause: failure }),
   });
 
   return (
@@ -342,7 +342,7 @@ function MetricRow({
         description={
           inForce
             ? withUnit(range(inForce.map(units.toDisplay)), bounds.unit)
-            : t("thresholds.unsetExplanation")
+            : undefined
         }
         aria-label={t("thresholds.overrideToggleLabel", {
           metric: t(METRIC_LABEL_KEYS[metric]),

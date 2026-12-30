@@ -241,7 +241,6 @@ function ManagedProfileRow({
       {guardians.isError && (
         <QueryErrorCard
           error={guardians.error}
-          title={t("recordSharing.managed.rosterLoadError")}
           onRetry={() => void guardians.refetch()}
         />
       )}

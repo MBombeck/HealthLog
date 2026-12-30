@@ -89,7 +89,7 @@ export function RetargetSheet({
       setValue("");
       onOpenChange(false);
     } catch (failure) {
-      showErrorToast(t("medications.efficacy.retarget.error"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     } finally {

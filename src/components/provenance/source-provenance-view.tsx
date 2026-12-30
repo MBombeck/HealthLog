@@ -187,7 +187,6 @@ export function SourceProvenanceView({
             <QueryErrorRow
               inset
               error={day.error}
-              message={t("sourceProvenance.loadError")}
               onRetry={() => day.refetch()}
             />
           ) : !day.data ? (
@@ -352,7 +351,6 @@ function ProvenanceCompareCard({
           <QueryErrorRow
             inset
             error={compare.error}
-            message={t("sourceProvenance.loadError")}
             onRetry={() => compare.refetch()}
           />
         ) : !compare.data ? (

@@ -67,9 +67,7 @@ function errorKeyOf(error: unknown): string {
     error instanceof ApiError && typeof error.meta?.errorCode === "string"
       ? error.meta.errorCode
       : null;
-  return (
-    (code && CONNECT_ERROR_KEYS[code]) ?? "settings.sparkyfitnessErrors.generic"
-  );
+  return (code && CONNECT_ERROR_KEYS[code]) ?? "common.saveFailed";
 }
 
 export function SparkyFitnessCard({

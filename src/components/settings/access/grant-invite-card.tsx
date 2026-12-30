@@ -321,6 +321,7 @@ export function GrantInviteCard() {
         <FieldGroup
           htmlFor="grant-invite-expires"
           label={t("recordSharing.invite.expiresLabel")}
+          optional
         >
           <DateField
             id="grant-invite-expires"

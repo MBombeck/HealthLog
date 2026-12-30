@@ -82,7 +82,7 @@ export function NutrientTargetSheet({
       onOpenChange(false);
     },
     onError: (cause) => {
-      setError(localizedApiError(cause, t, "nutrients.macros.saveFailed"));
+      setError(localizedApiError(cause, t, "common.saveFailed"));
     },
   });
   const busy = mutation.isPending;

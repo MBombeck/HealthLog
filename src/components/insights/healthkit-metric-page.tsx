@@ -373,7 +373,6 @@ export function HealthKitMetricPage({
           error={error}
           slot="healthkit-metric-error"
           retrySlot="healthkit-metric-retry"
-          message={t("insights.subPage.loadError")}
           onRetry={() => refetch()}
         />
       </SubPageShell>

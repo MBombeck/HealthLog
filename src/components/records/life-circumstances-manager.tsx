@@ -221,12 +221,12 @@ function SectionBody({
       }
     },
     onSuccess: () => {
-      toastWrittenOutcome("success", t("records.life.savedToast"));
+      toastWrittenOutcome("success", t("common.saved"));
       onSaved();
     },
     onError: (error) => {
       onSaved();
-      showErrorToast(t("records.life.saveError"), { cause: error });
+      showErrorToast(t("common.saveFailed"), { cause: error });
     },
   });
   const disabled = save.isPending;
@@ -680,11 +680,11 @@ export function LifeCircumstancesManager() {
         sections: { [change.section]: change.on },
       }),
     onSuccess: () => {
-      toastWrittenOutcome("success", t("records.life.ai.savedToast"));
+      toastWrittenOutcome("success", t("common.saved"));
       refresh();
     },
     onError: (error) =>
-      showErrorToast(t("records.life.ai.saveError"), { cause: error }),
+      showErrorToast(t("common.saveFailed"), { cause: error }),
   });
 
   const confirm = useMutation({
@@ -696,7 +696,7 @@ export function LifeCircumstancesManager() {
       refresh();
     },
     onError: (error) =>
-      showErrorToast(t("records.life.review.confirmError"), { cause: error }),
+      showErrorToast(t("common.saveFailed"), { cause: error }),
   });
 
   if (query.isError) {

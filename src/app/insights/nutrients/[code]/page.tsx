@@ -108,7 +108,6 @@ function NutrientDetail({ code }: { code: NutrientCode }) {
                 inset
                 error={query.error}
                 slot="nutrient-page-error"
-                message={t("nutrients.page.loadError")}
                 onRetry={() => void query.refetch()}
               />
             ) : !data || !summary ? (

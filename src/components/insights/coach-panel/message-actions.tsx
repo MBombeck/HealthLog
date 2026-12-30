@@ -140,13 +140,13 @@ function CopyMessageButton({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch (failure) {
-      showErrorToast(t("insights.coach.copyMessageError"), { cause: failure });
+      showErrorToast(t("common.copyFailed"), { cause: failure });
     }
   }, [content, strip, t]);
   // Absent where the Clipboard API is (plain-HTTP self-hosts) rather than
   // error-toasting on tap.
   if (!supported) return null;
-  const label = t("insights.coach.copyMessage");
+  const label = t("common.copy");
   return (
     <button
       type="button"
@@ -310,7 +310,7 @@ function RememberMessageButton({ messageId }: { messageId: string }) {
       );
     },
     onError: (failure) => {
-      showErrorToast(t("insights.coach.rememberMessage.failed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     },
