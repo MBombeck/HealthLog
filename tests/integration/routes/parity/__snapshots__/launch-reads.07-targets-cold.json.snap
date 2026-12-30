@@ -128,29 +128,30 @@
           "trend": "stable",
           "unit": "bpm",
           "range": {
-            "min": 63,
-            "max": 78
+            "min": 60,
+            "max": 100
           },
+          "unremarkableMin": 40,
           "classification": {
-            "category": "Slightly low",
-            "color": "var(--warning)"
+            "category": "Normal",
+            "color": "var(--success)"
           },
-          "source": "CDC/NCHS (estimated from heart rate)",
-          "daysInRange7d": 0,
+          "source": "AHA 2024 (estimated from heart rate)",
+          "daysInRange7d": 7,
           "daysLogged7d": 7,
-          "daysInRange30d": 0,
+          "daysInRange30d": 30,
           "daysLogged30d": 30,
-          "lastMetGoalAt": null,
-          "streakDays": 0,
+          "lastMetGoalAt": "day+0",
+          "streakDays": 31,
           "insufficientData": false,
           "consistency7d": [
-            "near",
-            "near",
-            "near",
-            "near",
-            "near",
-            "near",
-            "near"
+            "in",
+            "in",
+            "in",
+            "in",
+            "in",
+            "in",
+            "in"
           ],
           "direction": {
             "direction": "hold",
@@ -565,11 +566,11 @@
         }
       ],
       "pageSummary": {
-        "targetsMetThisWeek": 3,
+        "targetsMetThisWeek": 4,
         "totalTargets": 14,
         "streakHighlight": {
-          "metric": "BLOOD_GLUCOSE_FASTING",
-          "days": 20
+          "metric": "PULSE",
+          "days": 31
         }
       },
       "bpDiastolic": {

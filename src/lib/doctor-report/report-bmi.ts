@@ -1,16 +1,16 @@
 import { bmiOf } from "@/lib/analytics/classifications";
 import { whoWeightBandsFor } from "@/lib/cycle/pregnancy-context";
 import { prisma } from "@/lib/db";
+import { bmiIsComputed } from "@/lib/measurements/bmi-read";
 import type { DoctorReportStats } from "@/lib/doctor-report-types";
 
 export interface ReportBmi {
   /** The latest weight over the profile height, to one decimal. */
   value: number | null;
   /**
-   * Whether the BMI rows a scale stored stay in the report. They go where the
-   * report states its own BMI, which would otherwise read twice, and where no
-   * BMI belongs in it at all. Without a profile height or a weight in the
-   * period the scale's rows are the only BMI there is, so they stay.
+   * Whether the BMI rows a scale stored stay in the report: only without a
+   * height in the profile (`bmi-read.ts`), and not where no BMI belongs in it
+   * at all.
    */
   keepStored: boolean;
 }
@@ -40,9 +40,11 @@ export async function reportBmi(
       end,
     ));
   if (!graded) return { value: null, keepStored: false };
-  if (!weight || !profile?.heightCm) return { value: null, keepStored: true };
+  const heightCm = profile?.heightCm;
+  if (!bmiIsComputed(heightCm)) return { value: null, keepStored: true };
+  if (!weight) return { value: null, keepStored: false };
   return {
-    value: Math.round(bmiOf(weight.latest, profile.heightCm) * 10) / 10,
+    value: Math.round(bmiOf(weight.latest, heightCm) * 10) / 10,
     keepStored: false,
   };
 }

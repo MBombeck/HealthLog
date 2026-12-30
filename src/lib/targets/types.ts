@@ -33,6 +33,11 @@ export interface TargetItem extends TargetConsistency {
   trend: TargetTrend;
   unit: string;
   range: { min: number; max: number } | null;
+  /**
+   * Resting pulse without an own target: from here up to `range.min` a value
+   * is unremarkable and never drawn as a warning (`resting-pulse-range.ts`).
+   */
+  unremarkableMin?: number;
   classification: { category: string; color: string } | null;
   source: string;
   /**

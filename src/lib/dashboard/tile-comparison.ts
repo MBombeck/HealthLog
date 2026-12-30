@@ -56,7 +56,11 @@ export function rangeTone(
   if (value == null || !Number.isFinite(value) || !range) return UNJUDGED;
   const day = makeRangeClassifier(
     { min: range.greenMin, max: range.greenMax },
-    { orangeMin: range.orangeMin, orangeMax: range.orangeMax },
+    {
+      orangeMin: range.orangeMin,
+      orangeMax: range.orangeMax,
+      unremarkableMin: range.unremarkableMin,
+    },
   )(value);
   if (!day) return UNJUDGED;
   return {

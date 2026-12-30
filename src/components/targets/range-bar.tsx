@@ -24,6 +24,8 @@ export interface RangeBarProps {
   max: number;
   unit: string;
   orangeMin?: number;
+  /** Below `min` and unremarkable from here on: no warning tone. */
+  unremarkableMin?: number;
   orangeMax?: number;
   compact?: boolean;
   tone?: "target" | "lab";
@@ -56,6 +58,48 @@ function keepTapInside(event: React.MouseEvent) {
   event.stopPropagation();
 }
 
+/** The marker's token: a lab value is informed about, a target is graded. */
+function markerTone(at: {
+  isLab: boolean;
+  inGreen: boolean;
+  inYellow: boolean;
+  low: boolean;
+}): string {
+  if (at.inGreen) return "var(--success)";
+  if (at.isLab) return at.low ? "var(--info)" : "var(--warning)";
+  return at.inYellow ? "var(--warning)" : "var(--destructive)";
+}
+
+/**
+ * Where the left amber zone ends: at the band, or short of it where the
+ * stretch below the band is unremarkable.
+ */
+function leftAmberEnd(bar: {
+  greenStart: number;
+  amberStart: number;
+  unremarkable: number | undefined;
+  percentOf: (value: number) => number;
+}): number {
+  return bar.unremarkable === undefined
+    ? bar.greenStart
+    : Math.max(bar.amberStart, bar.percentOf(bar.unremarkable));
+}
+
+/**
+ * Below the band and unremarkable: a pale in-band tone, opaque so the alarm
+ * tint of the track does not show through.
+ */
+function UnremarkableZone({ from, to }: { from: number; to: number }) {
+  if (to <= from) return null;
+  return (
+    <div
+      data-slot="range-bar-unremarkable"
+      className="absolute top-0 h-full bg-[color-mix(in_oklab,var(--success)_10%,var(--muted))]"
+      style={{ left: `${from}%`, width: `${to - from}%` }}
+    />
+  );
+}
+
 export function RangeBar({
   value,
   min,
@@ -63,6 +107,7 @@ export function RangeBar({
   unit,
   orangeMin,
   orangeMax,
+  unremarkableMin,
   compact = false,
   tone = "target",
   minLabel,
@@ -113,48 +158,47 @@ export function RangeBar({
     ? Math.max(baseVisualMax, value + outlierPadding)
     : baseVisualMax;
   const visualSpan = visualMax - visualMin;
+  const percentOf = (v: number) => ((v - visualMin) / visualSpan) * 100;
   const clampedValue = Math.max(visualMin, Math.min(visualMax, value));
-  const rawPosition = ((clampedValue - visualMin) / visualSpan) * 100;
+  const rawPosition = percentOf(clampedValue);
   const position = Math.max(
     EDGE_PADDING_PERCENT,
     Math.min(100 - EDGE_PADDING_PERCENT, rawPosition),
   );
 
   // Zone boundaries (percent of visual bar)
-  const greenStart = Math.max(0, ((min - visualMin) / visualSpan) * 100);
-  const greenEnd = Math.min(100, ((max - visualMin) / visualSpan) * 100);
-  const yellowLeftStart = Math.max(
-    0,
-    ((effectiveOrangeMin - visualMin) / visualSpan) * 100,
-  );
-  const yellowRightEnd = Math.min(
-    100,
-    ((effectiveOrangeMax - visualMin) / visualSpan) * 100,
-  );
+  const greenStart = Math.max(0, percentOf(min));
+  const greenEnd = Math.min(100, percentOf(max));
+  const yellowLeftStart = Math.max(0, percentOf(effectiveOrangeMin));
+  const yellowLeftEnd = leftAmberEnd({
+    greenStart,
+    amberStart: yellowLeftStart,
+    unremarkable: unremarkableMin,
+    percentOf,
+  });
+  const yellowRightEnd = Math.min(100, percentOf(effectiveOrangeMax));
 
-  const inGreen = value >= min && value <= max;
+  const unremarkable =
+    unremarkableMin !== undefined && value >= unremarkableMin && value < min;
+  const inGreen = unremarkable || (value >= min && value <= max);
   const inYellow =
     !inGreen && value >= effectiveOrangeMin && value <= effectiveOrangeMax;
 
-  const markerColor = isLab
-    ? inGreen
-      ? "var(--success)"
-      : value < min
-        ? "var(--info)"
-        : "var(--warning)"
-    : inGreen
-      ? "var(--success)"
-      : inYellow
-        ? "var(--warning)"
-        : "var(--destructive)";
+  const markerColor = markerTone({
+    isLab,
+    inGreen,
+    inYellow,
+    low: value < min,
+  });
 
-  const delta = value < min ? min - value : value > max ? value - max : 0;
-  const deltaText =
-    delta > 0
-      ? value < min
-        ? t("targets.belowTarget", { delta: fmt.number(delta, 1), unit })
-        : t("targets.aboveTarget", { delta: fmt.number(delta, 1), unit })
-      : t("targets.inTarget");
+  const distance = (delta: number) => ({ delta: fmt.number(delta, 1), unit });
+  const deltaText = unremarkable
+    ? t("targets.status.normal")
+    : value < min
+      ? t("targets.belowTarget", distance(min - value))
+      : value > max
+        ? t("targets.aboveTarget", distance(value - max))
+        : t("targets.inTarget");
 
   const valueText = valueLabel
     ? `${valueLabel} ${show(value)}\u00a0${unit}`
@@ -176,8 +220,7 @@ export function RangeBar({
           compact ? "h-2" : "h-3"
         }`}
       >
-        {/* Full-track tint stays muted for lab ranges and alarm-coloured for
-            target ranges; both use semantic theme tokens. */}
+        {/* The track: muted for a lab range, alarm-tinted for a target. */}
         <div
           className={`absolute inset-0 rounded-full ${
             isLab ? "bg-muted/70" : "bg-destructive/10"
@@ -193,7 +236,7 @@ export function RangeBar({
             left: isLab ? "0%" : `${yellowLeftStart}%`,
             width: isLab
               ? `${greenStart}%`
-              : `${greenStart - yellowLeftStart}%`,
+              : `${yellowLeftEnd - yellowLeftStart}%`,
           }}
         />
         <div
@@ -207,6 +250,7 @@ export function RangeBar({
               : `${yellowRightEnd - greenEnd}%`,
           }}
         />
+        <UnremarkableZone from={yellowLeftEnd} to={greenStart} />
         {/* In-band zone — `--success` remains the shared positive signal. */}
         <div
           className={`absolute top-0 h-full ${

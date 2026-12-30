@@ -167,11 +167,13 @@ const METRIC_LABEL: Record<ReferenceMetric, string> = {
  */
 const ADA_DIABETIC_FASTING_GOAL = { low: 80, high: 130 } as const;
 
-/** Map a four-state placement to a short, general-guidance phrase. */
+/** Map a placement to a short, general-guidance phrase. */
 function placementPhrase(placement: ReferencePlacement): string {
   switch (placement) {
     case "within":
       return "sits inside the general reference band";
+    case "unremarkable":
+      return "sits below the general reference band and is unremarkable there, nothing to call low";
     case "slightly-outside":
       return "sits just outside the general reference band";
     case "outside":

@@ -3877,7 +3877,7 @@
       "loadError": "지금은 이 지표를 불러오지 못했어요.",
       "blutdruckDescription": "나이에 맞춘 목표 구간과 함께 보는 수축기/이완기 추이, 그리고 서술형 평가예요.",
       "gewichtDescription": "키에서 계산한 건강 체중 구간에 대비한 체중 추이와 서술형 평가예요.",
-      "pulsDescription": "CDC/NCHS 인구 백분위 기반의 연령·성별 참고 구간에 대비한 안정 시 맥박과 서술형 평가예요.",
+      "pulsDescription": "나이에 맞는 정상 범위에 대비한 안정 시 맥박과 서술형 평가예요.",
       "stimmungDescription": "시간에 따른 하루 기분 점수와 서술형 평가예요.",
       "medikamenteDescription": "약별 복약 순응도 달력과 서술형 평가예요.",
       "bmiDescription": "체중과 키로 계산한 BMI와 서술형 평가예요.",

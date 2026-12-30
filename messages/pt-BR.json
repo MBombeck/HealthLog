@@ -3877,7 +3877,7 @@
       "loadError": "Não foi possível carregar esta métrica agora.",
       "blutdruckDescription": "Sua tendência sistólica / diastólica com faixas-alvo personalizadas por idade e uma avaliação escrita.",
       "gewichtDescription": "Tendência de peso mapeada contra sua faixa saudável derivada da altura, mais uma avaliação escrita.",
-      "pulsDescription": "Pulso em repouso contra uma faixa de referência baseada em idade e sexo, dos percentis populacionais do CDC/NCHS, mais uma avaliação escrita.",
+      "pulsDescription": "Pulso em repouso comparado à faixa normal para a sua idade, mais uma avaliação escrita.",
       "stimmungDescription": "Pontuações diárias de humor ao longo do tempo com uma avaliação escrita.",
       "medikamenteDescription": "Calendários de adesão por medicamento e uma avaliação escrita.",
       "bmiDescription": "IMC derivado do seu peso e altura, com uma avaliação escrita.",

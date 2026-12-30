@@ -21,8 +21,8 @@ import { bpOrangeWings, getBpTargets, type BpTargets } from "./bp-targets";
 import { ageInYears } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
-  getPersonalizedPulseTarget,
-  type PersonalizedPulseTarget,
+  defaultRestingPulseTarget,
+  type RestingPulseTarget,
 } from "./pulse-targets";
 import {
   buildWeightRangeFromHeight,
@@ -175,12 +175,15 @@ function defaultRange(
       };
     }
     case "PULSE": {
-      const p = getPersonalizedPulseTarget(age, gender);
+      const p = defaultRestingPulseTarget(age);
       return {
         greenMin: p.greenMin,
         greenMax: p.greenMax,
         orangeMin: p.orangeMin,
         orangeMax: p.orangeMax,
+        ...(p.unremarkableMin === undefined
+          ? {}
+          : { unremarkableMin: p.unremarkableMin }),
       };
     }
     case "BODY_FAT": {
@@ -411,20 +414,19 @@ export function resolvePulseTargetOverride(
 
 /**
  * The resting-pulse band a resting day is judged against: the person's own
- * band labelled Custom, else the age and sex default. The pulse assessment,
+ * band labelled Custom, else the normal range for the age. The pulse assessment,
  * the targets card and the pulse badges all judge a resting day by it
  * (`isRestingPulseInTarget`).
  */
 export function resolveRestingPulseTarget(
   profile: UserProfileForRange,
   thresholdsJson: unknown,
-): PersonalizedPulseTarget {
+): RestingPulseTarget {
   const own = resolvePulseTargetOverride(profile, thresholdsJson);
   return own
     ? { ...own, source: "Custom" }
-    : getPersonalizedPulseTarget(
+    : defaultRestingPulseTarget(
         ageInYears(profile.dateOfBirth, profileTimezone(profile)),
-        binaryReferenceSex(profile.gender),
       );
 }
 

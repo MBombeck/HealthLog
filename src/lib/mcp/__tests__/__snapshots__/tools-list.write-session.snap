@@ -953,6 +953,10 @@
                     },
                     "high": {
                       "type": "number"
+                    },
+                    "unremarkableLow": {
+                      "description": "Resting pulse only: from here up to `low` a value is outside the normal range and still unremarkable. Do not call it low.",
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -1030,6 +1034,10 @@
                       "type": "number"
                     },
                     "high": {
+                      "type": "number"
+                    },
+                    "unremarkableLow": {
+                      "description": "Resting pulse only: from here up to `low` a value is outside the normal range and still unremarkable. Do not call it low.",
                       "type": "number"
                     }
                   },
@@ -1217,6 +1225,10 @@
                   "type": "number"
                 },
                 "high": {
+                  "type": "number"
+                },
+                "unremarkableLow": {
+                  "description": "Resting pulse only: from here up to `low` a value is outside the normal range and still unremarkable. Do not call it low.",
                   "type": "number"
                 }
               },

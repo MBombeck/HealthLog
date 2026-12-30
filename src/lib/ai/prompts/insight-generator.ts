@@ -16,8 +16,7 @@
  *   - Bump the second number for additive guidance ("4.15.1", "4.15.2").
  *   - Bump the first number on a behavioral / shape change ("v1.4.16
  *     introduces medical-reference grounding" → version 5.0.0).
- *   - Always cite the version in Wide-Event annotations so logs can
- *     attribute response quality to a specific prompt revision.
+ *   - Cite the version in Wide-Event annotations, so logs name the revision.
  */
 
 import type { Locale } from "@/lib/i18n/config";

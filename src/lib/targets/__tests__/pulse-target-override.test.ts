@@ -41,10 +41,12 @@ function pulseCard(input: Parameters<typeof buildVitalTargets>[0]) {
 }
 
 describe("resting-pulse target: the user's own band", () => {
-  it("keeps the CDC/NCHS percentile band when none is set", () => {
+  it("reads the normal adult range when none is set, and calls nothing in it low", () => {
     const card = pulseCard({ ...base, recentMeasurements: resting });
-    expect(card?.source).toBe("CDC/NCHS");
-    expect(card?.classification?.category).toBe("Slightly low");
+    expect(card?.source).toBe("AHA 2024");
+    expect(card?.range).toEqual({ min: 60, max: 100 });
+    expect(card?.unremarkableMin).toBe(40);
+    expect(card?.classification?.category).toBe("Normal");
   });
 
   it("replaces the band, the classification and the source when one is set", () => {

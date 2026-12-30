@@ -30,6 +30,8 @@
  * the session-narrowed id passed by the caller, never a tool argument
  * (REQ-SEC-5). All reads are read-only.
  */
+import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
+import type { MetricNormalRange } from "@/lib/insights/normal-range";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
@@ -67,6 +69,13 @@ import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { sanitizeValueText } from "@/lib/ai/coach/labs-snapshot";
 import { scrubFenceMarkers } from "@/lib/ai/coach/data-fence";
 import { encodeOffsetCursor } from "@/lib/mcp/pagination";
+import {
+  metricValue,
+  metricValueOrNull,
+  withBmiSeries,
+  withPulseAge,
+  type RichMetric,
+} from "@/lib/mcp/rich-metric";
 import { withWeightFraming } from "@/lib/mcp/weight-framing";
 import type { CoachScopeWindow } from "@/lib/ai/coach/types";
 import {
@@ -133,17 +142,6 @@ function windowToDays(window: CoachScopeWindow | undefined): number {
 // accepted. Most entries come from `metric-status-registry`; a small supplement
 // covers the headline metrics (weight, pulse, BMI) the registry leaves out.
 
-export interface RichMetric {
-  /** The DB `MeasurementType` the rollup tier + baseline engine read against. */
-  measurementType: MeasurementType;
-  /** Human label for the resolved metric (provenance / narration). */
-  label: string;
-  /** Canonical storage unit. */
-  unit: string;
-  /** Population reference band, or `null` when no universal band exists. */
-  band: { low: number; high: number } | null;
-}
-
 /** Headline specialised metrics the status registry does not carry. */
 const SUPPLEMENT: Record<string, RichMetric> = {
   weight: {
@@ -157,7 +155,7 @@ const SUPPLEMENT: Record<string, RichMetric> = {
     measurementType: "PULSE",
     label: "Pulse",
     unit: "bpm",
-    band: { low: 60, high: 100 },
+    band: ADULT_RESTING_PULSE,
   },
   bmi: {
     measurementType: "BODY_MASS_INDEX",
@@ -220,15 +218,12 @@ function fromRegistry(id: string): RichMetric | null {
   ) {
     return null;
   }
-  const metric: RichMetric = {
+  return {
     measurementType: meta.measurementType,
     label: meta.displayName,
     unit: meta.unit,
-    band: meta.normalRange
-      ? { low: meta.normalRange.low, high: meta.normalRange.high }
-      : null,
+    band: meta.normalRange ?? null,
   };
-  return metric;
 }
 
 /**
@@ -280,9 +275,7 @@ function richMetricFromSignal(key: string): RichMetric | null {
     measurementType: sig.source.measurementType,
     label: sig.displayName,
     unit: sig.unit,
-    band: sig.normalRange
-      ? { low: sig.normalRange.low, high: sig.normalRange.high }
-      : null,
+    band: sig.normalRange ?? null,
   };
 }
 
@@ -662,7 +655,13 @@ async function resolveRichMetricForUser(
       return { ok: false, reason: "module_disabled" };
     }
   }
-  return { ok: true, metric: await withWeightFraming(userId, metric) };
+  return {
+    ok: true,
+    metric: await withBmiSeries(
+      userId,
+      await withWeightFraming(userId, await withPulseAge(userId, metric)),
+    ),
+  };
 }
 
 /** The miss reasons the module-gated resolver can produce. */
@@ -788,7 +787,7 @@ export async function getCorrelation(
 interface MetricWindowSnapshot {
   label: string;
   unit: string;
-  band: { low: number; high: number } | null;
+  band: MetricNormalRange | null;
   windowDays: number;
   granularity: string;
   count: number;
@@ -831,9 +830,9 @@ function snapshotOf(
     windowDays,
     granularity: read.granularity,
     count: read.aggregate.count,
-    mean: read.aggregate.mean,
-    min: read.aggregate.min,
-    max: read.aggregate.max,
+    mean: metricValueOrNull(metric, read.aggregate.mean),
+    min: metricValueOrNull(metric, read.aggregate.min),
+    max: metricValueOrNull(metric, read.aggregate.max),
   };
 }
 
@@ -1003,7 +1002,7 @@ export interface MetricBaselineResult {
    */
   basis?: "sameHours";
   /** Population reference band, or `null` when none exists for the metric. */
-  referenceBand?: { low: number; high: number } | null;
+  referenceBand?: MetricNormalRange | null;
   /** The single strongest lagged driver of this metric, or `null`. */
   driver?: { note: string; behaviour: string; outcome: string } | null;
 }
@@ -1056,17 +1055,18 @@ export async function getMetricBaseline(
     metric: metric.label,
     unit: metric.unit,
     baseline: {
-      low: strip.baseline.low,
-      high: strip.baseline.high,
+      low: metricValue(metric, strip.baseline.low),
+      high: metricValue(metric, strip.baseline.high),
       sampleDays: strip.baseline.sampleDays,
     },
-    latest: strip.baseline.latest,
+    latest: metricValue(metric, strip.baseline.latest),
     latestDate: strip.baseline.latestDate,
     latestIsToday: strip.baseline.latestIsToday,
     placement: strip.baseline.placement,
     ...(strip.baseline.basis ? { basis: strip.baseline.basis } : {}),
     referenceBand: metric.band,
-    driver: strip.driver,
+    // The driver's sentence names the series it was found on.
+    driver: metric.factor === undefined ? strip.driver : null,
   };
 }
 
@@ -1209,9 +1209,9 @@ export async function detectChangepoints(
         cp.afterMean >= cp.beforeMean
           ? ("increase" as const)
           : ("decrease" as const),
-      beforeMean: cp.beforeMean,
-      afterMean: cp.afterMean,
-      delta: cp.afterMean - cp.beforeMean,
+      beforeMean: metricValue(metric, cp.beforeMean),
+      afterMean: metricValue(metric, cp.afterMean),
+      delta: metricValue(metric, cp.afterMean - cp.beforeMean),
     }))
     .sort((x, y) => (x.at < y.at ? -1 : 1));
 

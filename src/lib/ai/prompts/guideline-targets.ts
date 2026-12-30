@@ -1,7 +1,7 @@
 /**
  * The generic guideline targets the insight prompt hands the model, as values
  * rather than prose. Blood pressure comes from `bp-anchors.ts`, the one scheme
- * every surface reads. The prompt section is built from them, and the briefing's
+ * every surface reads, the resting pulse from `resting-pulse-range.ts`. The prompt section is built from them, and the briefing's
  * number check admits them (`briefing-grounding.ts`): the prompt asks for a
  * normative comparison ("below the 140/90 target"), so a figure the prompt
  * itself states is never an invented one.
@@ -9,12 +9,11 @@
 import type { NumKind } from "@/lib/ai/prose-numbers";
 import { BP_TARGET_BANDS } from "@/lib/analytics/bp-targets";
 import { BP_HYPERTENSION_FROM } from "@/lib/analytics/classifications";
+import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
 import * as bp from "./bp-anchors";
+import { ADULT_RESTING_PULSE_TEXT } from "./pulse-anchors";
 
 export const GUIDELINE_TARGETS = {
-  /** Broad adult resting pulse reference window, bpm. */
-  pulseMin: 60,
-  pulseMax: 100,
   /** WHO adult BMI band. */
   bmiMin: 18.5,
   bmiMax: 24.9,
@@ -41,8 +40,13 @@ export const GUIDELINE_TARGET_VALUES: readonly {
     // The hypertension threshold the prompt's schema example names.
     ...Object.values(BP_HYPERTENSION_FROM),
   ].map((value) => ({ value, kind: "pressure" as const })),
-  { value: GUIDELINE_TARGETS.pulseMin, kind: "pulse" },
-  { value: GUIDELINE_TARGETS.pulseMax, kind: "pulse" },
+  // The normal range and the unremarkable one below it, as the prompt words them.
+  ...[
+    ADULT_RESTING_PULSE.low,
+    ADULT_RESTING_PULSE.high,
+    ADULT_RESTING_PULSE.unremarkableLow,
+    ADULT_RESTING_PULSE.low - 1,
+  ].map((value) => ({ value, kind: "pulse" as const })),
   { value: GUIDELINE_TARGETS.bmiMin, kind: null },
   { value: GUIDELINE_TARGETS.bmiMax, kind: null },
   { value: GUIDELINE_TARGETS.sleepHoursMin, kind: "duration" },
@@ -64,7 +68,7 @@ export const GUIDELINE_TARGETS_SECTION = {
   en: `GUIDELINE TARGETS — generic, do NOT compute precise risk scores
 - Adult blood pressure (${bp.BP_SCHEME}), default target band by age: ${bp.bpTargetBandsText("en")} mmHg.
   When the snapshot carries context.bpTargets, that is the person's band: use it instead.
-- Adult resting pulse: ${g.pulseMin}-${g.pulseMax} bpm is the broad reference window.
+- Adult resting pulse: ${ADULT_RESTING_PULSE_TEXT.en}
 - BMI ${g.bmiMin}-${g.bmiMax} is the WHO adult-overweight cutoff. Do not classify
   individuals further than the broad WHO bands; clinical
   classification is a physician's call.
@@ -75,7 +79,7 @@ export const GUIDELINE_TARGETS_SECTION = {
   de: `LEITLINIEN-ZIELWERTE — generisch, KEINE genauen Risiko-Scores berechnen
 - Erwachsenen-Blutdruck (${bp.BP_SCHEME}), Vorgabe-Zielband nach Alter: ${bp.bpTargetBandsText("de")} mmHg.
   Trägt der Snapshot context.bpTargets, ist das das Band der Person: nutze es stattdessen.
-- Erwachsenen-Ruhepuls: ${g.pulseMin}-${g.pulseMax} bpm als grobes Referenzfenster.
+- Erwachsenen-Ruhepuls: ${ADULT_RESTING_PULSE_TEXT.de}
 - BMI ${deDecimal(g.bmiMin)}-${deDecimal(g.bmiMax)} ist die WHO-Adipositas-Grenze. Klassifiziere
   einzelne Personen nicht über die groben WHO-Bänder hinaus —
   detailliertere Klassifizierung gehört dem Arzt.

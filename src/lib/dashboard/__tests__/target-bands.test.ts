@@ -19,7 +19,7 @@ import {
   buildWeightRangeFromHeight,
   getBodyFatTargetRange,
 } from "@/lib/analytics/value-bands";
-import { getPersonalizedPulseTarget } from "@/lib/analytics/pulse-targets";
+import { defaultRestingPulseTarget } from "@/lib/analytics/pulse-targets";
 import { ageInYears } from "@/lib/tz/date-only";
 
 /** An adult record outside a pregnancy: the WHO weight band applies. */
@@ -42,7 +42,7 @@ function clientBands(profile: {
     ? getBpTargets(profile.dateOfBirth, "UTC")
     : null;
   const pulseAge = ageInYears(profile.dateOfBirth, "UTC");
-  const pulseTarget = getPersonalizedPulseTarget(pulseAge, profile.gender);
+  const pulseTarget = defaultRestingPulseTarget(pulseAge);
   const bodyFatRange = getBodyFatTargetRange(profile.gender);
   const weightRange = profile.heightCm
     ? buildWeightRangeFromHeight(profile.heightCm)
@@ -66,6 +66,7 @@ function clientBands(profile: {
       greenMax: pulseTarget.greenMax,
       orangeMin: pulseTarget.orangeMin,
       orangeMax: pulseTarget.orangeMax,
+      unremarkableMin: 40,
     },
     pulseBands: [
       {
@@ -76,7 +77,7 @@ function clientBands(profile: {
       },
       {
         min: pulseTarget.orangeMin,
-        max: pulseTarget.greenMin,
+        max: 40,
         color: "var(--warning)",
         opacity: 0.18,
       },
