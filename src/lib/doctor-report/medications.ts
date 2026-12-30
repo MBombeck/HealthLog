@@ -42,11 +42,12 @@ export interface IntakeEventRowForReport {
   scheduledFor: Date;
   takenAt: Date | null;
   skipped: boolean;
+  /** The amount written with the dose; null when none was. */
+  doseTaken: string | null;
   injectionSite: string | null;
   medication: {
     id: string;
     name: string;
-    dose: string | null;
     atcCode: string | null;
     rxNormCode: string | null;
     deliveryForm: string | null;
@@ -58,15 +59,31 @@ export interface AdministrationLedger {
   truncation: DoctorReportData["medicationAdministrationsTruncation"];
 }
 
+const WRITTEN_DOSE_RE = /^(\d+(?:[.,]\d+)?)\s*([\p{L}%][^\s\d]*)$/u;
+// "1,000 IU" may be a thousand; with a zero in front ("0,125 mg") it cannot.
+const MAY_BE_THOUSANDS_RE = /^[1-9]\d{0,2}[.,]\d{3}(?!\d)/;
+
+/** A written amount as value and unit ("2,5 mg"), or null when unsure. */
+function structuredDose(text: string): { value: number; unit: string } | null {
+  if (MAY_BE_THOUSANDS_RE.test(text)) return null;
+  const match = WRITTEN_DOSE_RE.exec(text);
+  return match
+    ? { value: Number(match[1]!.replace(",", ".")), unit: match[2]! }
+    : null;
+}
+
 /**
  * One entry per ACTED intake — a taken dose (completed) or an explicit skip
  * (not-done). A scheduled-but-unconfirmed slot is not an administration event
  * and is omitted entirely, so the export never asserts an administration that
  * did not happen.
  *
- * The structured dose is resolved from the medication's dose-change history —
- * the latest change effective at or before the administration instant — when
- * one exists. A skip records no dose consumed.
+ * An amount written with the dose is what was taken, and goes before all
+ * else. Then comes the medication's dose-change history (the latest change
+ * effective at or before the administration, as a structured dose). No plan
+ * fills in for them, today's or an archived one: an edit of an amount alone is
+ * not on record, and no amount is better than a wrong one here. A skip records
+ * no dose consumed.
  */
 export function buildAdministrationLedger(
   medications: readonly MedicationRowForReport[],
@@ -110,15 +127,19 @@ export function buildAdministrationLedger(
   for (const event of intakeEvents) {
     const isTaken = event.takenAt !== null;
     if (!isTaken && !event.skipped) continue;
+    const written = isTaken ? event.doseTaken?.trim() || null : null;
     const effectiveAt = isTaken ? (event.takenAt as Date) : event.scheduledFor;
+    const dose = !isTaken
+      ? null
+      : written
+        ? structuredDose(written)
+        : resolveDoseInEffect(event.medication.id, effectiveAt);
     all.push({
       medicationName: event.medication.name,
       effectiveAt: effectiveAt.toISOString(),
       status: isTaken ? "completed" : "not-done",
-      doseText: event.medication.dose || null,
-      dose: isTaken
-        ? resolveDoseInEffect(event.medication.id, effectiveAt)
-        : null,
+      doseText: written,
+      dose,
       injectionSite: event.injectionSite ?? null,
       atcCode: event.medication.atcCode ?? null,
       rxNormCode: event.medication.rxNormCode ?? null,

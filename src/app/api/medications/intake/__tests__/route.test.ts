@@ -452,6 +452,7 @@ describe("POST /api/medications/intake", () => {
       data: {
         takenAt: null,
         skipped: true,
+        doseTaken: null,
         autoRecorded: false,
         autoMissed: false,
         // The key names the write the row holds; this request sent none.

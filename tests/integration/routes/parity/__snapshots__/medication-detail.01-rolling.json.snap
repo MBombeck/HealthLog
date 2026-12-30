@@ -68,8 +68,15 @@
       "canStartCourse": false,
       "offeredInjectionSites": [],
       "nextDueAt": "2026-10-17T07:00:00.000Z",
-      "remindersActive": false,
       "nextDueOverdue": false,
+      "nextDose": {
+        "dose": "1 pen",
+        "units": 1,
+        "unit": null,
+        "differs": false,
+        "ambiguous": false
+      },
+      "remindersActive": false,
       "lastTakenAt": "2026-10-10T07:05:00.000Z",
       "courseStatus": "CURRENT",
       "intakeActionable": true,

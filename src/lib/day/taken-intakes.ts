@@ -14,6 +14,9 @@ import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
  * section shows them: tracked medications only, skips and deleted rows left
  * out, oldest first. The day reads one window; the symptom list reads the
  * local days its page touches in one query.
+ *
+ * `meta` is the amount written with the dose, else null: neither today's dose
+ * nor a plan says what an earlier dose was (`slot-dose.ts`).
  */
 export async function readTakenIntakeEvents(
   userId: string,
@@ -33,7 +36,7 @@ export async function readTakenIntakeEvents(
       medicationId: true,
       takenAt: true,
       doseTaken: true,
-      medication: { select: { name: true, dose: true } },
+      medication: { select: { name: true } },
     },
     orderBy: [{ takenAt: "asc" }, { id: "asc" }],
   });
@@ -43,7 +46,7 @@ export async function readTakenIntakeEvents(
     section: "medications",
     id: intake.id,
     title: intake.medication.name,
-    meta: intake.doseTaken ?? intake.medication.dose,
+    meta: intake.doseTaken,
     note: null,
     docs: [],
     href: recordHref("medicationHistory", intake.medicationId),

@@ -206,6 +206,8 @@ async function takeInPlace(
         // The person confirmed it; no longer automatic, and no longer a miss.
         autoRecorded: false,
         autoMissed: false,
+        // A new take is for the plan's amount: this route takes no other.
+        ...(!take.documents && { doseTaken: null }),
         ...(decision !== "alreadyTaken" && { takenVia }),
         ...(!take.documents && { idempotencyKey }),
         ...(take.attributionSource !== undefined && {
@@ -290,11 +292,11 @@ async function moveTake(
         attributionSource,
         takenVia: input.takenVia,
         // A slot move is a re-binding, not a new dose: the original row's
-        // site and dose override survive when the toggle carries none.
+        // site and a take's own amount survive when the toggle carries none.
         injectionSite:
           resolvedInjectionSite ??
           (existing.injectionSite as InjectionSiteValue | null),
-        doseTaken: existing.doseTaken,
+        doseTaken: wasTaken ? existing.doseTaken : null,
         stockByCaller: true,
       }),
     async (tx, applied, source) => {

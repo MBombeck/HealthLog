@@ -36,7 +36,6 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getAuditLogRetentionDays } from "@/lib/jobs/audit-log-cleanup";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
-import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { isP2002 } from "@/lib/prisma-errors";
 import { recomputeBucketsForMeasurement } from "@/lib/rollups/measurement-rollups";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -158,6 +157,10 @@ export async function runRemovedRecordRepairForUser(
   userId: string,
   now = new Date(),
 ): Promise<RemovedRecordRepairSummary> {
+  // The registry imports this module for the queue's name; the schedule
+  // resolution behind the refresh loads with the run.
+  const { refreshDoseSlot } =
+    await import("@/lib/medications/dose-day-refresh");
   const summary = { dosesRestored: 0, stepDaysRestored: 0 };
   const { timezone } = await prisma.user.findUniqueOrThrow({
     where: { id: userId },

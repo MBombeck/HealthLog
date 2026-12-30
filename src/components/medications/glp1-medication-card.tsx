@@ -26,7 +26,8 @@ import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { formatTime } from "@/lib/format";
 import { formatDose } from "@/lib/medications/format-dose";
-import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
+import type { SlotDose } from "@/lib/medications/slot-dose-text";
+import { NextDoseAmount } from "@/components/medications/card-parts/next-dose-amount";
 import { getDayOfWeekInTz } from "@/lib/tz/local-day";
 import { type InjectionSiteKey } from "@/lib/medications/injection-sites";
 import {
@@ -77,6 +78,7 @@ interface ScheduleLite {
   rollingIntervalDays?: number | null;
   /** #219 — per-schedule units consumed per dose. NULL inherits the med level. */
   unitsPerDose?: number | null;
+  scheduleType?: string | null;
 }
 
 interface DoseChangeLite {
@@ -128,6 +130,8 @@ export interface Glp1Medication {
    * walked a single hardcoded weekly day-of-week.
    */
   nextDueAt?: string | null;
+  /** The amount of the dose at `nextDueAt`, resolved by the server. */
+  nextDose?: SlotDose | null;
   /**
    * v1.16.4 — true when `nextDueAt` is an OPEN overdue slot (anchor
    * passed, "now" still inside its catch-up band, unresolved). The card
@@ -286,7 +290,6 @@ export function Glp1MedicationCard({
     return () => clearInterval(interval);
   }, []);
 
-  const schedule = medication.schedules[0] ?? null;
   const now = new Date();
   const next = nextInjectionFromServer(medication.nextDueAt, now, userTz);
   // v1.8.6 — the two compliance windows scale with the dosing cadence. When
@@ -378,8 +381,7 @@ export function Glp1MedicationCard({
   // the liked relative-day phrasing ("Samstag 13.7. (in 7 Tagen)") — while
   // the structure / labels live in the shared body. The purple dose accent
   // is byte-equivalent with the generic card's.
-  // An open overdue slot reads "Overdue" + its time until the catch-up band
-  // closes; a same-day anchor shows the clock, an older one weekday + date.
+  // An open overdue slot names its time: the clock today, else weekday + date.
   const overdueLabel =
     medication.nextDueOverdue && next
       ? userDayKey(next.date, userTz) === userDayKey(now, userTz)
@@ -397,20 +399,10 @@ export function Glp1MedicationCard({
       ) : (
         <>
           {nextInjectionLabel()}
-          {schedule?.dose && (
-            <span className="text-dose-accent hidden font-medium sm:inline">
-              , {formatDose(schedule.dose, t, locale)}
-            </span>
-          )}
-          {typeof schedule?.unitsPerDose === "number" &&
-            schedule.unitsPerDose > 0 && (
-              <span className="text-muted-foreground hidden sm:inline">
-                ,{" "}
-                {t("medications.perSlotUnits", {
-                  units: formatUnitsPerDose(schedule.unitsPerDose, locale),
-                })}
-              </span>
-            )}
+          <NextDoseAmount
+            slotDose={medication.nextDose}
+            schedules={medication.schedules}
+          />
         </>
       )
     ) : null;
@@ -440,6 +432,7 @@ export function Glp1MedicationCard({
       windowStatus={pill}
       doseState={doseState}
       nextLine={nextLine}
+      nextDose={medication.nextDose}
       lastLine={lastLine}
       compliance={
         compliance && !complianceNotApplicable

@@ -136,12 +136,21 @@ describe("reminderPhaseAt", () => {
 // Reminder messages must follow the user's stored locale, not always
 // German. callback_data values are stable English identifiers and stay
 // untranslated regardless of UI locale.
+/** A slot whose amount is the given text. */
+const amount = (dose: string) => ({
+  dose,
+  units: null,
+  unit: null,
+  differs: false,
+  ambiguous: false,
+});
+
 describe("getPhaseMessage — localised", () => {
   it("uses German message + title for de locale", () => {
     const result = getPhaseMessage(
       "GREEN",
       "Ramipril",
-      "10mg",
+      amount("10mg"),
       "08:00–09:00",
       45,
       "de",
@@ -155,7 +164,7 @@ describe("getPhaseMessage — localised", () => {
     const result = getPhaseMessage(
       "YELLOW",
       "Ramipril",
-      "10mg",
+      amount("10mg"),
       "08:00–09:00",
       20,
       "en",
@@ -169,7 +178,7 @@ describe("getPhaseMessage — localised", () => {
     const result = getPhaseMessage(
       "ORANGE",
       "Aspirin",
-      "100mg",
+      amount("100mg"),
       "12:00–13:00",
       -90,
       null,
@@ -180,7 +189,7 @@ describe("getPhaseMessage — localised", () => {
 
   it("names a day-long window in hours, one period at the end", () => {
     const line = (locale: string) =>
-      getPhaseMessage("GREEN", "Weekly", "1", "08:00", 1440, locale)
+      getPhaseMessage("GREEN", "Weekly", amount("1"), "08:00", 1440, locale)
         .message.split("\n")
         .at(-1);
     expect(line("en")).toBe("The window closes in 24\u00a0hr.");
@@ -192,7 +201,7 @@ describe("getPhaseMessage — localised", () => {
     const result = getPhaseMessage(
       "RED",
       "Aspirin",
-      "100mg",
+      amount("100mg"),
       "12:00–13:00",
       -300,
       "en",

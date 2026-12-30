@@ -29,7 +29,7 @@ function parseDoseValue(raw: string | null | undefined): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** One active medication and the leading magnitude of its dose. */
+/** One active medication and the leading magnitude of a dose it is taken in. */
 export interface ScheduledDose {
   name: string;
   dose: number;
@@ -50,12 +50,19 @@ export async function getScheduledDosePlan(
   const today = userDayKey(now, await resolveUserTimezone(userId));
   const rows = await prisma.medication.findMany({
     where: { userId, ...medicationActiveWhere(now, today) },
-    select: { name: true, dose: true },
+    select: {
+      name: true,
+      dose: true,
+      schedules: { select: { dose: true } },
+    },
   });
   const plan: ScheduledDose[] = [];
   for (const row of rows) {
-    const dose = parseDoseValue(row.dose);
-    if (dose !== null) plan.push({ name: row.name.trim(), dose });
+    // A plan may take another amount than the medication's own.
+    const texts = [row.dose, ...row.schedules.map((s) => s.dose)];
+    for (const dose of new Set(texts.map(parseDoseValue))) {
+      if (dose !== null) plan.push({ name: row.name.trim(), dose });
+    }
   }
   return plan;
 }
