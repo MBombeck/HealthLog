@@ -3145,22 +3145,22 @@
         "ENV_TEMP_MIN": "nocna temperatura minimalna",
         "ENV_SUNSHINE": "nasłonecznienie",
         "ENV_DAYLIGHT": "światło dzienne",
-        "ENV_PRECIP": "opady",
+        "ENV_PRECIP": "ilość opadów",
         "ENV_PRESSURE_MEAN": "ciśnienie atmosferyczne",
         "ENV_PRESSURE_DELTA": "dobowa zmiana ciśnienia",
         "ENV_PM25": "pył drobny (PM2,5)",
         "ENV_OZONE_8H": "ozon",
-        "ENV_POLLEN_MAX": "pyłki",
+        "ENV_POLLEN_MAX": "stężenie pyłków",
         "HRV_RMSSD": "zmienność rytmu serca (RMSSD)",
         "HYDRATION": "spożycie wody",
         "CAFFEINE": "spożycie kofeiny",
         "ENERGY_BALANCE": "dzienny bilans energetyczny",
         "ALCOHOL": "spożycie alkoholu",
-        "WORKOUT_MINUTES": "minuty treningu",
+        "WORKOUT_MINUTES": "czas treningu",
         "TRAINING_LOAD": "obciążenie treningowe",
-        "EXERCISE_MINUTES": "minuty ćwiczeń",
-        "STAND_MINUTES": "minuty na stojąco",
-        "MINDFUL_MINUTES": "minuty uważności",
+        "EXERCISE_MINUTES": "czas ćwiczeń",
+        "STAND_MINUTES": "czas na stojąco",
+        "MINDFUL_MINUTES": "czas uważności",
         "STATE_OF_MIND_VALENCE": "zapisany stan ducha",
         "INDOOR_CO2": "CO2 w pomieszczeniu",
         "INDOOR_TEMPERATURE": "temperatura w pomieszczeniu",
@@ -3193,15 +3193,15 @@
         "weightWeekday": "{weekday}: Twoja waga jest {delta} {unit} {direction} Twojej średniej z pozostałych dni, wzorzec wart obserwacji."
       },
       "dailySameDay": {
-        "high": "Więcej {behaviour} tego samego dnia i dzień wcześniej idzie w Twoich danych zwykle w parze z {direction} {outcome}. To wzorzec wart obserwacji, nie przyczyna.",
-        "moderate": "Więcej {behaviour} tego samego dnia i dzień wcześniej wydaje się, na podstawie dotychczasowych danych, iść w parze z {direction} {outcome}. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Więcej {behaviour} tego samego dnia i dzień wcześniej pokazuje w Twoich danych co najwyżej słaby ślad {direction} {outcome}. To za mało, by na tym polegać, i nigdy nie jest to przyczyna."
+        "high": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, {outcome} zwykle wykazuje tendencję do {direction} w Twoich danych. To wzorzec wart obserwacji, nie przyczyna.",
+        "moderate": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, {outcome} wydaje się wykazywać tendencję do {direction}, na podstawie dostępnych danych. To wzorzec wart obserwacji, nie przyczyna.",
+        "faint": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, w Twoich danych pojawia się co najwyżej słaba wskazówka, że {outcome} wykazuje tendencję do {direction}. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna."
       },
       "channelNutrient": "spożycie: {nutrient}",
       "dailyOvernight": {
-        "high": "Więcej {behaviour} w nocy idzie w Twoich danych zwykle w parze z {direction} {outcome} tej samej nocy. To wzorzec wart obserwacji, nie przyczyna.",
-        "moderate": "Więcej {behaviour} w nocy wydaje się, na podstawie dotychczasowych danych, iść w parze z {direction} {outcome} tej samej nocy. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Więcej {behaviour} w nocy pokazuje w Twoich danych co najwyżej słaby ślad {direction} {outcome} tej samej nocy. To za mało, by na tym polegać, i nigdy nie jest to przyczyna."
+        "high": "Gdy {behaviour} rośnie w nocy, {outcome} tej samej nocy zwykle wykazuje tendencję do {direction} w Twoich danych. To wzorzec wart obserwacji, nie przyczyna.",
+        "moderate": "Gdy {behaviour} rośnie w nocy, {outcome} tej samej nocy wydaje się wykazywać tendencję do {direction}, na podstawie dostępnych danych. To wzorzec wart obserwacji, nie przyczyna.",
+        "faint": "Gdy {behaviour} rośnie w nocy, w Twoich danych pojawia się co najwyżej słaba wskazówka, że {outcome} tej samej nocy wykazuje tendencję do {direction}. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna."
       }
     },
     "noAnalysisYet": "Brak oceny.",

@@ -56,7 +56,7 @@
     "components/clinician/clinician-view.tsx :: ClinicianView": 222,
     "components/command-palette/command-palette.tsx :: PaletteBody": 327,
     "components/custom-metrics/custom-metric-chart.tsx :: CustomMetricChart": 228,
-    "components/custom-metrics/custom-metric-detail.tsx :: CustomMetricDetail": 235,
+    "components/custom-metrics/custom-metric-detail.tsx :: CustomMetricDetail": 224,
     "components/custom-metrics/custom-metric-history-list.tsx :: CustomMetricHistoryList": 285,
     "components/cycle/bbt-chart.tsx :: BbtChart": 244,
     "components/cycle/cycle-calendar.tsx :: CycleCalendar": 292,

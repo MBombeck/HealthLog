@@ -8,6 +8,9 @@
 
 import { NEWER_NUTRIENT_CODES } from "@/lib/nutrients/catalog";
 
+/** Namespace prefix for one of the person's own metrics, by its id. */
+export const CUSTOM_METRIC_CHANNEL_PREFIX = "CUSTOM_METRIC:";
+
 /** Namespace prefix for a RATED-mood-factor discovery channel (v1.14.0). */
 export const FACTOR_CHANNEL_PREFIX = "FACTOR:";
 

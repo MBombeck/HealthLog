@@ -19,6 +19,7 @@ import { ChronotypeSection } from "@/components/insights/sleep/chronotype-sectio
 import { AverageSleepSection } from "@/components/insights/sleep/average-sleep-section";
 import { SleepApneaSection } from "@/components/insights/sleep/sleep-apnea-section";
 import { SleepQualitySection } from "@/components/insights/sleep/sleep-quality-section";
+import { MetricRelationsCard } from "@/components/insights/metric-relations-card";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { useSleepRhythm } from "@/components/insights/sleep/use-sleep-rhythm";
@@ -158,6 +159,8 @@ export default function InsightsSchlafPage() {
       {/* After the target card: seven to nine hours is a goal for sleep, not
           for the hours the device ran. */}
       <SleepApneaSection />
+
+      <MetricRelationsCard channels={["SLEEP_DURATION"]} />
 
       {/* v1.44 (#1204) — where these values come from. */}
       <SourceProvenanceLink type="SLEEP_DURATION" />

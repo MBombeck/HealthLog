@@ -39,6 +39,7 @@ import type {
   NamedSeries,
 } from "@/lib/insights/correlation-discovery";
 import {
+  CUSTOM_METRIC_CHANNEL_PREFIX,
   FACTOR_CHANNEL_PREFIX,
   INDOOR_CLIMATE_TARGETS,
   INDOOR_CLIMATE_TYPES,
@@ -345,7 +346,6 @@ export async function fetchMovementSeries(
 
 /** Explicit deterministic ceiling on opt-in custom behaviour channels. */
 export const MAX_CUSTOM_CORRELATION_CHANNELS = 8;
-export const CUSTOM_METRIC_CHANNEL_PREFIX = "CUSTOM_METRIC:";
 
 /**
  * Read only active, owner-scoped custom metrics that explicitly opted into

@@ -3145,10 +3145,10 @@
         "ENV_TEMP_MIN": "la température minimale nocturne",
         "ENV_SUNSHINE": "l'ensoleillement",
         "ENV_DAYLIGHT": "la lumière du jour",
-        "ENV_PRECIP": "les précipitations",
+        "ENV_PRECIP": "la quantité de précipitations",
         "ENV_PRESSURE_MEAN": "la pression atmosphérique",
         "ENV_PRESSURE_DELTA": "la variation de pression sur la journée",
-        "ENV_PM25": "les particules fines (PM2,5)",
+        "ENV_PM25": "le taux de particules fines (PM2,5)",
         "ENV_OZONE_8H": "l’ozone",
         "ENV_POLLEN_MAX": "le pollen",
         "HRV_RMSSD": "la variabilité de la fréquence cardiaque (RMSSD)",
@@ -3156,11 +3156,11 @@
         "CAFFEINE": "l'apport en caféine",
         "ENERGY_BALANCE": "le bilan énergétique quotidien",
         "ALCOHOL": "la consommation d'alcool",
-        "WORKOUT_MINUTES": "les minutes d'entraînement",
+        "WORKOUT_MINUTES": "la durée d'entraînement",
         "TRAINING_LOAD": "la charge d'entraînement",
-        "EXERCISE_MINUTES": "les minutes d'exercice",
-        "STAND_MINUTES": "les minutes debout",
-        "MINDFUL_MINUTES": "les minutes de pleine conscience",
+        "EXERCISE_MINUTES": "la durée d'exercice",
+        "STAND_MINUTES": "le temps passé debout",
+        "MINDFUL_MINUTES": "le temps de pleine conscience",
         "STATE_OF_MIND_VALENCE": "l'état d'esprit noté",
         "INDOOR_CO2": "le CO2 intérieur",
         "INDOOR_TEMPERATURE": "la température intérieure",
@@ -3193,15 +3193,15 @@
         "weightWeekday": "Le poids du {weekday} est {delta} {unit} {direction} votre moyenne des autres jours, une tendance à surveiller."
       },
       "dailySameDay": {
-        "high": "Plus de {behaviour} le jour même et la veille va souvent de pair avec {direction} {outcome} dans vos données : un schéma à surveiller, pas une cause.",
-        "moderate": "Plus de {behaviour} le jour même et la veille semble aller de pair avec {direction} {outcome} dans vos données, d’après ce qu’on voit jusqu’ici : un schéma à surveiller, pas une cause.",
-        "faint": "Plus de {behaviour} le jour même et la veille ne montre, au mieux, qu’un faible indice de {direction} {outcome} dans vos données : trop peu pour s’y fier, jamais une cause."
+        "high": "Quand {behaviour} monte le jour même et la veille, {outcome} tend à {direction} dans vos données. C'est une tendance à surveiller, pas une cause.",
+        "moderate": "Quand {behaviour} monte le jour même et la veille, {outcome} semble avoir tendance à {direction}, au vu des données actuelles. C'est une tendance à surveiller, pas une cause.",
+        "faint": "Quand {behaviour} monte le jour même et la veille, tout au plus se dessine un faible indice que {outcome} tende à {direction} dans vos données. C'est trop ténu pour s'y fier et jamais une cause."
       },
       "channelNutrient": "l'apport en {nutrient}",
       "dailyOvernight": {
-        "high": "Plus de {behaviour} pendant la nuit va souvent de pair avec {direction} {outcome} cette nuit-là dans vos données : un schéma à surveiller, pas une cause.",
-        "moderate": "Plus de {behaviour} pendant la nuit semble aller de pair avec {direction} {outcome} cette nuit-là dans vos données, d’après ce qu’on voit jusqu’ici : un schéma à surveiller, pas une cause.",
-        "faint": "Plus de {behaviour} pendant la nuit ne montre, au mieux, qu’un faible indice de {direction} {outcome} cette nuit-là dans vos données : trop peu pour s’y fier, jamais une cause."
+        "high": "Quand {behaviour} monte pendant la nuit, {outcome} cette nuit-là tend à {direction} dans vos données. C'est une tendance à surveiller, pas une cause.",
+        "moderate": "Quand {behaviour} monte pendant la nuit, {outcome} cette nuit-là semble avoir tendance à {direction}, au vu des données actuelles. C'est une tendance à surveiller, pas une cause.",
+        "faint": "Quand {behaviour} monte pendant la nuit, tout au plus se dessine un faible indice que {outcome} cette nuit-là tende à {direction} dans vos données. C'est trop ténu pour s'y fier et jamais une cause."
       }
     },
     "noAnalysisYet": "Pas encore d’évaluation.",

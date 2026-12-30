@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { MoodExplainerIcon } from "./mood-explainer-icon";
+import { MoodExplainerIcon } from "./mood/mood-explainer-icon";
 import {
   PatternDismissButton,
   PatternDismissedNotice,
@@ -9,50 +9,20 @@ import {
 } from "@/components/insights/pattern-dismiss-action";
 import { FACTOR_CHANNEL_PREFIX } from "@/lib/insights/correlation-channels";
 import { metricName } from "@/lib/measurements/type-label-keys";
+import { cn } from "@/lib/utils";
+import type { DiscoveredCorrelation } from "@/lib/queries/use-correlation-discovery";
 
 /**
- * v1.11.5 — FDR-controlled discovered mood relations.
+ * Discovered relations between two of the person's values, from the
+ * all-pairs scan behind `/api/insights/correlations`. Only pairs that survive
+ * its false-discovery correction arrive here; nothing is computed or filtered
+ * by strength on this side.
  *
- * Surfaces the slice of the all-pairs correlation-discovery engine
- * (`/api/insights/correlations`) that involves mood — both
- * "behaviour today → next-day mood" (mood promoted to an OUTCOME channel in
- * this release) and "mood today → next-day outcome". Only pairs that survive
- * the Benjamini-Hochberg false-discovery correction the engine already
- * applies are returned, so this is the statistically-defensible complement
- * to the descriptive influence / better-days surfaces.
- *
- * v1.12.7 — the surface is now a header-less subsection rendered INSIDE the
- * merged "What stands out" card (see `mood-insights-sections.tsx`). The owning
- * card runs the correlation-discovery fetch once and passes the mood pairs in;
- * this component is a pure renderer that paints the list (or returns nothing
- * when no pair cleared the bar). The former muted explainer paragraph is gone:
- * the statistical caveat rides a single info-icon tooltip beside the
- * subsection heading, and every finding renders in the standard foreground
- * text colour. Observational only.
+ * A header-less subsection for the card that owns the read: the mood page's
+ * "What stands out" and the metric pages' `<MetricRelationsCard>`. A pair
+ * with mood is worded here, every other one by the server's own sentence
+ * (`interpretation`), so a relation reads the same wherever it stands.
  */
-
-export interface DiscoveredCorrelation {
-  behaviour: string;
-  outcome: string;
-  n: number;
-  r: number;
-  pValue: number;
-  qValue: number;
-  interpretation: string;
-  lagDays: number;
-  behaviourLabel?: string;
-  outcomeLabel?: string;
-  patternId?: string;
-  canonicalKey?: string;
-  dismissed?: boolean;
-}
-
-export interface CorrelationDiscoveryResponse {
-  discovered: DiscoveredCorrelation[];
-  pairsTested: number;
-  fdrQ: number;
-  minPairs: number;
-}
 
 /** Map a discovery channel key to its localized measurement-type label. */
 const CHANNEL_LABEL_KEY: Record<string, string> = {
@@ -65,7 +35,7 @@ const CHANNEL_LABEL_KEY: Record<string, string> = {
   HEART_RATE_VARIABILITY: "measurements.typeHeartRateVariability",
   RESTING_HEART_RATE: "measurements.typeRestingHeartRate",
   WEIGHT: "measurements.typeWeight",
-  // v1.25 — environmental-exposure channels, so a "daylight → mood"
+  // The environmental-exposure channels, so a "daylight → mood"
   // relation reads with its descriptive label instead of the raw ENV_ key.
   ENV_TEMP_MEAN: "environment.fields.tempMean",
   ENV_TEMP_MIN: "environment.fields.tempMin",
@@ -74,14 +44,14 @@ const CHANNEL_LABEL_KEY: Record<string, string> = {
   ENV_PRECIP: "environment.fields.precip",
   ENV_PRESSURE_MEAN: "environment.fields.pressureMean",
   ENV_PRESSURE_DELTA: "environment.fields.pressureDelta",
-  // v1.42 (#615) — the air-quality channels.
+  // The air-quality channels.
   ENV_PM25: "environment.fields.pm25",
   ENV_OZONE_8H: "environment.fields.ozone8h",
   ENV_POLLEN_MAX: "environment.fields.pollenMax",
-  // v1.43 — the Dawarich movement channels.
+  // The Dawarich movement channels.
   MOVEMENT_AWAY: "environment.movement.awayFromHome",
   MOVEMENT_DISTANCE: "environment.movement.distance",
-  // v1.44 — the extended channel families.
+  // The extended channel families.
   HRV_RMSSD: "measurements.typeHrvRmssd",
   EXERCISE_MINUTES: "measurements.typeExerciseMinutes",
   STAND_MINUTES: "measurements.typeStandMinutes",
@@ -125,21 +95,26 @@ export function moodChannelName(
   );
 }
 
-/** Keep only the discovered pairs that involve the mood channel. */
-export function moodPairsOf(
+/** The discovered pairs that involve one of `channels`. */
+export function pairsOf(
   discovered: DiscoveredCorrelation[],
+  channels: readonly string[],
 ): DiscoveredCorrelation[] {
   return discovered.filter(
-    (pair) => pair.behaviour === "MOOD" || pair.outcome === "MOOD",
+    (pair) =>
+      channels.includes(pair.behaviour) || channels.includes(pair.outcome),
   );
 }
 
-export function MoodDiscoveredRelations({
+export function DiscoveredRelations({
   pairs,
   pairsTested,
+  titled = true,
 }: {
   pairs: DiscoveredCorrelation[];
   pairsTested: number;
+  /** False where the card around it already carries the title. */
+  titled?: boolean;
 }) {
   const { t } = useTranslations();
   const nf = useFormatters();
@@ -148,17 +123,12 @@ export function MoodDiscoveredRelations({
   if (pairs.length === 0) return null;
 
   return (
-    // v1.12.7 — header-less subsection. The merged "What stands out" card owns
-    // the single TileHeader; this block leads with a compact subsection label
-    // plus the statistical-caveat explainer icon (the false-discovery footer +
-    // observational disclaimer fold into the one tooltip) so the surface stops
-    // spending a muted paragraph on a footnote.
-    <div data-slot="mood-discovered-relations" className="space-y-1">
+    <div data-slot="discovered-relations" className="space-y-1">
       {/* <sm stacks the caveat caption under the subheading — beside a
           2-line heading it wrapped to 9 lines at ~58 % of the row width on
           phone viewports. */}
       <div className="text-foreground flex flex-col gap-1 text-sm font-medium sm:flex-row sm:items-center sm:gap-1.5">
-        <span>{t("insights.mood.discovery.subheading")}</span>
+        {titled ? <span>{t("insights.mood.discovery.subheading")}</span> : null}
         <MoodExplainerIcon
           label={t("insights.mood.discovery.explainerLabel")}
           detail={t("insights.mood.discovery.footer", {
@@ -170,6 +140,7 @@ export function MoodDiscoveredRelations({
         {pairs.map((pair) => {
           const patternId = pair.patternId;
           const moodIsOutcome = pair.outcome === "MOOD";
+          const withMood = moodIsOutcome || pair.behaviour === "MOOD";
           const channelKey = moodIsOutcome ? pair.behaviour : pair.outcome;
           const dynamicLabel = moodIsOutcome
             ? pair.behaviourLabel
@@ -202,8 +173,10 @@ export function MoodDiscoveredRelations({
             <li
               key={`${pair.behaviour}->${pair.outcome}`}
               className="flex flex-col gap-1 py-2 text-sm"
-              data-slot="mood-discovered-pair"
-              data-mood-role={moodIsOutcome ? "outcome" : "behaviour"}
+              data-slot="discovered-pair"
+              data-mood-role={
+                withMood ? (moodIsOutcome ? "outcome" : "behaviour") : undefined
+              }
               data-direction={up ? "up" : "down"}
             >
               {/* The {n} paired days · r · q numeric detail rides an explainer
@@ -211,8 +184,19 @@ export function MoodDiscoveredRelations({
                   below the sentence instead of squeezing to a 4-line sliver
                   at ~25 % of the row. The finding itself reads in the
                   standard foreground colour. */}
-              <span className="text-foreground flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-1.5">
-                <span>{t(sentenceKey, { factor: factorLabel })}</span>
+              <span
+                className={cn(
+                  "text-foreground flex flex-col gap-1",
+                  // The server's sentence runs over several lines, and a
+                  // caption beside it would be squeezed.
+                  withMood && "sm:flex-row sm:items-center sm:gap-1.5",
+                )}
+              >
+                <span>
+                  {withMood
+                    ? t(sentenceKey, { factor: factorLabel })
+                    : pair.interpretation}
+                </span>
                 <MoodExplainerIcon
                   label={t("insights.mood.discovery.statLabel")}
                   detail={t("insights.mood.discovery.stat", {

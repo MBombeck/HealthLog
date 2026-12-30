@@ -3158,9 +3158,9 @@
         "ALCOHOL": "der Alkoholkonsum",
         "WORKOUT_MINUTES": "die Trainingsdauer",
         "TRAINING_LOAD": "die Trainingslast",
-        "EXERCISE_MINUTES": "die Trainingsminuten der Aktivitätsringe",
-        "STAND_MINUTES": "die Stehminuten",
-        "MINDFUL_MINUTES": "die Achtsamkeitsminuten",
+        "EXERCISE_MINUTES": "die Trainingszeit der Aktivitätsringe",
+        "STAND_MINUTES": "die Stehzeit",
+        "MINDFUL_MINUTES": "die Achtsamkeitszeit",
         "STATE_OF_MIND_VALENCE": "die erfasste Gemütslage",
         "INDOOR_CO2": "der CO2-Wert im Raum",
         "INDOOR_TEMPERATURE": "die Raumtemperatur",
@@ -3193,9 +3193,9 @@
         "weightWeekday": "Das Gewicht am {weekday} liegt {delta} {unit} {direction} deinem Durchschnitt der übrigen Tage, ein Muster, das Beachtung verdient."
       },
       "dailySameDay": {
-        "high": "Mehr {behaviour} am selben Tag und am Vortag geht in deinen Daten tendenziell mit {direction} {outcome} einher. Das ist ein Muster, das sich zu beobachten lohnt, keine Ursache.",
-        "moderate": "Mehr {behaviour} am selben Tag und am Vortag scheint in deinen Daten nach bisheriger Lage mit {direction} {outcome} einherzugehen. Das ist ein Muster, das sich zu beobachten lohnt, keine Ursache.",
-        "faint": "Mehr {behaviour} am selben Tag und am Vortag zeigt in deinen Daten allenfalls einen schwachen Hinweis auf {direction} {outcome}. Das ist zu klein, um sich darauf zu stützen, und nie eine Ursache."
+        "high": "Wenn {behaviour} am selben Tag und am Vortag höher liegt, fällt {outcome} in deinen Daten tendenziell {direction} aus. Das ist ein Muster, das Beachtung verdient, keine Ursache.",
+        "moderate": "Wenn {behaviour} am selben Tag und am Vortag höher liegt, scheint {outcome} nach bisheriger Datenlage eher {direction} auszufallen. Das ist ein Muster, das Beachtung verdient, keine Ursache.",
+        "faint": "Wenn {behaviour} am selben Tag und am Vortag höher liegt, gibt es in deinen Daten allenfalls einen schwachen Hinweis darauf, dass {outcome} {direction} ausfällt. Das ist zu gering, um sich darauf zu verlassen, und niemals eine Ursache."
       },
       "channelNutrient": "die Zufuhr von {nutrient}",
       "dailyOvernight": {

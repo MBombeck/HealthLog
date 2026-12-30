@@ -45,6 +45,8 @@ const FRAME_CLASS =
 const ALLOWED: Record<string, string> = {
   "components/insights/mood/mood-insights-sections.tsx > CardContent > MoodBetterDays":
     "The section returns null when `betterDays` is empty before drawing the card, the same condition the child gates on.",
+  "components/insights/metric-relations-card.tsx > CardContent > DiscoveredRelations":
+    "The card returns null on `pairs.length === 0` before drawing itself, the same condition the child gates on.",
   "components/insights/metric-stat-strip.tsx > Card > SeriesBlock":
     "The strip returns null on `!summary || summary.count <= 0` before drawing the card, the same condition the child gates on.",
   "components/insights/metric-stat-strip.tsx > CardContent > SeriesBlock":

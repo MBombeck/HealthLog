@@ -13,17 +13,17 @@ import {
   MOVEMENT_DISTANCE_CHANNEL_KEY,
 } from "@/lib/insights/correlation-channels";
 import {
-  MoodDiscoveredRelations,
+  DiscoveredRelations,
   moodChannelName,
-  moodPairsOf,
-  type DiscoveredCorrelation,
-} from "../mood-discovered-relations";
+  pairsOf,
+} from "../discovered-relations";
+import type { DiscoveredCorrelation } from "@/lib/queries/use-correlation-discovery";
 
 /**
- * v1.12.7 — the discovered-relations surface is now a header-less pure
- * renderer embedded inside the merged "What stands out" card. The card owns
+ * The discovered-relations surface is a header-less pure renderer inside the
+ * card that shows it, "What stands out" on the mood page. The card owns
  * the correlation-discovery fetch and passes in the mood pairs; this test
- * exercises the renderer directly with `moodPairsOf` doing the mood filtering
+ * exercises the renderer directly with `pairsOf` doing the mood filtering
  * the card performs.
  */
 
@@ -31,10 +31,10 @@ function renderWith(
   discovered: DiscoveredCorrelation[],
   pairsTested = discovered.length,
 ) {
-  const pairs = moodPairsOf(discovered);
+  const pairs = pairsOf(discovered, ["MOOD"]);
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
-      <MoodDiscoveredRelations pairs={pairs} pairsTested={pairsTested} />
+      <DiscoveredRelations pairs={pairs} pairsTested={pairsTested} />
     </I18nProvider>,
   );
 }
@@ -53,11 +53,11 @@ function pair(over: Partial<DiscoveredCorrelation>): DiscoveredCorrelation {
   };
 }
 
-describe("<MoodDiscoveredRelations>", () => {
+describe("<DiscoveredRelations>", () => {
   it("renders nothing with no pairs", () => {
     const html = renderToStaticMarkup(
       <I18nProvider initialLocale="en">
-        <MoodDiscoveredRelations pairs={[]} pairsTested={0} />
+        <DiscoveredRelations pairs={[]} pairsTested={0} />
       </I18nProvider>,
     );
     expect(html).toBe("");
@@ -74,14 +74,13 @@ describe("<MoodDiscoveredRelations>", () => {
     const html = renderWith([
       pair({ behaviour: "TIME_IN_DAYLIGHT", outcome: "MOOD", r: 0.5 }),
     ]);
-    expect(html).toContain('data-slot="mood-discovered-relations"');
+    expect(html).toContain('data-slot="discovered-relations"');
     expect(html).toContain('data-mood-role="outcome"');
     expect(html).toContain('data-direction="up"');
     // factor label resolves to the localized measurement name
     expect(html).toContain("Time in Daylight");
     expect(html).toContain("higher next-day mood");
-    // v1.22 — the n/r/q detail no longer hides behind an "i" glyph + tooltip;
-    // it reads inline as a muted caption, so the stat string is present in the
+    // The n/r/q detail reads inline as a muted caption, so the stat string is present in the
     // static markup.
     expect(html).toContain('data-slot="mood-explainer-detail"');
     expect(html).toContain("40 paired days");
@@ -122,11 +121,8 @@ describe("<MoodDiscoveredRelations>", () => {
       ],
       12,
     );
-    expect((html.match(/data-slot="mood-discovered-pair"/g) ?? []).length).toBe(
-      1,
-    );
-    // v1.22 — the false-discovery footer + observational disclaimer no longer
-    // hide behind an "i" glyph + tooltip; they read inline as a muted caption,
+    expect((html.match(/data-slot="discovered-pair"/g) ?? []).length).toBe(1);
+    // The false-discovery footer reads inline as a muted caption,
     // so both the caption slot and its text are present in the static markup.
     expect(
       (html.match(/data-slot="mood-explainer-detail"/g) ?? []).length,

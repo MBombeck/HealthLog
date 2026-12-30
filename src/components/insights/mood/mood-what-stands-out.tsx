@@ -1,25 +1,18 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { TrendingUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
-import { useAuth } from "@/hooks/use-auth";
-import { queryKeys } from "@/lib/query-keys";
-import { apiGet } from "@/lib/api/api-fetch";
+import { useCorrelationDiscovery } from "@/lib/queries/use-correlation-discovery";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   MoodNarrativeFeed,
   type MoodNarrativeItem,
 } from "./mood-narrative-feed";
-import {
-  MoodDiscoveredRelations,
-  moodPairsOf,
-  type CorrelationDiscoveryResponse,
-} from "./mood-discovered-relations";
+import { DiscoveredRelations, pairsOf } from "../discovered-relations";
 import { EmptyState } from "@/components/ui/empty-state";
 
 /**
@@ -42,22 +35,12 @@ export function MoodWhatStandsOut({
 }: {
   narratives: MoodNarrativeItem[];
 }) {
-  const { isAuthenticated } = useAuth();
   const { t } = useTranslations();
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: queryKeys.insightsCorrelations(),
-    queryFn: async () => {
-      // Correlations are statistics, never gated on AI; a rejection is a
-      // real failure and renders the error row with a retry.
-      return apiGet<CorrelationDiscoveryResponse>("/api/insights/correlations");
-    },
-    enabled: isAuthenticated,
-    staleTime: 60_000,
-    retry: false,
-  });
+  const { data, isLoading, isError, error, refetch } =
+    useCorrelationDiscovery();
 
-  const moodPairs = !data ? [] : moodPairsOf(data.discovered);
+  const moodPairs = !data ? [] : pairsOf(data.discovered, ["MOOD"]);
   const hasNarratives = narratives.length > 0;
   const hasDiscovered = moodPairs.length > 0;
 
@@ -95,7 +78,7 @@ export function MoodWhatStandsOut({
           />
         ) : null}
         {hasDiscovered && (
-          <MoodDiscoveredRelations
+          <DiscoveredRelations
             pairs={moodPairs}
             pairsTested={data?.pairsTested ?? moodPairs.length}
           />
