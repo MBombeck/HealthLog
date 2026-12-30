@@ -224,6 +224,7 @@ export async function hasWarmUpSamples(
   userId: string,
   type: MeasurementType,
 ): Promise<boolean> {
+  // dense-take: asks only whether that many exist, no value is read.
   const newest = await prisma.measurement.findMany({
     where: { userId, type, deletedAt: null },
     select: { measuredAt: true },

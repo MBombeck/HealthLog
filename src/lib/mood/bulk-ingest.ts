@@ -149,9 +149,9 @@ function skip(
  * Perf — a single indexed existence read replaces the per-entry `findUnique`
  * probe (up to 500 sequential round trips before). Every entry still resolves
  * through exactly the key its own dedup contract uses (externalId when
- * carried, else the legacy date+moodLoggedAt key); only the read is batched. The
- * per-entry `upsert` + tombstone check + tag links stay per entry; batching
- * those further would risk the correctness-sensitive per-row side effects
+ * carried, else the legacy date+moodLoggedAt key); only the read is batched.
+ * The per-entry `upsert` + tombstone check + tag links stay per entry;
+ * batching those further would risk the correctness-sensitive per-row side effects
  * for a write path that is usually small (a normal sync posts the current +
  * previous local day, not a full historical backfill).
  */

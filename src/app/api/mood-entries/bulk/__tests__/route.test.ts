@@ -383,8 +383,8 @@ describe("POST /api/mood-entries/bulk — structured tagKeys (v1.12.0)", () => {
       where: { userId: string; OR: Array<Record<string, unknown>> };
     };
     expect(findManyArg.where.OR).toContainEqual({
-      source: "MANUAL",
-      externalId: "ios-uuid-1",
+      source: { in: ["MANUAL"] },
+      externalId: { in: ["ios-uuid-1"] },
     });
     // The per-entry upsert still keys on the compound unique.
     const upsertArg = vi.mocked(prisma.moodEntry.upsert).mock.calls[0]?.[0] as {
@@ -412,8 +412,8 @@ describe("POST /api/mood-entries/bulk — structured tagKeys (v1.12.0)", () => {
       where: { OR: Array<Record<string, unknown>> };
     };
     expect(findManyArg.where.OR).toContainEqual({
-      date: "2026-05-16",
-      moodLoggedAt: new Date("2026-05-16T08:00:00.000Z"),
+      date: { in: ["2026-05-16"] },
+      moodLoggedAt: { in: [new Date("2026-05-16T08:00:00.000Z")] },
     });
     const upsertArg = vi.mocked(prisma.moodEntry.upsert).mock.calls[0]?.[0] as {
       where: Record<string, unknown>;
