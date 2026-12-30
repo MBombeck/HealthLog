@@ -211,14 +211,19 @@ describe("encrypted-column registry", () => {
     // — the delegate proves that model's table is actually walked (some tables
     // are rotated through a shared `for (const field of [...])` loop, where the
     // field literal appears once but each delegate is named explicitly).
-    const delegate = (model: string) =>
-      `prisma.${model.charAt(0).toLowerCase()}${model.slice(1)}`;
+    // As a whole word: `prisma.workoutInsight` does not walk `Workout`.
+    const walked = (model: string) =>
+      new RegExp(
+        String.raw`\bprisma\.${model.charAt(0).toLowerCase()}${model.slice(1)}\b`,
+      ).test(script);
+    // A walk that needs the whole client names its model and field instead.
+    const walkedByRegistry = (c: EncryptedColumn) =>
+      new RegExp(
+        String.raw`rotateRegistryColumn\(\s*"${c.model}",\s*"${c.field}"`,
+      ).test(script);
     const unreferenced = (ENCRYPTED_COLUMNS as EncryptedColumn[])
-      .filter(
-        (c) =>
-          !script.includes(`"${c.field}"`) ||
-          !script.includes(delegate(c.model)),
-      )
+      .filter((c) => !walkedByRegistry(c))
+      .filter((c) => !script.includes(`"${c.field}"`) || !walked(c.model))
       .map(encryptedColumnKey);
     expect(
       unreferenced,

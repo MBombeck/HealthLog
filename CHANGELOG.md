@@ -119,6 +119,7 @@
 - A result below or above what a lab can measure, such as "<0.5", is saved on its marker again when it arrives without a unit, from the app, the API or a CSV file. It stays text. The rule that keeps "Negative" out of a marker with numbers no longer catches it.
 - The insights overview no longer calls a blood pressure average "slightly elevated" when at least 80 % of the readings are on the target for that person's age.
 - A server that receives readings from Health Connect holds less memory. The check for a reading that another source already stated, and the deletions of a sync, no longer keep a prepared query for every page length. (#2174)
+- The script that rotates the encryption key covers the titles and notes of workouts. It skipped them, said so and never reported a finished rotation. "Rotate now" in the admin area already covered them.
 - The connection test of an AI provider counts its first request towards the daily budget even when the second one fails.
 - Reading documents from a folder on the server refuses a file that was swapped for a link between listing and opening, and stops at the size limit while reading.
 - A text result such as "Negative" on a lab report no longer lands in a marker that holds numbers with a unit. It gets a marker of its own, and when the name is already taken the row stays on screen so you can rename it. The other rows of the report are saved either way. (#2307)
