@@ -26,9 +26,9 @@ import type { MetricWindowStats } from "@/lib/charts/window-stats";
 export interface ChartDomainStats {
   /**
    * Per-type windowed stats, keyed by `MeasurementType`. Null means the chart
-   * has not reported a slice yet (or has no data). A type may be absent from
-   * the map when its series has no readings in the visible range — the strip
-   * falls back to the full-range summary for that series.
+   * has not reported a slice yet (or has no data). A type with no readings
+   * in the visible range carries a zero count, and the strip shows that
+   * empty window rather than the full-range summary.
    */
   statsByType: Record<string, MetricWindowStats> | null;
   /**

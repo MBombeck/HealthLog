@@ -33,6 +33,8 @@ import { anchorOf, scrollToAnchorWhenReady } from "@/lib/dom/scroll-to-anchor";
 // eager client bundle of all of them. `shared-record` reads the settings'
 // `classification`, which carries a type import and nothing else.
 import { isRecordHrefOpen } from "@/lib/navigation/shared-record";
+import { useShellDocumentTitle } from "@/lib/navigation/route-title";
+import { navRouteTitleKey } from "./nav-model";
 import { BottomNav } from "./bottom-nav";
 import { GlobalShortcuts } from "./global-shortcuts";
 import { CommandPaletteMount } from "@/components/command-palette/command-palette.lazy";
@@ -164,6 +166,17 @@ function useShellScrollMemory(pathname: string): void {
 }
 
 /**
+ * The page's name in `document.title` from the navigation, so the route
+ * announcer speaks a navigation (`route-title.ts`). Only where the app shell
+ * renders the page: the sign-in, setup and legal pages name themselves.
+ */
+function useNavDocumentTitle(appShell: boolean, pathname: string): void {
+  const { t } = useTranslations();
+  const key = appShell ? navRouteTitleKey(pathname) : null;
+  useShellDocumentTitle(key === null ? null : t(key));
+}
+
+/**
  * A session that ended without passing through the shell's session-end wipe
  * (an expired cookie the edge sent straight to the sign-in page, a sign-in
  * page opened directly) left the previous account's offline copies on this
@@ -275,6 +288,7 @@ export function AuthShell({
   );
 
   useShellScrollMemory(pathname);
+  useNavDocumentTitle(rendersAppShell && !outsideSharedRecord, pathname);
 
   // Session END on a protected page (`/api/auth/me` answered 401/403): wipe
   // every client cache, since the QueryClient outlives navigation and health
@@ -307,7 +321,6 @@ export function AuthShell({
   ]);
   useSessionHandover(pathname);
 
-  // Redirect non-admins away from /admin
   useEffect(() => {
     if (
       !isLoading &&

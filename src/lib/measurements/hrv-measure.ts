@@ -16,9 +16,8 @@
  * beneath the primary one, the doctor report's two rows, the source priority)
  * keep them apart and name each with its own label.
  *
- * Not every HRV surface chooses: the HRV (SDNN) balance and the stress proxy
- * are SDNN by definition, and a few vital scans read SDNN alone with no RMSSD
- * arm yet. `hrv-measure-rule-guard.test.ts` names each of them with its
+ * Not every HRV surface chooses: the stress proxy is SDNN by definition, and
+ * a few vital scans read SDNN alone with no RMSSD arm yet. `hrv-measure-rule-guard.test.ts` names each of them with its
  * reason and fails on any other reader that takes SDNN, or chooses, by itself.
  * Every reader that has to choose asks {@link primaryHrvMeasure}, or
  * `readPrimaryHrvMeasure` on the server.

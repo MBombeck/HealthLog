@@ -506,6 +506,8 @@ const PROMPT_INPUTS: Readonly<
     getMedicationNames: "read by the outbound screen, not the prompt",
     getScheduledDosePlan: "read by the outbound screen, not the prompt",
     isModuleEnabled: NO_MEASUREMENT,
+    localInstants: "the time zone alone, for records already read",
+    onLocalClock: "the time zone alone, for the snapshot already read",
     readLabsAskedWithinBound: "labs, which no token covers",
     readLabsNamedIn: "labs, which no token covers",
   },

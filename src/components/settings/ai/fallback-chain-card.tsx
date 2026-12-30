@@ -31,8 +31,8 @@ import { useTranslations } from "@/lib/i18n/context";
 import { aiInputDependentKeys, invalidateKeys } from "@/lib/query-keys";
 
 import {
-  DEFAULT_CHAIN,
   PROVIDER_TYPES,
+  defaultChain,
   isProviderType,
   type ChainEntry,
   type ProviderType,
@@ -40,6 +40,7 @@ import {
 
 export function FallbackChainCard({
   chain,
+  pickedProvider,
   selected,
   onSelect,
 }: {
@@ -48,6 +49,8 @@ export function FallbackChainCard({
     enabled: boolean;
     available: boolean;
   }[];
+  /** The stored provider, which decides whether the default has the gateway. */
+  pickedProvider: string | null;
   selected: ProviderType;
   onSelect: (next: ProviderType) => void;
 }) {
@@ -132,10 +135,6 @@ export function FallbackChainCard({
 
   function add(p: ProviderType) {
     setEntries((prev) => [...prev, { providerType: p, enabled: true }]);
-  }
-
-  function resetToDefaults() {
-    setEntries(DEFAULT_CHAIN.map((d) => ({ ...d })));
   }
 
   return (
@@ -232,15 +231,9 @@ export function FallbackChainCard({
         </p>
       )}
       <SettingsCardActions>
-        <ConfirmButton
-          label={t("settings.ai.providerChain.resetDefaults")}
-          title={t("settings.ai.providerChain.resetConfirmTitle")}
-          body={t("settings.ai.providerChain.resetConfirmBody")}
-          confirmLabel={t("settings.ai.providerChain.resetDefaults")}
-          onConfirm={() => void resetToDefaults()}
-          size="sm"
-          icon={<RotateCcw className="h-4 w-4" />}
-          destructive
+        <ResetChainButton
+          pickedProvider={pickedProvider}
+          onReset={setEntries}
         />
         <Button
           size="sm"
@@ -255,6 +248,35 @@ export function FallbackChainCard({
         </Button>
       </SettingsCardActions>
     </SettingsCard>
+  );
+}
+
+/** Resets the working copy; the question names the chain it goes back to. */
+function ResetChainButton({
+  pickedProvider,
+  onReset,
+}: {
+  pickedProvider: string | null;
+  onReset: (chain: ChainEntry[]) => void;
+}) {
+  const { t } = useTranslations();
+  const chain = defaultChain(pickedProvider);
+  const names = chain.map((entry) =>
+    t(`settings.ai.providerChain.types.${entry.providerType}`),
+  );
+  return (
+    <ConfirmButton
+      label={t("settings.ai.providerChain.resetDefaults")}
+      title={t("settings.ai.providerChain.resetConfirmTitle")}
+      body={t("settings.ai.providerChain.resetConfirmBody", {
+        chain: names.join(", "),
+      })}
+      confirmLabel={t("settings.ai.providerChain.resetDefaults")}
+      onConfirm={() => onReset(chain)}
+      size="sm"
+      icon={<RotateCcw className="h-4 w-4" />}
+      destructive
+    />
   );
 }
 
