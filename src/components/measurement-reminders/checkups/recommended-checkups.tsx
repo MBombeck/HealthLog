@@ -68,8 +68,10 @@ export function RecommendedCheckups({
               data-recommendation={item.id}
               title={name}
               meta={
-                <span className="flex flex-wrap gap-x-2 whitespace-normal">
-                  <span>{recommendationMeta(item, t)}</span>
+                <span className="flex gap-2">
+                  <span className="truncate">
+                    {recommendationMeta(item, t)}
+                  </span>
                   <InlineAction tone="muted" asChild className="shrink-0">
                     <a
                       href={item.source.url}
