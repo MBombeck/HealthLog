@@ -32,10 +32,8 @@ const OWN_UNITS_RE =
 
 /** Files that name a medication, not a dose of it. */
 const NAMES_THE_MEDICATION = [
-  "app/api/admin/notifications/reminder-check/route.ts",
   "app/insights/medications/page.tsx",
   "app/medications/page-client.tsx",
-  "components/admin/reminders-section.tsx",
   "components/insights/glp1-substance-curve-summary.tsx",
   "components/links/related-records.tsx",
   "components/medications/detail/medication-detail-tabs.tsx",
