@@ -42,14 +42,22 @@ import { Prisma } from "@/generated/prisma/client";
  * holds the plans to the cap. The range direction of the ORDER BY picks the
  * live index's own order (`type` ascending, `measured_at` descending) for the
  * newest end and its backward scan for the oldest end.
+ *
+ * A lateral read bounded on both sides (one reading's two seconds, one night)
+ * needs no LIMIT, but it needs the ORDER BY as much: without one Postgres
+ * flattens the subquery into a plain join, and where one account holds most
+ * of the table it read that account's whole history for every call, over a
+ * second on 1.3 million readings against a few milliseconds.
  */
 export function liveTypeDescent(
   userId: string,
   typeSql: Prisma.Sql,
   end: "newest" | "oldest",
-  since: Date | null,
-  /** Inclusive upper bound on `measured_at`, when the read has one. */
-  until: Date | null = null,
+  /** Inclusive bounds on `measured_at`: a value, or a lateral parameter. */
+  since: Date | Prisma.Sql | null,
+  until: Date | Prisma.Sql | null = null,
+  /** A further condition on `m`, starting with AND. */
+  and: Prisma.Sql = Prisma.empty,
 ): Prisma.Sql {
   const sinceSql =
     since === null ? Prisma.empty : Prisma.sql`AND m."measured_at" >= ${since}`;
@@ -66,5 +74,6 @@ export function liveTypeDescent(
       AND m."deleted_at" IS NULL
       ${sinceSql}
       ${untilSql}
+      ${and}
     ${order}`;
 }

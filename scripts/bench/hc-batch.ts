@@ -263,7 +263,8 @@ async function send(
     records: body.records,
     aggregates: body.aggregates,
     deletes: [],
-    skipPackages: new Set(),
+    phone: { deviceId: "bench-phone", model: null, pairedAt: new Date(0) },
+    leavesOut: () => false,
   });
   const ms = performance.now() - started;
   if (outcome.rejected > 0) throw new Error(`${shape}: rejected items`);

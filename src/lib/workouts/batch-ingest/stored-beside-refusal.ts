@@ -7,7 +7,7 @@
  * request, may have stored a workout under the same id since. So it is read
  * after the write, by the key the database holds unique.
  */
-import type { Prisma } from "@/generated/prisma/client";
+import type { MeasurementSource } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { UNWRITABLE_REASON } from "@/lib/prisma-errors";
 
@@ -35,10 +35,12 @@ export async function sayWhetherStored(
       : await prisma.workout.findMany({
           where: {
             userId,
-            OR: keys.map(({ source, externalId }) => ({
-              source: source as Prisma.WorkoutCreateManyInput["source"],
-              externalId,
-            })),
+            source: {
+              in: [
+                ...new Set(keys.map((k) => k.source)),
+              ] as MeasurementSource[],
+            },
+            externalId: { in: keys.map((k) => k.externalId) },
           },
           select: { source: true, externalId: true },
         });

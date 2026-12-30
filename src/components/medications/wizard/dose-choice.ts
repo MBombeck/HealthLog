@@ -1,4 +1,4 @@
-import type { MedicationDeliveryForm } from "@/lib/validations/medication";
+import type { MedicationDeliveryForm } from "@/lib/medications/delivery-form";
 import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
 

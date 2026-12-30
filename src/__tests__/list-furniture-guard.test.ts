@@ -1,13 +1,13 @@
 /**
  * The furniture around a data list is one piece: the heading above a group is
  * `ListHeading` (`ui/list-row.tsx`), and the search field over a list is
- * `FilterBarSearch` (`ui/filter-bar.tsx`). Both existed; most pages built their
+ * `FilterBarSearch` (`ui/filter-bar-search.tsx`). Both existed; most pages built their
  * own instead, so the same group heading came in seven sizes and colours and
  * the same search field was copied five times, each copy a little different.
  *
  * Two sweeps, comments stripped:
  *
- * - `type="search"` appears only in `ui/filter-bar.tsx` and in the pickers
+ * - `type="search"` appears only in `ui/filter-bar-search.tsx` and in the pickers
  *   listed below (a field inside a sheet or a menu that searches a choice, not
  *   a list on the page). The list may only shrink: an entry whose file no
  *   longer carries the field fails, so a picker moved onto the shared field
@@ -46,7 +46,7 @@ const SEARCH_PICKERS = new Set([
   "components/symptoms/symptom-picker.tsx",
 ]);
 
-const SHARED_SEARCH = "components/ui/filter-bar.tsx";
+const SHARED_SEARCH = "components/ui/filter-bar-search.tsx";
 
 /** The folders that render a page's data lists. */
 const DATA_PAGE_DIRS = [
@@ -89,7 +89,9 @@ describe("list furniture", () => {
     const handBuilt = [...files].filter(
       (f) => f !== SHARED_SEARCH && !SEARCH_PICKERS.has(f),
     );
-    expect(handBuilt, "use FilterBarSearch from ui/filter-bar").toEqual([]);
+    expect(handBuilt, "use FilterBarSearch from ui/filter-bar-search").toEqual(
+      [],
+    );
     expect(files.has(SHARED_SEARCH)).toBe(true);
     const stale = [...SEARCH_PICKERS].filter((f) => !files.has(f));
     expect(stale, "drop these from SEARCH_PICKERS").toEqual([]);
@@ -117,7 +119,9 @@ describe("list furniture", () => {
     const handBuilt = both.filter(
       (f) => f !== SHARED_SEARCH && !SEARCH_PICKERS.has(f),
     );
-    expect(handBuilt, "use FilterBarSearch from ui/filter-bar").toEqual([]);
+    expect(handBuilt, "use FilterBarSearch from ui/filter-bar-search").toEqual(
+      [],
+    );
   });
 
   it("heads every list group with ListHeading", () => {

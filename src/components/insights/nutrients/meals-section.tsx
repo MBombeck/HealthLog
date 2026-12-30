@@ -15,7 +15,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { MealEntryDTO } from "@/lib/nutrition/meals/shared";
 import { queryKeys } from "@/lib/query-keys";
 import { userDayKey } from "@/lib/tz/format";
-import { MealSheet } from "./meal-sheet";
+import { MealSheet } from "./nutrient-sheets.lazy";
 import { mealMeta, mealTitle } from "./meal-format";
 
 /** The window the list shows. */

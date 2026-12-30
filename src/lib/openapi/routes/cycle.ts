@@ -28,7 +28,7 @@ import {
 import {
   createCustomSymptomSchema,
   updateCustomSymptomSchema,
-} from "@/lib/cycle/custom-symptoms-shared";
+} from "@/lib/cycle/custom-symptoms-schemas";
 import {
   dataEnvelope,
   deletedInHealthLogResponse,

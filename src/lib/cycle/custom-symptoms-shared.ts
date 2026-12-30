@@ -1,7 +1,6 @@
-import { z } from "zod/v4";
-
 /**
- * v1.15.1 — client-safe constants + Zod schemas for custom cycle symptoms.
+ * v1.15.1 — client-safe constants for custom cycle symptoms. The request
+ * schemas live in `custom-symptoms-schemas.ts`.
  *
  * Split out of `custom-symptoms.ts` so a `"use client"` component (the log
  * sheet's chip grid) can read the icon allow-list and key helpers WITHOUT
@@ -48,42 +47,7 @@ export const CUSTOM_SYMPTOM_ICON_ALLOWLIST = [
   "Stethoscope",
 ] as const;
 
-const ICON_SET = new Set<string>(CUSTOM_SYMPTOM_ICON_ALLOWLIST);
-
 /** Is `key` a custom-symptom key (vs a bare catalogue slug)? */
 export function isCustomSymptomKey(key: string): boolean {
   return key.startsWith(CUSTOM_SYMPTOM_KEY_PREFIX);
 }
-
-const labelSchema = z
-  .string()
-  .trim()
-  .min(1, "Label must not be empty")
-  .max(40, "Label must be at most 40 characters");
-
-const iconSchema = z
-  .string()
-  .refine((v) => ICON_SET.has(v), "Unknown icon")
-  .nullish();
-
-/** POST body — create a custom symptom. */
-export const createCustomSymptomSchema = z.object({
-  label: labelSchema,
-  icon: iconSchema,
-  // Reserved for a future per-symptom category choice; v1 pins everything to
-  // the `custom` category, so a supplied value other than `custom` is rejected.
-  categoryKey: z.literal(CUSTOM_SYMPTOM_CATEGORY_KEY).optional(),
-});
-
-/** PATCH body — update a custom symptom (every field optional). */
-export const updateCustomSymptomSchema = z
-  .object({
-    label: labelSchema.optional(),
-    icon: iconSchema,
-    isActive: z.boolean().optional(),
-  })
-  .refine(
-    (v) =>
-      v.label !== undefined || v.icon !== undefined || v.isActive !== undefined,
-    "At least one field is required",
-  );

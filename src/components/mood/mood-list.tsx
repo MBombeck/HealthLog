@@ -70,7 +70,7 @@ import {
   queryKeys,
   refetchInactiveDailyReads,
 } from "@/lib/query-keys";
-import { moodSourceEnum } from "@/lib/validations/mood";
+import { MOOD_SOURCES } from "@/lib/mood/levels";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   SortableHead,
@@ -668,7 +668,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
             value={sourceFilter}
             onValueChange={setSourceFilter}
             allLabel={t("dataList.allSources")}
-            options={MOOD_SOURCE_OPTIONS.map((src) => ({
+            options={MOOD_SOURCES.map((src) => ({
               value: src,
               label: formatMoodSource(src, t),
             }))}
@@ -1041,4 +1041,3 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
 }
 
 /** v1.15.13 — mood source enum values offered in the source filter. */
-const MOOD_SOURCE_OPTIONS = moodSourceEnum.options;

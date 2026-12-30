@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { FilterBarSearch } from "@/components/ui/filter-bar";
+import { FilterBarSearch } from "@/components/ui/filter-bar-search";
 import { ListHeading } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
