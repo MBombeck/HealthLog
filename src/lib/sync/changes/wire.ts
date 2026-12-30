@@ -1,7 +1,9 @@
 /**
  * The wire rows of `GET /api/sync/changes`, one upsert and one tombstone
  * shape per domain. Tombstone identity follows the iOS §7.3 table:
- * measurements key on `externalId` (the cross-device key); mood and intakes
+ * measurements key on `externalId` (the cross-device key), or on the server
+ * `id` where it is null (a reading Health Connect took back gives its record
+ * id free, `released-rows.ts`); mood and intakes
  * key on the server `id` (the client mirrors those by server id), and an
  * intake tombstone also names its Apple Health dose event; cycle days
  * key on `externalId` when present (HealthKit-origin rows are

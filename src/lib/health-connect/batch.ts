@@ -57,7 +57,6 @@ import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
   hcRecordId,
-  validHcRecordIds,
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
 import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
@@ -67,7 +66,7 @@ import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import { retireHcFlowDays } from "@/lib/cycle/health-connect-details";
-import { deleteRecords } from "./batch-deletes";
+import { deleteRecords, retireDroppedStages } from "./batch-deletes";
 import {
   sentRecord,
   withoutPurgedCycleRecords,
@@ -226,6 +225,11 @@ export async function ingestHealthConnectBatch(
 
 async function writeParts(run: BatchRun): Promise<void> {
   const { prisma, input } = run;
+  // Deletions first: an app revises a record by deleting it and writing it
+  // again under the same id, and the phone sends both in one batch (#2358).
+  // Health Connect hands over only records it still holds, so of the two the
+  // record stands.
+  await run.timer.time("deletes", () => writeDeletes(run, prisma));
   await writeRecords(run);
   await run.timer.time("aggregates", () =>
     input.aggregates.length === 0
@@ -234,7 +238,6 @@ async function writeParts(run: BatchRun): Promise<void> {
           writeAggregates(run),
         ),
   );
-  await run.timer.time("deletes", () => writeDeletes(run, prisma));
 }
 
 async function writeRecords(run: BatchRun): Promise<void> {
@@ -249,6 +252,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
   const details: Array<SentCycleRecord & { detail: HcCycleDetail }> = [];
   const heights: Array<{ index: number; heightCm: number; at: Date }> = [];
   const pendingRecords = new Map<number, string[]>();
+  const nights: Array<{ uuid: string; rows: readonly PendingRow[] }> = [];
   run.input.records.forEach((raw, index) => {
     const type =
       typeof raw === "object" && raw !== null && "type" in raw
@@ -341,6 +345,9 @@ async function writeRecords(run: BatchRun): Promise<void> {
       return;
     }
     pendingRecords.set(index, mapped.skipped);
+    if (record.type === "SleepSessionRecord" && mapped.rows.length > 0) {
+      nights.push({ uuid: record.id, rows: mapped.rows });
+    }
     const target = mapped.sameReadingCheck ? spot : dense;
     for (const row of mapped.rows) target.push({ row, record: index });
   });
@@ -356,6 +363,13 @@ async function writeRecords(run: BatchRun): Promise<void> {
     if (outcome.status !== "skipped") run.delivered = true;
   };
   await run.timer.time("records", async () => {
+    await retireDroppedStages(
+      run.prisma,
+      run.input.userId,
+      nights.map((n) => n.uuid),
+      nights.flatMap((n) => n.rows),
+      run.touched,
+    );
     for (const [stream, sameReadingCheck] of [
       [spot, true],
       [dense, false],
@@ -404,7 +418,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
  * (`hc:<uuid>:<epoch day>`), as light flow. Of two flow records on one day
  * the heavier flow stands, as the export's per-day maximum. A re-sent record
  * that no longer names a day it wrote takes that day back out. A record this
- * batch deletes no longer holds its day: the new one may come with it.
+ * batch deletes is gone by now: the new one may come with it.
  * Behind the cycle module: while it is off every cycle record answers
  * `skipped`, reason `cycle_module_off`, and nothing is written.
  */
@@ -480,7 +494,6 @@ async function writeCycleRecords(
     input.timezone,
     mark,
   );
-  const deleting = validHcRecordIds(input.deletes);
 
   // Flow first: a period in the same batch never fills a flow record's day.
   const ordered = [...records].sort(
@@ -500,8 +513,7 @@ async function writeCycleRecords(
       const ownedByOther =
         prior !== undefined &&
         prior.deletedAt === null &&
-        prior.externalId !== day.externalId &&
-        !deleting.has(prior.externalId?.split(":")[1] ?? "");
+        prior.externalId !== day.externalId;
       if (ownedByOther) {
         // A period day under another record: the day already bleeds.
         if (day.fromPeriod) {
