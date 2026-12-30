@@ -50,14 +50,14 @@ export interface LedgerRow {
 
 /**
  * v1.15.20 — human-compact signed offset between an ad-hoc take and the slot
- * it would have been due at ("+45 min", "-2 h", "+1 h 20 min"). Unit
+ * it would have been due at ("+45 min", "−2 h", "+1 h 20 min"). Unit
  * abbreviations are locale-neutral (min / h); the sign reads "taken after
  * (+) / before (−) the slot". Sub-minute deltas collapse to "±0 min".
  */
 export function formatSlotDelta(takenAtIso: string, slotAtIso: string): string {
   const deltaMs =
     new Date(takenAtIso).getTime() - new Date(slotAtIso).getTime();
-  const sign = deltaMs < 0 ? "-" : "+";
+  const sign = deltaMs < 0 ? "−" : "+";
   const totalMinutes = Math.round(Math.abs(deltaMs) / 60_000);
   if (totalMinutes < 60) return `${sign}${totalMinutes} min`;
   const hours = Math.floor(totalMinutes / 60);

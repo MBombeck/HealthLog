@@ -7115,7 +7115,7 @@
         "plan": {
           "link": "About the Withings API plans",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "vascular age",
             "pulseWaveVelocity": "pulse wave velocity",
             "vo2Max": "VO2 max",
@@ -7126,7 +7126,7 @@
             "sleepHrv": "overnight HRV",
             "sleepHeartRate": "overnight heart rate",
             "sleepRespiratoryRate": "overnight breathing rate",
-            "sleepSpo2": "overnight SpO2",
+            "sleepSpo2": "overnight SpO₂",
             "bodyTemperature": "body temperature",
             "bodyFat": "body fat",
             "fatMass": "fat mass",
@@ -8079,7 +8079,7 @@
       "weight": "weigh-ins",
       "cycle": "menstrual cycle",
       "heartRate": "heart rate through the day",
-      "spo2": "SpO2 readings",
+      "spo2": "SpO₂ readings",
       "hrvReadings": "overnight HRV readings"
     },
     "passkeyRenameFailed": "Could not rename the passkey.",
@@ -10019,7 +10019,7 @@
       "body": "Your server reached this device through the push relay."
     },
     "eventEmergencyCardWalletReady": "Emergency card ready for Wallet",
-    "eventEmergencyCardWalletReadyDesc": "Your card in Apple Wallet, once a pass of it was made."
+    "eventEmergencyCardWalletReadyDesc": "When your emergency card can be added to Apple Wallet."
   },
   "i18n": {
     "maintainershipBanner": {

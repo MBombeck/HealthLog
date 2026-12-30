@@ -8,7 +8,9 @@ import { allMessages } from "@/lib/i18n/shared-resolve";
  * 1. Form of address. The French and Russian bundles address the reader
  *    formally (vous, вы). About forty newer French strings and eleven Russian
  *    ones said tu / ты next to them, on the emergency card and the care feed
- *    among others, so one page switched register mid-sentence.
+ *    among others, so one page switched register mid-sentence. An informal
+ *    French imperative carries no pronoun, so those are listed by word.
+ *    Polish says Ty and writes every form of it with a capital.
  * 2. Missed is not skipped. In Russian and Polish the medication term list
  *    keeps "skipped" (a person chose to skip: пропущено / pominięte) apart
  *    from "missed" (the dose passed untaken: не принято / nieprzyjęte). Bars,
@@ -39,6 +41,13 @@ const pl = flatten(allMessages.pl);
 /** French informal pronouns and possessives as whole words. */
 const FR_INFORMAL =
   /(?<![\p{L}'’])([Tt]u|[Tt]oi|[Tt]es|[Tt]a|[Tt]on|[Tt]e)(?=[\s ,.!?])|(?<![\p{L}'’])[Tt]['’](?=[aeiouéèêh])/u;
+/**
+ * French tu imperatives that open a sentence. Only forms that cannot be read as
+ * the third person or a participle there: "Ajoute" or "Ouvre" is also what a
+ * switch does.
+ */
+const FR_INFORMAL_IMPERATIVE =
+  /(?:^|[.!?:] )(?:Choisis|Saisis|Réessaie|Vérifie|Partage-l[ea])(?![\p{L}])/u;
 /** Keys where a French match is a noun, not the pronoun. */
 const FR_NOT_ADDRESS: Record<string, string> = {
   "insights.coach.settingsVerbosityConciseHint": "'le ton': the tone",
@@ -46,6 +55,10 @@ const FR_NOT_ADDRESS: Record<string, string> = {
 
 const RU_INFORMAL =
   /(?<![\p{L}])(ты|тебя|тебе|тобой|твой|твоя|твоё|твое|твои|твоих|твоим|твоего|твоей|твоему|твою)(?![\p{L}])/iu;
+
+/** Polish pronouns for the reader in lower case. */
+const PL_LOWER_CASE =
+  /(?<![\p{L}])(twój|twoja|twoje|twojego|twojej|twojemu|twoją|twoim|twoich|twoimi|ty|ciebie|cię|tobie|tobą)(?![\p{L}])/u;
 
 /** Namespaces whose "missed" is the dose state. */
 const DOSE_NAMESPACES =
@@ -85,6 +98,27 @@ describe("form of address", () => {
   it("French addresses the reader formally", () => {
     expect(fr.size).toBeGreaterThan(10_000);
     expect(informal(fr, FR_INFORMAL, FR_NOT_ADDRESS)).toEqual([]);
+  });
+
+  it("French imperatives are formal too", () => {
+    const sample = new Map([
+      ["a", "Impossible d’enregistrer. Réessaie."],
+      ["b", "Choisis une autre heure."],
+      ["c", "Choisissez une autre heure."],
+      ["d", "Aucun fichier choisi. Réessayez."],
+    ]);
+    expect(informal(sample, FR_INFORMAL_IMPERATIVE)).toEqual(["a", "b"]);
+    expect(informal(fr, FR_INFORMAL_IMPERATIVE)).toEqual([]);
+  });
+
+  it("Polish writes the pronouns for the reader with a capital", () => {
+    const sample = new Map([
+      ["a", "Zmień twój plan."],
+      ["b", "Zmień Twój plan."],
+    ]);
+    expect(informal(sample, PL_LOWER_CASE)).toEqual(["a"]);
+    expect(pl.size).toBeGreaterThan(10_000);
+    expect(informal(pl, PL_LOWER_CASE)).toEqual([]);
   });
 
   it("every French exception still matches, so it is not stale", () => {

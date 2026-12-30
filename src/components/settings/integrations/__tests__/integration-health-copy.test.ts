@@ -124,7 +124,7 @@ describe("namedItemList", () => {
         t,
         "de",
       ),
-    ).toBe("SpO2, Gefäßalter und EKG und Vorhofflimmern");
+    ).toBe("SpO₂, Gefäßalter und EKG und Vorhofflimmern");
   });
 
   it("names two and counts the rest beyond three", () => {
@@ -137,7 +137,7 @@ describe("namedItemList", () => {
         t,
         "de",
       ),
-    ).toBe("SpO2, Gefäßalter und 3 weitere Werte");
+    ).toBe("SpO₂, Gefäßalter und 3 weitere Werte");
   });
 
   it("names the Withings activity scope gap", () => {

@@ -411,6 +411,7 @@
 - When the Coach looks up a day, lab results, a visit or an illness, it gets the times in your time zone, also with a model that cannot use tools. It was handed them in UTC, so it could name an hour that was off by your offset, and a time it had converted correctly could be withheld as unverified.
 - Withdrawing the AI consent while a briefing is being written holds at once: no corrective request goes out after it, and the reply already on its way is not stored. The nightly briefing checked before storing, "Re-run analysis" did not.
 - "Re-run analysis" repairs a reply that is not JSON or whose briefing cannot be shown, with one corrective request, as the nightly briefing does. It showed "did not contain a briefing that can be shown" at once, most often with a reasoning model.
+- Wording in the translations. French and Polish address you the same way everywhere, and the shared record a doctor opens stays formal in German and Spanish. Spanish, French, Italian, Portuguese, Polish and Russian agree with the number for years, doses and new documents ("1 año", not "1 años"). HRV has one name in Italian and Russian, passkeys have one in Portuguese, and the health record has one in Polish. The area "Administration" is translated in Spanish and Italian, and the mood average in the doctor report has a decimal comma in Spanish, French, Italian and Polish. A dose taken early and a falling trend in a chart print a real minus sign.
 
 ### Security
 

@@ -434,7 +434,7 @@
     "colExpected": "Attese",
     "colComplianceRate": "Tasso di aderenza",
     "moodTitle": "Andamento dell’umore",
-    "moodSummary": "Media {avg} / 5.0, {count, plural, one {# voce} other {# voci}}, intervallo {min}-{max}",
+    "moodSummary": "Media {avg} / 5,0, {count, plural, one {# voce} other {# voci}}, intervallo {min}-{max}",
     "colMood": "Umore",
     "colCount": "Quantità",
     "colShare": "Quota",
@@ -3240,7 +3240,7 @@
           "surprising": "I giorni di umore migliore si accompagnano a un polso a riposo più alto nei tuoi dati, il che è sorprendente.",
           "none": "L'umore e il polso a riposo non si muovono insieme in modo marcato in questo periodo."
         },
-        "weightWeekday": "Il peso del {weekday} è {delta} {unit} {direction} la tua media degli altri giorni, un andamento da osservare."
+        "weightWeekday": "{weekday}: il tuo peso è {delta} {unit} {direction} la tua media degli altri giorni, un andamento da osservare."
       },
       "dailySameDay": {
         "high": "Più {behaviour} nello stesso giorno e in quello prima tende ad accompagnarsi a {direction} {outcome} nei tuoi dati: uno schema da osservare, non una causa.",
@@ -4696,7 +4696,7 @@
       "structuredTagsTitle": "Analisi etichette",
       "narrative": {
         "title": "Cosa risalta",
-        "weekdayDip": "Il tuo umore cala di più il {weekday}: {delta} sotto la tua settimana.",
+        "weekdayDip": "Il giorno in cui il tuo umore cala di più: {weekday}, {delta} sotto la tua settimana.",
         "weekdayPeak": "Il {weekday} è sempre il tuo giorno migliore, con una media di {value}.",
         "trendUp": "Il tuo umore è in crescita {days, plural, =1 {nell'ultimo giorno} other {negli ultimi # giorni}} (+{delta} rispetto al periodo precedente).",
         "trendDown": "Il tuo umore è in calo {days, plural, =1 {nell'ultimo giorno} other {negli ultimi # giorni}} (-{delta} rispetto al periodo precedente).",
@@ -4856,12 +4856,12 @@
         "loadingLabel": "Caricamento dei tuoi parametri vitali",
         "loadError": "Al momento non è stato possibile caricare i tuoi parametri vitali.",
         "building": "Creazione del tuo intervallo abituale: {count} di {target, plural, one {# giorno} other {# giorni}}",
-        "fitnessYounger": "~{years} anni in meno",
-        "fitnessOlder": "~{years} anni in più",
+        "fitnessYounger": "~{years, plural, one {# anno} other {# anni}} in meno",
+        "fitnessOlder": "~{years, plural, one {# anno} other {# anni}} in più",
         "fitnessTypical": "Forma cardio tipica per la tua età",
         "fitnessNoNorm": "Aggiungi età e sesso per inquadrare questo dato",
-        "vascularBelow": "{years} anni sotto la tua età",
-        "vascularAbove": "{years} anni sopra la tua età",
+        "vascularBelow": "{years, plural, one {# anno} other {# anni}} sotto la tua età",
+        "vascularAbove": "{years, plural, one {# anno} other {# anni}} sopra la tua età",
         "vascularMatch": "In linea con la tua età",
         "vascularNoAge": "Aggiungi la data di nascita per inquadrare questo dato",
         "bmiCategory": {
@@ -4921,7 +4921,7 @@
           "method": "Il tuo intervallo tipico personale è la mediana dei tuoi valori giornalieri nel periodo, ± una dispersione robusta (deviazione assoluta mediana, scalata). Segue le TUE letture, non una norma di popolazione: un valore dentro la banda è quindi tipico per te."
         },
         "HRV_BALANCE": {
-          "method": "La tua media recente di VFC confrontata con la tua linea di base mobile (mediana ± dispersione robusta). Equilibrata significa che rientra nel tuo intervallo personale; la banda è costruita sui tuoi dati, mai su una soglia di popolazione."
+          "method": "La tua media recente di HRV confrontata con la tua linea di base mobile (mediana ± dispersione robusta). Equilibrata significa che rientra nel tuo intervallo personale; la banda è costruita sui tuoi dati, mai su una soglia di popolazione."
         },
         "BMI": {
           "method": "Peso ÷ altezza², classificato secondo le categorie OMS per adulti (sottopeso / normale / sovrappeso / obesità). Solo un rapporto di screening: non distingue il muscolo dal grasso."
@@ -4937,12 +4937,12 @@
           "method": "Un avviso che compare quando due o più dei tuoi parametri vitali escono dal loro intervallo tipico personale nello stesso giorno. Ogni banda è la mediana robusta ± k·MAD del tuo storico, quindi si adatta a te e non a una soglia di popolazione."
         },
         "RECOVERY_SCORE": {
-          "method": "Un indicatore notturno di recupero da 0 a 100 che combina VFC, frequenza cardiaca a riposo e sonno rispetto alla tua linea di base. Più alto significa più recuperato. Calcolato una volta a notte e qui solo riletto, mai ricalcolato al volo.",
-          "description": "Un indicatore notturno di recupero da VFC, frequenza a riposo e sonno."
+          "method": "Un indicatore notturno di recupero da 0 a 100 che combina HRV, frequenza cardiaca a riposo e sonno rispetto alla tua linea di base. Più alto significa più recuperato. Calcolato una volta a notte e qui solo riletto, mai ricalcolato al volo.",
+          "description": "Un indicatore notturno di recupero da HRV, frequenza a riposo e sonno."
         },
         "STRESS_SCORE": {
-          "method": "Un indicatore notturno di stress da 0 a 100 dalla forma della tua VFC nel corso della giornata rispetto alla tua linea di base. Più alto significa maggiore carico fisiologico.",
-          "description": "Un indicatore notturno di stress dalla forma della tua VFC nel corso della giornata."
+          "method": "Un indicatore notturno di stress da 0 a 100 dalla forma della tua HRV nel corso della giornata rispetto alla tua linea di base. Più alto significa maggiore carico fisiologico.",
+          "description": "Un indicatore notturno di stress dalla forma della tua HRV nel corso della giornata."
         },
         "STRAIN_SCORE": {
           "method": "Un indicatore notturno di sforzo da 0 a 100 dal tuo carico di attività pesato sulla frequenza cardiaca (un modello di impulso d’allenamento tipo TRIMP). Più alto significa una giornata più impegnativa.",
@@ -5449,7 +5449,7 @@
       },
       "reference": "{home} a casa corrisponde a {office} nello studio medico ({source})",
       "readingsOf": "Misurazioni: {count} di {planned}",
-      "medicationTaken": "{name}, {taken} assunte",
+      "medicationTaken": "{name}, {taken, plural, one {# assunta} other {# assunte}}",
       "medicationTakenOf": "{name}, {taken} di {planned} assunte",
       "pushTitleMorning": "Pressione del mattino",
       "pushTitleEvening": "Pressione della sera",
@@ -7115,7 +7115,7 @@
         "plan": {
           "link": "Informazioni sui piani API di Withings",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "età vascolare",
             "pulseWaveVelocity": "velocità dell’onda di polso",
             "vo2Max": "VO2 max",
@@ -7126,7 +7126,7 @@
             "sleepHrv": "HRV notturna",
             "sleepHeartRate": "frequenza cardiaca notturna",
             "sleepRespiratoryRate": "frequenza respiratoria notturna",
-            "sleepSpo2": "SpO2 notturna",
+            "sleepSpo2": "SpO₂ notturna",
             "bodyTemperature": "temperatura corporea",
             "bodyFat": "grasso corporeo",
             "fatMass": "massa grassa",
@@ -7830,9 +7830,9 @@
       "removeTitle": "Rimuovere questa cartella?",
       "removeBody": "HealthLog smette di leggerla e dimentica la chiave. I documenti già importati restano.",
       "outcome": {
-        "imported": "{count, plural, one {# nuovi} other {# nuovi}}",
+        "imported": "{count, plural, one {# nuovo} other {# nuovi}}",
         "nothingNew": "niente di nuovo",
-        "morePending": "{count, plural, one {# nuovi, altri in arrivo} other {# nuovi, altri in arrivo}}",
+        "morePending": "{count, plural, one {# nuovo, altri in arrivo} other {# nuovi, altri in arrivo}}",
         "authRefused": "chiave rifiutata",
         "apiDisabled": "API di Drive disattivata",
         "keyMissing": "chiave mancante",
@@ -8079,7 +8079,7 @@
       "weight": "pesate",
       "cycle": "ciclo mestruale",
       "heartRate": "frequenza cardiaca durante il giorno",
-      "spo2": "letture di SpO2",
+      "spo2": "letture di SpO₂",
       "hrvReadings": "letture notturne di HRV"
     },
     "passkeyRenameFailed": "Impossibile rinominare la passkey.",
@@ -8216,7 +8216,7 @@
     }
   },
   "admin": {
-    "title": "Administration",
+    "title": "Amministrazione",
     "settingsSaveError": "Impossibile salvare le impostazioni",
     "database": "Database",
     "databaseConnected": "Connesso",
@@ -9834,8 +9834,8 @@
       "tlsPinChangedTitle": "Certificato foglia TLS modificato: {host}",
       "tlsPinChangedBody": "La foglia TLS servita da {host} ora ha il pin SPKI {servedPin}, che non è nell'insieme dei pin noti. I client con pin fisso (l'app nativa) non potranno più connettersi una volta scomparso il vecchio pin. Riestrai il nuovo pin della foglia, aggiungilo a TLS_LEAF_SPKI_PINS e all'insieme dei pin del client nativo, e pubblica una build prima che questo certificato scada il {validTo}. Vedi docs/ops/tls-cert-pin.md.",
       "accountErasureRefusedTitle": "Impossibile cancellare l’account: {username}",
-      "accountErasureRefusedBody": "Il periodo di eliminazione di {username} è terminato, ma l’account è l’ultima persona responsabile attiva di un profilo gestito, quindi non è stato cancellato. Resta bloccato. Aggiungi un’altra persona responsabile al profilo, elimina il profilo o annulla l’eliminazione in Administration, Utenti.",
-      "accountErasureFailedBody": "Il periodo di eliminazione di {username} è terminato, ma la cancellazione dell’account non è riuscita. Resta bloccato e viene ritentata ogni ora, dopo gli altri account in scadenza. L’errore è nella scheda dei job non riusciti in Administration."
+      "accountErasureRefusedBody": "Il periodo di eliminazione di {username} è terminato, ma l’account è l’ultima persona responsabile attiva di un profilo gestito, quindi non è stato cancellato. Resta bloccato. Aggiungi un’altra persona responsabile al profilo, elimina il profilo o annulla l’eliminazione in Amministrazione, Utenti.",
+      "accountErasureFailedBody": "Il periodo di eliminazione di {username} è terminato, ma la cancellazione dell’account non è riuscita. Resta bloccato e viene ritentata ogni ora, dopo gli altri account in scadenza. L’errore è nella scheda dei job non riusciti in Amministrazione."
     },
     "user": {
       "telegramTestBody": "HealthLog: connessione riuscita. Le notifiche Telegram sono attive.",
@@ -10019,7 +10019,7 @@
       "body": "Il tuo server ha raggiunto questo dispositivo tramite il relay push."
     },
     "eventEmergencyCardWalletReady": "Tessera di emergenza pronta per Wallet",
-    "eventEmergencyCardWalletReadyDesc": "La tua tessera in Apple Wallet, appena ne è stato creato un pass."
+    "eventEmergencyCardWalletReadyDesc": "Quando la tua tessera di emergenza può essere aggiunta ad Apple Wallet."
   },
   "i18n": {
     "maintainershipBanner": {
@@ -16383,8 +16383,8 @@
         "yesHint": "Promemoria, Attività Live e carte Wallet sull'iPhone",
         "noHint": "I promemoria restano sull'iPhone stesso",
         "unavailable": "Questo server invia le sue notifiche push senza il relay, quindi qui non c'è nulla da decidere.",
-        "decidedOn": "Questo server usa il relay. Puoi cambiarlo in Administration, Push e canali.",
-        "decidedOff": "Questo server non usa il relay. Puoi cambiarlo in Administration, Push e canali.",
+        "decidedOn": "Questo server usa il relay. Puoi cambiarlo in Amministrazione, Push e canali.",
+        "decidedOff": "Questo server non usa il relay. Puoi cambiarlo in Amministrazione, Push e canali.",
         "body": "Notifiche per l'app dell'App Store.",
         "more": "Altro",
         "detail": "Crittografate end-to-end: il relay vede solo quando ne viene inviata una."

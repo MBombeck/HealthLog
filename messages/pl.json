@@ -222,7 +222,7 @@
       },
       "register": {
         "taken": "Ta nazwa użytkownika lub adres e-mail jest już zajęty.",
-        "invite_invalid": "To zaproszenie jest już nieważne. Poproś osobę, która cię zaprosiła, o nowy link.",
+        "invite_invalid": "To zaproszenie jest już nieważne. Poproś osobę, która Cię zaprosiła, o nowy link.",
         "setup_required": "Ten serwer nie ma jeszcze konta. Wpisz token konfiguracji z logu serwera, aby utworzyć pierwsze."
       },
       "already_authenticated": "Masz już zalogowaną sesję. Najpierw się wyloguj, a potem spróbuj ponownie.",
@@ -434,7 +434,7 @@
     "colExpected": "Oczekiwane",
     "colComplianceRate": "Wskaźnik przestrzegania",
     "moodTitle": "Przebieg nastroju",
-    "moodSummary": "Średnia {avg} / 5.0, {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}, zakres od {min} do {max}",
+    "moodSummary": "Średnia {avg} / 5,0, {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}, zakres od {min} do {max}",
     "colMood": "Nastrój",
     "colCount": "Liczba",
     "colShare": "Udział",
@@ -690,9 +690,9 @@
       "mood": "Nastrój",
       "moodDescription": "Zapisz nastrój i tagi",
       "workout": "Trening",
-      "workoutDescription": "Sesja, której nie zapisały twoje urządzenia",
+      "workoutDescription": "Sesja, której nie zapisały Twoje urządzenia",
       "symptom": "Objaw",
-      "symptomDescription": "Jeden z twoich objawów, z nasileniem",
+      "symptomDescription": "Jeden z Twoich objawów, z nasileniem",
       "lifeEventDescription": "Przeprowadzka, narodziny, nowa praca",
       "lifeEvent": "Wydarzenie życiowe",
       "seizure": "Napad",
@@ -807,9 +807,9 @@
       "localhostNote": "Ta strona działa na http://localhost, a serwer ustawia ciasteczko logowania tylko dla https://. Większość przeglądarek akceptuje to na localhost; jeśli po zalogowaniu wracasz tutaj, ustaw SESSION_COOKIE_SECURE=false."
     },
     "claim": {
-      "title": "Przejmij swoją kartę zdrowia",
+      "title": "Przejmij swoją dokumentację zdrowotną",
       "titleNamed": "Witaj, {name}",
-      "description": "Do tej pory ktoś prowadził Twoją kartę zdrowia za Ciebie. Wybierz sposób logowania, a stanie się ona Twoim własnym kontem. Nic nie jest kopiowane ani przenoszone.",
+      "description": "Do tej pory ktoś prowadził Twoją dokumentację zdrowotną za Ciebie. Wybierz sposób logowania, a stanie się ona Twoim własnym kontem. Nic nie jest kopiowane ani przenoszone.",
       "loading": "Sprawdzanie linku…",
       "invalid": "Ten link już nie działa",
       "invalidHint": "Jest nieznany, wygasł, został wycofany albo już użyty. Poproś osobę, która go wysłała, o nowy.",
@@ -845,7 +845,7 @@
     },
     "inviteInvalid": {
       "title": "Nieprawidłowe zaproszenie",
-      "description": "Ten link z zaproszeniem jest niekompletny lub został źle skopiowany. Poproś osobę, która cię zaprosiła, o nowy link.",
+      "description": "Ten link z zaproszeniem jest niekompletny lub został źle skopiowany. Poproś osobę, która Cię zaprosiła, o nowy link.",
       "toLogin": "Przejdź do logowania"
     },
     "deletionPending": "To konto zostanie usunięte {date} i do tego czasu jest zablokowane. Administrator tego serwera może cofnąć usunięcie przed tą datą.",
@@ -3094,8 +3094,8 @@
       "hourlyMeanNote": "{metric} to średnia z każdego dnia, w której każda godzina liczy się raz, dzięki czemu trening nie przeważa nad resztą dnia."
     },
     "personalBaseline": "Twoja średnia",
-    "deltaVsBaseline": "{delta} vs. twoja średnia",
-    "deltaUnchanged": "odpowiada twojej średniej",
+    "deltaVsBaseline": "{delta} vs. Twoja średnia",
+    "deltaUnchanged": "odpowiada Twojej średniej",
     "deltaVsTarget": "{delta} vs. cel",
     "weekdaysFull": {
       "mon": "Poniedziałek",
@@ -3240,18 +3240,18 @@
           "surprising": "Dni z lepszym nastrojem idą w parze z wyższym tętnem spoczynkowym w Twoich danych, co jest zaskakujące.",
           "none": "Nastrój i tętno spoczynkowe nie zmieniają się wyraźnie razem w tym okresie."
         },
-        "weightWeekday": "Waga w {weekday} jest {delta} {unit} {direction} Twojej średniej z pozostałych dni, wzorzec wart obserwacji."
+        "weightWeekday": "{weekday}: Twoja waga jest {delta} {unit} {direction} Twojej średniej z pozostałych dni, wzorzec wart obserwacji."
       },
       "dailySameDay": {
-        "high": "Więcej {behaviour} tego samego dnia i dzień wcześniej idzie w twoich danych zwykle w parze z {direction} {outcome}. To wzorzec wart obserwacji, nie przyczyna.",
+        "high": "Więcej {behaviour} tego samego dnia i dzień wcześniej idzie w Twoich danych zwykle w parze z {direction} {outcome}. To wzorzec wart obserwacji, nie przyczyna.",
         "moderate": "Więcej {behaviour} tego samego dnia i dzień wcześniej wydaje się, na podstawie dotychczasowych danych, iść w parze z {direction} {outcome}. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Więcej {behaviour} tego samego dnia i dzień wcześniej pokazuje w twoich danych co najwyżej słaby ślad {direction} {outcome}. To za mało, by na tym polegać, i nigdy nie jest to przyczyna."
+        "faint": "Więcej {behaviour} tego samego dnia i dzień wcześniej pokazuje w Twoich danych co najwyżej słaby ślad {direction} {outcome}. To za mało, by na tym polegać, i nigdy nie jest to przyczyna."
       },
       "channelNutrient": "spożycie: {nutrient}",
       "dailyOvernight": {
-        "high": "Więcej {behaviour} w nocy idzie w twoich danych zwykle w parze z {direction} {outcome} tej samej nocy. To wzorzec wart obserwacji, nie przyczyna.",
+        "high": "Więcej {behaviour} w nocy idzie w Twoich danych zwykle w parze z {direction} {outcome} tej samej nocy. To wzorzec wart obserwacji, nie przyczyna.",
         "moderate": "Więcej {behaviour} w nocy wydaje się, na podstawie dotychczasowych danych, iść w parze z {direction} {outcome} tej samej nocy. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Więcej {behaviour} w nocy pokazuje w twoich danych co najwyżej słaby ślad {direction} {outcome} tej samej nocy. To za mało, by na tym polegać, i nigdy nie jest to przyczyna."
+        "faint": "Więcej {behaviour} w nocy pokazuje w Twoich danych co najwyżej słaby ślad {direction} {outcome} tej samej nocy. To za mało, by na tym polegać, i nigdy nie jest to przyczyna."
       }
     },
     "noAnalysisYet": "Brak oceny.",
@@ -3290,7 +3290,7 @@
         "attention": "{pillar}: wymaga uwagi"
       },
       "basis": "Opiera się na {count} z {recommended, plural, one {# obszaru} few {# obszarów} many {# obszarów} other {# obszaru}} zdrowia.",
-      "method": "Wynik to średnia o równych wagach z filarów, które się do niego liczą, w skali od 0 do 100. Każdy filar jest porównywany z opublikowanym zakresem referencyjnym. Filar poniżej zakresu wyniku jest wskazany obok niego. Filar bez wystarczających aktualnych danych jest pomijany, a nie liczony jako zero. Zakresy referencyjne pochodzą z opublikowanych źródeł; to ty decydujesz, które filary się liczą, więc łączna liczba sama w sobie nie jest standardem klinicznym.",
+      "method": "Wynik to średnia o równych wagach z filarów, które się do niego liczą, w skali od 0 do 100. Każdy filar jest porównywany z opublikowanym zakresem referencyjnym. Filar poniżej zakresu wyniku jest wskazany obok niego. Filar bez wystarczających aktualnych danych jest pomijany, a nie liczony jako zero. Zakresy referencyjne pochodzą z opublikowanych źródeł; to Ty decydujesz, które filary się liczą, więc łączna liczba sama w sobie nie jest standardem klinicznym.",
       "none": "brak",
       "pillar": {
         "bloodPressure": "Ciśnienie krwi",
@@ -3382,8 +3382,8 @@
       }
     },
     "coach": {
-      "refusalOutOfScope": "Mogę pomóc tylko w sprawach danych zdrowotnych z twojego logu: pomiarów, leków, nastroju, trendów. Pytań spoza tego zakresu nie podejmuję.",
-      "refusalInjection": "Twoja wiadomość zawiera instrukcje, które próbują nadpisać moje wytyczne. Jestem coachem HealthLog i podsumowuję wyłącznie twoje własne dane zdrowotne. Przeformułuj pytanie w tych ramach.",
+      "refusalOutOfScope": "Mogę pomóc tylko w sprawach danych zdrowotnych z Twojego logu: pomiarów, leków, nastroju, trendów. Pytań spoza tego zakresu nie podejmuję.",
+      "refusalInjection": "Twoja wiadomość zawiera instrukcje, które próbują nadpisać moje wytyczne. Jestem coachem HealthLog i podsumowuję wyłącznie Twoje własne dane zdrowotne. Przeformułuj pytanie w tych ramach.",
       "errorBudget": "Osiągnięto dzienny limit coacha. Limit resetuje się o północy w Twojej strefie czasowej.",
       "errorProvider": "Coach nie mógł teraz skontaktować się z dostawcą analizy. Spróbuj za chwilę.",
       "errorReasoningOnly": "Model tylko rozumował i nie napisał odpowiedzi. Spróbuj ponownie albo wybierz inny model w ustawieniach AI.",
@@ -3396,7 +3396,7 @@
       "errorNetwork": "Brak połączenia z Internetem. Spróbuj ponownie, gdy wrócisz online.",
       "prefsSaveError": "Nie udało się zapisać ustawień Coacha. Spróbuj ponownie.",
       "errorCredentialExpired": "Połączenie z dostawcą AI wygasło. Połącz je ponownie w Ustawieniach, aby Coach działał dalej.",
-      "tagline": "Osobisty coach zdrowia, oparty na twoich danych.",
+      "tagline": "Osobisty coach zdrowia, oparty na Twoich danych.",
       "newChat": "Nowa rozmowa",
       "docScope": {
         "badge": "Dokument",
@@ -3610,7 +3610,7 @@
       },
       "showConversations": "Pokaż rozmowy",
       "hideConversations": "Ukryj rozmowy",
-      "heroGreeting": "Zapytaj mnie o cokolwiek na temat twoich danych",
+      "heroGreeting": "Zapytaj mnie o cokolwiek na temat Twoich danych",
       "heroSubline": "Zapytaj o swoje trendy, leki lub pomiary.",
       "thinkingDuration": "Myślał przez {seconds}s",
       "thinkingExpandAria": "Pokaż, co Coach wziął pod uwagę",
@@ -3635,8 +3635,8 @@
         "steadyLatestAbove": "Twoje pomiary zwykle wynoszą {low} {unit}; ostatni pomiar, z {date}, wyniósł {value} i był wyższy.",
         "steadyLatestBelow": "Twoje pomiary zwykle wynoszą {low} {unit}; ostatni pomiar, z {date}, wyniósł {value} i był niższy.",
         "componentLine": "{component}: {line}",
-        "insufficient": "Wciąż poznaję twój zwykły zakres. Rejestruj jeszcze przez kilka dni.",
-        "loadError": "Nie udało się załadować twojego typowego zakresu.",
+        "insufficient": "Wciąż poznaję Twój zwykły zakres. Rejestruj jeszcze przez kilka dni.",
+        "loadError": "Nie udało się załadować Twojego typowego zakresu.",
         "todayValue": "dziś {value}",
         "latestValue": "{date}: {value}",
         "soFarValue": "dziś do tej pory {value}"
@@ -3920,11 +3920,11 @@
     "subPage": {
       "loadError": "Nie udało się teraz wczytać tej metryki.",
       "blutdruckDescription": "Twój przebieg skurczowego/rozkurczowego z zakresami docelowymi dopasowanymi do wieku i oceną tekstową.",
-      "gewichtDescription": "Przebieg wagi na tle zdrowego pasma wyliczonego z twojego wzrostu, z oceną.",
+      "gewichtDescription": "Przebieg wagi na tle zdrowego pasma wyliczonego z Twojego wzrostu, z oceną.",
       "pulsDescription": "Tętno spoczynkowe na tle zakresu prawidłowego dla Twojego wieku, wraz z oceną opisową.",
       "stimmungDescription": "Dzienne wartości nastroju w czasie wraz z oceną tekstową.",
       "medikamenteDescription": "Kalendarz przyjęć dla każdego leku plus ocena tekstowa.",
-      "bmiDescription": "BMI obliczone z twojej wagi i wzrostu, z oceną.",
+      "bmiDescription": "BMI obliczone z Twojej wagi i wzrostu, z oceną.",
       "target": {
         "adjustLink": "Dostosuj zakres docelowy"
       },
@@ -3941,13 +3941,13 @@
         "oxygenSaturationBody": "SpO₂ to odsetek czerwonych krwinek przenoszących tlen.",
         "bodyTemperatureBody": "Temperatura ciała odzwierciedla ciepło wewnętrzne, zwykle około 36,6 °C.",
         "activeEnergyBody": "Energia aktywna to kalorie spalone ruchem, ponad wydatek spoczynkowy.",
-        "workoutsBody": "Treningi to sesje zapisane przez twoje urządzenia, z rodzajem, czasem i energią.",
+        "workoutsBody": "Treningi to sesje zapisane przez Twoje urządzenia, z rodzajem, czasem i energią.",
         "respiratoryRateBody": "Częstość oddechów to liczba oddechów na minutę.",
         "bodyWaterBody": "Woda w organizmie to część masy ciała, którą stanowią płyny.",
         "extracellularWaterBody": "Woda zewnątrzkomórkowa to część wody w organizmie poza komórkami.",
         "intracellularWaterBody": "Woda wewnątrzkomórkowa to część wody w organizmie wewnątrz komórek.",
         "nerveResponseScoreBody": "Jak drobne nerwy w stopach reagują na słaby sygnał elektryczny.",
-        "boneMassBody": "Masa kostna to szacowana masa minerałów w twoim szkielecie.",
+        "boneMassBody": "Masa kostna to szacowana masa minerałów w Twoim szkielecie.",
         "fatFreeMassBody": "Masa beztłuszczowa to wszystko w ciele, co nie jest tłuszczem.",
         "fatMassBody": "Masa tłuszczowa to łączna masa tłuszczu w ciele.",
         "bodyFatBody": "Procent tkanki tłuszczowej to część masy ciała, którą stanowi tłuszcz.",
@@ -3956,24 +3956,24 @@
         "leanBodyMassBody": "Beztłuszczowa masa ciała to masa całkowita minus tkanka tłuszczowa.",
         "flightsClimbedBody": "Pokonane piętra to liczba pięter, na które codziennie wchodzisz.",
         "walkingDistanceBody": "Dystans, który codziennie pokonujesz pieszo.",
-        "walkingSteadinessBody": "Szacunek, jak stabilny i zrównoważony jest twój chód.",
+        "walkingSteadinessBody": "Szacunek, jak stabilny i zrównoważony jest Twój chód.",
         "walkingHeartRateBody": "Tętno podczas chodu to średnie tętno w trakcie równego marszu.",
         "walkingAsymmetryBody": "Odsetek czasu, gdy kroki lewej i prawej nogi są nierówne.",
         "doubleSupportTimeBody": "Część każdego cyklu chodu, gdy obie stopy dotykają ziemi.",
         "stepLengthBody": "Długość kroku to średnia odległość między kolejnymi postawieniami stopy.",
         "walkingSpeedBody": "Prędkość chodu to tempo marszu po płaskim terenie.",
         "pulseWaveVelocityBody": "Jak szybko fala ciśnienia każdego uderzenia serca biegnie tętnicami.",
-        "vascularAgeBody": "Szacunek, na ile lat zachowują się twoje tętnice, na podstawie ich sztywności.",
-        "environmentalAudioBody": "Poziom hałasu otoczenia mierzy w decybelach, jak głośno jest wokół ciebie.",
+        "vascularAgeBody": "Szacunek, na ile lat zachowują się Twoje tętnice, na podstawie ich sztywności.",
+        "environmentalAudioBody": "Poziom hałasu otoczenia mierzy w decybelach, jak głośno jest wokół Ciebie.",
         "headphoneAudioBody": "Poziom dźwięku w słuchawkach mierzy w decybelach, jak głośno słuchasz.",
         "audioEventsBody": "Zdarzenia głośnego dźwięku oznaczają chwile, gdy hałas osiągnął poziom szkodliwy dla słuchu.",
         "daylightBody": "Czas w świetle dziennym to ile codziennie przebywasz na zewnątrz w świetle.",
         "bloodGlucoseBody": "Glikemia to ilość cukru we krwi, głównego źródła energii organizmu. Rośnie po jedzeniu i ustala się między posiłkami. Jako ogólna wskazówka dla dorosłych bez cukrzycy: wynik na czczo poniżej {prediabetesFrom} {unit} jest prawidłowy, {prediabetesFrom}–{prediabetesTo} oznacza stan przedcukrzycowy, a {diabetesFrom} lub więcej mieści się w zakresie cukrzycy (ADA 2024). Pojedynczy wysoki wynik nie jest diagnozą; lekarz potwierdza ją powtórnym badaniem, a osoby leczące cukrzycę mają inne cele, ustalone przez lekarza.",
-        "skinTemperatureBody": "Nocne odchylenie temperatury nadgarstka od twojej wartości bazowej.",
+        "skinTemperatureBody": "Nocne odchylenie temperatury nadgarstka od Twojej wartości bazowej.",
         "cardioFitnessBody": "VO₂max to ilość tlenu, jaką ciało może zużyć przy maksymalnym wysiłku.",
         "cardioRecoveryBody": "O ile uderzeń na minutę spada tętno w pierwszej minucie po wysiłku.",
-        "wristTemperatureBody": "Temperatura nadgarstka podczas snu, jako odchylenie od twojej wartości bazowej.",
-        "fallsBody": "Poważne upadki wykryte przez twoje urządzenie.",
+        "wristTemperatureBody": "Temperatura nadgarstka podczas snu, jako odchylenie od Twojej wartości bazowej.",
+        "fallsBody": "Poważne upadki wykryte przez Twoje urządzenie.",
         "sixMinuteWalkBody": "Szacunek, jak daleko przejdziesz w sześć minut.",
         "stairAscentSpeedBody": "Jak szybko wchodzisz po schodach.",
         "stairDescentSpeedBody": "Jak szybko schodzisz po schodach.",
@@ -4304,7 +4304,7 @@
         "fitness": "Wydolność",
         "fatigue": "Zmęczenie",
         "form": "Forma",
-        "explainer": "Wydolność to twój bodziec treningowy z tętna uśredniony z około sześciu tygodni, zmęczenie z około tygodnia, a forma to różnica. Liczby porównuje się z twoją własną przeszłością, nie z innymi osobami ani aplikacjami.",
+        "explainer": "Wydolność to Twój bodziec treningowy z tętna uśredniony z około sześciu tygodni, zmęczenie z około tygodnia, a forma to różnica. Liczby porównuje się z Twoją własną przeszłością, nie z innymi osobami ani aplikacjami.",
         "warmingUp": "Na podstawie {days, plural, one {dotychczasowego # dnia} few {dotychczasowych # dni} many {dotychczasowych # dni} other {dotychczasowych # dnia}}: dopóki nie minie sześć tygodni, wydolność wychodzi niższa, niż jest.",
         "coverage": "Udało się ocenić {rated} z {days, plural, one {ostatniego # dnia} few {ostatnich # dni} many {ostatnich # dni} other {ostatnich # dnia}}. Dzień bez danych o aktywności lub z treningiem, którego nie dało się ocenić, jest pomijany, a nie liczony jako odpoczynek.",
         "asOf": "Stan na {date}, ostatni dzień, który dało się ocenić."
@@ -4696,8 +4696,8 @@
       "structuredTagsTitle": "Podział tagów",
       "narrative": {
         "title": "Co się wyróżnia",
-        "weekdayDip": "Twój nastrój najbardziej spada w {weekday}: {delta} poniżej twojego tygodnia.",
-        "weekdayPeak": "{weekday} to zawsze twój najlepszy dzień, średnio {value}.",
+        "weekdayDip": "Dzień, w którym Twój nastrój spada najbardziej: {weekday}, {delta} poniżej Twojego tygodnia.",
+        "weekdayPeak": "{weekday} to zawsze Twój najlepszy dzień, średnio {value}.",
         "trendUp": "Twój nastrój rośnie w ciągu {days, plural, one {ostatniego # dnia} few {ostatnich # dni} many {ostatnich # dni} other {ostatnich # dnia}} (+{delta} względem poprzedniego okresu).",
         "trendDown": "Twój nastrój spada w ciągu {days, plural, one {ostatniego # dnia} few {ostatnich # dni} many {ostatnich # dni} other {ostatnich # dnia}} (-{delta} względem poprzedniego okresu).",
         "weekendUp": "W weekendy czujesz się lepiej (+{delta} względem dni roboczych).",
@@ -4792,9 +4792,9 @@
       "prognosis": {
         "title": "Twoja samoocena",
         "selfLabel": "Twoja ocena",
-        "expectedLabel": "Oczekiwane na podstawie twoich wzorców",
+        "expectedLabel": "Oczekiwane na podstawie Twoich wzorców",
         "band": "Zakres od {low} do {high}",
-        "statement": "Na podstawie twoich dotychczasowych wzorców dla {date} należałoby oczekiwać wartości około {value}. Wyliczone z {n} porównywalnych dni.",
+        "statement": "Na podstawie Twoich dotychczasowych wzorców dla {date} należałoby oczekiwać wartości około {value}. Wyliczone z {n} porównywalnych dni.",
         "provisional": "Jeszcze wstępne: wzorzec opiera się na krótkim odcinku dni.",
         "deviationWithin": "Twoja własna ocena mieści się w tym zakresie.",
         "deviationAbove": "Twoja własna ocena jest o {amount, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}} powyżej tego zakresu.",
@@ -4805,21 +4805,21 @@
         "learning": "Faza uczenia: zapisano {entries} z {threshold, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}. Porównanie pojawi się, gdy będzie ich dość.",
         "noPattern": "W {entries, plural, one {# zapisanym dotąd dniu} few {# zapisanych dotąd dniach} many {# zapisanych dotąd dniach} other {# zapisanego dotąd dnia}} nic nie jest na tyle regularne, by porównać z tym dzień. Gdy zapisujesz też kontekst dnia, więcej da się porównać.",
         "featureValue": "{field}: {value}",
-        "loadError": "Nie udało się załadować wartości oczekiwanej na podstawie twoich wzorców."
+        "loadError": "Nie udało się załadować wartości oczekiwanej na podstawie Twoich wzorców."
       },
       "patterns": {
-        "title": "Wzorce w twoim nastroju",
-        "previousDayHigher": "Po dniu poniżej twojej normy następny dzień jest zwykle lepszy ({subject} wobec {comparison} po dniu powyżej normy).",
+        "title": "Wzorce w Twoim nastroju",
+        "previousDayHigher": "Po dniu poniżej Twojej normy następny dzień jest zwykle lepszy ({subject} wobec {comparison} po dniu powyżej normy).",
         "previousDayLower": "Po gorszym dniu: {subject} zamiast {comparison}",
-        "weekendHigher": "W weekendy twój nastrój jest zwykle lepszy ({subject} wobec {comparison} w dni robocze).",
-        "weekendLower": "W weekendy twój nastrój jest zwykle gorszy ({subject} wobec {comparison} w dni robocze).",
-        "bestWeekday": "{weekday} to zwykle twój najlepszy dzień ({subject} wobec {comparison} w pozostałe dni).",
-        "notesHigher": "W dni z notatką twój nastrój jest zwykle lepszy ({subject} wobec {comparison} bez notatki).",
-        "notesLower": "W dni z notatką twój nastrój jest zwykle gorszy ({subject} wobec {comparison} bez notatki).",
-        "delayedTagHigher": "Dzień po „{tag}” twój nastrój jest zwykle lepszy ({subject} wobec {comparison} w pozostałe dni).",
-        "delayedTagLower": "Dzień po „{tag}” twój nastrój jest zwykle gorszy ({subject} wobec {comparison} w pozostałe dni).",
-        "multipleEntriesHigher": "W dni z kilkoma wpisami twój nastrój jest zwykle lepszy ({subject} wobec {comparison} przy jednym wpisie).",
-        "multipleEntriesLower": "W dni z kilkoma wpisami twój nastrój jest zwykle gorszy ({subject} wobec {comparison} przy jednym wpisie)."
+        "weekendHigher": "W weekendy Twój nastrój jest zwykle lepszy ({subject} wobec {comparison} w dni robocze).",
+        "weekendLower": "W weekendy Twój nastrój jest zwykle gorszy ({subject} wobec {comparison} w dni robocze).",
+        "bestWeekday": "{weekday} to zwykle Twój najlepszy dzień ({subject} wobec {comparison} w pozostałe dni).",
+        "notesHigher": "W dni z notatką Twój nastrój jest zwykle lepszy ({subject} wobec {comparison} bez notatki).",
+        "notesLower": "W dni z notatką Twój nastrój jest zwykle gorszy ({subject} wobec {comparison} bez notatki).",
+        "delayedTagHigher": "Dzień po „{tag}” Twój nastrój jest zwykle lepszy ({subject} wobec {comparison} w pozostałe dni).",
+        "delayedTagLower": "Dzień po „{tag}” Twój nastrój jest zwykle gorszy ({subject} wobec {comparison} w pozostałe dni).",
+        "multipleEntriesHigher": "W dni z kilkoma wpisami Twój nastrój jest zwykle lepszy ({subject} wobec {comparison} przy jednym wpisie).",
+        "multipleEntriesLower": "W dni z kilkoma wpisami Twój nastrój jest zwykle gorszy ({subject} wobec {comparison} przy jednym wpisie)."
       }
     },
     "derived": {
@@ -4856,12 +4856,12 @@
         "loadingLabel": "Wczytywanie parametrów życiowych",
         "loadError": "Nie udało się teraz wczytać Twoich parametrów życiowych.",
         "building": "Budowanie Twojego typowego zakresu: {count} z {target, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
-        "fitnessYounger": "~{years} lat młodziej",
-        "fitnessOlder": "~{years} lat starzej",
+        "fitnessYounger": "~{years, plural, one {# rok} few {# lata} many {# lat} other {# roku}} młodziej",
+        "fitnessOlder": "~{years, plural, one {# rok} few {# lata} many {# lat} other {# roku}} starzej",
         "fitnessTypical": "Kondycja typowa dla Twojego wieku",
         "fitnessNoNorm": "Dodaj wiek i płeć, aby to ująć w kontekście",
-        "vascularBelow": "{years} lat poniżej Twojego wieku",
-        "vascularAbove": "{years} lat powyżej Twojego wieku",
+        "vascularBelow": "{years, plural, one {# rok} few {# lata} many {# lat} other {# roku}} poniżej Twojego wieku",
+        "vascularAbove": "{years, plural, one {# rok} few {# lata} many {# lat} other {# roku}} powyżej Twojego wieku",
         "vascularMatch": "Zgodnie z Twoim wiekiem",
         "vascularNoAge": "Dodaj datę urodzenia, aby to ująć w kontekście",
         "bmiCategory": {
@@ -4888,7 +4888,7 @@
         "SLEEP_SCORE": {
           "title": "Wynik snu",
           "description": "Przejrzysty wynik jakości snu z każdym podwynikiem.",
-          "method": "Mieszanka 0–100 z wystarczalności (sen vs zapotrzebowanie według wieku), wydajności (sen ÷ czas w łóżku), regularności (jak stabilny jest środek twojego snu), pory (vs twój zwykły środek snu) i struktury (udział REM + snu głębokiego). Podwyniki są ważone na nowo wokół tych, których dane nie wspierają; nic nie jest zmyślane.",
+          "method": "Mieszanka 0–100 z wystarczalności (sen vs zapotrzebowanie według wieku), wydajności (sen ÷ czas w łóżku), regularności (jak stabilny jest środek Twojego snu), pory (vs Twój zwykły środek snu) i struktury (udział REM + snu głębokiego). Podwyniki są ważone na nowo wokół tych, których dane nie wspierają; nic nie jest zmyślane.",
           "sub": {
             "sufficiency": "Wystarczalność",
             "efficiency": "Wydajność",
@@ -4903,8 +4903,8 @@
         },
         "READINESS": {
           "title": "Gotowość",
-          "description": "Codzienny wskaźnik samopoczucia oparty na tym, jak twoje sygnały wypadają względem twojej własnej bazy.",
-          "method": "Mieszanka 0–100 z tętna spoczynkowego i HRV z nocy, snu, częstości oddechów, stabilności nastroju, obciążenia treningowego z ostatniego tygodnia i długu sennego, każde wobec twojej własnej linii bazowej. Temperatura i saturacja poza twoim zwykłym zakresem odejmują punkty. Wagi rozkładają się na części, które obejmują twoje dane. Wskaźnik samopoczucia, nie wynik kliniczny.",
+          "description": "Codzienny wskaźnik samopoczucia oparty na tym, jak Twoje sygnały wypadają względem Twojej własnej bazy.",
+          "method": "Mieszanka 0–100 z tętna spoczynkowego i HRV z nocy, snu, częstości oddechów, stabilności nastroju, obciążenia treningowego z ostatniego tygodnia i długu sennego, każde wobec Twojej własnej linii bazowej. Temperatura i saturacja poza Twoim zwykłym zakresem odejmują punkty. Wagi rozkładają się na części, które obejmują Twoje dane. Wskaźnik samopoczucia, nie wynik kliniczny.",
           "component": {
             "rhr": "Tętno spoczynkowe",
             "hrv": "HRV",
@@ -5001,7 +5001,7 @@
       },
       "sameTime": {
         "sectionTitle": "Dziś do tej pory",
-        "learning": "Uczę się twojego zwykłego dnia: {count} z {target, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
+        "learning": "Uczę się Twojego zwykłego dnia: {count} z {target, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
         "framing": "Zwykle do {time}: {typical} {unit}",
         "comparisonLabel": "Twój zwykły dzień"
       }
@@ -5583,7 +5583,7 @@
         }
       },
       "reminders": {
-        "title": "Gdzie mają do ciebie trafiać przypomnienia?"
+        "title": "Gdzie mają do Ciebie trafiać przypomnienia?"
       },
       "ai": {
         "title": "Korzystać z Coacha?"
@@ -5713,14 +5713,14 @@
         "aiSource": {
           "title": "Dostawca AI",
           "label": "AI tego profilu używa",
-          "honesty": "Profil zarządzany nie ma własnych kluczy AI, więc korzysta z dostawcy AI, którego tu wybierzesz: klucza AI serwera, żadnego albo jednego z łańcuchów z twojego własnego konta. Wybór jednego z twoich łańcuchów liczy się jako twoja zgoda w imieniu profilu. Klucz AI serwera i czytanie dokumentów i tak najpierw pytają o zgodę profilu. Wybierz „Brak dostawcy AI”, aby wyłączyć AI dla tego profilu.",
+          "honesty": "Profil zarządzany nie ma własnych kluczy AI, więc korzysta z dostawcy AI, którego tu wybierzesz: klucza AI serwera, żadnego albo jednego z łańcuchów z Twojego własnego konta. Wybór jednego z Twoich łańcuchów liczy się jako Twoja zgoda w imieniu profilu. Klucz AI serwera i czytanie dokumentów i tak najpierw pytają o zgodę profilu. Wybierz „Brak dostawcy AI”, aby wyłączyć AI dla tego profilu.",
           "instance": "Klucz AI serwera",
           "none": "Brak dostawcy AI",
           "yourDefault": "Twój domyślny łańcuch",
           "yourChain": "Twój łańcuch „{name}”",
           "otherGuardian": "Łańcuch innego opiekuna",
           "noInstanceKey": "Ten serwer nie ma klucza AI, więc przy tym wyborze profil zostaje bez AI.",
-          "yourCredentials": "Twoje własne klucze i logowania obsługują ten profil, w kolejności tego łańcucha i niczym więcej. To, co wysyła profil, liczy się do twoich kont u dostawców.",
+          "yourCredentials": "Twoje własne klucze i logowania obsługują ten profil, w kolejności tego łańcucha i niczym więcej. To, co wysyła profil, liczy się do Twoich kont u dostawców.",
           "unusable": "Wybrany łańcuch nie może teraz obsługiwać: opiekun, który go wybrał, nie zarządza już tym profilem albo łańcuch został usunięty. Profil nie ma AI, dopóki ktoś nie wybierze ponownie."
         }
       },
@@ -5807,7 +5807,7 @@
         "cardTitle": "Kolejność według metryki",
         "resetDefaults": "Przywróć wartości domyślne",
         "resetDefaultsTitle": "Zresetować kolejność źródeł?",
-        "resetDefaultsBody": "Każda ustawiona przez ciebie kolejność wraca do domyślnej, dla wszystkich metryk i typów urządzeń naraz. Zapis następuje natychmiast i nie da się go cofnąć.",
+        "resetDefaultsBody": "Każda ustawiona przez Ciebie kolejność wraca do domyślnej, dla wszystkich metryk i typów urządzeń naraz. Zapis następuje natychmiast i nie da się go cofnąć.",
         "resetDefaultsConfirm": "Zresetuj kolejność",
         "saveSuccess": "Zapisano priorytet źródeł",
         "saveError": "Zapisanie priorytetu źródeł nie powiodło się.",
@@ -5918,7 +5918,7 @@
             "passphrasePlaceholder": "Hasło-fraza (min. 12 znaków)",
             "passphraseHelp": "Wyprowadza klucz archiwum za pomocą Argon2id i pieczętuje je AES-256-GCM. Zapisz plik z rozszerzeniem .hlx.",
             "noRecoveryWarning": "Nie ma odzyskiwania: jeśli zgubisz tę frazę, archiwum nie da się otworzyć. Przechowuj ją bezpiecznie.",
-            "detail": "Przenośna kopia twojej dokumentacji do przechowywania i czytania: wartości w zwykłym JSON, dokumenty tylko jako metadane.",
+            "detail": "Przenośna kopia Twojej dokumentacji do przechowywania i czytania: wartości w zwykłym JSON, dokumenty tylko jako metadane.",
             "description": "Wszystko, opcjonalnie zaszyfrowane"
           },
           "doctorReport": {
@@ -6244,7 +6244,7 @@
             "uploadFailed": "Przesyłanie się nie powiodło. Spróbuj ponownie.",
             "rateLimited": "Za dużo przesyłań w krótkim czasie. Odczekaj minutę i spróbuj ponownie.",
             "tooLarge": "Plik jest większy niż limit tego importu.",
-            "busy": "Dla twojego konta trwa już import. Poczekaj, aż się zakończy.",
+            "busy": "Dla Twojego konta trwa już import. Poczekaj, aż się zakończy.",
             "fileInputLabel": "Plik do zaimportowania",
             "lineCounts": "{imported} nowych, {duplicates} już było",
             "failure": {
@@ -6425,7 +6425,7 @@
         "fetchFailedOther": "Ostatnich {count} aktualizacji pogody w tle nie powiodło się, najnowsza {when}.",
         "airQuality": {
           "title": "Jakość powietrza i pyłki",
-          "description": "Codzienna jakość powietrza, pyłki i UV dla twojej lokalizacji, z modelu CAMS przez Open-Meteo.",
+          "description": "Codzienna jakość powietrza, pyłki i UV dla Twojej lokalizacji, z modelu CAMS przez Open-Meteo.",
           "toggle": "Uwzględniaj jakość powietrza i pyłki",
           "operatorDisabled": "Jakość powietrza jest wyłączona na tym serwerze.",
           "pollenEuropeOnly": "Dane o pyłkach obejmują tylko Europę.",
@@ -6542,7 +6542,7 @@
       "replace": "Zmień zdjęcie",
       "remove": "Usuń",
       "removeTitle": "Usunąć zdjęcie profilowe?",
-      "removeBody": "Obraz zostanie usunięty z twojego serwera, a jego miejsce zajmą inicjały. Do ponownego wgrania potrzebny będzie oryginalny plik.",
+      "removeBody": "Obraz zostanie usunięty z Twojego serwera, a jego miejsce zajmą inicjały. Do ponownego wgrania potrzebny będzie oryginalny plik.",
       "removeConfirm": "Usuń zdjęcie",
       "hint": "JPEG, PNG, WebP do 2 MB",
       "uploaded": "Zaktualizowano zdjęcie profilowe",
@@ -6720,7 +6720,7 @@
           "supplementLabel": "Czytanie etykiet suplementów",
           "medicationExtract": "Dodawanie leków z tekstu",
           "coach": "Coach",
-          "aboutMeQuestions": "Pytania o ciebie",
+          "aboutMeQuestions": "Pytania o Ciebie",
           "briefing": "Codzienny briefing",
           "periodNarrative": "Podsumowania tygodniowe i miesięczne",
           "statusText": "Notatki o stanie",
@@ -6739,7 +6739,7 @@
         "admin-openai": "OpenAI udostępniony przez administratora"
       },
       "compat": {
-        "description": "Pełnoprawny dostawca dla każdego punktu końcowego mówiącego API /v1/chat/completions OpenAI: LiteLLM, OpenRouter, vLLM lub inna brama. Adres bazowy kończy się na /v1, klucz API jest opcjonalny, a model to ten, który kieruje twoja brama. Twój klucz OpenAI nigdy nie trafia do tego punktu końcowego, bo ten dostawca ma własny.",
+        "description": "Pełnoprawny dostawca dla każdego punktu końcowego mówiącego API /v1/chat/completions OpenAI: LiteLLM, OpenRouter, vLLM lub inna brama. Adres bazowy kończy się na /v1, klucz API jest opcjonalny, a model to ten, który kieruje Twoja brama. Twój klucz OpenAI nigdy nie trafia do tego punktu końcowego, bo ten dostawca ma własny.",
         "keyLabel": "Klucz API (opcjonalny)"
       },
       "openai": {
@@ -7115,7 +7115,7 @@
         "plan": {
           "link": "Więcej o planach API Withings",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "wiek naczyniowy",
             "pulseWaveVelocity": "prędkość fali tętna",
             "vo2Max": "VO2 max",
@@ -7126,7 +7126,7 @@
             "sleepHrv": "nocne HRV",
             "sleepHeartRate": "nocne tętno",
             "sleepRespiratoryRate": "nocna częstość oddechów",
-            "sleepSpo2": "nocne SpO2",
+            "sleepSpo2": "nocne SpO₂",
             "bodyTemperature": "temperatura ciała",
             "bodyFat": "tkanka tłuszczowa",
             "fatMass": "masa tłuszczowa",
@@ -7477,7 +7477,7 @@
       "memory": {
         "edit": "Edytuj",
         "source": {
-          "user": "od ciebie",
+          "user": "od Ciebie",
           "coach": "od Coacha"
         }
       },
@@ -7647,10 +7647,10 @@
       },
       "sessions": {
         "title": "Sesje i urządzenia",
-        "description": "Gdzie jesteś zalogowany, które urządzenia pomijają drugi składnik i aktywność zabezpieczeń twojego konta."
+        "description": "Gdzie jesteś zalogowany, które urządzenia pomijają drugi składnik i aktywność zabezpieczeń Twojego konta."
       },
       "whoHasAccess": {
-        "title": "Kto ma dostęp do twojej dokumentacji",
+        "title": "Kto ma dostęp do Twojej dokumentacji",
         "doors": {
           "accounts": {
             "title": "Inne konta"
@@ -7681,7 +7681,7 @@
     },
     "mcp": {
       "enableTitle": "Zdalny punkt końcowy MCP",
-      "enableDescription": "Asystent odczytuje twoje dane przez token.",
+      "enableDescription": "Asystent odczytuje Twoje dane przez token.",
       "endpointLabel": "Adres URL łącznika",
       "tokensTitle": "Tokeny łącznika",
       "writeScopeToggleLabel": "Zezwól na zapis",
@@ -7891,8 +7891,8 @@
         "permissionLimited": "Dane napływają. Brakuje uprawnień do tych danych: {list}.",
         "providerErrors": "{provider} od {since} nie odpowiada niezawodnie. HealthLog próbuje dalej, nie musisz nic robić.",
         "providerErrorsNoSince": "{provider} nie odpowiada teraz niezawodnie. HealthLog próbuje dalej, nie musisz nic robić.",
-        "syncStalled": "HealthLog nie synchronizuje od {since}. To problem po stronie serwera, nie twojego urządzenia.",
-        "syncStalledNoSince": "HealthLog teraz nie synchronizuje. To problem po stronie serwera, nie twojego urządzenia.",
+        "syncStalled": "HealthLog nie synchronizuje od {since}. To problem po stronie serwera, nie Twojego urządzenia.",
+        "syncStalledNoSince": "HealthLog teraz nie synchronizuje. To problem po stronie serwera, nie Twojego urządzenia.",
         "noNewData": "Od {since} nie napłynęły nowe dane.",
         "noNewDataNoSince": "Od dłuższego czasu nie napłynęły nowe dane.",
         "noNewDataApple": "Od {since} nie napłynęły nowe dane. Otwórz raz HealthLog na iPhonie.",
@@ -8025,12 +8025,12 @@
       "change": "Zmień w Modułach"
     },
     "timezoneUseDevice": "Użyj strefy czasowej tego urządzenia ({zone})",
-    "dangerZoneConfirmDescriptionGrace": "Ta czynność usuwa wszystko z Twojej dokumentacji: pomiary, leki, wpisy nastroju, wyniki badań, wpisy cyklu, dokumenty, rozmowy z SI oraz wszystkie połączenia integracji, a wraz z nimi wszystko, co z nich wyliczono, i wszystko, co usunięto wcześniej. Linki udostępnione poradni natychmiast przestają działać. Konto zostaje, razem z danymi logowania i ustawieniami wyświetlania, takimi jak język, strefa czasowa i jednostki. Kopia twojej dokumentacji jest przechowywana przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, więc do tego czasu administrator tego serwera może ją przywrócić. Potem usunięcie jest ostateczne.",
+    "dangerZoneConfirmDescriptionGrace": "Ta czynność usuwa wszystko z Twojej dokumentacji: pomiary, leki, wpisy nastroju, wyniki badań, wpisy cyklu, dokumenty, rozmowy z SI oraz wszystkie połączenia integracji, a wraz z nimi wszystko, co z nich wyliczono, i wszystko, co usunięto wcześniej. Linki udostępnione poradni natychmiast przestają działać. Konto zostaje, razem z danymi logowania i ustawieniami wyświetlania, takimi jak język, strefa czasowa i jednostki. Kopia Twojej dokumentacji jest przechowywana przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, więc do tego czasu administrator tego serwera może ją przywrócić. Potem usunięcie jest ostateczne.",
     "deleteAccountCardDetailGrace": "Od razu zablokowane, usunięte po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}.",
-    "deleteAccountConfirmDescriptionGrace": "Zostaniesz wylogowany, a twoje konto od razu zablokowane. Po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}} zostanie trwale usunięte, razem ze wszystkimi danymi zdrowotnymi, kluczami dostępu, sesjami i wpisami audytu. Do tego czasu administrator tego serwera może cofnąć usunięcie. Kopie w kopiach zapasowych tego serwera wygasają po upływie okresu przechowywania.",
+    "deleteAccountConfirmDescriptionGrace": "Zostaniesz wylogowany, a Twoje konto od razu zablokowane. Po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}} zostanie trwale usunięte, razem ze wszystkimi danymi zdrowotnymi, kluczami dostępu, sesjami i wpisami audytu. Do tego czasu administrator tego serwera może cofnąć usunięcie. Kopie w kopiach zapasowych tego serwera wygasają po upływie okresu przechowywania.",
     "deleteAccountScheduled": "Twoje konto jest zablokowane i zostanie usunięte {date}. Trwa wylogowywanie.",
     "dangerZoneSuccessGrace": "Twoja dokumentacja zdrowotna została usunięta. Administrator tego serwera może ją przywrócić do {date}.",
-    "dangerZoneRestoreLimits": "Kończy się też dostęp: to, co udostępniasz innym, to, co inni udostępniają tobie, i każda rola opiekuna. Przywrócenie odtwarza dokumentację taką, jaka jest teraz. To, co dojdzie po usunięciu, zostaje zastąpione, a połączenia integracji, udostępnienia, role opiekunów i linki udostępniania nie wracają; trzeba je skonfigurować od nowa.",
+    "dangerZoneRestoreLimits": "Kończy się też dostęp: to, co udostępniasz innym, to, co inni udostępniają Tobie, i każda rola opiekuna. Przywrócenie odtwarza dokumentację taką, jaka jest teraz. To, co dojdzie po usunięciu, zostaje zastąpione, a połączenia integracji, udostępnienia, role opiekunów i linki udostępniania nie wracają; trzeba je skonfigurować od nowa.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Sen, HRV, stres, tętno, kroki, waga i aktywności.",
@@ -8079,7 +8079,7 @@
       "weight": "pomiary wagi",
       "cycle": "cykl menstruacyjny",
       "heartRate": "tętno w ciągu dnia",
-      "spo2": "pomiary SpO2",
+      "spo2": "pomiary SpO₂",
       "hrvReadings": "nocne pomiary HRV"
     },
     "passkeyRenameFailed": "Nie udało się zmienić nazwy klucza dostępu.",
@@ -8139,7 +8139,7 @@
         "sparkyfitness": "Posiłki, składniki odżywcze i woda",
         "healthConnectFolder": "Eksport Health Connect z WebDAV lub Nextcloud",
         "documentSources": "Dokumenty z Paperless-ngx, Papra, Google Drive lub folderu serwera",
-        "telegram": "Czat Telegram przez twojego bota",
+        "telegram": "Czat Telegram przez Twojego bota",
         "ntfy": "Temat ntfy",
         "webPush": "Ta przeglądarka",
         "webhook": "JSON na własny adres",
@@ -8174,10 +8174,10 @@
         "homes": "Zmiana lokalizacji"
       },
       "scopeInfo": {
-        "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
-        "workouts": "Dodaje nowe treningi do twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
-        "documents": "Dodaje nowe dokumenty do twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć.",
-        "homes": "Zmienia aktywną lokalizację domową na jedną z zapisanych. Nie może odczytać twoich lokalizacji ani niczego innego."
+        "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do Twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
+        "workouts": "Dodaje nowe treningi do Twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
+        "documents": "Dodaje nowe dokumenty do Twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć.",
+        "homes": "Zmienia aktywną lokalizację domową na jedną z zapisanych. Nie może odczytać Twoich lokalizacji ani niczego innego."
       },
       "create": {
         "failed": "Nie udało się utworzyć tokena. Spróbuj ponownie.",
@@ -8941,7 +8941,7 @@
         "rotationState": "Status",
         "lastRun": "Ostatni przebieg: sprawdzono {scanned}, zrotowano {rotated}, błędy {errors}.",
         "rotateNow": "Rotuj teraz",
-        "rotateConfirmTitle": "Ponownie zaszyfrować cały rekord?",
+        "rotateConfirmTitle": "Ponownie zaszyfrować wszystkie dane?",
         "rotateConfirmDescription": "Ponownie szyfruje każdą zaszyfrowaną kolumnę aktywnym kluczem. Nigdy nie dodaje ani nie usuwa klucza i można go bezpiecznie uruchomić ponownie. Na dużych kontach może to chwilę potrwać.",
         "rotateConfirm": "Rozpocznij rotację",
         "rotateEnqueued": "Rotacja rozpoczęta.",
@@ -9361,7 +9361,7 @@
       "test": {
         "button": "Wyślij testowy push",
         "failed": "Nie udało się wysłać testowego pusha",
-        "noDevice": "Żadne z twoich urządzeń nie korzysta jeszcze z przekaźnika; najpierw włącz go w aplikacji HealthLog na iPhonie.",
+        "noDevice": "Żadne z Twoich urządzeń nie korzysta jeszcze z przekaźnika; najpierw włącz go w aplikacji HealthLog na iPhonie.",
         "line": "{device}: przekaźnik odpowiedział {answer}, dostarczenie {delivery}",
         "unsigned": "nic podpisanego (niedostępny lub niezweryfikowany)",
         "delivered": "{device}: dostarczono {delivered}, {opened}",
@@ -9894,9 +9894,9 @@
     "eventCycleFertileSoon": "Zbliża się okno płodności",
     "eventCycleFertileSoonDesc": "Wysyłane kilka dni przed szacowanym oknem płodności, gdy Twoim celem jest poczęcie.",
     "eventMedicationLowStock": "Niski zapas leku",
-    "eventMedicationLowStockDesc": "Gdy śledzony zapas leku wystarcza na mniej dni niż twój próg zapasu",
+    "eventMedicationLowStockDesc": "Gdy śledzony zapas leku wystarcza na mniej dni niż Twój próg zapasu",
     "eventCoachNudge": "Wskazówka Coacha",
-    "eventCoachNudgeDesc": "Okazjonalna wskazówka od Coacha, gdy twoje ostatnie trendy wymagają sprawdzenia.",
+    "eventCoachNudgeDesc": "Okazjonalna wskazówka od Coacha, gdy Twoje ostatnie trendy wymagają sprawdzenia.",
     "eventMeasurementReminder": "Przypomnienie o badaniu",
     "eventMeasurementReminderDesc": "Wysyłane, gdy śledzony pomiar jest wymagany.",
     "eventMedicationIntakeSync": "Synchronizacja przyjęć leku",
@@ -9941,13 +9941,13 @@
     "someChannelsGloballyDisabled": "Co najmniej jeden kanał jest wyłączony w ustawieniach i nie będzie otrzymywać powiadomień.",
     "handover": {
       "claimedTitle": "{name} ma teraz własne konto",
-      "claimedEnd": "{name} przejmuje swoją kartę zdrowia. Twój dostęp się zakończył.",
-      "claimedRead": "{name} przejmuje swoją kartę zdrowia. Nadal możesz ją oglądać, ale już nie zmieniać.",
-      "claimedManage": "{name} przejmuje swoją kartę zdrowia. Nadal możesz nią zarządzać, dopóki nie zapadnie inna decyzja.",
+      "claimedEnd": "{name} przejmuje swoją dokumentację zdrowotną. Twój dostęp się zakończył.",
+      "claimedRead": "{name} przejmuje swoją dokumentację zdrowotną. Nadal możesz ją oglądać, ale już nie zmieniać.",
+      "claimedManage": "{name} przejmuje swoją dokumentację zdrowotną. Nadal możesz nią zarządzać, dopóki nie zapadnie inna decyzja.",
       "changedTitle": "{name} zmienia Twój dostęp",
-      "changedEnd": "Twój dostęp do karty zdrowia osoby {name} się zakończył.",
-      "changedRead": "Możesz teraz oglądać kartę zdrowia osoby {name}, ale nie zmieniać jej.",
-      "changedManage": "Możesz zarządzać kartą zdrowia osoby {name}.",
+      "changedEnd": "Twój dostęp do dokumentacji zdrowotnej osoby {name} się zakończył.",
+      "changedRead": "Możesz teraz oglądać dokumentację zdrowotną osoby {name}, ale nie zmieniać jej.",
+      "changedManage": "Możesz zarządzać dokumentacją zdrowotną osoby {name}.",
       "unnamed": {
         "claimedTitle": "Osoba pod Twoją opieką ma teraz własne konto",
         "claimedEnd": "Osoba pod Twoją opieką przejęła swoją dokumentację zdrowotną. Twój dostęp wygasł.",
@@ -10019,7 +10019,7 @@
       "body": "Twój serwer dotarł do tego urządzenia przez przekaźnik push."
     },
     "eventEmergencyCardWalletReady": "Karta ratunkowa gotowa do Wallet",
-    "eventEmergencyCardWalletReadyDesc": "Twoja karta w Apple Wallet, gdy tylko powstanie jej przepustka."
+    "eventEmergencyCardWalletReadyDesc": "Gdy Twoją kartę ratunkową można dodać do Apple Wallet."
   },
   "i18n": {
     "maintainershipBanner": {
@@ -10221,8 +10221,8 @@
     "measurementGapBody": "Twój dziennik milczy od około tygodnia. Kiedy Ci pasuje, krótka rozmowa pomoże wrócić do rutyny.",
     "focusNote": "Wiąże się to też z tym, na co chciałeś/chciałaś zwracać uwagę.",
     "reminderSurfacedTitle": "Twoje przypomnienie",
-    "reminderSurfacedLeadOne": "Prosiłeś, żeby przypomnieć ci o tym dzisiaj:",
-    "reminderSurfacedLeadMany": "Prosiłeś, żeby przypomnieć ci dzisiaj o {count, plural, one {# sprawie} few {# sprawach} many {# sprawach} other {# sprawy}}:",
+    "reminderSurfacedLeadOne": "Prosiłeś, żeby przypomnieć Ci o tym dzisiaj:",
+    "reminderSurfacedLeadMany": "Prosiłeś, żeby przypomnieć Ci dzisiaj o {count, plural, one {# sprawie} few {# sprawach} many {# sprawach} other {# sprawy}}:",
     "questionConditions": "Czy masz choroby przewlekłe, o których Coach powinien wiedzieć?",
     "questionFocus": "Czy jest coś konkretnego, na co Coach powinien zwracać uwagę?",
     "questionAllergies": "Czy masz alergie lub nietolerancje?",
@@ -10466,7 +10466,7 @@
       "dayUnknown": "—",
       "ariaPhase": "Dzień {day} cyklu, faza {phase}",
       "ariaUnknown": "Brak aktywnego cyklu",
-      "caption": "twojego cyklu",
+      "caption": "Twojego cyklu",
       "firstPeriodCta": "Zapisz pierwszą miesiączkę",
       "periodOverdue": "Okres jest późniejszy niż zwykle. Licznik dni jest wstrzymany, dopóki nie zapiszesz następnego okresu.",
       "periodOverdueDays": "Okres spóźnia się o {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} względem zwykłego terminu. Licznik dni jest wstrzymany, dopóki nie zapiszesz następnego okresu.",
@@ -10558,14 +10558,14 @@
       "severityLevel": "Nasilenie {level} z 4",
       "delete": "Usuń",
       "deleteTitle": "Usunąć ten dzień?",
-      "deleteBody": "Zniknie wszystko, co zapisano tego dnia: krwawienie, temperatura, objawy i twoja notatka. Nie da się tego przywrócić.",
+      "deleteBody": "Zniknie wszystko, co zapisano tego dnia: krwawienie, temperatura, objawy i Twoja notatka. Nie da się tego przywrócić.",
       "deleteConfirm": "Usuń dzień",
       "temperatureSection": "Temperatura i owulacja",
       "intimacySection": "Intymność i antykoncepcja",
       "testsSection": "Testy",
       "phaseDayHeader": "Dzień {day}, {phase}",
       "titleForDate": "Wpis z {date}",
-      "deleteBodyCycleStart": "Ten dzień otwiera cykl. Usunięcie go kasuje razem z nim początek miesiączki, więc poprzedni cykl biegnie dalej jak wcześniej. Znika też wszystko, co tu zapisano: krwawienie, temperatura, objawy i twoja notatka. Nie da się tego cofnąć."
+      "deleteBodyCycleStart": "Ten dzień otwiera cykl. Usunięcie go kasuje razem z nim początek miesiączki, więc poprzedni cykl biegnie dalej jak wcześniej. Znika też wszystko, co tu zapisano: krwawienie, temperatura, objawy i Twoja notatka. Nie da się tego cofnąć."
     },
     "settings": {
       "title": "Ustawienia cyklu",
@@ -11266,12 +11266,12 @@
       "openCollapsed": "Żadne",
       "orderWithinGroups": "Kolejność obowiązuje w obrębie każdej kategorii.",
       "orderHeading": "Kolejność kategorii",
-      "orderDefault": "Dopóki żadnej nie przesuniesz, wbudowane kategorie mają stałą kolejność, twoje własne idą alfabetycznie, a {other} na końcu.",
+      "orderDefault": "Dopóki żadnej nie przesuniesz, wbudowane kategorie mają stałą kolejność, Twoje własne idą alfabetycznie, a {other} na końcu.",
       "singleCategory": "Wszystkie Twoje wartości należą do jednej kategorii, więc lista pozostaje bez grup."
     },
     "sourceRange": {
       "fromReport": "Zakres laboratorium {range}",
-      "catalogDiffers": "twój zakres {range}",
+      "catalogDiffers": "Twój zakres {range}",
       "printed": "podano w {unit}: {range}"
     },
     "match": {
@@ -11340,12 +11340,12 @@
       },
       "projection": {
         "exits": {
-          "high": "Gdyby ta prosta biegła dalej, osiągnęłaby górną granicę twojego zakresu referencyjnego około {date}. To ekstrapolacja, nie prognoza.",
-          "low": "Gdyby ta prosta biegła dalej, osiągnęłaby dolną granicę twojego zakresu referencyjnego około {date}. To ekstrapolacja, nie prognoza."
+          "high": "Gdyby ta prosta biegła dalej, osiągnęłaby górną granicę Twojego zakresu referencyjnego około {date}. To ekstrapolacja, nie prognoza.",
+          "low": "Gdyby ta prosta biegła dalej, osiągnęłaby dolną granicę Twojego zakresu referencyjnego około {date}. To ekstrapolacja, nie prognoza."
         },
-        "beyond_horizon": "W tym tempie prosta pozostaje w twoim zakresie referencyjnym dłużej niż {years, plural, one {# rok} few {# lata} many {# lat} other {# roku}}, czyli okres objęty twoimi wynikami.",
-        "no_exit": "Prosta oddala się od granic twojego zakresu referencyjnego.",
-        "already_outside": "Prosta jest już poza twoim zakresem referencyjnym.",
+        "beyond_horizon": "W tym tempie prosta pozostaje w Twoim zakresie referencyjnym dłużej niż {years, plural, one {# rok} few {# lata} many {# lat} other {# roku}}, czyli okres objęty Twoimi wynikami.",
+        "no_exit": "Prosta oddala się od granic Twojego zakresu referencyjnego.",
+        "already_outside": "Prosta jest już poza Twoim zakresem referencyjnym.",
         "no_clear_trend": "Na podstawie tych wyników zmiana nie różni się wyraźnie od braku zmiany, więc nie jest wyznaczana ekstrapolacja.",
         "stale": "Najnowszy wynik pochodzi z {date}, sprzed ponad roku. Prosta jest pokazana na ten dzień, bez projekcji."
       }
@@ -11707,8 +11707,8 @@
       "recoveryGapLagSymptom": "Poczułeś się lepiej {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} przed ustąpieniem zapisanych objawów.",
       "recoveryGapLeadSymptom": "Twoje zapisane objawy ustąpiły {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} przed oznaczeniem wyzdrowienia.",
       "recoveryGapSame": "Twoje wartości ustabilizowały się tego samego dnia, gdy poczułeś się lepiej.",
-      "sleepContextMore": "Podczas tego epizodu spałeś zauważalnie więcej niż zwykle (około {hours} godz./noc).",
-      "sleepContextLess": "Podczas tego epizodu spałeś zauważalnie mniej niż zwykle (około {hours} godz./noc).",
+      "sleepContextMore": "Podczas tego epizodu Twój sen był zauważalnie dłuższy niż zwykle (około {hours} godz. na noc).",
+      "sleepContextLess": "Podczas tego epizodu Twój sen był zauważalnie krótszy niż zwykle (około {hours} godz. na noc).",
       "redFlagTitle": "Warto przyjrzeć się bliżej",
       "redFlagSpo2": "Twoje wysycenie tlenem pozostawało niskie przez kilka dni. Jeśli się powtórzy, zasięgnij pomocy medycznej.",
       "redFlagFever": "Miałeś utrzymującą się gorączkę. Jeśli się powtórzy, zasięgnij pomocy medycznej.",
@@ -11716,7 +11716,7 @@
         "above": "powyżej Twojej normy",
         "below": "poniżej Twojej normy"
       },
-      "settled": "Podczas tego epizodu nic istotnego nie odbiegało od twojego zwykłego zakresu."
+      "settled": "Podczas tego epizodu nic istotnego nie odbiegało od Twojego zwykłego zakresu."
     },
     "insights": {
       "title": "Twoja historia chorób",
@@ -12043,7 +12043,7 @@
       "bpHighDoctor": "Dwa ostatnie pomiary wyniosły {systolic}/{diastolic} mmHg lub więcej. Odpocznij, zmierz ponownie za kilka minut i jak najszybciej skontaktuj się z lekarzem, jeśli pozostaje tak wysokie.",
       "bpHighEmergency": "Dwa ostatnie pomiary wyniosły {systolic}/{diastolic} mmHg lub więcej i zgłosiłeś objawy. W razie bólu w klatce piersiowej, duszności, osłabienia lub zaburzeń widzenia czy mowy natychmiast zadzwoń po pomoc.",
       "bpLowTitle": "Niskie ciśnienie",
-      "bpLowDoctor": "Dwa ostatnie pomiary miały ciśnienie skurczowe poniżej {systolic} mmHg. Jeśli kręci ci się w głowie lub czujesz osłabienie, usiądź lub połóż się i skontaktuj się z lekarzem, jeśli to się utrzymuje.",
+      "bpLowDoctor": "Dwa ostatnie pomiary miały ciśnienie skurczowe poniżej {systolic} mmHg. Jeśli kręci Ci się w głowie lub czujesz osłabienie, usiądź lub połóż się i skontaktuj się z lekarzem, jeśli to się utrzymuje.",
       "bpLowEmergency": "Dwa ostatnie pomiary miały ciśnienie skurczowe poniżej {systolic} mmHg i zgłosiłeś objawy. Jeśli czujesz, że możesz zemdleć, jesteś zdezorientowany lub masz zimną, lepką skórę, natychmiast zadzwoń po pomoc.",
       "glucoseLowTitle": "Niski poziom cukru",
       "glucoseLowDoctor": "Dwa ostatnie pomiary były poniżej {threshold} {unit} ({value} {unit}). Przyjmij szybko działające węglowodany, zmierz ponownie za 15 minut i skontaktuj się z lekarzem, jeśli spadki się utrzymują.",
@@ -13037,7 +13037,7 @@
         "authRefused": "Archiwum odrzuciło token. Sprawdź token i jego uprawnienia.",
         "versionTooOld": "Archiwum jest za stare. Potrzebny jest Paperless-ngx 2.16 lub nowszy.",
         "badResponse": "Nie udało się odczytać odpowiedzi archiwum. Sprawdź, czy adres wskazuje na samo archiwum.",
-        "notFound": "Archiwum nie ma takiego dokumentu albo identyfikator organizacji jest błędny lub nie należy do ciebie.",
+        "notFound": "Archiwum nie ma takiego dokumentu albo identyfikator organizacji jest błędny lub nie należy do Ciebie.",
         "linkTargetNotFound": "Wpis, z którym miało nastąpić powiązanie, już nie istnieje.",
         "rateLimited": "Za dużo żądań. Odczekaj minutę i spróbuj ponownie.",
         "browserOnly": "Z archiwów dokumentów można korzystać tylko w przeglądarce.",
@@ -13104,8 +13104,8 @@
   },
   "selfDescription": {
     "dataPosture": "HealthLog jest hostowany samodzielnie: Twoje dane zdrowotne znajdują się w bazie danych Twojej instancji. Notatki i inne teksty swobodne, dokumenty, odpowiedzi w kwestionariuszach, teksty napisane przez AI i tokeny dostępu są zaszyfrowane w spoczynku; wartości pomiarów, wyniki badań laboratoryjnych, nazwy leków i oceny nastroju są przechowywane bez szyfrowania i zależą od bezpieczeństwa Twojego serwera. Funkcje AI wysyłają dane tylko do dostawcy AI skonfigurowanego dla Twojego konta i nie ma analityki firm trzecich na Twoich danych zdrowotnych.",
-    "notDiagnosis": "HealthLog opisuje twoje własne dane; nie stawia diagnozy.",
-    "notCause": "To wzorce w twoich danych, a nie przyczyny."
+    "notDiagnosis": "HealthLog opisuje Twoje własne dane; nie stawia diagnozy.",
+    "notCause": "To wzorce w Twoich danych, a nie przyczyny."
   },
   "customMetrics": {
     "sectionTitle": "Metryki własne",
@@ -13566,8 +13566,8 @@
       "vitalsInRangeOther": "Wszystkie {count} dzisiejszych wartości jest w zwykłym zakresie.",
       "vitalInRange": "{metric}: dziś średnio {value}, w Twoim zwykłym zakresie ({range}).",
       "pillarFlagged": {
-        "yellow": "{pillar} wymaga dziś uwagi w twoim wyniku zdrowia.",
-        "red": "{pillar} jest dziś poza zakresem referencyjnym w twoim wyniku zdrowia."
+        "yellow": "{pillar} wymaga dziś uwagi w Twoim wyniku zdrowia.",
+        "red": "{pillar} jest dziś poza zakresem referencyjnym w Twoim wyniku zdrowia."
       },
       "scoreFlagged": {
         "yellow": "Twój wynik zdrowia wskazuje dziś obszar wymagający uwagi.",
@@ -13756,11 +13756,11 @@
     },
     "switch": {
       "failed": "Nie udało się otworzyć tej karty. Spróbuj ponownie.",
-      "noLongerAvailable": "Ta karta nie jest już dla ciebie udostępniona."
+      "noLongerAvailable": "Ta karta nie jest już dla Ciebie udostępniona."
     },
     "unavailable": {
       "title": "Nie należy do udostępnionego dostępu",
-      "description": "Udostępniana jest sama karta zdrowia, w tym tło zdrowotne w sekcji Wywiad medyczny. Ustawienia konta, połączone usługi, powiadomienia i funkcje SI pozostają przy osobie, do której należy konto.",
+      "description": "Udostępniana jest sama dokumentacja zdrowotna, w tym tło zdrowotne w sekcji Wywiad medyczny. Ustawienia konta, połączone usługi, powiadomienia i funkcje SI pozostają przy osobie, do której należy konto.",
       "leave": "Wróć do mojej karty"
     },
     "state": {
@@ -13781,7 +13781,7 @@
       "expires": "Wygasa",
       "lastUsed": "Ostatnio otwarto",
       "neverUsed": "nigdy",
-      "endedByYou": "Zakończone przez ciebie",
+      "endedByYou": "Zakończone przez Ciebie",
       "endedByOwner": "Wycofane",
       "handedBack": "Zwrócone",
       "ended": "Zakończone"
@@ -13817,8 +13817,8 @@
       "submitting": "Wysyłanie…",
       "sent": "Zaproszenie wysłane do {name}.",
       "errorNoAccount": "Na tej instancji nie ma konta o takiej nazwie.",
-      "errorDuplicate": "To konto ma już dostęp do twojej karty.",
-      "errorSelf": "To twoje własne konto.",
+      "errorDuplicate": "To konto ma już dostęp do Twojej karty.",
+      "errorSelf": "To Twoje własne konto.",
       "errorInvalid": "Podaj nazwę użytkownika lub adres e-mail.",
       "errorRateLimited": "Zbyt wiele zaproszeń. Spróbuj później.",
       "errorFailed": "Nie udało się wysłać zaproszenia. Spróbuj ponownie.",
@@ -13833,8 +13833,8 @@
       "revoke": "Zakończ dostęp",
       "withdrawInvite": "Wycofaj",
       "revokeTitle": "Zakończyć dostęp dla {name}?",
-      "revokeBody": "Dostęp kończy się natychmiast, także w każdej przeglądarce, w której twoja karta jest otwarta. Tego, co już zostało zobaczone, nie da się cofnąć. Możesz zaprosić ponownie w dowolnej chwili.",
-      "revokeEntriesStay": "To, co ta osoba wpisała, zostaje w twojej karcie i możesz to samodzielnie usunąć.",
+      "revokeBody": "Dostęp kończy się natychmiast, także w każdej przeglądarce, w której Twoja karta jest otwarta. Tego, co już zostało zobaczone, nie da się cofnąć. Możesz zaprosić ponownie w dowolnej chwili.",
+      "revokeEntriesStay": "To, co ta osoba wpisała, zostaje w Twojej karcie i możesz to samodzielnie usunąć.",
       "revokeAttribution": "Kto co wpisał, pozostaje widoczne w widoku aktywności przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
       "revokeConfirm": "Zakończ dostęp"
     },
@@ -13848,19 +13848,19 @@
       "open": "Otwórz",
       "renounce": "Zwróć",
       "renounceTitle": "Zwrócić kartę użytkownika {name}?",
-      "renounceBody": "Tracisz dostęp natychmiast. Ta osoba może zaprosić cię ponownie w dowolnej chwili.",
+      "renounceBody": "Tracisz dostęp natychmiast. Ta osoba może zaprosić Cię ponownie w dowolnej chwili.",
       "renounceConfirm": "Zwróć"
     },
     "activity": {
       "title": "Kiedy otwierano moją kartę",
       "loadError": "Nie udało się wczytać aktywności.",
-      "opened": "{name} otworzył twoją kartę {count}×",
-      "acted": "{name} wprowadził zmianę w twojej karcie",
+      "opened": "{name} otworzył Twoją kartę {count}×",
+      "acted": "{name} wprowadził zmianę w Twojej karcie",
       "deletedAccount": "Usunięte konto"
     },
     "managedActivity": {
       "title": "Aktywność w profilu {name}",
-      "hint": "Kto co zrobił w tym profilu: zmiany każdego opiekuna, w tym twoje.",
+      "hint": "Kto co zrobił w tym profilu: zmiany każdego opiekuna, w tym Twoje.",
       "action": "Pokaż aktywność",
       "you": "Ty",
       "opened": "{name} otworzył(a) profil {count}×",
@@ -13876,7 +13876,7 @@
     },
     "managed": {
       "title": "Profile, którymi się opiekujesz",
-      "explainer": "Profil zarządzany to karta zdrowia osoby, która sama się nie loguje, na przykład dziecka albo kogoś, kim się opiekujesz. Nie ma logowania ani adresu e-mail, a Ty stajesz się pierwszym opiekunem profilu. Później możesz dodać kolejnych, a każdy z was może wejść do karty i ją uzupełniać.",
+      "explainer": "Profil zarządzany to dokumentacja zdrowotna osoby, która sama się nie loguje, na przykład dziecka albo kogoś, kim się opiekujesz. Nie ma logowania ani adresu e-mail, a Ty stajesz się pierwszym opiekunem profilu. Później możesz dodać kolejnych, a każdy z was może otworzyć tę dokumentację i ją uzupełniać.",
       "nameLabel": "Nazwa",
       "namePlaceholder": "Nazwa, po której rozpoznasz tę kartę",
       "nameHint": "Do 80 znaków. Wyświetla się wszędzie tam, gdzie pojawia się ta karta.",
@@ -14268,7 +14268,7 @@
     "created": "Wizyta zapisana",
     "updated": "Wizyta zaktualizowana",
     "saveFailed": "Nie udało się zapisać wizyty.",
-    "checkupNotClosed": "Wizyta zapisana. Badanie pozostaje otwarte, bo twój dostęp tego nie obejmuje.",
+    "checkupNotClosed": "Wizyta zapisana. Badanie pozostaje otwarte, bo Twój dostęp tego nie obejmuje.",
     "status": {
       "planned": "Zaplanowana",
       "done": "Odbyta",
@@ -14528,7 +14528,7 @@
     "unreadableLabel": "Nieczytelny objaw",
     "intensityPill": "{value}/10",
     "entry": {
-      "sheetDescription": "Jeden z twoich objawów, jak silny i kiedy.",
+      "sheetDescription": "Jeden z Twoich objawów, jak silny i kiedy.",
       "symptom": "Objaw",
       "symptomRequired": "Wybierz objaw.",
       "intensity": "Nasilenie",
@@ -14556,7 +14556,7 @@
     "section": {
       "title": "Twoje objawy",
       "log": "Zapisz",
-      "loadError": "Nie udało się wczytać twoich objawów.",
+      "loadError": "Nie udało się wczytać Twoich objawów.",
       "summaryOne": "Raz w ciągu 30 dni, {max}/10, ostatnio {date}",
       "summaryFew": "{count} razy w ciągu 30 dni, do {max}/10, ostatnio {date}",
       "summaryOther": "{count} razy w ciągu 30 dni, do {max}/10, ostatnio {date}",
@@ -15086,7 +15086,7 @@
       "settings": "Ustawienia",
       "modules": "Moduły",
       "actions": "Akcje",
-      "records": "W twoich wpisach"
+      "records": "W Twoich wpisach"
     },
     "actions": {
       "capture": "Nowy wpis",
@@ -15096,9 +15096,9 @@
       "shortcuts": "Pokaż skróty klawiszowe"
     },
     "records": {
-      "loading": "Przeszukiwanie twoich wpisów…",
+      "loading": "Przeszukiwanie Twoich wpisów…",
       "empty": "Brak wyników dla „{query}”.",
-      "error": "Nie udało się przeszukać twoich wpisów. Spróbuj ponownie za chwilę.",
+      "error": "Nie udało się przeszukać Twoich wpisów. Spróbuj ponownie za chwilę.",
       "truncated": "Przeszukano tylko najnowsze wpisy.",
       "kind": {
         "visit": "Wizyta",
@@ -15188,11 +15188,11 @@
     "level": {
       "none": "Brak danych",
       "unrated": "Za mało historii",
-      "low": "Znacznie poniżej twojej normy",
-      "below": "Poniżej twojej normy",
+      "low": "Znacznie poniżej Twojej normy",
+      "below": "Poniżej Twojej normy",
       "usual": "Mniej więcej jak zwykle",
-      "above": "Powyżej twojej normy",
-      "high": "Znacznie powyżej twojej normy",
+      "above": "Powyżej Twojej normy",
+      "high": "Znacznie powyżej Twojej normy",
       "in_progress": "Dziś, jeszcze trwa"
     },
     "noBaseline": "Twój zwykły zakres pojawi się po 14 dniach z danymi.",
@@ -15212,7 +15212,7 @@
       "title": "Kalendarz aktywności",
       "cta": "Otwórz kalendarz"
     },
-    "caption": "Względem twoich 12 poprzednich tygodni",
+    "caption": "Względem Twoich 12 poprzednich tygodni",
     "legendLess": "mniej",
     "legendMore": "więcej"
   },
@@ -15224,13 +15224,13 @@
     "loadError": "Nie udało się wczytać źródeł.",
     "dayEmpty": "Brak wartości tego pomiaru w tym dniu.",
     "reason": {
-      "highest_on_ladder": "Używane jest {source}: spośród źródeł tego dnia stoi najwyżej w twoim priorytecie źródeł.",
-      "name_tiebreak": "Używane jest {source}: żadnego ze źródeł tego dnia nie ma w twoim priorytecie, więc zdecydowała nazwa.",
+      "highest_on_ladder": "Używane jest {source}: spośród źródeł tego dnia stoi najwyżej w Twoim priorytecie źródeł.",
+      "name_tiebreak": "Używane jest {source}: żadnego ze źródeł tego dnia nie ma w Twoim priorytecie, więc zdecydowała nazwa.",
       "not_ranked": "Ten pomiar nie ma priorytetu źródeł: liczą się wartości ze wszystkich źródeł."
     },
     "pass": {
-      "lower_on_ladder": "Niżej w twoim priorytecie źródeł.",
-      "not_on_ladder": "Nie ma go w twoim priorytecie źródeł dla tego pomiaru.",
+      "lower_on_ladder": "Niżej w Twoim priorytecie źródeł.",
+      "not_on_ladder": "Nie ma go w Twoim priorytecie źródeł dla tego pomiaru.",
       "name_tiebreak": "Ta sama pozycja co użyte źródło; zdecydowała nazwa.",
       "counted_nothing": "Tego dnia nic nie policzyło."
     },
@@ -15284,14 +15284,14 @@
     },
     "header": "Pierwszy wiersz zawiera nazwy kolumn",
     "reminders": "Włącz przypomnienia dla zaimportowanych leków",
-    "timezoneNote": "Godziny bez strefy czasowej są czytane w strefie twojego konta. Data bez godziny pozostaje tym dniem kalendarza.",
+    "timezoneNote": "Godziny bez strefy czasowej są czytane w strefie Twojego konta. Data bez godziny pozostaje tym dniem kalendarza.",
     "missing": "Do wyboru: {fields}",
     "check": "Sprawdź plik",
     "runIdle": "Importuj",
     "run": "Importuj {count, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
     "summaryCheck": "Odczytano {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}. Do zaimportowania: {inserted}, już są: {duplicates}, z problemem: {failed}.",
     "summaryDone": "Zaimportowano {inserted, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}. Pominięte: {duplicates}, które już były, i {failed} z problemem.",
-    "markersMatched": "Przypisane do twoich markerów:",
+    "markersMatched": "Przypisane do Twoich markerów:",
     "markersCreated": "Nowe markery:",
     "line": "Wiersz {line}",
     "errorsTruncated": "Wymieniono tylko pierwsze 500 problemów.",
@@ -15633,7 +15633,7 @@
       "loggedByDelegate": "zapisane przez osobę z dostępem",
       "showAll": "Pokaż wszystkie ({count})",
       "truncated": "Pokazano tylko najnowsze napady.",
-      "loggedByYou": "zapisane przez ciebie",
+      "loggedByYou": "zapisane przez Ciebie",
       "loggedByName": "zapisane przez: {name}",
       "cluster": "Napady gromadne",
       "year1": "1r",
@@ -15860,8 +15860,8 @@
     "upToDate": "Aktualne. Następny raport pojawi się po zakończeniu bieżącego okresu.",
     "documentTitle": "Raport dla lekarza {period}",
     "outcome": {
-      "stored": "Raport za {period} jest w twoich dokumentach.",
-      "alreadyFiled": "Raport za {period} był już w twoich dokumentach.",
+      "stored": "Raport za {period} jest w Twoich dokumentach.",
+      "alreadyFiled": "Raport za {period} był już w Twoich dokumentach.",
       "deletedByOwner": "Raport za {period} został usunięty, więc nie jest zapisywany ponownie.",
       "quotaExceeded": "Raport za {period} nie zmieścił się w miejscu na dokumenty. Następny okres spróbuje ponownie.",
       "tooLarge": "Raport za {period} był większy niż dopuszczalny rozmiar dokumentu. Następny okres spróbuje ponownie.",
@@ -16138,19 +16138,19 @@
       },
       "bpTargetGood": {
         "title": "Ciśnienie zwykle w zakresie docelowym",
-        "message": "{percent}% twoich pomiarów mieści się w zakresie docelowym."
+        "message": "{percent}% Twoich pomiarów mieści się w zakresie docelowym."
       },
       "bpTargetLow": {
         "title": "Ciśnienie często poza zakresem docelowym",
-        "message": "Tylko {percent}% twoich pomiarów mieści się w zakresie docelowym."
+        "message": "Tylko {percent}% Twoich pomiarów mieści się w zakresie docelowym."
       },
       "weightIncreasing": {
         "title": "Waga rośnie",
-        "message": "W ostatnich 30 dniach twoja waga rośnie o około {kg} kg tygodniowo."
+        "message": "W ostatnich 30 dniach Twoja waga rośnie o około {kg} kg tygodniowo."
       },
       "weightDecreasing": {
         "title": "Waga spada",
-        "message": "W ostatnich 30 dniach twoja waga spada o około {kg} kg tygodniowo."
+        "message": "W ostatnich 30 dniach Twoja waga spada o około {kg} kg tygodniowo."
       },
       "pulseOutliers": {
         "title": "Nietypowe wartości tętna",

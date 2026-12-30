@@ -135,10 +135,10 @@ export function useHealthChartOverlays({
 
     const formatSigned = (value: number) => {
       // The sign follows the printed figure: a slope that rounds to 0.0 is
-      // "±0.0", as on the dashboard tiles, never "-0.0".
+      // "±0.0", as on the dashboard tiles, never "−0.0".
       const rounded = Math.round(value * 10) / 10;
       const formatted = fmt.number(Math.abs(rounded), 1);
-      return `${rounded > 0 ? "+" : rounded < 0 ? "-" : "±"}${formatted}`;
+      return `${rounded > 0 ? "+" : rounded < 0 ? "−" : "±"}${formatted}`;
     };
 
     return types

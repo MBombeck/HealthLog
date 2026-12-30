@@ -1688,7 +1688,7 @@
         "capsules": "{count, plural, one {{amount} capsule} other {{amount} capsules}}",
         "sachets": "{count, plural, one {{amount} zakje} other {{amount} zakjes}}",
         "drops": "{count, plural, one {{amount} druppel} other {{amount} druppels}}",
-        "puffs": "{count, plural, one {{amount} puf} other {{amount} pufs}}",
+        "puffs": "{count, plural, one {{amount} pufje} other {{amount} pufjes}}",
         "sprays": "{count, plural, one {{amount} spray} other {{amount} sprays}}",
         "pumps": "{count, plural, one {{amount} pompje} other {{amount} pompjes}}",
         "pieces": "{count, plural, one {{amount} stuk} other {{amount} stuks}}"
@@ -7115,7 +7115,7 @@
         "plan": {
           "link": "Over de Withings-API-abonnementen",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "vaatleeftijd",
             "pulseWaveVelocity": "polsgolfsnelheid",
             "vo2Max": "VO2 max",
@@ -7126,7 +7126,7 @@
             "sleepHrv": "HRV 's nachts",
             "sleepHeartRate": "hartslag 's nachts",
             "sleepRespiratoryRate": "ademhalingsfrequentie 's nachts",
-            "sleepSpo2": "SpO2 's nachts",
+            "sleepSpo2": "SpO₂ 's nachts",
             "bodyTemperature": "lichaamstemperatuur",
             "bodyFat": "vetpercentage",
             "fatMass": "vetmassa",
@@ -8079,7 +8079,7 @@
       "weight": "wegingen",
       "cycle": "menstruatiecyclus",
       "heartRate": "hartslag door de dag",
-      "spo2": "SpO2-metingen",
+      "spo2": "SpO₂-metingen",
       "hrvReadings": "nachtelijke HRV-metingen"
     },
     "passkeyRenameFailed": "De naam van de passkey kon niet worden gewijzigd.",
@@ -10019,7 +10019,7 @@
       "body": "Je server heeft dit apparaat via de pushrelay bereikt."
     },
     "eventEmergencyCardWalletReady": "Noodkaart klaar voor Wallet",
-    "eventEmergencyCardWalletReadyDesc": "Je kaart in Apple Wallet, zodra er een pas van is gemaakt."
+    "eventEmergencyCardWalletReadyDesc": "Als je noodkaart aan Apple Wallet kan worden toegevoegd."
   },
   "i18n": {
     "maintainershipBanner": {

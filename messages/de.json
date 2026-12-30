@@ -5433,7 +5433,7 @@
     },
     "bpHomeWeek": {
       "title": "Blutdruck-Woche",
-      "startMeta": "7 Tage, zweimal morgens und abends",
+      "startMeta": "7 Tage, morgens und abends je zwei Messungen",
       "prepare": "Vorher fünf Minuten ruhig sitzen, morgens vor den Tabletten messen.",
       "dayOf": "Tag {day} von {days}",
       "startsOn": "Beginnt am {date}",
@@ -7115,7 +7115,7 @@
         "plan": {
           "link": "Mehr zu den API-Plänen von Withings",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "Gefäßalter",
             "pulseWaveVelocity": "Pulswellengeschwindigkeit",
             "vo2Max": "VO2max",
@@ -7126,7 +7126,7 @@
             "sleepHrv": "nächtliche HRV",
             "sleepHeartRate": "nächtliche Herzfrequenz",
             "sleepRespiratoryRate": "nächtliche Atemfrequenz",
-            "sleepSpo2": "nächtliche SpO2",
+            "sleepSpo2": "nächtliche SpO₂",
             "bodyTemperature": "Körpertemperatur",
             "bodyFat": "Körperfett",
             "fatMass": "Fettmasse",
@@ -8079,7 +8079,7 @@
       "weight": "Wiegungen",
       "cycle": "Menstruationszyklus",
       "heartRate": "Puls im Tagesverlauf",
-      "spo2": "SpO2-Einzelwerte",
+      "spo2": "SpO₂-Einzelwerte",
       "hrvReadings": "HRV-Einzelwerte der Nacht"
     },
     "passkeyRenameFailed": "Der Passkey konnte nicht umbenannt werden.",
@@ -10019,7 +10019,7 @@
       "body": "Dein Server hat dieses Gerät über das Push-Relay erreicht."
     },
     "eventEmergencyCardWalletReady": "Notfallkarte bereit für Wallet",
-    "eventEmergencyCardWalletReadyDesc": "Deine Karte in Apple Wallet, sobald ein Pass davon angelegt wurde."
+    "eventEmergencyCardWalletReadyDesc": "Wenn sich deine Notfallkarte zu Apple Wallet hinzufügen lässt."
   },
   "i18n": {
     "maintainershipBanner": {
@@ -10181,7 +10181,7 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Fällig: {medName}",
-    "phaseGreenMessage": "🟢 Fällig:\n{medName} ({doseInfo}, {timeWindow})\nDas Zeitfenster endet in {duration}",
+    "phaseGreenMessage": "🟢 Fällig:\n{medName} ({doseInfo}, {timeWindow})\nDas Zeitfenster endet in {duration}.",
     "phaseYellowTitle": "🟡 Noch fällig: {medName}",
     "phaseYellowMessage": "🟡 Noch fällig:\n{medName} ({doseInfo}, {timeWindow})\nNoch {duration} im Zeitfenster.",
     "phaseOrangeTitle": "🟠 Überfällig: {medName}",
@@ -10264,7 +10264,7 @@
     },
     "loadError": {
       "title": "Diese geteilte Ansicht konnte nicht geladen werden",
-      "description": "Beim Öffnen dieser geteilten Gesundheitsdaten ist ein Fehler aufgetreten. Der Link ist möglicherweise abgelaufen, oder es lag ein vorübergehendes Problem vor. Versuche es erneut oder bitte die Person, die den Link geteilt hat, um einen neuen.",
+      "description": "Beim Öffnen dieser geteilten Gesundheitsdaten ist ein Fehler aufgetreten. Der Link ist möglicherweise abgelaufen, oder es lag ein vorübergehendes Problem vor. Versuchen Sie es erneut oder bitten Sie die Person, die den Link geteilt hat, um einen neuen.",
       "retry": "Erneut versuchen"
     },
     "documents": {
@@ -10292,7 +10292,7 @@
     "courseSince": "seit {start}",
     "unavailable": {
       "title": "Link abgelaufen oder ungültig",
-      "description": "Dieser Freigabelink ist abgelaufen, wurde zurückgezogen oder ist unvollständig. Bitte die Person, die ihn geteilt hat, um einen neuen Link."
+      "description": "Dieser Freigabelink ist abgelaufen, wurde zurückgezogen oder ist unvollständig. Bitten Sie die Person, die ihn geteilt hat, um einen neuen Link."
     },
     "cookiesNeeded": {
       "title": "Dieser Link braucht Cookies",

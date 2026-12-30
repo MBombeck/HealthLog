@@ -434,7 +434,7 @@
     "colExpected": "Attendues",
     "colComplianceRate": "Taux d'observance",
     "moodTitle": "Évolution de l’humeur",
-    "moodSummary": "Moyenne {avg} / 5.0, {count, plural, one {# entrée} other {# entrées}}, plage de {min} à {max}",
+    "moodSummary": "Moyenne {avg} / 5,0, {count, plural, one {# entrée} other {# entrées}}, plage de {min} à {max}",
     "colMood": "Humeur",
     "colCount": "Nombre",
     "colShare": "Part",
@@ -2928,7 +2928,7 @@
       "countNearLabel": "La compter pour la dose de {time}",
       "timeOnDay": "{time} le {date}",
       "skips": "Saute la dose de {time}.",
-      "nothingToSkip": "Aucune dose ouverte à sauter. Choisis une autre heure.",
+      "nothingToSkip": "Aucune dose ouverte à sauter. Choisissez une autre heure.",
       "extraDose": "Ne compte pas dans l’observance.",
       "scheduleLoading": "Vérification des doses prévues ce jour-là…",
       "scheduleUnavailable": "Impossible de lire le planning de ce jour, elle est donc enregistrée comme dose supplémentaire.",
@@ -2993,11 +2993,11 @@
       "stock": "Retire {units, plural, one {# unité} other {# unités}} du stock.",
       "empty": "Aucune dose ouverte sur cette période.",
       "confirm": "{count, plural, one {Marquer # dose comme prise} other {Marquer # doses comme prises}}",
-      "rangeInvalid": "Choisis au plus {days, plural, one {# jour} other {# jours}}, jusqu’à aujourd’hui au plus tard.",
+      "rangeInvalid": "Choisissez au plus {days, plural, one {# jour} other {# jours}}, jusqu’à aujourd’hui au plus tard.",
       "loadFailed": "Impossible de charger les doses ouvertes.",
       "done": "{count, plural, one {# dose enregistrée comme prise} other {# doses enregistrées comme prises}}",
       "nothing": "Rien à rattraper, toutes les doses de la période sont enregistrées.",
-      "failed": "Impossible d’enregistrer les doses. Réessaie."
+      "failed": "Impossible d’enregistrer les doses. Réessayez."
     }
   },
   "charts": {
@@ -4856,12 +4856,12 @@
         "loadingLabel": "Chargement de vos constantes",
         "loadError": "Impossible de charger vos constantes pour le moment.",
         "building": "Construction de votre plage habituelle : {count} sur {target, plural, one {# jour} other {# jours}}",
-        "fitnessYounger": "~{years} ans plus jeune",
-        "fitnessOlder": "~{years} ans de plus",
+        "fitnessYounger": "~{years, plural, one {# an} other {# ans}} plus jeune",
+        "fitnessOlder": "~{years, plural, one {# an} other {# ans}} de plus",
         "fitnessTypical": "Forme cardio typique pour votre âge",
         "fitnessNoNorm": "Ajoutez votre âge et votre sexe pour situer cela",
-        "vascularBelow": "{years} ans en dessous de votre âge",
-        "vascularAbove": "{years} ans au-dessus de votre âge",
+        "vascularBelow": "{years, plural, one {# an} other {# ans}} en dessous de votre âge",
+        "vascularAbove": "{years, plural, one {# an} other {# ans}} au-dessus de votre âge",
         "vascularMatch": "En phase avec votre âge",
         "vascularNoAge": "Ajoutez votre date de naissance pour situer cela",
         "bmiCategory": {
@@ -5449,7 +5449,7 @@
       },
       "reference": "{home} à domicile correspond à {office} au cabinet médical ({source})",
       "readingsOf": "Mesures : {count} sur {planned}",
-      "medicationTaken": "{name}, {taken} prises",
+      "medicationTaken": "{name}, {taken, plural, one {# prise} other {# prises}}",
       "medicationTakenOf": "{name}, {taken} prises sur {planned}",
       "pushTitleMorning": "Tension du matin",
       "pushTitleEvening": "Tension du soir",
@@ -7115,7 +7115,7 @@
         "plan": {
           "link": "En savoir plus sur les offres API de Withings",
           "items": {
-            "spo2": "la SpO2",
+            "spo2": "la SpO₂",
             "vascularAge": "l’âge vasculaire",
             "pulseWaveVelocity": "la vitesse de l’onde de pouls",
             "vo2Max": "la VO2 max",
@@ -7126,7 +7126,7 @@
             "sleepHrv": "la VFC nocturne",
             "sleepHeartRate": "la fréquence cardiaque nocturne",
             "sleepRespiratoryRate": "la fréquence respiratoire nocturne",
-            "sleepSpo2": "la SpO2 nocturne",
+            "sleepSpo2": "la SpO₂ nocturne",
             "bodyTemperature": "la température corporelle",
             "bodyFat": "le taux de graisse corporelle",
             "fatMass": "la masse grasse",
@@ -7830,9 +7830,9 @@
       "removeTitle": "Retirer ce dossier ?",
       "removeBody": "HealthLog cesse de le lire et oublie la clé. Les documents déjà importés restent.",
       "outcome": {
-        "imported": "{count, plural, one {# nouveaux} other {# nouveaux}}",
+        "imported": "{count, plural, one {# nouveau} other {# nouveaux}}",
         "nothingNew": "rien de nouveau",
-        "morePending": "{count, plural, one {# nouveaux, la suite arrive} other {# nouveaux, la suite arrive}}",
+        "morePending": "{count, plural, one {# nouveau, la suite arrive} other {# nouveaux, la suite arrive}}",
         "authRefused": "clé refusée",
         "apiDisabled": "API Drive désactivée",
         "keyMissing": "clé manquante",
@@ -7846,16 +7846,16 @@
         "unknown": "inconnu"
       },
       "error": {
-        "invalidFolder": "Saisis un lien ou un ID de dossier Drive.",
+        "invalidFolder": "Saisissez un lien ou un ID de dossier Drive.",
         "invalidKey": "Ce n'est pas un fichier de clé de compte de service.",
-        "keyRequired": "Choisis le fichier de clé du compte de service.",
+        "keyRequired": "Choisissez le fichier de clé du compte de service.",
         "authRefused": "Google a refusé cette clé.",
         "apiDisabled": "L'API Google Drive est désactivée dans le projet de la clé.",
-        "folderNotFound": "Dossier introuvable. Partage-le avec le compte de service.",
+        "folderNotFound": "Dossier introuvable. Partagez-le avec le compte de service.",
         "notAFolder": "C'est un fichier, pas un dossier.",
         "rootMissing": "Ce dossier n'est pas disponible sur le serveur.",
-        "rateLimited": "Trop de tentatives. Réessaie plus tard.",
-        "upstreamError": "Google Drive a répondu par une erreur. Réessaie plus tard.",
+        "rateLimited": "Trop de tentatives. Réessayez plus tard.",
+        "upstreamError": "Google Drive a répondu par une erreur. Réessayez plus tard.",
         "unreachable": "Google Drive est injoignable.",
         "saveFailed": "Le dossier n'a pas pu être enregistré.",
         "readFailed": "Le dossier n'a pas pu être lu maintenant.",
@@ -8079,7 +8079,7 @@
       "weight": "pesées",
       "cycle": "cycle menstruel",
       "heartRate": "fréquence cardiaque au fil de la journée",
-      "spo2": "mesures de SpO2",
+      "spo2": "mesures de SpO₂",
       "hrvReadings": "mesures nocturnes de VFC"
     },
     "passkeyRenameFailed": "Impossible de renommer la clé d’accès.",
@@ -10019,7 +10019,7 @@
       "body": "Votre serveur a atteint cet appareil via le relais push."
     },
     "eventEmergencyCardWalletReady": "Carte d'urgence prête pour Wallet",
-    "eventEmergencyCardWalletReadyDesc": "Votre carte dans Apple Wallet, dès qu'un pass en a été créé."
+    "eventEmergencyCardWalletReadyDesc": "Quand votre carte d'urgence peut être ajoutée à Apple Wallet."
   },
   "i18n": {
     "maintainershipBanner": {

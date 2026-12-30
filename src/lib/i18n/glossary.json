@@ -5872,8 +5872,8 @@
           "name": "Récupération cardiaque"
         },
         "es": {
-          "name": "Recuperación cardiaca",
-          "short": "Recup. cardiaca"
+          "name": "Recuperación cardíaca",
+          "short": "Recup. cardíaca"
         },
         "it": {
           "name": "Recupero cardiaco"
@@ -8966,7 +8966,7 @@
           "short": "VFC (SDNN)"
         },
         "es": {
-          "name": "Variabilidad de la frecuencia cardiaca (SDNN)",
+          "name": "Variabilidad de la frecuencia cardíaca (SDNN)",
           "short": "VFC (SDNN)"
         },
         "it": {
@@ -11587,7 +11587,7 @@
           "short": "VFC (RMSSD)"
         },
         "es": {
-          "name": "Variabilidad de la frecuencia cardiaca (RMSSD)",
+          "name": "Variabilidad de la frecuencia cardíaca (RMSSD)",
           "short": "VFC (RMSSD)"
         },
         "it": {

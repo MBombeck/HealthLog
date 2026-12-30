@@ -6774,11 +6774,11 @@
       "testReasonServerError": "AI 提供商返回了服务器错误。",
       "testReasonBadRequest": "提供商拒绝了请求（HTTP {status}）。端点有应答，因此这是请求结构或模型名称的问题，而不是连通性问题。",
       "testReasonEmpty": "提供商有应答，但没有任何文本。请检查模型名称。",
-      "testReasonToolsRefused": "模型有应答，但拒绝 Coach 所需的工具。请为 Coach 选择其他模型。",
+      "testReasonToolsRefused": "模型有应答，但拒绝教练所需的工具。请为教练选择其他模型。",
       "testReasonUnreachable": "无法连接 AI 提供商。",
       "coachMemory": {
         "title": "教练记住的内容",
-        "learnedPrefix": "学于 {when}",
+        "learnedPrefix": "{when}记住",
         "categoryPreference": "偏好",
         "categoryCondition": "疾病",
         "categoryGoal": "目标",
@@ -10019,7 +10019,7 @@
       "body": "你的服务器已通过推送中继到达此设备。"
     },
     "eventEmergencyCardWalletReady": "急救卡已就绪，可加入钱包",
-    "eventEmergencyCardWalletReadyDesc": "你的卡片进入 Apple 钱包后，一旦它的通行证已生成。"
+    "eventEmergencyCardWalletReadyDesc": "当你的急救卡可以加入 Apple 钱包时。"
   },
   "i18n": {
     "maintainershipBanner": {
@@ -10201,7 +10201,7 @@
     "bodyLastDose": "{medName}：剩余 {units, plural, other {#个单位}}，大约是你最后一次剂量。约在 {runsOutOn} 用完。",
     "bodyExpired": "{medName}：没有可用的余量。{units, plural, other {#个单位}}已标记为过期。",
     "bodyAsNeeded": "{medName}：仅剩 {units, plural, other {#个单位}}。在需要下一剂之前请补货。",
-    "bodyMinimum": "{medName}：剩余 {doses, plural, other {# 剂}}，低于您设定的最低库存 {minimum} 剂。"
+    "bodyMinimum": "{medName}：剩余 {doses, plural, other {# 剂}}，低于你设定的最低库存 {minimum} 剂。"
   },
   "moodReminders": {
     "dailyTitle": "记录你的心情",

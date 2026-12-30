@@ -7115,7 +7115,7 @@
         "plan": {
           "link": "Withings API 요금제 알아보기",
           "items": {
-            "spo2": "SpO2",
+            "spo2": "SpO₂",
             "vascularAge": "혈관 나이",
             "pulseWaveVelocity": "맥파 속도",
             "vo2Max": "VO2 max",
@@ -7126,7 +7126,7 @@
             "sleepHrv": "야간 HRV",
             "sleepHeartRate": "야간 심박수",
             "sleepRespiratoryRate": "야간 호흡수",
-            "sleepSpo2": "야간 SpO2",
+            "sleepSpo2": "야간 SpO₂",
             "bodyTemperature": "체온",
             "bodyFat": "체지방률",
             "fatMass": "체지방량",
@@ -8079,7 +8079,7 @@
       "weight": "체중 측정",
       "cycle": "생리 주기",
       "heartRate": "하루 동안의 심박수",
-      "spo2": "SpO2 측정값",
+      "spo2": "SpO₂ 측정값",
       "hrvReadings": "야간 HRV 측정값"
     },
     "passkeyRenameFailed": "패스키 이름을 변경하지 못했어요.",
@@ -11707,8 +11707,8 @@
       "recoveryGapLagSymptom": "기록한 증상이 가라앉기 {days, plural, other {#일}} 전에 몸이 먼저 나아졌어요.",
       "recoveryGapLeadSymptom": "회복으로 표시하기 {days, plural, other {#일}} 전에 기록한 증상이 가라앉았어요.",
       "recoveryGapSame": "몸이 나아진 날 수치도 함께 안정됐어요.",
-      "sleepContextMore": "이번 아픈 기간 동안 평소보다 눈에 띄게 많이 잤어요 (하룻밤 약 {hours}h).",
-      "sleepContextLess": "이번 아픈 기간 동안 평소보다 눈에 띄게 적게 잤어요 (하룻밤 약 {hours}h).",
+      "sleepContextMore": "이번 아픈 기간 동안 평소보다 눈에 띄게 많이 잤어요 (하룻밤 약 {hours}시간).",
+      "sleepContextLess": "이번 아픈 기간 동안 평소보다 눈에 띄게 적게 잤어요 (하룻밤 약 {hours}시간).",
       "redFlagTitle": "한번 더 살펴볼 점",
       "redFlagSpo2": "산소포화도가 며칠 동안 낮게 유지됐어요. 다시 이러면 진료를 받아 보세요.",
       "redFlagFever": "발열이 계속 이어졌어요. 다시 이러면 진료를 받아 보세요.",
