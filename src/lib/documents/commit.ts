@@ -59,6 +59,10 @@ import {
   isCalendarDateKey,
 } from "@/lib/tz/date-only";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { readingKind } from "@/lib/labs/marker-name-match";
+
+const kindOf = (data: ObservationFactData) =>
+  readingKind(typeof data.value === "number" ? null : (data.valueText ?? ""));
 
 /** A per-fact commit failure the caller maps to a per-fact 422 entry. */
 export class FactCommitError extends Error {
@@ -151,8 +155,7 @@ export async function factsWithSharedNames(
       marker:
         chosen.get(id) ??
         resolveInIndex(index, data.label, data.unit, {
-          resultKind:
-            typeof data.value === "number" ? "numeric" : "qualitative",
+          resultKind: kindOf(data),
         })?.marker.id ??
         `new:${foldForMatch(data.label)}`,
     })),
@@ -201,7 +204,7 @@ async function observationMarker(
     }
     return chosen;
   }
-  const resultKind = typeof data.value === "number" ? "numeric" : "qualitative";
+  const resultKind = kindOf(data);
   // Only a retyped name asks which markers there were before this one.
   const index = data.printedLabel
     ? await loadMarkerIndex(prisma, userId)

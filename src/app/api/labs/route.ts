@@ -37,6 +37,7 @@ import {
   createLabResultSchema,
   listLabResultsSchema,
 } from "@/lib/validations/labs";
+import { readingKind } from "@/lib/labs/marker-name-match";
 
 /**
  * v1.17.1 — structured lab-result store (`/api/labs`).
@@ -259,7 +260,7 @@ async function postLabResult(request: NextRequest) {
   } else {
     biomarker = await resolveOrMintBiomarker(user.id, {
       analyte: analyte as string,
-      resultKind: isQualitative ? "qualitative" : "numeric",
+      resultKind: readingKind(valueText),
       // A qualitative reading mints with an empty unit but the printed range;
       // a numeric one supplies its unit (Zod requires it on this path).
       unit: isQualitative ? (unit ?? "") : (unit as string),

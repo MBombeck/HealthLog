@@ -70,6 +70,7 @@ import {
 } from "@/lib/labs/reading-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { statedDateKey } from "@/lib/tz/date-only";
+import { readingKind } from "@/lib/labs/marker-name-match";
 
 const SYSTEM_PROMPT = `You transcribe a photograph or PDF of a laboratory test report into structured data.
 
@@ -149,7 +150,7 @@ export async function annotateRow(
   // exactly as the commit resolves it, or up to three to choose from.
   const index = markerIndex ?? (await loadMarkerIndex(prisma, userId));
   const { match, suggestions } = matchForReview(index, analyte, row.unit, {
-    resultKind: row.valueText !== null ? "qualitative" : "numeric",
+    resultKind: readingKind(row.valueText),
   });
   const existingBiomarker = match?.marker ?? null;
   // The analyte the marker is, so the review can say whether a row in another

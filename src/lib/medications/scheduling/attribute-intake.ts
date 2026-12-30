@@ -102,6 +102,8 @@ export function buildMedicationDayBands(input: {
   lastIntakeAt?: Date | null;
   intakeInstants?: Date[];
   now?: Date;
+  /** Mint the open dose of a rolling plan too; see `openDoseTakesOver`. */
+  includeOpenRollingOccurrence?: boolean;
 }): { bands: SlotBand[]; hasExpectedSlots: boolean } {
   const schedules = input.medication.schedules ?? [];
   if (schedules.length === 0) {
@@ -161,6 +163,7 @@ export function buildMedicationDayBands(input: {
       range,
       now: input.now ?? input.around,
       intakeInstants: input.intakeInstants,
+      includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
     });
   let groups = mintEras(minuteScaleRange);
   // Day-scale families re-mint over the wide range (the same per-schedule
@@ -181,27 +184,55 @@ export function buildMedicationDayBands(input: {
 }
 
 /**
+ * Whether the open dose of a plan counted from the last one has already taken
+ * over from the slot the bands matched. The past slots of such a plan are its
+ * takes, and nothing capped the late tail of the last one: it reaches five
+ * days, past the next dose of a plan of two to five. What was decided about
+ * that dose then landed on the one before it. With the open dose minted as
+ * well, the tail ends where its window opens.
+ */
+function openDoseTakesOver(
+  day: Parameters<typeof buildMedicationDayBands>[0],
+  bands: readonly SlotBand[],
+): boolean {
+  if (!day.medication.schedules.some((s) => s.rollingIntervalDays !== null)) {
+    return false;
+  }
+  const withOpen = buildMedicationDayBands({
+    ...day,
+    includeOpenRollingOccurrence: true,
+  });
+  const at = attributeIntakeToSlot(
+    day.around,
+    withOpen.bands,
+  )?.band.at.getTime();
+  return !bands.some((band) => band.at.getTime() === at);
+}
+
+/**
  * Attribute a TAKEN intake to its scheduled slot via band membership, or
- * `null` when it falls in no band (ad-hoc / PRN).
+ * `null` when it falls in no band (ad-hoc / PRN). The next take of a rolling
+ * plan is such a one: it is the slot itself.
  */
 export function attributeTakenToSlot(
   input: AttributeTakenInput,
 ): AttributeTakenResult {
-  const { bands, hasExpectedSlots } = buildMedicationDayBands({
+  const day = {
     medication: input.medication,
     userTz: input.userTz,
     around: input.takenAt,
     lastIntakeAt: input.lastIntakeAt,
     intakeInstants: input.intakeInstants,
     now: input.now ?? input.takenAt,
-  });
+  };
+  const { bands, hasExpectedSlots } = buildMedicationDayBands(day);
 
   if (!hasExpectedSlots) {
     return { slotInstant: null, status: null, hasExpectedSlots: false };
   }
 
   const matched = attributeIntakeToSlot(input.takenAt, bands);
-  if (!matched) {
+  if (!matched || openDoseTakesOver(day, bands)) {
     return { slotInstant: null, status: null, hasExpectedSlots: true };
   }
   return {

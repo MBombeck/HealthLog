@@ -13,6 +13,7 @@ import {
   type IndexedMarker,
   type MarkerIndex,
   type MarkerMatch,
+  readingKind,
 } from "@/lib/labs/marker-name-match";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
@@ -204,7 +205,7 @@ export function renameReviewRow(
     ? scannedMatch(index, scanned)
     : resolveByOwnNames(index, analyte, {
         unit: row.unit,
-        resultKind: row.valueText !== null ? "qualitative" : "numeric",
+        resultKind: readingKind(row.valueText),
       });
   const base = { ...row, scanned, analyte, chosenBiomarkerId: null };
   if (match) {

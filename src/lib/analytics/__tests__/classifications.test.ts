@@ -144,6 +144,20 @@ describe("generateAlerts", () => {
     expect(bpAlert?.level).toBe("danger");
   });
 
+  it("does not call an average elevated that is on the person's own target", () => {
+    const over80 = { bpAvgSys: 142, bpAvgDia: 75, bpReadings30: 30 };
+    const keys = (bpPctInTarget: number | null) =>
+      generateAlertSpecs({ ...over80, bpPctInTarget }).map((a) => a.key);
+    expect(keys(100)).toEqual(["bpTargetGood"]);
+    expect(keys(79)).toEqual(["bpSlightlyElevated"]);
+    expect(keys(null)).toEqual(["bpSlightlyElevated"]);
+    // A dangerous average is said whatever the target.
+    expect(
+      generateAlertSpecs({ bpAvgSys: 182, bpAvgDia: 95, bpPctInTarget: 100 })[0]
+        .key,
+    ).toBe("bpSignificantlyElevated");
+  });
+
   it("generates success for good BP target adherence", () => {
     const alerts = generateAlerts({ bpPctInTarget: 85 });
     const targetAlert = alerts.find((a) =>

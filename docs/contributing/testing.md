@@ -216,9 +216,9 @@ The unit suite is three Node projects and the `browser` project above. The
 Node ones are decided per file from its source
 (`tests/unit-projects.ts`): `guards` and `unit` share a module graph within a
 worker, `isolated` gives each file a fresh one. A file lands in `isolated` when
-it mocks, spies, stubs env or globals, fakes timers or resets modules. If a
-file needs isolation for a reason the classifier cannot see, put a
-`// vitest-isolate` comment in it.
+it mocks, spies, stubs env or globals, fakes timers, resets modules or calls a
+`…ForTests` hook. If a file needs isolation for a reason the classifier cannot
+see, put a `// vitest-isolate` comment in it.
 
 ## Property tests
 
