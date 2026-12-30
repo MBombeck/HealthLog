@@ -115,6 +115,7 @@
       "lowStockTriggerDays": 7,
       "ingredients": [],
       "leafletSearch": null,
+      "hasEffectTarget": true,
       "related": [],
       "belowMinimumStock": false
     },
