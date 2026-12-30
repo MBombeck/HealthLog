@@ -327,7 +327,8 @@ describe("POST /api/nutrients/batch — write semantics", () => {
       where: {
         userId: "user-1",
         source: "APPLE_HEALTH",
-        OR: [{ day, nutrient: "vitamin_d" }],
+        day: { in: [day] },
+        nutrient: { in: ["vitamin_d"] },
       },
       select: { day: true, nutrient: true },
     });
