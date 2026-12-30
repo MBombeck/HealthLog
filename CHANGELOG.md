@@ -422,6 +422,7 @@
 - A vascular age less than half a year from your own says "In line with your age". It said "0 yr above your age".
 - `pnpm check-env` accepts the APNs key in every form the server reads. It called a setup with the recommended `APNS_KEY_B64` incomplete.
 - Some explanations in the app match what it does: which signals the readiness, recovery and strain scores use, which backups go when an account is deleted (backups of the whole database keep it until their retention period ends), and what someone with "Can view and add" can enter in your record. The field and every message about it now say "setup token" in all languages.
+- The privacy page inside the app describes the nightly dumps of the whole database, how long a deleted account stays in them, and what Apple Wallet signing sends to the push relay. It links the full list of outside services instead of claiming that its own is nearly complete.
 
 ### Security
 
