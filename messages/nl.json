@@ -5638,10 +5638,7 @@
           "automatic": "Automatisch",
           "hour12": "12-uursnotatie",
           "hour24": "24-uursnotatie",
-          "dateFormat": "Datumnotatie",
-          "dateDmy": "Dag / maand / jaar",
-          "dateMdy": "Maand / dag / jaar",
-          "dateYmd": "Jaar / maand / dag"
+          "dateFormat": "Datumnotatie"
         },
         "modules": {
           "title": "Modules"
@@ -6494,6 +6491,7 @@
       "title": "Datumnotatie",
       "auto": "Automatisch (taal)",
       "dmy": "DD.MM.JJJJ",
+      "dmySlash": "DD/MM/JJJJ",
       "mdy": "MM/DD/JJJJ",
       "ymd": "JJJJ-MM-DD",
       "saved": "Datumnotatie opgeslagen",

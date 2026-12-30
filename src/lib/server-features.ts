@@ -127,6 +127,7 @@ export const SERVER_FEATURES = [
   "health-connect.pair-link",
   "mutations.create-retry",
   "medication.slot-dose",
+  "profile.date-format-slashes",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -337,6 +338,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/workouts/batch entries take healthKitActivityType (HKWorkoutActivityType.rawValue); the server derives the sport from it, and sportType counts only for a type it does not know. A stored Apple Health workout sent earlier without it learns its activity when it is sent again. A server without the key ignores the field.",
   "apple-health.wheelchair":
     "POST /api/measurements/batch takes HKQuantityTypeIdentifierPushCount (count) and HKQuantityTypeIdentifierDistanceWheelchair (m) as stats: day totals, stored as WHEELCHAIR_PUSHES (up to 100000 a day) and WHEELCHAIR_DISTANCE (up to 300000 m a day).",
+  "profile.date-format-slashes":
+    "PATCH /api/user/profile takes dateFormat DMY_SLASH, day-month-year with slashes (dd/MM/yyyy), beside AUTO, DMY (dots), MDY and YMD. Every read that carries dateFormat carries dateFormatExact, the stored value: read that first. dateFormat answers DMY for the slashed format. A server without the key refuses DMY_SLASH.",
   "profile.week-start":
     "PATCH /api/user/profile takes weekStart (AUTO | MONDAY | SATURDAY | SUNDAY) and GET /api/auth/me carries it with weekStartDay, the ISO weekday (1 = Monday, 7 = Sunday) the server's weekly figures start on. Fold week buckets on weekStartDay; under AUTO a calendar may follow the device region.",
   "settings.vaccinations-group-by":

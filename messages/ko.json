@@ -5638,10 +5638,7 @@
           "automatic": "자동",
           "hour12": "12시간제",
           "hour24": "24시간제",
-          "dateFormat": "날짜 형식",
-          "dateDmy": "일 / 월 / 년",
-          "dateMdy": "월 / 일 / 년",
-          "dateYmd": "년 / 월 / 일"
+          "dateFormat": "날짜 형식"
         },
         "modules": {
           "title": "모듈"
@@ -6494,6 +6491,7 @@
       "title": "날짜 형식",
       "auto": "자동 (언어 기준)",
       "dmy": "DD.MM.YYYY",
+      "dmySlash": "DD/MM/YYYY",
       "mdy": "MM/DD/YYYY",
       "ymd": "YYYY-MM-DD",
       "saved": "날짜 형식을 저장했어요",

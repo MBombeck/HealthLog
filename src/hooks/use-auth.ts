@@ -478,10 +478,13 @@ export function adoptMePayload(
   // Date-order preference: coerce against a stale /me payload, then mirror
   // into localStorage so `useFormatters()` and the `<DateField>` primitive
   // (which cannot reach the query cache) render the same field order.
+  // `dateFormat` is the reading for clients that know no slashed order; it
+  // stands in only for a payload cached before `dateFormatExact` existed.
+  const storedDateFormat = data.dateFormatExact ?? data.dateFormat;
   const dateFormat: DateFormatPreference = isDateFormatPreference(
-    data.dateFormat,
+    storedDateFormat,
   )
-    ? data.dateFormat
+    ? storedDateFormat
     : "AUTO";
   if (apply) storeDateFormat(dateFormat);
   // Profile timezone (issue #490): mirror into localStorage so

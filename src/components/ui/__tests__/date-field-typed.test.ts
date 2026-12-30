@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatDate } from "@/lib/date-format";
+import { DATE_FORMAT_PREFERENCES } from "@/lib/format-locale";
 import { locales } from "@/lib/i18n/config";
 import { parseTypedDate } from "../date-field";
 
@@ -17,12 +18,14 @@ describe("parseTypedDate — digits without separators", () => {
     ["YMD", "261130", "2026-11-30"],
     ["DMY", "01022026", "2026-02-01"],
     ["MDY", "01022026", "2026-01-02"],
+    ["DMY_SLASH", "01022026", "2026-02-01"],
+    ["DMY_SLASH", "4/10/2026", "2026-10-04"],
   ] as const)("%s reads %s as %s", (order, typed, iso) => {
     expect(parseTypedDate(typed, order, "en", NOW)).toBe(iso);
   });
 
   it.each(locales)("reads back what it prints in %s", (locale) => {
-    for (const pref of ["AUTO", "DMY", "MDY", "YMD"] as const) {
+    for (const pref of DATE_FORMAT_PREFERENCES) {
       const shown = formatDate("2026-11-05", pref, locale);
       const label = `${pref} ${shown}`;
       expect(parseTypedDate(shown, pref, locale, NOW), label).toBe(

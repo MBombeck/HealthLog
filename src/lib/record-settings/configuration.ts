@@ -12,6 +12,7 @@ import {
 } from "@/lib/validations/modules";
 import { thresholdsUpdateSchema } from "@/lib/validations/thresholds";
 import { locales } from "@/lib/i18n/config";
+import { DATE_FORMAT_PREFERENCES } from "@/lib/format-locale";
 import { MANAGED_AI_SOURCES } from "@/lib/ai/managed-ai-source-keys";
 import { CHAIN_ID_PATTERN } from "@/lib/ai/named-chains";
 
@@ -71,7 +72,7 @@ const profilePatchSchema = z
     timezone: timezoneSchema.optional(),
     unitPreference: z.enum(["metric", "imperial"]).optional(),
     timeFormat: z.enum(["AUTO", "H12", "H24"]).optional(),
-    dateFormat: z.enum(["AUTO", "DMY", "MDY", "YMD"]).optional(),
+    dateFormat: z.enum(DATE_FORMAT_PREFERENCES).optional(),
   })
   .strict();
 

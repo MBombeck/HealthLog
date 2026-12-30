@@ -5638,10 +5638,7 @@
           "automatic": "Automatic",
           "hour12": "12-hour",
           "hour24": "24-hour",
-          "dateFormat": "Date format",
-          "dateDmy": "Day / month / year",
-          "dateMdy": "Month / day / year",
-          "dateYmd": "Year / month / day"
+          "dateFormat": "Date format"
         },
         "modules": {
           "title": "Modules"
@@ -6494,6 +6491,7 @@
       "title": "Date format",
       "auto": "Automatic (language)",
       "dmy": "DD.MM.YYYY",
+      "dmySlash": "DD/MM/YYYY",
       "mdy": "MM/DD/YYYY",
       "ymd": "YYYY-MM-DD",
       "saved": "Date format saved",

@@ -51,6 +51,7 @@ import { parseCoachPrefs } from "@/lib/validations/coach-prefs";
 import { storedGlucoseUnit } from "@/lib/glucose";
 import { accountPushState } from "@/lib/push-relay/capability";
 import { resolveEmergencyWalletApple } from "@/lib/emergency-card/wallet-pass/availability";
+import { publishedDateFormat } from "@/lib/format-locale";
 import { resolveOrigin } from "@/lib/http/origin";
 import { settleMedicineRegistry } from "@/lib/medications/medicine-registry";
 import type { MedicineRegistryChoice } from "@/lib/medications/leaflet-registries";
@@ -328,9 +329,9 @@ function displayPreferences(
     // H12 / H24 pin the cycle). Clients mirror this into their formatters.
     timeFormat: user.timeFormat ?? "AUTO",
     // Date-order display preference (AUTO follows the locale convention,
-    // DMY / MDY / YMD pin the field order). Clients mirror this into their
-    // formatters and the <DateField> primitive.
-    dateFormat: user.dateFormat ?? "AUTO",
+    // the others pin order and separator). Clients mirror `dateFormatExact`
+    // into their formatters and the <DateField> primitive.
+    ...publishedDateFormat(user.dateFormat),
     // #1809 — first day of the week. `weekStart` is the stored choice;
     // `weekStartDay` is the ISO weekday (1 = Monday … 7 = Sunday) the
     // server's weekly numbers use: the pinned day, or Monday under AUTO.
