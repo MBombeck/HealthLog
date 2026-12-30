@@ -50,6 +50,8 @@ const NAMES_THE_MEDICATION = [
   "components/seizures/rescue-doses.tsx",
   "components/seizures/seizure-type-sheet.tsx",
   "components/settings/medications-section.tsx",
+  "lib/bp-home-week/report-lines.ts",
+  "lib/bp-home-week/report.ts",
   "lib/day/records.ts",
   "lib/doctor-report-pdf/seizure-section.ts",
   "lib/doctor-report/collect-medications.ts",

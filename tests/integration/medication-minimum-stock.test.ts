@@ -35,6 +35,7 @@ import {
 import { sessionCookieName } from "@/lib/auth/session-cookie";
 import { encrypt } from "@/lib/crypto";
 import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
+import { MEDICATION_LOW_STOCK_LOCAL_HOUR } from "@/lib/jobs/medication-low-stock-queue";
 import { runMedicationLowStockTick } from "@/lib/jobs/medication-low-stock";
 
 import { callRoute, type RouteAuth } from "../kit/call-route";
@@ -175,19 +176,18 @@ let day = 0;
 async function dailyPass() {
   day += 1;
   const sent: Array<{ message: string; german: string }> = [];
-  await runMedicationLowStockTick(
-    prisma,
-    new Date(Date.now() + day * 86_400_000),
-    {
-      dispatch: async (event) => {
-        sent.push({
-          message: event.message,
-          german: event.renderForRecipient!("de").message,
-        });
-        return { dispatched: true } as never;
-      },
+  // The pass speaks to a person at one hour of their day; the account is UTC.
+  const at = new Date(Date.now() + day * 86_400_000);
+  at.setUTCHours(MEDICATION_LOW_STOCK_LOCAL_HOUR, 0, 0, 0);
+  await runMedicationLowStockTick(prisma, at, {
+    dispatch: async (event) => {
+      sent.push({
+        message: event.message,
+        german: event.renderForRecipient!("de").message,
+      });
+      return { dispatched: true } as never;
     },
-  );
+  });
   return sent;
 }
 
