@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * The arrangement editor of one layout group, loaded on demand.
  *
  * `/settings/layout/<id>` shows one group, so each editor is a chunk of its
- * own: a static import of all seven put every editor on the first load of
+ * own: a static import of them all put every editor on the first load of
  * every arrangement page and, through the group list, on the settings hub.
  * The ids are those of `LAYOUT_GROUPS` (`layout-groups.ts`), which stays
  * free of component imports so a server component can read it.
@@ -20,11 +20,21 @@ const LOADERS: Record<string, () => Promise<ComponentType>> = {
   insights: () => import("./insights-section").then((m) => m.InsightsSection),
   medications: () =>
     import("./medications-section").then((m) => m.MedicationsSection),
-  labs: () => import("./labs-section").then((m) => m.LabsSection),
-  illness: () => import("./illness-section").then((m) => m.IllnessSection),
+  labs: () =>
+    import("@/components/labs/labs-settings").then((m) => m.LabsSettings),
+  illness: () =>
+    import("@/components/illness/illness-settings").then(
+      (m) => m.IllnessSettings,
+    ),
   documents: () =>
     import("./documents-section").then((m) => m.DocumentsSection),
   checkups: () => import("./vorsorge-section").then((m) => m.VorsorgeSection),
+  vaccinations: () =>
+    import("./display-rows-sections").then(
+      (m) => m.VaccinationsArrangementSection,
+    ),
+  workouts: () =>
+    import("./display-rows-sections").then((m) => m.WorkoutsArrangementSection),
 };
 
 /** The editor's place while its chunk loads. */

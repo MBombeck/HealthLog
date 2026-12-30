@@ -2,31 +2,27 @@
 
 import { isMedicationActive } from "@/lib/medications/medication-active";
 import { useQuery } from "@tanstack/react-query";
-import { FolderTree, Layers, LayoutGrid, ListOrdered } from "lucide-react";
 
 import {
   MedicationOrderEditor,
   type ReorderMedication,
 } from "@/components/medications/medication-order-editor";
-import { MedicationViewToggle } from "@/components/medications/medication-view-toggle";
-import { SettingsCard } from "@/components/settings/settings-card";
+import { ChoiceRow } from "@/components/ui/choice-row";
 import {
   ModuleOrderEditor,
   type ReorderItem,
 } from "@/components/module-list/module-order-editor";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Segmented } from "@/components/ui/segmented";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import {
+  ArrangementChoicesCard,
+  ArrangementOrderCard,
+  GroupingRows,
+} from "@/components/settings/arrangement-cards";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { applyMedicationOrder } from "@/lib/medications/medication-order";
 import { queryKeys } from "@/lib/query-keys";
 import { useMedicationListLayout } from "@/lib/queries/use-medication-list-layout";
-import {
-  sortMedicationCategoriesByDefault,
-  type MedicationGroupBy,
-  type MedicationGroupsOpen,
-} from "@/lib/medication-list-layout";
+import { sortMedicationCategoriesByDefault } from "@/lib/medication-list-layout";
 import {
   applyCategoryOrder,
   mergeCategoryOrder,
@@ -111,30 +107,26 @@ export function MedicationsSection() {
   // `<SettingsSectionFrame>` in the route; this body is the medication cards.
   return (
     <div className="space-y-4">
-      {/* View preference — cards vs table. The shared header toggle
-          writes optimistically, so there is no Save button here. */}
-      <SettingsCard id="medications-view" className="scroll-mt-28">
-        {/* Same shape as the Labs and Documents view cards: the toggle sits
-            in the status slot. */}
-        <SettingsCardHeader
-          icon={LayoutGrid}
-          title={t("medications.viewToggleLabel")}
-          status={
-            // Painted from the first frame, like the Labs and Documents
-            // toggles: a spinner the width of one icon swapped for a
-            // two-button toggle moved the cards below it.
-            <MedicationViewToggle view={layout.view} onChange={setView} />
-          }
+      {/* Each choice writes at once, so there is no Save button. */}
+      <ArrangementChoicesCard id="medications-view" className="scroll-mt-28">
+        <ChoiceRow
+          id="medications-view-choice"
+          label={t("moduleList.viewHeading")}
+          value={layout.view}
+          onChange={setView}
+          options={[
+            { value: "cards", label: t("moduleList.viewCards") },
+            { value: "table", label: t("medications.viewTable") },
+          ]}
         />
-      </SettingsCard>
-
-      {/* Category grouping on/off & default open preference */}
-      <MedicationsGroupingCard
-        groupBy={layout.groupBy ?? "none"}
-        groupsOpen={layout.groupsOpen ?? "expanded"}
-        onGroupBy={setGroupBy}
-        onGroupsOpen={setGroupsOpen}
-      />
+        <GroupingRows
+          list="medications"
+          groupBy={layout.groupBy ?? "none"}
+          groupsOpen={layout.groupsOpen ?? "expanded"}
+          onGroupBy={setGroupBy}
+          onGroupsOpen={setGroupsOpen}
+        />
+      </ArrangementChoicesCard>
 
       {/* Category ordering for built-in and custom categories */}
       {(layout.groupBy ?? "none") === "category" ? (
@@ -145,92 +137,13 @@ export function MedicationsSection() {
       ) : null}
 
       {/* Manual order — applies to both list views. */}
-      <SettingsCard id="medications-order" className="scroll-mt-28">
-        <SettingsCardHeader
-          icon={ListOrdered}
-          title={t("moduleList.reorder.heading")}
-        />
-        {isLoading || isLayoutLoading ? (
-          // Row-shaped placeholders instead of a one-line spinner, so the
-          // card below moves less when the list arrives.
-          <div
-            className="space-y-2"
-            role="status"
-            aria-label={t("common.loading")}
-          >
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-14 w-full rounded-md" />
-            ))}
-          </div>
-        ) : (
-          <MedicationOrderEditor medications={ordered} />
-        )}
-      </SettingsCard>
+      <ArrangementOrderCard
+        id="medications-order"
+        loading={isLoading || isLayoutLoading}
+      >
+        <MedicationOrderEditor medications={ordered} />
+      </ArrangementOrderCard>
     </div>
-  );
-}
-
-function MedicationsGroupingCard({
-  groupBy,
-  groupsOpen,
-  onGroupBy,
-  onGroupsOpen,
-}: {
-  groupBy: MedicationGroupBy;
-  groupsOpen: MedicationGroupsOpen;
-  onGroupBy: (value: MedicationGroupBy) => void;
-  onGroupsOpen: (value: MedicationGroupsOpen) => void;
-}) {
-  const { t } = useTranslations();
-  return (
-    <SettingsCard id="medications-groups" className="scroll-mt-28">
-      <SettingsCardHeader
-        icon={FolderTree}
-        title={t("medications.groups.heading")}
-      />
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t("medications.groups.label")}</p>
-        <Segmented
-          mode="toggle"
-          value={groupBy}
-          onChange={onGroupBy}
-          label={t("medications.groups.label")}
-          optionSlot={(value) => `medications-group-by-${value}`}
-          options={[
-            { value: "none", label: t("medications.groups.none") },
-            { value: "category", label: t("medications.groups.category") },
-          ]}
-        />
-      </div>
-      {groupBy === "category" ? (
-        <div className="space-y-2" data-slot="medications-groups-open">
-          <p className="text-sm font-medium">
-            {t("medications.groups.openLabel")}
-          </p>
-          <Segmented
-            mode="toggle"
-            value={groupsOpen}
-            onChange={onGroupsOpen}
-            label={t("medications.groups.openLabel")}
-            optionSlot={(value) => `medications-groups-open-${value}`}
-            options={[
-              {
-                value: "expanded",
-                label: t("medications.groups.openExpanded"),
-              },
-              {
-                value: "flagged",
-                label: t("medications.groups.openFlagged"),
-              },
-              {
-                value: "collapsed",
-                label: t("medications.groups.openCollapsed"),
-              },
-            ]}
-          />
-        </div>
-      ) : null}
-    </SettingsCard>
   );
 }
 
@@ -281,27 +194,19 @@ export function MedicationsCategoryOrderCard({
   }));
 
   return (
-    <SettingsCard id="medications-category-order" className="scroll-mt-28">
-      <SettingsCardHeader
-        icon={Layers}
-        title={t("medications.groups.orderHeading")}
-      />
-      {customCategories.isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : (
-        <div data-slot="medications-category-order-editor">
-          <ModuleOrderEditor
-            items={reorderItems}
-            onSave={(order) =>
-              onSave(mergeCategoryOrder(order, savedCategoryOrder))
-            }
-          />
-        </div>
-      )}
-    </SettingsCard>
+    <ArrangementOrderCard
+      id="medications-category-order"
+      categoriesOf="medications"
+      loading={customCategories.isLoading}
+    >
+      <div data-slot="medications-category-order-editor">
+        <ModuleOrderEditor
+          items={reorderItems}
+          onSave={(order) =>
+            onSave(mergeCategoryOrder(order, savedCategoryOrder))
+          }
+        />
+      </div>
+    </ArrangementOrderCard>
   );
 }

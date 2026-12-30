@@ -72,7 +72,6 @@ describe("German wording settled in v1.44", () => {
       "Zurück zu den Modulen",
     );
     expect(at("settings.moduleState.change")).toBe("Unter Module ändern");
-    expect(at("settings.sections.modules.manageIn")).toMatch(/^Unter /);
   });
 
   it("calls the Insights area Insights where a string names it", () => {

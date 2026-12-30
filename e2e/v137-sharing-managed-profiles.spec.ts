@@ -774,11 +774,16 @@ test.describe.serial("managed profile browser journey", () => {
     await page.goto("/settings/access");
     const card = page.locator('[data-slot="managed-profile-card"]');
     await expect(card).toBeVisible();
-    await card.locator('[data-slot="managed-profile-name"]').fill(PROFILE_NAME);
-    await card.locator('[data-slot="managed-profile-create-submit"]').click();
+    await card.locator('[data-slot="managed-profile-create-open"]').click();
+    await page.locator('[data-slot="managed-profile-name"]').fill(PROFILE_NAME);
+    await page.locator('[data-slot="managed-profile-create-submit"]').click();
+    // The sheet closes on the created profile, which is then a row.
     await expect(
-      card.locator('[data-slot="managed-profile-created"]'),
-    ).toBeVisible();
+      page.locator('[data-slot="managed-profile-create-form"]'),
+    ).toHaveCount(0);
+    await expect(card.locator('[data-slot="managed-profile-row"]')).toHaveCount(
+      1,
+    );
   }
 
   test("[J3-managed-profile-lifecycle] creates a record with no login and reaches it from the switcher", async ({
@@ -843,6 +848,8 @@ test.describe.serial("managed profile browser journey", () => {
   }) => {
     await createProfile(page);
 
+    await page.getByTestId("managed-profile-menu").click();
+    await page.locator('[data-slot="managed-profile-guardians-open"]').click();
     const guardians = page.locator('[data-slot="managed-profile-guardians"]');
     await expect(guardians).toBeVisible();
 
@@ -852,7 +859,7 @@ test.describe.serial("managed profile browser journey", () => {
       guardians.locator('[data-slot="managed-profile-guardian"]'),
     ).toHaveCount(1);
     await expect(
-      guardians.locator('[data-slot="managed-profile-guardian-remove"]'),
+      guardians.getByTestId("managed-profile-guardian-menu"),
     ).toHaveCount(0);
     await expect(
       guardians.locator('[data-slot="managed-profile-sole-guardian"]'),

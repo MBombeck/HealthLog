@@ -11,16 +11,20 @@
  * Settings > Notifications with the other reminders, persisted through the
  * reminder PATCH route.
  */
-import { ArrowUpDown, LayoutGrid, ListChecks } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 
+import { CheckupDisplayRows } from "@/components/care/checkup-display-rows";
 import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  ArrangementChoicesCard,
+  ArrangementOrderCard,
+} from "@/components/settings/arrangement-cards";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { ModuleViewToggle } from "@/components/module-list/module-view-toggle";
 import {
   ModuleOrderEditor,
   type ReorderItem,
@@ -72,36 +76,14 @@ export function CheckupOrderEditor() {
 }
 
 export function VorsorgeSettings() {
-  const { t } = useTranslations();
-  const { prefs, setView } = useModuleListPrefs("vorsorge");
-
-  // v1.18.10 — the Vorsorge settings groups adopt the shared
-  // `SettingsCard` + `SettingsCardHeader` contract (rounded-xl bordered
-  // surface, neutral muted icon, `text-lg` title, short muted description)
-  // so this surface reads like every other Settings section instead of bare
-  // `<section>` blocks with `text-sm` headings.
   return (
-    <div className="space-y-6">
-      {/* v1.25.3 — `id="vorsorge-view"` + `scroll-mt-28` so the Appearance hub
-          deep-link (`/settings/vorsorge#vorsorge-view`) lands on this card
-          below the sticky page header, mirroring the labs/illness anchors. */}
-      <SettingsCard id="vorsorge-view" className="scroll-mt-28">
-        <SettingsCardHeader
-          icon={LayoutGrid}
-          title={t("moduleList.viewHeading")}
-          status={<ModuleViewToggle view={prefs.view} onChange={setView} />}
-        />
-      </SettingsCard>
-
-      <SettingsCard>
-        <SettingsCardHeader
-          icon={ArrowUpDown}
-          title={t("moduleList.reorder.heading")}
-        />
-        <div>
-          <CheckupOrderEditor />
-        </div>
-      </SettingsCard>
+    <div className="space-y-4">
+      <ArrangementChoicesCard id="vorsorge-view" className="scroll-mt-28">
+        <CheckupDisplayRows />
+      </ArrangementChoicesCard>
+      <ArrangementOrderCard id="vorsorge-order">
+        <CheckupOrderEditor />
+      </ArrangementOrderCard>
     </div>
   );
 }

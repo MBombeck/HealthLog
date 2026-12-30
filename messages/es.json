@@ -932,7 +932,6 @@
     },
     "compliance7d": "Cumplimiento (7 días)",
     "mood": "Estado de ánimo",
-    "customizeTitle": "Diseño del panel",
     "heroItemsDescription": "Elige qué tipos de elementos pueden aparecer en los destacados de hoy.",
     "heroItems": {
       "coach_checkin": "Seguimiento con Coach",
@@ -2637,9 +2636,7 @@
     "trackInjectionSitesToggle": "Registrar sitios de inyección",
     "allowedSitesLabel": "Sitios permitidos",
     "allowedSitesHint": "Deja todos seleccionados para no aplicar restricciones. Los sitios que excluiste globalmente nunca se ofrecen.",
-    "viewToggleLabel": "Vista",
-    "viewCards": "Vista de tarjetas",
-    "viewTable": "Vista de tabla",
+    "viewTable": "Tabla",
     "tableCaption": "Medicamentos en tabla con estado, próxima toma, adherencia y existencias",
     "tableColName": "Nombre",
     "tableColStatus": "Estado",
@@ -2905,8 +2902,6 @@
       "countOther": "{count} medicamentos"
     },
     "groups": {
-      "heading": "Categorías",
-      "description": "Agrupa los medicamentos por categoría.",
       "label": "Agrupación",
       "none": "Ninguna",
       "category": "Por categoría",
@@ -5686,32 +5681,25 @@
         "title": "Disposición",
         "backToHub": "Volver a Disposición",
         "dashboard": {
-          "title": "Panel",
-          "description": "Diseño y orden de los mosaicos."
+          "title": "Panel"
         },
         "insights": {
-          "title": "Insights",
-          "description": "Orden de la vista general y de las pestañas de navegación."
+          "title": "Insights"
         },
         "medications": {
-          "title": "Medicamentos",
-          "description": "Vista de lista y orden manual."
+          "title": "Medicamentos"
         },
         "labs": {
-          "title": "Resultados de laboratorio",
-          "description": "Vista, orden y orden manual."
+          "title": "Resultados de laboratorio"
         },
         "illness": {
-          "title": "Enfermedad",
-          "description": "Vista de lista y orden de episodios."
+          "title": "Enfermedad"
         },
         "checkups": {
-          "title": "Revisiones",
-          "description": "Vista de lista y orden de recordatorios."
+          "title": "Revisiones"
         },
         "documents": {
-          "title": "Documentos",
-          "description": "Vista y disposición de los meses."
+          "title": "Documentos"
         }
       },
       "thresholds": {
@@ -6244,13 +6232,10 @@
       "modules": {
         "title": "Módulos",
         "toggleable": {
-          "title": "Qué registras",
           "description": "Tus datos se conservan."
         },
-        "manageIn": "Gestionar en {section}",
         "operatorDisabled": "Desactivado en todo el servidor",
         "backToHub": "Volver a Módulos",
-        "openModuleSettings": "Ajustes del módulo",
         "pages": {
           "medications": {
             "title": "Medicamentos"
@@ -6263,7 +6248,8 @@
           },
           "arrangementTitle": "Orden y vista",
           "moduleSettingsTitle": "Ajustes del módulo"
-        }
+        },
+        "customize": "Personalizar {name}"
       },
       "health-record": {
         "title": "Informe médico"
@@ -8164,8 +8150,6 @@
     "workerRunning": "En ejecución",
     "workerStopped": "Detenido",
     "lastReminderCheck": "Última comprobación de recordatorios",
-    "appSettings": "Ajustes de la aplicación",
-    "appSettingsDescription": "Valores globales por defecto para registro, idioma y zona horaria de cuentas nuevas.",
     "registrationEnabled": "Permitir el registro",
     "registrationEnabledDescription": "Cuando está desactivado, los nuevos usuarios no pueden registrarse.",
     "registrationOpenHint": "El registro está abierto: cualquiera que pueda acceder a esta instancia puede crear una cuenta. Ciérralo aquí cuando todos tengan una cuenta.",
@@ -8254,13 +8238,11 @@
       }
     },
     "modules": {
-      "title": "Disponibilidad de módulos",
       "description": "Desactiva un módulo para todo el servidor.",
       "saveError": "No se pudo actualizar la disponibilidad de módulos.",
-      "coachFollowsSwitch": "Sigue el interruptor del Coach en la sección Coach."
+      "assistantOff": "El asistente está desactivado."
     },
     "invites": {
-      "title": "Enlaces de invitación",
       "create": "Crear invitación",
       "createTitle": "Crear invitación",
       "createDescription": "El enlace permite registrarse incluso con el registro cerrado.",
@@ -8320,8 +8302,6 @@
     "passwordReset": "La contraseña se ha restablecido",
     "reset": "Restablecer",
     "loadingUsers": "Cargando usuarios…",
-    "apiTokens": "Tokens de API",
-    "apiTokensDescription": "Todos los tokens de API activos y revocados de todas las cuentas.",
     "tokenUser": "Usuario",
     "tokensEmptyTitle": "Aún no hay tokens de API",
     "loginOverviewFilterLabel": "Filtrar eventos",
@@ -8524,7 +8504,6 @@
         "emptyDescription": "Aún no hay eventos que coincidan con los filtros actuales.",
         "refresh": "Actualizar",
         "eventDetails": "Detalles del evento",
-        "cardTitle": "Eventos recientes",
         "filterErrorId": "ID de error"
       },
       "backups": {
@@ -8751,13 +8730,11 @@
         "restoreSkippedSeizureIntakeReference": "Dosis de rescate de una crisis vinculada a una toma que no está en el archivo (se conserva sin el vínculo)",
         "restoreSkippedMealCiphertext": "Nombre de comida sellado con una clave que este servidor no tiene (comida conservada sin él)",
         "restoreSkippedImagingCiphertext": "Texto de un estudio de imagen sellado con una clave que este servidor no tiene (estudio conservado sin él)",
-        "restoreSkippedScreenTimeCiphertext": "Lista de apps del tiempo de pantalla sellada con una clave que este servidor no tiene (día conservado sin ella)"
+        "restoreSkippedScreenTimeCiphertext": "Lista de apps del tiempo de pantalla sellada con una clave que este servidor no tiene (día conservado sin ella)",
+        "localTitle": "En este servidor"
       },
       "danger-zone": {
         "title": "Zona de peligro"
-      },
-      "about": {
-        "title": "Acerca de"
       },
       "module-availability": {
         "title": "Módulos"
@@ -8937,7 +8914,6 @@
       "lastResort": "Último recurso, solo si estás seguro de que la clave es correcta y ninguna de las tres opciones sirve: define {setting} y reinicia. HealthLog sirve igualmente y solo registra el hallazgo. Esto desactiva una comprobación de seguridad: con una clave incorrecta falla cada valor cifrado y los datos nuevos se escriben con esa clave.",
       "codes": "Para el administrador: las peticiones a la API responden 503 con el código de error {code}, y /api/health indica el motivo {reason}."
     },
-    "loginOverviewCardTitle": "Eventos de inicio de sesión",
     "userColumn": "Usuario",
     "supportReport": {
       "title": "Informe de soporte",
@@ -10605,11 +10581,11 @@
     "overdueSinceYesterday": "Vencido desde ayer",
     "cadence": {
       "everyNDays": "Cada {days, plural, one {# día} other {# días}}",
-      "everyNYears": "{years, plural, =1 {Cada año} other {Cada # años}}",
-      "once": "Una vez",
       "custom": "Programación personalizada",
       "customInterval": "Personalizado (cada N días)",
-      "rruleOption": "Regla propia (RRULE)"
+      "rruleOption": "Regla propia (RRULE)",
+      "everyNYears": "{years, plural, =1 {Cada año} other {Cada # años}}",
+      "once": "Una vez"
     },
     "location": {
       "prefix": "En {location}"
@@ -10694,9 +10670,8 @@
     "appointmentPushTitle": "Cita"
   },
   "moduleList": {
-    "viewToggleLabel": "Vista",
-    "viewCards": "Vista de tarjetas",
-    "viewList": "Vista de lista",
+    "viewCards": "Tarjetas",
+    "viewList": "Lista",
     "viewHeading": "Vista",
     "reorder": {
       "heading": "Orden",
@@ -10722,9 +10697,8 @@
     },
     "sort": {
       "heading": "Orden",
-      "label": "Orden de los valores",
-      "recentDesc": "Medición más reciente primero",
-      "recentAsc": "Medición más antigua primero",
+      "recentDesc": "Más recientes primero",
+      "recentAsc": "Más antiguas primero",
       "alphaAsc": "Nombre (A–Z)",
       "alphaDesc": "Nombre (Z–A)",
       "manual": "Ordenar manualmente"
@@ -11033,7 +11007,6 @@
       "outsideCountOne": "{count} de {total} fuera de rango",
       "outsideCountFew": "{count} de {total} fuera de rango",
       "outsideCountOther": "{count} de {total} fuera de rango",
-      "heading": "Categorías",
       "label": "Agrupación",
       "none": "Ninguna",
       "category": "Por categoría",
@@ -12755,7 +12728,7 @@
     },
     "customize": "Personalizar vista",
     "layout": {
-      "arrangementHeading": "Disposición",
+      "arrangementHeading": "Meses",
       "stacked": "Meses apilados",
       "flow": "Continuo"
     },
@@ -13444,16 +13417,7 @@
       "description": "Se comparte el historial de salud en sí, incluido lo que hay en Antecedentes médicos. Los ajustes de la cuenta, los servicios conectados, las notificaciones y las funciones de IA siguen siendo de la persona propietaria de la cuenta.",
       "leave": "Volver a mi historial"
     },
-    "state": {
-      "active": "Activo",
-      "pending": "Pendiente de aceptación",
-      "expired": "Caducado",
-      "revoked": "Finalizado"
-    },
     "row": {
-      "readOnly": "Puede leer el historial",
-      "canWrite": "Puede leer y añadir entradas",
-      "canManage": "Puede leer el historial, añadir entradas y cambiar o eliminar lo que hay en él",
       "entireRecord": "Cubre todo el historial",
       "sections": "Cubre: {sections}",
       "noSections": "No cubre nada: este acceso no abre ninguna parte del historial",
@@ -13465,29 +13429,28 @@
       "endedByYou": "Lo finalizaste tú",
       "endedByOwner": "Retirado",
       "handedBack": "Devuelto",
-      "ended": "Finalizado"
+      "ended": "Finalizado",
+      "details": "Detalles",
+      "expired": "Caducado",
+      "declined": "Rechazado"
     },
     "invite": {
       "title": "Invitar a alguien",
       "needsAccount": "No se envía ningún correo.",
       "identifierLabel": "Usuario o correo electrónico",
       "identifierPlaceholder": "El nombre con el que inicia sesión",
-      "identifierHint": "Necesita una cuenta en esta instancia. No se pueden enviar invitaciones a una dirección que no se haya registrado.",
       "accessLegend": "Qué puede hacer",
       "accessReadLabel": "Puede ver",
-      "accessReadCapability": "Puede leer todo lo que este historial comparte. No puede añadir ni cambiar nada.",
+      "accessReadCapability": "Lee todo lo compartido, sin añadir nada.",
       "accessWriteLabel": "Puede ver y añadir",
-      "accessWriteCapability": "Puede añadir a la ficha, pero no puede editar ni borrar nada, ni siquiera lo que añadió.",
-      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una cita, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede aplazar uno de tus recordatorios. Solo tú puedes.",
+      "accessWriteCapability": "Añade entradas, pero no cambia ni borra nada.",
+      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una cita, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
       "accessManageLabel": "Puede gestionar",
-      "accessManageCapability": "Puede añadir, cambiar y eliminar entradas, incluidas las que has escrito tú.",
+      "accessManageCapability": "Añade, cambia y borra todo, también tus entradas.",
       "accessManageDetail": "También puede leer los análisis generados a partir de tu ficha. No puede cambiar tu inicio de sesión, tus ajustes de seguridad, tus servicios conectados ni quién más tiene acceso. Puedes terminarlo cuando quieras.",
-      "manageStepUpNote": "Solo se puede hacer en un navegador, y pide tu segundo factor si tienes uno.",
       "scopeLegend": "Qué puede abrir",
       "scopeAllLabel": "Todo el historial",
-      "scopeAllCapability": "Todas sus partes, tal y como ha funcionado siempre el uso compartido.",
-      "scopeSomeLabel": "Solo las secciones que elijas",
-      "scopeSomeCapability": "Todo lo que no elijas le queda cerrado.",
+      "scopeSomeLabel": "Solo algunas secciones",
       "scopeManageNote": "El acceso de gestión siempre cubre todo el historial.",
       "scopeLeakNote": "Una sección puede mencionar el resto de tu salud en sus notas y en sus nombres. Compartir una sección comparte todo lo que hay escrito en ella.",
       "scopeAggregateNote": "El resumen del panel, la puntuación de salud y el resumen diario solo aparecen cuando se comparte todo el historial.",
@@ -13528,7 +13491,9 @@
       "renounce": "Devolver",
       "renounceTitle": "¿Devolver el historial de {name}?",
       "renounceBody": "Pierdes el acceso de inmediato. Esa persona puede volver a invitarte cuando quiera.",
-      "renounceConfirm": "Devolver"
+      "decline": "Rechazar",
+      "declineTitle": "¿Rechazar la invitación de {name}?",
+      "declineBody": "Puede volver a invitarte cuando quiera."
     },
     "activity": {
       "title": "Cuándo se abrió mi historial",
@@ -13538,8 +13503,6 @@
     },
     "managedActivity": {
       "title": "Actividad en el perfil de {name}",
-      "hint": "Quién hizo qué en este perfil: los cambios de cada persona responsable, incluidos los tuyos.",
-      "action": "Mostrar actividad",
       "you": "Tú",
       "opened": "{name} abrió el perfil {count}×",
       "acted": "{name} hizo un cambio en el perfil",
@@ -13554,7 +13517,7 @@
     },
     "managed": {
       "title": "Perfiles de los que te ocupas",
-      "explainer": "Un perfil gestionado es un historial de salud para alguien que no inicia sesión, como una criatura o una persona a la que cuidas. No tiene inicio de sesión ni dirección de correo, y tú pasas a ser su primera persona responsable.",
+      "explainer": "Un historial de salud para alguien que no inicia sesión, por ejemplo tu hijo o hija. Serás su primera persona responsable.",
       "nameLabel": "Nombre",
       "namePlaceholder": "El nombre con el que reconocerás este historial",
       "nameRequired": "Dale un nombre al historial.",
@@ -13571,7 +13534,7 @@
       "timezoneInvalid": "Este navegador no conoce esa zona horaria.",
       "create": "Crear perfil",
       "creating": "Creando…",
-      "created": "{name} ya está listo. Puedes entrar en ese historial desde el menú de la cuenta.",
+      "created": "{name} ya está listo.",
       "errorStepUp": "Confirma tu segundo factor o tu clave de acceso y vuelve a intentarlo.",
       "errorOffline": "Esto no llegó al servidor. No ha cambiado nada. Revisa tu conexión y vuelve a intentarlo.",
       "errorInvalid": "El servidor rechazó esos datos. Revisa el nombre, la fecha y la zona horaria.",
@@ -13587,7 +13550,6 @@
       "deleteGuardiansFew": "{count} personas se ocupan hoy de este historial y lo perderán.",
       "deleteGuardiansOther": "{count} personas se ocupan hoy de este historial y lo perderán.",
       "deleteFloorNote": "También es la salida cuando eres la última persona responsable: puedes terminar el historial, pero no dejarlo sin nadie que se ocupe de él.",
-      "deleteConfirm": "Eliminar perfil",
       "guardiansTitle": "Quién se ocupa de {name}",
       "guardianYou": "(tú)",
       "guardianSince": "Se ocupa de este historial desde el {date}",
@@ -13596,14 +13558,11 @@
       "guardianRemoveTitle": "¿Terminar el acceso de {name}?",
       "guardianRemoveBody": "{name} dejará de poder abrir {profile}. Lo que haya registrado se queda en el historial.",
       "guardianWithdrawBody": "Se retira la invitación a {name}. Nunca abrió {profile}, así que en el historial no cambia nada.",
-      "guardianRemoveConfirm": "Terminar acceso",
-      "soleGuardian": "Eres la única persona que se ocupa de {name}, así que aquí no hay ningún acceso que puedas terminar. Invita a alguien y espera a que acepte, devuelve tu propio acceso en «Historiales que puedo abrir», o elimina el perfil.",
+      "soleGuardian": "Eres la única persona responsable. Podrás devolver tu acceso cuando alguien haya aceptado tu invitación.",
       "guardianInviteLabel": "Invitar a otra persona responsable",
       "guardianInvite": "Enviar invitación",
       "guardianInviting": "Enviando…",
       "guardianInvited": "Invitación enviada a {name}.",
-      "guardianExpiresHint": "El acceso termina al final de ese día en tu zona horaria.",
-      "guardianPendingNote": "Una persona invitada solo cuenta cuando acepta. Hasta entonces sigues siendo la última, y devolver tu propio acceso se sigue rechazando.",
       "guardianErrorDuplicate": "Esa cuenta ya tiene acceso a este historial.",
       "guardianErrorManagedInvitee": "Un perfil gestionado no puede ocuparse de otro historial. Invita a una cuenta que inicie sesión.",
       "guardianErrorNoAccount": "En esta instancia no hay ninguna cuenta con ese nombre o correo.",
@@ -13612,7 +13571,6 @@
       "errorMfaRequired": "Esto necesita un segundo factor o una clave de acceso, y tu cuenta aún no tiene ninguno. Configura uno en Ajustes > Seguridad y vuelve a intentarlo.",
       "errorRateLimit": "Demasiados perfiles creados en la última hora. Espera un poco y vuelve a intentarlo.",
       "handover": {
-        "action": "Entregar",
         "title": "Entregar a {name}",
         "description": "Da a {name} un acceso propio. No se copia ni se mueve nada: el historial pasa a ser su cuenta.",
         "guardiansLabel": "Acceso después de la entrega",
@@ -13645,11 +13603,12 @@
         "errorFailed": "No se pudo crear el enlace de entrega.",
         "errorRosterChanged": "Mientras tanto ha cambiado quién se ocupa del historial. Cierra esto y vuelve a abrirlo.",
         "oidcOnly": "En este servidor no se puede entregar un perfil.",
-        "entryHint": "Cuando {name} quiera llevar este historial por su cuenta.",
         "methodSso": "{name} inicia sesión con el inicio de sesión único cuando usa el enlace.",
         "methodBoth": "{name} puede elegir una contraseña o iniciar sesión con el inicio de sesión único."
       },
-      "deleteBodyGrace": "Todo lo registrado para {name} desaparece con el perfil: mediciones, medicamentos, documentos y notas. El perfil se bloquea de inmediato y se borra al cabo de {days, plural, one {# día} other {# días}}. Hasta entonces, un administrador de este servidor puede deshacer la eliminación."
+      "deleteBodyGrace": "Todo lo registrado para {name} desaparece con el perfil: mediciones, medicamentos, documentos y notas. El perfil se bloquea de inmediato y se borra al cabo de {days, plural, one {# día} other {# días}}. Hasta entonces, un administrador de este servidor puede deshacer la eliminación.",
+      "editTitle": "Editar {name}",
+      "guardians": "Personas responsables"
     },
     "toast": {
       "savedTo": "Guardado en el historial de {name}"
@@ -13864,8 +13823,7 @@
         "detail": "El seguimiento del ciclo."
       },
       "documents": {
-        "label": "Documentos",
-        "detail": "Todo lo que está guardado en el archivo de documentos."
+        "label": "Documentos"
       }
     },
     "actionError": {
@@ -13902,7 +13860,12 @@
       "notificationsBody": "Hasta ahora, los recordatorios de este historial llegaban a las personas que lo llevaban. A partir de ahora te llegan a ti, en cuanto añadas un canal de notificaciones.",
       "notificationsAction": "Abrir notificaciones"
     },
-    "guideLink": "Cómo funciona el acceso compartido"
+    "guideLink": "Cómo funciona el acceso compartido",
+    "history": {
+      "title": "Historial de accesos",
+      "given": "Accesos terminados a mi historial",
+      "received": "Historiales que ya no puedo abrir"
+    }
   },
   "encounters": {
     "kind": {

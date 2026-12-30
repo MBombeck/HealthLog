@@ -16,8 +16,16 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../dashboard-section", () => ({ DashboardSection: () => null }));
 vi.mock("../insights-section", () => ({ InsightsSection: () => null }));
 vi.mock("../medications-section", () => ({ MedicationsSection: () => null }));
-vi.mock("../labs-section", () => ({ LabsSection: () => null }));
-vi.mock("../illness-section", () => ({ IllnessSection: () => null }));
+vi.mock("@/components/labs/labs-settings", () => ({
+  LabsSettings: () => null,
+}));
+vi.mock("@/components/illness/illness-settings", () => ({
+  IllnessSettings: () => null,
+}));
+vi.mock("../display-rows-sections", () => ({
+  VaccinationsArrangementSection: () => null,
+  WorkoutsArrangementSection: () => null,
+}));
 vi.mock("../vorsorge-section", () => ({ VorsorgeSection: () => null }));
 
 import {
@@ -29,9 +37,9 @@ import {
 import { LAYOUT_GROUP_BODY_IDS } from "../layout-group-body";
 
 describe("layout-groups registry", () => {
-  it("exposes the seven Arrangement modules as statically-generated subpage params", () => {
-    // v1.44 — mood left: its page was tag management, which lives under
-    // Settings > Modules > Mood now (`/settings/layout/mood` redirects).
+  it("exposes every group with a page of its own as a subpage param", () => {
+    // Mood has a row and no page: its order is set where its tags are
+    // managed, and `/settings/layout/mood` redirects there.
     expect(LAYOUT_GROUP_IDS).toEqual([
       "dashboard",
       "insights",
@@ -40,6 +48,8 @@ describe("layout-groups registry", () => {
       "illness",
       "documents",
       "checkups",
+      "vaccinations",
+      "workouts",
     ]);
     // generateStaticParams() shape.
     expect(LAYOUT_GROUP_IDS.map((module) => ({ module }))).toEqual([
@@ -50,6 +60,8 @@ describe("layout-groups registry", () => {
       { module: "illness" },
       { module: "documents" },
       { module: "checkups" },
+      { module: "vaccinations" },
+      { module: "workouts" },
     ]);
   });
 
@@ -66,7 +78,9 @@ describe("layout-groups registry", () => {
         ? layoutGroupModule(id)
         : "not-a-group";
     expect(gate("medications")).toBe("medications");
-    expect(gate("mood")).toBe("not-a-group");
+    expect(gate("mood")).toBe("mood");
+    expect(gate("vaccinations")).toBe("vaccinations");
+    expect(gate("workouts")).toBe("workouts");
     expect(gate("labs")).toBe("labs");
     expect(gate("illness")).toBe("illness");
     // dashboard / insights / checkups are never gated.
@@ -75,15 +89,9 @@ describe("layout-groups registry", () => {
     expect(gate("checkups")).toBeUndefined();
   });
 
-  it("has a section body for every id and the canonical i18n keys", () => {
+  it("has a section body for every group with a page", () => {
     expect([...LAYOUT_GROUP_BODY_IDS].sort()).toEqual(
-      LAYOUT_GROUPS.map((group) => group.id).sort(),
+      [...LAYOUT_GROUP_IDS].sort(),
     );
-    for (const group of LAYOUT_GROUPS) {
-      expect(group.titleKey).toBe(`settings.sections.layout.${group.id}.title`);
-      expect(group.descriptionKey).toBe(
-        `settings.sections.layout.${group.id}.description`,
-      );
-    }
   });
 });

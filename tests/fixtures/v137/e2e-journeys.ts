@@ -75,16 +75,16 @@ export const SHARING_ACCESSIBILITY_STATES = [
       "inside somebody else's record, the line saying whose it is and the way out are both usable",
   },
   {
-    // Nothing shared draws no list card (`src/lib/data/shown.ts`): the
-    // invitation stands alone, and it is the way out of the state.
+    // With nobody in it the card still offers the invitation, which opens the
+    // form: the way out of the state.
     state: "empty",
-    anchor: '[data-slot="grant-invite-card"]',
-    rendersIn: "src/components/settings/access/grant-invite-card.tsx",
+    anchor: '[data-slot="grant-invite-form"]',
+    rendersIn: "src/components/settings/access/grant-invite-form.tsx",
     keyboardTarget: '[data-slot="grant-invite-identifier"]',
     contrastTarget:
-      '[data-slot="grant-invite-card"] label[for="grant-invite-identifier"]',
+      '[data-slot="grant-invite-form"] label[for="grant-invite-identifier"]',
     claim:
-      "nothing shared yet shows the invitation alone, with no empty list card above it",
+      "nothing shared yet still offers the invitation, and its form is usable",
   },
   {
     state: "loading",

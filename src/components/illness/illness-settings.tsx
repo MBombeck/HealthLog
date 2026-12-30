@@ -1,25 +1,16 @@
 "use client";
 
 /**
- * v1.18.6 — the Illness module's own settings page body.
- *
- * Reached from the wrench beside the page's "hinzufügen" button. Lets the
- * user reorder conditions/episodes + pick the card-vs-list page view. Order
- * + view persist client-side via `useModuleListPrefs("illness")`.
- *
- * v1.18.9 — restructured onto the canonical Settings pattern: each block is a
- * `<SettingsCard>` with a `<SettingsCardHeader>` (neutral icon + `text-lg`
- * title + a short muted description), matching the Stimmung / Medikamente
- * sections rather than the bespoke bare-`<section>` headings it carried
- * before.
+ * Settings > Arrangement > Illness: the card-vs-list view and the manual
+ * order of the episodes, persisted per account through
+ * `useModuleListPrefs("illness")`.
  */
-import { Eye, ListOrdered } from "lucide-react";
-
-import { Skeleton } from "@/components/ui/skeleton";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import {
+  ArrangementChoicesCard,
+  ArrangementOrderCard,
+  ModuleViewRow,
+} from "@/components/settings/arrangement-cards";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
-import { ModuleViewToggle } from "@/components/module-list/module-view-toggle";
 import {
   ModuleOrderEditor,
   type ReorderItem,
@@ -49,30 +40,17 @@ export function IllnessSettings() {
   }));
 
   return (
-    <div className="space-y-6">
-      <SettingsCard id="illness-view" className="scroll-mt-28">
-        <SettingsCardHeader
-          icon={Eye}
-          title={t("moduleList.viewHeading")}
-          status={<ModuleViewToggle view={prefs.view} onChange={setView} />}
+    <div className="space-y-4">
+      <ArrangementChoicesCard id="illness-view" className="scroll-mt-28">
+        <ModuleViewRow
+          id="illness-view-choice"
+          view={prefs.view}
+          onChange={setView}
         />
-      </SettingsCard>
-
-      <SettingsCard id="illness-order" className="scroll-mt-28">
-        <SettingsCardHeader
-          icon={ListOrdered}
-          title={t("moduleList.reorder.heading")}
-        />
-        {isLoading ? (
-          <div className="space-y-2">
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
-        ) : (
-          <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
-        )}
-      </SettingsCard>
+      </ArrangementChoicesCard>
+      <ArrangementOrderCard id="illness-order" loading={isLoading}>
+        <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
+      </ArrangementOrderCard>
     </div>
   );
 }

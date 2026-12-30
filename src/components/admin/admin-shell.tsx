@@ -28,6 +28,7 @@ import { SubNavLink, SubNavRow } from "@/components/ui/sub-nav";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
 import {
   SUB_SHELL_NAV_CLASS,
+  SubShellNavGroup,
   useSubShellNavReveal,
 } from "@/components/layout/sub-shell-nav";
 import { useAuth } from "@/hooks/use-auth";
@@ -47,23 +48,32 @@ const AdminOverviewIcon = ICON.adminOverview;
 
 interface AdminSection {
   slug: AdminSectionSlug;
-  /** i18n key under `admin.section.<slug>.title`. */
+  /** The section's name, in the menu and as its page title. */
   titleKey: string;
   icon: LucideIcon;
   group: AdminSectionGroup;
 }
 
 type AdminSectionGroup =
-  "system" | "notifications" | "ai" | "connectivity" | "account" | "serverData";
+  | "system"
+  | "notifications"
+  | "ai"
+  | "connectivity"
+  | "account"
+  | "serverData"
+  | "about";
 
-const ADMIN_SECTION_GROUP_LABEL_KEYS: Record<AdminSectionGroup, string> = {
-  system: "settings.shell.groups.system",
-  notifications: "settings.shell.groups.notifications",
-  ai: "settings.shell.groups.ai",
-  connectivity: "settings.shell.groups.connectivity",
-  account: "settings.shell.groups.account",
-  serverData: "settings.shell.groups.serverData",
-};
+/** Null: the group stands apart without a header, as in Settings. */
+const ADMIN_SECTION_GROUP_LABEL_KEYS: Record<AdminSectionGroup, string | null> =
+  {
+    system: "settings.shell.groups.system",
+    notifications: "settings.shell.groups.notifications",
+    ai: "settings.shell.groups.ai",
+    connectivity: "settings.shell.groups.connectivity",
+    account: "settings.shell.groups.account",
+    serverData: "settings.shell.groups.serverData",
+    about: null,
+  };
 
 /**
  * Source of truth for the admin section list. Order matches the in-app
@@ -94,13 +104,6 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     slug: "module-availability",
     titleKey: "admin.section.module-availability.title",
     icon: ICON.serverModules,
-    group: "system",
-  },
-  // v1.4.36 — About / version / update check folded into Admin.
-  {
-    slug: "about",
-    titleKey: "admin.section.about.title",
-    icon: ICON.about,
     group: "system",
   },
   {
@@ -180,6 +183,13 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     titleKey: "admin.section.danger-zone.title",
     icon: ICON.dangerZone,
     group: "serverData",
+  },
+  // Last in both consoles, with the same name.
+  {
+    slug: "about",
+    titleKey: "settings.sections.about.title",
+    icon: ICON.about,
+    group: "about",
   },
 ] as const;
 
@@ -262,7 +272,7 @@ export function AdminShell({ active, title, children }: AdminShellProps) {
     title ??
     (activeSlug === null
       ? t("admin.title")
-      : t(`admin.section.${activeSlug}.title`));
+      : t(ADMIN_SECTIONS.find((s) => s.slug === activeSlug)!.titleKey));
   useDocumentTitle(isConfirmedAdmin ? headingTitle : null);
 
   // The section bodies are already role-gated, but the shell frame
@@ -395,16 +405,15 @@ export function AdminShell({ active, title, children }: AdminShellProps) {
               const startsNewGroup =
                 index === 0 ||
                 visibleSections[index - 1].group !== section.group;
+              const groupLabelKey =
+                ADMIN_SECTION_GROUP_LABEL_KEYS[section.group];
               return (
                 <React.Fragment key={section.slug}>
                   {startsNewGroup ? (
-                    <li
-                      data-slot="admin-nav-group"
-                      data-group={section.group}
-                      className="text-muted-foreground px-3 pt-4 pb-1 text-xs font-medium tracking-wide uppercase"
-                    >
-                      {t(ADMIN_SECTION_GROUP_LABEL_KEYS[section.group])}
-                    </li>
+                    <SubShellNavGroup
+                      group={section.group}
+                      label={groupLabelKey ? t(groupLabelKey) : null}
+                    />
                   ) : null}
                   <li>
                     <Link

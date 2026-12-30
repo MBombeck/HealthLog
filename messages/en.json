@@ -932,7 +932,6 @@
     },
     "compliance7d": "Adherence (7 days)",
     "mood": "Mood",
-    "customizeTitle": "Dashboard layout",
     "heroItemsDescription": "Choose which item types can appear in Today highlights.",
     "heroItems": {
       "coach_checkin": "Coach check-ins",
@@ -2637,9 +2636,7 @@
     "trackInjectionSitesToggle": "Track injection sites",
     "allowedSitesLabel": "Allowed sites",
     "allowedSitesHint": "Leave all selected for no restriction. Sites you excluded globally are never offered.",
-    "viewToggleLabel": "View",
-    "viewCards": "Card view",
-    "viewTable": "Table view",
+    "viewTable": "Table",
     "tableCaption": "Medications as a table with status, next dose, adherence and stock",
     "tableColName": "Name",
     "tableColStatus": "Status",
@@ -2905,8 +2902,6 @@
       "countOther": "{count} medications"
     },
     "groups": {
-      "heading": "Categories",
-      "description": "Group medications by category.",
       "label": "Grouping",
       "none": "None",
       "category": "By category",
@@ -5686,32 +5681,25 @@
         "title": "Arrangement",
         "backToHub": "Back to Arrangement",
         "dashboard": {
-          "title": "Dashboard",
-          "description": "Tile layout and order."
+          "title": "Dashboard"
         },
         "insights": {
-          "title": "Insights",
-          "description": "Overview sections and navigation-pill order."
+          "title": "Insights"
         },
         "medications": {
-          "title": "Medications",
-          "description": "List view and manual order."
+          "title": "Medications"
         },
         "labs": {
-          "title": "Lab results",
-          "description": "View, sort, and manual order."
+          "title": "Lab results"
         },
         "illness": {
-          "title": "Illness",
-          "description": "List view and episode order."
+          "title": "Illness"
         },
         "checkups": {
-          "title": "Care",
-          "description": "List view and reminder order."
+          "title": "Care"
         },
         "documents": {
-          "title": "Documents",
-          "description": "View and month arrangement."
+          "title": "Documents"
         }
       },
       "thresholds": {
@@ -6244,13 +6232,10 @@
       "modules": {
         "title": "Modules",
         "toggleable": {
-          "title": "What you track",
           "description": "Your data stays."
         },
-        "manageIn": "Manage in {section}",
         "operatorDisabled": "Disabled server-wide",
         "backToHub": "Back to Modules",
-        "openModuleSettings": "Module settings",
         "pages": {
           "medications": {
             "title": "Medications"
@@ -6263,7 +6248,8 @@
           },
           "arrangementTitle": "Order and view",
           "moduleSettingsTitle": "Module settings"
-        }
+        },
+        "customize": "Customize {name}"
       },
       "health-record": {
         "title": "Doctor report"
@@ -8164,8 +8150,6 @@
     "workerRunning": "Running",
     "workerStopped": "Stopped",
     "lastReminderCheck": "Last reminder check",
-    "appSettings": "Application settings",
-    "appSettingsDescription": "Global defaults for registration, language, and the timezone of new accounts.",
     "registrationEnabled": "Allow registration",
     "registrationEnabledDescription": "When disabled, new users cannot register.",
     "registrationOpenHint": "Registration is open: anyone who can reach this instance can create an account. Close it here once everyone who needs an account has one.",
@@ -8254,13 +8238,11 @@
       }
     },
     "modules": {
-      "title": "Module availability",
       "description": "Turn a module off for the whole server.",
       "saveError": "Could not update module availability.",
-      "coachFollowsSwitch": "Follows the Coach switch in the Coach section."
+      "assistantOff": "The assistant is turned off."
     },
     "invites": {
-      "title": "Invite links",
       "create": "Create invite",
       "createTitle": "Create invite",
       "createDescription": "The link admits a signup even while registration is closed.",
@@ -8320,8 +8302,6 @@
     "passwordReset": "Password has been reset",
     "reset": "Reset",
     "loadingUsers": "Loading users…",
-    "apiTokens": "API tokens",
-    "apiTokensDescription": "All active and revoked API tokens across all accounts.",
     "tokenUser": "User",
     "tokensEmptyTitle": "No API tokens yet",
     "loginOverviewFilterLabel": "Filter events",
@@ -8524,7 +8504,6 @@
         "emptyDescription": "No events match the current filters yet.",
         "refresh": "Refresh",
         "eventDetails": "Event details",
-        "cardTitle": "Recent events",
         "filterErrorId": "Error ID"
       },
       "backups": {
@@ -8751,13 +8730,11 @@
         "restoreSkippedSeizureIntakeReference": "Seizure rescue dose linked to a medication intake the file does not contain (kept without the link)",
         "restoreSkippedMealCiphertext": "Meal name sealed with a key this server does not hold (meal kept without it)",
         "restoreSkippedImagingCiphertext": "Imaging exam text sealed with a key this server does not hold (exam kept without it)",
-        "restoreSkippedScreenTimeCiphertext": "Screen-time app list sealed with a key this server does not hold (day kept without it)"
+        "restoreSkippedScreenTimeCiphertext": "Screen-time app list sealed with a key this server does not hold (day kept without it)",
+        "localTitle": "On this server"
       },
       "danger-zone": {
         "title": "Danger zone"
-      },
-      "about": {
-        "title": "About"
       },
       "module-availability": {
         "title": "Modules"
@@ -8937,7 +8914,6 @@
       "lastResort": "Last resort, only if you are certain the key is right and none of the three applies: set {setting} and restart. HealthLog then serves anyway and only logs the finding. This disables a safety check: with a wrong key every encrypted value fails and new data is written under that key.",
       "codes": "For the operator: API requests answer 503 with error code {code}, and /api/health reports reason {reason}."
     },
-    "loginOverviewCardTitle": "Sign-in events",
     "userColumn": "User",
     "supportReport": {
       "title": "Support report",
@@ -10694,9 +10670,8 @@
     "appointmentPushTitle": "Visit"
   },
   "moduleList": {
-    "viewToggleLabel": "View",
-    "viewCards": "Card view",
-    "viewList": "List view",
+    "viewCards": "Cards",
+    "viewList": "List",
     "viewHeading": "View",
     "reorder": {
       "heading": "Order",
@@ -10722,9 +10697,8 @@
     },
     "sort": {
       "heading": "Sort order",
-      "label": "Order of values",
-      "recentDesc": "Most recent reading first",
-      "recentAsc": "Oldest reading first",
+      "recentDesc": "Newest first",
+      "recentAsc": "Oldest first",
       "alphaAsc": "Name (A–Z)",
       "alphaDesc": "Name (Z–A)",
       "manual": "Sort manually"
@@ -11033,7 +11007,6 @@
       "outsideCountOne": "{count} of {total} outside range",
       "outsideCountFew": "{count} of {total} outside range",
       "outsideCountOther": "{count} of {total} outside range",
-      "heading": "Categories",
       "label": "Grouping",
       "none": "None",
       "category": "By category",
@@ -12755,7 +12728,7 @@
     },
     "customize": "Customize view",
     "layout": {
-      "arrangementHeading": "Arrangement",
+      "arrangementHeading": "Months",
       "stacked": "Months stacked",
       "flow": "Continuous"
     },
@@ -13444,16 +13417,7 @@
       "description": "Sharing covers the health record itself, including the health background under Medical history. Account settings, connected services, notifications and the AI features stay with the person who owns the account.",
       "leave": "Back to my record"
     },
-    "state": {
-      "active": "Active",
-      "pending": "Waiting for acceptance",
-      "expired": "Lapsed",
-      "revoked": "Ended"
-    },
     "row": {
-      "readOnly": "Can read the record",
-      "canWrite": "Can read and add entries",
-      "canManage": "Can read the record, add to it, and change or remove what is in it",
       "entireRecord": "Covers the entire record",
       "sections": "Covers: {sections}",
       "noSections": "Covers nothing: this access opens no part of the record",
@@ -13465,29 +13429,28 @@
       "endedByYou": "You ended it",
       "endedByOwner": "Withdrawn",
       "handedBack": "Handed back",
-      "ended": "Ended"
+      "ended": "Ended",
+      "details": "Details",
+      "expired": "Lapsed",
+      "declined": "Declined"
     },
     "invite": {
       "title": "Invite someone",
       "needsAccount": "No e-mail sent.",
       "identifierLabel": "Username or e-mail",
       "identifierPlaceholder": "The name they sign in with",
-      "identifierHint": "They need an account on this instance. Invitations cannot be sent to an e-mail address that has not registered.",
       "accessLegend": "What they may do",
       "accessReadLabel": "Can view",
-      "accessReadCapability": "They can read everything this record shares. They cannot add or change anything.",
+      "accessReadCapability": "Reads everything you share, adds nothing.",
       "accessWriteLabel": "Can view and add",
-      "accessWriteCapability": "They can add to the record but cannot edit or delete anything, not even what they added.",
-      "accessWriteDetail": "They can add readings, lab results, a new analyte to track, an imaging exam, a doctor visit, a doctor or practice, a vaccination, an illness entry, a symptom, a seizure, a side effect against a drug and a new medication, and mark a dose taken or skipped. They cannot defer one of your reminders. Only you can.",
+      "accessWriteCapability": "Adds entries, but changes or deletes nothing.",
+      "accessWriteDetail": "They can add readings, lab results, a new analyte to track, an imaging exam, a doctor visit, a doctor or practice, a vaccination, an illness entry, a symptom, a seizure, a side effect against a drug and a new medication, and mark a dose taken or skipped. They cannot edit or delete anything, not even what they added, and they cannot defer one of your reminders. Only you can.",
       "accessManageLabel": "Can manage",
-      "accessManageCapability": "They can add, change and remove entries, including ones you entered yourself.",
+      "accessManageCapability": "Adds, changes and deletes everything, your own entries included.",
       "accessManageDetail": "They can also read the insights generated from your record. They cannot change your login, your security settings, your connections, or who else has access. You can end this at any time.",
-      "manageStepUpNote": "Offering this only works in a browser, and asks for your second factor if you have one.",
       "scopeLegend": "What they can open",
       "scopeAllLabel": "Entire record",
-      "scopeAllCapability": "Every part of it, the way sharing has always worked.",
-      "scopeSomeLabel": "Only the sections you pick",
-      "scopeSomeCapability": "Everything you do not pick stays closed to them.",
+      "scopeSomeLabel": "Selected sections only",
       "scopeManageNote": "Manage access always covers the entire record.",
       "scopeLeakNote": "A section can mention the rest of your health in its notes and names. Sharing a section shares everything written in it.",
       "scopeAggregateNote": "The dashboard overview, health score and daily digest only appear when the entire record is shared.",
@@ -13528,7 +13491,9 @@
       "renounce": "Hand back",
       "renounceTitle": "Hand {name}'s record back?",
       "renounceBody": "You lose access immediately. They can invite you again at any time.",
-      "renounceConfirm": "Hand back"
+      "decline": "Decline",
+      "declineTitle": "Decline {name}'s invitation?",
+      "declineBody": "They can invite you again at any time."
     },
     "activity": {
       "title": "When my record was opened",
@@ -13538,8 +13503,6 @@
     },
     "managedActivity": {
       "title": "Activity in {name}'s profile",
-      "hint": "Who did what in this profile: every guardian's changes, yours included.",
-      "action": "Show activity",
       "you": "You",
       "opened": "{name} opened the profile {count}×",
       "acted": "{name} made a change in the profile",
@@ -13554,7 +13517,7 @@
     },
     "managed": {
       "title": "Records you look after",
-      "explainer": "A managed profile is a health record for somebody who does not sign in themselves, such as a child or a person you care for. It has no login and no e-mail address, and you become its first guardian.",
+      "explainer": "A health record for somebody who does not sign in themselves, such as your child. You become its first guardian.",
       "nameLabel": "Name",
       "namePlaceholder": "The name you will recognize this record by",
       "nameRequired": "Give the record a name.",
@@ -13571,7 +13534,7 @@
       "timezoneInvalid": "This browser does not know that timezone.",
       "create": "Create profile",
       "creating": "Creating…",
-      "created": "{name} is set up. You can switch into that record from the account menu.",
+      "created": "{name} is set up.",
       "errorStepUp": "Confirm your second factor or passkey, then try again.",
       "errorOffline": "That did not reach the server. Nothing has changed. Check your connection and try again.",
       "errorInvalid": "The server refused those details. Check the name, the date and the timezone.",
@@ -13587,7 +13550,6 @@
       "deleteGuardiansFew": "{count} people look after this record today and will lose it.",
       "deleteGuardiansOther": "{count} people look after this record today and will lose it.",
       "deleteFloorNote": "This is also the way out when you are the last guardian: you may end the record, but you may not leave it with nobody looking after it.",
-      "deleteConfirm": "Delete profile",
       "guardiansTitle": "Who looks after {name}",
       "guardianYou": "(you)",
       "guardianSince": "Looking after this record since {date}",
@@ -13596,14 +13558,11 @@
       "guardianRemoveTitle": "End {name}'s access?",
       "guardianRemoveBody": "{name} stops being able to open {profile}. Anything they entered stays in the record.",
       "guardianWithdrawBody": "The invitation to {name} is withdrawn. They never opened {profile}, so nothing changes in the record.",
-      "guardianRemoveConfirm": "End access",
-      "soleGuardian": "You are the only person looking after {name}, so there is no access here you can end. Invite somebody and wait for them to accept, hand your own access back under “Records I can open”, or delete the profile.",
+      "soleGuardian": "You are the only guardian. You can hand your access back once somebody has accepted your invitation.",
       "guardianInviteLabel": "Invite another guardian",
       "guardianInvite": "Send invitation",
       "guardianInviting": "Sending…",
       "guardianInvited": "Invitation sent to {name}.",
-      "guardianExpiresHint": "Access ends at the end of that day in your timezone.",
-      "guardianPendingNote": "An invited guardian counts only once they accept. Until then you are still the last one, and handing your own access back is still refused.",
       "guardianErrorDuplicate": "That account already has access to this record.",
       "guardianErrorManagedInvitee": "A managed profile cannot look after another record. Invite an account that signs in.",
       "guardianErrorNoAccount": "No account on this instance carries that name or e-mail.",
@@ -13612,7 +13571,6 @@
       "errorMfaRequired": "This needs a second factor or a passkey, and your account has neither yet. Set one up under Settings > Security, then try again.",
       "errorRateLimit": "Too many profiles created in the last hour. Wait a while and try again.",
       "handover": {
-        "action": "Hand over",
         "title": "Hand over to {name}",
         "description": "Give {name} a sign-in of their own. Nothing is copied or moved: the record becomes their account.",
         "guardiansLabel": "Access after the handover",
@@ -13645,11 +13603,12 @@
         "errorFailed": "The handover link could not be created.",
         "errorRosterChanged": "The list of guardians changed in the meantime. Close this and open it again.",
         "oidcOnly": "Handing over a profile is not available on this server.",
-        "entryHint": "When {name} is ready to look after this record themselves.",
         "methodSso": "{name} signs in through single sign-on when they use the link.",
         "methodBoth": "{name} can set a password or sign in through single sign-on."
       },
-      "deleteBodyGrace": "Everything recorded for {name} goes with the profile: readings, medications, documents and notes. The profile is locked right away and erased after {days, plural, one {# day} other {# days}}. Until then, an admin of this server can undo the deletion."
+      "deleteBodyGrace": "Everything recorded for {name} goes with the profile: readings, medications, documents and notes. The profile is locked right away and erased after {days, plural, one {# day} other {# days}}. Until then, an admin of this server can undo the deletion.",
+      "editTitle": "Edit {name}",
+      "guardians": "Guardians"
     },
     "toast": {
       "savedTo": "Saved to {name}'s record"
@@ -13864,8 +13823,7 @@
         "detail": "Cycle tracking."
       },
       "documents": {
-        "label": "Documents",
-        "detail": "Everything stored in the document vault."
+        "label": "Documents"
       }
     },
     "actionError": {
@@ -13902,7 +13860,12 @@
       "notificationsBody": "Reminders for this record used to reach the people looking after it. From now on they reach you, as soon as you add a notification channel.",
       "notificationsAction": "Open notification settings"
     },
-    "guideLink": "How sharing works"
+    "guideLink": "How sharing works",
+    "history": {
+      "title": "History",
+      "given": "Ended access to my record",
+      "received": "Records I can no longer open"
+    }
   },
   "encounters": {
     "kind": {

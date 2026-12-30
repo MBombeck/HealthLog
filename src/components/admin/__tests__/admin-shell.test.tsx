@@ -62,13 +62,23 @@ describe("<AdminShell>", () => {
   it("groups operational domains with non-interactive desktop headings and quiet mobile separators", () => {
     const html = renderShell({ active: "system-status" });
     const groupHeaders =
-      html.match(/data-slot="admin-nav-group"[^>]*data-group="[^"]+"/g) ?? [];
+      html.match(/data-slot="sub-shell-nav-group"[^>]*data-group="[^"]+"/g) ??
+      [];
     const separators =
       html.match(/data-slot="admin-nav-group-separator"/g) ?? [];
 
     expect(groupHeaders.length).toBeGreaterThanOrEqual(4);
     expect(new Set(groupHeaders).size).toBe(groupHeaders.length);
     expect(separators).toHaveLength(groupHeaders.length - 1);
+  });
+
+  it("ends with the page about the app, under a line and named as in Settings", () => {
+    expect(ADMIN_SECTIONS.at(-1)?.slug).toBe("about");
+    const html = renderShell({ active: "about", pathname: "/admin/about" });
+    expect(html).toMatch(
+      /aria-hidden="true"[^>]*data-slot="sub-shell-nav-group"[^>]*data-group="about"/,
+    );
+    expect(html).toContain("About this app");
   });
 
   it("starts the sticky desktop sidebar on the heading row", () => {

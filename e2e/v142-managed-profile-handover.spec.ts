@@ -159,31 +159,30 @@ test.describe("managed profile handover", () => {
         `[data-slot="managed-profile-row"][data-managed-profile-id="${profileId}"]`,
       );
       await expect(row).toBeVisible();
-      await row
-        .locator('[data-slot="managed-profile-handover-toggle"]')
-        .click();
+      await row.getByTestId("managed-profile-menu").click();
+      await page.locator('[data-slot="managed-profile-handover-open"]').click();
 
-      const form = row.locator('[data-slot="managed-profile-handover-form"]');
+      const form = page.locator('[data-slot="managed-profile-handover-form"]');
       await expect(form).toBeVisible();
       // Born 2012: the minor hint is shown, the choice stays the Guardian's.
       await expect(
-        row.locator('[data-slot="managed-profile-handover-minor"]'),
+        page.locator('[data-slot="managed-profile-handover-minor"]'),
       ).toBeVisible();
       // The Guardian proposes to keep managing.
       await form
         .locator('[data-slot="managed-profile-handover-proposal"]')
         .first()
         .selectOption("manage");
-      await form
+      await page
         .locator('[data-slot="managed-profile-handover-create"]')
         .click();
 
-      const linkPanel = row.locator(
+      const linkPanel = page.locator(
         '[data-slot="managed-profile-handover-link"]',
       );
       await expect(linkPanel).toBeVisible();
       await expect(
-        row.locator('[data-slot="managed-profile-handover-qr"]'),
+        page.locator('[data-slot="managed-profile-handover-qr"]'),
       ).toBeVisible();
       const url = await linkPanel.getAttribute("data-handover-url");
       expect(url).toMatch(/\/claim\/hlp_[0-9a-f]{64}$/);

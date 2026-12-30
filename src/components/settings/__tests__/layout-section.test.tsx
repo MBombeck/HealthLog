@@ -81,8 +81,6 @@ describe("<LayoutSection> hub", () => {
     expect(html).toContain('href="/settings/layout/dashboard"');
     expect(html).toContain('href="/settings/layout/insights"');
     expect(html).toContain('href="/settings/layout/checkups"');
-    // v1.44 — mood is tag management and left Arrangement for Modules.
-    expect(html).not.toContain('href="/settings/layout/mood"');
   });
 
   it("resolves its row titles via i18n (no raw keys leak)", () => {

@@ -117,6 +117,10 @@
 - Values in the lab and seizure lists no longer carry an arrow beside them; the whole row still opens the entry. The spacing under the tabs of Care, Cycle and a medication is the same, and parts of a line are joined with commas in the places that still used a middle dot.
 - Every list you put in order works the same way, the way the start page's layout already did: a grip to drag, up and down arrows, a switch to show or hide a row, and below it Reset, then Cancel and Save once something changed. This covers the start page's score rings, the Insights overview and its navigation chips (switches instead of eyes), the source priority, the medication order and categories, and the order of illnesses, checkups, lab results and lab categories, which now wait for Save instead of saving at every move. A row's single switch stands at its right edge, and a row moved back to where it was leaves nothing to save. An arrow now swaps a row with the row you see next to it, as a drag does, and a row hidden from the list keeps its place. Leaving the page with an order you have not saved asks first. Nothing you saved changes.
 - The [Google Health guide](docs/integrations/google-health.md) starts with Google Cloud's Personal mode. A project of that kind works only for the Google account that created it, but it needs no new consent every seven days and shows no warning about an unverified app. The way for one project that several people share stays described next to it. (#2314)
+- Shared access is one calm page. "Who can open my record" and "Records I can open" list who has access or an invitation now, one row each, with everything else in the row's menu. Inviting somebody and creating a profile open their own sheet. Access that has ended and the days your record was opened are together under History.
+- An invitation to somebody's record can be declined, right beside Accept.
+- Settings, Arrangement covers every page whose view or order HealthLog keeps for you: Vaccinations, Workouts and Mood joined the list. Every page there has the same shape, the choices as rows of one card and the order below. The wrench on the Labs page now opens it.
+- In Admin, Modules, the Coach has a working switch like every other module; it is the same switch as in the Coach section. Both Modules pages list the modules in one order, and a module with settings of its own has a wrench beside its switch. "About this app" is the last entry of the Admin menu, as in Settings.
 
 ### Fixed
 
@@ -435,15 +439,15 @@
 - A vascular age less than half a year from your own says "In line with your age". It said "0 yr above your age".
 - `pnpm check-env` accepts the APNs key in every form the server reads. It called a setup with the recommended `APNS_KEY_B64` incomplete.
 - Some explanations in the app match what it does: which signals the readiness, recovery and strain scores use, which backups go when an account is deleted (backups of the whole database keep it until their retention period ends), and what someone with "Can view and add" can enter in your record. The field and every message about it now say "setup token" in all languages.
-- The privacy page inside the app describes the nightly dumps of the whole database, how long a deleted account stays in them, and what Apple Wallet signing sends to the push relay. It links the full list of outside services instead of claiming that its own is nearly complete.
 - Six places say that they could not load and offer a retry: the user list in the admin area, the reference ranges, the mood settings, the arrangement of the start page, the version card and the sleep quality section. They showed their loading state for good.
 - Closing a form or a sheet on a wide screen puts the keyboard back on the control that opened it. It went to the top of the page.
 - On a phone a page title is no longer broken inside a word when the header holds several buttons, and a medication card shows "Next intake" and its time in full. A long medication name on the start page wraps.
+- A push about a dose someone else marked says "applied" for a cream. The button that records every due dose, its toast and the counts across all medications no longer speak of taking alone.
+- In the list of all readings, the button no longer lies over a long name on a phone. In the admin area, the actions in the user list are in reach on a 1,280 pixel window without scrolling sideways, and the filters of the logs show their full labels.
+- The privacy page inside the app describes the nightly dumps of the whole database, how long a deleted account stays in them, and what Apple Wallet signing sends to the push relay. It links the full list of outside services instead of claiming that its own is nearly complete.
 - Fields on one form share one background in the light theme; selects and date fields were darker than number fields.
 - An overdue dose has the same colour and icon on a medication's page as on its card.
 - On a phone, the plus in the tab bar opens the page's own form on Measurements and Mood, and the second button in the page header is gone.
-- A push about a dose someone else marked says "applied" for a cream. The button that records every due dose, its toast and the counts across all medications no longer speak of taking alone.
-- In the list of all readings, the button no longer lies over a long name on a phone. In the admin area, the actions in the user list are in reach on a 1,280 pixel window without scrolling sideways, and the filters of the logs show their full labels.
 
 ### Security
 

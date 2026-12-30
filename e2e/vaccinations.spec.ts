@@ -205,7 +205,7 @@ test.describe("vaccinations", () => {
     expect(id, "the Tdap dose was written").toBeTruthy();
 
     await page.locator('[data-slot="page-customize"]').click();
-    await page.getByTestId("vaccination-view").selectOption("none");
+    await page.locator("#vaccination-view").selectOption("none");
     await page.keyboard.press("Escape");
     const byDate = page.locator('[data-vaccination-view="date"]');
     await expect(byDate).toBeVisible();
@@ -231,7 +231,7 @@ test.describe("vaccinations", () => {
     await expect(byDate).toBeVisible();
 
     await page.locator('[data-slot="page-customize"]').click();
-    await page.getByTestId("vaccination-view").selectOption("category");
+    await page.locator("#vaccination-view").selectOption("category");
     await page.keyboard.press("Escape");
     await expect(
       page.locator('[data-slot="vaccination-group"]').first(),

@@ -932,7 +932,6 @@
     },
     "compliance7d": "Therapietrouw (7 dagen)",
     "mood": "Stemming",
-    "customizeTitle": "Dashboardindeling",
     "heroItemsDescription": "Kies welke soorten items in Hoogtepunten van vandaag kunnen verschijnen.",
     "heroItems": {
       "coach_checkin": "Check-ins van de Coach",
@@ -2637,9 +2636,7 @@
     "trackInjectionSitesToggle": "Injectieplaatsen bijhouden",
     "allowedSitesLabel": "Toegestane plaatsen",
     "allowedSitesHint": "Laat alles geselecteerd voor geen beperking. Plaatsen die je algemeen hebt uitgesloten, worden nooit aangeboden.",
-    "viewToggleLabel": "Weergave",
-    "viewCards": "Kaartweergave",
-    "viewTable": "Tabelweergave",
+    "viewTable": "Tabel",
     "tableCaption": "Medicatie als tabel met status, volgende dosis, therapietrouw en voorraad",
     "tableColName": "Naam",
     "tableColStatus": "Status",
@@ -2905,8 +2902,6 @@
       "countOther": "{count} medicijnen"
     },
     "groups": {
-      "heading": "Categorieën",
-      "description": "Groepeert de medicijnen per categorie.",
       "label": "Groepering",
       "none": "Niet",
       "category": "Per categorie",
@@ -5686,32 +5681,25 @@
         "title": "Indeling",
         "backToHub": "Terug naar Indeling",
         "dashboard": {
-          "title": "Dashboard",
-          "description": "Indeling en volgorde van tegels."
+          "title": "Dashboard"
         },
         "insights": {
-          "title": "Inzichten",
-          "description": "Overzichtsonderdelen en volgorde van de navigatieknoppen."
+          "title": "Inzichten"
         },
         "medications": {
-          "title": "Medicatie",
-          "description": "Lijstweergave en handmatige volgorde."
+          "title": "Medicatie"
         },
         "labs": {
-          "title": "Labuitslagen",
-          "description": "Weergave, sortering en handmatige volgorde."
+          "title": "Labuitslagen"
         },
         "illness": {
-          "title": "Ziekte",
-          "description": "Lijstweergave en volgorde van episodes."
+          "title": "Ziekte"
         },
         "checkups": {
-          "title": "Controles",
-          "description": "Lijstweergave en volgorde van herinneringen."
+          "title": "Controles"
         },
         "documents": {
-          "title": "Documenten",
-          "description": "Weergave en indeling per maand."
+          "title": "Documenten"
         }
       },
       "thresholds": {
@@ -6244,13 +6232,10 @@
       "modules": {
         "title": "Modules",
         "toggleable": {
-          "title": "Wat je bijhoudt",
           "description": "Je gegevens blijven bewaard."
         },
-        "manageIn": "Beheren in {section}",
         "operatorDisabled": "Op de hele server uitgeschakeld",
         "backToHub": "Terug naar Modules",
-        "openModuleSettings": "Module-instellingen",
         "pages": {
           "medications": {
             "title": "Medicatie"
@@ -6263,7 +6248,8 @@
           },
           "arrangementTitle": "Volgorde en weergave",
           "moduleSettingsTitle": "Module-instellingen"
-        }
+        },
+        "customize": "{name} aanpassen"
       },
       "health-record": {
         "title": "Artsenrapport"
@@ -8164,8 +8150,6 @@
     "workerRunning": "Actief",
     "workerStopped": "Gestopt",
     "lastReminderCheck": "Laatste herinneringscontrole",
-    "appSettings": "Applicatie-instellingen",
-    "appSettingsDescription": "Algemene standaardwaarden voor registratie, taal en de tijdzone van nieuwe accounts.",
     "registrationEnabled": "Registratie toestaan",
     "registrationEnabledDescription": "Indien uitgeschakeld kunnen nieuwe gebruikers zich niet registreren.",
     "registrationOpenHint": "Registratie staat open: iedereen die deze instantie kan bereiken, kan een account aanmaken. Sluit de registratie hier zodra iedereen die een account nodig heeft er een heeft.",
@@ -8254,13 +8238,11 @@
       }
     },
     "modules": {
-      "title": "Beschikbaarheid van modules",
       "description": "Schakel een module uit voor de hele server.",
       "saveError": "De beschikbaarheid van modules kon niet worden bijgewerkt.",
-      "coachFollowsSwitch": "Volgt de Coach-schakelaar in het Coach-gedeelte."
+      "assistantOff": "De assistent staat uit."
     },
     "invites": {
-      "title": "Uitnodigingslinks",
       "create": "Uitnodiging maken",
       "createTitle": "Uitnodiging maken",
       "createDescription": "Met de link kan iemand zich registreren, ook als de registratie gesloten is.",
@@ -8320,8 +8302,6 @@
     "passwordReset": "Het wachtwoord is gereset",
     "reset": "Resetten",
     "loadingUsers": "Gebruikers laden…",
-    "apiTokens": "API-tokens",
-    "apiTokensDescription": "Alle actieve en ingetrokken API-tokens van alle accounts.",
     "tokenUser": "Gebruiker",
     "tokensEmptyTitle": "Nog geen API-tokens",
     "loginOverviewFilterLabel": "Gebeurtenissen filteren",
@@ -8524,7 +8504,6 @@
         "emptyDescription": "Nog geen gebeurtenissen die aan de huidige filters voldoen.",
         "refresh": "Vernieuwen",
         "eventDetails": "Gebeurtenisdetails",
-        "cardTitle": "Recente gebeurtenissen",
         "filterErrorId": "Fout-ID"
       },
       "backups": {
@@ -8751,13 +8730,11 @@
         "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)",
         "restoreSkippedMealCiphertext": "Naam van een maaltijd, verzegeld met een sleutel die deze server niet heeft (maaltijd zonder naam behouden)",
         "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)",
-        "restoreSkippedScreenTimeCiphertext": "App-lijst van de schermtijd verzegeld met een sleutel die deze server niet heeft (dag zonder lijst behouden)"
+        "restoreSkippedScreenTimeCiphertext": "App-lijst van de schermtijd verzegeld met een sleutel die deze server niet heeft (dag zonder lijst behouden)",
+        "localTitle": "Op deze server"
       },
       "danger-zone": {
         "title": "Gevarenzone"
-      },
-      "about": {
-        "title": "Over"
       },
       "module-availability": {
         "title": "Modules"
@@ -8937,7 +8914,6 @@
       "lastResort": "Laatste redmiddel, alleen als je zeker weet dat de sleutel klopt en geen van de drie opties van toepassing is: stel {setting} in en start opnieuw. HealthLog levert dan toch uit en legt de bevinding alleen vast in het log. Hiermee schakel je een veiligheidscontrole uit: met een verkeerde sleutel mislukt elke versleutelde waarde en worden nieuwe gegevens met die sleutel geschreven.",
       "codes": "Voor de serverbeheerder: API-verzoeken antwoorden met 503 en foutcode {code}, en /api/health meldt als reden {reason}."
     },
-    "loginOverviewCardTitle": "Inloggebeurtenissen",
     "userColumn": "Gebruiker",
     "supportReport": {
       "title": "Supportrapport",
@@ -10694,9 +10670,8 @@
     "appointmentPushTitle": "Bezoek"
   },
   "moduleList": {
-    "viewToggleLabel": "Weergave",
-    "viewCards": "Kaartweergave",
-    "viewList": "Lijstweergave",
+    "viewCards": "Kaarten",
+    "viewList": "Lijst",
     "viewHeading": "Weergave",
     "reorder": {
       "heading": "Volgorde",
@@ -10722,9 +10697,8 @@
     },
     "sort": {
       "heading": "Sorteervolgorde",
-      "label": "Volgorde van waarden",
-      "recentDesc": "Meest recente meting eerst",
-      "recentAsc": "Oudste meting eerst",
+      "recentDesc": "Nieuwste eerst",
+      "recentAsc": "Oudste eerst",
       "alphaAsc": "Naam (A–Z)",
       "alphaDesc": "Naam (Z–A)",
       "manual": "Handmatig sorteren"
@@ -11033,7 +11007,6 @@
       "outsideCountOne": "{count} van {total} buiten bereik",
       "outsideCountFew": "{count} van {total} buiten bereik",
       "outsideCountOther": "{count} van {total} buiten bereik",
-      "heading": "Categorieën",
       "label": "Groeperen",
       "none": "Niet",
       "category": "Per categorie",
@@ -12755,7 +12728,7 @@
     },
     "customize": "Weergave aanpassen",
     "layout": {
-      "arrangementHeading": "Indeling",
+      "arrangementHeading": "Maanden",
       "stacked": "Maanden onder elkaar",
       "flow": "Doorlopend"
     },
@@ -13444,16 +13417,7 @@
       "description": "Delen betreft het gezondheidsdossier zelf, inclusief de gezondheidsachtergrond onder Medische voorgeschiedenis. Accountinstellingen, gekoppelde diensten, meldingen en de AI-functies blijven bij de persoon die eigenaar is van het account.",
       "leave": "Terug naar mijn dossier"
     },
-    "state": {
-      "active": "Actief",
-      "pending": "Wacht op acceptatie",
-      "expired": "Verlopen",
-      "revoked": "Beëindigd"
-    },
     "row": {
-      "readOnly": "Kan het dossier lezen",
-      "canWrite": "Kan lezen en registraties toevoegen",
-      "canManage": "Kan het dossier lezen, aanvullen en de inhoud wijzigen of verwijderen",
       "entireRecord": "Geldt voor het hele dossier",
       "sections": "Geldt voor: {sections}",
       "noSections": "Geldt voor niets: deze toegang opent geen enkel deel van het dossier",
@@ -13465,29 +13429,28 @@
       "endedByYou": "Door jou beëindigd",
       "endedByOwner": "Ingetrokken",
       "handedBack": "Teruggegeven",
-      "ended": "Beëindigd"
+      "ended": "Beëindigd",
+      "details": "Details",
+      "expired": "Verlopen",
+      "declined": "Geweigerd"
     },
     "invite": {
       "title": "Iemand uitnodigen",
       "needsAccount": "Er gaat geen e-mail uit.",
       "identifierLabel": "Gebruikersnaam of e-mailadres",
       "identifierPlaceholder": "De naam waarmee de ander inlogt",
-      "identifierHint": "De ander heeft een account op deze instantie nodig. Uitnodigingen kunnen niet worden verstuurd naar een e-mailadres dat niet geregistreerd is.",
       "accessLegend": "Wat de ander mag doen",
       "accessReadLabel": "Mag bekijken",
-      "accessReadCapability": "De ander kan alles lezen wat dit dossier deelt, maar niets toevoegen of wijzigen.",
+      "accessReadCapability": "Leest alles wat je deelt, voegt niets toe.",
       "accessWriteLabel": "Mag bekijken en toevoegen",
-      "accessWriteCapability": "De ander kan iets aan het dossier toevoegen, maar niets bewerken of verwijderen, ook niet de eigen toevoegingen.",
-      "accessWriteDetail": "De ander kan meetwaarden, labuitslagen, een nieuwe te volgen biomarker, een beeldvormend onderzoek, een doktersbezoek, een praktijk, een vaccinatie, een ziekteregistratie, een symptoom, een aanval, een bijwerking bij een geneesmiddel en een nieuw medicijn toevoegen, en een dosis als ingenomen of overgeslagen markeren. Een van je herinneringen uitstellen kan niet. Dat kun alleen jij.",
+      "accessWriteCapability": "Voegt registraties toe, maar wijzigt of verwijdert niets.",
+      "accessWriteDetail": "De ander kan meetwaarden, labuitslagen, een nieuwe te volgen biomarker, een beeldvormend onderzoek, een doktersbezoek, een praktijk, een vaccinatie, een ziekteregistratie, een symptoom, een aanval, een bijwerking bij een geneesmiddel en een nieuw medicijn toevoegen, en een dosis als ingenomen of overgeslagen markeren. Bewerken of verwijderen kan niet, ook niet bij de eigen toevoegingen, en een van je herinneringen uitstellen kan ook niet. Dat kun alleen jij.",
       "accessManageLabel": "Mag beheren",
-      "accessManageCapability": "De ander kan registraties toevoegen, wijzigen en verwijderen, ook die je zelf hebt ingevoerd.",
+      "accessManageCapability": "Voegt toe, wijzigt en verwijdert alles, ook wat jij hebt ingevoerd.",
       "accessManageDetail": "De ander kan ook de inzichten lezen die uit je dossier worden gegenereerd. Je login, je beveiligingsinstellingen, je koppelingen en wie er verder toegang heeft, kan de ander niet wijzigen. Je kunt dit op elk moment beëindigen.",
-      "manageStepUpNote": "Dit aanbieden kan alleen in een browser en vraagt om je tweede factor als je die hebt.",
       "scopeLegend": "Wat de ander kan openen",
       "scopeAllLabel": "Hele dossier",
-      "scopeAllCapability": "Elk onderdeel ervan, zoals delen altijd al werkte.",
-      "scopeSomeLabel": "Alleen de onderdelen die je kiest",
-      "scopeSomeCapability": "Alles wat je niet kiest, blijft voor de ander gesloten.",
+      "scopeSomeLabel": "Alleen gekozen onderdelen",
       "scopeManageNote": "Beheertoegang geldt altijd voor het hele dossier.",
       "scopeLeakNote": "Een onderdeel kan in notities en namen naar de rest van je gezondheid verwijzen. Als je een onderdeel deelt, deel je alles wat erin staat.",
       "scopeAggregateNote": "Het dashboardoverzicht, de gezondheidsscore en het dagoverzicht verschijnen alleen als het hele dossier wordt gedeeld.",
@@ -13528,7 +13491,9 @@
       "renounce": "Teruggeven",
       "renounceTitle": "Dossier van {name} teruggeven?",
       "renounceBody": "Je verliest direct de toegang. Je kunt op elk moment opnieuw worden uitgenodigd.",
-      "renounceConfirm": "Teruggeven"
+      "decline": "Weigeren",
+      "declineTitle": "Uitnodiging van {name} weigeren?",
+      "declineBody": "De ander kan je altijd opnieuw uitnodigen."
     },
     "activity": {
       "title": "Wanneer mijn dossier is geopend",
@@ -13538,8 +13503,6 @@
     },
     "managedActivity": {
       "title": "Activiteit in het profiel van {name}",
-      "hint": "Wie wat deed in dit profiel: de wijzigingen van elke verzorger, die van jou inbegrepen.",
-      "action": "Activiteit tonen",
       "you": "Jij",
       "opened": "{name} opende het profiel {count}×",
       "acted": "{name} heeft iets gewijzigd in het profiel",
@@ -13554,7 +13517,7 @@
     },
     "managed": {
       "title": "Dossiers waar je voor zorgt",
-      "explainer": "Een beheerd profiel is een gezondheidsdossier voor iemand die zelf niet inlogt, zoals een kind of iemand voor wie je zorgt. Het heeft geen login en geen e-mailadres, en jij wordt de eerste verzorger.",
+      "explainer": "Een gezondheidsdossier voor iemand die zelf niet inlogt, bijvoorbeeld je kind. Jij wordt de eerste verzorger.",
       "nameLabel": "Naam",
       "namePlaceholder": "De naam waaraan je dit dossier herkent",
       "nameRequired": "Geef het dossier een naam.",
@@ -13571,7 +13534,7 @@
       "timezoneInvalid": "Deze browser kent die tijdzone niet.",
       "create": "Profiel aanmaken",
       "creating": "Aanmaken…",
-      "created": "{name} is ingesteld. Je kunt via het accountmenu naar dat dossier overschakelen.",
+      "created": "{name} is ingesteld.",
       "errorStepUp": "Bevestig je tweede factor of passkey en probeer het daarna opnieuw.",
       "errorOffline": "Dit heeft de server niet bereikt. Er is niets gewijzigd. Controleer je verbinding en probeer het opnieuw.",
       "errorInvalid": "De server heeft die gegevens geweigerd. Controleer de naam, de datum en de tijdzone.",
@@ -13587,7 +13550,6 @@
       "deleteGuardiansFew": "{count} personen zorgen op dit moment voor dit dossier en verliezen het.",
       "deleteGuardiansOther": "{count} personen zorgen op dit moment voor dit dossier en verliezen het.",
       "deleteFloorNote": "Dit is ook de uitweg als je de laatste verzorger bent: je mag het dossier beëindigen, maar je mag het niet achterlaten zonder dat iemand ervoor zorgt.",
-      "deleteConfirm": "Profiel verwijderen",
       "guardiansTitle": "Wie voor {name} zorgt",
       "guardianYou": "(jij)",
       "guardianSince": "Zorgt sinds {date} voor dit dossier",
@@ -13596,14 +13558,11 @@
       "guardianRemoveTitle": "Toegang van {name} beëindigen?",
       "guardianRemoveBody": "{name} kan {profile} niet meer openen. Alles wat die persoon heeft ingevoerd, blijft in het dossier.",
       "guardianWithdrawBody": "De uitnodiging aan {name} wordt ingetrokken. Die persoon heeft {profile} nooit geopend, dus er verandert niets in het dossier.",
-      "guardianRemoveConfirm": "Toegang beëindigen",
-      "soleGuardian": "Jij bent de enige die voor {name} zorgt, dus hier is geen toegang die je kunt beëindigen. Nodig iemand uit en wacht tot die accepteert, geef je eigen toegang terug onder “Dossiers die ik kan openen” of verwijder het profiel.",
+      "soleGuardian": "Jij bent de enige verzorger. Je kunt je toegang pas teruggeven als iemand je uitnodiging heeft geaccepteerd.",
       "guardianInviteLabel": "Nog een verzorger uitnodigen",
       "guardianInvite": "Uitnodiging versturen",
       "guardianInviting": "Versturen…",
       "guardianInvited": "Uitnodiging verstuurd naar {name}.",
-      "guardianExpiresHint": "De toegang eindigt aan het einde van die dag in jouw tijdzone.",
-      "guardianPendingNote": "Een uitgenodigde verzorger telt pas mee na acceptatie. Tot die tijd ben jij nog steeds de laatste, en wordt het teruggeven van je eigen toegang nog steeds geweigerd.",
       "guardianErrorDuplicate": "Dat account heeft al toegang tot dit dossier.",
       "guardianErrorManagedInvitee": "Een beheerd profiel kan niet voor een ander dossier zorgen. Nodig een account uit dat zelf inlogt.",
       "guardianErrorNoAccount": "Er is geen account op deze instantie met die naam of dat e-mailadres.",
@@ -13612,7 +13571,6 @@
       "errorMfaRequired": "Hiervoor is een tweede factor of passkey nodig, en je account heeft nog geen van beide. Stel er een in onder Instellingen > Beveiliging en probeer het daarna opnieuw.",
       "errorRateLimit": "Te veel profielen aangemaakt in het afgelopen uur. Wacht even en probeer het opnieuw.",
       "handover": {
-        "action": "Overdragen",
         "title": "Overdragen aan {name}",
         "description": "Geef {name} een eigen login. Er wordt niets gekopieerd of verplaatst: het dossier wordt een eigen account.",
         "guardiansLabel": "Toegang na de overdracht",
@@ -13645,11 +13603,12 @@
         "errorFailed": "De overdrachtslink kon niet worden aangemaakt.",
         "errorRosterChanged": "De lijst met verzorgers is intussen gewijzigd. Sluit dit venster en open het opnieuw.",
         "oidcOnly": "Een profiel overdragen is niet beschikbaar op deze server.",
-        "entryHint": "Wanneer {name} er klaar voor is om zelf voor dit dossier te zorgen.",
         "methodSso": "{name} logt via single sign-on in bij het gebruiken van de link.",
         "methodBoth": "{name} kan een wachtwoord instellen of inloggen via single sign-on."
       },
-      "deleteBodyGrace": "Alles wat voor {name} is vastgelegd, verdwijnt samen met het profiel: metingen, medicatie, documenten en notities. Het profiel wordt meteen vergrendeld en na {days, plural, one {# dag} other {# dagen}} gewist. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken."
+      "deleteBodyGrace": "Alles wat voor {name} is vastgelegd, verdwijnt samen met het profiel: metingen, medicatie, documenten en notities. Het profiel wordt meteen vergrendeld en na {days, plural, one {# dag} other {# dagen}} gewist. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken.",
+      "editTitle": "{name} bewerken",
+      "guardians": "Verzorgers"
     },
     "toast": {
       "savedTo": "Opgeslagen in het dossier van {name}"
@@ -13864,8 +13823,7 @@
         "detail": "Cyclustracking."
       },
       "documents": {
-        "label": "Documenten",
-        "detail": "Alles wat in de documentenkluis is opgeslagen."
+        "label": "Documenten"
       }
     },
     "actionError": {
@@ -13902,7 +13860,12 @@
       "notificationsBody": "Herinneringen voor dit dossier gingen tot nu toe naar de mensen die ervoor zorgden. Vanaf nu gaan ze naar jou, zodra je een meldingskanaal toevoegt.",
       "notificationsAction": "Meldingsinstellingen openen"
     },
-    "guideLink": "Zo werkt delen"
+    "guideLink": "Zo werkt delen",
+    "history": {
+      "title": "Geschiedenis",
+      "given": "Beëindigde toegang tot mijn dossier",
+      "received": "Dossiers die ik niet meer kan openen"
+    }
   },
   "encounters": {
     "kind": {

@@ -7,16 +7,17 @@ import {
   grantActionErrorKey,
   stepUpErrorKey,
 } from "@/components/settings/access/grant-action-error";
-import { endOfDayIso } from "@/components/settings/access/grant-invite-card";
+import { endOfDayIso } from "@/components/settings/access/grant-invite-form";
+import { SettingsCardActions } from "@/components/settings/_card-actions";
 import {
   ReproofCancelledError,
   useRecentProof,
 } from "@/components/settings/security-section/use-recent-proof";
 import { Button } from "@/components/ui/button";
-import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RowMenu } from "@/components/ui/row-menu";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -29,47 +30,22 @@ import { accountLabel } from "@/lib/sharing/account-access-view";
 import { DEFAULT_TIMEZONE, isValidTimezone } from "@/lib/tz/format";
 
 /**
- * v1.37.0 — who else looks after this record, and how that changes.
+ * Who else looks after this record, and how that changes.
  *
- * ## The floor is stated, and still enforced
+ * A managed profile may never be left with nobody looking after it. The
+ * server enforces that (409 `managed_profile.guardian.required`, counting only
+ * accepted, unexpired MANAGE grants); this panel says it before the click,
+ * from the roster it is already showing. That is a courtesy: the roster can be
+ * seconds stale, so the refusal stays wired through `grant-action-error.tsx`.
  *
- * A managed profile may never be left with nobody looking after it. The server
- * enforces that by refusing the removal (409
- * `managed_profile.guardian.required`) and by counting only ACCEPTED,
- * unexpired MANAGE grants — `activeGuardianWhere`. This panel says the same
- * thing BEFORE the click, from the roster it is already showing, because
- * discovering a floor as a refusal after inviting somebody is the state the
- * release goal asks us to end.
+ * Nobody ends their own access here: the route refuses a target grant whose
+ * grantee is the caller. A Guardian steps away with "Hand back" in the
+ * profile's own menu, which carries the same last-Guardian refusal. To see
+ * this roster at all you are an active Guardian, so "one active Guardian"
+ * always means "you".
  *
- * The pre-emptive statement is a courtesy and not the enforcement. The roster
- * can be seconds stale, another Guardian can renounce between the render and
- * the click, and the server is the only authority — so the 409 arm stays wired
- * through `grant-action-error.tsx` regardless. A surface that hid the control
- * AND dropped the refusal handler would fail silently the one time it matters.
- *
- * ## Why nobody can end their own access here
- *
- * `revokeManagedProfileGuardian` refuses a target grant whose grantee is the
- * caller, and the route turns that into the same 404 an unknown profile gets.
- * So a self-removal control would be a button that always fails. The way for a
- * Guardian to step away is the renounce control on "What I can open", which is
- * the same act from the delegate's own side and already carries the
- * last-Guardian refusal. The card says so rather than offering a dead control
- * or leaving somebody to hunt for it.
- *
- * That also means the last-ACTIVE-Guardian case and the own-row case coincide:
- * to see this roster at all you must be an active Guardian of the profile, so
- * "one ACTIVE Guardian" always means "you". The sentence names all three ways
- * forward — invite somebody who accepts, hand your own access back, or delete
- * the profile.
- *
- * ## The pending truth
- *
- * `inviteManagedProfileGuardian` mints the grant PENDING, through the ordinary
- * invitation flow, and the invitee accepts it on their own shared-access panel.
- * Until they do, they do not count. A Guardian who invites somebody and then
- * tries to leave is still refused, and no wording in the product said so before
- * this.
+ * An invitation is minted PENDING and counts only once it is accepted; the
+ * sentence for the only Guardian says so, because that is who it stops.
  */
 export function ManagedProfileGuardians({
   profileId,
@@ -127,11 +103,10 @@ export function ManagedProfileGuardians({
   return (
     <div data-slot="managed-profile-guardians" className="space-y-3">
       {recentProof.dialog}
-      <h3 className="text-sm font-medium">
-        {t("recordSharing.managed.guardiansTitle", { name: profileName })}
-      </h3>
-
-      <ul data-slot="managed-profile-guardian-list" className="divide-y">
+      <ul
+        data-slot="managed-profile-guardian-list"
+        className="divide-border/70 divide-y"
+      >
         {roster.map((guardian) => {
           const isSelf = guardian.account.id === user?.id;
           // A PENDING invitation can always be withdrawn: it confers nothing,
@@ -149,10 +124,10 @@ export function ManagedProfileGuardians({
               data-slot="managed-profile-guardian"
               data-guardian-grant-id={guardian.grantId}
               data-guardian-state={guardian.state}
-              className="space-y-2 py-3 first:pt-0 last:pb-0"
+              className="space-y-2 py-2"
             >
               {/* ui-standards.md §11 inline action row. */}
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex min-h-10 items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">
                     {accountLabel(guardian.account)}
@@ -169,17 +144,17 @@ export function ManagedProfileGuardians({
                   </p>
                 </div>
                 {removable && (
-                  <div className="flex shrink-0 items-center">
-                    <ConfirmButton
-                      slot="managed-profile-guardian-remove"
-                      destructive
-                      size="sm"
-                      className="min-h-11 sm:min-h-9"
-                      label={t("recordSharing.managed.guardianRemove")}
-                      title={t("recordSharing.managed.guardianRemoveTitle", {
+                  <RowMenu
+                    label={t("settings.tokenList.menuLabel", {
+                      name: accountLabel(guardian.account),
+                    })}
+                    slot="managed-profile-guardian"
+                    remove={{
+                      label: t("recordSharing.managed.guardianRemove"),
+                      title: t("recordSharing.managed.guardianRemoveTitle", {
                         name: accountLabel(guardian.account),
-                      })}
-                      body={t(
+                      }),
+                      body: t(
                         guardian.state === "PENDING"
                           ? "recordSharing.managed.guardianWithdrawBody"
                           : "recordSharing.managed.guardianRemoveBody",
@@ -187,19 +162,15 @@ export function ManagedProfileGuardians({
                           name: accountLabel(guardian.account),
                           profile: profileName,
                         },
-                      )}
-                      confirmLabel={t(
-                        "recordSharing.managed.guardianRemoveConfirm",
-                      )}
-                      pending={remove.isPending}
-                      onConfirm={() =>
+                      ),
+                      pending: remove.isPending,
+                      onConfirm: () =>
                         remove.mutate({
                           profileId,
                           grantId: guardian.grantId,
-                        })
-                      }
-                    />
-                  </div>
+                        }),
+                    }}
+                  />
                 )}
               </div>
               {failed && (
@@ -246,7 +217,7 @@ export function ManagedProfileGuardians({
             maxLength={255}
           />
           <p className="text-muted-foreground text-xs">
-            {t("recordSharing.invite.identifierHint")}
+            {t("recordSharing.invite.needsAccount")}
           </p>
         </div>
         <div className="space-y-1.5">
@@ -259,30 +230,8 @@ export function ManagedProfileGuardians({
             data-testid={`managed-guardian-expires-input-${profileId}`}
             value={expiresOn}
             onChange={setExpiresOn}
-            aria-describedby={`managed-guardian-expires-hint-${profileId}`}
           />
-          <p
-            id={`managed-guardian-expires-hint-${profileId}`}
-            className="text-muted-foreground text-xs"
-          >
-            {t("recordSharing.managed.guardianExpiresHint")}
-          </p>
         </div>
-        {/* The truth the routes enforce and no wording stated. It sits ABOVE
-            the button, where it is part of the decision, rather than below it
-            where it would be a disclaimer. */}
-        <p data-slot="managed-profile-pending-note" className="text-sm">
-          {t("recordSharing.managed.guardianPendingNote")}
-        </p>
-        <Button
-          type="submit"
-          data-slot="managed-profile-guardian-submit"
-          disabled={invite.isPending || identifier.trim().length === 0}
-        >
-          {invite.isPending
-            ? t("recordSharing.managed.guardianInviting")
-            : t("recordSharing.managed.guardianInvite")}
-        </Button>
         {invite.isError && !(invite.error instanceof ReproofCancelledError) && (
           <p
             role="alert"
@@ -301,6 +250,18 @@ export function ManagedProfileGuardians({
             {t("recordSharing.managed.guardianInvited", { name: invited })}
           </p>
         )}
+        <SettingsCardActions>
+          <Button
+            type="submit"
+            size="sm"
+            data-slot="managed-profile-guardian-submit"
+            disabled={invite.isPending || identifier.trim().length === 0}
+          >
+            {invite.isPending
+              ? t("recordSharing.managed.guardianInviting")
+              : t("recordSharing.managed.guardianInvite")}
+          </Button>
+        </SettingsCardActions>
       </form>
     </div>
   );

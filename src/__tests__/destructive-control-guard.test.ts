@@ -841,8 +841,9 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/settings/access/grants-given-card.tsx",
     destroys:
       "another account's standing access to this health record, and every browser session of theirs that was inside it",
+    triggers: ["components/ui/row-menu.tsx"],
     recovery: "permanent",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
     undetected:
       "No detector sees it. The DELETE goes out from `useRevokeGrant` in `lib/queries/use-account-grants.ts`, and `lib/` is an excluded root; the card itself only calls `.mutate(grant.id)` with a bare string, which no payload pattern matches, and the route path lives in the hook rather than here. Registered by hand.",
   },

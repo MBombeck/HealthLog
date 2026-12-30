@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { UserPlus } from "lucide-react";
+import { useId, useState } from "react";
 
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
+import { SheetActions } from "@/components/settings/access/sheet-actions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateField } from "@/components/ui/date-field";
 import { FieldGroup } from "@/components/ui/field-group";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { Input } from "@/components/ui/input";
+import {
+  ResponsiveSheet,
+  sheetBodyHasUnsavedInput,
+} from "@/components/ui/responsive-sheet";
 import { useAuth } from "@/hooks/use-auth";
 import { useQueryClientMounted } from "@/hooks/_internal/use-query-client-safe";
 import { useModuleEnabled } from "@/hooks/use-module-enabled";
@@ -32,61 +34,68 @@ import {
 import { localDayWindow } from "@/lib/tz/local-day";
 
 /**
- * v1.37.0 — offering somebody access to this record.
- *
- * Three decisions now: who, what they may do, and how much of the record they
- * may open. All three are made once, here — a grant is fixed at the level and
- * over the sections it was offered with, nothing widens it later, and the way
- * to a wider one is a fresh invitation the other person accepts again. So this
- * form is the one screen where the owner's half of that consent is given, and
- * every label on it has to be worth reading.
- *
- * ## Why this shape and not the obvious one
- *
- * The obvious shape is three levels times eight sections laid out at once:
- * nineteen controls, all visible, all equal. It reads as a permissions matrix
- * and it makes the common case — "my partner can see everything" — look like
- * work somebody has to finish. So the form is two questions asked in order,
- * and the second one is a door rather than a grid:
- *
- *   * **What they may do** stays what it was, one radio per level, narrowest
- *     preselected, each with the sentence that says what it actually does
- *     rather than the word for it.
- *   * **What they may open** is two radios with nothing preselected. Whole
- *     record and narrowing are both a choice the owner makes, so neither is
- *     nudged: an untouched fieldset blocks the form rather than defaulting to
- *     the whole record. Choosing to narrow reveals the eight sections; a person
- *     who wants everything picks whole record and presses send. Nobody ever
- *     sees nineteen checkboxes.
- *
- * The two honest limits are stated inside the expanded state, where the
- * decision is actually being made, rather than in help text somebody would
- * have to go looking for: a section leaks through its own notes and names, and
- * the cross-record surfaces (dashboard, score, digest) do not appear at all for
- * a narrowed grant. Both are said before the checkboxes, not after them.
- *
- * Manage collapses the whole second question to one line, because management
- * is whole-record by construction. That is a design decision made elsewhere
- * (a manager who could edit part of a record could still write anything into
- * that part, so a boundary drawn there would be a promise the product cannot
- * keep) and this card states its consequence rather than re-deciding it.
- *
- * ## The Manage sentence
- *
- * It says the other person can add, change and remove entries, including ones
- * the owner entered themselves. That clause is the whole of what separates
- * this level from the one below it, and softening it — "manage the record",
- * "help keep it up to date" — would be describing a delete button as
- * housekeeping. What Manage does NOT reach is said in the same breath, because
- * a fence nobody is told about is not reassurance, it is a surprise waiting.
- *
- * Errors are named, not generic. "No account with that name" and "that person
- * already has access" are different situations with different next steps, and
- * the server publishes a stable `meta.errorCode` for each precisely so this
- * card does not have to read prose to tell them apart.
+ * The invitation, in the sheet that "Invite someone" opens on the card of
+ * people who have access.
  */
-export function GrantInviteCard() {
+export function GrantInviteSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const { t } = useTranslations();
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("recordSharing.invite.title")}
+      dirty={sheetBodyHasUnsavedInput}
+      footer={<div ref={setFooter} className="flex w-full" />}
+    >
+      <GrantInviteForm
+        footerSlot={footer}
+        onClose={() => onOpenChange(false)}
+      />
+    </ResponsiveSheet>
+  );
+}
+
+/**
+ * Offering somebody access to this record: who, what they may do, and how much
+ * of the record they may open. All three are fixed here; nothing widens a
+ * grant later, and the way to a wider one is a fresh invitation the other
+ * person accepts again. So this form is where the owner's half of that consent
+ * is given.
+ *
+ *   * **What they may do** is one radio per level, narrowest preselected, each
+ *     with one line that says what it does. The exact list sits behind the (i).
+ *   * **What they may open** has nothing preselected: an untouched fieldset
+ *     blocks the form instead of defaulting to the whole record. Choosing to
+ *     narrow reveals the sections.
+ *
+ * What the decision needs is said where it is made, before the checkboxes: a
+ * section can mention other things in its notes, the cross-record surfaces do
+ * not appear for a narrowed grant, and a document can contain anything. Manage
+ * is whole-record by construction, so the second question becomes its answer.
+ * The Manage line names that the other person can change and delete what the
+ * owner entered; anything softer would describe a delete button as
+ * housekeeping.
+ *
+ * Errors are named, not generic: the server publishes a stable
+ * `meta.errorCode` for each refusal.
+ */
+export function GrantInviteForm({
+  footerSlot,
+  onClose,
+}: {
+  /** The sheet's footer; the action pair portals into it once it is there. */
+  footerSlot: HTMLElement | null;
+  onClose: () => void;
+}) {
+  const { t } = useTranslations();
+  const formId = useId();
   const invite = useInviteGrant();
   const recentProof = useRecentProof();
   const ownerTimezone = useInvitationOwnerTimezone();
@@ -102,7 +111,6 @@ export function GrantInviteCard() {
   const [narrowed, setNarrowed] = useState<boolean | null>(null);
   const [sections, setSections] = useState<ShareDomain[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [invited, setInvited] = useState<string | null>(null);
 
   // Cycle tracking is offered as a section only to somebody who tracks it.
   // Listing it otherwise would put a subject on the consent screen that has no
@@ -133,7 +141,6 @@ export function GrantInviteCard() {
     const value = identifier.trim();
     if (value.length === 0 || choice.blocked) return;
     setError(null);
-    setInvited(null);
     // Offering access hands somebody a standing way into the record, so the
     // server asks for a fresh proof unless the session signed in or re-proved
     // within five minutes; the dialog collects it and the invitation is sent
@@ -147,12 +154,11 @@ export function GrantInviteCard() {
           expiresAt: endOfDayIso(expiresOn, ownerTimezone),
         }),
       );
-      setIdentifier("");
-      setExpiresOn("");
-      setAccess("READ");
-      setNarrowed(null);
-      setSections([]);
-      setInvited(grant.account.username);
+      toastWrittenOutcome(
+        "success",
+        t("recordSharing.invite.sent", { name: grant.account.username }),
+      );
+      onClose();
     } catch (err) {
       if (err instanceof ReproofCancelledError) return;
       setError(
@@ -165,13 +171,16 @@ export function GrantInviteCard() {
   };
 
   return (
-    <SettingsCard data-slot="grant-invite-card">
-      <SettingsCardHeader
-        anchor="share-invite"
-        icon={UserPlus}
-        title={t("recordSharing.invite.title")}
-      />
-      <form onSubmit={(event) => void submit(event)} className="space-y-3">
+    <>
+      {/* Outside the form: the dialog's own form must not submit this one
+          through the portal. */}
+      {recentProof.dialog}
+      <form
+        id={formId}
+        data-slot="grant-invite-form"
+        onSubmit={(event) => void submit(event)}
+        className="space-y-4"
+      >
         <FieldGroup
           htmlFor="grant-invite-identifier"
           label={t("recordSharing.invite.identifierLabel")}
@@ -226,23 +235,12 @@ export function GrantInviteCard() {
               detail={t("recordSharing.invite.accessManageDetail")}
             />
           </div>
-          {choice.mode === "manage" && (
-            <p
-              data-slot="grant-invite-manage-stepup"
-              className="text-muted-foreground pl-1 text-xs"
-            >
-              {t("recordSharing.invite.manageStepUpNote")}
-            </p>
-          )}
         </fieldset>
 
         {choice.mode === "manage" ? (
           // Not a hidden section and not a disabled one: the question does not
           // apply at this level, so what is rendered is the answer to it.
-          <p
-            data-slot="grant-invite-scope-manage"
-            className="text-muted-foreground pl-1 text-xs"
-          >
+          <p data-slot="grant-invite-scope-manage" className="text-sm">
             {t("recordSharing.invite.scopeManageNote")}
           </p>
         ) : (
@@ -259,7 +257,6 @@ export function GrantInviteCard() {
                   setError(null);
                 }}
                 label={t("recordSharing.invite.scopeAllLabel")}
-                capability={t("recordSharing.invite.scopeAllCapability")}
               />
               <ScopeOption
                 mode="some"
@@ -269,7 +266,6 @@ export function GrantInviteCard() {
                   setError(null);
                 }}
                 label={t("recordSharing.invite.scopeSomeLabel")}
-                capability={t("recordSharing.invite.scopeSomeCapability")}
               />
             </div>
             {choice.mode === "pick" && (
@@ -293,13 +289,12 @@ export function GrantInviteCard() {
                       checked={sections.includes(domain)}
                       onToggle={() => toggleSection(domain)}
                       label={t(`recordSharing.section.${domain}.label`)}
-                      detail={t(`recordSharing.section.${domain}.detail`)}
                       // A document can hold anything somebody else wrote: the
                       // one section whose name does not bound its content.
-                      warning={
+                      detail={
                         domain === "documents"
                           ? t("recordSharing.invite.scopeDocumentsNote")
-                          : undefined
+                          : t(`recordSharing.section.${domain}.detail`)
                       }
                     />
                   ))}
@@ -343,20 +338,17 @@ export function GrantInviteCard() {
             {error}
           </p>
         )}
-        {invited && (
-          <p role="status" className="text-sm">
-            {t("recordSharing.invite.sent", { name: invited })}
-          </p>
-        )}
-        <SettingsCardActions>
+        <SheetActions slot={footerSlot}>
+          <Button type="button" variant="outline" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
           <Button
             type="submit"
-            size="sm"
+            form={formId}
             data-slot="grant-invite-submit"
-            // A narrowed invitation with nothing ticked would be a grant that
-            // opens nothing, which the server refuses. The button is inert and
-            // the sentence above says why, rather than sending a request whose
-            // only purpose is to come back as an error.
+            // A narrowed invitation with nothing ticked would open nothing, and
+            // the server refuses it. The button is inert and the sentence above
+            // says why.
             disabled={
               invite.isPending ||
               identifier.trim().length === 0 ||
@@ -367,10 +359,9 @@ export function GrantInviteCard() {
               ? t("recordSharing.invite.submitting")
               : t("recordSharing.invite.submit")}
           </Button>
-        </SettingsCardActions>
+        </SheetActions>
       </form>
-      {recentProof.dialog}
-    </SettingsCard>
+    </>
   );
 }
 
@@ -520,13 +511,11 @@ function ScopeOption({
   selected,
   onSelect,
   label,
-  capability,
 }: {
   mode: "all" | "some";
   selected: boolean;
   onSelect: () => void;
   label: string;
-  capability: string;
 }) {
   return (
     <label
@@ -543,14 +532,7 @@ function ScopeOption({
         onChange={onSelect}
         className="accent-foreground size-4 shrink-0"
       />
-      <span className="space-y-0.5">
-        <span className="text-foreground block text-sm font-medium">
-          {label}
-        </span>
-        <span className="text-muted-foreground block text-xs">
-          {capability}
-        </span>
-      </span>
+      <span className="text-foreground text-sm font-medium">{label}</span>
     </label>
   );
 }
@@ -568,14 +550,12 @@ function SectionOption({
   onToggle,
   label,
   detail,
-  warning,
 }: {
   domain: ShareDomain;
   checked: boolean;
   onToggle: () => void;
   label: string;
   detail: string;
-  warning?: string;
 }) {
   // Explicit association rather than a wrapping `<label>`: the primitive is a
   // Radix checkbox, which renders a `<button>`. A button is labelable, so an
@@ -600,15 +580,12 @@ function SectionOption({
         <span className="text-foreground block text-sm font-medium">
           {label}
         </span>
-        <span className="text-muted-foreground block text-xs">{detail}</span>
-        {warning && (
-          <span
-            data-slot="grant-invite-section-warning"
-            className="text-muted-foreground block text-xs"
-          >
-            {warning}
-          </span>
-        )}
+        <span
+          data-slot="grant-invite-section-detail"
+          className="text-muted-foreground block text-xs"
+        >
+          {detail}
+        </span>
       </label>
     </div>
   );

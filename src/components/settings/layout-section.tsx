@@ -40,7 +40,7 @@ export function LayoutSection() {
   return (
     <SettingsLinkRowsCard
       links={visibleGroups.map((group) => ({
-        href: `/settings/layout/${group.id}`,
+        href: group.href ?? `/settings/layout/${group.id}`,
         label: t(group.titleKey),
       }))}
     />

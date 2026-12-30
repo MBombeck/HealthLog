@@ -76,6 +76,8 @@ const HISTORICAL_SETTINGS_PATHS: readonly string[] = [
   "/settings/layout/documents",
   "/settings/layout/vorsorge",
   "/settings/layout/checkups",
+  "/settings/layout/vaccinations",
+  "/settings/layout/workouts",
 ];
 
 interface Redirect {

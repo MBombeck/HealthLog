@@ -94,7 +94,7 @@ const PINNED_AFFORDANCES: Record<
     CheckCircle2: 2,
     "text-success": 1,
   },
-  "src/components/admin/assistant-section.tsx": { "toast.success": 1 },
+  "src/lib/queries/use-assistant-flags.ts": { "toast.success": 1 },
   // v1.43 — the AI usage bounds: a settings save, not a write with counts.
   "src/components/admin/ai-usage-section.tsx": { "toast.success": 1 },
   // The run, the download, the upload and the finished restore, one toast each.

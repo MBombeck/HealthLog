@@ -84,10 +84,9 @@ export interface ModuleDefinition {
    * column — coach → `User.disableCoach`, cycle → `cycleTrackingEnabled`) and
    * keeps this as a small "manage" deep-link beside the switch, because that
    * surface carries more than on/off (Coach cadence/memory; cycle
-   * goal/predictions/lengths). `href` is the in-app link; `labelKey` names the
-   * destination ("Account", "Coach settings").
+   * goal/predictions/lengths). `href` is the in-app link.
    */
-  managedAt?: { href: string; labelKey: string };
+  managedAt?: { href: string };
 }
 
 /**
@@ -292,10 +291,7 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
       delegatesTo: "coach",
       // The hub switch drives `User.disableCoach`; the dedicated Coach settings
       // section carries the rest (cadence, memory, activation copy).
-      managedAt: {
-        href: "/settings/coach",
-        labelKey: "settings.sections.coach.title",
-      },
+      managedAt: { href: "/settings/coach" },
     },
     insights: {
       key: "insights",
@@ -452,6 +448,15 @@ export function moduleDelegatesTo(
 export function isOptInModule(key: ModuleKey): boolean {
   return MODULE_REGISTRY[key].optIn === true;
 }
+
+/**
+ * The modules a list of switches shows, in the one order they stand in: the
+ * person's Modules page and the operator's. A module switched off in code
+ * (pending a rebuild) has no row, so nobody turns on what cannot run.
+ */
+export const LISTED_MODULE_KEYS: readonly ModuleKey[] = (
+  Object.keys(MODULE_REGISTRY) as ModuleKey[]
+).filter((key) => !isCodeDisabledModule(key));
 
 /* ─── Needs-based onboarding: the areas a person names → the modules ───────── */
 

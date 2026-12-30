@@ -95,6 +95,15 @@ vi.mock("@/lib/queries/use-account-grants", async (importOriginal) => {
   };
 });
 
+vi.mock(
+  "@/components/ui/row-menu",
+  () => import("../components/settings/access/__tests__/open-overlays"),
+);
+vi.mock(
+  "@/components/ui/dropdown-menu",
+  () => import("../components/settings/access/__tests__/open-overlays"),
+);
+
 vi.mock("@/hooks/use-account-switch", () => ({
   useAccountSwitch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -103,7 +112,7 @@ import {
   grantActionErrorKey,
   type GrantAction,
 } from "@/components/settings/access/grant-action-error";
-import { inviteErrorKey } from "@/components/settings/access/grant-invite-card";
+import { inviteErrorKey } from "@/components/settings/access/grant-invite-form";
 import { GrantsGivenCard } from "@/components/settings/access/grants-given-card";
 import { GrantsReceivedCard } from "@/components/settings/access/grants-received-card";
 
@@ -324,8 +333,8 @@ describe("what a refused sharing action says", () => {
 });
 
 describe("a refused invitation keeps what was typed", () => {
-  const INVITE_CARD = readFileSync(
-    join(process.cwd(), "src/components/settings/access/grant-invite-card.tsx"),
+  const INVITE_FORM = readFileSync(
+    join(process.cwd(), "src/components/settings/access/grant-invite-form.tsx"),
     "utf8",
   );
 
@@ -346,35 +355,22 @@ describe("a refused invitation keeps what was typed", () => {
     );
   });
 
-  it("clears the form only where the invitation actually went", () => {
-    // A static render cannot press the button, so the claim is made about the
-    // code path instead: every field reset sits after the awaited invitation
-    // inside `try`, and none in the `catch`. A reset that migrated into the
-    // failure arm would wipe a typed identifier and eight ticked sections on
-    // a failure the person is being asked to retry. The failure arm ends at
-    // the end of the submit handler, before the JSX below, where a
-    // `setNarrowed(false)` on a radio would satisfy the matcher for the wrong
-    // reason.
-    const start = INVITE_CARD.indexOf("await recentProof.run(");
-    const split = INVITE_CARD.indexOf("} catch (err) {", start);
-    const end = INVITE_CARD.indexOf("\n  };", split);
-    const onSuccess = INVITE_CARD.slice(start, split);
-    const onError = INVITE_CARD.slice(split, end);
+  it("closes the sheet only where the invitation actually went", () => {
+    // Closing the sheet drops everything typed into it. A static render
+    // cannot press the button, so the claim is made about the code path: the
+    // close sits after the awaited invitation inside `try`, never in the
+    // `catch`, where it would wipe a typed identifier and eight ticked
+    // sections on a failure the person is being asked to retry.
+    const start = INVITE_FORM.indexOf("await recentProof.run(");
+    const split = INVITE_FORM.indexOf("} catch (err) {", start);
+    const end = INVITE_FORM.indexOf("\n  };", split);
+    const onSuccess = INVITE_FORM.slice(start, split);
+    const onError = INVITE_FORM.slice(split, end);
 
-    // Positive controls: both slices really contain the callback they name.
-    expect(onSuccess).toContain("setInvited");
+    expect(onSuccess).toContain("onClose()");
     expect(onError).toContain("inviteErrorKey");
-
-    for (const reset of [
-      'setIdentifier("")',
-      'setExpiresOn("")',
-      'setAccess("READ")',
-      "setNarrowed(null)",
-      "setSections([])",
-    ]) {
-      expect(onSuccess, reset).toContain(reset);
-      expect(onError, reset).not.toContain(reset);
-    }
+    expect(onError).not.toContain("onClose");
+    expect(onError).not.toMatch(/set(Identifier|ExpiresOn|Access|Sections)/);
   });
 });
 
@@ -384,7 +380,7 @@ describe("the refusal stays on screen, addressed to its own row", () => {
     grantsRef.value = grantList({ received: [PENDING] });
     acceptRef.value = failed(apiError(410, "sharing.accept.expired"), "g1");
 
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
 
     // Announced, not merely printed.
     expect(html).toContain('data-slot="grant-action-error"');
@@ -407,7 +403,7 @@ describe("the refusal stays on screen, addressed to its own row", () => {
     });
     acceptRef.value = failed(apiError(410, "sharing.accept.expired"), "g1");
 
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
 
     expect(html.match(/data-slot="grant-action-error"/g)).toHaveLength(1);
     expect(html).toContain('data-grant-error-for="g1"');
@@ -430,7 +426,7 @@ describe("the refusal stays on screen, addressed to its own row", () => {
     expect(html).toContain("Add another guardian first");
     // The row keeps its control, so the owner can act on the advice and
     // return to the same button.
-    expect(html).toContain('data-slot="grant-revoke"');
+    expect(html).toContain('data-testid="grant-revoke"');
   });
 
   it("reaches the same refusal from the delegate's side", () => {
@@ -441,11 +437,11 @@ describe("the refusal stays on screen, addressed to its own row", () => {
       "g1",
     );
 
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
 
     expect(html).toContain('data-slot="grant-action-error"');
     expect(html).toContain("Add another guardian first");
-    expect(html).toContain('data-slot="grant-renounce"');
+    expect(html).toContain('data-testid="grant-revoke"');
   });
 
   it("keeps material copy in content contrast, not muted meta", () => {
@@ -453,7 +449,7 @@ describe("the refusal stays on screen, addressed to its own row", () => {
     grantsRef.value = grantList({ received: [PENDING] });
     acceptRef.value = failed(new TypeError("Failed to fetch"), "g1");
 
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
     const alert = /<[^>]*data-slot="grant-action-error"[^>]*>/.exec(html)?.[0];
 
     expect(alert).toBeDefined();
@@ -471,7 +467,7 @@ describe("the refusal stays on screen, addressed to its own row", () => {
     expect(render(<GrantsGivenCard />)).not.toContain(
       'data-slot="grant-action-error"',
     );
-    expect(render(<GrantsReceivedCard />)).not.toContain(
+    expect(render(<GrantsReceivedCard managedIds={[]} />)).not.toContain(
       'data-slot="grant-action-error"',
     );
   });

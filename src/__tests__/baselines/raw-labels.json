@@ -17,7 +17,7 @@
     "components/onboarding/choice-chip.tsx": 1,
     "components/records/audit-c-panel.tsx": 1,
     "components/records/life-circumstances-fields.tsx": 1,
-    "components/settings/access/grant-invite-card.tsx": 3,
+    "components/settings/access/grant-invite-form.tsx": 3,
     "components/settings/injection-sites-card.tsx": 1,
     "components/settings/report-selection/leaf-grid.tsx": 1,
     "components/settings/security-sessions-card.tsx": 1,

@@ -198,15 +198,17 @@ export function AboutSection() {
   return (
     <div className="space-y-4">
       {/* Identity card: version, license and build as the rows of one card. */}
-      <SettingsCard flush>
-        <SettingsCardHeader rows icon={Info} title="HealthLog" />
-
+      <SettingsCard
+        as="section"
+        flush
+        aria-label={t("settings.sections.about.title")}
+      >
         {isError && !version ? (
-          <div className="border-t px-4 py-4 md:px-6">
+          <div className="px-4 py-4 md:px-6">
             <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
           </div>
         ) : isLoading || !version ? (
-          <div className="flex items-center gap-2 px-4 pb-4 md:px-6">
+          <div className="flex items-center gap-2 px-4 py-4 md:px-6">
             <Loader2 className="text-muted-foreground h-4 w-4 animate-spin motion-reduce:animate-none" />
             <span className="text-muted-foreground text-sm">
               {t("common.loading")}
@@ -266,40 +268,7 @@ export function AboutSection() {
       {/* Sources & docs — every link card was untitled in the v1.4.2
           About surface, so the buttons floated alone with no heading
           telling the user what the section was for. */}
-      {version && (
-        <SettingsCard flush>
-          <SettingsCardHeader
-            icon={BookOpen}
-            title={t("settings.about.linksHeading")}
-          />
-          <SettingRows>
-            <SettingLinkRow
-              href={version.repository}
-              icon={GitBranch}
-              label={t("settings.about.repository")}
-            />
-            <SettingLinkRow
-              href={version.changelog}
-              icon={Sparkles}
-              label={t("settings.about.changelog")}
-            />
-            <SettingLinkRow
-              href={version.docs}
-              icon={BookOpen}
-              label={t("settings.about.docs")}
-            />
-            {/* /about carries the GeoLite2 attribution its EULA wants
-                reachable from the running app: this row and the /privacy
-                footer are its two inbound links. */}
-            <SettingLinkRow
-              href="/about"
-              icon={Info}
-              label={t("settings.about.credits")}
-              data-slot="settings-about-credits-link"
-            />
-          </SettingRows>
-        </SettingsCard>
-      )}
+      {version && <AboutLinksCard version={version} />}
 
       {/* v1.18.6 — the tour-replay card consolidated onto a single home in
           Settings → Advanced ("Modul-Tour neu starten"). The About surface
@@ -317,5 +286,44 @@ export function AboutSection() {
           the only signal users ever cared about was "is a newer
           release out?", and the badge answers that with no clicks. */}
     </div>
+  );
+}
+
+function AboutLinksCard({ version }: { version: VersionPayload }) {
+  const { t } = useTranslations();
+  return (
+    <SettingsCard flush>
+      <SettingsCardHeader
+        rows
+        icon={BookOpen}
+        title={t("settings.about.linksHeading")}
+      />
+      <SettingRows>
+        <SettingLinkRow
+          href={version.repository}
+          icon={GitBranch}
+          label={t("settings.about.repository")}
+        />
+        <SettingLinkRow
+          href={version.changelog}
+          icon={Sparkles}
+          label={t("settings.about.changelog")}
+        />
+        <SettingLinkRow
+          href={version.docs}
+          icon={BookOpen}
+          label={t("settings.about.docs")}
+        />
+        {/* /about carries the GeoLite2 attribution its EULA wants
+                reachable from the running app: this row and the /privacy
+                footer are its two inbound links. */}
+        <SettingLinkRow
+          href="/about"
+          icon={Info}
+          label={t("settings.about.credits")}
+          data-slot="settings-about-credits-link"
+        />
+      </SettingRows>
+    </SettingsCard>
   );
 }

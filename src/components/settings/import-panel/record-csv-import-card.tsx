@@ -27,12 +27,9 @@ import type { RecordImportResult } from "@/lib/validations/record-import";
 
 import { ListItem } from "@/components/ui/list-row";
 
-import {
-  CHOOSE_BUTTON_CLASS,
-  SourceIcon,
-  useOpenOnAnchor,
-} from "./import-card-shell";
+import { CHOOSE_BUTTON_CLASS, SourceIcon } from "./import-card-shell";
 import { RecordImportOutcome } from "./record-import-outcome";
+import { useOpenOnAnchor } from "@/components/settings/use-open-on-anchor";
 
 /** The head of the file the mapping screen reads: enough for six rows. */
 const HEAD_BYTES = 64 * 1024;

@@ -25,14 +25,14 @@ vi.mock("@/hooks/use-auth", () => ({
   }),
 }));
 
-import { GrantInviteCard } from "../grant-invite-card";
+import { GrantInviteForm } from "../grant-invite-form";
 import en from "../../../../../messages/en.json";
 
 function render(): string {
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
       <I18nProvider initialLocale="en">
-        <GrantInviteCard />
+        <GrantInviteForm footerSlot={null} onClose={vi.fn()} />
       </I18nProvider>
     </QueryClientProvider>,
   );

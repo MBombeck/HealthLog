@@ -3,7 +3,7 @@
   "routes": {
     "/achievements": ["Login streak 7d"],
     "/admin": ["No off-host bucket is set up."],
-    "/admin/backups": ["No off-host bucket is set up.", "h2: Backups"],
+    "/admin/backups": ["No off-host bucket is set up."],
     "/admin/encryption": ["Not saved yet"],
     "/admin/services": ["Push and channels"],
     "/admin/system-status": ["How to fix it"],
