@@ -83,6 +83,10 @@ rotation.
   - Rows missing from a completely and validly read range are soft-deleted with
     source-deletion semantics (`sourceDeletedAt`). Meals deleted by the person
     inside HealthLog (`deletedByPersonAt`) never return on later syncs.
+  - A sync removes only what the same connection (address and key) wrote. After
+    connecting another instance or account, the meals and water of the earlier
+    one stay, and a day counts the meals of one connection only. The same
+    account under a new address or key is recognised by its meal ids.
   - A failed, timed-out, truncated or malformed response (including a non-array
     food-entries payload) never deletes stored meals or water totals.
 

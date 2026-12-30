@@ -15,7 +15,7 @@ import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
-import { decrypt, encrypt } from "@/lib/crypto";
+import { encrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { markReconnected } from "@/lib/integrations/status";
 import { enqueueWhenBossReady } from "@/lib/jobs/boss-ready";
@@ -136,25 +136,14 @@ export const POST = apiHandler(async (request: NextRequest) => {
     );
   }
 
-  const previous = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: {
-      sparkyfitnessUrlEncrypted: true,
-      sparkyfitnessLastFullSyncAt: true,
-    },
-  });
-  const sameInstance =
-    previous?.sparkyfitnessUrlEncrypted != null &&
-    decrypt(previous.sparkyfitnessUrlEncrypted) === baseUrl;
-
   await prisma.user.update({
     where: { id: user.id },
     data: {
       sparkyfitnessUrlEncrypted: encrypt(baseUrl),
       sparkyfitnessApiKeyEncrypted: encrypt(apiKey),
-      // Switching instances resets the full-sync marker so the new instance
-      // runs the initial 90-day month-by-month pass.
-      ...(sameInstance ? {} : { sparkyfitnessLastFullSyncAt: null }),
+      // Every connection starts with the 90 days: another instance or account
+      // has its own meals, and the same one puts its new stamp on them.
+      sparkyfitnessLastFullSyncAt: null,
     },
   });
 
