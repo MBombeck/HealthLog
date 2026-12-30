@@ -686,20 +686,12 @@
     "capture": {
       "title": "Registrar",
       "measurement": "Medição",
-      "measurementDescription": "Peso, pressão arterial, pulso e mais",
       "medication": "Medicamento",
-      "medicationDescription": "Registrar uma dose, tomada ou pulada",
       "mood": "Humor",
-      "moodDescription": "Registre seu humor e etiquetas",
       "workout": "Treino",
-      "workoutDescription": "Uma sessão que seus dispositivos não registraram",
       "symptom": "Sintoma",
-      "symptomDescription": "Um dos seus sintomas, com a intensidade",
-      "lifeEventDescription": "Uma mudança, um nascimento, um novo emprego",
       "lifeEvent": "Evento de vida",
-      "seizure": "Crise",
-      "seizureDescription": "Inicie o cronômetro ou registre uma crise não cronometrada",
-      "recentMeasurementDescription": "Medição registrada recentemente"
+      "seizure": "Crise"
     },
     "cycle": "Ciclo",
     "labs": "Resultados laboratoriais",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "O que significa adesão?",
     "lastIntake": "Última tomada",
     "nextIntake": "Próxima tomada",
-    "dayStreak": "dias seguidos",
-    "dayStreakOne": "dia seguido",
     "cycleDueToday": "Previsto para hoje",
     "intakeToastTaken": "{name}: tomada, {time}",
     "intakeToastTakenFor": "{name}: tomada, {time}, para a dose das {slot}",
@@ -3122,9 +3112,7 @@
       "restore": "Mostrar novamente",
       "dismissError": "Não foi possível dispensar este padrão.",
       "restoreError": "Não foi possível restaurar este padrão.",
-      "empty": "Nenhum padrão ainda.",
-      "seasonalNote": "Desde a versão 1.42, o HealthLog remove a sazonalidade e a tendência de longo prazo antes de comparar valores. Você verá menos relações, mas as que permanecem se sustentam melhor. Muitos dos padrões anteriores eram apenas o calendário.",
-      "seasonalNoteDismiss": "Dispensar aviso"
+      "empty": "Nenhum padrão ainda."
     },
     "correlation": {
       "direction": {
@@ -4643,7 +4631,6 @@
         "tagLift": "Dias marcados com \"{tag}\" ficam em média {delta} acima dos dias sem ela.",
         "tagDrop": "Dias marcados com \"{tag}\" ficam {delta} abaixo dos dias sem ela.",
         "inTarget": "Você esteve na sua faixa de bom humor {pct}% dos últimos 30 dias.",
-        "streak": "Você registrou seu humor {days, plural, one {# dia seguido} other {# dias seguidos}}. Continue assim.",
         "timeOfDay": "Você se sente melhor na {bucket}, com média de {value}."
       },
       "timeOfDay": {
@@ -5983,8 +5970,7 @@
             "reasonDuplicate": "já importado",
             "reasonUnknown": "pulada",
             "rowMeta": "Medições de uma planilha",
-            "fileMeta": ".csv, até 16 MB",
-            "guideMeta": "type, value, unit, measuredAt com fuso"
+            "fileMeta": ".csv, até 16 MB"
           },
           "doseHistory": {
             "title": "Histórico de doses de medicamentos",
@@ -7052,9 +7038,6 @@
       "medicationDoses": "Doses de medicamentos",
       "cycleDays": "Dias do ciclo",
       "cycleDaysCount": "Dias do ciclo ({count})"
-    },
-    "integrationFallback": {
-      "description": "Configurado nesta conta sem um cartão de configurações próprio."
     },
     "healthConnectFolder": {
       "name": "Health Connect de uma pasta"
@@ -10527,6 +10510,10 @@
         "resumes": "As previsões voltam em {date}.",
         "paused": "As previsões de menstruação e fertilidade estão pausadas."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "Um teste que confirma que a ovulação ocorreu; a progesterona sobe depois.",
+      "progesteroneTestLabel": "O que é um teste de progesterona?"
     }
   },
   "cycleReminders": {
@@ -14069,7 +14056,6 @@
     "location": "Endereço",
     "phone": "Telefone",
     "note": "Nota",
-    "noteHint": "Armazenado criptografado.",
     "deleteTitle": "Excluir esta entrada?",
     "deleteDescription": "Suas consultas existentes permanecem e mantêm este nome.",
     "noSpecialtyGroup": "Sem especialidade",
@@ -15827,7 +15813,7 @@
       },
       "complianceExcellent": {
         "title": "Adesão excelente: {name}",
-        "message": "{percent}% de adesão nos últimos 7 dias. Continue assim!"
+        "message": "{percent}% de adesão nos últimos 7 dias."
       }
     },
     "targetLabels": {

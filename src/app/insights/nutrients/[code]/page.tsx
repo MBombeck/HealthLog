@@ -8,7 +8,7 @@ import { ChartRangeTabs } from "@/components/charts/chart-range-tabs";
 import { NutrientDailyBarChartDynamic } from "@/components/charts/nutrient-daily-bar-chart-dynamic";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { TileHeader } from "@/components/insights/tile-header";
-import { NutrientTargetSheet } from "@/components/insights/nutrients/nutrient-target-sheet";
+import { NutrientTargetSheet } from "@/components/insights/nutrients/nutrient-sheets.lazy";
 import {
   useNutrientAmount,
   useNutrientDaily,

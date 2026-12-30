@@ -6,7 +6,7 @@
  */
 import { z } from "zod/v4";
 
-export const DISPLAY_NAME_MAX_LENGTH = 80;
+import { DISPLAY_NAME_MAX_LENGTH } from "./display-name-limit";
 
 /**
  * An optional display name: trimmed BEFORE its bounds are checked, so a value

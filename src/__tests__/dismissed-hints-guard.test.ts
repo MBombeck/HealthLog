@@ -86,12 +86,15 @@ describe("dismissed hints live on the account", () => {
     }
   });
 
+  // Accepted for the iPhone app only; the web has no such note.
+  const APP_ONLY = ["correlation-seasonal"];
+
   it.each(DISMISSIBLE_HINTS)("hint %s has a reader", (family) => {
     const reader = new RegExp(`(?:isDismissed|hintId)\\(\\s*"${family}"`);
     const readers = FILES.filter(
       (f) => f.path.startsWith("components/") && reader.test(f.text),
     );
-    expect(readers.length).toBeGreaterThan(0);
+    expect(readers.length > 0).toBe(!APP_ONLY.includes(family));
   });
 });
 

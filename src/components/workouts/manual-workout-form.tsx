@@ -43,9 +43,9 @@ import {
   type ManualWorkoutOriginal,
 } from "@/lib/workouts/manual-entry";
 import {
-  workoutSportTypeEnum,
+  WORKOUT_SPORT_TYPES,
   type WorkoutSportType,
-} from "@/lib/validations/workout";
+} from "@/lib/workouts/sport-types";
 
 /**
  * Log a workout by hand: sport, start, duration, and optionally distance and
@@ -129,8 +129,7 @@ export async function saveManualWorkout(
 export function sportOptions(
   label: (sport: WorkoutSportType) => string,
 ): Array<{ value: WorkoutSportType; label: string }> {
-  const named = workoutSportTypeEnum.options
-    .filter((sport) => sport !== "other")
+  const named = WORKOUT_SPORT_TYPES.filter((sport) => sport !== "other")
     .map((value): { value: WorkoutSportType; label: string } => ({
       value,
       label: label(value),

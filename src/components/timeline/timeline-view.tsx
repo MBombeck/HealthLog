@@ -66,10 +66,9 @@ import {
 } from "./label-keys";
 import { LabExcludedNote } from "./lab-lines";
 import { TimelineLegend } from "./timeline-legend";
-import { LifeEventSheet } from "./life-event-sheet";
 import { ReadinessCard } from "./readiness-card";
 import { showReadinessCard } from "./readiness-model";
-import { TimelineReadinessSheet } from "./readiness-sheet";
+import { TimelineReadinessSheet } from "./readiness-sheet.lazy";
 import { Segmented } from "@/components/ui/segmented";
 import { PageAddButton } from "@/components/ui/page-customize";
 import { SERIES_PALETTE, assignSeriesColors } from "./series-colors";
@@ -79,7 +78,8 @@ import { TimelineChart } from "./timeline-chart";
 import { TimelineChronicle } from "./timeline-chronicle";
 import { dayKey, dayNumber, todayKeyIn } from "./timeline-dates";
 import { RangeFields } from "./range-fields";
-import { RangeSheet, ZoomControl } from "./range-picker";
+import { ZoomControl } from "./range-picker";
+import { LifeEventSheet, RangeSheet } from "./timeline-sheets.lazy";
 import {
   clampRange,
   DEFAULT_ZOOM,

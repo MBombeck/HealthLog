@@ -686,20 +686,12 @@
     "capture": {
       "title": "Registra",
       "measurement": "Misurazione",
-      "measurementDescription": "Peso, pressione, battito e altro",
       "medication": "Farmaco",
-      "medicationDescription": "Registra una dose, assunta o saltata",
       "mood": "Umore",
-      "moodDescription": "Registra umore e tag",
       "workout": "Allenamento",
-      "workoutDescription": "Una sessione che i tuoi dispositivi non hanno registrato",
       "symptom": "Sintomo",
-      "symptomDescription": "Uno dei tuoi sintomi, con la sua intensità",
-      "lifeEventDescription": "Un trasloco, una nascita, un nuovo lavoro",
       "lifeEvent": "Evento di vita",
-      "seizure": "Crisi",
-      "seizureDescription": "Avvia il timer o registra una crisi non cronometrata",
-      "recentMeasurementDescription": "Misurazione registrata di recente"
+      "seizure": "Crisi"
     },
     "cycle": "Ciclo",
     "labs": "Esami di laboratorio",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "Cosa significa aderenza?",
     "lastIntake": "Ultima assunzione",
     "nextIntake": "Prossima assunzione",
-    "dayStreak": "giorni di serie",
-    "dayStreakOne": "giorno di serie",
     "cycleDueToday": "In scadenza oggi",
     "intakeToastTaken": "{name}: assunta, {time}",
     "intakeToastTakenFor": "{name}: assunta, {time}, per la dose delle {slot}",
@@ -3122,9 +3112,7 @@
       "restore": "Mostra di nuovo",
       "dismissError": "Impossibile ignorare questo schema.",
       "restoreError": "Impossibile ripristinare questo schema.",
-      "empty": "Ancora nessuno schema.",
-      "seasonalNote": "Dalla versione 1.42 HealthLog toglie stagione e tendenza di lungo periodo prima di confrontare i valori. Vedrai meno relazioni, ma quelle rimaste reggono meglio. Molti degli schemi di prima erano solo il calendario.",
-      "seasonalNoteDismiss": "Chiudi l’avviso"
+      "empty": "Ancora nessuno schema."
     },
     "correlation": {
       "direction": {
@@ -4643,7 +4631,6 @@
         "tagLift": "I giorni con l'etichetta «{tag}» superano in media di {delta} i giorni senza.",
         "tagDrop": "I giorni con l'etichetta «{tag}» restano {delta} sotto i giorni senza.",
         "inTarget": "Sei stato nel tuo intervallo di buon umore il {pct}% degli ultimi 30 giorni.",
-        "streak": "Hai registrato il tuo umore per {days, plural, one {# giorno} other {# giorni}} di fila. Continua così.",
         "timeOfDay": "Ti senti meglio di {bucket}, con una media di {value}."
       },
       "timeOfDay": {
@@ -5983,8 +5970,7 @@
             "reasonDuplicate": "già importata",
             "reasonUnknown": "saltata",
             "rowMeta": "Misurazioni da un foglio di calcolo",
-            "fileMeta": ".csv, fino a 16 MB",
-            "guideMeta": "type, value, unit, measuredAt con offset"
+            "fileMeta": ".csv, fino a 16 MB"
           },
           "doseHistory": {
             "title": "Storico delle assunzioni",
@@ -7052,9 +7038,6 @@
       "medicationDoses": "Assunzioni di farmaci",
       "cycleDays": "Giorni del ciclo",
       "cycleDaysCount": "Giorni del ciclo ({count})"
-    },
-    "integrationFallback": {
-      "description": "Configurato su questo account ma senza una scheda di impostazioni propria."
     },
     "healthConnectFolder": {
       "name": "Health Connect da una cartella"
@@ -10527,6 +10510,10 @@
         "resumes": "Le previsioni riprendono il {date}.",
         "paused": "Le previsioni di ciclo e fertilità sono in pausa."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "Un test che conferma l'avvenuta ovulazione: il progesterone sale dopo.",
+      "progesteroneTestLabel": "Cos'è un test del progesterone?"
     }
   },
   "cycleReminders": {
@@ -14069,7 +14056,6 @@
     "location": "Indirizzo",
     "phone": "Telefono",
     "note": "Nota",
-    "noteHint": "Salvata cifrata.",
     "deleteTitle": "Eliminare questa voce?",
     "deleteDescription": "Le tue visite esistenti restano e conservano questo nome.",
     "noSpecialtyGroup": "Senza specializzazione",
@@ -15827,7 +15813,7 @@
       },
       "complianceExcellent": {
         "title": "Aderenza eccellente: {name}",
-        "message": "{percent}% di aderenza negli ultimi 7 giorni. Continua così!"
+        "message": "{percent}% di aderenza negli ultimi 7 giorni."
       }
     },
     "targetLabels": {

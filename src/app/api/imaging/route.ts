@@ -23,10 +23,8 @@ import { withIdempotency } from "@/lib/idempotency";
 import { apiListSuccess } from "@/lib/api/list-cap";
 import { listPage } from "@/lib/http/list-query";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
-import {
-  imagingExamCreateSchema,
-  type ImagingExamListDTO,
-} from "@/lib/imaging/shared";
+import { imagingExamCreateSchema } from "@/lib/imaging/schemas";
+import { type ImagingExamListDTO } from "@/lib/imaging/shared";
 import {
   IMAGING_EXAM_INCLUDE,
   applyImagingExamDocuments,

@@ -8,7 +8,30 @@
  * image can move the form to ORAL without knowing the flag.
  */
 import type { MedicationDeliveryForm as StoredForm } from "@/generated/prisma/client";
-import type { MedicationDeliveryForm } from "@/lib/validations/medication";
+
+/**
+ * Route of administration. Decoupled from `treatmentClass`:
+ * the injection-site picker surfaces for any `INJECTION` dose, and a
+ * one-time injection is `oneShot: true` + `deliveryForm: "INJECTION"`.
+ * ORAL is the default the migration backfilled onto every existing row.
+ * TOPICAL is on the skin; the row stores it as OTHER with a flag
+ * (above).
+ */
+export const MEDICATION_DELIVERY_FORM_VALUES = [
+  "ORAL",
+  "INJECTION",
+  "TOPICAL",
+  "OTHER",
+] as const;
+export type MedicationDeliveryForm =
+  (typeof MEDICATION_DELIVERY_FORM_VALUES)[number];
+
+/** Coerce a served `deliveryForm` string onto the closed list. */
+export function asMedicationDeliveryForm(
+  value: string | undefined,
+): MedicationDeliveryForm {
+  return MEDICATION_DELIVERY_FORM_VALUES.find((v) => v === value) ?? "ORAL";
+}
 
 /** SNOMED CT "Cutaneous route": what `TOPICAL` is in a FHIR export. */
 export const SNOMED_CUTANEOUS_ROUTE = "448598008";

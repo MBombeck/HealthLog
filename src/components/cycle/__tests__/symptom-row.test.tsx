@@ -57,7 +57,7 @@ describe("<SymptomRow>", () => {
   it("reserves the intensity's space while hidden, and reveals it in place", () => {
     const idle = severityGroup(render(false));
     const picked = severityGroup(render(true));
-    expect(idle).toContain("invisible");
+    expect(idle).toContain("invisible max-sm:hidden");
     expect(idle).toContain('aria-hidden="true"');
     expect(picked).not.toContain("invisible");
     expect(picked).not.toContain("aria-hidden");

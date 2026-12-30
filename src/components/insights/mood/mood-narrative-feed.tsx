@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   CalendarDays,
   Clock,
-  Flame,
   Tag,
   Target,
   TrendingDown,
@@ -40,7 +39,6 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   trend: TrendingUp,
   weekend: CalendarDays,
   "in-target": Target,
-  streak: Flame,
   "time-of-day": Clock,
 };
 

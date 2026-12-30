@@ -702,9 +702,6 @@ export function computeMoodAggregates(args: {
     })),
   );
 
-  // Distinct day keys the user logged on — drives the streak takeaway.
-  const loggedDayKeys = Array.from(new Set(entries.map((entry) => entry.date)));
-
   return {
     summary: {
       points: moodSummary?.points ?? 0,
@@ -754,7 +751,6 @@ export function computeMoodAggregates(args: {
       timeOfDay,
       tagInfluence,
       inTargetPct,
-      loggedDayKeys,
       now,
       tz,
     }),

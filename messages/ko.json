@@ -686,20 +686,12 @@
     "capture": {
       "title": "기록",
       "measurement": "측정",
-      "measurementDescription": "체중, 혈압, 맥박 등",
       "medication": "약",
-      "medicationDescription": "복용 또는 건너뛴 용량 기록",
       "mood": "기분",
-      "moodDescription": "기분과 태그 기록하기",
       "workout": "운동",
-      "workoutDescription": "기기가 기록하지 못한 운동",
       "symptom": "증상",
-      "symptomDescription": "직접 정한 증상과 강도",
-      "lifeEventDescription": "이사, 출산, 새 직장",
       "lifeEvent": "삶의 사건",
-      "seizure": "발작",
-      "seizureDescription": "타이머를 시작하거나 시간을 재지 않은 발작을 기록",
-      "recentMeasurementDescription": "최근 기록한 측정값"
+      "seizure": "발작"
     },
     "cycle": "생리 주기",
     "labs": "검사 결과",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "복약 순응도란?",
     "lastIntake": "마지막 복용",
     "nextIntake": "다음 복용",
-    "dayStreak": "일 연속 기록",
-    "dayStreakOne": "일 연속 기록",
     "cycleDueToday": "오늘 예정",
     "intakeToastTaken": "{name}: 복용함, {time}",
     "intakeToastTakenFor": "{name}: 복용함, {time}, {slot} 복용분",
@@ -3122,9 +3112,7 @@
       "restore": "다시 보기",
       "dismissError": "이 패턴을 숨기지 못했어요.",
       "restoreError": "이 패턴을 다시 표시하지 못했어요.",
-      "empty": "아직 패턴이 없어요.",
-      "seasonalNote": "버전 1.42부터 HealthLog는 값을 비교하기 전에 계절과 장기 추세를 먼저 걸러 냅니다. 보이는 관계는 줄어들지만, 남은 관계는 더 믿을 만합니다. 예전에 보이던 패턴 중 상당수는 그저 달력이었습니다.",
-      "seasonalNoteDismiss": "안내 닫기"
+      "empty": "아직 패턴이 없어요."
     },
     "correlation": {
       "direction": {
@@ -4643,7 +4631,6 @@
         "tagLift": "'{tag}' 태그가 붙은 날은 없는 날보다 평균 {delta} 높아요.",
         "tagDrop": "'{tag}' 태그가 붙은 날은 없는 날보다 {delta} 낮아요.",
         "inTarget": "최근 30일 중 {pct}%는 기분 좋음 범위에 있었어요.",
-        "streak": "{days, plural, other {#일}} 연속으로 기분을 기록했어요. 계속 이어가 보세요.",
         "timeOfDay": "기분이 가장 좋은 시간대는 {bucket}, 평균 {value}."
       },
       "timeOfDay": {
@@ -5983,8 +5970,7 @@
             "reasonDuplicate": "이미 불러온 항목",
             "reasonUnknown": "건너뜀",
             "rowMeta": "스프레드시트의 측정값",
-            "fileMeta": ".csv, 최대 16MB",
-            "guideMeta": "type, value, unit, 오프셋 포함 measuredAt"
+            "fileMeta": ".csv, 최대 16MB"
           },
           "doseHistory": {
             "title": "약 복용 이력",
@@ -7052,9 +7038,6 @@
       "medicationDoses": "약 복용",
       "cycleDays": "주기 기록일",
       "cycleDaysCount": "주기 기록일 ({count})"
-    },
-    "integrationFallback": {
-      "description": "이 계정에 설정돼 있지만 전용 설정 카드는 없어요."
     },
     "healthConnectFolder": {
       "name": "폴더에서 Health Connect 가져오기"
@@ -10527,6 +10510,10 @@
         "resumes": "예측은 {date}에 재개됩니다.",
         "paused": "생리 및 가임기 예측이 일시 중지되었습니다."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "배란이 일어났는지 확인하는 검사예요. 배란 후에 프로게스테론이 올라가요.",
+      "progesteroneTestLabel": "프로게스테론 검사가 뭔가요?"
     }
   },
   "cycleReminders": {
@@ -14069,7 +14056,6 @@
     "location": "주소",
     "phone": "전화",
     "note": "메모",
-    "noteHint": "암호화해서 저장돼요.",
     "deleteTitle": "이 항목을 삭제할까요?",
     "deleteDescription": "기존 진료 기록은 그대로 남고, 이 이름도 유지돼요.",
     "noSpecialtyGroup": "진료과 없음",
@@ -15827,7 +15813,7 @@
       },
       "complianceExcellent": {
         "title": "복약 순응도 우수: {name}",
-        "message": "최근 7일 복약 순응도 {percent}%. 계속 이렇게 유지하세요!"
+        "message": "최근 7일 복약 순응도 {percent}%."
       }
     },
     "targetLabels": {

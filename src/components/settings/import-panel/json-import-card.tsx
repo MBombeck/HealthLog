@@ -252,9 +252,9 @@ export function JsonImportSource() {
           setError(t("settings.sections.export.import.json.readFailed"))
         }
         guideTitle={t("settings.sections.export.import.guideTitle")}
-        guideMeta={t("settings.sections.export.import.json.schemaHint")}
         guide={
           <>
+            <p>{t("settings.sections.export.import.json.schemaHint")}</p>
             {/* What this import is, and its limits: it adds measurements
                 and mood entries; it is not a way back from a full backup.
                 The numbers are the ones the route enforces. */}

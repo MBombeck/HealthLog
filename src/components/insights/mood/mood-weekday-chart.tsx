@@ -1,7 +1,7 @@
 "use client";
 
 import { useWeekStart } from "@/hooks/use-week-start";
-import { weekdayOrder } from "@/lib/i18n/weekdays";
+import { weekdayName, weekdayOrder } from "@/lib/i18n/weekdays";
 import {
   Bar,
   BarChart,
@@ -50,13 +50,15 @@ export function MoodWeekdayChart({
   /** Best and worst weekday as the server judged them, or null. */
   extremes: { best: number; worst: number } | null;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const nf = useFormatters();
 
   // Columns from the reader's first day of the week (#1809).
   const firstDay = useWeekStart();
   const ordered = weekdayOrder(firstDay).flatMap((iso) =>
-    weekday.filter((row) => row.weekday === iso - 1),
+    weekday
+      .filter((row) => row.weekday === iso - 1)
+      .map((row) => ({ ...row, tick: weekdayName(locale, iso, "short") })),
   );
   const data = ordered.map((row) => ({
     weekday: row.weekday,
@@ -88,6 +90,11 @@ export function MoodWeekdayChart({
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               stroke="var(--muted-foreground)"
               interval={0}
+              // Seven full names run into each other on a phone; the tooltip
+              // keeps them.
+              tickFormatter={(_label, index: number) =>
+                ordered[index]?.tick ?? ""
+              }
             />
             <YAxis
               domain={[1, 5]}

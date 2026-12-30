@@ -213,3 +213,79 @@ it("refuses a delegate whose share was ended", async () => {
   expect((await rate(3)).status).toBeGreaterThanOrEqual(400);
   expect(await rows()).toEqual([]);
 });
+
+/** An entry that changes a second, stored object of the owner on the side. */
+describe("adding does not change what the owner keeps beside it", () => {
+  async function send(path: string, body: unknown): Promise<Response> {
+    const { POST } =
+      path === "labs"
+        ? await import("@/app/api/labs/route")
+        : await import("@/app/api/encounters/route");
+    return POST(
+      new NextRequest(`http://localhost/api/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+  }
+
+  async function checkup() {
+    return getPrismaClient().measurementReminder.create({
+      data: {
+        userId: OWNER,
+        label: "Yearly checkup",
+        origin: "VORSORGE",
+        intervalDays: 365,
+        anchorDate: new Date("2026-01-10T00:00:00Z"),
+        nextDueAt: new Date("2026-01-10T09:00:00Z"),
+      },
+    });
+  }
+
+  it.each(["WRITE", "MANAGE"] as const)(
+    "a visit filed with %s closes a checkup only for a delegate who manages",
+    async (access) => {
+      const before = await checkup();
+      await helperWith(access);
+      const res = await send("encounters", {
+        occurredAt: "2026-06-01T10:00:00.000Z",
+        status: "DONE",
+        reminderId: before.id,
+      });
+      expect(res.status).toBe(201);
+      const after =
+        await getPrismaClient().measurementReminder.findUniqueOrThrow({
+          where: { id: before.id },
+        });
+      if (access === "WRITE") expect(after).toEqual(before);
+      else expect(after.lastSatisfiedAt).not.toBeNull();
+    },
+  );
+
+  it.each(["WRITE", "MANAGE"] as const)(
+    "a number sent with %s gives a marker its unit only for a delegate who manages",
+    async (access) => {
+      const before = await getPrismaClient().biomarker.create({
+        data: { userId: OWNER, name: "House assay", unit: "", upperBound: 20 },
+      });
+      await helperWith(access);
+      const res = await send("labs", {
+        biomarkerId: before.id,
+        value: 5,
+        unit: "ng/mL",
+        takenAt: "2026-06-01T08:00:00.000Z",
+      });
+      const after = await getPrismaClient().biomarker.findUniqueOrThrow({
+        where: { id: before.id },
+      });
+      if (access === "WRITE") {
+        expect(res.status).toBe(422);
+        expect(after).toEqual(before);
+      } else {
+        expect(res.status).toBe(201);
+        expect(after.unit).toBe("ng/mL");
+      }
+    },
+  );
+});

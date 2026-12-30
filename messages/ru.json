@@ -686,20 +686,12 @@
     "capture": {
       "title": "Записать",
       "measurement": "Измерение",
-      "measurementDescription": "Вес, АД, пульс и другое",
       "medication": "Лекарство",
-      "medicationDescription": "Записать дозу: принята или пропущена",
       "mood": "Настроение",
-      "moodDescription": "Записать настроение и теги",
       "workout": "Тренировка",
-      "workoutDescription": "Сеанс, который не записали ваши устройства",
       "symptom": "Симптом",
-      "symptomDescription": "Один из ваших симптомов с силой",
-      "lifeEventDescription": "Переезд, рождение ребёнка, новая работа",
       "lifeEvent": "Событие жизни",
-      "seizure": "Приступ",
-      "seizureDescription": "Запустите таймер или запишите приступ без замера времени",
-      "recentMeasurementDescription": "Недавно записанное измерение"
+      "seizure": "Приступ"
     },
     "cycle": "Цикл",
     "labs": "Результаты анализов",
@@ -1790,8 +1782,6 @@
     "complianceInfoLabel": "Что значит приверженность?",
     "lastIntake": "Последний приём",
     "nextIntake": "Следующий приём",
-    "dayStreak": "дней подряд",
-    "dayStreakOne": "дней подряд",
     "cycleDueToday": "Срок сегодня",
     "intakeToastTaken": "{name}: принято, {time}",
     "intakeToastTakenFor": "{name}: принято, {time}, за дозу на {slot}",
@@ -3122,9 +3112,7 @@
       "restore": "Показать снова",
       "dismissError": "Не удалось скрыть эту закономерность.",
       "restoreError": "Не удалось вернуть эту закономерность.",
-      "empty": "Пока нет закономерностей.",
-      "seasonalNote": "С версии 1.42 HealthLog убирает сезонность и долгосрочную динамику перед сравнением значений. Связей видно меньше, но оставшиеся держатся лучше. Многие прежние закономерности были просто календарём.",
-      "seasonalNoteDismiss": "Закрыть заметку"
+      "empty": "Пока нет закономерностей."
     },
     "correlation": {
       "direction": {
@@ -4643,7 +4631,6 @@
         "tagLift": "Дни с тегом «{tag}» в среднем на {delta} выше дней без него.",
         "tagDrop": "Дни с тегом «{tag}» на {delta} ниже дней без него.",
         "inTarget": "Вы были в своём диапазоне хорошего настроения {pct} % последних 30 дней.",
-        "streak": "Вы записываете настроение {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} подряд. Так держать.",
         "timeOfDay": "Вы чувствуете себя лучше всего в {bucket}, в среднем {value}."
       },
       "timeOfDay": {
@@ -5983,8 +5970,7 @@
             "reasonDuplicate": "уже импортировано",
             "reasonUnknown": "пропущено",
             "rowMeta": "Измерения из таблицы",
-            "fileMeta": ".csv, до 16 МБ",
-            "guideMeta": "type, value, unit, measuredAt со смещением"
+            "fileMeta": ".csv, до 16 МБ"
           },
           "doseHistory": {
             "title": "История доз лекарств",
@@ -7052,9 +7038,6 @@
       "medicationDoses": "Дозы лекарств",
       "cycleDays": "Дни цикла",
       "cycleDaysCount": "Дни цикла ({count})"
-    },
-    "integrationFallback": {
-      "description": "Настроено в этом аккаунте без собственной карточки настроек."
     },
     "healthConnectFolder": {
       "name": "Health Connect из папки"
@@ -10527,6 +10510,10 @@
         "resumes": "Прогнозы возобновятся {date}.",
         "paused": "Прогнозы менструации и фертильности приостановлены."
       }
+    },
+    "fieldInfo": {
+      "progesteroneTest": "Тест, подтверждающий, что овуляция произошла; после неё прогестерон растёт.",
+      "progesteroneTestLabel": "Что такое тест на прогестерон?"
     }
   },
   "cycleReminders": {
@@ -14069,7 +14056,6 @@
     "location": "Адрес",
     "phone": "Телефон",
     "note": "Заметка",
-    "noteHint": "Хранится в зашифрованном виде.",
     "deleteTitle": "Удалить эту запись?",
     "deleteDescription": "Ваши существующие визиты остаются, и они сохраняют это имя.",
     "noSpecialtyGroup": "Без специальности",
@@ -15827,7 +15813,7 @@
       },
       "complianceExcellent": {
         "title": "Отличная приверженность: {name}",
-        "message": "{percent} % приверженности за последние 7 дней. Продолжайте в том же духе!"
+        "message": "{percent} % приверженности за последние 7 дней."
       }
     },
     "targetLabels": {

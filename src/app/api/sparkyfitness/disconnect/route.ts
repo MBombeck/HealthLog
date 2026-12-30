@@ -4,8 +4,8 @@
  *
  * Clears the encrypted base URL, API key, and full-sync marker on `User`, and
  * parks the `sparkyfitness` ledger at `disconnected`. Meals and nutrient day
- * totals already imported are kept. Behind the `nutrients` module; own account
- * only.
+ * totals already imported are kept. Works while the `nutrients` module is
+ * off, so the key can always be removed; own account only.
  */
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
@@ -13,15 +13,11 @@ import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import { markDisconnected } from "@/lib/integrations/status";
 import { annotate } from "@/lib/logging/context";
-import { requireModuleEnabled } from "@/lib/modules/gate";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
 export const POST = apiHandler(async () => {
   const { user } = await requireAuth();
   annotate({ action: { name: "sparkyfitness.disconnect" } });
-
-  const gate = await requireModuleEnabled(user.id, "nutrients");
-  if (!gate.enabled) return gate.response;
 
   const rl = await checkRateLimit(
     `sparkyfitness-disconnect:${user.id}`,

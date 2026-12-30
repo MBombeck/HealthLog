@@ -8,7 +8,8 @@
  * list keeps a bare URL. Kept out of the client component so the round trip
  * stays trivially unit-testable without a render harness.
  */
-import { moodLevelEnum, moodSourceEnum } from "@/lib/validations/mood";
+import { MOOD_ENUM_VALUES } from "@/lib/mood/labels";
+import { MOOD_SOURCES } from "@/lib/mood/levels";
 
 export interface MoodListFilters {
   /** `MoodLevel` enum value; absent = all moods. */
@@ -20,8 +21,8 @@ export interface MoodListFilters {
   toDay?: string;
 }
 
-const MOOD_SET = new Set<string>(moodLevelEnum.options);
-const SOURCE_SET = new Set<string>(moodSourceEnum.options);
+const MOOD_SET = new Set<string>(MOOD_ENUM_VALUES);
+const SOURCE_SET = new Set<string>(MOOD_SOURCES);
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function dayOrUndefined(value: string | null): string | undefined {

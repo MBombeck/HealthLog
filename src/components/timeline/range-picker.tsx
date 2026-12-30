@@ -3,7 +3,7 @@
 /**
  * Choosing a range (v1.42, #613). On a wide screen the "Range" segment of
  * the zoom control opens a popover anchored to it; on a phone the range
- * button opens a sheet. Both hold the two date fields and "Apply", and
+ * button opens a sheet (`range-sheet.tsx`). Both hold the two date fields and "Apply", and
  * neither pushes the chart down: the timeline stays where it was until the
  * range is applied, and only then does the URL change (`?zoom=range&from=
  * &to=`), so Back and a bookmark keep working as before.
@@ -17,7 +17,6 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent } from "@/components/ui/popover";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import type { TimelineZoom } from "@/lib/day/contract";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -25,7 +24,7 @@ import { RangeFields } from "./range-fields";
 import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
 import type { TimelineRange } from "./timeline-url";
 
-interface RangeLimits {
+export interface RangeLimits {
   today: string;
   /** The record's first entry, once known. */
   dataFrom: string | null;
@@ -105,73 +104,5 @@ export function ZoomControl({
         </div>
       </PopoverContent>
     </Popover>
-  );
-}
-
-/** The phone's range sheet: the fields, "Apply", and the way back. */
-export function RangeSheet({
-  open,
-  onOpenChange,
-  initialRange,
-  today,
-  dataFrom,
-  onApply,
-  onClear,
-}: RangeLimits & {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  initialRange: TimelineRange;
-  onApply: (range: TimelineRange) => void;
-  /** Back to the whole record; offered only while a range is chosen. */
-  onClear: (() => void) | null;
-}) {
-  const { t } = useTranslations();
-  const [draft, setDraft] = useState(initialRange);
-  // The draft starts over each time the sheet opens.
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) setDraft(initialRange);
-  }
-  return (
-    <ResponsiveSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t("timeline.range.open")}
-      footer={
-        <>
-          {onClear && (
-            <Button
-              variant="outline"
-              className="min-h-11"
-              data-slot="timeline-range-clear"
-              onClick={() => {
-                onClear();
-                onOpenChange(false);
-              }}
-            >
-              {t("timeline.range.clear")}
-            </Button>
-          )}
-          <Button
-            className="min-h-11"
-            data-slot="timeline-range-apply"
-            onClick={() => {
-              onApply(draft);
-              onOpenChange(false);
-            }}
-          >
-            {t("timeline.range.apply")}
-          </Button>
-        </>
-      }
-    >
-      <RangeFields
-        range={draft}
-        today={today}
-        dataFrom={dataFrom}
-        onChange={setDraft}
-      />
-    </ResponsiveSheet>
   );
 }

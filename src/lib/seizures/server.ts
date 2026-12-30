@@ -45,6 +45,7 @@ import {
   type SeizureTypeDTO,
 } from "./shared";
 
+export * from "./schemas";
 export * from "./shared";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

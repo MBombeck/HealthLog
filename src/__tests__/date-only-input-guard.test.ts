@@ -135,12 +135,12 @@ export const DATE_ONLY_FIELDS: DateOnlyField[] = [
     fields: ["date"],
   },
   {
-    file: "src/lib/imaging/shared.ts",
+    file: "src/lib/imaging/schemas.ts",
     schema: "imagingExamCreateSchema",
     fields: ["performedAt"],
   },
   {
-    file: "src/lib/imaging/shared.ts",
+    file: "src/lib/imaging/schemas.ts",
     schema: "imagingExamUpdateSchema",
     fields: ["performedAt"],
   },

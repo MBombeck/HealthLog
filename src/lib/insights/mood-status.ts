@@ -643,7 +643,6 @@ async function computeMoodRelations(args: {
     timeOfDay,
     tagInfluence,
     inTargetPct: inTargetPctLast30DailyPoints,
-    loggedDayKeys: Array.from(new Set(entries.map((entry) => entry.date))),
     now,
     tz: userTz,
   });

@@ -1,6 +1,7 @@
 /**
  * Imaging exams (#1672): the wire contract shared by the routes, the OpenAPI
- * table and the client.
+ * table and the client. The request schemas live in `./schemas.ts`, so the
+ * client imports this file without pulling zod into the browser bundle.
  *
  * One entry per exam. The modality, the day and the side are structured; the
  * body part, the facility, the requesting doctor and the conclusion are the
@@ -14,10 +15,6 @@
  * send), judged in the owner's zone, stored at 12:00 UTC. The schemas are
  * therefore built per request from that zone.
  */
-import { z } from "zod/v4";
-
-import { dateOnlyInput } from "@/lib/validations/date-only";
-
 /** Mirrors the Prisma enum `ImagingModality`; append-only. */
 export const IMAGING_MODALITIES = [
   "MRI",
@@ -43,47 +40,6 @@ export const IMAGING_TEXT_MAX = {
 
 /** The link service's own cap. */
 export const IMAGING_MAX_DOCUMENTS = 100;
-
-/** Free text: trimmed, an empty string clears the field. */
-function text(max: number) {
-  return z
-    .string()
-    .max(max)
-    .transform((value) => value.trim())
-    .nullable()
-    .optional();
-}
-
-const documentIds = z
-  .array(z.string().min(1).max(40))
-  .max(IMAGING_MAX_DOCUMENTS)
-  .optional();
-
-const fields = {
-  bodyPart: text(IMAGING_TEXT_MAX.bodyPart),
-  side: z.enum(IMAGING_SIDES).nullable().optional(),
-  facility: text(IMAGING_TEXT_MAX.facility),
-  requestingDoctor: text(IMAGING_TEXT_MAX.requestingDoctor),
-  conclusion: text(IMAGING_TEXT_MAX.conclusion),
-  /** Present: replaces the filed documents (empty array clears). Absent: left alone. */
-  documentIds,
-};
-
-export function imagingExamCreateSchema(timeZone: string) {
-  return z.object({
-    modality: z.enum(IMAGING_MODALITIES),
-    performedAt: dateOnlyInput(timeZone),
-    ...fields,
-  });
-}
-
-export function imagingExamUpdateSchema(timeZone: string) {
-  return z.object({
-    modality: z.enum(IMAGING_MODALITIES).optional(),
-    performedAt: dateOnlyInput(timeZone).optional(),
-    ...fields,
-  });
-}
 
 /** One filed document. `label` and `date` are null when the grant cannot see the vault. */
 export interface ImagingExamDocumentDTO {

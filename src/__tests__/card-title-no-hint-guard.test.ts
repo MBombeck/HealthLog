@@ -249,7 +249,7 @@ describe("card title has no hint line", () => {
    * Rows and fields that carry a helper sentence. A label speaks for itself
    * (ui-standards §17); lower this when a helper goes, never raise it.
    */
-  const ROW_HELPERS = 42;
+  const ROW_HELPERS = 41;
 
   it("a row or a field explains itself with its label", () => {
     expect(

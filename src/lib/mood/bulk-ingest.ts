@@ -149,8 +149,7 @@ function skip(
  * Perf — a single indexed existence read replaces the per-entry `findUnique`
  * probe (up to 500 sequential round trips before). Every entry still resolves
  * through exactly the key its own dedup contract uses (externalId when
- * carried, else the legacy date+moodLoggedAt key), so the lookups are
- * byte-identical to the per-entry probe; only the read is batched. The
+ * carried, else the legacy date+moodLoggedAt key); only the read is batched. The
  * per-entry `upsert` + tombstone check + tag links stay per entry; batching
  * those further would risk the correctness-sensitive per-row side effects
  * for a write path that is usually small (a normal sync posts the current +
@@ -161,32 +160,34 @@ async function readExistingRows(
   tz: string,
   entries: BulkMoodEntry[],
 ): Promise<ExistingRows> {
-  const orClauses: Array<
-    | { source: string; externalId: string }
-    | { date: string; moodLoggedAt: Date }
-  > = entries.map((entry) =>
-    entry.externalId
-      ? { source: entry.source, externalId: entry.externalId }
-      : {
-          date: moodDateKey(entry.moodLoggedAt, tz),
-          moodLoggedAt: entry.moodLoggedAt,
+  // Lists, not a condition per entry: the client keeps a compiled plan per
+  // number of conditions (#2174). The keys below decide.
+  const named = entries.filter((e) => e.externalId);
+  const dated = entries.filter((e) => !e.externalId);
+  const existingRows = await prisma.moodEntry.findMany({
+    where: {
+      userId,
+      OR: [
+        {
+          source: { in: [...new Set(named.map((e) => e.source))] },
+          externalId: { in: named.map((e) => e.externalId!) },
         },
-  );
-  const existingRows =
-    orClauses.length > 0
-      ? await prisma.moodEntry.findMany({
-          where: { userId, OR: orClauses },
-          select: {
-            id: true,
-            deletedAt: true,
-            appleHealthDeletedAt: true,
-            source: true,
-            externalId: true,
-            date: true,
-            moodLoggedAt: true,
-          },
-        })
-      : [];
+        {
+          date: { in: dated.map((e) => moodDateKey(e.moodLoggedAt, tz)) },
+          moodLoggedAt: { in: dated.map((e) => e.moodLoggedAt) },
+        },
+      ],
+    },
+    select: {
+      id: true,
+      deletedAt: true,
+      appleHealthDeletedAt: true,
+      source: true,
+      externalId: true,
+      date: true,
+      moodLoggedAt: true,
+    },
+  });
   const byExternalKey = new Map<string, ExistingMoodRow>();
   const byDateKey = new Map<string, ExistingMoodRow>();
   for (const row of existingRows) {

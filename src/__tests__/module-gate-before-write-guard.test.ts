@@ -8,10 +8,16 @@
  * handler may authenticate, rate-limit and read, but not call a mutating
  * Prisma method, raw SQL or a `getOrCreate*` helper.
  *
+ * The other way round for removal: disconnecting deletes a stored key, so no
+ * integration may ask for its module first. Whoever switched the area off must
+ * still be able to take the key back.
+ *
  * A text matcher: it sees writes spelled in the handler, not ones a helper
  * hides. The helpers that matter are named in `WRITE_BEFORE_GATE`.
  */
 import { describe, expect, it } from "vitest";
+
+import type { IntegrationKey } from "@/lib/integrations/status";
 
 import { readSourceFolder, stripComments } from "./helpers/source-files";
 
@@ -68,5 +74,59 @@ describe("module gates come before writes", () => {
       })
       .map((h) => `${h.rel} ${h.name}`);
     expect(offenders).toEqual([]);
+  });
+});
+
+/** The route that disconnects each integration. A new one must name its own. */
+const REMOVAL: Record<
+  IntegrationKey | "document-sources" | "document-folders",
+  `${"POST" | "DELETE"} ${string}`
+> = {
+  withings: "POST withings/disconnect",
+  whoop: "POST whoop/disconnect",
+  "google-health": "POST google-health/disconnect",
+  polar: "POST polar/disconnect",
+  oura: "POST oura/disconnect",
+  strava: "POST strava/disconnect",
+  garmin: "POST garmin/disconnect",
+  nightscout: "POST nightscout/disconnect",
+  dawarich: "POST dawarich/disconnect",
+  sparkyfitness: "POST sparkyfitness/disconnect",
+  "health-connect-remote": "DELETE import/health-connect-remote",
+  "document-sources": "DELETE documents/sources/[system]",
+  "document-folders": "DELETE documents/folders/[kind]",
+};
+
+/** A gate in the handler, or a shared admission that asks for the module. */
+function asksForModule(body: string): boolean {
+  return (
+    GATE_CALL.test(body) ||
+    (/\badmit\w*Caller\s*\(/.test(body) && !/needsModule:\s*false/.test(body))
+  );
+}
+
+describe("disconnecting never asks for the module", () => {
+  const all = new Map(
+    readSourceFolder("src/app", { floor: 500, include: isRoute }).flatMap(
+      ([rel, text]) =>
+        handlers(stripComments(text)).map((h) => [
+          `${h.name} ${rel.replace(/^.*?api\//, "").replace(/\/route\.ts$/, "")}`,
+          h.body,
+        ]),
+    ),
+  );
+
+  it.each(Object.entries(REMOVAL))("%s", (_key, route) => {
+    const body = all.get(route);
+    expect(body, `${route} exists`).toBeDefined();
+    expect(asksForModule(body!)).toBe(false);
+  });
+
+  it("holds for every route named disconnect", () => {
+    const named = [...all].filter(([route]) => route.endsWith("/disconnect"));
+    expect(named.length).toBeGreaterThan(9);
+    expect(
+      named.filter(([, body]) => asksForModule(body)).map(([route]) => route),
+    ).toEqual([]);
   });
 });

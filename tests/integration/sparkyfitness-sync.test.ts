@@ -83,6 +83,17 @@ async function connected() {
   });
 }
 
+async function connectTo(userId: string, host: string, key: string) {
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      sparkyfitnessUrlEncrypted: encrypt(`https://${host}`),
+      sparkyfitnessApiKeyEncrypted: encrypt(key),
+      sparkyfitnessLastFullSyncAt: null,
+    },
+  });
+}
+
 async function totals(userId: string) {
   const rows = await prisma.nutrientIntakeDay.findMany({
     where: { userId, source: "SPARKYFITNESS", day: "2026-04-14" },
@@ -213,6 +224,61 @@ describe("SparkyFitness sync", () => {
     await syncUserSparkyFitness(user.id, { now: NOW });
     const next = await syncUserSparkyFitness(user.id, { now: later(1) });
     expect(next.isFullPass).toBe(true);
+  });
+
+  it.each([
+    ["instance", "other.example.com", "read-only"],
+    ["account on the same instance", "sparky.example.com", "another"],
+  ])("keeps what came from another %s", async (_what, host, key) => {
+    const user = await connected();
+    wire.food = [row("a"), row("b")];
+    wire.water = { "2026-04-14": 1500 };
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    const before = await totals(user.id);
+
+    await connectTo(user.id, host, key);
+    wire.food = [];
+    wire.water = {};
+    const empty = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(empty).toMatchObject({ failed: false, deletedMeals: 0 });
+    expect(await live(user.id)).toHaveLength(2);
+    expect(await totals(user.id)).toEqual(before);
+
+    // A meal of the new one on the same day is stored, and not added on top.
+    wire.food = [row("c")];
+    wire.water = { "2026-04-14": 300 };
+    await syncUserSparkyFitness(user.id, { now: later(2) });
+    expect(await live(user.id)).toHaveLength(3);
+    expect(await totals(user.id)).toEqual(before);
+
+    // What the new one wrote, it may take back.
+    wire.food = [];
+    const gone = await syncUserSparkyFitness(user.id, { now: later(3) });
+    expect(gone.deletedMeals).toBe(1);
+    expect(await live(user.id)).toHaveLength(2);
+  });
+
+  it("goes on with the same meals under a new address and key", async () => {
+    const user = await connected();
+    wire.food = [row("a"), row("b")];
+    wire.water = { "2026-04-14": 1500 };
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    const before = await totals(user.id);
+
+    await connectTo(user.id, "moved.example.com", "renewed");
+    await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(await live(user.id)).toHaveLength(2);
+    expect(await totals(user.id)).toEqual(before);
+
+    wire.food = [row("a")];
+    wire.water = {};
+    const result = await syncUserSparkyFitness(user.id, { now: later(2) });
+    expect(result.deletedMeals).toBe(1);
+    expect(await totals(user.id)).toEqual({
+      energy: 300,
+      protein: 20,
+      magnesium: 80,
+    });
   });
 
   it.each([

@@ -14,6 +14,7 @@ import {
 } from "./dose-history-slots";
 import { nextDoseField, slotDoseField } from "./slot-dose";
 import { z } from "zod/v4";
+import { MEDICATION_DELIVERY_FORM_VALUES } from "@/lib/medications/delivery-form";
 import { baseUpdatedAtField } from "../shared";
 import {
   MEDICATION_CATEGORY_VALUES,
@@ -22,7 +23,6 @@ import {
   doseWindowEntrySchema,
   injectionSiteEnum,
   medicationCategoryOrderSchema,
-  MEDICATION_DELIVERY_FORM_VALUES,
 } from "@/lib/validations/medication";
 import { medicationExtractionSchema } from "@/lib/ai/coach/medication-extract-prompt";
 import {

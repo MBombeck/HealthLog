@@ -33,11 +33,15 @@ import { SparkyFitnessCard } from "../sparkyfitness-card";
 import type { IntegrationStatusViewModel } from "../shared";
 import { healthFixture } from "./health-fixture";
 
-function render(viewModel?: Partial<IntegrationStatusViewModel>) {
+function render(
+  viewModel?: Partial<IntegrationStatusViewModel>,
+  moduleOff = false,
+) {
   capturedOnSuccess.length = 0;
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
       <SparkyFitnessCard
+        moduleOff={moduleOff}
         viewModel={
           viewModel
             ? ({
@@ -84,6 +88,25 @@ describe("SparkyFitnessCard on the shared card", () => {
     const disconnect = lastCardProps?.menu?.find((i) => i.id === "disconnect");
     expect(disconnect?.destructive).toBe(true);
     expect(disconnect?.confirm?.title).toBeTruthy();
+  });
+
+  it("offers only the removal while the nutrients module is off", () => {
+    const html = render(
+      {
+        connected: true,
+        configured: true,
+        health: healthFixture({
+          state: "action_required",
+          action: "reconnect",
+        }),
+      },
+      true,
+    );
+    expect(html).toContain('data-testid="sparkyfitness-menu"');
+    expect(html).not.toContain('data-action="reconnect"');
+    expect(
+      render({ connected: false, configured: false, health: null }, true),
+    ).not.toContain("sparkyfitness-form");
   });
 
   it("disconnect invalidates integrationsStatus and nutrientsRoot", () => {

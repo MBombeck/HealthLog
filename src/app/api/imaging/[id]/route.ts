@@ -22,7 +22,7 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
 import type { Prisma } from "@/generated/prisma/client";
-import { imagingExamUpdateSchema } from "@/lib/imaging/shared";
+import { imagingExamUpdateSchema } from "@/lib/imaging/schemas";
 import {
   IMAGING_EXAM_INCLUDE,
   applyImagingExamDocuments,

@@ -212,6 +212,28 @@ async function accountHrvMeasure(userId: string) {
 }
 
 /**
+ * Whether the account has enough live readings of a type for a record.
+ *
+ * It stops at the threshold instead of reading a whole history, for every
+ * type every half hour. The newest rows, not `count` with a `take`: Prisma
+ * orders that by id, and the walk over the primary key to seven rows of a
+ * rare type reads the whole table.
+ */
+export async function hasWarmUpSamples(
+  prisma: PrismaClient,
+  userId: string,
+  type: MeasurementType,
+): Promise<boolean> {
+  const newest = await prisma.measurement.findMany({
+    where: { userId, type, deletedAt: null },
+    select: { measuredAt: true },
+    orderBy: { measuredAt: "desc" },
+    take: PR_DETECTION_WARMUP_THRESHOLD,
+  });
+  return newest.length >= PR_DETECTION_WARMUP_THRESHOLD;
+}
+
+/**
  * Scan a single user's history and write `PersonalRecord` rows for
  * every all-time best across every PR-trackable metric and every
  * workout slot.
@@ -281,16 +303,8 @@ export async function detectPersonalRecordsForUser(
     const direction = getPRDirection(metricType, directionContext);
     if (direction === null) continue;
 
-    // Warm-up gate. Cheap count first so we don't pull a 30k-row
-    // scan on a brand-new account.
-    // Bounded: the gate only asks whether there are enough, so it stops
-    // counting at the threshold instead of counting a whole history (766 000
-    // heart-rate rows on a large account, every half hour).
-    const sampleCount = await prisma.measurement.count({
-      where: { userId, type: metricType, deletedAt: null },
-      take: PR_DETECTION_WARMUP_THRESHOLD,
-    });
-    if (sampleCount < PR_DETECTION_WARMUP_THRESHOLD) continue;
+    // Warm-up gate, before the scan for the best reading.
+    if (!(await hasWarmUpSamples(prisma, userId, metricType))) continue;
 
     const best = await findBestMeasurement(
       prisma,

@@ -43,6 +43,11 @@ import {
   countTombstonedMeasurements,
 } from "@/lib/sync/measurement-counts";
 import type { McpAuthContext } from "@/lib/mcp/auth";
+import { readMergeCandidates } from "@/lib/measurements/batch-ingest/merge-candidates";
+import { readNightVitals } from "@/lib/insights/derived/readiness-night";
+import type { SleepNight } from "@/lib/analytics/sleep-night";
+import { findSameReadings } from "@/lib/measurements/same-reading";
+import { hasWarmUpSamples } from "@/lib/personal-records/pr-detection-worker";
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
   getGlobalBoss: vi.fn(() => null),
@@ -61,6 +66,10 @@ const OTHER_ACCOUNTS = 20;
 const OTHER_ROWS = 1_000;
 /** Pulse older than the five-year fold window: every two minutes for 28 days. */
 const OLD_PULSE_ROWS = 20_000;
+/** Readings a phone sends in one page. */
+const PHONE_PAGE = 500;
+/** Nights behind the readiness baseline, the scored one included. */
+const NIGHTS = 61;
 const HISTORY_ROWS = PULSE_ROWS + OLD_PULSE_ROWS + SPO2_ROWS + STRESS_ROWS;
 
 /** Rows the availability probe samples per type (its own cap). */
@@ -495,6 +504,61 @@ describe.each<StatisticsState>(["none", "predate", "analysed"])(
       ).toMatchObject({ present: true, count: STRESS_ROWS });
       // The tier's two end days of stress; no reading predates the window.
       expectBounded(ledger, 2 * STRESS_DAY + 64);
+    });
+
+    it("looks up the readings a page may repeat by their instants, not by the history", async () => {
+      const page = await prisma.measurement.findMany({
+        where: { userId: ACCOUNT, type: "PULSE" },
+        select: { type: true, value: true, measuredAt: true },
+        orderBy: { measuredAt: "desc" },
+        take: PHONE_PAGE,
+      });
+      const mirrored = await explainStatements(() =>
+        readMergeCandidates(
+          prisma,
+          ACCOUNT,
+          page.map((row) => ({ ...row, source: "APPLE_HEALTH" })),
+        ),
+      );
+      expect(mirrored.result).toHaveLength(PHONE_PAGE);
+      expectBounded(mirrored, PHONE_PAGE + 64);
+      const same = await explainStatements(() =>
+        findSameReadings(prisma, ACCOUNT, "APPLE_HEALTH", page),
+      );
+      expect(same.result.size).toBe(PHONE_PAGE);
+      expectBounded(same, PHONE_PAGE + 64);
+    });
+
+    it("reads the readiness nights as windows, not the history against each night", async () => {
+      const now = new Date();
+      const nights = Array.from({ length: NIGHTS }, (_, back) => ({
+        night: new Date(now.getTime() - back * DAY_MS)
+          .toISOString()
+          .slice(0, 10),
+        awakeMinutes: 0,
+        mainSession: {
+          asleepMinutes: 480,
+          end: new Date(now.getTime() - back * DAY_MS),
+        },
+      })) as unknown as SleepNight[];
+      const ledger = await explainStatements(() =>
+        readNightVitals(ACCOUNT, nights, ["PULSE", "OXYGEN_SATURATION"], now),
+      );
+      expect(ledger.result.vitals.get("PULSE")?.historyNights).toBeGreaterThan(
+        0,
+      );
+      expectBounded(ledger, (NIGHTS * (PULSE_DAY + SPO2_DAY)) / 2);
+    });
+
+    it("asks for the record warm-up with a handful of rows", async () => {
+      const ledger = await explainStatements(async () => [
+        await hasWarmUpSamples(prisma, ACCOUNT, "PULSE"),
+        await hasWarmUpSamples(prisma, ACCOUNT, "WEIGHT"),
+      ]);
+      expect(ledger.result).toEqual([true, true]);
+      // On statistics older than the import the planner walks the account's
+      // newest readings past the other types; still not the history.
+      expectBounded(ledger, state === "predate" ? HISTORY_ROWS / 10 : 64);
     });
   },
 );

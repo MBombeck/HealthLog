@@ -159,4 +159,47 @@ describe("planning a booster asks for the section the reminder lives in", () => 
     await switchInto("MANAGE", null);
     expect((await planBooster()).status).toBe(201);
   });
+
+  it("gives an add-only delegate the reminder the owner already has, unchanged", async () => {
+    await signIn(OWNER_ID);
+    await planBooster();
+    const prisma = getPrismaClient();
+    await prisma.measurementReminder.updateMany({
+      where: { userId: OWNER_ID },
+      data: { label: "Set by the owner", intervalDays: 1800, notifyHour: 7 },
+    });
+    const stored = async () => ({
+      reminders: await prisma.measurementReminder.findMany(),
+      doses: await prisma.vaccinationRecord.findMany(),
+    });
+    const before = await stored();
+
+    await switchInto("WRITE", null);
+    const response = await planBooster();
+
+    expect(response.status).toBe(200);
+    const { data } = (await response.json()) as {
+      data: { minted: boolean; reminder: { id: string; label: string } };
+    };
+    expect(data.minted).toBe(false);
+    expect(data.reminder).toMatchObject({
+      id: before.reminders[0]!.id,
+      label: "Set by the owner",
+    });
+    expect(await stored()).toEqual(before);
+  });
+
+  it("lets a delegate who manages the record plan it anew", async () => {
+    await signIn(OWNER_ID);
+    await planBooster();
+    await getPrismaClient().measurementReminder.updateMany({
+      where: { userId: OWNER_ID },
+      data: { label: "Set by the owner" },
+    });
+    await switchInto("MANAGE", null);
+    expect((await planBooster()).status).toBe(200);
+    expect(
+      (await getPrismaClient().measurementReminder.findFirstOrThrow()).label,
+    ).toBe("Tetanus booster");
+  });
 });
