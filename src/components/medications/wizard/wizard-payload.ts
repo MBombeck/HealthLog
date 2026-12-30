@@ -1,10 +1,8 @@
 /**
  * v1.5.4 — Medication wizard payload + pure helpers.
  *
- * The wizard is a popup that drives the same eight-step decision in
- * a "one question per breath" cadence. The pure helpers here
- * (state machine, validation gate, request body builder, summary
- * formatter) carry the test surface; the dialog and step components
+ * The pure helpers here (state machine, validation gate, request body builder,
+ * summary formatter) carry the test surface; the dialog and step components
  * compose them.
  *
  * Step encoding:
