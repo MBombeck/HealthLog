@@ -59,14 +59,16 @@ export function DoseStateLabel({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-medium",
+        // On the word's baseline, not the glyph's: a glyph that leads a
+        // centred row lends it its bottom edge, and the row grows 2 px.
+        "inline-flex items-baseline gap-1 font-medium",
         tone,
         className,
       )}
       data-slot={slot}
       data-state={state}
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      <Icon className="size-3.5 shrink-0 self-center" aria-hidden="true" />
       {t(DOSE_STATE_TERM[state])}
     </span>
   );
