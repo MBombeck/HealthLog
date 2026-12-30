@@ -29,9 +29,17 @@ import {
   measurementWriteUnchanged,
   reconciledRow,
   sameNaturalIdentity,
-  TOKEN_HOLDER_SELECT,
-  WRITTEN_COLUMNS,
 } from "@/lib/measurements/reconcile-rules";
+import {
+  externalKey,
+  naturalKey,
+  readRowsAtInstants,
+  rowSelect,
+  storedSelect,
+  writtenSelect,
+  type Entry,
+  type StoredRow,
+} from "@/lib/measurements/reconcile-stored-rows";
 import {
   deletedInHealthLog,
   deletionKeepsOut,
@@ -46,30 +54,6 @@ import {
 } from "@/lib/measurements/reconcile-contract";
 
 const SAVEPOINT = "measurement_identity_reconcile";
-
-const rowSelect = {
-  id: true,
-  userId: true,
-  type: true,
-  source: true,
-  measuredAt: true,
-  sleepStage: true,
-  externalId: true,
-  deletedAt: true,
-  appleHealthDeletedAt: true,
-  deletedByPersonAt: true,
-  aggregationProvenance: true,
-  statsComputedAt: true,
-} satisfies PrismaTypes.MeasurementSelect;
-
-/** `rowSelect` plus every column an overwrite writes. */
-const writtenSelect = { ...rowSelect, ...WRITTEN_COLUMNS };
-/** `writtenSelect` plus whether the row's token can still write. */
-const storedSelect = { ...writtenSelect, ...TOKEN_HOLDER_SELECT };
-
-type StoredRow = PrismaTypes.MeasurementGetPayload<{
-  select: typeof storedSelect;
-}>;
 
 export function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
   if (err instanceof MeasurementReconciliationError) return err.verdict;
@@ -392,64 +376,6 @@ const SET_SAVEPOINT = "measurement_identity_set_write";
 function endsTheBatch(kind: WriteFailureKind | undefined): boolean {
   return kind === "busy" || kind === "unreachable";
 }
-
-function externalKey(row: {
-  userId: string;
-  type: Measurement["type"];
-  source?: Measurement["source"];
-  externalId: string | null;
-}): string {
-  return JSON.stringify([row.userId, row.type, row.source, row.externalId]);
-}
-
-function naturalKey(
-  row: Pick<
-    ExternalMeasurementWrite,
-    "userId" | "type" | "source" | "measuredAt" | "sleepStage"
-  >,
-): string {
-  return JSON.stringify([
-    row.userId,
-    row.type,
-    row.source,
-    row.measuredAt.getTime(),
-    row.sleepStage ?? null,
-  ]);
-}
-
-/**
- * The stored rows at the entries' instants, by natural key, for the entries
- * whose external id no row holds: the same reading under another id, as an
- * Apple Health export stored it before the phone sent it (#2174).
- *
- * A row whose own external id another entry of the batch names is left out.
- * Which of the two entries gets it depends on their order, so both go
- * through the reconciler.
- */
-async function readRowsAtInstants(
-  tx: PrismaTypes.TransactionClient,
-  userId: string,
-  entries: readonly Entry[],
-  batchExternalKeys: ReadonlySet<string>,
-) {
-  if (entries.length === 0) return new Map<string, never>();
-  const rows = await tx.measurement.findMany({
-    where: {
-      userId,
-      type: { in: [...new Set(entries.map((e) => e.desired.type))] },
-      source: { in: [...new Set(entries.map((e) => e.desired.source!))] },
-      measuredAt: { in: entries.map((e) => e.desired.measuredAt) },
-    },
-    select: writtenSelect,
-  });
-  return new Map(
-    rows
-      .filter((row) => !batchExternalKeys.has(externalKey(row)))
-      .map((row) => [naturalKey(row), row]),
-  );
-}
-
-type Entry = { desired: ExternalMeasurementWrite; index: number };
 
 /** An entry its row already holds, for `confirmComputedAt`. */
 const confirmation = (
