@@ -7,7 +7,8 @@
  * increments the manual day total (the quick-add chips: +200/+300/
  * +500 mL + a custom amount); `mode: "set"` overwrites it (the "edit
  * today's total" undo path — there is no per-entry ledger, honest to
- * the day-total storage model). `day` defaults to the caller's current
+ * the day-total storage model). Setting 0 removes the row, so the day is as
+ * unrecorded as before the first glass. `day` defaults to the caller's current
  * local day (`User.timezone`) when omitted.
  *
  * Module gate first, like every other nutrients route. Idempotency-key
@@ -44,6 +45,45 @@ function isRealCalendarDay(day: string): boolean {
     dt.getUTCMonth() === m - 1 &&
     dt.getUTCDate() === d
   );
+}
+
+/**
+ * Write the hand-entered total and return it, or null when `set` to 0 took it
+ * away. A stored 0 would count as a recorded day in every average.
+ */
+async function writeHandEnteredWater(
+  where: { userId: string; day: string; nutrient: string; source: string },
+  mode: "add" | "set",
+  amountMl: number,
+): Promise<number | null> {
+  if (mode === "set" && amountMl === 0) {
+    await prisma.nutrientIntakeDay.deleteMany({ where });
+    return null;
+  }
+
+  const { unit, plausibleDailyMax } = NUTRIENT_CATALOG.water;
+  const row = await prisma.nutrientIntakeDay.upsert({
+    where: { userId_day_nutrient_source: where },
+    create: { ...where, amount: amountMl, unit },
+    update:
+      mode === "add"
+        ? { amount: { increment: amountMl } }
+        : { amount: amountMl },
+  });
+  if (row.amount <= plausibleDailyMax) return row.amount;
+
+  // The request schema bounds a SINGLE write to the catalog's plausible daily
+  // max, but `mode: "add"` is unbounded across requests — repeated quick-adds
+  // drove the stored day total arbitrarily high while the batch route enforced
+  // the same cap strictly on the Apple-sourced row. Clamp after the fact rather
+  // than reading first: the increment stays atomic, and the clamp converges on
+  // the cap no matter how the increments interleave. `updateMany`, because an
+  // undo may have removed the row in between.
+  await prisma.nutrientIntakeDay.updateMany({
+    where,
+    data: { amount: plausibleDailyMax },
+  });
+  return plausibleDailyMax;
 }
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(postWater));
@@ -88,55 +128,19 @@ async function postWater(request: NextRequest): Promise<Response> {
     });
   }
 
-  const definition = NUTRIENT_CATALOG.water;
-  const key = {
-    userId_day_nutrient_source: {
-      userId: user.id,
-      day,
-      nutrient: "water",
-      source: "MANUAL",
-    },
-  };
+  const where = { userId: user.id, day, nutrient: "water", source: "MANUAL" };
 
   // v1.37.0 — the day total as this request found it, for the audit row.
-  // Read rather than derived: the upsert below is atomic and deliberately does
+  // Read rather than derived: the write below is atomic and deliberately does
   // not read first, so this is a separate, best-effort pre-image. A concurrent
   // write can move the true total between the two statements; what the row
   // says is what this caller replaced as far as this request could see, which
   // is the honest claim and the one the feed needs.
   const before = await prisma.nutrientIntakeDay.findUnique({
-    where: key,
+    where: { userId_day_nutrient_source: where },
     select: { amount: true },
   });
-
-  let row = await prisma.nutrientIntakeDay.upsert({
-    where: key,
-    create: {
-      userId: user.id,
-      day,
-      nutrient: "water",
-      amount: amountMl,
-      unit: definition.unit,
-      source: "MANUAL",
-    },
-    update:
-      mode === "add"
-        ? { amount: { increment: amountMl } }
-        : { amount: amountMl },
-  });
-
-  // The request schema bounds a SINGLE write to the catalog's plausible daily
-  // max, but `mode: "add"` is unbounded across requests — repeated quick-adds
-  // drove the stored day total arbitrarily high while the batch route enforced
-  // the same cap strictly on the Apple-sourced row. Clamp after the fact rather
-  // than reading first: the increment stays atomic, and the clamp converges on
-  // the cap no matter how the increments interleave.
-  if (row.amount > definition.plausibleDailyMax) {
-    row = await prisma.nutrientIntakeDay.update({
-      where: key,
-      data: { amount: definition.plausibleDailyMax },
-    });
-  }
+  const total = await writeHandEnteredWater(where, mode, amountMl);
 
   // Interactive single-entry write: hard-evict the record's
   // analytics cells, so the dashboard water tile and the correlation scan
@@ -158,10 +162,10 @@ async function postWater(request: NextRequest): Promise<Response> {
       day,
       mode,
       amountMl,
-      resultingAmount: row.amount,
+      resultingAmount: total ?? 0,
       ...overwriteDetails({
         before: { dayTotal: before?.amount ?? null },
-        after: { dayTotal: row.amount },
+        after: { dayTotal: total },
       }),
     },
   });
@@ -172,10 +176,10 @@ async function postWater(request: NextRequest): Promise<Response> {
   });
 
   return apiSuccess({
-    day: row.day,
+    day,
     nutrient: "water" as const,
     source: "MANUAL" as const,
-    amount: row.amount,
-    unit: row.unit,
+    amount: total ?? 0,
+    unit: NUTRIENT_CATALOG.water.unit,
   });
 }

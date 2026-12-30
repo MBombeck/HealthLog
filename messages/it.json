@@ -12892,7 +12892,9 @@
       "folic_acid": "Acido folico",
       "trans_fat": "Grassi trans",
       "unsaturated_fat": "Grassi insaturi",
-      "energy_from_fat": "Energia dai grassi"
+      "energy_from_fat": "Energia dai grassi",
+      "choline": "Colina",
+      "silicon": "Silicio"
     },
     "page": {
       "title": "Apporto di nutrienti",

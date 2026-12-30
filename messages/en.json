@@ -12892,7 +12892,9 @@
       "folic_acid": "Folic acid",
       "trans_fat": "Trans fat",
       "unsaturated_fat": "Unsaturated fat",
-      "energy_from_fat": "Energy from fat"
+      "energy_from_fat": "Energy from fat",
+      "choline": "Choline",
+      "silicon": "Silicon"
     },
     "page": {
       "title": "Nutrient intake",

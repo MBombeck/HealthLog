@@ -12892,7 +12892,9 @@
       "folic_acid": "Ácido fólico",
       "trans_fat": "Grasas trans",
       "unsaturated_fat": "Grasas insaturadas",
-      "energy_from_fat": "Energía de las grasas"
+      "energy_from_fat": "Energía de las grasas",
+      "choline": "Colina",
+      "silicon": "Silicio"
     },
     "page": {
       "title": "Ingesta de nutrientes",

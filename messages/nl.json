@@ -12892,7 +12892,9 @@
       "folic_acid": "Foliumzuur",
       "trans_fat": "Transvet",
       "unsaturated_fat": "Onverzadigd vet",
-      "energy_from_fat": "Energie uit vet"
+      "energy_from_fat": "Energie uit vet",
+      "choline": "Choline",
+      "silicon": "Silicium"
     },
     "page": {
       "title": "Inname van voedingsstoffen",

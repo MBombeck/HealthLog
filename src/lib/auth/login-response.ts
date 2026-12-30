@@ -153,6 +153,7 @@ export interface TokenTransportCredentials {
   tokenExpiresAt: string;
   refreshToken?: string;
   refreshTokenExpiresAt?: string;
+  sessionEndsAt?: string;
 }
 
 /**
@@ -199,6 +200,7 @@ export async function issueTokenTransportCredentials(params: {
       tokenExpiresAt: bundle.accessTokenExpiresAt.toISOString(),
       refreshToken: bundle.refreshToken,
       refreshTokenExpiresAt: bundle.refreshTokenExpiresAt.toISOString(),
+      sessionEndsAt: bundle.sessionEndsAt.toISOString(),
     };
   }
 

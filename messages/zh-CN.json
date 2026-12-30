@@ -12892,7 +12892,9 @@
       "folic_acid": "叶酸（合成）",
       "trans_fat": "反式脂肪",
       "unsaturated_fat": "不饱和脂肪",
-      "energy_from_fat": "脂肪供能"
+      "energy_from_fat": "脂肪供能",
+      "choline": "胆碱",
+      "silicon": "硅"
     },
     "page": {
       "title": "营养素摄入",
