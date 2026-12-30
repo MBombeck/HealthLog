@@ -14,6 +14,11 @@ import {
   type NavRecordContext,
 } from "@/components/layout/nav-model";
 import { MODULE_ICONS } from "@/components/settings/module-icons";
+import {
+  MODULE_GROUPS,
+  MODULE_SWITCH_PAGES,
+  moduleSwitchHref,
+} from "@/lib/modules/groups";
 import { MODULE_REGISTRY, type ModuleKey } from "@/lib/modules/registry";
 import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
 import type { ShareDomain } from "@/lib/sharing/scope";
@@ -106,12 +111,12 @@ export interface PaletteIndexInput {
  * shares its name with the task it gates ("Doctor report"), and Enter on it
  * flips the module; a word typed to do the task must never land there first.
  */
-export function tasksBeforeSwitches<T extends { run: PaletteRun }>(
+export function tasksBeforeSwitches<T extends { group: PaletteEntry["group"] }>(
   ranked: ReadonlyArray<T>,
 ): T[] {
   return [
-    ...ranked.filter((entry) => entry.run.kind !== "module"),
-    ...ranked.filter((entry) => entry.run.kind === "module"),
+    ...ranked.filter((entry) => entry.group !== "modules"),
+    ...ranked.filter((entry) => entry.group === "modules"),
   ];
 }
 
@@ -132,6 +137,14 @@ function localizedKeywords(t: Translate, key: string | undefined): string[] {
     .split(",")
     .map((word) => word.trim())
     .filter(Boolean);
+}
+
+/** The names of the places a module's switch belongs to. */
+function moduleHomeWords(t: Translate, key: ModuleKey): string[] {
+  const group = MODULE_GROUPS.find((g) => g.modules.includes(key));
+  return [MODULE_SWITCH_PAGES[key]?.titleKey, group?.labelKey].flatMap(
+    (labelKey) => (labelKey ? [t(labelKey)] : []),
+  );
 }
 
 export function buildPaletteIndex(input: PaletteIndexInput): PaletteEntry[] {
@@ -264,9 +277,19 @@ export function buildPaletteIndex(input: PaletteIndexInput): PaletteEntry[] {
       id,
       group: "modules",
       title: t(def.labelKey),
-      keywords: keywordsFor(id, [t("settings.sections.modules.title")]),
+      // Found by the Modules page, by the group it sits in there and by the
+      // page that has the switch now.
+      keywords: keywordsFor(id, [
+        t("settings.sections.modules.title"),
+        ...moduleHomeWords(t, toggle.key),
+      ]),
       icon: MODULE_ICONS[toggle.key],
-      run: { kind: "module", module: toggle.key, enabled: toggle.enabled },
+      // Turning the doctor report off cuts open share links, and the switch on
+      // its page asks first: the palette leads there instead of flipping it.
+      run:
+        toggle.key === "doctorReport" && toggle.enabled
+          ? { kind: "href", href: moduleSwitchHref(toggle.key) }
+          : { kind: "module", module: toggle.key, enabled: toggle.enabled },
     });
   }
 

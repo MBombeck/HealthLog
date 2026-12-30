@@ -26,6 +26,7 @@ import { TileHeader } from "@/components/insights/tile-header";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { useAuth } from "@/hooks/use-auth";
 import { useWorkouts } from "@/hooks/use-workouts";
+import { moduleSwitchHref } from "@/lib/modules/groups";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -369,7 +370,7 @@ export default function MetricCatalogPage() {
                           </div>
                           <div className="shrink-0">
                             <Button size="sm" variant="outline" asChild>
-                              <Link href="/settings/modules">
+                              <Link href={moduleSwitchHref("nutrients")}>
                                 {t("nutrients.page.moduleOffCta")}
                               </Link>
                             </Button>

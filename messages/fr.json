@@ -3646,7 +3646,7 @@
       "errorNotPermitted": "Le Coach n'est pas disponible dans un dossier que quelqu'un partage avec vous.",
       "errorUnavailable": "Le Coach n'a pas pu vérifier ses réglages pour l'instant. Réessayez dans un instant.",
       "errorOperatorOff": "L'IA est désactivée sur ce serveur, le Coach ne peut donc pas répondre.",
-      "errorCoachOff": "Le Coach est désactivé. Vous pouvez le réactiver dans Réglages, Modules.",
+      "errorCoachOff": "Le Coach est désactivé. Vous pouvez le réactiver dans Réglages, IA.",
       "frame": {
         "showPanel": "Afficher les conversations",
         "hidePanel": "Masquer les conversations",
@@ -5519,11 +5519,9 @@
       "groups": {
         "account": "Compte",
         "healthProfile": "Profil de santé",
-        "ai": "IA",
         "connectivity": "Connectivité",
         "system": "Système",
-        "tracking": "Suivi",
-        "arrangement": "Disposition",
+        "app": "Application",
         "notifications": "Notifications",
         "connections": "Connexions",
         "data": "Données",
@@ -5782,7 +5780,7 @@
         }
       },
       "ai": {
-        "title": "Fournisseur d'IA"
+        "title": "IA"
       },
       "api": {
         "title": "API et jetons"
@@ -6249,7 +6247,16 @@
           "arrangementTitle": "Ordre et affichage",
           "moduleSettingsTitle": "Réglages du module"
         },
-        "customize": "Personnaliser {name}"
+        "customize": "Personnaliser {name}",
+        "groups": {
+          "wellbeing": "Humeur et bien-être",
+          "rest": "Autres fonctions"
+        },
+        "doctorReportOff": {
+          "title": "Désactiver le rapport médical ?",
+          "body": "Les liens de partage ouverts n'afficheront plus que les documents joints. Si vous le réactivez, ils afficheront de nouveau le rapport.",
+          "confirm": "Désactiver"
+        }
       },
       "health-record": {
         "title": "Rapport médical"
@@ -6271,7 +6278,6 @@
       },
       "environment": {
         "title": "Localisation et météo",
-        "disabledHint": "Activez le module Environnement pour définir un lieu de référence et intégrer la météo et la durée du jour quotidiennes.",
         "searchPlaceholder": "Rechercher une ville",
         "search": "Rechercher",
         "searchError": "Impossible de rechercher ce lieu.",
@@ -7460,7 +7466,9 @@
       "encryption": {
         "title": "Chiffré au repos",
         "summary": "{algorithm}, {columns, plural, one {# champ} other {# champs}}",
-        "statement": "Vos données sensibles sont chiffrées au repos avec AES-256-GCM."
+        "statement": "Vos données sensibles sont chiffrées au repos avec AES-256-GCM.",
+        "detailTitle": "Ce qui est chiffré et ce qui ne l'est pas",
+        "detail": "HealthLog est auto-hébergé : vos données de santé se trouvent dans la base de données de votre propre instance. Les notes et autres textes libres, les documents, les réponses aux questionnaires, les textes rédigés par l'IA et les jetons d'accès sont chiffrés au repos ; les valeurs de mesure, les résultats de laboratoire, les noms de médicaments et les scores d'humeur sont stockés en clair et dépendent de la sécurité de votre serveur. Les fonctions d'IA n'envoient des données qu'au fournisseur d'IA configuré pour votre compte, et il n'y a aucune analyse tierce de vos données de santé."
       },
       "stored": {
         "title": "Ce qui est stocké",
@@ -7532,8 +7540,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Point de terminaison MCP distant",
-      "enableDescription": "Un assistant lit vos données via un jeton.",
       "endpointLabel": "URL du connecteur",
       "tokensTitle": "Jetons du connecteur",
       "writeScopeToggleLabel": "Autoriser l'enregistrement",
@@ -7866,9 +7872,6 @@
     "passkeyRemovedToast": "Passkey supprimée.",
     "integrationDisconnected": "{provider} déconnecté.",
     "integrationDisconnectFailed": "Impossible de déconnecter {provider}.",
-    "moduleState": {
-      "change": "Modifier dans Modules"
-    },
     "timezoneUseDevice": "Utiliser le fuseau horaire de cet appareil ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Cette action supprime tout ce que contient votre dossier : mesures, médicaments, entrées d’humeur, résultats de laboratoire, entrées de cycle, documents, conversations avec l’IA et toutes les connexions d’intégration, ainsi que tout ce qui en découle et tout ce que vous aviez supprimé auparavant. Les liens de partage remis à un cabinet cessent aussitôt de fonctionner. Votre compte reste en place, de même que vos identifiants de connexion et vos réglages d’affichage comme la langue, le fuseau horaire et les unités. Une copie de votre dossier est conservée pendant {days, plural, one {# jour} other {# jours}}, afin qu’un administrateur de ce serveur puisse la restaurer d’ici là. Ensuite, la suppression est définitive.",
     "deleteAccountCardDetailGrace": "Verrouillé tout de suite, effacé après {days, plural, one {# jour} other {# jours}}.",
@@ -8405,7 +8408,7 @@
         "title": "Supervision"
       },
       "coach": {
-        "title": "Coach"
+        "title": "IA"
       },
       "reminders": {
         "title": "Rappels"
@@ -11159,7 +11162,7 @@
       "label": "Maladie"
     },
     "mcp": {
-      "label": "Accès assistant externe (MCP)"
+      "label": "Connecteur MCP"
     },
     "environment": {
       "label": "Localisation et météo"
@@ -12769,7 +12772,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog est auto-hébergé : vos données de santé se trouvent dans la base de données de votre propre instance. Les notes et autres textes libres, les documents, les réponses aux questionnaires, les textes rédigés par l'IA et les jetons d'accès sont chiffrés au repos ; les valeurs de mesure, les résultats de laboratoire, les noms de médicaments et les scores d'humeur sont stockés en clair et dépendent de la sécurité de votre serveur. Les fonctions d'IA n'envoient des données qu'au fournisseur d'IA configuré pour votre compte, et il n'y a aucune analyse tierce de vos données de santé.",
     "notDiagnosis": "HealthLog décrit vos propres données ; il ne pose aucun diagnostic.",
     "notCause": "Ce sont des tendances dans vos données, pas des causes."
   },

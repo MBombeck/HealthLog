@@ -4,6 +4,7 @@ import { MODULE_ICONS } from "@/components/settings/module-icons";
 import { PageCustomizeButton } from "@/components/ui/page-customize";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useTranslations } from "@/lib/i18n/context";
+import { moduleRowId } from "@/lib/modules/groups";
 import { MODULE_REGISTRY, type ModuleKey } from "@/lib/modules/registry";
 
 /**
@@ -41,7 +42,7 @@ export function ModuleToggleRow({
   return (
     // `id="module-<key>"` is the anchor other pages link to when they show a
     // module's state and send the person here to change it.
-    <div id={`module-${moduleKey}`} className="scroll-mt-28">
+    <div id={moduleRowId(moduleKey)} className="scroll-mt-28">
       <SwitchRow
         id={`module-toggle-${moduleKey}`}
         icon={MODULE_ICONS[moduleKey]}

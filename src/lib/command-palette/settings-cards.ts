@@ -510,7 +510,7 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCardEntry> = [
   {
     section: "mcp",
     anchor: "mcp-enable",
-    titleKey: "settings.mcp.enableTitle",
+    titleKey: "modules.mcp.label",
   },
   {
     section: "mcp",

@@ -23,7 +23,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n/context";
 import type { AuthUser } from "@/hooks/use-auth";
 import { queryKeys } from "@/lib/query-keys";
-import { MODULE_KEYS, isCodeDisabledModule } from "@/lib/modules/registry";
+import { MODULE_SWITCH_PAGES } from "@/lib/modules/groups";
+import {
+  MODULE_KEYS,
+  isCodeDisabledModule,
+  type ModuleKey,
+} from "@/lib/modules/registry";
 
 // Capture the latest useMutation config + a shared mutate spy so we can
 // invoke `mutationFn` / `onSuccess` by hand (the SSR pass can't fire a
@@ -119,11 +124,24 @@ function buildUser(
   };
 }
 
+import { ModuleSwitchCard } from "../module-switch";
 import { ModulesSection } from "../modules-section";
 
+const MOVED = Object.keys(MODULE_SWITCH_PAGES) as ModuleKey[];
+
+/** The Modules page and the switches that stand on pages of their own. */
 function render(locale: "en" | "de" = "en"): string {
   return renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
+      <ModulesSection />
+      <ModuleSwitchCard modules={MOVED as [ModuleKey, ...ModuleKey[]]} />
+    </I18nProvider>,
+  );
+}
+
+function renderPage(): string {
+  return renderToStaticMarkup(
+    <I18nProvider initialLocale="en">
       <ModulesSection />
     </I18nProvider>,
   );
@@ -164,6 +182,24 @@ describe("<ModulesSection>", () => {
           `id="module-toggle-${key}"`,
         );
       }
+    }
+  });
+
+  it("lists six rows: four groups that open and two plain switches", () => {
+    const html = renderPage();
+    const groups = [...html.matchAll(/data-module-group="(\w+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(groups).toEqual(["measurements", "wellbeing", "record", "analysis"]);
+    // Closed at first; the browser announces the state of a <details>.
+    expect(html).not.toMatch(/<details[^>]* open/);
+    // The two single modules stand outside every group.
+    const outside = html.replace(/<details[\s\S]*?<\/details>/g, "");
+    expect(
+      [...outside.matchAll(/id="module-toggle-(\w+)"/g)].map((m) => m[1]),
+    ).toEqual(["medications", "cycle"]);
+    for (const key of MOVED) {
+      expect(html, key).not.toContain(`id="module-toggle-${key}"`);
     }
   });
 

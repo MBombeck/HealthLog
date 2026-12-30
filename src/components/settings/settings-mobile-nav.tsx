@@ -23,6 +23,7 @@ import { ChevronsUpDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { subShellGroupLabel } from "@/components/layout/sub-shell-nav";
 import { PageHeader } from "@/components/ui/page-header";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useTranslations } from "@/lib/i18n/context";
@@ -114,45 +115,51 @@ export function SettingsMobileNav({
         title={t("settings.shell.allSections")}
       >
         <div className="space-y-4 pb-2" data-slot="settings-mobile-nav-list">
-          {groups.map((group) => (
-            <section
-              key={group.key}
-              className={cn(
-                "space-y-1",
-                !group.label && "border-border border-t pt-3",
-              )}
-            >
-              {group.label ? (
-                <h2 className="text-muted-foreground px-1 text-xs font-medium tracking-wide uppercase">
-                  {group.label}
-                </h2>
-              ) : null}
-              <ul className="space-y-0.5">
-                {group.entries.map((entry) => {
-                  const isActive = entry.slug === activeSlug;
-                  const Icon = entry.icon;
-                  return (
-                    <li key={entry.slug}>
-                      <Link
-                        href={`/settings/${entry.slug}`}
-                        aria-current={isActive ? "page" : undefined}
-                        onClick={() => setOpen(false)}
-                        className={cn(
-                          "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                          isActive
-                            ? "bg-primary/10 text-primary"
-                            : "text-foreground hover:bg-accent",
-                        )}
-                      >
-                        <Icon className="size-4 shrink-0" aria-hidden="true" />
-                        {entry.title}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+          {groups.map((group, index) => {
+            const label = subShellGroupLabel(group.label, group.entries.length);
+            return (
+              <section
+                key={group.key}
+                className={cn(
+                  "space-y-1",
+                  !label && index > 0 && "border-border border-t pt-3",
+                )}
+              >
+                {label ? (
+                  <h2 className="text-muted-foreground px-1 text-xs font-medium tracking-wide uppercase">
+                    {label}
+                  </h2>
+                ) : null}
+                <ul className="space-y-0.5">
+                  {group.entries.map((entry) => {
+                    const isActive = entry.slug === activeSlug;
+                    const Icon = entry.icon;
+                    return (
+                      <li key={entry.slug}>
+                        <Link
+                          href={`/settings/${entry.slug}`}
+                          aria-current={isActive ? "page" : undefined}
+                          onClick={() => setOpen(false)}
+                          className={cn(
+                            "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                            isActive
+                              ? "bg-primary/10 text-primary"
+                              : "text-foreground hover:bg-accent",
+                          )}
+                        >
+                          <Icon
+                            className="size-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                          {entry.title}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       </ResponsiveSheet>
     </nav>

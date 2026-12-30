@@ -3646,7 +3646,7 @@
       "errorNotPermitted": "O Coach não está disponível dentro de um registro que alguém compartilhou com você.",
       "errorUnavailable": "O Coach não conseguiu verificar suas configurações agora. Tente novamente em instantes.",
       "errorOperatorOff": "A IA está desligada neste servidor, então o Coach não pode responder.",
-      "errorCoachOff": "O Coach está desligado. Você pode ligá-lo novamente em Configurações, Módulos.",
+      "errorCoachOff": "O Coach está desligado. Você pode ligá-lo novamente em Configurações, IA.",
       "frame": {
         "showPanel": "Mostrar conversas",
         "hidePanel": "Ocultar conversas",
@@ -5519,11 +5519,9 @@
       "groups": {
         "account": "Conta",
         "healthProfile": "Perfil de saúde",
-        "ai": "IA",
         "connectivity": "Conectividade",
         "system": "Sistema",
-        "tracking": "Acompanhamento",
-        "arrangement": "Organização",
+        "app": "App",
         "notifications": "Notificações",
         "connections": "Conexões",
         "data": "Dados",
@@ -5782,7 +5780,7 @@
         }
       },
       "ai": {
-        "title": "Provedor de IA"
+        "title": "IA"
       },
       "api": {
         "title": "API e tokens"
@@ -6249,7 +6247,16 @@
           "arrangementTitle": "Ordem e visualização",
           "moduleSettingsTitle": "Configurações do módulo"
         },
-        "customize": "Personalizar {name}"
+        "customize": "Personalizar {name}",
+        "groups": {
+          "wellbeing": "Humor e bem-estar",
+          "rest": "Outras funções"
+        },
+        "doctorReportOff": {
+          "title": "Desativar o relatório médico?",
+          "body": "Os links de compartilhamento abertos mostrarão apenas os documentos anexados. Ao ativá-lo de novo, eles voltam a mostrar o relatório.",
+          "confirm": "Desativar"
+        }
       },
       "health-record": {
         "title": "Relatório médico"
@@ -6271,7 +6278,6 @@
       },
       "environment": {
         "title": "Local e clima",
-        "disabledHint": "Ative o módulo Ambiente para definir uma localização de casa e receber clima e luz do dia diários.",
         "searchPlaceholder": "Procure uma cidade",
         "search": "Buscar",
         "searchError": "Não foi possível buscar esse lugar.",
@@ -7460,7 +7466,9 @@
       "encryption": {
         "title": "Criptografado em repouso",
         "summary": "{algorithm}, {columns, plural, one {# campo} other {# campos}}",
-        "statement": "Seus dados sensíveis são criptografados em repouso com AES-256-GCM."
+        "statement": "Seus dados sensíveis são criptografados em repouso com AES-256-GCM.",
+        "detailTitle": "O que é criptografado e o que não é",
+        "detail": "O HealthLog é auto-hospedado: seus dados de saúde ficam no banco de dados da sua própria instância. Notas e outros textos livres, documentos, respostas de questionários, textos escritos pela IA e tokens de acesso são criptografados em repouso; valores de medições, resultados laboratoriais, nomes de medicamentos e notas de humor são armazenados sem criptografia e dependem da segurança do seu servidor. Os recursos de IA enviam dados apenas ao provedor de IA configurado para a sua conta, e não há análise de terceiros sobre os seus dados de saúde."
       },
       "stored": {
         "title": "O que é armazenado",
@@ -7532,8 +7540,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Endpoint MCP remoto",
-      "enableDescription": "Um assistente lê seus dados por meio de um token.",
       "endpointLabel": "URL do conector",
       "tokensTitle": "Tokens do conector",
       "writeScopeToggleLabel": "Permitir registro",
@@ -7866,9 +7872,6 @@
     "passkeyRemovedToast": "Chave de acesso removida.",
     "integrationDisconnected": "{provider} desconectado.",
     "integrationDisconnectFailed": "Não foi possível desconectar {provider}.",
-    "moduleState": {
-      "change": "Alterar em Módulos"
-    },
     "timezoneUseDevice": "Usar o fuso horário deste dispositivo ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Isso exclui tudo no seu registro: medições, medicamentos, registros de humor, resultados laboratoriais, registros de ciclo, documentos, conversas de IA e todas as conexões de integração, junto com tudo derivado deles e qualquer coisa que você tenha excluído antes. Os links de compartilhamento que você deu a um médico param de funcionar imediatamente. Sua conta permanece, junto com as credenciais que você usa para entrar e as configurações de exibição, como idioma, fuso horário e unidades. Uma cópia do seu registro é mantida por {days, plural, one {# dia} other {# dias}}, para que um administrador deste servidor possa restaurá-la até lá. Depois disso, a exclusão é definitiva.",
     "deleteAccountCardDetailGrace": "Bloqueada na hora, apagada após {days, plural, one {# dia} other {# dias}}.",
@@ -8405,7 +8408,7 @@
         "title": "Monitoramento"
       },
       "coach": {
-        "title": "Coach"
+        "title": "IA"
       },
       "reminders": {
         "title": "Lembretes"
@@ -11159,7 +11162,7 @@
       "label": "Doenças"
     },
     "mcp": {
-      "label": "Acesso de assistente externo (MCP)"
+      "label": "Conector MCP"
     },
     "environment": {
       "label": "Local e clima"
@@ -12769,7 +12772,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "O HealthLog é auto-hospedado: seus dados de saúde ficam no banco de dados da sua própria instância. Notas e outros textos livres, documentos, respostas de questionários, textos escritos pela IA e tokens de acesso são criptografados em repouso; valores de medições, resultados laboratoriais, nomes de medicamentos e notas de humor são armazenados sem criptografia e dependem da segurança do seu servidor. Os recursos de IA enviam dados apenas ao provedor de IA configurado para a sua conta, e não há análise de terceiros sobre os seus dados de saúde.",
     "notDiagnosis": "O HealthLog descreve seus próprios dados; ele não faz diagnósticos.",
     "notCause": "São padrões nos seus dados, não causas."
   },

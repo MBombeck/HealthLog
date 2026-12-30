@@ -39,7 +39,8 @@ describe("buildPaletteIndex — modules", () => {
     expect(entries).not.toContain("nav:/timeline");
     expect(entries).not.toContain("insights:mood");
     expect(entries).not.toContain("settings:notifications#mood-reminder");
-    expect(entries).not.toContain("settings:environment");
+    // The page stays: its first row is the switch that turns it on again.
+    expect(entries).toContain("settings:environment");
     expect(entries).not.toContain("settings:environment#home-location");
   });
 
@@ -70,6 +71,35 @@ describe("buildPaletteIndex — modules", () => {
     const withIt = ids(index({ navModules: { coach: true } }));
     expect(withIt).toContain("nav:/coach");
     expect(withIt).toContain("action:coach");
+  });
+
+  it("finds a switch by the Modules page and by the page it moved to", () => {
+    const entries = index({
+      moduleToggles: [
+        { key: "coach", enabled: true },
+        { key: "sleep", enabled: true },
+      ],
+    });
+    const words = (id: string) => entries.find((e) => e.id === id)?.keywords;
+    expect(words("module:coach")).toEqual(
+      expect.arrayContaining([
+        "settings.sections.modules.title",
+        "settings.sections.ai.title",
+      ]),
+    );
+    expect(words("module:sleep")).toContain("nav.measurements");
+  });
+
+  it("leads to the doctor report's switch, which asks, instead of turning it off", () => {
+    const run = (enabled: boolean) =>
+      index({ moduleToggles: [{ key: "doctorReport", enabled }] }).find(
+        (e) => e.id === "module:doctorReport",
+      )?.run;
+    expect(run(true)).toEqual({
+      kind: "href",
+      href: "/settings/health-record#module-doctorReport",
+    });
+    expect(run(false)).toMatchObject({ kind: "module", enabled: false });
   });
 
   it("offers the switches it is given, with their state", () => {

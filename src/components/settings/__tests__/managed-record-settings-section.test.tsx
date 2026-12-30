@@ -137,8 +137,10 @@ describe("managed record settings forms", () => {
     for (const moduleKey of Object.keys(
       MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS,
     )) {
+      // Also inside a closed group: the form submits every switch.
       expect(modules).toContain(`name="${moduleKey}"`);
     }
+    expect(modules).toContain('name="cycleTrackingEnabled"');
     for (const metric of ALL_METRICS) {
       expect(thresholds).toContain(`value="${metric}"`);
     }

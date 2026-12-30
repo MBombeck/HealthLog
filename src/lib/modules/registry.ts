@@ -449,15 +449,6 @@ export function isOptInModule(key: ModuleKey): boolean {
   return MODULE_REGISTRY[key].optIn === true;
 }
 
-/**
- * The modules a list of switches shows, in the one order they stand in: the
- * person's Modules page and the operator's. A module switched off in code
- * (pending a rebuild) has no row, so nobody turns on what cannot run.
- */
-export const LISTED_MODULE_KEYS: readonly ModuleKey[] = (
-  Object.keys(MODULE_REGISTRY) as ModuleKey[]
-).filter((key) => !isCodeDisabledModule(key));
-
 /* ─── Needs-based onboarding: the areas a person names → the modules ───────── */
 
 /**

@@ -30,6 +30,7 @@ import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Notice } from "@/components/ui/notice";
 import { SettingsLinkRowsCard } from "@/components/settings/_link-rows-card";
 import { WhoHasAccessCard } from "@/components/settings/who-has-access-card";
@@ -86,6 +87,9 @@ export function PrivacySection() {
                 })
               : t("settings.privacy.encryption.statement")}
           </p>
+          <Disclosure summary={t("settings.privacy.encryption.detailTitle")}>
+            <p>{t("settings.privacy.encryption.detail")}</p>
+          </Disclosure>
         </div>
       </SettingsCard>
 

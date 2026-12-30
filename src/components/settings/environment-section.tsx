@@ -28,6 +28,7 @@ import {
   type SavedHomeDTO,
 } from "@/components/settings/environment-homes-card";
 import { TravelSuggestions } from "@/components/settings/environment-travel-suggestions";
+import { ModuleSwitchCard } from "@/components/settings/module-switch";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -252,18 +253,8 @@ export function EnvironmentSection() {
       }),
   });
 
-  if (!enabled) {
-    return (
-      <SettingsCard
-        as="section"
-        aria-label={t("settings.sections.environment.title")}
-      >
-        <p className="text-sm">
-          {t("settings.sections.environment.disabledHint")}
-        </p>
-      </SettingsCard>
-    );
-  }
+  // Off: the page is its switch, so the module can be turned on again here.
+  if (!enabled) return <ModuleSwitchCard modules={["environment"]} />;
 
   const data = overview.data;
   const home = data?.home ?? null;
@@ -277,6 +268,8 @@ export function EnvironmentSection() {
 
   return (
     <div className="space-y-4">
+      <ModuleSwitchCard modules={["environment"]} />
+
       {/* Saved homes and the active one */}
       <EnvironmentHomesCard
         homes={data?.homes ?? []}

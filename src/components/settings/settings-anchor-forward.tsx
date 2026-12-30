@@ -17,6 +17,13 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+import {
+  MODULE_SWITCH_PAGES,
+  moduleRowId,
+  moduleSwitchHref,
+} from "@/lib/modules/groups";
+import type { ModuleKey } from "@/lib/modules/registry";
+
 export const SETTINGS_ANCHOR_FORWARDS: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
@@ -45,6 +52,13 @@ export const SETTINGS_ANCHOR_FORWARDS: Readonly<
     "screening-hints": "/care",
     "vorsorge-reminders": "/settings/notifications#vorsorge-reminders",
   },
+  // Five module switches moved to the page that holds their settings.
+  "/settings/modules": Object.fromEntries(
+    (Object.keys(MODULE_SWITCH_PAGES) as ModuleKey[]).map((key) => [
+      moduleRowId(key),
+      moduleSwitchHref(key),
+    ]),
+  ),
   // The screening hints stand among the recommended check-ups.
   "/settings/anamnesis": {
     "screening-hints": "/care",

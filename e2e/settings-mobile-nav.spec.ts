@@ -27,7 +27,7 @@ test.describe("settings navigation on a phone", () => {
       await expect(list).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 15_000 });
 
-    for (const group of ["Account", "Tracking", "Notifications", "Data"]) {
+    for (const group of ["Account", "App", "Connections", "Data"]) {
       await expect(
         list.getByRole("heading", { name: group, exact: true }),
       ).toBeVisible();

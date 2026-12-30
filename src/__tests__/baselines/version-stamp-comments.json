@@ -673,7 +673,7 @@
     "components/admin/__tests__/status-card-grid.test.tsx": 1,
     "components/admin/__tests__/user-management-empty.test.tsx": 1,
     "components/admin/_shared.tsx": 9,
-    "components/admin/admin-shell.tsx": 7,
+    "components/admin/admin-shell.tsx": 6,
     "components/admin/ai-quality-section.tsx": 1,
     "components/admin/ai-server-key-section.tsx": 3,
     "components/admin/ai-usage-section.tsx": 1,

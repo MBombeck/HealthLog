@@ -26,8 +26,12 @@
 
 import { CalendarSync, Share2 } from "lucide-react";
 
+import { useModuleEnabled } from "@/hooks/use-module-enabled";
+import { useMounted } from "@/hooks/use-mounted";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useRecordSurfacePart } from "@/hooks/use-record-surface";
 import { useTranslations } from "@/lib/i18n/context";
+import { ModuleSwitchCard } from "@/components/settings/module-switch";
 import { HealthRecordExportPanel } from "@/components/settings/report-selection/selection-panel";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SharingSection } from "@/components/settings/sharing-section";
@@ -57,6 +61,12 @@ export function GesundheitsakteSection() {
     "/settings/health-record",
     "careCalendar",
   );
+  // With the module off the server refuses both, so only the switch stands
+  // there. Read after hydration: the account payload can arrive before it.
+  const mounted = useMounted();
+  const { inSharedRecord } = useRecordCapabilities();
+  const moduleOn = useModuleEnabled("doctorReport");
+  const reportOn = !mounted || inSharedRecord || moduleOn;
   const emergencyCard = useRecordSurfacePart("/emergency-card", "card");
 
   // v1.18.6 — the visible page heading + subtitle come from the shared
@@ -66,12 +76,14 @@ export function GesundheitsakteSection() {
     <div className="space-y-10">
       {doctorReport || reportSchedule ? (
         <div className="space-y-4">
-          {doctorReport ? <HealthRecordExportPanel /> : null}
+          <ModuleSwitchCard modules={["doctorReport"]} />
+
+          {doctorReport && reportOn ? <HealthRecordExportPanel /> : null}
 
           {/* The same report, filed into the documents on its own once a
               month, quarter or year has closed. Uses the selection chosen
               above. */}
-          {reportSchedule ? <ReportScheduleCard /> : null}
+          {reportSchedule && reportOn ? <ReportScheduleCard /> : null}
         </div>
       ) : null}
 

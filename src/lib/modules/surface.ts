@@ -223,7 +223,6 @@ const STATIC_SURFACE_MODULE = {
   "score-ring:CYCLE": "cycle",
 
   // ── Settings sections ──
-  "settings:environment": "environment",
   "settings:coach": "coach",
 
   // ── Settings, Layout groups ──
