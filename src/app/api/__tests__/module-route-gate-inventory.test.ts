@@ -226,6 +226,9 @@ const EXEMPT_ROUTES: ReadonlyArray<string> = [
   // upsert a profile on an anonymous request. The behaviour is pinned in
   // BEHAVIOURAL_GATE_TESTS below.
   "src/app/api/cycle/feed/[token]/route.ts",
+  // Deleting all cycle data. Switching tracking off leaves the rows stored,
+  // and that is when a person wants them gone.
+  "src/app/api/cycle/all/route.ts",
   // ── DATA LAYER (mood) ─────────────────────────────────────────────
   // Raw MoodEntry CRUD. The module gate governs whether mood SURFACES
   // (nav, dashboard tile, analysis, doctor report), not whether the row

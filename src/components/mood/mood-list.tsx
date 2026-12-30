@@ -509,14 +509,10 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   });
   const editShown = useShownEntryParts(editHeld, editing !== null);
 
-  // v1.38 — the linked figures for the entry being edited, read for its own
-  // local day. Only while a dialog is open: a list of fifty rows must not cost
-  // fifty module reads.
-  const editLinked = useEntryLinkedDay(
-    editShown.sections.includes("linkedDay") ? editing : null,
-    editMoodLoggedAt,
-    timeZone,
-  );
+  // The linked figures of the edited entry's own local day. Only while its
+  // dialog is open: a list of fifty rows must not cost fifty module reads.
+  const linkedOf = editShown.sections.includes("linkedDay") ? editing : null;
+  const editLinked = useEntryLinkedDay(linkedOf, editMoodLoggedAt, timeZone);
 
   const totalPages = data ? Math.ceil(data.meta.total / PAGE_SIZE) : 0;
 
