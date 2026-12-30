@@ -7,10 +7,11 @@
 import type { SessionUser } from "@/lib/auth/session-user";
 import { prisma } from "@/lib/db";
 import { readServerSetupState } from "@/lib/admin/server-setup-store";
-import type { AdminAskKind } from "@/lib/daily/asks";
+import type { AdminAskKind, DailyAsk } from "@/lib/daily/asks";
 import {
   ASK_SET_ASIDE_KEYS,
   askLaterKey,
+  doseMedicationId,
   EMERGENCY_WALLET_ASK_KEY,
   EMERGENCY_WALLET_LATER_DAYS,
 } from "@/lib/daily/ask-intents";
@@ -39,6 +40,8 @@ import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
   loadDoseLedgers,
 } from "@/lib/medications/dose-state/ledger";
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
+import { TOPICAL_TERM } from "@/lib/medications/dose-state/terms";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import {
   SNOOZE_ANCHOR_INCLUDE,
@@ -65,29 +68,43 @@ async function readAdminAsk(userId: string): Promise<AdminAskKind | null> {
 
 /**
  * The dose item keys whose snooze is running, by the rule the today list and
- * the reminder worker share (`snooze-scope.ts`). One indexed read that finds
- * nothing on almost every day.
+ * the reminder worker share (`snooze-scope.ts`), and which of these
+ * medications are applied to the skin. One indexed read on almost every day.
  */
-async function readSnoozedDoseKeys(
+async function readDueDoseNotes(
   userId: string,
   userTz: string,
   medsToday: MedsTodayBlock,
   now: Date,
-): Promise<Set<string>> {
+): Promise<{ keys: Set<string>; topicalIds: Set<string> }> {
   const keys = new Set<string>();
+  const topicalIds = new Set<string>();
   const candidates = medsToday.dueCandidates ?? [];
-  if (candidates.length === 0) return keys;
-  const where = {
-    userId,
-    id: { in: candidates.map((c) => c.medicationId) },
-    snoozedUntil: { gt: now },
-    ...TRACKED_INTAKE_WHERE,
-  };
-  // A bare count first: no snooze runs on almost every day, and the full
+  if (candidates.length === 0) return { keys, topicalIds };
+  // The bare rows first: no snooze runs on almost every day, and the full
   // read below fans out into a statement per relation.
-  if ((await prisma.medication.count({ where })) === 0) return keys;
+  const due = await prisma.medication.findMany({
+    where: {
+      userId,
+      id: { in: candidates.map((c) => c.medicationId) },
+      ...TRACKED_INTAKE_WHERE,
+    },
+    select: {
+      id: true,
+      snoozedUntil: true,
+      deliveryForm: true,
+      appliedToSkin: true,
+    },
+  });
+  for (const row of due) {
+    if (shownDeliveryForm(row) === "TOPICAL") topicalIds.add(row.id);
+  }
+  const snoozedIds = due
+    .filter((row) => row.snoozedUntil !== null && row.snoozedUntil > now)
+    .map((row) => row.id);
+  if (snoozedIds.length === 0) return { keys, topicalIds };
   const snoozed = await prisma.medication.findMany({
-    where,
+    where: { userId, id: { in: snoozedIds } },
     include: { ...DOSE_LEDGER_MEDICATION_INCLUDE, ...SNOOZE_ANCHOR_INCLUDE },
   });
   // The candidate alone cannot say whether it is the dose the snooze
@@ -118,7 +135,7 @@ async function readSnoozedDoseKeys(
       }
     }
   }
-  return keys;
+  return { keys, topicalIds };
 }
 
 /**
@@ -290,6 +307,34 @@ export interface AskReaderOptions {
   sleepAsk?: boolean;
   /** The blood pressure week may be offered (`offersBpWeekAsk`). */
   bpWeekAsk?: boolean;
+  /** A cream's dose reads "Apply" (`wordTopicalAsks`); a browser only. */
+  topicalVerb?: boolean;
+}
+
+/** What the ask reads noted for the step after the build (`digest-built.ts`). */
+export interface AskNotes {
+  /** The question was already put today (`recordSleepAskShown`). */
+  sleepAskShownToday: boolean;
+  /** Medications applied to the skin among the due doses; empty for an app. */
+  topicalMedicationIds: ReadonlySet<string>;
+}
+
+/**
+ * The dose asks of medications applied to the skin, worded "Apply". For the
+ * web only (`topicalVerb`): a released app resolves the label key itself and
+ * does not know this one.
+ */
+export function wordTopicalAsks(
+  asks: DailyAsk[],
+  topicalMedicationIds: ReadonlySet<string>,
+): void {
+  for (const ask of asks) {
+    const id = doseMedicationId(ask.itemKey);
+    if (id === null || !topicalMedicationIds.has(id)) continue;
+    for (const action of ask.actions) {
+      action.labelKey = TOPICAL_TERM[action.labelKey] ?? action.labelKey;
+    }
+  }
 }
 
 /**
@@ -308,23 +353,23 @@ export async function readAskInputs(
   emergencyWalletAsk: boolean;
   bpWeekOffer: string | null;
   sleepAskOpen: boolean;
-  /** The question was already put today (`recordSleepAskShown`). */
-  sleepAskShownToday: boolean;
+  noted: AskNotes;
 }> {
   const today = userDayKey(now, user.timezone);
-  const [snoozedDoseItemKeys, adminAsk, laters, bpWeekOffer] =
-    await Promise.all([
-      readSnoozedDoseKeys(user.id, user.timezone, medsToday, now).catch(
-        () => new Set<string>(),
-      ),
-      options.adminAsks && user.role === "ADMIN"
-        ? readAdminAsk(user.id).catch(() => null)
-        : Promise.resolve(null),
-      readAskLaterKeys(user.id, today).catch(() => null),
-      options.bpWeekAsk
-        ? readBpWeekOffer(user.id, now).catch(() => null)
-        : Promise.resolve(null),
-    ]);
+  const [dueDoses, adminAsk, laters, bpWeekOffer] = await Promise.all([
+    readDueDoseNotes(user.id, user.timezone, medsToday, now).catch(() => ({
+      keys: new Set<string>(),
+      topicalIds: new Set<string>(),
+    })),
+    options.adminAsks && user.role === "ADMIN"
+      ? readAdminAsk(user.id).catch(() => null)
+      : Promise.resolve(null),
+    readAskLaterKeys(user.id, today).catch(() => null),
+    options.bpWeekAsk
+      ? readBpWeekOffer(user.id, now).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const snoozedDoseItemKeys = dueDoses.keys;
   const laterKeys = laters?.keys ?? null;
   for (const key of laterKeys ?? []) snoozedDoseItemKeys.add(key);
   // Without the ledger a "Later" cannot be told, and a failed read asks
@@ -370,6 +415,11 @@ export async function readAskInputs(
     emergencyWalletAsk,
     bpWeekOffer,
     sleepAskOpen,
-    sleepAskShownToday,
+    noted: {
+      sleepAskShownToday,
+      topicalMedicationIds: options.topicalVerb
+        ? dueDoses.topicalIds
+        : new Set(),
+    },
   };
 }

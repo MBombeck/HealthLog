@@ -1674,6 +1674,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Apply",
+      "takeFor": "Apply {name}",
+      "takeExtra": "Apply an extra dose",
+      "takeExtraFor": "Apply an extra dose of {name}",
+      "taken": "Applied",
+      "takenLate": "Applied late",
+      "next": "Next application",
+      "last": "Last application",
+      "toastTaken": "{name}: applied, {time}",
+      "toastTakenFor": "{name}: applied, {time}, for the {slot} dose",
+      "toastExtra": "{name}: applied, {time}, as an extra dose",
+      "alreadyTaken": "{name} was already recorded as applied. Nothing new was saved.",
+      "markAsTaken": "Mark as applied",
+      "takenAt": "Applied {time}",
+      "title": "Application",
+      "asNeededCount": "{count, plural, =0 {Not applied in {days} days.} one {Applied once in {days} days.} other {Applied # times in {days} days.}}",
+      "asNeededToday": "Applied {count, plural, one {once} other {# times}} today.",
+      "legendTaken": "{count, plural, one {# applied} other {# applied}}",
+      "takenAtLabel": "Applied at",
+      "button": "✅ Apply",
+      "buttonLate": "✅ Apply (counts as late)",
+      "recorded": "{name} recorded as applied.",
+      "empty": "No applications in this period yet."
+    },
     "title": "Medications",
     "loginRequired": "Please sign in to manage medications.",
     "addMedication": "Add",
@@ -2482,8 +2507,8 @@
         "minimumValue": "Minimum stock: {count, plural, one {# dose} other {# doses}}",
         "minimumNone": "No minimum stock set",
         "minimumBelow": "Time to restock",
-        "minimumLabel": "Minimum stock (doses)",
-        "minimumHelper": "With fewer doses left, a notice stays until you have restocked. Leave empty for none.",
+        "minimumLabel": "Doses",
+        "minimumHelper": "Leave empty for no notice.",
         "addTitle": "Register a pack or container",
         "addDescription": "Record a new supply with its unit count; the expiry date is optional.",
         "addQuantityLabel": "Quantity (units)",
@@ -3356,7 +3381,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkCta": "Open VO₂ max"
+      "cardioLinkCta": "Open"
     },
     "trendAnnotation": {
       "confidenceHigh": "High confidence",
@@ -6066,7 +6091,7 @@
             "reasonUnstableExternalId": "external ID is not stable across exports",
             "reasonDuplicate": "already imported",
             "reasonUnknown": "skipped",
-            "rowMeta": "Measurements from a spreadsheet",
+            "rowMeta": "Readings from a spreadsheet",
             "fileMeta": ".csv, up to 16 MB",
             "guideMeta": "type, value, unit, measuredAt with offset"
           },
@@ -6214,7 +6239,7 @@
                 "retry": "Failed, try again"
               }
             },
-            "fileHint": ".fit, .fit.gz or .zip, up to 10 MB each"
+            "fileHint": ".fit, .gz or .zip, up to 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +8015,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Nutrition",
-    "sparkyfitnessDescription": "Meals, nutrients and daily water from your SparkyFitness instance.",
+    "sparkyfitnessDescription": "Meals, nutrients and daily water.",
     "sparkyfitnessViewData": "View nutrition",
     "sparkyfitnessUrl": "SparkyFitness address",
     "sparkyfitnessUrlSavedPlaceholder": "Saved. Enter a new SparkyFitness address to replace it",
     "sparkyfitnessApiKey": "Read-only API key",
     "sparkyfitnessApiKeySavedPlaceholder": "Saved. Enter a new API key to replace it",
-    "sparkyfitnessPrivateOperatorTitle": "Private SparkyFitness access requires server operator approval.",
-    "sparkyfitnessPrivateOperatorDescription": "Ask your server operator to approve this exact SparkyFitness origin.",
     "sparkyfitnessConnect": "Connect",
     "sparkyfitnessUpdate": "Save changes",
     "sparkyfitnessConnected": "SparkyFitness connected. The last 90 days will sync shortly.",
@@ -8137,8 +8160,8 @@
         "nightscout": "Continuous glucose",
         "dawarich": "Places and routes for context",
         "sparkyfitness": "Meals, nutrients and water",
-        "healthConnectFolder": "Health Connect export from WebDAV or Nextcloud",
-        "documentSources": "Documents from Paperless-ngx, Papra, Google Drive or a server folder",
+        "healthConnectFolder": "Export from WebDAV or Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, folder",
         "telegram": "A Telegram chat through your bot",
         "ntfy": "An ntfy topic",
         "webPush": "This browser",
@@ -10459,7 +10482,7 @@
       "PERIMENOPAUSE": "Perimenopause",
       "OFF": "Tracking off",
       "label": "Tracking goal",
-      "description": "This shapes the language and which predictions you see. Fertile-window guidance shows only when you are trying to conceive."
+      "description": "Fertile-window guidance shows only when trying to conceive."
     },
     "ring": {
       "dayOfCycle": "Day {day}",
@@ -10577,30 +10600,29 @@
       "typicalCycleLength": "Typical cycle length (days)",
       "typicalPeriodLength": "Typical period length (days)",
       "lutealPhaseLength": "Luteal phase length (days)",
-      "priorsDescription": "These priors help your predictions before you have logged many cycles. Leave blank to use the defaults.",
+      "priorsDescription": "Starting values for predictions (blank: default)",
       "rawChartMode": "Raw chart mode",
-      "rawChartModeDescription": "Show only your logged data with no predictions or interpretation.",
+      "rawChartModeDescription": "Logged data only, no predictions.",
       "secondarySymptomLabel": "Secondary fertility sign",
-      "secondarySymptomDescription": "The second sign paired with your temperature for the symptothermal double-check. Most people track cervical mucus; switch to cervix observation if you prefer.",
+      "secondarySymptomDescription": "Complements temperature in the symptothermal method.",
       "secondarySymptomCitation": "Read about the method (study)",
       "secondarySymptom": {
         "MUCUS": "Cervical mucus",
         "CERVIX": "Cervix observation"
       },
       "prediction": "Predictions",
-      "predictionDescription": "Forecast your next period and, when relevant, your fertile window.",
+      "predictionDescription": "Next period and, depending on the goal, fertile window.",
       "encryption": "Encrypt sensitive entries",
-      "encryptionDescription": "Encrypt intent-revealing fields (pregnancy tests, contraception, intercourse) at rest, on top of the always-encrypted notes.",
+      "encryptionDescription": "Pregnancy tests, contraception and intercourse. Notes are always encrypted.",
       "discreet": "Discreet notifications",
-      "discreetDescription": "Hide cycle details from notification text on your lock screen.",
+      "discreetDescription": "No cycle details on the lock screen.",
       "saved": "Settings saved",
       "saveError": "Could not save. Try again.",
       "save": "Save",
       "reminders": "Reminders",
-      "remindersDescription": "Turn period reminders on per channel in notification settings.",
       "remindersLink": "Notification settings",
       "fertileReminder": "Fertile-window reminder",
-      "fertileReminderDescription": "Get a heads-up a few days before your estimated fertile window. Off by default; turn it on per channel in notification settings."
+      "fertileReminderDescription": "A few days before, off by default."
     },
     "contraceptive": {
       "NONE": "None",
@@ -11723,9 +11745,9 @@
       "typicalGap": "Typical recovery gap: {days, plural, one {# day} other {# days}} between feeling better and your numbers settling.",
       "typicalGapWithDriver": "Typical recovery gap: {days, plural, one {# day} other {# days}}; you tend to feel better before your {vital} settles.",
       "typicalGapLearning": "A few more resolved episodes and a typical recovery gap will appear here.",
-      "none": "No episodes logged in this period.",
+      "none": "No episodes in the last 12 months.",
       "analyze": "Analyze the recovery gap",
-      "count": "You logged {count, plural, one {# episode in this period} other {# episodes in this period}}."
+      "count": "{count, plural, one {# episode} other {# episodes}} in the last 12 months."
     },
     "section": {
       "active": "Active",
@@ -11830,7 +11852,7 @@
       "removeTitle": "Remove this plan?",
       "removeBody": "The plan and how it went disappear from your history. There is no way to bring it back.",
       "removeConfirm": "Remove plan",
-      "empty": "No plans yet.",
+      "empty": "No plans yet",
       "groupProposed": "Suggestions",
       "groupActive": "Active",
       "groupPast": "Completed",
@@ -13790,7 +13812,7 @@
     },
     "invite": {
       "title": "Invite someone",
-      "needsAccount": "Nothing is sent.",
+      "needsAccount": "No e-mail sent.",
       "identifierLabel": "Username or e-mail",
       "identifierPlaceholder": "The name they sign in with",
       "identifierHint": "They need an account on this instance. Invitations cannot be sent to an e-mail address that has not registered.",
@@ -16442,7 +16464,7 @@
         "about-youSub": "Height, date of birth",
         "reading": "Log your first measurement",
         "source": "Connect a data source",
-        "second-channel": "A second way for reminders",
+        "second-channel": "Second way for reminders",
         "second-channelSub": "Telegram or ntfy",
         "coach": "Coach",
         "managed-profile": "Create the profile you look after"

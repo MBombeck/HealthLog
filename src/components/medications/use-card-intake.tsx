@@ -23,6 +23,7 @@ export function useCardIntake(
     "id" | "name" | "dose" | "unitsPerDose" | "schedules"
   > & {
     note?: string | null;
+    deliveryForm?: string | null;
     offeredInjectionSites?: string[] | null;
   },
   siteHistory?: ReadonlyArray<InjectionSiteKey>,
@@ -67,6 +68,7 @@ export function useCardIntake(
                 dose: medication.dose,
                 unitsPerDose: medication.unitsPerDose,
                 note: medication.note,
+                deliveryForm: medication.deliveryForm,
                 offeredInjectionSites:
                   medication.offeredInjectionSites ?? undefined,
                 schedules: medication.schedules,

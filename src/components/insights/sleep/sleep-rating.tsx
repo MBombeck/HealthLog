@@ -5,13 +5,14 @@
  * mood sheet's faces in the same order, except the lowest level, which is
  * tired rather than angry. One tap saves
  * (`PUT /api/sleep/rating`); tapping the chosen face again keeps it. No
- * question, no words on the faces: each face carries its level as its
+ * words on the faces: each face carries its level as its
  * accessible name and tooltip, and the chosen one is the value.
  *
  * Two places use it, both from the same server fields: the night card of
  * the sleep page (`SleepNightCard`, any night stepped to) and the sheet the
  * start page's `sleep_rating` ask opens (`TodayAsks`).
  */
+import { useId } from "react";
 import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -136,7 +137,7 @@ export function SleepRatingFaces({
 
 /**
  * The rating row of the night card: under a hairline across the card, the
- * five faces of the night shown. A tap shows at once and saves; a failed
+ * heading and the five faces of the night shown. A tap shows at once and saves; a failed
  * save falls back to the stored rating. Absent where the reader may not
  * write the record's measurements.
  */
@@ -150,6 +151,7 @@ export function SleepNightRating({
   const { t } = useTranslations();
   const { canWriteDomain } = useRecordCapabilities();
   const save = useSaveSleepRating();
+  const headingId = useId();
   if (!canWriteDomain("measurements")) return null;
   const shown =
     save.isPending && save.variables?.date === night
@@ -160,9 +162,12 @@ export function SleepNightRating({
       data-slot="sleep-night-rating"
       className="border-border/70 -mx-4 mt-4 border-t px-4 pt-4 md:-mx-6 md:px-6"
     >
+      <p id={headingId} className="mb-2 text-sm font-medium">
+        {t("insights.sleep.rating.label")}
+      </p>
       <SleepRatingFaces
         value={shown}
-        label={t("insights.sleep.rating.label")}
+        labelledBy={headingId}
         onSelect={(value) => {
           if (value !== shown) save.mutate({ date: night, rating: value });
         }}

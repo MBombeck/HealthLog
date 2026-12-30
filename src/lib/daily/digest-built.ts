@@ -4,17 +4,22 @@
  * module had their say, so that ignoring it counts like "Later"
  * (`recordSleepAskShown`), and files the build's wide event.
  */
-import { recordSleepAskShown } from "@/lib/daily/asks-load";
+import {
+  type AskNotes,
+  recordSleepAskShown,
+  wordTopicalAsks,
+} from "@/lib/daily/asks-load";
 import type { DailyDigest } from "@/lib/daily/digest";
 import { SLEEP_RATING_ASK_KIND } from "@/lib/daily/sleep-rating-ask";
 import { annotate } from "@/lib/logging/context";
 
 export async function afterDigestBuilt(
   digest: DailyDigest,
-  args: { userId: string; today: string; sleepAskShownToday: boolean },
+  args: { userId: string; today: string; noted: AskNotes },
 ): Promise<void> {
+  wordTopicalAsks(digest.asks, args.noted.topicalMedicationIds);
   if (
-    !args.sleepAskShownToday &&
+    !args.noted.sleepAskShownToday &&
     digest.asks.some((ask) => ask.kind === SLEEP_RATING_ASK_KIND)
   ) {
     await recordSleepAskShown(args.userId, args.today);

@@ -87,7 +87,11 @@ export function IntegrationSheetBody({
             {description}
           </div>
         ) : null}
-        {setup ? <div data-slot="integration-setup">{setup}</div> : null}
+        {setup ? (
+          <div className="flex flex-col gap-4" data-slot="integration-setup">
+            {setup}
+          </div>
+        ) : null}
         {children}
         {connectAction && slots.actions
           ? createPortal(connectAction, slots.actions)

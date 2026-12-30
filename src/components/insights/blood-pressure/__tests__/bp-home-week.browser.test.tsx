@@ -104,9 +104,8 @@ describe("BpHomeWeekCard", () => {
     await expect
       .element(screen.getByText("Today: morning done, evening open"))
       .toBeVisible();
-    await expect
-      .element(screen.getByText("Not enough readings for an average"))
-      .toBeVisible();
+    // The count says it while the week runs.
+    expect(slot("bp-home-week-not-enough")).toBeNull();
     expect(slot("bp-home-week-means")).toBeNull();
     expect(slot("bp-home-week-reference")).toBeNull();
   });
@@ -149,6 +148,17 @@ describe("BpHomeWeekCard", () => {
       .toBeVisible();
     expect(slot("bp-home-week-not-enough")).toBeNull();
     expect(slot("bp-home-week-today")).toBeNull();
+  });
+
+  it("says why a week that is over has no average", async () => {
+    const { screen } = await mount({
+      ...OVER,
+      progress: RUNNING.progress,
+      summary: RUNNING.summary,
+    });
+    await expect
+      .element(screen.getByText("Not enough readings for an average"))
+      .toBeVisible();
   });
 
   it("ends the week only after the question", async () => {

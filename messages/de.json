@@ -1674,6 +1674,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Anwenden",
+      "takeFor": "Anwenden: {name}",
+      "takeExtra": "Zusätzlich anwenden",
+      "takeExtraFor": "{name} zusätzlich anwenden",
+      "taken": "Angewendet",
+      "takenLate": "Verspätet angewendet",
+      "next": "Nächste Anwendung",
+      "last": "Letzte Anwendung",
+      "toastTaken": "{name}: angewendet, {time}",
+      "toastTakenFor": "{name}: angewendet, {time}, für die Dosis um {slot}",
+      "toastExtra": "{name}: angewendet, {time}, als zusätzliche Dosis",
+      "alreadyTaken": "{name} war schon als angewendet erfasst. Nichts Neues gespeichert.",
+      "markAsTaken": "Als angewendet markieren",
+      "takenAt": "Angewendet {time}",
+      "title": "Anwendung",
+      "asNeededCount": "{count, plural, =0 {In {days} Tagen nicht angewendet.} one {In {days} Tagen einmal angewendet.} other {In {days} Tagen #-mal angewendet.}}",
+      "asNeededToday": "Heute {count, plural, one {einmal} other {#-mal}} angewendet.",
+      "legendTaken": "{count, plural, one {# angewendet} other {# angewendet}}",
+      "takenAtLabel": "Angewendet um",
+      "button": "✅ Anwenden",
+      "buttonLate": "✅ Anwenden (zählt verspätet)",
+      "recorded": "{name} als angewendet erfasst.",
+      "empty": "Noch keine Anwendungen in diesem Zeitraum."
+    },
     "title": "Medikamente",
     "loginRequired": "Bitte anmelden, um Medikamente zu verwalten.",
     "addMedication": "Hinzufügen",
@@ -2457,7 +2482,7 @@
         "reminderOff": "Aus",
         "supplyLabel": "Bestand",
         "supplyRunway": "Reicht noch ca. {days, plural, one {# Tag} other {# Tage}}",
-        "supplyBelowMinimum": "{doses, plural, one {# Dosis} other {# Dosen}}, Mindestmenge {minimum}",
+        "supplyBelowMinimum": "{doses, plural, one {# Dosis} other {# Dosen}}, Minimum {minimum}",
         "complianceTitle": "Therapietreue"
       },
       "bestand": {
@@ -2482,8 +2507,8 @@
         "minimumValue": "Mindestmenge: {count, plural, one {# Dosis} other {# Dosen}}",
         "minimumNone": "Keine Mindestmenge festgelegt",
         "minimumBelow": "Zeit zum Nachfüllen",
-        "minimumLabel": "Mindestmenge (Dosen)",
-        "minimumHelper": "Sind weniger Dosen übrig, bleibt ein Hinweis stehen, bis du nachgefüllt hast. Leer lassen für keine.",
+        "minimumLabel": "Dosen",
+        "minimumHelper": "Leer lassen für keinen Hinweis.",
         "addTitle": "Packung oder Behälter erfassen",
         "addDescription": "Lege einen neuen Vorrat mit seiner Einheitenanzahl an; das Ablaufdatum ist optional.",
         "addQuantityLabel": "Menge (Einheiten)",
@@ -3356,7 +3381,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂max",
-      "cardioLinkCta": "VO₂max öffnen"
+      "cardioLinkCta": "Öffnen"
     },
     "trendAnnotation": {
       "confidenceHigh": "Hohe Konfidenz",
@@ -4143,23 +4168,23 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Noch keine Blutdruckwerte",
-        "cta": "Blutdruck loggen"
+        "cta": "Blutdruck erfassen"
       },
       "weight": {
         "title": "Noch keine Gewichtswerte",
-        "cta": "Gewicht loggen"
+        "cta": "Gewicht erfassen"
       },
       "pulse": {
         "title": "Noch keine Pulswerte",
-        "cta": "Puls loggen"
+        "cta": "Puls erfassen"
       },
       "bmi": {
         "title": "BMI noch nicht berechnet",
-        "cta": "Gewicht loggen"
+        "cta": "Gewicht erfassen"
       },
       "mood": {
         "title": "Noch keine Stimmungseinträge",
-        "cta": "Stimmung loggen"
+        "cta": "Stimmung erfassen"
       },
       "medication": {
         "title": "Noch keine Medikamente angelegt",
@@ -6214,7 +6239,7 @@
                 "retry": "Fehlgeschlagen, bitte erneut versuchen"
               }
             },
-            "fileHint": ".fit, .fit.gz oder .zip, je bis 10 MB"
+            "fileHint": ".fit, .gz oder .zip, bis 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7402,7 +7427,7 @@
     "nightscoutTokenOptional": "Optional bei einer öffentlichen Seite",
     "nightscoutTokenSavedPlaceholder": "Gespeichert. Neuen Token eingeben zum Ersetzen",
     "nightscoutPrivateOperatorTitle": "Der Zugriff auf ein privates Nightscout benötigt die Freigabe der Serveradministration.",
-    "nightscoutPrivateOperatorDescription": "Bitte die Serveradministration, genau diesen Nightscout-Ursprung freizugeben.",
+    "nightscoutPrivateOperatorDescription": "Bitte die Serveradministration, genau diese Nightscout-Adresse freizugeben.",
     "nightscoutConnect": "Verbinden",
     "nightscoutUpdate": "Änderungen speichern",
     "nightscoutConnected": "Nightscout verbunden.",
@@ -7990,14 +8015,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "Ernährung",
-    "sparkyfitnessDescription": "Mahlzeiten, Nährstoffe und tägliches Wasser aus deiner SparkyFitness-Instanz.",
+    "sparkyfitnessDescription": "Mahlzeiten, Nährstoffe und tägliches Wasser.",
     "sparkyfitnessViewData": "Ernährung ansehen",
     "sparkyfitnessUrl": "SparkyFitness-Adresse",
     "sparkyfitnessUrlSavedPlaceholder": "Gespeichert. Neue Adresse eingeben zum Ersetzen",
     "sparkyfitnessApiKey": "API-Schlüssel (nur Lesen)",
     "sparkyfitnessApiKeySavedPlaceholder": "Gespeichert. Neuen Schlüssel eingeben zum Ersetzen",
-    "sparkyfitnessPrivateOperatorTitle": "Für ein privates SparkyFitness ist eine Freigabe der Serveradministration nötig.",
-    "sparkyfitnessPrivateOperatorDescription": "Bitte die Serveradministration, genau diesen SparkyFitness-Ursprung freizugeben.",
     "sparkyfitnessConnect": "Verbinden",
     "sparkyfitnessUpdate": "Änderungen speichern",
     "sparkyfitnessConnected": "SparkyFitness verbunden. Die letzten 90 Tage werden gleich synchronisiert.",
@@ -8137,8 +8160,8 @@
         "nightscout": "Kontinuierliche Glukose",
         "dawarich": "Orte und Wege für den Kontext",
         "sparkyfitness": "Mahlzeiten, Nährstoffe und Wasser",
-        "healthConnectFolder": "Health-Connect-Export aus WebDAV oder Nextcloud",
-        "documentSources": "Dokumente aus Paperless-ngx, Papra, Google Drive oder einem Server-Ordner",
+        "healthConnectFolder": "Export aus WebDAV oder Nextcloud",
+        "documentSources": "Paperless-ngx, Papra, Drive, Ordner",
         "telegram": "Ein Telegram-Chat über deinen Bot",
         "ntfy": "Ein ntfy-Thema",
         "webPush": "Dieser Browser",
@@ -10459,7 +10482,7 @@
       "PERIMENOPAUSE": "Perimenopause",
       "OFF": "Tracking aus",
       "label": "Ziel",
-      "description": "Das bestimmt die Sprache und welche Prognosen du siehst. Hinweise zum fruchtbaren Fenster erscheinen nur bei Kinderwunsch."
+      "description": "Hinweise zum fruchtbaren Fenster gibt es nur bei Kinderwunsch."
     },
     "ring": {
       "dayOfCycle": "Tag {day}",
@@ -10572,30 +10595,29 @@
       "typicalCycleLength": "Typische Zykluslänge (Tage)",
       "typicalPeriodLength": "Typische Periodenlänge (Tage)",
       "lutealPhaseLength": "Länge der Lutealphase (Tage)",
-      "priorsDescription": "Diese Vorgaben helfen deinen Prognosen, bevor du viele Zyklen erfasst hast. Leer lassen, um die Standardwerte zu nutzen.",
+      "priorsDescription": "Startwerte für Prognosen (leer: Standard)",
       "rawChartMode": "Roh-Diagramm-Modus",
-      "rawChartModeDescription": "Zeige nur deine erfassten Daten, ohne Prognosen oder Deutung.",
+      "rawChartModeDescription": "Nur erfasste Daten, ohne Prognosen.",
       "secondarySymptomLabel": "Zweites Fruchtbarkeitszeichen",
-      "secondarySymptomDescription": "Das zweite Zeichen, das für die symptothermale Doppelkontrolle mit deiner Temperatur kombiniert wird. Die meisten beobachten den Zervixschleim; wechsle zur Gebärmutterhals-Beobachtung, wenn du das bevorzugst.",
+      "secondarySymptomDescription": "Ergänzt die Temperatur in der symptothermalen Methode.",
       "secondarySymptomCitation": "Mehr zur Methode (Studie)",
       "secondarySymptom": {
         "MUCUS": "Zervixschleim",
         "CERVIX": "Gebärmutterhals"
       },
       "prediction": "Prognosen",
-      "predictionDescription": "Prognostiziere deine nächste Periode und, wenn relevant, dein fruchtbares Fenster.",
+      "predictionDescription": "Nächste Periode und, je nach Ziel, fruchtbares Fenster.",
       "encryption": "Sensible Einträge verschlüsseln",
-      "encryptionDescription": "Verschlüssele absichtsverratende Felder (Schwangerschaftstests, Verhütung, Geschlechtsverkehr) ruhend, zusätzlich zu den stets verschlüsselten Notizen.",
+      "encryptionDescription": "Schwangerschaftstests, Verhütung und Geschlechtsverkehr. Notizen sind immer verschlüsselt.",
       "discreet": "Diskrete Benachrichtigungen",
-      "discreetDescription": "Verbirg Zyklusdetails im Benachrichtigungstext auf deinem Sperrbildschirm.",
+      "discreetDescription": "Keine Zyklusdetails auf dem Sperrbildschirm.",
       "saved": "Einstellungen gespeichert",
       "saveError": "Konnte nicht gespeichert werden. Versuch es erneut.",
       "save": "Speichern",
       "reminders": "Erinnerungen",
-      "remindersDescription": "Perioden-Erinnerungen pro Kanal in den Benachrichtigungseinstellungen aktivieren.",
       "remindersLink": "Benachrichtigungseinstellungen",
       "fertileReminder": "Erinnerung an das fruchtbare Fenster",
-      "fertileReminderDescription": "Erhalte einige Tage vor deinem geschätzten fruchtbaren Fenster einen Hinweis. Standardmäßig aus. Aktiviere sie pro Kanal in den Benachrichtigungseinstellungen."
+      "fertileReminderDescription": "Einige Tage vorher, standardmäßig aus."
     },
     "testResult": {
       "POSITIVE": "Positiv",
@@ -11723,9 +11745,9 @@
       "typicalGap": "Typische Erholungslücke: {days, plural, one {# Tag} other {# Tage}} zwischen Besserung und normalisierten Werten.",
       "typicalGapWithDriver": "Typische Erholungslücke: {days, plural, one {# Tag} other {# Tage}}. Du fühlst dich meist besser, bevor sich {vital} normalisiert.",
       "typicalGapLearning": "Noch ein paar abgeschlossene Episoden und hier erscheint eine typische Erholungslücke.",
-      "none": "In diesem Zeitraum keine Episoden erfasst.",
+      "none": "Keine Episoden in den letzten 12 Monaten.",
       "analyze": "Erholungslücke analysieren",
-      "count": "Du hast in diesem Zeitraum {count, plural, one {# Episode erfasst} other {# Episoden erfasst}}."
+      "count": "{count, plural, one {# Episode} other {# Episoden}} in den letzten 12 Monaten."
     },
     "section": {
       "active": "Aktiv",
@@ -11830,7 +11852,7 @@
       "removeTitle": "Diesen Plan entfernen?",
       "removeBody": "Der Plan und sein Verlauf verschwinden aus deiner Historie. Er lässt sich nicht wiederherstellen.",
       "removeConfirm": "Plan entfernen",
-      "empty": "Noch keine Pläne.",
+      "empty": "Noch keine Pläne",
       "groupProposed": "Vorschläge",
       "groupActive": "Aktiv",
       "groupPast": "Abgeschlossen",
@@ -13790,7 +13812,7 @@
     },
     "invite": {
       "title": "Jemanden einladen",
-      "needsAccount": "Es wird nichts verschickt.",
+      "needsAccount": "Es geht keine E-Mail raus.",
       "identifierLabel": "Benutzername oder E-Mail",
       "identifierPlaceholder": "Der Name, mit dem sie sich anmeldet",
       "identifierHint": "Die Person braucht ein Konto auf dieser Instanz. An eine E-Mail-Adresse ohne Registrierung lässt sich keine Einladung schicken.",
@@ -15359,7 +15381,7 @@
     },
     "rowMeta": "Spalten selbst zuordnen",
     "daylio": {
-      "rowMeta": "Stimmung, Aktivitäten und Skalen",
+      "rowMeta": "Stimmung, Aktivitäten, Skalen",
       "moods": "Welche Stimmung ist welche",
       "unassigned": "Nicht zugeordnet",
       "activities": "Welche Aktivität ist welcher Tag",

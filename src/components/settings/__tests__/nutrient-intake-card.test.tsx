@@ -87,9 +87,10 @@ describe("<NutrientIntakeCard>", () => {
     expect(html).toContain('data-slot="nutrient-intake-card"');
     expect(html).toContain("Vitamin D");
     expect(html).toContain("Caffeine");
-    // Wire `ug` renders as µg; the day key renders verbatim.
+    // Wire `ug` renders as µg; the day reads in the person's date format.
     expect(html).toContain("µg");
-    expect(html).toContain("2026-07-13");
+    expect(html).toContain("07/13");
+    expect(html).not.toContain("2026-07-13");
     const rows = html.match(/data-slot="nutrient-intake-row"/g) ?? [];
     expect(rows).toHaveLength(2);
     // Read-only surface: the only interactive element is the modules link.

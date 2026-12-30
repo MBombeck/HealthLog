@@ -1674,6 +1674,31 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "涂用",
+      "takeFor": "涂用{name}",
+      "takeExtra": "额外涂用一次",
+      "takeExtraFor": "额外涂用一次{name}",
+      "taken": "已涂",
+      "takenLate": "延迟涂用",
+      "next": "下次涂用",
+      "last": "上次涂用",
+      "toastTaken": "{name}：已涂，{time}",
+      "toastTakenFor": "{name}：已涂，{time}，对应{slot}",
+      "toastExtra": "{name}：已涂，{time}，作为额外一次",
+      "alreadyTaken": "{name} 已被记录为已涂。没有新增内容。",
+      "markAsTaken": "标记为已涂",
+      "takenAt": "{time}已涂",
+      "title": "涂用记录",
+      "asNeededCount": "{count, plural, =0 {近{days}天未涂。} other {近{days}天涂过#次。}}",
+      "asNeededToday": "今天已涂{count, plural, other {#次}}。",
+      "legendTaken": "{count, plural, other {已涂#次}}",
+      "takenAtLabel": "涂用时间",
+      "button": "✅ 涂用",
+      "buttonLate": "✅ 涂用（计为迟用）",
+      "recorded": "{name} 已记录为已涂用。",
+      "empty": "此期间还没有涂用记录。"
+    },
     "title": "用药",
     "loginRequired": "请登录后管理用药。",
     "addMedication": "添加",
@@ -2482,8 +2507,8 @@
         "minimumValue": "最低库存：{count, plural, other {# 剂}}",
         "minimumNone": "未设定最低库存",
         "minimumBelow": "该补货了",
-        "minimumLabel": "最低库存（剂）",
-        "minimumHelper": "剩余剂数低于此值时，提示会一直显示，直到您补货。留空表示不设定。",
+        "minimumLabel": "剂数",
+        "minimumHelper": "留空表示不提醒。",
         "addTitle": "登记包装或容器",
         "addDescription": "记录一份新库存及其单位数量；有效期可选。",
         "addQuantityLabel": "数量（单位）",
@@ -3356,7 +3381,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "最大摄氧量",
-      "cardioLinkCta": "打开最大摄氧量"
+      "cardioLinkCta": "打开"
     },
     "trendAnnotation": {
       "confidenceHigh": "高置信度",
@@ -6214,7 +6239,7 @@
                 "retry": "失败，请重试"
               }
             },
-            "fileHint": ".fit、.fit.gz 或 .zip，每个最大 10 MB"
+            "fileHint": ".fit、.gz 或 .zip，最大 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -7990,14 +8015,12 @@
     },
     "sparkyfitness": "SparkyFitness",
     "sparkyfitnessTag": "营养",
-    "sparkyfitnessDescription": "从你的 SparkyFitness 实例同步餐食、营养素和每日饮水。",
+    "sparkyfitnessDescription": "餐食、营养素和每日饮水。",
     "sparkyfitnessViewData": "查看营养",
     "sparkyfitnessUrl": "SparkyFitness 地址",
     "sparkyfitnessUrlSavedPlaceholder": "已保存。输入新地址以替换",
     "sparkyfitnessApiKey": "只读 API 密钥",
     "sparkyfitnessApiKeySavedPlaceholder": "已保存。输入新密钥以替换",
-    "sparkyfitnessPrivateOperatorTitle": "访问私有网络中的 SparkyFitness 需要服务器管理员批准。",
-    "sparkyfitnessPrivateOperatorDescription": "请让服务器管理员批准这个精确的 SparkyFitness 源地址。",
     "sparkyfitnessConnect": "连接",
     "sparkyfitnessUpdate": "保存更改",
     "sparkyfitnessConnected": "已连接 SparkyFitness。即将同步最近 90天的数据。",
@@ -8137,8 +8160,8 @@
         "nightscout": "连续血糖",
         "dawarich": "地点和路线作为背景",
         "sparkyfitness": "餐食、营养素和饮水",
-        "healthConnectFolder": "来自 WebDAV 或 Nextcloud 的 Health Connect 导出",
-        "documentSources": "来自 Paperless-ngx、Papra、Google 云端硬盘或服务器文件夹的文档",
+        "healthConnectFolder": "来自 WebDAV 或 Nextcloud 的导出",
+        "documentSources": "Paperless-ngx、Papra、Drive、文件夹",
         "telegram": "通过你的机器人发送到 Telegram 聊天",
         "ntfy": "一个 ntfy 主题",
         "webPush": "此浏览器",
@@ -10459,7 +10482,7 @@
       "PERIMENOPAUSE": "围绝经期",
       "OFF": "关闭追踪",
       "label": "追踪目标",
-      "description": "这会影响用词以及你看到的预测内容。易孕窗口提示只在你选择备孕时显示。"
+      "description": "易孕窗口只在备孕时显示。"
     },
     "ring": {
       "dayOfCycle": "第 {day}天",
@@ -10577,30 +10600,29 @@
       "typicalCycleLength": "典型周期长度（天）",
       "typicalPeriodLength": "典型经期长度（天）",
       "lutealPhaseLength": "黄体期长度（天）",
-      "priorsDescription": "在你记录足够多周期之前，这些预设值会帮助预测。留空则使用默认值。",
+      "priorsDescription": "预测的初始值（留空则用默认值）",
       "rawChartMode": "原始图表模式",
-      "rawChartModeDescription": "只显示你已记录的数据，不做预测或解读。",
+      "rawChartModeDescription": "只显示已记录的数据，不做预测。",
       "secondarySymptomLabel": "第二项生育体征",
-      "secondarySymptomDescription": "与体温配对、用于症状体温法双重核对的那一项体征。多数人追踪宫颈黏液；如果你更习惯，也可以改为观察宫颈。",
+      "secondarySymptomDescription": "在症状体温法中与体温互补。",
       "secondarySymptomCitation": "了解该方法（研究）",
       "secondarySymptom": {
         "MUCUS": "宫颈黏液",
         "CERVIX": "宫颈观察"
       },
       "prediction": "预测",
-      "predictionDescription": "预报下次月经，并在适用时给出易孕窗口。",
+      "predictionDescription": "下次月经，以及视目标而定的易孕窗口。",
       "encryption": "加密敏感条目",
-      "encryptionDescription": "在始终加密的备注之外，对可能透露意图的字段（验孕、避孕、性行为）另行加密存储。",
+      "encryptionDescription": "验孕、避孕和性行为。备注始终加密。",
       "discreet": "低调通知",
-      "discreetDescription": "在锁屏通知文本中隐藏周期细节。",
+      "discreetDescription": "锁屏上不显示周期细节。",
       "saved": "设置已保存",
       "saveError": "无法保存，请重试。",
       "save": "保存",
       "reminders": "提醒",
-      "remindersDescription": "在通知设置中按渠道开启经期提醒。",
       "remindersLink": "通知设置",
       "fertileReminder": "易孕窗口提醒",
-      "fertileReminderDescription": "在预计的易孕窗口前几天提示你。默认关闭；请在通知设置中按渠道开启。"
+      "fertileReminderDescription": "提前几天提示，默认关闭。"
     },
     "contraceptive": {
       "NONE": "无",
@@ -11723,9 +11745,9 @@
       "typicalGap": "典型恢复滞后：从感觉好转到数值回稳之间为 {days, plural, other {#天}}。",
       "typicalGapWithDriver": "典型恢复滞后为 {days, plural, other {#天}}；你往往在 {vital} 回稳之前就感觉好转了。",
       "typicalGapLearning": "再多几次已康复的发作记录，这里就会显示典型的恢复滞后。",
-      "none": "此期间没有发作记录。",
+      "none": "过去 12个月没有发作。",
       "analyze": "分析恢复滞后",
-      "count": "{count, plural, other {此期间你记录了 #次发作。}}"
+      "count": "过去 12个月共{count, plural, other {#次发作}}。"
     },
     "section": {
       "active": "活跃",
@@ -11830,7 +11852,7 @@
       "removeTitle": "移除这个计划？",
       "removeBody": "该计划及其执行情况会从你的历史中消失，无法恢复。",
       "removeConfirm": "移除计划",
-      "empty": "还没有计划。",
+      "empty": "还没有计划",
       "groupProposed": "建议",
       "groupActive": "进行中",
       "groupPast": "已完成",
@@ -13790,7 +13812,7 @@
     },
     "invite": {
       "title": "邀请他人",
-      "needsAccount": "不会发送任何内容。",
+      "needsAccount": "不会发送电子邮件。",
       "identifierLabel": "用户名或邮箱",
       "identifierPlaceholder": "对方用于登录的名称",
       "identifierHint": "对方需要在本实例上有账户。无法向尚未注册的邮箱发送邀请。",
