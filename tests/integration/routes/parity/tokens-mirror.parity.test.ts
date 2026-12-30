@@ -158,6 +158,13 @@ beforeAll(async () => {
     permissions: ["health:read"],
     name: "Connector",
   });
+  // The clock stands still, so the list's newest-first order needs dates.
+  for (const [seconds, token] of [scale, wildcard, connector].entries()) {
+    await prisma.apiToken.update({
+      where: { id: token.tokenId },
+      data: { createdAt: new Date(NOW.getTime() - seconds * 1000) },
+    });
+  }
   theirs = await makeToken(await makeUser({ timezone: "UTC" }), {
     permissions: [MEASUREMENTS_WRITE_SCOPE],
     name: "Theirs",
