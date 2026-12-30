@@ -243,7 +243,7 @@ export interface NutrientDefinition {
   hkIdentifier: string | null;
   /**
    * Whether the nutrient batch accepts this code. HealthKit carries it only
-   * when `hkIdentifier` is set; alcohol is syncable through a token alone.
+   * when `hkIdentifier` is set; alcohol is posted in grams by any caller.
    */
   syncable: boolean;
   /** The family the code belongs to. */
@@ -802,7 +802,7 @@ export const NUTRIENT_CATALOG: Readonly<
     null,
   ),
   // Grams of ethanol. HealthKit has no dietary type for it (its alcohol
-  // quantity is the number of drinks), so only a bridge token posts it.
+  // quantity is the number of drinks), so whoever posts it converts.
   alcohol: tokenOnly("alcohol", "alcohol", "g", 1000),
   // ── The rest of a Health Connect meal ─────────────────────────────
   // Chloride travels with sodium in table salt; EFSA set the same kind of

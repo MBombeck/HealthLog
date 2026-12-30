@@ -33,6 +33,11 @@ export interface IssuedRefreshBundle {
   accessTokenExpiresAt: Date;
   refreshToken: string;
   refreshTokenExpiresAt: Date;
+  /**
+   * When this sign-in ends for good, however often it is renewed. The same
+   * instant on every pair of a family.
+   */
+  sessionEndsAt: Date;
 }
 
 export interface IssueRefreshOpts {
@@ -85,14 +90,23 @@ function generateRefreshTokenSecret(): string {
 export async function issueAccessAndRefresh(
   opts: IssueRefreshOpts,
 ): Promise<IssuedRefreshBundle> {
-  return (await createPair(opts, prisma)).bundle;
+  return (
+    await createPair(
+      { ...opts, familyStartedAt: opts.familyStartedAt ?? new Date() },
+      prisma,
+    )
+  ).bundle;
 }
 
 type PairWriter = Pick<Prisma.TransactionClient, "apiToken" | "refreshToken">;
 
-/** `issueAccessAndRefresh` on a given client, with the new row's id. */
+/**
+ * `issueAccessAndRefresh` on a given client, with the new row's id. The
+ * family's start is required here: a renewal that left it out would start the
+ * absolute lifetime again.
+ */
 async function createPair(
-  opts: IssueRefreshOpts,
+  opts: IssueRefreshOpts & { familyStartedAt: Date },
   db: PairWriter,
   secrets?: { access: string; refresh: string },
 ): Promise<{ bundle: IssuedRefreshBundle; refreshId: string }> {
@@ -102,7 +116,7 @@ async function createPair(
     );
   }
 
-  const familyStartedAt = opts.familyStartedAt ?? new Date();
+  const { familyStartedAt } = opts;
   const access = await issueApiToken(
     {
       userId: opts.userId,
@@ -143,6 +157,7 @@ async function createPair(
       accessTokenExpiresAt: access.expiresAt,
       refreshToken: refresh,
       refreshTokenExpiresAt: expiresAt,
+      sessionEndsAt: refreshFamilyHardEnd(familyStartedAt),
     },
     refreshId: created.id,
   };
@@ -238,6 +253,7 @@ type ReplayRow = {
   deviceId: string | null;
   usedAt: Date | null;
   replacedById: string | null;
+  familyStartedAt: Date;
   userAgent: string | null;
   ipAddress: string | null;
 };
@@ -263,6 +279,7 @@ async function pairIssuedForThisReplay(
     tokenHash: string;
     accessTokenHash: string;
     expiresAt: Date;
+    familyStartedAt: Date;
   },
   presented: string,
 ): Promise<IssuedRefreshBundle | null> {
@@ -292,6 +309,7 @@ async function pairIssuedForThisReplay(
     accessTokenExpiresAt: accessRow.expiresAt,
     refreshToken: refresh,
     refreshTokenExpiresAt: successor.expiresAt,
+    sessionEndsAt: refreshFamilyHardEnd(successor.familyStartedAt),
   };
 }
 
@@ -381,6 +399,7 @@ async function reissueLostRotation(
         usedAt: true,
         revokedAt: true,
         expiresAt: true,
+        familyStartedAt: true,
       },
     });
     if (!successor || successor.usedAt || successor.revokedAt) return null;
@@ -410,6 +429,7 @@ async function reissueLostRotation(
         userAgent: input.userAgent ?? row.userAgent,
         ipAddress: input.ipAddress ?? row.ipAddress,
         source: "refresh",
+        familyStartedAt: row.familyStartedAt,
       },
       tx,
       {

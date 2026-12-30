@@ -128,6 +128,24 @@ describe("refresh rotation — an answer lost on its way to the device", () => {
     expect(next.ok).toBe(true);
   });
 
+  it("keeps the sign-in's date, so its absolute lifetime does not start anew", async () => {
+    const { user, pair } = await signIn("lost-old-sign-in");
+    const familyStartedAt = new Date(Date.now() - 150 * 86_400_000);
+    await getPrismaClient().refreshToken.updateMany({
+      where: { userId: user.id },
+      data: { familyStartedAt },
+    });
+    await rotate(pair.refreshToken);
+    const retry = await rotate(pair.refreshToken);
+    if (!retry.ok) throw new Error(`retry refused: ${retry.reason}`);
+    expect(retry.recovered).toBe(true);
+
+    const [live] = await liveFamily(user.id);
+    expect(live.familyStartedAt).toEqual(familyStartedAt);
+    const end = familyStartedAt.getTime() + 180 * 86_400_000;
+    expect(live.expiresAt.getTime()).toBe(end);
+  });
+
   it("answers a repeat of the same replay with the same pair", async () => {
     const { user, pair } = await signIn("lost-twice");
     const lostOne = await rotate(pair.refreshToken);

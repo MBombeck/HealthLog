@@ -127,6 +127,8 @@ export const SERVER_FEATURES = [
   "health-connect.pair-link",
   "mutations.create-retry",
   "medication.slot-dose",
+  "auth.session-ends-at",
+  "nutrients.water-set-zero",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -373,4 +375,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/mood/tags and GET /api/mood/tags/layout carry entrySections (stateOfMind, work, contacts, leisure, events, linkedDay, details, each { key, visible }, in the person's order) and entrySliders (a1 to a5, { key, visible }): what a mood entry shows below the tags, resolved over the defaults. PUT /api/mood/tags/layout takes either list and keeps every field it is not sent. A hidden section still shows when editing an entry that holds something in it.",
   "measurements.stats-replaces":
     "POST /api/measurements/batch accepts an optional replaces on a stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD> day total: the total this device last sent for the day, a list of up to four when an answer got lost and either may be stored, or null when it never sent one. A total lower than the stored one answers skipped with reason lower_than_stored unless the stored one equals one of them. Without the field the last write wins and the reason never comes; hourly sums and heart-rate windows ignore it.",
+  "auth.session-ends-at":
+    "Every answer with refreshTokenExpiresAt (password, passkey, second factor, single sign-on and web handoff, password change, POST /api/auth/refresh) carries sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for good. It stays the same across renewals; after it a refresh answers 401 and the person signs in again. The server setting REFRESH_TOKEN_MAX_LIFETIME_DAYS decides the length, so read the newest answer.",
+  "nutrients.water-set-zero":
+    "POST /api/nutrients/water with mode set takes amountMl 0, so the day's only entry can be undone; before, 0 was refused with 422. mode add still needs at least 1.",
 };
