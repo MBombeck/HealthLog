@@ -15,3 +15,12 @@ export const ReminderFormSheet = onDemandSheet(
     ),
   (props) => props.onClose(),
 );
+
+/** The visit filed against a due check-up. */
+export const EncounterSheet = onDemandSheet(
+  () =>
+    import("@/components/encounters/encounter-sheet").then(
+      (m) => m.EncounterSheet,
+    ),
+  (props) => props.onOpenChange(false),
+);

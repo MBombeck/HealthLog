@@ -4,8 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Plus } from "lucide-react";
 
-import { ReminderFormSheet } from "@/components/care/care-sheets.lazy";
-import { EncounterSheet } from "@/components/encounters/encounter-sheet";
+import {
+  EncounterSheet,
+  ReminderFormSheet,
+} from "@/components/care/care-sheets.lazy";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
