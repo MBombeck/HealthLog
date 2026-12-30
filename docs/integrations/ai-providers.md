@@ -288,6 +288,12 @@ once; Azure refuses it, and the request goes out again with
 deployment until the container restarts. Any other gateway that
 refuses `max_tokens` the same way is handled the same way.
 
+On `api.openai.com` and Azure's v1 endpoint, a reasoning model that is
+offered tools (the Coach) is asked over the Responses API
+(`/v1/responses`) with `store: false`. OpenAI's newer models take tools
+only there. Everything else stays on Chat Completions, and so does every
+other gateway.
+
 **Google Gemini.** Google serves Gemini on the same wire, so it goes
 in as a gateway; there is no separate Gemini provider.
 

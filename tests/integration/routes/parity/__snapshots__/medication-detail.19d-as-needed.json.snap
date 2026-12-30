@@ -60,6 +60,7 @@
       "lowStockTriggerDays": null,
       "ingredients": [],
       "leafletSearch": null,
+      "hasEffectTarget": false,
       "related": [],
       "belowMinimumStock": false
     },

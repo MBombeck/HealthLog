@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+// No twin from the other source. The client double below has no raw queries, so
+// the set-based insert hands every row to the reconciler these tests observe.
+vi.mock("@/lib/measurements/batch-ingest/merge-candidates", () => ({
+  readMergeCandidates: vi.fn(async () => []),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: {

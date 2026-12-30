@@ -5,7 +5,11 @@ import {
   AITestConfigError,
   type AITestOverride,
 } from "@/lib/ai/provider";
-import { singleUserTurn } from "@/lib/ai/types";
+import {
+  singleUserTurn,
+  type AIProvider,
+  type AiToolDef,
+} from "@/lib/ai/types";
 import {
   apiError,
   apiSuccess,
@@ -52,6 +56,45 @@ const AI_TEST_BUDGET_CODE = "ai.budget.exceeded";
  * reserves, so it reserves what the call can actually spend.
  */
 const AI_TEST_MAX_TOKENS = AI_BUDGETS.coach.maxTokens;
+
+/** A tool that does nothing, to ask whether a request may carry one. */
+const PROBE_TOOL: AiToolDef = {
+  name: "report_ready",
+  description: "Report that the connection works.",
+  parameters: { type: "object", properties: {}, additionalProperties: false },
+};
+
+/**
+ * #2321 — the Coach's requests carry tools, and a model may answer plain text
+ * and still refuse those. Resolves to the tokens spent; throws with
+ * `kind: "tools_refused"` when the provider refused the request.
+ */
+async function probeTools(provider: AIProvider): Promise<number> {
+  if (provider.supportsTools === false) return 0;
+  try {
+    const result = await provider.generateCompletion({
+      ...singleUserTurn({
+        system: "You are a connection-test responder.",
+        user: "Call report_ready.",
+        temperature: 0,
+        maxTokens: AI_TEST_MAX_TOKENS,
+      }),
+      tools: [PROBE_TOOL],
+    });
+    return result.tokensUsed ?? 0;
+  } catch (e) {
+    const err = e as Error & { httpStatus?: number; kind?: string };
+    // An answer without text still took the request.
+    if (err.kind === "empty_response" || err.kind === "reasoning_only") {
+      return 0;
+    }
+    const status = err.httpStatus ?? 0;
+    if (status >= 400 && status < 500 && ![401, 403, 429].includes(status)) {
+      err.kind = "tools_refused";
+    }
+    throw err;
+  }
+}
 
 /**
  * Daily ceiling on connection tests per user.
@@ -194,10 +237,14 @@ export const POST = apiHandler(async (request: NextRequest) => {
       }),
     );
 
+    const toolTokens = await probeTools(provider);
+
     await reconcileSpend(
       user.id,
       reservation.reserved,
-      result.tokensUsed ?? reservation.reserved,
+      result.tokensUsed === null
+        ? reservation.reserved
+        : result.tokensUsed + toolTokens,
       dateKey,
       0,
       {
@@ -247,15 +294,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     // an invalidated-session 500. We always reply 200 with a categorised,
     // secret-free `{ ok:false, reason }` the client can show verbatim.
     const { reasonCode, reason } = classifyTestFailure(err);
-    // The provider's own words ("model not found", "credits depleted") are
-    // what an operator needs to fix a setup, and the only one who can fix
-    // the operator's key is an admin. So they reach an admin on a cookie
-    // session (the transport `requireAdmin` accepts), sanitised; everyone
-    // else keeps the category alone.
-    const providerMessage =
-      user.role === "ADMIN" && authMethod === "cookie"
-        ? providerMessageOf(err.bodyExcerpt)
-        : null;
+    const providerMessage = messageForAdmin(user, authMethod, err.bodyExcerpt);
     return apiSuccess({
       ok: false,
       providerType: provider.type,
@@ -271,6 +310,23 @@ export const POST = apiHandler(async (request: NextRequest) => {
 });
 
 /**
+ * The provider's own words ("model not found", "credits depleted") are what
+ * an operator needs to fix a setup, and the only one who can fix the
+ * operator's key is an admin. So they reach an admin on a cookie session (the
+ * transport `requireAdmin` accepts), sanitised; everyone else keeps the
+ * category alone.
+ */
+function messageForAdmin(
+  user: { role: string },
+  authMethod: string,
+  bodyExcerpt: string | undefined,
+): string | null {
+  return user.role === "ADMIN" && authMethod === "cookie"
+    ? providerMessageOf(bodyExcerpt)
+    : null;
+}
+
+/**
  * Stable, machine-readable failure categories. The client maps each to a
  * localised string; the English `reason` stays as a fallback for any
  * legacy / unmapped code. Secret-free by construction.
@@ -280,6 +336,7 @@ type TestFailureCode =
   | "rate_limited"
   | "server_error"
   | "bad_request"
+  | "tools_refused"
   | "unreachable";
 
 /**
@@ -295,6 +352,13 @@ function classifyTestFailure(
   err: Error & { httpStatus?: number; bodyExcerpt?: string; kind?: string },
 ): { reasonCode: TestFailureCode; reason: string } {
   const status = err.httpStatus ?? 0;
+  if (err.kind === "tools_refused") {
+    return {
+      reasonCode: "tools_refused",
+      reason:
+        "The model answers, but refuses the tools the Coach needs. Choose another model for the Coach.",
+    };
+  }
   // The provider answered, with no text in it: a request it accepted, so a
   // model or budget matter, never connectivity.
   if (err.kind === "empty_response" || err.kind === "reasoning_only") {

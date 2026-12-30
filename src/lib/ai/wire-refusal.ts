@@ -23,8 +23,10 @@ import {
   rememberJsonModeDialect,
 } from "./json-dialect";
 import {
+  isChatCompletionsRejection,
   isMaxTokensRejection,
   isSeedRejection,
+  rememberChatCompletionsRefused,
   rememberMaxTokensRefused,
   rememberSeedRefused,
   rememberTemperatureRefused,
@@ -36,7 +38,7 @@ import {
 } from "./reasoning/dialect-cache";
 
 export type RefusalLesson =
-  "budget" | "reasoning" | "seed" | "temperature" | "json" | null;
+  "api" | "budget" | "reasoning" | "seed" | "temperature" | "json" | null;
 
 const SAMPLING_PARAMS = /\b(?:temperature|top_p|sampling)\b/i;
 
@@ -75,8 +77,23 @@ export function learnFromRefusal(args: {
   seed?: { endpoint: string } | null;
   /** The endpoint, when the request carried `temperature` (absent: none sent). */
   temperature?: { endpoint: string } | null;
+  /** The endpoint, when the request went to Chat Completions (#2321). */
+  chat?: { endpoint: string } | null;
 }): RefusalLesson {
-  const { reasoning, json, budget, seed, temperature } = args;
+  const { reasoning, json, budget, seed, temperature, chat } = args;
+  // First: this refusal may name the reasoning field too, and the other API
+  // takes it.
+  if (
+    chat &&
+    isChatCompletionsRejection(chat.endpoint, args.status, args.body)
+  ) {
+    rememberChatCompletionsRefused(chat.endpoint, args.model);
+    annotate({
+      action: { name: "ai.compat.responsesApi" },
+      meta: { httpStatus: args.status },
+    });
+    return "api";
+  }
   if (budget && isMaxTokensRejection(args.status, args.body)) {
     rememberMaxTokensRefused(budget.endpoint, args.model);
     annotate({

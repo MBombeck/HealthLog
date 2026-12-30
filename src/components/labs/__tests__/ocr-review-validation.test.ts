@@ -8,6 +8,7 @@ import {
   readingConversion,
   readingUnitBlocked,
   readingUnitDiffers,
+  rowsToRename,
   toCommitRow,
   validateReviewRow,
 } from "../ocr-review-validation";
@@ -55,6 +56,40 @@ describe("an unreadable bound behind a hidden range", () => {
     expect(validateReviewRow(row({ referenceHigh: NaN }))).toEqual({
       referenceHigh: true,
     });
+  });
+});
+
+describe("rowsToRename", () => {
+  it("keeps the text row a taken name refused, not its numeric namesake", () => {
+    const text = { value: null, valueText: "Negative", unit: null };
+    const rows = [
+      row({ key: "number", analyte: "Glucose" }),
+      row({ key: "text", analyte: "Glucose ", ...text }),
+      row({
+        key: "picked",
+        analyte: "Glucose",
+        ...text,
+        chosenBiomarkerId: "b",
+      }),
+      row({ key: "off", analyte: "Glucose", ...text, confirmed: false }),
+      row({ key: "other", analyte: "Ketones", ...text }),
+    ];
+    const skipped = [
+      { analyte: "Glucose", reason: "name_taken" as const },
+      { analyte: "Ketones", reason: "duplicate" as const },
+    ];
+    expect(rowsToRename(rows, skipped).map((r) => r.key)).toEqual(["text"]);
+    expect(rowsToRename(rows, [])).toEqual([]);
+  });
+});
+
+describe("a text result with a printed unit", () => {
+  it("sends the unit the review matched its marker with", () => {
+    const text = { value: null, valueText: "SEE NOTE" };
+    expect(toCommitRow(row({ ...text, unit: " mg/dL " }))?.unit).toBe("mg/dL");
+    expect(toCommitRow(row({ ...text, unit: null }))).not.toHaveProperty(
+      "unit",
+    );
   });
 });
 

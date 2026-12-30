@@ -114,8 +114,6 @@ const ALLOWED: Record<string, string> = {
     "Health-score inputs: steps (drained to one row per day nightly), sleep, waist, weight, blood pressure, fasting glucose only.",
   'lib/analytics/response/glucose.ts::"BLOOD_GLUCOSE"':
     "The 30-day per-context glucose summary, the same window and bound as the dashboard and coach glucose panels: at a sensor's fixed rate, below 45 000 rows.",
-  "lib/measurements/batch-ingest/write-measurements.ts::p.row.type as MeasurementType":
-    "Cross-source merge probe: one ±tolerance window around each posted reading's instant, so the rows found are bounded by the batch size.",
   "lib/measurements/same-reading.ts::row.type":
     "Same-reading match: one ±tolerance window around each asked reading's instant, 500 a statement, so the rows found are bounded by the rows asked about.",
   "lib/measurements/create/create-sleep-stage.ts::(shorthand)":
@@ -148,6 +146,8 @@ const ALLOWED_SQL: Record<string, string> = {
     "Canonical-source blood pressure, one type over 365 days: a cuff, a few readings a day. The in-target pairing needs the individual readings.",
   "lib/insights/comprehensive-aggregator.ts::1":
     "Canonical-source blood pressure and weight over 90 days: sparse types, a few rows a day.",
+  "lib/measurements/batch-ingest/merge-candidates.ts::1":
+    "Cross-source merge probe: one ±tolerance window around each posted reading's instant, so the rows found are bounded by the batch size.",
   "lib/measurements/reconcile-external-measurement.ts::1":
     "Row locks (`FOR UPDATE`) on an id list the caller already read; returns those ids only.",
   "lib/measurements/create/create-readings.ts::1":

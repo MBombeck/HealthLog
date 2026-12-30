@@ -11,9 +11,9 @@ import type {
 import {
   isCanonicalOpenAIEndpoint,
   isOpenAIGatewayEntry,
-  refusesSeed,
-  refusesTemperature,
+  samplingParams,
   selectOpenAIChatCompletionsCapabilities,
+  takesResponsesApi,
   type OpenAIChatCompletionsCapabilities,
 } from "./openai-capabilities";
 import {
@@ -54,10 +54,17 @@ import {
   parseCachedTokens,
   parseOpenAIToolCalls,
   raiseEmbeddedError,
+  ROUND_TRIP_FIELDS,
   sanitiseBodyExcerpt,
+  withRoundTripState,
   type OpenAIChoice,
   type OpenAIResponseJson,
 } from "./openai-wire";
+import {
+  buildResponsesRequest,
+  readResponsesReply,
+  responsesResult,
+} from "./responses-wire";
 
 interface OpenAIClientConfig {
   /**
@@ -107,13 +114,6 @@ type OpenAIReasoningWire =
   | { kind: "none" }
   | { kind: "reasoning_effort"; effort: string }
   | { kind: "openrouter"; effort: string };
-
-/**
- * Assistant-message fields a gateway returns and needs back unmodified on the
- * next tool round: OpenRouter's `reasoning_details` and the `thinking_blocks`
- * LiteLLM carries for Claude upstreams (https://docs.litellm.ai/docs/reasoning_content).
- */
-const ROUND_TRIP_FIELDS = ["reasoning_details", "thinking_blocks"] as const;
 
 export class OpenAIClient implements AIProvider {
   readonly type: OpenAIProviderType;
@@ -183,16 +183,20 @@ export class OpenAIClient implements AIProvider {
     params: CompletionParams,
     hops: RequestHops = new RequestHops(),
   ): Promise<CompletionResult> {
-    const url = `${this.config.baseUrl.replace(/\/$/, "")}/chat/completions`;
+    const { baseUrl, model } = this.config;
+    if (takesResponsesApi(baseUrl, model, !!params.tools?.length)) {
+      return this.overResponses(params, hops);
+    }
 
     // System turn first (the stable cache prefix — OpenAI prefix-caches a
     // byte-identical ≥1024-token prefix automatically, no API flag), then the
     // conversation turns mapped 1:1. Vision parts (Lab-OCR) become the
     // multimodal `image_url` content array `gpt-4o`-class models accept. The
     // image is framed as untrusted DATA by the system prompt.
-    const messages = this.withRoundTripState(
+    const messages = withRoundTripState(
       buildOpenAIMessages(params.system, params.messages),
       params,
+      { providerType: this.type, model },
     );
 
     // v1.20.0 — tool plumbing. The defs map onto the OpenAI `function` tool
@@ -217,10 +221,7 @@ export class OpenAIClient implements AIProvider {
       ? jsonModeDialectFor(this.config.baseUrl)
       : "response_format";
     const sendJsonFormat = useJsonFormat && jsonDialect === "response_format";
-    const caps = selectOpenAIChatCompletionsCapabilities(
-      this.config.baseUrl,
-      this.config.model,
-    );
+    const caps = selectOpenAIChatCompletionsCapabilities(baseUrl, model);
     const reasoningWire = this.planReasoning(params, hasTools, caps);
     // #1126 — the gateway entry's own setting, for a call without a level,
     // unless the wire carries one or the endpoint refused the field (#1279).
@@ -236,71 +237,38 @@ export class OpenAIClient implements AIProvider {
       reasoningWire.kind !== "none" ? reasoningWire.effort : entryEffort;
     const thinkingTokens = this.thinkingRoom(params, reasoningWire);
     const tokenBudget = (params.maxTokens ?? 1000) + thinkingTokens;
-    const sampling = this.samplingParams(params, caps, tokenBudget);
+    const sampling = samplingParams(params, caps, tokenBudget, this.config);
 
-    // A gateway that needs no bearer (a LAN LiteLLM without a master key)
-    // gets no `Authorization` header at all rather than an empty one — an
-    // empty bearer is a 401 on some proxies. Every OpenAI-keyed construction
-    // site checks the key's presence, so this branch is gateway-only in
-    // practice.
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-    const trimmedKey = this.config.apiKey?.trim();
-    if (trimmedKey) headers.Authorization = `Bearer ${trimmedKey}`;
-
-    const res = await hops.fetch(
-      url,
+    const res = await this.post(
+      "chat/completions",
       {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          model: this.config.model,
-          messages,
-          ...sampling.capabilityParams,
-          ...(sendJsonFormat
-            ? { response_format: { type: "json_object" } }
+        model: this.config.model,
+        messages,
+        ...sampling.capabilityParams,
+        ...(sendJsonFormat ? { response_format: { type: "json_object" } } : {}),
+        ...(tools ? { tools } : {}),
+        ...(params.toolChoice ? { tool_choice: params.toolChoice } : {}),
+        // v1.41.2 — the prompt-cache routing key `api.openai.com` documents
+        // (https://platform.openai.com/docs/guides/prompt-caching). Only
+        // there: a gateway or proxy behind another base URL may refuse a
+        // field it does not know.
+        ...(params.cacheKey && isCanonicalOpenAIEndpoint(this.config.baseUrl)
+          ? { prompt_cache_key: params.cacheKey }
+          : {}),
+        // #1126 — the gateway entry's reasoning setting; Default sends
+        // nothing. `api.openai.com` and Codex never get it. A call that
+        // carries its own resolved level (`params.reasoning`) wins, and
+        // (#1267) once a model answered nothing while reasoning, the wire
+        // below carries `none` instead (`planReasoning`).
+        ...(entryEffort ? { reasoning_effort: this.reasoningEffort } : {}),
+        ...(reasoningWire.kind === "reasoning_effort"
+          ? { reasoning_effort: reasoningWire.effort }
+          : reasoningWire.kind === "openrouter"
+            ? { reasoning: { effort: reasoningWire.effort } }
             : {}),
-          ...(tools ? { tools } : {}),
-          ...(params.toolChoice ? { tool_choice: params.toolChoice } : {}),
-          // v1.41.2 — the prompt-cache routing key `api.openai.com` documents
-          // (https://platform.openai.com/docs/guides/prompt-caching). Only
-          // there: a gateway or proxy behind another base URL may refuse a
-          // field it does not know.
-          ...(params.cacheKey && isCanonicalOpenAIEndpoint(this.config.baseUrl)
-            ? { prompt_cache_key: params.cacheKey }
-            : {}),
-          // #1126 — the gateway entry's reasoning setting; Default sends
-          // nothing. `api.openai.com` and Codex never get it. A call that
-          // carries its own resolved level (`params.reasoning`) wins, and
-          // (#1267) once a model answered nothing while reasoning, the wire
-          // below carries `none` instead (`planReasoning`).
-          ...(entryEffort ? { reasoning_effort: this.reasoningEffort } : {}),
-          ...(reasoningWire.kind === "reasoning_effort"
-            ? { reasoning_effort: reasoningWire.effort }
-            : reasoningWire.kind === "openrouter"
-              ? { reasoning: { effort: reasoningWire.effort } }
-              : {}),
-        }),
       },
-      // The record owner's response-timeout setting (else the surface value,
-      // else 60 s), and the caller's cancel signal (a Coach disconnect tears
-      // the upstream call down). The gateway's base URL and the operator's
-      // `admin-key` one are typed by a person, so they take the Local
-      // provider's host policy: public hosts always, a private host only for
-      // an origin the operator granted (`AI_PRIVATE_ORIGINS`), dialled through
-      // the pinned operator-approved dispatcher; a personal key pins the
-      // public `api.openai.com`, for which the policy never consults the
-      // allowlist. `codex` keeps the hard pin: its URL is a repository constant.
-      {
-        timeoutMs: callTimeoutMs(params, this.responseTimeoutSeconds),
-        ...(this.isGateway || this.type === "admin-key"
-          ? aiEgressPolicyFor(url, {
-              operatorTrusted: this.config.operatorTrusted,
-            })
-          : { requirePublicHost: true as const }),
-        signal: params.signal,
-      },
+      params,
+      hops,
     );
 
     if (!res.ok) {
@@ -309,6 +277,7 @@ export class OpenAIClient implements AIProvider {
         sendJsonFormat,
         sampling,
         caps,
+        chat: true,
       });
     }
 
@@ -439,6 +408,106 @@ export class OpenAIClient implements AIProvider {
   }
 
   /**
+   * Send one request. No key means no `Authorization` header at all: a LAN
+   * gateway without auth may answer an empty bearer with a 401.
+   *
+   * The timeout is the record owner's setting (else the surface value, else
+   * 60 s), and the caller's signal tears the call down. A base URL a person
+   * typed (the gateway's, the operator's) takes the Local provider's host
+   * policy: public hosts always, a private one only for an origin the
+   * operator granted (`AI_PRIVATE_ORIGINS`). `codex` keeps the hard pin: its
+   * URL is a repository constant.
+   */
+  private post(
+    path: "chat/completions" | "responses",
+    body: Record<string, unknown>,
+    params: CompletionParams,
+    hops: RequestHops,
+  ): Promise<Response> {
+    const url = `${this.config.baseUrl.replace(/\/$/, "")}/${path}`;
+    const key = this.config.apiKey?.trim();
+    return hops.fetch(
+      url,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(key ? { Authorization: `Bearer ${key}` } : {}),
+        },
+        body: JSON.stringify(body),
+      },
+      {
+        timeoutMs: callTimeoutMs(params, this.responseTimeoutSeconds),
+        ...(this.isGateway || this.type === "admin-key"
+          ? aiEgressPolicyFor(url, {
+              operatorTrusted: this.config.operatorTrusted,
+            })
+          : { requirePublicHost: true as const }),
+        signal: params.signal,
+      },
+    );
+  }
+
+  /**
+   * #2321 — the same call over the Responses API. Its reasoning items come
+   * back encrypted (`store: false`, OpenAI keeps nothing) and go into the
+   * next tool round. A JSON caller gets no JSON flag here: it wants the word
+   * in the messages, and every such prompt spells the shape out anyway.
+   */
+  private async overResponses(
+    params: CompletionParams,
+    hops: RequestHops,
+  ): Promise<CompletionResult> {
+    const { baseUrl, model } = this.config;
+    const caps = selectOpenAIChatCompletionsCapabilities(baseUrl, model);
+    const family = openAIReasoningFamily(model);
+    const wire = this.planReasoning(params, false, caps);
+    // Unlike a note, a tool round always says its level: a model left to its
+    // own default may think through the whole answer budget.
+    const effort =
+      wire.kind !== "none"
+        ? wire.effort
+        : family && !this.refusesField()
+          ? openAIOffEffort(family)
+          : null;
+    const room = Math.max(
+      this.thinkingRoom(params, wire),
+      REASONING_THINKING_BUDGET.low,
+    );
+    const owner = { providerType: this.type, model };
+    const res = await this.post(
+      "responses",
+      buildResponsesRequest(params, owner, {
+        effort,
+        maxOutputTokens: (params.maxTokens ?? 1000) + room,
+        encryptedReasoning: family !== null,
+        cacheKey: isCanonicalOpenAIEndpoint(baseUrl) ? params.cacheKey : null,
+      }),
+      params,
+      hops,
+    );
+    if (!res.ok) {
+      return this.failed(res, params, hops, {
+        sent: effort,
+        sendJsonFormat: false,
+        sampling: { sendSeed: false, sendTemperature: false },
+        caps,
+        chat: false,
+      });
+    }
+    const reply = readResponsesReply(await res.json(), model);
+    if (isAnswerless(reply.content, reply.toolCalls)) {
+      return this.answerless(params, hops, {
+        sent: effort,
+        hadReasoning: reply.hadReasoning,
+        finishReason: reply.finishReason,
+        spent: reply.tokensUsed,
+      });
+    }
+    return responsesResult(reply, params, owner, effort);
+  }
+
+  /**
    * A reply with neither an answer nor tool calls. #1267 — a gateway in front
    * of a thinking model (Ollama serving Gemma 4, say) can answer with the
    * thought in `reasoning` and no content; asked with `none`, the same model
@@ -520,6 +589,7 @@ export class OpenAIClient implements AIProvider {
       sendJsonFormat: boolean;
       sampling: { sendSeed: boolean; sendTemperature: boolean };
       caps: OpenAIChatCompletionsCapabilities;
+      chat: boolean;
     },
   ): Promise<CompletionResult> {
     const bodyExcerpt = sanitiseBodyExcerpt(await res.text().catch(() => ""));
@@ -553,6 +623,7 @@ export class OpenAIClient implements AIProvider {
       temperature: sent.sampling.sendTemperature
         ? { endpoint: this.config.baseUrl }
         : null,
+      chat: sent.chat ? { endpoint: this.config.baseUrl } : null,
     });
     if (lesson && hops.canSend) return this.generateCompletion(params, hops);
     const modelNotServed = await this.modelNoLongerServed(res.status);
@@ -574,43 +645,6 @@ export class OpenAIClient implements AIProvider {
         ...(lesson === "reasoning" ? { reasoningRefused: true } : {}),
       },
     );
-  }
-
-  /**
-   * The token budget and, where the wire takes them, the sampling controls.
-   * An endpoint that refused `seed` or `temperature` is asked without it.
-   */
-  private samplingParams(
-    params: CompletionParams,
-    caps: OpenAIChatCompletionsCapabilities,
-    tokenBudget: number,
-  ): {
-    capabilityParams: Record<string, unknown>;
-    sendSeed: boolean;
-    sendTemperature: boolean;
-  } {
-    if (!caps.supportsSamplingControls) {
-      return {
-        capabilityParams: { [caps.tokenBudgetField]: tokenBudget },
-        sendSeed: false,
-        sendTemperature: false,
-      };
-    }
-    const sendSeed =
-      params.seed !== undefined && !refusesSeed(this.config.baseUrl);
-    const sendTemperature = !refusesTemperature(
-      this.config.baseUrl,
-      this.config.model,
-    );
-    return {
-      capabilityParams: {
-        [caps.tokenBudgetField]: tokenBudget,
-        ...(sendTemperature ? { temperature: params.temperature ?? 0.3 } : {}),
-        ...(sendSeed ? { seed: params.seed } : {}),
-      },
-      sendSeed,
-      sendTemperature,
-    };
   }
 
   // ── v1.41 reasoning ───────────────────────────────────────────────────────
@@ -718,10 +752,8 @@ export class OpenAIClient implements AIProvider {
    * can spend a status note's 250 tokens thinking before it writes a word.
    *
    * `api.openai.com` (operator key, personal key): `reasoning_effort` only for
-   * a reasoning model, and only on a round without tools. Chat Completions
-   * has no reasoning items to hand back between tool rounds, and newer models
-   * restrict reasoning alongside function calls. The Coach's final round still
-   * carries its tools (`tool_choice: "none"`), so it goes without as well.
+   * a reasoning model, and only on a round without tools: a tool round goes
+   * over the Responses API (`overResponses`), which hands its reasoning on.
    *
    * Gateway: the endpoint's own dialect, tools or not; its reasoning state
    * travels in `providerState`, and a refusal is learned per endpoint.
@@ -762,39 +794,5 @@ export class OpenAIClient implements AIProvider {
     // asked for.
     if (!reasoning && effort === "none") return { kind: "none" };
     return { kind: "reasoning_effort", effort };
-  }
-
-  /**
-   * Put the reasoning state of earlier tool rounds back on their assistant
-   * messages. `buildOpenAIMessages` maps turn `i` to wire message `i + 1`
-   * (the system turn leads). Only state this client made for this model is
-   * used; anything else is dropped.
-   */
-  private withRoundTripState<T extends object>(
-    wire: T[],
-    params: CompletionParams,
-  ): T[] {
-    params.messages.forEach((m, i) => {
-      const state = m.providerState;
-      if (
-        m.role !== "assistant" ||
-        !state ||
-        state.providerType !== this.type ||
-        state.model !== this.config.model
-      ) {
-        return;
-      }
-      const target = wire[i + 1] as Record<string, unknown> | undefined;
-      if (!target) return;
-      for (const item of state.items) {
-        if (!item || typeof item !== "object") continue;
-        for (const field of ROUND_TRIP_FIELDS) {
-          if (field in item) {
-            target[field] = (item as Record<string, unknown>)[field];
-          }
-        }
-      }
-    });
-    return wire;
   }
 }

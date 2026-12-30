@@ -365,6 +365,16 @@ describe("batch reconciliation gives the per-reading verdicts", () => {
     await row("x:both", 5);
     await row("x:occupant", 6);
     await row("x:quiet", 20);
+    await row("x:handed-on", 40);
+    await row("x:claimed", 42);
+    await row("x:deleted-there", 44, { deletedAt: at(-60) });
+    await row("x:person-deleted", 45, {
+      deletedAt: at(-60),
+      deletedByPersonAt: at(-60),
+    });
+    await row("x:strong", 46, {
+      aggregationProvenance: "HEALTHKIT_STATISTICS",
+    });
     await row("x:native", 30, {
       aggregationProvenance: "HEALTHKIT_STATISTICS",
     });
@@ -397,6 +407,15 @@ describe("batch reconciliation gives the per-reading verdicts", () => {
       entry("x:estimate", 31, {
         aggregationProvenance: "HEALTHKIT_STATISTICS",
       }),
+      // Rows met by their instant alone. One hands its id on to a later
+      // entry; the other's id was claimed by an earlier one.
+      entry("x:takes-over", 40),
+      entry("x:handed-on", 41),
+      entry("x:claimed", 43),
+      entry("x:after-claim", 42),
+      entry("x:revives", 44),
+      entry("x:stays-deleted", 45),
+      entry("x:weaker", 46, { aggregationProvenance: "EXPORT_XML_SOURCE_MAX" }),
     ];
   }
 
@@ -481,7 +500,7 @@ describe("batch reconciliation gives the per-reading verdicts", () => {
           "updated",
           "rejected_range",
           "duplicate",
-          ...(exactExternalMatch === "update" ? ["resurrected"] : []),
+          "resurrected",
         ]),
       );
       expect(together.count).toBeLessThan(sequential.count);
@@ -525,6 +544,18 @@ describe("batch reconciliation gives the per-reading verdicts", () => {
     const again = await write(readings.map((r) => ({ ...r, value: 43 })));
     expect(again.result.every((v) => v.status === "updated")).toBe(true);
     expect(again.count).toBeLessThanOrEqual(readings.length + 11);
+    // The same readings under other ids, as a phone sends what its export
+    // already brought in (#2174): one more read, and the rows take the ids.
+    const renamed = await write(
+      readings.map((r, i) => ({ ...r, externalId: `x:phone-${i}` })),
+    );
+    expect(renamed.result.every((v) => v.status === "updated")).toBe(true);
+    expect(renamed.count).toBeLessThanOrEqual(14);
+    expect(
+      await prisma.measurement.count({
+        where: { userId: user.id, externalId: { startsWith: "x:phone-" } },
+      }),
+    ).toBe(readings.length);
     expect(await prisma.measurement.count({ where: { userId: user.id } })).toBe(
       readings.length,
     );

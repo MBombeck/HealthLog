@@ -22,6 +22,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { ApiError } from "@/lib/api/api-fetch";
 import type {
   OcrExtractResponseDto,
+  OcrCommitResponseDto,
   OcrSkippedRowDto,
 } from "@/lib/validations/labs-ocr";
 import { EncounterSuggestionField } from "@/components/encounters/encounter-suggestion-field";
@@ -30,7 +31,11 @@ import { useTranslations } from "@/lib/i18n/context";
 import { OcrRowEditor } from "./ocr-row-editor";
 import { useMarkerIndex } from "./use-marker-index";
 import { seedReviewRows, type OcrReviewRow } from "./ocr-review-types";
-import { collectRowErrors, planSave } from "./ocr-review-validation";
+import {
+  collectRowErrors,
+  planSave,
+  rowsToRename,
+} from "./ocr-review-validation";
 import { parseMarkerFactor } from "./biomarker-units";
 import {
   confirmSameUnit,
@@ -44,7 +49,6 @@ import {
   useOcrCommit,
   useOcrExtract,
   useOcrTextExtract,
-  type OcrCommitResult,
 } from "./use-ocr-extract";
 import { FileInput } from "@/components/ui/file-picker";
 import { aiFailureReasonKey } from "@/lib/ai/job-failure/types";
@@ -72,17 +76,16 @@ export function handleFilePickerChange(
 }
 
 /**
- * The analytes the commit skipped for a unit other than their marker's, as one
+ * The analytes the commit skipped for a reason, as one
  * short phrase for a toast (the first three, then a count), or null when none.
  */
-export function unitSkippedAnalytes(
+export function skippedAnalytes(
   skipped: readonly OcrSkippedRowDto[],
+  reason: OcrSkippedRowDto["reason"] = "unit_mismatch",
 ): string | null {
   const names = [
     ...new Set(
-      skipped
-        .filter((row) => row.reason === "unit_mismatch")
-        .map((row) => row.analyte),
+      skipped.filter((row) => row.reason === reason).map((row) => row.analyte),
     ),
   ];
   if (names.length === 0) return null;
@@ -90,32 +93,44 @@ export function unitSkippedAnalytes(
   return names.length > 3 ? `${shown} +${names.length - 3}` : shown;
 }
 
-/**
- * The toast after a commit. The commit re-checks each confirmed row against
- * what is already stored, so a re-scan can legitimately write nothing; the
- * server resolves the outcome from the two lists and this names it. A row
- * skipped for its unit is the one the person has to act on, so when there is
- * one the message names it; the plain "already recorded" wording would be
- * wrong for it.
- */
-function savedText(
-  result: OcrCommitResult,
-  t: (key: string, params?: Record<string, string | number>) => string,
+/** The save message must describe why rows were skipped. */
+export function commitOutcomeMessage(
+  result: Pick<OcrCommitResponseDto, "outcome" | "inserted" | "skipped">,
+  t: ReturnType<typeof useTranslations>["t"],
 ): string {
-  const unitSkipped = unitSkippedAnalytes(result.skipped);
   const count = result.inserted.length;
-  const skipped = result.skipped.length;
-  switch (result.outcome) {
+  const others = result.skipped.filter((row) => row.reason !== "name_taken");
+  if (others.length === result.skipped.length) {
+    return savedMessage(count, others, result.outcome, t);
+  }
+  const nameTaken = t("labs.ocr.nameTakenToast", {
+    analytes: skippedAnalytes(result.skipped, "name_taken") ?? "",
+  });
+  if (count === 0 && others.length === 0) return nameTaken;
+  const outcome =
+    others.length === 0 ? "success" : count > 0 ? "partial" : "failed";
+  const saved = savedMessage(count, others, outcome, t);
+  return `${/[.。]$/u.test(saved) ? saved : `${saved}.`} ${nameTaken}`;
+}
+
+function savedMessage(
+  count: number,
+  skipped: readonly OcrSkippedRowDto[],
+  outcome: OcrCommitResponseDto["outcome"],
+  t: ReturnType<typeof useTranslations>["t"],
+): string {
+  const analytes = skippedAnalytes(skipped);
+  switch (outcome) {
     case "success":
       return t("labs.ocr.savedToast", { count });
     case "partial":
-      return unitSkipped
-        ? t("labs.ocr.savedPartialUnitToast", { count, analytes: unitSkipped })
-        : t("labs.ocr.savedPartialToast", { count, skipped });
+      return analytes
+        ? t("labs.ocr.savedPartialUnitToast", { count, analytes })
+        : t("labs.ocr.savedPartialToast", { count, skipped: skipped.length });
     case "failed":
-      return unitSkipped
-        ? t("labs.ocr.savedNothingUnitToast", { analytes: unitSkipped })
-        : t("labs.ocr.savedNothingToast", { skipped });
+      return analytes
+        ? t("labs.ocr.savedNothingUnitToast", { analytes })
+        : t("labs.ocr.savedNothingToast", { skipped: skipped.length });
     default:
       return t("labs.ocr.savedEmptyToast");
   }
@@ -330,7 +345,6 @@ export function OcrReviewDialog({
       setFocusRequest((n) => n + 1);
       return;
     }
-    const { payload } = plan;
     try {
       await markerUnits.flush(reviewed.filter((r) => r.confirmed));
     } catch (failure) {
@@ -338,11 +352,12 @@ export function OcrReviewDialog({
       return;
     }
     commit.mutate(
-      { rows: payload, file: pickedFile, encounterId: visitId },
+      { rows: plan.payload, file: pickedFile, encounterId: visitId },
       {
         onSuccess: (result) => {
-          toastWrittenOutcome(result.outcome, savedText(result, t));
-          handleClose(false);
+          toastWrittenOutcome(result.outcome, commitOutcomeMessage(result, t));
+          const left = rowsToRename(rows, result.skipped);
+          return left.length > 0 ? setRows(left) : handleClose(false);
         },
         onError: (failure) =>
           showErrorToast(t("labs.ocr.saveFailed"), { cause: failure }),

@@ -4,11 +4,7 @@ import { callTimeoutMs } from "./effective-timeout";
 import { safeFetch } from "@/lib/safe-fetch";
 import type {
   AIProvider,
-  AiContentPart,
-  AiMessage,
-  AiProviderState,
   AiToolCall,
-  AiToolDef,
   CompletionParams,
   CompletionResult,
 } from "./types";
@@ -27,6 +23,7 @@ import {
   type CodexCredential,
 } from "./codex-slug-cache";
 import { loadCodexAttemptChain } from "./codex-slug-chain";
+import { buildResponsesInput, buildResponsesTools } from "./responses-wire";
 
 /**
  * Codex backend client — talks to `chatgpt.com/backend-api/codex/responses`
@@ -70,157 +67,6 @@ function isSlugRejection(status: number, bodyExcerpt: string): boolean {
 
 const ORIGINATOR = "healthlog";
 const USER_AGENT = "HealthLog/1.0 (+https://github.com/MBombeck/HealthLog)";
-
-/** A Responses-API user/assistant content block. */
-type CodexContentBlock =
-  | { type: "input_text"; text: string }
-  | { type: "input_image"; image_url: string; detail: "high" }
-  | { type: "output_text"; text: string };
-
-/** A Responses-API input item. */
-type CodexInputItem =
-  | {
-      type: "message";
-      role: "user" | "assistant";
-      content: CodexContentBlock[];
-    }
-  | {
-      type: "function_call";
-      call_id: string;
-      name: string;
-      arguments: string;
-    }
-  | {
-      type: "function_call_output";
-      call_id: string;
-      output: string;
-    }
-  // v1.41 — a reasoning item from an earlier round of the same turn, handed
-  // back exactly as the stream delivered it (encrypted content included).
-  | Record<string, unknown>;
-
-/**
- * Map an `AiContentPart[]` body into Responses input content blocks. Text parts
- * on an assistant turn use `output_text` (Responses API requires it for
- * assistant replays); user turns use `input_text`. Image parts are user-only.
- */
-function mapCodexParts(
-  parts: AiContentPart[],
-  role: "user" | "assistant",
-): CodexContentBlock[] {
-  const textType: "input_text" | "output_text" =
-    role === "assistant" ? "output_text" : "input_text";
-  const out: CodexContentBlock[] = [];
-  for (const part of parts) {
-    if (part.type === "text") {
-      out.push({ type: textType, text: part.text });
-    } else if (part.type === "image") {
-      out.push({
-        type: "input_image",
-        image_url: `data:${part.mediaType};base64,${part.dataBase64}`,
-        detail: "high",
-      });
-    }
-    // `document` (PDF) parts are not representable here (image-only wire).
-  }
-  return out;
-}
-
-/**
- * Build the Responses-API `input` array from the message turns. Tool-call /
- * tool-result turns map to the `function_call` / `function_call_output`
- * top-level items the Responses API expects; everything else is a `message`.
- * A text-only single user turn is byte-identical to the pre-refactor wire.
- */
-function buildCodexInput(
-  messages: AiMessage[],
-  slug: string,
-): CodexInputItem[] {
-  const items: CodexInputItem[] = [];
-  for (const m of messages) {
-    if (m.role === "tool") {
-      items.push({
-        type: "function_call_output",
-        call_id: m.toolCallId ?? "",
-        output: typeof m.content === "string" ? m.content : "",
-      });
-      continue;
-    }
-    // v1.21.3 — assistant message replays MUST use `output_text`, not
-    // `input_text` (Responses API; docs/codex-protocol-spec.md §2b). The
-    // single-user-turn case never hit this — only the multi-round tool loop
-    // replays a prior assistant turn — so the spec violation surfaced as a 400
-    // exactly on the Coach tool-call path that broke in production. User turns
-    // keep `input_text` / `input_image`.
-    const textType: "input_text" | "output_text" =
-      m.role === "assistant" ? "output_text" : "input_text";
-    const content: CodexContentBlock[] =
-      typeof m.content === "string"
-        ? [{ type: textType, text: m.content }]
-        : mapCodexParts(m.content, m.role);
-    // v1.41 — the reasoning items this round produced go back before its
-    // message and function calls, unchanged: with `store: false` the server
-    // keeps nothing, and a tool round that loses its reasoning items reasons
-    // from scratch (https://developers.openai.com/cookbook/examples/responses_api/reasoning_items).
-    // Only state this client produced for this slug is re-inserted; anything
-    // else (another provider's state, a slug the chain walked away from) is
-    // dropped, because an encrypted item is only readable where it was made.
-    if (m.role === "assistant") {
-      for (const item of codexStateItems(m.providerState, slug)) {
-        items.push(item);
-      }
-    }
-    items.push({ type: "message", role: m.role, content });
-    if (m.role === "assistant" && m.toolCalls) {
-      for (const tc of m.toolCalls) {
-        items.push({
-          type: "function_call",
-          call_id: tc.id,
-          name: tc.name,
-          arguments: tc.arguments,
-        });
-      }
-    }
-  }
-  return items;
-}
-
-/** The reasoning items of `state` when this client made it for `slug`. */
-function codexStateItems(
-  state: AiProviderState | undefined,
-  slug: string,
-): Record<string, unknown>[] {
-  if (!state || state.providerType !== "codex" || state.model !== slug) {
-    return [];
-  }
-  return state.items.filter(
-    (item): item is Record<string, unknown> =>
-      item !== null &&
-      typeof item === "object" &&
-      (item as { type?: unknown }).type === "reasoning",
-  );
-}
-
-/**
- * Map tool defs into the Responses `function` tool shape.
- *
- * v1.21.3 — the Responses-API function tool requires an explicit `strict`
- * field; omitting it is one documented cause of a 400 on a client-supplied
- * `tools` array. We send `strict: false` because the Coach tool schemas are
- * not authored to the strict-mode contract (which additionally demands
- * `additionalProperties: false` and every property in `required`). This is
- * codex-only — the OpenAI Chat-Completions client nests tools differently and
- * is untouched.
- */
-function buildCodexTools(tools: AiToolDef[]) {
-  return tools.map((t) => ({
-    type: "function" as const,
-    name: t.name,
-    description: t.description,
-    strict: false,
-    parameters: t.parameters,
-  }));
-}
 
 interface CodexClientConfig {
   accessToken: string;
@@ -507,10 +353,13 @@ export class CodexClient implements AIProvider {
     // v1.20.0 — `input` is now built from the full message array (multi-turn +
     // tool-result turns), with `tools` mapped to the Responses `function` shape
     // (the wire already declared `tools`/`tool_choice` — now they carry defs).
-    const input = buildCodexInput(params.messages, slug);
+    const input = buildResponsesInput(params.messages, {
+      providerType: "codex",
+      model: slug,
+    });
     const tools =
       params.tools && params.tools.length > 0
-        ? buildCodexTools(params.tools)
+        ? buildResponsesTools(params.tools)
         : [];
     const toolChoice = params.toolChoice ?? "auto";
 

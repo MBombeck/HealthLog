@@ -22,6 +22,8 @@ const ALLOWED_FILES = new Set([
   "src/lib/ai/types.ts",
   "src/lib/ai/codex-client.ts",
   "src/lib/ai/openai-client.ts",
+  "src/lib/ai/openai-wire.ts",
+  "src/lib/ai/responses-wire.ts",
   "src/lib/ai/anthropic-client.ts",
   "src/lib/ai/local-client.ts",
   "src/lib/ai/mock-client.ts",
@@ -84,6 +86,8 @@ describe("providerState never leaves the turn", () => {
       "src/lib/ai/codex-client.ts",
       "src/lib/ai/anthropic-client.ts",
       "src/lib/ai/openai-client.ts",
+      "src/lib/ai/openai-wire.ts",
+      "src/lib/ai/responses-wire.ts",
       "src/lib/ai/types.ts",
     ]) {
       expect(files).toContain(client);

@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({ annotate: vi.fn() }));
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // The cross-source merge probe: no twin from the other source.
+    $queryRaw: vi.fn(async () => []),
     user: {
       update: vi.fn(),
       // The `folded_window` guard reads the account's zone for old samples.
