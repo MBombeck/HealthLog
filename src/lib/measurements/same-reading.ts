@@ -11,8 +11,8 @@
  * so the other copy does not bring the reading back.
  */
 import type {
+  MeasurementSource,
   MeasurementType,
-  Prisma,
   PrismaClient,
 } from "@/generated/prisma/client";
 import {
@@ -103,59 +103,82 @@ export function sameReadings<T extends ComparableReading>(
   return matched;
 }
 
-const PERSON_DELETED = {
-  deletedByPersonAt: { not: null },
-} satisfies Prisma.MeasurementWhereInput;
+/** A stored row a reading may repeat, with what tells a deletion's author. */
+interface NearbyRow extends StoredTwin {
+  deletedByPersonAt: Date | null;
+}
 
-/** Rows per read, so one statement carries a bounded number of windows. */
-const READ_ROWS = 500;
+/**
+ * The rows of `source` around each reading's instant. One statement of one
+ * shape, whatever the number of readings: as a Prisma `OR` with a branch per
+ * reading, the client kept a compiled plan for every page length a phone sent
+ * (`batch-ingest/merge-candidates.ts`, #2174). Each reading looks in its own
+ * two seconds, so what is read follows the number of readings, not how
+ * densely the type is sampled between them. A row near two readings comes
+ * back twice; the match takes the first.
+ */
+function readNearby(
+  db: Pick<PrismaClient, "$queryRaw">,
+  userId: string,
+  source: MeasurementSource | { not: MeasurementSource },
+  rows: readonly ComparableReading[],
+  withPersonDeleted: boolean,
+): Promise<NearbyRow[]> {
+  const other = typeof source === "object";
+  const at = (offset: number) =>
+    rows.map((r) => new Date(r.measuredAt.getTime() + offset).toISOString());
+  return db.$queryRaw<NearbyRow[]>`
+    SELECT
+      m.id AS "id",
+      m.type::text AS "type",
+      m.value AS "value",
+      m.measured_at AS "measuredAt",
+      m.deleted_at AS "deletedAt",
+      m.deleted_by_person_at AS "deletedByPersonAt"
+    FROM unnest(
+      ${rows.map((r) => r.type)}::text[],
+      ${at(-MEASURED_AT_TOLERANCE_MS)}::text[],
+      ${at(MEASURED_AT_TOLERANCE_MS)}::text[]
+    ) AS p(type, from_at, to_at)
+    CROSS JOIN LATERAL (
+      SELECT c.id, c.type, c.value, c.measured_at, c.deleted_at,
+             c.deleted_by_person_at
+      FROM measurements c
+      WHERE c.user_id = ${userId}
+        AND c.type = p.type::measurement_type
+        AND c.measured_at >= p.from_at::timestamp(3)
+        AND c.measured_at <= p.to_at::timestamp(3)
+        AND (c.source = ${other ? source.not : source}::measurement_source)
+            <> ${other}::boolean
+        AND (c.deleted_at IS NULL
+             OR (${withPersonDeleted}::boolean
+                 AND c.deleted_by_person_at IS NOT NULL))
+    ) m
+    ORDER BY m.measured_at
+  `;
+}
 
 /**
  * The indexes of `rows` a stored reading of `source` already states, with
  * that reading. Live readings only, unless `deletedByPerson` asks for the
- * ones the person deleted as well; a live one wins. Each row looks in its own
- * two seconds, so what is read follows the number of rows, not how densely
- * the type is sampled between them.
+ * ones the person deleted as well; a live one wins.
  */
 export async function findSameReadings(
-  db: Pick<PrismaClient, "measurement">,
+  db: Pick<PrismaClient, "$queryRaw">,
   userId: string,
-  source: Prisma.MeasurementWhereInput["source"],
+  source: MeasurementSource | { not: MeasurementSource },
   rows: readonly ComparableReading[],
   opts: { sameValue?: SameValue; deletedByPerson?: boolean } = {},
 ): Promise<Map<number, StoredTwin>> {
-  const live: StoredTwin[] = [];
-  const deleted: StoredTwin[] = [];
-  for (let at = 0; at < rows.length; at += READ_ROWS) {
-    const found = await db.measurement.findMany({
-      where: {
-        userId,
-        source,
-        ...(opts.deletedByPerson
-          ? { AND: { OR: [{ deletedAt: null }, PERSON_DELETED] } }
-          : { deletedAt: null }),
-        OR: rows.slice(at, at + READ_ROWS).map((row) => ({
-          type: row.type,
-          measuredAt: {
-            gte: new Date(row.measuredAt.getTime() - MEASURED_AT_TOLERANCE_MS),
-            lte: new Date(row.measuredAt.getTime() + MEASURED_AT_TOLERANCE_MS),
-          },
-        })),
-      },
-      select: {
-        id: true,
-        type: true,
-        value: true,
-        measuredAt: true,
-        deletedAt: true,
-        deletedByPersonAt: true,
-      },
-      orderBy: { measuredAt: "asc" },
-    });
-    for (const row of found) {
-      if (row.deletedAt === null) live.push(row);
-      else if (deletedByPerson(row)) deleted.push(row);
-    }
-  }
+  if (rows.length === 0) return new Map();
+  const found = await readNearby(
+    db,
+    userId,
+    source,
+    rows,
+    opts.deletedByPerson === true,
+  );
+  const live = found.filter((row) => row.deletedAt === null);
+  const deleted = found.filter((row) => deletedByPerson(row));
   return sameReadings(rows, [...live, ...deleted], opts.sameValue);
 }

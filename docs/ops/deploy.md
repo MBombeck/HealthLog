@@ -322,10 +322,12 @@ ask for this schema:
   If any exist, stay on v1.51, restore the dump, or move those rows aside
   (copy them to a side table, then delete them) and put them back after the
   next update. With none, these two values change nothing for v1.50.
-  `0733` adds four measurement types for sleep apnea therapy that a v1.50
-  image does not know either: a read that meets such a row can fail, the
-  account's own full backup included. Check, deleted rows too:
-  `SELECT user_id, type, count(*) FROM measurements WHERE type IN ('PAP_USAGE','PAP_AHI','PAP_LEAK','PAP_PRESSURE') GROUP BY user_id, type`.
+  v1.51 also adds fifteen measurement types that a v1.50 image does not know.
+  Expect some: the start page asks how well you slept, and Garmin and Withings
+  write activity minutes by themselves. For an account with one such row the
+  measurement list, the dashboard, the analytics and the exports answer 500,
+  and its full backup breaks off. Check, deleted rows too:
+  `SELECT user_id, type, count(*) FROM measurements WHERE type IN ('SLEEP_QUALITY_SELF','MODERATE_ACTIVITY_MINUTES','VIGOROUS_ACTIVITY_MINUTES','EXTRACELLULAR_WATER','INTRACELLULAR_WATER','NERVE_RESPONSE_SCORE','PAP_USAGE','PAP_AHI','PAP_LEAK','PAP_PRESSURE','SCREEN_TIME','SCREEN_TIME_EVENING','PHONE_UNLOCKS','WHEELCHAIR_PUSHES','WHEELCHAIR_DISTANCE') GROUP BY user_id, type`.
   If any exist, stay on v1.51, restore the dump, or move those rows aside and
   back in the same way. Stop scripts that send these values first; v1.50
   refuses them.
@@ -914,8 +916,9 @@ shell.
 Going back to the previous image is only safe when the update brought no
 migration, or when the release's notes above say so. A migration is not undone
 by the older image, and nothing stops that image from starting on the newer
-database: it logs a warning, `this database was updated by a newer HealthLog`,
-serves, and fails where it meets something it does not know. A list that holds
+database: it serves, and fails where it meets something it does not know. From
+v1.51 on it logs a warning, `this database was updated by a newer HealthLog`;
+an older image says nothing. A list that holds
 a reading of a type the older version has no name for answers 500, for one,
 and it writes rows in shapes the newer version no longer reads.
 

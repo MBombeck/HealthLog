@@ -246,6 +246,8 @@ export function buildBandsForSchedulesWithEras(input: {
   range: { from: Date; to: Date };
   now: Date;
   intakeInstants?: Date[];
+  /** The open rolling dose too; it belongs to the plan in force now. */
+  includeOpenRollingOccurrence?: boolean;
 }): ScheduleBandGroup[] {
   if (input.revisions.length === 0) {
     return buildBandsForSchedules(input);
@@ -269,6 +271,8 @@ export function buildBandsForSchedulesWithEras(input: {
         range: { from: era.from, to: era.to },
         now: input.now,
         intakeInstants: input.intakeInstants,
+        includeOpenRollingOccurrence:
+          era.live && input.includeOpenRollingOccurrence,
         planEnd: era.planEnd,
       }),
     );

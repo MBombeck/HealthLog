@@ -23,6 +23,9 @@
  * reads the same live value, including updates still queued, and reports
  * each adoption back.
  *
+ * What waits belongs to the page it was made on: Back, Forward or a link to
+ * another page drops it, so it is never written onto the page arrived at.
+ *
  * Writes the page makes as it mounts (stripping a one-shot `?add=`) pass
  * `afterPaint`: the router installs its native-history integration a frame
  * or two after the first effects run, and a write before that loses the
@@ -63,6 +66,8 @@ interface Queued {
 
 /** The query string written last and not yet adopted by the router. */
 let inFlight: string | null = null;
+/** The path that write went to; anywhere else, what waits is stale. */
+let inFlightPath: string | null = null;
 let graceTimer: ReturnType<typeof setTimeout> | null = null;
 let queued: Queued | null = null;
 
@@ -92,16 +97,29 @@ function armGrace(): void {
   }, ADOPTION_GRACE_MS);
 }
 
+function onWrittenPage(): boolean {
+  return window.location.pathname === inFlightPath;
+}
+
+function forget(): void {
+  inFlight = null;
+  queued = null;
+  if (graceTimer !== null) clearTimeout(graceTimer);
+  graceTimer = null;
+}
+
+/** Back or Forward left the entry the waiting updates were made on. */
+function onTraverse(): void {
+  forget();
+  notify();
+}
+
 /** The router has the last write (or the grace ran out): send what waits. */
 function settle(): void {
-  inFlight = null;
-  if (graceTimer !== null) {
-    clearTimeout(graceTimer);
-    graceTimer = null;
-  }
   const next = queued;
-  queued = null;
-  if (next) commit(next.updates, next.mode, next.state, next.pathname);
+  forget();
+  if (next && onWrittenPage())
+    commit(next.updates, next.mode, next.state, next.pathname);
 }
 
 function commit(
@@ -125,6 +143,8 @@ function commit(
   // not adopt (it reads it as its own), so nothing waits for it.
   if (state !== "keep") {
     inFlight = search;
+    inFlightPath = location.pathname;
+    window.addEventListener("popstate", onTraverse);
     armGrace();
   }
   notify();
@@ -149,7 +169,7 @@ export function writeUrlState(
     return;
   }
   const pathname = options.pathname ?? null;
-  if (inFlight !== null) {
+  if (inFlight !== null && onWrittenPage()) {
     queued = {
       updates: [...(queued?.updates ?? []), update],
       // One coalesced write: a new entry if any of them asked for one.
@@ -160,6 +180,7 @@ export function writeUrlState(
     notify();
     return;
   }
+  forget();
   commit([update], mode, options.state ?? null, pathname);
 }
 
@@ -222,7 +243,7 @@ export function setAllParams(search: string): UrlStateUpdate {
 export function currentUrlSearch(): string {
   if (typeof window === "undefined") return "";
   const live = normalise(window.location.search);
-  return queued ? applyUpdates(live, queued.updates) : live;
+  return queued && onWrittenPage() ? applyUpdates(live, queued.updates) : live;
 }
 
 /**
@@ -264,8 +285,5 @@ export function useUrlSearch(): URLSearchParams {
 
 /** Test seam: forget any write in flight or queued. */
 export function resetUrlStateForTests(): void {
-  inFlight = null;
-  queued = null;
-  if (graceTimer !== null) clearTimeout(graceTimer);
-  graceTimer = null;
+  forget();
 }

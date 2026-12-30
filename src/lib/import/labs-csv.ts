@@ -65,6 +65,7 @@ import type {
   RecordImportResult,
   RecordImportRowReason,
 } from "@/lib/validations/record-import";
+import { readingKind } from "@/lib/labs/marker-name-match";
 
 export const LABS_CSV_MAX_ROWS = 20_000;
 const CHUNK_ROWS = 200;
@@ -353,7 +354,7 @@ export async function importLabsCsv(args: {
     const planned: Planned[] = [];
     for (const row of rows) {
       const hit = resolveInIndex(working, row.analyte, row.unit, {
-        resultKind: row.valueText === null ? "numeric" : "qualitative",
+        resultKind: readingKind(row.valueText),
       });
       let marker: IndexedMarker | null = hit?.marker ?? null;
       if (hit) {
@@ -370,7 +371,7 @@ export async function importLabsCsv(args: {
         dryRun &&
         !markerNameTaken(working, row.analyte, {
           unit: row.unit,
-          resultKind: row.valueText === null ? "numeric" : "qualitative",
+          resultKind: readingKind(row.valueText),
         })
       ) {
         const unit = row.unit ?? "";
@@ -445,7 +446,7 @@ export async function importLabsCsv(args: {
           !marker &&
           markerNameTaken(working, row.analyte, {
             unit: row.unit,
-            resultKind: row.valueText === null ? "numeric" : "qualitative",
+            resultKind: readingKind(row.valueText),
           })
         ) {
           report.fail(row.line, "name_taken", "analyte");
@@ -466,7 +467,7 @@ export async function importLabsCsv(args: {
             userId,
             {
               analyte: row.analyte,
-              resultKind: row.valueText === null ? "numeric" : "qualitative",
+              resultKind: readingKind(row.valueText),
               unit: row.unit ?? "",
               referenceLow: row.sourceReferenceLow,
               referenceHigh: row.sourceReferenceHigh,

@@ -66,6 +66,7 @@ import {
   labReadingDaySearchRange,
 } from "@/lib/labs/reading-day";
 import { resolveStoredTimezone, resolveUserTimezone } from "@/lib/tz/resolver";
+import { readingKind } from "@/lib/labs/marker-name-match";
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(commitOcrRows));
 
@@ -180,7 +181,7 @@ function resolvedMarker(
 ): IndexedMarker | null {
   return (
     resolveInIndex(index, row.analyte, row.unit ?? null, {
-      resultKind: row.valueText !== undefined ? "qualitative" : "numeric",
+      resultKind: readingKind(row.valueText),
     })?.marker ?? null
   );
 }
@@ -500,7 +501,7 @@ function resolveOcrMarker(
     userId,
     {
       analyte: row.analyte,
-      resultKind: row.valueText !== undefined ? "qualitative" : "numeric",
+      resultKind: readingKind(row.valueText),
       // Text can omit its unit; numeric rows have one after validation.
       unit: row.unit ?? "",
       referenceLow,

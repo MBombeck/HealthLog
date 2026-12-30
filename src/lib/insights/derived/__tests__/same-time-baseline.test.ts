@@ -90,6 +90,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   findUniqueUser.mockResolvedValue({ timezone: TZ });
   findFirstMeasurement.mockResolvedValue({ unit: "steps" });
+  findManyProfiles.mockResolvedValue([]);
   // No live rows by default — every day under test comes off a stored profile.
   findManyMeasurements.mockResolvedValue([]);
   // No day totals by default: the hourly comparison answers alone.

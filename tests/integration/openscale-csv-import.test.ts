@@ -75,7 +75,7 @@ beforeAll(async () => {
   });
 });
 
-describe("an openScale 3 export", () => {
+describe("an openScale 3 export", { shuffle: false }, () => {
   it("is checked without writing", async () => {
     const check = await run(USER, fixture("current.csv"), true);
     expect(check).toMatchObject({

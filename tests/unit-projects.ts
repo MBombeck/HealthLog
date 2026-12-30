@@ -12,21 +12,23 @@
  * A file needs isolation when its source does anything that outlives the
  * file in a shared graph: mocks or spies on a module, stubbed env or
  * globals, fake timers, a module reset, an assignment to `process.env` or a
- * global, or a `__reset…ForTests` hook. The match is deliberately broad; a
- * false positive costs a little speed, a false negative costs a flaky
- * neighbour. A file that turns out to need isolation for a reason this list
- * misses says so with a `// vitest-isolate` comment.
+ * global (through a cast or an alias too), or a `…ForTests` hook. The match
+ * is deliberately broad; a false positive costs a little speed, a false
+ * negative costs a flaky neighbour. A file that turns out to need isolation
+ * for a reason this list misses says so with a `// vitest-isolate` comment.
  */
 import { readFileSync } from "node:fs";
 
 const NEEDS_ISOLATION = new RegExp(
   [
     String.raw`\bvi\s*\.\s*(?:mock|doMock|unmock|doUnmock|hoisted|stubEnv|stubGlobal|unstubAllEnvs|unstubAllGlobals|spyOn|useFakeTimers|setSystemTime|resetModules|importMock)\b`,
-    String.raw`\bprocess\.env(?:\.\w+|\[[^\]]+\])\s*=(?!=)`,
+    String.raw`\bprocess\.env(?:\.\w+|\[[^\]]+\])\s*(?:\?\?|\|\|)?=(?!=)`,
     String.raw`\bdelete\s+process\.env`,
     String.raw`\b(?:globalThis|global|window)(?:\.\w+|\[[^\]]+\])\s*=(?!=)`,
-    String.raw`Object\.defineProperty\(\s*(?:globalThis|global|window|process)`,
-    String.raw`__\w*[Rr]eset\w*ForTests`,
+    // `(globalThis as …).window = …` and `const g = globalThis as …`.
+    String.raw`[(=]\s*(?:globalThis|global|window)\s+as\b`,
+    String.raw`Object\.(?:defineProperty|assign)\(\s*(?:globalThis|global|window|process)`,
+    String.raw`\w+ForTests\b`,
     String.raw`process\.chdir\(`,
     String.raw`vitest-isolate`,
   ].join("|"),

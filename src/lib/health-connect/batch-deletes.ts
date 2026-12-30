@@ -35,11 +35,15 @@ export async function deleteRecords(
   timezone: string,
 ): Promise<Set<string>> {
   const unique = [...new Set(uuids)];
+  // Filled up to a power of two with ids no record has: the client keeps a
+  // compiled plan per number of distinct conditions (#2174).
+  const asked = [...unique];
+  while (asked.length & (asked.length - 1)) asked.push(`none-${asked.length}`);
   const where = {
     userId,
     source: HC_SOURCE,
     deletedAt: null,
-    OR: unique.flatMap((uuid) => [
+    OR: asked.flatMap((uuid) => [
       { externalId: hcExternalId(uuid) },
       { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
     ]),
