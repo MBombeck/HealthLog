@@ -4941,8 +4941,8 @@
           "description": "Un indicatore notturno di recupero dagli stessi segnali della prontezza."
         },
         "STRESS_SCORE": {
-          "method": "Un indicatore notturno di stress da 0 a 100 dalla tua VFC nel corso della giornata rispetto alla tua linea di base. Più alto significa maggiore carico fisiologico.",
-          "description": "Un indicatore notturno di stress dalla tua VFC nel corso della giornata."
+          "method": "Un indicatore notturno di stress da 0 a 100 dalla tua HRV nel corso della giornata rispetto alla tua linea di base. Più alto significa maggiore carico fisiologico.",
+          "description": "Un indicatore notturno di stress dalla tua HRV nel corso della giornata."
         },
         "STRAIN_SCORE": {
           "method": "Un valore di sforzo da 0 a 100, calcolato ogni notte dalla frequenza cardiaca dei tuoi allenamenti o, se manca, dallo sforzo valutato (un modello di impulso d’allenamento tipo TRIMP). Nei giorni senza nessuno dei due conta l’energia attiva. Più alto significa una giornata più impegnativa.",
