@@ -25,6 +25,7 @@ const TOKENS = [
     expiresAt: null,
     createdAt: ago(24 * 40),
     revoked: false,
+    state: "active",
     mirrorToAppleHealth: false,
   },
   {
@@ -35,6 +36,7 @@ const TOKENS = [
     expiresAt: null,
     createdAt: ago(24 * 90),
     revoked: false,
+    state: "active",
     mirrorToAppleHealth: false,
   },
   {
@@ -45,6 +47,7 @@ const TOKENS = [
     expiresAt: null,
     createdAt: ago(24 * 3),
     revoked: false,
+    state: "active",
     mirrorToAppleHealth: false,
   },
   {
@@ -55,6 +58,7 @@ const TOKENS = [
     expiresAt: null,
     createdAt: ago(24 * 200),
     revoked: true,
+    state: "revoked",
     mirrorToAppleHealth: false,
   },
 ];
@@ -185,6 +189,7 @@ test.describe("Settings → API & tokens", () => {
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
+    await expect(menu).toBeFocused();
   });
 
   for (const theme of ["light", "dark"] as const) {

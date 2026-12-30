@@ -54,8 +54,10 @@ import {
   CYCLE_GOALS,
   severityOrNull,
   enumOrNull,
+  restoredProfileInstants,
 } from "@/lib/cycle/restore-values";
 import { restoredDayOwners } from "@/lib/cycle/restored-day-owner";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import type { BackupPayload } from "@/lib/validations/backup";
 import {
   recordUnknownKeys,
@@ -92,6 +94,7 @@ export interface CycleBackupSection {
     postpartumWeeks: number;
     pregnancyOwnerDecided?: boolean;
     pregnancyEncrypted?: string | null;
+    dataDeletedAt?: string | null;
     createdAt?: string;
     updatedAt?: string;
   } | null;
@@ -301,6 +304,7 @@ export async function buildCycleBackupSection(
           discreetNotifications: profile.discreetNotifications,
           sensitiveCategoryEncryption: profile.sensitiveCategoryEncryption,
           ...pregnancyBackupFields(profile, disasterRecovery),
+          dataDeletedAt: profile.dataDeletedAt?.toISOString() ?? null,
         }
       : null,
     cycles: cycles.map((c) => ({
@@ -514,6 +518,7 @@ export async function restoreCycleData(
   const cycles = await tx.menstrualCycle.deleteMany({
     where: { userId: ownerId },
   });
+  const deletionMark = await cycleDeletionMark(tx, ownerId);
   const profile = await tx.cycleProfile.deleteMany({
     where: { userId: ownerId },
   });
@@ -537,8 +542,7 @@ export async function restoreCycleData(
         discreetNotifications: p.discreetNotifications ?? false,
         sensitiveCategoryEncryption: p.sensitiveCategoryEncryption ?? true,
         ...restoredPregnancyColumns(p),
-        ...(p.createdAt ? { createdAt: new Date(p.createdAt) } : {}),
-        ...(p.updatedAt ? { updatedAt: new Date(p.updatedAt) } : {}),
+        ...restoredProfileInstants(p, deletionMark),
       },
     });
   }

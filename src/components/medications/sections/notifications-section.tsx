@@ -13,35 +13,23 @@
  * When the user has opted in to `notificationPrefs.medication.clientManaged`
  * (the iOS-managed-reminders path) the switch is replaced by a
  * read-only chip `iPhone steuert die Erinnerungen`. The clientManaged
- * value rides on the `auth/me` user prefs read.
- *
- * The chip strip below the switch is decorative (`aria-hidden="true"`
- * per §10 invariant 12) and surfaces the global notification channels
- * the medication reminder will reach when enabled.
+ * value rides on the account every surface reads (`useAuth`).
  */
 
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { Badge } from "@/components/ui/badge";
 import { SwitchRow } from "@/components/ui/switch-row";
-import { MedicationDetailSection } from "@/components/medications/medication-detail-section";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  useRecordCapabilities,
-  holdsOwnerRights,
-} from "@/hooks/use-record-capabilities";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useTranslations } from "@/lib/i18n/context";
-import {
-  invalidateKeys,
-  medicationDependentKeys,
-  queryKeys,
-} from "@/lib/query-keys";
-import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { invalidateKeys, medicationDependentKeys } from "@/lib/query-keys";
+import { apiPut } from "@/lib/api/api-fetch";
 
-export interface NotificationsSectionProps {
+interface NotificationsBodyProps {
   medicationId: string;
   notificationsEnabled: boolean;
   /**
@@ -58,44 +46,7 @@ export interface NotificationsSectionProps {
   compact?: boolean;
 }
 
-interface NotificationChannel {
-  type: string;
-  enabled?: boolean;
-  status?: string;
-}
-
-interface NotificationStatusResponse {
-  channels: NotificationChannel[];
-}
-
-interface UserPrefsResponse {
-  notificationPrefs?: {
-    medication?: { clientManaged?: boolean };
-  };
-}
-
 const SWITCH_ID = "medication-detail-notifications-switch";
-// The section heading carries its own id; the switch takes its name from
-// the row's label, never from the heading, so the two never share an id.
-const SECTION_TITLE_ID = "medication-detail-notifications-heading";
-
-/**
- * v1.7.0 — section wrapper. Keeps the `<MedicationDetailSection>`
- * chrome for any standalone consumer; the advanced-settings sheet
- * consumes `<NotificationsBody>` directly under its own group header.
- */
-export function NotificationsSection(props: NotificationsSectionProps) {
-  const { t } = useTranslations();
-  return (
-    <MedicationDetailSection
-      titleId={SECTION_TITLE_ID}
-      title={t("medications.detail.notifications.title")}
-      dataSlot="medication-detail-notifications-section"
-    >
-      <NotificationsBody {...props} />
-    </MedicationDetailSection>
-  );
-}
 
 export function NotificationsBody({
   medicationId,
@@ -103,49 +54,22 @@ export function NotificationsBody({
   autoMarkTaken = false,
   plan = null,
   compact = false,
-}: NotificationsSectionProps) {
+}: NotificationsBodyProps) {
   const { t } = useTranslations();
-  const { isAuthenticated } = useAuth();
+  const { user } = useAuth();
   // #1408 — a managed profile's guardian reaches this switch (it writes the
-  // record's medication), but both reads below describe the CALLER: their
-  // delivery channels and their own iPhone opt-in. Inside somebody else's
-  // record they are not this medication's facts, and the status route refuses
-  // a switched session, so neither is asked there.
-  // #1615 — the profile's guardian holds the owner's rights, so the two
-  // reads answer for the profile there.
-  const ownerRights = holdsOwnerRights(useRecordCapabilities());
-  const readsCallerPrefs = isAuthenticated && ownerRights;
+  // record's medication), but the iPhone opt-in is the CALLER's own, so it is
+  // read only in their own record. That leaves out a managed profile as well:
+  // its reminders go to the guardians and ignore each guardian's own iPhone
+  // opt-in, so the switch is what counts.
+  const { inSharedRecord } = useRecordCapabilities();
   const queryClient = useQueryClient();
   const [localEnabled, setLocalEnabled] = useState(notificationsEnabled);
   const [submitting, setSubmitting] = useState(false);
 
-  // Dual-source read per §9.6 — the per-medication value lives on the
-  // medication record, the global channel strip lives on the
-  // notifications-status endpoint. Both feed the same section so the
-  // user can confirm in one glance.
-  const { data: status } = useQuery<NotificationStatusResponse>({
-    queryKey: queryKeys.notificationsStatus(),
-    queryFn: async () => {
-      return apiGet<NotificationStatusResponse>("/api/notifications/status");
-    },
-    enabled: readsCallerPrefs,
-    staleTime: 60_000,
-  });
-
-  const { data: prefs } = useQuery<UserPrefsResponse>({
-    queryKey: queryKeys.authMe(),
-    queryFn: async () => {
-      return apiGet<UserPrefsResponse>("/api/auth/me");
-    },
-    enabled: readsCallerPrefs,
-    staleTime: 60_000,
-  });
-
-  // Gated on the same flag, not only the queries: the `/me` cache cell is
-  // shared with the rest of the app and may already hold the caller's row.
   const clientManaged =
-    readsCallerPrefs &&
-    prefs?.notificationPrefs?.medication?.clientManaged === true;
+    !inSharedRecord &&
+    user?.notificationPrefs?.medication?.clientManaged === true;
 
   async function flip(next: boolean) {
     if (submitting) return;
@@ -230,23 +154,6 @@ export function NotificationsBody({
       {/* When the reminders come and when the dose counts as missed, read
           off the resolved next dose. */}
       {!compact && !autoMarkTaken && plan}
-
-      {!compact &&
-        readsCallerPrefs &&
-        Array.isArray(status?.channels) &&
-        status.channels.length > 0 && (
-          <div
-            className="flex flex-wrap gap-1.5"
-            aria-hidden="true"
-            data-slot="notifications-channels-chips"
-          >
-            {status.channels.map((channel) => (
-              <Badge key={channel.type} variant="outline" className="text-xs">
-                {channel.type}
-              </Badge>
-            ))}
-          </div>
-        )}
     </div>
   );
 }

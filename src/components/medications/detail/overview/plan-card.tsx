@@ -32,6 +32,30 @@ import { queryKeys } from "@/lib/query-keys";
 /** A plan row reaches the card's edges, like a list group's rows. */
 const PLAN_ROW = "-mx-4 md:-mx-6 md:[&>div]:px-6";
 
+interface PlanRow {
+  key: string;
+  label: string;
+  value: string;
+  /** In the warning colour: a notice that stands. */
+  warn?: boolean;
+}
+
+/** The supply as a count of packs, where no figure can be given. */
+function packsRow(
+  items: ReadonlyArray<{ state: string }>,
+  t: ReturnType<typeof useTranslations>["t"],
+): PlanRow {
+  return {
+    key: "supply",
+    label: t("medications.detail.uebersicht.supplyLabel"),
+    value: t("medications.detail.bestand.summaryPacks", {
+      count: items.filter(
+        (item) => item.state === "ACTIVE" || item.state === "IN_USE",
+      ).length,
+    }),
+  };
+}
+
 export function PlanCard({
   medication,
   recordOnly,
@@ -54,7 +78,7 @@ export function PlanCard({
     queryFn: () =>
       apiGet<{
         items: Array<{ state: string }>;
-        summary?: SupplySummary;
+        summary?: SupplySummary | null;
       } | null>(`/api/medications/${id}/inventory`),
     enabled: canManageDomain("medications"),
     staleTime: 30_000,
@@ -107,7 +131,12 @@ export function PlanCard({
       ? onEdit
       : undefined;
 
-  const rows: { key: string; label: string; value: string }[] = [
+  // #2248: the standing notice of the person's own minimum, first in the row
+  // so that a phone does not cut it off.
+  const short =
+    medication.belowMinimumStock === true &&
+    medication.minimumStockDoses != null;
+  const rows: PlanRow[] = [
     ...(period
       ? [
           {
@@ -126,16 +155,23 @@ export function PlanCard({
           },
         ]
       : []),
+    ...(hasSupply && summary === null ? [packsRow(inventory.items, t)] : []),
     ...(hasSupply && summary
       ? [
           {
             key: "supply",
+            warn: short,
             label: t("medications.detail.uebersicht.supplyLabel"),
             value: [
-              t("medications.detail.bestand.summary", {
-                remaining: summary.dosesRemaining,
-                total: summary.dosesTotal,
-              }),
+              short
+                ? t("medications.detail.uebersicht.supplyBelowMinimum", {
+                    doses: summary.dosesRemaining,
+                    minimum: medication.minimumStockDoses!,
+                  })
+                : t("medications.detail.bestand.summary", {
+                    remaining: summary.dosesRemaining,
+                    total: summary.dosesTotal,
+                  }),
               summary.expiredUnits > 0
                 ? t("medications.detail.bestand.expiredSuffix", {
                     units: summary.expiredUnits,
@@ -189,7 +225,13 @@ export function PlanCard({
               className={PLAN_ROW}
               data-slot={`medication-overview-plan-${row.key}`}
               title={row.label}
-              trailing={<RowValue title={row.value}>{row.value}</RowValue>}
+              trailing={
+                <RowValue title={row.value}>
+                  <span className={row.warn ? "text-warning" : undefined}>
+                    {row.value}
+                  </span>
+                </RowValue>
+              }
             />
           ))}
           {medication.note ? (

@@ -168,7 +168,7 @@ async function postWater(request: NextRequest): Promise<Response> {
 
   annotate({
     action: { name: "nutrient.water.write" },
-    meta: { mode, day, amount_ml: amountMl },
+    meta: { mode, day },
   });
 
   return apiSuccess({

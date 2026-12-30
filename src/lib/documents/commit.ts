@@ -22,11 +22,13 @@
  * was read and then thrown away. It now lands on the row's `sourceReference*`
  * columns and governs that reading's verdict.
  */
+import { storedDoseText } from "@/lib/medications/dose-wording";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { prisma } from "@/lib/db";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
+import { LOCAL_PARSER_PROVIDER } from "@/lib/documents/inbound-constants";
 import { decryptFactData } from "@/lib/documents/store";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import {
@@ -94,6 +96,8 @@ function statedDateOrNow(
 export interface FactDocumentDates {
   reportDate: Date | null;
   documentDate: Date | null;
+  /** What read the values: a model, or `LOCAL_PARSER_PROVIDER`. */
+  providerType?: string | null;
 }
 
 /**
@@ -237,7 +241,7 @@ async function commitObservation(
   userId: string,
   data: ObservationFactData,
   choice: ObservationChoice = {},
-  fallbackDay: string | null = null,
+  document: FactDocumentDates | null = null,
 ): Promise<CommittedRecordRef> {
   const isQualitative = typeof data.value !== "number";
   // Neither a number nor a text is not a reading: the review form may still be
@@ -263,8 +267,15 @@ async function commitObservation(
   // existed has no text, and the numeric bounds the model reported are then
   // the whole of what it stated.
   const printed = parseReferenceRange(data.referenceText, data.unit);
-  const rawLow = printed?.low ?? data.referenceLow;
-  const rawHigh = printed?.high ?? data.referenceHigh;
+  // Bounds the text reader staged were read with the document's own decimal
+  // mark, which this string on its own has lost ("3.000 - 20.000").
+  const readByRule = document?.providerType === LOCAL_PARSER_PROVIDER;
+  const rawLow = readByRule
+    ? data.referenceLow
+    : (printed?.low ?? data.referenceLow);
+  const rawHigh = readByRule
+    ? data.referenceHigh
+    : (printed?.high ?? data.referenceHigh);
   // Last gate on an impossible window, and the one that matters for facts
   // already sitting in the table: a document staged before the extraction
   // schema learned this rule still carries whatever the model reported, and it
@@ -359,7 +370,7 @@ async function commitObservation(
       sourceReferenceLow: storedSourceLow,
       sourceReferenceHigh: storedSourceHigh,
       sourceReferenceText: isQualitative ? null : sourceText,
-      takenAt: statedDateOrNow(data.effectiveDate, fallbackDay),
+      takenAt: statedDateOrNow(data.effectiveDate, documentDay(document)),
       source: "DOCUMENT",
       noteEncrypted: null,
     },
@@ -433,7 +444,7 @@ async function commitMedication(
       name: data.name,
       // The document may not state a dose; record it as unspecified rather
       // than invent a number. A blank dose is not allowed by the column.
-      dose: data.dose && data.dose.trim() ? data.dose.trim() : "unspecified",
+      dose: storedDoseText(data.dose?.trim() || "unspecified"),
       // A MedicationStatement is a RECORD of what the patient takes, not a
       // prescription action: as-needed (no schedule) with reminders off.
       asNeeded: true,
@@ -465,7 +476,7 @@ export async function commitApprovedFact(
       userId,
       data as ObservationFactData,
       choice,
-      documentDay(documentDates),
+      documentDates,
     );
   }
   if (fact.factType === "CONDITION") {

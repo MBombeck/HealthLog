@@ -677,16 +677,75 @@ describe("doctor-report recorded precision", () => {
     };
   }
 
-  async function render(data: DoctorReportData): Promise<string> {
+  async function render(
+    data: DoctorReportData,
+    userTz?: string,
+  ): Promise<string> {
     const bytes = renderDoctorReportPdfBytes(data, {
       timeFormat: "AUTO",
-      dateFormat: "AUTO",
+      dateFormat: userTz ? "YMD" : "AUTO",
       t: getServerTranslator("en").t,
       locale: "en",
       now: FIXED_NOW,
+      userTz,
     });
     return extractText(bytes);
   }
+
+  // A value stated by its date stands at noon UTC, the next day from UTC+12
+  // on; one with its time falls on its day in the report's zone.
+  it.each([
+    ["Pacific/Auckland", "2026-06-08"],
+    ["Europe/Berlin", "2026-06-07"],
+    ["America/Los_Angeles", "2026-06-07"],
+  ])(
+    "prints a stated lab and dose day as itself in %s",
+    async (zone, drawn) => {
+      const text = await render(
+        makeData({
+          labResults: [
+            lab({ takenAt: "2026-06-10T12:00:00.000Z" }),
+            lab({ analyte: "Old row", takenAt: "2026-06-03T00:00:00.000Z" }),
+            lab({ analyte: "Timed", takenAt: "2026-06-07T20:30:00.000Z" }),
+          ],
+          glp1: {
+            medications: [
+              {
+                name: "Tirzepatide",
+                currentDose: {
+                  value: 2.5,
+                  unit: "mg",
+                  since: "2026-06-05T12:00:00.000Z",
+                },
+                doseHistory: [
+                  {
+                    effectiveFrom: "2026-06-05T12:00:00.000Z",
+                    value: 2.5,
+                    unit: "mg",
+                    note: null,
+                  },
+                ],
+                lastInjection: null,
+                compliance: { taken: 1, total: 1 },
+              },
+            ],
+            weightDeltaKg: null,
+            weightStartKg: null,
+            weightEndKg: null,
+            sideEffects: [],
+          },
+        }),
+        zone,
+      );
+      const days = [...text.matchAll(/2026-06-\d\d/g)].map(([day]) => day);
+      expect([...new Set(days)].sort()).toEqual([
+        "2026-06-03",
+        "2026-06-05",
+        drawn,
+        "2026-06-10",
+      ]);
+    },
+  );
 
   it("prints a lab value and its range with the digits they were recorded with", async () => {
     const text = await render(
@@ -887,6 +946,70 @@ describe("doctor-report surgical history section", () => {
     });
     const text = await extractText(bytes);
     expect(text).not.toContain("Surgical history");
+  });
+});
+
+// The open questions of the visit the report is made for: on the first page,
+// between the person's details and the summary, behind the emergency sheet
+// when there is one.
+//
+// Mutation checks (each run, each seen red): draw them after the summary, and
+// draw them before the header, in `header-profile-section.ts`.
+describe("doctor-report questions for the visit", () => {
+  const options = {
+    timeFormat: "AUTO" as const,
+    dateFormat: "AUTO" as const,
+    t: getServerTranslator("en").t,
+    locale: "en" as const,
+    now: FIXED_NOW,
+  };
+  const visitQuestions: DoctorReportData["visitQuestions"] = [
+    {
+      day: "2026-05-12",
+      occurredAt: "2026-05-12T07:30:00.000Z",
+      kind: "SPECIALIST",
+      practitionerName: "Sample clinic",
+      questions: ["Can I travel by plane?", "Is a new blood test needed?"],
+    },
+  ];
+  const print = (data: DoctorReportData) =>
+    extractText(renderDoctorReportPdfBytes(data, options));
+
+  it("opens the report with them, before the summary", async () => {
+    const text = await print(makeData({ visitQuestions }));
+    const order = [
+      "testuser",
+      "Questions for the visit",
+      "Sample clinic",
+      "Can I travel by plane?",
+      "Is a new blood test needed?",
+      getServerTranslator("en").t("doctorReport.summaryTitle"),
+    ].map((needle) => text.indexOf(needle));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("keeps every line of fifty long questions on a page", async () => {
+    const many = Array.from(
+      { length: 50 },
+      (_, i) => `Question ${i} ${"word ".repeat(95)}end${i}.`,
+    );
+    const doc = buildDoctorReportPdfDocument(
+      makeData({
+        visitQuestions: [{ ...visitQuestions![0], questions: many }],
+      }),
+      options,
+    );
+    const text = await extractText(new Uint8Array(doc.output("arraybuffer")));
+    expect(doc.getNumberOfPages()).toBeGreaterThan(5);
+    for (const i of [0, 24, 49]) expect(text).toContain(`end${i}.`);
+  });
+
+  it("draws no heading without an open question", async () => {
+    for (const none of [null, undefined, []]) {
+      const text = await print(makeData({ visitQuestions: none }));
+      expect(text).not.toContain("Questions for the visit");
+    }
   });
 });
 

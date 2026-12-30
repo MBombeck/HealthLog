@@ -168,6 +168,7 @@ describe("record settings contract", () => {
       dawarich: false,
       garmin: false,
       "health-connect-remote": false,
+      sparkyfitness: false,
     } as const;
 
     expect(
@@ -201,6 +202,7 @@ describe("record settings contract", () => {
       dawarich: false,
       garmin: false,
       "health-connect-remote": false,
+      sparkyfitness: false,
     } as const;
 
     expect(

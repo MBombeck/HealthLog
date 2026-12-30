@@ -84,6 +84,8 @@ export const GET = apiHandler(async () => {
     // Garmin is a key the record's owner pastes on their own settings page;
     // a managed profile has none to offer.
     garmin: false,
+    // SparkyFitness is a self-hosted key on the owner's own settings page.
+    sparkyfitness: false,
     // The export folder is the owner's own and never set up for a record.
     "health-connect-remote": false,
   };

@@ -20,6 +20,7 @@
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { loadDailyDigest } from "@/lib/daily/load-digest";
+import { offersBpWeekAsk } from "@/lib/daily/bp-week-ask";
 import { offersSleepAsk } from "@/lib/daily/sleep-rating-ask";
 import { HERO_ITEM_KINDS_HEADER } from "@/lib/dashboard/widgets/held-kinds";
 import { resolveOrigin } from "@/lib/http/origin";
@@ -50,16 +51,18 @@ export const GET = apiHandler(async (request: Request) => {
   const walletOrigin = grantId === null ? resolveOrigin(request) : null;
   // The sleep question only on the reader's own record, and to an app only
   // when it names the category: an older build has no picker for it.
-  const sleepAsk = offersSleepAsk({
+  // The blood pressure week follows the same two rules.
+  const reader = {
     authMethod,
     grantId,
     declared: request.headers.get(HERO_ITEM_KINDS_HEADER),
-  });
+  };
   const digest = await loadDailyDigest(user, new Date(), {
     ...(locale ? { locale } : {}),
     adminAsks,
     walletOrigin,
-    sleepAsk,
+    sleepAsk: offersSleepAsk(reader),
+    bpWeekAsk: offersBpWeekAsk(reader),
   });
 
   return apiSuccess(digest);

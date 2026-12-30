@@ -72,6 +72,13 @@ beforeEach(() => {
   vi.mocked(requireAdmin).mockResolvedValue(ADMIN_CTX);
 });
 
+function targetIsManaged() {
+  vi.mocked(prisma.user.findUnique).mockResolvedValue({
+    role: "USER",
+    managedProfileAt: new Date(),
+  } as Awaited<ReturnType<typeof prisma.user.findUnique>>);
+}
+
 describe("PUT /api/admin/users/[id]", () => {
   it("rejects with 401 when unauthenticated", async () => {
     vi.mocked(requireAdmin).mockRejectedValue(
@@ -89,6 +96,34 @@ describe("PUT /api/admin/users/[id]", () => {
     await expect(
       PUT(jsonReq({ username: "testuser" }), params("u1")),
     ).rejects.toThrow("Admin access required");
+  });
+
+  it.each([
+    { username: "someone" },
+    { email: "a@example.com" },
+    { role: "ADMIN" },
+    { mfaEnforced: true },
+  ])("refuses %j on a managed profile, which has no sign-in", async (data) => {
+    targetIsManaged();
+    const res = await PUT(jsonReq(data), params("u1"));
+    expect(res.status).toBe(409);
+    expect((await res.json()).meta.errorCode).toBe(
+      "admin.users.managed_profile",
+    );
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it("sets a managed profile's document quota", async () => {
+    targetIsManaged();
+    vi.mocked(prisma.user.update).mockResolvedValue({
+      id: "u1",
+      documentQuotaBytes: BigInt(1_073_741_824),
+    } as Awaited<ReturnType<typeof prisma.user.update>>);
+    const res = await PUT(
+      jsonReq({ documentQuotaBytes: 1_073_741_824 }),
+      params("u1"),
+    );
+    expect(res.status).toBe(200);
   });
 
   it("returns 422 when payload fails Zod validation (short username)", async () => {
@@ -128,7 +163,12 @@ describe("PUT /api/admin/users/[id]", () => {
     // deletion cannot sign in and is erased when the window ends), under the
     // roster lock an admin's own deletion takes too.
     expect(vi.mocked(prisma.user.count).mock.calls[0]?.[0]).toEqual({
-      where: { role: "ADMIN", id: { not: "u1" }, deletionRequestedAt: null },
+      where: {
+        role: "ADMIN",
+        id: { not: "u1" },
+        managedProfileAt: null,
+        deletionRequestedAt: null,
+      },
     });
     expect(prisma.$queryRaw).toHaveBeenCalled();
   });

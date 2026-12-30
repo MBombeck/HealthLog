@@ -221,7 +221,7 @@ export function useDocumentAiMenuItems({
   contentIndexSource: DocumentContentIndexSourceValue | null;
   /** False while a stored summary is being written. */
   canSummarise: boolean;
-  /** Capability still resolving: the transport mode isn't known yet. */
+  /** The transport mode isn't known yet, or a read is already running. */
   actionsDisabled: boolean;
   indexPending: boolean;
   suggestPending: boolean;

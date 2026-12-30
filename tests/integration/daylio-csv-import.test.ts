@@ -40,6 +40,26 @@ vi.mock("@/lib/jobs/boss-instance", () => ({
   getGlobalBoss: vi.fn(() => null),
 }));
 
+/** The first day a rollup is asked for fails while this is set. */
+const rollup = vi.hoisted(() => ({ failNext: false, days: [] as string[] }));
+vi.mock("@/lib/rollups/mood-rollups", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/rollups/mood-rollups")>();
+  return {
+    ...actual,
+    recomputeMoodBucketsForEntry: async (
+      ...args: Parameters<typeof actual.recomputeMoodBucketsForEntry>
+    ) => {
+      if (rollup.failNext) {
+        rollup.failNext = false;
+        throw new Error("one day failed");
+      }
+      rollup.days.push(args[1]);
+      return actual.recomputeMoodBucketsForEntry(...args);
+    },
+  };
+});
+
 const prisma = getPrismaClient();
 const EN_USER = "daylio-en";
 const DE_USER = "daylio-de";
@@ -215,6 +235,22 @@ describe("Daylio CSV import, English export", { shuffle: false }, () => {
       [2, "/10"],
       [6, "/10"],
     ]);
+  });
+
+  it("a day whose average fails leaves the others theirs", async () => {
+    rollup.failNext = true;
+    rollup.days.length = 0;
+    const file = [
+      "full_date,date,weekday,time,mood,activities,note_title,note",
+      "2024-01-03,January 3,Wednesday,8:00 AM,good,,,",
+      "2024-01-02,January 2,Tuesday,8:00 AM,good,,,",
+      "2024-01-01,January 1,Monday,8:00 AM,good,,,",
+      "",
+    ].join("\n");
+    const result = await run(NEW_USER, file, {});
+    expect(result).toMatchObject({ inserted: 3 });
+    expect(rollup.days).toHaveLength(2);
+    await prisma.moodEntry.deleteMany({ where: { userId: NEW_USER } });
   });
 
   it("the same file again writes nothing, and a deletion holds", async () => {

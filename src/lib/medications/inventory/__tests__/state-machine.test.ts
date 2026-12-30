@@ -91,6 +91,14 @@ describe("computeInventoryState", () => {
     expect(computeInventoryState(item, NOW_MS)).toBe("USED_UP");
   });
 
+  it("keeps a pack of unknown contents until it is marked used up", () => {
+    const unknown = { unitsTotal: 0, unitsRemaining: 0 };
+    expect(computeInventoryState(makeItem(unknown), NOW_MS)).toBe("ACTIVE");
+    expect(
+      computeInventoryState(makeItem({ ...unknown, state: "USED_UP" }), NOW_MS),
+    ).toBe("USED_UP");
+  });
+
   it("returns USED_UP even when printed expiry has lapsed (unitsRemaining wins)", () => {
     const item = makeItem({
       unitsRemaining: 0,

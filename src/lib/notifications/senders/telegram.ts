@@ -17,17 +17,28 @@ import {
   buildMeasurementKeyboard,
 } from "@/lib/notifications/senders/telegram-keyboards";
 import { defaultLocale, locales, type Locale } from "@/lib/i18n/config";
+import { escapeMarkup } from "@/lib/notifications/escape-markup";
 import { telegramLinkMode } from "@/lib/notifications/tap-target";
 
-function escapeHtmlText(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+function escapeHtmlAttribute(value: string): string {
+  return escapeMarkup(value).replace(/"/g, "&quot;");
 }
 
-function escapeHtmlAttribute(value: string): string {
-  return escapeHtmlText(value).replace(/"/g, "&quot;");
+/**
+ * The message as Telegram HTML. `title` and `message` are plain text on every
+ * channel; the markup is made here and nowhere else, so a medication name or
+ * an upstream error with a `<` in it neither breaks the message nor is read
+ * as markup. Telegram has no title field, so the title leads in bold. A first
+ * line that only starts the title over ("Due:" under "Due: Example") is left
+ * out.
+ */
+function telegramHtml(payload: Pick<NotificationPayload, "title" | "message">) {
+  const [first, ...rest] = payload.message.split("\n");
+  const body =
+    rest.length > 0 && payload.title.startsWith(first)
+      ? rest.join("\n")
+      : payload.message;
+  return `<b>${escapeMarkup(payload.title)}</b>\n${escapeMarkup(body)}`;
 }
 
 /**
@@ -229,10 +240,11 @@ export async function sendViaTelegram(
           ],
         }
       : keyboard;
+  const html = telegramHtml(payload);
   const text =
     linkMode === "text" && payload.tap?.url
-      ? `${payload.message}\n\n<a href="${escapeHtmlAttribute(payload.tap.url)}">${escapeHtmlText(payload.tap.label)}</a>`
-      : payload.message;
+      ? `${html}\n\n<a href="${escapeHtmlAttribute(payload.tap.url)}">${escapeMarkup(payload.tap.label)}</a>`
+      : html;
 
   const result = await sendTelegramMessage(
     config.botToken,

@@ -29,6 +29,11 @@ import { DEFAULT_ERROR_CODES } from "@/lib/api/default-error-codes";
  *     `src/lib/feature-flags/index.ts` gate), so the last segment is open. It
  *     is one of `coach`, `briefing`, `insightStatus`, `documentAi` and
  *     `enabled`; `assistant.disabled.coach` is the one the iOS contract names.
+ *   - `ai.failure.<code>` is built from the closed list `AI_JOB_FAILURE_CODES`
+ *     (`src/lib/ai/job-failure/types.ts`, `aiFailureErrorCode`): why a
+ *     provider gave nothing usable, in the words `GET /api/ai/job-failures`
+ *     uses. The briefing, the medication text reader and the background
+ *     reads (`GET /api/ai-runs/{id}`) answer with it.
  *   - The integration-probe classes — `credentials_rejected`, `rate_limited`,
  *     `upstream_error`, `timeout`, `connection_failed`, and the per-provider
  *     additions beside them — are chosen by each `/test` route's own
@@ -74,9 +79,12 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "admin.serverSetup.rateLimited",
       "admin.users.delete.managed_profile",
       "admin.users.delete.self",
+      "admin.users.managed_profile",
     ],
     ai: [
       "ai.budget.exceeded",
+      "ai.failure.provider_empty",
+      "ai.failure.provider_timeout",
       "ai.provider.none",
       "ai.record.notPermitted",
       "ai.unavailable",
@@ -95,10 +103,17 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "aiRuns.failed",
       "aiRuns.notFound",
       "aiRuns.readerBusy",
+      "aiRuns.stopped",
       "aiRuns.timedOut",
       "aiRuns.workerUnavailable",
     ],
     allergy: ["allergy.invalid"],
+    bpHomeWeek: [
+      "bpHomeWeek.alreadyActive",
+      "bpHomeWeek.invalid",
+      "bpHomeWeek.notActive",
+      "bpHomeWeek.notFound",
+    ],
     analytics: ["analytics.invalid_query"],
     anamnesis: [
       "anamnesis.auditC.deleted_in_healthlog",
@@ -204,12 +219,15 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "cycle.feed.none",
       "cycle.feed.notFound",
       "cycle.feed.rateLimited",
+      "cycle.period.deleted_in_healthlog",
       "cycle.period.invalid",
+      "cycle.symptom.custom.deleted_in_healthlog",
       "cycle.symptom.custom.invalid",
       "cycle.symptom.custom.limit",
     ],
     "cycle-prefs": [
       "cycle-prefs.body.invalid_json",
+      "cycle-prefs.deleted_in_healthlog",
       "cycle-prefs.invalid",
       "cycle-prefs.pregnancy.delivery_in_future",
       "cycle-prefs.pregnancy.delivery_required",
@@ -221,6 +239,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     dawarich: [
       "dawarich.credentials_rejected",
       "dawarich.home_place_unknown",
+      "dawarich.https_required",
       "dawarich.invalid",
       "dawarich.not_connected",
       "dawarich.rate_limited",
@@ -287,6 +306,11 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "encounter.invalid",
       "encounter.link.invalid",
       "encounter.practitioner-not-found",
+      "encounter.question-not-found",
+      "encounter.question.deleted_in_healthlog",
+      "encounter.questions-changed",
+      "encounter.questions-limit",
+      "encounter.questions-locked",
       "encounter.reminder-conflict",
       "encounter.reminder-not-found",
       "encounter.series-not-found",
@@ -318,7 +342,11 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "environment.travel.not_found",
       "environment.travel_suggestion.not_found",
     ],
-    export: ["export.selection.empty", "export.selection.unknown_leaf"],
+    export: [
+      "export.encounter.unknown",
+      "export.selection.empty",
+      "export.selection.unknown_leaf",
+    ],
     familyHistory: ["familyHistory.invalid"],
     feedback: ["feedback.body.invalid"],
     garmin: [
@@ -612,6 +640,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "share-link.document.notFound",
       "share-link.document.rateLimited",
       "share-link.documents.invalid",
+      "share-link.encounter.unknown",
       "share-link.report.notFound",
       "share-link.report.rateLimited",
       "share-link.selection.forbidden_leaf",
@@ -642,6 +671,13 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     "source-priority": [
       "source-priority.body.invalid_json",
       "source-priority.body.invalid_shape",
+    ],
+    sparkyfitness: [
+      "sparkyfitness.credentials_rejected",
+      "sparkyfitness.invalid",
+      "sparkyfitness.not_connected",
+      "sparkyfitness.rate_limited",
+      "sparkyfitness.unreachable",
     ],
     sleep: ["sleep.rating.future_night", "sleep.rating.too_old"],
     symptoms: [

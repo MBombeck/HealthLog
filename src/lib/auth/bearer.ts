@@ -20,6 +20,7 @@ import {
   stampTokenLastUsed,
 } from "@/lib/auth/token-last-used";
 import { hashToken } from "@/lib/auth/hmac";
+import { isTokenExpired } from "@/lib/auth/token-state";
 import { SESSION_USER_SELECT, type SessionUser } from "@/lib/auth/session-user";
 
 /** Why a Bearer token was rejected. Stable handles for audit details. */
@@ -118,7 +119,7 @@ export async function resolveBearerToken(
     throw new BearerAuthError(401, "revoked", apiToken.userId, apiToken.id);
   }
 
-  if (apiToken.expiresAt && apiToken.expiresAt <= new Date()) {
+  if (isTokenExpired(apiToken.expiresAt)) {
     throw new BearerAuthError(401, "expired", apiToken.userId, apiToken.id);
   }
 

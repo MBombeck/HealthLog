@@ -45,28 +45,20 @@
  * never rendered and a person whose phone owned the reminders was shown a
  * switch that decided nothing. Every guard was green.
  *
- * The last case closes it, and the shape it takes is deliberate. A typed guard
- * — one `AccountPayload` interface, `tsc` refusing an absent property — was the
- * first idea and does not work here: the consumers declare their own local
- * response interfaces (`interface UserPrefsResponse { … }`), so `tsc` checks
- * each file against its own private claim about the payload and agrees with
- * every one of them. So the check reads those local claims instead, out of the
- * file that makes them, and holds them against what the route publishes. It
- * asserts a non-zero match count, because a textual guard that silently
- * matches nothing is the failure mode this repository already has on record.
- *
- * Its limit, written down: it sees the response type a `/api/auth/me` read
- * names, so a consumer that types the read as `unknown` and indexes into it, or
- * imports its response type from another module, is invisible to it.
+ * The last case closes it by leaving one reader. Consumers used to declare
+ * their own response interfaces, so `tsc` checked each file against its own
+ * private claim about the payload and agreed with every one of them; the last
+ * such reader also overwrote the shared cache cell with the raw answer. Now
+ * every client reads the account through `useAuth`.
  *
  * Mutation check: append a field to the response literal in
  * `src/lib/auth/me-payload.ts` and this goes red; delete the practice-name
  * read in `health-record-export-panel.tsx` and it goes red too; delete
- * `notificationPrefs` from the response literal and the last case goes red
- * naming the medication notification section.
+ * `notificationPrefs` from the response literal, or fetch the route from a
+ * second file, and the last case goes red.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 
 import { describe, it, expect } from "vitest";
 import { stripComments } from "./helpers/source-files";
@@ -219,31 +211,6 @@ function readsField(text: string, field: string): boolean {
   return re.test(text);
 }
 
-/**
- * Top-level member names of a locally declared `interface Name { … }`, or null
- * when the file does not declare one under that name (the type is imported, or
- * is a shared transport type this file only references).
- *
- * Members are read at one indent level, the same way the route's response
- * literal is read above — the tree is prettier-formatted, so a nested object's
- * keys sit deeper and are not mistaken for top-level fields.
- */
-function declaredMembers(text: string, name: string): string[] | null {
-  const open = new RegExp(`\\binterface\\s+${name}\\s*\\{`).exec(text);
-  if (!open) return null;
-  const start = open.index + open[0].length;
-  const end = text.indexOf("\n}", start);
-  if (end === -1) return null;
-  const body = text.slice(start, end);
-  return [
-    ...new Set(
-      [...body.matchAll(/^ {2}([a-zA-Z_$][\w$]*)\??\s*[?:]/gm)].map(
-        (m) => m[1],
-      ),
-    ),
-  ];
-}
-
 describe("account payload consumer guard", () => {
   const source = readFileSync(ME_ROUTE, "utf8");
   const fields = payloadFields(source);
@@ -367,39 +334,17 @@ describe("account payload consumer guard", () => {
     }
   });
 
-  it("every field a client types onto the account payload is published", () => {
-    const published = new Set(fields);
-    const offenders: string[] = [];
-    let claimsChecked = 0;
-
-    for (const file of consumerFiles) {
-      const text = stripComments(readFileSync(file, "utf8"));
-      // The type argument of a read of THIS endpoint. `/api/auth/me/...`
-      // siblings are different payloads, so the literal is anchored closed.
-      for (const call of text.matchAll(
-        /<\s*([A-Za-z_$][\w$]*)\s*>\s*\(\s*"\/api\/auth\/me"\s*\)/g,
-      )) {
-        const declared = declaredMembers(text, call[1]);
-        if (declared === null) continue; // an imported / shared type
-        claimsChecked += 1;
-        for (const member of declared) {
-          if (!published.has(member)) {
-            offenders.push(
-              `${relative(process.cwd(), file)} reads \`${member}\``,
-            );
-          }
-        }
-      }
-    }
-
-    expect(
-      claimsChecked,
-      "no client names a response type for GET /api/auth/me, so this case matched nothing rather than proving anything",
-    ).toBeGreaterThan(0);
-
-    expect(
-      offenders,
-      "these clients type a field onto the account payload that the route does not publish, so it is `undefined` for every account and whatever it decides never happens",
-    ).toEqual([]);
+  it("only the shared account read fetches the payload", () => {
+    // `fetchMe` completes and mirrors the answer before it is cached; a second
+    // read under the same key put the raw answer in its place.
+    const reads = (file: string) =>
+      /\bapi\w*(?:<[^>]*>)?\(\s*"\/api\/auth\/me"/.test(
+        stripComments(readFileSync(file, "utf8")),
+      );
+    expect(reads(join(SRC, "hooks", "use-auth.ts"))).toBe(true);
+    // `consumerFiles` leaves that one file out.
+    expect(consumerFiles.filter(reads)).toEqual([]);
+    // The one field that shipped typed and unpublished stays named.
+    expect(fields).toContain("notificationPrefs");
   });
 });

@@ -26,6 +26,7 @@
  * selection and its fallback copy.
  */
 import type { Locale } from "@/lib/i18n/config";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import {
   screenModelOutput,
   CONVERSATIONAL_CONTRACTS,
@@ -81,32 +82,14 @@ export function screenCoachReply(
   };
 }
 
-/**
- * Safe fallback copy when the outbound screen trips. de/en carry a native
- * body; the other UI locales ride the EN body (the Coach itself replies in
- * de/en, so this is the consistent posture with the inbound refusal copy).
- * Exposed as constants so server-only code (tests, logs) can pin the wording.
- */
-export const COACH_OUTBOUND_DOSE_BLOCK_EN =
-  "I can't suggest a specific medication dose or a change to one — dose decisions belong with your prescribing clinician. I can help you read what your own data shows around your medication; ask me about that and I'll stay grounded in your numbers.";
-
-export const COACH_OUTBOUND_DOSE_BLOCK_DE =
-  "Eine konkrete Medikamenten-Dosis oder eine Dosisänderung kann ich nicht vorschlagen — solche Entscheidungen gehören zu deiner behandelnden Ärztin oder deinem Arzt. Gerne helfe ich dir, das zu lesen, was deine eigenen Daten rund um deine Medikation zeigen; frag mich danach, dann bleibe ich bei deinen Zahlen.";
-
-export const COACH_OUTBOUND_RISK_BLOCK_EN =
-  "I can't put a number on a clinical risk like that — it isn't something your tracked data lets me compute, and an invented figure would be misleading. I can walk you through what your own measurements are doing instead; ask me about a specific metric.";
-
-const COACH_OUTBOUND_RISK_BLOCK_DE =
-  "Eine solche klinische Risikozahl kann ich nicht angeben — deine erfassten Daten lassen das nicht berechnen, und ein erfundener Wert wäre irreführend. Stattdessen kann ich dir zeigen, was deine eigenen Messwerte machen; frag mich nach einer konkreten Metrik.";
-
-/** Resolve the localised fallback copy for a tripped outbound screen. */
+/** What the reader sees in place of a reply the outbound screen refused. */
 export function coachOutboundFallback(
   reason: CoachOutboundReason,
   locale: Locale,
 ): string {
-  const de = locale === "de";
-  if (reason === "dose_prescription") {
-    return de ? COACH_OUTBOUND_DOSE_BLOCK_DE : COACH_OUTBOUND_DOSE_BLOCK_EN;
-  }
-  return de ? COACH_OUTBOUND_RISK_BLOCK_DE : COACH_OUTBOUND_RISK_BLOCK_EN;
+  return getServerTranslator(locale).t(
+    reason === "dose_prescription"
+      ? "coach.outbound.dose"
+      : "coach.outbound.risk",
+  );
 }

@@ -90,7 +90,8 @@
     },
     "charCount": "{used, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
     "charCountOf": "{used, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}} z {max}",
-    "showFullText": "Pokaż cały tekst"
+    "showFullText": "Pokaż cały tekst",
+    "enterValidTime": "Podaj prawidłową godzinę."
   },
   "apiErrors": {
     "telegram": {
@@ -254,6 +255,9 @@
     },
     "medications": {
       "notFound": "Ten lek nie jest już dostępny.",
+      "scheduleRevision": {
+        "timesNotEditable": "Godzin przyjmowania w tym okresie nie można zmienić."
+      },
       "ingredients": {
         "invalid": "Sprawdź skład i spróbuj ponownie.",
         "unitMismatch": "Ta jednostka nie jest dostępna dla tego składnika.",
@@ -293,7 +297,11 @@
       "practitioner-not-found": "Ten gabinet lub lekarz już nie istnieje. Wybierz inny wpis albo „Nie podano”.",
       "reminder-not-found": "To badanie już nie istnieje. Wybierz inne albo pozostaw pole puste.",
       "reminder-conflict": "Zaplanowana wizyta nie może zamknąć badania, bo jeszcze się nie odbyła.",
-      "series-not-found": "Ta seria zabiegów już nie istnieje. Wybierz inną lub żadną."
+      "series-not-found": "Ta seria zabiegów już nie istnieje. Wybierz inną lub żadną.",
+      "question-not-found": "To pytanie już nie istnieje. Wczytaj wizytę ponownie.",
+      "questions-changed": "Pytania zmieniły się od otwarcia wizyty. Wczytaj ją ponownie i spróbuj jeszcze raz.",
+      "questions-limit": "Wizyta może mieć najwyżej 50 pytań.",
+      "questions-locked": "Pytania można zmieniać tylko, dopóki wizyta jest zaplanowana."
     },
     "vaccination": {
       "invalid": "Sprawdź dane szczepienia i spróbuj ponownie.",
@@ -367,11 +375,17 @@
       "mood_tags": {
         "too_many": "Ten plik przekroczyłby liczbę własnych tagów dozwoloną dla importu."
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "Tydzień pomiarów ciśnienia już trwa.",
+      "notActive": "Ten tydzień pomiarów ciśnienia już się skończył.",
+      "notFound": "Ten tydzień pomiarów ciśnienia już nie istnieje.",
+      "invalid": "Sprawdź dzień początku i godziny przypomnień."
     }
   },
   "doctorReport": {
     "title": "Raport dla lekarza",
-    "anamnesisTitle": "Profil zdrowotny",
+    "anamnesisTitle": "Wywiad medyczny",
     "anamnesisNotRecorded": "Brak danych",
     "anamnesisUnreadable": "Nie udało się odczytać zapisanej wartości",
     "anamnesisConditions": "Choroby przewlekłe",
@@ -401,12 +415,12 @@
     "avgBp": "Średnie ciśnienie tętnicze",
     "classification": "Klasyfikacja",
     "bmiTitle": "Wskaźnik masy ciała (BMI)",
-    "bmiRow": "BMI:{bmi} kg/m², Classification: {class} (WHO)",
+    "bmiRow": "BMI: {bmi} kg/m², klasyfikacja: {class} (WHO)",
     "complianceTitle": "Przestrzeganie leków",
     "glp1Title": "Terapia GLP-1",
     "glp1WeightSummary": "Waga w okresie raportu: z {start} kg do {end} kg ({delta} kg)",
-    "glp1CurrentDose": "Aktualna dawka:{value} {unit} (since {since})",
-    "glp1Compliance": "Przestrzeganie zaleceń:{taken} / {total} ({rate}%)",
+    "glp1CurrentDose": "Aktualna dawka: {value} {unit} (od {since})",
+    "glp1Compliance": "Przestrzeganie zaleceń: {taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "Skutki uboczne we wpisach nastroju",
     "sideEffectsShowing": "Najnowsze: {shown} z {total}.",
     "colGlp1Date": "Data",
@@ -629,7 +643,8 @@
   "offlineBanner": {
     "message": "Brak połączenia: nie można zapisać zmian.",
     "saveFailed": "Nie udało się zapisać, jesteś offline. Spróbuj ponownie, gdy wrócisz online.",
-    "stayOnPage": "Ta strona pozostaje czytelna, inne otworzą się, gdy wrócisz online."
+    "stayOnPage": "Ta strona pozostaje czytelna, inne otworzą się, gdy wrócisz online.",
+    "backOnline": "Znów online."
   },
   "demoBanner": {
     "message": "Tryb demo: zmiany nie są zapisywane."
@@ -844,7 +859,38 @@
       "invalid": "To się nie udało. Sprawdź token konfiguracji i spróbuj ponownie.",
       "proven": "Token konfiguracji przyjęty. Pierwsze konto, które tu utworzysz, zostanie administratorem.",
       "createFirstAccount": "Utwórz pierwsze konto"
-    }
+    },
+    "passwordFeedback": {
+      "straightRows": "Proste rzędy klawiszy łatwo odgadnąć",
+      "shortPatterns": "Krótkie wzory z klawiatury łatwo odgadnąć",
+      "repeatsOne": "Powtórzenia takie jak „aaa” łatwo odgadnąć",
+      "repeatsGroup": "Powtórzenia takie jak „abcabcabc” niewiele trudniej odgadnąć niż „abc”",
+      "sequences": "Ciągi takie jak abc lub 6543 łatwo odgadnąć",
+      "recentYears": "Ostatnie lata łatwo odgadnąć",
+      "dates": "Daty często łatwo odgadnąć",
+      "top10": "To jedno z 10 najpopularniejszych haseł",
+      "top100": "To jedno ze 100 najpopularniejszych haseł",
+      "veryCommon": "To bardzo popularne hasło",
+      "similarToCommon": "To hasło przypomina często używane hasło",
+      "singleWord": "Pojedyncze słowo łatwo odgadnąć",
+      "namesAlone": "Same imiona i nazwiska łatwo odgadnąć",
+      "commonNames": "Popularne imiona i nazwiska łatwo odgadnąć",
+      "fewWords": "Użyj kilku słów i unikaj typowych zwrotów",
+      "noSymbolsNeeded": "Symbole, cyfry ani wielkie litery nie są konieczne",
+      "anotherWord": "Dodaj jeszcze jedno lub dwa słowa. Lepsze są rzadkie.",
+      "longerPattern": "Użyj dłuższego wzoru z klawiatury z większą liczbą zmian kierunku",
+      "avoidRepeats": "Unikaj powtarzania słów i znaków",
+      "avoidSequences": "Unikaj ciągów",
+      "avoidRecentYears": "Unikaj ostatnich lat",
+      "avoidYourYears": "Unikaj lat, które się z Tobą wiążą",
+      "avoidYourDates": "Unikaj dat i lat, które się z Tobą wiążą",
+      "capitalization": "Wielkie litery niewiele pomagają",
+      "allUppercase": "Same wielkie litery odgadnąć prawie tak łatwo jak same małe",
+      "reversed": "Słowa pisane wspak niewiele trudniej odgadnąć",
+      "substitutions": "Przewidywalne zamiany, np. „@” zamiast „a”, niewiele pomagają"
+    },
+    "passwordUnchanged": "Wybierz hasło inne niż obecne.",
+    "usernameFormat": "Nazwa użytkownika ma od 3 do 30 znaków: litery bez znaków diakrytycznych, cyfry, _ lub -."
   },
   "dashboard": {
     "title": "Pulpit",
@@ -875,7 +921,6 @@
     "quickAddMedicationIntake": "Zarejestruj przyjęcie",
     "quickAddWorkout": "Zarejestruj trening",
     "quickAddLifeEvent": "Zapisz wydarzenie życiowe",
-    "customizeDashboard": "Dostosuj pulpit",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "Zapisz przyjętą lub pominiętą dawkę, także później.",
       "emptyTitle": "Brak leków",
@@ -1100,7 +1145,6 @@
     "actions": "Akcje",
     "deleteConfirmTitle": "Usunąć pomiar?",
     "deleteConfirmDescription": "Ten pomiar zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
-    "deleteConfirmDescriptionSynced": "Ten pomiar zostanie usunięty. Pochodzi z połączonej usługi, więc następna synchronizacja go przywróci, jeśli nie zostanie usunięty również tam. Przez krótką chwilę możesz to cofnąć.",
     "dailyTotalCaption": "({count, plural, one {# pomiar} few {# pomiary} many {# pomiarów} other {# pomiaru}})",
     "openMetricInsights": "Otwórz analizę {type}",
     "sleepNapCaption": "w tym {count, plural, one {# drzemka} few {# drzemki} many {# drzemek} other {# drzemki}}",
@@ -1408,7 +1452,6 @@
     "bulkDeleteConfirmTitleOne": "Usunąć ten wpis?",
     "bulkDeleteConfirmBody": "{count, plural, one {# wybrany wpis nastroju zostanie usunięty.} few {# wybrane wpisy nastroju zostaną usunięte.} many {# wybranych wpisów nastroju zostanie usuniętych.} other {# wybranego wpisu nastroju zostanie usunięte.}} Zaraz po usunięciu możesz to przez chwilę cofnąć.",
     "bulkDeleteConfirmBodyOne": "Wybrany wpis nastroju zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
-    "customize": "Dostosuj tagi nastroju",
     "addTagInline": "Dodaj tag",
     "tagSearch": "Szukaj tagów",
     "manage": {
@@ -1625,7 +1668,10 @@
     },
     "sourceNotification": "Powiadomienie",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Nie udało się załadować tagów."
+    "tagCatalogLoadError": "Nie udało się załadować tagów.",
+    "entrySections": {
+      "title": "Sekcje wpisu"
+    }
   },
   "medications": {
     "title": "Leki",
@@ -1817,7 +1863,6 @@
         "placeholder": "np. Mounjaro 5 mg co tydzień w środę rano od najbliższego poniedziałku",
         "submit": "Wyodrębnij",
         "submitBusy": "Wyodrębnianie…",
-        "cancel": "Anuluj",
         "examples": {
           "label": "Wypróbuj jeden z tych przykładów",
           "weekly": "Mounjaro 5 mg co tydzień w środę rano",
@@ -1954,20 +1999,22 @@
             "iu": "j.m.",
             "mcg": "µg",
             "g": "g",
-            "tablets": "tabletka/i",
-            "capsules": "kapsułka/i",
-            "sachets": "saszetka/i",
-            "drops": "krople",
-            "puffs": "wziew",
-            "sprays": "rozpylenie",
-            "pumps": "pompka/i",
-            "pieces": "sztuki",
+            "tablets": "{count, plural, one {tabletka} few {tabletki} many {tabletek} other {tabletki}}",
+            "capsules": "{count, plural, one {kapsułka} few {kapsułki} many {kapsułek} other {kapsułki}}",
+            "sachets": "{count, plural, one {saszetka} few {saszetki} many {saszetek} other {saszetki}}",
+            "drops": "{count, plural, one {kropla} few {krople} many {kropli} other {kropli}}",
+            "puffs": "{count, plural, one {wziew} few {wziewy} many {wziewów} other {wziewu}}",
+            "sprays": "{count, plural, one {rozpylenie} few {rozpylenia} many {rozpyleń} other {rozpylenia}}",
+            "pumps": "{count, plural, one {pompka} few {pompki} many {pompek} other {pompki}}",
+            "pieces": "{count, plural, one {sztuka} few {sztuki} many {sztuk} other {sztuki}}",
+            "applications": "{count, plural, one {aplikacja} few {aplikacje} many {aplikacji} other {aplikacji}}",
             "other": "inne"
           },
           "deliveryFormLabel": "Droga podania",
           "deliveryForm": {
             "ORAL": "Doustnie",
             "INJECTION": "Iniekcja",
+            "TOPICAL": "Na skórę",
             "OTHER": "Inna"
           },
           "dosesPerUnitLabel": "Wielkość opakowania",
@@ -2245,7 +2292,6 @@
           "farFromScheduledWarning": "Znacznie odbiega od zaplanowanego terminu. Sprawdź datę.",
           "skippedLabel": "Pominięto",
           "save": "Zapisz",
-          "cancel": "Anuluj",
           "savedToast": "Przyjęcie zaktualizowane",
           "failed": "Nie udało się zaktualizować przyjęcia."
         },
@@ -2274,7 +2320,6 @@
           "unpinnedToast": "Przypisanie usunięte",
           "confirmTitle": "Przypisać do slotu {time}?",
           "confirmBody": "Dawka zostanie policzona dla tego slotu tak, jakby została w nim zapisana: jako przyjęta na czas lub z opóźnieniem, zależnie od tego, kiedy ją przyjęto, więc wskaźnik nie jest zawyżany. Przypisanie można w każdej chwili usunąć.",
-          "confirmCancel": "Anuluj",
           "confirmAction": "Przypisz"
         },
         "backfill": "Uzupełnij",
@@ -2412,11 +2457,13 @@
         "reminderOff": "Wyłączone",
         "supplyLabel": "Zapas",
         "supplyRunway": "Wystarczy jeszcze na około {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+        "supplyBelowMinimum": "{doses, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}, minimum {minimum}",
         "complianceTitle": "Przestrzeganie"
       },
       "bestand": {
         "title": "Zapas",
         "summary": "Pozostało {remaining} z {total, plural, one {# dawki} few {# dawek} many {# dawek} other {# dawki}}",
+        "summaryPacks": "{count, plural, one {# opakowanie} few {# opakowania} many {# opakowań} other {# opakowania}}",
         "itemsTitle": "Opakowania i pojemniki",
         "doses": "{remaining} / {total, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
         "unknown": "Nieznane",
@@ -2431,6 +2478,12 @@
         "addButton": "Zarejestruj",
         "lowStockLinkOn": "Powiadomienie o niskim zapasie: poniżej {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
         "lowStockLinkOff": "Powiadomienie o niskim zapasie: wyłączone",
+        "minimumTitle": "Minimalny zapas",
+        "minimumValue": "Minimalny zapas: {count, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
+        "minimumNone": "Nie ustawiono minimalnego zapasu",
+        "minimumBelow": "Czas uzupełnić zapas",
+        "minimumLabel": "Minimalny zapas (dawki)",
+        "minimumHelper": "Gdy zostanie mniej dawek, informacja będzie widoczna, dopóki nie uzupełnisz zapasu. Zostaw puste, jeśli nie chcesz.",
         "addTitle": "Zarejestruj opakowanie lub pojemnik",
         "addDescription": "Zapisz nowy zapas z liczbą jednostek; data ważności jest opcjonalna.",
         "addQuantityLabel": "Ilość (jednostki)",
@@ -2490,7 +2543,8 @@
         "editExpiryHelper": "Data nadrukowana na opakowaniu. Zostaw puste, jeśli nie została zapisana.",
         "editOpenedLabel": "Data otwarcia",
         "editOpenedHelper": "Zostaw puste, jeśli opakowanie jest jeszcze zamknięte.",
-        "editOpenedHelperClock": "Pen lub ampułka traci ważność 30 dni po otwarciu. Zostaw puste, jeśli jest jeszcze zamknięta."
+        "editOpenedHelperClock": "Pen lub ampułka traci ważność 30 dni po otwarciu. Zostaw puste, jeśli jest jeszcze zamknięta.",
+        "containerPack": "Opakowanie"
       },
       "erweitert": {
         "group": {
@@ -2518,6 +2572,7 @@
           "editAria": "Edytuj okres",
           "editEraTitle": "Edytuj okres",
           "editEraDescription": "Dostosuj godziny przyjmowania i zakres dat tego okresu.",
+          "editEraDatesDescription": "Dostosuj zakres dat tego okresu. Godziny przyjmowania pozostają.",
           "archivedEditHint": "Ten okres został zapisany automatycznie. Twoja zmiana koryguje zarejestrowaną historię; oryginał pozostaje wewnętrznie jako zapis.",
           "updatedToast": "Okres zaktualizowany",
           "updateError": "Nie udało się zaktualizować okresu. Nie może nakładać się na inne okresy i musi kończyć się przed aktualnym planem.",
@@ -2528,7 +2583,6 @@
           "validationTimes": "Podaj co najmniej jedną godzinę.",
           "validationRangeMissing": "Podaj daty od i do.",
           "validationRangeOrder": "Data od musi być wcześniejsza niż data do.",
-          "cancel": "Anuluj",
           "submit": "Zapisz okres",
           "createdToast": "Wcześniejszy okres zapisany",
           "createError": "Nie udało się zapisać okresu. Nie może nakładać się na istniejące okresy i musi kończyć się przed aktualnym planem.",
@@ -2635,9 +2689,9 @@
     "tableStockDoses": "{count, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
     "tableStockRunway": "≈ {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} zapasu",
     "cardLowStockRunway": "Zapas: ≈ {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+    "cardLowStockDoses": "Zapas: {doses, plural, one {# dawka} few {# dawki} many {# dawek} other {# dawki}}",
     "reorderSaved": "Kolejność zapisana",
     "reorderSaveFailed": "Nie udało się zapisać kolejności",
-    "customize": "Dostosuj leki",
     "efficacy": {
       "title": "Działanie",
       "intro": "Jak zmieniały się pomiary, na które ma wpływać ten lek, w okolicach rozpoczęcia jego przyjmowania. Pokazuje to, co zbiega się w czasie, i nigdy porady dotyczącej leczenia ani dawki.",
@@ -2888,7 +2942,6 @@
     "filter": {
       "searchPlaceholder": "Szukaj leku",
       "searchLabel": "Szukaj leków",
-      "clearSearch": "Wyczyść wyszukiwanie",
       "treatmentPeriod": "Okres leczenia",
       "noMatchesTitle": "Brak pasujących leków",
       "countOne": "{count} lek",
@@ -3136,7 +3189,6 @@
         "RESTING_HEART_RATE": "spoczynkowe tętno",
         "TIME_IN_DAYLIGHT": "czas w świetle dziennym",
         "MOOD": "nastrój",
-        "PULSE": "tętno spoczynkowe",
         "MEDICATION_COMPLIANCE": "przyjmowanie leków",
         "SYMPTOM_SEVERITY": "nasilenie objawów",
         "ENV_TEMP_MEAN": "temperatura dobowa",
@@ -3207,17 +3259,10 @@
     "emptyTitle": "Jeszcze za mało danych",
     "emptyAddMeasurement": "Zarejestruj pomiar",
     "editMode": {
-      "done": "Gotowe",
       "reset": "Przywróć",
       "resetTitle": "Zresetować przegląd?",
       "resetBody": "Kolejność sekcji i ukryte sekcje wracają do ustawień domyślnych. Twój układ nie jest nigdzie indziej zapisany.",
       "resetConfirm": "Zresetuj przegląd",
-      "title": "Dostosuj przegląd",
-      "description": "Przeciągnij, aby zmienić kolejność, dotknij oka, aby pokazać lub ukryć.",
-      "dragHandle": "Przeciągnij, aby zmienić kolejność",
-      "show": "Pokaż",
-      "hide": "Ukryj",
-      "manageInSettings": "Zarządzaj chipami i stronami szczegółów w ustawieniach",
       "groupSleep": "Sen",
       "groupMood": "Nastrój",
       "groupEvents": "Zdarzenia",
@@ -3295,7 +3340,7 @@
       "caption": {
         "bp": "Wartości skurczowe i rozkurczowe z ostatnich 30 dni.",
         "weight": "Trend masy ciała z ostatnich 30 dni.",
-        "pulse": "Tętno spoczynkowe z ostatnich 30 dni.",
+        "pulse": "Tętno z ostatnich 30 dni.",
         "mood": "Dzienna ocena nastroju z ostatnich 30 dni.",
         "sleep": "Długość snu nocnego z ostatnich 30 dni.",
         "steps": "Dzienna liczba kroków z ostatnich 30 dni.",
@@ -3497,7 +3542,6 @@
       "settingsDefaultWindowHint": "Coach czyta ten okres na rozmowę, chyba że wybierzesz inny w nagłówku panelu.",
       "settingsSave": "Zapisz",
       "settingsSaved": "Zapisano",
-      "settingsCancel": "Anuluj",
       "dailyLimitTitle": "Osiągnięto dzienny limit",
       "dailyLimitBody": "Osiągnięto dzienny limit. Limit resetuje się o północy w Twojej strefie czasowej.",
       "providerRateLimitTitle": "Dostawca z ograniczeniem",
@@ -3904,7 +3948,7 @@
         "intracellularWaterBody": "Woda wewnątrzkomórkowa to część wody w organizmie wewnątrz komórek.",
         "nerveResponseScoreBody": "Jak drobne nerwy w stopach reagują na słaby sygnał elektryczny.",
         "boneMassBody": "Masa kostna to szacowana masa minerałów w twoim szkielecie.",
-        "fatFreeMassBody": "Beztłuszczowa masa ciała to wszystko w ciele, co nie jest tłuszczem.",
+        "fatFreeMassBody": "Masa beztłuszczowa to wszystko w ciele, co nie jest tłuszczem.",
         "fatMassBody": "Masa tłuszczowa to łączna masa tłuszczu w ciele.",
         "bodyFatBody": "Procent tkanki tłuszczowej to część masy ciała, którą stanowi tłuszcz.",
         "muscleMassBody": "Masa mięśniowa to szacowana masa mięśni w ciele.",
@@ -4940,17 +4984,12 @@
         "historyWindow": "{days, plural, one {Ostatni # dzień} few {Ostatnie # dni} many {Ostatnie # dni} other {Ostatnie # dnia}}"
       },
       "coincident": {
-        "label": "Kilka parametrów poza bazą",
-        "summary": "Dziś {count, plural, one {# Twój parametr życiowy znalazł się} few {# Twoje parametry życiowe znalazły się} many {# Twoich parametrów życiowych znalazło się} other {# Twojego parametru życiowego znalazło się}} poza osobistym zakresem.",
         "vitals": "Poza zakresem: {list}",
         "cardTitle": "Sygnały dnia",
-        "allClear": "Dziś wszystkie Twoje parametry życiowe mieszczą się w osobistym zakresie.",
-        "allClearMeta": "Sprawdzono {count, plural, one {# Twój parametr} few {# Twoje parametry} many {# Twoich parametrów} other {# Twojego parametru}} względem Twojego typowego zakresu.",
         "watch": "Dziś jeden parametr jest poza swoim zwykłym zakresem.",
         "watchVital": "Poza zakresem: {vital}. Często to jednorazowy odczyt, warto obserwować przez kilka dni.",
         "firedHeadline": "Dziś {count, plural, one {# Twój parametr życiowy jest} few {# Twoje parametry życiowe są} many {# Twoich parametrów życiowych jest} other {# Twojego parametru życiowego jest}} poza osobistym zakresem.",
         "factors": "Możliwe czynniki (nigdy przyczyna): intensywny trening, słaby sen, alkohol, wysokość, stres lub choroba.",
-        "building": "Budujemy Twoje osobiste bazy. Zarejestruj jeszcze kilka dni, a to się pojawi.",
         "illnessExplained": "Te odchylenia prawdopodobnie wynikają z zapisanego schorzenia."
       },
       "trajectory": {
@@ -5079,11 +5118,8 @@
     },
     "pillOrder": {
       "title": "Sortuj chipy nawigacyjne",
-      "description": "Przeciągnij chipy w wybranej kolejności i pokaż lub ukryj je ikoną oka.",
-      "dragHandle": "Zmień kolejność",
       "saveSuccess": "Zapisano kolejność chipów",
       "saveError": "Zapisanie kolejności chipów nie powiodło się.",
-      "save": "Zapisz",
       "empty": "Brak dostępnych chipów nawigacyjnych.",
       "detail": "Ukryte strony szczegółów znikają również z górnej nawigacji."
     },
@@ -5394,6 +5430,35 @@
         "accessibility": "Ułatwienia dostępu",
         "other": "Inne"
       }
+    },
+    "bpHomeWeek": {
+      "title": "Tydzień pomiarów ciśnienia",
+      "startMeta": "7 dni, po dwa pomiary rano i wieczorem",
+      "prepare": "Najpierw posiedź spokojnie pięć minut, a rano mierz przed przyjęciem tabletek.",
+      "dayOf": "Dzień {day} z {days}",
+      "startsOn": "Początek {date}",
+      "overall": "Łącznie",
+      "notEnough": "Za mało pomiarów, aby podać średnią",
+      "today": "Dzisiaj: rano {morning}, wieczorem {evening}",
+      "slot": {
+        "upcoming": "później",
+        "open": "otwarte",
+        "one": "1 z 2",
+        "complete": "gotowe",
+        "missed": "nie zmierzono"
+      },
+      "reference": "{home} w domu odpowiada {office} w gabinecie lekarskim ({source})",
+      "readingsOf": "Pomiary: {count} z {planned}",
+      "medicationTaken": "{name}, przyjęto {taken}",
+      "medicationTakenOf": "{name}, przyjęto {taken} z {planned}",
+      "pushTitleMorning": "Ciśnienie krwi rano",
+      "pushTitleEvening": "Ciśnienie krwi wieczorem",
+      "pushBody": "Czas na dwa pomiary w odstępie minuty",
+      "end": "Zakończ tydzień",
+      "endTitle": "Zakończyć ten tydzień?",
+      "endBody": "Twoje pomiary zostaną zachowane.",
+      "again": "Nowy tydzień",
+      "error": "Nie udało się wczytać tygodnia pomiarów ciśnienia."
     }
   },
   "thresholds": {
@@ -5635,25 +5700,7 @@
           }
         },
         "insights": {
-          "title": "Wnioski",
-          "sections": "Sekcje przeglądu",
-          "tiles": "Kafelki nawigacji",
-          "order": "Kolejność",
-          "unknownItem": "Niedostępna analiza",
-          "sectionLabels": {
-            "wellnessScores": "Wyniki dobrostanu",
-            "dailyBriefing": "Codzienny przegląd",
-            "vitals": "Parametry życiowe",
-            "trends": "Trendy",
-            "periodReview": "Przegląd okresu",
-            "cycleSummary": "Podsumowanie cyklu",
-            "signals": "Sygnały",
-            "rhythmEvents": "Zdarzenia rytmu",
-            "healthStatus": "Stan zdrowia",
-            "breathing": "Oddychanie",
-            "labsChanges": "Zmiany wyników badań",
-            "ecg": "EKG"
-          }
+          "unknownItem": "Niedostępna analiza"
         },
         "documents": {
           "title": "Dokumenty",
@@ -5678,7 +5725,6 @@
         }
       },
       "unavailableTitle": "Niedostępne w tym udostępnionym rekordzie",
-      "unavailableDescription": "Ten obszar Ustawień jest celowo niedostępny podczas przeglądania rekordu innej osoby.",
       "integrationStatusDetail": "Usługi połączone tutaj wysyłają dane do profilu {name}, a nie do Twojego. Jeśli profil nie ma własnej aplikacji u dostawcy, używa Twojej.",
       "integrationStatusDocs": "Jak działa udostępnianie",
       "integrationConnectsFor": "Łączy dla: {name}",
@@ -5763,8 +5809,6 @@
         "resetDefaultsTitle": "Zresetować kolejność źródeł?",
         "resetDefaultsBody": "Każda ustawiona przez ciebie kolejność wraca do domyślnej, dla wszystkich metryk i typów urządzeń naraz. Zapis następuje natychmiast i nie da się go cofnąć.",
         "resetDefaultsConfirm": "Zresetuj kolejność",
-        "moveUp": "W górę",
-        "moveDown": "W dół",
         "saveSuccess": "Zapisano priorytet źródeł",
         "saveError": "Zapisanie priorytetu źródeł nie powiodło się.",
         "resetSuccess": "Przywrócono domyślny priorytet źródeł",
@@ -6301,7 +6345,7 @@
             "title": "Leki"
           },
           "mood": {
-            "title": "Tagi nastroju"
+            "title": "Nastrój"
           },
           "labs": {
             "title": "Wyniki badań"
@@ -6605,7 +6649,6 @@
       "deviceCodeStep3": "Zatwierdź połączenie. Ta strona zaktualizuje się automatycznie.",
       "deviceCodeCopy": "Kopiuj",
       "deviceCodeWaiting": "Oczekiwanie na zatwierdzenie…",
-      "deviceCodeCancel": "Anuluj",
       "oauthNotConfigured": "OAuth ChatGPT nie jest skonfigurowany w tej instancji. Użyj zamiast tego własnego klucza API poniżej.",
       "modelLabel": "Model",
       "modelOptionDefault": "Domyślny",
@@ -6739,7 +6782,6 @@
         "categoryGoal": "Cele",
         "categoryConstraint": "Ograniczenia",
         "categoryContext": "Kontekst",
-        "forgetAria": "Zapomnij tę informację",
         "forgetTitle": "Zapomnieć tę informację?",
         "forgetBody": "Coach przestanie z niej korzystać od następnej wiadomości. Zapomnianej informacji nie da się odzyskać.",
         "forgetConfirm": "Zapomnij",
@@ -6747,7 +6789,6 @@
         "forgetAllConfirmTitle": "Zapomnieć wszystko, co Coach pamięta?",
         "forgetAllConfirmBody": "Spowoduje to usunięcie wszystkich zapisanych informacji. Coach zacznie od nowa przy następnej rozmowie. Tej operacji nie można cofnąć.",
         "forgetAllConfirmAction": "Zapomnij wszystko",
-        "cancel": "Anuluj",
         "summaryNote": "Podsumowania znikają razem z rozmową.",
         "loadError": "Nie udało się wczytać tego, co Coach pamięta.",
         "forgotToast": "Informacja zapomniana.",
@@ -6760,13 +6801,10 @@
         "title": "Twoje przypomnienia",
         "description": "Rzeczy, o których przypomnienie poprosiłeś Coacha.",
         "loadError": "Nie udało się wczytać Twoich przypomnień.",
-        "dueHeading": "Termin teraz",
-        "allHeading": "Zapisane",
         "duePrefix": "termin {when}",
         "confirm": "Zachowaj",
         "markDone": "Gotowe",
         "dismiss": "Odrzuć",
-        "deleteAria": "Usuń to przypomnienie",
         "status": {
           "proposed": "Sugerowane",
           "active": "Zapisane",
@@ -6810,15 +6848,13 @@
         "subLabel": "Nowe dokumenty trafiają do dostawcy bez pytania.",
         "honesty": "Po włączeniu każdy przesłany dokument jest wysyłany do skonfigurowanego dostawcy AI, aby go odczytać, opisać i zaindeksować do wyszukiwania, bez potwierdzania każdego dokumentu. Włączenie działa też wstecz: dokumenty już przesłane, które nie mają jeszcze streszczenia, również zostaną wysłane (do 200 przy każdym włączeniu). Dzieje się to na serwerze, a treść dokumentu opuszcza to urządzenie i trafia do tego dostawcy. Jeśli skonfigurowany dostawca to połączenie subskrypcyjne (zalogowane konto AI zamiast klucza API), obowiązują jego własne ustawienia danych: dostawcy subskrypcyjni mogą wykorzystywać treść do ulepszania swoich modeli i nie obejmuje tego żadna umowa powierzenia przetwarzania danych. Dokumenty odczytywane przez samodzielnie hostowany model lokalny nigdy nie opuszczają Twojego serwera. Domyślnie wyłączone; włącz je tylko wtedy, gdy akceptujesz ten kompromis dla swoich dokumentów.",
         "confirm": "Rozumiem, włącz",
-        "cancel": "Anuluj",
         "restingFrugal": "Wstrzymane na oszczędnym poziomie AI: dokumenty są czytane tylko na żądanie."
       },
       "centralCodex": {
         "title": "Użyj wspólnego dostępu AI serwera",
         "subLabel": "Zapytania AI idą przez wspólne połączenie serwera, a Twoi dostawcy służą jako zapas.",
         "honesty": "Wspólny dostęp to jedno zalogowane konto AI, które operator podłączył dla wszystkich na tym serwerze, a nie Twój własny klucz. Zapytania, które przez nie wysyłasz, są domyślnie wykorzystywane do trenowania modeli dostawcy i nie obejmuje ich żadna umowa powierzenia przetwarzania danych, godzinowe i tygodniowe limity konta dzielisz z wszystkimi innymi, którzy się zgodzili, a Twoi właśni dostawcy są próbowani jako pierwsi. Włącz to tylko, jeśli akceptujesz ten kompromis.",
-        "confirm": "Rozumiem, użyj połączenia",
-        "cancel": "Anuluj"
+        "confirm": "Rozumiem, użyj połączenia"
       },
       "consent": {
         "title": "Zgoda na AI",
@@ -7092,7 +7128,7 @@
             "bodyTemperature": "temperatura ciała",
             "bodyFat": "tkanka tłuszczowa",
             "fatMass": "masa tłuszczowa",
-            "fatFreeMass": "beztłuszczowa masa ciała",
+            "fatFreeMass": "masa beztłuszczowa",
             "muscleMass": "masa mięśniowa",
             "bodyWater": "woda w organizmie",
             "boneMass": "masa kostna",
@@ -7179,12 +7215,9 @@
     "tokenRevoke": "Cofnąć token?",
     "tokenRevokeAction": "Unieważnij token",
     "tokenRevokeDescription": "Token zostanie trwale dezaktywowany. Aplikacje, które go używają, stracą dostęp.",
-    "tokenRevoked": "Cofnięto",
     "tokenExpired": "Wygasł",
-    "tokenActive": "Aktywne",
     "revokedTokensTitle": "Cofnięte tokeny ({count})",
     "tokenTableName": "Nazwa",
-    "tokenTablePermissions": "Uprawnienia",
     "tokenTableCreated": "Utworzono",
     "tokenTableLastUsed": "Ostatnio użyto",
     "tokenTableActions": "Akcje",
@@ -7321,15 +7354,11 @@
       "copied": "Skopiowano do schowka",
       "activeTitle": "Aktywne linki",
       "noActive": "Brak aktywnych linków udostępniania.",
-      "created": "Utworzono",
       "expires": "Wygasa",
-      "accessCount": "Wyświetlenia",
       "revoke": "Unieważnij",
       "revokeDescription": "Unieważnij ten link natychmiast. Każdy, kto go ma, traci dostęp od razu. Tej operacji nie można cofnąć.",
-      "statusActive": "Aktywny",
-      "statusRevoked": "Unieważniony",
-      "statusExpired": "Wygasły",
       "inactiveTitle": "Unieważnione i wygasłe ({count})",
+      "hideInactive": "Ukryj unieważnione i wygasłe",
       "shownOnce": "Wyświetlane tylko raz. Zapisz teraz kod QR i hasło, bo nie można ich później odzyskać.",
       "qrAlt": "Kod QR zawierający link udostępniania i hasło",
       "linkLabel": "Link",
@@ -7357,6 +7386,7 @@
       "reselectAction": "Utwórz zamiennik",
       "createDetail": "Token jest pokazywany tylko raz.",
       "revokedToast": "Unieważniono link.",
+      "accessCount": "Wyświetlenia",
       "revokeFailed": "Nie udało się unieważnić linku."
     },
     "genderOther": "Inna",
@@ -7514,13 +7544,12 @@
         "saveNow": "Zapisz teraz te kody odzyskiwania",
         "saveNowHint": "Każdy kod działa raz. Są wyświetlane tylko teraz, więc przechowuj je w bezpiecznym miejscu. Jeśli stracisz aplikację uwierzytelniającą, kod odzyskiwania będzie jedyną drogą powrotu.",
         "download": "Pobierz",
-        "remainingOne": "Pozostał {count} kod odzyskiwania.",
-        "remainingOther": "Pozostało {count} kodów odzyskiwania.",
         "regenerate": "Wygeneruj kody ponownie",
         "regenFailed": "Nie udało się ponownie wygenerować kodów odzyskiwania.",
         "savedIt": "Zapisałem je",
         "regenerateTitle": "Wygenerować nowe kody odzyskiwania?",
-        "regenerateConfirm": "Spowoduje to zastąpienie obecnych kodów odzyskiwania. Dotychczasowe kody natychmiast przestaną działać, a nowy zestaw zostanie pokazany tylko raz."
+        "regenerateConfirm": "Spowoduje to zastąpienie obecnych kodów odzyskiwania. Dotychczasowe kody natychmiast przestaną działać, a nowy zestaw zostanie pokazany tylko raz.",
+        "remaining": "{count, plural, one {Pozostał # kod odzyskiwania} few {Pozostały # kody odzyskiwania} many {Pozostało # kodów odzyskiwania} other {Pozostało # kodu odzyskiwania}}."
       },
       "keys": {
         "title": "Klucze bezpieczeństwa",
@@ -7653,9 +7682,8 @@
       "enableDescription": "Asystent odczytuje twoje dane przez token.",
       "endpointLabel": "Adres URL łącznika",
       "tokensTitle": "Tokeny łącznika",
-      "writeScopeToggleLabel": "Zezwól na zapis (health:write)",
+      "writeScopeToggleLabel": "Zezwól na zapis",
       "connectionsTitle": "Połączeni asystenci",
-      "connectionLastUsed": "Ostatnio użyto",
       "connectionRevoke": "Rozłącz",
       "connectionRevokeDescription": "To natychmiast kończy dostęp asystenta i uniemożliwia odnawianie. Ponowne połączenie będzie wymagać nowej autoryzacji.",
       "connectionRevokeFailed": "Nie udało się rozłączyć asystenta.",
@@ -7955,7 +7983,36 @@
       "rateLimited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
       "homePlaceUnknown": "Instancja Dawarich nie zna już tego miejsca.",
       "notConnected": "Dawarich nie jest połączony.",
-      "generic": "Nie udało się. Spróbuj ponownie."
+      "generic": "Nie udało się. Spróbuj ponownie.",
+      "httpsRequired": "Użyj adresu https://. Przez http:// klucz API zostałby wysłany bez szyfrowania."
+    },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "Odżywianie",
+    "sparkyfitnessDescription": "Posiłki, składniki odżywcze i dzienna woda z Twojej instancji SparkyFitness.",
+    "sparkyfitnessViewData": "Zobacz odżywianie",
+    "sparkyfitnessUrl": "Adres SparkyFitness",
+    "sparkyfitnessUrlSavedPlaceholder": "Zapisano. Wpisz nowy adres, aby go zastąpić",
+    "sparkyfitnessApiKey": "Klucz API tylko do odczytu",
+    "sparkyfitnessApiKeySavedPlaceholder": "Zapisano. Wpisz nowy klucz, aby go zastąpić",
+    "sparkyfitnessPrivateOperatorTitle": "Prywatny dostęp do SparkyFitness wymaga zgody administratora serwera.",
+    "sparkyfitnessPrivateOperatorDescription": "Poproś administratora serwera o zatwierdzenie dokładnie tego adresu źródłowego SparkyFitness.",
+    "sparkyfitnessConnect": "Połącz",
+    "sparkyfitnessUpdate": "Zapisz zmiany",
+    "sparkyfitnessConnected": "Połączono ze SparkyFitness. Ostatnie 90 dni zsynchronizują się wkrótce.",
+    "sparkyfitnessSync": "Synchronizuj teraz",
+    "sparkyfitnessSyncResult": "Zsynchronizowano {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+    "sparkyfitnessSyncFailed": "Synchronizacja nie powiodła się",
+    "sparkyfitnessDisconnect": "Rozłącz",
+    "sparkyfitnessDisconnectTitle": "Rozłączyć SparkyFitness?",
+    "sparkyfitnessDisconnectDescription": "Przyszłe synchronizacje ustaną. Już zaimportowane posiłki i składniki pozostaną.",
+    "sparkyfitnessErrors": {
+      "invalid": "Wpisz poprawny adres SparkyFitness bez danych logowania.",
+      "privateOrigin": "Ta instancja SparkyFitness działa w sieci prywatnej i wymaga zgody administratora.",
+      "credentials": "SparkyFitness odrzucił klucz API tylko do odczytu.",
+      "unreachable": "Nie udało się połączyć ze SparkyFitness. Sprawdź adres i instancję.",
+      "rateLimited": "Zbyt wiele prób połączenia ze SparkyFitness. Odczekaj chwilę i spróbuj ponownie.",
+      "notConnected": "SparkyFitness nie jest połączony.",
+      "generic": "Nie udało się zapisać SparkyFitness."
     },
     "passkeyAddedToast": "Dodano passkey.",
     "passkeyRemovedToast": "Usunięto passkey.",
@@ -8077,6 +8134,7 @@
         "strava": "Aktywności jako treningi",
         "nightscout": "Ciągły pomiar glukozy",
         "dawarich": "Miejsca i trasy jako kontekst",
+        "sparkyfitness": "Posiłki, składniki odżywcze i woda",
         "healthConnectFolder": "Eksport Health Connect z WebDAV lub Nextcloud",
         "documentSources": "Dokumenty z Paperless-ngx, Papra, Google Drive lub folderu serwera",
         "telegram": "Czat Telegram przez twojego bota",
@@ -8382,8 +8440,6 @@
       "colRedeemedBy": "Wykorzystane przez",
       "colActions": "Akcje",
       "byCreator": "przez {by}",
-      "expiresInDaysOne": "za 1 dzień",
-      "expiresInDaysOther": "za {count} dni",
       "statusActive": "Aktywne",
       "statusExpired": "Wygasłe",
       "statusExhausted": "Wyczerpane",
@@ -8396,9 +8452,9 @@
       "revokeConfirmTitle": "Unieważnić to zaproszenie?",
       "revokeConfirmBody": "Link z zaproszeniem natychmiast straci ważność. Konta już zarejestrowane przez ten link pozostaną, a historia wykorzystań będzie nadal widoczna.",
       "revokeConfirmAction": "Unieważnij",
-      "cancel": "Anuluj",
       "revokedToast": "Zaproszenie unieważnione.",
-      "revokeError": "Nie udało się unieważnić zaproszenia."
+      "revokeError": "Nie udało się unieważnić zaproszenia.",
+      "expiresInDays": "za {count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}"
     },
     "userManagement": "Konta",
     "userManagementDescription": "Role, resety haseł i wymuszone wylogowania dla każdego konta.",
@@ -8425,14 +8481,6 @@
     "apiTokens": "Tokeny API",
     "apiTokensDescription": "Wszystkie aktywne i unieważnione tokeny API ze wszystkich kont.",
     "tokenUser": "Użytkownik",
-    "tokenName": "Nazwa",
-    "tokenPermissions": "Uprawnienia",
-    "tokenPermissionAll": "Wszystko",
-    "tokenPermissionAllTooltip": "Uprawnienie wieloznaczne: ten token może wywołać każdą trasę API.",
-    "tokenStatus": "Stan",
-    "tokenLastUsed": "Ostatnio użyto",
-    "tokenCreated": "Utworzono",
-    "tokenNeverUsed": "Nigdy",
     "tokensEmptyTitle": "Brak tokenów API",
     "loginOverviewFilterLabel": "Filtruj zdarzenia",
     "allAuthEvents": "Wszystkie zdarzenia uwierzytelniania",
@@ -8468,7 +8516,6 @@
     "authLogin": "Zaloguj",
     "authLoginPasskey": "Logowanie kluczem passkey",
     "authLoginPassword": "Logowanie hasłem",
-    "authLoginFailed": "Nieudane",
     "authLogout": "Wyloguj",
     "authPasskeyRegister": "Dodano klucz passkey",
     "authPasskeyDelete": "Usunięto klucz passkey",
@@ -8498,7 +8545,6 @@
     "reminderCheckNotifOn": "Powiadomienia włączone",
     "reminderCheckNotifOff": "Powiadomienia wyłączone",
     "reminderCheckEventsToday": "Zdarzenia dzisiaj",
-    "reminderCheckNotifSent": "Wysłane",
     "shell": {
       "overview": "Przegląd",
       "sectionsNav": "Sekcje administracyjne"
@@ -8633,7 +8679,7 @@
         "colAction": "Akcja",
         "colDuration": "Czas trwania",
         "colTraceId": "Trace",
-        "viewDetails": "Zobacz szczegóły dla {action} o {timestamp}",
+        "viewDetails": "Szczegóły: {action}, {timestamp}",
         "showing": "Wyświetlono {count} z maksymalnie {bufferMax} buforowanych zdarzeń",
         "empty": "Bufor jest pusty",
         "emptyDescription": "Żadne zdarzenie nie pasuje jeszcze do bieżących filtrów. Kliknij Odśwież po wygenerowaniu ruchu.",
@@ -8895,7 +8941,6 @@
         "rotateNow": "Rotuj teraz",
         "rotateConfirmTitle": "Ponownie zaszyfrować cały rekord?",
         "rotateConfirmDescription": "Ponownie szyfruje każdą zaszyfrowaną kolumnę aktywnym kluczem. Nigdy nie dodaje ani nie usuwa klucza i można go bezpiecznie uruchomić ponownie. Na dużych kontach może to chwilę potrwać.",
-        "cancel": "Anuluj",
         "rotateConfirm": "Rozpocznij rotację",
         "rotateEnqueued": "Rotacja rozpoczęta.",
         "rotateFailed": "Nie udało się rozpocząć rotacji.",
@@ -8952,7 +8997,6 @@
         "confirmTitle": "Uruchomić konserwację teraz?",
         "confirmBody": "Działa w tle, krok po kroku, i może chwilę potrwać. Jeśli dziś nie zrobiono jeszcze kopii zapasowej, najpierw ją zrób.",
         "confirm": "Uruchom",
-        "cancel": "Anuluj",
         "started": "Konserwacja uruchomiona.",
         "alreadyQueued": "Konserwacja jest już w kolejce lub trwa.",
         "startFailed": "Nie udało się uruchomić konserwacji."
@@ -8988,7 +9032,6 @@
         "confirmTitle": "Zastosować ważoną dzienną średnią tętna?",
         "confirmBody": "Od tej chwili dni tętna wszystkich kont są liczone z ważonymi rzadkimi godzinami. Zapisane dni tętna są przeliczane w tle, co na dużej instancji może chwilę potrwać.",
         "confirm": "Zastosuj",
-        "cancel": "Anuluj",
         "dryRunStarted": "Próba uruchomiona.",
         "applied": "Metoda ważona zastosowana. Dni tętna są przeliczane.",
         "appliedNoRebuild": "Metoda ważona zastosowana. Inny przebieg wciąż trwa; zastosuj ponownie, gdy się zakończy, aby przeliczyć dni tętna.",
@@ -9279,7 +9322,6 @@
       "readPrivacy": "Zapoznałem(-am) się z {privacy}.",
       "householdOnly": "Prowadzę ten serwer prywatnie dla siebie lub mojego gospodarstwa domowego.",
       "enable": "Włącz",
-      "cancel": "Anuluj",
       "disableTitle": "Wyłączyć przekaźnik push HealthLog?",
       "disableBody": "Powiązane urządzenia przestają dostawać powiadomienia z przekaźnika i wracają do lokalnych przypomnień.",
       "disable": "Wyłącz",
@@ -10137,13 +10179,13 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Do przyjęcia: {medName}",
-    "phaseGreenMessage": "🟢 Do przyjęcia:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nOkno zamyka się za {duration}.",
+    "phaseGreenMessage": "🟢 Do przyjęcia:\n{medName} ({doseInfo}, {timeWindow})\nOkno zamyka się za {duration}.",
     "phaseYellowTitle": "🟡 Nadal do przyjęcia: {medName}",
-    "phaseYellowMessage": "🟡 Nadal do przyjęcia:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nW oknie zostało {duration}.",
+    "phaseYellowMessage": "🟡 Nadal do przyjęcia:\n{medName} ({doseInfo}, {timeWindow})\nW oknie zostało {duration}.",
     "phaseOrangeTitle": "🟠 Po terminie: {medName}",
-    "phaseOrangeMessage": "🟠 Po terminie:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nPo terminie o {duration}.",
+    "phaseOrangeMessage": "🟠 Po terminie:\n{medName} ({doseInfo}, {timeWindow})\nPo terminie o {duration}.",
     "phaseRedTitle": "🔴 Nieprzyjęte: {medName}",
-    "phaseRedMessage": "🔴 Nieprzyjęte:\n<b>{medName}</b> ({doseInfo}, {timeWindow})\nJeśli przyjmiesz ją teraz, nadal się liczy, jako z opóźnieniem.",
+    "phaseRedMessage": "🔴 Nieprzyjęte:\n{medName} ({doseInfo}, {timeWindow})\nJeśli przyjmiesz ją teraz, nadal się liczy, jako z opóźnieniem.",
     "buttonTaken": "✅ Przyjmij",
     "buttonConfirm": "Zostaw jako nieprzyjęte",
     "buttonTakenLate": "✅ Przyjmij (liczy się z opóźnieniem)",
@@ -10156,7 +10198,8 @@
     "bodyReorder": "{medName}: {units, plural, one {pozostała # jednostka} few {pozostały # jednostki} many {pozostało # jednostek} other {pozostało # jednostki}}. Zapas skończy się około {runsOutOn}. Zamów ponownie do {reorderBy}.",
     "bodyLastDose": "{medName}: {units, plural, one {pozostała # jednostka} few {pozostały # jednostki} many {pozostało # jednostek} other {pozostało # jednostki}}, to mniej więcej Twoja ostatnia dawka. Zapas skończy się około {runsOutOn}.",
     "bodyExpired": "{medName}: brak zapasu do użycia. {units, plural, one {# jednostkę oznaczono jako przeterminowaną} few {# jednostki oznaczono jako przeterminowane} many {# jednostek oznaczono jako przeterminowane} other {# jednostki oznaczono jako przeterminowane}}.",
-    "bodyAsNeeded": "{medName}: {units, plural, one {została tylko # jednostka} few {zostały tylko # jednostki} many {zostało tylko # jednostek} other {zostało tylko # jednostki}}. Zamów ponownie, zanim będziesz potrzebować kolejnej dawki."
+    "bodyAsNeeded": "{medName}: {units, plural, one {została tylko # jednostka} few {zostały tylko # jednostki} many {zostało tylko # jednostek} other {zostało tylko # jednostki}}. Zamów ponownie, zanim będziesz potrzebować kolejnej dawki.",
+    "bodyMinimum": "{medName}: {doses, plural, one {została # dawka} few {zostały # dawki} many {zostało # dawek} other {zostało # dawki}}, mniej niż Twoje minimum ({minimum})."
   },
   "moodReminders": {
     "dailyTitle": "Zapisz nastrój",
@@ -10255,6 +10298,14 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "Usuń wszystkie dane cyklu",
+      "confirmTitle": "Usunąć wszystkie dane cyklu?",
+      "confirmBody": "Usunięte zostaną wszystkie dni, cykle, prognozy, notatki, własne objawy i informacje o ciąży. Kopie zapasowe, rozmowy z Coachem i to, co zapamiętał, pozostaną. Nie można tego cofnąć.",
+      "success": "Dane cyklu usunięte",
+      "error": "Nie udało się usunąć danych cyklu.",
+      "unclear": "Brak jednoznacznej odpowiedzi serwera. Odśwież stronę za minutę, aby sprawdzić, czy dane cyklu zostały usunięte."
+    },
     "symptomCategory": {
       "physical": "Fizyczne",
       "emotional": "Emocjonalne",
@@ -10495,7 +10546,6 @@
       "notePlaceholder": "Cokolwiek chcesz zapamiętać z dzisiaj…",
       "save": "Zapisz",
       "saving": "Zapisywanie…",
-      "cancel": "Anuluj",
       "saveError": "Nie udało się zapisać. Spróbuj ponownie.",
       "emptyHint": "Wybierz krwawienie lub objaw, aby zapisać ten dzień, albo użyj przycisku początku miesiączki powyżej.",
       "intermenstrualBleeding": "Plamienie między okresami",
@@ -10721,6 +10771,7 @@
     "sourceLabel": "Źródło",
     "resetFilters": "Resetuj",
     "clearFilter": "Usuń filtr: {label}",
+    "clearSearch": "Wyczyść wyszukiwanie",
     "selectAll": "Zaznacz wszystko na tej stronie",
     "select": "Zaznacz",
     "selectRow": "Zaznacz wiersz",
@@ -10833,7 +10884,6 @@
     "startCheckIn": "Rozpocznij check-in",
     "nextDueLabel": "Następny termin",
     "lastDoneLabel": "Ostatnio wykonano",
-    "customize": "Dostosuj profilaktykę",
     "adherence": {
       "label": "W interwale",
       "onTrack": "Zgodnie z planem",
@@ -10848,7 +10898,8 @@
     },
     "showMeasurements": "Pokaż pomiary",
     "loadError": "Nie udało się załadować przypomnień.",
-    "fileVisit": "Zapisz wizytę"
+    "fileVisit": "Zapisz wizytę",
+    "appointmentPushTitle": "Wizyta"
   },
   "moduleList": {
     "viewToggleLabel": "Widok",
@@ -10875,7 +10926,6 @@
     "deletedToast": "Wynik usunięty",
     "deleteError": "Nie udało się usunąć wyniku",
     "loadError": "Nie udało się wczytać wyników",
-    "customize": "Dostosuj wyniki badań",
     "localOcr": {
       "heading": "Odczytuj skany na tym urządzeniu",
       "description": "Odczytuje zdjęcie na Twoim urządzeniu i wysyła do dostawcy AI tylko tekst."
@@ -11303,7 +11353,6 @@
     "filter": {
       "searchPlaceholder": "Szukaj biomarkerów…",
       "searchLabel": "Szukaj biomarkerów",
-      "clearSearch": "Wyczyść wyszukiwanie",
       "lastMeasured": "Ostatni pomiar",
       "statusLabel": "Status",
       "statusAll": "Wszystkie statusy",
@@ -11364,7 +11413,7 @@
       "label": "Dostęp asystenta zewnętrznego (MCP)"
     },
     "environment": {
-      "label": "Środowisko"
+      "label": "Lokalizacja i pogoda"
     },
     "inboundDocuments": {
       "label": "Dokumenty"
@@ -11373,7 +11422,7 @@
       "label": "Dobrostan psychiczny"
     },
     "nutrients": {
-      "label": "Spożycie składników odżywczych"
+      "label": "Składniki odżywcze"
     },
     "vaccinations": {
       "label": "Szczepienia"
@@ -11567,7 +11616,6 @@
   },
   "illness": {
     "title": "Choroby",
-    "customize": "Dostosuj Choroby",
     "newEpisode": "Nowy epizod",
     "logDay": "Zapisz dzień",
     "markRecovered": "Oznacz jako wyleczone",
@@ -11669,21 +11717,19 @@
     },
     "insights": {
       "title": "Twoja historia chorób",
-      "countOne": "W tym okresie zapisałeś 1 epizod.",
-      "countOther": "W tym okresie zapisałeś {count} epizodów.",
       "typicalGap": "Typowa luka rekonwalescencji: {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} między poprawą a ustabilizowaniem wartości.",
       "typicalGapWithDriver": "Typowa luka rekonwalescencji: {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Zwykle czujesz się lepiej, zanim {vital} się ustabilizuje.",
       "typicalGapLearning": "Jeszcze kilka zakończonych epizodów i pojawi się tu typowa luka rekonwalescencji.",
       "none": "Brak epizodów zapisanych w tym okresie.",
-      "analyze": "Przeanalizuj lukę rekonwalescencji"
+      "analyze": "Przeanalizuj lukę rekonwalescencji",
+      "count": "W tym okresie zapisano {count, plural, one {# epizod} few {# epizody} many {# epizodów} other {# epizodu}}."
     },
     "section": {
       "active": "Aktywne",
       "resolved": "Zakończone"
     },
     "flares": {
-      "countOne": "1 zaostrzenie",
-      "countOther": "Zaostrzenia: {count}"
+      "count": "{count, plural, one {# zaostrzenie} few {# zaostrzenia} many {# zaostrzeń} other {# zaostrzenia}}"
     },
     "timeline": {
       "title": "Oś dnia",
@@ -11981,7 +12027,12 @@
     },
     "reuse": {
       "caption": "Oto te same wartości z mojej poprzedniej odpowiedzi, bez zmian."
-    }
+    },
+    "outbound": {
+      "dose": "Nie mogę zaproponować konkretnej dawki leku ani jej zmiany. Takie decyzje należą do lekarza, który przepisuje Ci lek. Mogę pomóc odczytać, co pokazują Twoje własne dane dotyczące leczenia; zapytaj mnie o to, a będę trzymać się Twoich liczb.",
+      "risk": "Nie mogę podać liczby dla takiego ryzyka klinicznego. Twoje dane nie pozwalają go obliczyć, a wymyślona wartość wprowadzałaby w błąd. Mogę za to omówić, co dzieje się z Twoimi własnymi pomiarami; zapytaj mnie o konkretny wskaźnik."
+    },
+    "backToCoach": "Powrót do Coacha"
   },
   "safety": {
     "floor": {
@@ -12260,7 +12311,6 @@
     },
     "allergies": {
       "cardTitle": "Alergie i nietolerancje",
-      "cardDescription": "Substancje, na które reagujesz, wraz z reakcją i jej nasileniem.",
       "description": "Zapisz alergię lub nietolerancję.",
       "add": "Dodaj alergię",
       "addFirst": "Dodaj swoją pierwszą alergię",
@@ -12320,7 +12370,6 @@
     },
     "family": {
       "cardTitle": "Wywiad rodzinny",
-      "cardDescription": "Choroby u Twoich krewnych, jeden wpis na chorobę.",
       "description": "Zapisz chorobę u krewnego.",
       "add": "Dodaj wpis",
       "addFirst": "Dodaj swój pierwszy wpis",
@@ -12693,7 +12742,6 @@
       "procedureGroup": "Zabiegi i operacje",
       "yearGroup": "Rok",
       "clear": "Wyczyść filtry",
-      "typeAll": "Wszystkie typy",
       "typeCount": "{count, plural, one {# typ} few {# typy} many {# typów} other {# typu}}",
       "conditionAll": "Wszystkie schorzenia",
       "procedureAll": "Wszystkie zabiegi",
@@ -12852,7 +12900,8 @@
       "errorTextImageOnly": "Lokalne OCR odczytuje tylko obrazy, nie ten plik.",
       "errorConsent": "Odczyt dokumentów przez AI wymaga najpierw Twojej zgody.",
       "errorUnavailable": "Odczyt dokumentów przez AI jest tu teraz niedostępny.",
-      "unavailableLocalOcrAction": "Otwórz ustawienia wyników badań"
+      "unavailableLocalOcrAction": "Otwórz ustawienia wyników badań",
+      "summaryWithheld": "Nie mogę bezpiecznie streścić tego dokumentu: mój opis przeszedł w poradę lub wartość kliniczną, a tego ten widok nie może podawać. Możesz otworzyć sam dokument albo przeczytać wyodrębniony tekst."
     },
     "summary": {
       "summarise": "Podsumuj",
@@ -12869,7 +12918,8 @@
       "read": "Odczytaj z AI",
       "reread": "Odczytaj ponownie",
       "reading": "Odczytywanie…",
-      "notReadYet": "Ten dokument nie został jeszcze odczytany."
+      "notReadYet": "Ten dokument nie został jeszcze odczytany.",
+      "stopReading": "Zatrzymaj odczyt"
     },
     "review": {
       "title": "Przejrzyj odczytane wartości",
@@ -13215,7 +13265,8 @@
       "IU": "j.m."
     },
     "sources": {
-      "SUPPLEMENT": "Suplementy"
+      "SUPPLEMENT": "Suplementy",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "Makroskładniki",
@@ -13396,7 +13447,9 @@
       "viewSteps": "Zobacz kroki",
       "openSource": "Otwórz",
       "add": "Dodaj",
-      "rate": "Oceń"
+      "rate": "Oceń",
+      "start": "Zacznij",
+      "no": "Nie"
     },
     "ask": {
       "medication": "Lek",
@@ -13420,7 +13473,9 @@
       "relayMeta": "Szyfrowane",
       "walletTitle": "Karta SOS",
       "walletMeta": "Dodaj do Wallet",
-      "sleepTitle": "Ostatnia noc"
+      "sleepTitle": "Ostatnia noc",
+      "bpWeekTitle": "Ciśnienie",
+      "bpWeekMeta": "Mierz 7 dni"
     },
     "today": {
       "deltaShort": "{delta} wzgl. bazowej",
@@ -13638,7 +13693,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "Profil zdrowotny",
+    "leafAnamnesis": "Wywiad medyczny",
     "groupIdentity": "Dane osobowe",
     "groupVitals": "Parametry życiowe",
     "groupCardio": "Serce i krążenie",
@@ -13965,6 +14020,7 @@
       "illnessEpisodeRestore": "{name} przywrócił wpis o chorobie",
       "encounterVisitCreate": "{name} dodał wizytę lekarską",
       "encounterVisitUpdate": "{name} zmienił wizytę lekarską",
+      "encounterQuestionsUpdate": "{name} zmienił pytania na wizytę lekarską",
       "encounterVisitDelete": "{name} usunął wizytę lekarską",
       "encounterVisitRestore": "{name} przywrócił wizytę lekarską",
       "vaccinationRecordCreate": "{name} dodał szczepienie",
@@ -14050,6 +14106,7 @@
       "documentConfirm": "{name} potwierdził wartości z dokumentu",
       "documentExtract": "{name} odczytał wartości z dokumentu",
       "documentIndex": "{name} umożliwił wyszukiwanie w dokumencie",
+      "documentReadStop": "{name} zatrzymał odczyt dokumentu",
       "documentReindex": "{name} umożliwił wyszukiwanie w dokumentach",
       "documentSuggest": "{name} poprosił o dane dokumentu",
       "documentSummary": "{name} streścił dokument",
@@ -14101,7 +14158,9 @@
       "imagingExamUpdate": "{name} edytował badanie obrazowe",
       "imagingExamDelete": "{name} usunął badanie obrazowe",
       "measurementDeleteMatching": "{name} usunął wszystkie pomiary pasujące do filtra",
-      "sleepRatingSave": "{name} ocenił noc snu"
+      "sleepRatingSave": "{name} ocenił noc snu",
+      "bpHomeWeekStart": "{name} rozpoczął tydzień pomiarów ciśnienia",
+      "bpHomeWeekCancel": "{name} zakończył tydzień pomiarów ciśnienia"
     },
     "section": {
       "measurements": {
@@ -14114,10 +14173,10 @@
       },
       "labs": {
         "label": "Wyniki badań",
-        "detail": "Wyniki badań i lista analitów, które za nimi stoją."
+        "detail": "Wyniki badań, lista analitów, które za nimi stoją, i badania obrazowe."
       },
       "profile": {
-        "label": "Historia zdrowia",
+        "label": "Wywiad medyczny",
         "detail": "Alergie, wywiad rodzinny, dane z Twojego profilu zdrowotnego, wizyty lekarskie i gabinety oraz Twoja historia szczepień."
       },
       "illness": {
@@ -14240,6 +14299,12 @@
       "linkLabResults": "Wyniki badań",
       "linkConditions": "Choroby",
       "linkNothingToOffer": "Na razie nie ma nic do powiązania."
+    },
+    "questions": {
+      "title": "Pytania na wizytę",
+      "add": "Dodaj pytanie",
+      "saveFailed": "Nie udało się zapisać pytania.",
+      "none": "Brak"
     },
     "deleteTitle": "Usunąć tę wizytę?",
     "deleteDescription": "Wpis zostanie usunięty. Jeśli wizyta jest umówiona, przypomnienie o niej też zniknie.",
@@ -14957,7 +15022,6 @@
     "privacy": "Tytuł i notatka są zapisywane w postaci zaszyfrowanej. Nie trafiają do żadnej AI.",
     "emptyHint": "Przeprowadzka, narodziny dziecka czy nowa praca dają latom punkt odniesienia.",
     "save": "Zapisz",
-    "cancel": "Anuluj",
     "delete": "Usuń wydarzenie życiowe",
     "saved": "Zapisano wydarzenie życiowe",
     "deleted": "Usunięto wydarzenie życiowe",
@@ -15030,7 +15094,7 @@
     },
     "records": {
       "loading": "Przeszukiwanie twoich wpisów…",
-      "empty": "Brak wyników w twoich wpisach dla „{query}”.",
+      "empty": "Brak wyników dla „{query}”.",
       "error": "Nie udało się przeszukać twoich wpisów. Spróbuj ponownie za chwilę.",
       "truncated": "Przeszukano tylko najnowsze wpisy.",
       "kind": {
@@ -15164,7 +15228,8 @@
     "pass": {
       "lower_on_ladder": "Niżej w twoim priorytecie źródeł.",
       "not_on_ladder": "Nie ma go w twoim priorytecie źródeł dla tego pomiaru.",
-      "name_tiebreak": "Ta sama pozycja co użyte źródło; zdecydowała nazwa."
+      "name_tiebreak": "Ta sama pozycja co użyte źródło; zdecydowała nazwa.",
+      "counted_nothing": "Tego dnia nic nie policzyło."
     },
     "used": "Używane",
     "readings": "{count, plural, one {# pomiar} few {# pomiary} many {# pomiarów} other {# pomiaru}}, urządzenia: {devices}",
@@ -16127,6 +16192,72 @@
       "needAfter": "Brakuje jeszcze wartości od rozpoczęcia, by porównać.",
       "needStart": "Dodaj datę rozpoczęcia, aby porównać przed i po.",
       "needData": "Brakuje jeszcze wartości, by porównać."
+    },
+    "medicationNotYetRated": "{name}: nie ma jeszcze wystarczająco spójnych danych szczegółowych, by podać wiarygodną krótką ocenę.",
+    "scoreAssessment": {
+      "lead": "{name}: dziś {score} na 100, {standing}.",
+      "standing": {
+        "green": "na dobrym poziomie",
+        "yellow": "na średnim poziomie",
+        "red": "na niskim poziomie"
+      },
+      "load": {
+        "green": "niski poziom",
+        "yellow": "umiarkowany poziom",
+        "red": "wysoki poziom"
+      },
+      "carriedBy": "Najbardziej pomaga: {part}.",
+      "heldBackBy": "Najbardziej obniża: {parts}.",
+      "higher": "To o {points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}} więcej niż Twoja ostatnia średnia.",
+      "lower": "To o {points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}} mniej niż Twoja ostatnia średnia.",
+      "usual": "To Twój zwykły poziom.",
+      "step": {
+        "sleep": "Najbardziej pomoże wcześniejsze pójście spać.",
+        "sufficiency": "Najskuteczniejsze będzie tu trochę więcej snu.",
+        "consistency": "Najbardziej pomagają bardziej regularne pory snu w ciągu tygodnia.",
+        "timing": "Najpewniej podniesie to bardziej stały rytm snu.",
+        "mood": "Krótka chwila na coś, co Ci służy, może tu wyraźnie pomóc."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Dziś jest dobry dzień, by zrobić trochę więcej.",
+          "yellow": "Przeciętny dzień, dobry na to, co zwykle, bez przesady.",
+          "red": "Przyda Ci się lżejszy dzień; potraktuj to jako sygnał do regeneracji."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Twój organizm wygląda na zregenerowany i ma dziś zapas na trochę więcej.",
+          "yellow": "Częściowa regeneracja. Pasuje zwykły dzień, nic zbyt ciężkiego.",
+          "red": "Jeszcze bez pełnej regeneracji. Dziś lepiej odpuścić niż się forsować."
+        },
+        "SLEEP_SCORE": {
+          "green": "Noc, która powinna dobrze ponieść Cię przez dzień.",
+          "yellow": "Noc w kratkę. Gospodaruj dziś energią trochę uważniej.",
+          "red": "Krótka noc. Zaplanuj dziś świadomie trochę odpoczynku."
+        },
+        "STRAIN_SCORE": {
+          "green": "Twoje obciążenie jest na komfortowym poziomie, który łatwo utrzymać.",
+          "yellow": "Wyraźne obciążenie. Zadbaj dziś o regenerację.",
+          "red": "Wysokie obciążenie. Dziś odpoczynek jest ważniejszy niż dokładanie."
+        },
+        "STRESS_SCORE": {
+          "green": "Twój stres jest niski, to dobra podstawa na dziś.",
+          "yellow": "Nieco podwyższony stres. Dziś może pomóc chwila spokoju.",
+          "red": "Podwyższony stres. Dobrze Ci zrobi świadomie spokojniejszy dzień."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "Tydzień z wyraźnymi zmianami.",
+      "monthMoving": "Miesiąc z wyraźnymi zmianami.",
+      "weekCalm": "Spokojny tydzień.",
+      "monthCalm": "Spokojny miesiąc.",
+      "weekChanges": "Najwyraźniejsze zmiany z ostatniego tygodnia w porównaniu z poprzednim: {list}.",
+      "monthChanges": "Najwyraźniejsze zmiany z ostatniego miesiąca w porównaniu z poprzednim: {list}.",
+      "weekSteady": "W ostatnim tygodniu Twoje zapisywane wartości pozostały w większości stabilne.",
+      "monthSteady": "W ostatnim miesiącu Twoje zapisywane wartości pozostały w większości stabilne.",
+      "above": "Powyżej Twojego zwykłego zakresu: {list}.",
+      "below": "Poniżej Twojego zwykłego zakresu: {list}.",
+      "associations": "Zauważono też {count, plural, one {# zależność statystyczną} few {# zależności statystyczne} many {# zależności statystycznych} other {# zależności statystycznej}}, wyłącznie opisowo, bez związku przyczynowego."
     }
   },
   "setup": {

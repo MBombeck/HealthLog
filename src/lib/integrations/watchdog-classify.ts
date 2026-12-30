@@ -118,6 +118,9 @@ export const SOURCE_PROFILES: Record<ConnectionKey, SourceProfile> = {
   // A Garmin watch uploads through the phone app like the rings and straps,
   // so a day without opening it is ordinary.
   garmin: { kind: "continuous", silenceWindowMs: 2 * DAY_MS },
+  // Food logging is manual/on-demand: skipping meal tracking for a day is
+  // ordinary, so SparkyFitness is watched for errors only, never silence.
+  sparkyfitness: { kind: "on_demand", silenceWindowMs: DAY_MS },
   // The folder fetch delivers whatever the phone last exported; a phone
   // that exported nothing new is ordinary. Errors only, like Dawarich.
   "health-connect-remote": { kind: "on_demand", silenceWindowMs: DAY_MS },

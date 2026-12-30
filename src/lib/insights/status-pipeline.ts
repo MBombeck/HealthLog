@@ -24,6 +24,9 @@
 import { withoutExcludedData } from "@/lib/ai/model-exclusions";
 import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 import type { MeasurementType } from "@/generated/prisma/client";
+import type { DeletionMark } from "@/lib/cycle/deletion-guard";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
+import { prisma } from "@/lib/db";
 import { openerArchetypeHint } from "@/lib/ai/prompts/opener-archetype";
 import { statusSnapshotCharsForRecord } from "@/lib/ai/capabilities/usage";
 import type { Locale } from "@/lib/i18n/config";
@@ -112,6 +115,11 @@ export interface StatusCardContext<
   cacheAction: string;
   userTz: string;
   todayKey: string;
+  /**
+   * The deletion mark before anything the note is written from was read. A
+   * note may name a pregnancy, and must not be stored once that is deleted.
+   */
+  deletionMark: DeletionMark;
 }
 
 /** The fingerprints a written note carries for the next run's gates. */
@@ -146,7 +154,8 @@ export interface StatusNoteCodec<R extends StatusCardResult, I> {
     text: string,
     hashes: StatusNoteHashes,
     detail: I,
-  ): Promise<R>;
+    /** Null when the note was refused (`writeStatusNote`). */
+  ): Promise<R | null>;
 }
 
 /** The standard codec: one encrypted note, a text-shaped result. */
@@ -227,7 +236,9 @@ export const textStatusCodec: StatusNoteCodec<StatusTextResult, undefined> = {
       text,
       snapshotHash: hashes.snapshotHash,
       inputHash: hashes.inputHash,
+      deletionMark: ctx.deletionMark,
     });
+    if (updatedAt === null) return null;
     return { hasProvider: true, text, cached: false, updatedAt };
   },
 };
@@ -246,6 +257,7 @@ export async function openStatusCard<S extends InsightStatusScope>(
 ): Promise<StatusCardContext<S>> {
   const locale = normalizeLocale(options?.locale);
   const cacheAction = statusCacheAction(scope, locale);
+  const deletionMark = await cycleDeletionMark(prisma, userId);
   const userTz = await resolveUserTimezone(userId);
   return {
     userId,
@@ -256,6 +268,7 @@ export async function openStatusCard<S extends InsightStatusScope>(
     cacheAction,
     userTz,
     todayKey: userDayKey(new Date(), userTz),
+    deletionMark,
   };
 }
 
@@ -496,7 +509,15 @@ export function pendingStatusCard<R extends StatusCardResult, I>(
         return codec.fallback(ctx, "screened", spec.fallbackText, spec.detail);
       }
       if (!screened.text) throw new Error(spec.emptyMessage);
-      return codec.persist(ctx, screened.text, spec.hashes, spec.detail);
+      const stored = await codec.persist(
+        ctx,
+        screened.text,
+        spec.hashes,
+        spec.detail,
+      );
+      return (
+        stored ?? codec.fallback(ctx, "error", spec.fallbackText, spec.detail)
+      );
     },
   };
 }

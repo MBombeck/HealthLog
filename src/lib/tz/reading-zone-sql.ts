@@ -4,6 +4,8 @@
  */
 import { Prisma } from "@/generated/prisma/client";
 
+import { isStorableTimeZone } from "./reading-zone";
+
 const ALIAS = /^[a-z][a-z0-9_]{0,15}$/;
 
 /**
@@ -17,6 +19,23 @@ export function readingWallSql(alias: string, profileZone: string): Prisma.Sql {
   if (!ALIAS.test(alias)) throw new Error(`bad table alias: ${alias}`);
   const a = Prisma.raw(alias);
   return Prisma.sql`((${a}."measured_at" AT TIME ZONE 'UTC') AT TIME ZONE COALESCE(${a}."time_zone", ${profileZone}))`;
+}
+
+/**
+ * {@link readingWallSql} for the readers that build their statement as text.
+ * The zone is spliced, so only a well-formed IANA name the runtime knows is
+ * taken; any other profile zone reads as UTC, as it does everywhere else.
+ */
+export function readingWallText(
+  alias: string,
+  profileZone: string | undefined,
+): string {
+  if (!ALIAS.test(alias)) throw new Error(`bad table alias: ${alias}`);
+  if (profileZone === undefined) {
+    throw new Error("a local day needs the account's zone");
+  }
+  const zone = isStorableTimeZone(profileZone) ? profileZone : "UTC";
+  return `((${alias}."measured_at" AT TIME ZONE 'UTC') AT TIME ZONE COALESCE(${alias}."time_zone", '${zone}'))`;
 }
 
 /**

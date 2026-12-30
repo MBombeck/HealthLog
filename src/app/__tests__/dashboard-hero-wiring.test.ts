@@ -84,7 +84,9 @@ describe("dashboard top — header", () => {
 
   it("the header keeps the title + customize + add actions", () => {
     expect(header).toContain('t("dashboard.title")');
-    expect(header).toContain("dashboard-customize-shortcut");
+    expect(header).toContain(
+      '<PageCustomizeButton href="/settings/layout/dashboard" />',
+    );
     expect(header).toContain("dashboard-quick-add");
   });
 });

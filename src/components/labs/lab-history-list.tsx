@@ -53,6 +53,7 @@ import {
 import type { LabResultDto } from "./types";
 import { LabDayLink, useLabDate, useLabNumber } from "./use-lab-format";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
+import { undoAction } from "@/lib/undo-toast";
 import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
@@ -78,7 +79,7 @@ const RANGE_RANK: Record<string, number> = {
  * overwrites in place — there is no append-only amendment trail.
  */
 export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const labNumber = useLabNumber();
   const labDate = useLabDate();
   const { canManageDomain } = useRecordCapabilities();
@@ -159,10 +160,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
     onSuccess: (_data, id) => {
       invalidate();
       toast.success(t("labs.deletedToast"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () => void restore(id),
-        },
+        ...undoAction(t, () => void restore(id)),
       });
     },
     onError: (failure) =>
@@ -215,7 +213,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
 
   async function openEdit(reading: LabResultDto) {
     const seed = {
-      value: reading.value !== null ? valueEditSeed(reading.value) : "",
+      value: valueEditSeed(reading, locale),
       valueText: reading.valueText ?? "",
       takenAt: instantFieldValue(reading.takenAt, timeZone),
       note: "",
@@ -272,7 +270,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       }
       qualitativeValue = trimmed;
     } else {
-      const parsed = parseDecimalEntry(editValue);
+      const parsed = parseDecimalEntry(editValue, locale);
       if (parsed === null) {
         setEditError(t("labs.form.requiredError"));
         return;

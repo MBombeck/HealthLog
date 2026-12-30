@@ -1,6 +1,10 @@
 // Extracted from the former single-file `compliance.ts`. See `../compliance.ts`
 // (the barrel) for the module map. Pure move — no logic changes.
 
+import {
+  anchorPastSkips,
+  type RollingSkip,
+} from "@/lib/medications/scheduling/rolling-anchor";
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
 import { dayKeyOfDate } from "@/lib/medications/course-window";
 import { userDayKey } from "@/lib/tz/format";
@@ -119,6 +123,20 @@ function slotIsResolved(
   return false;
 }
 
+function skipsAfter(
+  lastTake: Date | null,
+  intakes: ComplianceIntakeInstant[],
+): RollingSkip[] {
+  return intakes.flatMap(({ skipped, autoMissed, scheduledFor, updatedAt }) =>
+    skipped &&
+    !autoMissed &&
+    scheduledFor &&
+    (!lastTake || scheduledFor > lastTake)
+      ? [{ scheduledFor, updatedAt: updatedAt ?? scheduledFor }]
+      : [],
+  );
+}
+
 export function buildCurrentCycle(
   schedules: ComplianceSchedule[],
   ctx: ComplianceMedicationContext,
@@ -129,7 +147,6 @@ export function buildCurrentCycle(
   const recurrenceCtx = toRecurrenceCtx(ctx, "compliance-cycle");
   const DAY_MS = 24 * 60 * 60 * 1000;
   const allIntakes = intakes ?? [];
-  const lastIntakeAt = lastNonSkippedTakenAt(allIntakes) ?? ctx.lastIntakeAt;
 
   // The open cycle's due instant + grace, picked as the SOONEST across every
   // schedule. Two paths:
@@ -154,6 +171,18 @@ export function buildCurrentCycle(
   const canonicals = schedules.map((s, i) =>
     toCanonicalSchedule(s, `compliance-cycle-${i}`),
   );
+  const lastTake = lastNonSkippedTakenAt(allIntakes) ?? ctx.lastIntakeAt;
+  // Past the doses skipped since, like the list's next dose.
+  const lastIntakeAt = anchorPastSkips(
+    canonicals,
+    { ...recurrenceCtx, lastIntakeAt: lastTake },
+    skipsAfter(lastTake, allIntakes),
+  );
+  // Skips the anchor already went past must not answer the next dose as well.
+  const rollingAnswers =
+    lastIntakeAt === lastTake
+      ? allIntakes
+      : allIntakes.filter((e) => !e.skipped || e.autoMissed);
   const nearestCache: NearestOccurrenceCache = new Map();
   for (const canonical of canonicals) {
     if (canonical.scheduleType === "PRN") continue;
@@ -182,7 +211,7 @@ export function buildCurrentCycle(
         step < 64 &&
         slotIsResolved(
           open,
-          allIntakes,
+          rollingAnswers,
           canonical,
           canonicals,
           recurrenceCtx,

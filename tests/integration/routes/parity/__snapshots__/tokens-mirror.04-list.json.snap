@@ -12,7 +12,8 @@
         "expiresAt": "2027-01-13T12:00:00.000Z",
         "createdAt": "<createdAt>",
         "revoked": false,
-        "mirrorToAppleHealth": true
+        "mirrorToAppleHealth": true,
+        "state": "active"
       },
       {
         "id": "<id:2>",
@@ -24,7 +25,8 @@
         "expiresAt": "2027-01-13T12:00:00.000Z",
         "createdAt": "<createdAt>",
         "revoked": false,
-        "mirrorToAppleHealth": false
+        "mirrorToAppleHealth": false,
+        "state": "active"
       },
       {
         "id": "<id:3>",
@@ -36,7 +38,8 @@
         "expiresAt": "2027-01-13T12:00:00.000Z",
         "createdAt": "<createdAt>",
         "revoked": false,
-        "mirrorToAppleHealth": false
+        "mirrorToAppleHealth": false,
+        "state": "active"
       }
     ],
     "error": null

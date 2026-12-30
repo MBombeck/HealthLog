@@ -1,6 +1,8 @@
 import { redactOptional, redactSecrets } from "@/lib/logging/redact";
 import { safeFetch } from "@/lib/safe-fetch";
 
+import { telemetryUrl } from "./telemetry-url";
+
 interface ParsedGlitchtipDsn {
   dsn: string;
   publicKey: string;
@@ -247,11 +249,16 @@ export async function sendGlitchtipEvent(params: {
 
   const eventId = createEventId();
   // The egress boundary: whatever a caller passed, the message and stack are
-  // scrubbed of credentials and of a Prisma call's printed arguments here.
+  // scrubbed of credentials and of a Prisma call's printed arguments here, and
+  // the address loses its query string.
   const payload = buildEventPayload(eventId, {
     ...params.input,
     message: redactSecrets(params.input.message),
     stack: redactOptional(params.input.stack),
+    url:
+      params.input.url === undefined
+        ? undefined
+        : telemetryUrl(params.input.url),
   });
   const envelopeBody = buildEnvelopeBody(config, eventId, payload);
 

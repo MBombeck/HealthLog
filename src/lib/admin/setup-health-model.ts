@@ -8,8 +8,8 @@
  * and nothing carries a secret. Pure: the loader (`./setup-health.ts`) reads
  * the environment and the request, this decides.
  *
- * It lives permanently on Admin → System status; the server setup's last step
- * shows the same card.
+ * It lives on Admin → System status only; the server setup embeds no admin
+ * card since 1.50.
  *
  * `local_ocr` says whether this server reads scans by itself: the OCR
  * engine and its language data in this build, and how many scans it could

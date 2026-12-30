@@ -1,4 +1,3 @@
-import pLimit from "p-limit";
 import { prisma } from "@/lib/db";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { recordSyncSuccess } from "@/lib/integrations/status";
@@ -109,57 +108,23 @@ export interface GoogleHealthSyncOptions {
   shouldStop?: () => boolean;
 }
 
-const RESOURCE_STATUSES = new Set<GoogleHealthResourceStatus>([
-  "pending",
-  "complete",
-  "partial",
-  "empty",
-  "truncated",
-  "failed",
-]);
-const REASON_CODES = new Set<GoogleHealthReasonCode>([
-  "collection_failed",
-  "token_failed",
-  "upsert_failed",
-  "rollup_failed",
-  "existing_page_limit",
-]);
-
-function boundedCount(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value)
-    ? Math.min(2_147_483_647, Math.max(0, Math.trunc(value)))
-    : 0;
-}
-
-function boundedOutcome(value: unknown): GoogleHealthResourceOutcome {
-  const item =
-    value && typeof value === "object"
-      ? (value as Record<string, unknown>)
-      : {};
-  const status = RESOURCE_STATUSES.has(
-    item.status as GoogleHealthResourceStatus,
-  )
-    ? (item.status as GoogleHealthResourceStatus)
-    : "failed";
-  const reasonCode = REASON_CODES.has(item.reasonCode as GoogleHealthReasonCode)
-    ? (item.reasonCode as GoogleHealthReasonCode)
-    : null;
+/** The outcome of a resource that threw before it could report its counts. */
+function failedOutcome(
+  resource: string,
+  reasonCode: GoogleHealthReasonCode,
+  rest: Partial<GoogleHealthResourceOutcome> = {},
+): GoogleHealthResourceOutcome {
   return {
-    resource:
-      typeof item.resource === "string"
-        ? item.resource
-            .toLowerCase()
-            .replace(/[^a-z0-9-]/g, "-")
-            .slice(0, 48)
-        : "unknown",
-    pages: boundedCount(item.pages),
-    fetched: boundedCount(item.fetched),
-    mapped: boundedCount(item.mapped),
-    written: boundedCount(item.written),
-    status,
-    durationMs: Math.min(86_400_000, boundedCount(item.durationMs)),
-    truncated: item.truncated === true,
+    resource,
+    pages: 0,
+    fetched: 0,
+    mapped: 0,
+    written: 0,
+    status: "failed",
+    durationMs: 0,
+    truncated: false,
     reasonCode,
+    ...rest,
   };
 }
 
@@ -182,7 +147,7 @@ function terminalResourceOutcome(
       : fetched === 0 && written === 0
         ? "empty"
         : "complete";
-  return boundedOutcome({
+  return {
     resource,
     pages,
     fetched,
@@ -192,7 +157,7 @@ function terminalResourceOutcome(
     durationMs,
     truncated: outcome.truncated,
     reasonCode: outcome.reasonCode,
-  });
+  };
 }
 
 /**
@@ -314,7 +279,7 @@ async function runGoogleHealthSyncCycle(
           name,
           tracked.result,
           tracked.outcome,
-          performance.now() - startedAt,
+          Math.trunc(performance.now() - startedAt),
         );
         resourceOutcomes.push(outcome);
         if (
@@ -327,13 +292,9 @@ async function runGoogleHealthSyncCycle(
       } catch (err) {
         anyFailed = true;
         noteBackfillFailure(err);
+        const durationMs = Math.trunc(performance.now() - startedAt);
         resourceOutcomes.push(
-          boundedOutcome({
-            resource: name,
-            status: "failed",
-            durationMs: performance.now() - startedAt,
-            reasonCode: "collection_failed",
-          }),
+          failedOutcome(name, "collection_failed", { durationMs }),
         );
         getEvent()?.addWarning(
           `google-health ${name} sync failed for ${userId}: ${err}`,
@@ -352,12 +313,7 @@ async function runGoogleHealthSyncCycle(
 
   const total = cycle.result.total;
   let anyFailed = cycle.result.anyFailed || cycle.hardFailures.length > 0;
-  const suppliedResources = (cycle as unknown as { resources?: unknown })
-    .resources;
-  const outcomeSource = Array.isArray(suppliedResources)
-    ? suppliedResources
-    : cycle.result.resources;
-  const resourceOutcomes = outcomeSource.map(boundedOutcome);
+  const resourceOutcomes = cycle.result.resources;
 
   if (opts.fullSync && cycle.deferredRollupKeys.length > 0) {
     try {
@@ -368,15 +324,12 @@ async function runGoogleHealthSyncCycle(
       });
     } catch (err) {
       anyFailed = true;
+      const touched = cycle.deferredRollupKeys.length;
       resourceOutcomes.push(
-        boundedOutcome({
-          resource: "rollup",
-          fetched: cycle.deferredRollupKeys.length,
-          mapped: cycle.deferredRollupKeys.length,
+        failedOutcome("rollup", "rollup_failed", {
+          fetched: touched,
+          mapped: touched,
           written: total,
-          status: "failed",
-          durationMs: 0,
-          reasonCode: "rollup_failed",
         }),
       );
       getEvent()?.addWarning(
@@ -428,43 +381,3 @@ async function runGoogleHealthSyncCycle(
 
 /** Bounded fan-out width for the hourly Google Health cohort poll. */
 export const GOOGLE_HEALTH_POLL_CONCURRENCY = 4;
-
-/**
- * Run an hourly-poll cohort with bounded concurrency and per-user isolation.
- */
-export async function runGoogleHealthPollCohort(
-  userIds: string[],
-  opts: {
-    concurrency?: number;
-    sync?: (userId: string) => Promise<number>;
-    onUserError?: (userId: string, err: unknown) => void;
-    onUserSynced?: (userId: string, imported: number) => void;
-  } = {},
-): Promise<{ usersSynced: number; measurementsImported: number }> {
-  const sync =
-    opts.sync ??
-    (async (userId: string) => {
-      const result = await syncUserGoogleHealth(userId);
-      return result.imported;
-    });
-  const limit = pLimit(opts.concurrency ?? GOOGLE_HEALTH_POLL_CONCURRENCY);
-
-  let usersSynced = 0;
-  let measurementsImported = 0;
-  await Promise.all(
-    userIds.map((userId) =>
-      limit(async () => {
-        try {
-          const imported = await sync(userId);
-          measurementsImported = measurementsImported + imported;
-          usersSynced = usersSynced + 1;
-          opts.onUserSynced?.(userId, imported);
-        } catch (err) {
-          opts.onUserError?.(userId, err);
-        }
-      }),
-    ),
-  );
-
-  return { usersSynced, measurementsImported };
-}

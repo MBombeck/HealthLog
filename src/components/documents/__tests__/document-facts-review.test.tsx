@@ -89,6 +89,7 @@ function doc(
     lastIndexAttemptAt: null,
     lastIndexOutcome: null,
     hasThumbnail: false,
+    aiRun: null,
     sourceSystem: null,
     sourceId: null,
     sourceUrl: null,
@@ -280,6 +281,7 @@ describe("<FactRow>", () => {
       upperBound: null,
       panel: null,
       analyteKey: null,
+      units: [],
       hidden: false,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
     });

@@ -129,6 +129,9 @@ export const USER_COLUMNS_OUTSIDE_SETTINGS = {
   dawarichApiKeyEncrypted: "CREDENTIAL",
   dawarichPrefsEncrypted: "CREDENTIAL",
   dawarichAllowPrivateHost: "CREDENTIAL",
+  // The SparkyFitness connection, credentials like the Nightscout pair.
+  sparkyfitnessUrlEncrypted: "CREDENTIAL",
+  sparkyfitnessApiKeyEncrypted: "CREDENTIAL",
   // The Garmin key, and the facts that only mean something beside it: the
   // service that accepted it, when it was connected and when it ends.
   garminApiKeyEncrypted: "CREDENTIAL",
@@ -187,6 +190,8 @@ export const USER_COLUMNS_OUTSIDE_SETTINGS = {
   // Same for Garmin: a restored account reads its Garmin history again.
   garminBackfillProgress: "OPERATIONAL",
   garminBackfillCompletedAt: "OPERATIONAL",
+  // Same for SparkyFitness: a restored account runs its 90-day pass afresh.
+  sparkyfitnessLastFullSyncAt: "OPERATIONAL",
   // The phone's screen-time app switch as it last stated it; the phone
   // states it again with its next send on any host.
   screenTimeAppLevel: "OPERATIONAL",

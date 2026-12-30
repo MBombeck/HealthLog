@@ -21,6 +21,14 @@
  * NULL, and the reminder can never fire again. There is no guard enforcing
  * this and there should not be one; it is a property of having no cadence.
  *
+ * ── When it nudges ──────────────────────────────────────────────────────────
+ *
+ * The day before at the hour of the visit, two hours before when the visit was
+ * booked less than a day ahead, and not at all when even that has passed
+ * ({@link appointmentReminderDue}). It was stamped on the visit itself, so the
+ * nudge came minutes after the visit had begun. `anchorDate` stays the visit's
+ * own time: the tick sends nothing once it has passed.
+ *
  * ── One row per visit, ever ─────────────────────────────────────────────────
  *
  * Rescheduling re-anchors the existing row. It never mints a second, which is
@@ -38,13 +46,16 @@
  * builds the push ({@link appointmentReminderAddress}), which also means an
  * edit of the address reaches a nudge that is already booked.
  */
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { ownedByActiveAccount } from "@/lib/account-deletion/active-account";
 import { visitPath } from "@/lib/encounters/visit-links";
 import { readPractitionerContact } from "@/lib/practitioners/dto";
 import {
   computeReminderNextDueAt,
   type ReminderScheduleInput,
 } from "@/lib/measurement-reminders/scheduling";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
 /** What the reminder needs to know about the visit that owns it. */
 export interface AppointmentReminderInput {
@@ -56,7 +67,7 @@ export interface AppointmentReminderInput {
   kindLabel: string;
 }
 
-/** The local hour the nudge fires, read off the appointment in the user's zone. */
+/** The local hour of an instant, for the row's `notifyHour`. */
 export function appointmentNotifyHour(
   occurredAt: Date,
   timezone: string,
@@ -73,6 +84,40 @@ export function appointmentNotifyHour(
   return parsed % 24;
 }
 
+const DAY_MS = 86_400_000;
+const SHORT_NOTICE_LEAD_MS = 2 * 3_600_000;
+
+/** When a visit's one nudge is due, null when it was booked too late for one. */
+export function appointmentReminderDue(
+  occurredAt: Date,
+  timezone: string,
+  now: Date,
+): Date | null {
+  if (occurredAt.getTime() - now.getTime() < DAY_MS) {
+    const due = new Date(occurredAt.getTime() - SHORT_NOTICE_LEAD_MS);
+    return due > now ? due : null;
+  }
+  const { year, month, day, hour, minute } = wallClockInTz(
+    occurredAt,
+    timezone,
+  );
+  // Day 0 is the last day of the month before.
+  return zonedWallClockToUtc(
+    { year, month, day: day - 1, hour, minute },
+    timezone,
+  );
+}
+
+/** The columns that place the nudge of a visit at `occurredAt`. */
+function nudgeStamp(occurredAt: Date, timezone: string, now: Date) {
+  const nextDueAt = appointmentReminderDue(occurredAt, timezone, now);
+  return {
+    anchorDate: occurredAt,
+    notifyHour: appointmentNotifyHour(nextDueAt ?? occurredAt, timezone),
+    nextDueAt,
+  };
+}
+
 function reminderLabel(input: AppointmentReminderInput): string {
   return input.practitionerName?.trim() || input.kindLabel;
 }
@@ -86,6 +131,7 @@ export async function mintAppointmentReminder(
   tx: Prisma.TransactionClient,
   input: AppointmentReminderInput,
   timezone: string,
+  now: Date,
 ): Promise<string> {
   const created = await tx.measurementReminder.create({
     data: {
@@ -96,12 +142,10 @@ export async function mintAppointmentReminder(
       // Both NULL — a one-shot anchored on `anchorDate`.
       intervalDays: null,
       rrule: null,
-      anchorDate: input.occurredAt,
       origin: "ENCOUNTER",
-      notifyHour: appointmentNotifyHour(input.occurredAt, timezone),
       // Stamped directly: see the note at the top of this file on why the
       // cadence helper cannot produce a one-shot's first slot.
-      nextDueAt: input.occurredAt,
+      ...nudgeStamp(input.occurredAt, timezone, now),
     },
     select: { id: true },
   });
@@ -113,27 +157,74 @@ export async function mintAppointmentReminder(
  *
  * Re-anchors and re-stamps the same row rather than minting a second, and
  * re-enables it: a visit that was cancelled and then rebooked should nudge
- * again, which is the whole reason the person moved the date.
+ * again, which is the whole reason the person moved the date. An edit that
+ * leaves the date alone leaves the nudge alone: it may have gone out already.
  */
 export async function reanchorAppointmentReminder(
   tx: Prisma.TransactionClient,
   reminderId: string,
   input: AppointmentReminderInput,
   timezone: string,
+  now: Date,
 ): Promise<void> {
+  const current = await tx.measurementReminder.findUniqueOrThrow({
+    where: { id: reminderId },
+    select: { anchorDate: true, enabled: true, deletedAt: true },
+  });
+  const sameDate =
+    current.enabled &&
+    current.deletedAt === null &&
+    current.anchorDate?.getTime() === input.occurredAt.getTime();
   await tx.measurementReminder.update({
     where: { id: reminderId },
     data: {
       label: reminderLabel(input),
-      anchorDate: input.occurredAt,
-      notifyHour: appointmentNotifyHour(input.occurredAt, timezone),
       // No readable copy of the address; clears one an earlier release wrote.
       location: null,
-      nextDueAt: input.occurredAt,
-      enabled: true,
-      deletedAt: null,
+      ...(sameDate
+        ? {}
+        : {
+            ...nudgeStamp(input.occurredAt, timezone, now),
+            enabled: true,
+            deletedAt: null,
+          }),
     },
   });
+}
+
+/**
+ * Give the visits booked before the nudge had a lead theirs, and those a
+ * restore brings back from such a server. Their row is due at the visit
+ * itself, which no stamp of this release is, so each is found once.
+ */
+export async function leadOldAppointmentReminders(
+  prisma: PrismaClient,
+  now: Date,
+): Promise<void> {
+  const old = await prisma.measurementReminder.findMany({
+    where: ownedByActiveAccount({
+      origin: "ENCOUNTER" as const,
+      enabled: true,
+      deletedAt: null,
+      nextDueAt: {
+        gt: now,
+        equals: prisma.measurementReminder.fields.anchorDate,
+      },
+    }),
+    select: {
+      id: true,
+      nextDueAt: true,
+      user: { select: { timezone: true } },
+    },
+    take: 500,
+  });
+  for (const { id, nextDueAt, user } of old) {
+    if (nextDueAt === null) continue;
+    await prisma.measurementReminder.updateMany({
+      where: { id, nextDueAt },
+      data: nudgeStamp(nextDueAt, user.timezone || DEFAULT_TIMEZONE, now),
+    });
+  }
 }
 
 /**

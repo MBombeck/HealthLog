@@ -7,6 +7,8 @@
  *   - `HEALTH_CONNECT`: the day total an Android Health Connect import wrote;
  *   - `EXTERNAL`: the day total a bridge posted with a `measurements:write`
  *     token (`POST /api/nutrients/batch`), typically a food tracker;
+ *   - `SPARKYFITNESS`: the day totals derived from SparkyFitness meals and its
+ *     daily water intake endpoint;
  *   - `MANUAL`: water entered by hand (`POST /api/nutrients/water`);
  *   - `SUPPLEMENT` (v1.43): the sum of the day's taken supplement doses, from
  *     each medication's composition. Derived and recomputed, never entered.
@@ -15,6 +17,7 @@ export const NUTRIENT_SOURCE = {
   APPLE_HEALTH: "APPLE_HEALTH",
   HEALTH_CONNECT: "HEALTH_CONNECT",
   EXTERNAL: "EXTERNAL",
+  SPARKYFITNESS: "SPARKYFITNESS",
   MANUAL: "MANUAL",
   SUPPLEMENT: "SUPPLEMENT",
 } as const;
@@ -37,6 +40,7 @@ export function isNutrientSource(value: string): value is NutrientSource {
  */
 export const DAY_TOTAL_SOURCES: ReadonlyArray<NutrientSource> = [
   NUTRIENT_SOURCE.EXTERNAL,
+  NUTRIENT_SOURCE.SPARKYFITNESS,
   NUTRIENT_SOURCE.APPLE_HEALTH,
   NUTRIENT_SOURCE.HEALTH_CONNECT,
 ];

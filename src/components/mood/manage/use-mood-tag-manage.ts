@@ -3,7 +3,8 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 
 import { apiGet } from "@/lib/api/api-fetch";
-import { queryKeys } from "@/lib/query-keys";
+import type { MoodEntryLayout } from "@/lib/mood/entry-layout";
+import { invalidateKeys, queryKeys } from "@/lib/query-keys";
 
 /**
  * v1.17 — shared data layer for the mood-tag management surface
@@ -58,7 +59,8 @@ export interface ManageCategory {
   tags: ManageTag[];
 }
 
-export interface ManageCatalog {
+/** `entrySections` and `entrySliders` ride along; a cache may lack them. */
+export interface ManageCatalog extends Partial<MoodEntryLayout> {
   categories: ManageCategory[];
 }
 
@@ -69,7 +71,7 @@ export interface ManageCatalog {
  * invalidated), so the token is seeded straight from each write response into
  * `queryKeys.moodTagLayout()` and read back at mutate time.
  */
-export interface MoodTagLayoutResolved {
+export interface MoodTagLayoutResolved extends MoodEntryLayout {
   groupOrder: string[];
   placements: Record<string, string[]>;
   updatedAt?: string;
@@ -96,6 +98,14 @@ export function invalidateMoodTagCaches(
   return Promise.allSettled([
     queryClient.invalidateQueries({ queryKey: queryKeys.moodTagCatalog() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.moodTagLayout() }),
+    // A renamed or removed tag is printed on every entry that carries it, on
+    // the mood insights and on the day.
+    invalidateKeys(queryClient, [
+      queryKeys.moodEntries(),
+      queryKeys.moodInsights(),
+      queryKeys.dayRoot(),
+      queryKeys.timelineRoot(),
+    ]),
   ]);
 }
 
@@ -170,6 +180,7 @@ export function removeTag(
   tagKey: string,
 ): ManageCatalog {
   return {
+    ...catalog,
     categories: catalog.categories.map((category) => ({
       ...category,
       tags: category.tags.filter((tag) => tag.key !== tagKey),
@@ -194,6 +205,7 @@ export function moveTagToGroup(
   });
   if (!moved) return catalog;
   return {
+    ...catalog,
     categories: stripped.map((category) =>
       category.key === groupKey
         ? { ...category, tags: [...category.tags, moved!] }
@@ -209,6 +221,7 @@ export function reorderGroupTags(
   orderedKeys: readonly string[],
 ): ManageCatalog {
   return {
+    ...catalog,
     categories: catalog.categories.map((category) => {
       if (category.key !== groupKey) return category;
       const byKey = new Map(category.tags.map((tag) => [tag.key, tag]));
@@ -237,7 +250,7 @@ export function reorderGroups(
   const rest = catalog.categories.filter(
     (category) => !placedKeys.has(category.key),
   );
-  return { categories: [...placed, ...rest] };
+  return { ...catalog, categories: [...placed, ...rest] };
 }
 
 /** Current group-key order, for the layout PUT's `groupOrder`. */
@@ -251,6 +264,7 @@ function mapTag(
   fn: (tag: ManageTag) => ManageTag,
 ): ManageCatalog {
   return {
+    ...catalog,
     categories: catalog.categories.map((category) => ({
       ...category,
       tags: category.tags.map((tag) => (tag.key === tagKey ? fn(tag) : tag)),

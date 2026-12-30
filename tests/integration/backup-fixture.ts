@@ -217,6 +217,8 @@ export async function seedEveryTwoEndedModel(
       // #1430 — the leaflet link the person saved.
       leafletUrl:
         "https://medicinesdatabase.be/human-use/medicines/12345/leaflet",
+      // #2248 — the minimum stock the person set, in doses.
+      minimumStockDoses: 6,
       startsOn: AT("2026-06-10T00:00:00.000Z"),
       endsOn: AT("2026-06-16T00:00:00.000Z"),
       endedAt: AT("2026-06-16T09:30:00.000Z"),
@@ -973,6 +975,37 @@ export async function seedEveryTwoEndedModel(
       createdAt: AT("2026-07-04T09:00:00.000Z"),
     },
   });
+  // Two guided blood pressure weeks: one that ran, one ended early.
+  await prisma.bpHomeWeek.create({
+    data: {
+      id: "bp-week-ran",
+      userId: OWNER_ID,
+      startDay: AT("2026-06-01T00:00:00.000Z"),
+      plannedDays: 7,
+      timeZone: "Europe/Berlin",
+      zoneChanges: [
+        { at: "2026-06-03T10:00:00.000Z", timeZone: "America/New_York" },
+      ],
+      morningHour: 7,
+      eveningHour: 20,
+      reminders: true,
+      createdAt: AT("2026-05-31T18:00:00.000Z"),
+    },
+  });
+  await prisma.bpHomeWeek.create({
+    data: {
+      id: "bp-week-cancelled",
+      userId: OWNER_ID,
+      startDay: AT("2026-04-06T00:00:00.000Z"),
+      plannedDays: 7,
+      timeZone: "America/New_York",
+      morningHour: 6,
+      eveningHour: 21,
+      reminders: false,
+      cancelledAt: AT("2026-04-08T09:30:00.000Z"),
+      createdAt: AT("2026-04-05T18:00:00.000Z"),
+    },
+  });
   // What an integration keeps out (#1814): a metric switched off and an
   // ignored range. A restore that dropped them would let the next sync
   // write those readings again.
@@ -1400,6 +1433,22 @@ export async function seedEveryTwoEndedModel(
         "ferritin back in range, recheck in a year",
       ),
       reminderId: reminder.id,
+      questions: {
+        create: [
+          {
+            userId: OWNER_ID,
+            textEncrypted: encryptToBytes("Is a new blood test needed?"),
+            done: true,
+            position: 0,
+          },
+          {
+            userId: OWNER_ID,
+            textEncrypted: encryptToBytes("Can I travel by plane?"),
+            position: 1,
+            externalId: "app-question-1",
+          },
+        ],
+      },
     },
   });
   await prisma.encounterDocumentLink.create({
@@ -1766,6 +1815,8 @@ export async function seedAdminSession(prisma: PrismaClient) {
  * it left with. An entry here whose column no longer exists fails the run.
  */
 export const COLUMN_EXCLUSIONS: Readonly<Record<string, string>> = {
+  "CycleProfile.dataDeletionMark":
+    'the account\'s own deletion mark: a client reads a later one as "the deletion went through", so a restore keeps the one the account has',
   "ScreenTimeDay.deviceId":
     "which paired phone the day came from; the phones belong to the host, and a restored day names none, so the next phone to send it takes it over",
   "UserHealthProfile.aboutMeRevisedAt":

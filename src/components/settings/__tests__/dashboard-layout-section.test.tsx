@@ -43,7 +43,7 @@ const queryState: {
  * v1.4.47 — drag-and-drop reorder via @dnd-kit. The SSR markup picks
  * up the new drag handle, the shared describedby hint paragraph, and
  * keeps the legacy arrow buttons + switches. The reorder contract is
- * exercised via the exported `reorderWidgets` helper so we pin the
+ * exercised via the shared `reorderById` helper so we pin the
  * mutation payload shape without a DOM runtime.
  */
 
@@ -90,10 +90,8 @@ vi.mock("@/hooks/use-mounted", () => ({
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { DashboardLayoutSection } from "../dashboard-layout-section";
-import {
-  reorderWidgets,
-  setHeroItemKindEnabled,
-} from "../dashboard-layout/layout-model";
+import { setHeroItemKindEnabled } from "../dashboard-layout/layout-model";
+import { reorderById } from "@/lib/insights-layout-reorder";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
 
 primeLocales("de");
@@ -249,7 +247,7 @@ describe("<DashboardLayoutSection> — drag-and-drop reorder", () => {
   });
 });
 
-describe("reorderWidgets — pure mutation contract", () => {
+describe("reorderById — the start page's mutation contract", () => {
   // Synthetic small list so the assertions are readable; the helper is
   // shape-only and doesn't care which ids are dashboard widgets.
   const initial = [
@@ -260,24 +258,24 @@ describe("reorderWidgets — pure mutation contract", () => {
   ];
 
   it("moves an item down and rewrites order to 0..n-1", () => {
-    const out = reorderWidgets(initial, "a", "c");
+    const out = reorderById(initial, "a", "c");
     expect(out.map((w) => w.id)).toEqual(["b", "c", "a", "d"]);
     expect(out.map((w) => w.order)).toEqual([0, 1, 2, 3]);
   });
 
   it("moves an item up and rewrites order to 0..n-1", () => {
-    const out = reorderWidgets(initial, "d", "a");
+    const out = reorderById(initial, "d", "a");
     expect(out.map((w) => w.id)).toEqual(["d", "a", "b", "c"]);
     expect(out.map((w) => w.order)).toEqual([0, 1, 2, 3]);
   });
 
   it("no-op when source equals target", () => {
-    const out = reorderWidgets(initial, "b", "b");
+    const out = reorderById(initial, "b", "b");
     expect(out.map((w) => w.id)).toEqual(["a", "b", "c", "d"]);
   });
 
   it("no-op when an id is missing — still normalises order", () => {
-    const out = reorderWidgets(initial, "missing", "a");
+    const out = reorderById(initial, "missing", "a");
     expect(out.map((w) => w.id)).toEqual(["a", "b", "c", "d"]);
     expect(out.map((w) => w.order)).toEqual([0, 1, 2, 3]);
   });
@@ -289,15 +287,26 @@ describe("reorderWidgets — pure mutation contract", () => {
       { id: "d", order: 3 },
       { id: "b", order: 1 },
     ];
-    const out = reorderWidgets(shuffled, "a", "d");
+    const out = reorderById(shuffled, "a", "d");
     // Sort first → [a, b, c, d]; move a → d position → [b, c, d, a].
     expect(out.map((w) => w.id)).toEqual(["b", "c", "d", "a"]);
     expect(out.map((w) => w.order)).toEqual([0, 1, 2, 3]);
   });
 
+  it("keeps a widget the list does not show in its slot", () => {
+    // [a, h, b]: moving a onto b among the shown ones swaps them; h stays.
+    const rows = [
+      { id: "a", order: 0 },
+      { id: "h", order: 1 },
+      { id: "b", order: 2 },
+    ];
+    const out = reorderById(rows, "a", "b", (w) => w.id !== "h");
+    expect(out.map((w) => w.id)).toEqual(["b", "h", "a"]);
+  });
+
   it("returns a fresh array — does not mutate the input", () => {
     const snapshot = JSON.parse(JSON.stringify(initial));
-    reorderWidgets(initial, "a", "c");
+    reorderById(initial, "a", "c");
     expect(initial).toEqual(snapshot);
   });
 });
@@ -734,7 +743,7 @@ describe("<DashboardLayoutSection> — score rings", () => {
     };
   });
 
-  it("lists the offered rings, a check each, three checked and nothing else", () => {
+  it("lists the offered rings, a switch each, three on and nothing else", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     const from = html.indexOf('data-slot="hero-ring-picker"');
     const picker = html.slice(from, html.indexOf("</fieldset>", from));
@@ -747,11 +756,14 @@ describe("<DashboardLayoutSection> — score rings", () => {
       "READINESS",
       "MED_COMPLIANCE",
     ]);
-    expect(picker.match(/role="checkbox"/g)).toHaveLength(4);
+    expect(picker.match(/role="switch"/g)).toHaveLength(4);
     expect(picker.match(/aria-checked="true"/g)).toHaveLength(3);
-    // With three chosen, the fourth waits.
+    // The chosen three move (grip and arrows); the fourth waits, fixed.
+    expect(picker.match(/data-slot="hero-ring-drag-handle"/g)).toHaveLength(3);
     const fourth = picker.slice(picker.indexOf('data-ring="MED_COMPLIANCE"'));
-    expect(fourth).toMatch(/role="checkbox"[^>]*disabled/);
+    expect(fourth).toMatch(/role="switch"[^>]*aria-checked="false"/);
+    expect(fourth).not.toContain('data-slot="hero-ring-drag-handle"');
+    expect(picker).not.toContain('role="checkbox"');
     // No description line under any ring.
     expect(picker).not.toContain('data-slot="setting-row-meta"');
   });

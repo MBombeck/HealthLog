@@ -53,6 +53,7 @@ import { getProcessType, shouldRunWorker } from "@/lib/process-type";
 import { offlineGeoReady } from "@/lib/geo";
 import { configuredNotificationPrivateOrigins } from "@/lib/notifications/egress-policy";
 import { isEmailConfigured } from "@/lib/notifications/senders/email-config";
+import { getVapidConfig } from "@/lib/notifications/vapid-config";
 import {
   sendOnlyLine,
   collectNotificationFacts,
@@ -382,8 +383,6 @@ export async function collectSupportReportFacts(
     select: {
       glitchtipEnabled: true,
       glitchtipDsn: true,
-      webPushVapidPublicKey: true,
-      webPushVapidPrivateKeyEncrypted: true,
       adminAiKeyEncrypted: true,
       adminCodexConnectionStatus: true,
       aiUsageDefaultLevel: true,
@@ -396,6 +395,7 @@ export async function collectSupportReportFacts(
     _count: { _all: true },
   });
 
+  const webPushConfigured = (await getVapidConfig()) !== null;
   const config: Array<[string, string]> = [
     ["Secure cookie flag", yesNo(shouldEmitSecureCookie())],
     ["OIDC sign-in", yesNo(isOidcConfigured())],
@@ -417,16 +417,7 @@ export async function collectSupportReportFacts(
             envSet("APNS_KEY_FILE")),
       ),
     ],
-    [
-      "Web Push (VAPID)",
-      yesNo(
-        Boolean(
-          appSettings?.webPushVapidPublicKey &&
-          appSettings.webPushVapidPrivateKeyEncrypted,
-        ) ||
-          (envSet("VAPID_PUBLIC_KEY") && envSet("VAPID_PRIVATE_KEY")),
-      ),
-    ],
+    ["Web Push (VAPID)", yesNo(webPushConfigured)],
     ["SMTP", yesNo(isEmailConfigured())],
     ["GeoLite2 databases", yesNo(offlineGeoReady())],
     [

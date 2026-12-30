@@ -20,15 +20,19 @@ const mocks = vi.hoisted(() => ({
   updateManyProfile: vi.fn(async () => ({ count: 0 })),
 }));
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    menstrualCycle: { findMany: mocks.findManyCycles },
-    cycleProfile: {
-      findUnique: mocks.findUniqueProfile,
-      updateMany: mocks.updateManyProfile,
-    },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      menstrualCycle: { findMany: mocks.findManyCycles },
+      cycleProfile: {
+        findUnique: mocks.findUniqueProfile,
+        updateMany: mocks.updateManyProfile,
+      },
+    }),
+  };
+});
 vi.mock("@/lib/cycle/day-log-write", () => ({
   upsertCycleDayLog: (...args: unknown[]) => mocks.upsert(...args),
 }));

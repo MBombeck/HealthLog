@@ -1,5 +1,8 @@
 "use client";
 
+import { toast } from "sonner";
+import { UNDO_TOAST_MS, undoAction } from "@/lib/undo-toast";
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import {
   useCallback,
   useEffect,
@@ -360,11 +363,6 @@ export function deleteCoachConversationRequest(id: string): Promise<unknown> {
   });
 }
 
-// v1.30.1 — delayed-commit delete window, in milliseconds. Long
-// enough to read + tap Undo, short enough that the eventual DELETE
-// isn't a surprise days later.
-export const CONVERSATION_DELETE_UNDO_MS = 6000;
-
 export interface CoachConversationDeleteQueue {
   /** Schedule the delete; it commits when the window runs out. */
   request(id: string): void;
@@ -375,14 +373,19 @@ export interface CoachConversationDeleteQueue {
 }
 
 /**
+ * Longer than its toast stands, so an Undo on screen always still works. A
+ * hovered toast stays longer; the commit takes it down.
+ */
+export const COACH_DELETE_WINDOW_MS = UNDO_TOAST_MS + 5_000;
+
+/**
  * The undo window as plain state, apart from React. A delete that is still
  * waiting when the page goes away is committed by `flush`, never dropped:
- * the window exists to offer an Undo, not to make the delete conditional on
- * the tab staying open for another six seconds.
+ * the window offers an Undo, it does not make the delete conditional.
  */
 export function createCoachConversationDeleteQueue(
   commit: (id: string) => void,
-  delayMs: number = CONVERSATION_DELETE_UNDO_MS,
+  delayMs: number = COACH_DELETE_WINDOW_MS,
 ): CoachConversationDeleteQueue {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const fire = (id: string) => {
@@ -438,6 +441,7 @@ function subscribeHiddenConversations(listener: () => void): () => void {
   return () => hiddenConversationListeners.delete(listener);
 }
 
+const deleteToastId = (id: string) => `coach-delete-${id}`;
 const deletesInFlight = new Set<string>();
 
 /**
@@ -484,19 +488,17 @@ export function commitCoachConversationDelete(
 }
 
 /**
- * v1.30.1 — one tap hides the row and schedules the real
- * `DELETE /api/insights/chat/[id]` after `CONVERSATION_DELETE_UNDO_MS`;
- * `undoDelete` within that window cancels it. `pendingDeleteIds` is the
- * hide filter every surface subtracts from what it renders.
+ * v1.30.1 — one tap hides the row, offers an Undo and schedules the real
+ * `DELETE /api/insights/chat/[id]` after `COACH_DELETE_WINDOW_MS`.
+ * The commit takes the toast down, so no Undo outlives what it could undo.
+ * `pendingDeleteIds` is the hide filter every surface subtracts.
  *
  * The delete is never conditional on the page surviving the window. A
  * scheduled delete commits early when the page is hidden (an installed app
  * sent to the background, a tab switched away), on `pagehide` (reload,
  * close, navigation away) and when the owning component unmounts; the
  * request goes out with `keepalive`, and a delete the page could not confirm
- * is sent again by the next one (see `@/lib/ai/coach/delete-journal`). Before that, a
- * delete followed by a reload inside the window was never sent, and the
- * conversation came back.
+ * is sent again by the next one (see `@/lib/ai/coach/delete-journal`).
  *
  * Shared by every surface that deletes a Coach conversation: the Coach
  * panel's rail, `/coach/conversations` and the settings memory card.
@@ -520,10 +522,12 @@ export function useDeleteCoachConversationWithUndo() {
   const commitRef = useRef<(id: string) => void>(() => {});
   useEffect(() => {
     const failedMessage = t("insights.coach.historyDeleteFailed");
-    commitRef.current = (id) =>
+    commitRef.current = (id) => {
+      toast.dismiss(deleteToastId(id));
       commitCoachConversationDelete(queryClient, id, owner, () =>
         showErrorToast(failedMessage),
       );
+    };
   });
 
   // Created on first use, from a handler or an effect, never during render.
@@ -553,30 +557,27 @@ export function useDeleteCoachConversationWithUndo() {
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pagehide", onPageHide);
-      // A closed drawer or a left page commits what it scheduled.
       getQueue().flush();
     };
   }, [getQueue]);
 
   const requestDelete = useCallback(
-    (id: string) => {
+    (id: string, onUndone?: () => void) => {
       setConversationHidden(id, true);
       getQueue().request(id);
+      toast.success(t("insights.coach.historyDeleted"), {
+        id: deleteToastId(id),
+        ...undoAction(t, () => {
+          if (!getQueue().undo(id)) return;
+          setConversationHidden(id, false);
+          onUndone?.();
+        }),
+      });
     },
-    [getQueue],
+    [getQueue, t],
   );
 
-  const undoDelete = useCallback(
-    (id: string): boolean => {
-      // Too late once committed: the row stays hidden, as the server has it.
-      const undone = getQueue().undo(id);
-      if (undone) setConversationHidden(id, false);
-      return undone;
-    },
-    [getQueue],
-  );
-
-  return { pendingDeleteIds, requestDelete, undoDelete };
+  return { pendingDeleteIds, requestDelete };
 }
 
 /**
@@ -606,14 +607,13 @@ export function useRenameCoachConversation() {
 }
 
 /**
- * v1.29.x — attach a stored document to an EXISTING fenced (or about-to-be-
- * fenced) conversation. On success invalidates the conversation detail + rail so
- * the pills + badge refetch from server truth. The server flips the sticky flag
- * true (the one legal, privilege-reducing tool→fenced transition).
+ * Attach a stored document to an existing conversation, then refetch its detail
+ * and the rail. The server flips the sticky fenced flag.
  */
 export function useAttachCoachDocument(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.coachAttachmentMutation(conversationId),
     mutationFn: async (documentId: string): Promise<CoachAttachmentsResponse> =>
       apiPost<CoachAttachmentsResponse>(
@@ -631,13 +631,11 @@ export function useAttachCoachDocument(conversationId: string) {
   });
 }
 
-/**
- * v1.29.x — detach a document from a fenced conversation. The conversation
- * stays fenced (sticky flag). Invalidates the detail + rail on success.
- */
+/** Detach a document. The conversation stays fenced (sticky flag). */
 export function useDetachCoachDocument(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.coachAttachmentMutation(conversationId),
     mutationFn: async (documentId: string): Promise<CoachAttachmentsResponse> =>
       apiDelete<CoachAttachmentsResponse>(

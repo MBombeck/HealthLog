@@ -7,6 +7,7 @@
  * records are resolved here, in the order they always were. `null` means the
  * medication is not the record's.
  */
+import { UNKNOWN_CONTENTS_WHERE } from "@/lib/medications/inventory/unknown-contents";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import type { Medication, MedicationSchedule } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -40,12 +41,15 @@ import {
   withCourseActionAuthority,
 } from "@/lib/medications/course-authority";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
+import { withShownDeliveryForm } from "@/lib/medications/delivery-form";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { withMedicationNote } from "@/lib/medications/medication-note";
 import {
   buildLeafletSearch,
   type MedicineRegistryChoice,
 } from "@/lib/medications/leaflet-registries";
 import { resolvedLowStockTriggerDays } from "@/lib/medications/low-stock-trigger";
+import { readsBelowMinimumStock } from "@/lib/medications/minimum-stock";
 
 export type ReadUser = Pick<SessionUser, "id" | "timezone" | "locale">;
 type MedicationWithSchedules = Medication & {
@@ -87,7 +91,7 @@ async function loadStock(
   id: string,
   medication: MedicationWithSchedules,
 ) {
-  const [usableStock, anyItemCount] = await Promise.all([
+  const [usableStock, anyItemCount, unknownCount] = await Promise.all([
     prisma.medicationInventoryItem.aggregate({
       where: {
         userId: user.id,
@@ -100,13 +104,19 @@ async function loadStock(
     prisma.medicationInventoryItem.count({
       where: { userId: user.id, medicationId: id },
     }),
+    prisma.medicationInventoryItem.count({
+      where: { userId: user.id, medicationId: id, ...UNKNOWN_CONTENTS_WHERE },
+    }),
   ]);
   const schedulesDto = serializeScheduleUnitsPerDose(
     medication.schedules,
     medication.unitsPerDose,
   );
   const stockUnitsRemaining =
-    anyItemCount > 0 ? Number(usableStock._sum.unitsRemaining ?? 0) : null;
+    // An application says nothing about what is left in the pack.
+    anyItemCount > 0 && unknownCount === 0 && !isUnmeasuredDose(medication.dose)
+      ? Number(usableStock._sum.unitsRemaining ?? 0)
+      : null;
   const stockDosesRemaining =
     stockUnitsRemaining === null
       ? null
@@ -265,7 +275,7 @@ export async function medicationDetail(input: {
   const body = {
     // The row with its sealed note swapped for the decrypted `note` (#1371);
     // the ciphertext column never leaves the server.
-    ...withMedicationNote(medication),
+    ...withMedicationNote(withShownDeliveryForm(medication)),
     unitsPerDose: Number(medication.unitsPerDose),
     // `schedules: []` plus `recordedSchedules` when intake tracking is off
     // (#1033, see `scheduleWireFields`).
@@ -312,5 +322,8 @@ export async function medicationDetail(input: {
     }),
   };
   // End and Start as the CALLER may press them (#1280).
-  return withCourseActionAuthority(body, await courseActionAuthority(grantId));
+  return withCourseActionAuthority(
+    { ...body, belowMinimumStock: readsBelowMinimumStock(body) },
+    await courseActionAuthority(grantId),
+  );
 }

@@ -194,7 +194,8 @@
         "mealImportKeys": 0,
         "syncExclusions": 0,
         "screenTimeDays": 0,
-        "documentFolderSources": 0
+        "documentFolderSources": 0,
+        "bpHomeWeeks": 0
       }
     }
   },
@@ -345,7 +346,6 @@
       "details": {
         "backupId": "<id:1>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "snapshotExportedAt": "2026-07-20T08:00:00.000Z",
         "restoreInstanceSettings": false
       }
@@ -356,7 +356,6 @@
       "details": {
         "backupId": "<id:1>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": false,
         "preRestoreCopyId": "<id:2>",
         "cleared": {
@@ -423,7 +422,8 @@
           "mealImportKeys": 0,
           "syncExclusions": 0,
           "screenTimeDays": 0,
-          "documentFolderSources": 0
+          "documentFolderSources": 0,
+          "bpHomeWeeks": 0
         },
         "accountSettingsApplied": 4,
         "skipped": {
@@ -617,6 +617,7 @@
         "autoMarkTaken": false,
         "autoMarkTakenSince": null,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -628,6 +629,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "2026-06-01T00:00:00.000Z",
@@ -753,6 +755,7 @@
     "WorkoutTombstone": [],
     "NutrientIntakeDay": [],
     "MealEntry": [],
+    "BpHomeWeek": [],
     "MealImportKey": [],
     "SyncExclusion": [],
     "DocumentFolderSource": [],
@@ -762,6 +765,7 @@
     "TreatmentSeries": [],
     "TreatmentSeriesConditionLink": [],
     "Encounter": [],
+    "EncounterQuestion": [],
     "EncounterDocumentLink": [],
     "EncounterLabLink": [],
     "EncounterConditionLink": [],
@@ -929,6 +933,9 @@
       "dawarichApiKeyEncrypted": null,
       "dawarichPrefsEncrypted": null,
       "dawarichAllowPrivateHost": false,
+      "sparkyfitnessUrlEncrypted": null,
+      "sparkyfitnessApiKeyEncrypted": null,
+      "sparkyfitnessLastFullSyncAt": null,
       "polarAccessTokenEncrypted": null,
       "polarUserIdEncrypted": null,
       "polarClientIdEncrypted": null,

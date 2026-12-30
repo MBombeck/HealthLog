@@ -25,7 +25,15 @@ import { getMetricStatusMeta } from "@/lib/insights/metric-status-registry";
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
 import { labUnitText } from "@/lib/labs/dimensionless";
 import { ownValue } from "@/lib/own-key";
+import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import { recoverySourceLabelEn } from "@/lib/scores/registry";
+
+/**
+ * Leaves the saved selection may carry and this wire does not: the questions
+ * a person writes down for a visit go to no language model, so both callers
+ * take them out before anything is read.
+ */
+export const MCP_WITHHELD_LEAVES: readonly ReportLeafId[] = ["VISIT_QUESTIONS"];
 
 /**
  * Fallback units for the headline specialised metric types the generic
@@ -143,6 +151,19 @@ export function summariseForVisit(
       : {}),
   }));
 
+  // The guided blood pressure weeks: the means the server worked out, or the
+  // count alone while there are too few readings for one.
+  const bloodPressureWeeks = (data.bpHomeWeeks ?? []).map((week) => ({
+    startDay: week.startDay,
+    endDay: week.endDay,
+    status: week.status,
+    unit: "mmHg",
+    countedReadings: week.progress.countedReadings,
+    plannedReadings: week.progress.plannedReadings,
+    ...week.summary,
+    medications: week.medications,
+  }));
+
   // Absence is honest here too. An account whose owner never saved a report
   // selection resolves to the empty one on this surface, and an empty scope
   // produces an empty payload — which must read as "nothing was recorded for
@@ -156,6 +177,7 @@ export function summariseForVisit(
     labs.length > 0 ||
     wellness.length > 0 ||
     illness.length > 0 ||
+    bloodPressureWeeks.length > 0 ||
     data.mood != null ||
     data.bmi != null;
   if (!hasContent) {
@@ -205,5 +227,8 @@ export function summariseForVisit(
     ...(labs.length > 0 ? { labs } : {}),
     ...(wellness.length > 0 ? { wellnessScores: wellness } : {}),
     ...(illness.length > 0 ? { illnessEpisodes: illness } : {}),
+    ...(bloodPressureWeeks.length > 0
+      ? { homeBloodPressureWeeks: bloodPressureWeeks }
+      : {}),
   };
 }

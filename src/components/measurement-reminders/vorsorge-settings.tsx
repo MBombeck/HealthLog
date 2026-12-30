@@ -33,7 +33,6 @@ import {
 } from "@/hooks/use-measurement-reminders";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 import { EmptyState } from "@/components/ui/empty-state";
-import { showErrorToast } from "@/lib/errors/error-toast";
 
 function resolveLabel(
   reminder: MeasurementReminder,
@@ -90,7 +89,7 @@ export function VorsorgeSettings() {
               ))}
             </div>
           ) : (
-            <ModuleOrderEditor items={reorderItems} onChange={setOrder} />
+            <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
           )}
         </div>
       </SettingsCard>
@@ -141,10 +140,6 @@ export function VorsorgeReminderSwitchesCard() {
                   {
                     onSuccess: () =>
                       toastWrittenOutcome("success", t("settings.saved")),
-                    onError: (failure) =>
-                      showErrorToast(t("settings.savingError"), {
-                        cause: failure,
-                      }),
                   },
                 )
               }

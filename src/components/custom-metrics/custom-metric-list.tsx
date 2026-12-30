@@ -16,6 +16,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet } from "@/lib/api/api-fetch";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -34,6 +35,7 @@ import { ListGroup, ListItem } from "@/components/ui/list-row";
 export function CustomMetricList() {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   // v1.36.x — the section is dropped whole inside somebody else's record.
   // Defining a metric is not a delegated verb, and every row here links to
   // `/custom-metrics/{id}`, which sharing does not cover: the shell turns a
@@ -118,7 +120,7 @@ export function CustomMetricList() {
               title={metric.name}
               meta={
                 metric.latest
-                  ? fmt.date(metric.latest.measuredAt)
+                  ? instant(metric.latest.measuredAt)
                   : t("customMetrics.noValuesYet")
               }
               trailing={

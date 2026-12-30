@@ -31,6 +31,7 @@ import {
   setTelegramWebhook,
   type TelegramWebhookRefusal,
 } from "@/lib/telegram";
+import { configuredAppUrls } from "@/lib/http/app-url";
 
 export type TelegramWebhookState = "active" | "unreachable";
 
@@ -62,7 +63,10 @@ export type TelegramSendOnlyReason =
  */
 export function telegramWebhookTarget():
   { url: string } | { reason: TelegramSendOnlyReason } {
-  const appUrl = envValue("APP_URL") ?? envValue("NEXT_PUBLIC_APP_URL");
+  const appUrl =
+    configuredAppUrls()[0]?.href ??
+    envValue("APP_URL") ??
+    envValue("NEXT_PUBLIC_APP_URL");
   if (!appUrl) return { reason: "telegram.appUrl.missing" };
   let base: URL;
   try {

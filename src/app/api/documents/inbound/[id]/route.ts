@@ -31,6 +31,7 @@ import {
   markerIndexForFacts,
   serialiseDocumentDetail,
 } from "@/lib/documents/store";
+import { liveDocumentRuns } from "@/lib/documents/ai-runs/store";
 import { attachOwnerSourceUrls } from "@/lib/documents/source-url";
 import { documentAiJobFailures } from "@/lib/ai/job-failure/read";
 import { annotate } from "@/lib/logging/context";
@@ -153,6 +154,8 @@ export const GET = apiHandler(
       // #1404 — why background AI work on this document stopped, if it did.
       await documentAiJobFailures(user.id, document.id),
     );
+    detail.aiRun =
+      (await liveDocumentRuns(user.id, [document.id])).get(document.id) ?? null;
     // #1394 — the archive link, for the owner on their own record only.
     await attachOwnerSourceUrls(auth, [{ dto: detail, row: document }]);
 

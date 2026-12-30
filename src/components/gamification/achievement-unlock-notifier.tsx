@@ -7,6 +7,7 @@ import { showInformationalToast } from "@/lib/toast/priority";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import { useAchievementsQuery } from "@/lib/queries/use-achievements-query";
+import { getRecordScope } from "@/lib/query-keys/record-scope";
 
 const STORAGE_KEY_PREFIX = "healthlog-achievements-seen";
 
@@ -66,7 +67,17 @@ export function AchievementUnlockNotifier({
   // as enabled, so the notifier only stands down on an explicit `false`.
   const achievementsEnabled = user?.modules?.achievements !== false;
 
-  const storageKey = useMemo(() => `${STORAGE_KEY_PREFIX}:${userId}`, [userId]);
+  // What has been seen belongs to the person and the record they read it on:
+  // an achievement has one id on every account, so a switch into another
+  // record would announce that record's old unlocks and mark them seen here.
+  const recordScope = getRecordScope();
+  const storageKey = useMemo(
+    () =>
+      [STORAGE_KEY_PREFIX, userId, ...(recordScope ? [recordScope] : [])].join(
+        ":",
+      ),
+    [userId, recordScope],
+  );
   const seenIdsRef = useRef<Set<string>>(new Set());
   const localStateReadyRef = useRef(false);
   const hasSnapshotRef = useRef(false);

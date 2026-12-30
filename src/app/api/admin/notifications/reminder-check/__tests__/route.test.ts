@@ -1,19 +1,12 @@
 /**
- * The admin reminder sweep's SCOPE, which is the half of this route that is
- * easy to state backwards.
- *
- * The route dispatches. Every overdue slot it finds enters the channel cascade
- * and reaches whoever owns the medication, so an unscoped run is a writer into
- * every account on the instance at once — not a reader that somebody else might
- * disturb. These cases pin both arms: no body means the long-standing
- * instance-wide sweep, and a named account means a `where` that cannot reach
- * anyone else.
- *
- * Mutation check: drop the `userId` spread from the route's `where` and the
- * second case fails on the filter it no longer carries.
+ * The admin's look at today's doses: it reads, it sends nothing, and it names
+ * nobody's medication. The worker sends the reminders. A second sender behind
+ * a button once reached every account on the instance.
  */
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+
+import { readSource } from "@/__tests__/helpers/source-files";
 
 vi.mock("@/lib/api-handler", async () => {
   const actual =
@@ -46,15 +39,13 @@ vi.mock("@/lib/modules/gate", () => ({
   isModuleEnabled: vi.fn(async () => true),
 }));
 
-vi.mock("@/lib/notifications/dispatcher", () => ({
-  dispatchNotification: vi.fn(async () => undefined),
-}));
+const dispatchNotification = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/notifications/dispatcher", () => ({ dispatchNotification }));
 
 import { POST } from "../route";
 import { requireAdmin } from "@/lib/api-handler";
 import { prisma } from "@/lib/db";
 import { isModuleEnabled } from "@/lib/modules/gate";
-import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 const ADMIN_CTX = {
   authMethod: "cookie" as const,
@@ -151,16 +142,14 @@ describe("the sweep reads a dose's own state", () => {
 
   async function sweepAt(iso: string) {
     vi.useFakeTimers({ now: new Date(iso), toFake: ["Date"] });
-    vi.mocked(dispatchNotification).mockClear();
+    dispatchNotification.mockClear();
     const res = await POST(bare());
     const json = (await res.json()) as {
       data: { medications: { schedules: { status: string }[] }[] };
     };
     return {
       status: json.data.medications[0].schedules.map((s) => s.status),
-      sent: vi
-        .mocked(dispatchNotification)
-        .mock.calls.map(([n]) => n.message.split("\n").at(-1)),
+      sent: dispatchNotification.mock.calls,
     };
   }
 
@@ -178,8 +167,7 @@ describe("the sweep reads a dose's own state", () => {
     });
     expect(await sweepAt("2026-06-17T15:00:00Z")).toEqual({
       status: ["threshold"],
-      // Two hours or more in hours, as the worker says it.
-      sent: ["Overdue by 31\u00a0hr."],
+      sent: [],
     });
     expect(await sweepAt("2026-06-21T15:00:00Z")).toEqual({
       status: ["skipped"],
@@ -254,13 +242,39 @@ describe("the sweep reads a dose's own state", () => {
     ).toEqual({ status: ["skipped"], sent: [] });
   });
 
-  it("sends nothing for a dose a running snooze holds", async () => {
+  it("shows a dose a running snooze holds as overdue all the same", async () => {
     expect(
       await sweepOf({
         snoozedUntil: new Date("2026-06-17T16:00:00Z"),
         snooze: { snoozedAt: new Date("2026-06-17T14:50:00Z") },
       }),
     ).toEqual({ status: ["threshold"], sent: [] });
+  });
+
+  it("names neither medication nor dose, and holds no way to send", async () => {
+    vi.useFakeTimers({
+      now: new Date("2026-06-17T15:00:00Z"),
+      toFake: ["Date"],
+    });
+    vi.mocked(prisma.medication.findMany).mockResolvedValue(
+      rows<typeof prisma.medication.findMany>([
+        { ...weekly, name: "Sertraline", dose: "50 mg" },
+      ]),
+    );
+    const text = await (await POST(bare())).text();
+    expect(JSON.parse(text).data.medications).toMatchObject([
+      { id: "med-1", user: "kim", schedules: [{ status: "threshold" }] },
+    ]);
+    expect(text).not.toMatch(/Sertraline|50 mg/);
+    expect(dispatchNotification).not.toHaveBeenCalled();
+    expect(
+      readSource(
+        "src/app/api/admin/notifications/reminder-check/route.ts",
+        "adminReminderCheckSchema.safeParse(",
+      ),
+    ).not.toMatch(
+      /from "@\/lib\/(?:notifications|jobs\/(?!reminder-phases")|telegram)/,
+    );
   });
 
   it("leaves out a person whose Medications module is off", async () => {
@@ -273,7 +287,7 @@ describe("the sweep reads a dose's own state", () => {
 });
 
 describe("POST /api/admin/notifications/reminder-check", () => {
-  it("sweeps the whole instance when no account is named", async () => {
+  it("covers the whole instance when no account is named", async () => {
     const res = await POST(bare());
     expect(res.status).toBe(200);
     const json = (await res.json()) as { data: { scoped: boolean } };
@@ -287,7 +301,7 @@ describe("POST /api/admin/notifications/reminder-check", () => {
     });
   });
 
-  it("narrows the sweep to the named account", async () => {
+  it("narrows the check to the named account", async () => {
     const res = await POST(withBody({ userId: "cku0mock0account0id" }));
     expect(res.status).toBe(200);
     const json = (await res.json()) as { data: { scoped: boolean } };
@@ -301,7 +315,7 @@ describe("POST /api/admin/notifications/reminder-check", () => {
     });
   });
 
-  it("refuses an unknown body key rather than sweeping everything", async () => {
+  it("refuses an unknown body key rather than reading everything", async () => {
     const res = await POST(withBody({ userid: "cku0mock0account0id" }));
     expect(res.status).toBe(422);
     expect(prisma.medication.findMany).not.toHaveBeenCalled();

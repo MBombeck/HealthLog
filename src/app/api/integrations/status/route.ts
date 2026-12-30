@@ -95,6 +95,8 @@ const ENVELOPE_USER_SELECT = {
   nightscoutTokenEncrypted: true,
   nightscoutAllowPrivateHost: true,
   dawarichUrlEncrypted: true,
+  sparkyfitnessUrlEncrypted: true,
+  sparkyfitnessApiKeyEncrypted: true,
   // Garmin: the connect marker and the facts its card warns from.
   garminApiKeyEncrypted: true,
   garminRegion: true,
@@ -103,6 +105,26 @@ const ENVELOPE_USER_SELECT = {
   garminBackfillCompletedAt: true,
   fitbitRemovalNoticeAt: true,
 } as const;
+
+const ENVELOPE_PROVIDERS = [
+  "withings",
+  "whoop",
+  "google-health",
+  "polar",
+  "oura",
+  "strava",
+  "nightscout",
+  "dawarich",
+  "garmin",
+  "health-connect-remote",
+  "sparkyfitness",
+] as const;
+
+async function loadEnvelopeLedgers(userId: string) {
+  return Promise.all(
+    ENVELOPE_PROVIDERS.map((key) => getIntegrationStatus(userId, key)),
+  );
+}
 
 export const GET = apiHandler(async () => {
   const { user } = await requireAuth();
@@ -124,13 +146,13 @@ export const GET = apiHandler(async () => {
       dawarichStatus,
       garminStatus,
       healthConnectRemoteStatus,
+      sparkyfitnessStatus,
+    ],
+    [
       dbUser,
       withingsConn,
       whoopConn,
       googleHealthConn,
-      // v1.17.1 — `available` reports whether usable OAuth credentials resolve
-      // (per-user BYO first, then the shared env app), mirroring the per-card
-      // /api/<provider>/status the consolidated envelope now replaces.
       polarAvailable,
       ouraAvailable,
       stravaAvailable,
@@ -139,17 +161,8 @@ export const GET = apiHandler(async () => {
     health,
     metricFreshness,
   ] = await Promise.all([
+    loadEnvelopeLedgers(user.id),
     Promise.all([
-      getIntegrationStatus(user.id, "withings"),
-      getIntegrationStatus(user.id, "whoop"),
-      getIntegrationStatus(user.id, "google-health"),
-      getIntegrationStatus(user.id, "polar"),
-      getIntegrationStatus(user.id, "oura"),
-      getIntegrationStatus(user.id, "strava"),
-      getIntegrationStatus(user.id, "nightscout"),
-      getIntegrationStatus(user.id, "dawarich"),
-      getIntegrationStatus(user.id, "garmin"),
-      getIntegrationStatus(user.id, "health-connect-remote"),
       prisma.user.findUnique({
         where: { id: user.id },
         select: ENVELOPE_USER_SELECT,
@@ -197,18 +210,7 @@ export const GET = apiHandler(async () => {
     // The unified per-connection state. Resolved by the same loader the
     // per-provider routes and the integration watchdog use, so the envelope
     // and every other surface say the same thing about a connection.
-    loadConnectionHealth(user.id, [
-      "withings",
-      "whoop",
-      "google-health",
-      "polar",
-      "oura",
-      "strava",
-      "nightscout",
-      "dawarich",
-      "garmin",
-      "health-connect-remote",
-    ]),
+    loadConnectionHealth(user.id, ENVELOPE_PROVIDERS),
     // See `metricFreshnessDegraded` below.
     getSourceMetricFreshness(user.id).catch(() => {
       metricFreshnessDegraded = true;
@@ -315,6 +317,9 @@ export const GET = apiHandler(async () => {
   const stravaConnected = !!dbUser?.stravaAccessTokenEncrypted;
   const nightscoutConfigured = !!dbUser?.nightscoutUrlEncrypted;
   const dawarichConfigured = !!dbUser?.dawarichUrlEncrypted;
+  const sparkyfitnessConfigured =
+    !!dbUser?.sparkyfitnessUrlEncrypted &&
+    !!dbUser?.sparkyfitnessApiKeyEncrypted;
   const garmin = garminExtras(dbUser);
   const folderConfigured = folderSource !== null;
   const folderConnected = folderSource?.enabled === true;
@@ -521,6 +526,16 @@ export const GET = apiHandler(async () => {
           configured: folderConfigured,
         }),
       } satisfies IntegrationViewModel & FolderExtras,
+      {
+        ...publish(sparkyfitnessStatus),
+        connected: sparkyfitnessConfigured,
+        configured: sparkyfitnessConfigured,
+        health: health["sparkyfitness"],
+        ...resolve("sparkyfitness", sparkyfitnessStatus, {
+          connected: sparkyfitnessConfigured,
+          configured: sparkyfitnessConfigured,
+        }),
+      } satisfies IntegrationViewModel & SparkyFitnessExtras,
     ],
   });
 });
@@ -670,6 +685,12 @@ function garminExtras(
 // v1.43 — Dawarich: the connect marker only; the card reads `health` and its
 // own status route.
 interface DawarichExtras {
+  connected: boolean;
+  configured: boolean;
+}
+
+/** SparkyFitness: the connect marker only; the card reads `health`. */
+interface SparkyFitnessExtras {
   connected: boolean;
   configured: boolean;
 }

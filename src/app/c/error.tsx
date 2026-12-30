@@ -12,10 +12,10 @@ import { useTranslations } from "@/lib/i18n/context";
 import { Button } from "@/components/ui/button";
 
 export default function ClinicianShareError({
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   const { t } = useTranslations();
 
@@ -29,7 +29,7 @@ export default function ClinicianShareError({
           {t("clinicianView.loadError.description")}
         </p>
         <Button
-          onClick={() => reset()}
+          onClick={() => retry()}
           className="min-h-11 w-full sm:min-h-9"
           variant="outline"
         >

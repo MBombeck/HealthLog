@@ -53,6 +53,7 @@ vi.mock("@/lib/crypto", () => ({
   decrypt: (s: string) => s.replace(/^enc\(|\)$/g, ""),
 }));
 vi.mock("@/lib/integrations/status", () => ({
+  toFailureKind: (kind: string) => kind,
   isReauthRequired: isReauthRequiredMock,
   recordSyncFailure: recordSyncFailureMock,
   recordSyncSuccess: recordSyncSuccessMock,

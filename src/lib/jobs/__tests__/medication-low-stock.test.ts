@@ -19,7 +19,8 @@ import {
 } from "../medication-low-stock";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const now = new Date(Date.now() - 60_000);
+/** 09:11 in Berlin, the hour the alert goes out in. */
+const now = new Date("2026-06-10T07:11:00Z");
 const daysAgo = (n: number) => new Date(now.getTime() - n * MS_PER_DAY);
 
 /** One dose per day — `timesOfDay` carries a single entry. */
@@ -158,6 +159,52 @@ describe("decideLowStockAction — boundary / dedupe / re-arm", () => {
     ).toBe("notify");
   });
 
+  it("a minimum of the person's own: low by either rule, the days still told after the minimum", () => {
+    const told: { notifiedAt: Date; notifiedThresholdDays: number | null } = {
+      notifiedAt: new Date("2026-06-01T09:00:00Z"),
+      notifiedThresholdDays: null,
+    };
+    const decide = (
+      runwayDays: number | null,
+      belowMinimum: boolean,
+      stamp: typeof told | typeof armed,
+    ) =>
+      decideLowStockAction({
+        runwayDays,
+        triggerDays: 7,
+        belowMinimum,
+        ...stamp,
+      });
+    expect(decide(null, true, armed)).toBe("notify");
+    expect(decide(30, true, armed)).toBe("notify");
+    expect(decide(5, false, armed)).toBe("notify");
+    expect(decide(30, false, armed)).toBe("skip_above_threshold");
+    expect(decide(null, true, told)).toBe("skip_already_notified");
+    // Told for the minimum alone: the days rule still has its dates to say.
+    expect(decide(5, true, told)).toBe("notify");
+    // Told by the days rule, against whatever threshold: nothing is left.
+    const dated = { ...told, notifiedThresholdDays: 7 };
+    expect(decide(5, true, dated)).toBe("skip_already_notified");
+    expect(decide(30, true, dated)).toBe("skip_already_notified");
+    expect(decide(5, true, { ...told, notifiedThresholdDays: 11 })).toBe(
+      "skip_already_notified",
+    );
+    expect(decide(30, false, told)).toBe("rearm");
+  });
+
+  it("clears the stamp of a removed minimum where no other rule applies", () => {
+    const at = new Date("2026-06-01T09:00:00Z");
+    const decide = (notifiedThresholdDays: number | null) =>
+      decideLowStockAction({
+        runwayDays: null,
+        triggerDays: 7,
+        notifiedAt: at,
+        notifiedThresholdDays,
+      });
+    expect(decide(null)).toBe("rearm");
+    expect(decide(7)).toBe("skip_no_runway");
+  });
+
   it("never notifies when no runway is derivable", () => {
     expect(
       decideLowStockAction({ runwayDays: null, triggerDays: 7, ...armed }),
@@ -254,6 +301,7 @@ describe("runMedicationLowStockTick", () => {
       // with no reorder lead is UNCHANGED from the pre-v1.17.0 behaviour.
       // The weekly + lead scenarios opt into a non-zero lead explicitly.
       reorderLeadDays: 0,
+      minimumStockDoses: null,
       lowStockNotifiedAt: null,
       lowStockNotifiedThresholdDays: null,
       inventoryItems: [item(5)],
@@ -299,6 +347,26 @@ describe("runMedicationLowStockTick", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(isModuleEnabled).mockResolvedValue(true);
+  });
+
+  it("warns in the person's own nine o'clock hour, never at night", async () => {
+    const at = async (iso: string, timezone: string) => {
+      const dispatch = okDispatch();
+      await runMedicationLowStockTick(
+        prismaMock({
+          users: [{ ...userRow(), timezone }],
+          medications: [medRow()],
+        }) as unknown as PrismaClient,
+        new Date(iso),
+        { dispatch },
+      );
+      return dispatch.mock.calls.length;
+    };
+    // 09:11 in Berlin is 03:11 in New York.
+    expect(await at("2026-06-10T07:11:00Z", "Europe/Berlin")).toBe(1);
+    expect(await at("2026-06-10T07:11:00Z", "America/New_York")).toBe(0);
+    expect(await at("2026-06-10T13:11:00Z", "America/New_York")).toBe(1);
+    expect(await at("2026-06-10T13:11:00Z", "Europe/Berlin")).toBe(0);
   });
 
   it("notifies a below-threshold medication and stamps the crossing", async () => {
@@ -493,6 +561,31 @@ describe("runMedicationLowStockTick", () => {
         metadata: expect.objectContaining({ medicationId: "med-upcoming" }),
       }),
     );
+  });
+
+  it("says nothing about a pack nobody knows the rest of", async () => {
+    // One application of a cream: neither the daily nor the as-needed one
+    // may warn, however small the pack.
+    const dispatch = okDispatch();
+    const prisma = prismaMock({
+      users: [userRow()],
+      medications: [
+        medRow({ dose: "1 applications", inventoryItems: [item(2)] }),
+        medRow({
+          id: "med-2",
+          dose: "1 applications",
+          inventoryItems: [item(2)],
+          schedules: [{ ...dailySchedule, scheduleType: "PRN" }],
+        }),
+      ],
+    });
+    const summary = await runMedicationLowStockTick(
+      prisma as unknown as PrismaClient,
+      now,
+      { dispatch },
+    );
+    expect(summary).toMatchObject({ notified: 0, skippedNoRunway: 2 });
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("a schedule-less medication never notifies (no runway derivable)", async () => {

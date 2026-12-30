@@ -36,6 +36,7 @@ export const OVERVIEW_SOURCE_KEYS = [
   "strava",
   "nightscout",
   "dawarich",
+  "sparkyfitness",
   "health-connect-remote",
   "document-sources",
 ] as const satisfies readonly (ConnectionKey | "document-sources")[];

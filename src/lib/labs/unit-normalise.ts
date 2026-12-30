@@ -133,9 +133,9 @@ function foldPowerOfTen(text: string): string {
         `${prefix ?? ""}10^${exp}`,
     )
     .replace(
-      /^(x ?)?10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/i,
-      (_, prefix: string | undefined, exp: string) =>
-        `${prefix ?? ""}10^${[...exp].map((d) => SUPERSCRIPT_DIGITS.indexOf(d)).join("")}`,
+      /^(x ?)?10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/i,
+      (_, x: string | undefined, raised: string) =>
+        `${x ?? ""}10^${[...raised].map((c) => (c === "⁻" ? "-" : SUPERSCRIPT_DIGITS.indexOf(c))).join("")}`,
     );
 }
 
@@ -173,6 +173,15 @@ export function normaliseLabUnit(raw: string): string {
   }
 
   return foldLitre(foldMicro(foldPowerOfTen(spaced), MICRO_BEFORE));
+}
+
+/**
+ * The comparison form without the case that `normaliseLabUnit` keeps, for a
+ * unit printed beside a value whose unit is already known: a range in "u/l"
+ * belongs to a reading in "U/L". Never enough to file a value under a marker.
+ */
+export function looseLabUnit(raw: string): string {
+  return normaliseLabUnit(raw).replace(/\s+/g, "").toLowerCase();
 }
 
 /** Whether two strings name the same lab unit (see the module comment). */

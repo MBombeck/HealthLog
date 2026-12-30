@@ -120,6 +120,8 @@ describe("the bottom edge is cleared in both shells, from one set of tokens", ()
     expect(classes(MAIN_SCROLL_CLASS)).toContain("pb-(--chrome-bottom)");
     expect(classes(MAIN_SCROLL_CLASS).filter((c) => /pb-/.test(c))).toEqual([
       "pb-(--chrome-bottom)",
+      // What the keyboard moves to stops above the bar and the button.
+      "scroll-pb-(--floating-action-top)",
     ]);
     expect(MAIN_CONTENT_WRAPPER_CLASS).toBe(
       classes(MAIN_CONTENT_WRAPPER_CLASS).join(" "),

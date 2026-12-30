@@ -34,11 +34,12 @@ import type {
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { memoizePerRequest } from "@/lib/request-cache";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import { canonicalSourceOrderSql } from "@/lib/analytics/source-rank-sql";
 import {
   windowWeighting,
   type WindowWeighting,
 } from "@/lib/measurements/day-statistic";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import {
@@ -262,27 +263,21 @@ export interface SourcedBucketRow {
   bucketStart: Date;
   source: MeasurementSource;
   count: number;
+  /** The day's mean: 0 on a summed type is a day the source counted nothing. */
+  mean: number;
 }
 
 /**
- * v1.11.1 — collapse per-source rollup rows to ONE row per bucket using the
- * user's source-priority ladder. The writer mints one row per
- * (type, day, source); this resolves overlapping sources (e.g. WHOOP + Apple
- * Watch resting heart rate) to the ladder-canonical reading before the linear
- * composition in `aggregateBuckets` / the WMY readers runs. Cumulative types
- * collapse to the single canonical source too, so the caller reads that one
- * source's summed `sumValue` — a day's total reflects one source, never a
- * cross-source sum.
+ * Collapse per-source rollup rows to ONE row per bucket using the user's
+ * source-priority ladder, before the linear composition in
+ * `aggregateBuckets` / the WMY readers runs: a day's value or total is one
+ * source's, never a cross-source sum.
  *
- * Resolution per bucket:
- *   1. the first source in the metric's ladder that is present → canonical;
- *   2. no ladder match (an unlisted source, or a type with no ladder) → the
- *      row with the alphabetically smallest source name, so the bucket
- *      neither doubles nor goes dark AND the pick matches the live-SQL
- *      paths' `ORDER BY … source` tiebreak.
- *
- * Input order is preserved (buckets emit in first-seen order). A single-source
- * day (the common case) short-circuits to the row unchanged.
+ * The in-memory twin of `canonicalSourceOrderSql`, which holds the rule: on a
+ * summed type only the sources that counted something stand (all of them when
+ * none did); of those the first on the metric's ladder; without a ladder match
+ * the alphabetically smallest name, so the bucket neither doubles nor goes
+ * dark. Input order is preserved (buckets emit in first-seen order).
  */
 export function collapseRollupRowsBySource<T extends SourcedBucketRow>(
   rows: T[],
@@ -305,7 +300,10 @@ export function collapseRollupRowsBySource<T extends SourcedBucketRow>(
     : [];
 
   const out: T[] = [];
-  for (const bucketRows of byBucket.values()) {
+  const summed = CUMULATIVE_HK_TYPES.has(type);
+  for (const allRows of byBucket.values()) {
+    const counted = summed ? allRows.filter((r) => r.mean !== 0) : allRows;
+    const bucketRows = counted.length > 0 ? counted : allRows;
     if (bucketRows.length === 1) {
       out.push(bucketRows[0]);
       continue;
@@ -319,11 +317,6 @@ export function collapseRollupRowsBySource<T extends SourcedBucketRow>(
       }
     }
     if (!picked) {
-      // No ladder match — keep one row deterministically by alphabetically
-      // smallest source name, so the bucket neither doubles nor goes dark AND
-      // the pick matches the live-SQL paths' `ORDER BY … source` tiebreak
-      // (live/rollup parity for a ranked type whose day carries only
-      // non-ladder sources).
       picked = bucketRows.reduce((best, r) =>
         r.source < best.source ? r : best,
       );
@@ -734,8 +727,13 @@ export async function readCanonicalRollupBuckets(opts: {
   const bucketExpr = Prisma.raw(
     `${sqlBucketStart(granularity, `c."bucket_start" AT TIME ZONE 'UTC'`, firstDay)} AT TIME ZONE 'UTC'`,
   );
-  const rank = Prisma.raw(
-    buildSourceRankCase(priority, 'r."type"', 'r."source"'),
+  const pickOrder = Prisma.raw(
+    canonicalSourceOrderSql({
+      priorityJson: priority,
+      alias: "r",
+      value: 'r."mean"',
+      onlyType: type,
+    }),
   );
   // The DAY read reaches the end of the last bucket that can start inside the
   // window, so that bucket folds complete; buckets that start before `from`
@@ -756,7 +754,7 @@ export async function readCanonicalRollupBuckets(opts: {
         AND r."granularity" = 'DAY'
         AND r."bucket_start" >= ${from}
         ${upper}
-      ORDER BY r."bucket_start", (${rank}), r."source"::text
+      ORDER BY r."bucket_start", ${pickOrder}
     )
     SELECT
       ${bucketExpr}                                          AS bucket_start,

@@ -29,21 +29,38 @@ import { useTableSort } from "@/hooks/use-table-sort";
 import { apiDelete, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useFormTimezone } from "@/hooks/use-form-timezone";
+import type { Locale } from "@/lib/i18n/config";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { parseDecimalEntry } from "@/lib/measurements/entry-units";
+import {
+  formatDecimalEntry,
+  parseDecimalEntry,
+} from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
 import { formatMetricValue } from "./format-value";
 import type { CustomMetricEntryDto } from "./types";
+import { undoAction } from "@/lib/undo-toast";
 import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 
 const DESC_COLUMNS = new Set(["measuredAt"]);
 
-/** The stored instant of an entry: what its time field opened with. */
-const timeOf = (entries: CustomMetricEntryDto[], id: string) =>
-  entries.find((entry) => entry.id === id)?.measuredAt;
+/**
+ * The number an edit sends. A field left as it opened keeps the stored value:
+ * a metric shown without decimals reads "1,234" as a group, and saving a note
+ * would have stored a thousand times the number.
+ */
+function editedValue(
+  text: string,
+  stored: CustomMetricEntryDto | undefined,
+  locale: Locale,
+  whole: boolean,
+): number | null {
+  return stored && text === formatDecimalEntry(stored.value, locale)
+    ? stored.value
+    : parseDecimalEntry(text, locale, { whole });
+}
 
 /**
  * v1.25.5 — reverse-chronological value history for one custom metric, with
@@ -61,7 +78,7 @@ export function CustomMetricHistoryList({
   unit: string;
   decimals: number | null;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const queryClient = useQueryClient();
 
@@ -107,10 +124,7 @@ export function CustomMetricHistoryList({
     onSuccess: (_data, id) => {
       invalidate();
       toast.success(t("customMetrics.entry.deletedToast"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () => void restoreEntry(id),
-        },
+        ...undoAction(t, () => void restoreEntry(id)),
       });
     },
     onError: (failure) =>
@@ -118,24 +132,23 @@ export function CustomMetricHistoryList({
   });
 
   const updateMutation = useMutation({
-    mutationFn: (body: {
+    mutationFn: ({
+      id,
+      ...body
+    }: {
       id: string;
       value: number;
       measuredAt: string;
       note: string | null;
     }) =>
       apiPatch<CustomMetricEntryDto>(
-        `/api/custom-metrics/${customMetricId}/entries/${body.id}`,
-        {
-          value: body.value,
-          measuredAt: body.measuredAt,
-          note: body.note,
-        },
+        `/api/custom-metrics/${customMetricId}/entries/${id}`,
+        body,
       ),
     onSuccess: () => {
       invalidate();
       toast.success(t("customMetrics.entry.editedToast"));
-      closeEdit();
+      setEditingId(null); // `closeEdit` still sees the save pending.
     },
     onError: (err) =>
       setEditError(localizedApiError(err, t, "customMetrics.entry.editError")),
@@ -143,7 +156,7 @@ export function CustomMetricHistoryList({
 
   function openEdit(entry: CustomMetricEntryDto) {
     setEditingId(entry.id);
-    setEditValue(String(entry.value));
+    setEditValue(formatDecimalEntry(entry.value, locale));
     setEditMeasuredAt(instantFieldValue(entry.measuredAt, timeZone));
     setEditNote(entry.note ?? "");
     setEditError(null);
@@ -158,13 +171,13 @@ export function CustomMetricHistoryList({
   function submitEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editingId) return;
-    const numeric = parseDecimalEntry(editValue);
+    const stored = entries.find((entry) => entry.id === editingId);
+    const numeric = editedValue(editValue, stored, locale, decimals === 0);
     if (numeric === null) {
       setEditError(t("customMetrics.entry.valueError"));
       return;
     }
-    const stored = timeOf(entries, editingId);
-    const at = instantFromField(editMeasuredAt, timeZone, stored);
+    const at = instantFromField(editMeasuredAt, timeZone, stored?.measuredAt);
     if (at === null) {
       setEditError(t("customMetrics.entry.timestampError"));
       return;

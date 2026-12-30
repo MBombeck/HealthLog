@@ -25,7 +25,6 @@ import {
   shouldPersistPlanLeg,
   WITHINGS_ADVANCED_MEASTYPES,
   WITHINGS_CORE_MEASTYPES,
-  WITHINGS_PLAN_GATED_STATUS,
   type WithinPlanResult,
 } from "./api-plan";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -34,13 +33,9 @@ import {
   isReauthRequired,
   recordSyncFailure,
   recordSyncSuccess,
-  type FailureKind,
+  toFailureKind,
 } from "@/lib/integrations/status";
-import {
-  classifyError,
-  WithingsApiError,
-  type WithingsClassification,
-} from "./response-classifier";
+import { classifyError, WithingsApiError } from "./response-classifier";
 import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 import type { SyncWriteResult } from "@/lib/outcome/written-outcome";
 import { obtainAccessToken } from "@/lib/integrations/oauth-kit/token";
@@ -306,9 +301,8 @@ export async function syncUserMeasurements(
       await prisma.measurement.update({
         where: { id: existing.id },
         // `deletedAt: null` is a no-op on a live row, a deliberate
-        // RESURRECTION on a tombstoned one — Withings is the source of
-        // truth for its own rows, so a re-fetched measure brings the row
-        // back (mirrors Google / Fitbit).
+        // RESURRECTION on one the sync itself retired. One the person
+        // deleted was left out above and stays deleted.
         data: { value: m.value, deletedAt: null },
       });
       touched.push({ type: measType, measuredAt: m.measuredAt });
@@ -475,7 +469,7 @@ export async function recordWithingsSyncFailure(
   await recordSyncFailure({
     userId,
     integration: "withings",
-    kind: classificationToFailureKind(classifyError(err)),
+    kind: toFailureKind(classifyError(err)),
     message,
     leg,
     errorCode:
@@ -483,59 +477,6 @@ export async function recordWithingsSyncFailure(
         ? err.withingsStatus?.toString()
         : extractWithingsStatus(message),
   });
-}
-
-export function classificationToFailureKind(
-  classification: WithingsClassification,
-): FailureKind {
-  switch (classification) {
-    case "reauth_required":
-      return "reauth_required";
-    case "persistent":
-      return "persistent";
-    case "transient":
-      return "transient";
-    case "success":
-      // Defensive: a caller asking for the FailureKind of a success
-      // is a contract bug. Default to `transient` so the audit log
-      // still surfaces the bug rather than silently ignoring it.
-      return "transient";
-  }
-}
-
-/**
- * Withings status codes that indicate a permanent-revoke condition
- * (the refresh_token will not work again — the user has to redo OAuth).
- *
- * Documented values per
- * https://developer.withings.com/api-reference#tag/oauth2/operation/oauth2-getaccesstoken :
- *
- *   100 → "Authentication failed"
- *   101 → "Invalid token"
- *   102 → "User does not exist"
- *   200..299 → various OAuth/grant failures (treated as reauth-required
- *              by Withings' own libraries)
- *
- * The error message format from `refreshAccessToken()` is
- * "Withings refresh error: <status> - <error>".
- *
- * v1.4.42 — superseded for new code paths by
- * `classifyError`/`classifyWithingsResponse` in `response-classifier.ts`.
- * Kept for the W17b/c sync-activity + sync-sleep catch-blocks that
- * haven't yet been migrated; both paths now also benefit from the
- * typed-error throw upstream because `classifyError` falls back to the
- * same regex.
- */
-export function isWithingsRefreshReauthFailure(message: string): boolean {
-  const status = extractWithingsStatus(message);
-  if (!status) return false;
-  const n = Number.parseInt(status, 10);
-  if (!Number.isFinite(n)) return false;
-  if (n === 100 || n === 101 || n === 102) return true;
-  // 277 is the API-plan refusal: a limit on the developer app, not a grant.
-  if (n === WITHINGS_PLAN_GATED_STATUS) return false;
-  if (n >= 200 && n <= 299) return true;
-  return false;
 }
 
 export function extractWithingsStatus(message: string): string | undefined {

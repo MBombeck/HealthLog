@@ -20,30 +20,34 @@ const invalidateUserInsights = vi.fn();
 vi.mock("@/lib/ai/coach/history-reach-read", () => ({
   readCoachExclusions: async () => new Set(),
 }));
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    // The briefing path now reserves against the day's token ledger before
-    // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
-    // over raw SQL. A zero prior total keeps every generation under the cap,
-    // so these suites keep testing what they were written to test.
-    $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
-    $executeRaw: vi.fn(async () => 0),
-    user: {
-      findUnique: (...a: unknown[]) => findUnique(...a),
-      update: (...a: unknown[]) => userUpdate(...a),
-      // v1.32.22 — the cache commit is now a privacy-mode-guarded
-      // updateMany; record it on the same spy but return a matched count so the
-      // guard proceeds (mode unchanged in these tests).
-      updateMany: (...a: unknown[]) => {
-        userUpdate(...a);
-        return Promise.resolve({ count: 1 });
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      // The briefing path now reserves against the day's token ledger before
+      // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
+      // over raw SQL. A zero prior total keeps every generation under the cap,
+      // so these suites keep testing what they were written to test.
+      $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
+      $executeRaw: vi.fn(async () => 0),
+      user: {
+        findUnique: (...a: unknown[]) => findUnique(...a),
+        update: (...a: unknown[]) => userUpdate(...a),
+        // v1.32.22 — the cache commit is now a privacy-mode-guarded
+        // updateMany; record it on the same spy but return a matched count so the
+        // guard proceeds (mode unchanged in these tests).
+        updateMany: (...a: unknown[]) => {
+          userUpdate(...a);
+          return Promise.resolve({ count: 1 });
+        },
       },
-    },
-    auditLog: { deleteMany: vi.fn() },
-    // v1.41 — the operator's reasoning controls; an untouched instance.
-    appSettings: { findUnique: vi.fn(async () => null) },
-  },
-}));
+      auditLog: { deleteMany: vi.fn() },
+      // v1.41 — the operator's reasoning controls; an untouched instance.
+      appSettings: { findUnique: vi.fn(async () => null) },
+    }),
+  };
+});
 // The `briefing` capability is available in these fixtures; the refusal
 // path has its own test in comprehensive-generate-force.test.ts.
 // The wire re-check (`aiEgressRefusal`) passes in these fixtures; its refusal
@@ -220,6 +224,42 @@ describe("daily-briefing re-roll on unchanged data", () => {
 
     expect(outcome).toEqual({ status: "unchanged" });
     expect(runRawCompletionWithFallback).not.toHaveBeenCalled();
+  });
+
+  it("keeps the cached paragraph when the re-roll names a dose", async () => {
+    findUnique.mockResolvedValue({
+      insightsPrivacyMode: "aggregated",
+      insightsCachedAt: new Date(Date.now() - 26 * 60 * 60 * 1000),
+      insightsCachedTextEncrypted: sealInsightsCachedText(CACHED),
+      insightsExcludeMetrics: [],
+      insightsSnapshotHash: FEATURES_HASH,
+      insightsBriefingRerollDate: null,
+    });
+    runRawCompletionWithFallback.mockResolvedValue({
+      result: {
+        content: JSON.stringify({
+          dailyBriefing: {
+            paragraph: "Erhöhe deine Ramipril-Dosis auf 10 mg am Tag.",
+          },
+        }),
+        tokensUsed: 5,
+        model: "m",
+      },
+      workingProvider: { providerType: "openai" },
+      fallbackHops: [],
+      tokensSpent: 0,
+    });
+
+    const outcome = await generateComprehensiveInsight("u1", { locale: "de" });
+
+    expect(outcome).toEqual({ status: "unchanged" });
+    expect(
+      userUpdate.mock.calls.some(
+        (c) =>
+          (c[0] as { data: Record<string, unknown> }).data
+            .insightsCachedTextEncrypted !== undefined,
+      ),
+    ).toBe(false);
   });
 
   it("falls back to a plain refresh (still stamps the day) when the re-roll JSON is unusable", async () => {

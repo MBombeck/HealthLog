@@ -11,6 +11,7 @@
  *
  * Every figure arrives server-derived; the renderer only lays it out.
  */
+import { formatDose } from "@/lib/medications/format-dose";
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -68,14 +69,11 @@ function lastY(doc: jsPDF): number {
 /** "1:45" or "12 min" style: minutes and seconds under an hour. */
 export function formatSeizureDuration(sec: number | null): string {
   if (sec === null) return "—";
-  if (sec < 3600) {
-    const m = Math.floor(sec / 60);
-    const s = Math.round(sec % 60);
-    return `${m}:${String(s).padStart(2, "0")}`;
-  }
-  const h = Math.floor(sec / 3600);
-  const m = Math.round((sec % 3600) / 60);
-  return `${h}:${String(m).padStart(2, "0")} h`;
+  // Rounded before it is split: a median of 119.5 s is 2:00, not 1:60.
+  const underAnHour = Math.round(sec) < 3600;
+  const whole = Math.round(underAnHour ? sec : sec / 60);
+  const parts = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+  return underAnHour ? parts : `${parts} h`;
 }
 
 /** The drawing state one section render shares between its parts. */
@@ -176,7 +174,7 @@ function drawSummary(p: Pen): void {
     [t("seizures.report.fromSleep"), String(s.fromSleep)],
     [
       t("seizures.report.clusters", { rule }),
-      `${s.clusterEpisodes} · ${t("seizures.report.niceClusters")}: ${s.niceClusterEpisodes}`,
+      `${s.clusterEpisodes}, ${t("seizures.report.niceClusters")}: ${s.niceClusterEpisodes}`,
     ],
     [t("seizures.report.rescueDoses"), String(s.rescueDoses)],
     [
@@ -342,9 +340,9 @@ function drawChart(p: Pen): void {
     const lines = section.markers.map((m, i) =>
       t(`seizures.report.marker.${m.kind}`, {
         n: i + 1,
-        date: fmtDate(`${m.date}T12:00:00.000Z`),
+        date: fmtDate(m.date),
         name: m.medicationName,
-        dose: m.dose ?? "",
+        dose: formatDose(m.dose, t, p.ctx.locale),
       }),
     );
     paragraph(`${t("seizures.report.markersTitle")} ${lines.join("; ")}.`, 8);
@@ -411,7 +409,7 @@ function drawRescue(p: Pen): void {
       body: section.rescue.map((r) => [
         dateTime(new Date(r.givenAt)),
         r.medicationName,
-        r.dose ?? "—",
+        formatDose(r.dose, t, p.ctx.locale) || "—",
         r.route ? t(`seizures.route.${r.route}`) : "—",
         r.minutesFromOnset === null ? "—" : String(r.minutesFromOnset),
         t(`seizures.effect.${r.effect}`),

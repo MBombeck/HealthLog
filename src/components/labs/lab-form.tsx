@@ -130,7 +130,7 @@ export function LabForm({
   onSavedKeepOpen,
   footerSlot,
 }: LabFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const timeZone = useFormTimezone();
   const labNumber = useLabNumber();
   const recordName = useActiveRecordName();
@@ -240,7 +240,7 @@ export function LabForm({
       }
       qualitativeValue = trimmed;
     } else {
-      numericValue = parseDecimalEntry(value);
+      numericValue = parseDecimalEntry(value, locale);
       if (numericValue === null) {
         setError(t("labs.form.requiredError"));
         return;
@@ -396,7 +396,7 @@ export function LabForm({
             <SelectContent>
               {markers.map((m) => (
                 <SelectItem key={m.id} value={m.id}>
-                  {m.name} · {labUnitLabel(m.unit, t)}
+                  {m.name}, {labUnitLabel(m.unit, t)}
                 </SelectItem>
               ))}
               {!lockedBiomarkerId ? (

@@ -63,9 +63,9 @@ function createDisabled(html: string): boolean {
 }
 
 describe("<ShareLinkCreateForm> — shared create flow", () => {
-  it("renders the create form with the 90-day-capped expiry and attach affordance", () => {
+  it("renders the create form with the expiry and attach affordance", () => {
     const html = render();
-    expect(html).toContain('max="90"');
+    expect(html).toContain('id="share-expiry"');
     expect(html).toContain("Create link");
     expect(html).toContain('data-testid="share-attach-open"');
     expect(html).toContain("Choose documents");
@@ -187,6 +187,24 @@ describe("buildShareLinkCreatePayload — scope contract", () => {
     expect(payload).not.toHaveProperty("allowFhirApi");
     expect(payload).not.toHaveProperty("documentIds");
     expect(payload).not.toHaveProperty("documentOnly");
+  });
+
+  it("record share: names the visit whose questions it carries", () => {
+    const record = { ...common, documentIds: [], documentOnly: false };
+    expect(
+      buildShareLinkCreatePayload({ ...record, encounterId: "v1" }).encounterId,
+    ).toBe("v1");
+    expect(buildShareLinkCreatePayload(record)).not.toHaveProperty(
+      "encounterId",
+    );
+    expect(
+      buildShareLinkCreatePayload({
+        ...common,
+        documentIds: ["a"],
+        documentOnly: true,
+        encounterId: "v1",
+      }),
+    ).not.toHaveProperty("encounterId");
   });
 
   it("record share: attaches the picked documents when the owner chose some", () => {

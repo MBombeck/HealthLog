@@ -23,7 +23,7 @@ import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit
 import { dropImplausibleMeasurements } from "@/lib/measurements/plausibility-gate";
 import { withoutFoldedSamples } from "@/lib/measurements/folded-window";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 import { forEachHeartRatePage } from "./client";
 import { mapHeartRateSample, type MappedMeasurement } from "./map";
 import { type OuraHeartRateSample } from "./wire-types";
@@ -131,12 +131,11 @@ export async function refoldOuraTouchedDays(
   touched: TouchedDays,
 ): Promise<void> {
   if (touched.size === 0) return;
-  // The shared tail: the rollups, the measurement read caches back to the
-  // first touched day (a backfill window reaches years back), and the cached
-  // assessments of the types.
-  await afterMeasurementMutation(userId, touched.list(), {
-    source: "sync",
-    label: "oura heart rate",
+  // The provider step without arrivals: each page sent its own.
+  await afterProviderWrite({
+    userId,
+    provider: "oura heart rate",
+    touched: touched.list(),
   });
 }
 

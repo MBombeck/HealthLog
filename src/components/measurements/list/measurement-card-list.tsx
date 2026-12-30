@@ -5,7 +5,7 @@ import { StickyNote } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DayLink, DayLinkAt } from "@/components/day/day-link";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
-import { formatRelativeShort } from "@/lib/i18n/relative-time";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { durationEntryUnit } from "@/lib/measurements/entry-units";
@@ -72,8 +72,9 @@ function MeasurementRow({
     startEdit,
   } = rows;
   const { isGrouped, isSelected, isExpanded } = rowState(m, rows);
-  const { t, locale } = useTranslations();
+  const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   const { rowReading, rowIdentityAttrs } = display;
   const Icon = TYPE_ICONS[m.type];
   const isSleep = m.type === "SLEEP_DURATION";
@@ -89,7 +90,7 @@ function MeasurementRow({
   const reading = isDuration ? null : rowReading(m, fmt, t, isGrouped);
   const unit = reading?.unit ?? null;
   const value = reading?.value ?? formatDurationMinutes(m.value, t);
-  const when = formatRelativeShort(m.measuredAt, t, locale, fmt);
+  const when = instant(m.measuredAt, { dayOnly: isGrouped });
   const select = isGrouped
     ? { onSelect: () => toggleExpand(m.dayKey as string) }
     : selectable

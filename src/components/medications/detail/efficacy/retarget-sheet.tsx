@@ -24,27 +24,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  holdsGuardianSurfaces,
-  useRecordCapabilities,
-} from "@/hooks/use-record-capabilities";
 import { apiPut } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import type { MedicationEfficacyDTO } from "@/lib/medications/efficacy/build-efficacy";
 import { queryKeys } from "@/lib/query-keys";
-
-/** Whether this viewer may repoint the effect view, and has anything to pick. */
-export function useMayRetarget(
-  options: MedicationEfficacyDTO["overrideOptions"] | undefined,
-): boolean {
-  const mayRetarget = holdsGuardianSurfaces(useRecordCapabilities());
-  return (
-    mayRetarget &&
-    !!options &&
-    options.metrics.length + options.biomarkers.length > 0
-  );
-}
 
 export function RetargetSheet({
   medicationId,

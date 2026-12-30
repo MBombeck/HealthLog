@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -56,6 +55,7 @@ import {
   recordOidcReproof,
   reproofReturnUrl,
 } from "@/lib/auth/oidc-reproof";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 const LOGIN_ERROR_URL = "/auth/login";
 
@@ -260,10 +260,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
   if (!stored) return stateMissing(req);
 
   // CSRF check — timing-safe, byte-for-byte, mirroring the Withings callback.
-  if (
-    state.length !== stored.state.length ||
-    !timingSafeEqual(Buffer.from(state), Buffer.from(stored.state))
-  ) {
+  if (!safeEqual(state, stored.state)) {
     annotate({ meta: { reason: "csrf" } });
     if (isReproof) return reproofBack("oidc_state");
     return isClaim ? claimRedirect("oidc_state") : errorRedirect("oidc_state");

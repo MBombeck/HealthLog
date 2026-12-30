@@ -23,7 +23,7 @@ function Tabs({
       data-orientation={orientation}
       orientation={orientation}
       className={cn(
-        "group/tabs flex min-w-0 gap-2 data-[orientation=horizontal]:flex-col",
+        "group/tabs flex min-w-0 gap-6 data-[orientation=horizontal]:flex-col",
         className,
       )}
       {...props}
@@ -58,7 +58,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "-mx-1 -my-1 inline-flex w-fit max-w-full scrollbar-thin items-center gap-1 overflow-x-auto overflow-y-hidden px-1 py-1 group-data-[orientation=vertical]/tabs:flex-col group-data-[orientation=vertical]/tabs:items-stretch group-data-[orientation=vertical]/tabs:overflow-visible",
+        "scroll-touch -mx-1 -my-1 inline-flex w-fit max-w-full scrollbar-thin items-center gap-1 overflow-x-auto overflow-y-hidden px-1 py-1 group-data-[orientation=vertical]/tabs:flex-col group-data-[orientation=vertical]/tabs:items-stretch group-data-[orientation=vertical]/tabs:overflow-visible",
         className,
       )}
       {...props}
@@ -79,7 +79,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "focus-visible:ring-ring/50 inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none group-data-[orientation=vertical]/tabs:justify-start focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "focus-visible:ring-ring/50 inline-flex min-h-9 flex-none items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none group-data-[orientation=vertical]/tabs:justify-start focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         "text-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:hover:bg-primary/90 data-[state=active]:hover:text-primary-foreground dark:data-[state=active]:hover:bg-primary/90",
         className,

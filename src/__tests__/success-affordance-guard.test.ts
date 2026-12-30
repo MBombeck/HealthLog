@@ -90,7 +90,6 @@ const PINNED_AFFORDANCES: Record<
   // carries / thin / empty tone table, beside its spoken status label.
   "src/components/timeline/readiness-inventory.tsx": { "text-success": 1 },
   "src/components/admin/ai-server-key-section.tsx": { "toast.success": 1 },
-  "src/components/admin/api-token-overview-section.tsx": { "text-success": 1 },
   "src/components/admin/app-log-preview-section.tsx": {
     CheckCircle2: 2,
     "text-success": 1,
@@ -169,7 +168,7 @@ const PINNED_AFFORDANCES: Record<
     "toast.success": 1,
   },
   "src/components/admin/reminders-section.tsx": {
-    "text-success": 2,
+    "text-success": 1,
     "toast.success": 1,
   },
   "src/components/admin/umami-section.tsx": { "toast.success": 1 },
@@ -243,6 +242,11 @@ const PINNED_AFFORDANCES: Record<
     CheckCircle2: 2,
     "toast.success": 1,
   },
+  // A question that no field can take any more: the toast follows a clipboard
+  // write that resolved; nothing is written to the record.
+  "src/components/encounters/visit-questions-card.tsx": {
+    "toast.success": 1,
+  },
   // The Coach message action row: the copy tick after the clipboard write
   // resolved, and the remember icon and toast only for the self-context entry
   // the tap wrote (`adopted`); an entry that was already there gets a neutral
@@ -263,9 +267,6 @@ const PINNED_AFFORDANCES: Record<
   "src/components/insights/coach-panel/copy-table-button.tsx": {
     "text-success": 1,
   },
-  "src/components/insights/coach-panel/history-rail.tsx": {
-    "toast.success": 1,
-  },
   "src/components/insights/coach-panel/reminder-suggestion-card.tsx": {
     "text-success": 1,
   },
@@ -275,6 +276,8 @@ const PINNED_AFFORDANCES: Record<
   "src/components/insights/coach-panel/suggested-action-card.tsx": {
     "text-success": 1,
   },
+  // The delete-with-undo toast of every surface that deletes a conversation.
+  "src/components/insights/coach-panel/use-coach.ts": { "toast.success": 1 },
   "src/components/insights/daily-briefing.tsx": { "text-success": 1 },
   "src/components/insights/insights-edit-mode.tsx": { "toast.success": 2 },
   "src/components/insights/insights-tab-strip.tsx": { "toast.success": 1 },
@@ -336,6 +339,10 @@ const PINNED_AFFORDANCES: Record<
   "src/components/medications/sections/inventory-section.tsx": {
     "toast.success": 1,
   },
+  // The save is awaited; a refused minimum shows the error toast instead.
+  "src/components/medications/sections/minimum-stock-row.tsx": {
+    "toast.success": 1,
+  },
   // v1.40 — the delete names how many medications moved to Other.
   "src/components/medications/medication-categories-sheet.tsx": {
     "toast.success": 1,
@@ -360,6 +367,7 @@ const PINNED_AFFORDANCES: Record<
     "toast.success": 1,
   },
   "src/components/mood/manage/archived-tags-card.tsx": { "toast.success": 2 },
+  "src/components/mood/manage/entry-sections-card.tsx": { "toast.success": 1 },
   "src/components/mood/manage/tag-editor-sheet.tsx": { "toast.success": 2 },
   "src/components/mood/manage/tag-groups-card.tsx": { "toast.success": 4 },
   "src/components/mood/manage/tag-manager-card.tsx": { "toast.success": 2 },
@@ -391,11 +399,6 @@ const PINNED_AFFORDANCES: Record<
   "src/components/settings/ai/openai-provider-form.tsx": { "text-success": 1 },
   "src/components/settings/ai/response-timeout-card.tsx": { "text-success": 1 },
   "src/components/settings/ai/runtime-actions-row.tsx": { "text-success": 2 },
-  // The delete-with-undo toast, the same one the conversation list and the
-  // history rail raise for the same delete.
-  "src/components/settings/coach-conversations-memory-card.tsx": {
-    "toast.success": 1,
-  },
   "src/components/settings/coach-memory-section.tsx": { "toast.success": 2 },
   "src/components/settings/coach-prefs-section.tsx": { "toast.success": 1 },
   "src/components/settings/dashboard-layout/use-dashboard-layout-draft.ts": {
@@ -439,7 +442,7 @@ const PINNED_AFFORDANCES: Record<
     "text-success": 1,
   },
   "src/components/settings/mcp-section.tsx": {
-    "text-success": 3,
+    "text-success": 2,
     "toast.success": 1,
   },
   // The one that used to sit inside `account-section/index.tsx` — the card
@@ -447,7 +450,6 @@ const PINNED_AFFORDANCES: Record<
   "src/components/settings/password-card.tsx": { "text-success": 1 },
   "src/components/settings/security-sessions-card.tsx": { "text-success": 1 },
   "src/components/settings/share-link-create-form.tsx": { "text-success": 3 },
-  "src/components/settings/sharing-section.tsx": { "text-success": 1 },
   "src/components/settings/sources-section.tsx": { "toast.success": 2 },
   "src/components/settings/test-connection-button.tsx": {
     CheckCircle2: 2,

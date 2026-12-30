@@ -64,7 +64,7 @@ export function EncounterSuggestionField({
     `${
       candidate.practitionerName ??
       encounterKindText(t, candidate.kind as EncounterKind)
-    } · ${format.date(candidate.occurredAt)}`;
+    }, ${format.date(candidate.occurredAt)}`;
 
   const candidates =
     result.kind === "one" ? [result.encounter] : result.encounters;

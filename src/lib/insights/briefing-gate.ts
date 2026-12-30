@@ -95,6 +95,7 @@ export async function parseOrRepairBriefingReply(args: {
   const { locale } = inputs;
   const gate = {
     briefingRequired: briefingRequiredFor(inputs.features.signalsOfDay),
+    locale,
   };
   let { result, workingProviderType } = args.first;
   let parsed = parseInsightReply(result.content, gate);
@@ -174,6 +175,7 @@ export function acceptableBriefingReply(
   const signals = inputs.features.signalsOfDay ?? null;
   const parsed = parseInsightReply(content, {
     briefingRequired: briefingRequiredFor(signals),
+    locale: inputs.locale,
   });
   if (!parsed.ok) return null;
   return ungroundedNumbers(parsed.insights, inputs).length === 0
@@ -263,6 +265,7 @@ export async function groundBriefingReply(args: {
       }
       const parsed = parseInsightReply(corrected.result.content, {
         briefingRequired: briefingRequiredFor(inputs.features.signalsOfDay),
+        locale,
       });
       if (parsed.ok) {
         ungroundedCount = ungroundedNumbers(parsed.insights, inputs).length;

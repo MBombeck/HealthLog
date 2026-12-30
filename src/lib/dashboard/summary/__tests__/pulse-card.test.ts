@@ -30,9 +30,7 @@ function lookups(opts: { resting: boolean }) {
       [0, 1].map((i) => ({
         type,
         bucket_start: new Date(AT.getTime() - i * 86_400_000),
-        mean: type === "PULSE" ? 88 : 58 + i,
-        count: 10,
-        sum_value: null,
+        value: type === "PULSE" ? 88 : 58 + i,
       })),
     ),
     allTimeAggregate: types.map((type) => ({ type, count: 20 })),

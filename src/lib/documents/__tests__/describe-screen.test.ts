@@ -85,14 +85,14 @@ describe("runDocumentSummary — screened prose", () => {
 });
 
 describe("documentSummaryBlockedCopy", () => {
-  it("carries a native German body and rides English elsewhere", () => {
-    expect(documentSummaryBlockedCopy("de")).not.toBe(
-      documentSummaryBlockedCopy("en"),
-    );
-    expect(documentSummaryBlockedCopy("fr")).toBe(
-      documentSummaryBlockedCopy("en"),
-    );
-  });
+  it.each(locales.filter((locale) => locale !== "en"))(
+    "%s: answers in the reader's own language",
+    (locale) => {
+      expect(documentSummaryBlockedCopy(locale)).not.toBe(
+        documentSummaryBlockedCopy("en"),
+      );
+    },
+  );
 });
 
 describe("transcribeDocument — deliberately NOT screened", () => {

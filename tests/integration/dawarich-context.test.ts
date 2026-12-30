@@ -366,6 +366,20 @@ describe("Dawarich refusals", () => {
     expect(user.dawarichUrlEncrypted).toBeNull();
   });
 
+  it("refuses a public address over plain http, and stores nothing", async () => {
+    const res = await connect("http://8.8.8.8");
+    expect(res.status).toBe(422);
+    expect(
+      ((await res.json()) as { meta?: { errorCode?: string } }).meta?.errorCode,
+    ).toBe("dawarich.https_required");
+    expect(
+      await getPrismaClient().user.findUnique({
+        where: { id: USER_ID },
+        select: { dawarichUrlEncrypted: true },
+      }),
+    ).toEqual({ dawarichUrlEncrypted: null });
+  });
+
   it("refuses a key the instance does not accept", async () => {
     const res = await connect(origin, "wrong-key");
     expect(res.status).toBe(422);

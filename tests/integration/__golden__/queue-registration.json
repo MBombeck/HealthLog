@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 142,
+  "registeredQueueCount": 143,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
@@ -116,6 +116,7 @@
     "rollup-recompute",
     "sleep-timeline-backfill",
     "soft-delete-purge",
+    "sparkyfitness-sync",
     "step-up-elevation-cleanup",
     "strain-score-compute",
     "strava-backfill",
@@ -567,7 +568,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "document-ai-run-reaper",
@@ -1647,7 +1648,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "push-data-changed",
@@ -1662,7 +1663,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "push-live-activity",
@@ -1677,7 +1678,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "push-relay-maintenance",
@@ -1692,7 +1693,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "rate-limit-cleanup",
@@ -1875,6 +1876,21 @@
       "deletion_seconds": 604800,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
+      "name": "sparkyfitness-sync",
+      "notify": true,
+      "partition": false,
+      "policy": "standard",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
       "name": "step-up-elevation-cleanup",
       "notify": true,
       "partition": false,
@@ -2022,7 +2038,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "wallet-pass-void-push",
@@ -2361,7 +2377,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "15 5 * * *",
+      "cron": "17 * * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2444,7 +2460,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "30 2 * * *",
+      "cron": "10 3 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2555,7 +2571,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "40 2 * * *",
+      "cron": "40 1 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2566,7 +2582,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "10 2 * * *",
+      "cron": "10 1 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2718,7 +2734,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "0 2 * * *",
+      "cron": "0 1 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2834,6 +2850,7 @@
       "name": "measurement-maintenance",
       "options": {
         "expireInSeconds": 21600,
+        "heartbeatSeconds": 300,
         "retryLimit": 0,
         "singletonKey": "measurement-maintenance",
         "tz": "Europe/Berlin"
@@ -2886,7 +2903,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "0 9 * * *",
+      "cron": "11 * * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2965,7 +2982,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "40 3 * * *",
+      "cron": "40 4 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -3137,6 +3154,17 @@
       "name": "soft-delete-purge",
       "options": {
         "retryLimit": 0,
+        "tz": "Europe/Berlin"
+      },
+      "timezone": "Europe/Berlin"
+    },
+    {
+      "cron": "29 * * * *",
+      "data": {},
+      "key": "",
+      "kind": "cron",
+      "name": "sparkyfitness-sync",
+      "options": {
         "tz": "Europe/Berlin"
       },
       "timezone": "Europe/Berlin"
@@ -4103,6 +4131,12 @@
       "options": {
         "localConcurrency": 1,
         "pollingIntervalSeconds": 30
+      }
+    },
+    {
+      "queue": "sparkyfitness-sync",
+      "options": {
+        "localConcurrency": 1
       }
     },
     {

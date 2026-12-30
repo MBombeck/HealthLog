@@ -197,7 +197,7 @@ export function PushRelayEnableDialog({
           )}
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("admin.pushRelay.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={
               !acceptTerms || !readPrivacy || !householdOnly || inviteInvalid

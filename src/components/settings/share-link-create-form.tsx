@@ -28,6 +28,7 @@ import { Copy, FileText, Loader2, ScanLine, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
 import {
@@ -35,6 +36,10 @@ import {
   type PickedDocument,
 } from "@/components/settings/share-document-picker";
 import { ReportScopePicker } from "@/components/settings/report-selection/report-scope-picker";
+import {
+  ReportVisitSelect,
+  useReportVisit,
+} from "@/components/settings/report-selection/report-visit-select";
 import { ScopeSummary } from "@/components/settings/report-selection/scope-summary";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import { orderLeaves } from "@/lib/report-selection/catalogue";
@@ -106,6 +111,7 @@ export interface ShareLinkCreatePayload {
   rangeStart: string;
   rangeEnd: null;
   selection?: { v: 2; leaves: readonly string[] };
+  encounterId?: string;
   documentIds?: string[];
   documentOnly?: boolean;
   expiresAt: string;
@@ -136,6 +142,8 @@ export function buildShareLinkCreatePayload(input: {
   leaves: readonly ReportLeafId[];
   documentIds: string[];
   documentOnly: boolean;
+  /** The visit whose questions the link carries, when it carries any. */
+  encounterId?: string;
 }): ShareLinkCreatePayload {
   const base = {
     label: input.label.trim(),
@@ -155,6 +163,7 @@ export function buildShareLinkCreatePayload(input: {
   return {
     ...base,
     selection: { v: 2, leaves: input.leaves },
+    ...(input.encounterId ? { encounterId: input.encounterId } : {}),
     // Omit the key entirely when nothing is attached (a documents-less record
     // share stays the default). The server re-validates each id as the caller's
     // own live document before minting the link.
@@ -209,6 +218,7 @@ export function ShareLinkCreateForm({
   const [selectedLeaves, setSelectedLeaves] = useState<
     ReadonlySet<ReportLeafId>
   >(() => new Set<ReportLeafId>());
+  const reportVisit = useReportVisit(selectedLeaves, { preselect: false });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [created, setCreated] = useState<ShareLinkCreated | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
@@ -265,6 +275,7 @@ export function ShareLinkCreateForm({
         leaves: orderLeaves(selectedLeaves),
         documentIds: selectedDocs.map((d) => d.id),
         documentOnly,
+        encounterId: reportVisit.encounterId,
       });
       return recentProof.run(() =>
         apiPost<ShareLinkCreated>("/api/share-links", payload),
@@ -344,7 +355,6 @@ export function ShareLinkCreateForm({
               max={MAX_DAYS}
               value={expiryDays}
               onValue={setExpiryDays}
-              invalid={expiryDays < 1 || expiryDays > MAX_DAYS}
             />
           </div>
         </div>
@@ -366,6 +376,7 @@ export function ShareLinkCreateForm({
               onChange={setSelectedLeaves}
               hiddenLeaves={SHARE_HIDDEN_LEAVES}
             />
+            <ReportVisitSelect {...reportVisit} />
             <ScopeSummary
               t={t}
               id={scopeSummaryId}
@@ -398,34 +409,12 @@ export function ShareLinkCreateForm({
             }
           />
 
-          {selectedDocs.length > 0 ? (
-            <ul
-              className="flex flex-wrap gap-1.5"
-              data-testid="share-attached-chips"
-            >
-              {selectedDocs.map((doc) => (
-                <li key={doc.id}>
-                  <span className="bg-muted inline-flex max-w-full items-center gap-1 rounded-full py-1 pr-1 pl-2.5 text-xs">
-                    <span className="max-w-[12rem] truncate">{doc.title}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedDocs((prev) =>
-                          prev.filter((d) => d.id !== doc.id),
-                        )
-                      }
-                      className="hover:bg-background/80 focus-visible:ring-ring/50 relative flex size-5 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-x-1 after:-inset-y-3 focus-visible:ring-[3px] focus-visible:outline-none"
-                      aria-label={t("settings.sharing.attachRemove", {
-                        title: doc.title,
-                      })}
-                    >
-                      <X className="size-3" aria-hidden />
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <AttachedDocuments
+            documents={selectedDocs}
+            onRemove={(id) =>
+              setSelectedDocs((prev) => prev.filter((d) => d.id !== id))
+            }
+          />
 
           <p className="text-muted-foreground text-xs">
             {t("settings.sharing.attachFrozen")}
@@ -589,30 +578,62 @@ export function ShareLinkCreateForm({
   );
 }
 
-/** A whole number of days from 1 to `max`; a cleared field reads as 1. */
+/** The documents picked so far, each with its own remove. */
+function AttachedDocuments({
+  documents,
+  onRemove,
+}: {
+  documents: readonly PickedDocument[];
+  onRemove: (id: string) => void;
+}) {
+  const { t } = useTranslations();
+  if (documents.length === 0) return null;
+  return (
+    <ul className="flex flex-wrap gap-1.5" data-testid="share-attached-chips">
+      {documents.map((doc) => (
+        <li key={doc.id}>
+          <span className="bg-muted inline-flex max-w-full items-center gap-1 rounded-full py-1 pr-1 pl-2.5 text-xs">
+            <span className="max-w-[12rem] truncate">{doc.title}</span>
+            <button
+              type="button"
+              onClick={() => onRemove(doc.id)}
+              className="hover:bg-background/80 focus-visible:ring-ring/50 relative flex size-5 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-x-1 after:-inset-y-3 focus-visible:ring-[3px] focus-visible:outline-none"
+              aria-label={t("settings.sharing.attachRemove", {
+                title: doc.title,
+              })}
+            >
+              <X className="size-3" aria-hidden />
+            </button>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * A whole number of days. One above `max` stays in the field, marked, so the
+ * person sees what is refused; the form does not create with it.
+ */
 function DaysInput({
-  id,
   max,
-  value,
   onValue,
-  invalid,
+  ...props
 }: {
   id: string;
   max: number;
   value: number;
   onValue: (days: number) => void;
-  invalid?: boolean;
 }) {
   return (
-    <Input
-      id={id}
-      step={1}
-      type="number"
+    <NumberInput
+      {...props}
+      whole
       min={1}
-      max={max}
-      value={value}
-      onChange={(e) => onValue(Math.max(1, Number(e.target.value) || 1))}
-      aria-invalid={invalid}
+      onValue={(days) => {
+        if (days !== null) onValue(days);
+      }}
+      aria-invalid={props.value > max}
     />
   );
 }

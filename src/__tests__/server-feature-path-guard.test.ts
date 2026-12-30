@@ -46,6 +46,11 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/imaging": "records.imaging",
   "/api/nutrition/meals": "nutrition.meals",
   "/api/sleep/rating": "sleep.night-rating",
+  "/api/encounters/{id}/questions": "encounters.questions",
+  "/api/encounters/{id}/questions/{questionId}": "encounters.questions",
+  "/api/measurements/blood-pressure/home-week": "measurements.bp-home-week",
+  "/api/measurements/blood-pressure/home-week/{id}/cancel":
+    "measurements.bp-home-week",
   "/api/nutrition/meals/batch": "nutrition.meals",
   "/api/nutrition/meals/{id}": "nutrition.meals",
   "/api/nutrition/meals/{id}/after": "nutrition.meals",
@@ -97,6 +102,16 @@ const NO_FEATURE_KEY: Record<string, string> = {
     "Apple Wallet's pass web service, called by Wallet itself from the pass's webServiceURL, never by the app.",
   "/api/wallet/apple/v1/log":
     "Apple Wallet's pass web service, called by Wallet itself from the pass's webServiceURL, never by the app.",
+  "/api/sparkyfitness/connect":
+    "Web settings card for connecting a self-hosted SparkyFitness instance, which ships with the server it calls; native apps read imported meals and nutrient totals through the existing nutrition endpoints.",
+  "/api/sparkyfitness/status":
+    "Web settings card for reading the SparkyFitness connection status, which ships with the server it calls; native apps read imported meals and nutrient totals through the existing nutrition endpoints.",
+  "/api/sparkyfitness/test":
+    "Web settings card probe for the stored SparkyFitness connection, which ships with the server it calls.",
+  "/api/sparkyfitness/sync":
+    "Web settings card manual sync trigger for SparkyFitness, which ships with the server it calls.",
+  "/api/sparkyfitness/disconnect":
+    "Web settings card disconnect action for SparkyFitness, which ships with the server it calls.",
 };
 
 const published = Object.keys(openApiPaths);

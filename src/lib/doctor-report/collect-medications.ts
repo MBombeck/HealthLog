@@ -2,11 +2,14 @@
  * The doctor report's two medication reads and the list rows made from them,
  * apart from the collector that assembles the report around them.
  */
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 import { prisma } from "@/lib/db";
+import { buildLedgerCompliance } from "@/lib/doctor-report-helpers";
 import {
   courseStatusAt,
   courseStatusOn,
   dayKeyOfDate,
+  medicationWindow,
 } from "@/lib/medications/course-window";
 import {
   isMedicationActiveAt,
@@ -239,6 +242,7 @@ export function findReportIntakeEvents(userId: string, start: Date, end: Date) {
           atcCode: true,
           rxNormCode: true,
           deliveryForm: true,
+          appliedToSkin: true,
           asNeeded: true,
         },
       },
@@ -326,6 +330,45 @@ export function reportPauseEras(
     eras.push({ pausedAt: m.pausedAt, resumedAt: null });
   }
   return pauseErasInCourse(eras, m, timeZone);
+}
+
+/**
+ * Medication compliance through the detail page's own ledger. As-needed
+ * medications and ones with intake tracking off expect no dose
+ * (`expectsDoses`): no rate for them, but they stay on the list. `doses` comes
+ * from `reportLedgerDoses`. A dose is missed once the clock has passed its
+ * window, never because the report ends.
+ */
+export function reportCompliance(
+  medications: readonly ReportMedication[],
+  doses: DoctorReportComplianceIntake[],
+  timeZone: string,
+  start: Date,
+  end: Date,
+) {
+  return buildLedgerCompliance(
+    medications.map((m) => ({
+      id: m.id,
+      name: m.name,
+      asNeeded: m.asNeeded,
+      trackIntake: m.trackIntake,
+      ...medicationWindow(m),
+      oneShot: m.oneShot,
+      createdAt: m.createdAt,
+      schedules: m.schedules,
+      scheduleRevisions: m.scheduleRevisions,
+      // The eras are complete: they hold a pause only the switch knows of.
+      active: true,
+      pausedAt: null,
+      pauseEras: reportPauseEras(m, timeZone),
+      courses: m.courses,
+    })),
+    doses,
+    timeZone,
+    start,
+    end,
+    new Date(),
+  );
 }
 
 /**
@@ -424,6 +467,7 @@ export function toReportMedicationRows(
     state: medicationStateAt(m, window.end, window.timeZone),
     atcCode: m.atcCode,
     rxNormCode: m.rxNormCode,
+    deliveryForm: shownDeliveryForm(m),
     schedules: m.schedules.map((s) => ({
       windowStart: s.windowStart,
       windowEnd: s.windowEnd,

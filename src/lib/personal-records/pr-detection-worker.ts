@@ -42,14 +42,9 @@ import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import {
-  iterateDayBuckets,
-  iterateSourcePages,
-} from "@/lib/measurements/consolidation-base";
-import {
-  keepOneExternalWriterPerHour,
-  metricKeyForType,
-} from "@/lib/measurements/cumulative-day-sum";
-import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
+  readCanonicalCumulativeDayTotals,
+  type CumulativeDayTotal,
+} from "@/lib/measurements/cumulative-day-totals";
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 import {
   getPRDirection,
@@ -65,7 +60,7 @@ import {
   type MeasurementType,
   type PrismaClient,
 } from "@/generated/prisma/client";
-import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
+import { DEFAULT_TIMEZONE, shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 /**
  * Minimum sample count per metric before the worker writes its first
@@ -552,45 +547,12 @@ async function findBestMeasurement(
 }
 
 /**
- * (v1.4.46) / v1.29.6 — day-bucket SUM picker for cumulative HK
- * kinds.
- *
- * v1.29.6: the original implementation summed EVERY row on a
- * calendar day regardless of source. A day with both an Apple Health
- * AND a Withings write for the same cumulative metric (e.g. steps)
- * summed both sources into one inflated total — a false "record" day
- * that could permanently outrank a later day's real single-source
- * total, which would never win the comparison again. The fix
- * collapses overlapping sources to the ladder-canonical reading per
- * day BEFORE summing (`pickCanonicalSourceRows`, the same picker the
- * doctor report and mood crosstab use), and buckets on the user's
- * IANA timezone instead of the UTC calendar day, matching every other
- * cumulative-day surface.
- *
- * Order of operations:
- *   1. Read the type's rows one local day at a time, in time order
- *      (already scoped by the caller's warm-up gate to a metric with at
- *      least `PR_DETECTION_WARMUP_THRESHOLD` samples).
- *   2. Collapse each day to its canonical source.
- *   3. Sum the day's canonical rows; keep the winning day by `direction`.
- *   4. Re-read the winning day's latest slice so the PR row carries a
- *      real row's unit/source/externalId (the day-sum overrides
- *      `value` below).
- * The unique-index contract is unaffected — a re-run picks the same
- * day and the same latest-slice timestamp, so `achievedAt` is stable.
+ * The best day of a cumulative type, by the totals every other surface shows
+ * for its days (`cumulative-day-totals.ts`): the reading's own local day, one
+ * source per day. The record's row is the winning day's latest reading of the
+ * source the day is from, so it carries a real row's unit, source and external
+ * id, and a re-run lands on the same `achievedAt`.
  */
-/** One row of the cumulative-day scan. */
-interface CumulativeRow {
-  id: string;
-  value: number;
-  unit: string;
-  measuredAt: Date;
-  source: MeasurementSource;
-  externalId: string | null;
-  deviceType: string | null;
-  ingestTokenId: string | null;
-}
-
 async function findBestCumulativeDay(
   prisma: PrismaClient,
   userId: string,
@@ -599,66 +561,35 @@ async function findBestCumulativeDay(
   tz: string,
   priorityJson: unknown,
 ): Promise<MeasurementCandidate | null> {
-  // Read a day at a time, in time order, never the whole history: the
-  // canonical-source pick is per day, so running it on each day alone gives
-  // the same rows it gave on the whole list. Loading every row at once was
-  // unbounded; with 784 000 rows of one cumulative type the pass ran a
-  // 524 MB heap out of memory (#1031).
-  const metricKey = metricKeyForType(type);
-  let winnerTotal: number | null = null;
-  let winnerLatest: Date | null = null;
-  const days = iterateDayBuckets(
-    iterateSourcePages<CumulativeRow>(
-      prisma,
-      { userId, type, deletedAt: null },
-      {
-        id: true,
-        value: true,
-        unit: true,
-        measuredAt: true,
-        source: true,
-        externalId: true,
-        deviceType: true,
-        ingestTokenId: true,
-      },
-    ),
-    tz,
-    null,
-  );
-  for await (const [, dayRows] of days) {
-    const canonicalRows = metricKey
-      ? pickCanonicalSourceRows(
-          dayRows.map((r) => ({ ...r, type })),
-          metricKey,
-          priorityJson,
-          (d) => userDayKey(d, tz),
-        ).canonicalRows
-      : // No ladder: one EXTERNAL token an hour all the same (#1940).
-        keepOneExternalWriterPerHour(
-          dayRows.map((r) => ({ ...r, type })),
-          (d) => userDayKey(d, tz),
-        );
-    if (canonicalRows.length === 0) continue;
-
-    let total = 0;
-    let latest = canonicalRows[0]!.measuredAt;
-    for (const row of canonicalRows) {
-      total += row.value;
-      if (row.measuredAt > latest) latest = row.measuredAt;
-    }
-    // Days arrive in order, and only a strictly better day replaces the
-    // winner, so a tie keeps the earliest day, as before.
-    const better =
-      winnerTotal === null ||
+  // One row per day reaches the heap, whatever the number of readings: with
+  // 784 000 rows of one cumulative type a read of the rows ran a 524 MB heap
+  // out of memory (#1031).
+  const now = new Date();
+  const days = await readCanonicalCumulativeDayTotals({
+    db: prisma,
+    userId,
+    type,
+    timeZone: tz,
+    fromDateKey: "1900-01-01",
+    // A reading taken east of home may already be on the next day.
+    toDateKey: shiftDateKey(userDayKey(now, tz), 1),
+    priorityJson,
+    now,
+  });
+  // Oldest first, and only a strictly better day replaces the winner, so a
+  // tie keeps the earliest day.
+  let winner: CumulativeDayTotal | null = null;
+  for (const day of days) {
+    if (
+      winner === null ||
       (direction === PersonalRecordDirection.MAX
-        ? total > winnerTotal
-        : total < winnerTotal);
-    if (better) {
-      winnerTotal = total;
-      winnerLatest = latest;
+        ? day.total > winner.total
+        : day.total < winner.total)
+    ) {
+      winner = day;
     }
   }
-  if (winnerTotal === null || winnerLatest === null) return null;
+  if (winner === null) return null;
 
   // Re-read the latest slice on the winning day so the PR row carries
   // a real row's unit/source/externalId. The slice's `value` is the
@@ -669,7 +600,8 @@ async function findBestCumulativeDay(
       userId,
       type,
       deletedAt: null,
-      measuredAt: winnerLatest,
+      source: winner.source,
+      measuredAt: winner.measuredAt,
     },
     select: {
       id: true,
@@ -683,7 +615,7 @@ async function findBestCumulativeDay(
 
   return {
     id: slice.id,
-    value: winnerTotal,
+    value: winner.total,
     unit: slice.unit,
     measuredAt: slice.measuredAt,
     source: slice.source,

@@ -21,7 +21,7 @@ import { recordHistory } from "../../../../../tests/browser/url";
 const clearOffline = vi.hoisted(() => vi.fn(async () => {}));
 const loadDocument = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/pwa/query-persister", () => ({
+vi.mock("@/lib/pwa/session-caches", () => ({
   clearOfflineCachesForSessionEnd: clearOffline,
 }));
 vi.mock("@/lib/navigation/load-document", () => ({ loadDocument }));
@@ -65,7 +65,7 @@ describe("sign-in page, single sign-on", () => {
 
 describe("sign-in page, single sign-on with a stuck cache", () => {
   it("still leaves for the identity provider when the wipe never settles", async () => {
-    // WebKit can leave an IndexedDB open hanging after the app returns from
+    // WebKit can leave a storage call hanging after the app returns from
     // the background; the button did nothing then.
     clearOffline.mockImplementationOnce(() => new Promise(() => {}));
     const { screen } = await renderWithApp(<LoginPage />, { user: null });

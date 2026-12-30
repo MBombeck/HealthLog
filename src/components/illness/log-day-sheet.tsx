@@ -13,9 +13,10 @@
  * status reads via discreet text, never a red tint (the med-card rule
  * generalised).
  */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Activity, CalendarDays, NotebookPen, Thermometer } from "lucide-react";
 
+import { FieldError } from "@/components/forms/field-error";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
 import { Button } from "@/components/ui/button";
@@ -24,12 +25,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
-import { userDayKey } from "@/lib/tz/format";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { readOptionalDecimal } from "@/lib/measurements/entry-units";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 
 import { ILLNESS_SYMPTOM_CATALOG } from "./symptom-catalog";
@@ -52,29 +49,6 @@ interface LogDaySheetProps {
    * (a user ill Sat–Sun who opens Monday can still record either day).
    */
   onsetDate?: string;
-}
-
-/**
- * The last day a log can belong to: today, or the recovery day when the
- * episode ended before today. The recovery day is read in the profile zone,
- * the zone the server reads it in.
- */
-export function lastLoggableDay(
-  today: string,
-  resolvedAt: string | null | undefined,
-  timeZone: string,
-): string {
-  if (!resolvedAt) return today;
-  const resolvedDay = userDayKey(new Date(resolvedAt), timeZone);
-  return resolvedDay < today ? resolvedDay : today;
-}
-
-/** `lastLoggableDay` in the viewer's profile zone. */
-export function useLastLoggableDay(
-  today: string,
-  resolvedAt: string | null | undefined,
-): string {
-  return lastLoggableDay(today, resolvedAt, useDisplayTimezone());
 }
 
 /** Mini toggle chip — the shared selection vocabulary. */
@@ -172,7 +146,7 @@ export function LogDaySheet({
   date,
   onsetDate,
 }: LogDaySheetProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   // The fever is stored in °C and typed in the reader's temperature unit:
   // seeded through the transform, inverted on save.
@@ -246,13 +220,10 @@ export function LogDaySheet({
     });
   }
 
-  const feverValue = useMemo(() => {
-    if (fever.trim() === "") return null;
-    const parsed = Number.parseFloat(fever.replace(",", "."));
-    return Number.isFinite(parsed) ? parsed : null;
-  }, [fever]);
+  const feverValue = readOptionalDecimal(fever, locale);
 
   async function handleSave() {
+    if (feverValue === undefined) return;
     const input: IllnessDayLogInput = {
       date: selectedDate,
       functionalImpact,
@@ -386,13 +357,11 @@ export function LogDaySheet({
             <Label htmlFor="illness-fever" className="sr-only">
               {t("illness.sheet.fever")}
             </Label>
-            <Input
-              id="illness-fever"
-              inputMode="decimal"
-              placeholder={fmt.number(toDisplay("BODY_TEMPERATURE", 37), 1)}
+            <FeverInput
               value={fever}
-              onChange={(e) => setFever(e.target.value)}
-              className="max-w-32"
+              onChange={setFever}
+              invalid={feverValue === undefined}
+              placeholder={fmt.number(toDisplay("BODY_TEMPERATURE", 37), 1)}
             />
           </div>
         </SheetSection>
@@ -426,5 +395,39 @@ export function LogDaySheet({
         ) : null}
       </div>
     </ResponsiveSheet>
+  );
+}
+
+function FeverInput({
+  value,
+  onChange,
+  invalid,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  invalid: boolean;
+  placeholder: string;
+}) {
+  const { t } = useTranslations();
+  return (
+    <>
+      <Input
+        id="illness-fever"
+        inputMode="decimal"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? "illness-fever-error" : undefined}
+        className="max-w-32"
+      />
+      {invalid ? (
+        <FieldError
+          id="illness-fever-error"
+          message={t("measurements.invalidValue")}
+        />
+      ) : null}
+    </>
   );
 }

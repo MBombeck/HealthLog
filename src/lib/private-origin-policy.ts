@@ -230,3 +230,16 @@ export function evaluateOriginGrant(
       : PRIVATE_ORIGIN_NOT_APPROVED_CODE,
   };
 }
+
+/** A public address over plain `http:`, where a credential would travel. */
+export const HTTPS_REQUIRED = "https_required" as const;
+
+/**
+ * Whether sending a credential to `url` needs `https:`. Over plain `http:` a
+ * key or password is readable by everyone on the path; only a private host the
+ * operator listed with that exact `http://` origin is exempt, because the
+ * grant names the scheme.
+ */
+export function needsHttps(url: string, privateOriginApproved: boolean) {
+  return !privateOriginApproved && new URL(url).protocol !== "https:";
+}

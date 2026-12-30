@@ -21,8 +21,10 @@
  * distinguish "no such link" from "revoked" from "expired" — share-link ids are
  * unguessable and enumeration buys nothing.
  *
- * On a successful resolve the access counters (`accessCount`, `lastAccessAt`)
- * are bumped fire-and-forget; a counter write never blocks or fails the read.
+ * A successful resolve stamps `lastAccessAt`, and the page render alone counts
+ * as a view (`countView`): one visit embeds every shared image and PDF, each a
+ * request of its own. Both writes are fire-and-forget and never block or fail
+ * the read.
  */
 import { hashToken } from "@/lib/auth/hmac";
 import { prisma } from "@/lib/db";
@@ -58,6 +60,8 @@ export interface ShareContext {
    * `false` here and fall back to the derived all-sections-off check.
    */
   documentOnly: boolean;
+  /** The visit the link was made for; `null` = none, so no questions. */
+  encounterId: string | null;
   /** Absolute expiry instant. */
   expiresAt: Date;
 }
@@ -90,6 +94,7 @@ async function findLiveShareLink(rawToken: string | null | undefined) {
       rangeEnd: true,
       sectionsJson: true,
       documentOnly: true,
+      encounterId: true,
       expiresAt: true,
       revokedAt: true,
     },
@@ -113,6 +118,7 @@ async function findLiveShareLink(rawToken: string | null | undefined) {
  */
 export async function resolveShareToken(
   rawToken: string | null | undefined,
+  { countView = false }: { countView?: boolean } = {},
 ): Promise<ShareContext | null> {
   const row = await findLiveShareLink(rawToken);
   if (!row) return null;
@@ -124,7 +130,10 @@ export async function resolveShareToken(
       prisma.clinicianShareLink
         .update({
           where: { id: row.id },
-          data: { accessCount: { increment: 1 }, lastAccessAt: new Date() },
+          data: {
+            ...(countView && { accessCount: { increment: 1 } }),
+            lastAccessAt: new Date(),
+          },
         })
         .catch(() => {
           /* counter is best-effort; never surface a write failure to the reader */
@@ -140,6 +149,7 @@ export async function resolveShareToken(
     rangeEnd: row.rangeEnd,
     sectionsJson: row.sectionsJson,
     documentOnly: row.documentOnly,
+    encounterId: row.encounterId,
     expiresAt: row.expiresAt,
   };
 }

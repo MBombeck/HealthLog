@@ -14,6 +14,7 @@ import { encrypt, decrypt } from "@/lib/crypto";
 import { NextRequest } from "next/server";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
+import { CLEARED_CHANNEL_FAILURES } from "@/lib/notifications/channel-state";
 import { isEmailConfigured } from "@/lib/notifications/senders/email-config";
 
 /**
@@ -94,7 +95,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 
     const result = await prisma.notificationChannel.updateMany({
       where: { userId: user.id, type: "EMAIL" },
-      data: { enabled },
+      data: { enabled, ...(enabled ? CLEARED_CHANNEL_FAILURES : {}) },
     });
     if (enabled && result.count === 0) {
       return apiError(
@@ -135,7 +136,11 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       enabled,
       config: encryptedConfig,
     },
-    update: { enabled, config: encryptedConfig },
+    update: {
+      enabled,
+      config: encryptedConfig,
+      ...(enabled ? CLEARED_CHANNEL_FAILURES : {}),
+    },
   });
 
   annotate({ action: { name: "settings.email.update" }, meta: { enabled } });

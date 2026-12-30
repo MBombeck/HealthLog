@@ -43,9 +43,17 @@ import {
   normaliseDateRange,
   sanitisePracticeName,
 } from "@/lib/doctor-report-data";
+import { isOwnVisit } from "@/lib/doctor-report/visit-questions";
 import { GERMAN_ATC_DEFAULT_LOCALES } from "@/lib/fhir/build-bundle";
-import { exportSelectionSchema } from "@/lib/validations/health-record-export";
-import { selectionFromRequest } from "@/lib/report-selection/selection";
+import {
+  exportSelectionSchema,
+  type ExportSelection,
+} from "@/lib/validations/health-record-export";
+import { rememberedLeaves } from "@/lib/report-selection/profile-shape";
+import {
+  selectionFromRequest,
+  type ReportSelection,
+} from "@/lib/report-selection/selection";
 import {
   buildBundleJson,
   buildPackageZip,
@@ -65,9 +73,15 @@ import { resolveUserTimezone } from "@/lib/tz/resolver";
  * half-typed practice name. `null` is a legitimate practice name — the user
  * cleared the line and the next cover should stay cleared. Both fields are
  * named explicitly rather than spread from the parsed body.
+ *
+ * Remembered for the owner of the record, and for a managed profile, whose
+ * guardian stands in for the owner. A delegate's export leaves both columns
+ * alone: the stored selection is the scope the FHIR API, the MCP report and
+ * the scheduled report send without asking, so only the owner sets it.
  */
 async function rememberChoices(
-  userId: string,
+  owner: { id: string; managedProfileAt: Date | null },
+  actorId: string,
   practiceName: string | null,
   profile: {
     v: 2;
@@ -77,13 +91,57 @@ async function rememberChoices(
     includeCharts: boolean;
   },
 ) {
+  if (actorId !== owner.id && owner.managedProfileAt === null) return;
   await prisma.user.update({
-    where: { id: userId },
+    where: { id: owner.id },
     data: {
       lastReportPracticeName: practiceName,
-      reportSelectionJson: toJson(profile),
+      reportSelectionJson: toJson({
+        ...profile,
+        leaves: rememberedLeaves(profile.leaves),
+      }),
     },
   });
+}
+
+/** What the report may carry: the chosen leaves and, when named, the visit. */
+async function resolveScope(
+  userId: string,
+  input: ExportSelection,
+): Promise<{ selection: ReportSelection } | { refusal: Response }> {
+  const minted = selectionFromRequest(input.selection);
+  if (!minted.ok) {
+    annotate({ meta: { unknownLeaves: minted.error.unknownLeaves } });
+    return {
+      refusal: apiError(
+        `Unknown selection leaf: ${minted.error.unknownLeaves.join(", ")}`,
+        422,
+        { errorCode: "export.selection.unknown_leaf" },
+      ),
+    };
+  }
+  const { selection } = minted;
+  // A selection that admits nothing would render an empty report and still
+  // spend a rate-limit slot on it. The panel disables its own submit button
+  // in that state; a hand-built request has to be refused here, because this
+  // route has no documents-only mode that would make an empty leaf list a
+  // legitimate scope (the share-link route, which does, mints EMPTY itself).
+  if (selection.leaves.length === 0) {
+    annotate({ meta: { empty_selection: true } });
+    return {
+      refusal: apiError("Select at least one section to export", 422, {
+        errorCode: "export.selection.empty",
+      }),
+    };
+  }
+  if (input.encounterId && !(await isOwnVisit(userId, input.encounterId))) {
+    return {
+      refusal: apiError("Visit not found", 422, {
+        errorCode: "export.encounter.unknown",
+      }),
+    };
+  }
+  return { selection };
 }
 
 export const POST = apiHandler(async (request: NextRequest) => {
@@ -126,27 +184,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
   if (!parsed.ok) return parsed.error;
   const input = parsed.data;
 
-  const minted = selectionFromRequest(input.selection);
-  if (!minted.ok) {
-    annotate({ meta: { unknownLeaves: minted.error.unknownLeaves } });
-    return apiError(
-      `Unknown selection leaf: ${minted.error.unknownLeaves.join(", ")}`,
-      422,
-      { errorCode: "export.selection.unknown_leaf" },
-    );
-  }
-  const selection = minted.selection;
-  // A selection that admits nothing would render an empty report and still
-  // spend a rate-limit slot on it. The panel disables its own submit button
-  // in that state; a hand-built request has to be refused here, because this
-  // route has no documents-only mode that would make an empty leaf list a
-  // legitimate scope (the share-link route, which does, mints EMPTY itself).
-  if (selection.leaves.length === 0) {
-    annotate({ meta: { empty_selection: true } });
-    return apiError("Select at least one section to export", 422, {
-      errorCode: "export.selection.empty",
-    });
-  }
+  const scope = await resolveScope(user.id, input);
+  if ("refusal" in scope) return scope.refusal;
+  const { selection } = scope;
+  const { encounterId } = input;
 
   const userTz = await resolveUserTimezone(user.id);
   const range = normaliseDateRange(input.range, undefined, userTz);
@@ -167,7 +208,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
     (GERMAN_ATC_DEFAULT_LOCALES as readonly string[]).includes(locale);
 
   const [data, userRow] = await Promise.all([
-    collectDoctorReportData(user.id, range, selection, { practiceName }),
+    collectDoctorReportData(user.id, range, selection, {
+      practiceName,
+      encounterId,
+    }),
     prisma.user.findUnique({
       where: { id: user.id },
       select: {
@@ -223,12 +267,13 @@ export const POST = apiHandler(async (request: NextRequest) => {
       charts: includeCharts,
       // The chosen leaf ids — never the values behind them.
       leaves: profile.leaves,
+      ...(encounterId ? { encounterId } : {}),
     },
   });
 
   if (input.format === "fhir") {
     const json = buildBundleJson(artefact);
-    await rememberChoices(user.id, practiceName, profile);
+    await rememberChoices(user, actor.id, practiceName, profile);
     annotate({
       meta: {
         format: "fhir",
@@ -250,7 +295,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const pdfBytes = buildPdfBytes(artefact);
   // Both remaining formats carry the rendered PDF, so the artefact exists from
   // here on.
-  await rememberChoices(user.id, practiceName, profile);
+  await rememberChoices(user, actor.id, practiceName, profile);
 
   if (input.format === "pdf") {
     annotate({

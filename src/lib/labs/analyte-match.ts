@@ -1,11 +1,11 @@
 /**
  * Which analyte a marker is, for the unit conversion.
  *
- * `matchAnalyteKey` answers from two places: the localised names of the
- * catalog seeds the registry knows (so a marker created from the "pick a common
- * marker" list is recognised in every language the app ships) and the alias
- * list in the catalog. The name must equal one of them as a WHOLE, folded the
- * same way on both sides; a part of a name never matches.
+ * `matchAnalyteKey` reads the name through `catalogKeyForName` below: the
+ * localised names of the catalog seeds (so a marker created from the "pick a
+ * common marker" list is recognised in every language the app ships) and the
+ * alias lists in the catalog. The name must equal one of them as a WHOLE,
+ * folded the same way on both sides; a part of a name never matches.
  *
  * Two safeguards keep a link from being wrong:
  *   - a folded name that two analytes claim matches neither;
@@ -28,62 +28,23 @@ import {
   LAB_NAME_ALIASES,
 } from "./biomarker-catalog";
 import { analyteAcceptsUnit } from "./unit-conversion/convert";
-import { analyteConversionFor } from "./unit-conversion/registry";
 
 /** The folded name without a trailing parenthetical gloss: "Vitamin D (25-OH)" -> "vitamin d". */
 function withoutGloss(folded: string): string {
   return folded.replace(/\s*\([^)]*\)/gu, "").trim();
 }
 
-let cache: ReadonlyMap<string, string> | null = null;
-
 /**
- * folded name -> analyte key, with every name two keys claim removed.
- * Exported for the guard test, which asserts nothing was dropped silently.
+ * The conversion registry's key for a marker, or null when its name is no
+ * catalog analyte or the registry cannot hold its unit. The name is read as
+ * the marker matching reads it (`catalogKeyForName`): a narrower reading here
+ * filed a value under "Kreatinin (Serum)" and then refused to convert it.
  */
-export function analyteNameIndex(): {
-  index: ReadonlyMap<string, string>;
-  ambiguous: readonly string[];
-} {
-  const claims = new Map<string, Set<string>>();
-  const claim = (name: string, key: string) => {
-    const folded = foldForMatch(name);
-    if (!folded) return;
-    const keys = claims.get(folded) ?? new Set<string>();
-    keys.add(key);
-    claims.set(folded, keys);
-  };
-
-  for (const seed of BIOMARKER_CATALOG) {
-    if (!analyteConversionFor(seed.slug)) continue;
-    for (const name of localisedValues(`labs.catalog.${seed.slug}`)) {
-      claim(name, seed.slug);
-      // The bare name too, for a marker typed without the app's gloss.
-      claim(withoutGloss(foldForMatch(name)), seed.slug);
-    }
-  }
-  for (const { key, names } of ANALYTE_ALIASES) {
-    if (!analyteConversionFor(key)) continue;
-    for (const name of names) claim(name, key);
-  }
-
-  const index = new Map<string, string>();
-  const ambiguous: string[] = [];
-  for (const [folded, keys] of claims) {
-    if (keys.size === 1) index.set(folded, [...keys][0]);
-    else ambiguous.push(folded);
-  }
-  return { index, ambiguous };
-}
-
 export function matchAnalyteKey(input: {
   name: string;
   unit: string;
 }): string | null {
-  cache ??= analyteNameIndex().index;
-  const key =
-    cache.get(foldForMatch(input.name)) ??
-    cache.get(foldWithoutDots(input.name));
+  const key = catalogKeyForName(input.name);
   if (!key) return null;
   return analyteAcceptsUnit(key, input.unit) ? key : null;
 }
@@ -102,11 +63,11 @@ let catalogNamesCache: ReadonlyMap<string, readonly string[]> | null = null;
 
 /**
  * Which catalog analyte a NAME is, for telling two markers of one account
- * apart from two spellings of one marker. Unlike `analyteNameIndex`
- * this needs no conversion: "GPT" and "ALT" are one analyte whether or not
- * the registry can move it between units, so every seed, every alias in
- * `ANALYTE_ALIASES` and every name in `LAB_NAME_ALIASES` claims here, folded
- * with and without dots. A name two analytes claim matches neither.
+ * apart from two spellings of one marker. It needs no conversion: "GPT" and
+ * "ALT" are one analyte whether or not the registry can move it between units,
+ * so every seed, every alias in `ANALYTE_ALIASES` and every name in
+ * `LAB_NAME_ALIASES` claims here, folded with and without dots. A name two
+ * analytes claim matches neither.
  * Exported for the guard test.
  */
 export function catalogNameIndex(): {

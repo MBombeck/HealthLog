@@ -69,8 +69,6 @@ export const GET = apiHandler(
       },
       meta: {
         status: derived.status,
-        recovery_gap_days:
-          derived.status === "ok" ? derived.value.recoveryGapDays : null,
         red_flags: derived.status === "ok" ? derived.value.redFlags.length : 0,
       },
     });

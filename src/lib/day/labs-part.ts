@@ -7,6 +7,7 @@ import { formatRecordedNumber } from "@/lib/format/recorded-number";
 import { withUnit } from "@/lib/format/unit-join";
 import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
+import { labMarkerName } from "@/lib/labs/marker-name";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { labHref } from "@/lib/links/hrefs";
 
@@ -79,7 +80,7 @@ export async function labsPart(frame: DayFrame): Promise<SectionPart> {
         kind: "labResult",
         section: "labs",
         id: row.id,
-        title: row.analyte,
+        title: labMarkerName(row),
         href: labHref(row),
       };
     }),

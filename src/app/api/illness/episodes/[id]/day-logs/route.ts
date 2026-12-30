@@ -13,6 +13,7 @@
  * Born-gated + owner-scoped (the episode must be owned + live). `note` is
  * encrypted at rest; `userId` is narrowed from auth, never a body field.
  */
+import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
@@ -162,6 +163,7 @@ export const POST = apiHandler(
 
     const tz = user.timezone ?? DEFAULT_TIMEZONE;
     const result = await upsertIllnessDayLog(user.id, id, parsed.data, tz);
+    invalidateUserHealthContext(user.id);
 
     await auditLog("illness.day-log.upsert", {
       userId: user.id,

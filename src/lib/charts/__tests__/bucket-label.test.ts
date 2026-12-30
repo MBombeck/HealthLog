@@ -3,12 +3,11 @@
  * Berlin.
  *
  * `bucketTimeSeries` encodes each week/month bucket as `Date.UTC(...)` of
- * the BERLIN calendar day the bucket starts on; day rows encode noon-UTC
- * of a profile-tz day key. Both are calendar-day encodings, not instants,
- * so labels render through the UTC-pinned `makeBucketLabelFormatters` —
- * byte-identical for a Berlin profile, and immune to the west-of-Berlin
- * month/day slide a profile-tz formatter would introduce. The bucket MATH
- * itself is pinned by `bucket-time-series.test.ts` and stays untouched.
+ * the calendar day the bucket starts on; day rows encode noon-UTC of a
+ * profile-tz day key. Both are calendar-day encodings, not instants, so
+ * labels render through the UTC-pinned `makeBucketLabelFormatters`, immune to
+ * the month/day slide a profile-tz formatter would introduce. The bucket MATH
+ * itself is pinned by `bucket-time-series.test.ts`.
  */
 import { describe, expect, it } from "vitest";
 
@@ -16,22 +15,19 @@ import { bucketTimeSeries } from "../bucket-time-series";
 import { makeBucketLabelFormatters } from "../bucket-label";
 import { makeFormatters } from "@/lib/format-locale";
 
-// Berlin was the module's hard-coded calendar, so these expectations were
-// always Berlin's. Naming it here keeps that visible now it is a parameter.
-const BERLIN = "Europe/Berlin";
 describe("makeBucketLabelFormatters (#490)", () => {
-  // Two July instants (Berlin summer) forced into a month bucket.
+  // Two July days forced into a month bucket.
   const monthBucket = bucketTimeSeries(
     [
       { timestamp: new Date("2026-07-05T10:00:00Z"), values: { WEIGHT: 80 } },
       { timestamp: new Date("2026-07-20T10:00:00Z"), values: { WEIGHT: 82 } },
     ],
-    { bucket: "month", timeZone: BERLIN, weekStart: 1 },
+    { bucket: "month", weekStart: 1 },
   );
 
-  it("labels a Berlin July month bucket as July for every profile", () => {
+  it("labels a July month bucket as July for every profile", () => {
     const ts = monthBucket.points[0].timestamp;
-    // The bucket encodes the Berlin month start as UTC midnight.
+    // The bucket encodes the month start as UTC midnight.
     expect(ts).toBe(Date.UTC(2026, 6, 1));
     const label = makeBucketLabelFormatters("en", "AUTO");
     expect(label.monthShort(new Date(ts))).toBe("Jul");
@@ -64,11 +60,11 @@ describe("makeBucketLabelFormatters (#490)", () => {
     const weekBucket = bucketTimeSeries(
       [
         {
-          timestamp: new Date("2026-07-15T10:00:00Z"), // Wed, Berlin week of Mon Jul 13
+          timestamp: new Date("2026-07-15T10:00:00Z"), // Wed, week of Mon Jul 13
           values: { WEIGHT: 80 },
         },
       ],
-      { bucket: "week", timeZone: BERLIN, weekStart: 1 },
+      { bucket: "week", weekStart: 1 },
     );
     const ts = weekBucket.points[0].timestamp;
     expect(ts).toBe(Date.UTC(2026, 6, 13));

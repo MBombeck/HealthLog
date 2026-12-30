@@ -68,6 +68,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
         trackIntake: true,
         noteEncrypted: true,
         leafletUrl: true,
+        minimumStockDoses: true,
         schedules: {
           select: {
             windowStart: true,

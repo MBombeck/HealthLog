@@ -40,6 +40,7 @@ import {
 } from "@/lib/labs/biomarker-catalog";
 import { collectDoctorReportData } from "@/lib/doctor-report-data";
 import { resolveSavedSelection } from "@/lib/report-selection/saved-profile";
+import { selectionWithout } from "@/lib/report-selection/selection";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { NUTRIENT_CODES, type NutrientCode } from "@/lib/nutrients/catalog";
 import { getNutrients, NUTRIENT_LABELS } from "@/lib/mcp/nutrients-read";
@@ -51,8 +52,9 @@ import {
 } from "@/lib/mcp/medication-status";
 import { metricStatusDiscoveryRows } from "@/lib/mcp/rich-reads";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
-import { summariseForVisit } from "./doctor-visit-summary";
+import { MCP_WITHHELD_LEAVES, summariseForVisit } from "./doctor-visit-summary";
 import type { McpAuthContext } from "./auth";
+import { McpRefusal } from "./tool-failure";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { readMedicationNote } from "@/lib/medications/medication-note";
 import { ownValue } from "@/lib/own-key";
@@ -350,7 +352,7 @@ async function readDoctorVisit(
       action: { name: "mcp.resource.read" },
       meta: { resource: "doctor-visit-report", refused: "module_disabled" },
     });
-    throw new Error(
+    throw new McpRefusal(
       'The "doctorReport" module is turned off for this account, so the ' +
         "doctor-visit summary is not available.",
     );
@@ -364,7 +366,10 @@ async function readDoctorVisit(
   // saved one resolves to the empty selection and this surface says so,
   // rather than inventing a scope. It used to assemble the full record at
   // server defaults, on the one wire that egresses to a third party.
-  const selection = await resolveSavedSelection(ctx.userId);
+  const selection = selectionWithout(
+    await resolveSavedSelection(ctx.userId),
+    MCP_WITHHELD_LEAVES,
+  );
   const data = await collectDoctorReportData(
     ctx.userId,
     { start, end, days },

@@ -82,6 +82,7 @@ async function next(
     doseTaken: null,
     source: "WEB",
     autoRecorded: false,
+    updatedAt: r.scheduledFor,
     ...r,
   }));
   const doses = await loadNextDoses({

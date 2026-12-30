@@ -20,7 +20,8 @@
  * a way in to change it there. It is never an input here, because the moment
  * it were, the same night would have two homes.
  */
-import { useMemo } from "react";
+import { useOpenHref } from "@/hooks/use-open-href";
+import { useMemo, type ReactNode } from "react";
 import {
   Activity,
   Briefcase,
@@ -392,26 +393,29 @@ function ContextRating({
   );
 }
 
-interface MoodContextSectionsProps {
+interface MoodContextSectionProps {
+  section: keyof typeof SECTION_FIELDS;
   value: MoodContextState;
   /** The zone `value.eventAt` is written in. */
   timeZone: string;
   onChange: (next: MoodContextState) => void;
 }
 
-export function MoodContextSections({
+/** One of the four, by key: `MoodEntrySections` decides which and in what order. */
+export function MoodContextSection({
+  section,
   value,
   timeZone,
   onChange,
-}: MoodContextSectionsProps) {
+}: MoodContextSectionProps) {
   const { t } = useTranslations();
   const set = <K extends keyof MoodContextState>(
     key: K,
     next: MoodContextState[K],
   ) => onChange({ ...value, [key]: next });
 
-  return (
-    <>
+  const sections: Record<keyof typeof SECTION_FIELDS, ReactNode> = {
+    work: (
       <SheetSection
         title={t(contextSectionLabelKey("work"))}
         icon={<Briefcase />}
@@ -451,7 +455,8 @@ export function MoodContextSections({
           />
         </div>
       </SheetSection>
-
+    ),
+    contacts: (
       <SheetSection
         title={t(contextSectionLabelKey("contacts"))}
         icon={<Users />}
@@ -496,7 +501,8 @@ export function MoodContextSections({
           />
         </div>
       </SheetSection>
-
+    ),
+    leisure: (
       <SheetSection
         title={t(contextSectionLabelKey("leisure"))}
         icon={<Palmtree />}
@@ -530,7 +536,8 @@ export function MoodContextSections({
           />
         </div>
       </SheetSection>
-
+    ),
+    events: (
       <SheetSection
         title={t(contextSectionLabelKey("events"))}
         icon={<CalendarClock />}
@@ -585,8 +592,9 @@ export function MoodContextSections({
           </FieldGroup>
         </div>
       </SheetSection>
-    </>
-  );
+    ),
+  };
+  return sections[section];
 }
 
 /**
@@ -632,24 +640,21 @@ export function MoodLinkedDaySection({
     if (!linked) return [];
     const formatFigure = (figure: LinkedFigure | undefined, type: string) =>
       formatLinkedFigure(figure, type, notRecorded, t, fmt);
-    const out: Array<{ label: string; value: string; href: string }> = [];
+    const out: Array<{ label: string; value: string }> = [];
     if (linked.sleep.available) {
       out.push({
         label: t("mood.dayContext.linkedSleep"),
         value: formatFigure(linked.sleep.asleep, "SLEEP_DURATION"),
-        href: "/insights/sleep",
       });
       out.push({
         label: t("mood.dayContext.linkedInBed"),
         value: formatFigure(linked.sleep.inBed, "SLEEP_DURATION"),
-        href: "/insights/sleep",
       });
     }
     if (linked.activity.available) {
       out.push({
         label: t("mood.dayContext.linkedSteps"),
         value: formatFigure(linked.activity.steps, "ACTIVITY_STEPS"),
-        href: "/insights/steps",
       });
       out.push({
         label: t("mood.dayContext.linkedActiveEnergy"),
@@ -657,7 +662,6 @@ export function MoodLinkedDaySection({
           linked.activity.activeEnergy,
           "ACTIVE_ENERGY_BURNED",
         ),
-        href: "/insights/steps",
       });
     }
     if (linked.vitals.available) {
@@ -667,7 +671,6 @@ export function MoodLinkedDaySection({
           linked.vitals.restingHeartRate,
           "RESTING_HEART_RATE",
         ),
-        href: "/measurements",
       });
       out.push({
         label: t("mood.dayContext.linkedHrv"),
@@ -675,11 +678,16 @@ export function MoodLinkedDaySection({
           linked.vitals.heartRateVariability,
           "HEART_RATE_VARIABILITY",
         ),
-        href: "/measurements",
       });
     }
     return out;
   }, [linked, notRecorded, t, fmt]);
+
+  const illnessHref = useOpenHref()(
+    linked?.body.available && linked.body.episodeId
+      ? `/illness/${linked.body.episodeId}`
+      : "/illness",
+  );
 
   if (!linked) return null;
 
@@ -720,17 +728,11 @@ export function MoodLinkedDaySection({
               <Activity className="mr-1 inline h-3 w-3" aria-hidden="true" />
               {bodyLine}
             </span>
-            <InlineAction asChild className="underline">
-              <a
-                href={
-                  linked.body.available && linked.body.episodeId
-                    ? `/illness/${linked.body.episodeId}`
-                    : "/illness"
-                }
-              >
-                {t("mood.dayContext.openIllness")}
-              </a>
-            </InlineAction>
+            {illnessHref ? (
+              <InlineAction asChild className="underline">
+                <a href={illnessHref}>{t("mood.dayContext.openIllness")}</a>
+              </InlineAction>
+            ) : null}
           </div>
         ) : null}
       </div>

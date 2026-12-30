@@ -12,6 +12,7 @@
  * Each change belongs to a day section and appears only when the caller may
  * read that section; observations need the readings.
  */
+import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
 import { pauseEraSpan } from "@/lib/medications/medication-active";
 import type {
   DayChange,
@@ -299,7 +300,13 @@ async function labChanges(w: Window): Promise<DayChange[]> {
       deletedAt: null,
       takenAt: { gte: w.start, lt: w.end },
     },
-    select: { id: true, analyte: true, takenAt: true, biomarkerId: true },
+    select: {
+      id: true,
+      analyte: true,
+      biomarker: LAB_MARKER_NAME_SELECT,
+      takenAt: true,
+      biomarkerId: true,
+    },
     orderBy: [{ takenAt: "asc" }, { analyte: "asc" }],
   });
   const byDay = new Map<
@@ -311,7 +318,8 @@ async function labChanges(w: Window): Promise<DayChange[]> {
     const slot = byDay.get(day) ?? { ids: [], names: [], markers: [] };
     slot.ids.push(row.id);
     slot.markers.push(row.biomarkerId);
-    if (!slot.names.includes(row.analyte)) slot.names.push(row.analyte);
+    const name = labMarkerName(row);
+    if (!slot.names.includes(name)) slot.names.push(name);
     byDay.set(day, slot);
   }
   return [...byDay].map(([day, slot]) =>

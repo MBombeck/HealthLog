@@ -32,6 +32,7 @@ function marker(
     analyteKey: null,
     hidden: false,
     createdAt: new Date(Date.UTC(2026, 0, seq)),
+    units: [],
     ...extra,
   } satisfies IndexedMarker;
 }
@@ -374,9 +375,9 @@ describe("unitFitsMarker", () => {
     ["IU/L", "U/L"],
     ["U/L", "IU/L"],
   ])("accepts %s for a marker in %s without an analyte key", (unit, target) => {
-    expect(unitFitsMarker({ unit: target, analyteKey: null }, unit, null)).toBe(
-      true,
-    );
+    expect(
+      unitFitsMarker({ unit: target, analyteKey: null, units: [] }, unit, null),
+    ).toBe(true);
     const alt = marker("ALT", target);
     expect(resolveInIndex(index([alt]), "GPT", unit)?.marker).toBe(alt);
   });
@@ -384,37 +385,57 @@ describe("unitFitsMarker", () => {
   it("lets the first number give a text-only marker its unit", () => {
     // A marker minted from a text result has no unit yet; the first numeric
     // reading sets it, whatever unit it states.
-    expect(unitFitsMarker({ unit: "", analyteKey: null }, "mg/dL", null)).toBe(
-      true,
-    );
+    expect(
+      unitFitsMarker({ unit: "", analyteKey: null, units: [] }, "mg/dL", null),
+    ).toBe(true);
     expect(
       unitFitsMarker(
-        { unit: "  ", analyteKey: "glucose" },
+        { unit: "  ", analyteKey: "glucose", units: [] },
         "mmol/L",
         "glucose",
       ),
     ).toBe(true);
-    expect(unitFitsMarker({ unit: "", analyteKey: null }, "1", null)).toBe(
-      true,
+    expect(
+      unitFitsMarker({ unit: "", analyteKey: null, units: [] }, "1", null),
+    ).toBe(true);
+  });
+
+  it("takes a unit the person added to the marker", () => {
+    const marker = {
+      unit: "10^3/µL",
+      analyteKey: null,
+      units: [{ unit: "mil/mm3", factor: 1 }],
+    };
+    expect(unitFitsMarker(marker, "mil/mm3", null)).toBe(true);
+    expect(unitFitsMarker({ ...marker, units: [] }, "mil/mm3", null)).toBe(
+      false,
     );
   });
 
   it("still refuses a unit that does not convert into a chosen one", () => {
-    expect(unitFitsMarker({ unit: "1", analyteKey: null }, "mg/dL", null)).toBe(
-      false,
-    );
     expect(
-      unitFitsMarker({ unit: "mg/dL", analyteKey: null }, "U/L", null),
+      unitFitsMarker({ unit: "1", analyteKey: null, units: [] }, "mg/dL", null),
     ).toBe(false);
     expect(
-      unitFitsMarker({ unit: "mIU/L", analyteKey: null }, "MIU/L", null),
+      unitFitsMarker(
+        { unit: "mg/dL", analyteKey: null, units: [] },
+        "U/L",
+        null,
+      ),
     ).toBe(false);
-    expect(unitFitsMarker({ unit: "g/L", analyteKey: null }, "G/L", null)).toBe(
-      false,
-    );
-    expect(unitFitsMarker({ unit: "mg", analyteKey: null }, "Mg", null)).toBe(
-      false,
-    );
+    expect(
+      unitFitsMarker(
+        { unit: "mIU/L", analyteKey: null, units: [] },
+        "MIU/L",
+        null,
+      ),
+    ).toBe(false);
+    expect(
+      unitFitsMarker({ unit: "g/L", analyteKey: null, units: [] }, "G/L", null),
+    ).toBe(false);
+    expect(
+      unitFitsMarker({ unit: "mg", analyteKey: null, units: [] }, "Mg", null),
+    ).toBe(false);
   });
 
   it.each([

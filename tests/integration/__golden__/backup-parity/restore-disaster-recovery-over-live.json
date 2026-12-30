@@ -133,7 +133,8 @@
         "mealImportKeys": 1,
         "syncExclusions": 2,
         "screenTimeDays": 2,
-        "documentFolderSources": 1
+        "documentFolderSources": 1,
+        "bpHomeWeeks": 2
       }
     }
   },
@@ -284,7 +285,6 @@
       "details": {
         "backupId": "<id:1>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "snapshotExportedAt": "2026-08-01T00:00:00.000Z",
         "restoreInstanceSettings": false
       }
@@ -295,7 +295,6 @@
       "details": {
         "backupId": "<id:1>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": false,
         "preRestoreCopyId": "<id:2>",
         "cleared": {
@@ -362,7 +361,8 @@
           "mealImportKeys": 1,
           "syncExclusions": 2,
           "screenTimeDays": 2,
-          "documentFolderSources": 1
+          "documentFolderSources": 1,
+          "bpHomeWeeks": 2
         },
         "accountSettingsApplied": 71,
         "skipped": {

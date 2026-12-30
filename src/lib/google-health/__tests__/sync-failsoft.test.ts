@@ -67,6 +67,7 @@ vi.mock("../sync-lock", () => ({
 }));
 vi.mock("@/lib/crypto", () => ({ encrypt: vi.fn(), decrypt: vi.fn() }));
 vi.mock("@/lib/integrations/status", () => ({
+  toFailureKind: (kind: string) => kind,
   isReauthRequired: vi.fn(async () => false),
   recordSyncFailure: recordSyncFailureMock,
   recordSyncSuccess: recordSyncSuccessMock,

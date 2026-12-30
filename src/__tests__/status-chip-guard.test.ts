@@ -29,12 +29,7 @@ import { describe, expect, it } from "vitest";
 import { readSource, readSourceFolder } from "./helpers/source-files";
 
 /** Settings badges that are not an integration, channel, provider or module. */
-const ALLOWED: Record<string, string> = {
-  "components/settings/sharing-section.tsx":
-    "a share link's lifecycle and protection, not a connection",
-  "components/settings/mcp-section.tsx":
-    "token expiry in the connector token table (the table moves in 1.51)",
-};
+const ALLOWED: Record<string, string> = {};
 
 /**
  * Hand-rolled status badges outside Settings today, per file. A count may
@@ -48,8 +43,6 @@ const RATCHET: Record<string, number> = {
   "components/admin/recovery-kit-card.tsx": 1, // not configured / new
   "components/admin/glitchtip-section.tsx": 1, // "unproven" warning wash
   "components/admin/encryption-section.tsx": 1, // "safe to drop" success wash
-  // Token lifecycle, as in the settings token tables (moves in 1.51).
-  "components/admin/api-token-overview-section.tsx": 2,
   // A record's course, not works or fails: TagChip or ScorePill, not here.
   "components/illness/illness-episode-detail.tsx": 1,
   "components/illness/illness-view.tsx": 2,

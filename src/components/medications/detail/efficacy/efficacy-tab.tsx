@@ -35,6 +35,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { useAuth } from "@/hooks/use-auth";
+import { dateOnlyKey } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import type {
   MedicationEfficacyDTO,
@@ -46,7 +47,8 @@ import {
   SEGMENTED_MIN_SPAN_DAYS,
 } from "@/lib/medications/efficacy/segmented-effect";
 import { ChangeAtStartSummary } from "./change-at-start-summary";
-import { RetargetSheet, useMayRetarget } from "./retarget-sheet";
+import { RetargetSheet } from "@/components/medications/medication-dialogs.lazy";
+import { useMayRetarget } from "./use-may-retarget";
 
 // v1.30 UI audit — `EfficacyChart` mounts inside `TargetCard`'s own
 // `<Card>` as a bare 220px `ResponsiveContainer` with no chrome of its own.
@@ -195,8 +197,8 @@ export function EfficacyTab({
           />
           {/* v1.28.21 — weight-plateau note (association only). Self-gating:
               renders nothing unless the server-side detector reports a
-              plateau on the current dose. */}
-          <Glp1PlateauNote />
+              plateau of this medication on the current dose. */}
+          <Glp1PlateauNote medicationId={medicationId} />
         </div>
       ) : null}
 
@@ -384,7 +386,7 @@ function TargetCard({
               data-slot="medication-wirkung-levelshift"
             >
               {t("medications.efficacy.levelShift", {
-                date: fmt.date(target.levelShift.at),
+                date: fmt.date(dateOnlyKey(new Date(target.levelShift.at))),
               })}
             </p>
           ) : null}

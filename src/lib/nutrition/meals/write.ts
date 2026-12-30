@@ -24,6 +24,7 @@
  * for Health Connect, which sends none, the callers derive them from the
  * meals afterwards (`./day-totals`).
  */
+import { describeError } from "@/lib/logging/describe-error";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import {
@@ -306,7 +307,7 @@ export async function writeMeals(
     });
   } catch (err: unknown) {
     if (onFailure === "throw") throw err;
-    console.error("[meals] batch write failed", err);
+    console.error("[meals] batch write failed", describeError(err));
     settle(checked.map(() => ({ status: "skipped", reason: "upsert_failed" })));
   }
   return results;

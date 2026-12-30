@@ -22,11 +22,6 @@ import {
   seriesStatusText,
 } from "./treatment-series-labels";
 
-/** A `YYYY-MM-DD` key as an instant the formatters read on its own day. */
-export function dayInstant(key: string): string {
-  return `${key}T12:00:00.000Z`;
-}
-
 export function TreatmentSeriesCard({
   series,
   onOpen,
@@ -42,7 +37,7 @@ export function TreatmentSeriesCard({
     : series.validUntil &&
         (series.status === "ACTIVE" || series.status === "PLANNED")
       ? t("treatmentSeries.validUntil", {
-          date: format.date(dayInstant(series.validUntil)),
+          date: format.date(series.validUntil),
         })
       : null;
 

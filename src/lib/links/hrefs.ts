@@ -44,7 +44,12 @@ import { PAGES, type AppPage } from "@/lib/links/pages";
 
 /* ─── Pages ──────────────────────────────────────────────────────────────── */
 
-export { pageHref, WORKOUTS_HREF, type AppPage } from "@/lib/links/pages";
+export {
+  NUTRIENTS_HREF,
+  pageHref,
+  WORKOUTS_HREF,
+  type AppPage,
+} from "@/lib/links/pages";
 
 /** The cycle page on its settings tab (`?tab=` is read by the cycle page). */
 export const CYCLE_SETTINGS_HREF = `${PAGES.cycle}?tab=settings`;
@@ -55,6 +60,18 @@ export const CYCLE_SETTINGS_HREF = `${PAGES.cycle}?tab=settings`;
  */
 export const NOTIFICATIONS_PER_CHANNEL_HREF =
   "/settings/notifications#per-channel";
+
+/** The ECG recordings' own page. */
+export const ECG_HREF = `${PAGES.insights}/ecg`;
+
+/**
+ * A connection's own card on the integrations page, by its key (`oura`,
+ * `apple-health`). The anchors on the page are held to it by
+ * `sync-stall-deeplink-guard.test.ts`.
+ */
+export function integrationHref(key: string): string {
+  return `/settings/integrations#${key}`;
+}
 
 /** The vault filtered to lab reports (`?kind=` is read by the documents page). */
 export const LAB_DOCUMENTS_HREF = `${PAGES.documents}?kind=LAB_RESULT`;

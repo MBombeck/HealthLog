@@ -60,6 +60,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // Nothing the person deleted: the same bytes resolve to their job.
+    measurement: { findFirst: async () => null },
+    workoutTombstone: { findFirst: async () => null },
     importJob: {
       create: mocks.importJobCreate,
       findFirst: mocks.importJobFindFirst,

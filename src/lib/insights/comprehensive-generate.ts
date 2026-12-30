@@ -262,6 +262,7 @@ function findGenerationUser(userId: string) {
     where: { id: userId },
     select: {
       insightsPrivacyMode: true,
+      cycleProfile: { select: { dataDeletionMark: true } },
       insightsCachedAt: true,
       ...INSIGHTS_CACHE_SELECT,
       insightsCachedLocale: true,
@@ -484,6 +485,7 @@ async function buildGenerationPrompt(
     insightsExcludeMetrics: excludeList,
     gender: dbUser?.gender ?? null,
     displayName: dbUser?.displayName ?? null,
+    deletionMark: dbUser?.cycleProfile?.dataDeletionMark ?? null,
   };
   // Beside the selection, the sources of every switched-off module.
   const modelExclusions = [

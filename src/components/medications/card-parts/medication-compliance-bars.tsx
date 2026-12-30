@@ -3,6 +3,7 @@ import { Flame, RotateCw } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { InlineAction } from "@/components/ui/inline-action";
+import { SupplyNotice } from "@/components/medications/card-parts/supply-notice";
 
 interface MedicationComplianceBarsProps {
   /**
@@ -18,12 +19,11 @@ interface MedicationComplianceBarsProps {
    */
   longDays?: number;
   /**
-   * Projected supply runway in whole days, set ONLY while it sits below the
-   * user's low-stock threshold (the card variants gate it). Non-null renders
-   * the muted warning-toned "Vorrat: ≈ N Tage" notice on the meta row, flush
-   * right beside the streak flame; null keeps the row free of stock noise.
+   * The low-stock line (`useSupplyNotice`), set ONLY while the medication is
+   * low. Rides the meta row, flush right beside the streak flame; null keeps
+   * the row free of stock noise.
    */
-  lowStockRunwayDays?: number | null;
+  supplyNotice?: string | null;
 }
 
 /**
@@ -38,11 +38,11 @@ interface MedicationComplianceBarsProps {
  */
 function ComplianceMetaRow({
   streak,
-  lowStockRunwayDays,
+  supplyNotice,
   note,
 }: {
   streak: number;
-  lowStockRunwayDays: number | null;
+  supplyNotice: string | null;
   /** A muted line in the streak's place, for a state that has no streak. */
   note?: string;
 }) {
@@ -61,14 +61,7 @@ function ComplianceMetaRow({
             : t("medications.dayStreak")}
         </span>
       )}
-      {lowStockRunwayDays != null && (
-        <span
-          className="text-warning ml-auto font-medium"
-          data-slot="medication-card-low-stock"
-        >
-          {t("medications.cardLowStockRunway", { days: lowStockRunwayDays })}
-        </span>
-      )}
+      {supplyNotice && <SupplyNotice>{supplyNotice}</SupplyNotice>}
     </div>
   );
 }
@@ -98,7 +91,7 @@ export function MedicationComplianceBars({
   rate30,
   streak,
   longDays = 30,
-  lowStockRunwayDays = null,
+  supplyNotice = null,
 }: MedicationComplianceBarsProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
@@ -158,10 +151,7 @@ export function MedicationComplianceBars({
           expiring) never changes the card height and the action row below
           stays on one baseline across a grid row. The skeleton and error
           fallbacks reserve the same slot through the same component. */}
-      <ComplianceMetaRow
-        streak={streak}
-        lowStockRunwayDays={lowStockRunwayDays}
-      />
+      <ComplianceMetaRow streak={streak} supplyNotice={supplyNotice} />
     </div>
   );
 }
@@ -182,9 +172,9 @@ export function MedicationComplianceBars({
  * row and shift the grid.
  */
 export function MedicationComplianceSkeleton({
-  lowStockRunwayDays = null,
+  supplyNotice = null,
 }: {
-  lowStockRunwayDays?: number | null;
+  supplyNotice?: string | null;
 }) {
   return (
     <div className="space-y-2.5">
@@ -201,7 +191,7 @@ export function MedicationComplianceSkeleton({
           <div className="bg-muted h-2 rounded" />
         </div>
       </div>
-      <ComplianceMetaRow streak={0} lowStockRunwayDays={lowStockRunwayDays} />
+      <ComplianceMetaRow streak={0} supplyNotice={supplyNotice} />
     </div>
   );
 }
@@ -214,9 +204,9 @@ export function MedicationComplianceSkeleton({
  * remains stable.
  */
 export function MedicationComplianceNotApplicable({
-  lowStockRunwayDays = null,
+  supplyNotice = null,
 }: {
-  lowStockRunwayDays?: number | null;
+  supplyNotice?: string | null;
 }) {
   const { t } = useTranslations();
   return (
@@ -234,7 +224,7 @@ export function MedicationComplianceNotApplicable({
       </div>
       <ComplianceMetaRow
         streak={0}
-        lowStockRunwayDays={lowStockRunwayDays}
+        supplyNotice={supplyNotice}
         note={t("medications.complianceNotApplicableReason")}
       />
     </div>
@@ -252,10 +242,10 @@ export function MedicationComplianceNotApplicable({
  */
 export function MedicationComplianceError({
   onRetry,
-  lowStockRunwayDays = null,
+  supplyNotice = null,
 }: {
   onRetry: () => void;
-  lowStockRunwayDays?: number | null;
+  supplyNotice?: string | null;
 }) {
   const { t } = useTranslations();
   return (
@@ -274,7 +264,7 @@ export function MedicationComplianceError({
       </div>
       {/* Meta-row parity with the loaded card + skeleton — still surfaces
           low supply even when the compliance read failed. */}
-      <ComplianceMetaRow streak={0} lowStockRunwayDays={lowStockRunwayDays} />
+      <ComplianceMetaRow streak={0} supplyNotice={supplyNotice} />
     </div>
   );
 }

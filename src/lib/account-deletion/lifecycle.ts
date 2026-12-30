@@ -21,6 +21,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { credentialRevocations } from "@/lib/auth/credential-revocations";
 import { eraseAccountAuditLog } from "@/lib/account-deletion/audit-erasure";
 import { voidWalletPassesWhere } from "@/lib/emergency-card/wallet-pass/void";
+import { lockAccountVisits } from "@/lib/encounters/visit-lock";
 import { stripSignedOutDevicePush } from "@/lib/devices/signed-out-push";
 import { remainingGuardianWhere } from "@/lib/managed-profiles/guardian-where";
 import { queueRelayUnbindsForAccount } from "@/lib/push-relay/unbind-queue";
@@ -115,7 +116,9 @@ export async function eraseAccount(
   // are queued here and sent by the relay's minute pass, so a relay that is
   // down delays them without blocking the erasure.
   await queueRelayUnbindsForAccount(tx, userId);
-  // Every other row the account owns goes through `onDelete: Cascade`.
+  // Every other row the account owns goes through `onDelete: Cascade`, the
+  // reminders before the visits.
+  await lockAccountVisits(tx, userId);
   await tx.user.delete({ where: { id: userId } });
 }
 

@@ -13,23 +13,38 @@ import { describe, expect, it } from "vitest";
 import { readSourceText, walkSourceFiles } from "./helpers/source-files";
 
 const ROOT = join(__dirname, "..", "lib");
-const SCORE_DIRS = ["scores", "score-config", "insights/derived", "signals"];
+const SCORE_DIRS = [
+  "analytics/score",
+  "scores",
+  "score-config",
+  "insights/derived",
+  "signals",
+];
+const SCORE_FILES = [
+  "insights/strain-score.ts",
+  "insights/strain-effort.ts",
+  "insights/stress-score.ts",
+];
+/** The type, and the constant the code names it by. */
+const RATING = /\bSLEEP_(QUALITY_SELF|RATING_TYPE)\b/;
 
 describe("sleep rating feeds no score", () => {
-  const files = SCORE_DIRS.flatMap((dir) =>
-    walkSourceFiles(join(ROOT, dir), { floor: 2 })
-      .filter((rel) => !rel.includes("__tests__"))
-      .map((rel) => join(ROOT, dir, rel)),
-  );
+  const files = [
+    ...SCORE_DIRS.flatMap((dir) =>
+      walkSourceFiles(join(ROOT, dir), { floor: 2 })
+        .filter((rel) => !rel.includes("__tests__"))
+        .map((rel) => join(ROOT, dir, rel)),
+    ),
+    ...SCORE_FILES.map((rel) => join(ROOT, rel)),
+  ];
 
   it("walks the score modules", () => {
     expect(files.length).toBeGreaterThan(20);
   });
 
-  it("no score module names SLEEP_QUALITY_SELF", () => {
-    const offenders = files.filter((f) =>
-      readSourceText(f).includes("SLEEP_QUALITY_SELF"),
-    );
+  it("no score module names the rating", () => {
+    expect(RATING.test("where: { type: SLEEP_RATING_TYPE }")).toBe(true);
+    const offenders = files.filter((f) => RATING.test(readSourceText(f)));
     expect(offenders).toEqual([]);
   });
 });

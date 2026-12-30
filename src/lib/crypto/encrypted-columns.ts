@@ -171,6 +171,9 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   // v1.43 — Dawarich connection (URL and API key, like the Nightscout pair).
   { model: "User", field: "dawarichUrlEncrypted", kind: "string" },
   { model: "User", field: "dawarichApiKeyEncrypted", kind: "string" },
+  // SparkyFitness read-only nutrition connection (URL and API key).
+  { model: "User", field: "sparkyfitnessUrlEncrypted", kind: "string" },
+  { model: "User", field: "sparkyfitnessApiKeyEncrypted", kind: "string" },
   // Garmin Personal API key.
   { model: "User", field: "garminApiKeyEncrypted", kind: "string" },
   { model: "User", field: "polarAccessTokenEncrypted", kind: "string" },
@@ -487,6 +490,8 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   // v1.39.1 — where on the body a procedure was done. The side beside it
   // (`laterality`) stays plaintext: a side alone says nothing.
   { model: "Encounter", field: "bodySiteEncrypted", kind: "bytes" },
+  // What the person wants to ask at the visit.
+  { model: "EncounterQuestion", field: "textEncrypted", kind: "bytes" },
   // A treatment series' title and note; its count and window stay plaintext.
   { model: "TreatmentSeries", field: "titleEncrypted", kind: "bytes" },
   { model: "TreatmentSeries", field: "noteEncrypted", kind: "bytes" },

@@ -5,6 +5,7 @@
  * nothing else: a dose that was taken or deliberately skipped is neither
  * deleted nor moved, whatever the plan or the account's timezone became.
  */
+import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Discovery answers early without a queue; this one records what it is sent.
@@ -20,10 +21,7 @@ import {
   dedupeUserIntakeSlots,
   enqueueBootTimeIntakeSlotDedup,
 } from "@/lib/medications/intake-slot-dedup";
-import {
-  applyCanonicalSlotWrite,
-  resolveNamedSlotForWrite,
-} from "@/lib/medications/scheduling/slot-upsert";
+import { applyCanonicalSlotWrite } from "@/lib/medications/scheduling/slot-upsert";
 import { localHmAsUtc } from "@/lib/tz/local-day";
 
 const TEST_USER_ID = "user-intake-slot-dedup";

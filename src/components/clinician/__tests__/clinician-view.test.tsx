@@ -116,7 +116,7 @@ describe("<ClinicianView>", () => {
         },
       }),
     );
-    expect(html).toContain("Health profile");
+    expect(html).toContain("Medical history");
     expect(html).toContain("Hypertension");
     expect(html).toContain("Former smoker");
     expect(html).toContain("Occasional");
@@ -138,7 +138,7 @@ describe("<ClinicianView>", () => {
         },
       }),
     );
-    expect(html).toContain("Health profile");
+    expect(html).toContain("Medical history");
     expect(html.match(/Not recorded/g)).toHaveLength(4);
     expect(html).not.toContain("Never smoker");
     expect(html).not.toContain("No alcohol");
@@ -159,7 +159,7 @@ describe("<ClinicianView>", () => {
       }),
       { selection: selectionFromLeaves(["PULSE"]) },
     );
-    expect(html).not.toContain("Health profile");
+    expect(html).not.toContain("Medical history");
     expect(html).not.toContain("Must stay private");
     expect(html).not.toContain("Current smoker");
   });
@@ -246,6 +246,67 @@ describe("<ClinicianView>", () => {
     expect(
       render(report, { selection: selectionFromLeaves([...leaves]) }),
     ).not.toContain("Named effect drug");
+  });
+
+  // A value stated by its date stands at noon UTC, the next day from UTC+12
+  // on; one with its time falls on its day in the owner's zone.
+  it.each([
+    ["Pacific/Auckland", "2026-06-08"],
+    ["Europe/Berlin", "2026-06-07"],
+    ["America/Los_Angeles", "2026-06-07"],
+  ])("prints a stated lab and dose day as itself in %s", (timezone, drawn) => {
+    const lab = (analyte: string, takenAt: string) => ({
+      panel: null,
+      analyte,
+      value: 5.2,
+      valueText: null,
+      unit: "mmol/L",
+      sourceValue: null,
+      referenceLow: null,
+      referenceHigh: null,
+      catalogReferenceLow: null,
+      catalogReferenceHigh: null,
+      sourceReferenceText: null,
+      referenceOrigin: "catalog" as const,
+      referenceDivergesFromCatalog: false,
+      takenAt,
+      count: 1,
+    });
+    const since = "2026-06-05T12:00:00.000Z";
+    const html = render(
+      makeReport({
+        labResults: [
+          lab("Stated", "2026-06-10T12:00:00.000Z"),
+          lab("Old row", "2026-06-03T00:00:00.000Z"),
+          lab("Timed", "2026-06-07T20:30:00.000Z"),
+        ],
+        glp1: {
+          medications: [
+            {
+              name: "Tirzepatide",
+              currentDose: { value: 2.5, unit: "mg", since },
+              doseHistory: [
+                { effectiveFrom: since, value: 2.5, unit: "mg", note: null },
+              ],
+              lastInjection: null,
+              compliance: { taken: 1, total: 1 },
+            },
+          ],
+          weightDeltaKg: null,
+          weightStartKg: null,
+          weightEndKg: null,
+          sideEffects: [],
+        },
+      }),
+      { timezone, dateFormat: "YMD" },
+    );
+    const days = [...html.matchAll(/2026-06-\d\d/g)].map(([day]) => day);
+    expect([...new Set(days)].sort()).toEqual([
+      "2026-06-03",
+      "2026-06-05",
+      drawn,
+      "2026-06-10",
+    ]);
   });
 
   it("names both windows when a lab's report and the saved band disagree", () => {
@@ -571,6 +632,35 @@ describe("<ClinicianView>", () => {
     expect(html).toContain("04/11/2026");
     expect(html).not.toContain("04/10/2026");
   });
+
+  it.each(["America/New_York", "Pacific/Auckland"])(
+    "dates a cycle on its own day in %s",
+    (timezone) => {
+      const html = render(
+        makeReport({
+          cycle: {
+            lastPeriodStart: "2026-01-09",
+            recentCycles: [
+              { startDate: "2025-12-11", lengthDays: 29, periodLengthDays: 5 },
+            ],
+            observedCycleCount: 1,
+            averageCycleLengthDays: 29,
+            cycleLengthVariabilityDays: 1.5,
+            averagePeriodLengthDays: 5,
+            currentPhase: "LUTEAL",
+            pregnancy: null,
+          },
+        }),
+        {
+          timezone,
+          locale: "en",
+          selection: selectionFromLeaves(["CYCLE"]),
+        },
+      );
+      expect(html).toContain("01/09/2026");
+      expect(html).toContain("12/11/2025");
+    },
+  );
 });
 
 /**

@@ -105,6 +105,7 @@ const AUTH_OK = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
   vi.mocked(requireAiCapability).mockResolvedValue({
     available: true,
     reason: null,
@@ -156,7 +157,6 @@ describe("POST /api/medications/extract — auth", () => {
 
 describe("POST /api/medications/extract — rate limit", () => {
   it("returns 429 when the per-user bucket is exhausted", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(checkRateLimit).mockResolvedValueOnce({
       allowed: false,
       limit: 60,
@@ -172,7 +172,6 @@ describe("POST /api/medications/extract — rate limit", () => {
 
 describe("POST /api/medications/extract — happy path", () => {
   it("returns 200 with the citation-guarded extraction envelope", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     // Provider returns a clean JSON reply that maps onto the schema.
     vi.mocked(runRawCompletionWithFallback).mockResolvedValueOnce({
       result: {
@@ -223,7 +222,6 @@ describe("POST /api/medications/extract — happy path", () => {
   });
 
   it("strips a hallucinated name that is absent from the user's text", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(runRawCompletionWithFallback).mockResolvedValueOnce({
       result: {
         content: JSON.stringify({
@@ -267,7 +265,6 @@ describe("POST /api/medications/extract — daily budget", () => {
   }
 
   it("caps against the COST OWNER — the resolved chain, not the operator ceiling", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(runRawCompletionWithFallback).mockResolvedValueOnce(
       okCompletion(120) as never,
     );
@@ -294,7 +291,6 @@ describe("POST /api/medications/extract — daily budget", () => {
   });
 
   it("returns 429 without calling the provider when the day's cap is spent", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(reserveBudget).mockResolvedValueOnce({
       allowed: false,
       reserved: 700,
@@ -316,7 +312,6 @@ describe("POST /api/medications/extract — daily budget", () => {
   });
 
   it("reconciles the reservation against the provider's reported count", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(runRawCompletionWithFallback).mockResolvedValueOnce(
       okCompletion(120) as never,
     );
@@ -334,7 +329,6 @@ describe("POST /api/medications/extract — daily budget", () => {
   });
 
   it("bills the reservation, not zero, when the provider reports no count", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(runRawCompletionWithFallback).mockResolvedValueOnce(
       okCompletion(null) as never,
     );
@@ -351,8 +345,35 @@ describe("POST /api/medications/extract — daily budget", () => {
     );
   });
 
+  it.each([
+    ["empty_response", 0, "ai.failure.provider_empty"],
+    ["reasoning_only", 0, "ai.failure.provider_reasoning_only"],
+    ["timeout", null, "ai.failure.provider_timeout"],
+    ["refused", null, "ai.failure.provider_unreachable"],
+  ] as const)(
+    "names a chain whose hop failed with %s instead of no provider",
+    async (failureKind, httpStatus, errorCode) => {
+      vi.mocked(runRawCompletionWithFallback).mockRejectedValueOnce(
+        new AllProvidersFailedError([
+          {
+            providerType: "openai",
+            attempt: 1,
+            failureReason: "no answer",
+            httpStatus,
+            failureKind,
+          },
+        ]),
+      );
+
+      const res = await POST(postReq({ text: "5mg weekly" }));
+
+      expect(res.status).toBe(503);
+      const body = (await res.json()) as { meta?: { errorCode?: string } };
+      expect(body.meta?.errorCode).toBe(errorCode);
+    },
+  );
+
   it("refunds the whole reservation when the provider chain fails", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(runRawCompletionWithFallback).mockRejectedValueOnce(
       new AllProvidersFailedError([]),
     );
@@ -373,13 +394,11 @@ describe("POST /api/medications/extract — daily budget", () => {
 
 describe("POST /api/medications/extract — validation + provider errors", () => {
   it("returns 422 on a malformed body", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     const res = await POST(postReq({ text: "" }) as never);
     expect(res.status).toBe(422);
   });
 
   it("returns 503 when no provider is configured for the user", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(resolveProviderChain).mockResolvedValueOnce([]);
 
     // The status stays 503 (a shipped client may branch on it) and gains the
@@ -398,7 +417,6 @@ describe("POST /api/medications/extract — validation + provider errors", () =>
   });
 
   it("returns 502 when the provider returns unparseable JSON", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(runRawCompletionWithFallback).mockResolvedValueOnce({
       result: {
         content: "not json at all",
@@ -418,7 +436,6 @@ describe("POST /api/medications/extract — validation + provider errors", () =>
 
 describe("POST /api/medications/extract — the medicationExtract capability", () => {
   it("answers under medicationExtract, keeping 503 for no provider", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     await POST(postReq({ text: "5mg weekly" }) as never).catch(() => null);
     expect(requireAiCapability).toHaveBeenCalledWith("medicationExtract", {
       noProvider: { errorCode: "ai.provider.none", status: 503 },
@@ -426,7 +443,6 @@ describe("POST /api/medications/extract — the medicationExtract capability", (
   });
 
   it("refuses before the body is read when the operator turned it off", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(requireAiCapability).mockRejectedValueOnce(
       new AiUnavailableError("medicationExtract", "operator_disabled"),
     );
@@ -439,7 +455,6 @@ describe("POST /api/medications/extract — the medicationExtract capability", (
   });
 
   it("stops at the wire without reserving budget or calling a provider", async () => {
-    vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(assertAiEgress).mockRejectedValueOnce(
       new AiUnavailableError("medicationExtract", "consent_required"),
     );

@@ -252,11 +252,6 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
           />
         ) : null}
 
-        {/* Cycle data export + delete live with the main Settings → Export and
-            Account surfaces (cycle rows ride the full-backup export and the
-            account-level delete), so the standalone affordances are not
-            duplicated here. */}
-
         {update.isSuccess ? (
           <p className="text-muted-foreground text-right text-sm" role="status">
             {t("cycle.settings.saved")}
@@ -281,8 +276,9 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
 }
 
 /**
- * A "label + description → go to notifications" row: the text wraps in its
- * own column and the action stays beside it (UI standards §11).
+ * A "label + description → go to notifications" row: the action stays beside
+ * the text while there is room for both, else it wraps under it (UI standards
+ * §11).
  */
 function LinkRow({
   title,
@@ -294,8 +290,8 @@ function LinkRow({
   linkLabel: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0 flex-1 space-y-0.5">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="beside-action space-y-0.5">
         <p className="text-sm font-medium">{title}</p>
         <p className="text-muted-foreground text-xs">{description}</p>
       </div>

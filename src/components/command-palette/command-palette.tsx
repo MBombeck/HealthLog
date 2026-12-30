@@ -85,6 +85,18 @@ function hashOf(href: string): { pathname: string; hash: string } {
     : { pathname: href.slice(0, at), hash: href.slice(at + 1) };
 }
 
+/**
+ * Follow a result. On a new page the shell lands on the card the hash names;
+ * on the page already open there is no route change for it to see.
+ */
+function openHref(router: { push(href: string): void }, href: string): void {
+  const { pathname, hash } = hashOf(href);
+  if (hash && pathname === window.location.pathname) {
+    scrollToAnchorWhenReady(hash, { pathname });
+  }
+  router.push(href);
+}
+
 export function arrangeResults(
   query: string,
   index: ReadonlyArray<PaletteEntry>,
@@ -222,9 +234,7 @@ export function PaletteBody({ isMobile }: { isMobile: boolean }) {
     setCommandPaletteOpen(false);
     if (target.kind === "href") {
       pushRecent(user?.id, entry.id);
-      router.push(target.href);
-      const { pathname, hash } = hashOf(target.href);
-      if (hash) scrollToAnchorWhenReady(hash, { pathname });
+      openHref(router, target.href);
       return;
     }
     switch (target.action) {
@@ -235,13 +245,9 @@ export function PaletteBody({ isMobile }: { isMobile: boolean }) {
         if (coachLaunch) coachLaunch.askCoach();
         else router.push("/coach");
         return;
-      case "backup": {
-        router.push("/settings/export#full-backup");
-        scrollToAnchorWhenReady("full-backup", {
-          pathname: "/settings/export",
-        });
+      case "backup":
+        openHref(router, "/settings/export#full-backup");
         return;
-      }
       case "today":
         openDay(today);
         return;

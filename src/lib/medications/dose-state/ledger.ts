@@ -23,6 +23,8 @@ import {
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
+import { medicationWindow } from "@/lib/medications/course-window";
+import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
@@ -57,6 +59,8 @@ export interface DoseLedger {
   horizon: Date;
   /** The latest take the cadence re-anchors on (a rolling grid), or null. */
   lastIntakeAt: Date | null;
+  /** `lastIntakeAt` moved past the doses skipped since: the next is counted from here. */
+  rollingAnchor: Date | null;
   /** The window's intake rows the ledger placed (slot and ad-hoc alike). */
   intakes: HistoryIntake[];
 }
@@ -223,12 +227,23 @@ export async function loadDoseLedgers(input: {
     input.userId,
     input.ledgers.map((l) => ({ medicationId: l.medication.id, from: l.from })),
   );
+  const windowOf = (id: string) =>
+    reads.get(id) ?? { events: [], anchorBefore: null };
+  const rollingAnchorOf = await loadRollingAnchors(prisma, {
+    userId: input.userId,
+    userTz: input.userTz,
+    medications: input.ledgers.map(({ medication }) => ({
+      id: medication.id,
+      ...medicationWindow(medication),
+      oneShot: medication.oneShot,
+      createdAt: medication.createdAt,
+      schedules: dueSchedules(medication),
+    })),
+    lastIntakeAt: (id) => lastTakeIn(windowOf(id)),
+  });
   const out = new Map<string, DoseLedger>();
   for (const l of input.ledgers) {
-    const read = reads.get(l.medication.id) ?? {
-      events: [],
-      anchorBefore: null,
-    };
+    const read = windowOf(l.medication.id);
     out.set(
       l.medication.id,
       composeDoseLedger({
@@ -237,6 +252,7 @@ export async function loadDoseLedgers(input: {
         from: l.from,
         to: l.to,
         now: input.now,
+        rollingAnchor: rollingAnchorOf(l.medication.id),
         ...read,
       }),
     );
@@ -300,6 +316,14 @@ export async function loadDoseLedger(input: {
   });
 }
 
+/** The latest take of a window, or the one before it. */
+function lastTakeIn({ events, anchorBefore }: WindowIntakes): Date | null {
+  return lastNonSkippedTakenAt([
+    ...events,
+    ...(anchorBefore ? [{ takenAt: anchorBefore, skipped: false }] : []),
+  ]);
+}
+
 /** The ledger from its intakes: pure, no database. */
 function composeDoseLedger(input: {
   medication: DoseLedgerMedication;
@@ -309,6 +333,8 @@ function composeDoseLedger(input: {
   now: Date;
   events: WindowIntake[];
   anchorBefore: Date | null;
+  /** Absent for assumed takes, which open no dose. */
+  rollingAnchor?: Date | null;
 }): DoseLedger {
   const { medication, userTz, from, to, now, events, anchorBefore } = input;
 
@@ -324,10 +350,8 @@ function composeDoseLedger(input: {
     autoRecorded: e.autoRecorded,
   }));
 
-  const lastIntakeAt = lastNonSkippedTakenAt([
-    ...mapped,
-    ...(anchorBefore ? [{ takenAt: anchorBefore, skipped: false }] : []),
-  ]);
+  const lastIntakeAt = lastTakeIn({ events, anchorBefore });
+  const rollingAnchor = input.rollingAnchor ?? lastIntakeAt;
 
   // A dose may be recorded before its slot's own time: the dose window opens
   // up to two hours early, and a skip can be logged ahead. Such a row is
@@ -369,6 +393,7 @@ function composeDoseLedger(input: {
       .concat(anchorBefore ? [anchorBefore] : [])
       .sort((a, b) => a.getTime() - b.getTime()),
     intakes: mapped,
+    rollingAnchor,
   });
 
   // A skip on the open rolling dose, or a recorded miss, answers it.
@@ -390,6 +415,7 @@ function composeDoseLedger(input: {
     family: ledger.family,
     horizon,
     lastIntakeAt,
+    rollingAnchor,
     intakes: historyIntakes,
   };
 }

@@ -37,6 +37,8 @@ export async function readCycleProfile(userId: string): Promise<CycleProfile> {
     sensitiveCategoryEncryption: true,
     pregnancyEncrypted: null,
     postpartumWeeks: 12,
+    dataDeletedAt: null,
+    dataDeletionMark: null,
     createdAt: now,
     updatedAt: now,
   };

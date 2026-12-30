@@ -1,17 +1,6 @@
 /**
- * v1.15.11 — pure reorder helper for the inline Insights edit mode.
- *
- * Mirrors the `reorderWidgets` contract in
- * `src/components/settings/dashboard-layout-section.tsx` (move an item from
- * `fromId` next to `toId`, renumber the whole list to a dense 0-based
- * `order`) but is generic over any `{ id, order }` row so the section list
- * AND the Vitals tile sub-list can both reorder through one tested helper.
- *
- * Kept as a standalone module (not imported from the dashboard component) so
- * the inline-edit surface does not depend on a Settings component, and so the
- * helper is unit-testable without spinning up a `DndContext`. The dashboard's
- * own `reorderWidgets` stays untouched — extracting it there would have
- * touched the stable dashboard surface for no behavioural gain.
+ * The one reorder rule of every arrangement editor (`ArrangeList`): move a
+ * row to the place of another, among the rows the person can see.
  */
 export interface OrderableRow {
   id: string;
@@ -19,55 +8,63 @@ export interface OrderableRow {
 }
 
 /**
- * Move the row identified by `fromId` to the position of `toId`, then
- * renumber every row to a dense 0-based `order`. Returns a NEW array of NEW
- * row objects (every input field is preserved via the spread); the input is
- * never mutated. A no-op move (same id, or either id missing) still returns a
- * densely-renumbered copy so the caller can treat the output as canonical.
+ * Move `from` to the place of `to` among the VISIBLE entries of `list`.
+ *
+ * An editor may list only some entries (sources the account does not use,
+ * tiles the web does not draw). The visible entries are reordered among
+ * themselves and written back into the slots visible entries held, so a
+ * hidden entry keeps its slot and a move never trades places with an entry
+ * the person cannot see. Returns `null` when nothing moves.
+ */
+export function reorderAmongVisible<T>(
+  list: readonly T[],
+  from: T,
+  to: T,
+  isVisible: (entry: T) => boolean = () => true,
+): T[] | null {
+  const shown = list.filter(isVisible);
+  const fromIdx = shown.indexOf(from);
+  const toIdx = shown.indexOf(to);
+  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return null;
+  shown.splice(toIdx, 0, ...shown.splice(fromIdx, 1));
+  let next = 0;
+  return list.map((entry) => (isVisible(entry) ? shown[next++] : entry));
+}
+
+/**
+ * Move the row identified by `fromId` to the position of `toId` (among the
+ * rows `isVisible` admits, every row by default), then renumber every row to
+ * a dense 0-based `order`. Returns a NEW array of NEW row objects; the input
+ * is never mutated. A no-op move (same id, an id missing or hidden) still
+ * returns a densely renumbered copy so the caller can treat the output as
+ * canonical.
  */
 export function reorderById<T extends OrderableRow>(
   rows: readonly T[],
   fromId: string,
   toId: string,
+  isVisible?: (row: T) => boolean,
 ): T[] {
   const sorted = [...rows].sort((a, b) => a.order - b.order);
-  const fromIdx = sorted.findIndex((r) => r.id === fromId);
-  const toIdx = sorted.findIndex((r) => r.id === toId);
-  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) {
-    return sorted.map((r, i) => ({ ...r, order: i }));
-  }
-  const next = [...sorted];
-  const [removed] = next.splice(fromIdx, 1);
-  next.splice(toIdx, 0, removed);
-  return next.map((r, i) => ({ ...r, order: i }));
+  const from = sorted.find((r) => r.id === fromId);
+  const to = sorted.find((r) => r.id === toId);
+  const moved =
+    from && to ? reorderAmongVisible(sorted, from, to, isVisible) : null;
+  return (moved ?? sorted).map((r, i) => ({ ...r, order: i }));
 }
 
-/**
- * v1.15.11 — rebuild a full tile list after reordering ONLY the Vitals
- * subset, without the non-transitive mixed-key comparator the inline edit mode
- * used to run. Walks the ORIGINAL `order` of every tile: a non-Vitals tile
- * (the routed sub-page strip) keeps its slot verbatim; each Vitals slot, in
- * original-order position, is filled by the next id from `reorderedVitalsIds`.
- * The result is densely renumbered 0-based so the persisted blob stays
- * canonical. Pure + total-order by construction — no `sort` with a key that
- * flips per pair.
- *
- * `tiles` is the full draft list; `isVitals` decides membership; the returned
- * array preserves every non-`order` field on each row.
- */
-export function rebuildTilesWithReorderedVitals<T extends OrderableRow>(
-  tiles: readonly T[],
-  reorderedVitalsIds: readonly string[],
-  isVitals: (id: string) => boolean,
+/** The id order after moving `fromId` to the place of `toId`. */
+export function moveId<T extends string>(
+  ids: readonly T[],
+  fromId: string,
+  toId: string,
 ): T[] {
-  const original = [...tiles].sort((a, b) => a.order - b.order);
-  const byId = new Map(tiles.map((t) => [t.id, t]));
-  let vIdx = 0;
-  return original
-    .map((t) => {
-      if (!isVitals(t.id)) return t;
-      const replacementId = reorderedVitalsIds[vIdx++] ?? t.id;
-      return byId.get(replacementId) ?? t;
-    })
-    .map((t, i) => ({ ...t, order: i }));
+  return (
+    (reorderAmongVisible<string>(ids, fromId, toId) as T[] | null) ?? [...ids]
+  );
+}
+
+/** Whether two id orders are the same: a draft moved back is no draft. */
+export function sameOrder(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
 }

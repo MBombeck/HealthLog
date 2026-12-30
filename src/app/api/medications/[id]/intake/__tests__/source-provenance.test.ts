@@ -18,6 +18,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
+vi.mock("@/lib/medications/scheduling/skip-slot", () => ({
+  resolveNamedSlotForWrite: vi.fn(async () => null),
+}));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
   // The shared single-record write ceiling. Allowed here: this file is about
@@ -66,7 +69,6 @@ vi.mock("@/lib/idempotency", () => ({
 // so the route deterministically takes that branch regardless of the fixtures.
 vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   resolveSlotForWriteByBand: vi.fn(async () => ({ slotInstant: null })),
-  resolveNamedSlotForWrite: vi.fn(async () => null),
   resolveForcedSlotForWrite: vi.fn(async () => null),
   mayConvergeOntoSuppliedSlot: vi.fn(() => true),
   applyCanonicalSlotWrite: vi.fn(),

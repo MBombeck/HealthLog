@@ -590,9 +590,8 @@ export async function computeStrainScore(
 /**
  * The day's active energy from ONE source. The rows of a single scored day go
  * through the cumulative-metric picker on the `activeEnergy` ladder (source,
- * then device type); when no source on the ladder is present the picker keeps
- * every row, so the sources left are then compared by their day total and the
- * largest kept: never two sources' totals added. Pure; exported for tests.
+ * then device type), which never keeps two sources of a summed day. Pure;
+ * exported for tests.
  */
 export function canonicalDayActiveEnergy<
   T extends SourcePickerRow & { value: number },
@@ -603,13 +602,7 @@ export function canonicalDayActiveEnergy<
     priorityJson,
     () => "day",
   );
-  const bySource = new Map<string, number>();
-  for (const row of canonicalRows) {
-    bySource.set(row.source, (bySource.get(row.source) ?? 0) + row.value);
-  }
-  let best = 0;
-  for (const total of bySource.values()) best = Math.max(best, total);
-  return best;
+  return canonicalRows.reduce((total, row) => total + row.value, 0);
 }
 
 /**

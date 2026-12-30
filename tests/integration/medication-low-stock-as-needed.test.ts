@@ -11,6 +11,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runMedicationLowStockTick } from "@/lib/jobs/medication-low-stock";
+import { MEDICATION_LOW_STOCK_LOCAL_HOUR } from "@/lib/jobs/medication-low-stock-queue";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -97,10 +98,17 @@ async function take(medicationId: string) {
   expect(res.status).toBe(201);
 }
 
+/** Tomorrow at the hour the warning goes out; the account lives in UTC. */
+function warningHour(): Date {
+  const at = new Date(Date.now() + 86_400_000);
+  at.setUTCHours(MEDICATION_LOW_STOCK_LOCAL_HOUR, 0, 0, 0);
+  return at;
+}
+
 /** One daily pass; answers the messages it sent. */
 async function dailyPass(): Promise<string[]> {
   const sent: string[] = [];
-  await runMedicationLowStockTick(prisma(), new Date(), {
+  await runMedicationLowStockTick(prisma(), warningHour(), {
     dispatch: async (event) => {
       sent.push(event.message);
       return { dispatched: true } as never;

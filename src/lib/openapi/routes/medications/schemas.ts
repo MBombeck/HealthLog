@@ -22,6 +22,7 @@ import {
   doseWindowEntrySchema,
   injectionSiteEnum,
   medicationCategoryOrderSchema,
+  MEDICATION_DELIVERY_FORM_VALUES,
 } from "@/lib/validations/medication";
 import { medicationExtractionSchema } from "@/lib/ai/coach/medication-extract-prompt";
 import {
@@ -265,10 +266,10 @@ export const medicationResource = z
     dose: z.string().describe(DOSE_DESCRIPTION),
     treatmentClass: medicationTreatmentClassEnum,
     deliveryForm: z
-      .enum(["ORAL", "INJECTION", "OTHER"])
+      .enum(MEDICATION_DELIVERY_FORM_VALUES)
       .optional()
       .describe(
-        "How the medication is taken. A one-time injection is `oneShot` with `INJECTION`.",
+        "How the medication is taken. A one-time injection is `oneShot` with `INJECTION`. `TOPICAL` (since v1.51, feature key `medication.topical`) is on the skin. Over Bearer it comes as `OTHER` unless the request names that key in `X-HealthLog-Hero-Item-Kinds`, and an `OTHER` sent back by such a client keeps `TOPICAL`.",
       ),
     trackInjectionSites: z
       .boolean()
@@ -304,7 +305,7 @@ export const medicationResource = z
       .nullable()
       .optional()
       .describe(
-        "When the low-stock alert last fired for this medication; null when it has not since the stock was last topped up. Server-written.",
+        "When the low-stock alert last fired for this medication; null when it has not since the stock was last topped up. With a `minimumStockDoses`, every new pack and every count corrected upwards sets it back to null. Server-written.",
       ),
     lowStockNotifiedThresholdDays: z
       .number()
@@ -312,7 +313,7 @@ export const medicationResource = z
       .nullable()
       .optional()
       .describe(
-        "The runway threshold, in days, that alert fired at. Server-written.",
+        "The runway threshold, in days, that alert fired at; null when it fired for `minimumStockDoses` alone. Server-written.",
       ),
     dosesPerUnit: z
       .number()
@@ -332,6 +333,14 @@ export const medicationResource = z
       .nullable()
       .describe(
         "v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level notificationPrefs.medication.reorderLeadDays default (10).",
+      ),
+    minimumStockDoses: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe(
+        "The minimum stock the person wants on hand, in whole doses (1 to 1000); null = none set. Written with POST /api/medications and PUT /api/medications/{id}. Absent on older servers (feature key `medication.minimum-stock`).",
       ),
     active: z
       .boolean()
@@ -456,6 +465,13 @@ export const medicationResource = z
       "Server-shaped medication row returned by GET / POST / PUT endpoints. Carries the v1.5 course-window fields (`startsOn`, `endsOn`, `oneShot`) at the medication level and the per-schedule cadence fields on the nested `schedules` array.",
   });
 
+const belowMinimumStockField = z
+  .boolean()
+  .optional()
+  .describe(
+    "Whether fewer whole doses are left than `minimumStockDoses` (`stockDosesRemaining` below it; exactly the minimum is enough). Show the notice while it is true; it goes once the stock is refilled. False without a minimum or without a recorded pack, and while the medication is paused, its course has ended or its intake is not tracked. It does not depend on the account's low-stock alert, which decides only about the notification. Absent on older servers (feature key `medication.minimum-stock`). Read-only, computed, not stored.",
+  );
+
 export const medicationListEntry = medicationResource
   .extend({
     category: medicationCategoryEnum,
@@ -516,14 +532,14 @@ export const medicationListEntry = medicationResource
       .number()
       .nullable()
       .describe(
-        "v1.16.10 — usable inventory units left across the medication's containers (sum of `unitsRemaining` over ACTIVE / IN_USE items with units left). NULL = inventory tracking off (no items ever registered); 0 = tracking on, supply ran out. Read-only — aggregated, not stored.",
+        "v1.16.10 — usable inventory units left across the medication's containers (sum of `unitsRemaining` over ACTIVE / IN_USE items with units left). NULL = inventory tracking off (no items ever registered) or a dose in `applications`, whose amount nobody knows; 0 = tracking on, supply ran out. Read-only — aggregated, not stored.",
       ),
     stockDosesRemaining: z
       .number()
       .int()
       .nullable()
       .describe(
-        "v1.16.10 — dose-derived stock as a whole-dose count. v1.37.19 — slot-aware: the divisor is the schedule-weighted average units per dose (each slot's `resolvedUnitsPerDose` weighted by its cadence share), falling back to the medication-level `unitsPerDose` when no schedule derives a consumption rate. `unitsPerDose` may be a fraction (½ tablet ⇒ twice the doses). NULL when inventory tracking is off. Drives the table view's Bestand column. Read-only — aggregated, not stored.",
+        "v1.16.10 — dose-derived stock as a whole-dose count. v1.37.19 — slot-aware: the divisor is the schedule-weighted average units per dose (each slot's `resolvedUnitsPerDose` weighted by its cadence share), falling back to the medication-level `unitsPerDose` when no schedule derives a consumption rate. `unitsPerDose` may be a fraction (½ tablet ⇒ twice the doses). NULL when `stockUnitsRemaining` is. Drives the table view's Bestand column. Read-only — aggregated, not stored.",
       ),
     runwayDays: z
       .number()
@@ -540,6 +556,7 @@ export const medicationListEntry = medicationResource
       .describe(
         "v1.50.0 — the runway in whole days at or below which the medication is low on stock: `max(lowStockRunwayDays, reorderLeadDays + one dose-interval)`, with the medication's own `reorderLeadDays` over the account default, exactly as the low-stock notification decides. A client shows the notice when `runwayDays <= lowStockTriggerDays` and does not re-derive it. NULL when the account switched the low-stock alert off or the schedules consume nothing on a cadence (as needed, intake not tracked). Absent on older servers (feature key `medication.low-stock-trigger`). Read-only — computed, not stored.",
       ),
+    belowMinimumStock: belowMinimumStockField,
     hasIngredients: z
       .boolean()
       .optional()
@@ -608,6 +625,7 @@ export const medicationDetailEntry = medicationResource
       .describe(
         "v1.50.0 — the runway in whole days at or below which the medication is low on stock, mirroring the list entry's field. Absent on older servers (feature key `medication.low-stock-trigger`).",
       ),
+    belowMinimumStock: belowMinimumStockField,
     ingredients: z
       .array(medicationIngredient)
       .optional()
@@ -646,13 +664,13 @@ export const medicationInventoryItemResource = z
       .number()
       .nullable()
       .describe(
-        'Units the container shipped with (tablets / ampoules / puffs; 1–1000). v1.16.12 — fractional, so a split-pill remainder reads cleanly. Dose-derived readouts divide by the medication\'s `unitsPerDose`. v1.18.3 (iOS#31) — NULL when the unit count is unknown (a corrupt or legacy row); the client renders "unknown", never a fabricated 0.',
+        'Units the container shipped with (tablets / ampoules / puffs; 1–1000). v1.16.12 — fractional, so a split-pill remainder reads cleanly. Dose-derived readouts divide by the medication\'s `unitsPerDose`. v1.18.3 (iOS#31) — NULL when the unit count is unknown (a corrupt or legacy row, or, since v1.51, a pack recorded without it under a dose in `applications`); the client renders "unknown", never a fabricated 0.',
       ),
     unitsRemaining: z
       .number()
       .nullable()
       .describe(
-        'Units left in the container. v1.16.12 — fractional (a ½-tablet dose leaves 29.5 of 30). Decremented by the intake consumption hook (FEFO with spillover across containers); refunded when a taken dose is skipped, edited away, or deleted. v1.18.3 (iOS#31) — NULL when the count is unknown (a corrupt or legacy row); the client renders "unknown", never a fabricated 0 it could decrement into negatives.',
+        'Units left in the container. v1.16.12 — fractional (a ½-tablet dose leaves 29.5 of 30). Decremented by the intake consumption hook (FEFO with spillover across containers); refunded when a taken dose is skipped, edited away, or deleted. v1.18.3 (iOS#31) — NULL when the count is unknown (a corrupt or legacy row); v1.51 — also NULL, until the pack is used up (0), while the medication is dosed in `applications` or the `unitsTotal` of the pack is unknown; the client renders "unknown", never a fabricated 0 it could decrement into negatives.',
       ),
     firstUseAt: isoDateTime()
       .nullable()
@@ -1201,7 +1219,9 @@ export const scheduleRevisionEntrySummary = z
   .object({
     timesOfDay: z
       .array(z.string())
-      .describe("Daily dose times (HH:mm, user local) the era ran at."),
+      .describe(
+        "Dose times (HH:mm, user local) the era ran at. An old row that names none carries its window start, the time its doses were expected at.",
+      ),
     label: z.string().nullable(),
     dose: z.string().nullable(),
     scheduleType: z
@@ -1209,11 +1229,46 @@ export const scheduleRevisionEntrySummary = z
       .describe(
         "Schedule-type discriminator of the archived row (SCHEDULED / PRN / CYCLIC).",
       ),
+    rrule: z
+      .string()
+      .nullable()
+      .describe(
+        "Calendar rule (RFC 5545) as stored, e.g. `FREQ=WEEKLY;INTERVAL=2;BYDAY=WE`; an old row may carry a part the schedule form does not write (`WKST`, `BYDAY=1MO`). Null when not set.",
+      ),
+    rollingIntervalDays: z
+      .number()
+      .int()
+      .min(1)
+      .nullable()
+      .describe("Days after the last intake. Null when not set."),
+    daysOfWeek: z
+      .string()
+      .nullable()
+      .describe(
+        "Weekdays in the encoding of `MedicationSchedule.daysOfWeek`: `1,3,5`, or `i2;1,3,5` for every second week (0 = Sunday). It may stand beside `rrule`, which wins.",
+      ),
+    cyclicOnWeeks: z
+      .number()
+      .int()
+      .min(1)
+      .nullable()
+      .describe("Weeks on; only with `scheduleType` CYCLIC, else null."),
+    cyclicOffWeeks: z
+      .number()
+      .int()
+      .min(0)
+      .nullable()
+      .describe("Weeks off; only with `scheduleType` CYCLIC, else null."),
+    rhythmUnreadable: z
+      .boolean()
+      .describe(
+        "True when the archive holds a rhythm that cannot be read. Say so then and show no rhythm; every field null means `every day` only while this is false.",
+      ),
   })
   .meta({
     id: "ScheduleRevisionEntry",
     description:
-      "Display summary of one archived schedule row inside an era. The full snapshot (windows, rrule, doseWindows, …) stays server-side; this projection carries what the timeline renders.",
+      "Summary of one archived schedule row inside an era: its times and its rhythm, in the names and encoding of the medication's own schedule. Read the rhythm in this order: PRN and a one-shot medication have none; `rollingIntervalDays`; `rrule`; `daysOfWeek`; all null means every day, but only while `rhythmUnreadable` is false. CYCLIC adds the weeks on and off. The rows of one era may differ. Do not derive dose dates from it: the day the count starts from is not part of the answer. The dose windows stay server-side.",
   });
 
 export const scheduleRevisionResource = z

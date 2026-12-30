@@ -37,6 +37,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { toJson } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import {
   slotDosesAt,
   SLOT_DOSE_MEDICATION_SELECT,
@@ -45,10 +46,11 @@ import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   drawDose,
+  packCountsForDose,
   type InventoryConsumptionEntry,
   type StockItem,
 } from "./draw";
-import { computeInventoryState } from "./state-machine";
+import { computeExpiresAt, computeInventoryState } from "./state-machine";
 
 /** The Prisma surface the consumption hook needs. A bare transaction
  *  client satisfies it; the base client additionally carries
@@ -65,6 +67,14 @@ type TxClient = Pick<
   "medication" | "medicationIntakeEvent" | "medicationInventoryItem"
 > &
   Partial<Pick<PrismaClient, "$queryRaw">>;
+
+/** First expiry first over unopened packs. */
+const UNOPENED_ORDER = [
+  { printedExpiry: { sort: "asc", nulls: "last" } },
+  { purchasedAt: { sort: "asc", nulls: "last" } },
+  { createdAt: "asc" },
+  { id: "asc" },
+] satisfies Prisma.MedicationInventoryItemOrderByWithRelationInput[];
 
 /**
  * Run `fn` atomically. When the caller hands us the base client we
@@ -135,12 +145,7 @@ export async function loadOpenStock(
       state: "ACTIVE",
       unitsRemaining: { gt: 0 },
     },
-    orderBy: [
-      { printedExpiry: { sort: "asc", nulls: "last" } },
-      { purchasedAt: { sort: "asc", nulls: "last" } },
-      { createdAt: "asc" },
-      { id: "asc" },
-    ],
+    orderBy: UNOPENED_ORDER,
   });
   return [...inUse, ...active].map((item) => ({
     ...item,
@@ -173,6 +178,58 @@ async function writeDrawnPacks(
 
 const unitsOf = (stamp: readonly InventoryConsumptionEntry[]) =>
   stamp.reduce((sum, entry) => sum + entry.units, 0);
+
+/**
+ * Mark the next pack as open when none is, for a dose that takes no known
+ * amount. The count stays; the pack is used up when the person says so.
+ */
+async function openNextPack(
+  tx: TxClient,
+  input: {
+    userId: string;
+    medicationId: string;
+    intakeAt: Date;
+    timeZone: string;
+  },
+): Promise<void> {
+  const { userId, medicationId, intakeAt, timeZone } = input;
+  const packs = await tx.medicationInventoryItem.findMany({
+    where: {
+      userId,
+      medicationId,
+      state: { in: ["ACTIVE", "IN_USE"] },
+    },
+    orderBy: UNOPENED_ORDER,
+  });
+  // A dose of a day before the pack was there opens nothing (`draw.ts`).
+  const usable = packs.filter((pack) =>
+    packCountsForDose(pack, intakeAt, timeZone),
+  );
+  const next = usable[0];
+  if (!next || packs.some((item) => item.state === "IN_USE")) return;
+  await tx.medicationInventoryItem.update({
+    where: { id: next.id },
+    data: {
+      firstUseAt: intakeAt,
+      expiresAt: computeExpiresAt(
+        intakeAt,
+        next.printedExpiry,
+        next.containerType,
+      ),
+      state: computeInventoryState(
+        {
+          state: next.state,
+          containerType: next.containerType,
+          unitsTotal: Number(next.unitsTotal),
+          unitsRemaining: Number(next.unitsRemaining),
+          firstUseAt: intakeAt,
+          printedExpiry: next.printedExpiry,
+        },
+        Date.now(),
+      ),
+    },
+  });
+}
 
 /** Parse a stamp column value defensively — a malformed stamp refunds
  *  nothing rather than throwing. */
@@ -303,6 +360,21 @@ async function consumeClaimedEvents(
   });
   if (!medication) {
     throw new Error("The medication of a recorded dose no longer exists");
+  }
+  // An application weighs what it weighs: the pack is open from here on, and
+  // the empty stamp of the claim records that nothing was taken from it. An
+  // imported history opens no pack.
+  if (isUnmeasuredDose(medication.dose)) {
+    if (strict) return;
+    for (const { intakeAt } of events) {
+      await openNextPack(tx, {
+        userId,
+        medicationId,
+        intakeAt,
+        timeZone: medication.user.timezone || DEFAULT_TIMEZONE,
+      });
+    }
+    return;
   }
   if (strict && !(Number(medication.unitsPerDose) > 0)) {
     throw new Error("Imported intake medication has an invalid dose size");

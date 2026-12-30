@@ -133,7 +133,8 @@
         "mealImportKeys": 0,
         "syncExclusions": 0,
         "screenTimeDays": 0,
-        "documentFolderSources": 0
+        "documentFolderSources": 0,
+        "bpHomeWeeks": 0
       }
     }
   },
@@ -284,7 +285,6 @@
       "details": {
         "backupId": "<id:1>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "snapshotExportedAt": "2026-07-20T08:00:00.000Z",
         "restoreInstanceSettings": true
       }
@@ -295,7 +295,6 @@
       "details": {
         "backupId": "<id:1>",
         "ownerId": "round-trip-owner",
-        "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": true,
         "preRestoreCopyId": "<id:2>",
         "cleared": {
@@ -362,7 +361,8 @@
           "mealImportKeys": 0,
           "syncExclusions": 0,
           "screenTimeDays": 0,
-          "documentFolderSources": 0
+          "documentFolderSources": 0,
+          "bpHomeWeeks": 0
         },
         "accountSettingsApplied": 0,
         "skipped": {
@@ -586,6 +586,7 @@
         "autoMarkTaken": false,
         "autoMarkTakenSince": null,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -597,6 +598,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "2026-07-01T07:00:00.000Z",
@@ -623,6 +625,7 @@
         "autoMarkTaken": false,
         "autoMarkTakenSince": null,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -634,6 +637,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "2026-07-01T08:00:00.000Z",
@@ -969,6 +973,7 @@
       }
     ],
     "MealEntry": [],
+    "BpHomeWeek": [],
     "MealImportKey": [],
     "SyncExclusion": [],
     "DocumentFolderSource": [],
@@ -978,6 +983,7 @@
     "TreatmentSeries": [],
     "TreatmentSeriesConditionLink": [],
     "Encounter": [],
+    "EncounterQuestion": [],
     "EncounterDocumentLink": [],
     "EncounterLabLink": [],
     "EncounterConditionLink": [],
@@ -1097,6 +1103,9 @@
       "dawarichApiKeyEncrypted": null,
       "dawarichPrefsEncrypted": null,
       "dawarichAllowPrivateHost": false,
+      "sparkyfitnessUrlEncrypted": null,
+      "sparkyfitnessApiKeyEncrypted": null,
+      "sparkyfitnessLastFullSyncAt": null,
       "polarAccessTokenEncrypted": null,
       "polarUserIdEncrypted": null,
       "polarClientIdEncrypted": null,
@@ -1547,6 +1556,7 @@
         "oneShot": false,
         "asNeeded": false,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -1554,6 +1564,7 @@
         "atcCode": null,
         "rxNormCode": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "name": "Ramipril",
         "dose": "5 mg",
         "active": true,
@@ -1613,6 +1624,7 @@
         "oneShot": false,
         "asNeeded": false,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -1620,6 +1632,7 @@
         "atcCode": null,
         "rxNormCode": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "name": "Vitamin D",
         "dose": "1000 IU",
         "active": true,
@@ -2004,6 +2017,7 @@
     ],
     "syncExclusions": [],
     "documentFolderSources": [],
-    "screenTimeDays": []
+    "screenTimeDays": [],
+    "bpHomeWeeks": []
   }
 }

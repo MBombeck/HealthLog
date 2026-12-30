@@ -15,11 +15,11 @@
  *
  * Pure data assembly — no auth, no rate limit, no audit. Idempotent.
  */
+import { loadBpHomeWeekReport } from "@/lib/bp-home-week/report";
 import { loadImagingExams } from "@/lib/doctor-report/imaging";
 import { recoveryLadder } from "@/lib/insights/derived/recovery-resolve";
-import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma } from "@/lib/db";
-import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import {
   dayValueReadings,
   type DayValueSourceRow,
@@ -51,7 +51,6 @@ import {
   type DoctorReportStats,
 } from "@/lib/doctor-report-types";
 import {
-  buildLedgerCompliance,
   collapseMeasurementsToCanonical,
   minMaxOf,
   sanitisePracticeName,
@@ -71,7 +70,8 @@ import { buildAdministrationLedger, buildGlp1Block } from "./medications";
 import { loadReportWorkouts } from "./workouts";
 import { loadReportMedicationEffects } from "./medication-effects";
 import { loadReportSideEffects } from "./side-effects";
-import { validTimezoneOr, DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { userDayKey, validTimezoneOr, DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { READING_DAY_REACH_MS, readingDayKey } from "@/lib/tz/reading-zone";
 import {
   loadAllergies,
   loadAnamnesis,
@@ -89,12 +89,13 @@ import { dateOfBirthKey } from "@/lib/tz/date-only";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
+import { loadVisitQuestions } from "./visit-questions";
 import { reportBmi } from "./report-bmi";
 import {
   findReportIntakeEvents,
   findReportMedications,
+  reportCompliance,
   reportLedgerDoses,
-  reportPauseEras,
   reportWindowOf,
   stoppedMedications,
   toReportMedicationRows,
@@ -351,7 +352,7 @@ export async function collectDoctorReportData(
     }
   }
 
-  foldCumulativeDays(byType, measurements, reportTz, userProfile);
+  await foldSummedDays(byType, measurements, userId, start, end, userProfile);
   const stats: Record<string, DoctorReportStats> = {};
   for (const [type, entries] of Object.entries(byType)) {
     const values = entries.map((e) => e.value);
@@ -375,35 +376,14 @@ export async function collectDoctorReportData(
   }
   Object.assign(stats, denseSummary.stats);
 
-  // Medication compliance through the detail page's own ledger. As-needed
-  // medications and ones with intake tracking off expect no dose
-  // (`expectsDoses`): no rate for them, but they stay on the list.
-  // The last argument is now: a dose is missed once the clock has passed its
-  // window, never because the report ends.
-  const compliance = buildLedgerCompliance(
-    medications.map((m) => ({
-      id: m.id,
-      name: m.name,
-      asNeeded: m.asNeeded,
-      trackIntake: m.trackIntake,
-      ...medicationWindow(m),
-      oneShot: m.oneShot,
-      createdAt: m.createdAt,
-      schedules: m.schedules,
-      scheduleRevisions: m.scheduleRevisions,
-      // The eras are complete: they hold a pause only the switch knows of.
-      active: true,
-      pausedAt: null,
-      pauseEras: reportPauseEras(m, reportTz),
-      courses: m.courses,
-    })),
+  const compliance = reportCompliance(
+    medications,
     wantsIntakeEvents
       ? await reportLedgerDoses(userId, medications, intakeEvents, start)
       : [],
     reportTz,
     start,
     end,
-    new Date(),
   );
 
   const ledger = buildAdministrationLedger(medications, intakeEvents);
@@ -544,6 +524,7 @@ export async function collectDoctorReportData(
     seizureDiary,
     visits,
     treatmentSeries,
+    bpHomeWeeks,
     surgicalHistory,
     immunizations,
     imagingExams,
@@ -604,16 +585,15 @@ export async function collectDoctorReportData(
     gate.admits("VISITS")
       ? loadTreatmentSeriesReport(userId, start, end, reportTz)
       : Promise.resolve(null),
-    // Reference data, not windowed, like the immunization history below.
+    // The guided blood pressure weeks; the loader asks the gate for its leaves.
+    loadBpHomeWeekReport(userId, reportWindow, gate),
     gate.admits("SURGICAL_HISTORY")
       ? loadSurgicalHistory(userId)
       : Promise.resolve(null),
-    // Reference data, not windowed — the immunization history is a lifetime
-    // document, so the whole live set rides when the leaf and module admit it.
+    // Reference data like the surgical history above: the whole live set.
     gate.admits("IMMUNIZATIONS")
       ? loadImmunizations(userId)
       : Promise.resolve(null),
-    // Reference data, not windowed, like the surgical history.
     gate.admits("IMAGING_EXAMS")
       ? loadImagingExams(userId)
       : Promise.resolve(null),
@@ -665,8 +645,12 @@ export async function collectDoctorReportData(
     labResults,
     illnessEpisodes,
     seizureDiary,
+    visitQuestions: gate.admits("VISIT_QUESTIONS")
+      ? await loadVisitQuestions(userId, reportTz, options.encounterId)
+      : null,
     visits,
     treatmentSeries,
+    bpHomeWeeks,
     surgicalHistory,
     immunizations,
     imagingExams,
@@ -726,19 +710,55 @@ function meanOfMoodDays(
  * (`day-series.ts`), so the report's average is the mean day and its latest
  * the last day's total, not the mean and the last of the chunks. A dense
  * type's rows came from its own summary and are left alone.
+ *
+ * The days are the local ones from the range's first to its last, each whole:
+ * a rolling range starts at the clock's hour, and on a journey a day begins
+ * and ends hours beside the profile's, so the read reaches past both ends. A
+ * range that ends today also holds the day that already runs where a reading
+ * was taken, as the tile does.
  */
-function foldCumulativeDays(
+async function foldSummedDays(
   byType: Record<string, Array<{ value: number; measuredAt: string }>>,
   measurements: ReadonlyArray<DayValueSourceRow & { type: string }>,
-  tz: string,
-  profile: { sourcePriorityJson?: unknown } | null | undefined,
-): void {
-  for (const type of Object.keys(byType)) {
-    if (!CUMULATIVE_HK_TYPES.has(type as MeasurementType)) continue;
-    const rows = measurements.filter((m) => m.type === type);
-    if (rows.length === 0) continue;
-    byType[type] = dayValueReadings(
-      type as MeasurementType,
+  userId: string,
+  start: Date,
+  end: Date,
+  profile: { timezone: string | null; sourcePriorityJson: unknown } | null,
+): Promise<void> {
+  const tz = validTimezoneOr(profile?.timezone, DEFAULT_TIMEZONE);
+  const types = Object.keys(byType).filter(
+    (type) =>
+      isCumulativeDaySumType(type) && measurements.some((m) => m.type === type),
+  ) as MeasurementType[];
+  if (types.length === 0) return;
+  const reach = (at: Date, ms: number) => new Date(at.getTime() + ms);
+  const beside = await prisma.measurement.findMany({
+    where: {
+      userId,
+      type: { in: types },
+      deletedAt: null,
+      OR: [
+        { measuredAt: { gte: reach(start, -READING_DAY_REACH_MS), lt: start } },
+        { measuredAt: { gt: end, lte: reach(end, READING_DAY_REACH_MS) } },
+      ],
+    },
+    select: REPORT_MEASUREMENT_SELECT,
+  });
+  const now = new Date();
+  const firstDay = userDayKey(start, tz);
+  const lastDay = userDayKey(end, tz);
+  const endsToday = lastDay >= userDayKey(now, tz);
+  const inRange = (row: DayValueSourceRow) => {
+    const day = readingDayKey(row.measuredAt, row.timeZone, tz);
+    const last = endsToday ? readingDayKey(now, row.timeZone, tz) : lastDay;
+    return day >= firstDay && day <= last;
+  };
+  for (const type of types) {
+    const rows = [...beside, ...measurements].filter(
+      (m) => m.type === type && inRange(m),
+    );
+    const days = dayValueReadings(
+      type,
       rows,
       tz,
       profile?.sourcePriorityJson ?? null,
@@ -746,5 +766,8 @@ function foldCumulativeDays(
       value: day.value,
       measuredAt: day.measuredAt.toISOString(),
     }));
+    // Every reading belonged to a day beside the range: no line of zeros.
+    if (days.length > 0) byType[type] = days;
+    else delete byType[type];
   }
 }

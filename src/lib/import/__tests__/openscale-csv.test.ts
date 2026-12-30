@@ -18,7 +18,7 @@ import {
 const fixture = (name: string) =>
   splitCsvRows(
     readFileSync(join(process.cwd(), "tests/fixtures/openscale", name), "utf8"),
-  );
+  ).map((row) => row.cells);
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 

@@ -15,7 +15,7 @@ import { Gauge } from "lucide-react";
 
 import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
 import { SliderField } from "@/components/ui/slider";
-import { MOOD_DIMENSIONS } from "@/lib/mood/dimensions";
+import { MOOD_DIMENSIONS, type MoodDimensionKey } from "@/lib/mood/dimensions";
 import { getA1ForMood } from "@/lib/validations/mood";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -36,9 +36,12 @@ export const EMPTY_LEVEL_A: LevelAState = {
   a5: null,
 };
 
-/** How many of the five carry an answer — the collapsed section's badge. */
-export function levelAAnsweredCount(state: LevelAState): number {
-  return MOOD_DIMENSIONS.filter((d) => state[d.key] !== null).length;
+/** How many of the sliders on offer carry an answer: the section's badge. */
+export function levelAAnsweredCount(
+  state: LevelAState,
+  sliders: readonly MoodDimensionKey[],
+): number {
+  return sliders.filter((key) => state[key] !== null).length;
 }
 
 /**
@@ -114,6 +117,8 @@ export function seedA1FromMood(
 }
 
 interface MoodLevelASectionProps {
+  /** The sliders to draw; the others keep what they hold. */
+  sliders: readonly MoodDimensionKey[];
   value: LevelAState;
   onChange: (next: LevelAState) => void;
   /** Called when the user moves pleasantness themselves, which ends the re-seeding. */
@@ -123,6 +128,7 @@ interface MoodLevelASectionProps {
 }
 
 export function MoodLevelASection({
+  sliders,
   value,
   onChange,
   onA1Touched,
@@ -137,13 +143,17 @@ export function MoodLevelASection({
       icon={<Gauge />}
       open={open}
       onOpenChange={onOpenChange}
-      summary={<SheetSectionCount count={levelAAnsweredCount(value)} />}
+      summary={
+        <SheetSectionCount count={levelAAnsweredCount(value, sliders)} />
+      }
     >
       <div className="space-y-4" data-slot="mood-level-a">
         <p className="text-muted-foreground text-xs">
           {t("mood.sectionLevelAHelp")}
         </p>
-        {MOOD_DIMENSIONS.map((dimension) => {
+        {MOOD_DIMENSIONS.filter((dimension) =>
+          sliders.includes(dimension.key),
+        ).map((dimension) => {
           const current = value[dimension.key];
           const low = t(dimension.lowAnchorKey);
           const high = t(dimension.highAnchorKey);

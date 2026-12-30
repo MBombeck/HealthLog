@@ -347,10 +347,8 @@ test.describe("Coach memory and plans", () => {
     await expect(rows.nth(0)).toContainText("from you");
     await expect(rows.nth(1)).toContainText("from the Coach");
 
-    await rows
-      .nth(0)
-      .locator('[data-slot="settings-coach-memory-edit"]')
-      .click();
+    await rows.nth(0).getByTestId("settings-coach-memory-menu").click();
+    await page.locator('[data-slot="settings-coach-memory-edit"]').click();
     const input = rows
       .nth(0)
       .locator('[data-slot="settings-coach-memory-edit-input"]');

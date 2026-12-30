@@ -18,7 +18,7 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { IntegrationOverviewItem } from "@/lib/integrations/overview";
 
-import { formatHealthInstant } from "./integration-health-copy";
+import { formatInstant } from "@/lib/i18n/relative-time";
 import {
   INTEGRATION_ICON,
   INTEGRATION_NAME_KEY,
@@ -35,7 +35,7 @@ export function useRowMeta(): (item: IntegrationOverviewItem) => string {
     }
     if (item.lastAt) {
       return t("settings.integrationList.lastAt", {
-        when: formatHealthInstant(item.lastAt, t, fmt),
+        when: formatInstant(item.lastAt, t, fmt),
       });
     }
     return item.reason

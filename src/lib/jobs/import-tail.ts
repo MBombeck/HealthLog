@@ -33,6 +33,7 @@ import {
   recomputeUserRollups,
   ROLLUP_FOLD_WINDOW_MS,
 } from "@/lib/rollups/measurement-rollups";
+import { describeError } from "@/lib/logging/describe-error";
 
 export async function afterBulkImport(
   userId: string,
@@ -60,7 +61,7 @@ export async function afterBulkImport(
       rollupFailed = true;
       console.warn(
         `[${label}] Rollup recompute failed for user ${userId}`,
-        err,
+        describeError(err),
       );
     }
   }
@@ -83,7 +84,7 @@ export async function afterBulkImport(
       ).catch((err) => {
         console.warn(
           `[${label}] status-insight invalidate failed for user ${userId}`,
-          err,
+          describeError(err),
         );
       }),
     );

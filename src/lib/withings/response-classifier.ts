@@ -230,8 +230,7 @@ export function classifyWithingsResponse(
  *
  * The `message` field still uses the legacy
  * `"Withings <verb> error: <status> - <error>"` format so the existing
- * regex-based `extractWithingsStatus` / `isWithingsRefreshReauthFailure`
- * helpers in sync.ts continue to work for callers that haven't been
+ * regex-based `extractWithingsStatus` helper in sync.ts continues to work for callers that haven't been
  * migrated yet. Callers that import the new class can read
  * `err.classification` directly.
  */

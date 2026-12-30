@@ -90,7 +90,7 @@ export default async function ClinicianSharePage({
   // only that the raw path token hashes to a live, in-window share link and
   // yields the owner scope. Any failure → null → flat 404. The access counter
   // is bumped here (on a real record render), not on a gate-blocked hit.
-  const context = await resolveShareToken(token);
+  const context = await resolveShareToken(token, { countView: true });
   if (!context) notFound();
 
   // Issue #490 — period/expiry dates render in the share OWNER's (patient's)

@@ -74,6 +74,7 @@ import {
 } from "@/lib/report-selection/report-period";
 
 import { ReportScopePicker } from "./report-scope-picker";
+import { ReportVisitSelect, useReportVisit } from "./report-visit-select";
 import { ScopeSummary } from "./scope-summary";
 import {
   DEFAULT_TIMEZONE,
@@ -89,9 +90,14 @@ const EXPORT_FORMATS: readonly ExportFormat[] = ["pdf", "fhir", "package"];
 
 /**
  * The custom window a link into the panel asks for, when both ends are
- * calendar dates in order. Anything else opens the panel as usual.
+ * calendar dates in order, and the visit whose open questions the report
+ * should carry. Anything else opens the panel as usual.
  */
-export function readLinkedReportRange(): { from: string; to: string } | null {
+export function readLinkedReportRange(): {
+  from: string;
+  to: string;
+  visit: string | null;
+} | null {
   if (typeof window === "undefined") return null;
   const params = new URLSearchParams(window.location.search);
   const from = params.get("reportFrom");
@@ -99,7 +105,7 @@ export function readLinkedReportRange(): { from: string; to: string } | null {
   if (!from || !to || !isCalendarDateKey(from) || !isCalendarDateKey(to)) {
     return null;
   }
-  return from <= to ? { from, to } : null;
+  return from <= to ? { from, to, visit: params.get("reportVisit") } : null;
 }
 
 /** A refusal already worded for the panel; shown as it is. */
@@ -123,9 +129,13 @@ export function HealthRecordExportPanel() {
   const [now] = useState(() => new Date());
   const today = userDayKey(now, reportTz);
   // v1.42 — `?reportFrom=&reportTo=` (the visit preparation's "Doctor
-  // report for this period") opens the panel on that custom window. Read
+  // report for this period") opens the panel on that custom window, and
+  // `&reportVisit=` ticks that visit's questions like the offer below. Read
   // once, on the first client render; the person can change it from there.
   const [linkedRange] = useState(readLinkedReportRange);
+  const linkedLeaves: ReportLeafId[] = linkedRange?.visit
+    ? ["VISIT_QUESTIONS"]
+    : [];
   const [period, setPeriod] = useState<ReportPeriod>(() =>
     linkedRange
       ? customPeriod(linkedRange.from, linkedRange.to, today)
@@ -137,11 +147,12 @@ export function HealthRecordExportPanel() {
   const [includeCharts, setIncludeCharts] = useState<boolean>(
     SAVED_PROFILE_FALLBACK.includeCharts,
   );
-  // Empty until a human ticks something. There is no default selection to get
-  // wrong, because there is no default selection.
+  // No default: empty until a human ticks something or comes from a visit's
+  // own report button, which asks for that visit's questions.
   const [selected, setSelected] = useState<ReadonlySet<ReportLeafId>>(
-    () => new Set<ReportLeafId>(),
+    () => new Set(linkedLeaves),
   );
+  const reportVisit = useReportVisit(selected, { initial: linkedRange?.visit });
   const [seededUserId, setSeededUserId] = useState<string | null>(null);
   // A first run opens the picker: with nothing selected, the standard-report
   // button and the empty groups are the two things the person needs to see.
@@ -156,13 +167,15 @@ export function HealthRecordExportPanel() {
     setPracticeName(user.lastReportPracticeName ?? "");
     const saved = parseSavedProfile(user.reportSelection);
     if (saved) {
-      setSelected(new Set(saved.leaves as ReportLeafId[]));
+      setSelected(
+        new Set([...(saved.leaves as ReportLeafId[]), ...linkedLeaves]),
+      );
       setFormat(saved.format);
       if (!linkedRange) {
         setPeriod(periodFromSavedDays(saved.rangeDays, today));
       }
       setIncludeCharts(saved.includeCharts);
-      setPickerOpen(false);
+      setPickerOpen(linkedLeaves.length > 0);
     }
   }
 
@@ -213,6 +226,7 @@ export function HealthRecordExportPanel() {
           practiceName: practiceName.trim() || undefined,
           includeCharts,
           selection: { v: 2, leaves: orderLeaves(selected) },
+          encounterId: reportVisit.encounterId,
         }),
       }),
     );
@@ -259,7 +273,6 @@ export function HealthRecordExportPanel() {
       />
 
       <div className="space-y-4">
-        {/* Format + range share a row on desktop; on mobile they stack. */}
         <div className="grid gap-4 sm:grid-cols-2">
           <fieldset className="space-y-1.5">
             <legend className="text-sm leading-none font-medium">
@@ -298,30 +311,21 @@ export function HealthRecordExportPanel() {
           </div>
         </div>
 
-        {/* Never auto-applies: pressing it is what opens the custom window and
-            sets both its dates, which stay editable. */}
+        {/* Never auto-applies: a press sets what stays editable below. */}
         <ReportVisitOffer
-          onUseVisitWindow={({ from, to }) =>
-            setPeriod(customPeriod(from ?? "", to, today))
-          }
+          onUseVisitWindow={({ from, to, questionsOf }) => {
+            setPeriod(customPeriod(from ?? "", to, today));
+            if (!questionsOf) return;
+            reportVisit.choose(questionsOf);
+            setSelected((prev) => new Set(prev).add("VISIT_QUESTIONS"));
+            setPickerOpen(true);
+          }}
         />
 
         <ReportPeriodDates {...periodField} />
 
-        {/* Practice name — PDF only */}
         {isPdfLike && (
-          <div className="space-y-1.5">
-            <Label htmlFor="hr-practice" optional>
-              {t("settings.healthRecord.practiceName")}
-            </Label>
-            <Input
-              id="hr-practice"
-              value={practiceName}
-              onChange={(e) => setPracticeName(e.target.value)}
-              maxLength={120}
-              placeholder={t("settings.healthRecord.practiceNamePlaceholder")}
-            />
-          </div>
+          <PracticeNameField value={practiceName} onChange={setPracticeName} />
         )}
 
         <fieldset className="space-y-3">
@@ -359,6 +363,8 @@ export function HealthRecordExportPanel() {
             </div>
           )}
         </fieldset>
+
+        <ReportVisitSelect {...reportVisit} />
 
         <ScopeSummary
           t={t}
@@ -446,5 +452,29 @@ function IncludedDataToggle({
         }
       />
     </SettingRows>
+  );
+}
+
+function PracticeNameField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (name: string) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="hr-practice" optional>
+        {t("settings.healthRecord.practiceName")}
+      </Label>
+      <Input
+        id="hr-practice"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={120}
+        placeholder={t("settings.healthRecord.practiceNamePlaceholder")}
+      />
+    </div>
   );
 }

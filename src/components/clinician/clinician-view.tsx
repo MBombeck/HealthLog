@@ -10,10 +10,10 @@
  * the picker a person ticked, the page their doctor opens and the file that
  * doctor files all describe the record in the same sequence: the emergency
  * sheet first (it is page one of the PDF for the same reason) → personal
- * details → the measurement groups → glucose → lab values → medications,
- * GLP-1, the noted side effects and the dose log → conditions, visits,
- * immunizations, allergies → family history, health profile, mood, cycle → a
- * FENCED, muted wellness card
+ * details → the questions for the visit → the measurement groups → glucose →
+ * lab values → medications, GLP-1, the noted side effects and the dose log →
+ * conditions, visits, immunizations, allergies → family history, health
+ * profile, mood, cycle → a FENCED, muted wellness card
  * carrying the load-bearing "descriptive, not a clinical assessment"
  * disclaimer → the attached documents.
  *
@@ -30,6 +30,7 @@
  * `./history-sections`, `./therapy-sections` and `./sensitive-sections`; the
  * document list in `./documents-list`, the downloads in `./download-actions`.
  */
+import { withFormattedDoses } from "@/lib/medications/format-dose";
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import { formatDate } from "@/lib/date-format";
 import { formatLabValue, type LabNumberFormat } from "@/lib/labs/format-value";
@@ -39,10 +40,12 @@ import {
   type TimeFormatPreference,
 } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
+import { DEFAULT_TIMEZONE, validTimezoneOr } from "@/lib/tz/format";
 import type { ShareViewDocument } from "@/lib/clinician-share/share-view-data";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import type { ReportSelection } from "@/lib/report-selection/selection";
 import { PageHeader } from "@/components/ui/page-header";
+import { BpHomeWeekSection } from "./bp-home-week-section";
 import { SharedDocuments } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
 import { EmergencySection, PatientIdentitySection } from "./identity-sections";
@@ -68,14 +71,14 @@ import {
 import {
   AllergiesSection,
   AnamnesisSection,
+  BmiSection,
   GlucoseSection,
   MeasurementGroups,
   MedicationsSection,
-  Section,
-  StatRow,
   WellnessSection,
   makeLeafScope,
 } from "./report-sections";
+import { VisitQuestionsSection } from "./visit-questions-section";
 
 type Translate = (
   key: string,
@@ -146,11 +149,47 @@ function calendarDateIn(dateFormat: DateFormatPreference, locale: Locale) {
   return (iso: string) => formatDate(iso.slice(0, 10), dateFormat, locale);
 }
 
+/** What this page is, which days it covers, until when, and its downloads. */
+function ProvenanceHeader({
+  t,
+  label,
+  expiresAt,
+  period,
+  token,
+  fmtDate,
+}: Pick<ClinicianViewProps, "t" | "label" | "expiresAt"> & {
+  /** Absent on a link that shares documents alone. */
+  period: DoctorReportData["period"] | undefined;
+  token: string;
+  fmtDate: (iso: string) => string;
+}) {
+  return (
+    <header className="mb-6 space-y-1.5">
+      <PageHeader title={t("clinicianView.title")} meta={label} />
+      {period ? (
+        <p className="text-muted-foreground mt-3 text-sm">
+          {t("clinicianView.period", {
+            start: fmtDate(period.start),
+            end: fmtDate(period.end),
+          })}
+        </p>
+      ) : null}
+      <p className="text-muted-foreground mt-1 text-xs">
+        {t("clinicianView.expires", { date: fmtDate(expiresAt) })}
+      </p>
+      {period && token ? <ShareDownloadActions t={t} token={token} /> : null}
+      <p className="border-border bg-muted/40 text-muted-foreground mt-3 rounded-md border p-3 text-xs">
+        {t("clinicianView.provenance")}
+      </p>
+    </header>
+  );
+}
+
 export function ClinicianView({
   t,
   label,
   expiresAt,
-  report,
+  report: recorded,
   selection,
   unavailableLeaves = [],
   documents = [],
@@ -161,14 +200,12 @@ export function ClinicianView({
   timeFormat,
   dateFormat,
 }: ClinicianViewProps) {
-  // Owner-tz, locale-aware date rendering (issue #490) — `makeFormatters`
-  // guards the zone and falls back to Europe/Berlin on garbage/absence.
-  // Owner hour cycle + date order ride along (issue #922).
-  const fmt = makeFormatters(locale, timezone, timeFormat, dateFormat);
-  const fmtDate = (iso: string) => fmt.date(new Date(iso));
+  const report = recorded && withFormattedDoses(recorded, t, locale);
+  // The owner's zone (#490), Europe/Berlin when unreadable, and date order (#922).
+  const timeZone = validTimezoneOr(timezone, DEFAULT_TIMEZONE);
+  const fmt = makeFormatters(locale, timeZone, timeFormat, dateFormat);
   const fmtDateTime = (iso: string) => fmt.dateTime(new Date(iso));
-  // Two decimals at most, in the owner's locale: a German reader gets
-  // "80,5", not the "80.5" a bare number prints.
+  // Two decimals at most, in the owner's notation: "80,5" for a German reader.
   const fmtNum = (n: number) => fmt.number(Math.round(n * 100) / 100);
   /** A share in percent points (0 to 100), in the viewer's own notation. */
   const fmtPct = (n: number, digits = 0) => fmt.percent(n / 100, digits);
@@ -183,27 +220,14 @@ export function ClinicianView({
       id="main-content"
       className="mx-auto min-h-dvh w-full max-w-3xl px-4 py-8"
     >
-      {/* ── Provenance header ───────────────────────────────────────── */}
-      <header className="mb-6 space-y-1.5">
-        <PageHeader title={t("clinicianView.title")} meta={label} />
-        {report && !documentOnly ? (
-          <p className="text-muted-foreground mt-3 text-sm">
-            {t("clinicianView.period", {
-              start: fmtDate(report.period.start),
-              end: fmtDate(report.period.end),
-            })}
-          </p>
-        ) : null}
-        <p className="text-muted-foreground mt-1 text-xs">
-          {t("clinicianView.expires", { date: fmtDate(expiresAt) })}
-        </p>
-        {report && !documentOnly && token ? (
-          <ShareDownloadActions t={t} token={token} />
-        ) : null}
-        <p className="border-border bg-muted/40 text-muted-foreground mt-3 rounded-md border p-3 text-xs">
-          {t("clinicianView.provenance")}
-        </p>
-      </header>
+      <ProvenanceHeader
+        t={t}
+        label={label}
+        expiresAt={expiresAt}
+        period={documentOnly ? undefined : report?.period}
+        token={token}
+        fmtDate={fmt.date}
+      />
 
       <div className="space-y-4">
         {report ? (
@@ -222,6 +246,13 @@ export function ClinicianView({
               fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />
 
+            <VisitQuestionsSection
+              t={t}
+              report={report}
+              scope={scope}
+              fmtDate={fmt.date}
+            />
+
             {/* ── measurements ─────────────────────────────────────── */}
             <MeasurementGroups
               t={t}
@@ -229,19 +260,13 @@ export function ClinicianView({
               scope={scope}
               fmtDigits={fmt.number}
             />
-            {report.bmi !== null &&
-            report.bmi !== undefined &&
-            scope.admits("BODY_MASS_INDEX") ? (
-              <Section
-                title={t("clinicianView.bmiSection")}
-                leaves={["BODY_MASS_INDEX"]}
-              >
-                <StatRow
-                  label={t("clinicianView.bmi")}
-                  value={fmtNum(report.bmi)}
-                />
-              </Section>
-            ) : null}
+            <BpHomeWeekSection
+              t={t}
+              report={report}
+              scope={scope}
+              fmtCalendarDate={calendarDateIn(dateFormat, locale)}
+            />
+            <BmiSection t={t} report={report} scope={scope} fmtNum={fmtNum} />
 
             <WorkoutsSection
               t={t}
@@ -261,7 +286,8 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              timeZone={timeZone}
+              fmtDate={fmt.date}
               fmtLab={fmtRecorded}
             />
 
@@ -277,7 +303,7 @@ export function ClinicianView({
               report={report}
               scope={scope}
               locale={locale}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
               fmtPct={fmtPct}
             />
             <MedicationEffectSection
@@ -291,7 +317,8 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              timeZone={timeZone}
+              fmtDate={fmt.date}
               fmtNum={fmtNum}
               fmtRecorded={fmtRecorded}
             />
@@ -309,20 +336,20 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
             />
             <SeizuresSection t={t} report={report} scope={scope} />
             <VisitsSection
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
             />
             <SurgicalHistorySection
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
             />
             <ImmunizationsSection
               t={t}
@@ -339,7 +366,7 @@ export function ClinicianView({
               report={report}
               scope={scope}
               fmtNum={fmtNum}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
             />
             <MoodSection
               t={t}
@@ -352,7 +379,7 @@ export function ClinicianView({
               t={t}
               report={report}
               scope={scope}
-              fmtDate={fmtDate}
+              fmtDate={fmt.date}
               fmtNum={fmtNum}
             />
 

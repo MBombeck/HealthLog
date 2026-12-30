@@ -71,10 +71,13 @@ describe("health chart wiring", () => {
       ),
       "utf8",
     );
-    const memo = chart.slice(chart.indexOf("const fetchWindow = useMemo("));
-    const body = memo.slice(0, memo.indexOf("}, ["));
-    expect(body).toContain("openEndedFetchWindow(");
-    expect(body).not.toMatch(/const to = new Date\(\)/);
-    expect(memo).toMatch(/\}, \[[^\]]*todayKey[^\]]*\]\)/);
+    // The range tab's window and the comparison's own, both.
+    for (const name of ["fetchWindow", "priorWindow"]) {
+      const memo = chart.slice(chart.indexOf(`const ${name} = useMemo(`));
+      const body = memo.slice(0, memo.indexOf("\n  );"));
+      expect(body).toContain("openEndedFetchWindow(");
+      expect(body).not.toContain("new Date(");
+      expect(body).toMatch(/\[[^\]]*todayKey[^\]]*\],$/);
+    }
   });
 });

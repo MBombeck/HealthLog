@@ -174,16 +174,19 @@ describe("runJob", () => {
     expect((failure as JobFailure).cause).toBe(cause);
   });
 
-  it("passes a throwing handler through untouched", async () => {
+  it("reports a throwing handler once and passes its error through untouched", async () => {
     const thrown = new Error("cohort discovery failed");
     const wrapped = runJob("withings-sync", async () => {
       throw thrown;
     });
 
     await expect(wrapped(noJobs)).rejects.toBe(thrown);
-    // The throw already fails the job. Reporting it here would double every
-    // handler that reports for itself, and rewrapping would bury the stack.
-    expect(reportWorkerError).not.toHaveBeenCalled();
+    // Most handlers only throw; unreported here, their crashes reached no
+    // error tracker at all.
+    expect(reportWorkerError).toHaveBeenCalledExactlyOnceWith(
+      "withings-sync",
+      thrown,
+    );
   });
 
   it("hands the batch to the handler unchanged", async () => {

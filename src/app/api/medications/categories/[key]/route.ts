@@ -11,6 +11,7 @@
  * many moved, so the app never leaves a medication pointing at a key that no
  * longer exists. The label is never logged.
  */
+import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
@@ -96,6 +97,8 @@ export const PATCH = apiHandler(
       where: { category: key, medication: { userId: user.id } },
     });
 
+    invalidateUserMedications(user.id);
+
     await auditLog("medication.category.custom.update", {
       userId: user.id,
       ipAddress: getClientIp(request),
@@ -134,6 +137,7 @@ export const DELETE = apiHandler(
 
     const result = await deleteMedicationCategoryLabel(user.id, key);
     if (!result) return apiError("Category not found", 404);
+    invalidateUserMedications(user.id);
 
     await auditLog("medication.category.custom.delete", {
       userId: user.id,

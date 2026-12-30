@@ -21,7 +21,9 @@
  */
 import {
   evaluateOriginGrant,
+  HTTPS_REQUIRED,
   INVALID_ORIGIN,
+  needsHttps,
   originOfUrl,
   parsePrivateOrigins,
   type OriginReason,
@@ -45,9 +47,6 @@ export function configuredWebdavPrivateOrigins(): ReadonlySet<string> {
     },
   );
 }
-
-/** A public folder address over plain `http:`. */
-export const HTTPS_REQUIRED = "https_required" as const;
 
 export type WebdavReason = OriginReason | typeof HTTPS_REQUIRED;
 
@@ -87,11 +86,7 @@ export function evaluateWebdavFolderUrl(
   const origin = originOfUrl(value);
   if (!origin) return refused(INVALID_ORIGIN);
   const verdict = evaluateOriginGrant(origin, privateOrigins, value);
-  if (
-    verdict.allowed &&
-    !verdict.privateOriginApproved &&
-    url.protocol !== "https:"
-  ) {
+  if (verdict.allowed && needsHttps(value, verdict.privateOriginApproved)) {
     return refused(HTTPS_REQUIRED);
   }
   const path = url.pathname.replace(/\/+$/, "");

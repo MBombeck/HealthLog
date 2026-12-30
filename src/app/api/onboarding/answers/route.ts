@@ -27,9 +27,13 @@ import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma, toJson } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import {
+  afterIdentityFieldsChanged,
+  writeUserTimezone,
+} from "@/lib/auth/identity-change";
 import {
   confirmWhenNothingOwed,
   refuseManagedRecord,
@@ -139,7 +143,7 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
       ? computePlan(answer.recordTarget, offers.ai)
       : null;
 
-  const upsert = prisma.onboardingRecord.upsert({
+  const record = {
     where: { userId: user.id },
     // Field-by-field, never a spread of the parsed body: the three columns are
     // the pure function's output, and nothing the client sent reaches Prisma
@@ -160,18 +164,20 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
       ...(plan ? { planJson: toJson(plan) } : {}),
     },
     select: ONBOARDING_RECORD_SELECT,
-  });
+  } satisfies Prisma.OnboardingRecordUpsertArgs;
 
   // One transaction, because the two writes are one answer: a failure between
   // them would leave the display columns changed with no record of the answer
   // that changed them.
-  const [written] =
-    Object.keys(unitData).length > 0
-      ? await prisma.$transaction([
-          upsert,
-          prisma.user.update({ where: { id: user.id }, data: unitData }),
-        ])
-      : await prisma.$transaction([upsert]);
+  const write = async (tx: Prisma.TransactionClient) => {
+    if (Object.keys(unitData).length > 0) {
+      await tx.user.update({ where: { id: user.id }, data: unitData });
+    }
+    return tx.onboardingRecord.upsert(record);
+  };
+  const written = await (unitData.timezone === undefined
+    ? prisma.$transaction(write)
+    : writeUserTimezone(user.id, write));
 
   // The zone feeds caches and day grids keyed by the local day; the same
   // refresh every writer of the zone runs, after the write it follows.

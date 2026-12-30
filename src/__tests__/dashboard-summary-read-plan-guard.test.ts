@@ -68,7 +68,7 @@ describe("dashboard summary reads — latest reading per type", () => {
 describe("dashboard summary reads — sparkline rollup buckets", () => {
   it("keeps one bucket per day, the source the person's order puts first", () => {
     const sql = code(READS);
-    const spark = sql.slice(sql.indexOf("export function readSparkBuckets"));
+    const spark = sql.slice(sql.indexOf("function readSparkRollups"));
     expect(spark).toMatch(/buildSourceRankCase\(\s*priorityJson,/);
     expect(spark).toMatch(
       /PARTITION\s+BY\s+r\."type",\s*r\."bucket_start"\s+ORDER\s+BY\s+\(\$\{rank\}\)/,
@@ -99,8 +99,8 @@ describe("dashboard summary reads — sparkline rollup buckets", () => {
     // defeat statement reuse.
     const sql = code(READS);
     const casts = sql.match(/\}::"measurement_type"\[\]/g) ?? [];
-    // The latest read, its canonical arm, the sparkline and the counts.
-    expect(casts.length).toBe(4);
+    // The latest read, the sparkline and the counts.
+    expect(casts.length).toBe(3);
     expect(sql).not.toMatch(/\$queryRawUnsafe/);
   });
 });

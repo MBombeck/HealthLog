@@ -11,7 +11,7 @@
  * those two signals, so renaming or short-circuiting either write breaks
  * that convergence.
  */
-import { prisma } from "@/lib/db";
+import { unlessCycleDeleted } from "@/lib/cycle/deletion-guard";
 import { auditLog } from "@/lib/auth/audit";
 import { getSelfContextTextForUser } from "@/lib/ai/coach/about-me";
 import { screenInsightPayloadProse } from "@/lib/ai/safety/insight-payload-screen";
@@ -58,34 +58,39 @@ async function writeBriefing(
 ): Promise<boolean> {
   const { ctx, prompt } = call;
   const { scope, locale } = ctx;
-  const committed = await prisma.user.updateMany({
-    where: {
-      id: ctx.userId,
-      insightsPrivacyMode: scope.mode,
-      insightsExcludeMetrics: { equals: scope.excludeMetrics },
-      locale: scope.locale,
-      dateOfBirth: scope.dateOfBirth,
-      gender: scope.gender,
-      heightCm: scope.heightCm,
-      displayName: scope.displayName,
-    },
-    data: {
-      insightsCachedAt: new Date(),
-      ...insightsCacheWrite(JSON.stringify(stored)),
-      insightsCachedLocale: locale,
-      insightsSnapshotHash: hashInsightSnapshot({
-        features: prepared.compactFeatures,
-        aboutMe: prompt.aboutMe ?? null,
-        comparisonBaseline: prompt.comparisonSnapshot?.baseline ?? "none",
-        generationLocale: locale,
-        ...(prompt.briefingForm === "short"
-          ? { briefingForm: prompt.briefingForm }
-          : {}),
-        ...prompt.pregnancyFingerprint,
+  const committed = await unlessCycleDeleted(
+    ctx.userId,
+    scope.deletionMark,
+    (tx) =>
+      tx.user.updateMany({
+        where: {
+          id: ctx.userId,
+          insightsPrivacyMode: scope.mode,
+          insightsExcludeMetrics: { equals: scope.excludeMetrics },
+          locale: scope.locale,
+          dateOfBirth: scope.dateOfBirth,
+          gender: scope.gender,
+          heightCm: scope.heightCm,
+          displayName: scope.displayName,
+        },
+        data: {
+          insightsCachedAt: new Date(),
+          ...insightsCacheWrite(JSON.stringify(stored)),
+          insightsCachedLocale: locale,
+          insightsSnapshotHash: hashInsightSnapshot({
+            features: prepared.compactFeatures,
+            aboutMe: prompt.aboutMe ?? null,
+            comparisonBaseline: prompt.comparisonSnapshot?.baseline ?? "none",
+            generationLocale: locale,
+            ...(prompt.briefingForm === "short"
+              ? { briefingForm: prompt.briefingForm }
+              : {}),
+            ...prompt.pregnancyFingerprint,
+          }),
+        },
       }),
-    },
-  });
-  return committed.count > 0;
+  );
+  return committed !== null && committed.count > 0;
 }
 
 /** What follows a written briefing: the marker, the cards, the audit row. */

@@ -327,22 +327,22 @@ describe("<VisitsSection> since the last visit", () => {
     expect(html).not.toContain('role="alert"');
   });
 
+  const CHANGE = {
+    date: "2026-08-03",
+    kind: "doseChange",
+    section: "medications",
+    id: "d1",
+    title: "Example 5 mg",
+    count: 1,
+    href: null,
+  };
+
   it("draws one card with the rows once there is something to list", () => {
     const html = render(
       { upcoming: [next], past: [last] },
       seedWindow({
         ...emptyWindow,
-        changes: [
-          {
-            date: "2026-08-03",
-            kind: "doseChange",
-            section: "medications",
-            id: "d1",
-            title: "Example 5 mg",
-            count: 1,
-            href: null,
-          },
-        ],
+        changes: [CHANGE],
       } as unknown as DayNotableWindowResponse),
     );
     const baseline = render({ upcoming: [unprepared], past: [last] });
@@ -353,6 +353,21 @@ describe("<VisitsSection> since the last visit", () => {
     // there too, not at the newer visit elsewhere.
     expect(html).toContain("Since your last visit with Skin practice on");
     expect(html).toContain("reportFrom=2026-03-02&amp;");
+    // The report of this visit names it once there is a question to print.
+    expect(html).not.toContain("reportVisit");
+    const asked = (done: boolean) =>
+      render(
+        {
+          upcoming: [{ ...next, questions: [{ id: "q", text: "Why?", done }] }],
+          past: [last],
+        },
+        seedWindow({
+          ...emptyWindow,
+          changes: [CHANGE],
+        } as unknown as DayNotableWindowResponse),
+      );
+    expect(asked(false)).toContain(`&amp;reportVisit=${next.id}"`);
+    expect(asked(true)).not.toContain("reportVisit");
     expect(html).not.toContain('data-slot="since-last-visit-reason"');
     // The card heads like every compact card: TileHeader at the small size,
     // a real heading under the section's own, at the compact density.
@@ -388,17 +403,7 @@ describe("<VisitsSection> since the last visit", () => {
       },
       seedWindow({
         ...emptyWindow,
-        changes: [
-          {
-            date: "2026-08-03",
-            kind: "doseChange",
-            section: "medications",
-            id: "d1",
-            title: "Example 5 mg",
-            count: 1,
-            href: null,
-          },
-        ],
+        changes: [CHANGE],
       } as unknown as DayNotableWindowResponse),
     );
     expect(html).toContain("The last 90 days");

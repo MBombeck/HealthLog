@@ -294,6 +294,8 @@ function visitVerb(t: Translator, action: string, name: string): string | null {
       return t("recordSharing.activityVerb.treatmentSeriesCreate", { name });
     case "encounter.visit.update":
       return t("recordSharing.activityVerb.encounterVisitUpdate", { name });
+    case "encounter.questions.update":
+      return t("recordSharing.activityVerb.encounterQuestionsUpdate", { name });
     case "encounter.visit.delete":
       return t("recordSharing.activityVerb.encounterVisitDelete", { name });
     case "encounter.visit.restore":
@@ -338,6 +340,8 @@ function documentVerb(
       return t("recordSharing.activityVerb.documentExtract", { name });
     case "documents.inbound.index":
       return t("recordSharing.activityVerb.documentIndex", { name });
+    case "documents.inbound.readStop":
+      return t("recordSharing.activityVerb.documentReadStop", { name });
     case "documents.inbound.reindex":
       return t("recordSharing.activityVerb.documentReindex", { name });
     case "documents.inbound.suggest":
@@ -645,13 +649,20 @@ function imagingVerb(
   }
 }
 
-/** The measurement reminders, or null when `action` is not one of theirs. */
+/**
+ * The measurement reminders and the guided blood pressure week that reminds
+ * beside them, or null when `action` is not one of theirs.
+ */
 function measurementReminderVerb(
   t: Translator,
   action: string,
   name: string,
 ): string | null {
   switch (action) {
+    case "measurement.bp-home-week.start":
+      return t("recordSharing.activityVerb.bpHomeWeekStart", { name });
+    case "measurement.bp-home-week.cancel":
+      return t("recordSharing.activityVerb.bpHomeWeekCancel", { name });
     case "measurementReminder.create":
       return t("recordSharing.activityVerb.measurementReminderCreate", {
         name,

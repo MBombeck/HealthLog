@@ -82,6 +82,7 @@ const DELEGATES: Record<string, string[]> = {
   "src/app/api/encounters/[id]/route.ts": [
     "src/lib/encounters/service.ts",
     "src/lib/encounters/field-update.ts",
+    "src/lib/encounters/question-writes.ts",
   ],
   "src/app/api/managed-profiles/[id]/route.ts": [
     "src/lib/managed-profiles/lifecycle.ts",

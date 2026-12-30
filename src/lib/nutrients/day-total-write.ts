@@ -36,6 +36,7 @@ import type { NutrientCode } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SOURCE, type NutrientSource } from "@/lib/nutrients/sources";
 import { noteDataChanged } from "@/lib/push-relay/data-changed";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { describeError } from "@/lib/logging/describe-error";
 
 export interface ValidNutrientEntry {
   /** Position in the request, echoed in the per-entry result. */
@@ -306,7 +307,7 @@ export async function writeNutrientDayTotals(
         });
       }
     } catch (err: unknown) {
-      console.error("[nutrient-batch] bulk insert failed", err);
+      console.error("[nutrient-batch] bulk insert failed", describeError(err));
       await settleFailedGroup(outcome, toInsert, err, writeAlone);
     }
   }
@@ -330,14 +331,15 @@ export async function writeNutrientDayTotals(
     } catch (err: unknown) {
       // Logged server-side only; the client sees the closed `upsert_failed`
       // reason, never raw exception text.
-      console.error("[nutrient-batch] bulk update failed", err);
+      console.error("[nutrient-batch] bulk update failed", describeError(err));
       await settleFailedGroup(outcome, toUpdate, err, writeAlone);
     }
   }
-  // A bridge's day totals wake the owner's iOS devices (DATA_CHANGED); the
-  // phone's own Apple Health totals do not.
+  // A bridge's or server-pulled connector's day totals wake the owner's iOS
+  // devices (DATA_CHANGED); the phone's own Apple Health totals do not.
   if (
-    source === NUTRIENT_SOURCE.EXTERNAL &&
+    (source === NUTRIENT_SOURCE.EXTERNAL ||
+      source === NUTRIENT_SOURCE.SPARKYFITNESS) &&
     outcome.inserted + outcome.updated > 0
   ) {
     fireAndForget(() => noteDataChanged(userId, ["nutrition"]), {

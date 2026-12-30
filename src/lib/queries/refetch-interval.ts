@@ -15,6 +15,18 @@
 export const DASHBOARD_REFETCH_INTERVAL_MS = 120_000;
 
 /**
+ * `refetchOnMount` for a read several surfaces share. A mount takes the
+ * cached answer as it is, unless a write marked it stale while nothing was
+ * mounted: a plain `false` ignores that mark, so the page came back with the
+ * state from before the write until the next poll.
+ */
+export function refetchIfInvalidated(query: {
+  state: { isInvalidated: boolean };
+}): boolean {
+  return query.state.isInvalidated;
+}
+
+/**
  * How many fetches a bounded poll has made: the ones that settled with data
  * and the ones that failed. TanStack Query's `dataUpdateCount` alone does not
  * move on a failed fetch, and the last good payload stays in place, so a

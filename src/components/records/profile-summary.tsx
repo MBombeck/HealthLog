@@ -161,6 +161,9 @@ export function ProfileSummaryPage() {
   const summary = useQuery({
     queryKey: queryKeys.profileSummary(),
     queryFn: () => apiGet<ProfileSummaryPayload>("/api/profile/summary"),
+    // Drawn from several pages' records: coming back from editing one always
+    // reads the summary again.
+    staleTime: 0,
   });
   // The emergency card, for the guardian who holds the profile's: a
   // secondary destination, so it sits at the foot of the page.

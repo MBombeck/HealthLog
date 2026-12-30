@@ -24,6 +24,11 @@
  * (user, period, locale) row in place (delete/regenerate-clean by
  * construction — the unique index forbids duplicates).
  */
+import {
+  unlessCycleDeleted,
+  type DeletionMark,
+} from "@/lib/cycle/deletion-guard";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import { withoutExcludedData } from "@/lib/ai/model-exclusions";
 import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -322,6 +327,58 @@ async function freshRowServable(
 }
 
 /**
+ * Upsert the single (user, period, locale) row in place: delete and regenerate
+ * are clean by construction. The prose is held AES-256-GCM at rest. It may name
+ * the cycle or a pregnancy, so it is dropped when the person deleted their
+ * cycle data since the context was read (`mark`).
+ */
+async function storeNarrative(
+  prisma: PrismaClient,
+  mark: DeletionMark,
+  narrative: {
+    key: { userId: string; period: NarrativePeriod; locale: Locale };
+    text: string;
+    row: {
+      dateKey: string;
+      provenanceJson: string;
+      providerType: string;
+      promptVersion: string;
+    };
+  },
+): Promise<NarrativeGenerateOutcome> {
+  const { key } = narrative;
+  const row = {
+    ...narrative.row,
+    encryptedContent: encryptToBytes(narrative.text),
+  };
+  const stored = await unlessCycleDeleted(
+    key.userId,
+    mark,
+    (tx) =>
+      tx.insightNarrative.upsert({
+        where: { userId_period_locale: key },
+        create: { ...key, ...row },
+        update: row,
+      }),
+    prisma,
+  );
+  if (stored === null) {
+    return { status: "failed", reason: "cycle-data-deleted" };
+  }
+  const { providerType } = narrative.row;
+  annotate({
+    action: { name: "insights.narrative.generated" },
+    meta: {
+      period: key.period,
+      locale: key.locale,
+      provider: providerType,
+      seed: REFERENCE_AI_SEED,
+    },
+  });
+  return { status: "generated", providerType };
+}
+
+/**
  * A pregnancy or the weeks after a birth during the period: the frame the
  * week's weight and vitals read in. Without the week number, because the
  * grounding check refuses any number the context does not carry.
@@ -356,9 +413,9 @@ export async function generatePeriodNarrative(
   options: GenerateOptions,
 ): Promise<NarrativeGenerateOutcome> {
   const { locale } = options;
-  // The de/en body language the user prompt, the deterministic fallback and
-  // the grounding correction are composed in. The ROW stays keyed by the full
-  // `locale`; only the prose scaffolding collapses to a reviewed body.
+  // The de/en body language the user prompt and the grounding correction are
+  // composed in. The ROW and the deterministic text are in the full `locale`;
+  // only the prompt scaffolding collapses to a reviewed body.
   const bodyLocale = instructionLocale(locale);
   const force = options.force === true;
   const now = options.now ?? new Date();
@@ -375,6 +432,7 @@ export async function generatePeriodNarrative(
     return { status: "cached" };
   }
 
+  const mark = await cycleDeletionMark(prisma, userId);
   const context = await buildContext(userId, { period, now, locale });
   if (context.status === "insufficient") {
     annotate({
@@ -448,44 +506,25 @@ export async function generatePeriodNarrative(
   };
   const dateKey = userDayKey(now, tz);
 
-  // Upsert the single (user, period, locale) row in place — delete/regenerate
-  // clean by construction. The prose is held AES-256-GCM at rest.
-  const persist = async (text: string, providerType: string) => {
-    const encryptedContent = encryptToBytes(text);
-    await prisma.insightNarrative.upsert({
-      where: { userId_period_locale: { userId, period, locale } },
-      create: {
-        userId,
-        period,
-        locale,
+  const persist = (text: string, providerType: string) =>
+    storeNarrative(prisma, mark, {
+      key: { userId, period, locale },
+      text,
+      row: {
         dateKey,
-        encryptedContent,
-        provenanceJson: JSON.stringify(provenance),
-        providerType,
-        promptVersion: NARRATIVE_PROMPT_VERSION,
-      },
-      update: {
-        dateKey,
-        encryptedContent,
         provenanceJson: JSON.stringify(provenance),
         providerType,
         promptVersion: NARRATIVE_PROMPT_VERSION,
       },
     });
-    annotate({
-      action: { name: "insights.narrative.generated" },
-      meta: { period, locale, provider: providerType, seed: REFERENCE_AI_SEED },
-    });
-  };
 
   // No usable provider, or the `periodNarrative` capability is unavailable for
   // any other reason → compose the deterministic, non-causal fallback from the
   // same structured context, so the retrospective card is never empty for an
   // active account (iOS H2). A later AI warm overwrites this row in place.
   if (completion.kind === "none") {
-    const text = buildDeterministicNarrative(context, bodyLocale);
-    await persist(text, DETERMINISTIC_PROVIDER_TYPE);
-    return { status: "generated", providerType: DETERMINISTIC_PROVIDER_TYPE };
+    const text = buildDeterministicNarrative(context, locale);
+    return persist(text, DETERMINISTIC_PROVIDER_TYPE);
   }
 
   // Asked for prose; a reply wrapped as `{"narrative": "…"}` or in a fence is
@@ -546,8 +585,7 @@ export async function generatePeriodNarrative(
     }
   }
 
-  await persist(text, completion.providerType);
-  return { status: "generated", providerType: completion.providerType };
+  return persist(text, completion.providerType);
 }
 
 /** The narrative row, decrypted for a read. */

@@ -12,6 +12,7 @@ import nl from "../../../../messages/nl.json";
 import pl from "../../../../messages/pl.json";
 import ptBR from "../../../../messages/pt-BR.json";
 import ru from "../../../../messages/ru.json";
+import zhCN from "../../../../messages/zh-CN.json";
 
 type Catalog = Record<string, unknown>;
 
@@ -50,6 +51,31 @@ describe("localizedApiError", () => {
       localizedApiError(error, translator(catalog), "measurements.saveError"),
     ).toBe("Localized invalid measurement");
   });
+
+  it.each([
+    ["de", de],
+    ["en", en],
+    ["es", es],
+    ["fr", fr],
+    ["it", itCatalog],
+    ["ko", ko],
+    ["nl", nl],
+    ["pl", pl],
+    ["pt-BR", ptBR],
+    ["ru", ru],
+    ["zh-CN", zhCN],
+  ])(
+    "names an empty provider reply with its own sentence in %s",
+    (_, bundle) => {
+      const error = new ApiError("refused", 502, {
+        errorCode: "ai.failure.provider_empty",
+      });
+      const t = translator(bundle as Catalog);
+      const said = localizedApiError(error, t, "mood.saveError");
+      expect(said).toBe(t("aiRuns.jobFailure.code.provider_empty"));
+      expect(said).not.toBe("aiRuns.jobFailure.code.provider_empty");
+    },
+  );
 
   it("never exposes the English server message for a handled code", () => {
     const error = new ApiError(

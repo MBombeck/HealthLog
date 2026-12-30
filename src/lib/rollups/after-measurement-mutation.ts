@@ -42,6 +42,7 @@ import { runDetached } from "@/lib/logging/detached";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { earliestMeasuredAt } from "@/lib/cache/closed-block";
 import type { MeasurementType } from "@/generated/prisma/client";
+import { describeError } from "@/lib/logging/describe-error";
 
 export async function afterMeasurementMutation(
   userId: string,
@@ -83,7 +84,7 @@ export async function afterMeasurementMutation(
     }
   } catch (err) {
     rollupFailed = true;
-    console.warn(`[${label}] rollup recompute failed`, err);
+    console.warn(`[${label}] rollup recompute failed`, describeError(err));
   }
   invalidateUserMeasurements(userId, {
     touchedFrom: earliestMeasuredAt(rows),
@@ -103,7 +104,10 @@ export async function afterMeasurementMutation(
           source: options.source,
         }),
       ).catch((err) => {
-        console.warn(`[${label}] status-insight invalidate failed`, err);
+        console.warn(
+          `[${label}] status-insight invalidate failed`,
+          describeError(err),
+        );
       }),
     );
   }

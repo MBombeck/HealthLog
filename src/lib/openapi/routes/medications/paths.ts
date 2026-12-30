@@ -43,6 +43,7 @@ import {
   idempotencyKeyParameter,
   idempotentWrite,
   invalidBaseTokenResponse,
+  newerNamesHeader,
   recordRefusal,
   recordWriteRateLimitResponse,
   stdResponses,
@@ -514,7 +515,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Is the per-medication ingest endpoint enabled?",
       description:
-        "Presence only: whether any live token carries this medication's ingest scope, and how many. No token, hash or prefix is on this wire — tokens are stored as an HMAC and there is no path back to the plaintext. Refused with 403 when the operator has switched the API off globally, which is checked BEFORE ownership, so that refusal is visible even for a medication the caller does not hold. NOT delegable: the caller is always resolved as themselves, which is right for a credential surface. Cookie or Bearer auth.",
+        "Presence only: whether any live token carries this medication's ingest scope, and how many. No token, hash or prefix is on this wire — tokens are stored as an HMAC and there is no path back to the plaintext. Answers while the operator has the API switched off globally too: the tokens still exist. NOT delegable: the caller is always resolved as themselves, which is right for a credential surface. Cookie or Bearer auth.",
       requestParams: { path: z.object({ id: z.string() }) },
       responses: {
         "200": {
@@ -528,10 +529,6 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
-        "403": {
-          description: "The operator has disabled the API globally.",
-          content: { "application/json": { schema: errorEnvelope } },
-        },
         "404": {
           description: "Medication not found (or owned by another account).",
           content: { "application/json": { schema: errorEnvelope } },
@@ -543,7 +540,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Enable or disable the per-medication ingest endpoint",
       description:
-        "Enabling mints an API token scoped to `medication:<id>:ingest` and returns the RAW token — the one and only time it is ever returned, because the stored value is an HMAC and cannot be reversed. Read `created` rather than inferring from the token: enabling an already-enabled endpoint answers 200 with `token: null` and `created: false` and mints nothing, so a lost token is recovered by disabling and enabling again, not by re-reading. Disabling revokes every live token carrying the scope and answers a DIFFERENT shape — `revokedTokenCount` instead of `activeTokenCount` — so one decoder for both outcomes will find the key missing. The body is read by hand rather than parsed: `enabled` is true only for the literal boolean, so any other value disables. Minted tokens carry no expiry. Both branches audit. Refused with 403 when the operator has switched the API off globally. NOT delegable. Cookie or Bearer auth.",
+        "Enabling mints an API token scoped to `medication:<id>:ingest` and returns the RAW token — the one and only time it is ever returned, because the stored value is an HMAC and cannot be reversed. Read `created` rather than inferring from the token: enabling an already-enabled endpoint answers 200 with `token: null` and `created: false` and mints nothing, so a lost token is recovered by disabling and enabling again, not by re-reading. Disabling revokes every live token carrying the scope and answers a DIFFERENT shape — `revokedTokenCount` instead of `activeTokenCount` — so one decoder for both outcomes will find the key missing. The body is read by hand rather than parsed: `enabled` is true only for the literal boolean, so any other value disables. Minted tokens carry no expiry. Both branches audit. Enabling is refused with 403 while the operator has the API switched off globally; disabling is not. NOT delegable. Cookie or Bearer auth.",
       requestParams: { path: z.object({ id: z.string() }) },
       requestBody: {
         required: true,
@@ -590,7 +587,8 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         "403": {
-          description: "The operator has disabled the API globally.",
+          description:
+            "The operator has disabled the API globally, so the endpoint cannot be enabled.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "404": {
@@ -1193,6 +1191,12 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "List medications for the calling user",
       description:
         "Returns every medication owned by the caller (active + paused), ordered by `createdAt DESC`. Each row carries its nested `schedules`, the joined clinical `category`, the latest non-skipped `lastTakenAt`, and the count of today's actioned intake events (`todayEventCount`). The response is cached server-side for 60 s per user; writes flush the cache.",
+      requestParams: {
+        header: newerNamesHeader(
+          "medication.topical",
+          "`TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response language)",
+        ),
+      },
       responses: {
         ...recordRefusal(),
         "200": {
@@ -1623,6 +1627,10 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "Returns the medication + its schedules + the joined `category`. Cross-user rows surface as 404 (existence channel sealed).",
       requestParams: {
         path: z.object({ id: z.string() }),
+        header: newerNamesHeader(
+          "medication.topical",
+          "`TOPICAL` (`deliveryForm` is `OTHER`) and the dose unit `applications` (worded in the response language)",
+        ),
       },
       responses: {
         ...recordRefusal(),
@@ -1806,9 +1814,13 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "List a medication's supply containers",
       description:
-        "Returns every inventory item (all states) for the medication, ordered by state, then `expiresAt`, then `createdAt`. Items count UNITS; divide by the medication's `unitsPerDose` for dose-level figures. v1.19.0 (iOS#25) — also returns a server-computed `summary` (the canonical {`unitsRemaining`, `unitsTotal`, `dosesRemaining`, `dosesTotal`, `expiredUnits`}); clients render it directly rather than re-deriving the Bestand headline, so web and iOS agree.",
+        "Returns every inventory item (all states) for the medication, ordered by state, then `expiresAt`, then `createdAt`. Items count UNITS; divide by the medication's `unitsPerDose` for dose-level figures. v1.19.0 (iOS#25) — also returns a server-computed `summary` (the canonical {`unitsRemaining`, `unitsTotal`, `dosesRemaining`, `dosesTotal`, `expiredUnits`}); clients render it directly rather than re-deriving the Bestand headline, so web and iOS agree. Since v1.51 `summary` is null for a medication dosed in `applications`: its packs are listed, what is left in them is not known. The same goes while the contents of an unused or open pack are unknown.",
       requestParams: {
         path: z.object({ id: z.string() }),
+        header: newerNamesHeader(
+          "medication.topical",
+          "`unitsTotal` (null) of a medication dosed in `applications`",
+        ),
       },
       responses: {
         ...recordRefusal(),
@@ -1819,7 +1831,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(
                 z.object({
                   items: z.array(medicationInventoryItemResource),
-                  summary: medicationSupplySummaryResource,
+                  summary: medicationSupplySummaryResource.nullable(),
                   meta: z.object({ total: z.number().int().nonnegative() }),
                 }),
                 "ListMedicationInventoryResponse",
@@ -1839,7 +1851,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Register a new supply container",
       description:
-        "Creates an ACTIVE inventory item with `unitsRemaining = unitsTotal`. The request's `unitsTotal` field carries UNITS (1–1000). Rate-limited 30/min/user. Audits as `medication.inventory.create`.",
+        "Creates an ACTIVE inventory item with `unitsRemaining = unitsTotal`. The request's `unitsTotal` field carries UNITS (1–1000); only for a medication dosed in `applications` it may be left out, and the contents stay unknown. Rate-limited 30/min/user. Audits as `medication.inventory.create`.",
       requestParams: {
         path: z.object({ id: z.string() }),
       },
@@ -1964,7 +1976,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "502": {
           description:
-            "Upstream provider returned an empty, unparseable, or off-schema reply.",
+            "Upstream provider returned an unparseable or off-schema reply.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "403": {
@@ -1973,7 +1985,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "503": {
           description:
-            'No answer could be produced. `meta.errorCode = "ai.provider.none"` (with `meta.capability` and `meta.reason = "no_provider"`): no AI provider is configured for the calling user or the operator — the status predates the capability envelope and is kept for clients that branch on it. `ai.unavailable`: the capability could not be resolved and failed closed. No code: every provider in the chain failed.',
+            'No answer could be produced. `meta.errorCode = "ai.provider.none"` (with `meta.capability` and `meta.reason = "no_provider"`): no AI provider is configured for the calling user or the operator — the status predates the capability envelope and is kept for clients that branch on it. `ai.unavailable`: the capability could not be resolved and failed closed. `ai.failure.<code>`: every provider in the chain failed, and `<code>` says why, from the same closed list as `GET /api/ai/job-failures` (`provider_empty`, `provider_reasoning_only`, `provider_timeout`, `provider_unreachable`, `credential_expired`, `rate_limited`, `provider_error`, ...). Treat an unknown code as `provider_error`.',
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
@@ -2317,6 +2329,10 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "Returns every archived schedule era (newest first) plus `currentSince`, the instant the live plan took over. The dose-history ledger and compliance tallies already mint past days against these eras; this read powers the Zeitplan-tab history timeline.",
       requestParams: {
         path: z.object({ id: z.string() }),
+        header: newerNamesHeader(
+          "medication.topical",
+          "the dose unit `applications` (worded in the response language)",
+        ),
       },
       responses: {
         ...recordRefusal(),
@@ -2378,7 +2394,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Correct a recorded schedule era",
       description:
-        "Replaces an era's bounds and daily times. A `MANUAL` era updates in place; an `ARCHIVED` era stays as the immutable audit record and the correction is minted as a superseding `MANUAL` revision that takes its place in every historical surface (the response carries the correction's id). Validation mirrors the sibling POST: the era must end at or before the start of the live plan and must not overlap another active era; violations return 422. An era that has already been corrected refuses with 409. Audits as `medication.schedule_revision.updated`.",
+        "Corrects an era's bounds and, when sent, its dose times. The era keeps its rhythm, dose and label. New times are refused with 422 and `meta.errorCode: medications.scheduleRevision.timesNotEditable` on an era of several entries or an as-needed one, and more than one time on a rolling or one-time plan; leave `timesOfDay` out to correct the period alone. A `MANUAL` era updates in place; an `ARCHIVED` era stays as the immutable audit record and the correction is minted as a superseding `MANUAL` revision that takes its place in every historical surface (the response carries the correction's id). Validation mirrors the sibling POST: the era must end at or before the start of the live plan and must not overlap another active era; violations return 422. An era that has already been corrected refuses with 409. Audits as `medication.schedule_revision.updated`.",
       requestParams: {
         path: z.object({ id: z.string(), revisionId: z.string() }),
       },

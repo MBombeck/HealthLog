@@ -33,6 +33,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",
@@ -89,6 +90,7 @@
         "stockDosesRemaining": null,
         "runwayDays": null,
         "lowStockTriggerDays": 11,
+        "belowMinimumStock": false,
         "leafletSearch": null
       }
     ],
@@ -133,6 +135,7 @@
         "autoMarkTaken": false,
         "autoMarkTakenSince": null,
         "deliveryForm": "ORAL",
+        "appliedToSkin": false,
         "trackInjectionSites": false,
         "allowedInjectionSites": [],
         "liveActivityEnabled": false,
@@ -144,6 +147,7 @@
         "lowStockNotifiedAt": null,
         "lowStockNotifiedThresholdDays": null,
         "reorderLeadDays": null,
+        "minimumStockDoses": null,
         "externalSource": null,
         "externalId": null,
         "createdAt": "<createdAt>",

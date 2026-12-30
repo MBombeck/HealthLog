@@ -10,7 +10,11 @@
  *   - 401/403 from the provider → 422 with a readable message
  *   - 5xx from the provider → 503 (transient)
  *   - 429 from the provider → 429 (passthrough, not 5xx)
- *   - any other status → 422 (generic provider-connection failure)
+ *   - another 4xx, or a host that could not be reached → 422
+ *     (provider-connection)
+ *   - an empty or reasoning-only reply, a timeout → 422 with an
+ *     `ai.failure.*` code naming it
+ *   - anything else → 503
  */
 import {
   afterEach,
@@ -43,50 +47,54 @@ vi.mock("@/lib/ai/capabilities/gate", () => ({ requireAiCapability }));
 
 const selfContextText = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    // The briefing path now reserves against the day's token ledger before
-    // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
-    // over raw SQL. A zero prior total keeps every generation under the cap,
-    // so these suites keep testing what they were written to test.
-    $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
-    $executeRaw: vi.fn(async () => 0),
-    user: {
-      findUnique: vi.fn(async () => ({
-        insightsPrivacyMode: "aggregated",
-        insightsCachedAt: null,
-        insightsCachedTextEncrypted: null,
-        locale: "en",
-      })),
-      updateMany: vi.fn(async () => ({ count: 1 })),
-    },
-    // The newest reading per signal type (`readSignalLastSeen`).
-    measurement: { groupBy: vi.fn(async () => []) },
-    auditLog: {
-      // v1.4.16: route now evicts stale per-status cache rows
-      // (`insights.<scope>-status.<locale>`) on every successful
-      // generation. The test prisma mock has to surface the call so
-      // the cache-invalidation test can assert against it.
-      deleteMany: vi.fn(async () => ({ count: 0 })),
-      // v1.25 — the GET read path consults the briefing-failure marker
-      // (`readBriefingFailure`) and the failure paths append one
-      // (`recordBriefingFailure`). Default to no marker.
-      findFirst: vi.fn(async () => null),
-      create: vi.fn(async () => ({})),
-    },
-    // v1.12.1 — the server-managed consent gate reads the latest active
-    // receipt before egress. These fixtures resolve to an admin-openai
-    // chain, so the gate runs; return an active receipt so the generation
-    // path under test proceeds. The gate's own behaviour is covered in
-    // `consent-guard.test.ts`.
-    consentReceipt: {
-      findFirst: vi.fn(async () => ({ id: "receipt-1" })),
-    },
-    // The provider health ledger the chain walk reads. Nothing benched by
-    // default; the bench case below seeds a row.
-    providerHealth: { findMany: vi.fn(async () => []) },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      // The briefing path now reserves against the day's token ledger before
+      // egress and reconciles after (`reserveBudget` / `reconcileSpend`), both
+      // over raw SQL. A zero prior total keeps every generation under the cap,
+      // so these suites keep testing what they were written to test.
+      $queryRaw: vi.fn(async () => [{ total_tokens: 0, operator_tokens: 0 }]),
+      $executeRaw: vi.fn(async () => 0),
+      user: {
+        findUnique: vi.fn(async () => ({
+          insightsPrivacyMode: "aggregated",
+          insightsCachedAt: null,
+          insightsCachedTextEncrypted: null,
+          locale: "en",
+        })),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+      },
+      // The newest reading per signal type (`readSignalLastSeen`).
+      measurement: { groupBy: vi.fn(async () => []) },
+      auditLog: {
+        // v1.4.16: route now evicts stale per-status cache rows
+        // (`insights.<scope>-status.<locale>`) on every successful
+        // generation. The test prisma mock has to surface the call so
+        // the cache-invalidation test can assert against it.
+        deleteMany: vi.fn(async () => ({ count: 0 })),
+        // v1.25 — the GET read path consults the briefing-failure marker
+        // (`readBriefingFailure`) and the failure paths append one
+        // (`recordBriefingFailure`). Default to no marker.
+        findFirst: vi.fn(async () => null),
+        create: vi.fn(async () => ({})),
+      },
+      // v1.12.1 — the server-managed consent gate reads the latest active
+      // receipt before egress. These fixtures resolve to an admin-openai
+      // chain, so the gate runs; return an active receipt so the generation
+      // path under test proceeds. The gate's own behaviour is covered in
+      // `consent-guard.test.ts`.
+      consentReceipt: {
+        findFirst: vi.fn(async () => ({ id: "receipt-1" })),
+      },
+      // The provider health ledger the chain walk reads. Nothing benched by
+      // default; the bench case below seeds a row.
+      providerHealth: { findMany: vi.fn(async () => []) },
+    }),
+  };
+});
 
 vi.mock("@/lib/ai/coach/about-me", () => ({
   getSelfContextTextForUser: selfContextText,
@@ -254,6 +262,7 @@ function makeWorkingProvider() {
 interface ApiErrorEnvelope {
   data: null;
   error: string;
+  meta?: { errorCode?: string };
 }
 
 function jsonRequest(body: unknown = {}): Request {
@@ -457,13 +466,88 @@ describe("POST /api/insights/generate — provider error mapping", () => {
     expect(res.status).toBe(429);
   });
 
-  it("maps an unknown error (no httpStatus) to 422 with a generic message", async () => {
-    makeProviderThatThrows(new Error("network unreachable"));
+  it.each([
+    [{ httpStatus: 0, kind: "empty_response" }, /without a text/, "empty"],
+    [
+      { httpStatus: 0, kind: "reasoning_only" },
+      /without a text/,
+      "reasoning_only",
+    ],
+    [{ name: "TimeoutError" }, /in time/, "timeout"],
+  ])("names %o instead of a failed connection", async (thrown, said, code) => {
+    makeProviderThatThrows(Object.assign(new Error("no answer"), thrown));
+
+    const res = await POST(new NextRequest(jsonRequest()));
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as ApiErrorEnvelope;
+    expect(body.error).toMatch(said);
+    expect(body.error).not.toMatch(/connection failed/);
+    expect(body.meta?.errorCode).toBe(`ai.failure.provider_${code}`);
+  });
+
+  it("maps a provider that could not be reached to 422 with the connection message", async () => {
+    makeProviderThatThrows(
+      Object.assign(new Error("connect ECONNREFUSED"), {
+        code: "ECONNREFUSED",
+      }),
+    );
 
     const res = await POST(jsonRequest() as never);
     expect(res.status).toBe(422);
     const body = (await res.json()) as ApiErrorEnvelope;
-    expect(body.error).toMatch(/provider/i);
+    expect(body.error).toMatch(/connection failed/i);
+  });
+
+  it("maps an error nothing names to 503 with the transient message", async () => {
+    makeProviderThatThrows(new Error("something else"));
+
+    const res = await POST(new NextRequest(jsonRequest()));
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as ApiErrorEnvelope;
+    expect(body.error).toMatch(/temporarily unavailable/i);
+  });
+});
+
+/**
+ * A reply that held nothing, one that was reasoning only and a timeout carry
+ * no status. Read off the status they all said "connection failed, check
+ * your AI settings"; the shared classifier names each, with its code.
+ */
+describe("POST /api/insights/generate — a provider that gave nothing usable", () => {
+  const answerless = (kind: string) =>
+    Object.assign(new Error("returned no answer"), {
+      upstream: "openai",
+      httpStatus: 0,
+      kind,
+    });
+  const timedOut = () =>
+    Object.assign(new Error("request timed out"), {
+      upstream: "openai",
+      cause: Object.assign(new Error("deadline"), { name: "TimeoutError" }),
+    });
+
+  it.each([
+    [
+      "an empty reply",
+      answerless("empty_response"),
+      "ai.failure.provider_empty",
+    ],
+    [
+      "a reasoning-only reply",
+      answerless("reasoning_only"),
+      "ai.failure.provider_reasoning_only",
+    ],
+    ["a timeout", timedOut(), "ai.failure.provider_timeout"],
+  ])("names %s", async (_label, err, errorCode) => {
+    makeProviderThatThrows(err);
+
+    const res = await POST(new NextRequest(jsonRequest()));
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as ApiErrorEnvelope & {
+      meta?: { errorCode?: string };
+    };
+    expect(body.meta?.errorCode).toBe(errorCode);
+    expect(body.error).not.toMatch(/connection/i);
   });
 });
 

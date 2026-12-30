@@ -124,6 +124,8 @@ export const WIPE_MODELS = [
   // A series' condition links cascade from the series and from the condition
   // alike, so they go before either, for the same reason.
   "TreatmentSeriesConditionLink",
+  // A visit's questions cascade from it, so they go first for a true count.
+  "EncounterQuestion",
   "Encounter",
   // The series after the sessions that name it (SetNull), before the
   // practitioners and conditions it names.
@@ -146,6 +148,9 @@ export const WIPE_MODELS = [
   // The keys of deleted meals. Kept, they would refuse meals after the wipe
   // for a decision about a record that no longer exists.
   "MealImportKey",
+
+  // ── Blood pressure weeks (their readings are measurements) ─────────────
+  "BpHomeWeek",
 
   // ── Workout tombstones (deleted workouts' keys) ──────────────────────────
   "WorkoutTombstone",
@@ -563,6 +568,9 @@ export const USER_RESET = {
   dawarichApiKeyEncrypted: null,
   dawarichPrefsEncrypted: null,
   dawarichAllowPrivateHost: false,
+  sparkyfitnessUrlEncrypted: null,
+  sparkyfitnessApiKeyEncrypted: null,
+  sparkyfitnessLastFullSyncAt: null,
   garminApiKeyEncrypted: null,
   garminRegion: null,
   garminConnectedAt: null,

@@ -11,6 +11,8 @@ import {
   aiUnavailable,
 } from "@/__tests__/helpers/ai-capability-fixtures";
 import { sealInsightsCachedText } from "@/lib/insights/cached-text-cipher";
+import { eventStorage } from "@/lib/logging/context";
+import { WideEventBuilder } from "@/lib/logging/event-builder";
 
 // The cached payload is sealed at rest, so seeding it needs a key.
 vi.stubEnv("ENCRYPTION_KEY", "c".repeat(64));
@@ -174,6 +176,37 @@ describe("readDashboardSnapshotCached — asking for today's briefing", () => {
     expect(arg.timezone).toBe("Europe/Berlin");
     expect(arg.now).toBe(NOW);
     expect(arg.lastSeenAt("PULSE")).toBe("2026-10-04T06:50:00.000Z");
+  });
+
+  it("asks for nothing on a delegate's read, and still shows the briefing", async () => {
+    const read = (origin: "delegate" | "guardian") => {
+      const event = new WideEventBuilder();
+      event.setAuth({
+        user_id: "actor",
+        user_role: "USER",
+        auth_method: "session",
+      });
+      event.setProviderWorkAuthority({
+        origin,
+        recordUserId: "user-briefing-today",
+        actorUserId: "actor",
+        grantId: "grant-1",
+      });
+      return eventStorage.run(event, () =>
+        readDashboardSnapshotCached(
+          user("2026-10-05T02:30:00.000Z"),
+          undefined,
+          { now: NOW },
+        ),
+      );
+    };
+    const { body: shown } = await read("delegate");
+    expect(shown.briefing).not.toBeNull();
+    expect(requestTodayBriefingWarm).not.toHaveBeenCalled();
+
+    // A guardian stands in for the profile, so the profile's day is asked for.
+    await read("guardian");
+    expect(requestTodayBriefingWarm).toHaveBeenCalledTimes(1);
   });
 
   it("asks for nothing while the briefing capability is unavailable", async () => {

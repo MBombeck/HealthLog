@@ -5,13 +5,15 @@
  * the latest such start (the cycle is open-ended until the next cycle's
  * start). Returns the cycle id or null when no cycle precedes the date.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 
 export async function findOwningCycleId(
   userId: string,
   date: string,
+  db: Pick<Prisma.TransactionClient, "menstrualCycle"> = prisma,
 ): Promise<string | null> {
-  const cycle = await prisma.menstrualCycle.findFirst({
+  const cycle = await db.menstrualCycle.findFirst({
     where: {
       userId,
       deletedAt: null,

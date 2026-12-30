@@ -285,6 +285,17 @@ model User {
   /// @internal: display only; whether the operator list approved the instance at connect time. Egress is re-decided from `DAWARICH_PRIVATE_ORIGINS` on every request, never from this column.
   dawarichAllowPrivateHost Boolean @default(false) @map("dawarich_allow_private_host")
 
+  // SparkyFitness read-only nutrition integration (per-user, encrypted at app
+  // level, behind the `nutrients` module). Base URL and read-only API key are
+  // sealed like the Nightscout pair. A private host needs its exact origin in
+  // `SPARKYFITNESS_PRIVATE_ORIGINS`.
+  /// Sealed SparkyFitness base URL.
+  sparkyfitnessUrlEncrypted    String?   @map("sparkyfitness_url_encrypted")
+  /// Sealed SparkyFitness read-only API key.
+  sparkyfitnessApiKeyEncrypted String?   @map("sparkyfitness_api_key_encrypted")
+  /// When the last complete 90-day SparkyFitness pass succeeded; null triggers the first 90-day backfill.
+  sparkyfitnessLastFullSyncAt  DateTime? @map("sparkyfitness_last_full_sync_at")
+
   // v1.17.0 — Polar OAuth credentials (F4, per-user, encrypted at app level).
   // Mirrors the WHOOP credential columns: the per-app authorized-user cap on
   // Polar AccessLink makes a single shared app unworkable for a multi-operator
@@ -1224,6 +1235,7 @@ model User {
   // The saved homes and the day each one counted for.
   environmentHomes                          EnvironmentHome[]
   environmentHomeDays                       EnvironmentHomeDay[]
+  bpHomeWeeks                               BpHomeWeek[]
   // v1.28 — micronutrient intake daily totals synced from Apple Health
   // (vitamins, minerals, water, caffeine). Opt-in `nutrients` module, off
   // by default; the ingest route refuses while the module is off.
@@ -1268,6 +1280,7 @@ model User {
   // book, and the three link tables are what the visit produced. No
   // module gate: a visit is core, like the checkups page it lives on.
   encounters                                Encounter[]
+  encounterQuestions                        EncounterQuestion[]
   practitioners                             Practitioner[]
   encounterDocumentLinks                    EncounterDocumentLink[]
   encounterLabLinks                         EncounterLabLink[]
@@ -2432,6 +2445,41 @@ enum MeasurementAggregationProvenance {
   @@map("measurement_aggregation_provenance")
 }
 
+/// A guided home blood pressure week: when it runs and when it reminds. The
+/// readings stay ordinary measurements; status, progress and means are
+/// computed on every read (`src/lib/bp-home-week/`), never stored, so a
+/// corrected reading changes them everywhere at once. At most one week runs
+/// per account, held by a lock in `startBpHomeWeek`.
+model BpHomeWeek {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  /// Day 1, a calendar day in `timeZone`.
+  startDay    DateTime  @map("start_day") @db.Date
+  plannedDays Int       @default(7) @map("planned_days")
+  /// The profile's zone when the week was started, fixed for the week, so a
+  /// move does not shift a finished one.
+  timeZone    String    @map("time_zone")
+  /// `[{ at, timeZone }]`, oldest first: when the profile moved to another
+  /// zone during the week. A reading without a zone of its own is read in the
+  /// one that held when it was taken (`bp-home-week/zone-history.ts`).
+  zoneChanges Json      @default("[]") @map("zone_changes")
+  /// Local hours the two reminders go out in.
+  morningHour Int       @map("morning_hour")
+  eveningHour Int       @map("evening_hour")
+  reminders   Boolean
+  /// Set when the person ends the week early; it then stands as it stood.
+  cancelledAt DateTime? @map("cancelled_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDay(sort: Desc)])
+  // The reminder tick reads the weeks around today over every account.
+  @@index([startDay])
+  @@map("bp_home_weeks")
+}
+
 model Measurement {
   id                    String                            @id @default(cuid())
   userId                String                            @map("user_id")
@@ -3337,7 +3385,8 @@ enum MedicationCategory {
 /// only GLP-1) and the one-time-injection shape (`oneShot = true` +
 /// `deliveryForm = INJECTION`). ORAL is the backfilled default for every
 /// pre-v1.6.0 row. OTHER is the catch-all for topical / inhaled / nasal
-/// routes that don't need injection-site tracking.
+/// routes that don't need injection-site tracking; `Medication.appliedToSkin`
+/// says when it is the skin.
 enum MedicationDeliveryForm {
   ORAL
   INJECTION
@@ -3463,6 +3512,11 @@ model Medication {
   /// A one-time injection is `oneShot = true` + `deliveryForm =
   /// INJECTION`. The migration backfills ORAL for every existing row.
   deliveryForm                  MedicationDeliveryForm @default(ORAL) @map("delivery_form")
+  /// #2278 — with `deliveryForm = OTHER`: applied to the skin (cream,
+  /// ointment, gel). The API serves the pair as `TOPICAL`. A column and not a
+  /// value of the enum, because the previous image's client rejects a value
+  /// it was not built with (`lib/medications/delivery-form.ts`).
+  appliedToSkin                 Boolean                @default(false) @map("applied_to_skin")
   /// v1.8.5 — per-medication injection-site tracking opt-in. Only
   /// meaningful (and only offered in the UI) when `deliveryForm ===
   /// INJECTION`. Default false: after marking a dose taken the client
@@ -3519,7 +3573,9 @@ model Medication {
   lowStockNotifiedAt            DateTime?              @map("low_stock_notified_at")
   /// v1.16.11 — the user threshold (days) the stamp was written
   /// against. A changed threshold re-arms the medication even while
-  /// the runway stays low, so the user hears about the new crossing.
+  /// the runway stays low, so the user hears about the new crossing. NULL
+  /// beside a set stamp: it was sent for the medication's own minimum stock
+  /// alone, and the days rule may still notify once after it.
   lowStockNotifiedThresholdDays Int?                   @map("low_stock_notified_threshold_days")
   /// v1.17.0 — optional per-medication reorder lead time in days (how
   /// long between placing a refill order and the new supply arriving).
@@ -3529,6 +3585,13 @@ model Medication {
   /// `notificationPrefs.medication.reorderLeadDays` default. Additive; no
   /// backfill.
   reorderLeadDays               Int?                   @map("reorder_lead_days")
+  /// #2248 — the minimum stock the person wants on hand, in whole doses
+  /// (1 to 1000). With fewer left, the medication shows a notice until it is
+  /// refilled (`belowMinimumStock` on the reads) and the daily low-stock pass
+  /// notifies once per refill. It replaces the built-in floor of an as-needed
+  /// medication and stands beside the days rule of a scheduled one. NULL =
+  /// none set.
+  minimumStockDoses             Int?                   @map("minimum_stock_doses")
   /// v1.28 — provenance of a MIRRORED medication. Non-NULL marks this row a
   /// read-only mirror of an external medication list (today only
   /// APPLE_HEALTH — the iOS 26+ HealthKit Medications sync). Source-
@@ -6179,7 +6242,10 @@ model AuditLog {
   actorUserId String? @map("actor_user_id")
 
   action         String // e.g. "auth.login", "measurement.create", "export.csv"
-  details        String? // JSON string, no sensitive data
+  // JSON string. An edit or a deletion names the values it replaced for the
+  // person's own activity feed; the admin view withholds them
+  // (`audit-details-view.ts`).
+  details        String?
   ipAddress      String?   @map("ip_address")
   location       String? // e.g. "Berlin, DE" — resolved from IP at log time
   // v1.4.27 B3 — resolved at audit-creation time from the bundled
@@ -7859,11 +7925,10 @@ model RecommendationFeedback {
 // key-rotation tooling as the rest of the app. GDPR cascade through
 // User keeps the model deletion-clean.
 //
-// `title` is a short snippet of the first user message (≤80 chars,
-// non-encrypted) so the history rail can render without paying the
-// per-message decrypt cost. The snippet is plain text; do not put PII
-// the user explicitly opted out of into it. The summarisation helper
-// in `src/lib/ai/coach/persistence.ts` truncates with an ellipsis.
+// The title is a short snippet of the first user message (≤80 chars, cut
+// with an ellipsis in `src/lib/ai/coach/persistence.ts`), so the history rail
+// renders without opening the messages. It is written to `titleEncrypted`;
+// the plaintext `title` only holds rows from before that column.
 model CoachConversation {
   id             String   @id @default(cuid())
   userId         String   @map("user_id")
@@ -8584,6 +8649,11 @@ model ClinicianShareLink {
   /// mint, never widened. A blob this build cannot read resolves to the empty
   /// selection, so a drifted row serves nothing rather than defaulting open.
   sectionsJson Json      @map("sections_json")
+  /// The visit this link was made for, frozen like the rest of the scope. The
+  /// questions leaf then serves that visit's open questions and no other's.
+  /// NULL serves none. Not a relation on purpose: a dangling id serves nothing
+  /// and still says what the link was made for.
+  encounterId  String?   @map("encounter_id")
   /// v1.28.16 — the authoritative "documents-only" flag, frozen write-once at
   /// create. When true the public view serves ONLY the attached documents and
   /// the aggregator is never called, INDEPENDENT of `sectionsJson`. Decoupling
@@ -9194,6 +9264,16 @@ model CycleProfile {
   /// the ordinary cycle (and its forecast) resumes on its own.
   postpartumWeeks    Int     @default(12) @map("postpartum_weeks")
 
+  /// When the person last deleted all their cycle data
+  /// (`DELETE /api/cycle/all`). The purge keeps no per-day trace, so this is
+  /// what a sync is held against (`src/lib/cycle/stored-data.ts`).
+  dataDeletedAt    DateTime? @map("data_deleted_at")
+  /// The same event as a mark clients compare, published as
+  /// `cycleDataDeletedAt`: it rises with every deletion, also when the server
+  /// clock stood still or went back, so it may run ahead of the clock and is
+  /// never held against an entry. A restore keeps the account's own mark.
+  dataDeletionMark DateTime? @map("data_deletion_mark")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -9680,11 +9760,11 @@ model CycleDayLog {
   /// come back (`src/lib/sync/tombstone-repost.ts`).
   appleHealthDeletedAt DateTime? @map("apple_health_deleted_at")
   /// The Health Connect cycle-detail records that filled a field of this
-  /// day, one `<field>:<record uuid>` each (`intermenstrualBleeding`,
-  /// `basalBodyTempC`, `ovulationTest`, `cervicalMucus`, `sexualActivity`).
-  /// A delete of such a record takes back that field alone
-  /// (`src/lib/cycle/health-connect-details.ts`).
-  /// @internal: delete bookkeeping of the Android sync; no read surface, backup or export shows it.
+  /// day, one `<tag>:<record uuid>` each. The tag is a keyed hash of the
+  /// field, never its name: one of the five fields is sealed, and naming it
+  /// here would say its value. A delete of such a record takes back that
+  /// field alone (`src/lib/cycle/health-connect-details.ts`).
+  /// @internal: delete bookkeeping of the Android sync; no read surface shows it, only a disaster-recovery backup carries it.
   hcRecordRefs         String[]  @default([]) @map("hc_record_refs")
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -11468,6 +11548,12 @@ model Encounter {
   /// Doses administered at this visit. SetNull on the far side: deleting the
   /// visit leaves the immunization history intact.
   vaccinations     VaccinationRecord[]
+  /// What the person wants to ask at this visit, in their order.
+  questions        EncounterQuestion[]
+  /// Questions deleted from this visit, "<row id> <externalId>" each, the
+  /// newest 200: a create that comes again late does not bring one back
+  /// (`src/lib/encounters/question-writes.ts`). Ids only, never the words.
+  deletedQuestions String[]            @default([]) @map("deleted_questions")
 
   @@index([userId, deletedAt, occurredAt])
   @@index([userId, status, occurredAt])
@@ -11648,6 +11734,38 @@ model Practitioner {
   // migration 0361 for the encryption backfill's discovery scan. Raw SQL only
   // (partial predicate not expressible in Prisma).
   @@map("practitioners")
+}
+
+/// One question the person wrote down for a visit.
+///
+/// A row per question rather than one sealed list on the visit, so two devices
+/// change different questions without overwriting each other. Writable while
+/// the visit is PLANNED and kept as it was afterwards
+/// (`src/lib/encounters/questions.ts`). The app never writes one itself, and
+/// no language model reads this table
+/// (`encounter-question-readers-guard.test.ts`).
+model EncounterQuestion {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  encounterId   String   @map("encounter_id")
+  /// The question in the person's words, AES-256-GCM like the visit reason.
+  textEncrypted Bytes    @map("text_encrypted")
+  done          Boolean  @default(false)
+  /// Place in the list, from 0. Rewritten under the visit's row lock.
+  position      Int
+  /// The app's own id for the question. One sent again after a lost answer
+  /// finds its row by it, however late (`addQuestion`).
+  externalId    String?  @map("external_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+
+  @@unique([encounterId, externalId])
+  @@index([encounterId, position])
+  @@index([userId])
+  @@map("encounter_questions")
 }
 
 /// Visit ↔ stored document. Never mandatory: a visit saves without one,

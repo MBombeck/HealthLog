@@ -13,19 +13,23 @@ vi.mock("@/lib/modules/gate", async (importActual) => {
   };
 });
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    biomarker: { findFirst: vi.fn() },
-    labResult: { findMany: vi.fn(), count: vi.fn() },
-    insightStatusCache: {
-      findUnique: vi.fn(),
-      upsert: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    // v1.30.3 — `resolveUserTimezone` reads this directly.
-    user: { findUnique: vi.fn() },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      biomarker: { findFirst: vi.fn() },
+      labResult: { findMany: vi.fn(), count: vi.fn() },
+      insightStatusCache: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      // v1.30.3 — `resolveUserTimezone` reads this directly.
+      user: { findUnique: vi.fn() },
+    }),
+  };
+});
 
 // Nothing is deselected under "What the Coach sees".
 vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {

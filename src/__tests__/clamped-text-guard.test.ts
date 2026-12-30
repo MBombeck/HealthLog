@@ -36,6 +36,8 @@ const NOT_A_PERSONS_TEXT: Record<string, string> = {
   "src/components/insights/trend-annotation.tsx":
     "a trend caption the app writes, bounded by its fixed slot",
   "src/components/layout/more-hub-groups.tsx": "a navigation label",
+  "src/components/ui/arrange-list.tsx":
+    "a row's name in an order editor: a tile, a source or a lab marker",
 };
 
 const CLAMP = /\bline-clamp-([2-9]|\d{2,})\b/;

@@ -33,6 +33,7 @@
  * stays unfetched (`aqFetchedAt` null), and the nightly gap fill
  * ({@link fillAirQualityGaps}) asks for it again.
  */
+import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { prisma } from "@/lib/db";
 import {
   fetchDailyEnvironment,
@@ -411,6 +412,8 @@ export async function fetchAndStoreEnvironment(args: {
     if (ops.length > 0) {
       await prisma.$transaction(ops);
       stored += ops.length;
+      // The correlations read the days as channels.
+      invalidateUserHealthContext(userId);
     }
     // Days the feed did not return (e.g. beyond the settling lag) stay absent.
     if (budgetBlocked) break;
@@ -616,6 +619,7 @@ export async function fillAirQualityGaps(
       if (ops.length > 0) {
         const done = await prisma.$transaction(ops);
         filled += done.reduce((sum, r) => sum + r.count, 0);
+        invalidateUserHealthContext(userId);
       }
       if (result.stopped) return { filled, stopped: result.stopped };
     }

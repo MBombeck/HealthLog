@@ -4,8 +4,8 @@
  *
  * Every shipped migration is applied here, so the count is zero; a
  * migrations directory with one more entry than the database has applied
- * stands for a freshly pulled image, and a schema with no migrations table
- * for a first boot.
+ * stands for a freshly pulled image, one with an entry less for an older
+ * image, and a schema with no migrations table for a first boot.
  */
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  pendingMigrations,
+  migrationState,
   pendingNotice,
   shippedMigrations,
 } from "../../scripts/pending-migrations.mjs";
@@ -33,13 +33,13 @@ function connectionString(): string {
 
 describe("pending-migrations boot notice", () => {
   it("counts nothing pending on a database that has applied every migration", async () => {
-    const pending = await pendingMigrations({
+    const state = await migrationState({
       connectionString: connectionString(),
       migrationsDir: MIGRATIONS,
     });
     expect(shippedMigrations(MIGRATIONS).length).toBeGreaterThan(300);
-    expect(pending).toEqual([]);
-    expect(pendingNotice(pending.length)).toBe(
+    expect(state.pending).toEqual([]);
+    expect(pendingNotice(state)).toBe(
       "HealthLog: Database schema is up to date.",
     );
   });
@@ -53,12 +53,12 @@ describe("pending-migrations boot notice", () => {
     // A directory without migration.sql is not a migration.
     mkdirSync(join(dir, "9998_no_sql"));
 
-    const pending = await pendingMigrations({
+    const state = await migrationState({
       connectionString: connectionString(),
       migrationsDir: dir,
     });
-    expect(pending).toEqual(["9999_not_applied_yet"]);
-    const notice = pendingNotice(pending.length);
+    expect(state.pending).toEqual(["9999_not_applied_yet"]);
+    const notice = pendingNotice(state);
     expect(notice).toContain("1 database migration pending");
     expect(notice).toContain("pg_dump");
   });
@@ -66,13 +66,33 @@ describe("pending-migrations boot notice", () => {
   it("treats a schema without a migrations table as a first boot", async () => {
     const url = new URL(connectionString());
     url.searchParams.set("schema", "schema_never_migrated");
-    const pending = await pendingMigrations({
+    const state = await migrationState({
       connectionString: url.toString(),
       migrationsDir: MIGRATIONS,
     });
-    expect(pending).toEqual(shippedMigrations(MIGRATIONS));
-    expect(pendingNotice(pending.length)).toMatch(
-      /^HealthLog: \d+ database migrations pending\./,
+    expect(state.pending).toEqual(shippedMigrations(MIGRATIONS));
+    // A new database gets no dump, so none is announced.
+    expect(pendingNotice(state)).toMatch(
+      /^HealthLog: New database, applying \d+ migrations\.$/,
     );
+  });
+
+  it("warns when a newer image has already migrated the database", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "hl-migrations-"));
+    tempDirs.push(dir);
+    cpSync(MIGRATIONS, dir, { recursive: true });
+    const newest = shippedMigrations(MIGRATIONS).at(-1)!;
+    rmSync(join(dir, newest), { recursive: true });
+
+    const state = await migrationState({
+      connectionString: connectionString(),
+      migrationsDir: dir,
+    });
+    expect(state.pending).toEqual([]);
+    expect(state.newer).toEqual([newest]);
+    const notice = pendingNotice(state);
+    expect(notice).toContain("WARNING");
+    expect(notice).toContain(newest);
+    expect(notice).not.toContain("up to date");
   });
 });

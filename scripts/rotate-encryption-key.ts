@@ -305,6 +305,8 @@ async function main() {
     "nightscoutTokenEncrypted",
     "dawarichUrlEncrypted",
     "dawarichApiKeyEncrypted",
+    "sparkyfitnessUrlEncrypted",
+    "sparkyfitnessApiKeyEncrypted",
     "garminApiKeyEncrypted",
     "polarAccessTokenEncrypted",
     "polarUserIdEncrypted",
@@ -905,6 +907,14 @@ async function main() {
   // v1.39.1 — a procedure's body site.
   results.push(
     await rotateBytesColumn("Encounter", "bodySiteEncrypted", prisma.encounter),
+  );
+  // What the person wants to ask at a visit.
+  results.push(
+    await rotateBytesColumn(
+      "EncounterQuestion",
+      "textEncrypted",
+      prisma.encounterQuestion,
+    ),
   );
   // A treatment series' title and note.
   results.push(

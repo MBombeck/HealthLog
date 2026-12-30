@@ -118,6 +118,7 @@ export const inboundLabValuesExample: {
     lastIndexAttemptAt: "2026-11-24T09:15:02.000Z",
     lastIndexOutcome: null,
     hasThumbnail: false,
+    aiRun: null,
     sourceSystem: null,
     sourceId: null,
     sourceUrl: null,

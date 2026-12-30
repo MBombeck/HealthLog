@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
-import { annotate, getEvent } from "@/lib/logging/context";
+import { annotate } from "@/lib/logging/context";
 import {
   apiSuccess,
   returnAllZodIssues,
@@ -11,10 +11,8 @@ import {
 } from "@/lib/api-response";
 import { adminReminderCheckSchema } from "@/lib/validations/notifications";
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
-import { sendDoseReminder } from "@/lib/notifications/dose-reminder";
 import { spanLabel } from "@/lib/jobs/reminder-phases";
 import { getUserTodayBounds, getDayOfWeekInTz } from "@/lib/tz/local-day";
-import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { openDoseStateAt } from "@/lib/medications/dose-state/resolve";
 import {
   loadReminderSlots,
@@ -42,7 +40,6 @@ interface ScheduleStatus {
   status: "open" | "late" | "threshold" | "missed" | "skipped";
   label: string;
   minutesPastEnd: number | null;
-  notificationSent: boolean;
 }
 
 /** What the panel colours a dose by; a dose taken or skipped needs nothing. */
@@ -63,8 +60,8 @@ const STATE_LABEL_KEY = {
 } as const;
 
 interface MedicationResult {
-  name: string;
-  dose: string;
+  /** Whose medication it is shows; what it is does not. */
+  id: string;
   user: string;
   timezone: string;
   localTime: string;
@@ -75,29 +72,16 @@ interface MedicationResult {
 }
 
 /**
- * POST: Execute the reminder check — analyses medications AND sends
- * notifications for overdue schedules (late + missed). Returns detailed
- * results for display in the admin panel. Whether a dose is overdue or missed
- * is the dose's own state, read off the slots the worker reminds
+ * POST: where today's doses stand, for the admin panel. It only reads: the
+ * worker sends the reminders. Whether a dose is overdue or missed is the
+ * dose's own state, read off the slots the worker reminds
  * (`reminder-slots.ts`); the "missed threshold" setting has no say in it.
  *
- * ## Scope
+ * The medications belong to other people, so the answer names each by its id
+ * and its owner, never by its name or dose.
  *
- * The sweep is instance-wide by default: no body, every active medication on
- * the instance, one dispatch per overdue slot. That is the operator button's
- * long-standing behaviour and it stays.
- *
- * An optional `userId` in the body narrows it to ONE account. The direction
- * that matters is easy to state backwards, so it is written here: the hazard a
- * caller of this route creates is not that somebody else writes into its
- * window, it is that THIS call dispatches into everybody else's — a run reaches
- * every account that has an overdue dose and a configured channel. A caller
- * that only means to sweep one account names it and stops being a second
- * writer for every other one.
- *
- * Naming an account cannot widen anything. `requireAdmin()` is cookie-only by
- * construction, so a Bearer token — wildcard scope included — never reaches
- * this handler at all, and the field only ever removes rows from the `where`.
+ * Instance-wide without a body; an optional `userId` narrows it to one
+ * account. Cookie sessions only, as every admin route.
  */
 export const POST = apiHandler(async (request: NextRequest) => {
   await requireAdmin();
@@ -106,7 +90,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   // A bodyless POST is the admin console's own call (`apiPost(path)` sends no
   // body and no content-type), so the parse only runs when a JSON body is
-  // actually presented. An empty object is the same instance-wide sweep.
+  // actually presented. An empty object is the same instance-wide check.
   let input: unknown = {};
   if (isJsonContentType(request.headers.get("content-type"))) {
     const { data, error } = await safeJson(request, { maxBytes: 4 * 1024 });
@@ -130,12 +114,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
   });
   const missedMinutes = appSettings?.reminderMissedMinutes ?? 240;
 
-  // The worker's own rows: the manual check reminds what the tick reminds.
-  // No account named: the instance-wide sweep.
+  // The worker's own rows. No account named: the whole instance.
   const medications = await loadRemindableMedications(prisma, scopedUserId);
 
   const results: MedicationResult[] = [];
-  let notificationsSent = 0;
 
   for (const med of medications) {
     const userTz = med.user.timezone || DEFAULT_TIMEZONE;
@@ -160,7 +142,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
 
     const scheduleStatuses: ScheduleStatus[] = [];
-    const { remindable, answered, held } = await loadReminderSlots(
+    const { remindable, answered } = await loadReminderSlots(
       prisma,
       med,
       userTz,
@@ -193,7 +175,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
           status: "skipped",
           label: t("medications.detail.overview.today.noneToday"),
           minutesPastEnd: null,
-          notificationSent: false,
         });
         continue;
       }
@@ -207,33 +188,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
         );
         const missed = state === "missed";
         const past = missed || state === "overdue";
-        let notificationSent = false;
-
-        // A medication whose doses are recorded automatically is never
-        // reminded, here or in the worker, nor a dose a snooze holds.
-        if (
-          past &&
-          !held.has(dose.slotInstant.getTime()) &&
-          sendsMedicationReminders(med, { now, timeZone: userTz })
-        ) {
-          try {
-            await sendDoseReminder({
-              medication: med,
-              slotDose: await reminderSlotDose(prisma, med, userTz, dose),
-              recipient: med.user,
-              timeZone: userTz,
-              slotInstant: dose.slotInstant,
-              missed,
-              minutesOverdue: minutesPastEnd,
-            });
-            notificationSent = true;
-            notificationsSent++;
-          } catch (err) {
-            getEvent()?.addWarning(
-              "Notification failed for " + med.name + ": " + err,
-            );
-          }
-        }
 
         scheduleStatuses.push({
           window: dose.timeOfDay,
@@ -244,14 +198,12 @@ export const POST = apiHandler(async (request: NextRequest) => {
               ? `${t(STATE_LABEL_KEY.overdue)}, ${spanLabel(minutesPastEnd, locale)}`
               : t(STATE_LABEL_KEY[state]),
           minutesPastEnd: past ? minutesPastEnd : null,
-          notificationSent,
         });
       }
     }
 
     results.push({
-      name: med.name,
-      dose: med.dose,
+      id: med.id,
       user: med.user.username,
       timezone: userTz,
       localTime: currentTime,
@@ -267,7 +219,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
     missedThresholdMinutes: missedMinutes,
     scoped: scopedUserId !== null,
     medications: results,
-    notificationsSent,
     message: t("admin.reminderCheckSuccess"),
   });
 });

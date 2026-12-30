@@ -137,7 +137,6 @@ const ALLOWED: Record<string, [number, string]> = {
   "src/components/insights/correlation-card.tsx": [2, DATA],
   "src/components/insights/derived/coverage-meter.tsx": [1, DATA],
   "src/components/insights/derived/tile-parts.tsx": [1, DATA],
-  "src/components/insights/insights-edit-mode.tsx": [1, STATE],
   "src/components/insights/ketones/gki-card.tsx": [2, KEPT],
   "src/components/insights/labs-changes-card.tsx": [1, DATA],
   "src/components/insights/medication-efficacy-summary.tsx": [1, DATA],

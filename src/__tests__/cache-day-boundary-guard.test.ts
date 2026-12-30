@@ -134,6 +134,7 @@ describe("server cache: a stale serve never crosses a day or a write", () => {
     // source fails here until it is named with one that reaches the grid.
     const CONTEXT_SOURCES: Record<string, string> = {
       "@/lib/cycle/pregnancy-context": "invalidateUserHealthContext",
+      "@/lib/cycle/stored-data": "invalidateUserHealthContext",
       "@/lib/illness/rest-mode": "invalidateUserHealthContext",
       "@/lib/profile/life-circumstances": "invalidateUserProfile",
       "@/lib/profile/life-derived": "invalidateUserProfile",

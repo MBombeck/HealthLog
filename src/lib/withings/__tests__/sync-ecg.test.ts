@@ -16,12 +16,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => {
   const ecgRecording = {
     upsert: vi.fn(),
+    update: vi.fn(),
     findUnique: vi.fn(),
+    findMany: vi.fn(),
   };
   return {
     prisma: {
       measurement: {
         upsert: vi.fn(),
+        findMany: vi.fn(),
       },
       ecgRecording,
       withingsConnection: {
@@ -42,6 +45,7 @@ vi.mock("../ecg-waveform-codec", () => ({
 }));
 
 vi.mock("@/lib/integrations/status", () => ({
+  toFailureKind: (kind: string) => kind,
   isReauthRequired: vi.fn().mockResolvedValue(false),
   recordSyncFailure: vi.fn(),
   recordSyncSuccess: vi.fn(),
@@ -145,6 +149,8 @@ beforeEach(() => {
   vi.mocked(prisma.measurement.upsert).mockResolvedValue({
     id: "m-1",
   } as never);
+  vi.mocked(prisma.measurement.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.ecgRecording.findMany).mockResolvedValue([]);
   vi.mocked(prisma.ecgRecording.findUnique).mockResolvedValue(null as never);
   vi.mocked(prisma.ecgRecording.upsert).mockResolvedValue({
     id: "ecg-1",
@@ -368,21 +374,73 @@ describe("syncUserEcg", () => {
     expect(prisma.ecgRecording.upsert).not.toHaveBeenCalled();
   });
 
-  it("upserts the waveform idempotently so a re-sync overwrites in place", async () => {
-    installFetchMock([
-      { timestamp: 1715000000, ecg: { signalid: 111, afib: 1 } },
-    ]);
+  describe("a recording already stored", () => {
+    const AT = 1715000000;
+    const event = {
+      id: "m-1",
+      externalId: "withings:ecg:user-1:111",
+      rhythmClassification: "IRREGULAR",
+      measuredAt: new Date(AT * 1000),
+      createdAt: new Date(AT * 1000),
+    };
+    const strip = {
+      id: "e-1",
+      externalRecordingId: "111",
+      rhythmClassification: "IRREGULAR",
+      measurementId: "m-1",
+    };
+    const store = (events: unknown[], strips: unknown[]) => {
+      vi.mocked(prisma.measurement.findMany).mockResolvedValue(
+        events as Awaited<ReturnType<typeof prisma.measurement.findMany>>,
+      );
+      vi.mocked(prisma.ecgRecording.findMany).mockResolvedValue(
+        strips as Awaited<ReturnType<typeof prisma.ecgRecording.findMany>>,
+      );
+    };
+    const run = async (afib = 1) => {
+      const fetchMock = installFetchMock([
+        { timestamp: AT, ecg: { signalid: 111, afib } },
+      ]);
+      const imported = await syncUserEcg("user-1");
+      const curves = fetchMock.mock.calls.filter(([, init]) =>
+        init.body.includes("action=get"),
+      ).length;
+      return { imported, curves };
+    };
 
-    await syncUserEcg("user-1");
-    await syncUserEcg("user-1");
+    it("is neither fetched nor written nor counted again", async () => {
+      store([event], [strip]);
+      expect(await run()).toEqual({ imported: 0, curves: 0 });
+      expect(prisma.measurement.upsert).not.toHaveBeenCalled();
+      expect(prisma.ecgRecording.upsert).not.toHaveBeenCalled();
+      expect(prisma.ecgRecording.update).not.toHaveBeenCalled();
+      expect(recomputeBucketsForMeasurement).not.toHaveBeenCalled();
+    });
 
-    // Two syncs → two upserts, both keyed on the same composite, never a plain
-    // create that would duplicate.
-    expect(prisma.ecgRecording.upsert).toHaveBeenCalledTimes(2);
-    const keys = vi
-      .mocked(prisma.ecgRecording.upsert)
-      .mock.calls.map((c) => c[0].where);
-    expect(keys[0]).toEqual(keys[1]);
+    it("takes a new verdict on the event and on the strip, without the curve", async () => {
+      store([event], [strip]);
+      expect(await run(0)).toEqual({ imported: 1, curves: 0 });
+      expect(prisma.ecgRecording.update).toHaveBeenCalledWith({
+        where: { id: "e-1" },
+        data: { rhythmClassification: "NOT_DETECTED", measurementId: "m-1" },
+      });
+    });
+
+    it("asks again for a missing curve while the recording is new, then stops", async () => {
+      store([{ ...event, createdAt: new Date() }], []);
+      expect(await run()).toEqual({ imported: 0, curves: 1 });
+      store([event], []);
+      expect(await run()).toEqual({ imported: 0, curves: 0 });
+    });
+
+    it("asks again for a missing curve after Withings was connected anew", async () => {
+      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue({
+        id: "conn-1",
+        createdAt: new Date(),
+      } as Awaited<ReturnType<typeof prisma.withingsConnection.findUnique>>);
+      store([event], []);
+      expect(await run()).toEqual({ imported: 0, curves: 1 });
+    });
   });
 
   it("retries token acquisition failures while the owned connection still exists", async () => {

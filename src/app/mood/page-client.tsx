@@ -13,6 +13,7 @@ import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { MoodForm } from "@/components/dashboard/quick-entry-forms.lazy";
 import { MoodList } from "@/components/mood/mood-list";
 import { Button } from "@/components/ui/button";
+import { PageCustomizeButton } from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageAuthGate } from "@/components/ui/page-auth-gate";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
@@ -20,7 +21,7 @@ import {
   ResponsiveSheet,
   sheetBodyHasUnsavedInput,
 } from "@/components/ui/responsive-sheet";
-import { ArrowRight, Plus, Wrench } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { useTranslations } from "@/lib/i18n/context";
@@ -151,20 +152,7 @@ export default function MoodPageClient() {
                 shared-record destination and the shell answers before the
                 page does. */}
             {!inSharedRecord && (
-              <Button
-                asChild
-                variant="ghost"
-                size="icon"
-                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              >
-                <Link
-                  href="/settings/modules/mood"
-                  aria-label={t("mood.customize")}
-                  title={t("mood.customize")}
-                >
-                  <Wrench className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
+              <PageCustomizeButton href="/settings/modules/mood" />
             )}
             {/* A mood entry is a MANAGE create: a WRITE delegate gets no add
                 path here, a guardian or a MANAGE delegate does. */}

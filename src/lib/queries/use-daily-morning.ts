@@ -4,7 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
-import { DASHBOARD_REFETCH_INTERVAL_MS } from "@/lib/queries/refetch-interval";
+import {
+  DASHBOARD_REFETCH_INTERVAL_MS,
+  refetchIfInvalidated,
+} from "@/lib/queries/refetch-interval";
 import { retryOnceOnTransientError } from "@/lib/queries/retry-transient";
 import type { DailyMorning } from "@/lib/daily/morning";
 
@@ -18,7 +21,7 @@ export function useDailyMorning(enabled = true) {
     queryFn: () => apiGet<DailyMorning>("/api/daily/morning"),
     enabled,
     staleTime: 60_000,
-    refetchOnMount: false,
+    refetchOnMount: refetchIfInvalidated,
     refetchOnWindowFocus: "always",
     refetchInterval: DASHBOARD_REFETCH_INTERVAL_MS,
     refetchIntervalInBackground: false,

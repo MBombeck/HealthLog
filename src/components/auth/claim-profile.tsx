@@ -7,7 +7,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Loader2, LogIn, LogOut } from "lucide-react";
 
 import { accessLabel } from "@/components/settings/access/managed-profile-handover";
-import { useClientTransport } from "@/components/auth/insecure-transport-banner";
+import {
+  InsecureTransportBanner,
+  useClientTransport,
+  useTransportVerdict,
+} from "@/components/auth/insecure-transport-banner";
 import { FieldGroup } from "@/components/ui/field-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +72,7 @@ export function ClaimProfile({
   const claim = useClaimProfile();
   const claimSso = useClaimProfileSso();
   const clientTransport = useClientTransport();
+  const verdict = useTransportVerdict();
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -79,6 +84,7 @@ export function ClaimProfile({
     preview.error instanceof ApiError ? preview.error.status : null;
   const signedIn = Boolean(user) || previewStatus === 409;
   const usernameReserved = username.toLowerCase().startsWith("managed-");
+  const blocked = usernameReserved || verdict === "blocked";
 
   async function signOut() {
     setSigningOut(true);
@@ -123,7 +129,7 @@ export function ClaimProfile({
     event.preventDefault();
     if (!token || claim.isPending || usernameReserved) return;
     claim.mutate(
-      { token, username, email, password },
+      { token, username, email, password, clientTransport },
       {
         onSuccess: () => {
           queryClient.clear(); // as after any sign-in
@@ -197,7 +203,6 @@ export function ClaimProfile({
           title={t("auth.claim.invalid")}
           description={t("auth.claim.invalidHint")}
         />
-        {/* A dead link is not a dead end: the way on is the sign-in page. */}
         <Button
           asChild
           variant="outline"
@@ -332,6 +337,7 @@ export function ClaimProfile({
         className="mt-6 space-y-4"
         data-slot="claim-form"
       >
+        <InsecureTransportBanner verdict={verdict} />
         <FieldGroup
           htmlFor="claim-username"
           label={t("auth.username")}
@@ -416,7 +422,7 @@ export function ClaimProfile({
             type="submit"
             size="lg"
             className="min-h-11 w-full"
-            disabled={claim.isPending || usernameReserved}
+            disabled={blocked || claim.isPending}
             data-slot="claim-submit"
           >
             {claim.isPending ? (
@@ -448,9 +454,7 @@ export function ClaimProfile({
               size="lg"
               variant={offersPassword ? "outline" : "default"}
               className="min-h-11 w-full"
-              disabled={
-                claimSso.isPending || usernameReserved || username.length < 3
-              }
+              disabled={blocked || claimSso.isPending || username.length < 3}
               onClick={continueWithSso}
               data-slot="claim-sso-continue"
             >

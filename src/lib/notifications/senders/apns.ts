@@ -32,11 +32,15 @@ import { getEvent } from "@/lib/logging/context";
 import { apnsTokenGone } from "@/lib/notifications/senders/apns-token-gone";
 import type { SendOutcome } from "@/lib/notifications/retry-policy";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
+import { collapseKey } from "@/lib/notifications/collapse-key";
 import { plainPushText } from "@/lib/notifications/strip-emoji";
-import { stripHtml } from "@/lib/notifications/strip-html";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
 import { NEUTRAL_TAP_PATH } from "@/lib/notifications/tap-target";
-import { iosMetadataFor } from "@/lib/notifications/senders/ios-metadata";
+import {
+  apnsCategoryFor,
+  GENERIC_EVENT,
+  iosMetadataFor,
+} from "@/lib/notifications/senders/ios-metadata";
 import type { NotificationTap } from "@/lib/notifications/types";
 
 export interface ApnsPayload {
@@ -130,12 +134,6 @@ interface ApnsConfig {
    */
   forceProduction: boolean;
 }
-
-/**
- * Apple's documented ceiling for the `apns-collapse-id` header. A longer
- * value is rejected with `BadCollapseId`, i.e. the push is lost.
- */
-const APNS_COLLAPSE_ID_MAX_BYTES = 64;
 
 /**
  * node-apn owns an HTTP/2 connection pool but exposes no AbortSignal on
@@ -585,6 +583,8 @@ export async function sendViaApns(
     urgent?: boolean;
     /** The dispatch offers no completion action — see `NotificationPayload`. */
     suppressActions?: boolean;
+    /** A category in place of the event's own — see `NotificationPayload`. */
+    apnsCategory?: string;
     recordUserId?: string;
     recipientUserId?: string;
     tap?: NotificationTap;
@@ -688,26 +688,11 @@ export async function sendViaApns(
     // metadata must not carry the event name. Collapse the category /
     // threadId / collapseId and the data eventType to a generic value so
     // CYCLE_PERIOD_SOON never surfaces on the lock screen.
-    const GENERIC_EVENT = "REMINDER";
     const routingEvent = payload.discreet ? GENERIC_EVENT : payload.eventType;
     // `apns-collapse-id` REPLACES an earlier undelivered push carrying the
-    // same id. Keyed on the event type it made every medication reminder
-    // replace the last one, so three medications due at 08:00 arrived as a
-    // single notification naming a single medication. Key it on the
-    // per-slot tag the Web Push sender already coalesces on
-    // (`medicationDoseTag`), and keep grouping — `threadId` — on the event.
-    // Discreet mode wins: no record-identifying string on the lock screen.
-    // Apple caps the header at 64 bytes and rejects anything longer, so an
-    // oversized tag falls back rather than costing the send.
-    const slotTag =
-      typeof payload.metadata?.webPushTag === "string" &&
-      Buffer.byteLength(payload.metadata.webPushTag, "utf8") <=
-        APNS_COLLAPSE_ID_MAX_BYTES
-        ? payload.metadata.webPushTag
-        : undefined;
-    const collapseId = payload.discreet
-      ? routingEvent
-      : (slotTag ?? routingEvent);
+    // same id, so it names the subject; grouping (`threadId`) stays on the
+    // event.
+    const collapseId = collapseKey(payload);
     let workingEnv: "production" | "sandbox" | null = null;
     for (const attemptEnv of envSequence) {
       result = await sendApnsPush({
@@ -716,7 +701,7 @@ export async function sendViaApns(
         payload: {
           alert: {
             title: plainPushText(payload.title, payload.eventType),
-            body: plainPushText(stripHtml(payload.message), payload.eventType),
+            body: plainPushText(payload.message, payload.eventType),
           },
           data: {
             eventType: routingEvent,
@@ -748,13 +733,8 @@ export async function sendViaApns(
           // ignores categories it doesn't know about, so adding the key
           // here is safe for event-types that don't have an actionable
           // category registered yet — they fall back to a plain alert.
-          // A suppressed-action dispatch drops the category for the same
-          // reason a managed delivery does: the category IS the action row,
-          // and an appointment nudge has no action the server would accept.
-          category:
-            managedDelivery || payload.suppressActions
-              ? undefined
-              : routingEvent,
+          // `apnsCategoryFor` says when there is none.
+          category: apnsCategoryFor(payload, managedDelivery),
           // Future-proof for an iOS Notification Service Extension. iOS
           // ignores the flag when no extension is registered, so it's a
           // no-op on today's binary but unblocks NSE work without a

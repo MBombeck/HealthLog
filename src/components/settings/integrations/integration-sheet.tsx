@@ -37,7 +37,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useAuth } from "@/hooks/use-auth";
 import { apiGet, apiPost } from "@/lib/api/api-fetch";
-import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
+import { CONFIRMS_INLINE, TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { translateCode } from "@/lib/i18n/translate-code";
@@ -58,7 +58,7 @@ import { GarminCard } from "./garmin-card";
 import { GoogleHealthCard } from "./google-health-card";
 import { IntegrationCard } from "./integration-card";
 import { IntegrationFallbackRow } from "./integration-fallback-row";
-import { formatHealthInstant } from "./integration-health-copy";
+import { formatInstant } from "@/lib/i18n/relative-time";
 import {
   INTEGRATION_BRINGS_KEY,
   INTEGRATION_ICON,
@@ -66,6 +66,7 @@ import {
   INTEGRATION_REASON_KEY,
 } from "./integration-registry";
 import { NightscoutCard } from "./nightscout-card";
+import { SparkyFitnessCard } from "./sparkyfitness-card";
 import {
   OAUTH_INTEGRATIONS,
   OAuthIntegrationCard,
@@ -179,7 +180,7 @@ function IntegrationFacts({ item }: { item: IntegrationOverviewItem }) {
           }
         >
           {item.lastAt
-            ? formatHealthInstant(item.lastAt, t, fmt)
+            ? formatInstant(item.lastAt, t, fmt)
             : t("settings.integrationList.never")}
         </FactRow>
       ) : null}
@@ -263,10 +264,10 @@ function ChannelFailureRow({ channelKey }: { channelKey: OverviewChannelKey }) {
     <FactRow label={t("settings.integrationList.facts.lastFailure")}>
       {row.lastFailureReason
         ? t("settings.integrationList.facts.lastFailureWith", {
-            when: formatHealthInstant(row.lastFailureAt, t, fmt),
+            when: formatInstant(row.lastFailureAt, t, fmt),
             reason: row.lastFailureReason,
           })
-        : formatHealthInstant(row.lastFailureAt, t, fmt)}
+        : formatInstant(row.lastFailureAt, t, fmt)}
     </FactRow>
   );
 }
@@ -295,7 +296,7 @@ function ChannelSheetActions({
 
   const reEnable = useMutation({
     // Confirms in place: the chip turns back to "Active".
-    meta: CONFIRMS_INLINE,
+    meta: { ...CONFIRMS_INLINE, ...TOASTS_ERROR },
     mutationFn: (channelId: string) =>
       apiPost("/api/notifications/status", { channelId }),
     onSuccess: () => {
@@ -426,6 +427,15 @@ function IntegrationController({
         return viewModel ? <IntegrationFallbackRow status={viewModel} /> : null;
       }
       return <DawarichCard viewModel={viewModel} />;
+    }
+    case "sparkyfitness": {
+      const viewModel = pickStatus(envelope, "sparkyfitness");
+      // Behind the nutrients module: while it is off, show any stored
+      // connection read-only.
+      if (user?.modules?.nutrients !== true) {
+        return viewModel ? <IntegrationFallbackRow status={viewModel} /> : null;
+      }
+      return <SparkyFitnessCard viewModel={viewModel} />;
     }
     case "health-connect-remote": {
       const viewModel = pickStatus(envelope, "health-connect-remote");

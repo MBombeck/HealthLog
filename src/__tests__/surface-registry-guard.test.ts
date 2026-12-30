@@ -26,6 +26,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  readSource,
   readSourceFolder,
   requireFloor,
   stripComments,
@@ -201,6 +202,18 @@ describe("1. every page route is an entry or a declared child of one", () => {
       registryHrefs.has(route),
       `${route} has no way in: add it to NAV_DESTINATIONS (or the account menu, or the Insights strip), or declare it in CHILD_PAGES with the page that links it`,
     ).toBe(true);
+  });
+
+  // The installed app has no browser back button, so these three, which only
+  // a link opens, lead back themselves.
+  it.each([
+    "src/app/coach/conversations/page.tsx",
+    "src/app/coach/plans/page.tsx",
+    "src/app/insights/sources/page.tsx",
+  ])("%s links back to where it was opened from", (file) => {
+    expect(readSource(file, "export default function")).toMatch(
+      /\bbackLink=\{/,
+    );
   });
 
   it("declares no child that is not a page", () => {

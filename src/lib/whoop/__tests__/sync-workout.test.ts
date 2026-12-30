@@ -48,6 +48,7 @@ vi.mock("@/lib/logging/context", async (importOriginal) => ({
   getEvent: () => ({ addWarning: vi.fn() }),
 }));
 
+import { hardFailStorage } from "../sync-core";
 import { upsertWhoopWorkout } from "../sync-workout";
 import type { WhoopWorkout } from "@/lib/whoop/wire-types";
 
@@ -174,6 +175,17 @@ describe("upsertWhoopWorkout — exact inserted identity", () => {
       }),
     );
     expect(emitInsertedWorkoutArrival).not.toHaveBeenCalled();
+  });
+
+  it("a write that fails keeps the sync from reporting success", async () => {
+    createManyAndReturn.mockRejectedValueOnce(new Error("connection lost"));
+    const cycle = { failures: [] as string[] };
+    await expect(
+      hardFailStorage.run(cycle, () =>
+        upsertWhoopWorkout("user-1", scoredWorkout({ sport_id: 1 })),
+      ),
+    ).resolves.toBe(0);
+    expect(cycle.failures).toEqual(["workout write"]);
   });
 
   it("treats a duplicate-race short return as an update, never an insert", async () => {

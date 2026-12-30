@@ -56,7 +56,7 @@ function payload(over?: Record<string, unknown>) {
     eventType: "SYSTEM_ALERT" as const,
     userId: "user-1",
     title: "Title",
-    message: "<b>Body</b>",
+    message: "Value <5 or >7",
     ...over,
   };
 }
@@ -103,7 +103,7 @@ describe("sendViaNtfy", () => {
     expect(JSON.parse(init.body!)).toEqual({
       topic: "health",
       title: "Title",
-      message: "Body",
+      message: "Value <5 or >7",
       priority: 3,
       tags: ["system-alert"],
     });

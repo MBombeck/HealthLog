@@ -19,6 +19,7 @@
  * import from it into the notification dispatcher closed a loop back to the
  * audit log through the dispatcher's own collaborators.
  */
+import { ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import {
   offlineGeoReady,
   resolveGeoProviderHost,
@@ -26,6 +27,7 @@ import {
 } from "@/lib/geo";
 import { envFlag } from "@/lib/env";
 import { getEvent } from "@/lib/logging/context";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import {
   claimNotificationEvent,
   releaseNotificationEvent,
@@ -81,7 +83,7 @@ export async function evaluateOfflineGeoNotice(): Promise<void> {
     const { dispatchLocalisedNotification } =
       await import("@/lib/notifications/dispatch-localised");
     const admins = await prisma.user.findMany({
-      where: { role: "ADMIN" },
+      where: { role: "ADMIN", ...ACTIVE_ACCOUNT },
       select: { id: true },
     });
     if (admins.length === 0) {
@@ -95,17 +97,20 @@ export async function evaluateOfflineGeoNotice(): Promise<void> {
       // state exit above releases it, however many restarts happen in
       // between. An admin who already has the anchor claimed nothing and
       // hears nothing.
-      const claimed = await claimNotificationEvent(prisma, {
+      const claim = {
         recordUserId: admin.id,
         eventType: CONFIG_NOTICE_EVENT_TYPE,
         dedupKey: OFFLINE_GEO_NOTICE_DEDUP_KEY,
+      };
+      const claimed = await claimNotificationEvent(prisma, {
+        ...claim,
         since: new Date(0),
       });
       if (!claimed) continue;
       getEvent()?.addWarning(
         `geo: offline databases unavailable, every lookup goes online to ${resolveGeoProviderHost()} — notifying admin`,
       );
-      await dispatchLocalisedNotification({
+      const outcome = await dispatchLocalisedNotification({
         userId: admin.id,
         titleKey: "notifications.admin.offlineGeoUnavailableTitle",
         messageKey: "notifications.admin.offlineGeoUnavailableBody",
@@ -123,6 +128,9 @@ export async function evaluateOfflineGeoNotice(): Promise<void> {
           url: "/admin/system-status",
         },
       });
+      if (wentUndelivered(outcome)) {
+        await releaseNotificationEvent(prisma, claim);
+      }
     }
   } catch (err) {
     // Never let a notification failure propagate — the auth-audit

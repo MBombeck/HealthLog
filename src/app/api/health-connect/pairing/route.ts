@@ -25,8 +25,8 @@ import {
   PAIRING_CODE_TTL_MS,
   generatePairingCode,
   pairingLink,
-  pairingServerOrigin,
 } from "@/lib/health-connect/pairing";
+import { publicLinkOrigin } from "@/lib/http/origin";
 
 /** Codes per user per minute; a QR code is minted by a person, not a loop. */
 const MINT_RATE_LIMIT_MAX = 10;
@@ -70,6 +70,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
   return apiSuccess({
     code,
     expiresAt: expiresAt.toISOString(),
-    link: pairingLink(pairingServerOrigin(request.url), code),
+    link: pairingLink(publicLinkOrigin(request), code),
   });
 });

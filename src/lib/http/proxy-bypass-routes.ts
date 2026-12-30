@@ -104,18 +104,28 @@ export function setBaselineSecurityHeaders(headers: Headers): void {
   headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  // COOP isolates this BrowsingContextGroup from cross-origin popups (a stray
+  // `window.opener` is a Spectre-class side channel).
   headers.set("Cross-Origin-Opener-Policy", "same-origin");
   // The same pair the proxy sets on every page and API response. The bypass
   // routes (uploads, imports, native batches) answered without them, so a
   // cross-origin page could embed one of their JSON answers as a no-cors
   // subresource where every other route refuses it.
   headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  // COEP `credentialless` completes the cross-origin-isolation triad without
+  // the operational hazard of `require-corp`: cross-origin no-CORS
+  // subresources load with credentials stripped instead of being blocked. No
+  // shipped surface loads any (the CSP pins `img-src` to `'self' data:`), so
+  // it is defence in depth.
   headers.set("Cross-Origin-Embedder-Policy", "credentialless");
+  // Shuts the Flash/PDF crossdomain.xml channel some scanners still flag.
   headers.set("X-Permitted-Cross-Domain-Policies", "none");
+  // No `preload`: entering a domain on the browsers' list is its owner's
+  // decision, and hard to take back.
   if (process.env.NODE_ENV !== "development") {
     headers.set(
       "Strict-Transport-Security",
-      "max-age=31536000; includeSubDomains; preload",
+      "max-age=31536000; includeSubDomains",
     );
   }
 }

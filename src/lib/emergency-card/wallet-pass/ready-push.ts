@@ -40,6 +40,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { annotate } from "@/lib/logging/context";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
@@ -174,8 +175,8 @@ export async function sendWalletReadyPush(
     annotate({ action: { name: "emergency-card.wallet.ready_push.sent" } });
     return { result: "sent" };
   }
-  if (outcome.channelsAttempted > 0) {
-    // Every channel failed: the next run tries again.
+  if (wentUndelivered(outcome)) {
+    // A channel failed or rests after a failure: the next run tries again.
     await release();
     return { result: "undelivered" };
   }

@@ -29,12 +29,7 @@ import type { NextRequest } from "next/server";
 
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
 import { auditLog } from "@/lib/auth/audit";
-import {
-  apiError,
-  apiSuccess,
-  getClientIp,
-  safeJson,
-} from "@/lib/api-response";
+import { apiSuccess, getClientIp, safeJson } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import {
   enqueueBootTimeRollupBackfill,
@@ -70,18 +65,12 @@ export const POST = apiHandler(async (request: NextRequest) => {
       details: { targetUserId: userId, mode: "single" },
     });
 
-    let result: Awaited<ReturnType<typeof foldUserRollupHistory>>;
-    try {
-      // The per-statement budget the boot job folds with: this mode is for
-      // the accounts the boot job could not finish, and under the database's
-      // ordinary limit their yearly statements time out here too.
-      result = await foldUserRollupHistory(userId, {
-        statementTimeoutMs: ROLLUP_FULL_BACKFILL_STATEMENT_BUDGET_MS,
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      return apiError(message, 500);
-    }
+    // The per-statement budget the boot job folds with: this mode is for
+    // the accounts the boot job could not finish, and under the database's
+    // ordinary limit their yearly statements time out here too.
+    const result = await foldUserRollupHistory(userId, {
+      statementTimeoutMs: ROLLUP_FULL_BACKFILL_STATEMENT_BUDGET_MS,
+    });
 
     await auditLog("admin.rollups.recompute.complete", {
       userId: user.id,

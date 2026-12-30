@@ -24,6 +24,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   concurrentIndexesIn,
   decideLockRetry,
+  RERUNNABLE_UNMARKED,
   invalidIndexPlan,
   isLoneConcurrentBuild,
   lockTimeoutInReport,
@@ -145,6 +146,19 @@ describe("which failure is retried", () => {
     expect(decision).toMatchObject({
       reason: expect.stringContaining("not marked safe to re-run"),
     });
+  });
+
+  it("runs the two unmarked repeatable files again after a cut-off start", () => {
+    expect(RERUNNABLE_UNMARKED.size).toBe(2);
+    for (const name of RERUNNABLE_UNMARKED) {
+      expect(
+        decideLockRetry({
+          output: P3009,
+          failedRows: [{ migration_name: name, logs: null }],
+          readMigration: reader(UNMARKED),
+        }),
+      ).toMatchObject({ retry: true, migration: name });
+    }
   });
 
   it("retries a deadlock of a marked migration, which rolled back whole", () => {

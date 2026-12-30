@@ -299,13 +299,12 @@ const jsonImportMoodTagCategory = z
     icon: z.string().max(60).optional(),
     sortOrder: z.number().int().optional(),
     isActive: z.boolean().optional(),
-    label: z.string().max(200).optional().describe("The group's own name."),
-    labelEncrypted: z
+    label: z
       .string()
-      .max(2000)
+      .max(200)
       .optional()
       .describe(
-        "A disaster-recovery file's sealed name, used only when this server's keys open it.",
+        "The group's own name. Without one a missing group is not created and its tags go to the seeded `custom` group.",
       ),
   })
   .meta({
@@ -329,13 +328,12 @@ const jsonImportMoodTag = z
     isActive: z.boolean().optional(),
     icon: z.string().max(60).optional(),
     sortOrder: z.number().int().optional(),
-    label: z.string().max(200).optional().describe("The tag's own name."),
-    labelEncrypted: z
+    label: z
       .string()
-      .max(2000)
+      .max(200)
       .optional()
       .describe(
-        "A disaster-recovery file's sealed name, used only when this server's keys open it.",
+        "The tag's own name. A tag the account lacks is created only with one; a sealed name, as a disaster-recovery file carries it, is ignored.",
       ),
     scaleMin: z.number().int().min(0).max(10).optional(),
     scaleMax: z.number().int().min(0).max(10).optional(),

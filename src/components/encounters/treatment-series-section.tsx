@@ -10,11 +10,12 @@
  * visits section, which this block asks to open for a new or an existing
  * session.
  */
-import { Repeat } from "lucide-react";
 import { useState } from "react";
 
 import { usePageAdd } from "@/components/layout/page-add";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { ListCapNotice } from "@/components/ui/list-cap-notice";
+import { ListHeading } from "@/components/ui/list-row";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import type { Encounter } from "@/hooks/use-encounters";
 import {
@@ -50,7 +51,7 @@ export function TreatmentSeriesSection({
 }) {
   const { t } = useTranslations();
   const list = useTreatmentSeriesList(enabled);
-  const series = list.data ?? [];
+  const series = list.data?.series ?? [];
 
   // `null` closed, `"new"` create, a row opens it.
   const [open, setOpen] = useState<TreatmentSeries | "new" | null>(null);
@@ -61,7 +62,7 @@ export function TreatmentSeriesSection({
   };
   useDeepLinkedRecord({
     param: "series",
-    records: list.data,
+    records: list.data?.series,
     anchorAttribute: "data-series-id",
     open: canManage ? openSheet : undefined,
     resolve: fetchSeries,
@@ -71,9 +72,16 @@ export function TreatmentSeriesSection({
 
   return (
     <>
+      {list.isError ? (
+        <QueryErrorRow error={list.error} onRetry={() => void list.refetch()} />
+      ) : null}
       {series.length > 0 ? (
         <div className="space-y-2" data-slot="treatment-series-list">
-          <SectionHeading icon={Repeat} title={t("treatmentSeries.heading")} />
+          <ListHeading
+            title={t("treatmentSeries.heading")}
+            count={series.length}
+            className="mb-1"
+          />
           {series.map((row) => (
             <TreatmentSeriesCard
               key={row.id}
@@ -81,6 +89,7 @@ export function TreatmentSeriesSection({
               onOpen={canManage ? openSheet : undefined}
             />
           ))}
+          <ListCapNotice cap={list.data?.cap} />
         </div>
       ) : null}
 

@@ -10,6 +10,8 @@
  * the card can show; anything else is a failed generation and is recorded
  * as one, never stored as a success.
  */
+import { withoutBlockedTrendAnnotations } from "@/lib/ai/safety/insight-payload-screen";
+import type { Locale } from "@/lib/i18n/config";
 import { gateBriefingBlocks } from "@/lib/ai/briefing-blocks";
 import { extractJsonObject } from "@/lib/ai/json-extract";
 import { insightResultSchema, type InsightResult } from "@/lib/ai/types";
@@ -32,7 +34,7 @@ export type ParsedReply =
  */
 export function parseInsightReply(
   content: string,
-  options: { briefingRequired: boolean },
+  options: { briefingRequired: boolean; locale: Locale },
 ): ParsedReply {
   let parsed: unknown;
   try {
@@ -50,7 +52,19 @@ export function parseInsightReply(
     ? validated.data
     : (parsed as Record<string, unknown>);
   const gated = gateBriefingBlocks(insights, options);
-  return gated.ok
-    ? { ok: true, insights: gated.insights, repairs: gated.repairs }
-    : { ok: false, reason: "invalid-briefing", issues: gated.issues };
+  if (!gated.ok) {
+    return { ok: false, reason: "invalid-briefing", issues: gated.issues };
+  }
+  const screened = withoutBlockedTrendAnnotations(
+    gated.insights,
+    options.locale,
+  );
+  return {
+    ok: true,
+    insights: screened,
+    repairs:
+      screened === gated.insights
+        ? gated.repairs
+        : [...gated.repairs, "trend-annotations-screened"],
+  };
 }

@@ -491,6 +491,7 @@ function Harness({
         data-can-save={form.canSave}
         data-write-scheduled-for={write.scheduledFor ?? ""}
         data-write-force-slot={write.forceSlotInstant ?? ""}
+        data-write-dose={write.doseTaken ?? "as configured"}
       />
     </>
   );
@@ -572,7 +573,7 @@ describe("IntakeFormFields", () => {
     it("is the amount of the slot, not of the first plan at its time", () => {
       expect(
         formOn({ ...NONE, dose: "0.5 tablets", units: 0.5, unit: "tablets" }),
-      ).toContain('data-seed="0.5 tablets"');
+      ).toContain('data-seed="½ tablet"');
     });
 
     it("is the count where the slot has one and no text", () => {
@@ -612,7 +613,7 @@ describe("IntakeFormFields", () => {
         );
       expect(extra([asNeeded])).toContain('data-seed="2 tablets"');
       expect(extra([{ dose: "3 tablets", unitsPerDose: 3 }])).toContain(
-        'data-seed="1 tablets"',
+        'data-seed="1 tablet"',
       );
     });
 
@@ -639,6 +640,15 @@ describe("IntakeFormFields", () => {
       );
       expect(html).toContain('data-seed=""');
     });
+  });
+
+  it("starts the dose in words and reads the untouched words as no change", () => {
+    const html = render({
+      takenAt: "2026-06-01T12:00",
+      medication: { ...MED, dose: "1 applications", schedules: [] },
+    });
+    expect(html).toContain('value="1 application"');
+    expect(html).toContain('data-write-dose="as configured"');
   });
 
   it("shows the same fields everywhere: outcome, time, dose, where it counts", () => {

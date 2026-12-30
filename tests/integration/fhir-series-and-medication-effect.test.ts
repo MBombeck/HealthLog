@@ -328,6 +328,51 @@ describe("segmented medication effect in Postgres", () => {
     ]);
   });
 
+  it("dates a dose change by the day it states, in every zone", async () => {
+    // Stored with its date only, at noon UTC: the next day from UTC+12 on.
+    const prisma = getPrismaClient();
+    const at = (t: number) => new Date(PIVOT + t * DAY + 12 * 3_600_000);
+    const other = await prisma.medication.create({
+      data: { userId, name: "Third drug", dose: "1 mg" },
+    });
+    await prisma.medicationDoseChange.createMany({
+      data: [
+        { medicationId: other.id, effectiveFrom: at(30) },
+        { medicationId: medId, effectiveFrom: at(45) },
+      ].map((row) => ({ ...row, doseValue: 2, doseUnit: "mg" })),
+    });
+    try {
+      const med = await prisma.medication.findFirstOrThrow({
+        where: { id: medId },
+        include: EFFECT_MEDICATION_INCLUDE,
+      });
+      const read = async (timezone: string) => {
+        const effects = await loadSegmentedEffects({
+          userId,
+          med,
+          targets: ["BLOOD_PRESSURE_SYS"],
+          timezone,
+          now: at(59),
+        });
+        const e = effects.get("BLOOD_PRESSURE_SYS")!;
+        return {
+          to: e.window?.to,
+          endReason: e.window?.endReason,
+          change: e.confounders.find((c) => c.event === "dose_change")?.date,
+        };
+      };
+      const utc = await read("UTC");
+      expect(utc).toMatchObject({
+        endReason: "dose_change",
+        change: "2026-03-31",
+      });
+      expect(await read("Pacific/Auckland")).toEqual(utc);
+    } finally {
+      await prisma.medicationDoseChange.deleteMany();
+      await prisma.medication.delete({ where: { id: other.id } });
+    }
+  });
+
   it("reaches the doctor report with its workout block", async () => {
     const data = await collectDoctorReportData(
       userId,

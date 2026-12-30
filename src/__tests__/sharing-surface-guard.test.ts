@@ -936,6 +936,14 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "measurements",
     why: "The record's blood-pressure readings averaged by part of the day. The series read and the pulse lookup both bind the resolved user id, the hours are read in the record's own zone, and the route holds no write arm.",
   },
+  "app/api/measurements/blood-pressure/home-week/route.ts": {
+    domain: "measurements",
+    why: "The record's guided blood pressure week, worked out from its own readings. It names no medicine, so a measurements-only grant sees none; the start is the manage arm below.",
+  },
+  "app/api/measurements/blood-pressure/home-week/[id]/cancel/route.ts": {
+    domain: "measurements",
+    why: "Ending the record's blood pressure week early. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
+  },
   "app/api/measurement-reminders/route.ts": {
     domain: "measurements",
     why: "The record's own reminder schedule — what the owner asked to be reminded of, not a notification channel or a device. The GET reads `userId: user.id`; creating a reminder stays on `requireAuth()`.",
@@ -1574,6 +1582,14 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "illness",
     why: "Reopening a deleted episode with its day logs intact. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
   },
+  "app/api/encounters/[id]/questions/route.ts": {
+    domain: "profile",
+    why: "Writing down a question for a visit of the record. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
+  },
+  "app/api/encounters/[id]/questions/[questionId]/route.ts": {
+    domain: "profile",
+    why: "Changing and removing one question of a visit of the record. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
+  },
   "app/api/encounters/[id]/restore/route.ts": {
     domain: "profile",
     why: "Reopening a deleted visit with its links intact. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
@@ -2012,10 +2028,30 @@ const DELEGABLE_MANAGE_ROUTES: Record<string, ManageEntry> = {
     conditions: ["C4"],
     why: "Editing and deleting a visit; the delete soft-deletes and retires the visit's own appointment reminder with it, never a checkup the visit closed. C4 on the edit: the date, the status, the kind and the practitioner are filed before and after, and the encrypted reason and outcome deliberately are not.",
   },
+  "app/api/encounters/[id]/questions/route.ts": {
+    domain: "profile",
+    conditions: [],
+    why: "Adding a question to a planned visit. MANAGE rather than WRITE: it changes a visit that exists. The visit is locked and read under the resolved record, so another record's visit answers 404.",
+  },
+  "app/api/encounters/[id]/questions/[questionId]/route.ts": {
+    domain: "profile",
+    conditions: ["C3", "C4"],
+    why: "Changing and removing one question of a planned visit. The delete is hard, so C3 files the visit, the question id and how many remain, and never the text; C4 on the edit names the fields that changed, not the encrypted words before and after.",
+  },
   "app/api/encounters/[id]/restore/route.ts": {
     domain: "profile",
     conditions: [],
     why: "Reopening a deleted visit with its links intact.",
+  },
+  "app/api/measurements/blood-pressure/home-week/route.ts": {
+    domain: "measurements",
+    conditions: [],
+    why: "Starting the record's blood pressure week. MANAGE and not WRITE, as for a check-up reminder: it makes the server remind the owner twice a day. One week runs at a time, decided under a lock on the record.",
+  },
+  "app/api/measurements/blood-pressure/home-week/[id]/cancel/route.ts": {
+    domain: "measurements",
+    conditions: [],
+    why: "Ending the record's blood pressure week early. The id is looked up under the resolved record, no reading is touched and the week keeps what it held.",
   },
   "app/api/treatment-series/[id]/route.ts": {
     domain: "profile",
@@ -2746,10 +2782,16 @@ const ACTOR_ROUTES: Record<string, string> = {
  * page a read grant opens depends on, so they declare read level (leg (k)).
  * 372 -> 370.
  *
+ * The questions of a planned visit (`encounters/[id]/questions` and its item
+ * route) join the record list and the manage literal. 370 -> 374.
+ *
  * The questionnaire text (`mental-health/wording`) joins the record list
- * beside the screener history. 370 -> 371.
+ * beside the screener history. 374 -> 375.
+ *
+ * The blood pressure week (`measurements/blood-pressure/home-week` and its
+ * cancel route) joins the record and write lists. 375 -> 379.
  */
-const FROZEN_ENTRY_COUNT = 371;
+const FROZEN_ENTRY_COUNT = 379;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —
@@ -3528,7 +3570,7 @@ describe("(g) the MANAGE route set is frozen", () => {
 
   it("keeps the admitted mutation inventory complete and discoverable", () => {
     expect(ADMITTED_MUTATING_HANDLERS.length).toBeGreaterThan(0);
-    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(114);
+    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(119);
 
     const expected = ADMITTED_MUTATING_HANDLERS.map(
       ({ handlerModule, action, level }) =>

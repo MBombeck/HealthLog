@@ -39,6 +39,7 @@ import {
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
+import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
 import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
 import {
   isBeforeLiveEra,
@@ -189,10 +190,18 @@ export async function expectedSlots(
     lastIntakes.map((row) => [row.medicationId, row._max.takenAt]),
   );
 
+  // Past the doses skipped since, like the ledger and the reminder worker.
+  const rollingAnchorOf = await loadRollingAnchors(prisma, {
+    userId,
+    userTz,
+    medications: activeMedications,
+    lastIntakeAt: (id) => lastIntakeByMedication.get(id) ?? null,
+  });
+
   for (const med of activeMedications) {
     if (med.schedules.length === 0) continue;
     const eraStart = liveEraStart(med.scheduleRevisions);
-    const lastIntakeAt = lastIntakeByMedication.get(med.id) ?? null;
+    const lastIntakeAt = rollingAnchorOf(med.id);
 
     const ctx = buildRecurrenceContext({
       medication: med,

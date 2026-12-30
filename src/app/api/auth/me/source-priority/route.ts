@@ -7,7 +7,8 @@
  *  PUT  /api/auth/me/source-priority  — replaces the persisted shape;
  *                                       body is validated against
  *                                       `sourcePrioritySchema` and
- *                                       persisted as the partial form
+ *                                       persisted as the partial form:
+ *                                       only what differs from the default
  *                                       (missing keys keep the default
  *                                       at read time).
  *
@@ -32,6 +33,7 @@ import { prisma } from "@/lib/db";
 import { invalidateUserProfile } from "@/lib/cache/invalidate";
 import { getSourcesInUse } from "@/lib/integrations/sources-in-use";
 import {
+  changedSourcePriority,
   parseSourcePriority,
   sourcePrioritySchema,
 } from "@/lib/validations/source-priority";
@@ -103,9 +105,10 @@ export const PUT = apiHandler(async (req: Request) => {
   // the Json blob narrow and future-proofs the shape: when a new
   // metric class is added, every existing row reads the new key's
   // default until the user explicitly changes it.
+  const changed = changedSourcePriority(parsed.data);
   await prisma.user.update({
     where: { id: user.id },
-    data: { sourcePriorityJson: parsed.data },
+    data: { sourcePriorityJson: changed },
   });
 
   // The priority ladder drives every aggregator's source pick (the
@@ -119,16 +122,16 @@ export const PUT = apiHandler(async (req: Request) => {
     ipAddress: getClientIp(req),
     details: {
       previous: before?.sourcePriorityJson ?? null,
-      next: parsed.data,
+      next: changed,
     },
   });
 
   annotate({
     action: { name: "auth.me.source-priority.put" },
-    meta: { keys: Object.keys(parsed.data).length },
+    meta: { keys: Object.keys(changed).length },
   });
   return apiSuccess({
-    ...parseSourcePriority(parsed.data),
+    ...parseSourcePriority(changed),
     inUse: await getSourcesInUse(user.id),
   });
 });

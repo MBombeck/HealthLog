@@ -9,7 +9,7 @@ import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiPost } from "@/lib/api/api-fetch";
-import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
+import { CONFIRMS_INLINE, TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 
 /**
  * One-time, dismissible "add a passkey" prompt. Shown only when the account
@@ -22,7 +22,7 @@ export function PasskeyUpgradeNudge() {
 
   const dismiss = useMutation({
     // Confirms in place: the prompt goes once the status refetches.
-    meta: CONFIRMS_INLINE,
+    meta: { ...CONFIRMS_INLINE, ...TOASTS_ERROR },
     mutationFn: async () => {
       await apiPost("/api/auth/me/passkey-nudge/dismiss");
     },

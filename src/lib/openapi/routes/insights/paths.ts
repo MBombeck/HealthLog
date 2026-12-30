@@ -127,6 +127,12 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "The Insights overview's computed read",
       description:
         "The main read of the Insights overview: summaries, classifications, correlations, medication compliance and rule alerts, all computed from the record. No provider is called and no AI switch, opt-out, provider or consent refuses it; `hasProvider` is provider presence only. The `ai` block beside the body says whether the briefing and the status notes that decorate the overview can be shown, resolved per request. Served stale-while-revalidate; `revalidating` marks a stale body. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
+      requestParams: {
+        header: newerNamesHeader(
+          "medication.topical",
+          "the dose unit `applications` (worded in the response language)",
+        ),
+      },
       responses: {
         "200": {
           description: "The overview read.",
@@ -306,7 +312,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "422": {
           description:
-            "No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` = `no_provider`), or the provider answered something that was not valid JSON (`meta.errorCode` = `ai_response_truncated` when the answer was cut off mid-stream rather than malformed), or the finished prose was withheld by the outbound safety screen (`insights.generate.outboundScreened`).",
+            "No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` = `no_provider`), or the provider answered something that was not valid JSON (`meta.errorCode` = `ai_response_truncated` when the answer was cut off mid-stream rather than malformed), or the finished prose was withheld by the outbound safety screen (`insights.generate.outboundScreened`), or the provider gave nothing usable: `ai.failure.provider_empty` (it answered with nothing), `ai.failure.provider_reasoning_only` (the model reasoned and never answered) or `ai.failure.provider_timeout` (no answer in time). With any other code, a 422 from a provider is the credential refused or the provider not reachable.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "429": {
@@ -316,7 +322,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "503": {
           description:
-            "Every provider in the chain failed for a reason that is not a rate limit — auth, timeout or an upstream 5xx. A dated failure marker is written, so the read GET reports the briefing as held rather than fresh. Also: the `briefing` capability could not be resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` = `check_failed`); nothing was generated.",
+            "Every provider in the chain failed for a reason that is not a rate limit, a refused credential, an empty or reasoning-only reply, a timeout or an unreachable host: typically an upstream 5xx, or hops that carry neither a status nor a named reason (every hop held back by the operator's cost ceiling). A dated failure marker is written, so the read GET reports the briefing as held rather than fresh. Also: the `briefing` capability could not be resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` = `check_failed`); nothing was generated.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "413": {
@@ -510,7 +516,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Insights"],
       summary: "The latest week or month retrospective",
       description:
-        "The last generated period summary for the record. Read-only by construction: it never blocks on a provider, serves the last good row immediately, and warms out of band when the row is stale or missing. A provider-less account is not left empty — the generator falls back to deterministic, non-causal prose, so even the no-key demo gets a retrospective on the next read. `revalidating` reports whether this read enqueued a warm, and is always FALSE on a delegated request: the route warms unconditionally rather than on a miss, so without that suppression a manager's first navigation here would be an egress of the owner's record the owner never asked for. Rows are keyed per locale, so `locale` selects a different stored row rather than translating one. A mixed read: a narrative the deterministic composer wrote is data and always served; one a model wrote is served only while the `periodNarrative` AI capability is available, otherwise `narrative` is null and `ai` says why. While the capability is unavailable a warm is enqueued only when nothing servable exists (the worker then writes the deterministic narrative). Never refused for an AI reason. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
+        "The last generated period summary for the record. Read-only by construction: it never blocks on a provider, serves the last good row immediately, and warms out of band when the row is stale or missing. A provider-less account is not left empty — the generator falls back to deterministic, non-causal prose, so even the no-key demo gets a retrospective on the next read. `revalidating` reports whether this read enqueued a warm, and is always FALSE on a delegated request: the route warms unconditionally rather than on a miss, so without that suppression a manager's first navigation here would be an egress of the owner's record the owner never asked for. Rows are keyed per locale, so `locale` selects a different stored row rather than translating one. A mixed read: a narrative the deterministic composer wrote is data and always served; one a model wrote is served only while the `periodNarrative` AI capability is available, otherwise `narrative` is null and `ai` says why. While the capability is unavailable the worker writes the deterministic narrative, so a warm is enqueued when no row exists and when a deterministic row has aged past the freshness window (`revalidating` is true for both), and never while a hidden model-written row is on file. Never refused for an AI reason. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
       requestParams: { query: narrativeQuery },
       responses: {
         ...recordRefusal(),
@@ -1011,7 +1017,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Insights"],
       summary: "GLP-1 weight-plateau detection",
       description:
-        "Deterministic (non-LLM) weight-plateau read for users on an active GLP-1 medication: flags a stable dose held for at least the trailing window with no weight loss beyond the threshold. `plateau` is null whenever the condition does not hold, so clients hide the note cleanly. Association only — no verdict, no dose advice. Delegable at read level over the whole record. Auth via cookie or Bearer.",
+        "Deterministic (non-LLM) weight-plateau read for users on an active GLP-1 medication: flags a stable dose held for at least the trailing window with no weight loss beyond the threshold. `plateau` is null whenever the condition does not hold, so clients hide the note cleanly. At most one finding: of several GLP-1 medications being taken, the one whose dose changed last is judged (the smaller id on a tie), and `plateau.medicationId` names it; a medication whose course is over is left out. Association only — no verdict, no dose advice. Delegable at read level over the whole record. Auth via cookie or Bearer.",
       responses: {
         ...recordRefusal(),
         "200": {

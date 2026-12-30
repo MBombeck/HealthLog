@@ -12,7 +12,7 @@
  * not "the new record's data arrives". A check that waits for the new data
  * proves nothing about what was on screen while it was arriving, and the
  * failure being guarded against is exactly that in-between frame: a dashboard
- * hydrated from the previous record's IndexedDB snapshot, painted under a
+ * answered from a cache of the previous record, painted under a
  * banner naming somebody else.
  *
  * So an init script installs a MutationObserver before any page script runs,
@@ -31,12 +31,9 @@
  * detect. The honest answer is: none of them individually, and that is worth
  * writing down rather than leaving as an implication.
  *
- *   - Delete the switch-time cache wipe, the persister's restore guard and the
- *     record-scoped query hash — all three at once — and this spec stays
- *     GREEN. The reason is a rule that predates this feature: the restore
- *     refuses to clobber a query the live cache already holds, and the
- *     dashboard's own query is created during render, before any effect runs.
- *     So the IndexedDB snapshot never reaches the screen on this route at all.
+ *   - Delete the switch-time cache wipe and the record-scoped query hash and
+ *     this spec stays GREEN: the reload discards the in-memory cache, and no
+ *     answer is kept on disk.
  *   - Delete the full reload and the spec goes RED, but on the banner line
  *     rather than the marker line: without a reload the account payload never
  *     re-resolves and the banner never paints, so the run stops before the
@@ -44,8 +41,8 @@
  *
  * What that means, plainly: this spec is a regression net over the whole
  * journey, not a proof of any single control. The controls are proven where
- * they can be broken and observed — `query-persister-shared-record.test.ts`
- * for the two disk guards, `record-scope.test.ts` for the cache dimension —
+ * they can be broken and observed — `session-caches.test.ts`
+ * for the disk, `record-scope.test.ts` for the cache dimension —
  * and each of those was verified red before being kept.
  *
  * ## What this spec cannot cover, stated rather than implied
@@ -53,9 +50,8 @@
  * - **The service worker.** The Playwright context runs with
  *   `serviceWorkers: "block"` (see `playwright.config.ts`), so the worker's
  *   `healthlog-data-*` cache — the other layer that survives a reload — is not
- *   exercised here at all. The switch wipes it through the same helper the
- *   IndexedDB snapshot goes through, and that helper is covered in
- *   `src/lib/pwa/__tests__/query-persister-shared-record.test.ts`.
+ *   exercised here at all. The switch wipes it, and the helper is covered in
+ *   `src/lib/pwa/__tests__/session-caches.test.ts`.
  * - **The owner's data appearing.** No route declares the delegable mode yet,
  *   so every read inside a shared record is refused by design. That is the
  *   current, correct state of the tree; the pages a delegate can open show
@@ -372,57 +368,6 @@ test.describe("account sharing", () => {
     await page.goto("/measurements");
     await expect(page.getByText(DELEGATE_MARKER).first()).toBeVisible();
     expect(await sawText(page)).toBe(true);
-
-    // Let the offline persister flush the delegate's own dashboard to
-    // IndexedDB (1 s debounce). That snapshot is the stale-paint source this
-    // whole assertion is aimed at — without it the check would pass against a
-    // disk that was empty anyway. Poll the persister's own store for the
-    // written snapshot instead of sleeping past the debounce: the
-    // condition IS the flush, so a slow CI box waits exactly as long as it
-    // needs to and a fast one moves on immediately.
-    await page.goto("/");
-    // Gate on rendered content first (the dashboard must actually mount and
-    // populate the query cache before there is anything to persist). The
-    // tile strip, not the Coach launcher: the launcher follows the `coach`
-    // capability, which needs a provider this suite does not have.
-    await expect(
-      page.locator('[data-slot="dashboard-tile-strip"]'),
-    ).toBeVisible({
-      timeout: 10_000,
-    });
-    await expect
-      .poll(
-        () =>
-          page.evaluate(
-            () =>
-              new Promise<boolean>((resolve) => {
-                const req = indexedDB.open("healthlog-query-cache", 1);
-                req.onerror = () => resolve(false);
-                req.onsuccess = () => {
-                  const db = req.result;
-                  try {
-                    const get = db
-                      .transaction("kv", "readonly")
-                      .objectStore("kv")
-                      .get("react-query");
-                    get.onsuccess = () => {
-                      db.close();
-                      resolve(get.result !== undefined);
-                    };
-                    get.onerror = () => {
-                      db.close();
-                      resolve(false);
-                    };
-                  } catch {
-                    db.close();
-                    resolve(false);
-                  }
-                };
-              }),
-          ),
-        { timeout: 10_000 },
-      )
-      .toBe(true);
 
     await openSwitcher(page);
     await page.locator('[data-slot="account-switcher-entry"]').click();

@@ -11,8 +11,8 @@
 #
 # LAN / plain-HTTP self-hosts (NAS, homelab, Tailscale): set
 #   SESSION_COOKIE_SECURE=false
-# in .env, otherwise the session cookie carries the `Secure` flag over HTTP
-# and login silently fails. This is the single most common self-host snag.
+# in .env, otherwise the browser drops the sign-in cookie over HTTP and the
+# first page says that signing in cannot complete.
 # Leave it unset (or true) only when a TLS reverse proxy serves HTTPS.
 #
 # Persistent state lives in the named volume `postgres-data` (Postgres' data).
@@ -72,7 +72,7 @@ x-healthlog-env: &healthlog_env
   # Session-cookie Secure-flag opt-out. SET THIS TO false FOR LAN / plain-HTTP
   # self-hosts (http://<host>:3000 with no TLS reverse proxy) — otherwise the
   # session cookie carries the `Secure` flag, the browser drops it over HTTP,
-  # and login silently fails. Unset → the flag tracks NODE_ENV=production
+  # and the sign-in is refused with that reason. Unset → the flag tracks NODE_ENV=production
   # (i.e. on); set to true to force it. Forwarded explicitly so an operator
   # value in .env reaches the Node process (the `environment:` block is a
   # whitelist — vars not listed here don't propagate even though
@@ -309,6 +309,11 @@ x-healthlog-env: &healthlog_env
   # "http://dawarich.lan:3000"). Without it a LAN/private Dawarich URL is
   # refused as an SSRF target; a public instance needs nothing here.
   DAWARICH_PRIVATE_ORIGINS: "${DAWARICH_PRIVATE_ORIGINS:-}"
+  # SparkyFitness instances on your own network that the nutrition connector
+  # may reach, comma-separated exact origins (e.g.
+  # "http://sparkyfitness.lan:8080"). Without it a LAN/private SparkyFitness
+  # URL is refused as an SSRF target; a public instance needs nothing here.
+  SPARKYFITNESS_PRIVATE_ORIGINS: "${SPARKYFITNESS_PRIVATE_ORIGINS:-}"
   # WebDAV / Nextcloud servers on your own network that the scheduled Health
   # Connect fetch may reach, comma-separated exact origins (e.g.
   # "https://cloud.lan"); a public server needs nothing here.
@@ -349,10 +354,10 @@ x-healthlog-env: &healthlog_env
   # "Sign in with SSO" button; set none to leave it disabled. OIDC_ONLY
   # hides password/passkey login entirely, but only takes effect when
   # the three above are also fully set — a half-configured group never
-  # locks every user out. It IS enforced server-side, and there is no
-  # OIDC flow for the native iOS client yet — enabling it locks iOS
-  # users out of sign-in entirely. Listed here so operator values in
-  # .env reach the container (the `environment:` block is a whitelist).
+  # locks every user out. It IS enforced server-side. The iPhone app signs
+  # in through SSO too; only builds from before that flow are locked out
+  # (docs/self-hosting/sso.md). Listed here so operator values in .env
+  # reach the container (the `environment:` block is a whitelist).
   OIDC_ISSUER_URL: "${OIDC_ISSUER_URL:-}"
   OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
   OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
@@ -590,8 +595,10 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    # The host's side of the port: "3000" is every network interface,
+    # APP_BIND="127.0.0.1:3000" only this host (docs/self-hosting/reverse-proxy.md).
     ports:
-      - "3000:3000"
+      - "${APP_BIND:-3000}:3000"
     environment:
       <<: *healthlog_env
     # The database dumps (DB_BACKUP_DIR). Without this mount the app still

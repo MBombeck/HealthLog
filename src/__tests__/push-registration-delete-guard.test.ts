@@ -49,6 +49,9 @@ const DELETERS: Record<string, string> = {
     "the device-row seam with its relay unbind; the breaker calls it",
   "lib/devices/revoke.ts": "session revoke takes the session's device",
   "lib/devices/signed-out-push.ts": "sign-out drops the device's push state",
+  "lib/auth/credential-revocations.ts":
+    "ending every sign-in ends the browsers' push with them",
+  "lib/auth/session.ts": "sign out everywhere, the same for the other browsers",
   "app/api/devices/route.ts":
     "device registration: takeover, duplicate install, unregister",
   "app/api/notifications/web-push/route.ts":
@@ -76,6 +79,8 @@ const VERDICT_READERS: Record<string, string> = {
     "the one reading of an APNs refusal; its callers act on it",
   "lib/emergency-card/wallet-pass/push-local.ts":
     "classifies Apple's answer to a Wallet push for push.ts",
+  "hooks/use-encounter-questions.ts":
+    "a 410 for a visit question that was stored and deleted since; no push",
   "lib/push-relay/wallet.ts": "reads the relay's answer to a Wallet push",
 };
 

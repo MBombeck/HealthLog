@@ -44,6 +44,7 @@ export async function readRawSeries(
   const sourcePriority = shared
     ? shared.priorityJson
     : await loadUserSourcePriority(userId);
+  const timeZone = shared?.tz ?? (await resolveUserTimezone(userId));
   const rawRows = await prisma.$queryRawUnsafe<
     Array<{
       id: string;
@@ -55,7 +56,7 @@ export async function readRawSeries(
   >(
     `
     SELECT m."id", m."value", m."measured_at", m."value_min", m."value_max"
-    FROM ${seriesRowsFrom(sourcePriority, type, since)}
+    FROM ${seriesRowsFrom(sourcePriority, type, since, timeZone)}
     WHERE m."measured_at" >= $2
     ORDER BY m."measured_at" ASC, m."id" ASC
   `,
@@ -148,12 +149,11 @@ export async function readRawSeries(
     // workout hour does not outweigh the rest of the window. Count, min,
     // max and the spread stay over every reading.
     if (usesHourlyMeanDay(type) && rows.length > 0) {
-      const userTz = shared?.tz ?? (await resolveUserTimezone(userId));
       const values = rows.map((r) => r.value);
       const rawSummary = summarize(
         rows.map((r) => ({ date: r.measuredAt, value: r.value })),
       );
-      const mean = readingsMean(type, rows, userTz);
+      const mean = readingsMean(type, rows, timeZone);
       statsOverride = {
         mean: mean === null ? 0 : Math.round(mean * 100) / 100,
         min: rawSummary.min ?? 0,

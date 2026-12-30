@@ -15,11 +15,11 @@ import { QueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/lib/query-keys";
 
-// The offline-cache wipe touches IndexedDB + the SW caches, neither of which
+// The offline-cache wipe touches the SW caches, which
 // exists in the node test env — mock it to a spy so we can assert it still
 // runs alongside the in-memory clear without booting a browser.
 const clearOfflineCachesForSessionEnd = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/lib/pwa/query-persister", () => ({
+vi.mock("@/lib/pwa/session-caches", () => ({
   clearOfflineCachesForSessionEnd: () => clearOfflineCachesForSessionEnd(),
 }));
 
@@ -78,7 +78,7 @@ describe("clearCachesForSessionEnd — cross-user in-memory wipe", () => {
     expect(queryClient.getQueryData(["dashboard", "snapshot"])).toBeUndefined();
     expect(queryClient.getQueryData(queryKeys.authMe())).toBeUndefined();
 
-    // The persisted IndexedDB + SW caches are still wiped alongside the
+    // The SW caches are still wiped alongside the
     // in-memory clear — the existing offline-leak guard stays intact.
     expect(clearOfflineCachesForSessionEnd).toHaveBeenCalledTimes(1);
   });

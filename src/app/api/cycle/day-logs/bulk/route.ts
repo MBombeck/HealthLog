@@ -47,6 +47,7 @@ import {
 } from "@/lib/cycle/day-log-write";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 
 const BATCH_RATE_LIMIT_MAX = 60;
 const BATCH_RATE_LIMIT_WINDOW_MS = 60 * 1000;
@@ -161,6 +162,9 @@ async function postBulk(request: NextRequest): Promise<Response> {
   const { entries } = parsed.data;
   const tz = user.timezone ?? DEFAULT_TIMEZONE;
 
+  // A "delete all cycle data" that lands while this runs stops the rest.
+  const deletionMark = await cycleDeletionMark(prisma, user.id);
+
   // Hoist cycle attribution + the invariant encryption flag out of the loop:
   // load the user's cycle start dates once and resolve the owning span in
   // memory (latest start <= date), instead of a findOwningCycleId query per
@@ -229,7 +233,7 @@ async function postBulk(request: NextRequest): Promise<Response> {
         tz,
         cycleId,
         encryptSensitive,
-        { refuseDeletedInHealthLog: true },
+        { refuseDeletedInHealthLog: true, deletionMark },
       );
 
       const { status, reason } = entryOutcome(r);
@@ -237,7 +241,7 @@ async function postBulk(request: NextRequest): Promise<Response> {
         index: i,
         status,
         ...(reason ? { reason } : {}),
-        id: r.id,
+        ...(r.id ? { id: r.id } : {}),
         ...(entry.externalId ? { externalId: entry.externalId } : {}),
       });
     } catch (err: unknown) {

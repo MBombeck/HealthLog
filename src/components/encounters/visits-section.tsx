@@ -12,15 +12,15 @@
  * sentence — when do I have to do what, where — and is deliberately not module
  * gated, which is also why a visit carries no module key of its own.
  */
-import { CalendarClock, History, Plus } from "lucide-react";
+import { CalendarClock, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 
 import { SinceLastVisit } from "@/components/day/since-last-visit";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListHeading } from "@/components/ui/list-row";
 import { usePageAdd } from "@/components/layout/page-add";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
@@ -130,9 +130,10 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
         <div className="space-y-6">
           {upcoming.length > 0 ? (
             <div className="space-y-2" data-slot="visits-upcoming">
-              <SectionHeading
-                icon={CalendarClock}
+              <ListHeading
                 title={t("encounters.upcomingHeading")}
+                count={upcoming.length}
+                className="mb-1"
               />
               {upcoming.map((encounter) => (
                 <Fragment key={encounter.id}>
@@ -157,9 +158,10 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
 
           {past.length > 0 ? (
             <div className="space-y-2" data-slot="visits-past">
-              <SectionHeading
-                icon={History}
+              <ListHeading
                 title={t("encounters.pastHeading")}
+                count={past.length}
+                className="mb-1"
               />
               {past.map((encounter) => (
                 <VisitCard

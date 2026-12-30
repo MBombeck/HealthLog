@@ -44,8 +44,8 @@
  * re-exported here so the tab keeps one import surface.
  */
 
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { useState } from "react";
-import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -54,7 +54,6 @@ import { Loader2, PackageOpen, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DeleteButton } from "@/components/data-list/delete-button";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SettingsGroup } from "@/components/medications/settings-group";
 import {
@@ -75,6 +74,7 @@ import {
   AddInventoryDialog,
   AdjustInventoryDialog,
   PackagingDialog,
+  containerTypeKey,
   defaultContainerType,
   toLocalDayInput,
 } from "./inventory-dialogs";
@@ -83,7 +83,7 @@ import {
   type InventoryItem,
   type InventoryState,
 } from "./inventory-shared";
-import { InlineAction } from "@/components/ui/inline-action";
+import { LowStockSettingsLink, MinimumStockRow } from "./minimum-stock-row";
 
 export { AddInventoryDialog, AdjustInventoryDialog } from "./inventory-dialogs";
 export { invalidateSupplyQueries } from "./inventory-shared";
@@ -94,7 +94,8 @@ interface InventoryResponse {
   // figures are computed server-side via the shared `summariseSupply`
   // helper and shipped ready; the client renders them rather than
   // re-deriving in the browser, so web and iOS agree on the Bestand.
-  summary?: SupplySummary;
+  // Null for a dose in applications (#2278): nobody knows what is left.
+  summary?: SupplySummary | null;
   meta?: { total: number };
 }
 
@@ -109,11 +110,17 @@ const STATE_BADGE: Record<
 };
 
 /** A container's type, then its manufacturer where one is recorded. */
-function InventoryItemTitle({ item }: { item: InventoryItem }) {
+function InventoryItemTitle({
+  item,
+  unmeasured,
+}: {
+  item: InventoryItem;
+  unmeasured: boolean;
+}) {
   const { t } = useTranslations();
   return (
     <span className="block">
-      {t(`medications.detail.bestand.containerType.${item.containerType}`)}
+      {t(containerTypeKey(item.containerType, unmeasured))}
       {item.manufacturer ? (
         <span data-slot="inventory-item-manufacturer">
           {", "}
@@ -154,12 +161,91 @@ export function PackagingTerms({
   );
 }
 
+/**
+ * Packaging where the stock lives: a manufacturer switch (another blister
+ * size) happens while looking at the supply. Not shown for an application.
+ */
+function PackagingGroup({
+  perDose,
+  dosesPerUnit,
+  plansDisagree,
+  onEdit,
+}: {
+  perDose: number;
+  dosesPerUnit?: number | null;
+  plansDisagree: boolean;
+  onEdit: () => void;
+}) {
+  const { t, locale } = useTranslations();
+  return (
+    <SettingsGroup
+      label={t("medications.detail.bestand.packagingTitle")}
+      dataSlot="inventory-packaging-group"
+    >
+      <div className="flex items-center justify-between gap-3 py-3">
+        <p className="text-foreground text-sm font-medium">
+          {t("medications.detail.bestand.packagingUnitsPerDose", {
+            units: formatUnitsPerDose(perDose, locale),
+          })}
+          <PackagingTerms
+            dosesPerUnit={dosesPerUnit}
+            plansDisagree={plansDisagree}
+          />
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onEdit}
+          className="shrink-0"
+          data-slot="inventory-packaging-edit"
+        >
+          {t("medications.detail.bestand.packagingEdit")}
+        </Button>
+      </div>
+    </SettingsGroup>
+  );
+}
+
+/** What is left of a pack, "Unknown" when nobody said what it holds. */
+function InventoryItemCounts({
+  item,
+  perDose,
+}: {
+  item: InventoryItem;
+  perDose: number;
+}) {
+  const { t } = useTranslations();
+  if (item.unitsRemaining == null || item.unitsTotal == null) {
+    return <span>{t("medications.detail.bestand.unknown")}</span>;
+  }
+  return (
+    <span>
+      {t("medications.detail.bestand.doses", {
+        remaining: floorWhole(item.unitsRemaining / perDose),
+        total: floorWhole(item.unitsTotal / perDose),
+      })}
+      {perDose !== 1 && (
+        <>
+          {", "}
+          {t("medications.detail.bestand.unitsDetail", {
+            remaining: formatUnitCount(item.unitsRemaining),
+            total: formatUnitCount(item.unitsTotal),
+          })}
+        </>
+      )}
+    </span>
+  );
+}
+
 export function InventorySection({
   medicationId,
   dosesPerUnit,
   unitsPerDose,
   plansDisagree = false,
   deliveryForm,
+  minimumStockDoses = null,
+  belowMinimumStock = false,
+  dose,
 }: {
   medicationId: string;
   /** Prefills the register flow's quantity when the medication tracks it. */
@@ -170,10 +256,15 @@ export function InventorySection({
   plansDisagree?: boolean;
   /** Defaults the register flow's container type. */
   deliveryForm?: string;
+  /** #2248: the person's own minimum stock in doses; null = none set. */
+  minimumStockDoses?: number | null;
+  /** Server-resolved: fewer doses left than that. */
+  belowMinimumStock?: boolean;
+  /** The stored dose text; an application leaves the counts out. */
+  dose?: string | null;
 }) {
   const { t, locale } = useTranslations();
   const timeZone = useDisplayTimezone();
-  const { inSharedRecord } = useRecordCapabilities();
   const dateFormatPref = useDateFormatPreference();
   const queryClient = useQueryClient();
   const [addOpen, setAddOpen] = useState(false);
@@ -209,26 +300,6 @@ export function InventorySection({
     refetchOnMount: "always",
   });
 
-  // v1.16.11 — the low-stock alert threshold, for the cross-link row
-  // below the supply summary (same shared key + cache the cards read).
-  // Null on failure falls back to the server default (7 days).
-  const { data: thresholds } = useQuery({
-    queryKey: queryKeys.settingsReminderThresholds(),
-    queryFn: async () => {
-      try {
-        return await apiGet<{
-          lateMinutes: number;
-          missedMinutes: number;
-          lowStockRunwayDays: number | null;
-        }>("/api/settings/reminder-thresholds");
-      } catch {
-        return null;
-      }
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-  const lowStockDays = thresholds == null ? 7 : thresholds.lowStockRunwayDays;
-
   if (isLoading) {
     return (
       <div
@@ -263,6 +334,14 @@ export function InventorySection({
   // declared unusable. That is a different statement from "no supply
   // recorded" and the headline has to make the difference.
   const allExpired = totalUnits === 0 && expiredUnits > 0;
+  // An application takes no known amount: the packs are counted, never what
+  // is left in them, and no notice can come of it. The same count stands
+  // while the contents of a pack are unknown (`summary` null).
+  const unmeasured = isUnmeasuredDose(dose);
+  const countPacks = unmeasured || data?.summary === null;
+  const usablePacks = items.filter(
+    (item) => item.state === "ACTIVE" || item.state === "IN_USE",
+  ).length;
 
   const dialogs = (
     <>
@@ -272,6 +351,7 @@ export function InventorySection({
           defaultUnitsTotal={dosesPerUnit ?? null}
           unitsPerDose={perDose}
           initialContainerType={defaultContainerType(deliveryForm)}
+          unmeasured={unmeasured}
           onClose={() => setAddOpen(false)}
         />
       )}
@@ -279,6 +359,7 @@ export function InventorySection({
         <AdjustInventoryDialog
           medicationId={medicationId}
           item={adjustItem}
+          unmeasured={unmeasured}
           onClose={() => setAdjustItem(null)}
         />
       )}
@@ -328,8 +409,15 @@ export function InventorySection({
               ? t("medications.detail.bestand.summaryAllExpired", {
                   units: expiredUnits,
                 })
-              : t("medications.detail.bestand.summary", { remaining, total })}
-            {perDose !== 1 && !allExpired && (
+              : countPacks
+                ? t("medications.detail.bestand.summaryPacks", {
+                    count: usablePacks,
+                  })
+                : t("medications.detail.bestand.summary", {
+                    remaining,
+                    total,
+                  })}
+            {perDose !== 1 && !allExpired && !countPacks && (
               <span className="text-muted-foreground block text-xs font-normal">
                 {t("medications.detail.bestand.unitsDetail", {
                   remaining: formatUnitCount(remainingUnits),
@@ -352,66 +440,34 @@ export function InventorySection({
             variant="outline"
             size="sm"
             onClick={() => setAddOpen(true)}
-            className="min-h-11 shrink-0 sm:min-h-9"
+            className="shrink-0"
             data-slot="inventory-add-button"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             {t("medications.detail.bestand.addButton")}
           </Button>
         </div>
-        {/* v1.16.11 — cross-link to the low-stock alert setting: the
-            threshold lives in Settings → Notifications, but the question
-            "when will it warn me?" comes up here, where the stock lives. */}
-        {/* `/settings` is not a shared-record destination, so the cross-link
-            is withheld under a switch rather than opening onto the "not part
-            of what was shared" panel. */}
-        {!inSharedRecord && (
-          <div className="py-2">
-            <InlineAction asChild tone="muted">
-              <Link
-                href="/settings/notifications#low-stock"
-                data-slot="inventory-low-stock-link"
-              >
-                {lowStockDays !== null
-                  ? t("medications.detail.bestand.lowStockLinkOn", {
-                      days: lowStockDays,
-                    })
-                  : t("medications.detail.bestand.lowStockLinkOff")}
-              </Link>
-            </InlineAction>
-          </div>
+        {/* Packs without a count have no figure to be warned by. */}
+        {!countPacks && (
+          <>
+            <MinimumStockRow
+              medicationId={medicationId}
+              minimumStockDoses={minimumStockDoses}
+              belowMinimumStock={belowMinimumStock}
+            />
+            <LowStockSettingsLink />
+          </>
         )}
       </SettingsGroup>
 
-      {/* v1.16.11 — packaging economics surfaced where the stock lives:
-          the wizard's dose step owns these on create/edit, but a
-          manufacturer switch (a different blister size) happens while
-          looking at the supply, so the supply tab carries them too. */}
-      <SettingsGroup
-        label={t("medications.detail.bestand.packagingTitle")}
-        dataSlot="inventory-packaging-group"
-      >
-        <div className="flex items-center justify-between gap-3 py-3">
-          <p className="text-foreground text-sm font-medium">
-            {t("medications.detail.bestand.packagingUnitsPerDose", {
-              units: formatUnitsPerDose(perDose, locale),
-            })}
-            <PackagingTerms
-              dosesPerUnit={dosesPerUnit}
-              plansDisagree={plansDisagree}
-            />
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPackagingOpen(true)}
-            className="min-h-11 shrink-0 sm:min-h-9"
-            data-slot="inventory-packaging-edit"
-          >
-            {t("medications.detail.bestand.packagingEdit")}
-          </Button>
-        </div>
-      </SettingsGroup>
+      {!unmeasured && (
+        <PackagingGroup
+          perDose={perDose}
+          dosesPerUnit={dosesPerUnit}
+          plansDisagree={plansDisagree}
+          onEdit={() => setPackagingOpen(true)}
+        />
+      )}
 
       <SettingsGroup
         label={t("medications.detail.bestand.itemsTitle")}
@@ -424,31 +480,13 @@ export function InventorySection({
             data-slot="inventory-item-row"
           >
             <span className="text-foreground text-sm">
-              <InventoryItemTitle item={item} />
+              <InventoryItemTitle item={item} unmeasured={unmeasured} />
               {/* Meta line: per-container figures with the state badge
                   inline at meta-text size — read-only, never a control. */}
               <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-                <span>
-                  {/* v1.18.3 (iOS#31) — an unknown unit count (null) renders
-                      "—" rather than a fabricated 0-dose figure. */}
-                  {item.unitsRemaining == null || item.unitsTotal == null
-                    ? t("medications.detail.bestand.unknown")
-                    : t("medications.detail.bestand.doses", {
-                        remaining: floorWhole(item.unitsRemaining / perDose),
-                        total: floorWhole(item.unitsTotal / perDose),
-                      })}
-                  {perDose !== 1 &&
-                    item.unitsRemaining != null &&
-                    item.unitsTotal != null && (
-                      <>
-                        {", "}
-                        {t("medications.detail.bestand.unitsDetail", {
-                          remaining: formatUnitCount(item.unitsRemaining),
-                          total: formatUnitCount(item.unitsTotal),
-                        })}
-                      </>
-                    )}
-                </span>
+                {!unmeasured && (
+                  <InventoryItemCounts item={item} perDose={perDose} />
+                )}
                 <Badge
                   variant={STATE_BADGE[item.state]}
                   className="px-1.5 py-0 text-xs font-normal"
@@ -475,9 +513,9 @@ export function InventorySection({
                           locale,
                         ),
                       })}
+                      {item.printedExpiry ? "," : ""}
                     </span>
                   )}
-                  {item.firstUseAt && item.printedExpiry && <span>·</span>}
                   {item.printedExpiry && (
                     <span>
                       {t("medications.detail.bestand.expiresOn", {
@@ -497,7 +535,6 @@ export function InventorySection({
                 variant="outline"
                 size="sm"
                 onClick={() => setAdjustItem(item)}
-                className="min-h-11 sm:min-h-9"
                 data-slot="inventory-adjust-button"
               >
                 {t("medications.detail.bestand.adjustButton")}

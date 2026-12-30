@@ -685,6 +685,13 @@ const SYNC_ROUTES: readonly SyncRouteSpec[] = [
     exceptions: {},
   },
   {
+    id: "sparkyfitness",
+    path: join(ROOT, "src/app/api/sparkyfitness/sync/route.ts"),
+    responseClass: "resolved",
+    card: join(SYNC_CARD_ROOT, "integration-actions.tsx"),
+    exceptions: {},
+  },
+  {
     id: "strava",
     path: join(ROOT, "src/app/api/strava/sync/route.ts"),
     responseClass: "resolved",

@@ -22,8 +22,11 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Hint } from "@/components/ui/hint";
-import { FieldGroup } from "@/components/ui/field-group";
-import { Input } from "@/components/ui/input";
+import {
+  FilterBar,
+  FilterBarSearch,
+  FilterBarSelect,
+} from "@/components/ui/filter-bar";
 import { usePageAdd } from "@/components/layout/page-add";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,8 +41,13 @@ import { VisitCard } from "./visit-card";
 
 type Side = "LEFT" | "RIGHT" | "BOTH" | null;
 
+/** The site menu's "no filter" value. */
+const ALL_SITES = "ALL";
+const facetKey = (facet: BodySiteFacetDTO) =>
+  `${facet.bodySite}|${facet.laterality ?? ""}`;
+
 export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
-  const { t } = useTranslations();
+  const { t, tCount } = useTranslations();
   const { canWriteDomain, canManageDomain } = useRecordCapabilities();
   // Same grant questions as the visits tab: a procedure is a visit.
   const canAdd = canWriteDomain("profile");
@@ -105,81 +113,56 @@ export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
         <ProceduresEmpty action={addButton ?? undefined} />
       ) : (
         <div className="space-y-4">
-          <div className="space-y-3" data-slot="procedures-filter">
-            <FieldGroup
-              htmlFor="procedures-search"
-              label={t("encounters.procedures.searchLabel")}
-            >
-              <div className="relative">
-                <Search
-                  className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-                  aria-hidden
-                />
-                <Input
+          <div data-slot="procedures-filter">
+            <FilterBar
+              isFiltered={filtered}
+              onReset={() => pick(null)}
+              total={total}
+              count={t("encounters.procedures.count", {
+                shown: String(procedures.length),
+                total: String(total),
+              })}
+              search={
+                <FilterBarSearch
                   id="procedures-search"
-                  type="search"
                   value={query}
-                  autoComplete="off"
-                  maxLength={200}
-                  placeholder={t("encounters.procedures.searchPlaceholder")}
-                  className="pl-9"
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    // Typing starts a new question; a side picked from a chip
-                    // belonged to the old one.
+                  onChange={(next) => {
+                    setQuery(next);
+                    // Typing starts a new question; a side picked from the
+                    // site menu belonged to the old one.
                     setSide(null);
                   }}
+                  maxLength={200}
+                  placeholder={t("encounters.procedures.searchPlaceholder")}
+                  label={t("encounters.procedures.searchLabel")}
                 />
-              </div>
-            </FieldGroup>
-
-            {bodySites.length > 0 ? (
-              <div
-                role="group"
-                aria-label={t("encounters.procedures.sitesLabel")}
-                className="flex flex-wrap gap-2"
-              >
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={filtered ? "outline" : "secondary"}
-                  aria-pressed={!filtered}
-                  data-slot="procedures-site-all"
-                  className="min-h-11 rounded-full sm:min-h-9"
-                  onClick={() => pick(null)}
-                >
-                  {t("encounters.procedures.allSites")}
-                </Button>
-                {bodySites.map((facet) => {
-                  const picked = isPicked(facet);
-                  return (
-                    <Button
-                      key={`${facet.bodySite}|${facet.laterality ?? ""}`}
-                      type="button"
-                      size="sm"
-                      variant={picked ? "secondary" : "outline"}
-                      aria-pressed={picked}
-                      data-slot="procedures-site"
-                      className="min-h-11 rounded-full sm:min-h-9"
-                      onClick={() => pick(picked ? null : facet)}
-                    >
-                      {bodySiteText(t, facet.bodySite, facet.laterality)}
-                      <span className="text-muted-foreground tabular-nums">
-                        {facet.count}
-                      </span>
-                    </Button>
-                  );
-                })}
-              </div>
-            ) : null}
+              }
+            >
+              {bodySites.length > 0 ? (
+                <FilterBarSelect
+                  slot="procedures-site"
+                  label={t("encounters.procedures.sitesLabel")}
+                  value={
+                    bodySites.find(isPicked)
+                      ? facetKey(bodySites.find(isPicked)!)
+                      : ALL_SITES
+                  }
+                  onValueChange={(next) =>
+                    pick(bodySites.find((f) => facetKey(f) === next) ?? null)
+                  }
+                  options={bodySites.map((facet) => ({
+                    value: facetKey(facet),
+                    label:
+                      bodySiteText(t, facet.bodySite, facet.laterality) ??
+                      facet.bodySite,
+                    detail: tCount("day.countEntries", facet.count),
+                  }))}
+                  allValue={ALL_SITES}
+                  allLabel={t("encounters.procedures.allSites")}
+                />
+              ) : null}
+            </FilterBar>
           </div>
-
-          <p className="text-muted-foreground text-xs" aria-live="polite">
-            {t("encounters.procedures.count", {
-              shown: String(procedures.length),
-              total: String(total),
-            })}
-          </p>
 
           {procedures.length === 0 ? (
             <EmptyState

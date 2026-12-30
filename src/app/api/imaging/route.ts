@@ -20,6 +20,8 @@ import { auditLog } from "@/lib/auth/audit";
 import { apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { withIdempotency } from "@/lib/idempotency";
+import { apiListSuccess } from "@/lib/api/list-cap";
+import { listPage } from "@/lib/http/list-query";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
 import {
   imagingExamCreateSchema,
@@ -38,12 +40,14 @@ const LIST_CAP = 500;
 export const GET = apiHandler(async () => {
   const { user, grantId } = await requireRecordAuth("read", "labs");
 
-  const rows = await prisma.imagingExam.findMany({
-    where: { userId: user.id },
-    orderBy: [{ performedAt: "desc" }, { id: "desc" }],
-    take: LIST_CAP,
-    include: IMAGING_EXAM_INCLUDE,
-  });
+  const { rows, cap } = await listPage(LIST_CAP, (take) =>
+    prisma.imagingExam.findMany({
+      where: { userId: user.id },
+      orderBy: [{ performedAt: "desc" }, { id: "desc" }],
+      take,
+      include: IMAGING_EXAM_INCLUDE,
+    }),
+  );
   const visible = await actingDomainVisibility(prisma, grantId);
 
   annotate({
@@ -54,7 +58,7 @@ export const GET = apiHandler(async () => {
   const body: ImagingExamListDTO = {
     exams: rows.map((row) => toImagingExamDTO(row, visible)),
   };
-  return apiSuccess(body);
+  return apiListSuccess(body, cap);
 });
 
 // A double-tap on "save" must not record the same exam twice.

@@ -54,7 +54,7 @@ import {
 import { DocumentEncounterSuggestion } from "./document-encounter-suggestion";
 import { DocumentFactsSection } from "./document-facts-review";
 import { DocumentRecordLinks } from "./document-record-links";
-import { DocumentShareSheet } from "./document-share-sheet";
+import { DocumentShareSheet } from "./document-share-sheet.lazy";
 import { DocumentAiFailureNotes } from "./document-ai-failure-notes";
 import { DocumentSummaryBlock } from "./document-summary-block";
 
@@ -202,7 +202,7 @@ export function DocumentDetailSheet({
             <DocumentAiFailureNotes
               failures={doc.aiFailures}
               canRetry={canManageDocuments && documentAi.available}
-              retryPending={indexDoc.isPending}
+              retryPending={indexDoc.isPending || doc.aiRun !== null}
               onRetry={ai.runIndex}
             />
 
@@ -369,7 +369,8 @@ function useSheetFooter({
     hasContentIndex: doc?.hasContentIndex ?? false,
     contentIndexSource: doc?.contentIndexSource ?? null,
     canSummarise: doc?.summaryState !== "PENDING",
-    actionsDisabled: ai.capability.isPending,
+    // One read at a time: "Stop reading" stands beside these while one runs.
+    actionsDisabled: ai.capability.isPending || Boolean(doc?.aiRun),
     indexPending: ai.indexDoc.isPending,
     suggestPending: ai.suggest.isPending,
     summaryPending: ai.summary.isPending || ai.storedSummary.isPending,

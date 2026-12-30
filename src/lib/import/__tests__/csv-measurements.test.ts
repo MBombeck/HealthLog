@@ -20,7 +20,7 @@ describe("splitCsvRows", () => {
   it("handles CRLF, quoted commas, escaped quotes, and a BOM", () => {
     const csv = '﻿a,b,c\r\n1,"x,y","he said ""hi"""\r\n2,plain,z\r\n';
     const grid = splitCsvRows(csv);
-    expect(grid).toEqual([
+    expect(grid.map((r) => r.cells)).toEqual([
       ["a", "b", "c"],
       ["1", "x,y", 'he said "hi"'],
       ["2", "plain", "z"],
@@ -29,9 +29,26 @@ describe("splitCsvRows", () => {
 
   it("drops trailing blank lines", () => {
     expect(splitCsvRows("a,b\n1,2\n\n\n")).toEqual([
-      ["a", "b"],
-      ["1", "2"],
+      { line: 1, cells: ["a", "b"] },
+      { line: 2, cells: ["1", "2"] },
     ]);
+  });
+
+  it("keeps the rows after a quote in the middle of a field", () => {
+    expect(
+      splitCsvRows('a,b\n1,the 12" pan\n2,x\n3, "y, z"').map((r) => r.cells),
+    ).toEqual([
+      ["a", "b"],
+      ["1", 'the 12" pan'],
+      ["2", "x"],
+      ["3", " y, z"],
+    ]);
+  });
+
+  it("numbers a row by the line it starts on in the file", () => {
+    expect(
+      splitCsvRows('a\n\n"two\nlines"\n\nlast').map((r) => r.line),
+    ).toEqual([1, 3, 6]);
   });
 });
 

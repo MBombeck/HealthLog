@@ -13,6 +13,7 @@ import {
   accountUsernameSchema,
   newAccountPasswordSchema,
 } from "@/lib/validations/auth";
+import { clientTransportSchema } from "@/lib/validations/client-transport";
 
 /** What a Guardian's access becomes after the handover. */
 export const handoverAccessSchema = z.enum(HANDOVER_ACCESS_LEVELS);
@@ -73,6 +74,7 @@ export const claimSchema = z
     username: accountUsernameSchema,
     email: z.email("Invalid email address").max(254),
     password: newAccountPasswordSchema,
+    clientTransport: clientTransportSchema.optional(),
   })
   .strict();
 

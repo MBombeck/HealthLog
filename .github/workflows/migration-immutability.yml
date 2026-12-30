@@ -3,8 +3,8 @@ name: Migration immutability
 # A migration that is merged into `main` or a `release/vX.Y.0` branch is
 # never changed again: only new files may appear under prisma/migrations/.
 # An `:edge` host has applied every migration on `main`, a `:nightly` host
-# every one on the release branch, and Prisma refuses to start against a
-# migration whose checksum changed since it ran
+# every one on the release branch, and a change to a migration that already
+# ran never reaches them, without a word from the start
 # (docs/contributing/release-policy.md, "Migrations").
 #
 # The same holds for whole files a pull request deletes: a branch rebuilt

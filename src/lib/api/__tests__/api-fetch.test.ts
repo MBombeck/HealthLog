@@ -238,6 +238,17 @@ describe("apiFetchRaw", () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(init.signal).toBeUndefined();
   });
+
+  it.each(["PUT", "PATCH", "DELETE"])(
+    "lets a %s give up after the default time",
+    async (method) => {
+      fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+      await apiFetchRaw("/api/settings/ntfy", { method });
+      await apiFetchRaw("/api/settings/data", { method, signal: null });
+      const signals = fetchMock.mock.calls.map(([, init]) => init.signal);
+      expect(signals).toEqual([expect.any(AbortSignal), null]);
+    },
+  );
 });
 
 describe("default timeout", () => {

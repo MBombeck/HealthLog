@@ -542,11 +542,7 @@ async function readCentralDirectoryFromFile(
     summary.centralDirSize,
     summary.centralDirOffset,
   );
-  return parseCentralDirectory(
-    centralDir,
-    summary.centralDirOffset,
-    summary.entryCount,
-  );
+  return parseCentralDirectory(centralDir, summary.entryCount);
 }
 
 function validateCentralDirectoryBounds(
@@ -587,11 +583,7 @@ export function readCentralDirectory(buf: Buffer): CentralDirectoryEntry[] {
     resolved.centralDirOffset,
     resolved.centralDirOffset + resolved.centralDirSize,
   );
-  return parseCentralDirectory(
-    centralDir,
-    resolved.centralDirOffset,
-    resolved.entryCount,
-  );
+  return parseCentralDirectory(centralDir, resolved.entryCount);
 }
 
 /** Synchronous EOCD/Zip64 resolution over a fully-buffered archive. */
@@ -625,16 +617,12 @@ function resolveEocdSync(buf: Buffer, eocdOffset: number): EocdSummary {
 
 /**
  * Parse central-directory entries from a slice that starts at the
- * directory's first byte. `baseOffset` is the slice's absolute file
- * offset, used only for error reporting symmetry — entry offsets in
- * the records themselves are already absolute.
+ * directory's first byte. The entry offsets in the records are absolute.
  */
 function parseCentralDirectory(
   centralDir: Buffer,
-  baseOffset: number,
   entryCount: number,
 ): CentralDirectoryEntry[] {
-  void baseOffset;
   const entries: CentralDirectoryEntry[] = [];
   let cursor = 0;
   const end = centralDir.length;

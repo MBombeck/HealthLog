@@ -18,6 +18,12 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+const logCaught = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/logging/signal", () => ({ logCaught }));
+
+import { eventStorage } from "@/lib/logging/context";
+import { WideEventBuilder } from "@/lib/logging/event-builder";
+
 import { claimNotificationEvent } from "../reminder-dedup";
 
 beforeEach(() => {
@@ -72,5 +78,28 @@ describe("reminder dedup anchors", () => {
     ).resolves.toBe(false);
 
     expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("reports a claim it could not make on a line of its own", async () => {
+    transactionMock.mockRejectedValueOnce(new Error("no connection"));
+    const event = new WideEventBuilder();
+    event.setAction({ name: "measurement.create" });
+
+    const claimed = await eventStorage.run(event, () =>
+      claimNotificationEvent(prisma, {
+        recordUserId: "record",
+        eventType: "SYSTEM_ALERT",
+        dedupKey: "k",
+        since: new Date(),
+      }),
+    );
+
+    expect(claimed).toBe(false);
+    expect(logCaught).toHaveBeenCalledWith(
+      "notification.claim.failed",
+      expect.any(Error),
+      { eventType: "SYSTEM_ALERT" },
+    );
+    expect(event.toJSON().action?.name).toBe("measurement.create");
   });
 });

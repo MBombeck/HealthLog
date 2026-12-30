@@ -1,0 +1,165 @@
+/**
+ * SparkyFitness from its HTTP answers to stored meals and day totals, against
+ * a real Postgres. Only the wire is stubbed.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { encrypt } from "@/lib/crypto";
+import { syncUserSparkyFitness } from "@/lib/sparkyfitness/sync";
+
+import { makeUser } from "../kit/factories";
+import { getPrismaClient, truncateAllTables } from "./setup";
+
+const wire = vi.hoisted(() => ({
+  food: [] as Record<string, unknown>[],
+  foodStatus: 200,
+  water: {} as Record<string, number>,
+}));
+
+vi.mock("@/lib/safe-fetch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/safe-fetch")>()),
+  safeFetch: async (url: string) => {
+    const path = new URL(url).pathname;
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status });
+    if (path === "/api/custom-nutrients") {
+      return json([{ id: "n1", name: "Magnesium", unit: "mg" }]);
+    }
+    const range = /^\/api\/food-entries\/range\/([^/]+)\/([^/]+)$/.exec(path);
+    if (range) {
+      return json(
+        wire.food.filter(
+          (row) =>
+            String(row.entry_date) >= range[1]! &&
+            String(row.entry_date) <= range[2]!,
+        ),
+        wire.foodStatus,
+      );
+    }
+    const day = path.split("/").at(-1)!;
+    const ml = wire.water[day] ?? 0;
+    return json({ water_ml: ml, manual_ml: ml, ledger_ml: ml, food_ml: 0 });
+  },
+}));
+
+const prisma = getPrismaClient();
+const NOW = new Date("2026-04-15T10:00:00.000Z");
+const later = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
+
+function row(id: string, over: Record<string, unknown> = {}) {
+  return {
+    id,
+    entry_date: "2026-04-14",
+    entry_time: "12:30:00",
+    meal_type: "lunch",
+    food_name: "Lentil soup",
+    quantity: 200,
+    serving_size: 100,
+    calories: 150,
+    protein: 10,
+    custom_nutrients: { Magnesium: 40 },
+    ...over,
+  };
+}
+
+async function connected() {
+  return makeUser({
+    timezone: "Europe/Berlin",
+    modulePreferencesJson: { nutrients: true },
+    sparkyfitnessUrlEncrypted: encrypt("https://sparky.example.com"),
+    sparkyfitnessApiKeyEncrypted: encrypt("read-only"),
+  });
+}
+
+async function totals(userId: string) {
+  const rows = await prisma.nutrientIntakeDay.findMany({
+    where: { userId, source: "SPARKYFITNESS", day: "2026-04-14" },
+  });
+  return Object.fromEntries(rows.map((r) => [r.nutrient, r.amount]));
+}
+
+const live = (userId: string) =>
+  prisma.mealEntry.findMany({
+    where: { userId, source: "SPARKYFITNESS", deletedAt: null },
+    orderBy: { externalId: "asc" },
+  });
+
+beforeEach(async () => {
+  await truncateAllTables(prisma);
+  wire.food = [];
+  wire.foodStatus = 200;
+  wire.water = {};
+});
+
+describe("SparkyFitness sync", () => {
+  it("stores meals, custom nutrients and water, and repeats without a change", async () => {
+    const user = await connected();
+    wire.food = [row("a"), row("b", { calories: 50, custom_nutrients: null })];
+    wire.water = { "2026-04-14": 1500 };
+
+    const first = await syncUserSparkyFitness(user.id, { now: NOW });
+    expect(first).toMatchObject({ failed: false, isFullPass: true });
+    const meals = await live(user.id);
+    expect(meals.map((m) => m.externalId)).toEqual(["sf:a", "sf:b"]);
+    expect(meals[0]!.occurredAt.toISOString()).toBe("2026-04-14T10:30:00.000Z");
+    expect(await totals(user.id)).toEqual({
+      energy: 400,
+      protein: 40,
+      magnesium: 80,
+      water: 1500,
+    });
+
+    const again = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(again).toMatchObject({
+      failed: false,
+      isFullPass: false,
+      imported: 0,
+      deletedMeals: 0,
+    });
+  });
+
+  it("follows a correction and a deletion upstream", async () => {
+    const user = await connected();
+    wire.food = [row("a"), row("b")];
+    wire.water = { "2026-04-14": 500 };
+    await syncUserSparkyFitness(user.id, { now: NOW });
+
+    wire.food = [row("a", { quantity: 100 })];
+    wire.water = {};
+    const result = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(result).toMatchObject({ updated: 1, deletedMeals: 1 });
+    expect((await live(user.id)).map((m) => m.externalId)).toEqual(["sf:a"]);
+    expect(await totals(user.id)).toEqual({
+      energy: 150,
+      protein: 10,
+      magnesium: 40,
+    });
+  });
+
+  it("keeps everything when the food read fails", async () => {
+    const user = await connected();
+    wire.food = [row("a")];
+    await syncUserSparkyFitness(user.id, { now: NOW });
+
+    wire.food = [];
+    wire.foodStatus = 500;
+    const result = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(result.failed).toBe(true);
+    expect(await live(user.id)).toHaveLength(1);
+    expect(await totals(user.id)).toMatchObject({ energy: 300 });
+  });
+
+  it("does not bring back a meal the person deleted", async () => {
+    const user = await connected();
+    wire.food = [row("a")];
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    await prisma.mealEntry.updateMany({
+      where: { userId: user.id },
+      data: { deletedAt: later(0.5), deletedByPersonAt: later(0.5) },
+    });
+
+    await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(await live(user.id)).toEqual([]);
+    expect(await totals(user.id)).toEqual({});
+  });
+});

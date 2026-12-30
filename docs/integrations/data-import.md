@@ -76,9 +76,9 @@ arrays:
 
 Each array holds at most **10 000** entries and the file at most 16 MB.
 The endpoint is rate-limited to **5 imports per hour per account** by default; an operator can change that with `IMPORT_RATE_LIMIT_PER_HOUR` (1 to 1000).
-Existing rows (matched on the type + timestamp uniqueness, or on
-`externalId` for mood entries) are skipped and counted under `skipped` in
-the response.
+An existing reading (same type and timestamp) is skipped and counted under
+`skipped` in the response. An entry that carries an `externalId` updates the
+row an earlier import wrote under it instead.
 
 The app's own files go straight in: the JSON export (**Export > JSON**,
 read inside its `data` envelope) and the portable full backup. Every field
@@ -92,8 +92,9 @@ mmol/L) is converted to the stored one.
 A mood entry's tags and rated factors are linked by key. A full backup
 also carries the account's own tags, rated factors and tag groups, and the
 import brings them along: a tag the importing account already has is used
-as it is, and one it lacks is created (within the account's limit of 50
-custom tags and 12 groups). The account's own tag is never overwritten: when
+as it is, and one it lacks is created, up to 500 custom tags and 12 groups in
+the account. A file that would go past either is refused before anything is
+written. The account's own tag is never overwritten: when
 the file names it differently, the account's name stays and the response
 lists the key in `keptMoodTagKeys` (`keptMoodCategoryKeys` for a group).
 Moving a file between two accounts of one server works too; the tags come

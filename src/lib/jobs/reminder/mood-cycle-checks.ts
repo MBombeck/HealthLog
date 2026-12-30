@@ -15,6 +15,8 @@ import {
   runReminderSatisfyForUser,
 } from "@/lib/jobs/measurement-reminder";
 import type { ReminderSatisfyPayload } from "@/lib/jobs/reminder-satisfy";
+import { leadOldAppointmentReminders } from "@/lib/encounters/appointment-reminder";
+import { runBpHomeWeekReminderTick } from "@/lib/bp-home-week/reminder";
 import { runTreatmentSeriesExpiryTick } from "@/lib/treatment-series/expiry-reminder";
 import { getWorkerPrisma } from "./shared";
 
@@ -88,7 +90,6 @@ export async function handleCycleReminderCheck(
           in_window: summary.inWindow,
           dispatched_period_soon: summary.dispatchedPeriodSoon,
           dispatched_period_confirm: summary.dispatchedPeriodConfirm,
-          suppressed_client_managed: summary.suppressedClientManaged,
           suppressed_discreet: summary.suppressedDiscreet,
           skipped_already_notified: summary.skippedAlreadyNotified,
           skipped_outside_window: summary.skippedOutsideWindow,
@@ -99,7 +100,6 @@ export async function handleCycleReminderCheck(
         in_window: summary.inWindow,
         dispatched_period_soon: summary.dispatchedPeriodSoon,
         dispatched_period_confirm: summary.dispatchedPeriodConfirm,
-        suppressed_client_managed: summary.suppressedClientManaged,
         suppressed_discreet: summary.suppressedDiscreet,
         skipped_already_notified: summary.skippedAlreadyNotified,
         skipped_outside_window: summary.skippedOutsideWindow,
@@ -125,9 +125,12 @@ export async function handleMeasurementReminderCheck(
     const prisma = getWorkerPrisma();
     try {
       const now = new Date();
+      await leadOldAppointmentReminders(prisma, now);
       const summary = await runMeasurementReminderTick(prisma, now);
       // A treatment series about to run out rides the same tick and channels.
       const series = await runTreatmentSeriesExpiryTick(prisma, now);
+      // So do the two reminders a day of a blood pressure week.
+      const bpWeek = await runBpHomeWeekReminderTick(prisma, now);
       evt.setBackground({
         task_name: "job.measurement_reminder",
         result: {
@@ -142,6 +145,8 @@ export async function handleMeasurementReminderCheck(
           failed: summary.failed,
           series_expiry_dispatched: series.dispatched,
           series_expiry_failed: series.failed,
+          bp_week_dispatched: bpWeek.dispatched,
+          bp_week_failed: bpWeek.failed,
         },
       });
       // `failed` counts per-reminder dispatch failures the tick isolated. The

@@ -106,7 +106,9 @@ interface ListRow {
 }
 
 async function list(): Promise<ListRow[]> {
-  const res = await listRoute();
+  const res = await listRoute(
+    new NextRequest("http://localhost/api/medications"),
+  );
   return (await res.json()).data as ListRow[];
 }
 

@@ -1,18 +1,17 @@
 /**
  * Structural guard on the "stale Today hero / dashboard after a write" class.
  *
- * The daily reads — `dailyDigest()` (Today hero) and `dashboardSnapshot()`
- * (dashboard) — run with `refetchOnMount: false` and a 120 s poll. A mutation
+ * The daily reads (`dailyReadKeys`: snapshot, Today digest, morning rings) run
+ * without a refetch on a plain mount and with a 120 s poll. A mutation
  * that invalidates one of the daily-reads-bearing bundles
  * (`medicationDependentKeys` / `measurementDependentKeys` / `moodDependentKeys`)
  * with the DEFAULT `refetchType: "active"` only refetches MOUNTED queries — so a
  * write made from a surface where the daily reads are UNMOUNTED (the medications
- * page, a detail page, the mood/measurement forms) marks them stale but never
- * refetches them. Returning to `/` then serves the pre-write cache until the
- * poll ticks or the tab is hard-reloaded.
+ * page, a detail page, the mood/measurement forms) marks them stale without
+ * refetching them. Returning to `/` then paints the pre-write state first.
  *
  * The blessed contract is `refetchInactiveDailyReads(queryClient)` (or its
- * wrapper `invalidateMedicationReads`), which forces the two inactive reads to
+ * wrapper `invalidateMedicationReads`), which forces the inactive reads to
  * refetch. This class has recurred THREE times (v1.16.11 snapshot, v1.29.1
  * digest, v1.32.19 "Take all due") because the bundle cannot express
  * `refetchType`, so every new call site re-decides it by hand. This guard makes
@@ -52,9 +51,7 @@ const FACTORY = "lib/query-keys/index.ts";
  * The cycle / encounter / vaccination / illness / workout families joined the
  * matcher alongside the original three: the encounter, illness and workout
  * bundles carry a daily-read key directly, the vaccination bundle's reminder
- * root feeds the Today rail, and cycle rides along so a future daily-read key added to its
- * bundle cannot ship an unpaired site silently (its current sites are
- * allowlisted below with the reason).
+ * root feeds the Today rail, and the cycle writes pair through `evictCycle` in `use-cycle.ts`.
  */
 const INVALIDATION =
   /invalidateKeys\(\s*[^,]+,\s*\[?\s*(?:\.\.\.)?\s*(?:medicationDependentKeys|measurementDependentKeys|moodDependentKeys|cycleDependentKeys|cycleDayWriteKeys|encounterDependentKeys|vaccinationDependentKeys|illnessDependentKeys|workoutDependentKeys)\b/g;
@@ -69,7 +66,7 @@ const REFETCH = /(?:refetchInactiveDailyReads|invalidateReminderReads)\(/g;
 /**
  * Second matcher family — a DIRECT `invalidateQueries` on a daily-read key.
  * Captures `<qc>.invalidateQueries({ queryKey: queryKeys.dashboardSnapshot() })`
- * / `dailyDigest()` in every observed shape (single line, prettier-broken,
+ * / `dailyDigest()` / `dailyMorning()` in every observed shape (single line, prettier-broken,
  * with or without a `refetchType`). Group 1 carries the `refetchType` value
  * when present: `"inactive"` and `"all"` both force the unmounted daily reads
  * to refetch and are compliant; a bare call (or `"active"`) marks the
@@ -79,7 +76,7 @@ const REFETCH = /(?:refetchInactiveDailyReads|invalidateReminderReads)\(/g;
  * through a local alias rather than `queryKeys.<key>()` would slip past.
  */
 const DIRECT_DAILY_INVALIDATION =
-  /\.invalidateQueries\(\s*\{\s*queryKey:\s*queryKeys\.(?:dashboardSnapshot|dailyDigest)\(\)\s*,?\s*(?:refetchType:\s*"(\w+)"\s*,?\s*)?\}\s*,?\s*\)/g;
+  /\.invalidateQueries\(\s*\{\s*queryKey:\s*queryKeys\.(?:dashboardSnapshot|dailyDigest|dailyMorning)\(\)\s*,?\s*(?:refetchType:\s*"(\w+)"\s*,?\s*)?\}\s*,?\s*\)/g;
 
 function sourceFiles(): string[] {
   return walkSourceFiles(SRC, { floor: 3000 })
@@ -125,16 +122,8 @@ const NO_REFETCH_ALLOWLIST = [
   // is configuring an integration, not acting on the hero; convergence via the
   // daily reads' own poll/focus refetch is the intended behaviour.
   "components/settings/integrations/garmin-card.tsx",
-  "components/settings/integrations/google-health-card.tsx",
-  "components/settings/integrations/integration-actions.tsx",
   "components/settings/integrations/nightscout-card.tsx",
   "components/settings/integrations/oauth-integration-card.tsx",
-  // Cycle writes: `cycleDependentKeys` / `cycleDayWriteKeys` carry no daily-read key and neither
-  // the dashboard snapshot nor the Today digest reads cycle rows today, so
-  // the forced refetch would be a no-op round-trip. The bundle is in the
-  // matcher so the day a daily-read key joins it, these sites surface here
-  // and must take the pairing.
-  "components/cycle/use-cycle.ts",
 ].sort();
 
 /**
@@ -142,10 +131,6 @@ const NO_REFETCH_ALLOWLIST = [
  * refetch, deliberately. Frozen like the bundle allowlist above.
  */
 const DIRECT_NO_REFETCH_ALLOWLIST = [
-  // Background sync completion on the Settings surface — same reason as the
-  // integration cards in the bundle allowlist: the user is configuring, not
-  // acting on the hero; poll/focus convergence is intended.
-  "components/settings/integrations/google-health-card.tsx",
   // The coach check-in and the dashboard's ask card both act INSIDE the
   // Today digest's own rows, so the digest query is mounted and the default
   // `refetchType: "active"` refetches it immediately — the inactive arm has

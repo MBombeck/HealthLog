@@ -23,7 +23,6 @@
  * profile: the device there is the guardian's, not the record's.
  */
 import { NextRequest } from "next/server";
-import { prisma } from "@/lib/db";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import {
   apiError,
@@ -34,7 +33,10 @@ import {
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { isValidTimezone } from "@/lib/tz/resolver";
-import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import {
+  afterIdentityFieldsChanged,
+  writeUserTimezone,
+} from "@/lib/auth/identity-change";
 
 export const PUT = apiHandler(async (request: NextRequest) => {
   const { user, actor } = await requireAuth();
@@ -60,36 +62,26 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   if (typeof onlyIfUnset !== "boolean") {
     return apiError("onlyIfUnset must be a boolean.", 422);
   }
-
-  const before = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { timezone: true },
-  });
-
-  if (onlyIfUnset) {
-    if (actor.id !== user.id) {
-      return apiError("A device's zone fills only its owner's profile.", 403);
-    }
-    const stored = before?.timezone ?? "";
-    if (isValidTimezone(stored)) return apiSuccess({ timezone: stored });
-    // On the value just read, so a zone chosen meanwhile stays.
-    const { count } = await prisma.user.updateMany({
-      where: { id: user.id, timezone: stored },
-      data: { timezone: tz },
-    });
-    if (count === 0) {
-      const now = await prisma.user.findUniqueOrThrow({
-        where: { id: user.id },
-        select: { timezone: true },
-      });
-      return apiSuccess({ timezone: now.timezone });
-    }
-  } else {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { timezone: tz },
-    });
+  if (onlyIfUnset && actor.id !== user.id) {
+    return apiError("A device's zone fills only its owner's profile.", 403);
   }
+
+  // Read under the row's lock, so a zone chosen meanwhile stays.
+  const { before, kept } = await writeUserTimezone(user.id, async (tx) => {
+    const before = await tx.user.findUnique({
+      where: { id: user.id },
+      select: { timezone: true },
+    });
+    const kept = onlyIfUnset && isValidTimezone(before?.timezone ?? "");
+    if (!kept) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { timezone: tz },
+      });
+    }
+    return { before, kept };
+  });
+  if (kept) return apiSuccess({ timezone: before!.timezone });
 
   // The zone cache, the medication day grid and the supplement nutrient
   // rows keyed by the local day of the dose: the same refresh every writer

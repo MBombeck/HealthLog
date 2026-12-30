@@ -22,6 +22,11 @@ queue and the instance settings. It is two files:
   the archive's size and SHA-256, the row count of every table, and the
   fingerprints (never the values) of the keys the database needs.
 
+A dump also brings back every access that was live when it was taken. After
+restoring one, go through sharing, share links, calendar feeds, the emergency
+card link, API tokens and signed-in devices, and revoke again whatever had been
+revoked since.
+
 A dump counts as good only when both files exist under their final names. The
 archive is written as `.partial`, read back with `pg_restore --list`, and
 renamed after its manifest; a run that fails leaves nothing that looks good.

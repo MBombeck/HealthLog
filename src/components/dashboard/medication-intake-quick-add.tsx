@@ -31,6 +31,7 @@ import {
   intakeWriteOf,
   useIntakeFormState,
 } from "@/components/medications/intake-form/intake-form";
+import { refetchIfInvalidated } from "@/lib/queries/refetch-interval";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 /**
@@ -165,10 +166,10 @@ export function MedicationIntakeQuickAdd({
     queryFn: async () => {
       return apiGet<MedicationOption[]>("/api/medications");
     },
-    // The dashboard holds the same key. Its 60 s window and no refetch on
-    // mount, so opening the sheet reads the cache instead of asking again.
+    // The dashboard's key and 60 s window. Mounting refetches only a list a
+    // write marked stale: a medication paused a moment ago is not offered.
     staleTime: 60_000,
-    refetchOnMount: false,
+    refetchOnMount: refetchIfInvalidated,
     refetchOnWindowFocus: false,
   });
 

@@ -34,7 +34,10 @@ import {
   type AIProvider,
   type CompletionParams,
 } from "@/lib/ai/types";
-import { readerBusyFailure } from "@/lib/documents/ai-runs/run-support";
+import {
+  providerReadFailure,
+  readerBusyFailure,
+} from "@/lib/documents/ai-runs/run-support";
 import { settleAiRunBudget } from "@/lib/documents/ai-runs/store";
 import type {
   AiRunBudget,
@@ -350,11 +353,14 @@ export async function executeSupplementLabelExtraction(args: {
           : {}),
       },
     });
-    return failure({
-      status: 502,
-      message:
-        "The configured AI provider could not read this label. Check the provider configuration and retry.",
-      errorCode: "medications.ingredients.extract.failed",
-    });
+    return providerReadFailure(
+      err,
+      failure({
+        status: 502,
+        message:
+          "The configured AI provider could not read this label. Check the provider configuration and retry.",
+        errorCode: "medications.ingredients.extract.failed",
+      }),
+    );
   }
 }

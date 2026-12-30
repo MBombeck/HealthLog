@@ -16,6 +16,7 @@ import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import {
   SATISFIABLE_REMINDER_SELECT,
   satisfyReminder,
+  VALUE_PROMPT_MS,
 } from "@/lib/measurement-reminders/satisfy";
 import {
   isTelegramCapturableType,
@@ -462,9 +463,8 @@ export async function handleCallback(update: TelegramUpdate) {
               promptMsgId: valuePrompt.messageId,
               kind: "measure_value",
               refId: reminder.id,
-              // Same ~30-min window as the deletion sweep; a later reply is
-              // treated as expired.
-              expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+              // The deletion sweep's window; a later reply has expired.
+              expiresAt: new Date(Date.now() + VALUE_PROMPT_MS),
             },
           });
         } catch {
@@ -574,10 +574,9 @@ export async function handleTextMessage(update: TelegramUpdate) {
     ) {
       // The delete IS the replay guard: consuming the context row is what
       // stops a redelivered reply from being applied to the entry twice. Make
-      // it authoritative — if the delete fails for any reason OTHER than the
-      // row already being gone (P2025), do NOT apply the reply; abort and let
-      // Telegram redeliver against a still-present row. P2025 means the row
-      // was already consumed, which is the guard succeeding, so proceed.
+      // it authoritative: if the delete fails for any reason OTHER than the row
+      // already being gone (P2025, the guard succeeding), do NOT apply the
+      // reply; abort and let Telegram redeliver against a still-present row.
       try {
         await prisma.telegramPromptContext.delete({
           where: { id: context.id },

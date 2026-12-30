@@ -86,10 +86,14 @@ describe("linked-day timezone", () => {
   });
 
   it("has the edit dialog hand over the entry's own zone", () => {
-    // The dialog hands over the whole entry, and the hook reads its zone.
+    // The dialog hands over the whole entry, and the hook reads its zone; none
+    // while the section is switched off.
     expect(callArguments(LIST, "useEntryLinkedDay(")).toEqual([
-      "editing, editMoodLoggedAt, timeZone",
+      "linkedOf, editMoodLoggedAt, timeZone",
     ]);
+    expect(LIST).toMatch(
+      /linkedOf = editShown\.sections\.includes\("linkedDay"\) \? editing : null/,
+    );
     const inside = callArguments(
       HOOK.slice(HOOK.indexOf("export function useEntryLinkedDay")),
     );

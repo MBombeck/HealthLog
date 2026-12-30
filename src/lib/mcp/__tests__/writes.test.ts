@@ -26,6 +26,18 @@ vi.mock("@/lib/rollups/after-measurement-mutation", () => ({
   afterMeasurementMutation: vi.fn().mockResolvedValue(undefined),
 }));
 
+const runSafetyFloorCheck = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/lib/illness/safety-floor-check", () => ({
+  runSafetyFloorCheck: (...args: unknown[]) => runSafetyFloorCheck(...args),
+}));
+const satisfyAfterEntry = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/lib/measurement-reminders/satisfy-due", () => ({
+  satisfyAfterEntry: (...args: unknown[]) => satisfyAfterEntry(...args),
+}));
+vi.mock("@/lib/arrivals/measurement-emit", () => ({
+  emitInsertedMeasurementArrivals: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("@/lib/rollups/mood-rollups", () => ({
   recomputeMoodBucketsForEntry: vi.fn().mockResolvedValue(undefined),
 }));
@@ -46,15 +58,95 @@ import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutati
 
 beforeEach(() => {
   vi.clearAllMocks();
+  user.findUnique.mockResolvedValue({ timezone: "Europe/Berlin" });
   measurement.findUnique.mockResolvedValue(null);
-  measurement.create.mockResolvedValue({ id: "m-1" });
-  $transaction.mockResolvedValue([{ id: "s-1" }, { id: "d-1" }]);
+  measurement.create.mockImplementation(async ({ data }) => ({
+    id: "m-1",
+    ...data,
+  }));
+  $transaction.mockImplementation((writes: Promise<unknown>[]) =>
+    Promise.all(writes),
+  );
   moodEntry.findUnique.mockResolvedValue(null);
   moodEntry.create.mockResolvedValue({
     date: "2026-06-27",
     mood: "GUT",
     note: null,
     tags: [],
+  });
+});
+
+describe("what a reading logged by an assistant starts", () => {
+  const row = (type: string, value: number) => ({
+    id: type,
+    type,
+    value,
+    measuredAt: new Date("2026-06-27T08:00:00Z"),
+    glucoseContext: null,
+  });
+
+  it("asks the safety check about a whole blood-pressure reading", async () => {
+    const written = [
+      row("BLOOD_PRESSURE_SYS", 185),
+      row("BLOOD_PRESSURE_DIA", 122),
+    ];
+    $transaction.mockResolvedValue(written);
+    await logMcpBloodPressure({
+      userId: "u-1",
+      systolic: 185,
+      diastolic: 122,
+      idempotencyKey: "bp-crisis",
+    });
+    await vi.waitFor(() =>
+      expect(runSafetyFloorCheck).toHaveBeenCalledTimes(1),
+    );
+    expect(runSafetyFloorCheck.mock.calls[0]![0]).toMatchObject({
+      userId: "u-1",
+      timezone: "Europe/Berlin",
+      written: written.map(({ type, value }) => ({ type, value })),
+    });
+    expect(satisfyAfterEntry).toHaveBeenCalledWith("u-1");
+  });
+
+  it("keeps when a glucose reading was taken, and nothing for another type", async () => {
+    measurement.create.mockResolvedValue(row("BLOOD_GLUCOSE", 95));
+    const glucose = await logMcpMeasurement({
+      userId: "u-1",
+      type: "BLOOD_GLUCOSE",
+      value: 95,
+      glucoseContext: "FASTING",
+      idempotencyKey: "glucose-1",
+    });
+    expect(measurement.create.mock.calls[0]![0].data.glucoseContext).toBe(
+      "FASTING",
+    );
+    expect(glucose).toMatchObject({
+      measurement: { glucoseContext: "FASTING" },
+    });
+    await logMcpMeasurement({
+      userId: "u-1",
+      type: "WEIGHT",
+      value: 80,
+      glucoseContext: "FASTING",
+      idempotencyKey: "weight-1",
+    });
+    expect(measurement.create.mock.calls[1]![0].data.glucoseContext).toBeNull();
+  });
+
+  it("starts nothing for a repeated call", async () => {
+    measurement.findUnique.mockResolvedValue({
+      id: "m-1",
+      value: 80,
+      unit: "kg",
+      measuredAt: new Date(),
+    });
+    await logMcpMeasurement({
+      userId: "u-1",
+      type: "WEIGHT",
+      value: 80,
+      idempotencyKey: "again",
+    });
+    expect(satisfyAfterEntry).not.toHaveBeenCalled();
   });
 });
 

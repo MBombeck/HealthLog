@@ -59,6 +59,12 @@ import {
 } from "@/lib/export/treatment-series-backup";
 import { restoreEncounterLinks } from "@/lib/export/visit-links-restore";
 import {
+  ENCOUNTER_QUESTION_BACKUP_READ,
+  restoreEncounterQuestions,
+  toEncounterQuestionBackupEntries,
+  type EncounterQuestionBackupEntry,
+} from "@/lib/export/visit-questions-backup";
+import {
   recordUnknownKeys,
   type RestoreSkipLog,
 } from "@/lib/export/restore-skips";
@@ -122,6 +128,10 @@ export interface EncounterBackupEntry {
   reminderId: string | null;
   /** The treatment series this visit is a session of, when it travels. */
   seriesId: string | null;
+  /** What the person wrote down to ask, in order. */
+  questions: EncounterQuestionBackupEntry[];
+  /** Ids of the questions deleted from it; absent when none was. */
+  deletedQuestions?: string[];
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;
@@ -186,6 +196,8 @@ const ENCOUNTER_BACKUP_SELECT = {
   laterality: true,
   reminderId: true,
   seriesId: true,
+  questions: ENCOUNTER_QUESTION_BACKUP_READ,
+  deletedQuestions: true,
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
@@ -378,6 +390,13 @@ export async function buildVisitsBackupSection(
       // deleted one out), so a restore never reports it as dropped.
       seriesId:
         row.seriesId && exportedSeries.has(row.seriesId) ? row.seriesId : null,
+      questions: toEncounterQuestionBackupEntries(
+        row.questions,
+        disasterRecovery,
+      ),
+      ...(row.deletedQuestions.length > 0
+        ? { deletedQuestions: row.deletedQuestions }
+        : {}),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       ...(disasterRecovery
@@ -494,6 +513,8 @@ export type RestoredEncounter = Pick<
       | "laterality"
       | "reminderId"
       | "seriesId"
+      | "questions"
+      | "deletedQuestions"
     >
   > & { deletedAt?: string | null };
 
@@ -687,6 +708,7 @@ export async function restoreVisitsData(
           laterality: entry.laterality ?? null,
           reminderId,
           seriesId,
+          deletedQuestions: entry.deletedQuestions ?? [],
           createdAt: new Date(entry.createdAt),
           updatedAt: new Date(entry.updatedAt),
           deletedAt: entry.deletedAt ? new Date(entry.deletedAt) : null,
@@ -695,24 +717,14 @@ export async function restoreVisitsData(
     });
   }
 
-  recordUnknownKeys(
-    skips,
-    "visitReference",
-    [...new Set(droppedPractitioners)],
+  for (const dropped of [
     droppedPractitioners,
-  );
-  recordUnknownKeys(
-    skips,
-    "visitReference",
-    [...new Set(droppedReminders)],
     droppedReminders,
-  );
-  recordUnknownKeys(
-    skips,
-    "visitReference",
-    [...new Set(droppedSeries)],
     droppedSeries,
-  );
+  ]) {
+    recordUnknownKeys(skips, "visitReference", [...new Set(dropped)], dropped);
+  }
+  await restoreEncounterQuestions(tx, ownerId, payload.encounters, unopened);
   recordUnknownKeys(skips, "visitCiphertext", unopened, unopened);
 
   await restoreEncounterLinks(

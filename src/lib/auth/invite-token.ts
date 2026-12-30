@@ -19,6 +19,7 @@ import { randomBytes } from "node:crypto";
 
 import { prisma } from "@/lib/db";
 import { hashToken } from "@/lib/auth/hmac";
+import { publicLinkOrigin } from "@/lib/http/origin";
 
 /** Raw-token prefix — distinct from `hlk_` (API) and `hlr_` (refresh). */
 export const INVITE_TOKEN_PREFIX = "hlv_";
@@ -44,29 +45,11 @@ export function looksLikeInviteToken(value: string): boolean {
  * `hlv_` + 64 hex, so it is already path-safe; `encodeURIComponent`
  * stays as a defensive belt against any future prefix change.
  *
- * Origin precedence mirrors the passkey RP-origin resolution: the
- * operator-configured `APP_URL` / `NEXT_PUBLIC_APP_URL` win over the
- * request origin (which may be an internal hostname behind the proxy).
+ * The origin is `publicLinkOrigin`'s: the configured public address, else the
+ * one the admin's own request was made to.
  */
-export function buildInviteUrl(rawToken: string, requestUrl: string): string {
-  const candidates = [
-    process.env.APP_URL,
-    process.env.NEXT_PUBLIC_APP_URL,
-    requestUrl,
-  ]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value));
-
-  let origin = "http://localhost:3000";
-  for (const candidate of candidates) {
-    try {
-      origin = new URL(candidate).origin;
-      break;
-    } catch {
-      // try the next candidate
-    }
-  }
-  return `${origin}/invite/${encodeURIComponent(rawToken)}`;
+export function buildInviteUrl(rawToken: string, request: Request): string {
+  return `${publicLinkOrigin(request)}/invite/${encodeURIComponent(rawToken)}`;
 }
 
 export type InviteConsumeResult =

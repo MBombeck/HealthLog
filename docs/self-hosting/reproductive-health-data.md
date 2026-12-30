@@ -137,7 +137,8 @@ policies. That is exactly the cloud vendor self-hosting otherwise keeps out of
 the picture.
 
 What the feed carries is deliberately small. Each event is an all-day date
-range and a title, nothing else: no symptoms, notes, flow, temperatures, test
+range and a title, and a forecast adds one line saying how many days it may
+move: no symptoms, notes, flow, temperatures, test
 results, contraception or intercourse fields. By default the title is a dot
 and the calendar is named "HealthLog", so a glance at a shared screen says
 nothing; past cycles are left out unless you ask for them, and the fertile

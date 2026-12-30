@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess } from "@/lib/api-response";
@@ -18,6 +19,20 @@ import { pageWithWindowTotal } from "./paging";
 
 /** A day group's day is the one SQL cut it on. */
 const byDayKey = (_at: Date, g: { day_key: string }) => g.day_key;
+
+/**
+ * The instants the sorted days can hold readings in. Widened by the zone
+ * slack: a reading with a zone of its own may lie outside the profile's day it
+ * is filed under.
+ */
+function spanOfDays(sorted: readonly string[], tz: string) {
+  const { dayStart } = localDayWindow(sorted[0], tz);
+  const { dayEnd } = localDayWindow(sorted[sorted.length - 1], tz);
+  return {
+    spanStart: new Date(dayStart.getTime() - READING_ZONE_SLACK_MS),
+    spanEnd: new Date(dayEnd.getTime() + READING_ZONE_SLACK_MS),
+  };
+}
 
 /**
  * The day-grouped list for a cumulative type, paged over local days.
@@ -107,7 +122,7 @@ export async function dayGroupedListResponse(
   const dayKeys = pageDays.map((d) => d.day_key);
 
   // The page's days are consecutive in the sorted day set, so the span from
-  // the first one's start to the last one's end holds exactly their rows.
+  // the first one's start to the last one's end holds their rows.
   let groups: Array<{
     day_key: string;
     source: MeasurementSource;
@@ -118,8 +133,7 @@ export async function dayGroupedListResponse(
   }> = [];
   if (dayKeys.length > 0) {
     const sorted = [...dayKeys].sort();
-    const spanStart = localDayWindow(sorted[0], tz).dayStart;
-    const spanEnd = localDayWindow(sorted[sorted.length - 1], tz).dayEnd;
+    const { spanStart, spanEnd } = spanOfDays(sorted, tz);
     // Newest group first within a day, so the day's label comes from its
     // latest reading, as it did when raw rows were read newest first.
     groups = await prisma.$queryRaw`
@@ -134,6 +148,7 @@ export async function dayGroupedListResponse(
       WHERE ${filters}
         AND m."measured_at" >= ${spanStart}
         AND m."measured_at" < ${spanEnd}
+        AND ${localDay} = ANY(${dayKeys}::text[])
         AND ${oneExternalWriterPerHourSql({
           alias: "m",
           scope: Prisma.sql`${filters}

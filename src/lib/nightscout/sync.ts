@@ -308,7 +308,7 @@ export async function upsertNightscoutEntries(
         // `deletedAt: null` is a no-op on a live row, a deliberate
         // RESURRECTION on a tombstoned one — Nightscout is the source of
         // truth for its own rows, so a re-synced reading brings the row
-        // back (mirrors Google / Fitbit). One the person deleted is skipped
+        // back. One the person deleted is skipped
         // above and stays deleted.
         update: { deletedAt: null },
         select: { id: true },

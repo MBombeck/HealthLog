@@ -41,7 +41,7 @@ describe("factors typed on the scan review (#1785)", () => {
   it("a factor typed on one row converts every row of the marker in that unit", () => {
     const rows = [row("a", 4.6), row("b", 4.8)];
     const drafts = withDraft(new Map(), "bm-rbc", "mil/mm3", "1000");
-    const reviewed = withPendingUnits(rows, pendingUnits(drafts));
+    const reviewed = withPendingUnits(rows, pendingUnits(drafts, "en"));
 
     expect(reviewed.map((r) => readingConversion(r)?.value)).toEqual([
       4600, 4800,
@@ -61,7 +61,7 @@ describe("factors typed on the scan review (#1785)", () => {
     const rows = [row("a", 4.6), row("b", 4.8)];
     let drafts: FactorDrafts = withDraft(new Map(), "bm-rbc", "mil/mm3", "1");
     drafts = withDraft(drafts, "bm-rbc", "mil/mm3", "1000");
-    const reviewed = withPendingUnits(rows, pendingUnits(drafts));
+    const reviewed = withPendingUnits(rows, pendingUnits(drafts, "en"));
     expect(reviewed.map((r) => readingConversion(r)?.value)).toEqual([
       4600, 4800,
     ]);
@@ -70,6 +70,7 @@ describe("factors typed on the scan review (#1785)", () => {
   it("keeps the marker's own units and adds the typed one onto them", () => {
     const pending = pendingUnits(
       withDraft(new Map(), "bm-rbc", "mil/mm3", "1000"),
+      "en",
     );
     // The server's set at Save, which another row's save may have grown.
     const server = [
@@ -85,10 +86,10 @@ describe("factors typed on the scan review (#1785)", () => {
 
   it("holds no unit for a factor that is not a number above zero", () => {
     expect(
-      pendingUnits(withDraft(new Map(), "bm-rbc", "mil/mm3", "0")).size,
+      pendingUnits(withDraft(new Map(), "bm-rbc", "mil/mm3", "0"), "en").size,
     ).toBe(0);
     expect(
-      pendingUnits(withDraft(new Map(), "bm-rbc", "mil/mm3", "")).size,
+      pendingUnits(withDraft(new Map(), "bm-rbc", "mil/mm3", ""), "en").size,
     ).toBe(0);
   });
 
@@ -96,7 +97,7 @@ describe("factors typed on the scan review (#1785)", () => {
     const base = row("a", 4.6);
     const [shown] = withPendingUnits(
       [base],
-      pendingUnits(withDraft(new Map(), "bm-rbc", "mil/mm3", "1000")),
+      pendingUnits(withDraft(new Map(), "bm-rbc", "mil/mm3", "1000"), "en"),
     );
     const edited = withBaseUnits(base, { ...shown!, value: 4.7 });
     expect(edited.value).toBe(4.7);
@@ -112,6 +113,7 @@ describe("factors typed on the scan review (#1785)", () => {
   it("adds a unit to the marker only when a saved row is in it", () => {
     const pending = pendingUnits(
       withDraft(new Map(), "bm-rbc", "mil/mm3", "1000"),
+      "en",
     );
     expect(unitsToSave(pending, [row("a", 4.6)])).toEqual(
       new Map([["bm-rbc", [{ unit: "mil/mm3", factor: 1000 }]]]),

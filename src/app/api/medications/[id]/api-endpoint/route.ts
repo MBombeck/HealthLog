@@ -7,6 +7,7 @@ import { hashToken } from "@/lib/auth/hmac";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { readBodyCapped } from "@/lib/http/read-capped";
 import { isApiGloballyEnabled } from "@/lib/app-settings";
+import { endpointTokenName } from "@/lib/medications/endpoint-token-name";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { NextRequest } from "next/server";
 
@@ -19,9 +20,6 @@ function medicationScope(medicationId: string): string {
 export const GET = apiHandler(
   async (_request: NextRequest, { params }: RouteParams) => {
     const { user } = await requireSelfAuth();
-    if (!(await isApiGloballyEnabled())) {
-      return apiError("API is globally disabled", 403);
-    }
 
     const { id } = await params;
     // v1.4.25 — privacy gate hoisted to the shared helper.
@@ -59,9 +57,6 @@ export const GET = apiHandler(
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     const { user } = await requireSelfAuth();
-    if (!(await isApiGloballyEnabled())) {
-      return apiError("API is globally disabled", 403);
-    }
 
     const { id } = await params;
     // v1.4.25 — privacy gate hoisted to the shared helper.
@@ -87,6 +82,11 @@ export const PUT = apiHandler(
     }
 
     const scope = medicationScope(id);
+
+    // Turning it off revokes tokens, which the operator's switch never stops.
+    if (enabled && !(await isApiGloballyEnabled())) {
+      return apiError("API is globally disabled", 403);
+    }
 
     if (enabled) {
       const existing = await prisma.apiToken.count({
@@ -122,7 +122,7 @@ export const PUT = apiHandler(
       await prisma.apiToken.create({
         data: {
           userId: user.id,
-          name: `API Endpoint: ${medication.name}`,
+          name: endpointTokenName(medication.name),
           tokenHash: tokenHashValue,
           permissions: ["medication:ingest", scope],
           expiresAt: null,

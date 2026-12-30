@@ -38,6 +38,7 @@ vi.mock("@/lib/notifications/dispatch-localised", () => ({
   dispatchLocalisedNotification: vi.fn(
     async (opts: (typeof dispatched.calls)[number]) => {
       dispatched.calls.push(opts);
+      return { dispatched: true, channelsAttempted: 1, channelsSucceeded: 1 };
     },
   ),
 }));

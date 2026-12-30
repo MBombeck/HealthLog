@@ -37,6 +37,7 @@ describe("notification channel enable-only mutation", () => {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled: true }),
+      signal: expect.any(AbortSignal),
     });
     expect(
       JSON.parse(vi.mocked(apiFetchRaw).mock.calls[0]![1]!.body as string),

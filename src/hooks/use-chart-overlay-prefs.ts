@@ -61,6 +61,9 @@ export function useChartOverlayPrefs(
   }, [layout, chartKey]);
 
   const mutation = useMutation({
+    // One after the other, so the last switch flipped is the one that stays.
+    scope: { id: "chart-overlay-prefs" },
+    mutationKey: queryKeys.dashboardWidgets(),
     mutationFn: async (next: ChartOverlayPrefs): Promise<void> => {
       // No-op when no chartKey — the setter is wired up but the hook
       // is in "ad-hoc render" mode where overlays don't persist.
@@ -100,6 +103,13 @@ export function useChartOverlayPrefs(
       }
     },
     onSettled: () => {
+      // While another flip waits, its value is on screen and not yet stored.
+      if (
+        queryClient.isMutating({ mutationKey: queryKeys.dashboardWidgets() }) >
+        1
+      ) {
+        return;
+      }
       queryClient.invalidateQueries({
         queryKey: queryKeys.dashboardWidgets(),
       });

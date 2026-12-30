@@ -10,11 +10,13 @@
  * `doctor-report-data.ts`.
  */
 
+import type { BpHomeWeekView } from "@/lib/bp-home-week/rule";
 import type { SeizureReportSection } from "@/lib/seizures/report-types";
 import type { LifeClinicalSummary } from "@/lib/profile/life-derived";
 import type { GlucoseUnit } from "@/lib/glucose";
 import type { GlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
 import type {
+  EncounterKind,
   MeasurementSource,
   MedicationSideEffectEntry,
 } from "@/generated/prisma/client";
@@ -153,6 +155,8 @@ export interface DoctorReportData {
     // still typecheck.
     atcCode?: string | null;
     rxNormCode?: string | null;
+    /** How it is taken, as the API names it; the FHIR route reads TOPICAL. */
+    deliveryForm?: string;
     schedules: Array<{
       windowStart: string;
       windowEnd: string;
@@ -198,7 +202,7 @@ export interface DoctorReportData {
     /** ATC / RxNorm codes, mirrored from the medication for the self-describing concept. */
     atcCode: string | null;
     rxNormCode: string | null;
-    /** Delivery form — ORAL / INJECTION / OTHER — for the route mapping. */
+    /** Delivery form — ORAL / INJECTION / TOPICAL / OTHER — for the route mapping. */
     deliveryForm: string | null;
   }>;
   /**
@@ -366,6 +370,23 @@ export interface DoctorReportData {
    * the section. Optional so pre-v1.18.1 fixtures still typecheck.
    */
   /**
+   * The open questions of the visit the report names (`encounterId`), while it
+   * is PLANNED and its day is today or ahead. Null without the VISIT_QUESTIONS
+   * leaf, without a named visit or without an open question; every
+   * format then leaves the section out. The one part of the record in here
+   * the person wrote for this reader, so it opens the report. No language
+   * model reads it (`doctor-visit-summary.ts`).
+   */
+  visitQuestions?: Array<{
+    /** The visit's day in the record's timezone, `YYYY-MM-DD`. */
+    day: string;
+    occurredAt: string;
+    kind: EncounterKind;
+    practitionerName: string | null;
+    /** The text of each open question, in the person's order. */
+    questions: string[];
+  }> | null;
+  /**
    * Visits inside the window — the contacts with the healthcare system this
    * period held. Null when the leaf was not selected or none fell inside the
    * window; both builders then skip the section. Optional so pre-v1.38
@@ -414,6 +435,29 @@ export interface DoctorReportData {
     /** Labels of the conditions the series treats, in link order. */
     conditionLabels: string[];
   }> | null;
+  /**
+   * The guided home blood pressure weeks the period touches, newest first,
+   * cancelled ones left out. Rides both blood-pressure leaves; `medications`
+   * holds the medicines of exactly those seven days, empty unless
+   * MEDICATION_LIST is selected and without doses unless
+   * MEDICATION_COMPLIANCE is. A week with too few readings has counts and no
+   * means. Null when no week touches the period.
+   */
+  bpHomeWeeks?: Array<
+    Pick<
+      BpHomeWeekView,
+      "startDay" | "endDay" | "timeZone" | "status" | "progress" | "summary"
+    > & {
+      medications: Array<{
+        name: string;
+        /** Null where the record cannot say what the dose was that week. */
+        dose: string | null;
+        taken?: number;
+        /** Absent for a medicine taken as needed: nothing was planned. */
+        planned?: number;
+      }>;
+    }
+  > | null;
   /**
    * The surgical history (v1.39.1): every visit of kind PROCEDURE that
    * happened, oldest first. Reference data, not time-windowed, like the
@@ -697,6 +741,12 @@ export interface DoctorReportRange {
 export interface CollectDoctorReportOptions {
   /** Free-text practice/clinic name to print on the cover. Optional. */
   practiceName?: string | null;
+  /**
+   * The visit the report is made for: the questions leaf prints that visit's
+   * open questions and no other's, and without one it prints none. It admits
+   * nothing the selection does not.
+   */
+  encounterId?: string | null;
   /**
    * v1.18.0 — resolved per-user module enable/disable map. When omitted the
    * aggregator resolves it itself via `resolveModuleMap(userId)`. A disabled

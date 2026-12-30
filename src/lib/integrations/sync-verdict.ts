@@ -138,6 +138,7 @@ export const INTEGRATION_CADENCE: Record<IntegrationKey, SyncCadence> = {
   strava: POLLED_CADENCE,
   dawarich: NIGHTLY_CADENCE,
   garmin: POLLED_CADENCE,
+  sparkyfitness: POLLED_CADENCE,
   "health-connect-remote": FOLDER_FETCH_CADENCE,
 };
 

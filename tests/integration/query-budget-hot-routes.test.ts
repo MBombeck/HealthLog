@@ -99,7 +99,11 @@ const BUDGET = {
   // the tile does (`readLatestDayValues`: the days and their zone).
   // 40 → 41: the day's projection reads the pauses, one statement for all
   // medications, so a dose that fell into one is not asked for.
-  dashboardSummary: 41,
+  // 41 → 43, snapshot 90 → 91, digest 137 → 138, targets 27 → 29 (1.51.0):
+  // the summed types' headline is the newest local day's total and not a
+  // reading of the UTC day, one statement for all of them. The summary's
+  // second is the sparkline's day totals.
+  dashboardSummary: 43,
   // 101 → 89 (1.49.0): the summaries slice reads the source ladder and the
   // zone once instead of four and two times, and the year-ago baseline of
   // every type in one statement instead of one per type.
@@ -111,7 +115,8 @@ const BUDGET = {
   // statement per read, so no client picks between RMSSD and SDNN.
   // 87 → 89: the slice's means of the completed days (`readCompletedDayMeans`).
   // 89 → 90: the pauses in the day's projection (see the summary).
-  dashboardSnapshot: 90,
+  // 90 → 91: the newest day totals (see the summary).
+  dashboardSnapshot: 91,
   // The digest composes the snapshot (its own cell, rebuilt here) and adds
   // its rail's reads; 143 before the slice change above.
   // 133 → 134, targets 21 → 22 (1.49.0): the 90-day window aggregate folds
@@ -144,7 +149,8 @@ const BUDGET = {
   // 133 → 134: the snapshot's HRV measure (`readPrimaryHrvMeasure`).
   // 134 → 136: the snapshot's completed-day means.
   // 136 → 137: the pauses in the day's projection (see the summary).
-  dailyDigest: 137,
+  // 137 → 138: the newest day totals (see the summary).
+  dailyDigest: 138,
   // The morning read (1.50.0): the snapshot (its own cell, rebuilt here, 88
   // of them), the coincident engine, readiness and the sleep score in one day
   // cell, the floor ledger, the quiet-source stamps and the day's first
@@ -180,7 +186,9 @@ const BUDGET = {
   // any write of either), so a warm route pays nothing for it.
   // 23 → 27: the goals of switched-off modules are taken out after the cache,
   // so the module map is read on every request (four reads by key).
-  insightsTargets: 27,
+  // 27 → 29: the newest day totals (see the summary), and the step card's
+  // strip and trend read thirty day totals in place of the step rows.
+  insightsTargets: 29,
   // 6/5/5 → 5/4/4 (1.50.0): the source ladder comes with the record's
   // profile read instead of a read of its own.
   series30: 5,

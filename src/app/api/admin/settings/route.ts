@@ -13,6 +13,7 @@ import {
 } from "@/lib/tz/resolver";
 import { summariseGlitchtipDelivery } from "@/lib/monitoring/glitchtip-delivery";
 import { forgetMfaPolicy } from "@/lib/auth/mfa-enrollment";
+import { getVapidConfig } from "@/lib/notifications/vapid-config";
 
 export const dynamic = "force-dynamic";
 
@@ -106,11 +107,7 @@ export const GET = apiHandler(async () => {
     webPushGlobal: settings?.webPushGlobal ?? true,
     webPushVapidPublicKey: settings?.webPushVapidPublicKey ?? null,
     webPushVapidSubject: settings?.webPushVapidSubject ?? null,
-    webPushVapidConfigured: Boolean(
-      settings?.webPushVapidPublicKey &&
-      settings?.webPushVapidPrivateKeyEncrypted &&
-      settings?.webPushVapidSubject,
-    ),
+    webPushVapidConfigured: (await getVapidConfig()) !== null,
     apiGlobal: settings?.apiGlobal ?? true,
     umamiEnabled: settings?.umamiEnabled ?? false,
     umamiScriptUrl: settings?.umamiScriptUrl ?? null,
@@ -334,11 +331,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     webPushGlobal: settings.webPushGlobal,
     webPushVapidPublicKey: settings.webPushVapidPublicKey,
     webPushVapidSubject: settings.webPushVapidSubject,
-    webPushVapidConfigured: Boolean(
-      settings.webPushVapidPublicKey &&
-      settings.webPushVapidPrivateKeyEncrypted &&
-      settings.webPushVapidSubject,
-    ),
+    webPushVapidConfigured: (await getVapidConfig()) !== null,
     apiGlobal: settings.apiGlobal,
     umamiEnabled: settings.umamiEnabled,
     umamiScriptUrl: settings.umamiScriptUrl,

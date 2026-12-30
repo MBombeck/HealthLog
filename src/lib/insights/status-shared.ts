@@ -18,6 +18,7 @@
  * and `parseSummaryFromContent` but writes its note through `writeStatusNote`
  * directly.
  */
+import type { DeletionMark } from "@/lib/cycle/deletion-guard";
 import { writeStatusNote } from "@/lib/insights/status-cache";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { extractJsonObject } from "@/lib/ai/json-extract";
@@ -313,7 +314,8 @@ export function parseSummaryFromContent(content: string): string {
 /**
  * Store one status note (`InsightStatusCache`, encrypted) for today and return
  * when it was written. The medication-compliance generator also stores its
- * per-medication lines and goes through `writeStatusNote` directly.
+ * per-medication lines and goes through `writeStatusNote` directly. Null when
+ * `writeStatusNote` refused it.
  */
 export async function persistStatusInsight(args: {
   userId: string;
@@ -332,7 +334,9 @@ export async function persistStatusInsight(args: {
    * probed fingerprint against it BEFORE the heavy snapshot build.
    */
   inputHash?: string;
-}): Promise<string> {
+  /** Read before the note's inputs (`cycleDeletionMark`). */
+  deletionMark: DeletionMark;
+}): Promise<string | null> {
   const generatedAt = await writeStatusNote({
     userId: args.userId,
     cacheAction: args.cacheAction,
@@ -340,8 +344,9 @@ export async function persistStatusInsight(args: {
     text: args.text,
     snapshotHash: args.snapshotHash,
     inputHash: args.inputHash,
+    deletionMark: args.deletionMark,
   });
-  return generatedAt.toISOString();
+  return generatedAt?.toISOString() ?? null;
 }
 
 /**

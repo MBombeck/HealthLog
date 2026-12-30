@@ -130,6 +130,7 @@ describe("Health Connect import, mapping", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     });
 
     expect(await countBy(user.id)).toEqual({
@@ -258,6 +259,7 @@ describe("Health Connect import, mapping", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     });
     const weights = await prisma.measurement.findMany({
       where: { userId: user.id, type: "WEIGHT", source: "HEALTH_CONNECT" },
@@ -277,6 +279,7 @@ describe("Health Connect import, mapping", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     } as const;
     const first = await importHealthConnectExport(args);
     const before = await countBy(user.id);
@@ -303,6 +306,7 @@ describe("Health Connect import, mapping", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     } as const;
     await importHealthConnectExport(args);
     const weights = await prisma.measurement.findMany({
@@ -341,6 +345,7 @@ describe("Health Connect import, meals", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     } as const;
     await importHealthConnectExport(args);
     const energy = async () =>
@@ -402,6 +407,7 @@ describe("Health Connect import, day totals", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     } as const;
 
     // Each day total used to be its own transaction through the reconciler.
@@ -429,6 +435,7 @@ describe("Health Connect import, day totals", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     } as const;
     const steps = async () =>
       (
@@ -500,6 +507,7 @@ describe("Health Connect import, duplicates from other paths", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: ["withings", "googleHealth"],
+      origin: "file-import",
     });
     const counts = await countBy(user.id);
     // Only the Health Connect app's own weighings; the scale's are skipped.
@@ -534,6 +542,7 @@ describe("Health Connect import, duplicates from other paths", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     });
 
     expectPrototypesUntouched(before);
@@ -556,6 +565,18 @@ describe("Health Connect import, duplicates from other paths", () => {
     });
     expect(await connectedDirectIntegrations(prisma, user.id)).toEqual([
       "oura",
+    ]);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        garminApiKeyEncrypted: "sealed",
+        stravaAccessTokenEncrypted: "sealed",
+      },
+    });
+    expect(await connectedDirectIntegrations(prisma, user.id)).toEqual([
+      "oura",
+      "garmin",
+      "strava",
     ]);
   });
 
@@ -581,6 +602,7 @@ describe("Health Connect import, duplicates from other paths", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: ["withings"],
+      origin: "file-import",
     });
     expect(result.skipped["WEIGHT::same_reading_other_source"]).toBe(1);
     expect((await countBy(user.id)).WEIGHT).toBeUndefined();
@@ -598,6 +620,7 @@ describe("Health Connect import, heart rate history", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
       now: new Date(endUtc + 120 * DAY),
     });
     const pulse = await prisma.measurement.findMany({
@@ -622,6 +645,7 @@ describe("Health Connect import, heart rate history", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
     } as const;
     await importHealthConnectExport({ ...args, now: new Date(endUtc) });
     const later = await importHealthConnectExport({
@@ -649,6 +673,7 @@ describe("Health Connect import, folded heart rate", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
       now: new Date(endUtc),
     } as const;
     await importHealthConnectExport(args);
@@ -883,6 +908,7 @@ describe("Health Connect import, memory", () => {
       userId: user.id,
       userTimezone: "Europe/Berlin",
       connectedIntegrations: [],
+      origin: "file-import",
       onProgress: async () => {
         gc();
         retainedPeak = Math.max(retainedPeak, process.memoryUsage().heapUsed);

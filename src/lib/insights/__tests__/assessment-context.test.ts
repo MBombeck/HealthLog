@@ -1,3 +1,4 @@
+import { locales, type Locale } from "@/lib/i18n/config";
 import { describe, expect, it } from "vitest";
 import {
   buildAssessmentContextBlock,
@@ -195,6 +196,23 @@ describe("buildAssessmentContextBlock — assembles only the non-empty blocks", 
     expect(out).not.toContain("REPETITION");
     expect(out).not.toContain("RELATIONS");
   });
+
+  it.each(locales)(
+    "%s: is written in the language of the prompt around it",
+    (locale) => {
+      const block = (l: Locale) =>
+        buildAssessmentContextBlock(
+          {
+            varietyLead: "trend",
+            dataStrength: { points: 40, newestDaysAgo: 0 },
+            repeatCount: 3,
+            relations: [{ interpretation: "A relation.", n: 30, r: 0.5 }],
+          },
+          l,
+        );
+      expect(block(locale)).toBe(block(locale === "de" ? "de" : "en"));
+    },
+  );
 
   it("includes every block when all signals are present", () => {
     const out = buildAssessmentContextBlock(

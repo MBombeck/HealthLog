@@ -144,8 +144,8 @@
           "max": 9833,
           "mean": 7780.83,
           "median": null,
-          "avg7": 7119,
-          "avg30": 7780.83,
+          "avg7": 7305.5,
+          "avg30": 7844.43,
           "slope7": {
             "slope": -373,
             "direction": "down",

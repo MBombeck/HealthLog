@@ -71,6 +71,8 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
     "The generated insight did not pass the safety check and was discarded. Try regenerating.",
     "AI provider rate-limited the request",
     "AI provider connection failed. Check your AI settings",
+    "AI provider did not answer in time. Raise the response timeout in Settings > AI or pick a faster model",
+    "AI provider answered without a text. Try regenerating",
     "AI response was not valid JSON",
     "Profile scope changed during insight generation",
     "Insight scope changed during generation",

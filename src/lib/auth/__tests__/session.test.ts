@@ -65,6 +65,7 @@ vi.mock("@/lib/db", () => ({
     emergencyCardLink: { updateMany: vi.fn() },
     walletPass: { updateMany: vi.fn() },
     stepUpElevation: { deleteMany: vi.fn() },
+    pushSubscription: { deleteMany: vi.fn() },
     $transaction: vi.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
   },
 }));

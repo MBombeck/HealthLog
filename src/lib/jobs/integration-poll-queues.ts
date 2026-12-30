@@ -7,7 +7,7 @@
  * a queue without loading the sync it feeds.
  *
  * The hourly minutes are staggered so the polls do not land on one boss poll:
- * used are :00 :03 :05 :08 :11 :13 :15 :16 :17 :18 :20 :23 :35 :41 :47 :50.
+ * used are :00 :03 :05 :08 :11 :13 :15 :16 :17 :18 :20 :23 :29 :35 :41 :47 :50.
  */
 
 /** Withings measure catch-net (the webhook is primary). */
@@ -80,6 +80,10 @@ export const GARMIN_SYNC_CRON = "23 * * * *";
 /** Strava poll (the webhook is not wired). */
 export const STRAVA_SYNC_QUEUE = "strava-sync";
 export const STRAVA_SYNC_CRON = "17 * * * *";
+
+/** SparkyFitness nutrition poll (no webhooks). */
+export const SPARKYFITNESS_SYNC_QUEUE = "sparkyfitness-sync";
+export const SPARKYFITNESS_SYNC_CRON = "29 * * * *";
 
 /**
  * Daily sweep of the native OIDC handoff ledger. Handoff codes are single-use

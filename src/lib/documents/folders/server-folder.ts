@@ -105,6 +105,13 @@ export async function resolveServerFolder(
   } catch {
     return { ok: false, reason: "folder_not_found" };
   }
+  try {
+    // A folder of another user's (0700 on the host) resolves and lists
+    // nothing: opening it is the only thing that says so.
+    await (await opendir(/*turbopackIgnore: true*/ folder)).close();
+  } catch {
+    return { ok: false, reason: "root_missing" };
+  }
   return { ok: true, root: realRoot, folder };
 }
 

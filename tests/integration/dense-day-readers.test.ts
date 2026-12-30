@@ -112,8 +112,9 @@ const INTRADAY_BUDGET = 12;
 /**
  * Statements the daily digest sends on a dense account after a sync. 95 → 96:
  * the day's projection reads the pauses, one statement for all medications.
+ * 96 → 97: the newest day totals of the summed types, one statement.
  */
-const DIGEST_AFTER_SYNC_BUDGET = 96;
+const DIGEST_AFTER_SYNC_BUDGET = 97;
 
 function lastNoonInZone(from: Date, timeZone: string): Date {
   const noon = localHmAsUtc(from, timeZone, 12, 0);
@@ -550,10 +551,12 @@ describe("the other dense-day readers", () => {
       })),
     });
     notifySafetyFloor.mockClear();
+    // The check asks about recent readings only.
+    vi.setSystemTime(candidateAt);
     await runSafetyFloorCheck({
       userId: user,
       written: [{ type: "BLOOD_GLUCOSE", value: 58, measuredAt: candidateAt }],
-    });
+    }).finally(() => vi.setSystemTime(NOW));
     expect(notifySafetyFloor).toHaveBeenCalledOnce();
     const [{ decision }] = notifySafetyFloor.mock.calls[0] as unknown as [
       { decision: { reason: string } | null },
@@ -581,6 +584,7 @@ describe("the other dense-day readers", () => {
       });
     }
     notifyIllnessRedFlag.mockClear();
+    vi.setSystemTime(new Date("2026-03-03T10:00:00.000Z"));
     await runSafetyFloorCheck({
       userId: user,
       timezone: "UTC",
@@ -591,7 +595,7 @@ describe("the other dense-day readers", () => {
           measuredAt: new Date("2026-03-03T10:00:00.000Z"),
         },
       ],
-    });
+    }).finally(() => vi.setSystemTime(NOW));
     expect(notifyIllnessRedFlag).toHaveBeenCalledOnce();
   });
 });

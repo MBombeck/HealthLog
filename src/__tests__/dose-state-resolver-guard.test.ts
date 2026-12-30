@@ -51,6 +51,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   "lib/analytics/compliance/dose-status.ts":
     "the default band of a dose the ledger has not minted, resolved by the resolver",
   // Write and job paths: they decide what to record, not what to show.
+  "lib/medications/scheduling/rolling-anchor.ts":
+    "how early a skip answers a rolling dose",
   "lib/medications/auto-take.ts": "which slots the auto-take records",
   "lib/medications/intake-slot-dedup.ts": "which open rows a take serves",
   "lib/jobs/intake-auto-skip.ts": "when the auto-miss pass closes a slot",
@@ -59,7 +61,7 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   // Settings: the configured thresholds themselves.
   "lib/app-settings.ts": "stores the configured thresholds",
   "app/api/admin/notifications/reminder-check/route.ts":
-    "reports the configured threshold back",
+    "admin view of today's doses, reports the configured threshold back",
   "app/api/medications/[id]/cadence/route.ts":
     "publishes the on-time window of each slot, read off its band",
   "lib/openapi/routes/settings.ts": "documents the thresholds",
@@ -70,8 +72,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "the wizard's plain-words window plan, read off the band minter",
   "lib/medications/dose-state/take-rule.ts":
     "how far a take sits from the slot a control names (write side)",
-  "components/medications/sections/inventory-section.tsx":
-    "passes the thresholds to the card it renders",
+  "components/medications/sections/minimum-stock-row.tsx":
+    "names the low-stock days beside the link; types the whole answer",
 };
 
 function files(): string[] {

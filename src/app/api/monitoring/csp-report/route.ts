@@ -3,6 +3,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/api-response";
 import { readBodyCapped } from "@/lib/http/read-capped";
 import { annotate } from "@/lib/logging/context";
+import { telemetryUrl } from "@/lib/monitoring/telemetry-url";
 import { apiHandler } from "@/lib/api-handler";
 
 /**
@@ -38,14 +39,18 @@ export const POST = apiHandler(async (request: NextRequest) => {
   annotate({
     action: { name: "csp.violation" },
     meta: {
-      blocked_uri: String(report["blocked-uri"] ?? report["blockedURL"] ?? ""),
+      blocked_uri: telemetryUrl(
+        String(report["blocked-uri"] ?? report["blockedURL"] ?? ""),
+      ),
       violated_directive: String(
         report["violated-directive"] ?? report["effectiveDirective"] ?? "",
       ),
-      document_uri: String(
-        report["document-uri"] ?? report["documentURL"] ?? "",
+      document_uri: telemetryUrl(
+        String(report["document-uri"] ?? report["documentURL"] ?? ""),
       ),
-      source_file: String(report["source-file"] ?? report["sourceFile"] ?? ""),
+      source_file: telemetryUrl(
+        String(report["source-file"] ?? report["sourceFile"] ?? ""),
+      ),
       line_number: report["line-number"] ?? report["lineNumber"] ?? null,
       disposition: String(report["disposition"] ?? ""),
     },

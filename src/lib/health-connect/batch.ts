@@ -31,6 +31,7 @@ import {
   type HcCycleDay,
   type HcCycleDetail,
 } from "@/lib/import/health-connect/records";
+import type { LeavesOut } from "@/lib/import/health-connect/skip-packages";
 import { importValue } from "@/lib/integrations/import-value";
 import { sentComputedAt } from "@/lib/measurements/computed-at";
 import {
@@ -68,14 +69,18 @@ import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import { retireHcFlowDays } from "@/lib/cycle/health-connect-details";
 import { deleteRecords } from "./batch-deletes";
 import {
+  sentRecord,
+  withoutPurgedCycleRecords,
   writeCycleDetailRecords,
   writeHeights,
   writeMealRecords,
+  type SentCycleRecord,
 } from "./batch-details";
 import { writeWorkoutRecords, type WorkoutRecord } from "./batch-workouts";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { writeScreenTimeDays } from "@/lib/screen-time/write";
 import type { HcScreenTimeDay } from "@/lib/validations/screen-time-sync";
+import { describeError } from "@/lib/logging/describe-error";
 
 /** Rows per write statement batch, as the export import writes them. */
 const WRITE_BATCH = 500;
@@ -101,8 +106,8 @@ export interface HcBatchInput {
   records: readonly unknown[];
   aggregates: readonly unknown[];
   deletes: readonly unknown[];
-  /** Packages whose records arrive through a direct integration. */
-  skipPackages: ReadonlySet<string>;
+  /** The records that arrive through a direct integration. */
+  leavesOut: LeavesOut;
 }
 
 export interface HcBatchOutcome {
@@ -240,12 +245,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
   const dense: Array<{ row: PendingRow; record: number }> = [];
   const workouts: WorkoutRecord[] = [];
   const meals: Array<{ index: number; meal: MealWriteEntry }> = [];
-  const cycle: Array<{ index: number; uuid: string; days: HcCycleDay[] }> = [];
-  const details: Array<{
-    index: number;
-    uuid: string;
-    detail: HcCycleDetail;
-  }> = [];
+  const cycle: Array<SentCycleRecord & { days: HcCycleDay[] }> = [];
+  const details: Array<SentCycleRecord & { detail: HcCycleDetail }> = [];
   const heights: Array<{ index: number; heightCm: number; at: Date }> = [];
   const pendingRecords = new Map<number, string[]>();
   run.input.records.forEach((raw, index) => {
@@ -273,7 +274,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
       return;
     }
     const { record } = parsed;
-    if (record.package && run.input.skipPackages.has(record.package)) {
+    const isWorkout = record.type === "ExerciseSessionRecord";
+    if (record.package && run.input.leavesOut(record.package, isWorkout)) {
       run.results.push({
         kind: "record",
         index,
@@ -310,11 +312,11 @@ async function writeRecords(run: BatchRun): Promise<void> {
     }
     const mapped = mapLiveRecord(record, run.input.timezone);
     if (mapped.kind === "cycle") {
-      cycle.push({ index, uuid: record.id, days: mapped.days });
+      cycle.push({ ...sentRecord(index, record), days: mapped.days });
       return;
     }
     if (mapped.kind === "cycleDetail") {
-      details.push({ index, uuid: record.id, detail: mapped.detail });
+      details.push({ ...sentRecord(index, record), detail: mapped.detail });
       return;
     }
     if (mapped.kind === "height") {
@@ -408,11 +410,11 @@ async function writeRecords(run: BatchRun): Promise<void> {
  */
 async function writeCycleRecords(
   run: BatchRun,
-  records: ReadonlyArray<{ index: number; uuid: string; days: HcCycleDay[] }>,
+  sent: ReadonlyArray<SentCycleRecord & { days: HcCycleDay[] }>,
 ): Promise<void> {
   const { prisma, input } = run;
   if (!(await isCycleAvailableForUser(input.userId))) {
-    for (const { index } of records) {
+    for (const { index } of sent) {
       run.results.push({
         kind: "record",
         index,
@@ -422,6 +424,8 @@ async function writeCycleRecords(
     }
     return;
   }
+  const { records, mark } = await withoutPurgedCycleRecords(run, sent);
+  if (records.length === 0) return;
 
   // The rows these records wrote before, to take back days they dropped.
   const own = await prisma.cycleDayLog.findMany({
@@ -441,9 +445,16 @@ async function writeCycleRecords(
   );
   const dropped = own.filter((r) => !named.has(`${r.externalId}|${r.date}`));
   if (dropped.length > 0) {
-    await retireHcFlowDays(prisma, input.userId, input.timezone, dropped, {
-      releaseExternalId: true,
-    });
+    await retireHcFlowDays(
+      prisma,
+      input.userId,
+      input.timezone,
+      dropped,
+      mark,
+      {
+        releaseExternalId: true,
+      },
+    );
   }
 
   const dates = [
@@ -463,7 +474,12 @@ async function writeCycleRecords(
       })
     ).map((r) => [r.date, r]),
   );
-  const writer = await HcCycleWriter.load(prisma, input.userId, input.timezone);
+  const writer = await HcCycleWriter.load(
+    prisma,
+    input.userId,
+    input.timezone,
+    mark,
+  );
   const deleting = validHcRecordIds(input.deletes);
 
   // Flow first: a period in the same batch never fills a flow record's day.
@@ -524,7 +540,7 @@ async function writeCycleRecords(
         if (!written.existed || written.changed) wrote = true;
       } catch (err: unknown) {
         if (!isContentRefusal(err)) throw err;
-        console.error("[health-connect] cycle day refused", err);
+        console.error("[health-connect] cycle day refused", describeError(err));
         outcomes.push({ status: "skipped", reason: UNWRITABLE_REASON });
       }
     }

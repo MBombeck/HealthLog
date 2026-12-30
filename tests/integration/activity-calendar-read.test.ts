@@ -167,6 +167,49 @@ describe("readActivityDays", () => {
     expect(days.some((d) => d.steps === 777)).toBe(false);
   });
 
+  it("counts minutes on the day of the place they were taken in", async () => {
+    const traveller = "activity-reader-traveller";
+    await prisma.user.create({
+      data: { id: traveller, username: traveller, timezone: TZ },
+    });
+    invalidateUserTimezone(traveller);
+    await prisma.measurement.createMany({
+      data: [
+        // 21:00 on the 9th in New York, 03:00 on the 10th at home.
+        { value: 25, measuredAt: new Date("2026-06-10T01:00:00.000Z") },
+        { value: 15, measuredAt: new Date("2026-06-09T16:00:00.000Z") },
+        { value: 7, measuredAt: new Date("2026-06-10T16:00:00.000Z") },
+      ].map((row) => ({
+        ...row,
+        userId: traveller,
+        type: "EXERCISE_MINUTES" as const,
+        unit: "min",
+        source: "APPLE_HEALTH" as const,
+        timeZone: "America/New_York",
+      })),
+    });
+    const minutes = async (fromKey: string, toKey: string) =>
+      (
+        await readActivityDays({
+          userId: traveller,
+          tz: TZ,
+          fromKey,
+          toKey,
+          includeWorkouts: false,
+        })
+      ).days
+        .filter((d) => d.exerciseMinutes)
+        .map((d) => [d.date, d.exerciseMinutes]);
+    expect(await minutes("2026-06-07", "2026-06-12")).toEqual([
+      ["2026-06-09", 40],
+      ["2026-06-10", 7],
+    ]);
+    // The evening lies after the 9th has ended at home and is still its.
+    expect(await minutes("2026-06-09", "2026-06-09")).toEqual([
+      ["2026-06-09", 40],
+    ]);
+  });
+
   it("counts a Garmin day's moderate and vigorous minutes, as the activity score does", async () => {
     const garmin = "activity-reader-garmin";
     await prisma.user.create({

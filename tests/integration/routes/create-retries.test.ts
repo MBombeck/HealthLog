@@ -220,6 +220,12 @@ describe.each([
     expect(repeat.body).toEqual(first.body);
     expect(await entries()).toBe(1);
 
+    // A second "done" within minutes means the first one (`repeatsCompletion`),
+    // so the new key comes after that window.
+    await prisma.measurementReminderEvent.updateMany({
+      where: { reminderId: reminder.id },
+      data: { createdAt: new Date(Date.now() - 3_600_000) },
+    });
     expect((await send(`${KEY}-next`)).status).toBe(200);
     expect(await entries()).toBe(2);
   });

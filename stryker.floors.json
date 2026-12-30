@@ -34,6 +34,7 @@
         "src/lib/export/allergies-backup-schema.ts",
         "src/lib/export/app-settings-backup-schema.ts",
         "src/lib/export/awards-backup-schema.ts",
+        "src/lib/export/bp-home-weeks-backup-schema.ts",
         "src/lib/export/coach-backup-schema.ts",
         "src/lib/export/document-filing-backup-schema.ts",
         "src/lib/export/document-folders-backup-schema.ts",

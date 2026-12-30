@@ -83,7 +83,7 @@ const phone = async (
       records: batch.records ?? [],
       aggregates: [],
       deletes: batch.deletes ?? [],
-      skipPackages: new Set(),
+      leavesOut: () => false,
     })
   ).results.map((r) => (r.reason ? `${r.status}: ${r.reason}` : r.status));
 
@@ -226,6 +226,7 @@ describe("a day the person changed", () => {
         userId: a.user.id,
         userTimezone: "Europe/Berlin",
         connectedIntegrations: [],
+        origin: "file-import",
       });
     await run();
     const imported = await getPrismaClient().cycleDayLog.findFirstOrThrow({
@@ -336,6 +337,25 @@ describe("a restore", () => {
       data: { source: "MANUAL" },
     });
 
+  /** Temperature marks as nightly builds before 1.51 wrote them. */
+  async function namePlainly(a: Account, uuids: string[]) {
+    const days = await getPrismaClient().cycleDayLog.findMany({
+      where: { userId: a.user.id },
+      select: { id: true, hcRecordRefs: true },
+    });
+    for (const { id, hcRecordRefs } of days) {
+      await getPrismaClient().cycleDayLog.update({
+        where: { id },
+        data: {
+          hcRecordRefs: hcRecordRefs.map((ref) => {
+            const uuid = uuids.find((u) => ref.endsWith(`:${u}`));
+            return uuid ? `basalBodyTempC:${uuid}` : ref;
+          }),
+        },
+      });
+    }
+  }
+
   const migrate = () =>
     getPrismaClient().$executeRawUnsafe(
       readFileSync(
@@ -420,6 +440,8 @@ describe("a restore", () => {
         ],
       });
       await writeAsManual(a);
+      // The migration only ever meets marks that name their field.
+      if (repair === migrate) await namePlainly(a, [uuid(1), uuid(3)]);
       await editBefore(a, "MANUAL", { sexualActivity: true }, persons);
       await repair(a);
       expect(await states(a)).toEqual([

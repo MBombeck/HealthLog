@@ -14,6 +14,8 @@ vi.mock("@/lib/db", () => {
       create: vi.fn(),
       createManyAndReturn: vi.fn(),
       update: vi.fn(),
+      // No deleted reading at the instant a duplicate names.
+      updateMany: vi.fn(async () => ({ count: 0 })),
       findUnique: vi.fn(),
       // The probe for readings the account already holds under another
       // source. Given as the mock's own implementation, so `resetAllMocks`

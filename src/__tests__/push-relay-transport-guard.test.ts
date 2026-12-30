@@ -85,7 +85,7 @@ describe("push relay transport guard", () => {
       "recordChannelTransientFailure",
     );
     expect(stripComments(state)).toMatch(
-      /if\s*\(\s*outcome\.relayTransport\s*\)\s*\{[\s\S]*?return\s*\{\s*autoDisabled:\s*false,\s*nextRetryAt:\s*null\s*\}/,
+      /if\s*\(\s*outcome\.relayTransport\b[^&{]*\{[\s\S]*?return\s*\{\s*autoDisabled:\s*false,\s*nextRetryAt:\s*null\s*\}/,
     );
   });
 

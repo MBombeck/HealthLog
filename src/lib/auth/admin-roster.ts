@@ -31,7 +31,13 @@ export async function assertAnotherAdminStays(
     FROM pg_advisory_xact_lock(hashtextextended('admin-roster', 0))
   `;
   const others = await tx.user.count({
-    where: { role: "ADMIN", id: { not: leavingId }, ...ACTIVE_ACCOUNT },
+    where: {
+      role: "ADMIN",
+      id: { not: leavingId },
+      // A managed profile has no sign-in, whatever its role says.
+      managedProfileAt: null,
+      ...ACTIVE_ACCOUNT,
+    },
   });
   if (others === 0) throw new LastAdminError();
 }

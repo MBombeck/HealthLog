@@ -47,9 +47,24 @@ function openingTag(source: string, start: number): string {
   return source.slice(start, start + 6000);
 }
 
+/**
+ * Where the tag's own `className` starts: outside every `{…}`, so an icon
+ * passed as `icon={<Trash2 className="size-4" />}` is not read as the button's.
+ */
+function ownClassNameAt(tag: string): number {
+  let depth = 0;
+  for (let i = 0; i < tag.length; i++) {
+    if (tag[i] === "{") depth++;
+    else if (tag[i] === "}") depth--;
+    else if (depth === 0 && /^\sclassName=/.test(tag.slice(i, i + 11)))
+      return i;
+  }
+  return -1;
+}
+
 /** The `className` value of an opening tag, or "" without one. */
 function classNameOf(tag: string): string {
-  const at = tag.search(/\sclassName=/);
+  const at = ownClassNameAt(tag);
   if (at < 0) return "";
   const rest = tag.slice(at + " className=".length);
   if (rest.startsWith('"')) return rest.slice(1, rest.indexOf('"', 1));

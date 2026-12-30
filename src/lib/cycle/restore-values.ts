@@ -105,3 +105,24 @@ export function enumOrNull<T extends string>(
     ? (value as T)
     : null;
 }
+
+/**
+ * The profile's instants as the file holds them; an older file lacks some.
+ * The deletion mark is the account's own, not the file's: a client reads a
+ * later one as "the deletion went through", and a restore is no deletion.
+ */
+export function restoredProfileInstants(
+  p: {
+    dataDeletedAt?: string | null;
+    createdAt?: string;
+    updatedAt?: string;
+  },
+  dataDeletionMark: Date | null,
+) {
+  return {
+    dataDeletionMark,
+    dataDeletedAt: p.dataDeletedAt ? new Date(p.dataDeletedAt) : null,
+    ...(p.createdAt ? { createdAt: new Date(p.createdAt) } : {}),
+    ...(p.updatedAt ? { updatedAt: new Date(p.updatedAt) } : {}),
+  };
+}

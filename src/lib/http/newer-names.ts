@@ -1,6 +1,7 @@
 /**
  * Names 1.51 added to lists that shipped apps already draw: readiness parts,
- * nutrient codes, screen-time and sleep apnea measurement types. A released app has no word
+ * nutrient codes, screen-time and sleep apnea measurement types, the report's
+ * section with the questions for a visit, a medication on the skin. A released app has no word
  * for them and shows the raw id ("sleepDebt", "trans_fat") or "Unknown
  * metric", and no later server release can teach it one.
  *
@@ -15,6 +16,7 @@ import {
 import type { CoachProvenanceMetric } from "@/lib/ai/coach/provenance-metric";
 import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
 import { PAP_TYPES } from "@/lib/sleep/pap-nights";
+import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import type { ServerFeature } from "@/lib/server-features";
 
 /** The feature keys a client names to get the newer rows of each list. */
@@ -23,6 +25,8 @@ export const NEWER_NAME_FEATURES = [
   "nutrients.meal-codes",
   "health-connect.screen-time",
   "sleep.pap-nights",
+  "encounters.questions",
+  "medication.topical",
 ] as const satisfies readonly ServerFeature[];
 
 export type NewerNameFeature = (typeof NEWER_NAME_FEATURES)[number];
@@ -37,6 +41,19 @@ export function readsNewerNames(
   return namedByClient(request.headers.get(HERO_ITEM_KINDS_HEADER)).has(
     feature,
   );
+}
+
+/**
+ * The report sections the caller may be offered. The questions for a visit
+ * print only when the request names the visit, so an app that does not know
+ * that would offer a section that never appears.
+ */
+export function readsReportLeaf(
+  auth: { authMethod: "cookie" | "bearer" },
+  request: Request,
+): (leaf: ReportLeafId) => boolean {
+  const questions = readsNewerNames(auth, request, "encounters.questions");
+  return (leaf) => leaf !== "VISIT_QUESTIONS" || questions;
 }
 
 /**

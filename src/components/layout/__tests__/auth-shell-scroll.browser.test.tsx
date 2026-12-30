@@ -63,7 +63,15 @@ function PageBody({ pathname }: { pathname: string }) {
       data-path={pathname}
       data-loaded={loaded || undefined}
       style={{ height: long ? 4000 : 300 }}
-    />
+    >
+      {/* A Settings section: its cards arrive with their own chunk. */}
+      {pathname === "/settings/access" && loaded ? (
+        <>
+          <div style={{ height: 2000 }} />
+          <div id="sharing" style={{ height: 1500 }} />
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -82,7 +90,7 @@ async function openPage(path: string): Promise<void> {
   window.history.pushState(null, "", path);
   window.dispatchEvent(new Event(URL_STATE_EVENT));
   await expect
-    .poll(() => document.querySelector(`[data-path="${path}"]`))
+    .poll(() => document.querySelector(`[data-path="${path.split("#")[0]}"]`))
     .toBeTruthy();
 }
 
@@ -112,6 +120,47 @@ describe("AuthShell scroll position", () => {
       .poll(() => document.querySelector('[data-path="/labs"]'))
       .toBeTruthy();
     await expect.poll(() => main().scrollTop).toBe(1500);
+  });
+
+  it("lands on the card a link names, once the card has loaded", async () => {
+    stubFetch();
+    window.history.replaceState(null, "", "/labs");
+    await renderWithApp(
+      <AuthShell>
+        <Page />
+      </AuthShell>,
+      { user: { id: "signed-in" } },
+    );
+    await expect
+      .poll(() => document.querySelector("[data-loaded]"))
+      .toBeTruthy();
+
+    await openPage("/settings/access#sharing");
+    await expect.poll(() => main().scrollTop).toBeGreaterThan(1500);
+    const top = document.getElementById("sharing")!.getBoundingClientRect().top;
+    expect(top).toBeLessThan(window.innerHeight * 0.4);
+  });
+
+  it("leaves the page where it is once the person uses the keyboard", async () => {
+    stubFetch();
+    window.history.replaceState(null, "", "/labs");
+    await renderWithApp(
+      <AuthShell>
+        <Page />
+      </AuthShell>,
+      { user: { id: "signed-in" } },
+    );
+    await expect
+      .poll(() => document.querySelector("[data-loaded]"))
+      .toBeTruthy();
+
+    await openPage("/settings/access#sharing");
+    // Paging down while the card is still loading.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown" }));
+    await expect.poll(() => document.getElementById("sharing")).toBeTruthy();
+    await nextFrames();
+    await nextFrames();
+    expect(main().scrollTop).toBe(0);
   });
 
   it("stops pulling back once the person scrolls on a list that is still loading", async () => {

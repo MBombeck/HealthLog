@@ -1,14 +1,14 @@
 /**
  * Revoke an MCP connector token. Only the owning user can revoke; the scope
  * filter keeps this endpoint to `health:read` tokens so it can never revoke a
- * differently-scoped credential by id alone.
+ * differently-scoped credential by id alone. Open while the operator's API
+ * switch is off, like every revoke.
  */
 import { sendSecurityAlert } from "@/lib/auth/security-alert";
 import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
-import { isApiGloballyEnabled } from "@/lib/app-settings";
 import { prisma } from "@/lib/db";
 import { SCOPE_HEALTH_READ } from "@/lib/mcp/oauth/config";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
@@ -19,10 +19,6 @@ export const DELETE = apiHandler(
   async (_request: Request, { params }: RouteParams) => {
     const { user } = await requireSelfAuth();
     annotate({ action: { name: "mcp.tokens.revoke" } });
-
-    if (!(await isApiGloballyEnabled())) {
-      return apiError("API is globally disabled", 403);
-    }
 
     const { id } = await params;
     const token = await prisma.apiToken.findUnique({ where: { id } });

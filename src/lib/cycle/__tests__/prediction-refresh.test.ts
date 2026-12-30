@@ -10,16 +10,20 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    cycleProfile: { findUnique: vi.fn() },
-    user: { findUnique: vi.fn() },
-    menstrualCycle: { findMany: vi.fn() },
-    cycleDayLog: { findMany: vi.fn() },
-    measurement: { findMany: vi.fn() },
-    cyclePrediction: { findUnique: vi.fn(), upsert: vi.fn() },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      cycleProfile: { findUnique: vi.fn() },
+      user: { findUnique: vi.fn() },
+      menstrualCycle: { findMany: vi.fn() },
+      cycleDayLog: { findMany: vi.fn() },
+      measurement: { findMany: vi.fn() },
+      cyclePrediction: { findUnique: vi.fn(), upsert: vi.fn() },
+    }),
+  };
+});
 
 import { prisma } from "@/lib/db";
 import { refreshPredictionCacheForUser } from "@/lib/cycle/prediction-refresh";

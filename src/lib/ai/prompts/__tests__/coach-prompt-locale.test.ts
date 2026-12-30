@@ -235,14 +235,14 @@ describe("OUT_OF_SCOPE_REFUSAL — locale parity", () => {
 describe("native-prompts — direct builder smoke tests", () => {
   it("buildNativeCoachPrompt produces a non-empty string for each locale", () => {
     for (const locale of NATIVE_LOCALES) {
-      const prompt = buildNativeCoachPrompt(locale, PROMPT_VERSION);
+      const prompt = buildNativeCoachPrompt(locale, PROMPT_VERSION, "");
       expect(prompt.length).toBeGreaterThan(2000);
     }
   });
 
   it("buildNativeInsightsPrompt produces a non-empty string for each locale", () => {
     for (const locale of NATIVE_LOCALES) {
-      const prompt = buildNativeInsightsPrompt(locale, PROMPT_VERSION);
+      const prompt = buildNativeInsightsPrompt(locale, PROMPT_VERSION, "");
       expect(prompt.length).toBeGreaterThan(3000);
     }
   });

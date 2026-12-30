@@ -1,10 +1,11 @@
+import {
+  accountFieldMessage,
+  refuseUnfitPassword,
+} from "@/lib/auth/account-refusal";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import {
-  verifyPassword,
-  hashPassword,
-  checkPasswordStrength,
-} from "@/lib/auth/password";
+import { verifyPassword, hashPassword } from "@/lib/auth/password";
 import { changePasswordSchema } from "@/lib/validations/auth";
 import { auditLog } from "@/lib/auth/audit";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
@@ -23,10 +24,8 @@ import { annotate } from "@/lib/logging/context";
 import { destroyAllSessions, createSession } from "@/lib/auth/session";
 import { revokeStepUpElevations } from "@/lib/auth/step-up";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
-import { checkPasswordBreachIfEnabled } from "@/lib/password-breach-check";
 import { issueTokenTransportCredentials } from "@/lib/auth/login-response";
 import { refuseNativeSignInWithoutFactor } from "@/lib/auth/mfa-native-refusal";
-import { getServerTranslator } from "@/lib/i18n/server-translator";
 
 export const POST = apiHandler(async (request: NextRequest) => {
   // v1.25 — for an account with a second factor active a password change
@@ -44,8 +43,13 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const limited = await throttleReproof(user.id, ip, "password_change");
   if (limited) return limited;
 
+  const locale = await resolveServerLocale({
+    request,
+    userLocale: user.locale ?? null,
+  });
   const parsed = await parseJsonBody(request, changePasswordSchema, {
     maxBytes: 64 * 1024,
+    message: accountFieldMessage(locale),
   });
   if (!parsed.ok) return parsed.error;
 
@@ -78,36 +82,19 @@ export const POST = apiHandler(async (request: NextRequest) => {
   await refundReproof(user.id);
 
   if (currentPassword === newPassword) {
-    return apiError("New password must differ from current password", 422);
+    return apiError(
+      getServerTranslator(locale).t("auth.passwordUnchanged"),
+      422,
+    );
   }
 
-  const locale = await resolveServerLocale({
-    request,
-    userLocale: user.locale ?? null,
-  });
-  const strength = checkPasswordStrength(
+  // Too easy to guess, or known from a breach (HIBP k-anonymity).
+  const unfit = await refuseUnfitPassword(
     newPassword,
     [user.username, user.email ?? ""],
     locale,
   );
-  if (!strength.isAcceptable) {
-    return apiError(
-      strength.feedback[0] || "Password too weak (score < 3)",
-      422,
-    );
-  }
-
-  // v1.23 — reject a newly chosen password that appears in a known breach
-  // corpus (HIBP k-anonymity). Fail-open: a null result (HIBP unreachable)
-  // never blocks the change. Only the user's chosen NEW password is checked —
-  // existing credentials are never retroactively blocked at login.
-  const breach = await checkPasswordBreachIfEnabled(newPassword);
-  if (breach?.breached) {
-    return apiError(
-      getServerTranslator(locale).t("auth.passwordBreached"),
-      422,
-    );
-  }
+  if (unfit) return unfit;
 
   const newHash = await hashPassword(newPassword);
   await prisma.user.update({

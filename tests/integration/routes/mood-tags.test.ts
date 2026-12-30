@@ -76,6 +76,8 @@ interface CategoryOut {
 interface Layout {
   groupOrder: string[];
   placements: Record<string, string[]>;
+  entrySections: Array<{ key: string; visible: boolean }>;
+  entrySliders: Array<{ key: string; visible: boolean }>;
   updatedAt?: string;
 }
 
@@ -683,5 +685,108 @@ describe("PUT /api/mood/tags/layout", () => {
       expect(res.status).toBe(422);
     }
     expect(await storedLayout(owner.id)).toEqual(stored);
+  });
+});
+
+describe("the sections a mood entry shows", () => {
+  const ALL = [
+    "stateOfMind",
+    "work",
+    "contacts",
+    "leisure",
+    "events",
+    "linkedDay",
+    "details",
+  ];
+
+  async function catalogue(auth: SessionFixture): Promise<Layout> {
+    const res = await callRoute<Layout>(readTags, {
+      method: "GET",
+      route: "/api/mood/tags",
+      auth,
+    });
+    expect(res.status).toBe(200);
+    return res.data;
+  }
+
+  it("shows every section and slider to an account that never chose", async () => {
+    const answer = await catalogue(await makeSession(await makeUser()));
+    expect(answer.entrySections).toEqual(
+      ALL.map((key) => ({ key, visible: true })),
+    );
+    expect(answer.entrySliders).toEqual(
+      ["a1", "a2", "a3", "a4", "a5"].map((key) => ({ key, visible: true })),
+    );
+  });
+
+  it("answers the stored choice on both reads, for its own account only", async () => {
+    const owner = await makeUser();
+    const auth = await makeSession(owner);
+    const written = await callRoute<Layout>(putLayout, {
+      method: "PUT",
+      route: "/api/mood/tags/layout",
+      body: {
+        entrySections: [
+          { key: "details", visible: true },
+          { key: "work", visible: false },
+          { key: "from_a_newer_app", visible: true },
+        ],
+        entrySliders: [{ key: "a3", visible: false }],
+      },
+      auth,
+    });
+    expect(written.status).toBe(200);
+
+    const answer = await catalogue(auth);
+    expect(answer.entrySections.map((s) => s.key)).toEqual([
+      "details",
+      "work",
+      ...ALL.filter((key) => key !== "details" && key !== "work"),
+    ]);
+    expect(answer.entrySections.filter((s) => !s.visible)).toEqual([
+      { key: "work", visible: false },
+    ]);
+    expect(answer.entrySliders.filter((s) => !s.visible)).toEqual([
+      { key: "a3", visible: false },
+    ]);
+    expect(written.data).toMatchObject({
+      entrySections: answer.entrySections,
+      entrySliders: answer.entrySliders,
+    });
+
+    const other = await catalogue(await makeSession(await makeUser()));
+    expect(other.entrySections.every((s) => s.visible)).toBe(true);
+  });
+
+  it("survives a write from an app that knows only the tag groups", async () => {
+    const owner = await makeUser();
+    const auth = await makeSession(owner);
+    const entrySections = [{ key: "events", visible: false }];
+    const put = (body: Record<string, unknown>) =>
+      callRoute<Layout>(putLayout, {
+        method: "PUT",
+        route: "/api/mood/tags/layout",
+        body,
+        auth,
+      });
+    await put({ entrySections });
+    await put({ groupOrder: ["custom"], placements: { custom: ["tired"] } });
+    expect(await storedLayout(owner.id)).toEqual({
+      entrySections,
+      groupOrder: ["custom"],
+      placements: { custom: ["tired"] },
+    });
+  });
+
+  it("refuses a row without a visibility and writes nothing", async () => {
+    const owner = await makeUser();
+    const res = await callRoute(putLayout, {
+      method: "PUT",
+      route: "/api/mood/tags/layout",
+      body: { entrySections: [{ key: "work" }] },
+      auth: await makeSession(owner),
+    });
+    expect(res.status).toBe(422);
+    expect(await storedLayout(owner.id)).toBeNull();
   });
 });

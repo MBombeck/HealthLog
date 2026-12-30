@@ -53,11 +53,11 @@ import {
 import { IntegrationSheetBody } from "./integration-sheet-body";
 import {
   diagnosticsText,
-  formatHealthInstant,
   healthSentence,
   healthStatusTone,
   unavailableItemLabel,
 } from "./integration-health-copy";
+import { formatInstant } from "@/lib/i18n/relative-time";
 
 /**
  * The status chip for a connection. `ok` and `limited` read "Active",
@@ -215,7 +215,7 @@ export function IntegrationCard(props: IntegrationCardProps) {
   const lastData = health
     ? health.lastDataAt
       ? t("settings.integrationCard.lastData", {
-          when: formatHealthInstant(health.lastDataAt, t, fmt),
+          when: formatInstant(health.lastDataAt, t, fmt),
         })
       : t("settings.integrationCard.lastDataNone")
     : null;

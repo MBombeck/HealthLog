@@ -112,7 +112,10 @@ describe("splitCsvRows", () => {
           return;
         }
         expect(out.value.length).toBeLessThanOrEqual(CSV_MAX_ROWS);
-        for (const row of out.value) {
+        let line = 0;
+        for (const { line: at, cells: row } of out.value) {
+          expect(at).toBeGreaterThan(line);
+          line = at;
           expect(row.length).toBeGreaterThan(0);
           expect(row.length).toBeLessThanOrEqual(CSV_MAX_CELLS_PER_ROW);
           // A blank line never becomes a row.
@@ -128,7 +131,7 @@ describe("splitCsvRows", () => {
       fc.property(csvText, (text) => {
         const rows = splitCsvRows(text);
         const chars = rows.reduce(
-          (n, r) => n + r.reduce((m, c) => m + c.length, 0),
+          (n, r) => n + r.cells.reduce((m, c) => m + c.length, 0),
           0,
         );
         expect(chars).toBeLessThanOrEqual(text.length);

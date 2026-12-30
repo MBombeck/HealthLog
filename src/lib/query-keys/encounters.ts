@@ -108,6 +108,8 @@ export const encounterKeys = {
   encounterUpdate: () => ["encounters", "update"] as const,
   encounterDelete: () => ["encounters", "delete"] as const,
   encounterRestore: () => ["encounters", "restore"] as const,
+  /** Every write on one visit's questions; they run one after another. */
+  encounterQuestions: (id: string) => ["encounters", "questions", id] as const,
   treatmentSeriesCreate: () => ["encounters", "series", "create"] as const,
   treatmentSeriesUpdate: () => ["encounters", "series", "update"] as const,
   treatmentSeriesDelete: () => ["encounters", "series", "delete"] as const,

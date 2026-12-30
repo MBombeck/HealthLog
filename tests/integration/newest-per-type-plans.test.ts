@@ -42,6 +42,10 @@ import {
 import { prisma as appPrisma } from "@/lib/db";
 import { readLatestEver } from "@/lib/dashboard/summary-reads";
 import { readLatestReadingsPerType } from "@/lib/insights/recent-readings";
+import {
+  readNewestDayTotals,
+  summedTypesOf,
+} from "@/lib/measurements/cumulative-day-totals";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import {
   readLiveMeasurementSpan,
@@ -56,11 +60,13 @@ vi.mock("@/lib/jobs/boss-instance", () => ({
 
 const DAY_MS = 86_400_000;
 const ACCOUNT = "dense-account";
+/** Steps by the hour from two sources, two weeks of them. */
+const WALKER = "hourly-steps-account";
 /** Above the 6,000-row cap on its own. */
 const PULSE_ROWS = 9_000;
 const SPARSE_DAYS = 60;
 const OTHER_ACCOUNTS = 20;
-/** Rows per other account; with the dense account, below 30,000 in all. */
+/** Rows per other account; with the two accounts, below 30,000 in all. */
 const OTHER_ROWS = 1_000;
 const CAP = 6_000;
 const TYPES: MeasurementType[] = [
@@ -98,6 +104,16 @@ async function seedAccount(): Promise<void> {
             unnest(ARRAY[8, 20]) h,
             unnest(ARRAY['BLOOD_PRESSURE_SYS', 'BLOOD_PRESSURE_DIA']) t`,
     ACCOUNT,
+  );
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO measurements
+       (id, user_id, type, value, unit, source, measured_at, updated_at)
+     SELECT 's' || s || h, $1, 'ACTIVITY_STEPS'::measurement_type, 100, 'steps',
+            s::measurement_source,
+            now() - interval '1 minute' - h * interval '1 hour', now()
+       FROM generate_series(0, 14 * 24 - 1) h,
+            unnest(ARRAY['APPLE_HEALTH', 'GARMIN']) s`,
+    WALKER,
   );
 }
 
@@ -186,6 +202,7 @@ beforeAll(async () => {
   await prisma.user.createMany({
     data: [
       { id: ACCOUNT, username: ACCOUNT },
+      { id: WALKER, username: WALKER },
       ...Array.from({ length: OTHER_ACCOUNTS }, (_, i) => ({
         id: `other-${i + 1}`,
         username: `other-${i + 1}`,
@@ -314,7 +331,8 @@ describe.each<
       readLatestCanonical(ACCOUNT, null),
     );
     expect(rows.map((r) => r.type).sort()).toEqual([...TYPES].sort());
-    expectBounded(plans, TYPES.length, "d");
+    // The second statement is the day totals of the summed types, below.
+    expectBounded([plans[0]], TYPES.length, "d");
   });
 
   it("reads only the latest day's rows of each type for the canonical reading", async () => {
@@ -335,8 +353,32 @@ describe.each<
       readLatestCanonical(ACCOUNT, null),
     );
     expect(rows).toHaveLength(TYPES.length);
-    expectBounded(plans, latestDayRows, "m");
+    expectBounded([plans[0]], latestDayRows, "m");
   });
+
+  it.each([
+    [1, 3],
+    [7, 9],
+  ])(
+    "folds only the newest days of a summed type: %i",
+    async (days, daysRead) => {
+      const [totals, plans] = await withPlans(() =>
+        readNewestDayTotals({
+          userId: WALKER,
+          types: summedTypesOf([...MEASUREMENT_TYPES]),
+          timeZone: "UTC",
+          priorityJson: null,
+          days,
+        }),
+      );
+      expect(totals).toHaveLength(days);
+      expect(plans).toHaveLength(1);
+      const { scans, visits } = scanRowVisits(plans[0]);
+      expect(scans).toBeGreaterThan(0);
+      // Two sources, one reading an hour, and the probe for the newest one.
+      expect(visits).toBeLessThanOrEqual(2 * (daysRead * 24 + 1) + 1);
+    },
+  );
 });
 
 /**

@@ -37,6 +37,8 @@ export const exportSelectionSchema = z
       .optional(),
     /** The leaf inclusion list. Required: a scope has to be stated. */
     selection: reportSelectionSchema,
+    /** The visit the report is made for: the questions leaf prints its alone. */
+    encounterId: z.string().trim().min(1).max(64).optional(),
     locale: z.enum(locales).optional(),
     practiceName: z.string().max(120).optional(),
     includeCharts: z.boolean().optional(),

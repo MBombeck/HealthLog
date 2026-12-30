@@ -52,7 +52,6 @@ const KNOWN_GAPS = new Set([
   "components/admin/_shared.tsx",
   "components/admin/ai-server-key-section.tsx",
   "components/admin/ai-usage-section.tsx",
-  "components/admin/api-token-overview-section.tsx",
   "components/admin/app-log-preview-section.tsx",
   "components/admin/backups/use-backup-restores.ts",
   "components/admin/central-codex-section.tsx",

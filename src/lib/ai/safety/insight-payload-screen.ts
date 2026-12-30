@@ -11,7 +11,9 @@
  * digit-free "your 10-year cardiovascular risk is elevated, consider stepping
  * your dose up" passed it untouched, and `recommendations[]` / `summary` were
  * not graded at all. This screens every prose field the user can read against
- * the insights safety contracts.
+ * the insights safety contracts: the briefing, the summary and the
+ * recommendations as one payload, the sentences under the trend charts one by
+ * one, since each stands alone and has a rule-based caption to fall back to.
  */
 import type { Locale } from "@/lib/i18n/config";
 import { readBriefingBlock } from "@/lib/ai/briefing-grounding";
@@ -21,7 +23,10 @@ import {
   type OutboundReason,
 } from "@/lib/ai/safety/outbound-screen";
 
-/** Every free-text field of a comprehensive payload the user can read. */
+/**
+ * Every free-text field a hit withholds the whole payload for. The trend
+ * sentences are not among them (`withoutBlockedTrendAnnotations`).
+ */
 export function collectInsightProse(parsed: unknown): string[] {
   const out: string[] = [];
   const push = (v: unknown) => {
@@ -74,4 +79,26 @@ export function screenInsightPayloadProse(
     if (decision.block && decision.reason) return decision.reason;
   }
   return null;
+}
+
+/**
+ * The payload without the trend sentences that trip a contract. The chart
+ * then shows its rule-based caption, and the briefing beside it stands.
+ */
+export function withoutBlockedTrendAnnotations<T extends object>(
+  payload: T,
+  locale: Locale,
+): T {
+  const annotations = (payload as Record<string, unknown>).trendAnnotations;
+  if (!annotations || typeof annotations !== "object") return payload;
+  const kept = Object.entries(annotations).filter(
+    ([, text]) =>
+      typeof text !== "string" ||
+      !screenModelOutput(text, locale, INSIGHTS_CONTRACTS).block,
+  );
+  if (kept.length === Object.keys(annotations).length) return payload;
+  const next = { ...payload } as Record<string, unknown>;
+  if (kept.length > 0) next.trendAnnotations = Object.fromEntries(kept);
+  else delete next.trendAnnotations;
+  return next as T;
 }

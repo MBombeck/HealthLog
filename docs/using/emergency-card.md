@@ -22,7 +22,7 @@ The card is assembled from what you already keep in HealthLog:
 Open **Emergency card** from the account menu (your avatar, at the bottom of
 the sidebar or at the top right on a phone), or use the button on **Emergency
 information** in **Settings > Medical history**, the row in **Settings >
-Health record**, or search for "emergency card". The address is
+Doctor report**, or search for "emergency card". The address is
 `/emergency-card`.
 
 It is the card of the record on screen. In your own record that is yours. The
@@ -73,7 +73,7 @@ unknown, revoked or expired link with the same "not found", keeps it out of
 its own logs, and never caches the page. Changing your password, or an
 administrator resetting it, revokes it as well. It is not part of a backup: after a
 restore, make a new link. If the operator turns off the **API** switch
-("Allow API endpoints and API tokens.") under **Admin > Push and channels**, the link
+under **Admin > Push and channels**, the link
 stops working too, as do the cycle and care calendar feed links.
 
 ## In Apple Wallet

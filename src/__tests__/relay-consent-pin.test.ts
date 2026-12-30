@@ -162,6 +162,20 @@ const PINS: ReadonlyArray<{
     covered:
       "Check-up, appointment, treatment-series and cycle reminders travel over the relay; only the mood reminder stays off it, because it is the only one of them the app plans itself. No new class, lifetime, sender file or occasion: each is an alert to the person's own device, which `seesWhen` names (an alert, when and of which kind), sealed, so neither the relay nor Apple can tell a cycle reminder from a check-up. They go out at an hour the person or the server set, so their timing says less than the medication reminder's, which `seesTiming` describes. The docs named these reminders as staying on the phone and say now that they travel.",
   },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "1d2943a1f00c3e6f452c7d97b0827ae54bbcc16311b718bd144852c18f7eb070",
+    covered:
+      "The silent wake after a server-side sync also goes out for a workout history from Oura or Garmin, which reached the phone only with the next hourly workout (`noteDataChanged` in `oura/sync-workouts.ts` and `garmin/sync-workouts.ts`). Same kind, class and lifetime, coalesced and budgeted like every other: the wake the texts already name (`seesWhen`, a silent sync) and the docs list (a server-side sync stored new readings), to the person's own device at the moment something was stored.",
+  },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "d4b4ce491259f4477b43671c509abbaaa5f2640c2c1973bde774a0c190c6dd75",
+    covered:
+      "The manual SparkyFitness sync route (`app/api/sparkyfitness/sync/route.ts`) wraps its run in `withDataChangeOrigin` so the existing `DATA_CHANGED` silent nutrition wake does not fire back to the device that triggered the sync, matching every sibling provider sync route. No new push kind, class, lifetime or sender file: it uses the existing silent sync wake (`seesWhen`, a silent sync and when) already sent for server-side nutrition syncs.",
+  },
 ];
 
 /**

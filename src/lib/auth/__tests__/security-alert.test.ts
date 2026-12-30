@@ -71,6 +71,8 @@ describe("sendSecurityAlert", () => {
     expect(sent.title).toBe("Zweiter Anmeldefaktor nötig");
     expect(sent.message).toContain("10. Dezember 2026");
     expect(sent.metadata).toEqual({ securityKind: "mfa_due" });
+    // Weeks ahead is no emergency; a sign-in from a new device is.
+    expect(sent.urgent).toBe(false);
   });
 
   it("is settled when no channel wants it, unsettled when every channel failed", async () => {

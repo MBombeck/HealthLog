@@ -39,6 +39,7 @@ export interface InsightsPresence {
     | "illness"
     | "seizures"
     | "visits"
+    | "visitQuestions"
     | "surgeries"
     | "immunizations"
     | "familyHistory"
@@ -78,13 +79,15 @@ export function canReadPresence(viewer: RecordViewer): boolean {
 /**
  * The one reader of `/api/insights/presence`, so each cache cell has one
  * shape. `detail` adds `records` and `scores`, which only the report picker
- * and the score pages read. Asked only where the route admits the record on
+ * and the score pages read. `fresh` asks again on every mount, whatever the
+ * cache holds: no record write evicts this read, and a picker that hides a row
+ * by a five-minute-old answer leaves no way to untick it. Asked only where the route admits the record on
  * screen: a refusal inside a shared record is the grant-loss signal, and the
  * shell answers it by leaving the record.
  */
 export function useInsightsPresence(
   enabled: boolean,
-  { detail = false }: { detail?: boolean } = {},
+  { detail = false, fresh = false }: { detail?: boolean; fresh?: boolean } = {},
 ) {
   const admitted = canReadPresence(useRecordViewer());
   return useQuery({
@@ -96,5 +99,6 @@ export function useInsightsPresence(
         detail ? "/api/insights/presence?detail=1" : "/api/insights/presence",
       ),
     enabled: enabled && admitted,
+    ...(fresh ? { refetchOnMount: "always" as const } : {}),
   });
 }

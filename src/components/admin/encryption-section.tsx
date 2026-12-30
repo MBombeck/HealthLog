@@ -325,9 +325,7 @@ export function EncryptionSection() {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>
-                  {t("admin.section.encryption.cancel")}
-                </AlertDialogCancel>
+                <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                 <AlertDialogAction onClick={() => rotate.mutate()}>
                   {t("admin.section.encryption.rotateConfirm")}
                 </AlertDialogAction>

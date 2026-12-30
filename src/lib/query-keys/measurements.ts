@@ -181,6 +181,13 @@ export const measurementKeys = {
     ["measurements", "bp-time-of-day", days] as const,
 
   /**
+   * The guided blood pressure week (`GET /api/measurements/blood-pressure/
+   * home-week`). Under the `["measurements"]` prefix, so a new reading
+   * refreshes its progress.
+   */
+  bpHomeWeek: () => ["measurements", "bp-home-week"] as const,
+
+  /**
    * #1367 — the glucose-ketone index series
    * (`GET /api/measurements/series?kind=glucoseKetoneIndex&days=`). Under the
    * `["measurements"]` prefix, so a new glucose or ketone reading refreshes it.
@@ -200,12 +207,11 @@ export const measurementKeys = {
    * v1.18.7 — per-day drill-down list for one `MeasurementType`
    * (`GET /api/measurements?type=&dayKey=`), opened from a values-list
    * day row. Keyed by `(type, dayKey)` so each expanded day caches its own
-   * slot. Distinct `["measurement-drilldown"]` prefix (not `["measurements"]`)
-   * because the day list is a stable historical slice that the drain has
-   * already settled — it does not need a measurement-write fan-out.
+   * slot, under the `["measurements"]` prefix so an edited or deleted reading
+   * leaves the open day together with the day's total above it.
    */
   measurementDrilldown: (type: string, dayKey: string) =>
-    ["measurement-drilldown", type, dayKey] as const,
+    ["measurements", "drilldown", type, dayKey] as const,
 
   /**
    * v1.18.7 — per-metric personal-records read (`GET /api/personal-records`)

@@ -70,10 +70,8 @@ interface OpenAIClientConfig {
   baseUrl: string;
   /**
    * Override the provider tag used in logs and analytics. Defaults to
-   * "admin-key". The Codex flow uses the same OpenAI API but the key
-   * was obtained via the token-exchange grant against a ChatGPT
-   * subscription — for billing and observability we want that path
-   * to log as "codex" instead.
+   * "admin-key". The Codex flow uses the same OpenAI API with a key from a
+   * ChatGPT subscription's token exchange and logs as "codex".
    *
    * v1.33.1 (#470) — `openai-compatible` is the user-configured gateway
    * (LiteLLM / OpenRouter / vLLM). Its `baseUrl` always comes from a person,
@@ -333,19 +331,12 @@ export class OpenAIClient implements AIProvider {
 
     // A 200 that carries the failure inside the body. OpenRouter (and every
     // gateway that copies it) answers a provider-side refusal — no credits,
-    // a data-policy or moderation block, an upstream timeout, a model that is
-    // down, no provider matching the routing requirements — with HTTP 200 and
-    // a top-level `error` object instead of `choices`, and a generation that
-    // died mid-flight with `choices[0].error` beside `finish_reason: "error"`.
-    // Both used to fall through to the empty-content throw below, so every one
-    // of those causes collapsed into "returned empty content", status 0, no
-    // excerpt: neither the person nor the provider-health card could tell them
-    // apart. Raise the same shaped error a non-2xx reply raises so the chain
-    // classifier, the health ledger and the card all see the real status.
-    //
-    // Gated on the gateway tag because the shape is gateway-only: on
-    // `api.openai.com` — the `admin-key` and `codex` tags — a failure is
-    // always a non-2xx status, so their parsing is untouched.
+    // a moderation block, an upstream timeout, a model that is down — with
+    // HTTP 200 and a top-level `error` object instead of `choices`, and a
+    // generation that died mid-flight with `choices[0].error` beside
+    // `finish_reason: "error"`. Raise the shaped error a non-2xx reply raises,
+    // so the chain classifier, the health ledger and the card see the status.
+    // Gateways only: on `api.openai.com` a failure is always a non-2xx.
     if (this.isGateway) {
       raiseEmbeddedError(json, {
         upstream: "openai-compatible",
@@ -645,7 +636,15 @@ export class OpenAIClient implements AIProvider {
     if (this.isGateway) {
       return uncontrolledCallThinkingRoom(this.reasoningDialectKey(), params);
     }
-    if (wire.kind === "none" || wire.effort === "none") return 0;
+    if (wire.kind === "none") {
+      // No level could be sent (tools, a refused field): a model that then
+      // thinks at its own default needs the room for it.
+      const family = openAIReasoningFamily(this.config.model);
+      return family && openAIOffEffort(family) !== "none"
+        ? REASONING_THINKING_BUDGET.low
+        : 0;
+    }
+    if (wire.effort === "none") return 0;
     const level = levelOfWireEffort(wire.effort);
     return REASONING_THINKING_BUDGET[level === "off" ? "low" : level];
   }
@@ -713,16 +712,16 @@ export class OpenAIClient implements AIProvider {
   }
 
   /**
-   * The reasoning this request sends. Absent `params.reasoning` → none here
-   * (the #1126 gateway setting is applied separately, unchanged).
+   * The reasoning this request sends. Absent `params.reasoning`, a gateway
+   * gets none here (the #1126 setting is applied separately), and
+   * `api.openai.com` the model's lowest level: left to its default, a model
+   * can spend a status note's 250 tokens thinking before it writes a word.
    *
    * `api.openai.com` (operator key, personal key): `reasoning_effort` only for
    * a reasoning model, and only on a round without tools. Chat Completions
-   * has no reasoning items to hand back between tool rounds, and newer
-   * models restrict reasoning alongside function calls. The background jobs
-   * carry no tools, which is where it counts; the Coach's final round
-   * carries its tools with `tool_choice: "none"` (the history holds the
-   * calls), so here it runs without `reasoning_effort` like its tool rounds.
+   * has no reasoning items to hand back between tool rounds, and newer models
+   * restrict reasoning alongside function calls. The Coach's final round still
+   * carries its tools (`tool_choice: "none"`), so it goes without as well.
    *
    * Gateway: the endpoint's own dialect, tools or not; its reasoning state
    * travels in `providerState`, and a refusal is learned per endpoint.
@@ -741,9 +740,9 @@ export class OpenAIClient implements AIProvider {
         ? { kind: "openrouter", effort: "none" }
         : { kind: "reasoning_effort", effort: "none" };
     }
-    if (!reasoning) return { kind: "none" };
+    if (!reasoning && this.isGateway) return { kind: "none" };
     if (refusesReasoningField(learned)) return { kind: "none" };
-    const level = reasoning.effort;
+    const level = reasoning?.effort ?? "off";
     if (this.isGateway) {
       const effort = level === "off" ? "none" : level;
       return isOpenRouterEndpoint(this.config.baseUrl)
@@ -758,10 +757,11 @@ export class OpenAIClient implements AIProvider {
     ) {
       return { kind: "none" };
     }
-    return {
-      kind: "reasoning_effort",
-      effort: level === "off" ? openAIOffEffort(family) : level,
-    };
+    const effort = level === "off" ? openAIOffEffort(family) : level;
+    // A model whose own default is not to think is told nothing it was not
+    // asked for.
+    if (!reasoning && effort === "none") return { kind: "none" };
+    return { kind: "reasoning_effort", effort };
   }
 
   /**

@@ -38,7 +38,7 @@ const APP_NAMES: ReadonlyMap<string, string> = new Map([
   ["com.huami.watch.hmwatchmanager", "Zepp"],
   ["com.huawei.health", "Huawei Health"],
   ["com.ouraring.oura", "Oura"],
-  ["com.polar.polarflow", "Polar Flow"],
+  ["fi.polar.polarflow", "Polar Flow"],
   ["com.whoop.android", "WHOOP"],
   ["com.myfitnesspal.android", "MyFitnessPal"],
   ["com.cronometer.android", "Cronometer"],

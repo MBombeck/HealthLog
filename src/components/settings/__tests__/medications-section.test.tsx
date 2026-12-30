@@ -66,10 +66,8 @@ vi.mock("@/hooks/use-auth", () => ({
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { SettingsSectionFrame } from "./section-frame-harness";
-import {
-  MedicationsSection,
-  clearSubmittedDraft,
-} from "../medications-section";
+import { MedicationsSection } from "../medications-section";
+import { clearSubmittedDraft } from "@/components/module-list/module-order-editor";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
 
 primeLocales("de");

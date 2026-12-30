@@ -467,7 +467,7 @@ const MOOD_COPY: FallbackCopy = {
 
 const ADHERENCE_COPY: FallbackCopy = {
   label: {
-    de: "deine Einnahmetreue",
+    de: "deine Therapietreue",
     en: "your medication adherence",
     fr: "ton observance du traitement",
     es: "tu adherencia a la medicación",
@@ -745,7 +745,7 @@ export function getNoKeyMedicationComplianceStatusText(
   return (
     composeGroundedFallback(signal, ADHERENCE_COPY, locale) ??
     floor(locale, {
-      de: "Einnahmetreue liest sich als Konstanz über Wochen, nicht als eine Reihe perfekter Tage — je Medikament und im Gesamtbild. Wiederkehrende Auslassungen zur selben Tageszeit sind das Muster, auf das es ankommt, und eine feste Routine fängt sie am ehesten ab.",
+      de: "Therapietreue liest sich als Konstanz über Wochen, nicht als eine Reihe perfekter Tage — je Medikament und im Gesamtbild. Wiederkehrende Auslassungen zur selben Tageszeit sind das Muster, auf das es ankommt, und eine feste Routine fängt sie am ehesten ab.",
       en: "Adherence reads as consistency over weeks rather than a run of perfect days — per medication and in the overall picture. Repeated misses at the same time of day are the pattern that counts, and a fixed routine is what usually catches them.",
       fr: "L’observance se lit comme une régularité sur des semaines plutôt que comme une série de journées parfaites — par médicament et dans l’ensemble. Les oublis répétés à la même heure sont le motif qui compte, et c’est une routine fixe qui les rattrape d’ordinaire.",
       es: "La adherencia se lee como constancia a lo largo de semanas y no como una racha de días perfectos — por medicamento y en el conjunto. Los olvidos repetidos a la misma hora son el patrón que cuenta, y lo que suele recuperarlos es una rutina fija.",

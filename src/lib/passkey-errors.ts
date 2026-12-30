@@ -14,6 +14,17 @@ export interface PasskeyErrorMessage {
   params?: Record<string, string>;
 }
 
+/**
+ * Whether this page can use passkeys at all. Browsers offer WebAuthn only on
+ * a secure context (https://, or localhost), so on plain http:// in a home
+ * network the API is missing. Browser only.
+ */
+export function passkeysAvailable(): boolean {
+  return (
+    window.isSecureContext && typeof window.PublicKeyCredential === "function"
+  );
+}
+
 export function describePasskeyError(error: unknown): PasskeyErrorMessage {
   if (!(error instanceof Error)) {
     return { key: "settings.passkeyRegistrationFailed" };
@@ -40,6 +51,15 @@ export function describePasskeyError(error: unknown): PasskeyErrorMessage {
   const code = (error as { code?: string }).code;
   if (code === "ERROR_INVALID_RP_ID" || code === "ERROR_INVALID_DOMAIN") {
     return { key: "settings.passkeySecurityBlocked" };
+  }
+
+  // SimpleWebAuthn throws a plain Error, in English, when the API is missing.
+  if (typeof window !== "undefined" && !passkeysAvailable()) {
+    return {
+      key: window.isSecureContext
+        ? "settings.passkeyNotSupported"
+        : "settings.passkeySecurityBlocked",
+    };
   }
 
   return {

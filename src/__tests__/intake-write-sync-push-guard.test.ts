@@ -82,6 +82,8 @@ const EXEMPT: Record<string, string> = {
 const MEDICATION_EXEMPT: Record<string, string> = {
   "lib/jobs/medication-low-stock.ts":
     "stamps the low-stock notice, nothing about a dose",
+  "lib/medications/inventory/service.ts":
+    "clears the low-stock notice after a refill, nothing about a dose",
   "lib/medications/lifecycle.ts":
     "the one-shot active flip, called by intake writers that call the seam",
   "lib/medications/auto-take.ts":

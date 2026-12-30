@@ -1,13 +1,10 @@
 "use client";
 
-import { useId } from "react";
-import { LayoutDashboard, Loader2, RotateCcw } from "lucide-react";
+import { LayoutDashboard, Loader2 } from "lucide-react";
 
-import { SettingsCardActions } from "@/components/settings/_card-actions";
+import { ArrangeActions } from "@/components/settings/_arrange-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { Button } from "@/components/ui/button";
-import { ConfirmButton } from "@/components/ui/confirm-button";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -27,9 +24,6 @@ import {
  */
 export function DashboardLayoutSection({ id }: { id: string }) {
   const { t } = useTranslations();
-  // One hint paragraph, rendered once below the list and referenced by every
-  // drag handle's `aria-describedby`.
-  const dragHintId = useId();
   // The "Today highlights" fieldset below is gated on `layout`,
   // which can be truthy on the very first client render whenever a
   // returning visitor's browser already has a warm, offline-persisted
@@ -62,77 +56,31 @@ export function DashboardLayoutSection({ id }: { id: string }) {
           {t("common.loading")}
         </div>
       ) : (
-        // `relative` anchors the sr-only drag-hint paragraph below: Tailwind's
-        // `sr-only` is `position: absolute`, and without a positioned ancestor
-        // its containing block is the initial containing block — the 1px box
-        // then sits at its static position (below this long list) in DOCUMENT
-        // coordinates and silently makes the document itself scrollable, a
-        // second vertical scrollbar next to the shell-owned `<main>` scroll
-        // (ui-standards.md §9 one-scroll-floor; guarded by
-        // e2e/settings-overscroll.spec.ts).
-        <div className="relative space-y-6">
-          <WebWidgetList
-            layout={layout}
-            draft={draft}
-            dragHintId={dragHintId}
-          />
-          {/* Single shared aria-describedby target for all
-              drag handles. Screen readers read this once per focused
-              handle; sighted users see it in the native browser tooltip
-              via the matching `title` attribute on each handle. Gated on
-              the widget count, so an empty layout never orphans it. */}
-          {layout.widgets.length > 0 && (
-            <p id={dragHintId} className="text-muted-foreground sr-only">
-              {t("dashboard.dragHandleHint")}
-            </p>
-          )}
-
+        <div className="space-y-4">
+          <WebWidgetList layout={layout} draft={draft} />
           <NativeWidgetList layout={layout} draft={draft} />
         </div>
       )}
 
-      {/* Reset is a secondary action, so it reads in the same row as save
-          rather than from the header's status slot. */}
-      <SettingsCardActions>
-        <ConfirmButton
-          slot="settings-dashboard-layout-reset"
-          variant="outline"
-          size="sm"
-          icon={<RotateCcw className="h-3.5 w-3.5" />}
-          label={t("dashboard.layoutReset")}
-          title={t("dashboard.layoutResetTitle")}
-          body={t("dashboard.layoutResetBody")}
-          confirmLabel={t("dashboard.layoutResetConfirm")}
-          pending={resetMutation.isPending}
-          onConfirm={() => resetMutation.mutate()}
-          destructive
-        />
-        {dirty && (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDraft(null)}
-              disabled={saveMutation.isPending}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              size="sm"
-              data-slot="settings-dashboard-layout-save"
-              onClick={() => layout && saveMutation.mutate(layout)}
-              disabled={
-                saveMutation.isPending || draft.heroRingsPending !== null
-              }
-            >
-              {saveMutation.isPending && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-              )}
-              {t("common.save")}
-            </Button>
-          </>
-        )}
-      </SettingsCardActions>
+      <ArrangeActions
+        dirty={dirty}
+        saving={saveMutation.isPending}
+        onSave={() => layout && saveMutation.mutate(layout)}
+        onCancel={() => setDraft(null)}
+        saveDisabled={draft.heroRingsPending !== null}
+        saveSlot="settings-dashboard-layout-save"
+        reset={{
+          slot: "settings-dashboard-layout-reset",
+          label: t("dashboard.layoutReset"),
+          onReset: () => resetMutation.mutate(),
+          pending: resetMutation.isPending,
+          confirm: {
+            title: t("dashboard.layoutResetTitle"),
+            body: t("dashboard.layoutResetBody"),
+            confirmLabel: t("dashboard.layoutResetConfirm"),
+          },
+        }}
+      />
     </SettingsCard>
   );
 }

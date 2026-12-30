@@ -96,7 +96,7 @@ const CONSTRUCTION_SITES: Record<string, string> = {
  */
 const SURFACE_CEILING_SITES: Record<string, string> = {
   "lib/jobs/coach-nudge-ai.ts":
-    "The 05:15 nudge tick runs accounts one after another under a shared wall-clock budget; one raised setting would starve everyone after it. The template is always ready.",
+    "The nudge tick runs accounts one after another under a shared wall-clock budget; one raised setting would starve everyone after it. The template is always ready.",
   "lib/jobs/reaction-line.ts":
     "The claim lease is two minutes, below the largest setting, and the deterministic lead stands in for a line that does not arrive.",
 };

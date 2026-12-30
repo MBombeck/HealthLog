@@ -107,9 +107,8 @@ export function slotDoseValue(
   locale: Locale,
 ): string | null {
   if (!slot || slot.ambiguous) return null;
-  if (slot.dose) return slot.dose;
-  return slot.units !== null && slot.unit
-    ? // An editable text keeps plain spaces.
-      countText(slot.units, slot.unit, t, locale).replaceAll("\u00a0", " ")
+  // In the reader's words with plain spaces, as a person would type them.
+  return slot.dose || (slot.units !== null && slot.unit)
+    ? slotDoseText(slot, t, locale).replaceAll("\u00a0", " ")
     : null;
 }

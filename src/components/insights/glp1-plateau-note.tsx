@@ -53,7 +53,12 @@ interface Glp1PlateauResponse {
   windowDays: number;
 }
 
-export function Glp1PlateauNote() {
+export function Glp1PlateauNote({
+  medicationId,
+}: {
+  /** The medication of the page; without it the note covers them all. */
+  medicationId?: string;
+} = {}) {
   const { t } = useTranslations();
   const unitDisplay = useUnitDisplay();
   const admitted = recordRuleAdmits(GLP1_PLATEAU_RULE, useRecordViewer());
@@ -66,6 +71,7 @@ export function Glp1PlateauNote() {
 
   if (!admitted || !data?.plateau) return null;
   const plateau = data.plateau;
+  if (medicationId && plateau.medicationId !== medicationId) return null;
 
   // The weight change is a DELTA → factor-only conversion (no affine offset).
   const deltaValue =

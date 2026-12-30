@@ -101,6 +101,10 @@ const FORMATS: Record<StructuredLeafId, { pdf: string; fhir: Carried }> = {
       absent: "Decided at `buildFhirDocumentBundle`: no visits section.",
     },
   },
+  VISIT_QUESTIONS: {
+    pdf: "Can I travel by plane?",
+    fhir: { marker: "Can I travel by plane?" },
+  },
   SURGICAL_HISTORY: {
     pdf: "Meniscus repair",
     fhir: { absent: "Rides the decision on visits: a procedure is a visit." },

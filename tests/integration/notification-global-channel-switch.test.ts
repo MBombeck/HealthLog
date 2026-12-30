@@ -104,6 +104,7 @@ describe("instance-wide notification channel switch", () => {
       dispatched: false,
       channelsAttempted: 0,
       channelsSucceeded: 0,
+      channelsResting: 0,
     });
 
     const attempts = await getPrismaClient().pushAttempt.findMany({
@@ -138,6 +139,7 @@ describe("instance-wide notification channel switch", () => {
       dispatched: true,
       channelsAttempted: 1,
       channelsSucceeded: 1,
+      channelsResting: 0,
     });
   });
 

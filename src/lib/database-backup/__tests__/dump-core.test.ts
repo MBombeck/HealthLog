@@ -740,6 +740,15 @@ describe("the connection the client tools get", () => {
     expect(cs).not.toContain("schema=");
     expect(cs).toContain("sslmode=require");
   });
+
+  it.each([
+    ["pa%ss", "pa%ss"],
+    ["100%", "100%"],
+    ["a%23b%zz", "a#b%zz"],
+  ])("reads the password %s as the app's driver does", (written, meant) => {
+    const c = connectionFromUrl(`postgresql://u:${written}@db/hl`);
+    expect(c.pgEnv.PGPASSWORD).toBe(meant);
+  });
 });
 
 describe("an off-host copy read back by the restore", () => {

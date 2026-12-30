@@ -6,16 +6,27 @@
  * basal body temperature, ovulation test, cervical mucus, sexual activity)
  * each fill one field of a day instead, often a day another record owns.
  * Health Connect reports a deleted record by its id alone, so the day keeps
- * `<field>:<record uuid>` in `hcRecordRefs` for each field such a record
+ * `<tag>:<record uuid>` in `hcRecordRefs` for each field such a record
  * filled, and a delete takes back that field and nothing else.
+ *
+ * The tag stands for the field without naming it. A sexual-activity record
+ * carries that one fact, which the day keeps sealed; its name beside the
+ * sealed value would say it in plain text, in the database and in every dump.
+ * All five fields are tagged alike, so none stands out by being hidden. The
+ * tag is an HMAC over the field and the record: two marks for the same field
+ * never read alike, so nobody learns a field from marks they know, and a
+ * backup restored into another account keeps marks that can be read.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
+import { hashToken } from "@/lib/auth/hmac";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import {
   HC_CYCLE_DETAIL_CLEARED,
   type HcCycleDetailField,
 } from "@/lib/import/health-connect/records";
 import { deleteHealthConnectCycleDayLogs } from "./delete-health-connect";
+import type { DeletionMark } from "./deletion-guard";
+import { cycleDeletionMark } from "./stored-data";
 
 const SOURCE = "HEALTH_CONNECT" as const;
 
@@ -23,22 +34,38 @@ export const HC_CYCLE_DETAIL_FIELDS = Object.keys(
   HC_CYCLE_DETAIL_CLEARED,
 ) as HcCycleDetailField[];
 
-/** `<field>:<uuid>`, the mark a day keeps for the record behind a field. */
+/** Length of a tag: 64 bits tell five fields apart many times over. */
+const TAG_CHARS = 16;
+
+/** `<tag>:<uuid>`, the mark a day keeps for the record behind a field. */
 export function hcCycleDetailRef(
   field: HcCycleDetailField,
   uuid: string,
 ): string {
-  return `${field}:${uuid}`;
+  const tag = hashToken(`cycle-detail:${field}:${uuid}`).slice(0, TAG_CHARS);
+  return `${tag}:${uuid}`;
+}
+
+/**
+ * Every mark that can stand for `uuid`, with its field. The field's own name
+ * is read too: nightly builds before 1.51.0 wrote it, and such a mark goes
+ * when its field is claimed or taken back.
+ */
+function marksOf(uuid: string): Map<string, HcCycleDetailField> {
+  return new Map(
+    HC_CYCLE_DETAIL_FIELDS.flatMap((field) => [
+      [hcCycleDetailRef(field, uuid), field] as const,
+      [`${field}:${uuid}`, field] as const,
+    ]),
+  );
 }
 
 function parseRef(
   ref: string,
 ): { field: HcCycleDetailField; uuid: string } | null {
-  const at = ref.indexOf(":");
-  if (at < 0) return null;
-  const field = ref.slice(0, at) as HcCycleDetailField;
-  if (!(field in HC_CYCLE_DETAIL_CLEARED)) return null;
-  return { field, uuid: ref.slice(at + 1) };
+  const uuid = ref.slice(ref.indexOf(":") + 1);
+  const field = marksOf(uuid).get(ref);
+  return field ? { field, uuid } : null;
 }
 
 /** The fields of a day that detail records filled, by its `hcRecordRefs`. */
@@ -50,22 +77,33 @@ export function hcCycleDetailFields(
 
 /**
  * Mark day `id` as holding `field` from record `uuid`. A field holds one
- * record's value, so an earlier record's mark for the same field goes.
+ * record's value, so an earlier record's mark for the same field goes. So
+ * does any other mark of this record: one written under a replaced HMAC key
+ * reads as nothing, and would otherwise stay on the day for good.
  */
 export async function claimHcCycleDetail(
   prisma: PrismaClient,
+  userId: string,
   id: string,
   field: HcCycleDetailField,
   uuid: string,
 ): Promise<void> {
-  const prefix = `${field}:%`;
+  const day = await prisma.cycleDayLog.findFirst({
+    where: { id, userId },
+    select: { hcRecordRefs: true },
+  });
+  if (!day) return;
   const ref = hcCycleDetailRef(field, uuid);
+  const earlier = day.hcRecordRefs.filter(
+    (r) => r.endsWith(`:${uuid}`) || parseRef(r)?.field === field,
+  );
   await prisma.$executeRaw`
     UPDATE cycle_day_logs
        SET hc_record_refs = ARRAY(
-             SELECT r FROM unnest(hc_record_refs) AS r WHERE r NOT LIKE ${prefix}
+             SELECT r FROM unnest(hc_record_refs) AS r
+              WHERE r <> ALL(${[...earlier, ref]}::text[])
            ) || ${ref}::text
-     WHERE id = ${id}`;
+     WHERE id = ${id} AND user_id = ${userId}`;
 }
 
 /**
@@ -87,9 +125,8 @@ export async function releaseHcCycleDetails(
   const hit = new Set<string>();
   if (uuids.length === 0) return hit;
   const wanted = new Set(uuids);
-  const candidates = uuids.flatMap((uuid) =>
-    HC_CYCLE_DETAIL_FIELDS.map((field) => hcCycleDetailRef(field, uuid)),
-  );
+  const candidates = uuids.flatMap((uuid) => [...marksOf(uuid).keys()]);
+  const mark = await cycleDeletionMark(prisma, userId);
   const rows = await prisma.cycleDayLog.findMany({
     where: { userId, hcRecordRefs: { hasSome: candidates } },
     select: {
@@ -116,7 +153,7 @@ export async function releaseHcCycleDetails(
       );
     if (released.length === 0) continue;
     if (row.deletedAt === null && row.source === SOURCE) {
-      writer ??= await HcCycleWriter.load(prisma, userId, timezone);
+      writer ??= await HcCycleWriter.load(prisma, userId, timezone, mark);
       for (const { parsed } of released) {
         await writer.writeFields(
           row.date,
@@ -160,6 +197,8 @@ export async function retireHcFlowDays(
   userId: string,
   timezone: string | null,
   rows: ReadonlyArray<{ id: string; date: string; hcRecordRefs: string[] }>,
+  /** Read before `rows` (`cycleDeletionMark`). */
+  mark: DeletionMark,
   options: { releaseExternalId?: boolean } = {},
 ): Promise<void> {
   const plain = rows.filter((r) => r.hcRecordRefs.length === 0);
@@ -168,10 +207,11 @@ export async function retireHcFlowDays(
     await deleteHealthConnectCycleDayLogs(userId, plain, options);
   }
   if (shared.length === 0) return;
-  const writer = await HcCycleWriter.load(prisma, userId, timezone);
+  const writer = await HcCycleWriter.load(prisma, userId, timezone, mark);
   for (const row of shared) {
     await writer.writeFields(row.date, { flow: null });
-    await prisma.cycleDayLog.update({
+    // `updateMany`: the row is gone when all cycle data was just deleted.
+    await prisma.cycleDayLog.updateMany({
       where: { id: row.id },
       data: { externalId: null, syncVersion: { increment: 1 } },
     });

@@ -88,6 +88,7 @@ describe("a workout in the repeated hour", () => {
     const built = buildManualWorkoutEntry(draft, {
       timezone: zone,
       unitPreference: "metric",
+      locale: "en",
       externalId: "manual:x",
       now: new Date("2026-12-01T00:00:00Z"),
       original,
@@ -122,7 +123,7 @@ describe("a workout in the repeated hour", () => {
         storedAvgHr: null,
         storedMaxHr: null,
       },
-      { timezone: zone, unitPreference: "metric" },
+      { timezone: zone, unitPreference: "metric", locale: "en" },
     );
     expect(
       startOf({ ...original.draft, start: "2026-10-25T02:40" }, original),

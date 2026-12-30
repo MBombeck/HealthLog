@@ -158,6 +158,7 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
   "lab-biomarker-backfill": forwarder,
   "nightscout-sync": cohortSync("Nightscout"),
   "polar-sync": cohortSync("Polar"),
+  "sparkyfitness-sync": cohortSync("SparkyFitness"),
   "oura-sync": cohortSync("Oura"),
   "strava-sync": cohortSync("Strava"),
   "strava-backfill": forwarder,

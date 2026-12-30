@@ -46,6 +46,7 @@ import {
   PASSPHRASE_FRAGMENT_KEY,
 } from "@/lib/clinician-share/passphrase";
 import type { Prisma } from "@/generated/prisma/client";
+import { isOwnVisit } from "@/lib/doctor-report/visit-questions";
 
 /**
  * The row selection every owner-facing projection reads. `_count.documents`
@@ -195,6 +196,14 @@ export const POST = apiHandler(
         );
       }
 
+      // A documents-only link serves no report, so it has no visit either.
+      const encounterId = documentOnly ? null : (input.encounterId ?? null);
+      if (encounterId && !(await isOwnVisit(user.id, encounterId))) {
+        return apiError("Visit not found", 422, {
+          errorCode: "share-link.encounter.unknown",
+        });
+      }
+
       const sectionsJson = selectionToBlob(selection);
       annotate({
         meta: { documentOnly, leafCount: selection.leaves.length },
@@ -253,6 +262,7 @@ export const POST = apiHandler(
               rangeEnd: input.rangeEnd ? new Date(input.rangeEnd) : null,
               sectionsJson: sectionsJson as Prisma.InputJsonValue,
               documentOnly,
+              encounterId,
               expiresAt: new Date(input.expiresAt),
               documents:
                 documentIds.length > 0
@@ -279,6 +289,7 @@ export const POST = apiHandler(
         details: {
           shareLinkId: created.id,
           documentCount: created._count.documents,
+          ...(encounterId ? { encounterId } : {}),
           expiresAt: created.expiresAt.toISOString(),
         },
       });

@@ -11,6 +11,7 @@ import {
   releaseHcCycleDetails,
   retireHcFlowDays,
 } from "@/lib/cycle/health-connect-details";
+import { cycleDeletionMark } from "@/lib/cycle/stored-data";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { hcExternalId } from "@/lib/import/health-connect/mapper";
 import { HC_SOURCE } from "@/lib/import/health-connect/sink";
@@ -72,6 +73,7 @@ export async function deleteRecords(
     const uuid = externalId.split(":")[1];
     if (uuid) hit.add(uuid);
   }
+  const mark = await cycleDeletionMark(prisma, userId);
   const days = await prisma.cycleDayLog.findMany({
     where: {
       userId,
@@ -82,7 +84,7 @@ export async function deleteRecords(
     select: { id: true, date: true, externalId: true, hcRecordRefs: true },
   });
   if (days.length > 0) {
-    await retireHcFlowDays(prisma, userId, timezone, days);
+    await retireHcFlowDays(prisma, userId, timezone, days, mark);
     for (const d of days) {
       const uuid = d.externalId?.split(":")[1];
       if (uuid) hit.add(uuid);

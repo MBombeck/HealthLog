@@ -25,12 +25,14 @@ import { hasCount } from "@/lib/data/shown";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS } from "@/lib/i18n/source-labels";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
 import {
   PROVENANCE_TYPES,
   type ProvenanceType,
 } from "@/lib/provenance/ranked-types";
-import { shiftDateKey } from "@/lib/tz/format";
+import { DEFAULT_TIMEZONE, shiftDateKey, userDayKey } from "@/lib/tz/format";
+import type { DayProvenanceResponse } from "@/lib/validations/source-provenance";
 
 type RangeDays = "30" | "90" | "365";
 
@@ -42,12 +44,35 @@ const WIDER: Record<RangeDays, RangeDays | null> = {
 };
 
 /**
- * Today as a UTC day key: the source ladder picks per UTC day, so the page
- * names its days the way the pick cuts them.
+ * Today as `type`'s days are cut: a summed metric (steps, energy, distance)
+ * by the person's own day, every other one by the UTC day the pick is made for.
  */
-function utcToday(): string {
-  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the ladder pick is per UTC day, and this page explains that pick
+function todayOf(type: ProvenanceType, timeZone: string): string {
+  if (CUMULATIVE_HK_TYPES.has(type)) return userDayKey(new Date(), timeZone);
+  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the ladder pick of a type measured in readings is per UTC day, and this page explains that pick
   return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Why a source was not the day's one. Without a ladder reason of its own a
+ * source of a day with a pick is one whose summed day is 0 (`explainPick`).
+ */
+function PassReasonLine({
+  day,
+  row,
+}: {
+  day: DayProvenanceResponse;
+  row: DayProvenanceResponse["sources"][number];
+}) {
+  const { t } = useTranslations();
+  if (day.picked === null || row.source === day.picked) return null;
+  return (
+    <p className="text-muted-foreground text-xs" data-slot="provenance-pass">
+      {row.pass
+        ? t(`sourceProvenance.pass.${row.pass}`)
+        : t("sourceProvenance.pass.counted_nothing")}
+    </p>
+  );
 }
 
 /**
@@ -71,10 +96,9 @@ export function SourceProvenanceView({
   const { t } = useTranslations();
   const fmt = useFormatters();
   const [type, setType] = useState<ProvenanceType | null>(initialType);
-  const [date, setDate] = useState<string>(initialDate ?? utcToday());
-  const to = utcToday();
+  const [pickedDate, setDate] = useState<string | null>(initialDate);
 
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const presence = useInsightsPresence(isAuthenticated);
   // A failed presence answer hides nothing.
   const withValues = presence.isError
@@ -89,6 +113,8 @@ export function SourceProvenanceView({
       ? [initialType, ...withValues]
       : withValues;
   const shownType: ProvenanceType = type ?? available[0] ?? "ACTIVITY_STEPS";
+  const today = todayOf(shownType, user?.timezone || DEFAULT_TIMEZONE);
+  const date = pickedDate ?? today;
 
   const day = useDayProvenance(shownType, date);
   const sourceLabel = useSourceLabel();
@@ -146,7 +172,7 @@ export function SourceProvenanceView({
           <DateField
             id="provenance-date"
             value={date}
-            max={to}
+            max={today}
             onChange={(value) => value && setDate(value)}
           />
         </div>
@@ -208,11 +234,7 @@ export function SourceProvenanceView({
                           devices: row.devices.join(", "),
                         })}
                       </p>
-                      {row.pass ? (
-                        <p className="text-muted-foreground text-xs">
-                          {t(`sourceProvenance.pass.${row.pass}`)}
-                        </p>
-                      ) : null}
+                      <PassReasonLine day={day.data} row={row} />
                     </div>
                     <p className="shrink-0 text-sm tabular-nums">
                       {formatValue(row.value, day.data?.aggregation ?? "mean")}{" "}
@@ -236,6 +258,7 @@ export function SourceProvenanceView({
       <ProvenanceCompareCard
         key={shownType}
         type={shownType}
+        today={today}
         onPickDay={setDate}
       />
     </div>
@@ -272,9 +295,12 @@ function useFormatValue() {
  */
 function ProvenanceCompareCard({
   type,
+  today,
   onPickDay,
 }: {
   type: ProvenanceType;
+  /** The newest day of the range, as the metric's days are cut. */
+  today: string;
   onPickDay: (date: string) => void;
 }) {
   const { t } = useTranslations();
@@ -284,7 +310,7 @@ function ProvenanceCompareCard({
   const [range, setRange] = useState<RangeDays>("30");
   const [a, setA] = useState<string | undefined>(undefined);
   const [b, setB] = useState<string | undefined>(undefined);
-  const to = utcToday();
+  const to = today;
   const from = shiftDateKey(to, -(Number(range) - 1));
   const compare = useSourceComparison({ type, from, to, a, b });
 

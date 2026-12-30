@@ -2,6 +2,7 @@
  * Which earlier result tables a turn may name and show again, under the
  * same gates and lookback limit a fresh read passes.
  */
+import { isCoachDomainWithheld } from "@/lib/ai/coach/results/domain-module";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { admitCoachSources, coachExclusions } from "@/lib/ai/coach/scope-gate";
 import type { CoachPrefs } from "@/lib/validations/coach-prefs";
@@ -44,7 +45,8 @@ export function scopeAdmits(
  * one, every metric not excluded. The exclusion is the snapshot's own
  * (`coachExclusions`, `admitCoachSources`), so a metric the person excluded
  * after a table was stored is neither listed for the model nor sent to it.
- * Tables of other domains (labs) answer to their module when read.
+ * Tables of other domains (labs, cycle, illness) answer to their module, the
+ * same test `show_result` makes when it reads one.
  *
  * The lookback limit applies the same way: a table whose range reaches past
  * it (stored before the limit was set or narrowed) is not listed, because
@@ -59,19 +61,18 @@ export async function admittedPriorResults(args: {
   prior: readonly PriorResultTurn[];
 }): Promise<PriorResultTurn[]> {
   if (args.prior.length === 0) return [];
-  const excluded = coachExclusions(
-    args.prefs,
-    await resolveModuleMap(args.userId),
-  );
+  const modules = await resolveModuleMap(args.userId);
+  const excluded = coachExclusions(args.prefs, modules);
   const scoped =
     args.scope?.sources && args.scope.sources.length > 0
       ? admitCoachSources(args.scope.sources, excluded)
       : null;
   const admits = (domain: CoachStepDomain) =>
-    !isCoachScopeSource(domain) ||
-    (scoped
-      ? scoped.has(domain)
-      : admitCoachSources([domain], excluded).size > 0);
+    !isCoachDomainWithheld(domain, modules) &&
+    (!isCoachScopeSource(domain) ||
+      (scoped
+        ? scoped.has(domain)
+        : admitCoachSources([domain], excluded).size > 0));
   return args.prior
     .map((turn) => ({
       ...turn,

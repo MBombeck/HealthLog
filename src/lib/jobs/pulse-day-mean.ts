@@ -18,6 +18,7 @@
  * `REBUILD_WINDOW_DAYS`), so the process holds a window's aggregate rows and
  * never an account's readings: the heap stays flat however long the history.
  */
+import { BACKUP_HEARTBEAT_SECONDS } from "@/lib/jobs/data-backup-policy";
 import { activeAccountSql } from "@/lib/account-deletion/active-account";
 import type { Job } from "pg-boss";
 
@@ -61,6 +62,7 @@ export const PULSE_DAY_MEAN_QUEUE = "pulse-day-mean";
 export const PULSE_DAY_MEAN_SEND_OPTIONS = {
   retryLimit: 0,
   expireInSeconds: 6 * 60 * 60,
+  heartbeatSeconds: BACKUP_HEARTBEAT_SECONDS,
   singletonKey: PULSE_DAY_MEAN_QUEUE,
 } as const;
 

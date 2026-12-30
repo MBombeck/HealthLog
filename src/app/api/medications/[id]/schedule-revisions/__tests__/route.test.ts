@@ -521,6 +521,57 @@ describe("PATCH /api/medications/[id]/schedule-revisions/[revisionId]", () => {
     expect(prisma.$queryRaw).toHaveBeenCalled();
   });
 
+  it("keeps the rhythm, dose and label of the era it corrects", async () => {
+    const weekly = {
+      timesOfDay: ["08:00"],
+      windowStart: "08:00",
+      windowEnd: "09:00",
+      rrule: "FREQ=WEEKLY;BYDAY=WE",
+      scheduleType: "SCHEDULED",
+      label: "Morning",
+      dose: "5 mg",
+    };
+    mockTarget({ payload: [weekly] });
+    vi.mocked(prisma.medicationScheduleRevision.update).mockResolvedValue({
+      id: "rev-t",
+      validFrom: new Date(PATCH_BODY.validFrom),
+      validUntil: new Date(PATCH_BODY.validUntil),
+      source: "MANUAL",
+    } as unknown as Awaited<
+      ReturnType<typeof prisma.medicationScheduleRevision.update>
+    >);
+    const { timesOfDay: _times, ...period } = PATCH_BODY;
+    for (const [body, times] of [
+      [period, ["08:00"]],
+      [{ ...period, timesOfDay: ["09:00"] }, ["09:00"]],
+    ] as const) {
+      const res = await PATCH(patchReq("rev-t", body), deleteCtx("rev-t"));
+      expect(res.status).toBe(200);
+      const [entry] = (await res.json()).data.entries;
+      expect(entry).toMatchObject({
+        timesOfDay: times,
+        rrule: "FREQ=WEEKLY;BYDAY=WE",
+        label: "Morning",
+        dose: "5 mg",
+      });
+    }
+  });
+
+  it("422s on new times for an era of several rows", async () => {
+    mockTarget({
+      payload: [{ timesOfDay: ["08:00"] }, { timesOfDay: ["20:00"] }],
+    });
+    const res = await PATCH(
+      patchReq("rev-t", { ...PATCH_BODY, timesOfDay: ["09:00"] }),
+      deleteCtx("rev-t"),
+    );
+    expect(res.status).toBe(422);
+    expect((await res.json()).meta.errorCode).toBe(
+      "medications.scheduleRevision.timesNotEditable",
+    );
+    expect(prisma.medicationScheduleRevision.update).not.toHaveBeenCalled();
+  });
+
   it("corrects an ARCHIVED era via a superseding MANUAL revision", async () => {
     mockTarget({ source: "ARCHIVED" });
     vi.mocked(prisma.medicationScheduleRevision.create).mockResolvedValue({

@@ -10,6 +10,8 @@
  * this commit settles, and neither may undo it.
  */
 import type { Prisma } from "@/generated/prisma/client";
+import { storedDeliveryForm } from "@/lib/medications/delivery-form";
+import { storedDoseText } from "@/lib/medications/dose-wording";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import type { SessionUser } from "@/lib/auth/session-user";
@@ -315,6 +317,7 @@ function medicationUpdateData(edit: MedicationEditWrite) {
     dosesPerUnit,
     unitsPerDose,
     reorderLeadDays,
+    minimumStockDoses,
     deliveryForm,
     trackInjectionSites,
     allowedInjectionSites,
@@ -336,7 +339,7 @@ function medicationUpdateData(edit: MedicationEditWrite) {
   const noteEncrypted = sealMedicationNote(note);
   return {
     ...(name !== undefined && { name }),
-    ...(dose !== undefined && { dose }),
+    ...(dose !== undefined && { dose: storedDoseText(dose, [existing.dose]) }),
     ...(treatmentClass !== undefined && { treatmentClass }),
     ...(dosesPerUnit !== undefined && { dosesPerUnit }),
     // Units consumed per dose. Field-by-field; the stamp on
@@ -345,7 +348,9 @@ function medicationUpdateData(edit: MedicationEditWrite) {
     // Reorder lead override. Field-by-field; `null` is a
     // valid explicit value (clears the override → user-level default).
     ...(reorderLeadDays !== undefined && { reorderLeadDays }),
-    ...(deliveryForm !== undefined && { deliveryForm }),
+    // The minimum stock; `null` clears it.
+    ...(minimumStockDoses !== undefined && { minimumStockDoses }),
+    ...(deliveryForm !== undefined && storedDeliveryForm(deliveryForm)),
     // Injection-site tracking opt-in + per-medication allowed
     // sites. Field-by-field; `false` / `[]` are valid explicit values
     // (deactivate tracking / clear the per-med restriction).

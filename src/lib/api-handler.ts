@@ -16,7 +16,6 @@ import {
 import { WideEventBuilder } from "./logging/event-builder";
 import { annotate, eventStorage } from "./logging/context";
 import { emitIfSampled } from "./logging/transports";
-import { redactOptional, redactSecrets } from "./logging/redact";
 import { routeTemplateFor } from "./logging/route-template";
 import { AiUnavailableError } from "./ai/capabilities/refusal";
 import { ConsentRequiredError } from "./ai/consent-guard";
@@ -51,6 +50,7 @@ import {
   StepUpRequiredError,
 } from "./api-errors";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { isP2025 } from "./prisma-errors";
 
 export {
   AccountDeletionPendingError,
@@ -151,6 +151,30 @@ function crossSiteRefusal(request: unknown, pathname: string): Response | null {
   return refused.response;
 }
 
+/**
+ * Run a handler. The second of two deletes finds the row and then has nothing
+ * left to remove; Prisma raises that as an error, and it is "already gone",
+ * not a server fault.
+ */
+async function answerOf<Args extends unknown[]>(
+  handler: (...args: Args) => Promise<NextResponse | Response>,
+  args: Args,
+): Promise<NextResponse | Response> {
+  try {
+    return await handler(...args);
+  } catch (error) {
+    const method = safeRequestProp(
+      args[0] as NextRequest | undefined,
+      (r) => r.method,
+      "GET",
+    );
+    if (method === "DELETE" && isP2025(error)) {
+      throw new HttpError(404, "Not found");
+    }
+    throw error;
+  }
+}
+
 /** @internal — exposed for unit tests of the narrow-catch contract. */
 export const __testables = {
   safeRequestProp,
@@ -231,7 +255,7 @@ export function apiHandler<T extends (...args: any[]) => Promise<Response>>(
           if (refusal) {
             response = refusal;
           } else {
-            response = await handler(...args);
+            response = await answerOf(handler, args);
           }
         } catch (error) {
           if (error instanceof AiUnavailableError) {
@@ -479,39 +503,16 @@ async function reportToGlitchtip(
   // Skip expected errors from bot scanners (malformed JSON bodies)
   if (err instanceof SyntaxError) return;
 
-  // Audit H-B7: strip the query string before forwarding to
-  // GlitchTip. Withings legacy callbacks ship `?secret=…` (see C-3) and
-  // OAuth callbacks ship `?code=…&state=…`; if any of those error we
-  // don't want their secrets in someone's incident UI.
-  const rawUrl = safeRequestProp(request, (r) => r.url, "");
-  let scrubbedUrl = rawUrl;
-  try {
-    const u = new URL(rawUrl);
-    u.search = "";
-    scrubbedUrl = u.toString();
-  } catch {
-    // Invalid URL — fall through with the raw value (only happens in
-    // degenerate test fixtures).
-  }
-
   await sendGlitchtipEvent({
     dsn: settings.glitchtipDsn,
     input: {
       environment: settings.glitchtipEnvironment || "production",
-      // Defence in depth: even though the WideEventBuilder already
-      // redacts on `setError()`, the GlitchTip path imports `err`
-      // directly. Apply the same redaction here so a Telegram bot
-      // token or external Bearer cannot leak via the incident UI.
-      message: redactSecrets(err.message),
+      // `sendGlitchtipEvent` scrubs the message, the stack and the address.
+      message: err.message,
       level: "error",
       type: err.name || "Error",
-      stack: redactOptional(err.stack),
-      // Query string is already stripped above, but path-segment secrets
-      // (e.g. `/api/withings/webhook/<secret>`, `/api/whoop/webhook/<secret>`)
-      // survive that strip. Run the same `redactSecrets` pass that guards the
-      // message/stack so a `PATH_SECRET_PATHS`-registered secret cannot reach
-      // the external incident UI.
-      url: redactSecrets(scrubbedUrl),
+      stack: err.stack,
+      url: safeRequestProp(request, (r) => r.url, ""),
       sourceTag: "healthlog-api-handler",
       requestId: evt.getRequestId(),
     },

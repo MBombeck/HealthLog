@@ -15,6 +15,7 @@
  *   - Settings → Coach shows the card with Hide Coach on, and Settings → AI
  *     shows it through `<StoredCoachMemory>` only when reminders exist.
  */
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,6 +55,27 @@ import { queryKeys } from "@/lib/query-keys";
 import { CoachRemindersSection } from "../coach-reminders-section";
 import { CoachSection } from "../coach-section";
 import { StoredCoachMemory } from "../coach-memory-section";
+
+// The row menus render open, so static markup shows what they offer.
+vi.mock("@/components/ui/dropdown-menu", () => ({
+  DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
+  DropdownMenuTrigger: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuContent: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuItem: ({
+    children,
+    onSelect: _onSelect,
+    variant: _variant,
+    ...props
+  }: {
+    children: ReactNode;
+    onSelect?: () => void;
+    variant?: string;
+  }) => <div {...props}>{children}</div>,
+}));
 
 const reminder = (id: string, status: string) => ({
   id,
@@ -108,7 +130,7 @@ describe("<CoachRemindersSection>", () => {
     expect(count(html, 'data-testid="settings-coach-reminder"')).toBe(3);
     expect(html).toContain("note r-proposed");
     // Every reminder can be removed.
-    expect(count(html, 'data-slot="coach-reminder-delete"')).toBe(3);
+    expect(count(html, 'data-testid="settings-coach-reminder-revoke"')).toBe(3);
     // Keeping, resolving or dismissing one is Coach use and is not offered.
     expect(html).not.toContain("settings-coach-reminder-confirm");
     expect(html).not.toContain("settings-coach-reminder-done");
@@ -122,7 +144,7 @@ describe("<CoachRemindersSection>", () => {
     expect(html).toContain('data-testid="settings-coach-reminder-confirm"');
     expect(html).toContain('data-testid="settings-coach-reminder-done"');
     expect(html).toContain('data-testid="settings-coach-reminder-dismiss"');
-    expect(count(html, 'data-slot="coach-reminder-delete"')).toBe(3);
+    expect(count(html, 'data-testid="settings-coach-reminder-revoke"')).toBe(3);
     expect(html).not.toContain("you can still read and delete your reminders");
   });
 });
@@ -147,7 +169,7 @@ describe("where the reminders show while the Coach is unavailable", () => {
     coach.available = false;
     const html = render(<StoredCoachMemory isAuthenticated />, STORED);
     expect(html).toContain('data-testid="settings-coach-reminders-card"');
-    expect(count(html, 'data-slot="coach-reminder-delete"')).toBe(3);
+    expect(count(html, 'data-testid="settings-coach-reminder-revoke"')).toBe(3);
   });
 
   it("Settings → AI shows nothing for somebody with no stored reminders", () => {

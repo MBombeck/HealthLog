@@ -112,6 +112,7 @@ export async function handleEncryptionKeyRotate(
           errors: result.totalErrors,
           dropped: result.totalDropped,
           retiredKeyIds: result.retiredKeyIds,
+          stoppedEarly: result.stoppedEarly,
         },
       });
       // Per-row errors are the fail-closed skip of a row under a key the

@@ -489,7 +489,7 @@ describe("summary and suggestion runs", () => {
         output: "summary",
         locale: "de",
         persist: { replaceExisting: false },
-        origin: { ipAddress: null, worker: true },
+        origin: expect.objectContaining({ ipAddress: null, worker: true }),
       }),
     );
     expect(completeAiRun).toHaveBeenCalledWith(

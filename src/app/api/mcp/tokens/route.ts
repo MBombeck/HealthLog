@@ -26,6 +26,7 @@ import {
   requireSelfAuth,
   requireRecentProof,
 } from "@/lib/api-handler";
+import { tokenState } from "@/lib/auth/token-state";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
@@ -48,10 +49,6 @@ export const GET = apiHandler(async () => {
   const { user } = await requireSelfAuth();
   annotate({ action: { name: "mcp.tokens.list" } });
 
-  if (!(await isApiGloballyEnabled())) {
-    return apiError("API is globally disabled", 403);
-  }
-
   // List only manually-minted connector tokens. OAuth access rows
   // (`mcpConnectionId != null`) are transient 60-minute credentials that would
   // flood this list; they are surfaced (and revoked) as connections instead.
@@ -73,7 +70,9 @@ export const GET = apiHandler(async () => {
     orderBy: { createdAt: "desc" },
   });
 
-  return apiSuccess(tokens);
+  return apiSuccess(
+    tokens.map((token) => ({ ...token, state: tokenState(token) })),
+  );
 });
 
 // The answer carries the only copy of the token, so it is never stored: a

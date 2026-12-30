@@ -5,8 +5,8 @@
  * cookie/Bearer session via `requireAuth`; the Telegram webhook resolves the
  * user from the linked chat instead. This helper holds the shared write so
  * the two entry points agree on the canonical shape: the same range guard,
- * the same canonical unit, the same cache invalidation + DAY-rollup
- * recompute the manual route fires. `source` is pinned to the `TELEGRAM`
+ * the same canonical unit, the same work after the write
+ * (`create/after-readings-created.ts`). `source` is pinned to the `TELEGRAM`
  * `MeasurementSource` value (added in migration 0189).
  *
  * The `userId` is NEVER taken from the Telegram payload — the caller passes
@@ -23,10 +23,10 @@ import {
   getUnitForType,
   validateMeasurementRange,
 } from "@/lib/validations/measurement";
-import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
-import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
-import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import {
+  afterReadingsCreated,
+  REPORTED_READING_SELECT,
+} from "@/lib/measurements/create/after-readings-created";
 
 /**
  * The single-value measurement types a numeric Telegram reply can capture.
@@ -147,22 +147,13 @@ export async function logTelegramMeasurement(input: {
       measuredAt,
       externalId: input.externalId,
     },
-    select: { id: true, type: true, measuredAt: true },
+    select: REPORTED_READING_SELECT,
   });
 
-  fireAndForget(
-    () => emitInsertedMeasurementArrivals(input.userId, [created], "telegram"),
-    { action: "arrival.emit" },
-  );
-
-  invalidateUserMeasurements(input.userId);
-
-  // Rollup refresh plus the status re-warm, both best-effort — a cache
-  // tier, never a write-path invariant.
-  await afterMeasurementMutation(
-    input.userId,
-    [{ type: input.type, measuredAt }],
-    { source: "manual", label: "telegram-measurement" },
+  await afterReadingsCreated(
+    { id: input.userId, timezone: input.tz },
+    [created],
+    { via: "telegram" },
   );
 
   return { status: "ok" };

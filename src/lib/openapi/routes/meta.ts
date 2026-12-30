@@ -10,7 +10,12 @@ import { UPDATE_CHANNELS } from "@/lib/admin/update-channel";
 import { SERVER_FEATURES, SERVER_FEATURE_DOCS } from "@/lib/server-features";
 import { z } from "zod/v4";
 import type { ZodOpenApiObject } from "zod-openapi";
-import { dataEnvelope, errorEnvelope, stdResponses } from "./shared";
+import {
+  dataEnvelope,
+  errorEnvelope,
+  newerNamesHeader,
+  stdResponses,
+} from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 // v1.10.2 — live capability / discovery response. Every list is sourced
@@ -370,6 +375,12 @@ export const metaPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Live server capability / id-vocabulary discovery",
       description:
         "Returns the server's REAL id vocabularies (derived-metric ids, vitals-baseline types, layout tile-ids, metric-status ids, the HealthKit ingest mapping, the FHIR coding constants) plus the running API contract version. Every list is derived server-side from the canonical registry it documents, so a client can gate its UI / decoder against what the server actually ships rather than a hand-maintained copy. Auth via cookie or Bearer (not admin).",
+      requestParams: {
+        header: newerNamesHeader(
+          "encounters.questions",
+          "the report section `VISIT_QUESTIONS` (in `share.leaves`, `share.groups` and `share.labels`), which prints only when the request names `encounterId`",
+        ),
+      },
       responses: {
         "200": {
           description: "Capability snapshot.",

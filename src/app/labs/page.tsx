@@ -1,15 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Pencil, Plus, ScanLine, Wrench } from "lucide-react";
+import { Loader2, Pencil, Plus, ScanLine } from "lucide-react";
 
-import { LabForm } from "@/components/labs/lab-form";
 import { LabList } from "@/components/labs/lab-list";
 import { useAiCapability } from "@/hooks/use-ai-capability";
-import { OcrReviewDialog } from "@/components/labs/ocr-review-dialog";
 import {
   shouldProbeOcrCapability,
   useOcrCapability,
@@ -22,6 +20,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LabDocumentsFoot } from "@/components/labs/lab-documents-foot";
+import { openOnDemand } from "@/components/ui/open-on-demand";
+import { PageCustomizeButton } from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
 import {
@@ -43,6 +43,21 @@ import {
   analyteFromQuery,
   labHrefForAnalyteReading,
 } from "@/lib/labs/analyte-deep-link";
+
+// Both open on a tap; their code loads then, not with the page.
+const LabForm = dynamic(
+  () => import("@/components/labs/lab-form").then((m) => m.LabForm),
+  { ssr: false },
+);
+const OcrReviewDialog = openOnDemand(
+  dynamic(
+    () =>
+      import("@/components/labs/ocr-review-dialog").then(
+        (m) => m.OcrReviewDialog,
+      ),
+    { ssr: false },
+  ),
+);
 
 export default function LabsPage() {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -145,20 +160,7 @@ export default function LabsPage() {
                 page (view, sort order, biomarker CRUD + reorder). Mirrors the
                 medication page header's wrench glyph + slot + 44px tap floor. */}
             {!inSharedRecord && (
-              <Button
-                asChild
-                variant="ghost"
-                size="icon"
-                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              >
-                <Link
-                  href="/settings/modules/labs"
-                  aria-label={t("labs.customize")}
-                  title={t("labs.customize")}
-                >
-                  <Wrench className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
+              <PageCustomizeButton href="/settings/modules/labs" />
             )}
             {/* v1.18.10 — the "Add" action is a CHOICE when scanning is
                 available: scan a document (OCR) or add a value by hand. The scan

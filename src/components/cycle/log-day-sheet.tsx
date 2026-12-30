@@ -897,7 +897,7 @@ export function LogDaySheet({
             onClick={() => onOpenChange(false)}
             disabled={busy}
           >
-            {t("cycle.sheet.cancel")}
+            {t("common.cancel")}
           </Button>
           <Button
             onClick={handleSave}
@@ -1591,7 +1591,7 @@ export function AddSymptomChip({
               setOpenForm(false);
             }}
           >
-            {t("cycle.sheet.cancel")}
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"

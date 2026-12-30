@@ -208,7 +208,7 @@ async function readComprehensive() {
       briefing: { reason: string | null };
       statusText: { reason: string | null };
     };
-  }>(await GET());
+  }>(await GET(new NextRequest("http://localhost/api/insights/comprehensive")));
 }
 
 async function pregenerate() {
@@ -460,6 +460,7 @@ describe("inside somebody else's record (S8, a MANAGE delegate)", () => {
     const { userDayKey } = await import("@/lib/tz/format");
     await writeStatusNote({
       userId: recordId,
+      deletionMark: null,
       cacheAction: statusCacheAction("weight", "en"),
       todayKey: userDayKey(new Date(), "UTC"),
       text: "The owner's weight note.",

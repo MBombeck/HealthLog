@@ -22,6 +22,7 @@ import { singleUserTurn, type AIProvider } from "@/lib/ai/types";
 import { proseFromModelReply } from "@/lib/ai/prose-reply";
 import { annotate } from "@/lib/logging/context";
 import type { Locale } from "@/lib/i18n/config";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { targetLanguageName } from "@/lib/ai/prompts/output-language";
 import {
   screenModelOutput,
@@ -43,21 +44,9 @@ ${UNTRUSTED_FRAME}
 
 Reproduce the readable text of the document as faithfully as you can, in reading order. Do NOT summarise, interpret, translate, or add anything that is not written. Respond with the transcribed text only — no preamble, no markdown fences.`;
 
-/**
- * Replacement copy when the summary screen trips. de/en carry a native body;
- * the other UI locales ride the EN body, the same posture as the Coach's
- * outbound fallback copy.
- */
-const DOCUMENT_SUMMARY_BLOCKED_EN =
-  "I can't summarise this document safely — my description drifted into advice or a clinical figure, which this view is not allowed to give. You can open the document itself, or read the extracted text.";
-
-const DOCUMENT_SUMMARY_BLOCKED_DE =
-  "Diese Zusammenfassung kann ich nicht sicher ausgeben — sie ist in Beratung oder eine klinische Kennzahl abgeglitten, was diese Ansicht nicht darf. Du kannst das Dokument selbst öffnen oder den extrahierten Text lesen.";
-
+/** What the reader sees when the screen refuses a summary. */
 export function documentSummaryBlockedCopy(locale: Locale): string {
-  return locale === "de"
-    ? DOCUMENT_SUMMARY_BLOCKED_DE
-    : DOCUMENT_SUMMARY_BLOCKED_EN;
+  return getServerTranslator(locale).t("documents.assist.summaryWithheld");
 }
 
 export class DocumentDescribeError extends Error {

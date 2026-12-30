@@ -27,6 +27,8 @@ import {
   resolveOwnedPractitioner,
   resolveOwnerNotificationContext,
 } from "@/lib/encounters/service";
+import { apiListSuccess } from "@/lib/api/list-cap";
+import { listPage } from "@/lib/http/list-query";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
 import {
   requestedEpisodeIds,
@@ -42,7 +44,7 @@ import {
   toTreatmentSeriesDTOs,
 } from "@/lib/treatment-series/service";
 
-/** More than any one record holds; the list is not paged. */
+/** More than any one record holds; past it the answer says it is cut. */
 const MAX_SERIES = 500;
 
 export const GET = apiHandler(async (request: NextRequest) => {
@@ -58,18 +60,20 @@ export const GET = apiHandler(async (request: NextRequest) => {
     });
   }
 
-  const rows = await prisma.treatmentSeries.findMany({
-    where: {
-      userId: user.id,
-      deletedAt: null,
-      ...(parsed.data.episodeId
-        ? { conditionLinks: { some: { episodeId: parsed.data.episodeId } } }
-        : {}),
-    },
-    orderBy: [{ startsOn: "desc" }, { id: "asc" }],
-    take: MAX_SERIES,
-    include: TREATMENT_SERIES_INCLUDE,
-  });
+  const { rows, cap } = await listPage(MAX_SERIES, (take) =>
+    prisma.treatmentSeries.findMany({
+      where: {
+        userId: user.id,
+        deletedAt: null,
+        ...(parsed.data.episodeId
+          ? { conditionLinks: { some: { episodeId: parsed.data.episodeId } } }
+          : {}),
+      },
+      orderBy: [{ startsOn: "desc" }, { id: "asc" }],
+      take,
+      include: TREATMENT_SERIES_INCLUDE,
+    }),
+  );
   const [{ timezone }, visible] = await Promise.all([
     resolveOwnerNotificationContext(user.id),
     actingDomainVisibility(prisma, grantId),
@@ -85,7 +89,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     action: { name: "treatment-series.list", entity_type: "treatment_series" },
     meta: { count: series.length },
   });
-  return apiSuccess({ series });
+  return apiListSuccess({ series }, cap);
 });
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(postSeries));

@@ -13,6 +13,8 @@ import {
 /** The account settings a default can follow. */
 export interface EventDefaultInputs {
   moodReminderEnabled: boolean;
+  /** A phone of the account keeps its own medication reminders. */
+  phoneRemindsItself: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export const ACCOUNT_DERIVED: Partial<
   Record<EventType, (inputs: EventDefaultInputs) => boolean>
 > = {
   MOOD_REMINDER: (inputs) => inputs.moodReminderEnabled,
+  MEDICATION_INTAKE_RECORDED: (inputs) => inputs.phoneRemindsItself,
 };
 
 export function isEventType(value: string): value is EventType {
@@ -55,9 +58,9 @@ export function eventDefaultsFor(
  * Whether the matrix shows `eventType` on `channelId` as on: the stored row
  * when there is one, else the server's resolved default for the account. A
  * payload without `eventDefaults` (a response cached by a build before the
- * field) falls back to this rule rather than to all-off; the mood reminder,
- * whose default follows an account setting the screen does not hold, reads
- * off until the server answers.
+ * field) falls back to this rule rather than to all-off; an event whose default
+ * follows an account setting the screen does not hold reads off until the
+ * server answers.
  */
 export function preferenceCellEnabled(
   data:
@@ -79,5 +82,8 @@ export function preferenceCellEnabled(
   if (pref) return pref.enabled;
   const resolved = data?.eventDefaults?.[eventType];
   if (typeof resolved === "boolean") return resolved;
-  return eventDefaultFor(eventType, { moodReminderEnabled: false });
+  return eventDefaultFor(eventType, {
+    moodReminderEnabled: false,
+    phoneRemindsItself: false,
+  });
 }

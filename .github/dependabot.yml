@@ -25,6 +25,11 @@ updates:
           - "minor"
         exclude-patterns:
           - "next"
+          # pg-boss brings schema migrations of its own and the dead-letter
+          # reader rests on its SQL, so job-failures-retention.test.ts names the
+          # version that was read. Its bump stays red until somebody has read
+          # the new one, and must not hold the group with it.
+          - "pg-boss"
       development-weekly:
         dependency-type: "development"
         update-types:

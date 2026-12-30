@@ -137,6 +137,7 @@ describe("GET /api/daily/digest — the reader's language (#176)", () => {
       adminAsks: true,
       // The browser on its own record is asked about last night.
       sleepAsk: true,
+      bpWeekAsk: true,
       walletOrigin: "http://localhost",
     });
   });

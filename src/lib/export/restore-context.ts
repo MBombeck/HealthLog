@@ -116,6 +116,7 @@ export const RESTORE_CLEARED_KEYS = [
   "syncExclusions",
   "screenTimeDays",
   "documentFolderSources",
+  "bpHomeWeeks",
 ] as const;
 
 export type RestoreClearedKey = (typeof RESTORE_CLEARED_KEYS)[number];

@@ -172,6 +172,7 @@ const INDEXED_SELECT = {
   analyteKey: true,
   hidden: true,
   createdAt: true,
+  units: { select: { unit: true, factor: true } },
 } as const;
 
 function toMinted(marker: IndexedMarker): MintedBiomarker {

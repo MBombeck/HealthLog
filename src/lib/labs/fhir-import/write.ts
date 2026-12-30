@@ -29,6 +29,7 @@
  * as `write_failed`, which the phone sends again, and the next chunk still
  * runs.
  */
+import { describeError } from "@/lib/logging/describe-error";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { matchAnalyteKey } from "@/lib/labs/analyte-match";
@@ -173,6 +174,7 @@ export async function writeFhirLabReadings(args: {
                 name: hit.marker.name,
                 unit: hit.marker.unit,
               }) ?? hit.marker.analyteKey,
+            units: hit.marker.units,
           },
           reading.unit,
           reading.catalogKey,
@@ -264,7 +266,7 @@ export async function writeFhirLabReadings(args: {
           for (const row of data) await insertTogether([row]);
           return;
         }
-        console.error("[labs-fhir] insert failed", err);
+        console.error("[labs-fhir] insert failed", describeError(err));
         for (const plan of plans) {
           failed(plan.at, refused ? UNWRITABLE_REASON : "write_failed");
         }

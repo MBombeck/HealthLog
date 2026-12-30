@@ -146,6 +146,7 @@ describe("notification channel cards", () => {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ enabled: true }),
+          signal: expect.any(AbortSignal),
         },
       );
     },

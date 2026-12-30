@@ -21,6 +21,7 @@
  * Past doses wake no reminder and send no per-dose confirmation: the run ends
  * in one silent intake sync for the person's other devices.
  */
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import type { SessionUser } from "@/lib/auth/session-user";
@@ -177,7 +178,7 @@ async function stockUnitsFor(
   slots: readonly Date[],
   userTz: string,
 ): Promise<number | null> {
-  if (slots.length === 0) return null;
+  if (slots.length === 0 || isUnmeasuredDose(medication.dose)) return null;
   const stock = await loadOpenStock(prisma, medication.userId, medication.id);
   const [withTakes] = await withRollingTakes(prisma, medication.userId, [
     medication,

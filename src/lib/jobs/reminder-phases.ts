@@ -4,6 +4,7 @@
  * and the person's reminder timing.
  */
 
+import { formatDose } from "@/lib/medications/format-dose";
 import {
   openDoseStateAt,
   type DoseState,
@@ -291,7 +292,7 @@ export function getPhaseMessage(
   const t = (key: string) =>
     translate(key, {
       medName,
-      doseInfo,
+      doseInfo: formatDose(doseInfo, translate, resolved),
       timeWindow,
       duration: spanLabel(Math.abs(minutesToOverdue), resolved),
     })

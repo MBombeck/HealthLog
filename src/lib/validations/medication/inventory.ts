@@ -38,8 +38,9 @@ export const createInventoryItemSchema = z
       .number()
       .min(1)
       .max(1000)
+      .optional()
       .describe(
-        "Units the container ships with (tablets / ampoules / puffs; 1–1000, fractional allowed for split-pill packs). Dose-derived readouts divide by the medication's `unitsPerDose`.",
+        "Units the container ships with (tablets / ampoules / puffs; 1–1000, fractional allowed for split-pill packs). Dose-derived readouts divide by the medication's `unitsPerDose`. Required, except for a medication dosed in `applications`: leave it out there, and the pack's contents stay unknown (null) until a PATCH sends `unitsRemaining` under a dose that counts. A 422 answers any other request without it.",
       ),
     /** v1.16.10 — container kind. Defaults to OTHER when absent. */
     containerType: z
@@ -116,7 +117,7 @@ export const updateInventoryItemSchema = z
       .max(1000)
       .optional()
       .describe(
-        "Absolute remaining-unit correction (0–1000, fractional allowed). Clamped server-side to the item's `unitsTotal`; the canonical state machine re-derives the state (0 ⇒ USED_UP).",
+        "Absolute remaining-unit correction (0–1000, fractional allowed). Clamped server-side to the item's `unitsTotal`, or, for a pack of unknown contents (`unitsTotal` null) under a dose that counts, taken as both. Under a dose in `applications` a number above 0 only says that it is not empty: a used-up pack is a full one again, any other keeps its count. The canonical state machine re-derives the state (0 ⇒ USED_UP).",
       ),
     /** Carton labelling — free text, see the schema comment on the model
      *  for why neither is parsed into a structured value. */

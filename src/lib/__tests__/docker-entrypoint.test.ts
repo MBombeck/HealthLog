@@ -40,7 +40,7 @@ function runEntrypoint(overrides: Record<string, string | undefined>) {
     REAL_NODE: process.execPath,
     NODE_ENV: "test",
     DATABASE_URL: "postgresql://healthlog:test@db:5432/healthlog",
-    API_TOKEN_HMAC_KEY: "test-hmac-key",
+    API_TOKEN_HMAC_KEY: "b".repeat(64),
     ...overrides,
   };
   for (const [name, value] of Object.entries(env)) {

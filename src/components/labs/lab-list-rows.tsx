@@ -8,7 +8,6 @@
  */
 import { createContext, useContext } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 
 import { MedicationCardHeader } from "@/components/medications/medication-card-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -66,8 +65,8 @@ export function toMarkerRows(
 }
 
 /**
- * The compact list is a five-column table from `lg` up: name and reading, range
- * badge, range bar, trend, chevron. Below that the same five cells fold into
+ * The compact list is a four-column table from `lg` up: name and reading, range
+ * badge, range bar, trend. Below that the same four cells fold into
  * two lines per row, because the fixed columns alone (badge + 12rem bar + 72px
  * trend + gaps) are wider than a phone, and the only flexible column — the
  * name — was the one that gave way: it collapsed to nothing and the row
@@ -75,7 +74,7 @@ export function toMarkerRows(
  *
  * Phone layout, per row:
  *
- *     name / reading · date      badge   ›
+ *     name / reading · date      badge
  *     range bar                  trend
  *
  * The placement classes are all `max-lg:` so the desktop table keeps exactly
@@ -87,17 +86,18 @@ export function toMarkerRows(
  * on the order the CSS is emitted in), from there up the range bar takes part
  * of the extra width instead of all of it going to the name. The trend column
  * stays 72px in both tiers: the sparkline is a fixed 72px glyph, and a wider
- * column would only open an empty strip between it and the chevron.
+ * column would only open an empty strip beside it. A row that shows a value has
+ * no chevron (ui-standards §20).
  */
 export const LIST_GRID_CLASS =
-  "divide-border grid grid-cols-1 divide-y p-0 lg:gap-x-3 lg:@max-5xl:grid-cols-[minmax(0,1fr)_max-content_12rem_72px_auto] @5xl:grid-cols-[minmax(0,1fr)_max-content_minmax(12rem,18rem)_72px_auto]";
+  "divide-border grid grid-cols-1 divide-y p-0 lg:gap-x-3 lg:@max-5xl:grid-cols-[minmax(0,1fr)_max-content_12rem_72px] @5xl:grid-cols-[minmax(0,1fr)_max-content_minmax(12rem,18rem)_72px]";
 
-/** A block of rows inside the table that keeps the table's five columns. */
+/** A block of rows inside the table that keeps the table's four columns. */
 export const LIST_SUBGRID_CLASS =
   "divide-border grid min-w-0 grid-cols-1 divide-y lg:col-span-full lg:grid-cols-subgrid";
 
 const ROW_CLASS =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 lg:col-span-full lg:grid-cols-subgrid lg:gap-y-0";
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 lg:col-span-full lg:grid-cols-subgrid lg:gap-y-0";
 
 const MOBILE_CELL = {
   reading: "max-lg:col-start-1 max-lg:row-start-1",
@@ -105,13 +105,12 @@ const MOBILE_CELL = {
   rangeBar: "max-lg:col-start-1 max-lg:row-start-2 max-lg:empty:hidden",
   trend:
     "max-lg:col-start-2 max-lg:row-start-2 max-lg:justify-self-end max-lg:empty:hidden",
-  end: "max-lg:col-start-3 max-lg:row-start-1",
 } as const;
 
 /**
  * The badge's grid cell. The badge renders nothing for a reading without a
  * reference range, and a missing cell would pull the range bar and the trend
- * one column to the left; the wrapper keeps every row at five cells.
+ * one column to the left; the wrapper keeps every row at four cells.
  */
 function RangeBadgeCell({ status }: { status: LabResultDto["rangeStatus"] }) {
   return (
@@ -196,14 +195,6 @@ export function LabListRow({ row }: { row: MarkerRow }) {
         <RangeBadgeCell status={row.latest.rangeStatus} />
         <LabRangeBarSlot reading={row.latest} />
         <TrendCell row={row} />
-        {/* With a pointer the row's hover already says it opens; a phone has
-            no hover, so the chevron stays there. */}
-        <ChevronRight
-          className={cn(
-            "text-muted-foreground h-4 w-4 shrink-0 lg:invisible",
-            MOBILE_CELL.end,
-          )}
-        />
       </Link>
     );
   }

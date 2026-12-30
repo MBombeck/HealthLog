@@ -22,7 +22,7 @@ import { encounterKindLabel } from "@/lib/encounters/kind-label";
 import { toEncounterDTO } from "@/lib/encounters/dto";
 import { loadEncounterSeriesRefs } from "@/lib/treatment-series/service";
 import {
-  ENCOUNTER_INCLUDE,
+  ENCOUNTER_WITH_QUESTIONS_INCLUDE,
   loadEncounterLinks,
   resolveOwnerNotificationContext,
   shouldHaveReminder,
@@ -74,6 +74,7 @@ export const POST = apiHandler(
                 kindLabel: encounterKindLabel(existing.kind, locale),
               },
               timezone,
+              now,
             );
           }
         }
@@ -82,7 +83,7 @@ export const POST = apiHandler(
 
     const row = await prisma.encounter.findUniqueOrThrow({
       where: { id },
-      include: ENCOUNTER_INCLUDE,
+      include: ENCOUNTER_WITH_QUESTIONS_INCLUDE,
     });
     const visible = await actingDomainVisibility(prisma, grantId);
     const [links, seriesRefs] = await Promise.all([

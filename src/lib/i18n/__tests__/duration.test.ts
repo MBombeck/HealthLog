@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { formatSeizureDuration } from "@/lib/doctor-report-pdf/seizure-section";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { formatDurationMinutes, splitHoursMinutes } from "../duration";
 
@@ -17,4 +18,14 @@ describe("splitHoursMinutes", () => {
       t("common.durationHoursMinutes", { hours: 8, minutes: 0 }),
     );
   });
+});
+
+it.each([
+  [119.5, "2:00"],
+  [105, "1:45"],
+  [3599.5, "1:00 h"],
+  [7180, "2:00 h"],
+  [5400, "1:30 h"],
+])("a seizure of %s seconds reads %s", (seconds, text) => {
+  expect(formatSeizureDuration(seconds)).toBe(text);
 });

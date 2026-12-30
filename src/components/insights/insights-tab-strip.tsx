@@ -45,6 +45,9 @@ import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { hasRecoveryData } from "@/lib/insights/recovery-empty";
+import { aiJobFailureReasonKey } from "@/lib/ai/job-failure/types";
+import { isBriefingFailureCode } from "@/lib/insights/briefing-failure-codes";
+import type { AdvisorRegenerateOutcome } from "./use-insights-advisor";
 
 /**
  * v1.4.25 — routed tab strip for `/insights`.
@@ -93,15 +96,7 @@ export interface InsightsTabStripProps {
    * their own honest hints instead of the success toast. Absent (legacy
    * mounts / no regenerate) falls back to the prior unconditional success.
    */
-  regenerateOutcome?:
-    | "fresh"
-    | "empty"
-    | "rate-limited"
-    | "timeout"
-    | "no-provider"
-    | "unavailable"
-    | "settle-failed"
-    | null;
+  regenerateOutcome?: AdvisorRegenerateOutcome | null;
   /**
    * Refs #786 — true while a timed-out regenerate is settling (the server is
    * still generating; the hook polls for the proven outcome). The button
@@ -461,7 +456,10 @@ export function regenerateToastKind(
     case "unavailable":
       return null;
     default:
-      return { kind: "success", messageKey: "insights.regenerateSuccess" };
+      // A provider failure the server named reads as its reason.
+      return isBriefingFailureCode(outcome)
+        ? { kind: "error", messageKey: aiJobFailureReasonKey(outcome) }
+        : { kind: "success", messageKey: "insights.regenerateSuccess" };
   }
 }
 

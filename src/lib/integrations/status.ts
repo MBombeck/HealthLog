@@ -31,6 +31,7 @@
  * `state` is stored as a free-form string column (not a Postgres enum)
  * so adding new sentinels in v1.5 doesn't require a migration.
  */
+import { integrationHref } from "@/lib/links/hrefs";
 import { prisma } from "@/lib/db";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { auditLog } from "@/lib/auth/audit";
@@ -54,14 +55,11 @@ export type IntegrationKey =
   | "nightscout"
   | "polar"
   | "oura"
-  // Google Health (Fitbit devices), the successor of the Fitbit Web API.
   | "google-health"
   | "strava"
-  // v1.43 — Dawarich movement context (daily values, nightly).
   | "dawarich"
-  // Garmin Personal API (a pasted key, hourly poll).
   | "garmin"
-  // The Health Connect export fetched from a WebDAV folder (remote-fetch.ts).
+  | "sparkyfitness"
   | "health-connect-remote";
 
 /**
@@ -1281,6 +1279,7 @@ const INTEGRATION_LABELS: Record<IntegrationKey, string> = {
   dawarich: "Dawarich",
   garmin: "Garmin",
   "health-connect-remote": "Health Connect folder",
+  sparkyfitness: "SparkyFitness",
 };
 
 const FAILURE_KIND_COPY: Record<
@@ -1303,25 +1302,14 @@ const FAILURE_KIND_COPY: Record<
 };
 
 /**
- * SECURITY INVARIANT (v1.4.43 W13 M-2 — MUST NOT be relaxed):
+ * The admin alert about a failing sync, as plain text.
  *
- * The body produced here is dispatched to Telegram via
- * `dispatchNotification`. `input.message` is upstream-influenced — the
- * Withings classifier (`src/lib/withings/client.ts`) builds it as
- * `Withings <verb> error: <status> - <json.error>` where `json.error`
- * is whatever the upstream API put in the response body. Today that
- * lands in Telegram on plain text (no `parseMode`), so the upstream
- * string is rendered literally and a malicious / buggy response body
- * is inert.
- *
- * Do NOT flip the Telegram callers downstream to `parseMode: "HTML"`
- * or `"MarkdownV2"`. The medication-reminder paths use HTML mode
- * because their bodies are server-built from sanitised data only; the
- * admin-alert body is NOT sanitised. If HTML / Markdown parsing is
- * ever enabled for this payload, escape every interpolated field
- * (`input.message`, `subjectLabel`, `errorCode`) at the same time —
- * otherwise an upstream-controlled string becomes an HTML / Markdown
- * injection vector reaching every admin chat.
+ * `input.message` is upstream-influenced: the Withings classifier
+ * (`src/lib/withings/client.ts`) builds it as
+ * `Withings <verb> error: <status> - <json.error>`, where `json.error` is
+ * whatever the upstream API put in the response body. It must reach every
+ * channel as text. The Telegram sender escapes title and message
+ * (`telegramHtml`); nothing is escaped here, which would show the entities.
  */
 export function formatAdminAlertPayload(input: AlertInput): {
   title: string;
@@ -1428,11 +1416,10 @@ export async function dispatchAdminSystemAlert(input: {
       message: payload.message,
       metadata: {
         ...payload.metadata,
-        // Tap target: an admin whose own sync fails fixes it in their own
-        // integration settings; anyone else's fails jobs on System status.
+        // Tap target: their own connection's card, or System status.
         url:
           admin.id === input.subjectUserId
-            ? "/settings/integrations"
+            ? integrationHref(String(payload.metadata.integration ?? ""))
             : "/admin/system-status",
       },
     });

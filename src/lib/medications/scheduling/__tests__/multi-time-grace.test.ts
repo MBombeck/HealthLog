@@ -161,6 +161,7 @@ describe("the medication export", () => {
       trackIntake: true,
       note: null,
       leafletUrl: null,
+      minimumStockDoses: null,
     };
     const slot = { label: null, dose: null, windowStart: "08:00" };
     const [two, one] = formatMedicationsForExport([

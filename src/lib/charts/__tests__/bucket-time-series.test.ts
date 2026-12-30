@@ -19,68 +19,36 @@ function dailyAt(start: Date, day: number, value: number): BucketInputPoint {
   };
 }
 
-// These expectations were always Berlin's — the module used to hard-code it,
-// so the tests read as timezone-agnostic while quietly depending on one. Now
-// that the boundary calendar is a parameter, the assumption is written down
-// rather than implied.
-const BERLIN = "Europe/Berlin";
+describe("a point is its calendar day, whatever the reader's zone", () => {
+  // The charts anchor a day at noon UTC, the Coach's table at UTC midnight.
+  // Read back in a profile zone, noon UTC is already the next day from UTC+12
+  // on: Sunday joined the week after, the last of the month the month after.
+  const days = Array.from({ length: 14 }, (_, i) => Date.UTC(2026, 11, 7 + i));
 
-describe("the boundary calendar is the caller's, not Berlin's", () => {
-  // 2025-03-31T16:00Z is 18:00 on 31 March in Berlin (UTC+2, summer time is
-  // already in force) and 01:00 on 1 April in Tokyo (UTC+9). Which month bar
-  // this reading lands in is decided by the calendar the caller names, and
-  // until now the caller could not name one: every chart bucketed everyone's
-  // readings into Berlin's months.
-  const lateEvening = new Date("2025-03-31T16:00:00Z");
-  const points = [{ timestamp: lateEvening, values: { v: 1 } }];
-
-  it("puts a late-evening reading in March for Berlin", () => {
-    const out = bucketTimeSeries(points, {
-      bucket: "month",
-      timeZone: "Europe/Berlin",
-      weekStart: 1,
-    });
-    expect(new Date(out.points[0].timestamp).toISOString()).toBe(
-      "2025-03-01T00:00:00.000Z",
+  it.each([
+    ["noon", 12],
+    ["midnight", 0],
+  ])("folds two weeks of days anchored at %s into two weeks", (_, hour) => {
+    const out = bucketTimeSeries(
+      days.map((day, i) => ({
+        timestamp: day + hour * 3_600_000,
+        values: { v: i },
+      })),
+      { bucket: "week", weekStart: 1 },
     );
+    expect(
+      out.points.map((p) => new Date(p.timestamp).toISOString().slice(0, 10)),
+    ).toEqual(["2026-12-07", "2026-12-14"]);
+    expect(out.points.map((p) => p.counts.v)).toEqual([7, 7]);
+    expect(out.points.map((p) => p.values.v)).toEqual([3, 10]);
   });
 
-  it("puts the same instant in April for Tokyo", () => {
-    const out = bucketTimeSeries(points, {
-      bucket: "month",
-      timeZone: "Asia/Tokyo",
-      weekStart: 1,
-    });
-    expect(new Date(out.points[0].timestamp).toISOString()).toBe(
-      "2025-04-01T00:00:00.000Z",
+  it("keeps the last of a month in its month", () => {
+    const out = bucketTimeSeries(
+      [{ timestamp: Date.UTC(2026, 10, 30, 12), values: { v: 1 } }],
+      { bucket: "month", weekStart: 1 },
     );
-  });
-
-  it("moves the ISO week too, not only the month", () => {
-    // A separate instant, because the month fixture above does not serve
-    // here: 31 March 2025 is a Monday in Berlin and 1 April a Tuesday in
-    // Tokyo, which is the SAME ISO week. The week boundary only moves when
-    // one side is still Sunday while the other is already Monday.
-    // 2025-03-30T16:00Z is Sunday 18:00 in Berlin and Monday 01:00 in Tokyo.
-    const sundayEvening = [
-      { timestamp: new Date("2025-03-30T16:00:00Z"), values: { v: 1 } },
-    ];
-    const berlin = bucketTimeSeries(sundayEvening, {
-      bucket: "week",
-      timeZone: "Europe/Berlin",
-      weekStart: 1,
-    });
-    const tokyo = bucketTimeSeries(sundayEvening, {
-      bucket: "week",
-      timeZone: "Asia/Tokyo",
-      weekStart: 1,
-    });
-    expect(new Date(berlin.points[0].timestamp).toISOString()).toBe(
-      "2025-03-24T00:00:00.000Z",
-    );
-    expect(new Date(tokyo.points[0].timestamp).toISOString()).toBe(
-      "2025-03-31T00:00:00.000Z",
-    );
+    expect(out.points[0].timestamp).toBe(Date.UTC(2026, 10, 1));
   });
 });
 
@@ -91,21 +59,19 @@ describe("bucketTimeSeries()", () => {
     const points = [0, 1, 2, 30, 89].map((d) => dailyAt(start, d, 80 + d));
     const result = bucketTimeSeries(points, {
       bucket: allGrain(points),
-      timeZone: BERLIN,
       weekStart: 1,
     });
     expect(result.bucket).toBe("day");
     expect(result.points).toHaveLength(5);
   });
 
-  it("rolls 91-730 days into ISO weekly buckets", () => {
+  it("rolls 91-730 days into weekly buckets", () => {
     // 200-day window with one observation per day → ~28 weekly buckets.
     const points = Array.from({ length: 200 }, (_, i) =>
       dailyAt(start, i, 80 + (i % 5)),
     );
     const result = bucketTimeSeries(points, {
       bucket: allGrain(points),
-      timeZone: BERLIN,
       weekStart: 1,
     });
     expect(result.bucket).toBe("week");
@@ -118,14 +84,13 @@ describe("bucketTimeSeries()", () => {
     ).toBe(true);
   });
 
-  it("rolls > 730 days into Berlin-calendar monthly buckets", () => {
+  it("rolls > 730 days into calendar-month buckets", () => {
     // 800 daily points, value = 100.
     const points = Array.from({ length: 800 }, (_, i) =>
       dailyAt(start, i, 100),
     );
     const result = bucketTimeSeries(points, {
       bucket: allGrain(points),
-      timeZone: BERLIN,
       weekStart: 1,
     });
     expect(result.bucket).toBe("month");
@@ -147,7 +112,6 @@ describe("bucketTimeSeries()", () => {
     ];
     const result = bucketTimeSeries(points, {
       bucket: "week",
-      timeZone: BERLIN,
       weekStart: 1,
     });
     expect(result.points).toHaveLength(2);
@@ -162,7 +126,6 @@ describe("bucketTimeSeries()", () => {
     ];
     const result = bucketTimeSeries(points, {
       bucket: "week",
-      timeZone: BERLIN,
       weekStart: 1,
     });
     expect(result.points).toHaveLength(1);
@@ -177,7 +140,6 @@ describe("bucketTimeSeries()", () => {
     const points = [0, 1, 2].map((d) => dailyAt(start, d, 80));
     const result = bucketTimeSeries(points, {
       bucket: "month",
-      timeZone: BERLIN,
       weekStart: 1,
     });
     expect(result.bucket).toBe("month");
@@ -194,7 +156,6 @@ describe("bucketTimeSeries() week start", () => {
   const starts = (weekStart: 1 | 6 | 7) =>
     bucketTimeSeries(days, {
       bucket: "week",
-      timeZone: "UTC",
       weekStart,
     }).points.map((p) => new Date(p.timestamp).toISOString().slice(0, 10));
 

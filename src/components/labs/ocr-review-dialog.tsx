@@ -47,6 +47,7 @@ import {
   type OcrCommitResult,
 } from "./use-ocr-extract";
 import { FileInput } from "@/components/ui/file-picker";
+import { aiFailureReasonKey } from "@/lib/ai/job-failure/types";
 
 type Stage = "pick" | "review";
 
@@ -132,6 +133,8 @@ export function extractErrorMessage(
   if (err instanceof ApiError) {
     const code =
       typeof err.meta?.errorCode === "string" ? err.meta.errorCode : null;
+    const reason = aiFailureReasonKey(code);
+    if (reason) return t(reason);
     switch (code) {
       case "labs.ocr.providerUnsupported":
         return t("labs.ocr.providerUnsupported");
@@ -195,7 +198,7 @@ export function OcrReviewDialog({
    */
   consentRequired?: boolean;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const pickerId = useId();
   const [stage, setStage] = useState<Stage>("pick");
   const [rows, setRows] = useState<OcrReviewRow[]>([]);
@@ -487,7 +490,7 @@ export function OcrReviewDialog({
                   row.unit ?? "",
                   raw,
                 );
-                if (parseMarkerFactor(raw) !== null) {
+                if (parseMarkerFactor(raw, locale) !== null) {
                   setRows((prev) => confirmSameUnit(prev, row));
                 }
               }}

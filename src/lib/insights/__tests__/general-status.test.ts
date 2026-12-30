@@ -13,19 +13,23 @@ vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    user: { findUnique: vi.fn() },
-    insightStatusCache: {
-      findUnique: vi.fn(),
-      upsert: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    measurement: { findMany: vi.fn() },
-    medicationIntakeEvent: { findMany: vi.fn() },
-    moodEntry: { findMany: vi.fn() },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      user: { findUnique: vi.fn() },
+      insightStatusCache: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      measurement: { findMany: vi.fn() },
+      medicationIntakeEvent: { findMany: vi.fn() },
+      moodEntry: { findMany: vi.fn() },
+    }),
+  };
+});
 
 // The per-type latest-readings read is one LATERAL query in Postgres; here
 // it is served from the `measurement.findMany` fixtures, newest first as the

@@ -8,12 +8,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    auditLog: { create: vi.fn() },
-    menstrualCycle: { findMany: vi.fn().mockResolvedValue([]) },
-  },
-}));
+vi.mock("@/lib/db", async () => {
+  const { withRowLockDouble } =
+    await import("@/lib/cycle/__tests__/row-lock-double");
+  return {
+    prisma: withRowLockDouble({
+      auditLog: { create: vi.fn() },
+      menstrualCycle: { findMany: vi.fn().mockResolvedValue([]) },
+    }),
+  };
+});
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/auth/audit", () => ({

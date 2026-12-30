@@ -266,8 +266,8 @@ async function readGranularity(
  * Wire-row shape the chart-data client consumes — mirrors
  * `DailySeriesRow` in `daily-series-read.ts` so a tier-stepped series
  * interleaves with the daily path without the caller branching on the
- * source granularity. `measuredAt` is the bucket-start ISO string at the
- * resolved tier (one row per DAY / WEEK / MONTH / YEAR bucket).
+ * source granularity. `measuredAt` is noon UTC of the bucket's first day at
+ * the resolved tier (one row per WEEK or MONTH bucket).
  */
 export interface TieredSeriesRow {
   type: string;
@@ -291,7 +291,7 @@ export interface TieredSeriesRow {
  * month > 730): for any span the tier chosen here is never COARSER than
  * the caption the client will print, so a "Wochendurchschnitt" chip
  * always sits over points the client actually folded into weeks. The
- * ladders are not identical — this one may be finer (DAY rows for a
+ * ladders are not identical — this one may be finer (days for a
  * 91–365 d span; the client folds them into the weeks it captions) —
  * and a test pins the never-coarser direction across every span.
  */
@@ -309,17 +309,15 @@ export function pickRollupGranularityForWindow(
  * midnight is still the evening before, so a March bucket read as February
  * and every month of the chart's "All" range sat one month early. A row is
  * therefore stamped at noon UTC of the bucket's first day: that instant falls
- * inside the bucket's own week, month and year in every zone, and on the
- * bucket's own day from UTC−12 to UTC+11.
+ * inside the bucket's own week, month and year in every zone.
  */
 const TIER_ROW_ANCHOR_MS = 12 * 3_600_000;
 
 /**
  * A cumulative type's tier row as the average day of its bucket: the bucket's
- * total over the days that hold a reading. A day row is its own total, which
- * is the same quantity. The chart folds its shorter ranges from day totals
- * into the mean day of each week or month, and the live fallback serves day
- * totals too; a WEEK or MONTH row carrying its whole total put a monthly sum
+ * total over the days that hold a reading. The chart folds its shorter ranges
+ * from day totals into the mean day of each week or month, and the live
+ * fallback serves day totals too; a WEEK or MONTH row carrying its whole total put a monthly sum
  * where every other path puts a daily figure, so the "All" range read ~30
  * times higher once a history was long enough to be served monthly, under a
  * caption that said average.
@@ -344,6 +342,16 @@ function chartLevel(r: { mean: number; dayMean?: number }): number {
     ? r.dayMean
     : r.mean;
 }
+
+/** What the tier reader answers: coarse rows, or that days are called for. */
+export type TieredRollupSeries =
+  | { granularity: "DAY" }
+  | {
+      granularity: Exclude<RollupGranularity, "DAY">;
+      rows: TieredSeriesRow[];
+      /** The first DAY bucket in the window: where the rollups' history starts. */
+      firstDay: Date;
+    };
 
 /** DAY → WEEK → MONTH → YEAR, finest first. */
 const TIER_ORDER: RollupGranularity[] = ["DAY", "WEEK", "MONTH", "YEAR"];
@@ -375,6 +383,10 @@ const TIER_ORDER: RollupGranularity[] = ["DAY", "WEEK", "MONTH", "YEAR"];
  * buckets and read folded from them. Returns `null` when the window holds no
  * DAY buckets; the caller then falls through to its live-SQL path.
  *
+ * A span the DAY tier would carry comes back without rows: a point drawn as
+ * a day has to be the person's local day (#1026), the DAY buckets are UTC
+ * days, and so the caller folds those days live.
+ *
  * The result is NOT capped — the tier selection bounds the row count
  * (≤ ~104 weeks for the WEEK tier, ≤ ~12 months/year for MONTH). If a
  * future tier ever risks an unbounded count it must step coarser rather
@@ -395,12 +407,7 @@ export async function readTieredRollupSeries(opts: {
   from: Date;
   to: Date;
   priorityJson?: unknown;
-}): Promise<{
-  granularity: RollupGranularity;
-  rows: TieredSeriesRow[];
-  /** The first DAY bucket in the window: where the rollups' history starts. */
-  firstDay: Date;
-} | null> {
+}): Promise<TieredRollupSeries | null> {
   const { userId, type, from, to, priorityJson } = opts;
   // Tier selection keys off the window WIDTH; derive it the same way the
   // caller (`daily-series-read`) does so the chosen tier is identical.
@@ -436,6 +443,7 @@ export async function readTieredRollupSeries(opts: {
   const refined = pickRollupGranularityForWindow(Math.max(1, spanDays));
   const granularity =
     TIER_ORDER.indexOf(refined) < TIER_ORDER.indexOf(target) ? refined : target;
+  if (granularity === "DAY") return { granularity };
   const rows = await readCanonicalRollupBuckets({
     userId,
     type,

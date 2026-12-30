@@ -20,16 +20,126 @@
 # (https://creativecommons.org/licenses/by-sa/4.0/). The attribution
 # lives in `docs/audit/v1427-summary.md` and on the `/about` page.
 #
+# IP2Location LITE is a second, keyless source for the same offline tier.
+# Set GEO_DB_PROVIDER=ip2location and the script downloads the IP2Location
+# LITE DB11 (city) and ASN LITE MMDB archives instead, from
+# https://download.ip2location.com/lite/, which needs no account or licence
+# key. Both files use the GeoLite2-City and GeoLite2-ASN MMDB layouts, so
+# the resolver in src/lib/geo.ts reads them from the same directory under
+# their own names (IP2LOCATION-LITE-DB11.MMDB, IP2LOCATION-LITE-ASN.MMDB).
+# Each archive is checked against the published .md5 file before it is
+# unpacked. The MaxMind path above is unchanged.
+#
 # Usage:
 #   MAXMIND_LICENSE_KEY=xxxx ./scripts/fetch-geolite2.sh
+#   GEO_DB_PROVIDER=ip2location ./scripts/fetch-geolite2.sh
 #
 # Refresh schedule: re-run before each release. The MMDB layout is
 # stable; MaxMind reissues the databases on the first Tuesday of each
-# month.
+# month, IP2Location LITE on the 1st and 15th.
 set -euo pipefail
 
 OUT_DIR="${GEOLITE2_OUT_DIR:-assets/geolite2}"
 LICENSE_KEY="${MAXMIND_LICENSE_KEY:-}"
+PROVIDER="${GEO_DB_PROVIDER:-maxmind}"
+
+case "$PROVIDER" in
+  maxmind | ip2location) ;;
+  *)
+    echo "fetch-geolite2: unknown GEO_DB_PROVIDER '$PROVIDER' (expected maxmind or ip2location), aborting." >&2
+    exit 1
+    ;;
+esac
+
+if [[ "$PROVIDER" == "ip2location" ]]; then
+  IP2LOCATION_LITE_BASE="${IP2LOCATION_LITE_BASE_URL:-https://download.ip2location.com/lite/ip2location}"
+
+  if ! command -v unzip >/dev/null 2>&1; then
+    echo "fetch-geolite2: unzip is required to unpack the IP2Location LITE archives, aborting." >&2
+    exit 1
+  fi
+
+  mkdir -p "$OUT_DIR"
+  # Same reason as the MaxMind path: a stale marker would hide the files.
+  rm -f "$OUT_DIR/.empty"
+
+  # fetch_ip2location_lite <folder> <archive basename> <MMDB name in archive> <output name>
+  fetch_ip2location_lite() {
+    local folder="$1"
+    local archive="$2"
+    local member="$3"
+    local out_name="$4"
+    local work_dir
+    work_dir="$(mktemp -d -t "${member}.XXXXXX")"
+
+    echo "fetch-geolite2: downloading $archive ..." >&2
+    local curl_exit=0
+    curl --silent --show-error --fail --location \
+    --output "$work_dir/$archive" \
+    "$IP2LOCATION_LITE_BASE/$folder/$archive" || curl_exit=$?
+    if [[ "$curl_exit" -ne 0 ]]; then
+      echo "fetch-geolite2: $archive download failed (curl exit $curl_exit), aborting." >&2
+      rm -rf "$work_dir"
+      return 1
+    fi
+
+    # The published MD5 sits next to the archive. A mismatch means a
+    # truncated or altered download, so never unpack it.
+    if curl --silent --show-error --fail --location \
+    --output "$work_dir/$archive.md5" \
+    "$IP2LOCATION_LITE_BASE/$folder/$archive.md5"; then
+      local expected actual
+      expected="$(awk '{print tolower($1)}' "$work_dir/$archive.md5")"
+      if command -v md5sum >/dev/null 2>&1; then
+        actual="$(md5sum "$work_dir/$archive" | awk '{print $1}')"
+      else
+        actual="$(md5 -q "$work_dir/$archive")"
+      fi
+      if [[ -z "$expected" || "$expected" != "$actual" ]]; then
+        echo "fetch-geolite2: $archive MD5 mismatch (expected $expected, got $actual), aborting." >&2
+        rm -rf "$work_dir"
+        return 1
+      fi
+    else
+      echo "fetch-geolite2: could not fetch $archive.md5, aborting." >&2
+      rm -rf "$work_dir"
+      return 1
+    fi
+
+    if ! unzip -q -o "$work_dir/$archive" "$member" -d "$work_dir"; then
+      echo "fetch-geolite2: $member not found in $archive or extraction failed, aborting." >&2
+      rm -rf "$work_dir"
+      return 1
+    fi
+    if [[ ! -s "$work_dir/$member" ]]; then
+      echo "fetch-geolite2: $member landed empty, aborting." >&2
+      rm -rf "$work_dir"
+      return 1
+    fi
+    mv "$work_dir/$member" "$OUT_DIR/$out_name"
+    rm -rf "$work_dir"
+
+    local sha
+    sha="$(shasum -a 256 "$OUT_DIR/$out_name" | awk '{print $1}')"
+    echo "fetch-geolite2: $out_name SHA256 $sha" >&2
+  }
+
+  fetch_ip2location_lite "db11" "IP2LOCATION-LITE-DB11.MMDB.ZIP" \
+    "IP2LOCATION-LITE-DB11.MMDB" "IP2LOCATION-LITE-DB11.MMDB"
+  fetch_ip2location_lite "asn" "IP2LOCATION-LITE-ASN.MMDB.ZIP" \
+    "IP2LOCATION-LITE-ASN.MMDB" "IP2LOCATION-LITE-ASN.MMDB"
+
+  for mmdb in "IP2LOCATION-LITE-DB11.MMDB" "IP2LOCATION-LITE-ASN.MMDB"; do
+    if [[ ! -s "$OUT_DIR/$mmdb" ]]; then
+      echo "fetch-geolite2: missing or empty after fetch: $mmdb, aborting." >&2
+      exit 1
+    fi
+  done
+
+  echo "fetch-geolite2: done. Files in $OUT_DIR." >&2
+  echo "fetch-geolite2: IP2Location LITE is CC BY-SA 4.0. Attribution: This site or product includes IP2Location LITE data available from https://www.ip2location.com." >&2
+  exit 0
+fi
 
 if [[ -z "$LICENSE_KEY" ]]; then
   echo "fetch-geolite2: MAXMIND_LICENSE_KEY is not set — skipping download." >&2

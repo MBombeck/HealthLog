@@ -33,7 +33,8 @@ import { TileHeader } from "@/components/insights/tile-header";
 import { useAuth } from "@/hooks/use-auth";
 import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useInstant } from "@/hooks/use-instant";
+import { useTranslations } from "@/lib/i18n/context";
 import type { SeizureEventDTO, SeizureTypeDTO } from "@/lib/seizures/shared";
 
 import { QuickLogCard } from "./quick-log-card";
@@ -235,7 +236,7 @@ function SeizureList({
   onRangeChange: (days: RangeDays) => void;
 }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
   // A linked seizure past the first twenty must be on the page to scroll to.
   const linked = useSearchParams()?.get("event") ?? null;
   const [showAll, setShowAll] = useState(
@@ -309,7 +310,7 @@ function SeizureList({
                         </span>
                       </span>
                       <span className="text-muted-foreground text-xs">
-                        {fmt.dateTime(event.onsetAt)}
+                        {instant(event.onsetAt)}
                         {event.sleepState !== "UNKNOWN"
                           ? `, ${t(`seizures.sleepState.${event.sleepState}`)}`
                           : ""}
@@ -326,10 +327,6 @@ function SeizureList({
                           : ""}
                       </span>
                     </span>
-                    <ChevronRight
-                      className="text-muted-foreground size-4 shrink-0"
-                      aria-hidden="true"
-                    />
                   </button>
                 </li>
               );

@@ -27,9 +27,7 @@ import {
   warmOneNarrative,
   type PeriodNarrativePayload,
 } from "@/lib/jobs/period-narrative-warm";
-import { PERIOD_NARRATIVE_QUEUE } from "@/lib/jobs/period-narrative-queue";
 import { runRecoveryScore } from "@/lib/jobs/recovery-score";
-import { reportWorkerError } from "@/lib/jobs/report-worker-error";
 import { runStrainScore } from "@/lib/jobs/strain-score";
 import { runStressScore } from "@/lib/jobs/stress-score";
 import { recordError } from "@/lib/jobs/worker-status";
@@ -285,9 +283,6 @@ export async function handlePeriodNarrative(
       }
     } catch (err) {
       recordError();
-      await reportWorkerError(PERIOD_NARRATIVE_QUEUE, err, {
-        mode: job.data?.userId ? "single-user" : "scheduled",
-      });
       throw err;
     }
   }

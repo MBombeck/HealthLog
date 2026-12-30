@@ -43,6 +43,7 @@ case "$*" in
     [ "$DUMP_EXIT" = 3 ] && echo "HealthLog: ERROR — This image's PostgreSQL client (pg_dump) is 19; your server is 20." >&2
     exit "$DUMP_EXIT" ;;
   *scripts/migrate-deploy.mjs*) : > "$MIGRATED_MARK"; exit 0 ;;
+  "-e new URL(process.env.DATABASE_URL)") exec "$REAL_NODE" "$@" ;;
   *) exit 0 ;;
 esac
 `,
@@ -70,6 +71,7 @@ function boot(
   dumpExit: number,
   stopAfter?: number,
   precheckExit = 0,
+  env: Record<string, string> = {},
 ): Promise<Run> {
   const mark = join(work, `migrated-${dumpExit}-${Date.now()}`);
   return new Promise((resolve, reject) => {
@@ -78,12 +80,14 @@ function boot(
       env: {
         PATH: `${bin}:${process.env.PATH}`,
         DATABASE_URL: "postgresql://u:p@127.0.0.1:5432/healthlog",
-        API_TOKEN_HMAC_KEY: "hmac",
+        API_TOKEN_HMAC_KEY: "b".repeat(64),
         ENCRYPTION_KEY: "a".repeat(64),
         DUMP_EXIT: String(dumpExit),
         MIGRATED_MARK: mark,
         DUMPED_MARK: `${mark}-dump`,
         PRECHECK_EXIT: String(precheckExit),
+        REAL_NODE: process.execPath,
+        ...env,
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -162,5 +166,41 @@ describe("the entrypoint when a failed migration is on record", () => {
     expect(run.code, run.stderr).toBe(0);
     expect(run.dumped).toBe(true);
     expect(run.migrated).toBe(true);
+  });
+});
+
+describe("the entrypoint's look at the environment", () => {
+  it.each(["pa#ss", "pa/ss", "pa?ss"])(
+    "names DATABASE_URL at once when the password is %s",
+    async (secret) => {
+      const run = await boot(0, undefined, 0, {
+        DATABASE_URL: `postgresql://u:${secret}@127.0.0.1:5432/healthlog`,
+      });
+      expect(run.code).toBe(1);
+      expect(run.stderr).toContain("DATABASE_URL is not a valid URL");
+      expect(run.stderr).not.toContain(secret);
+      expect(run.migrated).toBe(false);
+    },
+  );
+
+  it("starts on a lone % in the password, which the app connects with", async () => {
+    const run = await boot(0, undefined, 0, {
+      DATABASE_URL: `postgresql://u:${["pa", "ss"].join("%")}@127.0.0.1:5432/healthlog`,
+    });
+    expect(run.code, run.stderr).toBe(0);
+    expect(run.migrated).toBe(true);
+  });
+
+  it("takes a percent-encoded password", async () => {
+    const run = await boot(0, undefined, 0, {
+      DATABASE_URL: "postgresql://u:pa%23ss@127.0.0.1:5432/healthlog",
+    });
+    expect(run.code, run.stderr).toBe(0);
+  });
+
+  it("stops on a token key the app would refuse later", async () => {
+    const run = await boot(0, undefined, 0, { API_TOKEN_HMAC_KEY: "short" });
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain("API_TOKEN_HMAC_KEY must be at least 32");
   });
 });

@@ -19,6 +19,7 @@ import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { removeCycleStartedOn } from "@/lib/cycle/cycle-boundaries";
 import { APP_MINTED_SOURCE } from "@/lib/sync/external-id-delete";
 import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";
+import { withUserRowLock } from "@/lib/user-row-lock";
 
 export async function deleteAppleHealthCycleDayLogs(
   userId: string,
@@ -55,7 +56,7 @@ export async function tombstoneCycleDayLogs(
   let deleted = 0;
   let removedCycles = 0;
   for (const row of rows) {
-    const removed = await prisma.$transaction(async (db) => {
+    const removed = await withUserRowLock(userId, async (db) => {
       const { count } = await db.cycleDayLog.updateMany({
         where: { id: row.id, userId, deletedAt: null },
         data: { ...deletion(), syncVersion: { increment: 1 } },

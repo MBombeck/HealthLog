@@ -22,6 +22,7 @@ export const UPDATED_AT_MODELS: ReadonlySet<string> = new Set([
   "DocumentThumbnail",
   "EcgRecording",
   "Encounter",
+  "EncounterQuestion",
   "EnvironmentContext",
   "EnvironmentHome",
   "EnvironmentHomeDay",

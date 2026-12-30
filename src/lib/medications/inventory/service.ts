@@ -7,15 +7,21 @@
  *
  * v1.16.10 — the per-intake consumption hook moved to
  * `./consumption.ts` (multi-unit, FEFO, spillover, stamped on the
- * intake event); this module keeps the expire cron and the
- * create-input builder.
+ * intake event); this module keeps the expire cron, the
+ * create-input builder and the two writes that can add stock.
  */
 
+import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { prisma } from "@/lib/db";
-import type { MedicationContainerType } from "@/generated/prisma/client";
+import type {
+  MedicationContainerType,
+  MedicationInventoryItem,
+  Prisma,
+} from "@/generated/prisma/client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { computeExpiresAt } from "./state-machine";
 import {
+  isAvailableSupply,
   summariseSupply,
   type SupplyItemState,
   type SupplySummary,
@@ -90,18 +96,60 @@ function toFiniteUnit(value: unknown): number | null {
 }
 
 export function serializeInventoryItem<
-  T extends { unitsTotal: unknown; unitsRemaining: unknown },
+  T extends { state?: string; unitsTotal: unknown; unitsRemaining: unknown },
 >(
   item: T,
 ): Omit<T, "unitsTotal" | "unitsRemaining"> & {
   unitsTotal: number | null;
   unitsRemaining: number | null;
 } {
+  const unitsTotal = toFiniteUnit(item.unitsTotal);
+  // Stored as 0 of 0: nobody said what the pack holds.
+  const unknown = unitsTotal === 0;
   return {
     ...item,
-    unitsTotal: toFiniteUnit(item.unitsTotal),
-    unitsRemaining: toFiniteUnit(item.unitsRemaining),
+    unitsTotal: unknown ? null : unitsTotal,
+    unitsRemaining:
+      unknown && item.state !== "USED_UP"
+        ? null
+        : toFiniteUnit(item.unitsRemaining),
   };
+}
+
+/**
+ * The counts a serialised pack may claim for a medication dosed in
+ * applications: what is left is not known (NULL) until the pack is used up
+ * (0). `unitsTotal`, what the pack held when new, stays; an app without
+ * `medication.topical` would print it as a number of doses and gets NULL.
+ */
+export function withKnownUnits<
+  T extends { unitsTotal: number | null; unitsRemaining: number | null },
+>(item: T, dose: string | null | undefined, readsTopical: boolean): T {
+  if (!isUnmeasuredDose(dose)) return item;
+  return {
+    ...item,
+    unitsRemaining: item.unitsRemaining === 0 ? 0 : null,
+    unitsTotal: readsTopical ? item.unitsTotal : null,
+  };
+}
+
+/** One stored pack as a write answers it: counts as numbers, none invented. */
+export async function inventoryItemAnswer<
+  T extends {
+    medicationId: string;
+    unitsTotal: unknown;
+    unitsRemaining: unknown;
+  },
+>(item: T, readsTopical: boolean) {
+  const medication = await prisma.medication.findUnique({
+    where: { id: item.medicationId },
+    select: { dose: true },
+  });
+  return withKnownUnits(
+    serializeInventoryItem(item),
+    medication?.dose,
+    readsTopical,
+  );
 }
 
 /**
@@ -149,7 +197,8 @@ export function buildSupplySummary(
 export function buildCreateInventoryInput(input: {
   userId: string;
   medicationId: string;
-  unitsTotal: number;
+  /** Undefined: nobody said what it holds (`unknown-contents.ts`). */
+  unitsTotal: number | undefined;
   containerType: MedicationContainerType;
   printedExpiry: Date | null;
   purchasedAt: Date | null;
@@ -162,8 +211,8 @@ export function buildCreateInventoryInput(input: {
     medicationId: input.medicationId,
     state: "ACTIVE" as const,
     containerType: input.containerType,
-    unitsTotal: input.unitsTotal,
-    unitsRemaining: input.unitsTotal,
+    unitsTotal: input.unitsTotal ?? 0,
+    unitsRemaining: input.unitsTotal ?? 0,
     firstUseAt: null,
     printedExpiry: input.printedExpiry,
     purchasedAt: input.purchasedAt,
@@ -177,4 +226,73 @@ export function buildCreateInventoryInput(input: {
     notesEncrypted: encryptNote(input.notes),
     notes: null,
   };
+}
+
+/**
+ * #2248: added stock starts a new refill cycle for a medication with a
+ * minimum of its own. The low-stock pass tells such a medication once per
+ * cycle, and a refill that stays below the minimum never lets it re-arm by
+ * itself. Without a minimum the pass keeps its own rule, so nothing is
+ * touched.
+ */
+async function startRefillCycle(
+  tx: Prisma.TransactionClient,
+  medicationId: string,
+): Promise<void> {
+  await tx.medication.updateMany({
+    where: {
+      id: medicationId,
+      minimumStockDoses: { not: null },
+      lowStockNotifiedAt: { not: null },
+    },
+    data: { lowStockNotifiedAt: null, lowStockNotifiedThresholdDays: null },
+  });
+}
+
+/** Register a new container. The only way to create one outside a restore. */
+export async function registerContainer(
+  input: Parameters<typeof buildCreateInventoryInput>[0],
+): Promise<MedicationInventoryItem> {
+  return prisma.$transaction(async (tx) => {
+    const created = await tx.medicationInventoryItem.create({
+      data: buildCreateInventoryInput(input),
+    });
+    await startRefillCycle(tx, input.medicationId);
+    return created;
+  });
+}
+
+function usableUnits(
+  item: Pick<
+    MedicationInventoryItem,
+    "state" | "unitsTotal" | "unitsRemaining"
+  >,
+): number {
+  const supply = {
+    state: item.state,
+    unitsTotal: Number(item.unitsTotal),
+    unitsRemaining: Number(item.unitsRemaining),
+  };
+  return isAvailableSupply(supply) ? supply.unitsRemaining : 0;
+}
+
+/**
+ * Write a person's correction of a container. It counts as a refill when more
+ * units are usable afterwards than before: a higher count, or a pack no
+ * longer expired. A lower count, a label or a note does not. The caller holds
+ * the inventory lock and read `existing` under it.
+ */
+export async function correctContainer(
+  tx: Prisma.TransactionClient,
+  existing: MedicationInventoryItem,
+  data: Prisma.MedicationInventoryItemUpdateInput,
+): Promise<MedicationInventoryItem> {
+  const updated = await tx.medicationInventoryItem.update({
+    where: { id: existing.id },
+    data,
+  });
+  if (usableUnits(updated) > usableUnits(existing)) {
+    await startRefillCycle(tx, existing.medicationId);
+  }
+  return updated;
 }

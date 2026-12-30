@@ -176,6 +176,12 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCardEntry> = [
   },
   {
     section: "integrations",
+    anchor: "sparkyfitness",
+    titleKey: "settings.sparkyfitness",
+    modules: ["nutrients"],
+  },
+  {
+    section: "integrations",
     anchor: "nutrient-intake",
     titleKey: "settings.sections.sources.nutrients.title",
     modules: ["nutrients"],

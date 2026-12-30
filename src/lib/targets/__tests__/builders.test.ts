@@ -15,6 +15,7 @@ describe("target section builders", () => {
   it("keeps the vital target order and profile-gated cards on an empty profile", () => {
     const result = buildVitalTargets({
       recentMeasurements: [],
+      stepDays: [],
       restingPulseProxy: [],
       latestByType: {},
       average30ByType: {},
@@ -244,6 +245,7 @@ describe("target section builders", () => {
 describe("buildVitalTargets — user weight target", () => {
   const base = {
     recentMeasurements: [],
+    stepDays: [],
     restingPulseProxy: [],
     latestByType: {},
     average30ByType: {},
@@ -278,6 +280,7 @@ describe("buildVitalTargets — a child's record", () => {
   // under the adult cut-offs.
   const child = {
     recentMeasurements: [],
+    stepDays: [],
     restingPulseProxy: [],
     latestByType: { WEIGHT: 21 },
     average30ByType: { WEIGHT: 21 },

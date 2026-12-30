@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { Plus, Wrench } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PageCustomizeButton } from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import type { CareAddKind } from "@/lib/care/add-kinds";
@@ -38,20 +38,7 @@ export function CarePageHeader({
           {/* `/settings` is the caller's, not the record's, so no grant
                 reaches it. */}
           {!inSharedRecord && (
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-            >
-              <Link
-                href="/settings/layout/checkups"
-                aria-label={t("measurementReminders.customize")}
-                title={t("measurementReminders.customize")}
-              >
-                <Wrench className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
+            <PageCustomizeButton href="/settings/layout/checkups" />
           )}
           {addKinds.length === 1 ? (
             <Button

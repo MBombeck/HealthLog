@@ -335,7 +335,6 @@ exports[`coach chat golden transcripts > 01b tool mode, present data, one figure
         "flagged",
         "promptVersion",
         "stripped",
-        "tokens",
       ],
       "name": "coach.prose.number_unverified",
     },
@@ -596,7 +595,6 @@ exports[`coach chat golden transcripts > 02 tool mode, every tool missed, fabric
         "flagged",
         "promptVersion",
         "stripped",
-        "tokens",
       ],
       "name": "coach.prose.number_unverified",
     },
@@ -1956,7 +1954,7 @@ exports[`coach chat golden transcripts > 10 outbound block replaces the reply an
     },
     {
       "call": "appendMessage",
-      "content": "I can't suggest a specific medication dose or a change to one — dose decisions belong with your prescribing clinician. I can help you read what your own data shows around your medication; ask me about that and I'll stay grounded in your numbers.",
+      "content": "I can't suggest a specific medication dose or a change to one. Dose decisions belong with your prescribing clinician. I can help you read what your own data shows around your medication; ask me about that and I'll stay with your numbers.",
       "metricSource": {
         "activity": [
           {
@@ -2064,15 +2062,11 @@ exports[`coach chat golden transcripts > 10 outbound block replaces the reply an
       "type": "token",
     },
     {
-      "token": "one ",
+      "token": "one. ",
       "type": "token",
     },
     {
-      "token": "— ",
-      "type": "token",
-    },
-    {
-      "token": "dose ",
+      "token": "Dose ",
       "type": "token",
     },
     {
@@ -2180,11 +2174,7 @@ exports[`coach chat golden transcripts > 10 outbound block replaces the reply an
       "type": "token",
     },
     {
-      "token": "grounded ",
-      "type": "token",
-    },
-    {
-      "token": "in ",
+      "token": "with ",
       "type": "token",
     },
     {
@@ -5536,7 +5526,6 @@ exports[`coach chat golden transcripts > 19 an existing conversation with prior 
         "flagged",
         "promptVersion",
         "stripped",
-        "tokens",
       ],
       "name": "coach.prose.number_unverified",
     },

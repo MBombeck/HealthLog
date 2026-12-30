@@ -2,7 +2,9 @@
  * The link service itself. See `index.ts` for why it exists and what it
  * guarantees; this file is the implementation and the table of link kinds.
  */
+import { LAB_LINK_SELECT, labLinkLabel } from "@/lib/labs/marker-name";
 import type { Prisma } from "@/generated/prisma/client";
+import { namedDose } from "@/lib/medications/dose-units";
 
 /** A link call files, it does not import: more ids is a client defect. */
 export const MAX_TARGETS_PER_CALL = 100;
@@ -87,7 +89,7 @@ interface LinkRowDelegate {
 interface OwnedRowDelegate {
   findMany(args: {
     where: Record<string, unknown>;
-    select: Record<string, boolean>;
+    select: Record<string, boolean | Record<string, unknown>>;
   }): Promise<Array<Record<string, unknown>>>;
 }
 
@@ -101,7 +103,7 @@ interface EndpointSpec {
    */
   softDeletes: boolean;
   /** Columns the label and date are derived from. */
-  select: Record<string, boolean>;
+  select: Record<string, boolean | Record<string, unknown>>;
   label: (row: Record<string, unknown>) => string;
   date: (row: Record<string, unknown>) => string | null;
 }
@@ -213,12 +215,8 @@ const DOCUMENT_ENDPOINT: EndpointSpec = {
 const LAB_RESULT_ENDPOINT: EndpointSpec = {
   delegate: (tx) => narrow<OwnedRowDelegate>(tx.labResult),
   softDeletes: true,
-  select: { id: true, analyte: true, panel: true, takenAt: true },
-  label: (row) => {
-    const panel = asString(row.panel);
-    const analyte = String(row.analyte);
-    return panel ? `${panel} · ${analyte}` : analyte;
-  },
+  select: LAB_LINK_SELECT,
+  label: labLinkLabel,
   date: (row) => asDate(row.takenAt),
 };
 
@@ -262,10 +260,8 @@ const MEDICATION_ENDPOINT: EndpointSpec = {
   delegate: (tx) => narrow<OwnedRowDelegate>(tx.medication),
   softDeletes: false,
   select: { id: true, name: true, dose: true, startsOn: true, createdAt: true },
-  label: (row) => {
-    const dose = asString(row.dose);
-    return dose ? `${String(row.name)} ${dose}` : String(row.name);
-  },
+  label: (row) =>
+    [row.name, namedDose(asString(row.dose))].filter(Boolean).join(" "),
   date: (row) => asDate(row.startsOn) ?? asDate(row.createdAt),
 };
 

@@ -20,6 +20,7 @@ const ID = "manual:5b0f3c1e-1111-4222-8333-444455556666";
 const CTX: ManualWorkoutContext = {
   timezone: "Europe/Berlin",
   unitPreference: "metric",
+  locale: "en",
   externalId: ID,
   now: NOW,
 };
@@ -105,6 +106,7 @@ describe("buildManualWorkoutEntry — the payload", () => {
     const result = buildManualWorkoutEntry(draft({ distance: "3.1" }), {
       ...CTX,
       unitPreference: "imperial",
+      locale: "en",
     });
     // 3.1 mi = 4988.97 m, stored to a tenth.
     expect(result.ok && result.entry.totalDistanceM).toBe(4989);
@@ -310,6 +312,7 @@ describe("editing a stored workout (#1162)", () => {
     return manualWorkoutOriginalFromRow(ROW, {
       timezone: "Europe/Berlin",
       unitPreference,
+      locale: "en",
     });
   }
 

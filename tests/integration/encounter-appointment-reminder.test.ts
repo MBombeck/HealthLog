@@ -20,6 +20,10 @@ import {
 import { POST as restoreEncounter } from "@/app/api/encounters/[id]/restore/route";
 import { GET as listReminders } from "@/app/api/measurement-reminders/route";
 import { encryptNote } from "@/lib/crypto/note-cipher";
+import {
+  appointmentReminderDue,
+  leadOldAppointmentReminders,
+} from "@/lib/encounters/appointment-reminder";
 import { runMeasurementReminderTick } from "@/lib/jobs/measurement-reminder";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
@@ -48,6 +52,10 @@ const OWNER_ID = "appointment-owner";
 function daysFromNow(days: number): Date {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 }
+
+/** When the nudge of a visit booked now is due. */
+const nudgeAt = (occurredAt: Date) =>
+  appointmentReminderDue(occurredAt, "Europe/Berlin", new Date())!;
 
 async function seedSession() {
   const prisma = getPrismaClient();
@@ -122,12 +130,14 @@ describe("booking a visit", () => {
     // the engine can never compute a second occurrence for it.
     expect(reminders[0]!.intervalDays).toBeNull();
     expect(reminders[0]!.rrule).toBeNull();
-    expect(reminders[0]!.nextDueAt?.toISOString()).toBe(
-      occurredAt.toISOString(),
-    );
+    expect(reminders[0]!.anchorDate).toEqual(occurredAt);
+    // The nudge comes the day before, not when the visit begins.
+    const due = nudgeAt(occurredAt);
+    expect(due.getTime()).toBeLessThan(occurredAt.getTime());
+    expect(reminders[0]!.nextDueAt).toEqual(due);
 
     const created = (await body(res)).data;
-    expect(created.reminderNextDueAt).toBe(occurredAt.toISOString());
+    expect(created.reminderNextDueAt).toBe(due.toISOString());
   });
 
   it("does not mint one for a visit that already happened", async () => {
@@ -220,7 +230,7 @@ describe("rescheduling", () => {
     // The count is the assertion. "The reminder moved" would also be true of a
     // service that left the old row behind and minted a fresh one.
     expect(reminders).toHaveLength(1);
-    expect(reminders[0]!.nextDueAt?.toISOString()).toBe(moved.toISOString());
+    expect(reminders[0]!.nextDueAt).toEqual(nudgeAt(moved));
   });
 
   it("stops nudging once the visit is cancelled, without deleting the row", async () => {
@@ -348,7 +358,7 @@ describe("an appointment reminder can never be orphaned", () => {
 
     const after = await liveEncounterReminders();
     expect(after).toHaveLength(1);
-    expect(after[0]!.nextDueAt?.toISOString()).toBe(moved.toISOString());
+    expect(after[0]!.nextDueAt).toEqual(nudgeAt(moved));
   });
 
   it("leaves nothing live behind when the visit is deleted", async () => {
@@ -864,7 +874,7 @@ describe("the practice address on the nudge", () => {
     });
   }
 
-  /** Run the tick at the appointment instant and return the pushed body. */
+  /** Run the tick at `at` and return the pushed body. */
   async function pushedBodyAt(at: Date): Promise<string | undefined> {
     const messages: string[] = [];
     await runMeasurementReminderTick(getPrismaClient() as never, at, {
@@ -893,7 +903,7 @@ describe("the practice address on the nudge", () => {
     });
 
     expect(await encounterReminderLocation()).toBeNull();
-    expect(await pushedBodyAt(occurredAt)).toContain(ADDRESS);
+    expect(await pushedBodyAt(nudgeAt(occurredAt))).toContain(ADDRESS);
   });
 
   it("keeps the address after a reschedule and clears an old readable copy", async () => {
@@ -921,7 +931,7 @@ describe("the practice address on the nudge", () => {
     expect(res.status).toBe(200);
 
     expect(await encounterReminderLocation()).toBeNull();
-    expect(await pushedBodyAt(moved)).toContain(ADDRESS);
+    expect(await pushedBodyAt(nudgeAt(moved))).toContain(ADDRESS);
   });
 
   it("keeps the address when a deleted visit is restored", async () => {
@@ -952,7 +962,7 @@ describe("the practice address on the nudge", () => {
     expect(res.status).toBe(200);
 
     expect(await encounterReminderLocation()).toBeNull();
-    expect(await pushedBodyAt(occurredAt)).toContain(ADDRESS);
+    expect(await pushedBodyAt(nudgeAt(occurredAt))).toContain(ADDRESS);
   });
 
   it("follows an edit of the practitioner's address", async () => {
@@ -969,8 +979,144 @@ describe("the practice address on the nudge", () => {
       data: { locationEncrypted: encryptNote("Am Markt 3") },
     });
 
-    const pushed = await pushedBodyAt(occurredAt);
+    const pushed = await pushedBodyAt(nudgeAt(occurredAt));
     expect(pushed).toContain("Am Markt 3");
     expect(pushed).not.toContain(ADDRESS);
+  });
+});
+
+describe("the nudge comes before the visit", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const sent: string[] = [];
+
+  async function tick(at: Date) {
+    await runMeasurementReminderTick(getPrismaClient(), at, {
+      dispatch: async ({ title, message }) => {
+        sent.push(`${title}: ${message}`);
+        return { dispatched: true, channelsAttempted: 1, channelsSucceeded: 1 };
+      },
+    });
+  }
+
+  const row = () =>
+    getPrismaClient().measurementReminder.findFirstOrThrow({
+      where: { userId: OWNER_ID, origin: "ENCOUNTER" },
+    });
+
+  /** Booked for 14:55 in Berlin, the minute that used to push a day late. */
+  async function book(): Promise<{ id: string; occurredAt: Date }> {
+    const occurredAt = daysFromNow(10);
+    occurredAt.setUTCHours(13, 55, 0, 0);
+    const created = await body(
+      await post({
+        occurredAt: occurredAt.toISOString(),
+        status: "PLANNED",
+        kind: "SPECIALIST",
+      }),
+    );
+    return { id: created.data.id as string, occurredAt };
+  }
+
+  beforeEach(async () => {
+    sent.length = 0;
+    await getPrismaClient().user.update({
+      where: { id: OWNER_ID },
+      data: { locale: "de", timeFormat: "H24" },
+    });
+  });
+
+  it("names the day and the time, once", async () => {
+    const { occurredAt } = await book();
+    const due = nudgeAt(occurredAt);
+    await tick(new Date(due.getTime() - 60_000));
+    expect(sent).toEqual([]);
+    await tick(new Date(due.getTime() + 11 * 60_000));
+    const berlin = (options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat("de-DE", {
+        ...options,
+        timeZone: "Europe/Berlin",
+      }).format(occurredAt);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatch(/^Termin: Facharzttermin, /);
+    expect(sent[0]).toContain(
+      berlin({ weekday: "short", day: "2-digit", month: "2-digit" }),
+    );
+    expect(sent[0]).toContain(berlin({ hour: "2-digit", minute: "2-digit" }));
+    await tick(new Date(due.getTime() + 26 * 60_000));
+    expect(sent).toHaveLength(1);
+  });
+
+  it("goes out in whatever local hour it is due, after a move abroad too", async () => {
+    const { occurredAt } = await book();
+    await getPrismaClient().user.update({
+      where: { id: OWNER_ID },
+      data: { timezone: "America/New_York" },
+    });
+    await tick(nudgeAt(occurredAt));
+    expect(sent).toHaveLength(1);
+  });
+
+  it("stays spent when only the kind of the visit is edited", async () => {
+    const { id, occurredAt } = await book();
+    await tick(nudgeAt(occurredAt));
+    expect((await patch(id, { kind: "ROUTINE" })).status).toBe(200);
+    expect((await row()).nextDueAt).toBeNull();
+  });
+
+  it("goes out again for a new date, even on the day of the first", async () => {
+    const { id, occurredAt } = await book();
+    await tick(nudgeAt(occurredAt));
+    const moved = new Date(occurredAt.getTime() + 60 * 60 * 1000);
+    expect((await patch(id, { occurredAt: moved.toISOString() })).status).toBe(
+      200,
+    );
+    await tick(nudgeAt(moved));
+    expect(sent).toHaveLength(2);
+  });
+
+  it("sends nothing once the visit has begun", async () => {
+    const { occurredAt } = await book();
+    await tick(occurredAt);
+    expect(sent).toEqual([]);
+    expect((await row()).nextDueAt).toBeNull();
+  });
+
+  it("gives a visit booked before the update its lead", async () => {
+    const { occurredAt } = await book();
+    const prisma = getPrismaClient();
+    // As an earlier release stamped it, and as its backup brings it back.
+    await prisma.measurementReminder.updateMany({
+      where: { origin: "ENCOUNTER" },
+      data: { nextDueAt: occurredAt },
+    });
+    const checkup = await prisma.measurementReminder.create({
+      data: {
+        userId: OWNER_ID,
+        label: "Dentist check-up",
+        notifyHour: 9,
+        anchorDate: occurredAt,
+        nextDueAt: occurredAt,
+      },
+    });
+    await leadOldAppointmentReminders(prisma, new Date());
+    expect((await row()).nextDueAt).toEqual(nudgeAt(occurredAt));
+    expect(
+      (
+        await prisma.measurementReminder.findUniqueOrThrow({
+          where: { id: checkup.id },
+        })
+      ).nextDueAt,
+    ).toEqual(occurredAt);
+
+    // Too close for a nudge: none is owed.
+    await prisma.measurementReminder.updateMany({
+      where: { origin: "ENCOUNTER" },
+      data: { nextDueAt: occurredAt },
+    });
+    await leadOldAppointmentReminders(
+      prisma,
+      new Date(occurredAt.getTime() - DAY / 24),
+    );
+    expect((await row()).nextDueAt).toBeNull();
   });
 });

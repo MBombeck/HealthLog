@@ -90,7 +90,8 @@
     },
     "charCount": "{used, plural, other {#个字符}}",
     "charCountOf": "{used, plural, other {#个字符}} / {max}",
-    "showFullText": "显示全文"
+    "showFullText": "显示全文",
+    "enterValidTime": "请输入有效时间。"
   },
   "apiErrors": {
     "telegram": {
@@ -254,6 +255,9 @@
     },
     "medications": {
       "notFound": "这种药物已不存在。",
+      "scheduleRevision": {
+        "timesNotEditable": "该计划段的服药时间无法更改。"
+      },
       "ingredients": {
         "invalid": "请检查成分后重试。",
         "unitMismatch": "该单位不适用于此营养素。",
@@ -293,7 +297,11 @@
       "practitioner-not-found": "该诊所或医生已不存在。请选择其他项或不选择。",
       "reminder-not-found": "该体检提醒已不存在。请选择其他项或不选择。",
       "reminder-conflict": "计划中的就诊无法结束一条体检提醒，因为它还没有发生。",
-      "series-not-found": "该治疗序列已不存在。请选择其他项或不选择。"
+      "series-not-found": "该治疗序列已不存在。请选择其他项或不选择。",
+      "question-not-found": "该问题已不存在。请重新加载这次就诊。",
+      "questions-changed": "打开这次就诊后，问题已有变化。请重新加载后重试。",
+      "questions-limit": "一次就诊最多可记录50个问题。",
+      "questions-locked": "只有在就诊处于计划中时才能修改问题。"
     },
     "vaccination": {
       "invalid": "请检查疫苗接种详情后重试。",
@@ -367,11 +375,17 @@
       "mood_tags": {
         "too_many": "此文件会使你的自定义标签超过导入允许的数量。"
       }
+    },
+    "bpHomeWeek": {
+      "alreadyActive": "已有正在进行的血压测量周。",
+      "notActive": "这个血压测量周已经结束。",
+      "notFound": "这个血压测量周已不存在。",
+      "invalid": "请检查开始日期和提醒时间。"
     }
   },
   "doctorReport": {
     "title": "医生报告",
-    "anamnesisTitle": "健康档案",
+    "anamnesisTitle": "病史",
     "anamnesisNotRecorded": "未记录",
     "anamnesisUnreadable": "存储的值无法读取",
     "anamnesisConditions": "慢性疾病",
@@ -629,7 +643,8 @@
   "offlineBanner": {
     "message": "未连接网络：修改无法保存。",
     "saveFailed": "保存失败，当前处于离线状态。恢复联网后请重试。",
-    "stayOnPage": "本页仍可阅读；恢复联网后即可打开其他页面。"
+    "stayOnPage": "本页仍可阅读；恢复联网后即可打开其他页面。",
+    "backOnline": "已恢复连接。"
   },
   "demoBanner": {
     "message": "演示模式：修改不会被保存。"
@@ -844,7 +859,38 @@
       "invalid": "未能完成，请检查设置令牌后重试。",
       "proven": "设置令牌已接受。你在此创建的第一个账户将成为管理员。",
       "createFirstAccount": "创建第一个账户"
-    }
+    },
+    "passwordFeedback": {
+      "straightRows": "键盘上成排的按键很容易被猜到",
+      "shortPatterns": "较短的键盘图案很容易被猜到",
+      "repeatsOne": "像“aaa”这样的重复很容易被猜到",
+      "repeatsGroup": "像“abcabcabc”这样的重复只比“abc”稍微难猜一点",
+      "sequences": "像 abc 或 6543 这样的序列很容易被猜到",
+      "recentYears": "近几年的年份很容易被猜到",
+      "dates": "日期往往很容易被猜到",
+      "top10": "这是最常见的 10个密码之一",
+      "top100": "这是最常见的 100个密码之一",
+      "veryCommon": "这是非常常见的密码",
+      "similarToCommon": "它与常用密码很相似",
+      "singleWord": "单独一个词很容易被猜到",
+      "namesAlone": "单独的姓名很容易被猜到",
+      "commonNames": "常见的姓名很容易被猜到",
+      "fewWords": "使用几个词，避免常见短语",
+      "noSymbolsNeeded": "不需要符号、数字或大写字母",
+      "anotherWord": "再加一两个词。不常见的词更好。",
+      "longerPattern": "使用更长、转折更多的键盘图案",
+      "avoidRepeats": "避免重复的词和字符",
+      "avoidSequences": "避免连续序列",
+      "avoidRecentYears": "避免近几年的年份",
+      "avoidYourYears": "避免与你有关的年份",
+      "avoidYourDates": "避免与你有关的日期和年份",
+      "capitalization": "大写字母帮助不大",
+      "allUppercase": "全部大写几乎和全部小写一样容易被猜到",
+      "reversed": "倒着写的词并不会更难猜",
+      "substitutions": "可预测的替换（例如用“@”代替“a”）帮助不大"
+    },
+    "passwordUnchanged": "请选择与当前不同的密码。",
+    "usernameFormat": "用户名为 3 到 30个字符：英文字母、数字、_ 或 -。"
   },
   "dashboard": {
     "title": "总览",
@@ -875,7 +921,6 @@
     "quickAddMedicationIntake": "记录服药",
     "quickAddWorkout": "记录运动",
     "quickAddLifeEvent": "记录生活事件",
-    "customizeDashboard": "自定义总览",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "记录你已服或跳过的某次用药，事后再补记也可以。",
       "emptyTitle": "还没有用药",
@@ -1100,7 +1145,6 @@
     "actions": "操作",
     "deleteConfirmTitle": "删除这条测量？",
     "deleteConfirmDescription": "这条测量将被删除。之后短暂时间内可以撤销。",
-    "deleteConfirmDescriptionSynced": "这条测量将被删除。它来自已连接的服务，除非在那里也删除，否则下次同步会把它带回来。之后短暂时间内可以撤销。",
     "dailyTotalCaption": "（{count, plural, other {#个采样}}）",
     "openMetricInsights": "打开{type}洞察",
     "sleepNapCaption": "含 {count, plural, other {#次小睡}}",
@@ -1408,7 +1452,6 @@
     "bulkDeleteConfirmTitleOne": "删除这条记录？",
     "bulkDeleteConfirmBody": "{count, plural, other {选中的 #条心情记录将被删除。}}之后短暂时间内可以撤销。",
     "bulkDeleteConfirmBodyOne": "选中的心情记录将被删除。之后短暂时间内可以撤销。",
-    "customize": "自定义心情标签",
     "addTagInline": "添加标签",
     "tagSearch": "搜索标签",
     "manage": {
@@ -1625,7 +1668,10 @@
     },
     "sourceNotification": "通知",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "无法加载标签。"
+    "tagCatalogLoadError": "无法加载标签。",
+    "entrySections": {
+      "title": "记录中的栏目"
+    }
   },
   "medications": {
     "title": "用药",
@@ -1817,7 +1863,6 @@
         "placeholder": "例如：Mounjaro 5 mg 每周三早晨，从下周一开始",
         "submit": "提取",
         "submitBusy": "正在提取……",
-        "cancel": "取消",
         "examples": {
           "label": "试试其中一个示例",
           "weekly": "Mounjaro 5 mg 每周三早晨",
@@ -1954,20 +1999,22 @@
             "iu": "IU",
             "mcg": "μg",
             "g": "g",
-            "tablets": "片",
-            "capsules": "粒",
-            "sachets": "袋",
-            "drops": "滴",
-            "puffs": "喷",
-            "sprays": "揿",
-            "pumps": "泵",
-            "pieces": "支",
+            "tablets": "{count, plural, other {片}}",
+            "capsules": "{count, plural, other {粒}}",
+            "sachets": "{count, plural, other {袋}}",
+            "drops": "{count, plural, other {滴}}",
+            "puffs": "{count, plural, other {喷}}",
+            "sprays": "{count, plural, other {揿}}",
+            "pumps": "{count, plural, other {泵}}",
+            "pieces": "{count, plural, other {支}}",
+            "applications": "{count, plural, other {次涂抹}}",
             "other": "其他"
           },
           "deliveryFormLabel": "给药途径",
           "deliveryForm": {
             "ORAL": "口服",
             "INJECTION": "注射",
+            "TOPICAL": "外用于皮肤",
             "OTHER": "其他"
           },
           "dosesPerUnitLabel": "包装规格",
@@ -2245,7 +2292,6 @@
           "farFromScheduledWarning": "这与计划时间相差很远，请核对日期。",
           "skippedLabel": "已跳过",
           "save": "保存",
-          "cancel": "取消",
           "savedToast": "服药记录已更新",
           "failed": "无法更新该服药记录。"
         },
@@ -2274,7 +2320,6 @@
           "unpinnedToast": "已解除归属",
           "confirmTitle": "归属到 {time}时段？",
           "confirmBody": "这次服药会计入该时段，与直接在该时段记录完全一样：按实际服用时间判定准时或延迟，因此依从率不会被虚高。你可随时解除归属。",
-          "confirmCancel": "取消",
           "confirmAction": "归属"
         },
         "backfill": "补记过去的服药",
@@ -2412,11 +2457,13 @@
         "reminderOff": "关",
         "supplyLabel": "库存",
         "supplyRunway": "约可用 {days, plural, other {#天}}",
+        "supplyBelowMinimum": "{doses, plural, other {# 剂}}，最低 {minimum} 剂",
         "complianceTitle": "依从性"
       },
       "bestand": {
         "title": "库存",
         "summary": "剩余 {remaining}，共 {total, plural, other {# 剂}}",
+        "summaryPacks": "{count, plural, other {# 盒}}",
         "itemsTitle": "包装与容器",
         "doses": "{remaining} / {total, plural, other {# 剂}}",
         "unknown": "未知",
@@ -2431,6 +2478,12 @@
         "addButton": "登记",
         "lowStockLinkOn": "低库存提醒：低于 {days, plural, other {#天}}",
         "lowStockLinkOff": "低库存提醒：关闭",
+        "minimumTitle": "最低库存",
+        "minimumValue": "最低库存：{count, plural, other {# 剂}}",
+        "minimumNone": "未设定最低库存",
+        "minimumBelow": "该补货了",
+        "minimumLabel": "最低库存（剂）",
+        "minimumHelper": "剩余剂数低于此值时，提示会一直显示，直到您补货。留空表示不设定。",
         "addTitle": "登记包装或容器",
         "addDescription": "记录一份新库存及其单位数量；有效期可选。",
         "addQuantityLabel": "数量（单位）",
@@ -2490,7 +2543,8 @@
         "editExpiryHelper": "印在纸盒上的日期。没有记录则留空。",
         "editOpenedLabel": "开封日期",
         "editOpenedHelper": "容器仍然密封则留空。",
-        "editOpenedHelperClock": "注射笔或安瓿开封后 30天过期。仍然密封则留空。"
+        "editOpenedHelperClock": "注射笔或安瓿开封后 30天过期。仍然密封则留空。",
+        "containerPack": "包装"
       },
       "erweitert": {
         "group": {
@@ -2518,6 +2572,7 @@
           "editAria": "编辑计划段",
           "editEraTitle": "编辑计划段",
           "editEraDescription": "调整该计划段的服药时间与日期范围。",
+          "editEraDatesDescription": "调整该计划段的日期范围。服药时间保持不变。",
           "archivedEditHint": "该计划段是自动记录的。你的修改会更正已记录的历史；原始记录在内部保留备查。",
           "updatedToast": "计划段已更新",
           "updateError": "无法更新该计划段。它不得与其他计划段重叠，且必须早于当前计划结束。",
@@ -2528,7 +2583,6 @@
           "validationTimes": "至少添加一个时间。",
           "validationRangeMissing": "请同时填写起始与截止日期。",
           "validationRangeOrder": "起始日期必须早于截止日期。",
-          "cancel": "取消",
           "submit": "保存计划段",
           "createdToast": "更早的计划段已保存",
           "createError": "无法保存该计划段。它不得与已有计划段重叠，且必须早于当前计划结束。",
@@ -2635,9 +2689,9 @@
     "tableStockDoses": "{count, plural, other {# 剂}}",
     "tableStockRunway": "约剩 {days, plural, other {#天}}",
     "cardLowStockRunway": "库存：约 {days, plural, other {#天}}",
+    "cardLowStockDoses": "库存：{doses, plural, other {# 剂}}",
     "reorderSaved": "顺序已保存",
     "reorderSaveFailed": "无法保存顺序",
-    "customize": "自定义用药",
     "efficacy": {
       "title": "效果",
       "intro": "这种药物本应影响的那些测量，在你开始用它前后是如何变化的。它只显示在时间上与它吻合的内容，从不给出关于你的治疗或剂量的建议。",
@@ -2888,7 +2942,6 @@
     "filter": {
       "searchPlaceholder": "搜索药物",
       "searchLabel": "搜索药物",
-      "clearSearch": "清除搜索",
       "treatmentPeriod": "疗程期间",
       "noMatchesTitle": "没有匹配的药物",
       "countOne": "{count} 种药物",
@@ -3136,7 +3189,6 @@
         "RESTING_HEART_RATE": "静息心率",
         "TIME_IN_DAYLIGHT": "日照时长",
         "MOOD": "心情",
-        "PULSE": "静息脉搏",
         "MEDICATION_COMPLIANCE": "服药依从性",
         "SYMPTOM_SEVERITY": "症状严重程度",
         "ENV_TEMP_MEAN": "日平均气温",
@@ -3207,17 +3259,10 @@
     "emptyTitle": "数据还不够",
     "emptyAddMeasurement": "添加测量",
     "editMode": {
-      "done": "完成",
       "reset": "重置",
       "resetTitle": "重置概览？",
       "resetBody": "小节顺序与你隐藏的小节都会恢复默认。你的排列没有保存在其他地方。",
       "resetConfirm": "重置概览",
-      "title": "自定义概览",
-      "description": "拖动可重新排序，点击眼睛图标可显示或隐藏。",
-      "dragHandle": "拖动以重新排序",
-      "show": "显示",
-      "hide": "隐藏",
-      "manageInSettings": "在设置中管理胶囊与详情页",
       "groupSleep": "睡眠",
       "groupMood": "心情",
       "groupEvents": "事件",
@@ -3295,7 +3340,7 @@
       "caption": {
         "bp": "最近 30天的收缩压与舒张压读数。",
         "weight": "最近 30天的体重趋势。",
-        "pulse": "最近 30天的静息脉搏。",
+        "pulse": "最近 30天的脉搏。",
         "mood": "最近 30天的每日心情评分。",
         "sleep": "最近 30天的夜间睡眠时长。",
         "steps": "最近 30天的每日步数。",
@@ -3497,7 +3542,6 @@
       "settingsDefaultWindowHint": "除非你在抽屉标题处另行指定，教练每次对话会读取这么多历史。",
       "settingsSave": "保存",
       "settingsSaved": "已保存",
-      "settingsCancel": "取消",
       "dailyLimitTitle": "已达每日上限",
       "dailyLimitBody": "已达每日上限。额度将在你所在时区的午夜重置。",
       "providerRateLimitTitle": "提供商限流",
@@ -4940,17 +4984,12 @@
         "historyWindow": "最近 {days, plural, other {#天}}"
       },
       "coincident": {
-        "label": "多项生命体征偏离基线",
-        "summary": "今天你有 {count}项生命体征超出个人范围。",
         "vitals": "超出范围：{list}",
         "cardTitle": "当天的信号",
-        "allClear": "今天你的所有生命体征都在个人范围内。",
-        "allClearMeta": "已对照你自己的典型范围检查了 {count}项生命体征。",
         "watch": "今天有一项生命体征超出其常规范围。",
         "watchVital": "超出范围：{vital}。常常只是一次性的，值得在接下来几天留意。",
         "firedHeadline": "今天你有 {count}项生命体征超出个人范围。",
         "factors": "可能的影响因素（绝非病因）：高强度运动、睡眠不足、饮酒、高原、压力或疾病。",
-        "building": "正在建立你的个人基线。再记录几天，这里就会出现。",
         "illnessExplained": "这些变化很可能反映你记录的疾病。"
       },
       "trajectory": {
@@ -5031,7 +5070,7 @@
     },
     "navStairDescentSpeed": "下楼速度",
     "breathingDisturbances": {
-      "title": "呼吸紊乱",
+      "title": "睡眠呼吸紊乱",
       "description": "你睡眠中呼吸被打断的频率。",
       "chartTitle": "睡眠呼吸紊乱",
       "emptyState": {
@@ -5079,11 +5118,8 @@
     },
     "pillOrder": {
       "title": "排列导航胶囊",
-      "description": "把胶囊拖到你想要的顺序，并通过眼睛图标显示或隐藏。",
-      "dragHandle": "重新排序",
       "saveSuccess": "胶囊顺序已保存",
       "saveError": "无法保存胶囊顺序。",
-      "save": "保存",
       "empty": "还没有可用的导航胶囊。",
       "detail": "被隐藏的详情页也会从顶部导航中移除。"
     },
@@ -5394,6 +5430,35 @@
         "accessibility": "无障碍",
         "other": "其他"
       }
+    },
+    "bpHomeWeek": {
+      "title": "血压测量周",
+      "startMeta": "7天，早晚各测两次",
+      "prepare": "测量前先安静坐五分钟，早上请在服药前测量。",
+      "dayOf": "第 {day}天，共 {days}天",
+      "startsOn": "{date} 开始",
+      "overall": "总体",
+      "notEnough": "测量次数不足，无法计算平均值",
+      "today": "今天：早晨{morning}，晚上{evening}",
+      "slot": {
+        "upcoming": "稍后",
+        "open": "待测",
+        "one": "已测 1次",
+        "complete": "已完成",
+        "missed": "未测"
+      },
+      "reference": "在家测得的{home}相当于诊室的{office}（{source}）",
+      "readingsOf": "测量：{planned}次中的 {count}次",
+      "medicationTaken": "{name}，已服 {taken}次",
+      "medicationTakenOf": "{name}，{planned}次中已服 {taken}次",
+      "pushTitleMorning": "早晨血压",
+      "pushTitleEvening": "晚间血压",
+      "pushBody": "请测量两次，间隔一分钟",
+      "end": "结束本周",
+      "endTitle": "要结束这一周吗？",
+      "endBody": "你的测量记录会保留。",
+      "again": "新的一周",
+      "error": "无法加载血压测量周。"
     }
   },
   "thresholds": {
@@ -5635,25 +5700,7 @@
           }
         },
         "insights": {
-          "title": "洞察",
-          "sections": "概览分区",
-          "tiles": "导航卡片",
-          "order": "顺序",
-          "unknownItem": "不可用的洞察",
-          "sectionLabels": {
-            "wellnessScores": "健康评分",
-            "dailyBriefing": "每日简报",
-            "vitals": "生命体征",
-            "trends": "趋势",
-            "periodReview": "周与月回顾",
-            "cycleSummary": "周期总结",
-            "signals": "信号",
-            "rhythmEvents": "节律事件",
-            "healthStatus": "健康状态",
-            "breathing": "呼吸",
-            "labsChanges": "化验变化",
-            "ecg": "心电图"
-          }
+          "unknownItem": "不可用的洞察"
         },
         "documents": {
           "title": "文档",
@@ -5678,7 +5725,6 @@
         }
       },
       "unavailableTitle": "在此共享记录中不可用",
-      "unavailableDescription": "在查看他人的记录时，此设置区域会刻意保持不可用。",
       "integrationStatusDetail": "你在此连接的服务会把数据发送到 {name} 的记录，而不是你的记录。若该档案没有自己的提供商应用，则使用你的。",
       "integrationStatusDocs": "共享如何工作",
       "integrationConnectsFor": "为 {name} 连接",
@@ -5763,8 +5809,6 @@
         "resetDefaultsTitle": "恢复来源顺序？",
         "resetDefaultsBody": "你排列过的所有阶梯都会同时恢复为默认顺序，覆盖全部指标与设备类型。此项立即保存，且无法撤回。",
         "resetDefaultsConfirm": "恢复顺序",
-        "moveUp": "上移",
-        "moveDown": "下移",
         "saveSuccess": "来源优先级已保存",
         "saveError": "无法保存来源优先级。",
         "resetSuccess": "来源优先级已恢复默认",
@@ -6301,7 +6345,7 @@
             "title": "用药"
           },
           "mood": {
-            "title": "心情标签"
+            "title": "心情"
           },
           "labs": {
             "title": "化验结果"
@@ -6605,7 +6649,6 @@
       "deviceCodeStep3": "批准该连接。本页面会自动更新。",
       "deviceCodeCopy": "复制",
       "deviceCodeWaiting": "正在等待批准……",
-      "deviceCodeCancel": "取消",
       "oauthNotConfigured": "此实例未配置 ChatGPT OAuth。请改用下方你自己的 API 密钥。",
       "modelLabel": "模型",
       "modelOptionDefault": "默认",
@@ -6739,7 +6782,6 @@
         "categoryGoal": "目标",
         "categoryConstraint": "限制",
         "categoryContext": "背景",
-        "forgetAria": "忘记这条事实",
         "forgetTitle": "忘记这条事实？",
         "forgetBody": "从下一条消息起，教练不再使用它。忘记后无法恢复。",
         "forgetConfirm": "忘记",
@@ -6747,7 +6789,6 @@
         "forgetAllConfirmTitle": "忘记教练记住的全部内容？",
         "forgetAllConfirmBody": "这会移除所有已保存的事实。下次对话时教练会重新开始。无法撤销。",
         "forgetAllConfirmAction": "忘记全部",
-        "cancel": "取消",
         "summaryNote": "对话摘要随对话一起删除。",
         "loadError": "无法加载教练记住的内容。",
         "forgotToast": "已忘记该事实。",
@@ -6760,13 +6801,10 @@
         "title": "你的提醒",
         "description": "你让教练以后提醒你的事。",
         "loadError": "无法加载你的提醒。",
-        "dueHeading": "现在到期",
-        "allHeading": "已保存",
         "duePrefix": "到期于 {when}",
         "confirm": "保留",
         "markDone": "完成",
         "dismiss": "忽略",
-        "deleteAria": "删除此提醒",
         "status": {
           "proposed": "建议",
           "active": "已保存",
@@ -6810,15 +6848,13 @@
         "subLabel": "新文档会直接发送给提供商，不再询问。",
         "honesty": "开启后，你上传的每份文档都会发送给你配置的 AI 提供商，用于读取、描述并建立搜索索引，无需逐份确认。开启还会回溯：你此前已上传、尚无摘要的文档也会被发送，每次开启最多 200份。这一过程在服务器上发生，文档内容会离开这台机器到达该提供商。如果你配置的是订阅式连接（已登录的 AI 账户而非 API 密钥），则适用该提供商自身的数据设置：订阅制提供商可能利用内容改进其模型，且没有数据处理协议覆盖。由自托管本地模型读取的文档永不离开你的服务器。默认关闭；只有在你为这些文档接受该取舍时才开启。",
         "confirm": "我了解，开启",
-        "cancel": "取消",
         "restingFrugal": "在“节约”AI 用量级别下暂停：仅在你要求时读取文档。"
       },
       "centralCodex": {
         "title": "使用服务器的共享 AI 访问",
         "subLabel": "通过服务器的共享连接发送 AI 请求，并以你自己的提供商作为兜底。",
         "honesty": "共享访问是运营方为这台服务器上所有人连接的一个已登录 AI 账户，而不是你自己的密钥。在其上发起的请求，提供商默认会用于训练，且没有任何数据处理协议覆盖；该账户的每小时与每周额度与所有选择加入的用户共享；同时，你自己配置的提供商仍会优先尝试。只有在你接受这一取舍时才开启。",
-        "confirm": "我了解，使用该连接",
-        "cancel": "取消"
+        "confirm": "我了解，使用该连接"
       },
       "consent": {
         "title": "AI 同意",
@@ -7179,12 +7215,9 @@
     "tokenRevoke": "撤销令牌？",
     "tokenRevokeAction": "撤销令牌",
     "tokenRevokeDescription": "该令牌将被永久停用。使用它的应用将失去访问权限。",
-    "tokenRevoked": "已撤销",
     "tokenExpired": "已过期",
-    "tokenActive": "有效",
     "revokedTokensTitle": "已撤销的令牌（{count}）",
     "tokenTableName": "名称",
-    "tokenTablePermissions": "权限",
     "tokenTableCreated": "创建时间",
     "tokenTableLastUsed": "上次使用",
     "tokenTableActions": "操作",
@@ -7321,15 +7354,11 @@
       "copied": "已复制到剪贴板",
       "activeTitle": "有效链接",
       "noActive": "没有有效的分享链接。",
-      "created": "创建时间",
       "expires": "到期时间",
-      "accessCount": "查看次数",
       "revoke": "撤销",
       "revokeDescription": "立即撤销此链接。任何持有该链接的人会立刻失去访问权。此操作无法撤销。",
-      "statusActive": "有效",
-      "statusRevoked": "已撤销",
-      "statusExpired": "已过期",
       "inactiveTitle": "已撤销与已过期（{count}）",
+      "hideInactive": "隐藏已撤销与已过期",
       "shownOnce": "仅显示一次。现在保存二维码与口令；两者之后都无法找回。",
       "qrAlt": "含分享链接与口令的二维码",
       "linkLabel": "链接",
@@ -7357,6 +7386,7 @@
       "reselectAction": "创建替代链接",
       "createDetail": "令牌只显示一次。",
       "revokedToast": "链接已撤销。",
+      "accessCount": "查看次数",
       "revokeFailed": "无法撤销该链接。"
     },
     "genderOther": "其他",
@@ -7514,13 +7544,12 @@
         "saveNow": "现在保存这些恢复码",
         "saveNowHint": "每个恢复码只能用一次，且只在此时显示。请存放在安全处。如果丢失验证器，恢复码是唯一的回归途径。",
         "download": "下载",
-        "remainingOne": "还剩 {count}个恢复码。",
-        "remainingOther": "还剩 {count}个恢复码。",
         "regenerate": "重新生成恢复码",
         "regenFailed": "无法重新生成恢复码。",
         "savedIt": "我已保存",
         "regenerateTitle": "重新生成恢复码？",
-        "regenerateConfirm": "这会替换当前的恢复码。现有恢复码会立即失效，而新的一组只显示一次。"
+        "regenerateConfirm": "这会替换当前的恢复码。现有恢复码会立即失效，而新的一组只显示一次。",
+        "remaining": "{count, plural, other {还剩 #个恢复码。}}"
       },
       "keys": {
         "title": "安全密钥",
@@ -7653,9 +7682,8 @@
       "enableDescription": "助手通过令牌读取你的数据。",
       "endpointLabel": "连接器 URL",
       "tokensTitle": "连接器令牌",
-      "writeScopeToggleLabel": "允许记录（health:write）",
+      "writeScopeToggleLabel": "允许记录",
       "connectionsTitle": "已连接的助手",
-      "connectionLastUsed": "上次使用",
       "connectionRevoke": "断开连接",
       "connectionRevokeDescription": "这会立即终止该助手的访问并阻止其续期。重新连接需要重新授权。",
       "connectionRevokeFailed": "无法断开该助手。",
@@ -7955,7 +7983,36 @@
       "rateLimited": "尝试次数过多，请稍候再试。",
       "homePlaceUnknown": "Dawarich 实例已不认识该地点。",
       "notConnected": "Dawarich 未连接。",
-      "generic": "未成功，请重试。"
+      "generic": "未成功，请重试。",
+      "httpsRequired": "请使用 https:// 地址。在明文 http:// 下，API 密钥会以未加密的方式传输。"
+    },
+    "sparkyfitness": "SparkyFitness",
+    "sparkyfitnessTag": "营养",
+    "sparkyfitnessDescription": "从你的 SparkyFitness 实例同步餐食、营养素和每日饮水。",
+    "sparkyfitnessViewData": "查看营养",
+    "sparkyfitnessUrl": "SparkyFitness 地址",
+    "sparkyfitnessUrlSavedPlaceholder": "已保存。输入新地址以替换",
+    "sparkyfitnessApiKey": "只读 API 密钥",
+    "sparkyfitnessApiKeySavedPlaceholder": "已保存。输入新密钥以替换",
+    "sparkyfitnessPrivateOperatorTitle": "访问私有网络中的 SparkyFitness 需要服务器管理员批准。",
+    "sparkyfitnessPrivateOperatorDescription": "请让服务器管理员批准这个精确的 SparkyFitness 源地址。",
+    "sparkyfitnessConnect": "连接",
+    "sparkyfitnessUpdate": "保存更改",
+    "sparkyfitnessConnected": "已连接 SparkyFitness。即将同步最近 90天的数据。",
+    "sparkyfitnessSync": "立即同步",
+    "sparkyfitnessSyncResult": "{count, plural, other {已同步 #条记录}}",
+    "sparkyfitnessSyncFailed": "同步失败",
+    "sparkyfitnessDisconnect": "断开连接",
+    "sparkyfitnessDisconnectTitle": "断开 SparkyFitness？",
+    "sparkyfitnessDisconnectDescription": "将停止后续同步，已导入的餐食和营养素统计会保留。",
+    "sparkyfitnessErrors": {
+      "invalid": "请输入不含凭据的有效 SparkyFitness 地址。",
+      "privateOrigin": "此 SparkyFitness 实例位于私有网络，需要服务器管理员批准。",
+      "credentials": "SparkyFitness 拒绝了该只读 API 密钥。",
+      "unreachable": "无法连接到 SparkyFitness，请检查地址和实例状态。",
+      "rateLimited": "请求过于频繁，请稍后再试。",
+      "notConnected": "尚未连接 SparkyFitness。",
+      "generic": "无法保存 SparkyFitness 设置。"
     },
     "passkeyAddedToast": "通行密钥已添加。",
     "passkeyRemovedToast": "通行密钥已移除。",
@@ -8077,6 +8134,7 @@
         "strava": "将活动作为训练",
         "nightscout": "连续血糖",
         "dawarich": "地点和路线作为背景",
+        "sparkyfitness": "餐食、营养素和饮水",
         "healthConnectFolder": "来自 WebDAV 或 Nextcloud 的 Health Connect 导出",
         "documentSources": "来自 Paperless-ngx、Papra、Google 云端硬盘或服务器文件夹的文档",
         "telegram": "通过你的机器人发送到 Telegram 聊天",
@@ -8382,8 +8440,6 @@
       "colRedeemedBy": "使用者",
       "colActions": "操作",
       "byCreator": "由 {by}",
-      "expiresInDaysOne": "1天后",
-      "expiresInDaysOther": "{count}天后",
       "statusActive": "有效",
       "statusExpired": "已过期",
       "statusExhausted": "已用尽",
@@ -8396,9 +8452,9 @@
       "revokeConfirmTitle": "撤销此邀请？",
       "revokeConfirmBody": "该邀请链接会立即失效。已通过它注册的账户会保留，使用记录仍然可见。",
       "revokeConfirmAction": "撤销",
-      "cancel": "取消",
       "revokedToast": "邀请已撤销。",
-      "revokeError": "无法撤销该邀请。"
+      "revokeError": "无法撤销该邀请。",
+      "expiresInDays": "{count, plural, other {#天后}}"
     },
     "userManagement": "账户",
     "userManagementDescription": "每个账户的角色、密码重置与强制登出。",
@@ -8425,14 +8481,6 @@
     "apiTokens": "API 令牌",
     "apiTokensDescription": "所有账户的全部有效与已撤销 API 令牌。",
     "tokenUser": "用户",
-    "tokenName": "名称",
-    "tokenPermissions": "权限",
-    "tokenPermissionAll": "全部",
-    "tokenPermissionAllTooltip": "通配权限：该令牌可以调用所有 API 路由。",
-    "tokenStatus": "状态",
-    "tokenLastUsed": "上次使用",
-    "tokenCreated": "创建时间",
-    "tokenNeverUsed": "从未",
     "tokensEmptyTitle": "还没有 API 令牌",
     "loginOverviewFilterLabel": "筛选事件",
     "allAuthEvents": "全部认证事件",
@@ -8468,7 +8516,6 @@
     "authLogin": "登录",
     "authLoginPasskey": "通行密钥登录",
     "authLoginPassword": "密码登录",
-    "authLoginFailed": "失败",
     "authLogout": "登出",
     "authPasskeyRegister": "已添加通行密钥",
     "authPasskeyDelete": "已删除通行密钥",
@@ -8498,7 +8545,6 @@
     "reminderCheckNotifOn": "通知开",
     "reminderCheckNotifOff": "通知关",
     "reminderCheckEventsToday": "今日事件",
-    "reminderCheckNotifSent": "已发送",
     "shell": {
       "overview": "概览",
       "sectionsNav": "管理分区"
@@ -8633,7 +8679,7 @@
         "colAction": "操作",
         "colDuration": "耗时",
         "colTraceId": "追踪",
-        "viewDetails": "查看 {timestamp} 的 {action} 详情",
+        "viewDetails": "详情：{action}，{timestamp}",
         "showing": "显示最多 {bufferMax}条缓冲事件中的 {count}条",
         "empty": "缓冲区为空",
         "emptyDescription": "目前没有事件符合当前筛选条件。产生一些请求后点击刷新。",
@@ -8895,7 +8941,6 @@
         "rotateNow": "立即轮换",
         "rotateConfirmTitle": "重新加密整份记录？",
         "rotateConfirmDescription": "把所有加密列重新加密到当前密钥。它从不添加或删除密钥，可以安全地重复运行。账户较大时可能需要一段时间。",
-        "cancel": "取消",
         "rotateConfirm": "开始轮换",
         "rotateEnqueued": "轮换已开始。",
         "rotateFailed": "无法启动轮换。",
@@ -8952,7 +8997,6 @@
         "confirmTitle": "现在开始维护？",
         "confirmBody": "它在后台逐步运行，可能需要一段时间。如果你今天还没做备份，请先做一次。",
         "confirm": "开始",
-        "cancel": "取消",
         "started": "维护已开始。",
         "alreadyQueued": "已有一次维护在排队或运行中。",
         "startFailed": "无法启动维护。"
@@ -8988,7 +9032,6 @@
         "confirmTitle": "应用加权脉搏日均值？",
         "confirmBody": "之后每个账户的脉搏日都会按稀疏小时加权计算。已存储的脉搏日会在后台重新计算，在大型实例上可能需要一段时间。",
         "confirm": "应用",
-        "cancel": "取消",
         "dryRunStarted": "试算已开始。",
         "applied": "加权方法已应用。脉搏日正在重新计算。",
         "appliedNoRebuild": "加权方法已应用。另一次运行仍在进行，因此请在它结束后再次点击应用，以重新计算脉搏日。",
@@ -9279,7 +9322,6 @@
       "readPrivacy": "我已阅读{privacy}。",
       "householdOnly": "我为自己或我的家庭私下运行这台服务器。",
       "enable": "开启",
-      "cancel": "取消",
       "disableTitle": "关闭 HealthLog 推送中继？",
       "disableBody": "已绑定的设备将不再收到中继通知，并回退到本地提醒。",
       "disable": "关闭",
@@ -10137,13 +10179,13 @@
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 到期：{medName}",
-    "phaseGreenMessage": "🟢 到期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段将在 {duration}后结束。",
+    "phaseGreenMessage": "🟢 到期：\n{medName}（{doseInfo}，{timeWindow}）\n时段将在 {duration}后结束。",
     "phaseYellowTitle": "🟡 到期未过：{medName}",
-    "phaseYellowMessage": "🟡 到期未过：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n时段还剩 {duration}。",
+    "phaseYellowMessage": "🟡 到期未过：\n{medName}（{doseInfo}，{timeWindow}）\n时段还剩 {duration}。",
     "phaseOrangeTitle": "🟠 已逾期：{medName}",
-    "phaseOrangeMessage": "🟠 已逾期：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n已逾期 {duration}。",
+    "phaseOrangeMessage": "🟠 已逾期：\n{medName}（{doseInfo}，{timeWindow}）\n已逾期 {duration}。",
     "phaseRedTitle": "🔴 漏服：{medName}",
-    "phaseRedMessage": "🔴 漏服：\n<b>{medName}</b>（{doseInfo}，{timeWindow}）\n现在服用仍会计入，算作迟服。",
+    "phaseRedMessage": "🔴 漏服：\n{medName}（{doseInfo}，{timeWindow}）\n现在服用仍会计入，算作迟服。",
     "buttonTaken": "✅ 服用",
     "buttonConfirm": "保持为漏服",
     "buttonTakenLate": "✅ 服用（计为迟服）",
@@ -10156,7 +10198,8 @@
     "bodyReorder": "{medName}：剩余 {units, plural, other {#个单位}}。约在 {runsOutOn} 用完。请在 {reorderBy} 之前补货。",
     "bodyLastDose": "{medName}：剩余 {units, plural, other {#个单位}}，大约是你最后一次剂量。约在 {runsOutOn} 用完。",
     "bodyExpired": "{medName}：没有可用的余量。{units, plural, other {#个单位}}已标记为过期。",
-    "bodyAsNeeded": "{medName}：仅剩 {units, plural, other {#个单位}}。在需要下一剂之前请补货。"
+    "bodyAsNeeded": "{medName}：仅剩 {units, plural, other {#个单位}}。在需要下一剂之前请补货。",
+    "bodyMinimum": "{medName}：剩余 {doses, plural, other {# 剂}}，低于您设定的最低库存 {minimum} 剂。"
   },
   "moodReminders": {
     "dailyTitle": "记录你的心情",
@@ -10255,6 +10298,14 @@
     }
   },
   "cycle": {
+    "deleteAll": {
+      "title": "删除全部周期数据",
+      "confirmTitle": "删除全部周期数据？",
+      "confirmBody": "所有日期、周期、预测、备注、你自建的症状和怀孕信息都会被删除。备份、与教练的对话以及教练记住的内容会保留。此操作无法撤销。",
+      "success": "周期数据已删除",
+      "error": "无法删除周期数据。",
+      "unclear": "服务器没有给出明确答复。请在一分钟后重新加载页面，查看周期数据是否已删除。"
+    },
     "symptomCategory": {
       "physical": "身体",
       "emotional": "情绪",
@@ -10505,7 +10556,6 @@
       "notePlaceholder": "想记住的关于今天的任何事……",
       "save": "保存",
       "saving": "正在保存……",
-      "cancel": "取消",
       "saveError": "无法保存，请重试。",
       "emptyHint": "选择经量或症状即可保存这一天，或使用上方的月经开始按钮。",
       "temperatureSection": "体温与排卵",
@@ -10721,6 +10771,7 @@
     "sourceLabel": "来源",
     "resetFilters": "重置",
     "clearFilter": "清除筛选：{label}",
+    "clearSearch": "清除搜索",
     "selectAll": "全选本页",
     "select": "选择",
     "selectRow": "选择该行",
@@ -10833,7 +10884,6 @@
     "startCheckIn": "开始自评",
     "nextDueLabel": "下次到期",
     "lastDoneLabel": "上次完成",
-    "customize": "自定义保健模块",
     "adherence": {
       "label": "间隔内",
       "onTrack": "正常进行",
@@ -10848,7 +10898,8 @@
     },
     "showMeasurements": "显示测量",
     "loadError": "无法加载你的提醒。",
-    "fileVisit": "记录一次就诊"
+    "fileVisit": "记录一次就诊",
+    "appointmentPushTitle": "就诊"
   },
   "moduleList": {
     "viewToggleLabel": "视图",
@@ -10875,7 +10926,6 @@
     "deletedToast": "结果已删除",
     "deleteError": "无法删除该结果",
     "loadError": "无法加载化验结果",
-    "customize": "自定义化验",
     "localOcr": {
       "heading": "在此设备上读取扫描件",
       "description": "在你的设备上读取照片，只把文字发送给你的 AI 提供商。"
@@ -11303,7 +11353,6 @@
     "filter": {
       "searchPlaceholder": "搜索生物标志物……",
       "searchLabel": "搜索生物标志物",
-      "clearSearch": "清除搜索",
       "lastMeasured": "最近测量",
       "statusLabel": "状态",
       "statusAll": "全部状态",
@@ -11364,7 +11413,7 @@
       "label": "外部助手访问（MCP）"
     },
     "environment": {
-      "label": "环境"
+      "label": "位置与天气"
     },
     "inboundDocuments": {
       "label": "文档"
@@ -11373,7 +11422,7 @@
       "label": "心理健康"
     },
     "nutrients": {
-      "label": "营养素摄入"
+      "label": "营养素"
     },
     "vaccinations": {
       "label": "疫苗接种"
@@ -11567,7 +11616,6 @@
   },
   "illness": {
     "title": "疾病",
-    "customize": "自定义疾病模块",
     "newEpisode": "新发作记录",
     "logDay": "记录一天",
     "markRecovered": "标记为已康复",
@@ -11669,21 +11717,19 @@
     },
     "insights": {
       "title": "你的疾病史",
-      "countOne": "此期间你记录了 1次发作。",
-      "countOther": "此期间你记录了 {count}次发作。",
       "typicalGap": "典型恢复滞后：从感觉好转到数值回稳之间为 {days, plural, other {#天}}。",
       "typicalGapWithDriver": "典型恢复滞后为 {days, plural, other {#天}}；你往往在 {vital} 回稳之前就感觉好转了。",
       "typicalGapLearning": "再多几次已康复的发作记录，这里就会显示典型的恢复滞后。",
       "none": "此期间没有发作记录。",
-      "analyze": "分析恢复滞后"
+      "analyze": "分析恢复滞后",
+      "count": "{count, plural, other {此期间你记录了 #次发作。}}"
     },
     "section": {
       "active": "活跃",
       "resolved": "已结束"
     },
     "flares": {
-      "countOne": "1次复发",
-      "countOther": "{count}次复发"
+      "count": "{count, plural, other {#次复发}}"
     },
     "timeline": {
       "title": "每日时间线",
@@ -11981,7 +12027,12 @@
     },
     "reuse": {
       "caption": "以下是我上次回答中的相同数字，未作改动。"
-    }
+    },
+    "outbound": {
+      "dose": "我不能建议具体的用药剂量，也不能建议调整剂量。这类决定应由为你开药的医生作出。我可以帮你解读你自己的数据中与用药有关的内容；你可以就此提问，我会只依据你的数据回答。",
+      "risk": "我无法给出这类临床风险的数值。你记录的数据无法用来计算它，编造的数字只会误导你。不过我可以带你看看你自己的测量值有什么变化；你可以问我某个具体指标。"
+    },
+    "backToCoach": "返回教练"
   },
   "safety": {
     "floor": {
@@ -12260,7 +12311,6 @@
     },
     "allergies": {
       "cardTitle": "过敏与不耐受",
-      "cardDescription": "你会产生反应的物质，以及反应表现与严重程度。",
       "description": "记录一项过敏或不耐受。",
       "add": "添加过敏",
       "addFirst": "添加第一项过敏",
@@ -12320,7 +12370,6 @@
     },
     "family": {
       "cardTitle": "家族史",
-      "cardDescription": "亲属中出现的疾病，每项一条记录。",
       "description": "记录一位亲属所患的疾病。",
       "add": "添加记录",
       "addFirst": "添加第一条记录",
@@ -12693,7 +12742,6 @@
       "procedureGroup": "手术与操作",
       "yearGroup": "年份",
       "clear": "清除筛选",
-      "typeAll": "全部类型",
       "typeCount": "{count, plural, other {# 种类型}}",
       "conditionAll": "全部疾病",
       "procedureAll": "全部手术",
@@ -12852,7 +12900,8 @@
       "errorTextImageOnly": "本地 OCR 只读取图片，不读取这种文件。",
       "errorConsent": "用 AI 读取文档需要你先同意。",
       "errorUnavailable": "此处暂时无法用 AI 读取文档。",
-      "unavailableLocalOcrAction": "打开化验设置"
+      "unavailableLocalOcrAction": "打开化验设置",
+      "summaryWithheld": "我无法安全地概括这份文档：我的描述偏向了建议或临床数值，而此处不允许提供这些内容。你可以打开文档本身，或阅读提取出的文本。"
     },
     "summary": {
       "summarise": "生成摘要",
@@ -12869,7 +12918,8 @@
       "read": "用 AI 读取",
       "reread": "重新读取",
       "reading": "正在读取……",
-      "notReadYet": "这份文档还没有被读取。"
+      "notReadYet": "这份文档还没有被读取。",
+      "stopReading": "停止读取"
     },
     "review": {
       "title": "核对提取的数值",
@@ -13215,7 +13265,8 @@
       "IU": "IU"
     },
     "sources": {
-      "SUPPLEMENT": "补充剂"
+      "SUPPLEMENT": "补充剂",
+      "SPARKYFITNESS": "SparkyFitness"
     },
     "macros": {
       "title": "宏量营养素",
@@ -13396,7 +13447,9 @@
       "viewSteps": "查看步数",
       "openSource": "打开",
       "add": "添加",
-      "rate": "评分"
+      "rate": "评分",
+      "start": "开始",
+      "no": "否"
     },
     "ask": {
       "medication": "药物",
@@ -13420,7 +13473,9 @@
       "relayMeta": "已加密",
       "walletTitle": "急救卡",
       "walletMeta": "添加到 Wallet",
-      "sleepTitle": "昨晚"
+      "sleepTitle": "昨晚",
+      "bpWeekTitle": "血压",
+      "bpWeekMeta": "测量 7天"
     },
     "today": {
       "deltaShort": "对比基线 {delta}",
@@ -13638,7 +13693,7 @@
     }
   },
   "reportSelection": {
-    "leafAnamnesis": "健康档案",
+    "leafAnamnesis": "病史",
     "groupIdentity": "个人资料",
     "groupVitals": "生命体征",
     "groupCardio": "心脏与循环",
@@ -13965,6 +14020,7 @@
       "illnessEpisodeRestore": "{name} 恢复了一条疾病记录",
       "encounterVisitCreate": "{name} 添加了一次就诊",
       "encounterVisitUpdate": "{name} 编辑了一次就诊",
+      "encounterQuestionsUpdate": "{name} 修改了一次就诊的问题",
       "encounterVisitDelete": "{name} 删除了一次就诊",
       "encounterVisitRestore": "{name} 恢复了一次就诊",
       "vaccinationRecordCreate": "{name} 添加了一次疫苗接种",
@@ -14050,6 +14106,7 @@
       "documentConfirm": "{name} 确认了文档中的数值",
       "documentExtract": "{name} 读取了文档中的数值",
       "documentIndex": "{name} 使一份文档可被搜索",
+      "documentReadStop": "{name} 停止了文档读取",
       "documentReindex": "{name} 使文档可被搜索",
       "documentSuggest": "{name} 请求了文档的详细信息",
       "documentSummary": "{name} 为一份文档生成了摘要",
@@ -14101,7 +14158,9 @@
       "imagingExamUpdate": "{name} 编辑了一项影像检查",
       "imagingExamDelete": "{name} 删除了一项影像检查",
       "measurementDeleteMatching": "{name} 删除了与筛选条件匹配的所有读数",
-      "sleepRatingSave": "{name} 评价了一晚的睡眠"
+      "sleepRatingSave": "{name} 评价了一晚的睡眠",
+      "bpHomeWeekStart": "{name} 开始了血压测量周",
+      "bpHomeWeekCancel": "{name} 结束了血压测量周"
     },
     "section": {
       "measurements": {
@@ -14114,10 +14173,10 @@
       },
       "labs": {
         "label": "化验结果",
-        "detail": "化验结果及其背后的分析物清单。"
+        "detail": "化验结果、其背后的分析物清单，以及影像检查。"
       },
       "profile": {
-        "label": "健康背景",
+        "label": "病史",
         "detail": "过敏、家族史、健康档案中的事实、你的就诊与诊所，以及疫苗接种记录。"
       },
       "illness": {
@@ -14240,6 +14299,12 @@
       "linkLabResults": "化验结果",
       "linkConditions": "病症",
       "linkNothingToOffer": "目前没有可关联的内容。"
+    },
+    "questions": {
+      "title": "就诊要问的问题",
+      "add": "添加问题",
+      "saveFailed": "无法保存问题。",
+      "none": "无"
     },
     "deleteTitle": "删除这次就诊？",
     "deleteDescription": "该记录将被移除。若这次就诊已预约，其提醒也会随之停止。",
@@ -14957,7 +15022,6 @@
     "privacy": "标题与备注加密存储。不会发送给任何 AI。",
     "emptyHint": "一次搬迁、一个孩子的出生或一份新工作，会给这些年一个锚点。",
     "save": "保存",
-    "cancel": "取消",
     "delete": "删除生活事件",
     "saved": "生活事件已保存",
     "deleted": "生活事件已删除",
@@ -15030,7 +15094,7 @@
     },
     "records": {
       "loading": "正在搜索你的记录……",
-      "empty": "你的记录中没有与“{query}”匹配的内容。",
+      "empty": "没有与“{query}”匹配的内容。",
       "error": "无法搜索你的记录，请稍后再试。",
       "truncated": "仅搜索了最近的条目。",
       "kind": {
@@ -15164,7 +15228,8 @@
     "pass": {
       "lower_on_ladder": "在你的来源优先级中更靠后。",
       "not_on_ladder": "不在该指标的来源优先级中。",
-      "name_tiebreak": "与所用来源同等级；按名称决定。"
+      "name_tiebreak": "与所用来源同等级；按名称决定。",
+      "counted_nothing": "这一天没有计数。"
     },
     "used": "已使用",
     "readings": "{count, plural, other {#条读数}}，设备：{devices}",
@@ -16127,6 +16192,72 @@
       "needAfter": "开始后的读数还不足以比较。",
       "needStart": "添加开始日期才能比较前后。",
       "needData": "读数还不足以比较。"
+    },
+    "medicationNotYetRated": "{name}：目前还没有足够一致的详细数据，无法给出可靠的简短评估。",
+    "scoreAssessment": {
+      "lead": "{name}：今天 {score}分（满分 100），{standing}。",
+      "standing": {
+        "green": "处于良好水平",
+        "yellow": "处于中等水平",
+        "red": "处于偏低水平"
+      },
+      "load": {
+        "green": "水平较低",
+        "yellow": "水平中等",
+        "red": "水平较高"
+      },
+      "carriedBy": "主要支撑因素：{part}。",
+      "heldBackBy": "主要拉低因素：{parts}。",
+      "higher": "比你近期的平均值高 {points, plural, other {#分}}。",
+      "lower": "比你近期的平均值低 {points, plural, other {#分}}。",
+      "usual": "与你平时的水平一致。",
+      "step": {
+        "sleep": "早一点睡最能带来提升。",
+        "sufficiency": "多睡一会儿是这里最有效的办法。",
+        "consistency": "一周内保持更规律的作息时间最有帮助。",
+        "timing": "更稳定的睡眠节律最有可能把它拉上来。",
+        "mood": "花一点时间做让自己舒服的事，会有明显帮助。"
+      },
+      "today": {
+        "READINESS": {
+          "green": "今天适合多做一点。",
+          "yellow": "状态一般的一天，适合平常的强度，不必勉强。",
+          "red": "今天轻松一点会更好，把它当作该恢复的信号。"
+        },
+        "RECOVERY_SCORE": {
+          "green": "身体看起来已经恢复，今天可以多做一点。",
+          "yellow": "部分恢复。照常过一天就好，别太用力。",
+          "red": "尚未恢复。今天更适合放缓，而不是加码。"
+        },
+        "SLEEP_SCORE": {
+          "green": "这一晚的睡眠应该足以支撑你的一天。",
+          "yellow": "这一晚睡得一般。今天稍微留意一下精力分配。",
+          "red": "这一晚睡得短。今天特意安排一点恢复时间。"
+        },
+        "STRAIN_SCORE": {
+          "green": "你的负荷处于舒适且可持续的水平。",
+          "yellow": "负荷比较明显。今天注意恢复。",
+          "red": "负荷较高。今天恢复比继续加量更重要。"
+        },
+        "STRESS_SCORE": {
+          "green": "你的压力较低，是一天的良好基础。",
+          "yellow": "压力略高。今天安静一会儿可能会有帮助。",
+          "red": "压力较高。今天刻意放慢一点会更好。"
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "变化明显的一周。",
+      "monthMoving": "变化明显的一个月。",
+      "weekCalm": "平稳的一周。",
+      "monthCalm": "平稳的一个月。",
+      "weekChanges": "过去一周与前一周相比，变化最明显的是：{list}。",
+      "monthChanges": "过去一个月与前一个月相比，变化最明显的是：{list}。",
+      "weekSteady": "过去一周，你记录的各项指标大体平稳。",
+      "monthSteady": "过去一个月，你记录的各项指标大体平稳。",
+      "above": "高于你平时的范围：{list}。",
+      "below": "低于你平时的范围：{list}。",
+      "associations": "另外还发现 {count, plural, other {#项}}统计关联，仅作描述，不代表因果。"
     }
   },
   "setup": {

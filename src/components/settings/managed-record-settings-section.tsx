@@ -25,7 +25,6 @@ import { AiSourceSettingsForm } from "./managed-record/ai-source-form";
 import { CoachSettingsForm } from "./managed-record/coach-form";
 import { DocumentsSettingsForm } from "./managed-record/documents-form";
 import type { SettingsFormProps } from "./managed-record/form-kit";
-import { InsightsSettingsForm } from "./managed-record/insights-form";
 import { ModulesSettingsForm } from "./managed-record/modules-form";
 import { NotificationsSettingsForm } from "./managed-record/notifications-form";
 import { ProfileSettingsForm } from "./managed-record/profile-form";
@@ -38,9 +37,10 @@ interface ManagedRecordSettingsResponse {
   settings: Record<string, unknown>;
 }
 
-type ManagedSettingsFamily = Exclude<
+/** The families a guardian's Settings pages show; the rest are API only. */
+export type ManagedSettingsFamily = Exclude<
   ManagedRecordSettingsFamily,
-  "integrations"
+  "insights"
 >;
 
 export function ManagedRecordSettingsForm({
@@ -58,8 +58,6 @@ export function ManagedRecordSettingsForm({
       return <ThresholdsSettingsForm {...props} />;
     case "coach":
       return <CoachSettingsForm {...props} />;
-    case "insights":
-      return <InsightsSettingsForm {...props} />;
     case "documents":
       return <DocumentsSettingsForm {...props} />;
     case "aiSource":

@@ -35,6 +35,7 @@ import {
 } from "@/lib/medications/scheduling/live-era";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
+import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
@@ -229,10 +230,17 @@ export async function loadReminderSlots(
   // dose recorded before it belongs to the plan it replaced.
   const era = liveEraStart(medication.scheduleRevisions)?.getTime() ?? null;
 
+  const lastTake = await lastTakeOf(prisma, medication);
+  const rollingAnchorOf = await loadRollingAnchors(prisma, {
+    userId: medication.userId,
+    userTz,
+    medications: [medication],
+    lastIntakeAt: () => lastTake,
+  });
   const ctx = buildRecurrenceContext({
     medication,
     userTz,
-    lastIntakeAt: await lastTakeOf(prisma, medication),
+    lastIntakeAt: rollingAnchorOf(medication.id),
   });
   // Every slot around `now`, the ones ahead included: a snooze may answer
   // the next one.

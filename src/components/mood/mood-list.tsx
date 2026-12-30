@@ -31,7 +31,6 @@ import {
   useSeededFormDismissal,
 } from "@/components/forms/use-seeded-form-dismissal";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Textarea } from "@/components/ui/textarea";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Label } from "@/components/ui/label";
 import {
@@ -88,19 +87,22 @@ import { FreeTextTagsField } from "./free-text-tags-field";
 import { MoodTagPicker, type RatedFactor } from "./mood-tag-picker";
 import {
   EMPTY_LEVEL_A,
-  MoodLevelASection,
   levelAFromEntry,
   levelAUpdatePayload,
   type LevelAState,
 } from "./mood-level-a-fields";
 import {
   EMPTY_MOOD_CONTEXT,
-  MoodContextSections,
-  MoodLinkedDaySection,
   moodContextFromEntry,
   moodContextPayload,
   type MoodContextState,
 } from "./mood-context-fields";
+import { MoodEditNoteField } from "./mood-details-section";
+import {
+  MoodEntrySections,
+  moodEntryHoldings,
+  useShownEntryParts,
+} from "./mood-entry-sections";
 import { useEntryLinkedDay } from "./use-linked-day-context";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
 import { MOOD_LIST_PAGE_SIZE as PAGE_SIZE } from "@/lib/mood/list-page-size";
@@ -109,6 +111,7 @@ import {
   droppedAnyLinkKeys,
   type DroppedLinkKeysWire,
 } from "@/lib/mood/dropped-link-keys";
+import { undoAction } from "@/lib/undo-toast";
 import {
   instantFieldValue,
   instantFromField,
@@ -358,10 +361,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       void invalidateKeys(queryClient, moodDependentKeys);
       void refetchInactiveDailyReads(queryClient);
       toast.success(t("mood.deletedToast"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () => void restoreEntries([id]),
-        },
+        ...undoAction(t, () => void restoreEntries([id])),
       });
     },
     // v1.11.5 — a failed delete used to fail silently (no onError handler),
@@ -391,10 +391,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
           ? t("mood.bulkDeleteSuccessOne")
           : t("mood.bulkDeleteSuccess", { count: String(deleted) }),
         {
-          action: {
-            label: t("common.undo"),
-            onClick: () => void restoreEntries(ids),
-          },
+          ...undoAction(t, () => void restoreEntries(ids)),
         },
       );
     },
@@ -504,10 +501,18 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     blocked: updateMutation.isPending || deleteMutation.isPending,
   });
 
-  // v1.38 — the linked figures for the entry being edited, read for its own
-  // local day. Only while a dialog is open: a list of fifty rows must not cost
-  // fifty module reads.
-  const editLinked = useEntryLinkedDay(editing, editMoodLoggedAt, timeZone);
+  // What the entry held when the dialog opened stays in view, also after it is
+  // cleared here; a section switched off and empty does not come up.
+  const editHeld = moodEntryHoldings({
+    ...editSeed,
+    details: editSeed.note.trim() !== "",
+  });
+  const editShown = useShownEntryParts(editHeld, editing !== null);
+
+  // The linked figures of the edited entry's own local day. Only while its
+  // dialog is open: a list of fifty rows must not cost fifty module reads.
+  const linkedOf = editShown.sections.includes("linkedDay") ? editing : null;
+  const editLinked = useEntryLinkedDay(linkedOf, editMoodLoggedAt, timeZone);
 
   const totalPages = data ? Math.ceil(data.meta.total / PAGE_SIZE) : 0;
 
@@ -584,7 +589,12 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
       tags: tags.length > 0 ? tags : null,
       tagKeys: editTagKeys,
       ratedFactors: editRatedFactors,
-      levelA: editLevelA,
+      // A pleasantness that only repeats the face and is not on screen
+      // follows a changed face: null has the server derive it.
+      levelA:
+        editHeld.sliders.has("a1") || editShown.sliders.includes("a1")
+          ? editLevelA
+          : { ...editLevelA, a1: null },
       context: moodContextPayload(
         editContext,
         timeZone,
@@ -924,39 +934,21 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
               />
             </div>
 
-            {/* v1.37 — the five level-A values, seeded from the entry.
-                Pleasantness is not re-seeded from the face here: this dialog
+            {/* Pleasantness is not re-seeded from the face here: this dialog
                 edits an entry that already has an answer, and replacing it
                 with the derived one would quietly discard what the person
                 set. */}
-            <MoodLevelASection value={editLevelA} onChange={setEditLevelA} />
-
-            {/* v1.38 — the day context, seeded from the entry. */}
-            <MoodContextSections
+            <MoodEntrySections
+              shown={editShown}
+              levelA={{ value: editLevelA, onChange: setEditLevelA }}
               timeZone={timeZone}
-              value={editContext}
-              onChange={setEditContext}
+              context={editContext}
+              onContextChange={setEditContext}
+              linked={editLinked}
+              details={
+                <MoodEditNoteField value={editNote} onChange={setEditNote} />
+              }
             />
-
-            {/* v1.38 — read-only, from the modules that own it. Resolved for
-                the entry's own day, so an entry moved to another date shows
-                that day's figures. */}
-            <MoodLinkedDaySection linked={editLinked} />
-
-            {/* v1.8.5 — free-text note. */}
-            <div className="space-y-2">
-              <Label htmlFor="edit-mood-note" optional>
-                {t("common.note")}
-              </Label>
-              <Textarea
-                id="edit-mood-note"
-                value={editNote}
-                onChange={(e) => setEditNote(e.target.value)}
-                placeholder={t("mood.notePlaceholder")}
-                maxLength={500}
-                rows={3}
-              />
-            </div>
 
             {editError && (
               <div

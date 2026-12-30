@@ -1,15 +1,15 @@
 /**
  * Settings → Insights pill list — per-pill visibility toggle (v1.15.20).
  *
- * Each sortable pill row carries the same eye interaction the overview edit
- * cards use; the toggle flips the draft's `tiles[].visible` flag and
+ * Each sortable pill row carries a switch, like the overview editor;
+ * the switch flips the draft's `tiles[].visible` flag and
  * "Speichern" persists it through the same `{ tiles }` PUT as the order.
  * `tiles[].visible` is the field the tab strip + overview Vitals grid
  * already read (v1.15.14), so hiding a pill here also drops it from the
  * top navigation.
  *
  * SSR-only suite per project convention: static markup pins the rendered
- * eye state per tile; the persistence contract is pinned against the same
+ * switch state per tile; the persistence contract is pinned against the same
  * fetch stub the save handler issues.
  */
 import React from "react";
@@ -88,19 +88,26 @@ function render(): string {
   );
 }
 
+/** `aria-checked` of the switch in the row `data-tile={tile}`. */
+function switchState(html: string, tile: string): string | undefined {
+  const row = html.slice(html.indexOf(`data-tile="${tile}"`));
+  return row.match(/role="switch" aria-checked="(true|false)"/)?.[1];
+}
+
 describe("<InsightsPillOrderSection> — visibility toggles (v1.15.20)", () => {
-  it("renders an eye toggle on every pill row", () => {
+  it("renders a switch on every pill row", () => {
     const html = render();
     const rows = html.match(/data-slot="insights-pill-order-row"/g) ?? [];
-    const eyes = html.match(/data-slot="insights-pill-order-eye"/g) ?? [];
+    const switches =
+      html.match(/data-slot="insights-pill-order-switch"/g) ?? [];
     expect(rows.length).toBeGreaterThan(0);
-    expect(eyes.length).toBe(rows.length);
+    expect(switches.length).toBe(rows.length);
   });
 
-  it("marks every default tile visible (aria-pressed eye state)", () => {
+  it("marks every default tile visible (switch on)", () => {
     const html = render();
-    expect(html).not.toContain('data-visible="false"');
-    expect(html).toContain('data-visible="true"');
+    expect(html).not.toContain('aria-checked="false"');
+    expect(html).toContain('aria-checked="true"');
   });
 
   it("reflects a hidden tile from the saved layout", () => {
@@ -110,13 +117,9 @@ describe("<InsightsPillOrderSection> — visibility toggles (v1.15.20)", () => {
       isSuccess: true,
     }));
     const html = render();
-    // The steps row renders the hidden eye state; a sibling stays visible.
-    const stepsRow = html.match(
-      /<div[^>]*data-tile="steps"[^>]*>[\s\S]*?<\/div>\s*<\/div>/,
-    );
-    expect(stepsRow).not.toBeNull();
-    expect(stepsRow![0]).toContain('data-visible="false"');
-    expect(html).toContain('data-visible="true"');
+    // The steps row's switch is off; a sibling stays on.
+    expect(switchState(html, "steps")).toBe("false");
+    expect(html).toContain('aria-checked="true"');
   });
 
   it("persists visibility through the layout PUT (tiles carry visible)", async () => {

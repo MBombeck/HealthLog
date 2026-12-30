@@ -233,8 +233,8 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
   // The share of that need WHOOP puts down to sleep debt, on a row of its
   // own: summed into SLEEP_NEED alone it could not be read back. The
   // sleep-debt card shows it when WHOOP leads the user's `sleepDebt` source
-  // ladder. A nap carries a need of its own and is not the night's debt.
-  if (!s.nap && Number.isFinite(need.need_from_sleep_debt_milli)) {
+  // ladder.
+  if (Number.isFinite(need.need_from_sleep_debt_milli)) {
     out.push({
       type: "SLEEP_DEBT",
       value: importValue(

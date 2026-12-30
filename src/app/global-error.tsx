@@ -12,10 +12,10 @@ import { reloadOnceForChunkError } from "@/lib/pwa/chunk-reload";
  */
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   // A chunk of the root layout's client tree missing after a deploy lands
   // here rather than in `app/error.tsx`; it gets the same single reload.
@@ -147,7 +147,7 @@ export default function GlobalError({
           )}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button
-              onClick={reset}
+              onClick={retry}
               style={{
                 background: "#ebebf5",
                 color: "#101113",

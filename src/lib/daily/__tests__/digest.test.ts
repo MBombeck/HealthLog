@@ -696,7 +696,10 @@ describe("buildDailyDigest — worth-a-look rail item builders", () => {
     expect(sync).toHaveLength(2);
     expect(sync[0].status).toBe("warning");
     expect(sync[0].body).toContain("Withings");
-    expect(sync[0].actions[0].href).toBe("/settings/integrations");
+    expect(sync.map((item) => item.actions[0].href)).toEqual([
+      "/settings/integrations#withings",
+      "/settings/integrations#nightscout",
+    ]);
   });
 
   it("names a quiet source in one line and opens its own card", () => {
@@ -1309,7 +1312,7 @@ describe("buildDailyDigest — ecg_new_recording (S10)", () => {
     // Single action, deep-linking the ECG viewer.
     expect(item?.actions).toHaveLength(1);
     expect(item?.actions[0].intent).toBe("ecg.view");
-    expect(item?.actions[0].href).toBe("/insights#ecg");
+    expect(item?.actions[0].href).toBe("/insights/ecg");
   });
 
   it("attributes the verdict to the DEVICE (never a HealthLog reading)", () => {

@@ -175,7 +175,7 @@ describe("<ManualWorkoutForm>", () => {
         storedAvgHr: 131,
         storedMaxHr: null,
       },
-      { timezone: "UTC", unitPreference: "metric" },
+      { timezone: "UTC", unitPreference: "metric", locale: "en" },
     );
     const externalId = "manual:5b0f3c1e-1111-4222-8333-444455556666";
     api.on("POST", BATCH, {

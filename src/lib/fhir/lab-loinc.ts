@@ -202,7 +202,9 @@ const LAB_LOINC_BY_KEY: Record<string, LabLoincMapping> = {
  * a name a user might type; the RIGHT side is a key in `LAB_LOINC_BY_KEY`.
  * Every canonical key is also implicitly its own alias (looked up directly
  * first). Keep the right side honest — only fold a synonym when it
- * unambiguously names the same analyte.
+ * unambiguously names the same analyte. Left out for that reason: "tg" (as
+ * "Tg" it is thyroglobulin), "gfr" (may be measured) and a bare
+ * "apolipoprotein" (A1 or B).
  *
  * This table covers spellings the app owns NO string for: clinical
  * abbreviations ("GPT", "ASAT", "hgb"), and the ways a person shortens a name
@@ -233,7 +235,6 @@ const LAB_ALIASES: Record<string, string> = {
   triglyceride: "triglycerides",
   trig: "triglycerides",
   triglyceride2: "triglycerides",
-  tg: "triglycerides",
   // TSH
   thyrotropin: "tsh",
   thyroidstimulatinghormone: "tsh",
@@ -247,7 +248,6 @@ const LAB_ALIASES: Record<string, string> = {
   kreatinin: "creatinine",
   creat: "creatinine",
   // eGFR
-  gfr: "egfr",
   estimatedgfr: "egfr",
   // ALT
   gpt: "alt",
@@ -270,7 +270,6 @@ const LAB_ALIASES: Record<string, string> = {
   hamoglobin: "hemoglobin",
   // ── v1.25 — longevity lab panel aliases ──
   apolipoproteinb: "apob",
-  apolipoprotein: "apob",
   lipoproteina: "lpa",
   lpkleina: "lpa",
   hscrp: "hscrp",

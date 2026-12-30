@@ -247,6 +247,7 @@ const COUNT_BACK: Record<
   NutrientIntakeDay: (p, userId) =>
     p.nutrientIntakeDay.count({ where: { userId } }),
   MealEntry: (p, userId) => p.mealEntry.count({ where: { userId } }),
+  BpHomeWeek: (p, userId) => p.bpHomeWeek.count({ where: { userId } }),
   MealImportKey: (p, userId) => p.mealImportKey.count({ where: { userId } }),
   SyncExclusion: (p, userId) => p.syncExclusion.count({ where: { userId } }),
   DocumentFolderSource: (p, userId) =>
@@ -256,6 +257,8 @@ const COUNT_BACK: Record<
     p.inboundDocument.count({ where: { userId } }),
   Practitioner: (p, userId) => p.practitioner.count({ where: { userId } }),
   Encounter: (p, userId) => p.encounter.count({ where: { userId } }),
+  EncounterQuestion: (p, userId) =>
+    p.encounterQuestion.count({ where: { userId } }),
   TreatmentSeries: (p, userId) =>
     p.treatmentSeries.count({ where: { userId } }),
   TreatmentSeriesConditionLink: (p, userId) =>

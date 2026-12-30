@@ -13,7 +13,7 @@ import { storeWeekStart } from "@/hooks/use-week-start";
 import { useTranslations } from "@/lib/i18n/context";
 import { weekdayName } from "@/lib/i18n/weekdays";
 import { WEEK_START_OPTIONS, type WeekStartPreference } from "@/lib/week-start";
-import { queryKeys } from "@/lib/query-keys";
+import { invalidateAfterBulkWrite, queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 
@@ -48,10 +48,13 @@ export function WeekStartSelect({
       if (!res.ok) throw await readApiError(res);
       return next;
     },
-    onSuccess: (next) => {
+    onSuccess: async (next) => {
       storeWeekStart(next);
       toastWrittenOutcome("success", t("settings.weekStart.saved"));
-      queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
+      // The server words units and days into the answers it caches, so every
+      // read is stale. The choice stays on screen until the account is back.
+      void invalidateAfterBulkWrite(queryClient);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
       setOptimistic(null);
     },
     onError: (err) => {

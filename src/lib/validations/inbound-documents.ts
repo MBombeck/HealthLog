@@ -38,6 +38,7 @@ import {
   type InboundDocumentKindValue,
 } from "@/lib/documents/inbound-constants";
 import type { AiCapabilityState } from "@/lib/ai/capabilities/types";
+import type { DocumentLiveRun } from "@/lib/documents/ai-runs/types";
 import { OCR_MAX_ROWS } from "@/lib/validations/labs-ocr";
 import {
   DOCUMENT_UPLOAD_SOURCE_SYSTEMS,
@@ -342,12 +343,10 @@ export interface InboundDocumentDto {
    * apart). The detail view renders the reason in plain words.
    */
   lastIndexOutcome: DocumentIndexOutcomeValue | null;
-  /**
-   * Whether the document has an encrypted preview thumbnail (rendered in the
-   * background after upload). Gates the card's `<img>`: when false the card
-   * shows its kind icon instead of fetching a thumbnail that 404s.
-   */
+  /** Whether an encrypted preview exists; without one the card shows its icon. */
   hasThumbnail: boolean;
+  /** The background AI read working on it now; list and detail fill it. */
+  aiRun: DocumentLiveRun | null;
   /**
    * v1.39.2 (#1038) — the system an imported document came from, or null for
    * one added in HealthLog. Paired with `sourceId`, its id over there.

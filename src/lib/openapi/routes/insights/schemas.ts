@@ -1295,6 +1295,11 @@ export const glp1PlateauResponse = z
   .object({
     plateau: z
       .object({
+        medicationId: z
+          .string()
+          .describe(
+            "Id of the medication the finding is about. Show it on that medication's page only; `drug` is not unique.",
+          ),
         drug: z.string().describe('Display drug name ("Mounjaro").'),
         doseValue: z.number().describe("Current dose value (e.g. 7.5)."),
         doseUnit: z.string().describe('Dose unit (e.g. "mg").'),
@@ -2418,6 +2423,7 @@ export const insightsPresenceResponse = z
         illness: z.boolean(),
         seizures: z.boolean(),
         visits: z.boolean(),
+        visitQuestions: z.boolean(),
         surgeries: z.boolean(),
         immunizations: z.boolean(),
         familyHistory: z.boolean(),
@@ -2426,7 +2432,7 @@ export const insightsPresenceResponse = z
       })
       .optional()
       .describe(
-        "Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications, allergies, illness episodes, seizures, visits, completed procedures, vaccinations, family history, cycle days, mood entries of any age). The report picker offers a section only with one.",
+        "Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications, allergies, illness episodes, seizures, visits, open questions for a planned visit, completed procedures, vaccinations, family history, cycle days, mood entries of any age). The report picker offers a section only with one.",
       ),
     scores: z
       .object({

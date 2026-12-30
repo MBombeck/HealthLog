@@ -26,6 +26,7 @@ import {
   makeUser,
 } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
+import { whileDeleting } from "./write-while-deleting";
 
 const prisma = getPrismaClient();
 const ROUTE = "/api/measurements/delete-matching";
@@ -270,5 +271,54 @@ describe("POST /api/measurements/delete-matching", () => {
 
     const anon = await post({ type: "WEIGHT", preview: true }, anonymous);
     expect(anon.status).toBe(401);
+  });
+
+  it("leaves a reading a sync writes while the delete runs", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    const many = DELETE_MATCHING_CHUNK + 1;
+    await prisma.measurement.createMany({
+      data: Array.from({ length: many }, (_, i) => ({
+        userId: user.id,
+        type: "PULSE" as const,
+        value: 70,
+        unit: "bpm",
+        source: "GARMIN" as const,
+        externalId: `g-${i}`,
+        measuredAt: new Date(BASE.getTime() + i * 60_000),
+      })),
+    });
+
+    const res = await whileDeleting(
+      { userId: user.id, measuredAt: new Date(BASE.getTime() + DAY * 2) },
+      () =>
+        post<{ deleted: number }>(
+          { type: "PULSE", expectedCount: many },
+          session,
+        ),
+    );
+
+    expect(res.data).toEqual({ deleted: many });
+    const live = await prisma.measurement.findMany({
+      where: { deletedAt: null },
+      select: { id: true },
+    });
+    expect(live).toEqual([{ id: "written-meanwhile" }]);
+  });
+
+  it("deletes a reading written by a clock that ran ahead", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    const row = await makeMeasurement(user, { type: "PULSE", unit: "bpm" });
+    // A value changes too: the table's trigger keeps `updated_at` on an update
+    // that changes nothing else.
+    await prisma.$executeRaw`UPDATE measurements SET value = 71, updated_at = now() + interval '1 hour' WHERE id = ${row.id}`;
+
+    const res = await post<{ deleted: number }>(
+      { type: "PULSE", expectedCount: 1 },
+      session,
+    );
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({ deleted: 1 });
   });
 });

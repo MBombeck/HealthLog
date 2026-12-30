@@ -306,7 +306,8 @@ export interface DailySumSpec {
  * app recomputes it, not an interval of energy spent; summing it per day would
  * count every recomputation as another day of resting energy, and spreading
  * one rate over 24 hours would invent a figure the record does not hold.
- * BASAL_ENERGY_BURNED stays an Apple Health day total.
+ * The Android sync does send BASAL_ENERGY_BURNED: Health Connect integrates
+ * the rate over the day itself there (`records.ts`), which the file cannot.
  */
 export const DAILY_SUM_SPECS: readonly DailySumSpec[] = [
   {

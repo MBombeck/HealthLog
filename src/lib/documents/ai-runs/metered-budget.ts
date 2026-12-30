@@ -22,7 +22,7 @@ import type { AiRunBudget } from "./types";
 export interface MeteredReadBudget {
   /** Where the reads count what they cost. */
   meter: OcrMeter;
-  /** Reserve the next read; false when the day's budget refuses it. Absent without a reservation. */
+  /** Reserve the next read; false when the day's budget refuses it or the person stopped the read. Absent without a reservation. */
   reserveRead: (() => Promise<boolean>) | undefined;
   /** Settle everything reserved against what was spent. */
   settle: (succeeded: boolean) => Promise<void>;
@@ -41,12 +41,18 @@ export function meteredReadBudget(
   userId: string,
   budget: AiRunBudget | undefined,
   servedBy: ProviderChainType,
-  opts: { cap?: number; surface?: BudgetSurface } = {},
+  opts: {
+    cap?: number;
+    surface?: BudgetSurface;
+    /** False once the person stopped the read: no further call is booked. */
+    stillWanted?: () => Promise<boolean>;
+  } = {},
 ): MeteredReadBudget {
   const meter: OcrMeter = { spent: 0, cached: 0 };
   let reserved = budget?.reserved ?? 0;
   const reserveRead = budget
     ? async () => {
+        if (opts.stillWanted && !(await opts.stillWanted())) return false;
         const cap =
           opts.cap ??
           (budget.owner === "operator"

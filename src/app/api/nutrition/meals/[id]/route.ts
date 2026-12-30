@@ -23,6 +23,7 @@ import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import { mealDeletionByPerson } from "@/lib/nutrition/meals/import-keys";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
+import { refreshSparkyFitnessMealDayTotals } from "@/lib/sparkyfitness/day-totals";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -51,14 +52,25 @@ export const DELETE = apiHandler(
         where: { id, userId: user.id, deletedAt: null },
         data: mealDeletionByPerson(),
       });
-      if (existing.source !== MEAL_SOURCE.HEALTH_CONNECT) return 0;
-      const tz = user.timezone || DEFAULT_TIMEZONE;
-      return refreshHealthConnectDayTotals(
-        tx,
-        user.id,
-        tz,
-        new Set([userDayKey(existing.occurredAt, tz)]),
-      );
+      if (existing.source === MEAL_SOURCE.HEALTH_CONNECT) {
+        const tz = user.timezone || DEFAULT_TIMEZONE;
+        return refreshHealthConnectDayTotals(
+          tx,
+          user.id,
+          tz,
+          new Set([userDayKey(existing.occurredAt, tz)]),
+        );
+      }
+      if (existing.source === MEAL_SOURCE.SPARKYFITNESS) {
+        const tz = user.timezone || DEFAULT_TIMEZONE;
+        return refreshSparkyFitnessMealDayTotals(
+          tx,
+          user.id,
+          tz,
+          new Set([userDayKey(existing.occurredAt, tz)]),
+        );
+      }
+      return 0;
     });
     if (changed > 0) invalidateUserHealthContext(user.id);
 

@@ -28,7 +28,7 @@ database dataset and in one value you must keep yourself: the encryption key.
    | Field                 | What to enter                                                                                                  |
    | --------------------- | -------------------------------------------------------------------------------------------------------------- |
    | Timezone              | your timezone                                                                                                  |
-   | Database Password     | any strong password; only the two containers use it                                                            |
+   | Database Password     | letters and digits, such as `openssl rand -hex 32`; only the two containers use it                             |
    | Encryption Key        | the first `openssl rand -hex 32` output                                                                        |
    | Token Signing Key     | the second output. Changing it later signs everyone out                                                        |
    | App URL               | the address you open HealthLog at, with scheme and port, for example `http://192.168.1.10:30536`               |
@@ -235,7 +235,7 @@ the menu next to Custom App, Install via YAML, using these values:
 
 | Variable                | Required | Notes                                                                                    |
 | ----------------------- | -------- | ---------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | yes      | `postgresql://<user>:<password>@<host>:5432/<db>`                                        |
+| `DATABASE_URL`          | yes      | `postgresql://<user>:<password>@<host>:5432/<db>`, `#` `/` `?` `@` `%` percent-encoded   |
 | `ENCRYPTION_KEY`        | yes      | 64 hex characters: `openssl rand -hex 32`. Keep a copy outside the NAS.                  |
 | `API_TOKEN_HMAC_KEY`    | yes      | 64 hex characters, generated the same way. Changing it signs everyone out.               |
 | `NEXT_PUBLIC_APP_URL`   | yes      | the address people open, for example `http://truenas.local:30180`                        |

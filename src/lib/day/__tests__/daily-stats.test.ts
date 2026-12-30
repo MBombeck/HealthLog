@@ -36,6 +36,22 @@ describe("daily stats", () => {
     );
   });
 
+  it("reads the watch on a day the phone reports 0 steps", () => {
+    const cell = (source: "APPLE_HEALTH" | "GARMIN", total: number) => ({
+      type: "ACTIVITY_STEPS" as const,
+      source,
+      day: "2026-03-29",
+      hour: 0,
+      total,
+      count: 1,
+    });
+    const stats = foldDailyStats(
+      [cell("APPLE_HEALTH", 0), cell("GARMIN", 8000)],
+      null,
+    );
+    expect(stats.get("ACTIVITY_STEPS")?.get("2026-03-29")).toBe(8000);
+  });
+
   it("weighs every hour of pulse once", () => {
     const stats = foldDailyStats(
       [

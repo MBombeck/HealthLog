@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
@@ -11,6 +10,7 @@ import {
   type TelegramUpdate,
 } from "@/lib/telegram-webhook-handlers";
 import { telegramWebhookSecret } from "@/lib/telegram-webhook-secret";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 /**
  * Telegram bot webhook. Thin shell over
@@ -24,10 +24,7 @@ function hasValidSecret(request: NextRequest): boolean {
   const expected = telegramWebhookSecret();
   const received = request.headers.get("x-telegram-bot-api-secret-token");
   if (!received) return false;
-  const a = Buffer.from(expected, "utf8");
-  const b = Buffer.from(received, "utf8");
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+  return safeEqual(expected, received);
 }
 
 /**

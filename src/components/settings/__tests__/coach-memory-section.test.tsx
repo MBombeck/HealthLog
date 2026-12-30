@@ -14,6 +14,7 @@
  * route-shape contract in the component plus the typecheck gate; this
  * suite guards the render contract.
  */
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -21,6 +22,27 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { CoachMemorySection } from "../coach-memory-section";
+
+// The row menus render open, so static markup shows what they offer.
+vi.mock("@/components/ui/dropdown-menu", () => ({
+  DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
+  DropdownMenuTrigger: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuContent: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuItem: ({
+    children,
+    onSelect: _onSelect,
+    variant: _variant,
+    ...props
+  }: {
+    children: ReactNode;
+    onSelect?: () => void;
+    variant?: string;
+  }) => <div {...props}>{children}</div>,
+}));
 
 interface SeedFact {
   id: string;
@@ -103,38 +125,26 @@ function render(facts: SeedFact[] | "skip"): string {
 }
 
 describe("Settings — CoachMemorySection", () => {
-  it("renders the facts grouped by category", () => {
+  it("names each fact's category in its meta line, in the canonical order", () => {
     const html = render(buildFacts());
-    // Each populated category surfaces its group heading...
-    expect(html).toContain(
-      'data-testid="settings-coach-memory-group-preference"',
+    const at = ["Goals", "Preferences", "Conditions"].map((w) =>
+      html.indexOf(`${w},`),
     );
-    expect(html).toContain('data-testid="settings-coach-memory-group-goal"');
-    expect(html).toContain(
-      'data-testid="settings-coach-memory-group-condition"',
-    );
-    // ...and the localized category labels render.
-    expect(html).toContain("Preferences");
-    expect(html).toContain("Goals");
-    expect(html).toContain("Conditions");
-    // The fact text appears verbatim.
-    expect(html).toContain("Prefers morning workouts");
-    expect(html).toContain("Wants to reach 80 kg by autumn");
-    // No group rows for categories that have no facts.
-    expect(html).not.toContain(
-      'data-testid="settings-coach-memory-group-constraint"',
-    );
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // One list: no subheading per category.
+    expect(html).not.toContain("<h3");
+    expect(html.match(/<ul/g)).toHaveLength(1);
   });
 
   it("renders a per-fact forget control and the bulk forget-all action", () => {
     const html = render(buildFacts());
-    // The per-row control routes through `ConfirmButton`, which identifies
-    // itself with `data-slot`; the bulk one is still a local dialog.
-    expect(html).toContain('data-slot="settings-coach-memory-forget"');
+    // The per-row control is the row menu's confirmed entry.
+    expect(html).toContain('data-testid="settings-coach-memory-revoke"');
     expect(html).toContain('data-testid="settings-coach-memory-forget-all"');
     // One forget button per fact (3 seeded).
     const forgetButtons = html.match(
-      /data-slot="settings-coach-memory-forget"/g,
+      /data-testid="settings-coach-memory-revoke"/g,
     );
     expect(forgetButtons).toHaveLength(3);
   });
@@ -170,22 +180,8 @@ describe("Settings — CoachMemorySection", () => {
     expect(html.match(/data-slot="settings-coach-memory-edit"/g)).toHaveLength(
       4,
     );
-    expect(html).toMatch(
-      /data-slot="settings-coach-memory-edit"[^>]*aria-label="Edit"/,
-    );
-    // Medications get their own group.
-    expect(html).toContain(
-      'data-testid="settings-coach-memory-group-medication"',
-    );
     expect(html).toContain("Medications");
     // The quick settings land here.
     expect(html).toMatch(/<section[^>]*id="coach-memory"/);
-  });
-
-  it("lists goals first", () => {
-    const html = render(buildFacts());
-    expect(html.indexOf("group-goal")).toBeLessThan(
-      html.indexOf("group-preference"),
-    );
   });
 });

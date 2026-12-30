@@ -8,6 +8,7 @@ import {
   resolveUmamiCollectPath,
   resolveUmamiSendUrls,
 } from "@/lib/monitoring/umami";
+import { telemetryUrl } from "@/lib/monitoring/telemetry-url";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { safeFetch } from "@/lib/safe-fetch";
 
@@ -16,6 +17,40 @@ export const dynamic = "force-dynamic";
 /** An empty answer: a refused event must not cost the tracker a 404 page. */
 function empty(status: number): NextResponse {
   return new NextResponse(null, { status });
+}
+
+/**
+ * The tracker's event with its addresses shortened (`telemetryUrl`) and the
+ * page title left out, or null for a body that is not one. The tracker sends
+ * `location.href` as it stands, so an unopened invitation or a search for a
+ * diagnosis would reach the operator's analytics.
+ */
+function shortenedEvent(bytes: Uint8Array): string | null {
+  try {
+    const event = JSON.parse(new TextDecoder().decode(bytes)) as {
+      payload?: unknown;
+    };
+    const { payload } = event;
+    if (!payload || typeof payload !== "object") return null;
+    const {
+      title: _title,
+      url,
+      referrer,
+      ...rest
+    } = payload as {
+      title?: unknown;
+      url?: unknown;
+      referrer?: unknown;
+    };
+    const short = (address: unknown) =>
+      typeof address === "string" ? telemetryUrl(address) : undefined;
+    return JSON.stringify({
+      ...event,
+      payload: { ...rest, url: short(url), referrer: short(referrer) },
+    });
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -74,7 +109,8 @@ export const POST = apiHandler(
     // Cap the proxied body at 64 KB, enforced while it is read.
     const capped = await readBodyBytesCapped(request, 65536);
     if (!capped.ok) return empty(413);
-    const body = capped.bytes;
+    const body = shortenedEvent(capped.bytes);
+    if (body === null) return empty(400);
 
     let lastStatus = 404;
     for (const targetUrl of targetUrls) {

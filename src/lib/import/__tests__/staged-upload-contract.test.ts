@@ -50,6 +50,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 });
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // Nothing the person deleted: the same bytes resolve to their job.
+    measurement: { findFirst: async () => null },
+    workoutTombstone: { findFirst: async () => null },
     importJob: {
       create: mocks.importJobCreate,
       findFirst: mocks.importJobFindFirst,
@@ -210,10 +213,19 @@ describe.each(ROUTES)("POST /api/import/$name", (route) => {
 
   it("answers any other failure with 422 and without its text", async () => {
     mocks.streamToDisk.mockRejectedValue(
-      new Error("ENOSPC: no space left, write '/tmp/healthlog-upload-x.bin'"),
+      new Error("aborted, write '/tmp/healthlog-upload-x.bin'"),
     );
     const res = await route.post(upload(route.name));
     expect(res.status).toBe(422);
+    expect((await res.json()).error).toBe("Multipart upload failed");
+  });
+
+  it("answers a full disk with 500: the file is not at fault", async () => {
+    mocks.streamToDisk.mockRejectedValue(
+      Object.assign(new Error("no space left"), { code: "ENOSPC" }),
+    );
+    const res = await route.post(upload(route.name));
+    expect(res.status).toBe(500);
     expect((await res.json()).error).toBe("Multipart upload failed");
   });
 

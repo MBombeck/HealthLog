@@ -99,7 +99,9 @@ Notes:
   when you track none, for example) is skipped, does not count as an error,
   and is listed under **Details for a bug report** on the card.
 - When the same data also arrives through Apple Health or Health Connect, the
-  source order in **Settings > Sources** decides which one a chart shows.
+  source order in **Settings > Source priority** decides which one a chart shows.
+  Workouts are the exception on Android: while Garmin is connected here, the
+  ones Garmin Connect writes to Health Connect are left out.
   Garmin ranks with the other watches, under pulse, SpO₂ and HRV alike.
 
 ## The original FIT file of an activity
@@ -159,7 +161,8 @@ and the heart rate of a workout still comes from the activity file.
 - A night's HRV readings start the evening before the day Garmin files them
   under; each is stored at the time it was taken, so the evening part counts
   toward the evening's day.
-- Like Apple Health and Health Connect samples, readings older than 90 days
+- Like Apple Health and Health Connect samples, readings older than the raw
+  window (Admin, System status; 90 days unless changed, or no fold at all)
   are folded into one value per hour. Garmin's nightly averages are not
   folded.
 - Body Battery over the day and a timeline of the sleep stages are not part

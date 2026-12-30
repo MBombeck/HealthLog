@@ -10,6 +10,7 @@ const NOW = new Date("2026-07-21T12:00:00.000Z");
 // the input the builder carries; the assertion keeps the extra key legal.
 const base = {
   recentMeasurements: [],
+  stepDays: [],
   restingPulseProxy: [],
   latestByType: {},
   average30ByType: {},

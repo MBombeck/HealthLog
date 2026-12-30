@@ -39,6 +39,7 @@ import {
 } from "./shared";
 import { finalReasonsHeader } from "./final-reasons";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 import { NIGHT_OVERLAY_KINDS } from "@/lib/sleep/night-overlay-kinds";
 
 const batchEntrySchema = z
@@ -120,8 +121,11 @@ const batchEntrySchema = z
     computedAt: isoDateTime()
       .optional()
       .describe(
-        "Since v1.49.0, on a `stats:` entry: when the client computed this day total. A write of the same row carrying an earlier `computedAt` than the stored row's is refused, `skipped` with reason `stale`, so an out-of-order replay never replaces a newer total; an equal or later one writes. Without it the entry overwrites as before and the stored row forgets its time, so the next entry that states one writes. Ignored on every other entry.",
+        "Since v1.49.0, on a `stats:` entry: when the client computed this day total. A write of the same row carrying an earlier `computedAt` than the stored row's is refused, `skipped` with reason `stale`, so an out-of-order replay never replaces a newer total; an equal or later one writes. Without it the entry overwrites as before and the stored row forgets its time, so the next entry that states one writes. Ignored on every other entry. A time more than five minutes ahead of the server's clock counts as the moment it arrives, and an entry sent again unchanged takes the later time.",
       ),
+    // On a day total only; ignored on hourly sums, heart-rate windows and
+    // samples. Server feature `measurements.stats-replaces`.
+    replaces: dayTotalReplacesSchema.optional(),
     // v1.8.6 — optional per-entry source tag. Defaults to
     // `APPLE_HEALTH` server-side when omitted, so legacy clients are
     // unchanged. Restricted to the `{APPLE_HEALTH, MANUAL}` subset of
@@ -219,7 +223,7 @@ const batchEntryResult = z
       .string()
       .optional()
       .describe(
-        "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or MCP); it stays deleted and nothing is written. Final: drop the entry. Since v1.51.0 also a sample whose `sourceBundleId` names the app of a directly connected integration whose own row of the same reading the person deleted. A sample the phone reported deleted through `DELETE /api/measurements/by-external-ids` is the other case: posted again, it is back in Apple Health, and the deleted row is written again in place (`updated`), as is a sample a direct reading had replaced once the provider took that reading back. A `stats:` aggregate is a day's total, not a sample, and a re-post writes it again unless the person deleted it. `excluded` (since v1.51.0, on a `skipped`): the person keeps this metric, or this date range of it, out of the source's sync (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale` (since v1.49.0, on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry; treat it like any duplicate. `same_reading_other_source` (since v1.51.0, on a `duplicate`): the entry's `sourceBundleId` names the app of a directly connected integration, and that integration already delivered the same reading (same type, the same value at the precision it is shown in, within two seconds; a blood pressure only when both halves agree). Nothing to retry. When the sample came first instead, the integration's own write retires it, and so does a re-post that first names the app of a stored sample; one row stays in either order, unless both rows carry a note or meal time and the two differ. The server keeps the replaced sample out of sight and shows it again by itself when the direct reading goes because its date range is ignored or the provider took it back. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent.",
+        "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or MCP); it stays deleted and nothing is written. Final: drop the entry. Since v1.51.0 also a sample whose `sourceBundleId` names the app of a directly connected integration whose own row of the same reading the person deleted. A sample the phone reported deleted through `DELETE /api/measurements/by-external-ids` is the other case: posted again, it is back in Apple Health, and the deleted row is written again in place (`updated`), as is a sample a direct reading had replaced once the provider took that reading back. A `stats:` aggregate is a day's total, not a sample, and a re-post writes it again unless the person deleted it. `excluded` (since v1.51.0, on a `skipped`): the person keeps this metric, or this date range of it, out of the source's sync (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale` (since v1.49.0, on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total stays. Final: drop the entry. `lower_than_stored` (since v1.51.0, on a `skipped`): a day total lower than the stored one whose `replaces` does not name it; the stored total stays. Final: drop the entry and do not remember it as sent. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry; treat it like any duplicate. `same_reading_other_source` (since v1.51.0, on a `duplicate`): the entry's `sourceBundleId` names the app of a directly connected integration, and that integration already delivered the same reading (same type, the same value at the precision it is shown in, within two seconds; a blood pressure only when both halves agree). Nothing to retry. When the sample came first instead, the integration's own write retires it, and so does a re-post that first names the app of a stored sample; one row stays in either order, unless both rows carry a note or meal time and the two differ. The server keeps the replaced sample out of sight and shows it again by itself when the direct reading goes because its date range is ignored or the provider took it back. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent.",
       ),
     convertedValue: z
       .number()
@@ -1059,6 +1063,26 @@ const seriesResponse = z
         "Resolved unit token for `value`. `glucose` follows the user's mg/dL|mmol/L preference; `sleep` is `h` (per-night time-asleep in hours); `ketones` is `mmol/L`; `glucoseKetoneIndex` is `ratio`.",
       ),
     points: z.array(seriesPointSchema),
+    dayTotals: z
+      .array(
+        z.object({
+          day: z
+            .string()
+            .describe(
+              "Local day, `YYYY-MM-DD`, in the zone of the reading when it carries one, else the profile's.",
+            ),
+          value: z
+            .number()
+            .int()
+            .nonnegative()
+            .describe("The day's total, rounded on the server."),
+          source: measurementSourceEnum,
+        }),
+      )
+      .optional()
+      .describe(
+        "`kind=steps` only, always there for it (possibly empty): the authoritative total per local day, oldest first, over exactly `days` local days with today included and still running. Today is the profile's, or the later day the newest reading was taken on when its zone is ahead of the profile's, so the last `day` can be the profile's tomorrow. One source per day, the first in the person's order, never a sum of two; the per-day chart shows the same number. `source` is where the day's total comes from; tolerate a value you do not know. A day without a reading is absent, not zero. Use it instead of adding up `points`, which start in the middle of the first day. `change` is formed from its finished days and is null under two of them; today stays out, and so does a day that is not over where its readings were taken. A source whose day adds up to 0 gives way to one that counted something. Feature key `measurements.series-day-totals`.",
+      ),
     stats: z
       .object({
         mean: z.number(),
@@ -1144,7 +1168,7 @@ const seriesBatchRowSchema = z.object({
       "The day's mean (spot metrics) or total (cumulative). A row of a coarser tier (a window longer than the daily cap) carries the average day of its bucket, the same quantity: a spot metric's mean of its daily means, a cumulative metric's total over the days of the bucket that hold a reading.",
     ),
   measuredAt: isoDateTime().describe(
-    "Day-bucket start (ISO-8601): the user's local midnight. A window longer than the daily cap is served from a coarser tier (a UTC day, week or month); its rows are stamped at noon UTC of the bucket's first day, which falls inside the bucket's own week or month in every zone.",
+    "Day-bucket start (ISO-8601): the user's local midnight. A window longer than the daily cap whose history reaches back more than a year is served from a coarser tier (a UTC week or month); its rows are stamped at noon UTC of the bucket's first day, which falls inside the bucket's own week or month in every zone.",
   ),
   count: z
     .number()
