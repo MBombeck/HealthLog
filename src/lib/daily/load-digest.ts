@@ -976,7 +976,7 @@ export async function loadDailyDigest(
     t,
   );
 
-  await afterDigestBuilt(digest, {
+  await afterDigestBuilt(digest, options, {
     userId: user.id,
     today: todayLocalDate,
     sleepAskShownToday,

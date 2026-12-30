@@ -17,6 +17,7 @@ const deleteMessageMock = vi.fn();
 const findUniqueMock = vi.fn();
 const upsertMock = vi.fn();
 const userFindUniqueMock = vi.fn();
+const medicationFindFirstMock = vi.fn();
 
 vi.mock("@/lib/telegram", () => ({
   sendTelegramMessage: (...args: unknown[]) => sendTelegramMessageMock(...args),
@@ -27,6 +28,9 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     user: {
       findUnique: (...args: unknown[]) => userFindUniqueMock(...args),
+    },
+    medication: {
+      findFirst: (...args: unknown[]) => medicationFindFirstMock(...args),
     },
     telegramReminderMessage: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
@@ -487,6 +491,21 @@ describe("sendViaTelegram — a dose reminder without its own keyboard", () => {
     expect(sent).not.toContain("snooze:med-1:60");
     expect(sent).not.toContain("snooze:med-1:180");
     expect(sent).not.toContain("Genommen");
+    expect(sent).toContain("✅ Take");
+  });
+
+  it("asks to apply a cream", async () => {
+    userFindUniqueMock.mockResolvedValue({ locale: "en" });
+    medicationFindFirstMock.mockResolvedValue({
+      deliveryForm: "OTHER",
+      appliedToSkin: true,
+    });
+
+    await sendViaTelegram(config, reminderPayload());
+
+    medicationFindFirstMock.mockReset();
+    const sent = JSON.stringify(sendTelegramMessageMock.mock.calls[0]);
+    expect(sent).toContain("✅ Apply");
   });
 });
 

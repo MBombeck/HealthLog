@@ -1674,6 +1674,30 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Applica",
+      "takeFor": "Applica {name}",
+      "takeExtra": "Applica una dose extra",
+      "takeExtraFor": "Applica una dose extra di {name}",
+      "taken": "Applicata",
+      "takenLate": "Applicata in ritardo",
+      "next": "Prossima applicazione",
+      "last": "Ultima applicazione",
+      "toastTaken": "{name}: applicata, {time}",
+      "toastTakenFor": "{name}: applicata, {time}, per la dose delle {slot}",
+      "toastExtra": "{name}: applicata, {time}, come dose extra",
+      "alreadyTaken": "{name} era già registrato come applicato. Non è stato salvato nulla di nuovo.",
+      "markAsTaken": "Segna come applicata",
+      "takenAt": "Applicata alle {time}",
+      "title": "Applicazione",
+      "asNeededCount": "{count, plural, =0 {Non applicata in {days} giorni.} one {Applicata una volta in {days} giorni.} other {Applicata # volte in {days} giorni.}}",
+      "asNeededToday": "Applicata {count, plural, one {una volta} other {# volte}} oggi.",
+      "legendTaken": "{count, plural, one {# applicata} other {# applicate}}",
+      "takenAtLabel": "Applicata alle",
+      "button": "✅ Applica",
+      "buttonLate": "✅ Applica (conta in ritardo)",
+      "recorded": "{name} registrato come applicato."
+    },
     "title": "Farmaci",
     "loginRequired": "Accedi per gestire i farmaci.",
     "addMedication": "Aggiungi",
@@ -3356,7 +3380,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkCta": "Apri VO₂ max"
+      "cardioLinkCta": "Apri"
     },
     "trendAnnotation": {
       "confidenceHigh": "Confidenza alta",
@@ -10457,7 +10481,7 @@
       "PERIMENOPAUSE": "Perimenopausa",
       "OFF": "Monitoraggio disattivato",
       "label": "Obiettivo",
-      "description": "Questo definisce il linguaggio e quali previsioni vedi. Le indicazioni sulla finestra fertile compaiono solo se cerchi una gravidanza."
+      "description": "La finestra fertile compare solo se cerchi una gravidanza."
     },
     "ring": {
       "dayOfCycle": "Giorno {day}",
@@ -10570,30 +10594,29 @@
       "typicalCycleLength": "Durata tipica del ciclo (giorni)",
       "typicalPeriodLength": "Durata tipica delle mestruazioni (giorni)",
       "lutealPhaseLength": "Durata della fase luteale (giorni)",
-      "priorsDescription": "Questi valori aiutano le previsioni prima di aver registrato molti cicli. Lascia vuoto per usare i valori predefiniti.",
+      "priorsDescription": "Valori iniziali per le previsioni (vuoto: predefinito)",
       "rawChartMode": "Modalità grafico grezzo",
-      "rawChartModeDescription": "Mostra solo i tuoi dati registrati, senza previsioni né interpretazioni.",
+      "rawChartModeDescription": "Solo dati registrati, senza previsioni.",
       "secondarySymptomLabel": "Secondo segno di fertilità",
-      "secondarySymptomDescription": "Il secondo segno abbinato alla tua temperatura per il doppio controllo sintotermico. La maggior parte osserva il muco cervicale; passa all'osservazione della cervice se preferisci.",
+      "secondarySymptomDescription": "Completa la temperatura nel metodo sintotermico.",
       "secondarySymptomCitation": "Scopri di più sul metodo (studio)",
       "secondarySymptom": {
         "MUCUS": "Muco cervicale",
         "CERVIX": "Cervice"
       },
       "prediction": "Previsioni",
-      "predictionDescription": "Prevedi il prossimo ciclo e, quando rilevante, la tua finestra fertile.",
+      "predictionDescription": "Prossimo ciclo e, secondo l'obiettivo, finestra fertile.",
       "encryption": "Cifra le voci sensibili",
-      "encryptionDescription": "Cifra a riposo i campi che rivelano l'intenzione (test di gravidanza, contraccezione, rapporti), oltre alle note sempre cifrate.",
+      "encryptionDescription": "Test di gravidanza, contraccezione e rapporti. Le note sono sempre cifrate.",
       "discreet": "Notifiche discrete",
-      "discreetDescription": "Nascondi i dettagli del ciclo nel testo delle notifiche sulla schermata di blocco.",
+      "discreetDescription": "Nessun dettaglio del ciclo sulla schermata di blocco.",
       "saved": "Impostazioni salvate",
       "saveError": "Impossibile salvare. Riprova.",
       "save": "Salva",
       "reminders": "Promemoria",
-      "remindersDescription": "Attiva i promemoria del ciclo per canale nelle impostazioni di notifica.",
       "remindersLink": "Impostazioni di notifica",
       "fertileReminder": "Promemoria finestra fertile",
-      "fertileReminderDescription": "Ricevi un avviso alcuni giorni prima della tua finestra fertile stimata. Disattivato per impostazione predefinita: attivalo per canale nelle impostazioni di notifica."
+      "fertileReminderDescription": "Alcuni giorni prima, disattivato per impostazione predefinita."
     },
     "testResult": {
       "POSITIVE": "Positivo",

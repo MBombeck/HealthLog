@@ -1674,6 +1674,30 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Zastosuj",
+      "takeFor": "Zastosuj {name}",
+      "takeExtra": "Zastosuj dodatkową dawkę",
+      "takeExtraFor": "Zastosuj dodatkową dawkę: {name}",
+      "taken": "Zastosowane",
+      "takenLate": "Zastosowane z opóźnieniem",
+      "next": "Następne zastosowanie",
+      "last": "Ostatnie zastosowanie",
+      "toastTaken": "{name}: zastosowane, {time}",
+      "toastTakenFor": "{name}: zastosowane, {time}, jako dawka z {slot}",
+      "toastExtra": "{name}: zastosowane, {time}, jako dodatkowa dawka",
+      "alreadyTaken": "{name} był już zapisany jako zastosowany. Nic nowego nie zapisano.",
+      "markAsTaken": "Oznacz jako zastosowaną",
+      "takenAt": "Zastosowano {time}",
+      "title": "Zastosowanie",
+      "asNeededCount": "{count, plural, =0 {Niezastosowane przez {days} dni.} one {Zastosowane raz w ciągu {days} dni.} few {Zastosowane # razy w ciągu {days} dni.} many {Zastosowane # razy w ciągu {days} dni.} other {Zastosowane # razy w ciągu {days} dni.}}",
+      "asNeededToday": "Zastosowane dziś {count, plural, one {raz} few {# razy} many {# razy} other {# razy}}.",
+      "legendTaken": "{count, plural, one {# zastosowana} few {# zastosowane} many {# zastosowanych} other {# zastosowanej}}",
+      "takenAtLabel": "Zastosowano o",
+      "button": "✅ Zastosuj",
+      "buttonLate": "✅ Zastosuj (liczy się z opóźnieniem)",
+      "recorded": "{name} zarejestrowane jako zastosowane."
+    },
     "title": "Leki",
     "loginRequired": "Zaloguj się, aby zarządzać lekami.",
     "addMedication": "Dodaj",
@@ -3356,7 +3380,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkCta": "Otwórz VO₂ max"
+      "cardioLinkCta": "Otwórz"
     },
     "trendAnnotation": {
       "confidenceHigh": "Wysoka pewność",
@@ -10457,7 +10481,7 @@
       "PERIMENOPAUSE": "Perimenopauza",
       "OFF": "Śledzenie wyłączone",
       "label": "Cel",
-      "description": "To dostosowuje język i widoczne prognozy. Wskazówki dotyczące okna płodnego pojawiają się tylko przy staraniu o dziecko."
+      "description": "Okno płodne pojawia się tylko przy staraniu o dziecko."
     },
     "ring": {
       "dayOfCycle": "Dzień {day}",
@@ -10570,30 +10594,29 @@
       "typicalCycleLength": "Typowa długość cyklu (dni)",
       "typicalPeriodLength": "Typowa długość miesiączki (dni)",
       "lutealPhaseLength": "Długość fazy lutealnej (dni)",
-      "priorsDescription": "Te wartości pomagają prognozom, zanim zapiszesz wiele cykli. Zostaw puste, aby użyć wartości domyślnych.",
+      "priorsDescription": "Wartości początkowe prognoz (puste: domyślne)",
       "rawChartMode": "Tryb surowego wykresu",
-      "rawChartModeDescription": "Pokazuj tylko zapisane dane, bez prognoz i interpretacji.",
+      "rawChartModeDescription": "Tylko zapisane dane, bez prognoz.",
       "secondarySymptomLabel": "Drugi objaw płodności",
-      "secondarySymptomDescription": "Drugi objaw łączony z temperaturą w podwójnej kontroli objawowo-termicznej. Większość obserwuje śluz szyjkowy; przełącz na obserwację szyjki macicy, jeśli wolisz.",
+      "secondarySymptomDescription": "Uzupełnia temperaturę w metodzie objawowo-termicznej.",
       "secondarySymptomCitation": "Więcej o metodzie (badanie)",
       "secondarySymptom": {
         "MUCUS": "Śluz szyjkowy",
         "CERVIX": "Szyjka macicy"
       },
       "prediction": "Prognozy",
-      "predictionDescription": "Prognozuj następną miesiączkę oraz, gdy to istotne, okno płodne.",
+      "predictionDescription": "Następna miesiączka i, zależnie od celu, okno płodne.",
       "encryption": "Szyfruj wrażliwe wpisy",
-      "encryptionDescription": "Szyfruj w spoczynku pola ujawniające intencje (testy ciążowe, antykoncepcja, współżycie), obok zawsze szyfrowanych notatek.",
+      "encryptionDescription": "Testy ciążowe, antykoncepcja i współżycie. Notatki są zawsze szyfrowane.",
       "discreet": "Dyskretne powiadomienia",
-      "discreetDescription": "Ukryj szczegóły cyklu w treści powiadomień na ekranie blokady.",
+      "discreetDescription": "Bez szczegółów cyklu na ekranie blokady.",
       "saved": "Ustawienia zapisane",
       "saveError": "Nie udało się zapisać. Spróbuj ponownie.",
       "save": "Zapisz",
       "reminders": "Przypomnienia",
-      "remindersDescription": "Włącz przypomnienia o okresie dla każdego kanału w ustawieniach powiadomień.",
       "remindersLink": "Ustawienia powiadomień",
       "fertileReminder": "Przypomnienie o oknie płodności",
-      "fertileReminderDescription": "Otrzymaj powiadomienie kilka dni przed szacowanym oknem płodności. Domyślnie wyłączone; włącz je dla każdego kanału w ustawieniach powiadomień."
+      "fertileReminderDescription": "Kilka dni wcześniej, domyślnie wyłączone."
     },
     "testResult": {
       "POSITIVE": "Pozytywny",

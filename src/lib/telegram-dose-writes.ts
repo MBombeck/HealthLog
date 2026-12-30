@@ -5,6 +5,8 @@
  * here ends like a web write does (caches, the rollup of the day, the
  * cross-device intake sync).
  */
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
+import { doseTranslator } from "@/lib/medications/dose-state/terms";
 import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot";
 import { snoozeData } from "@/lib/medications/snooze-scope";
 import type { Prisma } from "@/generated/prisma/client";
@@ -256,7 +258,10 @@ export async function markMedicationTaken(
     message:
       existing || recordedBefore
         ? t("telegram.alreadyRecorded", { name: medication.name })
-        : t("telegram.recordedAsTaken", { name: medication.name }),
+        : doseTranslator(t, shownDeliveryForm(medication))(
+            "telegram.recordedAsTaken",
+            { name: medication.name },
+          ),
     medicationName: medication.name,
   };
 }

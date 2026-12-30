@@ -6,6 +6,7 @@ import type {
 import type { SendOutcome } from "@/lib/notifications/retry-policy";
 import { classifyTelegramError } from "@/lib/notifications/retry-policy";
 import { prisma } from "@/lib/db";
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 import { getPhaseKeyboard } from "@/lib/jobs/reminder-phases";
 import { resolveSnoozeMinutes } from "@/lib/validations/notification-prefs";
 import type { ReminderPhase } from "@/generated/prisma/client";
@@ -19,6 +20,28 @@ import {
 import { defaultLocale, locales, type Locale } from "@/lib/i18n/config";
 import { escapeMarkup } from "@/lib/notifications/escape-markup";
 import { telegramLinkMode } from "@/lib/notifications/tap-target";
+
+/** The reminder job's keyboard, for a dose reminder that arrives without one. */
+async function buildDoseKeyboard(userId: string, medicationId: string) {
+  const [locale, user, medication] = await Promise.all([
+    resolveSenderLocale(userId),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { notificationPrefs: true },
+    }),
+    prisma.medication.findFirst({
+      where: { id: medicationId, userId },
+      select: { deliveryForm: true, appliedToSkin: true },
+    }),
+  ]);
+  return getPhaseKeyboard(
+    "GREEN",
+    medicationId,
+    locale,
+    resolveSnoozeMinutes(user?.notificationPrefs),
+    medication && shownDeliveryForm(medication),
+  );
+}
 
 function escapeHtmlAttribute(value: string): string {
   return escapeMarkup(value).replace(/"/g, "&quot;");
@@ -206,19 +229,7 @@ export async function sendViaTelegram(
     !interactiveKeyboard &&
     payload.eventType === "MEDICATION_REMINDER" &&
     medicationId
-      ? getPhaseKeyboard(
-          "GREEN",
-          medicationId,
-          await resolveSenderLocale(userId),
-          resolveSnoozeMinutes(
-            (
-              await prisma.user.findUnique({
-                where: { id: userId },
-                select: { notificationPrefs: true },
-              })
-            )?.notificationPrefs,
-          ),
-        )
+      ? await buildDoseKeyboard(userId, medicationId)
       : undefined;
   const keyboard = sendOnly
     ? undefined

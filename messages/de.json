@@ -1674,6 +1674,30 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Anwenden",
+      "takeFor": "Anwenden: {name}",
+      "takeExtra": "Zusätzlich anwenden",
+      "takeExtraFor": "{name} zusätzlich anwenden",
+      "taken": "Angewendet",
+      "takenLate": "Verspätet angewendet",
+      "next": "Nächste Anwendung",
+      "last": "Letzte Anwendung",
+      "toastTaken": "{name}: angewendet, {time}",
+      "toastTakenFor": "{name}: angewendet, {time}, für die Dosis um {slot}",
+      "toastExtra": "{name}: angewendet, {time}, als zusätzliche Dosis",
+      "alreadyTaken": "{name} war schon als angewendet erfasst. Nichts Neues gespeichert.",
+      "markAsTaken": "Als angewendet markieren",
+      "takenAt": "Angewendet {time}",
+      "title": "Anwendung",
+      "asNeededCount": "{count, plural, =0 {In {days} Tagen nicht angewendet.} one {In {days} Tagen einmal angewendet.} other {In {days} Tagen #-mal angewendet.}}",
+      "asNeededToday": "Heute {count, plural, one {einmal} other {#-mal}} angewendet.",
+      "legendTaken": "{count, plural, one {# angewendet} other {# angewendet}}",
+      "takenAtLabel": "Angewendet um",
+      "button": "✅ Anwenden",
+      "buttonLate": "✅ Anwenden (zählt verspätet)",
+      "recorded": "{name} als angewendet erfasst."
+    },
     "title": "Medikamente",
     "loginRequired": "Bitte anmelden, um Medikamente zu verwalten.",
     "addMedication": "Hinzufügen",
@@ -3356,7 +3380,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂max",
-      "cardioLinkCta": "VO₂max öffnen"
+      "cardioLinkCta": "Öffnen"
     },
     "trendAnnotation": {
       "confidenceHigh": "Hohe Konfidenz",
@@ -10457,7 +10481,7 @@
       "PERIMENOPAUSE": "Perimenopause",
       "OFF": "Tracking aus",
       "label": "Ziel",
-      "description": "Das bestimmt die Sprache und welche Prognosen du siehst. Hinweise zum fruchtbaren Fenster erscheinen nur bei Kinderwunsch."
+      "description": "Hinweise zum fruchtbaren Fenster gibt es nur bei Kinderwunsch."
     },
     "ring": {
       "dayOfCycle": "Tag {day}",
@@ -10570,30 +10594,29 @@
       "typicalCycleLength": "Typische Zykluslänge (Tage)",
       "typicalPeriodLength": "Typische Periodenlänge (Tage)",
       "lutealPhaseLength": "Länge der Lutealphase (Tage)",
-      "priorsDescription": "Diese Vorgaben helfen deinen Prognosen, bevor du viele Zyklen erfasst hast. Leer lassen, um die Standardwerte zu nutzen.",
+      "priorsDescription": "Startwerte für Prognosen (leer: Standard)",
       "rawChartMode": "Roh-Diagramm-Modus",
-      "rawChartModeDescription": "Zeige nur deine erfassten Daten, ohne Prognosen oder Deutung.",
+      "rawChartModeDescription": "Nur erfasste Daten, ohne Prognosen.",
       "secondarySymptomLabel": "Zweites Fruchtbarkeitszeichen",
-      "secondarySymptomDescription": "Das zweite Zeichen, das für die symptothermale Doppelkontrolle mit deiner Temperatur kombiniert wird. Die meisten beobachten den Zervixschleim; wechsle zur Gebärmutterhals-Beobachtung, wenn du das bevorzugst.",
+      "secondarySymptomDescription": "Ergänzt die Temperatur in der symptothermalen Methode.",
       "secondarySymptomCitation": "Mehr zur Methode (Studie)",
       "secondarySymptom": {
         "MUCUS": "Zervixschleim",
         "CERVIX": "Gebärmutterhals"
       },
       "prediction": "Prognosen",
-      "predictionDescription": "Prognostiziere deine nächste Periode und, wenn relevant, dein fruchtbares Fenster.",
+      "predictionDescription": "Nächste Periode und, je nach Ziel, fruchtbares Fenster.",
       "encryption": "Sensible Einträge verschlüsseln",
-      "encryptionDescription": "Verschlüssele absichtsverratende Felder (Schwangerschaftstests, Verhütung, Geschlechtsverkehr) ruhend, zusätzlich zu den stets verschlüsselten Notizen.",
+      "encryptionDescription": "Schwangerschaftstests, Verhütung und Geschlechtsverkehr. Notizen sind immer verschlüsselt.",
       "discreet": "Diskrete Benachrichtigungen",
-      "discreetDescription": "Verbirg Zyklusdetails im Benachrichtigungstext auf deinem Sperrbildschirm.",
+      "discreetDescription": "Keine Zyklusdetails auf dem Sperrbildschirm.",
       "saved": "Einstellungen gespeichert",
       "saveError": "Konnte nicht gespeichert werden. Versuch es erneut.",
       "save": "Speichern",
       "reminders": "Erinnerungen",
-      "remindersDescription": "Perioden-Erinnerungen pro Kanal in den Benachrichtigungseinstellungen aktivieren.",
       "remindersLink": "Benachrichtigungseinstellungen",
       "fertileReminder": "Erinnerung an das fruchtbare Fenster",
-      "fertileReminderDescription": "Erhalte einige Tage vor deinem geschätzten fruchtbaren Fenster einen Hinweis. Standardmäßig aus. Aktiviere sie pro Kanal in den Benachrichtigungseinstellungen."
+      "fertileReminderDescription": "Einige Tage vorher, standardmäßig aus."
     },
     "testResult": {
       "POSITIVE": "Positiv",

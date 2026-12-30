@@ -35,7 +35,10 @@ import {
 import { formatDose } from "@/lib/medications/format-dose";
 import { doseToOffer } from "@/lib/medications/plan-amount";
 import { slotDoseText, slotDoseValue } from "@/lib/medications/slot-dose-text";
-import { DOSE_STATE_TERM } from "@/lib/medications/dose-state/terms";
+import {
+  DOSE_STATE_TERM,
+  doseTranslator,
+} from "@/lib/medications/dose-state/terms";
 import {
   describeInjectionSite,
   type InjectionSiteKey,
@@ -67,6 +70,7 @@ export interface IntakeFormMedication {
   dose: string;
   unitsPerDose?: number | null;
   note?: string | null;
+  deliveryForm?: string | null;
   schedules: IntakeFormSchedule[];
   /** The sites the server offers for this medication (#1784); none hides the field. */
   offeredInjectionSites?: string[] | null;
@@ -404,7 +408,13 @@ export function IntakeFormFields({
           stretch
           slot="intake-form-outcome"
           options={[
-            { value: "taken", label: t(DOSE_STATE_TERM.taken) },
+            {
+              value: "taken",
+              label: doseTranslator(
+                t,
+                medication?.deliveryForm,
+              )(DOSE_STATE_TERM.taken),
+            },
             { value: "skipped", label: t(DOSE_STATE_TERM.skipped) },
           ]}
           value={form.outcome}

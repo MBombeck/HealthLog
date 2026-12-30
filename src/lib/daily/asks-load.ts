@@ -7,10 +7,11 @@
 import type { SessionUser } from "@/lib/auth/session-user";
 import { prisma } from "@/lib/db";
 import { readServerSetupState } from "@/lib/admin/server-setup-store";
-import type { AdminAskKind } from "@/lib/daily/asks";
+import type { AdminAskKind, DailyAsk } from "@/lib/daily/asks";
 import {
   ASK_SET_ASIDE_KEYS,
   askLaterKey,
+  doseMedicationId,
   EMERGENCY_WALLET_ASK_KEY,
   EMERGENCY_WALLET_LATER_DAYS,
 } from "@/lib/daily/ask-intents";
@@ -39,6 +40,7 @@ import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
   loadDoseLedgers,
 } from "@/lib/medications/dose-state/ledger";
+import { TOPICAL_TERM } from "@/lib/medications/dose-state/terms";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import {
   SNOOZE_ANCHOR_INCLUDE,
@@ -290,6 +292,37 @@ export interface AskReaderOptions {
   sleepAsk?: boolean;
   /** The blood pressure week may be offered (`offersBpWeekAsk`). */
   bpWeekAsk?: boolean;
+  /** A cream's dose reads "Apply" (`wordTopicalAsks`); a browser only. */
+  topicalVerb?: boolean;
+}
+
+/**
+ * The dose asks of medications applied to the skin, worded "Apply". For the
+ * web only (`topicalVerb`): a released app resolves the label key itself and
+ * does not know this one.
+ */
+export async function wordTopicalAsks(
+  userId: string,
+  asks: DailyAsk[],
+): Promise<void> {
+  const doses = asks.filter((ask) => ask.kind === "dose_window");
+  if (doses.length === 0) return;
+  const topical = await prisma.medication.findMany({
+    where: {
+      userId,
+      id: { in: doses.flatMap((ask) => doseMedicationId(ask.itemKey) ?? []) },
+      deliveryForm: "OTHER",
+      appliedToSkin: true,
+    },
+    select: { id: true },
+  });
+  const ids = new Set(topical.map((medication) => medication.id));
+  for (const ask of doses) {
+    if (!ids.has(doseMedicationId(ask.itemKey) ?? "")) continue;
+    for (const action of ask.actions) {
+      action.labelKey = TOPICAL_TERM[action.labelKey] ?? action.labelKey;
+    }
+  }
 }
 
 /**

@@ -1674,6 +1674,30 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Appliquer",
+      "takeFor": "Appliquer {name}",
+      "takeExtra": "Appliquer une dose supplémentaire",
+      "takeExtraFor": "Appliquer une dose supplémentaire de {name}",
+      "taken": "Appliquée",
+      "takenLate": "Appliquée en retard",
+      "next": "Prochaine application",
+      "last": "Dernière application",
+      "toastTaken": "{name} : appliquée, {time}",
+      "toastTakenFor": "{name} : appliquée, {time}, pour la dose de {slot}",
+      "toastExtra": "{name} : appliquée, {time}, en dose supplémentaire",
+      "alreadyTaken": "{name} était déjà enregistré comme appliqué. Rien de nouveau n’a été enregistré.",
+      "markAsTaken": "Marquer comme appliquée",
+      "takenAt": "Appliquée à {time}",
+      "title": "Application",
+      "asNeededCount": "{count, plural, =0 {Pas appliquée en {days} jours.} one {Appliquée une fois en {days} jours.} other {Appliquée # fois en {days} jours.}}",
+      "asNeededToday": "{count, plural, =0 {Pas appliquée aujourd'hui.} one {Appliquée une fois aujourd'hui.} other {Appliquée # fois aujourd'hui.}}",
+      "legendTaken": "{count, plural, one {# appliquée} other {# appliquées}}",
+      "takenAtLabel": "Appliquée à",
+      "button": "✅ Appliquer",
+      "buttonLate": "✅ Appliquer (compte en retard)",
+      "recorded": "{name} enregistré comme appliqué."
+    },
     "title": "Médicaments",
     "loginRequired": "Connectez-vous pour gérer vos médicaments.",
     "addMedication": "Ajouter",
@@ -3356,7 +3380,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkCta": "Ouvrir VO₂ max"
+      "cardioLinkCta": "Ouvrir"
     },
     "trendAnnotation": {
       "confidenceHigh": "Confiance élevée",
@@ -10457,7 +10481,7 @@
       "PERIMENOPAUSE": "Périménopause",
       "OFF": "Suivi désactivé",
       "label": "Objectif",
-      "description": "Cela adapte le langage et les prévisions affichées. Les conseils sur la fenêtre fertile n'apparaissent qu'en cas de désir d'enfant."
+      "description": "La fenêtre fertile n'apparaît qu'en cas de désir d'enfant."
     },
     "ring": {
       "dayOfCycle": "Jour {day}",
@@ -10570,30 +10594,29 @@
       "typicalCycleLength": "Durée typique du cycle (jours)",
       "typicalPeriodLength": "Durée typique des règles (jours)",
       "lutealPhaseLength": "Durée de la phase lutéale (jours)",
-      "priorsDescription": "Ces valeurs aident vos prévisions avant d'avoir enregistré beaucoup de cycles. Laissez vide pour utiliser les valeurs par défaut.",
+      "priorsDescription": "Valeurs de départ des prévisions (vide : par défaut)",
       "rawChartMode": "Mode graphique brut",
-      "rawChartModeDescription": "Affichez uniquement vos données enregistrées, sans prévision ni interprétation.",
+      "rawChartModeDescription": "Données enregistrées seulement, sans prévisions.",
       "secondarySymptomLabel": "Deuxième signe de fertilité",
-      "secondarySymptomDescription": "Le deuxième signe associé à votre température pour la double vérification sympto-thermique. La plupart des personnes observent la glaire cervicale ; passez à l'observation du col de l'utérus si vous préférez.",
+      "secondarySymptomDescription": "Complète la température dans la méthode symptothermique.",
       "secondarySymptomCitation": "En savoir plus sur la méthode (étude)",
       "secondarySymptom": {
         "MUCUS": "Glaire cervicale",
         "CERVIX": "Col de l'utérus"
       },
       "prediction": "Prévisions",
-      "predictionDescription": "Prévoyez vos prochaines règles et, le cas échéant, votre fenêtre fertile.",
+      "predictionDescription": "Prochaines règles et, selon l'objectif, fenêtre fertile.",
       "encryption": "Chiffrer les entrées sensibles",
-      "encryptionDescription": "Chiffre au repos les champs révélant l'intention (tests de grossesse, contraception, rapports), en plus des notes toujours chiffrées.",
+      "encryptionDescription": "Tests de grossesse, contraception et rapports. Les notes sont toujours chiffrées.",
       "discreet": "Notifications discrètes",
-      "discreetDescription": "Masquez les détails du cycle dans le texte des notifications sur votre écran verrouillé.",
+      "discreetDescription": "Aucun détail du cycle sur l'écran verrouillé.",
       "saved": "Réglages enregistrés",
       "saveError": "Enregistrement impossible. Réessayez.",
       "save": "Enregistrer",
       "reminders": "Rappels",
-      "remindersDescription": "Activez les rappels de règles par canal dans les paramètres de notification.",
       "remindersLink": "Paramètres de notification",
       "fertileReminder": "Rappel de fenêtre fertile",
-      "fertileReminderDescription": "Recevez un avertissement quelques jours avant votre fenêtre fertile estimée. Désactivé par défaut : activez-le par canal dans les paramètres de notification."
+      "fertileReminderDescription": "Quelques jours avant, désactivé par défaut."
     },
     "testResult": {
       "POSITIVE": "Positif",

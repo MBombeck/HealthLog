@@ -1674,6 +1674,30 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Apply",
+      "takeFor": "Apply {name}",
+      "takeExtra": "Apply an extra dose",
+      "takeExtraFor": "Apply an extra dose of {name}",
+      "taken": "Applied",
+      "takenLate": "Applied late",
+      "next": "Next application",
+      "last": "Last application",
+      "toastTaken": "{name}: applied, {time}",
+      "toastTakenFor": "{name}: applied, {time}, for the {slot} dose",
+      "toastExtra": "{name}: applied, {time}, as an extra dose",
+      "alreadyTaken": "{name} was already recorded as applied. Nothing new was saved.",
+      "markAsTaken": "Mark as applied",
+      "takenAt": "Applied {time}",
+      "title": "Application",
+      "asNeededCount": "{count, plural, =0 {Not applied in {days} days.} one {Applied once in {days} days.} other {Applied # times in {days} days.}}",
+      "asNeededToday": "Applied {count, plural, one {once} other {# times}} today.",
+      "legendTaken": "{count, plural, one {# applied} other {# applied}}",
+      "takenAtLabel": "Applied at",
+      "button": "✅ Apply",
+      "buttonLate": "✅ Apply (counts as late)",
+      "recorded": "{name} recorded as applied."
+    },
     "title": "Medications",
     "loginRequired": "Please sign in to manage medications.",
     "addMedication": "Add",
@@ -3356,7 +3380,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkCta": "Open VO₂ max"
+      "cardioLinkCta": "Open"
     },
     "trendAnnotation": {
       "confidenceHigh": "High confidence",
@@ -10457,7 +10481,7 @@
       "PERIMENOPAUSE": "Perimenopause",
       "OFF": "Tracking off",
       "label": "Tracking goal",
-      "description": "This shapes the language and which predictions you see. Fertile-window guidance shows only when you are trying to conceive."
+      "description": "Fertile-window guidance shows only when trying to conceive."
     },
     "ring": {
       "dayOfCycle": "Day {day}",
@@ -10575,30 +10599,29 @@
       "typicalCycleLength": "Typical cycle length (days)",
       "typicalPeriodLength": "Typical period length (days)",
       "lutealPhaseLength": "Luteal phase length (days)",
-      "priorsDescription": "These priors help your predictions before you have logged many cycles. Leave blank to use the defaults.",
+      "priorsDescription": "Starting values for predictions (blank: default)",
       "rawChartMode": "Raw chart mode",
-      "rawChartModeDescription": "Show only your logged data with no predictions or interpretation.",
+      "rawChartModeDescription": "Logged data only, no predictions.",
       "secondarySymptomLabel": "Secondary fertility sign",
-      "secondarySymptomDescription": "The second sign paired with your temperature for the symptothermal double-check. Most people track cervical mucus; switch to cervix observation if you prefer.",
+      "secondarySymptomDescription": "Complements temperature in the symptothermal method.",
       "secondarySymptomCitation": "Read about the method (study)",
       "secondarySymptom": {
         "MUCUS": "Cervical mucus",
         "CERVIX": "Cervix observation"
       },
       "prediction": "Predictions",
-      "predictionDescription": "Forecast your next period and, when relevant, your fertile window.",
+      "predictionDescription": "Next period and, depending on the goal, fertile window.",
       "encryption": "Encrypt sensitive entries",
-      "encryptionDescription": "Encrypt intent-revealing fields (pregnancy tests, contraception, intercourse) at rest, on top of the always-encrypted notes.",
+      "encryptionDescription": "Pregnancy tests, contraception and intercourse. Notes are always encrypted.",
       "discreet": "Discreet notifications",
-      "discreetDescription": "Hide cycle details from notification text on your lock screen.",
+      "discreetDescription": "No cycle details on the lock screen.",
       "saved": "Settings saved",
       "saveError": "Could not save. Try again.",
       "save": "Save",
       "reminders": "Reminders",
-      "remindersDescription": "Turn period reminders on per channel in notification settings.",
       "remindersLink": "Notification settings",
       "fertileReminder": "Fertile-window reminder",
-      "fertileReminderDescription": "Get a heads-up a few days before your estimated fertile window. Off by default; turn it on per channel in notification settings."
+      "fertileReminderDescription": "A few days before, off by default."
     },
     "contraceptive": {
       "NONE": "None",

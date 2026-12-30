@@ -1674,6 +1674,30 @@
     }
   },
   "medications": {
+    "topical": {
+      "take": "Aanbrengen",
+      "takeFor": "{name} aanbrengen",
+      "takeExtra": "Extra dosis aanbrengen",
+      "takeExtraFor": "Extra dosis {name} aanbrengen",
+      "taken": "Aangebracht",
+      "takenLate": "Te laat aangebracht",
+      "next": "Volgende keer aanbrengen",
+      "last": "Laatst aangebracht",
+      "toastTaken": "{name}: aangebracht, {time}",
+      "toastTakenFor": "{name}: aangebracht, {time}, voor de dosis van {slot}",
+      "toastExtra": "{name}: aangebracht, {time}, als extra dosis",
+      "alreadyTaken": "{name} was al als aangebracht vastgelegd. Er is niets nieuws opgeslagen.",
+      "markAsTaken": "Markeren als aangebracht",
+      "takenAt": "Aangebracht {time}",
+      "title": "Aanbrengen",
+      "asNeededCount": "{count, plural, =0 {In {days} dagen niet aangebracht.} one {In {days} dagen één keer aangebracht.} other {In {days} dagen # keer aangebracht.}}",
+      "asNeededToday": "Vandaag {count, plural, one {één keer} other {# keer}} aangebracht.",
+      "legendTaken": "{count, plural, one {# aangebracht} other {# aangebracht}}",
+      "takenAtLabel": "Aangebracht op",
+      "button": "✅ Aanbrengen",
+      "buttonLate": "✅ Aanbrengen (telt als te laat)",
+      "recorded": "{name} geregistreerd als aangebracht."
+    },
     "title": "Medicatie",
     "loginRequired": "Log in om je medicatie te beheren.",
     "addMedication": "Toevoegen",
@@ -3356,7 +3380,7 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂max",
-      "cardioLinkCta": "VO₂max openen"
+      "cardioLinkCta": "Openen"
     },
     "trendAnnotation": {
       "confidenceHigh": "Hoge betrouwbaarheid",
@@ -10457,7 +10481,7 @@
       "PERIMENOPAUSE": "Perimenopauze",
       "OFF": "Bijhouden uit",
       "label": "Doel",
-      "description": "Dit bepaalt de formulering en welke voorspellingen je ziet. Begeleiding rond de vruchtbare periode verschijnt alleen als je zwanger probeert te worden."
+      "description": "De vruchtbare periode zie je alleen bij een zwangerschapswens."
     },
     "ring": {
       "dayOfCycle": "Dag {day}",
@@ -10575,30 +10599,29 @@
       "typicalCycleLength": "Gebruikelijke cycluslengte (dagen)",
       "typicalPeriodLength": "Gebruikelijke menstruatieduur (dagen)",
       "lutealPhaseLength": "Lengte van de luteale fase (dagen)",
-      "priorsDescription": "Deze startwaarden helpen je voorspellingen zolang je nog weinig cycli hebt geregistreerd. Laat leeg om de standaardwaarden te gebruiken.",
+      "priorsDescription": "Startwaarden voor voorspellingen (leeg: standaard)",
       "rawChartMode": "Ruwe grafiekmodus",
-      "rawChartModeDescription": "Toon alleen je geregistreerde gegevens, zonder voorspellingen of interpretatie.",
+      "rawChartModeDescription": "Alleen geregistreerde gegevens, zonder voorspellingen.",
       "secondarySymptomLabel": "Secundair vruchtbaarheidsteken",
-      "secondarySymptomDescription": "Het tweede teken dat samen met je temperatuur wordt gebruikt voor de symptothermale dubbele controle. De meeste mensen houden baarmoederhalsslijm bij; kies voor observatie van de baarmoederhals als je dat liever doet.",
+      "secondarySymptomDescription": "Vult de temperatuur aan bij de symptothermale methode.",
       "secondarySymptomCitation": "Lees over de methode (onderzoek)",
       "secondarySymptom": {
         "MUCUS": "Baarmoederhalsslijm",
         "CERVIX": "Observatie van de baarmoederhals"
       },
       "prediction": "Voorspellingen",
-      "predictionDescription": "Voorspel je volgende menstruatie en, waar relevant, je vruchtbare periode.",
+      "predictionDescription": "Volgende menstruatie en, afhankelijk van het doel, vruchtbare periode.",
       "encryption": "Gevoelige registraties versleutelen",
-      "encryptionDescription": "Sla velden die iets over je bedoelingen verraden (zwangerschapstests, anticonceptie, geslachtsgemeenschap) versleuteld op, bovenop de notities die altijd versleuteld zijn.",
+      "encryptionDescription": "Zwangerschapstests, anticonceptie en geslachtsgemeenschap. Notities zijn altijd versleuteld.",
       "discreet": "Discrete meldingen",
-      "discreetDescription": "Verberg cyclusdetails in de meldingstekst op je vergrendelscherm.",
+      "discreetDescription": "Geen cyclusdetails op het vergrendelscherm.",
       "saved": "Instellingen opgeslagen",
       "saveError": "Opslaan is mislukt. Probeer het opnieuw.",
       "save": "Opslaan",
       "reminders": "Herinneringen",
-      "remindersDescription": "Zet menstruatieherinneringen per kanaal aan in de meldingsinstellingen.",
       "remindersLink": "Meldingsinstellingen",
       "fertileReminder": "Herinnering vruchtbare periode",
-      "fertileReminderDescription": "Krijg een paar dagen voor je geschatte vruchtbare periode een seintje. Standaard uit; zet het per kanaal aan in de meldingsinstellingen."
+      "fertileReminderDescription": "Een paar dagen vooraf, standaard uit."
     },
     "contraceptive": {
       "NONE": "Geen",
