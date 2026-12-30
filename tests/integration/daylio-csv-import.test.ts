@@ -237,6 +237,60 @@ describe("Daylio CSV import, English export", { shuffle: false }, () => {
     ]);
   });
 
+  describe("several entries in one minute", () => {
+    const row = (mood: string, note: string) =>
+      `2025-04-01,April 1,Tuesday,8:00 AM,${mood},,,${note}`;
+    const file = (...rows: string[]) =>
+      [EN.split("\n")[0], ...rows, ""].join("\n");
+    const stored = async (userId: string) =>
+      (
+        await prisma.moodEntry.findMany({
+          where: { userId },
+          orderBy: { moodLoggedAt: "asc" },
+        })
+      ).map((e) => readNote(e.noteEncrypted, null));
+    const user = async (id: string) => {
+      await prisma.user.create({ data: { id, username: id, timezone: TZ } });
+      return id;
+    };
+
+    it("a later export with one more adds that one", async () => {
+      const id = await user("daylio-minute-newer");
+      await run(id, file(row("good", "B"), row("meh", "A")));
+      // Daylio lists the newest first, so B and A move down.
+      const again = file(row("rad", "C"), row("good", "B"), row("meh", "A"));
+      expect(await run(id, again)).toMatchObject({ inserted: 1, duplicates: 2 });
+      expect(await stored(id)).toEqual(["B", "A", "C"]);
+      expect(await run(id, again)).toMatchObject({ inserted: 0, duplicates: 3 });
+    });
+
+    it("a row refused the first time lands once its mood is placed", async () => {
+      const id = await user("daylio-minute-refused");
+      const csv = file(row("dozy", "X"), row("good", "Y"));
+      expect(await run(id, csv)).toMatchObject({ inserted: 1, failed: 1 });
+      const placed = { moods: JSON.stringify({ dozy: 2 }) };
+      expect(await run(id, csv, placed)).toMatchObject({
+        inserted: 1,
+        duplicates: 1,
+      });
+      expect(await stored(id)).toEqual(["Y", "X"]);
+    });
+
+    it("an entry edited in Daylio is still the same entry", async () => {
+      const id = await user("daylio-minute-edited");
+      await run(id, file(row("good", "before")));
+      expect(await run(id, file(row("meh", "after")))).toMatchObject({
+        inserted: 0,
+        duplicates: 1,
+      });
+      expect(await stored(id)).toEqual(["before"]);
+      // With a new one above it, the new one is the one added.
+      const both = file(row("rad", "new"), row("meh", "after"));
+      expect(await run(id, both)).toMatchObject({ inserted: 1, duplicates: 1 });
+      expect(await stored(id)).toEqual(["before", "new"]);
+    });
+  });
+
   it("a day whose average fails leaves the others theirs", async () => {
     rollup.failNext = true;
     rollup.days.length = 0;

@@ -5,6 +5,7 @@
  * here ends like a web write does (caches, the rollup of the day, the
  * cross-device intake sync).
  */
+import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot";
 import { snoozeData } from "@/lib/medications/snooze-scope";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -307,13 +308,13 @@ export async function markMedicationSkipped(input: {
           })
         : null;
     if (canonicalSlot === null) {
-      const attribution = await resolveSlotForWriteByBand({
-        userId: userId,
-        medicationId: medicationId,
+      canonicalSlot = await resolveNamedSlotForWrite({
+        userId,
+        medicationId,
         userTz: tz,
-        takenAt: skipMoment,
+        instant: skipMoment,
+        skip: true,
       });
-      canonicalSlot = attribution.slotInstant;
     }
 
     // Atomic like the take path: the skip row and the rest-of-day

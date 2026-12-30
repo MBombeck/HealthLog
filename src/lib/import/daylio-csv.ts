@@ -11,8 +11,9 @@
  * past the import ceiling of custom tags is refused before anything is
  * written.
  *
- * The entry's identity is its Daylio date and minute (`daylio-parse.ts`),
- * stored as the entry's external id. A re-upload of the same export, or of a
+ * The entry's identity is its Daylio date and minute (`daylio-parse.ts`) and,
+ * where a minute holds several, its mood and note (`numberEntries`), stored
+ * as the entry's external id. A re-upload of the same export, or of a
  * later export that repeats older entries, skips every entry already in the
  * record, including one deleted here since: it stays deleted. The entry, its
  * tag links and its scale values land in one transaction.
@@ -21,7 +22,7 @@ import {
   invalidateUserCorrelationPatterns,
   invalidateUserMood,
 } from "@/lib/cache/invalidate";
-import { encryptNote } from "@/lib/crypto/note-cipher";
+import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import { prisma } from "@/lib/db";
 import { readCsvRecords, type CsvRecord } from "@/lib/import/csv-stream";
 import { parseCsvDate } from "@/lib/import/csv-values";
@@ -95,7 +96,6 @@ export function readDaylioRow(
     timezone: string;
     now: Date;
     moods: DaylioMoodBook;
-    occurrence: (base: string) => number;
   },
 ): RowResult {
   const cell = cellOf(record, columns);
@@ -132,15 +132,13 @@ export function readDaylioRow(
     cell("scales"),
   );
   if (unreadScales.length > 0) return fail("invalid_number", "scales");
-  const nth = opts.occurrence(daylioExternalId(date.dateKey, time, 1));
   return {
     ok: true,
     row: {
       line: record.line,
-      externalId: daylioExternalId(date.dateKey, time, nth),
-      // A second entry in the same minute is stored a second later: an entry
-      // is unique by its instant, and Daylio's export stops at the minute.
-      instant: new Date(date.instant.getTime() + (nth - 1) * 1000),
+      // Of the first entry in this minute, until `numberEntries` ran.
+      externalId: daylioExternalId(date.dateKey, time, 1),
+      instant: date.instant,
       dateKey: date.dateKey,
       time,
       mood,
@@ -149,6 +147,63 @@ export function readDaylioRow(
       scales,
     },
   };
+}
+
+interface HeldEntry {
+  externalId: string | null;
+  mood: string;
+  noteEncrypted: Uint8Array | null;
+}
+
+/**
+ * Give every row its number within its minute. Daylio's export stops at the
+ * minute and lists the newest first, so an entry added later moves the ones
+ * before it, and so does a row this import refused: the position in the file
+ * says nothing. A row takes the number of the stored entry with its mood and
+ * note, then of one left over (the entry was edited in Daylio), else the next
+ * free one, stored that many seconds later, as an entry is unique by its
+ * instant.
+ */
+function numberEntries(
+  rows: readonly DaylioRow[],
+  existing: readonly HeldEntry[],
+): void {
+  const stored = new Map<string, HeldEntry[]>();
+  for (const entry of existing) {
+    const base = entry.externalId!.split("#")[0]!;
+    stored.set(base, [...(stored.get(base) ?? []), entry]);
+  }
+  for (const [base, group] of Map.groupBy(rows, (row) => row.externalId)) {
+    const left = stored.get(base) ?? [];
+    const taken = new Set(left.map((entry) => entry.externalId));
+    const takeStored = (row: DaylioRow, at: number) => {
+      if (at < 0) return false;
+      row.externalId = left.splice(at, 1)[0]!.externalId!;
+      return true;
+    };
+    const unknown = group.filter(
+      (row) =>
+        !takeStored(
+          row,
+          left.findIndex(
+            (entry) =>
+              entry.mood === row.mood &&
+              readNote(entry.noteEncrypted, null) === row.note,
+          ),
+        ),
+    );
+    // The newest are listed first, so the ones left over are the last rows.
+    const added = unknown.length - left.length;
+    for (const [i, row] of unknown.entries()) {
+      if (i >= added && takeStored(row, left.length - 1)) continue;
+      let nth = 1;
+      const id = () => `${base}${nth > 1 ? `#${nth}` : ""}`;
+      while (taken.has(id())) nth += 1;
+      taken.add(id());
+      row.externalId = id();
+      row.instant = new Date(row.instant.getTime() + (nth - 1) * 1000);
+    }
+  }
 }
 
 async function writeRow(args: {
@@ -226,16 +281,10 @@ export async function importDaylioCsv(args: {
     DaylioMetricBook.load(userId, dryRun),
     prisma.moodEntry.findMany({
       where: { userId, source: "DAYLIO", externalId: { not: null } },
-      select: { externalId: true },
+      select: { externalId: true, mood: true, noteEncrypted: true },
     }),
   ]);
   const held = new Set(existing.map((e) => e.externalId));
-  const seen = new Map<string, number>();
-  const occurrence = (base: string) => {
-    const n = (seen.get(base) ?? 0) + 1;
-    seen.set(base, n);
-    return n;
-  };
   const touched = new Set<string>();
   let columns: DaylioColumns | null = null;
 
@@ -267,8 +316,11 @@ export async function importDaylioCsv(args: {
               timezone: zone,
               now,
               moods,
-              occurrence,
             }),
+  );
+  numberEntries(
+    read.flatMap((r) => (typeof r === "object" && r.ok ? [r.row] : [])),
+    existing,
   );
   // Only the rows this import would write count against the tag ceiling.
   tags.survey(

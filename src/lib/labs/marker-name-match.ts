@@ -23,6 +23,22 @@ export interface MarkerReading {
   unit?: string | null;
 }
 
+/** "<0.5", "≥ 90 %": a measurement past what the method can count. */
+const BOUNDED_NUMBER = /^(?:<=|>=|[<>≤≥])\s*\d/u;
+
+/**
+ * What a reading says about its marker. A bound is stored as text, but it is
+ * the same measurement as the numbers of its marker; "Negative" may be another
+ * test that prints the same name.
+ */
+export function readingKind(
+  valueText: string | null | undefined,
+): NonNullable<MarkerReading["resultKind"]> {
+  return valueText == null || BOUNDED_NUMBER.test(valueText.trim())
+    ? "numeric"
+    : "qualitative";
+}
+
 /** Unitless text is only a suggestion for a marker tracked in a numeric unit. */
 export function canAutoMatchMarker(
   marker: Pick<IndexedMarker, "unit">,

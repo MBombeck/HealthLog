@@ -115,6 +115,12 @@
 
 ### Fixed
 
+- Medications taken every 2 to 5 days after the last dose: skipping or taking the next dose is now stored for that dose. It could land on the one before it, because that one still counted as takeable late, so a skipped dose stayed due and a dose taken could be lost without a message. Skipping from Telegram also moves such a plan on now, at any interval.
+- A result below or above what a lab can measure, such as "<0.5", is saved on its marker again when it arrives without a unit, from the app, the API or a CSV file. It stays text. The rule that keeps "Negative" out of a marker with numbers no longer catches it.
+- The insights overview no longer calls a blood pressure average "slightly elevated" when at least 80 % of the readings are on the target for that person's age.
+- A server that receives readings from Health Connect holds less memory. The check for a reading that another source already stated, and the deletions of a sync, no longer keep a prepared query for every page length. (#2174)
+- The connection test of an AI provider counts its first request towards the daily budget even when the second one fails.
+- Reading documents from a folder on the server refuses a file that was swapped for a link between listing and opening, and stops at the size limit while reading.
 - A text result such as "Negative" on a lab report no longer lands in a marker that holds numbers with a unit. It gets a marker of its own, and when the name is already taken the row stays on screen so you can rename it. The other rows of the report are saved either way. (#2307)
 - The Coach answers with OpenAI's newer reasoning models, on your own OpenAI key and on Azure OpenAI. These models refuse tools on the interface HealthLog used, so the Coach failed while everything else worked. Requests with tools now go to OpenAI's Responses API, and the model keeps its reasoning between the steps of an answer. HealthLog asks OpenAI not to keep these answers for later retrieval; its abuse monitoring applies as before. The connection test under Settings, AI now also asks the model to take a tool, and says so when it refuses. (#2321)
 - Skipping an overdue dose on a plan counted from the last dose, such as every 7 days after the last injection, now answers that dose. The next one is the first date of the same rhythm that is today or later, and only a dose you take moves the weekday. A skip recorded several days late from the phone used to stand on no dose at all, so the old date stayed due; skips stored that way count now as well.
