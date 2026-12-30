@@ -48,7 +48,7 @@ function ageText(
   const AGE = `${KEY}.${cadence.kind === "open" ? "age" : "ageShort"}`;
   if (min !== null && max !== null) return t(`${AGE}.range`, { min, max });
   if (min !== null) return t(`${AGE}.from`, { min });
-  return max !== null ? t(`${AGE}.under`, { max, below: max + 1 }) : null;
+  return max !== null ? t(`${AGE}.under`, { below: max + 1 }) : null;
 }
 
 /**

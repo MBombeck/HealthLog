@@ -14350,10 +14350,10 @@
       "age": {
         "range": "de {min} a {max} años",
         "from": "desde los {min} años",
-        "under": "hasta {max}"
+        "under": "menor de {below}"
       },
       "condition": {
-        "sexually_active": "con vida sexual"
+        "sexually_active": "si tiene sexo"
       },
       "names": {
         "check_up": "Revisión general",
@@ -14386,7 +14386,7 @@
       "ageShort": {
         "range": "{min} a {max}",
         "from": "desde {min}",
-        "under": "hasta {max}"
+        "under": "menor de {below}"
       }
     }
   },
