@@ -53,7 +53,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Segmented } from "@/components/ui/segmented";
 import { MedicationDetailSummary } from "@/components/medications/medication-detail-summary";
-import { EfficacyTab } from "@/components/medications/detail/efficacy/efficacy-tab";
 import { useMayRetarget } from "@/components/medications/detail/efficacy/use-may-retarget";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { resolveMedicationTargets } from "@/lib/medications/med-target-map";
@@ -62,7 +61,6 @@ import {
   EndCourseDialog,
   usePauseToggle,
 } from "@/components/medications/sections/destructive-zone-section";
-import { SideEffectsSection } from "@/components/medications/side-effects-section";
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { TitrationTimeline } from "@/components/medications/titration-timeline";
 import {
@@ -105,8 +103,8 @@ import { useTodayKey } from "@/components/day/use-today-key";
 // Recharts stays out of the detail page's initial bundle: both chart bodies
 // load through `next/dynamic` (client-only) with the shared chart skeleton
 // standing in while the chunk streams.
-// The History and Settings tabs load when opened: the overview is the first
-// paint, and neither tab's lists, sheets and editors belong in it.
+// Every tab but the overview loads when opened: the overview is the first
+// paint, and no other tab's lists, sheets and editors belong in it.
 const DoseHistoryLedger = dynamic(() =>
   import("@/components/medications/dose-history-ledger").then((mod) => ({
     default: mod.DoseHistoryLedger,
@@ -115,6 +113,16 @@ const DoseHistoryLedger = dynamic(() =>
 const IntakeHistoryListV2 = dynamic(() =>
   import("@/components/medications/intake-history-list-v2").then((mod) => ({
     default: mod.IntakeHistoryListV2,
+  })),
+);
+const EfficacyTab = dynamic(() =>
+  import("@/components/medications/detail/efficacy/efficacy-tab").then(
+    (mod) => ({ default: mod.EfficacyTab }),
+  ),
+);
+const SideEffectsSection = dynamic(() =>
+  import("@/components/medications/side-effects-section").then((mod) => ({
+    default: mod.SideEffectsSection,
   })),
 );
 const MedicationSettingsTab = dynamic(() =>
