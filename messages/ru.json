@@ -7832,6 +7832,7 @@
       "outcome": {
         "imported": "{count, plural, one {новых: #} few {новых: #} many {новых: #} other {новых: #}}",
         "nothingNew": "ничего нового",
+        "someFailed": "некоторые файлы не удалось сохранить",
         "morePending": "{count, plural, one {новых: #, будут ещё} few {новых: #, будут ещё} many {новых: #, будут ещё} other {новых: #, будут ещё}}",
         "authRefused": "ключ отклонён",
         "apiDisabled": "API Диска выключен",

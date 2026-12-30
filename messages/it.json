@@ -7832,6 +7832,7 @@
       "outcome": {
         "imported": "{count, plural, one {# nuovi} other {# nuovi}}",
         "nothingNew": "niente di nuovo",
+        "someFailed": "alcuni file non sono stati salvati",
         "morePending": "{count, plural, one {# nuovi, altri in arrivo} other {# nuovi, altri in arrivo}}",
         "authRefused": "chiave rifiutata",
         "apiDisabled": "API di Drive disattivata",

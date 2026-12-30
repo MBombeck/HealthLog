@@ -7832,6 +7832,7 @@
       "outcome": {
         "imported": "{count, plural, one {# nieuw} other {# nieuw}}",
         "nothingNew": "niets nieuws",
+        "someFailed": "sommige bestanden konden niet worden opgeslagen",
         "morePending": "{count, plural, one {# nieuw, er volgt meer} other {# nieuw, er volgt meer}}",
         "authRefused": "sleutel geweigerd",
         "apiDisabled": "Drive-API uitgeschakeld",

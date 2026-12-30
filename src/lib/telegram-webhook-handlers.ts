@@ -18,6 +18,7 @@ import {
   satisfyReminder,
   VALUE_PROMPT_MS,
 } from "@/lib/measurement-reminders/satisfy";
+import { putOffCheckup } from "@/lib/measurement-reminders/put-off";
 import {
   isTelegramCapturableType,
   logTelegramMeasurement,
@@ -490,7 +491,7 @@ export async function handleCallback(update: TelegramUpdate) {
         deletedAt: null,
         origin: { not: "ENCOUNTER" },
       },
-      select: { id: true },
+      select: { id: true, label: true, lastNotifiedAt: true },
     });
     if (!reminder) {
       await answerTelegramCallbackQuery(
@@ -501,12 +502,15 @@ export async function handleCallback(update: TelegramUpdate) {
       return;
     }
     const until = new Date(Date.now() + minutes * 60000);
-    await prisma.measurementReminder.update({
-      where: { id: reminder.id },
-      // Both cursors on one instant, as the check-up page's snooze writes them:
-      // that is how the tick knows it comes back then, not in its own hour.
-      data: { nextDueAt: until, snoozedUntil: until },
-    });
+    if (!(await putOffCheckup(prisma, reminder, until))) {
+      await answerTelegramCallbackQuery(
+        botToken,
+        callback.id,
+        t("telegram.alreadyRecorded", { name: reminder.label }),
+      );
+      if (messageId) await deleteMessage(botToken, chatId, messageId);
+      return;
+    }
     const duration =
       minutes <= 60
         ? t("telegram.snoozeOneHour")

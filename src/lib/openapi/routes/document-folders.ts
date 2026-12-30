@@ -57,7 +57,7 @@ const sourceSchema = z
       .enum(DOCUMENT_FOLDER_OUTCOMES)
       .nullable()
       .describe(
-        "How the last read ended. `ok` read the whole folder; `more_pending` stopped at the per-read or per-hour cap and is due again in an hour; the rest are failures with a growing backoff.",
+        "How the last read ended. `ok` read the whole folder; `some_failed` did too, but could not store every file and tries those again with the next read; `more_pending` stopped at the per-read or per-hour cap and is due again in an hour; the rest are failures with a growing backoff.",
       ),
     lastImportedCount: z.number().int(),
     nextAttemptAt: z.string(),

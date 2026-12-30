@@ -12,6 +12,7 @@ import {
   toggleSelectAll,
 } from "@/components/data-list";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api-fetch";
+import { restoreDeleted } from "@/lib/api/restore-deleted";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import {
@@ -115,7 +116,7 @@ export function useMeasurementListData({
   const restoreMeasurements = useCallback(
     async (ids: string[]) => {
       try {
-        await apiPost("/api/measurements/restore", { ids });
+        await restoreDeleted("/api/measurements/restore", ids);
         toast.success(t("measurements.restoredToast"));
         void invalidateKeys(queryClient, measurementDependentKeys);
         void refetchInactiveDailyReads(queryClient);

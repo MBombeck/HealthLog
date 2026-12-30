@@ -8,6 +8,10 @@ import {
   admitAccountSettings,
   type AccountSettingsBackupEntry,
 } from "@/lib/export/account-settings-backup";
+import {
+  isFromBefore1510,
+  withSleepRatingAsked,
+} from "@/lib/export/before-1510";
 import { USER_RESET } from "@/lib/data-wipe/wipe-plan";
 import {
   HANDOVER_REGIVEN_RESET,
@@ -108,6 +112,12 @@ export async function restoreAccountSettings(
       data.medicationListLayoutJson,
       source.medicationCategoryKeyBySourceKey,
     );
+  }
+
+  if (isFromBefore1510(payload) && data.dashboardWidgetsJson) {
+    data.dashboardWidgetsJson = withSleepRatingAsked(
+      data.dashboardWidgetsJson,
+    ) as Prisma.InputJsonValue;
   }
 
   const columns = Object.keys(data);
