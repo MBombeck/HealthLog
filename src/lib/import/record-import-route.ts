@@ -23,6 +23,7 @@ import {
   returnAllZodIssues,
 } from "@/lib/api-response";
 import { auditLog } from "@/lib/auth/audit";
+import { formDataFromBytes } from "@/lib/http/form-data";
 import { readBodyBytesCapped } from "@/lib/http/read-capped";
 import { CsvTooLargeError } from "@/lib/import/csv-stream";
 import { RecordImportRefusal } from "@/lib/import/record-import-report";
@@ -101,12 +102,7 @@ async function readImportBody<F extends z.ZodType>(
   if (!read.ok) return tooLarge();
   let body: FormData;
   try {
-    body = await new Response(
-      new Blob([read.bytes as Uint8Array<ArrayBuffer>]),
-      {
-        headers: { "content-type": contentType },
-      },
-    ).formData();
+    body = await formDataFromBytes(request, read.bytes);
   } catch {
     return {
       refused: apiError("Invalid multipart body", 400),

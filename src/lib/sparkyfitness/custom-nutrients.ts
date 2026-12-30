@@ -189,7 +189,9 @@ export function appendCustomNutrients(
       admit(key, val, listed);
       continue;
     }
-    const unitMatch = /^(.+?)\s*\(([^()]+)\)$/.exec(key.trim());
+    const unitMatch = /^(.+?)\s*\(([^()]+)\)$/.exec(
+      key.replace(/\s+/g, " ").trim(),
+    );
     if (!unitMatch) continue;
     admit(unitMatch[1]!, val, unitMatch[2]!);
   }

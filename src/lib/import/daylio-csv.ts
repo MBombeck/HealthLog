@@ -194,9 +194,10 @@ function numberEntries(
     );
     // The newest are listed first, so the ones left over are the last rows.
     const added = unknown.length - left.length;
+    // Numbers are only ever taken, so the search goes on where it stopped.
+    let nth = 1;
     for (const [i, row] of unknown.entries()) {
       if (i >= added && takeStored(row, left.length - 1)) continue;
-      let nth = 1;
       const id = () => `${base}${nth > 1 ? `#${nth}` : ""}`;
       while (taken.has(id())) nth += 1;
       taken.add(id());

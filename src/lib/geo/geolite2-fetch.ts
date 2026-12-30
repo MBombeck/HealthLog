@@ -31,7 +31,7 @@
  * — the MaxMind tarball nests a single `.mmdb` under one date-stamped directory,
  * a shape a ~40-line reader handles without a dependency.
  */
-import { envFlag } from "@/lib/env";
+import { ipGeoLookupDisabled } from "@/lib/geo/lookup-disabled";
 import zlib from "node:zlib";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -273,7 +273,7 @@ export async function makeDirectory(dir: string): Promise<void> {
 export async function fetchGeoLite2Databases(
   opts: { skipIfPresent?: boolean } = {},
 ): Promise<Geolite2FetchResult> {
-  if (envFlag("IP_GEO_LOOKUP_DISABLED")) {
+  if (ipGeoLookupDisabled()) {
     return { status: "skipped_disabled", editions: [] };
   }
   const licenseKey = process.env.MAXMIND_LICENSE_KEY?.trim();

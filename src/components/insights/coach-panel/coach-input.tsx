@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/i18n/context";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 import { COACH_COMPOSER_ID } from "./composer-focus";
 import { FileInput } from "@/components/ui/file-picker";
@@ -214,7 +215,7 @@ export function CoachInput({
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
       // Shift+Enter inserts a newline; plain Enter and ⌘/Ctrl+Enter submit.
-      if (event.key !== "Enter" || event.shiftKey) return;
+      if (!isEnterKey(event) || event.shiftKey) return;
       event.preventDefault();
       if (canSubmit) onSubmit();
     },

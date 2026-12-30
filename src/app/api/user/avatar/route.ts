@@ -37,6 +37,7 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { auditLog } from "@/lib/auth/audit";
 import { annotate } from "@/lib/logging/context";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
+import { formDataFromBytes } from "@/lib/http/form-data";
 import {
   AVATAR_MAX_BYTES,
   buildAvatarUrl,
@@ -165,9 +166,7 @@ export const POST = apiHandler(async (request: Request) => {
   let formData: FormData;
   try {
     const bytes = await readBoundedBody(request.body, AVATAR_MAX_BYTES);
-    formData = await new Response(new Blob([bytes]), {
-      headers: { "content-type": request.headers.get("content-type") ?? "" },
-    }).formData();
+    formData = await formDataFromBytes(request, bytes);
   } catch (err) {
     // Surface the most useful failure: a cap overflow always wins.
     if (err instanceof BodyTooLargeError) {

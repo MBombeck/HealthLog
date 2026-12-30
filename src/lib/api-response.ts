@@ -20,6 +20,7 @@ import {
   parseTrustedProxyCidrs,
   peerMayForward,
 } from "@/lib/http/proxy-trust";
+import { envExactly } from "@/lib/env";
 
 export function apiSuccess<T>(data: T, status = 200) {
   return NextResponse.json({ data, error: null }, { status });
@@ -497,7 +498,7 @@ function looksLikeIp(s: string): boolean {
  * downstream geo resolver would happily report a forged location.
  */
 function readCfConnectingIp(request: Request): string | null {
-  if (process.env.TRUST_CF_CONNECTING_IP !== "1") return null;
+  if (!envExactly("TRUST_CF_CONNECTING_IP", "1")) return null;
   const candidate = request.headers.get("cf-connecting-ip");
   if (!candidate) return null;
   const trimmed = candidate.trim();

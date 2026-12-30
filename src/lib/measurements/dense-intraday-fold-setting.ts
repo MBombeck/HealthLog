@@ -21,6 +21,7 @@ import {
   type DenseIntradayFoldDays,
   type DenseIntradayFoldPolicy,
 } from "@/lib/measurements/dense-intraday-fold-choices";
+import { envFlag } from "@/lib/env";
 
 /** The column defaults: what every install ran on before the setting. */
 export const DENSE_INTRADAY_FOLD_DEFAULT = {
@@ -36,11 +37,18 @@ export function isDenseIntradayFoldDays(
   );
 }
 
-/** Whether the environment switches the fold off, whatever is stored. */
+/**
+ * Whether the environment switches the fold off, whatever is stored. The fold
+ * cannot be undone, so a value that is neither yes nor no switches it off too.
+ */
 export function denseIntradayFoldLockedByEnv(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return env.DENSE_INTRADAY_RETENTION_ENABLED === "false";
+  return !envFlag("DENSE_INTRADAY_RETENTION_ENABLED", {
+    unset: true,
+    unreadable: false,
+    env,
+  });
 }
 
 /**

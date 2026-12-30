@@ -4,6 +4,8 @@
  * apart from the job so the worker registry and the boot discovery can read
  * them without loading the seed.
  */
+import { isDemoMode } from "@/lib/demo-mode";
+
 export const DEMO_REFRESH_QUEUE = "demo-refresh";
 
 /** One pass rewrites the whole demo database, so there is only ever one job. */
@@ -26,5 +28,5 @@ export const DEMO_REFRESH_CRON = `0 ${DEMO_REFRESH_HOUR} * * *`;
  * handler that does nothing.
  */
 export function demoRefreshEnabled(): boolean {
-  return process.env.DEMO_MODE === "true";
+  return isDemoMode();
 }

@@ -15,6 +15,7 @@
  * daily-briefing paragraph is deliberately NOT seeded (it re-rolls for
  * phrasing variety — see comprehensive-generate.ts).
  */
+import { envNumber } from "@/lib/env";
 
 export interface AiBudget {
   /** Sampling temperature. Low for reference surfaces, slightly higher for chat. */
@@ -281,10 +282,6 @@ const INSIGHTS_MAX_TOKENS_DEFAULT = 2500;
 const INSIGHTS_MAX_TOKENS_MIN = 500;
 const INSIGHTS_MAX_TOKENS_MAX = 8000;
 
-/** Memo of the last parse, keyed on the raw env string so env stubs in tests re-parse. */
-let insightsMaxTokensMemo: { raw: string | undefined; value: number } | null =
-  null;
-
 /**
  * v1.28.28 (#470) — output-token ceiling for the comprehensive briefing
  * generation (the POST /api/insights/generate inline path, its grounding
@@ -296,25 +293,12 @@ let insightsMaxTokensMemo: { raw: string | undefined; value: number } | null =
  *    user saw a generic invalid-JSON 422),
  *  - numeric but out of range → clamped into [500, 8000] so a typo can
  *    neither starve the payload nor hand a runaway budget to the provider.
- *
- * Parsed once per distinct raw value (memoised), same posture as
- * `resolveInsightsRateLimit()` next to the route.
  */
 export function resolveInsightsMaxTokens(): number {
-  const raw = process.env.INSIGHTS_MAX_TOKENS;
-  if (insightsMaxTokensMemo && insightsMaxTokensMemo.raw === raw) {
-    return insightsMaxTokensMemo.value;
-  }
-  let value = INSIGHTS_MAX_TOKENS_DEFAULT;
-  if (raw) {
-    const parsed = parseInt(raw, 10);
-    if (Number.isFinite(parsed)) {
-      value = Math.min(
-        INSIGHTS_MAX_TOKENS_MAX,
-        Math.max(INSIGHTS_MAX_TOKENS_MIN, parsed),
-      );
-    }
-  }
-  insightsMaxTokensMemo = { raw, value };
-  return value;
+  return envNumber("INSIGHTS_MAX_TOKENS", {
+    fallback: INSIGHTS_MAX_TOKENS_DEFAULT,
+    min: INSIGHTS_MAX_TOKENS_MIN,
+    max: INSIGHTS_MAX_TOKENS_MAX,
+    clamp: true,
+  });
 }

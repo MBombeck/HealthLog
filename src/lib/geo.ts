@@ -85,7 +85,8 @@
  * not re-send while nothing changed (issue #851) and a genuine re-entry
  * into the unconfigured state does.
  */
-import { envOr, envFlag } from "@/lib/env";
+import { envExactly, envOr } from "@/lib/env";
+import { ipGeoLookupDisabled } from "@/lib/geo/lookup-disabled";
 import fs from "node:fs";
 import path from "node:path";
 import { Reader as MmdbReader } from "mmdb-lib";
@@ -171,7 +172,7 @@ export function resolveGeoProviderHost(): string {
  */
 export function geoLookupMode(): "offline" | "online" | "off" {
   if (offlineGeoReady()) return "offline";
-  return envFlag("IP_GEO_LOOKUP_DISABLED") ? "off" : "online";
+  return ipGeoLookupDisabled() ? "off" : "online";
 }
 
 /**
@@ -464,7 +465,7 @@ function buildLookupUrl(ip: string): string {
   // operator's to make; the default stays HTTPS-only for everyone else.
   if (
     base.startsWith("http://") &&
-    process.env.IP_GEO_ALLOW_INSECURE === "true"
+    envExactly("IP_GEO_ALLOW_INSECURE", "true")
   ) {
     return `${base}/${encodeURIComponent(ip)}`;
   }
@@ -491,7 +492,7 @@ async function readUtf8Json(res: Response): Promise<unknown> {
 }
 
 async function lookupIpOnline(ip: string): Promise<GeoResolved | null> {
-  if (envFlag("IP_GEO_LOOKUP_DISABLED")) return null;
+  if (ipGeoLookupDisabled()) return null;
   try {
     const res = await safeFetch(
       buildLookupUrl(ip),

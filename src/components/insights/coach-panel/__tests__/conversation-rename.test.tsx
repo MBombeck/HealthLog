@@ -29,8 +29,15 @@ describe("ConversationRename", () => {
   });
 
   it("maps Enter to save and Escape to cancel without hijacking other keys", () => {
-    expect(getConversationRenameKeyAction("Enter")).toBe("save");
-    expect(getConversationRenameKeyAction("Escape")).toBe("cancel");
-    expect(getConversationRenameKeyAction("a")).toBeNull();
+    const press = (key: string, isComposing = false) =>
+      getConversationRenameKeyAction({
+        key,
+        keyCode: 0,
+        nativeEvent: { isComposing } as KeyboardEvent,
+      });
+    expect(press("Enter")).toBe("save");
+    expect(press("Enter", true)).toBeNull();
+    expect(press("Escape")).toBe("cancel");
+    expect(press("a")).toBeNull();
   });
 });

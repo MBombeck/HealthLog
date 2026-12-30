@@ -42,6 +42,7 @@ import { Button } from "@/components/ui/button";
 import { TimeField } from "@/components/ui/time-field";
 import { Label } from "@/components/ui/label";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 export interface TimesOfDayChipsProps {
   value: string[];
@@ -298,7 +299,7 @@ export function TimesOfDayChips({
         // Enter commits a typed time inside the field; settle it here, where
         // the key arrives after that commit, so the next time starts fresh.
         onKeyDown={(e) => {
-          if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+          if (isEnterKey(e) && e.target instanceof HTMLInputElement) {
             settle();
           }
         }}

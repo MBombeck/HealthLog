@@ -53,6 +53,7 @@ import {
   ENCOUNTER_QUESTION_TEXT_MAX,
   ENCOUNTER_QUESTIONS_MAX,
 } from "@/lib/encounters/question-limits";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
   const { t } = useTranslations();
@@ -365,8 +366,7 @@ function EditRow({
             if (left(event)) commit();
           }}
           onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.shiftKey) return;
-            if (event.nativeEvent.isComposing) return;
+            if (!isEnterKey(event) || event.shiftKey) return;
             event.preventDefault();
             event.currentTarget.blur();
           }}

@@ -21,6 +21,7 @@ import {
   type ServerSetupState,
   type ServerSetupStepId,
 } from "./server-setup";
+import { isDemoMode } from "@/lib/demo-mode";
 
 const SINGLETON = "singleton";
 
@@ -29,7 +30,7 @@ const SMTP_REQUIRED = ["SMTP_HOST", "SMTP_PORT", "SMTP_FROM"] as const;
 
 /** A demo deploy never offers the setup (its account is shared). */
 export function serverSetupOfferedHere(): boolean {
-  return process.env.DEMO_MODE !== "true";
+  return !isDemoMode();
 }
 
 export function readServerSetupFacts(

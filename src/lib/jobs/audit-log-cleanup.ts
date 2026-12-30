@@ -13,20 +13,16 @@
 // account-deletion(file): the audit-trail retention sweep over rows, by age.
 import type { PrismaClient } from "@/generated/prisma/client";
 import { purgeInBatches, type PurgeOutcome } from "@/lib/jobs/purge-batch";
+import { retentionDays } from "@/lib/jobs/retention-days";
 
 export const DEFAULT_AUDIT_LOG_RETENTION_DAYS = 365;
 
 export function getAuditLogRetentionDays(): number {
-  const raw = process.env.AUDIT_LOG_RETENTION_DAYS;
-  if (raw === undefined) return DEFAULT_AUDIT_LOG_RETENTION_DAYS;
-  const parsed = parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return DEFAULT_AUDIT_LOG_RETENTION_DAYS;
-  }
-  // Refuse very-short retention windows accidentally set to seconds — we
-  // don't want a misconfig nuking a fresh audit table.
-  if (parsed < 7) return DEFAULT_AUDIT_LOG_RETENTION_DAYS;
-  return parsed;
+  // Under a week is a slip (seconds, say) that would empty a fresh table.
+  return retentionDays("AUDIT_LOG_RETENTION_DAYS", {
+    fallback: DEFAULT_AUDIT_LOG_RETENTION_DAYS,
+    min: 7,
+  });
 }
 
 /**

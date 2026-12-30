@@ -7,6 +7,7 @@
  */
 import type { z } from "zod/v4";
 
+import { formDataFromBytes } from "@/lib/http/form-data";
 import { BodyTooLargeError, readBoundedBody } from "@/lib/labs/ocr-upload";
 import {
   documentCreateSchema,
@@ -65,11 +66,7 @@ export async function readUploadForm(
       signal: request.signal,
       deadline: Date.now() + UPLOAD_BODY_TIMEOUT_MS,
     });
-    const formData = await new Request(request.url, {
-      method: "POST",
-      headers: { "content-type": request.headers.get("content-type") ?? "" },
-      body: bytes,
-    }).formData();
+    const formData = await formDataFromBytes(request, bytes);
     return { kind: "form", formData };
   } catch (err) {
     if (err instanceof BodyTooLargeError) return { kind: "tooLarge" };

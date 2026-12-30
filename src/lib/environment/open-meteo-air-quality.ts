@@ -85,7 +85,7 @@ const FETCH_TIMEOUT_MS = 15_000;
 
 /** True when the operator turned the air-quality feed off for the instance. */
 export function isAirQualityOperatorDisabled(): boolean {
-  return envFlag("ENVIRONMENT_AIR_QUALITY_DISABLED");
+  return envFlag("ENVIRONMENT_AIR_QUALITY_DISABLED", { unreadable: true });
 }
 
 /**

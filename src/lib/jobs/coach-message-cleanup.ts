@@ -21,21 +21,17 @@
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { purgeInBatches } from "@/lib/jobs/purge-batch";
+import { retentionDays } from "@/lib/jobs/retention-days";
 
 export const DEFAULT_COACH_MESSAGE_RETENTION_DAYS = 365;
 
 export function getCoachMessageRetentionDays(): number {
-  const raw = process.env.COACH_MESSAGE_RETENTION_DAYS;
-  if (raw === undefined) return DEFAULT_COACH_MESSAGE_RETENTION_DAYS;
-  const parsed = parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return DEFAULT_COACH_MESSAGE_RETENTION_DAYS;
-  }
-  // Refuse a too-short retention window. Coach history is in-context for the
-  // proactive nudge frequency gate and the conversation rail; 30 days is the
-  // safe floor so a misconfig measured in seconds cannot prune live history.
-  if (parsed < 30) return DEFAULT_COACH_MESSAGE_RETENTION_DAYS;
-  return parsed;
+  // The nudge frequency gate and the conversation rail read the last weeks,
+  // so a window under 30 days is a slip.
+  return retentionDays("COACH_MESSAGE_RETENTION_DAYS", {
+    fallback: DEFAULT_COACH_MESSAGE_RETENTION_DAYS,
+    min: 30,
+  });
 }
 
 export async function cleanupOldCoachMessages(

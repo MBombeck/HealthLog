@@ -33,6 +33,7 @@ import { useIsMobile } from "@/hooks/use-is-mobile";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 interface Turn {
   role: "user" | "assistant";
@@ -238,7 +239,7 @@ export function DocumentChatSheet({
             grow={false} // a composer under its thread, which scrolls instead
             className="min-h-11 flex-1 resize-none"
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (isEnterKey(e) && !e.shiftKey) {
                 e.preventDefault();
                 e.currentTarget.form?.requestSubmit();
               }

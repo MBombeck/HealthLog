@@ -19,12 +19,14 @@
  * erasure every release before v1.46 performed. The ceiling is 30 days: the
  * window exists to recover a mistake, and an erasure the person asked for
  * should complete without undue delay, so a larger value is clamped rather
- * than obeyed. Anything that is not a whole number falls back to the default.
+ * than obeyed. A value that is no number of days gets the ceiling: what an
+ * early purge erased is gone.
  *
  * The privacy summary publishes the resolved value
  * (`GET /api/settings/privacy-summary`), so every sentence that names the
  * window states the number the purge job acts on.
  */
+import { envNumber } from "@/lib/env";
 
 export const DEFAULT_ACCOUNT_DELETION_GRACE_DAYS = 14;
 const MAX_ACCOUNT_DELETION_GRACE_DAYS = 30;
@@ -33,9 +35,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The configured window in whole days; `0` means erase immediately. */
 export function accountDeletionGraceDays(): number {
-  const raw = process.env.ACCOUNT_DELETION_GRACE_DAYS?.trim();
-  if (!raw || !/^\d+$/.test(raw)) return DEFAULT_ACCOUNT_DELETION_GRACE_DAYS;
-  return Math.min(Number.parseInt(raw, 10), MAX_ACCOUNT_DELETION_GRACE_DAYS);
+  const days = envNumber("ACCOUNT_DELETION_GRACE_DAYS", {
+    fallback: DEFAULT_ACCOUNT_DELETION_GRACE_DAYS,
+    unreadable: MAX_ACCOUNT_DELETION_GRACE_DAYS,
+    unit: "d",
+  });
+  return Math.min(days, MAX_ACCOUNT_DELETION_GRACE_DAYS);
 }
 
 /** When something asked for at `requestedAt` is erased, or null for now. */

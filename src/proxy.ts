@@ -23,6 +23,7 @@ import {
 import { DEMO_REFUSAL_BODY } from "@/lib/demo-refusal";
 import { resolveRequestId } from "@/lib/http/request-id";
 import { redactSecrets } from "@/lib/logging/redact";
+import { isDemoMode } from "@/lib/demo-mode";
 
 /**
  * Paths that do NOT require a session cookie (public pages + external webhooks).
@@ -459,7 +460,7 @@ export function proxy(request: NextRequest) {
   }
 
   // Demo mode: block every mutation outside the allowlist.
-  if (process.env.DEMO_MODE === "true") {
+  if (isDemoMode()) {
     const method = request.method.toUpperCase();
     const isMutation =
       method !== "GET" && method !== "HEAD" && method !== "OPTIONS";

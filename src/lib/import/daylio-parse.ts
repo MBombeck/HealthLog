@@ -57,10 +57,19 @@ export function daylioColumns(header: string[]): DaylioColumns | null {
   return out.full_date === undefined || out.mood === undefined ? null : out;
 }
 
+/**
+ * Every run of white space as one space, the ends trimmed. The patterns below
+ * read this form: each of their repeats is bounded, so a cell is read in one
+ * pass. Two unbounded ones side by side took the cube of its length.
+ */
+function oneLine(raw: string): string {
+  return raw.replace(/\s+/gu, " ").trim();
+}
+
 /** `13:12`, `9:05`, `1:12 PM`, `1:12 p.m.`, `13.12` → `HH:mm`; else null. */
 export function daylioTime(raw: string): string | null {
-  const m = /^(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([ap])?\.?\s*m?\.?$/i.exec(
-    raw.trim(),
+  const m = /^(\d{1,2})[:.](\d{2})(?::\d{2})? ?([ap])?\.? ?m?\.?$/i.exec(
+    oneLine(raw),
   );
   if (!m) return null;
   let hour = Number(m[1]);
@@ -88,14 +97,14 @@ export interface DaylioScale {
 const VALUE = String.raw`(-?\d{1,6}(?:[.,]\d{1,3})?)`;
 /** `2/5`, `Mild 2/5`, `High (4/5)`, `2/5 mild`: the step word is not read. */
 const RATING = new RegExp(
-  String.raw`^(?:.*?\s)?\(?\s*${VALUE}\s*\/\s*(\d{1,4})\s*\)?(?:\s+\D.*)?$`,
+  String.raw`(?:^| )\(? ?${VALUE} ?\/ ?(\d{1,4}) ?\)?(?: \D|$)`,
   "u",
 );
 const NUMBER = new RegExp(String.raw`^${VALUE}$`, "u");
 const DURATION = /^(\d{1,3}):([0-5]\d)$/u;
 /** `pain 8/10` without a colon, the shape an activity can carry. */
 const BARE_RATING = new RegExp(
-  String.raw`^(.{1,120}?)\s*=?\s+${VALUE}\s*\/\s*(\d{1,4})$`,
+  String.raw`^(.{1,120}?) ?=? ${VALUE} ?\/ ?(\d{1,4})$`,
   "u",
 );
 
@@ -112,7 +121,7 @@ function rating(name: string, value: number, max: number): DaylioScale | null {
  * 2/5` and `Pain: Strong 4/5` are both the scale `Pain`.
  */
 export function parseScale(item: string): DaylioScale | null {
-  const text = item.trim();
+  const text = oneLine(item);
   const colon = text.indexOf(":");
   if (colon > 0) {
     const name = text.slice(0, colon).trim();
@@ -159,7 +168,7 @@ export function splitDaylioItems(
   for (const item of activitiesCell.split("|")) {
     const text = item.trim();
     if (!text) continue;
-    const scale = BARE_RATING.test(text) ? parseScale(text) : null;
+    const scale = BARE_RATING.test(oneLine(text)) ? parseScale(text) : null;
     if (scale) {
       scales.set(foldLabel(scale.name), scale);
       continue;
@@ -171,7 +180,7 @@ export function splitDaylioItems(
   // with commas; a comma followed by a digit is a decimal comma.
   const items = scalesCell.includes("|")
     ? scalesCell.split("|")
-    : scalesCell.split(/\s*;\s*|,(?!\d)/u);
+    : scalesCell.split(/;|,(?!\d)/u);
   for (const item of items) {
     const text = item.trim();
     if (!text) continue;

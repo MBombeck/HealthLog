@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/popover";
 import { useTranslations, useTimeFormatPreference } from "@/lib/i18n/context";
 import { hourCycleOptions } from "@/lib/format-locale";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 import { useUnreadableDraft } from "@/components/ui/use-unreadable-draft";
 
 /**
@@ -181,7 +182,7 @@ export const TimeField = React.forwardRef<HTMLInputElement, TimeFieldProps>(
             aria-required={ariaRequired}
             onChange={(e) => draft.type(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (isEnterKey(e)) {
                 e.preventDefault();
                 commitTyped();
               }

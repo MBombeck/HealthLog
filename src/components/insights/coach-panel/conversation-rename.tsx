@@ -9,16 +9,17 @@ import { Input } from "@/components/ui/input";
 import { COACH_CONVERSATION_TITLE_MAX } from "@/lib/ai/coach/scope-sources";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 import { useRenameCoachConversation } from "./use-coach";
 
 export type ConversationRenameKeyAction = "save" | "cancel";
 
 export function getConversationRenameKeyAction(
-  key: string,
+  event: Pick<KeyboardEvent, "key" | "keyCode" | "nativeEvent">,
 ): ConversationRenameKeyAction | null {
-  if (key === "Enter") return "save";
-  if (key === "Escape") return "cancel";
+  if (isEnterKey(event)) return "save";
+  if (event.key === "Escape") return "cancel";
   return null;
 }
 
@@ -100,7 +101,7 @@ export function ConversationRename({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    const action = getConversationRenameKeyAction(event.key);
+    const action = getConversationRenameKeyAction(event);
     if (!action) return;
     event.preventDefault();
     // Escape belongs to the editor while it is open: the panel and the sheet

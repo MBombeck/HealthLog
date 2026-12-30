@@ -33,6 +33,7 @@ import {
   sealBackupChunk,
   BACKUP_CHUNK_BYTES,
 } from "@/lib/export/backup-chunks";
+import { envNumber } from "@/lib/env";
 
 /**
  * Prefix of the DECRYPTED plaintext when the body is gzipped-then-base64'd.
@@ -75,10 +76,12 @@ const DEFAULT_MAX_STORED_MB = 2048;
 
 /** The stored-copy limit in bytes: `BACKUP_MAX_STORED_MB`, or the default. */
 export function defaultBackupStoreLimit(): number {
-  const raw = process.env.BACKUP_MAX_STORED_MB?.trim();
-  const mb = raw ? Number(raw) : NaN;
-  const effective = Number.isFinite(mb) && mb > 0 ? mb : DEFAULT_MAX_STORED_MB;
-  return Math.floor(effective * 1024 * 1024);
+  const mb = envNumber("BACKUP_MAX_STORED_MB", {
+    fallback: DEFAULT_MAX_STORED_MB,
+    min: Number.MIN_VALUE,
+    fraction: true,
+  });
+  return Math.floor(mb * 1024 * 1024);
 }
 
 /** The stable code of the 413 an upload too large to store is answered with. */

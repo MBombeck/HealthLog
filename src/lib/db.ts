@@ -8,6 +8,7 @@ import {
 } from "@/lib/db-session";
 import { isSplitDeployment } from "@/lib/cache/split-deployment";
 import { shouldRunWorker } from "@/lib/process-type";
+import { envNumber } from "@/lib/env";
 
 export {
   pinTimeZoneOnConnect,
@@ -57,8 +58,8 @@ function databaseUrlParameter(name: string): string | undefined {
  */
 export function getConnectionBudget(): number {
   const configured =
-    positiveInteger(process.env.DB_CONNECTION_LIMIT) ??
-    positiveInteger(process.env.DATABASE_POOL_MAX) ??
+    envNumber("DB_CONNECTION_LIMIT", { fallback: null, min: 1 }) ??
+    envNumber("DATABASE_POOL_MAX", { fallback: null, min: 1 }) ??
     positiveInteger(databaseUrlParameter("connection_limit")) ??
     DEFAULT_CONNECTION_BUDGET;
   return Math.max(2, configured);
@@ -116,7 +117,7 @@ export function getPrismaPoolMax(): number {
 
 export function getPoolConnectionTimeoutMs(): number {
   const seconds =
-    positiveInteger(process.env.DB_POOL_TIMEOUT) ??
+    envNumber("DB_POOL_TIMEOUT", { fallback: null, min: 1, unit: "s" }) ??
     positiveInteger(databaseUrlParameter("pool_timeout")) ??
     DEFAULT_POOL_TIMEOUT_SECONDS;
   return seconds * 1_000;
@@ -142,12 +143,12 @@ export function getPoolConnectionTimeoutMs(): number {
  * one-shots (drain/backfill) can still dial their own timeout if needed.
  */
 export function getStatementTimeoutMs(): number {
-  const raw = process.env.DATABASE_STATEMENT_TIMEOUT_MS;
-  if (raw !== undefined && raw !== "") {
-    const parsed = Number.parseInt(raw, 10);
-    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
-  }
-  return 60_000;
+  return envNumber("DATABASE_STATEMENT_TIMEOUT_MS", {
+    fallback: 60_000,
+    unit: "ms",
+    // The largest value Postgres takes.
+    max: 2_147_483_647,
+  });
 }
 
 /** `work_mem` when `DATABASE_WORK_MEM` is unset. */

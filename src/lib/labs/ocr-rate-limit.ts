@@ -5,6 +5,7 @@ import {
   refundRateLimit,
   type RateLimitResult,
 } from "@/lib/rate-limit";
+import { envNumber } from "@/lib/env";
 
 /**
  * The lab-report scan (`POST /api/labs/ocr/extract`, both the vision and the
@@ -20,11 +21,12 @@ const LABS_OCR_LIMIT_MIN = 1;
 const LABS_OCR_LIMIT_MAX = 1000;
 
 export function resolveLabsOcrLimitPerHour(): number {
-  const raw = process.env.LABS_OCR_LIMIT_PER_HOUR;
-  if (!raw) return LABS_OCR_LIMIT_DEFAULT;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed)) return LABS_OCR_LIMIT_DEFAULT;
-  return Math.min(LABS_OCR_LIMIT_MAX, Math.max(LABS_OCR_LIMIT_MIN, parsed));
+  return envNumber("LABS_OCR_LIMIT_PER_HOUR", {
+    fallback: LABS_OCR_LIMIT_DEFAULT,
+    min: LABS_OCR_LIMIT_MIN,
+    max: LABS_OCR_LIMIT_MAX,
+    clamp: true,
+  });
 }
 
 export const LABS_OCR_WINDOW_MS = 60 * 60 * 1000;

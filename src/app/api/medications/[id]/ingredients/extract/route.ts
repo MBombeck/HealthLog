@@ -56,6 +56,7 @@ import {
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { SUPPLEMENT_LABEL_MAX_BYTES } from "@/lib/validations/medication-ingredients";
+import { formDataFromBytes } from "@/lib/http/form-data";
 
 export const dynamic = "force-dynamic";
 
@@ -153,11 +154,7 @@ export const POST = apiHandler(
           request.body,
           SUPPLEMENT_LABEL_MAX_BYTES + 64 * 1024,
         );
-        formData = await new Response(new Blob([bytes]), {
-          headers: {
-            "content-type": request.headers.get("content-type") ?? "",
-          },
-        }).formData();
+        formData = await formDataFromBytes(request, bytes);
       } catch (err) {
         await giveBack();
         if (err instanceof BodyTooLargeError) return fileTooLarge();

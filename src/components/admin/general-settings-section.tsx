@@ -16,6 +16,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { useAdminSettings, useUpdateSettings } from "./_shared";
 import { MfaPolicySettings } from "./mfa-policy-settings";
 import { listSupportedTimezones } from "@/lib/tz/format";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 // Document-vault limits: bytes on the wire, MB / GB in the UI. The bounds
 // mirror the server-side schema (per-file cap hard-clamped to 100 MiB —
@@ -180,7 +181,7 @@ export function GeneralSettingsSection() {
                 onChange={(e) => setMaxFileDraft(e.target.value)}
                 onBlur={commitMaxFile}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") commitMaxFile();
+                  if (isEnterKey(e)) commitMaxFile();
                 }}
                 disabled={updateSettings.isPending || settings == null}
               />
@@ -212,7 +213,7 @@ export function GeneralSettingsSection() {
                 onChange={(e) => setQuotaDraft(e.target.value)}
                 onBlur={commitQuota}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") commitQuota();
+                  if (isEnterKey(e)) commitQuota();
                 }}
                 disabled={updateSettings.isPending || settings == null}
               />

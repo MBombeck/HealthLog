@@ -13,6 +13,7 @@ import {
 } from "@/lib/i18n/context";
 import { todayFieldValue } from "@/lib/tz/instant-field";
 import { formatDate, parseIsoDate } from "@/lib/date-format";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 import { useUnreadableDraft } from "@/components/ui/use-unreadable-draft";
 import {
   Popover,
@@ -248,7 +249,7 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
             aria-invalid={draft.unreadable || ariaInvalid}
             onChange={(e) => draft.type(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (isEnterKey(e)) {
                 e.preventDefault();
                 commitTyped();
               }

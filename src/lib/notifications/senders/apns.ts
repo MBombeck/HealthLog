@@ -42,6 +42,7 @@ import {
   iosMetadataFor,
 } from "@/lib/notifications/senders/ios-metadata";
 import type { NotificationTap } from "@/lib/notifications/types";
+import { envFlag } from "@/lib/env";
 
 export interface ApnsPayload {
   /** APNs `aps.alert.title` + `aps.alert.body`. */
@@ -214,7 +215,7 @@ export function loadApnsConfig(): ApnsConfig | null {
   // Takes precedence over `APNS_KEY` and `APNS_KEY_FILE` when set.
   const inlineKeyB64 = process.env.APNS_KEY_B64?.trim() || "";
   const keyFile = process.env.APNS_KEY_FILE?.trim() || "";
-  const forceProduction = process.env.APNS_PRODUCTION === "true";
+  const forceProduction = envFlag("APNS_PRODUCTION");
 
   // All-or-none guard: if zero of the four core values are set, APNs is
   // simply disabled — no warning. If some are set, the operator started
@@ -679,8 +680,7 @@ export async function sendViaApns(
     // has confirmed the build carries the entitlement — otherwise APNs
     // rejects the push. Default off; time-sensitive is the safe floor.
     const useCritical =
-      payload.urgent === true &&
-      process.env.APNS_CRITICAL_ENTITLEMENT === "true";
+      payload.urgent === true && envFlag("APNS_CRITICAL_ENTITLEMENT");
 
     let result: Awaited<ReturnType<typeof sendApnsPush>> | null = null;
     const managedDelivery = isManagedGuardianDelivery(payload);

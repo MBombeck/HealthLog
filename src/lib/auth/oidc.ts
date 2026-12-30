@@ -16,6 +16,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { safeFetch } from "@/lib/safe-fetch";
 import { sanitizeSameOriginPath } from "@/lib/url-safety";
+import { envFlag } from "@/lib/env";
 
 export interface OidcConfig {
   issuerUrl: string;
@@ -58,7 +59,7 @@ export function isOidcConfigured(): boolean {
  * an operator running the iOS app.
  */
 export function isOidcOnly(): boolean {
-  return isOidcConfigured() && envOrEmpty("OIDC_ONLY").toLowerCase() === "true";
+  return isOidcConfigured() && envFlag("OIDC_ONLY", { unreadable: true });
 }
 
 export function getOidcConfig(): OidcConfig | null {

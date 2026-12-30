@@ -27,6 +27,7 @@ import { resolveModuleMap } from "@/lib/modules/gate";
 import { queryKeys } from "@/lib/query-keys";
 
 import InsightsMoodPageClient from "./page-client";
+import { envFlag } from "@/lib/env";
 
 /**
  * How long the first HTML waits for the two reads. Both are cached per user
@@ -67,7 +68,7 @@ function withinBudget<T>(work: Promise<T>): Promise<T | null> {
 export default async function InsightsMoodPage() {
   // The e2e server turns every SSR prefetch off so its route mocks, which
   // only see CLIENT fetches, keep governing what the page paints.
-  if (process.env.DASHBOARD_SSR_PREFETCH === "false") {
+  if (!envFlag("DASHBOARD_SSR_PREFETCH", { unset: true })) {
     return <InsightsMoodPageClient />;
   }
 
