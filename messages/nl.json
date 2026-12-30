@@ -2710,6 +2710,8 @@
       "method": "Zo wordt het berekend"
     },
     "import": {
+      "repeatTitle": "Opnieuw importeren?",
+      "repeatWarning": "De meeste van deze innames staan er al op andere tijden en kunnen dan dubbel voorkomen.",
       "resultSuccess": "{imported, plural, one {# inname} other {# innames}} geïmporteerd",
       "resultPartial": "{imported} geïmporteerd, {skipped} overgeslagen.",
       "resultNothing": "Er is niets geïmporteerd: {skipped, plural, one {de # registratie is overgeslagen} other {alle # registraties zijn overgeslagen}}.",

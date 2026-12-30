@@ -2710,6 +2710,8 @@
       "method": "So wird gerechnet"
     },
     "import": {
+      "repeatTitle": "Noch einmal importieren?",
+      "repeatWarning": "Die meisten dieser Einnahmen sind schon zu anderen Uhrzeiten gespeichert und können dann doppelt dastehen.",
       "resultSuccess": "{imported, plural, one {# Einnahme} other {# Einnahmen}} importiert",
       "resultPartial": "{imported} importiert, {skipped} übersprungen.",
       "resultNothing": "Nichts importiert: {skipped, plural, =1 {der eine Eintrag wurde} other {alle # Einträge wurden}} übersprungen.",

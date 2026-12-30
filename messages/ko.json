@@ -2710,6 +2710,8 @@
       "method": "계산 방법"
     },
     "import": {
+      "repeatTitle": "다시 불러올까요?",
+      "repeatWarning": "이 복용 기록은 대부분 다른 시각으로 이미 저장되어 있어 중복될 수 있어요.",
       "resultSuccess": "복용 {imported, plural, other {#건을}} 불러왔어요",
       "resultPartial": "{imported}건 불러오고 {skipped}건 건너뛰었어요.",
       "resultNothing": "불러온 게 없어요: {skipped, plural, other {#개}} 기록을 모두 건너뛰었어요.",

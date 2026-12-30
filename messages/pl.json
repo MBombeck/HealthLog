@@ -2710,6 +2710,8 @@
       "method": "Jak to jest liczone"
     },
     "import": {
+      "repeatTitle": "Zaimportować ponownie?",
+      "repeatWarning": "Większość tych przyjęć jest już zapisana o innych godzinach i może się zdublować.",
       "resultSuccess": "{imported, plural, one {Zaimportowano # przyjęcie} few {Zaimportowano # przyjęcia} many {Zaimportowano # przyjęć} other {Zaimportowano # przyjęcia}}",
       "resultPartial": "Zaimportowano {imported}, pominięto {skipped}.",
       "resultNothing": "Nic nie zaimportowano: {skipped, plural, one {pominięto # wpis} few {pominięto wszystkie # wpisy} many {pominięto wszystkie # wpisów} other {pominięto # wpisu}}.",

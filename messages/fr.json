@@ -2710,6 +2710,8 @@
       "method": "Mode de calcul"
     },
     "import": {
+      "repeatTitle": "Importer à nouveau ?",
+      "repeatWarning": "La plupart de ces prises sont déjà enregistrées à d’autres heures et peuvent se retrouver en double.",
       "resultSuccess": "{imported, plural, one {# prise importée} other {# prises importées}}",
       "resultPartial": "{imported} importées, {skipped} ignorées.",
       "resultNothing": "Rien n’a été importé : {skipped, plural, =1 {la seule entrée a été ignorée} other {les # entrées ont été ignorées}}.",

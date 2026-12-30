@@ -2710,6 +2710,8 @@
       "method": "How this is worked out"
     },
     "import": {
+      "repeatTitle": "Import again?",
+      "repeatWarning": "Most of these doses are already stored at other times and can end up there twice.",
       "resultSuccess": "{imported, plural, one {# intake} other {# intakes}} imported",
       "resultPartial": "{imported} imported, {skipped} skipped.",
       "resultNothing": "Nothing was imported: {skipped, plural, one {the # entry was} other {all # entries were}} skipped.",

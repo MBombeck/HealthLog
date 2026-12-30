@@ -9919,6 +9919,15 @@ paths:
           schema:
             type: string
           required: true
+        - in: query
+          name: dryRun
+          schema:
+            description: "Since v1.51.0: validates the rows and answers 200 with `repeatsEarlierImport` without importing anything."
+            type: string
+            enum:
+              - "1"
+              - "true"
+          description: "Since v1.51.0: validates the rows and answers 200 with `repeatsEarlierImport` without importing anything."
       requestBody:
         required: true
         content:
@@ -9926,6 +9935,14 @@ paths:
             schema:
               $ref: "#/components/schemas/MedicationIntakeImportRequest"
       responses:
+        "200":
+          description: "With `dryRun` only. `repeatsEarlierImport` is true when most of these doses are already stored hours off,
+            at the times an earlier version read in the server's time zone, and at least one is not stored at its right
+            time: importing then stores doses a second time. It is a warning, never a refusal."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationIntakeImportDryRunEnvelope"
         "202":
           description: "Accepted and enqueued. Nothing is imported yet: poll `statusUrl` for progress and the per-row skip reasons."
           content:
@@ -77647,6 +77664,29 @@ components:
           required:
             - purged
             - count
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MedicationIntakeImportDryRunEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            repeatsEarlierImport:
+              type: boolean
+          required:
+            - repeatsEarlierImport
           additionalProperties: false
         error:
           type: "null"
