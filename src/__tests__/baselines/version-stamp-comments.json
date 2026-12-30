@@ -1820,7 +1820,7 @@
     "lib/devices/revoke.ts": 1,
     "lib/doctor-report-helpers.ts": 1,
     "lib/doctor-report-pdf-core.ts": 3,
-    "lib/doctor-report-pdf/clinical-records-notes-section.ts": 6,
+    "lib/doctor-report-pdf/clinical-records-notes-section.ts": 4,
     "lib/doctor-report-pdf/header-profile-section.ts": 2,
     "lib/doctor-report-pdf/measurements-charts-section.ts": 3,
     "lib/doctor-report-pdf/medication-mood-wellness-section.ts": 5,

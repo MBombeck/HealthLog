@@ -1,0 +1,139 @@
+/**
+ * What a person records by hand in the doctor's report, against Postgres:
+ * their own symptoms with severity.
+ *
+ * The report is read by people who are not the owner, so the cases here are
+ * mostly refusals: a leaf that was not chosen, a module that is off, a share
+ * that covers a section only. All data invented.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+
+import type { User } from "@/generated/prisma/client";
+import { POST as exportRecord } from "@/app/api/export/health-record/route";
+import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import { collectDoctorReportData } from "@/lib/doctor-report-data";
+import { buildFhirDocumentBundle } from "@/lib/fhir/build-bundle";
+import { selectionFromLeaves } from "@/lib/report-selection/selection";
+
+import { callRoute, type RouteAuth } from "../kit/call-route";
+import { makeGrant, makeSession, makeUser } from "../kit/factories";
+import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
+
+const prisma = getPrismaClient();
+const DAY_MS = 86_400_000;
+const SYMPTOM = "Morning headache";
+
+function lastDays(days: number) {
+  const end = new Date();
+  return { start: new Date(end.getTime() - days * DAY_MS), end, days };
+}
+
+/** Three entries of one symptom on two days, one of them with a note. */
+async function seedSymptom(user: Pick<User, "id">) {
+  const definition = await prisma.symptomDefinition.create({
+    data: { userId: user.id, labelEncrypted: encryptToBytes(SYMPTOM) },
+  });
+  const noon = new Date(Date.now() - 4 * DAY_MS);
+  noon.setUTCHours(11, 0, 0, 0);
+  for (const [offset, intensity] of [
+    [0, 3],
+    [60 * 60_000, 7],
+    [DAY_MS, 5],
+  ]) {
+    await prisma.symptomEvent.create({
+      data: {
+        userId: user.id,
+        definitionId: definition.id,
+        occurredAt: new Date(noon.getTime() + offset),
+        intensity,
+        noteEncrypted: encryptToBytes("Only for me"),
+      },
+    });
+  }
+}
+
+/** The FHIR document a caller gets for `leaves`. */
+async function exported(auth: RouteAuth, leaves: string[]) {
+  const res = await callRoute(exportRecord, {
+    method: "POST",
+    route: "/api/export/health-record",
+    auth,
+    body: {
+      format: "fhir",
+      range: { days: 90 },
+      selection: { v: 2, leaves },
+    },
+    contract: { skip: "the answer is a FHIR document, not the envelope" },
+  });
+  return { status: res.status, text: JSON.stringify(res.body) };
+}
+
+beforeEach(async () => {
+  await truncateAllTables(prisma);
+});
+
+describe("own symptoms in the report", () => {
+  it("counts entries, days and severity, and leaves the note out", async () => {
+    const owner = await makeUser({ timezone: "Europe/Berlin" });
+    await seedSymptom(owner);
+    const data = await collectDoctorReportData(
+      owner.id,
+      lastDays(30),
+      selectionFromLeaves(["SYMPTOMS"]),
+    );
+    expect(data.symptoms).toMatchObject([
+      { label: SYMPTOM, count: 3, days: 2, avgIntensity: 5, maxIntensity: 7 },
+    ]);
+    const bundle = JSON.stringify(
+      buildFhirDocumentBundle(data, { insuranceNumber: null }),
+    );
+    expect(bundle).toContain(SYMPTOM);
+    expect(bundle).not.toContain("Only for me");
+  });
+
+  it("stays out while it is not chosen or the journal is off", async () => {
+    const owner = await makeUser();
+    await seedSymptom(owner);
+    const read = (leaves: Parameters<typeof selectionFromLeaves>[0]) =>
+      collectDoctorReportData(
+        owner.id,
+        lastDays(30),
+        selectionFromLeaves(leaves),
+      );
+    expect((await read(["ILLNESS_EPISODES", "WEIGHT"])).symptoms).toBeFalsy();
+    await prisma.user.update({
+      where: { id: owner.id },
+      data: { modulePreferencesJson: { illness: false } },
+    });
+    expect((await read(["SYMPTOMS"])).symptoms).toBeFalsy();
+  });
+
+  it("reaches a whole-record manager and nobody with less", async () => {
+    const owner = await makeUser();
+    await seedSymptom(owner);
+    const leaves = ["PATIENT_IDENTITY", "SYMPTOMS"];
+
+    const as = async (grant: Parameters<typeof makeGrant>[2]) => {
+      const delegate = await makeUser();
+      await makeGrant(owner, delegate, grant);
+      const auth = await makeSession(delegate);
+      // Before the switch it is the delegate's own, empty record.
+      expect((await exported(auth, leaves)).text).not.toContain(SYMPTOM);
+      await switchSessionTo(auth.sessionId, owner.id);
+      return exported(auth, leaves);
+    };
+
+    const manager = await as({ access: "MANAGE" });
+    expect(manager.status).toBe(200);
+    expect(manager.text).toContain(SYMPTOM);
+    for (const less of [
+      { access: "READ" as const },
+      { access: "MANAGE" as const, scopeJson: ["illness"] },
+      { access: "MANAGE" as const, scopeJson: ["medications"] },
+    ]) {
+      const refused = await as(less);
+      expect(refused.status).toBe(403);
+      expect(refused.text).not.toContain(SYMPTOM);
+    }
+  });
+});

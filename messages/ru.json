@@ -632,7 +632,10 @@
     "imagingColDate": "Дата",
     "imagingColExam": "Исследование",
     "imagingColFacility": "Клиника",
-    "imagingColConclusion": "Заключение"
+    "imagingColConclusion": "Заключение",
+    "symptomsTitle": "Симптомы (интенсивность от 0 до 10)",
+    "symptomsColDays": "Дни",
+    "symptomsColLast": "Последний раз"
   },
   "errorBoundary": {
     "title": "Что-то пошло не так",
@@ -13380,7 +13383,8 @@
     "leafMedicationSideEffects": "Побочные эффекты по лекарствам",
     "leafWorkouts": "Тренировки (сводка по видам спорта)",
     "leafSeizures": "Дневник приступов",
-    "leafImagingExams": "Визуализирующие исследования"
+    "leafImagingExams": "Визуализирующие исследования",
+    "leafSymptoms": "Симптомы с интенсивностью"
   },
   "recordSharing": {
     "banner": {

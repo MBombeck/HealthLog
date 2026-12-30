@@ -91,6 +91,10 @@ const FORMATS: Record<StructuredLeafId, { pdf: string; fhir: Carried }> = {
     pdf: "Sinusitis",
     fhir: { marker: "Sinusitis" },
   },
+  SYMPTOMS: {
+    pdf: "Morning headache",
+    fhir: { marker: "Morning headache" },
+  },
   SEIZURES: {
     pdf: "Evening cluster type",
     fhir: { marker: "Seizure diary" },

@@ -61,6 +61,7 @@ async function readRecordPresence(userId: string) {
     medications,
     allergies,
     illness,
+    symptoms,
     seizures,
     visits,
     visitQuestions,
@@ -75,6 +76,7 @@ async function readRecordPresence(userId: string) {
     prisma.medication.findFirst({ where: { userId }, ...one }),
     prisma.allergy.findFirst({ where: live, ...one }),
     prisma.illnessEpisode.findFirst({ where: live, ...one }),
+    prisma.symptomEvent.findFirst({ where: live, ...one }),
     prisma.seizureEvent.findFirst({ where: { userId }, ...one }),
     prisma.encounter.findFirst({ where: live, ...one }),
     // The rule of the report itself: only these are ever printed.
@@ -101,6 +103,7 @@ async function readRecordPresence(userId: string) {
     medications: medications !== null,
     allergies: allergies !== null,
     illness: illness !== null,
+    symptoms: symptoms !== null,
     seizures: seizures !== null,
     visits: visits !== null,
     visitQuestions: visitQuestions !== null,

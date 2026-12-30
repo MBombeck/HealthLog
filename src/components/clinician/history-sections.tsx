@@ -1,6 +1,6 @@
 /**
  * The `labs` and `history` groups on the clinician view: lab results, illness
- * episodes, the seizure diary, visits, the surgical history, the
+ * episodes, the symptoms, the seizure diary, visits, the surgical history, the
  * immunization record and the imaging exams.
  *
  * All four were selectable on a share link and none of them reached the page,
@@ -34,6 +34,7 @@ import {
 import { imagingRegionLabel } from "@/lib/imaging/labels";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 import { labReadingDay } from "@/lib/labs/reading-day";
+import { roundTo } from "@/lib/stats/central";
 
 /** Join the parts of a composed value, dropping the ones with nothing in. */
 function compose(parts: Array<string | null | undefined>): string {
@@ -134,7 +135,7 @@ export function LabResultsSection({
 }
 
 /** Illness / condition episodes overlapping the window. */
-export function IllnessSection({
+function IllnessSection({
   t,
   report,
   scope,
@@ -184,13 +185,66 @@ export function IllnessSection({
   );
 }
 
+/** The person's own symptoms over the window, the most frequent first. */
+function SymptomsSection({
+  t,
+  report,
+  scope,
+  fmtDate,
+  fmtNum,
+}: {
+  t: Translate;
+  report: DoctorReportData;
+  scope: LeafScope;
+  fmtDate: (iso: string) => string;
+  fmtNum: (n: number) => string;
+}) {
+  const symptoms = report.symptoms ?? [];
+  return (
+    <LeafSection
+      t={t}
+      scope={scope}
+      leaves={["SYMPTOMS"]}
+      title={t("doctorReport.symptomsTitle")}
+      empty={symptoms.length === 0}
+    >
+      {symptoms.map((symptom, index) => (
+        <StatRow
+          key={`${symptom.lastOccurredAt}-${index}`}
+          label={symptom.label ?? t("symptoms.unreadableLabel")}
+          value={compose([
+            `${t("doctorReport.colCount")} ${symptom.count}`,
+            `${t("doctorReport.symptomsColDays")} ${symptom.days}`,
+            `${t("doctorReport.colAvgPeriod")} ${fmtNum(roundTo(symptom.avgIntensity, 1))}`,
+            `${t("doctorReport.colMax")} ${symptom.maxIntensity}`,
+            `${t("doctorReport.symptomsColLast")} ${fmtDate(symptom.lastOccurredAt)}`,
+          ])}
+        />
+      ))}
+    </LeafSection>
+  );
+}
+
+/** Illness episodes, the symptoms and the seizure diary, in the PDF's order. */
+export function ConditionSections(
+  props: Parameters<typeof SymptomsSection>[0],
+) {
+  return (
+    <>
+      <IllnessSection {...props} />
+      <SymptomsSection {...props} />
+      <SeizuresSection {...props} />
+    </>
+  );
+}
+
 /**
  * The seizure diary over the window (#1368): the summary lines the PDF opens
  * with, then one row per seizure type with its count per month and in total.
  * The PDF carries the charts, the duration and rescue tables and the overlays;
  * this page states the counts and says what a diary is.
  */
-export function SeizuresSection({
+function SeizuresSection({
   t,
   report,
   scope,

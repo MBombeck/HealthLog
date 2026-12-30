@@ -632,7 +632,10 @@
     "imagingColDate": "Datum",
     "imagingColExam": "Onderzoek",
     "imagingColFacility": "Praktijk",
-    "imagingColConclusion": "Conclusie"
+    "imagingColConclusion": "Conclusie",
+    "symptomsTitle": "Symptomen (intensiteit 0 tot 10)",
+    "symptomsColDays": "Dagen",
+    "symptomsColLast": "Laatst"
   },
   "errorBoundary": {
     "title": "Er is iets misgegaan",
@@ -13380,7 +13383,8 @@
     "leafMedicationSideEffects": "Bijwerkingen per medicijn",
     "leafWorkouts": "Trainingen (overzicht per sport)",
     "leafSeizures": "Aanvalsdagboek",
-    "leafImagingExams": "Beeldvormingsonderzoeken"
+    "leafImagingExams": "Beeldvormingsonderzoeken",
+    "leafSymptoms": "Symptomen met intensiteit"
   },
   "recordSharing": {
     "banner": {

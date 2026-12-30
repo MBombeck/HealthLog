@@ -334,6 +334,22 @@ export const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
     },
     marker: "Sinusitis",
   },
+  SYMPTOMS: {
+    kind: "rendered",
+    data: {
+      symptoms: [
+        {
+          label: "Morning headache",
+          count: 9,
+          days: 7,
+          avgIntensity: 4.5,
+          maxIntensity: 8,
+          lastOccurredAt: "2026-01-27T06:30:00.000Z",
+        },
+      ],
+    },
+    marker: "Morning headache",
+  },
   SEIZURES: {
     kind: "rendered",
     data: {

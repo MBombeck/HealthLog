@@ -50,6 +50,7 @@ export type StructuredLeafId =
   | "WORKOUTS"
   | "ALLERGIES"
   | "ILLNESS_EPISODES"
+  | "SYMPTOMS"
   | "SEIZURES"
   | "VISITS"
   | "VISIT_QUESTIONS"
@@ -273,6 +274,7 @@ export const STRUCTURED_LEAF_GROUP: Record<StructuredLeafId, ReportGroupId> = {
   WORKOUTS: "activity",
   ALLERGIES: "history",
   ILLNESS_EPISODES: "history",
+  SYMPTOMS: "history",
   SEIZURES: "history",
   VISITS: "history",
   // What the person wants to ask at a booked visit. Its own leaf, so nothing
@@ -305,6 +307,7 @@ export const STRUCTURED_LEAF_LABEL_KEYS: Record<StructuredLeafId, string> = {
   WORKOUTS: "reportSelection.leafWorkouts",
   ALLERGIES: "reportSelection.leafAllergies",
   ILLNESS_EPISODES: "reportSelection.leafIllnessEpisodes",
+  SYMPTOMS: "reportSelection.leafSymptoms",
   SEIZURES: "reportSelection.leafSeizures",
   VISITS: "reportSelection.leafVisits",
   VISIT_QUESTIONS: "encounters.questions.title",
@@ -438,6 +441,8 @@ export const LEAF_MODULE: Partial<Record<ReportLeafId, ModuleKey>> = {
   MOOD: "mood",
   CYCLE: "cycle",
   ILLNESS_EPISODES: "illness",
+  // The person's own symptoms ride the illness module, as everywhere else.
+  SYMPTOMS: "illness",
   // The seizure diary is its own opt-in module; the leaf and the module
   // exclude independently, like `ILLNESS_EPISODES`.
   SEIZURES: "seizures",

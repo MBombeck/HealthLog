@@ -632,7 +632,10 @@
     "imagingColDate": "日期",
     "imagingColExam": "检查",
     "imagingColFacility": "机构",
-    "imagingColConclusion": "结论"
+    "imagingColConclusion": "结论",
+    "symptomsTitle": "症状（强度 0 至 10）",
+    "symptomsColDays": "天数",
+    "symptomsColLast": "最近一次"
   },
   "errorBoundary": {
     "title": "出了问题",
@@ -13380,7 +13383,8 @@
     "leafMedicationSideEffects": "各药物的副作用",
     "leafWorkouts": "运动（按运动类型汇总）",
     "leafSeizures": "癫痫日记",
-    "leafImagingExams": "影像检查"
+    "leafImagingExams": "影像检查",
+    "leafSymptoms": "症状及强度"
   },
   "recordSharing": {
     "banner": {

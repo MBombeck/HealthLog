@@ -50,8 +50,7 @@ import { SharedDocuments } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
 import { EmergencySection, PatientIdentitySection } from "./identity-sections";
 import {
-  IllnessSection,
-  SeizuresSection,
+  ConditionSections,
   ImagingSection,
   ImmunizationsSection,
   SurgicalHistorySection,
@@ -332,13 +331,13 @@ export function ClinicianView({
             />
 
             {/* ── history ──────────────────────────────────────────── */}
-            <IllnessSection
+            <ConditionSections
               t={t}
               report={report}
               scope={scope}
               fmtDate={fmt.date}
+              fmtNum={fmtNum}
             />
-            <SeizuresSection t={t} report={report} scope={scope} />
             <VisitsSection
               t={t}
               report={report}

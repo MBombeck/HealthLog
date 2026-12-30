@@ -199,7 +199,7 @@
     "lib/daily/load-digest.ts :: loadDailyDigest": 406,
     "lib/dashboard/snapshot.ts :: buildDashboardSnapshot": 293,
     "lib/day/records.ts :: medicationsPart": 278,
-    "lib/doctor-report-pdf/clinical-records-notes-section.ts :: buildClinicalRecordsNotesSection": 589,
+    "lib/doctor-report-pdf/clinical-records-notes-section.ts :: buildClinicalRecordsNotesSection": 521,
     "lib/doctor-report-pdf/measurements-charts-section.ts :: buildMeasurementsChartsSection": 381,
     "lib/doctor-report-pdf/medication-mood-wellness-section.ts :: buildMedicationMoodWellnessSection": 502,
     "lib/doctor-report/collect.ts :: collectDoctorReportData": 508,

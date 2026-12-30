@@ -632,7 +632,10 @@
     "imagingColDate": "Data",
     "imagingColExam": "Badanie",
     "imagingColFacility": "Placówka",
-    "imagingColConclusion": "Wniosek"
+    "imagingColConclusion": "Wniosek",
+    "symptomsTitle": "Objawy (nasilenie od 0 do 10)",
+    "symptomsColDays": "Dni",
+    "symptomsColLast": "Ostatnio"
   },
   "errorBoundary": {
     "title": "Coś poszło nie tak",
@@ -13380,7 +13383,8 @@
     "leafMedicationSideEffects": "Skutki uboczne według leku",
     "leafWorkouts": "Treningi (podsumowanie według dyscypliny)",
     "leafSeizures": "Dzienniczek napadów",
-    "leafImagingExams": "Badania obrazowe"
+    "leafImagingExams": "Badania obrazowe",
+    "leafSymptoms": "Objawy z nasileniem"
   },
   "recordSharing": {
     "banner": {

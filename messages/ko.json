@@ -632,7 +632,10 @@
     "imagingColDate": "날짜",
     "imagingColExam": "검사",
     "imagingColFacility": "기관",
-    "imagingColConclusion": "결과"
+    "imagingColConclusion": "결과",
+    "symptomsTitle": "증상 (강도 0~10)",
+    "symptomsColDays": "일수",
+    "symptomsColLast": "마지막"
   },
   "errorBoundary": {
     "title": "문제가 생겼어요",
@@ -13380,7 +13383,8 @@
     "leafMedicationSideEffects": "약별 부작용",
     "leafWorkouts": "운동(종목별 요약)",
     "leafSeizures": "발작 일지",
-    "leafImagingExams": "영상 검사"
+    "leafImagingExams": "영상 검사",
+    "leafSymptoms": "증상과 강도"
   },
   "recordSharing": {
     "banner": {

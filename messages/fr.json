@@ -632,7 +632,10 @@
     "imagingColDate": "Date",
     "imagingColExam": "Examen",
     "imagingColFacility": "Centre",
-    "imagingColConclusion": "Conclusion"
+    "imagingColConclusion": "Conclusion",
+    "symptomsTitle": "Symptômes (intensité de 0 à 10)",
+    "symptomsColDays": "Jours",
+    "symptomsColLast": "Dernière fois"
   },
   "errorBoundary": {
     "title": "Une erreur est survenue",
@@ -13380,7 +13383,8 @@
     "leafMedicationSideEffects": "Effets secondaires par médicament",
     "leafWorkouts": "Entraînements (résumé par sport)",
     "leafSeizures": "Journal des crises",
-    "leafImagingExams": "Examens d'imagerie"
+    "leafImagingExams": "Examens d'imagerie",
+    "leafSymptoms": "Symptômes et intensité"
   },
   "recordSharing": {
     "banner": {

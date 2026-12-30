@@ -81,6 +81,7 @@ const LEAF_SECTION: Partial<
   GLP1_THERAPY: "medications",
   ALLERGIES: "allergies",
   ILLNESS_EPISODES: "illness",
+  SYMPTOMS: "symptoms",
   SEIZURES: "seizures",
   VISITS: "visits",
   VISIT_QUESTIONS: "visitQuestions",

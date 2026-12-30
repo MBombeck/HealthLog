@@ -37564,7 +37564,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 152
+              maxItems: 153
               type: array
               items:
                 type: string
@@ -37635,7 +37635,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 152
+              maxItems: 153
               type: array
               items:
                 type: string
@@ -41886,7 +41886,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 152
+          maxItems: 153
           type: array
           items:
             type: string
@@ -92573,9 +92573,9 @@ components:
           description: An enabled preventive-care reminder, or a planned visit within the next 14 days.
         records:
           description: Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications,
-            allergies, illness episodes, seizures, visits, open questions for a planned visit, completed procedures,
-            vaccinations, family history, cycle days, mood entries of any age). The report picker offers a section only
-            with one.
+            allergies, illness episodes, logged symptoms, seizures, visits, open questions for a planned visit,
+            completed procedures, vaccinations, family history, cycle days, mood entries of any age). The report picker
+            offers a section only with one.
           type: object
           properties:
             labs:
@@ -92587,6 +92587,8 @@ components:
             allergies:
               type: boolean
             illness:
+              type: boolean
+            symptoms:
               type: boolean
             seizures:
               type: boolean
@@ -92610,6 +92612,7 @@ components:
             - medications
             - allergies
             - illness
+            - symptoms
             - seizures
             - visits
             - visitQuestions

@@ -2,11 +2,7 @@ import { PDF_FONT_FAMILY } from "./fonts";
 import { lifeReportRows } from "@/lib/profile/life-report-rows";
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import type { Laterality } from "@/generated/prisma/client";
-import {
-  encounterKindWithStatus,
-  lateralityLabelKey,
-} from "../encounters/kind-label";
+import { encounterKindWithStatus } from "../encounters/kind-label";
 import {
   classifyReferenceRange,
   formatReferenceRange,
@@ -19,6 +15,7 @@ import {
 } from "./render-context";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 import { labReadingDay } from "@/lib/labs/reading-day";
+import { drawIllnessTable, drawSymptomsTable } from "./conditions-section";
 import { drawImagingTable } from "./imaging-section";
 import { drawSurgicalHistoryTable } from "./surgical-history-section";
 import { drawTreatmentSeriesTable } from "./treatment-series-section";
@@ -206,78 +203,8 @@ export function buildClinicalRecordsNotesSection(
 
   y = drawImagingTable(context, y); // its own group, right after the labs
 
-  // v1.18.1 — illness / condition episodes overlapping the window. Present
-  // only when the illness module is on AND the window held an episode (the
-  // aggregator gates `data.illnessEpisodes`). Labels + lifecycle + dates and
-  // the body site where one is stated; the encrypted note is never read. A purely retrospective, factual table —
-  // no colour, no severity tint — matching the clinical-document register.
-  if (data.illnessEpisodes && data.illnessEpisodes.length > 0) {
-    y = ensureSpace(y, 6 + 18);
-    doc.setFontSize(14);
-    doc.setFont(PDF_FONT_FAMILY, "bold");
-    doc.setTextColor(30, 30, 30);
-    doc.text(t("doctorReport.illnessTitle"), margin, y);
-    y += 6;
-
-    // v1.39.2 — the body site, in its own column only when at least one
-    // condition in the window names one, so a report without any keeps the
-    // table it always had. Same wording as the surgical history's site cell.
-    const withSite = data.illnessEpisodes.some((ep) => ep.bodySite);
-    const conditionSite = (ep: (typeof data.illnessEpisodes)[number]) => {
-      if (!ep.bodySite) return "—";
-      if (!ep.laterality) return ep.bodySite;
-      return t("encounters.bodySiteWithSide", {
-        site: ep.bodySite,
-        side: t(lateralityLabelKey(ep.laterality as Laterality)),
-      });
-    };
-    const illnessRows = data.illnessEpisodes.map((ep) => [
-      ep.label,
-      ...(withSite ? [conditionSite(ep)] : []),
-      t(`illness.type.${ep.type}`),
-      t(`illness.lifecycle.${ep.lifecycle}`),
-      fmtDate(ep.onsetAt),
-      ep.resolvedAt ? fmtDate(ep.resolvedAt) : t("doctorReport.illnessOngoing"),
-    ]);
-
-    autoTable(doc, {
-      startY: y,
-      head: [
-        [
-          t("doctorReport.illnessColCondition"),
-          ...(withSite ? [t("doctorReport.illnessColBodySite")] : []),
-          t("doctorReport.illnessColType"),
-          t("doctorReport.illnessColLifecycle"),
-          t("doctorReport.illnessColOnset"),
-          t("doctorReport.illnessColResolved"),
-        ],
-      ],
-      body: illnessRows,
-      theme: "grid",
-      styles: {
-        fontSize: 9,
-        cellPadding: 3,
-        textColor: [30, 30, 30],
-        lineColor: [200, 200, 200],
-        lineWidth: 0.3,
-      },
-      headStyles: {
-        fillColor: [245, 245, 245],
-        textColor: [30, 30, 30],
-        fontStyle: "bold",
-      },
-      alternateRowStyles: { fillColor: [252, 252, 252] },
-      margin: {
-        left: margin,
-        right: margin,
-        top: margin,
-        bottom: tableBottomMargin,
-      },
-    });
-    y =
-      (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable
-        .finalY + 8;
-  }
+  y = drawIllnessTable(context, y);
+  y = drawSymptomsTable(context, y);
 
   // Visits inside the window — what happened at a practice, and what came out
   // of it. Present only when the VISITS leaf was selected AND the window held a

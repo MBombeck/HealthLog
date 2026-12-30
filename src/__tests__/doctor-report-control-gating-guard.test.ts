@@ -47,13 +47,12 @@ import { selectionFromLeaves } from "@/lib/report-selection/selection";
 import { stripComments } from "./helpers/source-files";
 
 const REPO_ROOT = join(__dirname, "..", "..");
-const COLLECT_PATH = join(
-  REPO_ROOT,
-  "src",
-  "lib",
-  "doctor-report",
-  "collect.ts",
-);
+const COLLECT_DIR = join(REPO_ROOT, "src", "lib", "doctor-report");
+/** The aggregator, and the part of it that reads what the person records. */
+const COLLECT_PATHS = [
+  join(COLLECT_DIR, "collect.ts"),
+  join(COLLECT_DIR, "self-recorded.ts"),
+];
 const PICKER_PATH = join(
   REPO_ROOT,
   "src",
@@ -63,16 +62,18 @@ const PICKER_PATH = join(
   "report-scope-picker.tsx",
 );
 
-const collectSource = readFileSync(COLLECT_PATH, "utf8");
+const collectSource = COLLECT_PATHS.map((path) =>
+  readFileSync(path, "utf8"),
+).join("\n");
 const pickerSource = readFileSync(PICKER_PATH, "utf8");
 
 describe("report scope gating — structural guard", () => {
   it("reads a plausible catalogue", () => {
     // Sanity floor: a silently degraded catalogue would pass everything below
     // vacuously.
-    expect(ALL_LEAF_IDS.length).toBe(152);
+    expect(ALL_LEAF_IDS.length).toBe(153);
     expect(Object.keys(MEASUREMENT_LEAF_GROUP)).toHaveLength(128);
-    expect(Object.keys(STRUCTURED_LEAF_GROUP)).toHaveLength(24);
+    expect(Object.keys(STRUCTURED_LEAF_GROUP)).toHaveLength(25);
   });
 
   it("places every leaf in exactly one group", () => {

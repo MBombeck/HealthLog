@@ -2431,6 +2431,7 @@ export const insightsPresenceResponse = z
         medications: z.boolean(),
         allergies: z.boolean(),
         illness: z.boolean(),
+        symptoms: z.boolean(),
         seizures: z.boolean(),
         visits: z.boolean(),
         visitQuestions: z.boolean(),
@@ -2442,7 +2443,7 @@ export const insightsPresenceResponse = z
       })
       .optional()
       .describe(
-        "Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications, allergies, illness episodes, seizures, visits, open questions for a planned visit, completed procedures, vaccinations, family history, cycle days, mood entries of any age). The report picker offers a section only with one.",
+        "Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications, allergies, illness episodes, logged symptoms, seizures, visits, open questions for a planned visit, completed procedures, vaccinations, family history, cycle days, mood entries of any age). The report picker offers a section only with one.",
       ),
     scores: z
       .object({
