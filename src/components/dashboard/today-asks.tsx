@@ -235,14 +235,13 @@ function AskRow({
       <div className="min-w-0">
         <h3
           id={titleId}
-          // One line for every title the server words. A name the person typed
-          // may run long: it takes a second line, since a medication cut after
-          // its strength no longer says which one is due. Past that it ends in
-          // an ellipsis, whole in the accessible name and the tooltip. The
-          // card's one heading is the section's (screen readers only).
+          // A name the person typed may run long: it wraps, up to three lines,
+          // since a medication cut after its strength no longer says which one
+          // is due. The full text stays the accessible name and the tooltip.
+          // The card's one heading is the section's (screen readers only).
           data-slot="today-ask-title"
           title={ask.title}
-          className="text-foreground line-clamp-2 text-sm leading-5 font-semibold wrap-break-word"
+          className="text-foreground line-clamp-3 text-sm leading-5 font-semibold wrap-break-word"
         >
           {ask.title}
         </h3>

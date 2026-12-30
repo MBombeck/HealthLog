@@ -413,7 +413,7 @@
 - "Re-run analysis" repairs a reply that is not JSON or whose briefing cannot be shown, with one corrective request, as the nightly briefing does. It showed "did not contain a briefing that can be shown" at once, most often with a reasoning model.
 - Six places say that they could not load and offer a retry: the user list in the admin area, the reference ranges, the mood settings, the arrangement of the start page, the version card and the sleep quality section. They showed their loading state for good.
 - Closing a form or a sheet on a wide screen puts the keyboard back on the control that opened it. It went to the top of the page.
-- On a phone a page title is no longer broken inside a word when the header holds several buttons, and a medication card shows "Next intake" and its time in full. A long medication name on the start page takes a second line.
+- On a phone a page title is no longer broken inside a word when the header holds several buttons, and a medication card shows "Next intake" and its time in full. A long medication name on the start page wraps.
 - A push about a dose someone else marked says "applied" for a cream. The button that records every due dose, its toast and the counts across all medications no longer speak of taking alone.
 - In the list of all readings, the button no longer lies over a long name on a phone. In the admin area, the actions in the user list are in reach on a 1,280 pixel window without scrolling sideways, and the filters of the logs show their full labels.
 
