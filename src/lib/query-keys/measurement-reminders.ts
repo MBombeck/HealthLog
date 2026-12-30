@@ -9,6 +9,13 @@ export const measurementReminderKeys = {
    * repaint in lockstep.
    */
   measurementReminders: () => ["measurement-reminders"] as const,
+  /**
+   * The recommended check-ups. Under the reminders root on purpose: a reminder
+   * made or deleted and a dose logged change what is listed, and every one of
+   * those writes invalidates the root already.
+   */
+  checkupRecommendations: () =>
+    ["measurement-reminders", "recommendations"] as const,
   /** Mutation keys — kept in the factory so no bare array reaches a call site. */
   measurementReminderCreate: () => ["measurement-reminders", "create"] as const,
   measurementReminderUpdate: () => ["measurement-reminders", "update"] as const,

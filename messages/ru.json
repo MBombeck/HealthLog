@@ -10596,6 +10596,8 @@
     "overdueSinceYesterday": "Просрочено со вчера",
     "cadence": {
       "everyNDays": "{days, plural, one {Каждый # день} few {Каждые # дня} many {Каждые # дней} other {Каждые # дня}}",
+      "everyNYears": "{years, plural, =1 {Каждый год} one {Каждый # год} few {Каждые # года} many {Каждые # лет} other {Каждые # года}}",
+      "once": "Один раз",
       "custom": "Своё расписание",
       "customInterval": "Своё (каждые N дней)",
       "rruleOption": "Своё правило (RRULE)"
@@ -12371,36 +12373,6 @@
         "keep": "Оставить",
         "clearedToast": "Свободный текст очищен",
         "clearError": "Не удалось очистить свободный текст."
-      },
-      "screening": {
-        "cardTitle": "Подсказки по скринингу",
-        "noReminder": "Это только подсказка; поставьте напоминание сами, если хотите.",
-        "source": "Источник {source}",
-        "titles": {
-          "lung_ldct": "Низкодозная КТ для скрининга рака лёгких",
-          "aaa_ultrasound": "УЗИ брюшной аорты"
-        },
-        "status": {
-          "suggested": "Может относиться к вам",
-          "not_eligible": "Не относится к вам",
-          "unknown": "Недостаточно информации"
-        },
-        "reasons": {
-          "never_smoked": "Вы никогда не курили.",
-          "missing_birth_date": "Не указана дата рождения.",
-          "age_out_of_range": "Ваш возраст вне диапазона.",
-          "missing_smoking_status": "Не указан статус курения.",
-          "no_cigarettes": "Правило учитывает только сигареты.",
-          "missing_smoking_history": "Не указаны сигареты в день или год начала.",
-          "pack_years_below_15": "Меньше 15 пачко-лет.",
-          "pack_years_below_20": "Меньше 20 пачко-лет.",
-          "smoked_years_below_25": "Меньше 25 лет курения.",
-          "missing_quit_date": "Не указана дата, когда вы бросили.",
-          "quit_over_10_years": "Вы бросили более 10 лет назад.",
-          "quit_over_15_years": "Вы бросили более 15 лет назад.",
-          "missing_sex": "В профиле не указан пол.",
-          "sex_not_male": "Правило относится к мужчинам."
-        }
       }
     }
   },
@@ -14019,7 +13991,69 @@
     "tabVorsorge": "Профилактика",
     "tabVisits": "Визиты",
     "tabProcedures": "Процедуры",
-    "tabBodySites": "Области тела"
+    "tabBodySites": "Области тела",
+    "recommendations": {
+      "title": "Рекомендовано вам",
+      "add": "Добавить напоминание: {name}",
+      "hide": "Скрыть",
+      "hidden": "Скрытые",
+      "restore": "Показать снова",
+      "off": "Выключено",
+      "missing": {
+        "birthDate": "Укажите дату рождения",
+        "sex": "Укажите пол",
+        "both": "Укажите дату рождения и пол"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Каждый год} one {Каждый # год} few {Каждые # года} many {Каждые # лет} other {Каждые # года}}",
+        "yearsOr": "Раз в {years} или {second, plural, one {# год} few {# года} many {# лет} other {# года}}",
+        "yearsUpTo": "Раз в {years}-{upTo, plural, one {# год} few {# года} many {# лет} other {# года}}",
+        "months": "{months, plural, one {Каждый # месяц} few {Каждые # месяца} many {Каждые # месяцев} other {Каждые # месяца}}",
+        "once": "Один раз",
+        "doses": "{doses, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}"
+      },
+      "age": {
+        "range": "возраст от {min} до {max}",
+        "from": "с {min} лет",
+        "under": "до {below}"
+      },
+      "condition": {
+        "sexually_active": "при половой жизни"
+      },
+      "names": {
+        "check_up": "Общий осмотр",
+        "skin_cancer": "Осмотр кожи",
+        "bowel_cancer": "Анализ кала / колоноскопия",
+        "cervical_cancer": {
+          "pap": "ПАП-тест",
+          "pap_hpv": "ПАП-тест и тест на ВПЧ",
+          "pap_or_hpv": "ПАП-тест или тест на ВПЧ"
+        },
+        "breast_exam": "Осмотр груди",
+        "mammography": "Маммография",
+        "prostate_cancer": "Осмотр простаты",
+        "aaa_ultrasound": "УЗИ брюшной аорты",
+        "lung_ldct": "Низкодозная КТ лёгких",
+        "dental": "Осмотр у стоматолога",
+        "chlamydia": "Тест на хламидиоз",
+        "chlamydia_gonorrhea": "Тест: хламидии и гонорея",
+        "blood_pressure": "Контроль давления",
+        "hepatitis_c": "Тест на гепатит C",
+        "hiv": "Тест на ВИЧ",
+        "osteoporosis": "Денситометрия костей",
+        "td_vaccine": "Прививка АДС-М",
+        "influenza_vaccine": "Прививка от гриппа",
+        "pneumococcal_vaccine": "Прививка от пневмококка",
+        "zoster_vaccine": "Прививка: опоясыв. герпес",
+        "rsv_vaccine": "Прививка от РСВ",
+        "covid_vaccine": "Прививка от COVID-19"
+      },
+      "ageShort": {
+        "range": "{min}-{max} лет",
+        "from": "с {min} лет",
+        "under": "до {below} лет"
+      }
+    }
   },
   "practitioners": {
     "title": "Клиники и врачи",

@@ -106,6 +106,10 @@ function resolve(path: string, redirects: readonly Redirect[]): string {
 /** Does a path (no hash) render a Settings page? */
 function renders(path: string): boolean {
   if (path === "/settings") return true; // the page redirects to account
+  // A card may move out of Settings, onto the page it is about.
+  if (!path.startsWith("/settings/")) {
+    return existsSync(join(process.cwd(), "src/app", path, "page.tsx"));
+  }
   const parts = path.split("/").filter(Boolean);
   if (parts[0] !== "settings") return false;
   if (parts.length === 2) {

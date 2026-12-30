@@ -10598,7 +10598,9 @@
       "everyNDays": "{days, plural, =1 {Jeden Tag} other {Alle # Tage}}",
       "custom": "Eigener Zeitplan",
       "customInterval": "Individuell (alle N Tage)",
-      "rruleOption": "Eigene Regel (RRULE)"
+      "rruleOption": "Eigene Regel (RRULE)",
+      "everyNYears": "{years, plural, =1 {Jedes Jahr} other {Alle # Jahre}}",
+      "once": "Einmalig"
     },
     "location": {
       "prefix": "Bei {location}"
@@ -12371,36 +12373,6 @@
         "keep": "Behalten",
         "clearedToast": "Freitext geleert",
         "clearError": "Der Freitext konnte nicht geleert werden."
-      },
-      "screening": {
-        "cardTitle": "Hinweise zur Früherkennung",
-        "noReminder": "Nur ein Hinweis; eine Erinnerung legst du bei Bedarf selbst an.",
-        "source": "Quelle {source}",
-        "titles": {
-          "lung_ldct": "Niedrigdosis-CT zur Lungenkrebs-Früherkennung",
-          "aaa_ultrasound": "Ultraschall der Bauchschlagader"
-        },
-        "status": {
-          "suggested": "Könnte für dich gelten",
-          "not_eligible": "Gilt nicht für dich",
-          "unknown": "Zu wenige Angaben"
-        },
-        "reasons": {
-          "never_smoked": "Du hast nie geraucht.",
-          "missing_birth_date": "Dein Geburtsdatum fehlt.",
-          "age_out_of_range": "Dein Alter liegt außerhalb des Bereichs.",
-          "missing_smoking_status": "Dein Rauchstatus fehlt.",
-          "no_cigarettes": "Die Regel zählt nur Zigaretten.",
-          "missing_smoking_history": "Zigaretten pro Tag oder das Jahr des Rauchbeginns fehlen.",
-          "pack_years_below_15": "Weniger als 15 Packungsjahre.",
-          "pack_years_below_20": "Weniger als 20 Packungsjahre.",
-          "smoked_years_below_25": "Weniger als 25 Jahre geraucht.",
-          "missing_quit_date": "Das Datum des Rauchstopps fehlt.",
-          "quit_over_10_years": "Der Rauchstopp liegt über 10 Jahre zurück.",
-          "quit_over_15_years": "Der Rauchstopp liegt über 15 Jahre zurück.",
-          "missing_sex": "Im Profil fehlt das Geschlecht.",
-          "sex_not_male": "Die Regel gilt für Männer."
-        }
       }
     }
   },
@@ -13487,7 +13459,7 @@
       "accessReadCapability": "Kann alles Geteilte lesen, aber nichts eintragen.",
       "accessWriteLabel": "Darf lesen und hinzufügen",
       "accessWriteCapability": "Kann Neues eintragen, aber nichts ändern oder löschen.",
-      "accessWriteDetail": "Sie kann Messwerte, Laborwerte, einen neuen Kennwert zum Verfolgen, eine Bildgebung, einen Arztbesuch, eine Praxis, eine Impfung, einen Krankheitseintrag, ein Symptom, einen Anfall, eine Nebenwirkung zu einem Medikament und ein neues Medikament hinzufügen sowie eine Dosis als genommen oder übersprungen markieren. Ändern oder löschen kann sie nichts, auch nicht das Eigene, und eine deiner Erinnerungen verschieben kann sie nicht. Das kannst nur du.",
+      "accessWriteDetail": "Sie kann Messwerte, Laborwerte, einen neuen Kennwert zum Verfolgen, eine Bildgebung, einen Termin, eine Praxis, eine Impfung, einen Krankheitseintrag, ein Symptom, einen Anfall, eine Nebenwirkung zu einem Medikament und ein neues Medikament hinzufügen sowie eine Dosis als genommen oder übersprungen markieren. Ändern oder löschen kann sie nichts, auch nicht das Eigene, und eine deiner Erinnerungen verschieben kann sie nicht. Das kannst nur du.",
       "accessManageLabel": "Darf verwalten",
       "accessManageCapability": "Kann alles eintragen, ändern und löschen, auch deine Einträge.",
       "accessManageDetail": "Sie kann außerdem die daraus erzeugten Insights lesen. Deine Anmeldung, deine Sicherheitseinstellungen, deine Verbindungen und den Zugriff anderer Personen kann sie nicht ändern. Du kannst das jederzeit beenden.",
@@ -14019,7 +13991,69 @@
     "tabVorsorge": "Vorsorge",
     "tabVisits": "Termine",
     "tabProcedures": "Eingriffe",
-    "tabBodySites": "Körperstellen"
+    "tabBodySites": "Körperstellen",
+    "recommendations": {
+      "title": "Für dich empfohlen",
+      "add": "Erinnerung für {name} anlegen",
+      "hide": "Ausblenden",
+      "hidden": "Ausgeblendet",
+      "restore": "Wieder anzeigen",
+      "off": "Aus",
+      "missing": {
+        "birthDate": "Geburtsdatum ergänzen",
+        "sex": "Geschlecht ergänzen",
+        "both": "Geburtsdatum und Geschlecht ergänzen"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Jährlich} other {Alle # Jahre}}",
+        "yearsOr": "Alle {years} oder {second, plural, one {# Jahr} other {# Jahre}}",
+        "yearsUpTo": "Alle {years} bis {upTo, plural, one {# Jahr} other {# Jahre}}",
+        "months": "{months, plural, one {Jeden Monat} other {Alle # Monate}}",
+        "once": "Einmalig",
+        "doses": "{doses, plural, one {# Dosis} other {# Dosen}}"
+      },
+      "age": {
+        "range": "{min} bis {max} Jahre",
+        "from": "ab {min}",
+        "under": "unter {below}"
+      },
+      "condition": {
+        "sexually_active": "sexuell aktiv"
+      },
+      "names": {
+        "check_up": "Gesundheitsuntersuchung",
+        "skin_cancer": "Hautkrebs-Screening",
+        "bowel_cancer": "Stuhltest oder Darmspiegelung",
+        "cervical_cancer": {
+          "pap": "Pap-Test",
+          "pap_hpv": "Pap- und HPV-Test",
+          "pap_or_hpv": "Pap- oder HPV-Test"
+        },
+        "breast_exam": "Tastuntersuchung der Brust",
+        "mammography": "Mammographie",
+        "prostate_cancer": "Prostata-Vorsorge",
+        "aaa_ultrasound": "Bauchaorten-Ultraschall",
+        "lung_ldct": "Niedrigdosis-CT der Lunge",
+        "dental": "Zahnvorsorge",
+        "chlamydia": "Chlamydien-Test",
+        "chlamydia_gonorrhea": "Chlamydien-Gonorrhö-Test",
+        "blood_pressure": "Blutdruckkontrolle",
+        "hepatitis_c": "Hepatitis-C-Test",
+        "hiv": "HIV-Test",
+        "osteoporosis": "Knochendichtemessung",
+        "td_vaccine": "Tetanus-Diphtherie-Impfung",
+        "influenza_vaccine": "Grippeimpfung",
+        "pneumococcal_vaccine": "Pneumokokken-Impfung",
+        "zoster_vaccine": "Gürtelrose-Impfung",
+        "rsv_vaccine": "RSV-Impfung",
+        "covid_vaccine": "COVID-19-Impfung"
+      },
+      "ageShort": {
+        "range": "{min}-{max}",
+        "from": "ab {min}",
+        "under": "unter {below}"
+      }
+    }
   },
   "practitioners": {
     "title": "Praxen und Ärzte",

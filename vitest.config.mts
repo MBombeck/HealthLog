@@ -181,6 +181,10 @@ export default defineConfig({
                   return route.abort();
                 });
               },
+              // How often it was asked for so far, still refusing it.
+              async lostFile(_context, name: string) {
+                return lost.get(name) ?? 0;
+              },
               async findFile({ page }, name: string) {
                 await page.unroute(`**/${name}*`);
                 return lost.get(name) ?? 0;

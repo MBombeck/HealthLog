@@ -110,6 +110,8 @@ const LEGIT_IDENTICAL = new Set<string>([
   // Italian UI, and "Cycle (HealthLog)" is the French word for the same thing.
   "cycle.feed.fetcher.GOOGLE",
   "cycle.feed.ics.calendarName",
+  // "Pap test" is what the smear is called in Italian too.
+  "checkups.recommendations.names.cervical_cancer.pap",
   // Vaccine catalogue: clinical proper nouns whose accepted written form is the
   // same across these locales. "Hib" carries its Latin binomial verbatim, and
   // "Hepatitis A" / "Hepatitis B" read identically in Spanish. The catalogue

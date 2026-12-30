@@ -134,6 +134,44 @@ export async function syncStravaHistory(
   return runStravaSync(userId, { fullSync: true }, before);
 }
 
+/**
+ * Whether the athlete whose pages were read is still the one connected. A
+ * walk takes minutes; rows of an athlete disconnected meanwhile are not
+ * written, and the ledger speaks for whoever is connected now.
+ */
+async function athleteStillConnected(
+  userId: string,
+  athleteId: string | null,
+): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { stravaAthleteId: true, stravaAccessTokenEncrypted: true },
+  });
+  if (user?.stravaAccessTokenEncrypted && user.stravaAthleteId === athleteId) {
+    return true;
+  }
+  annotate({ action: { name: "strava.sync.athlete_changed" } });
+  return false;
+}
+
+/**
+ * Advance the incremental cursor to the newest activity start we saw, but
+ * never move it backwards (a bounded backfill page-walk may not reach the very
+ * newest activity in one pass).
+ */
+async function advanceCursor(userId: string, newestStart: Date) {
+  await prisma.user.updateMany({
+    where: {
+      id: userId,
+      OR: [
+        { stravaLastActivityAt: null },
+        { stravaLastActivityAt: { lt: newestStart } },
+      ],
+    },
+    data: { stravaLastActivityAt: newestStart },
+  });
+}
+
 async function runStravaSync(
   userId: string,
   opts: SyncUserStravaOptions,
@@ -289,6 +327,10 @@ async function runStravaSync(
     throw markSyncFailureRecorded(err);
   }
 
+  if (!(await athleteStillConnected(userId, conn.athleteId))) {
+    return { imported: 0, oldestStart: null };
+  }
+
   // A walk the rate limit ended is a prefix of the pages in the order Strava
   // served them. Oldest first (an incremental walk), every activity up to the
   // newest one read is in; newest first, older ones are still missing, and
@@ -299,21 +341,7 @@ async function runStravaSync(
   try {
     imported = await upsertStravaWorkouts(userId, rows);
 
-    // Advance the incremental cursor to the newest activity start we saw, but
-    // never move it backwards (a bounded backfill page-walk may not reach the
-    // very newest activity in one pass).
-    if (newestStart && cursorSafe) {
-      await prisma.user.updateMany({
-        where: {
-          id: userId,
-          OR: [
-            { stravaLastActivityAt: null },
-            { stravaLastActivityAt: { lt: newestStart } },
-          ],
-        },
-        data: { stravaLastActivityAt: newestStart },
-      });
-    }
+    if (newestStart && cursorSafe) await advanceCursor(userId, newestStart);
   } catch (err) {
     await recordStravaFailure(userId, err);
     throw markSyncFailureRecorded(err);

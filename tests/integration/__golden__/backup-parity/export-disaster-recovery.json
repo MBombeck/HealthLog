@@ -2007,11 +2007,12 @@
         "lastSatisfiedAt": "2026-07-01T06:05:00.000Z",
         "enabled": false,
         "vaccinationAntigen": "tetanus",
+        "recommendationId": "td_vaccine",
         "snoozedUntil": "2026-07-08T06:00:00.000Z",
         "lastSkippedAt": "2026-06-24T06:00:00.000Z",
         "skipCount": 2,
-        "createdAt": "2026-05-05T22:19:00.000Z",
-        "updatedAt": "2026-05-05T22:20:00.000Z",
+        "createdAt": "2026-05-05T22:20:00.000Z",
+        "updatedAt": "2026-05-05T22:21:00.000Z",
         "deletedAt": null
       },
       {
@@ -2029,11 +2030,12 @@
         "lastSatisfiedAt": null,
         "enabled": true,
         "vaccinationAntigen": null,
+        "recommendationId": null,
         "snoozedUntil": null,
         "lastSkippedAt": null,
         "skipCount": 0,
-        "createdAt": "2026-05-05T22:19:01.000Z",
-        "updatedAt": "2026-05-05T22:20:01.000Z",
+        "createdAt": "2026-05-05T22:20:01.000Z",
+        "updatedAt": "2026-05-05T22:21:01.000Z",
         "deletedAt": "<tombstone>"
       }
     ],
@@ -5817,11 +5819,12 @@
         "lastSatisfiedAt": "2026-07-01T06:05:00.000Z",
         "enabled": false,
         "vaccinationAntigen": "tetanus",
+        "recommendationId": "td_vaccine",
         "snoozedUntil": "2026-07-08T06:00:00.000Z",
         "lastSkippedAt": "2026-06-24T06:00:00.000Z",
         "skipCount": 2,
-        "createdAt": "2026-05-05T22:19:00.000Z",
-        "updatedAt": "2026-05-05T22:20:00.000Z",
+        "createdAt": "2026-05-05T22:20:00.000Z",
+        "updatedAt": "2026-05-05T22:21:00.000Z",
         "deletedAt": null
       },
       {
@@ -5839,11 +5842,12 @@
         "lastSatisfiedAt": null,
         "enabled": true,
         "vaccinationAntigen": null,
+        "recommendationId": null,
         "snoozedUntil": null,
         "lastSkippedAt": null,
         "skipCount": 0,
-        "createdAt": "2026-05-05T22:19:01.000Z",
-        "updatedAt": "2026-05-05T22:20:01.000Z",
+        "createdAt": "2026-05-05T22:20:01.000Z",
+        "updatedAt": "2026-05-05T22:21:01.000Z",
         "deletedAt": "<tombstone>"
       }
     ],

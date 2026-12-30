@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/db";
-import { Prisma } from "@/generated/prisma/client";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import {
   apiSuccess,
@@ -11,6 +10,7 @@ import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { markDisconnected } from "@/lib/integrations/status";
 import {
+  OURA_DISCONNECTED,
   storeOuraClientCredentials,
   clearOuraClientCredentials,
 } from "@/lib/oura/credentials";
@@ -94,12 +94,7 @@ export const DELETE = apiHandler(async () => {
 
   await prisma.user.update({
     where: { id: user.id },
-    data: {
-      ouraAccessTokenEncrypted: null,
-      ouraRefreshTokenEncrypted: null,
-      ouraScopeDenied: Prisma.DbNull,
-      ouraUserId: null,
-    },
+    data: OURA_DISCONNECTED,
   });
   await clearOuraClientCredentials(user.id);
 

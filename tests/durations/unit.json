@@ -1112,7 +1112,6 @@
     "src/components/records/__tests__/emergency-profile-save.test.tsx": 0,
     "src/components/records/__tests__/family-history-manager.test.tsx": 0,
     "src/components/records/__tests__/profile-summary.test.tsx": 0,
-    "src/components/records/__tests__/screening-hints-card.test.tsx": 0,
     "src/components/settings/__tests__/about-section-update-badge.test.tsx": 0,
     "src/components/settings/__tests__/account-section-timezone-seed.test.ts": 0,
     "src/components/settings/__tests__/action-feedback.test.ts": 0,

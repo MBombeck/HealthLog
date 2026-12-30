@@ -76,6 +76,8 @@ export const PUT = apiHandler(async (request: Request) => {
     categoryOrder,
     summary,
     summaryMeasure,
+    recommendationCountry,
+    hiddenRecommendations,
   } = parsed.data;
   // Preserve-when-absent: one stored read fills whichever field the body
   // left out, and every other list stays as stored. Only fields a person has
@@ -93,6 +95,10 @@ export const PUT = apiHandler(async (request: Request) => {
       ...(categoryOrder ? { categoryOrder: [...new Set(categoryOrder)] } : {}),
       ...(summary !== undefined ? { summary } : {}),
       ...(summaryMeasure ? { summaryMeasure } : {}),
+      ...(recommendationCountry ? { recommendationCountry } : {}),
+      ...(hiddenRecommendations
+        ? { hiddenRecommendations: [...new Set(hiddenRecommendations)] }
+        : {}),
     };
     const next = { ...stored, [list]: nextChoices };
     await tx.user.update({
@@ -115,6 +121,9 @@ export const PUT = apiHandler(async (request: Request) => {
       categoryOrderLength: layout.lists[list].categoryOrder.length,
       summary: layout.lists[list].summary,
       summaryMeasure: layout.lists[list].summaryMeasure,
+      recommendationCountry: layout.lists[list].recommendationCountry,
+      hiddenRecommendationsLength:
+        layout.lists[list].hiddenRecommendations.length,
     },
   });
   return apiSuccess(layout);

@@ -14,6 +14,7 @@
 import { ListChecks } from "lucide-react";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 
+import { CheckupDisplayRows } from "@/components/care/checkup-display-rows";
 import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +22,6 @@ import { useTranslations } from "@/lib/i18n/context";
 import {
   ArrangementChoicesCard,
   ArrangementOrderCard,
-  ModuleViewRow,
 } from "@/components/settings/arrangement-cards";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -48,10 +48,11 @@ function resolveLabel(
   return reminder.label;
 }
 
-export function VorsorgeSettings() {
+/** The checkups in the person's order, with the handles that change it. */
+export function CheckupOrderEditor() {
   const { t } = useTranslations();
   const { data: reminders, isLoading } = useMeasurementReminders(true);
-  const { prefs, setView, setOrder } = useModuleListPrefs("vorsorge");
+  const { prefs, setOrder } = useModuleListPrefs("vorsorge");
 
   const ordered = applyOrder(reminders ?? [], prefs.order, (r) => r.id);
   const reorderItems: ReorderItem[] = ordered.map((r) => ({
@@ -62,17 +63,26 @@ export function VorsorgeSettings() {
       : t("measurementReminders.selfPlanned"),
   }));
 
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+    );
+  }
+  return <ModuleOrderEditor items={reorderItems} onSave={setOrder} />;
+}
+
+export function VorsorgeSettings() {
   return (
     <div className="space-y-4">
       <ArrangementChoicesCard id="vorsorge-view" className="scroll-mt-28">
-        <ModuleViewRow
-          id="vorsorge-view-choice"
-          view={prefs.view}
-          onChange={setView}
-        />
+        <CheckupDisplayRows />
       </ArrangementChoicesCard>
-      <ArrangementOrderCard id="vorsorge-order" loading={isLoading}>
-        <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
+      <ArrangementOrderCard id="vorsorge-order">
+        <CheckupOrderEditor />
       </ArrangementOrderCard>
     </div>
   );

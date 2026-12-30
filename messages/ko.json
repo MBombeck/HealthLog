@@ -10596,6 +10596,8 @@
     "overdueSinceYesterday": "어제부터 지남",
     "cadence": {
       "everyNDays": "{days, plural, other {#일마다}}",
+      "everyNYears": "{years, plural, =1 {매년} other {#년마다}}",
+      "once": "한 번",
       "custom": "사용자 지정 일정",
       "customInterval": "사용자 지정(N일마다)",
       "rruleOption": "사용자 지정 규칙(RRULE)"
@@ -12371,36 +12373,6 @@
         "keep": "그대로 두기",
         "clearedToast": "자유 입력 내용을 지웠어요",
         "clearError": "자유 입력 내용을 지우지 못했어요."
-      },
-      "screening": {
-        "cardTitle": "검진 안내",
-        "noReminder": "안내일 뿐이에요. 알림이 필요하면 직접 만들어 주세요.",
-        "source": "출처 {source}",
-        "titles": {
-          "lung_ldct": "폐암 저선량 CT",
-          "aaa_ultrasound": "복부 대동맥 초음파"
-        },
-        "status": {
-          "suggested": "해당될 수 있어요",
-          "not_eligible": "해당되지 않아요",
-          "unknown": "정보가 부족해요"
-        },
-        "reasons": {
-          "never_smoked": "담배를 피운 적이 없어요.",
-          "missing_birth_date": "생년월일이 없어요.",
-          "age_out_of_range": "나이가 기준 범위 밖이에요.",
-          "missing_smoking_status": "흡연 상태가 없어요.",
-          "no_cigarettes": "이 기준은 궐련만 세어요.",
-          "missing_smoking_history": "하루 개비 수나 흡연 시작 연도가 없어요.",
-          "pack_years_below_15": "15갑년 미만이에요.",
-          "pack_years_below_20": "20갑년 미만이에요.",
-          "smoked_years_below_25": "흡연 기간이 25년 미만이에요.",
-          "missing_quit_date": "금연 시기가 없어요.",
-          "quit_over_10_years": "금연한 지 10년이 넘었어요.",
-          "quit_over_15_years": "금연한 지 15년이 넘었어요.",
-          "missing_sex": "프로필에 성별이 없어요.",
-          "sex_not_male": "이 기준은 남성에게 적용돼요."
-        }
       }
     }
   },
@@ -14019,7 +13991,69 @@
     "tabVorsorge": "건강검진",
     "tabVisits": "진료",
     "tabProcedures": "시술·수술",
-    "tabBodySites": "신체 부위"
+    "tabBodySites": "신체 부위",
+    "recommendations": {
+      "title": "나에게 권장",
+      "add": "{name} 알림 추가",
+      "hide": "숨기기",
+      "hidden": "숨긴 항목",
+      "restore": "다시 표시",
+      "off": "끄기",
+      "missing": {
+        "birthDate": "생년월일 입력",
+        "sex": "성별 입력",
+        "both": "생년월일과 성별 입력"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {매년} other {#년마다}}",
+        "yearsOr": "{years}년 또는 {second, plural, other {#년마다}}",
+        "yearsUpTo": "{years}~{upTo, plural, other {#년마다}}",
+        "months": "{months, plural, other {#개월마다}}",
+        "once": "한 번",
+        "doses": "{doses, plural, other {#회 접종}}"
+      },
+      "age": {
+        "range": "{min}~{max}세",
+        "from": "{min}세부터",
+        "under": "{below}세 미만"
+      },
+      "condition": {
+        "sexually_active": "성생활을 하는 경우"
+      },
+      "names": {
+        "check_up": "일반 건강검진",
+        "skin_cancer": "피부암 검진",
+        "bowel_cancer": "분변 검사 또는 대장내시경",
+        "cervical_cancer": {
+          "pap": "자궁경부 세포 검사",
+          "pap_hpv": "자궁경부 세포 및 HPV 검사",
+          "pap_or_hpv": "자궁경부 세포 또는 HPV 검사"
+        },
+        "breast_exam": "유방 진찰",
+        "mammography": "유방촬영술",
+        "prostate_cancer": "전립선 검진",
+        "aaa_ultrasound": "복부 대동맥 초음파",
+        "lung_ldct": "폐 저선량 CT",
+        "dental": "치과 검진",
+        "chlamydia": "클라미디아 검사",
+        "chlamydia_gonorrhea": "클라미디아 및 임질 검사",
+        "blood_pressure": "혈압 확인",
+        "hepatitis_c": "C형 간염 검사",
+        "hiv": "HIV 검사",
+        "osteoporosis": "골밀도 검사",
+        "td_vaccine": "파상풍 및 디프테리아 예방접종",
+        "influenza_vaccine": "독감 예방접종",
+        "pneumococcal_vaccine": "폐렴구균 예방접종",
+        "zoster_vaccine": "대상포진 예방접종",
+        "rsv_vaccine": "RSV 예방접종",
+        "covid_vaccine": "코로나19 예방접종"
+      },
+      "ageShort": {
+        "range": "{min}~{max}세",
+        "from": "{min}세부터",
+        "under": "{below}세 미만"
+      }
+    }
   },
   "practitioners": {
     "title": "병원과 의사",

@@ -127,7 +127,6 @@ describe("a row label has no colon", () => {
     "targets.average30d",
     "documents.upload.storageUsed",
     "records.life.auditC.source",
-    "records.life.screening.source",
   ]);
   /**
    * Strings that end in a colon on purpose: a sentence that leads into the

@@ -75,6 +75,8 @@ const FIXED_KINDS: Record<string, string> = {
   "app/api/custom-metrics/route.ts": "the person's own metrics, another table",
   "app/api/custom-metrics/[id]/route.ts": "as above",
   "app/api/custom-metrics/[id]/entries/route.ts": "as above",
+  "app/api/measurement-reminders/recommendations/route.ts":
+    "official rules, no stored value",
   "app/api/measurements/blood-pressure/home-week/route.ts":
     "blood pressure and the pulse taken with it",
   "app/api/measurements/blood-pressure/time-of-day/route.ts":

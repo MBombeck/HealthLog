@@ -10,6 +10,7 @@ import { useMounted } from "@/hooks/use-mounted";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
 import { PageAuthGate } from "@/components/ui/page-auth-gate";
+import { CareCustomizeSheet } from "@/components/care/care-sheets.lazy";
 import { CarePageHeader } from "@/components/care/care-page-header";
 import { PageAddProvider } from "@/components/layout/page-add";
 import { PageFoot } from "@/components/layout/page-foot";
@@ -159,6 +160,7 @@ export default function CarePageClient() {
       ]),
     [queryClient],
   );
+  const [customizeOpen, setCustomizeOpen] = useState(false);
   const pull = usePullToRefresh({ onRefresh: refresh });
   const { canManageDomain, canWriteDomain } = useRecordCapabilities();
   // The views register what "Add" opens; a kind picked before its view has
@@ -197,7 +199,15 @@ export default function CarePageClient() {
   return (
     <div className="space-y-6">
       <PullToRefreshIndicator {...pull} />
-      <CarePageHeader addKinds={addKinds} onAdd={add} />
+      <CarePageHeader
+        addKinds={addKinds}
+        onAdd={add}
+        onCustomize={() => setCustomizeOpen(true)}
+      />
+      <CareCustomizeSheet
+        open={customizeOpen}
+        onOpenChange={setCustomizeOpen}
+      />
       <PageAddProvider value={registerAdd}>
         {/* The view switch stands one section gap (`gap-6`, the page's
             `space-y-6`) above every view's content, the distance a peer page

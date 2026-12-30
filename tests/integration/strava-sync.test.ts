@@ -73,6 +73,8 @@ const strava = vi.hoisted(() => ({
   ignoreBefore: false,
   /** Refuse to queue workout arrivals, as a queue that is down would. */
   refuseArrivals: false,
+  /** Runs once, before the first page of activities is served. */
+  meanwhile: null as (() => Promise<unknown>) | null,
   requests: [] as RecordedRequest[],
   sends: [] as Array<{ queue: string; payload: unknown; options: unknown }>,
 }));
@@ -192,7 +194,11 @@ async function serveStrava(url: URL, init: RequestInit): Promise<Response> {
       p.has("before") && !strava.ignoreBefore
         ? Number(p.get("before")) * 1000
         : null;
-    const matching = strava.activities
+    const act = strava.meanwhile;
+    strava.meanwhile = null;
+    const history = strava.activities;
+    await act?.();
+    const matching = history
       .filter((a) => after === null || startMs(a) > after)
       .filter((a) => before === null || startMs(a) < before)
       .sort((a, b) =>
@@ -316,6 +322,7 @@ beforeEach(async () => {
   strava.detailFailures.clear();
   strava.ignoreBefore = false;
   strava.refuseArrivals = false;
+  strava.meanwhile = null;
   strava.requests = [];
   strava.sends = [];
 });
@@ -996,6 +1003,35 @@ describe("the history backfill", () => {
     expect(await prisma.workout.count({ where: { userId: user.id } })).toBe(
       (MAX_PAGES + 1) * PER_PAGE,
     );
+  });
+
+  it("leaves another athlete, connected while it ran, their own history to read", async () => {
+    const user = await connectedUser();
+    strava.activities = [activity(1, CURSOR)];
+    strava.meanwhile = async () => {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          stravaAccessTokenEncrypted: encrypt("access-other"),
+          stravaRefreshTokenEncrypted: encrypt("refresh-other"),
+          stravaAthleteId: "9002",
+        },
+      });
+      strava.accessTokens.add("access-other");
+      strava.activities = [activity(2, CURSOR)];
+    };
+
+    await runStravaBackfillForUser(user.id);
+    expect(await stravaWorkouts(user.id)).toEqual([]);
+    expect((await storedUser(user.id)).stravaBackfillCompletedAt).toBeNull();
+
+    await runStravaBackfillForUser(user.id);
+    expect(
+      (await stravaWorkouts(user.id)).map((w) => w.externalId),
+    ).toHaveLength(1);
+    expect(
+      (await storedUser(user.id)).stravaBackfillCompletedAt,
+    ).not.toBeNull();
   });
 
   it("sends the next run after the window a rate limit named, keeping the page it read", async () => {

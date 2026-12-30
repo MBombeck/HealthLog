@@ -10598,7 +10598,9 @@
       "everyNDays": "Cada {days, plural, one {# día} other {# días}}",
       "custom": "Programación personalizada",
       "customInterval": "Personalizado (cada N días)",
-      "rruleOption": "Regla propia (RRULE)"
+      "rruleOption": "Regla propia (RRULE)",
+      "everyNYears": "{years, plural, =1 {Cada año} other {Cada # años}}",
+      "once": "Una vez"
     },
     "location": {
       "prefix": "En {location}"
@@ -12371,36 +12373,6 @@
         "keep": "Conservarlo",
         "clearedToast": "Texto libre borrado",
         "clearError": "No se pudo borrar el texto libre."
-      },
-      "screening": {
-        "cardTitle": "Indicaciones de cribado",
-        "noReminder": "Es solo una indicación; si quieres un recordatorio, créalo tú.",
-        "source": "Fuente {source}",
-        "titles": {
-          "lung_ldct": "TC de baja dosis para cáncer de pulmón",
-          "aaa_ultrasound": "Ecografía de la aorta abdominal"
-        },
-        "status": {
-          "suggested": "Podría aplicarse a ti",
-          "not_eligible": "No se aplica a ti",
-          "unknown": "Falta información"
-        },
-        "reasons": {
-          "never_smoked": "Nunca has fumado.",
-          "missing_birth_date": "Falta tu fecha de nacimiento.",
-          "age_out_of_range": "Tu edad está fuera del rango.",
-          "missing_smoking_status": "Falta tu consumo de tabaco.",
-          "no_cigarettes": "La norma solo cuenta cigarrillos.",
-          "missing_smoking_history": "Faltan los cigarrillos al día o el año de inicio.",
-          "pack_years_below_15": "Menos de 15 paquetes-año.",
-          "pack_years_below_20": "Menos de 20 paquetes-año.",
-          "smoked_years_below_25": "Menos de 25 años fumando.",
-          "missing_quit_date": "Falta la fecha en que lo dejaste.",
-          "quit_over_10_years": "Lo dejaste hace más de 10 años.",
-          "quit_over_15_years": "Lo dejaste hace más de 15 años.",
-          "missing_sex": "Falta el sexo en tu perfil.",
-          "sex_not_male": "La norma se aplica a hombres."
-        }
       }
     }
   },
@@ -13487,7 +13459,7 @@
       "accessReadCapability": "Lee todo lo compartido, sin añadir nada.",
       "accessWriteLabel": "Puede ver y añadir",
       "accessWriteCapability": "Añade entradas, pero no cambia ni borra nada.",
-      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una visita médica, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
+      "accessWriteDetail": "Puede añadir mediciones, resultados de laboratorio, un nuevo analito a seguir, un estudio de imagen, una cita, una consulta, una vacuna, una entrada de enfermedad, un síntoma, una crisis epiléptica, un efecto secundario de un medicamento y un medicamento nuevo, y marcar una dosis como tomada u omitida. No puede editar ni borrar nada, ni siquiera lo que añadió, ni aplazar uno de tus recordatorios. Solo tú puedes.",
       "accessManageLabel": "Puede gestionar",
       "accessManageCapability": "Añade, cambia y borra todo, también tus entradas.",
       "accessManageDetail": "También puede leer los análisis generados a partir de tu ficha. No puede cambiar tu inicio de sesión, tus ajustes de seguridad, tus servicios conectados ni quién más tiene acceso. Puedes terminarlo cuando quieras.",
@@ -14019,7 +13991,69 @@
     "tabVorsorge": "Revisiones",
     "tabVisits": "Citas",
     "tabProcedures": "Procedimientos",
-    "tabBodySites": "Zonas del cuerpo"
+    "tabBodySites": "Zonas del cuerpo",
+    "recommendations": {
+      "title": "Recomendado para ti",
+      "add": "Añadir un recordatorio para {name}",
+      "hide": "Ocultar",
+      "hidden": "Ocultas",
+      "restore": "Volver a mostrar",
+      "off": "Desactivado",
+      "missing": {
+        "birthDate": "Añadir la fecha de nacimiento",
+        "sex": "Añadir el sexo",
+        "both": "Añadir la fecha de nacimiento y el sexo"
+      },
+      "cadence": {
+        "years": "{years, plural, =1 {Cada año} other {Cada # años}}",
+        "yearsOr": "Cada {years} o {second, plural, one {# año} other {# años}}",
+        "yearsUpTo": "Cada {years} a {upTo, plural, one {# año} other {# años}}",
+        "months": "{months, plural, one {Cada mes} other {Cada # meses}}",
+        "once": "Una vez",
+        "doses": "{doses, plural, one {# dosis} other {# dosis}}"
+      },
+      "age": {
+        "range": "de {min} a {max} años",
+        "from": "desde los {min} años",
+        "under": "menor de {below}"
+      },
+      "condition": {
+        "sexually_active": "si tiene sexo"
+      },
+      "names": {
+        "check_up": "Revisión general",
+        "skin_cancer": "Revisión de la piel",
+        "bowel_cancer": "Test de heces o colonoscopia",
+        "cervical_cancer": {
+          "pap": "Citología",
+          "pap_hpv": "Citología y prueba de VPH",
+          "pap_or_hpv": "Citología o prueba de VPH"
+        },
+        "breast_exam": "Exploración de mama",
+        "mammography": "Mamografía",
+        "prostate_cancer": "Revisión de próstata",
+        "aaa_ultrasound": "Ecografía de aorta abdominal",
+        "lung_ldct": "TC de pulmón de baja dosis",
+        "dental": "Revisión dental",
+        "chlamydia": "Prueba de clamidia",
+        "chlamydia_gonorrhea": "Prueba clamidia y gonorrea",
+        "blood_pressure": "Control de la tensión",
+        "hepatitis_c": "Prueba de hepatitis C",
+        "hiv": "Prueba de VIH",
+        "osteoporosis": "Densitometría ósea",
+        "td_vaccine": "Vacuna tétanos-difteria",
+        "influenza_vaccine": "Vacuna de la gripe",
+        "pneumococcal_vaccine": "Vacuna neumocócica",
+        "zoster_vaccine": "Vacuna del herpes zóster",
+        "rsv_vaccine": "Vacuna del VRS",
+        "covid_vaccine": "Vacuna de la COVID-19"
+      },
+      "ageShort": {
+        "range": "{min} a {max}",
+        "from": "desde {min}",
+        "under": "menor de {below}"
+      }
+    }
   },
   "practitioners": {
     "title": "Consultas y médicos",

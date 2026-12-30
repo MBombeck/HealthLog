@@ -61,14 +61,19 @@ let origin = "";
 const requests: IncomingMessage[] = [];
 let fileBody = Buffer.from("PK-synthetic-export-1");
 let fileStatus = 200;
+/** Runs once, while the server holds its answer to the next request. */
+let meanwhile: (() => Promise<unknown>) | null = null;
 /** The server sends part of the file and hangs up. */
 let hangUpMidStream = false;
 /** The password the test server accepts. */
 const ACCEPTED_PASSWORD = "app-pass";
 
 beforeAll(async () => {
-  server = createServer((req, res) => {
+  server = createServer(async (req, res) => {
     requests.push(req);
+    const act = meanwhile;
+    meanwhile = null;
+    await act?.();
     if (
       req.headers.authorization !==
       `Basic ${Buffer.from("me:app-pass").toString("base64")}`
@@ -115,6 +120,7 @@ beforeEach(async () => {
   fileBody = Buffer.from("PK-synthetic-export-1");
   fileStatus = 200;
   hangUpMidStream = false;
+  meanwhile = null;
   process.env.HEALTH_CONNECT_WEBDAV_PRIVATE_ORIGINS = origin;
   const user = await prisma.user.create({
     data: {
@@ -275,6 +281,50 @@ describe("scheduled Health Connect fetch", () => {
       Date.now() + 20 * 60_000,
     );
     expect(sent).toHaveLength(0);
+  });
+
+  it("keeps a corrected password due when the fetch with the old one ends after it", async () => {
+    const folder = { folderUrl: `${origin}/dav`, username: "me" };
+    await save({ ...folder, password: "wrong" });
+    meanwhile = () => save({ ...folder, password: ACCEPTED_PASSWORD });
+    expect(await pass()).toBe("unauthorized");
+    const { fetchDueRemoteSources } =
+      await import("@/lib/import/health-connect/remote-fetch");
+    const ledger = () =>
+      getPrismaClient().integrationStatus.findUnique({
+        where: {
+          userId_integration: { userId, integration: "health-connect-remote" },
+        },
+      });
+    expect((await ledger())?.state).toBe("connected");
+    expect((await fetchDueRemoteSources()).counts).toEqual({ imported: 1 });
+  });
+
+  it("leaves a folder paused or removed during a fetch disconnected", async () => {
+    const folder = {
+      folderUrl: `${origin}/dav`,
+      username: "me",
+      password: ACCEPTED_PASSWORD,
+    };
+    const { DELETE } =
+      await import("@/app/api/import/health-connect-remote/route");
+    const remove = () =>
+      (DELETE as unknown as (r: NextRequest) => Promise<Response>)(
+        new NextRequest("http://localhost/api/import/health-connect-remote", {
+          method: "DELETE",
+        }),
+      );
+    for (const act of [() => save({ ...folder, enabled: false }), remove]) {
+      await save({ ...folder, enabled: true });
+      meanwhile = act;
+      await pass();
+      const row = await getPrismaClient().integrationStatus.findUniqueOrThrow({
+        where: {
+          userId_integration: { userId, integration: "health-connect-remote" },
+        },
+      });
+      expect(row.state).toBe("disconnected");
+    }
   });
 
   it("writes every fetch to the shared ledger the integrations envelope reads", async () => {

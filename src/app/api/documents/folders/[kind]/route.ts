@@ -189,6 +189,13 @@ export const PUT = apiHandler(
     const moved = !existing || existing.folderRef !== saved.folderRef;
     const resumed = existing !== null && !existing.enabled && enabled;
     const now = new Date();
+    const fresh = {
+      folderRef: saved.folderRef,
+      serviceAccountEmail: saved.serviceAccountEmail,
+      serviceAccountKeyEncrypted: saved.sealedKey ?? null,
+      enabled,
+      nextAttemptAt: now,
+    };
     const row = existing
       ? await prisma.documentFolderSource.update({
           where: { id: existing.id },
@@ -208,15 +215,14 @@ export const PUT = apiHandler(
           },
           select: FOLDER_DTO_SELECT,
         })
-      : await prisma.documentFolderSource.create({
-          data: {
-            userId,
-            kind,
-            folderRef: saved.folderRef,
-            serviceAccountEmail: saved.serviceAccountEmail,
-            serviceAccountKeyEncrypted: saved.sealedKey ?? null,
-            enabled,
-            nextAttemptAt: now,
+      : // Another device may have saved the first one meanwhile.
+        await prisma.documentFolderSource.upsert({
+          where: { userId_kind: { userId, kind } },
+          create: { userId, kind, ...fresh },
+          update: {
+            ...fresh,
+            lastExportChecksum: null,
+            consecutiveFailures: 0,
           },
           select: FOLDER_DTO_SELECT,
         });

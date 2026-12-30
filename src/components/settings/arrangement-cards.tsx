@@ -117,7 +117,7 @@ export function GroupingRows({
 export function ArrangementOrderCard({
   id,
   categoriesOf,
-  loading,
+  loading = false,
   error,
   onRetry,
   children,
@@ -125,7 +125,7 @@ export function ArrangementOrderCard({
   id: string;
   /** The card orders this list's categories instead of its entries. */
   categoriesOf?: "labs" | "medications";
-  loading: boolean;
+  loading?: boolean;
   error?: unknown;
   onRetry?: () => void;
   /** The order editor. */

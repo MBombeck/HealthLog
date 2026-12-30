@@ -167,15 +167,18 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       },
     });
   } else {
-    await prisma.healthConnectRemoteSource.create({
-      data: {
-        userId: user.id,
-        folderUrl: target.folderUrl,
-        fileName: body.fileName,
-        enabled: body.enabled,
-        credentialsEncrypted: credentials!,
-        nextAttemptAt: now,
-      },
+    const fresh = {
+      folderUrl: target.folderUrl,
+      fileName: body.fileName,
+      enabled: body.enabled,
+      credentialsEncrypted: credentials!,
+      nextAttemptAt: now,
+    };
+    // Another device may have saved the first one meanwhile.
+    await prisma.healthConnectRemoteSource.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, ...fresh },
+      update: { ...fresh, lastEtag: null, consecutiveFailures: 0 },
     });
   }
   // The shared ledger follows the source: a paused folder is disconnected,

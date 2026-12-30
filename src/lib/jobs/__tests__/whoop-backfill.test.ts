@@ -12,7 +12,8 @@ const { prismaMock, bossSend, syncUserWhoop, isReauthRequiredMock } =
     prismaMock: {
       whoopConnection: {
         findMany: vi.fn(),
-        update: vi.fn(),
+        findUnique: vi.fn(),
+        updateMany: vi.fn(),
       },
     },
     bossSend: vi.fn(),
@@ -50,7 +51,11 @@ import { classifyBackfillFailure } from "../integration-backfill-retry";
 beforeEach(() => {
   vi.clearAllMocks();
   isReauthRequiredMock.mockResolvedValue(false);
-  prismaMock.whoopConnection.update.mockResolvedValue({});
+  prismaMock.whoopConnection.findUnique.mockResolvedValue({
+    id: "c1",
+    whoopUserId: "w1",
+  });
+  prismaMock.whoopConnection.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe("enqueueBootTimeWhoopBackfill — discovery", () => {
@@ -107,8 +112,8 @@ describe("runWhoopBackfillForUser — verdict-gated marker", () => {
 
     expect(imported).toBe(123);
     expect(syncUserWhoop).toHaveBeenCalledWith("u1", { fullSync: true });
-    const updateArg = prismaMock.whoopConnection.update.mock.calls[0]![0];
-    expect(updateArg.where).toEqual({ userId: "u1" });
+    const updateArg = prismaMock.whoopConnection.updateMany.mock.calls[0]![0];
+    expect(updateArg.where).toEqual({ id: "c1", whoopUserId: "w1" });
     expect(updateArg.data.backfillCompletedAt).toBeInstanceOf(Date);
   });
 
@@ -116,7 +121,7 @@ describe("runWhoopBackfillForUser — verdict-gated marker", () => {
     syncUserWhoop.mockResolvedValue({ imported: 7, failed: true });
 
     await expect(runWhoopBackfillForUser("u1")).rejects.toThrow(/incomplete/);
-    expect(prismaMock.whoopConnection.update).not.toHaveBeenCalled();
+    expect(prismaMock.whoopConnection.updateMany).not.toHaveBeenCalled();
   });
 
   it("throws with the collection's error as the cause, so the drain can retry an outage", async () => {
@@ -146,6 +151,6 @@ describe("runWhoopBackfillForUser — verdict-gated marker", () => {
       imported: 0,
     });
     expect(syncUserWhoop).not.toHaveBeenCalled();
-    expect(prismaMock.whoopConnection.update).not.toHaveBeenCalled();
+    expect(prismaMock.whoopConnection.updateMany).not.toHaveBeenCalled();
   });
 });

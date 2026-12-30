@@ -71,6 +71,8 @@ describe("parseModuleListPrefs", () => {
       categoryOrder: [],
       summary: true,
       summaryMeasure: "steps",
+      recommendationCountry: null,
+      hiddenRecommendations: [],
     });
   });
 
