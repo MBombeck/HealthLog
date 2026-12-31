@@ -77,8 +77,13 @@ export class BackupJsonError extends Error {
 class Collector {
   private parts: Buffer[] = [];
   private bytes = 0;
+  /**
+   * The value belongs to a skipped member. That can be a gigabyte of
+   * documents, so none of it is gathered.
+   */
+  skipping = false;
   add(chunk: Buffer, from: number, to: number): void {
-    if (to > from) {
+    if (to > from && !this.skipping) {
       this.parts.push(chunk.subarray(from, to));
       this.bytes += to - from;
     }
@@ -126,7 +131,6 @@ export async function scanBackupJson(
   // Nesting depth inside the current value or element (0 = not inside one).
   let depth = 0;
   let key = "";
-  let skipping = false;
   // Inside a key string.
   let keyOpen = false;
   // Inside a streamed array, after an element: the next byte must be `,` or `]`.
@@ -134,12 +138,8 @@ export async function scanBackupJson(
   const keyBytes = new Collector();
   const value = new Collector();
 
-  // A skipped member can be a gigabyte of documents: none of it is gathered.
-  const collect = (chunk: Buffer, from: number, to: number) => {
-    if (!skipping) value.add(chunk, from, to);
-  };
   const finishValue = () => {
-    if (skipping) return;
+    if (value.skipping) return;
     const text = value.take();
     try {
       document[key] = JSON.parse(text);
@@ -191,7 +191,7 @@ export async function scanBackupJson(
             depth -= 1;
             if (depth > 0) continue;
             // The value's own closing bracket: it belongs to the value.
-            collect(chunk, mark, i + 1);
+            value.add(chunk, mark, i + 1);
             if (phase === "in-value") {
               finishValue();
               phase = "after";
@@ -203,7 +203,7 @@ export async function scanBackupJson(
             continue;
           }
           // A primitive value ended by the enclosing bracket.
-          collect(chunk, mark, i);
+          value.add(chunk, mark, i);
           if (phase === "in-value") {
             if (byte !== CLOSE_BRACE) {
               throw new BackupJsonError("Unbalanced bracket in backup");
@@ -221,7 +221,7 @@ export async function scanBackupJson(
         }
         if (depth === 0 && (byte === COMMA || isWhitespace(byte))) {
           // A primitive value ended.
-          collect(chunk, mark, i);
+          value.add(chunk, mark, i);
           if (phase === "in-value") {
             finishValue();
             phase = byte === COMMA ? "key" : "after";
@@ -272,7 +272,7 @@ export async function scanBackupJson(
             throw new BackupJsonError("Malformed backup: expected ':'");
           }
           phase = streamKeys.has(key) ? "array-start" : "value";
-          skipping = !streamKeys.has(key) && skipKeys.has(key);
+          value.skipping = !streamKeys.has(key) && skipKeys.has(key);
           break;
         case "value":
           phase = "in-value";
@@ -327,7 +327,7 @@ export async function scanBackupJson(
     }
     // Carry the unfinished key or value into the next chunk.
     if (phase === "in-value" || phase === "in-element") {
-      collect(chunk, mark, chunk.length);
+      value.add(chunk, mark, chunk.length);
     } else if (phase === "key" && keyOpen) {
       keyBytes.add(chunk, mark, chunk.length);
     }

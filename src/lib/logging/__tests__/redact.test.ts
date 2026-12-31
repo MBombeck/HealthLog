@@ -7,7 +7,7 @@ describe("redactSecrets", () => {
     // The shape Prisma gives `PrismaClientRustPanicError`: the crash, the
     // sentence, then a link holding its debug log with statement parameters.
     const message = [
-      "Invalid `prisma.document.create()` invocation: unreachable",
+      "PANIC: unreachable",
       "",
       "This is a non-recoverable error which probably happens when the Prisma Query Engine has a panic.",
       "",

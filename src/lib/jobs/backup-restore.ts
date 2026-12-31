@@ -89,10 +89,7 @@ import {
 } from "@/lib/export/restore-failure-cause";
 import { logCaught } from "@/lib/logging/signal";
 import { BACKUP_RESTORE_QUEUE } from "./backup-restore-queue";
-import type {
-  BackupRestoreJobView,
-  BackupRestoreResult,
-} from "./backup-restore-view";
+import type { BackupRestoreResult } from "./backup-restore-view";
 
 /** Stable code of the 409 a second restore of the same account gets. */
 export const BACKUP_RESTORE_ACTIVE_CODE = "backup.restore.active";
@@ -752,15 +749,17 @@ export async function enqueueBackupRestoreSweepAtBoot(
   }
 }
 
+async function sweepOutcome(): Promise<JobOutcome> {
+  const swept = await sweepInterruptedRestores();
+  return jobDone({
+    restore_requeued: swept.requeued,
+    restore_failed: swept.failed,
+  });
+}
+
 /** The five-minute look for restores whose worker is gone. */
 export async function handleBackupRestoreSweep(): Promise<JobOutcome> {
-  return withBackgroundEvent("job.backup_restore_sweep", async () => {
-    const swept = await sweepInterruptedRestores();
-    return jobDone({
-      restore_requeued: swept.requeued,
-      restore_failed: swept.failed,
-    });
-  });
+  return withBackgroundEvent("job.backup_restore_sweep", sweepOutcome);
 }
 
 /** The queue's handler. */
@@ -781,11 +780,7 @@ export async function handleBackupRestore(
             deadline: jobDeadline(job),
           });
         }
-        const swept = await sweepInterruptedRestores();
-        return jobDone({
-          restore_requeued: swept.requeued,
-          restore_failed: swept.failed,
-        });
+        return sweepOutcome();
       },
     );
     last = outcome;
@@ -793,32 +788,4 @@ export async function handleBackupRestore(
   }
   if (jobs.length === 1) return last;
   return failure ?? jobDone({ jobs: jobs.length });
-}
-
-/**
- * Evict the restored account's server caches in the process serving the
- * console.
- *
- * The job evicts them in the worker's process when the restore commits. In a
- * deployment that runs the worker apart from the web server
- * (`HEALTHLOG_PROCESS_TYPE=web` beside an `app-worker`), those are different
- * processes, and the web process would keep serving the account's pre-restore
- * dashboard until its caches aged out. The first time this process reports a
- * finished restore, it evicts them itself. Once per job per process; a second
- * eviction would only cost the next reader a cache miss.
- */
-const evictedRestoreJobs = new Set<string>();
-
-export function evictAfterRestore(job: BackupRestoreJobView): void {
-  if (job.status !== "succeeded" && job.status !== "failed") return;
-  if (evictedRestoreJobs.has(job.id)) return;
-  evictedRestoreJobs.add(job.id);
-  // A failed restore after its commit (`failed_after_commit`) changed the data
-  // too; any other failure changed nothing, and evicting costs one cache miss.
-  if (
-    job.status === "succeeded" ||
-    job.failure?.code === "failed_after_commit"
-  ) {
-    invalidateUserData(job.userId);
-  }
 }
