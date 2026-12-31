@@ -41,6 +41,10 @@ process.env.ENCRYPTION_KEY ??=
 
 import { encrypt } from "@/lib/crypto";
 import { setGlobalBoss } from "@/lib/jobs/boss-instance";
+import {
+  isRestoreTransactionOpen,
+  lockMeasurementUser,
+} from "@/lib/export/restore-lock";
 import { runJob } from "@/lib/jobs/run-job";
 import {
   BACKUP_RESTORE_MAX_ATTEMPTS,
@@ -604,6 +608,69 @@ describe("backup restore as a background job", () => {
     expect((await readBackupRestoreJob(data.jobId))?.status).toBe("running");
     // And a second request for the account is still refused while it runs.
     expect((await requestRestore(backup.id)).status).toBe(409);
+  });
+
+  it("leaves an open restore alone, and a released one cannot commit", async () => {
+    const admin = await seedAdmin();
+    await seedMeasurements(admin.id, ["live-1"]);
+    const backup = await storeBackup(admin.id, ["m-a"]);
+    const prisma = getPrismaClient();
+    const queued = await requestRestore(backup.id);
+    const { data } = (await queued.json()) as { data: { jobId: string } };
+    const stale = new Date(Date.now() - 10 * 60_000);
+
+    // Hold the account's ingest lock: the restore has opened its transaction,
+    // taken its own lock, and waits here with nothing written yet.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let locked = () => {};
+    const ready = new Promise<void>((resolve) => (locked = resolve));
+    const ingest = prisma.$transaction(
+      async (tx) => {
+        await lockMeasurementUser(tx, admin.id);
+        locked();
+        await held;
+      },
+      { timeout: 60_000 },
+    );
+    await ready;
+    const running = runBackupRestoreJob(data.jobId);
+    await vi.waitFor(
+      async () =>
+        expect(await isRestoreTransactionOpen(prisma, admin.id)).toBe(true),
+      { timeout: 20_000 },
+    );
+
+    // A worker that has not reported for ten minutes and is still at work.
+    await prisma.backupRestoreJob.update({
+      where: { id: data.jobId },
+      data: { heartbeatAt: stale },
+    });
+    expect(await sweepInterruptedRestores(queue.boss)).toEqual({
+      requeued: 0,
+      failed: 0,
+    });
+
+    // Released all the same, and started again by another worker: the first
+    // one finds that out before it commits.
+    await prisma.backupRestoreJob.update({
+      where: { id: data.jobId },
+      data: { attempts: 2, heartbeatAt: new Date() },
+    });
+    release();
+    await ingest;
+    await running;
+    expect(await measurementIdsOf(admin.id)).toEqual(["live-1"]);
+    const row = await prisma.backupRestoreJob.findUniqueOrThrow({
+      where: { id: data.jobId },
+    });
+    expect(row).toMatchObject({
+      status: "running",
+      attempts: 2,
+      committedAt: null,
+    });
+    // Its transaction is gone, so nothing holds the account any more.
+    expect(await isRestoreTransactionOpen(prisma, admin.id)).toBe(false);
   });
 
   it("does not restore a copy that was replaced while the job waited", async () => {

@@ -38,8 +38,13 @@
  *     restore that failed on its checks fails the same way again.
  *   - Resuming after a restart. The job writes a heartbeat every few seconds.
  *     A worker that stops mid-restore rolls the transaction back with it, and
- *     the boot sweep finds the row whose heartbeat went stale and queues it
- *     again from the start. A job is started at most
+ *     the sweep finds the row whose heartbeat went stale and queues it
+ *     again from the start. It runs shortly after boot and every five minutes:
+ *     a restore also stops when only the database went away, and then no boot
+ *     follows. It leaves a restore alone whose transaction is still open in
+ *     the database (`isRestoreTransactionOpen`), and a worker that was taken
+ *     for gone cannot commit any more (`recordCommit` below), so an account
+ *     is never replaced by two restores at once. A job is started at most
  *     {@link BACKUP_RESTORE_MAX_ATTEMPTS} times, so an interrupted restore is
  *     restarted once; the second interruption fails it. A job whose
  *     transaction had already committed (`committedAt`) is never restarted:
@@ -70,6 +75,7 @@ import {
   STORED_BACKUP_SELECT,
   storedBackupIdentity,
 } from "@/lib/export/stored-backup";
+import { isRestoreTransactionOpen } from "@/lib/export/restore-lock";
 import {
   restoreBackup,
   RESTORE_SECTION_STEPS,
@@ -258,6 +264,10 @@ async function releaseAbandonedJobs(userId: string, now: Date): Promise<void> {
     status: "running",
     OR: [{ heartbeatAt: { lt: staleBefore } }, { heartbeatAt: null }],
   };
+  // Slow to report, but its transaction is open: not abandoned.
+  const open =
+    (await prisma.backupRestoreJob.count({ where: stale })) > 0 &&
+    (await isRestoreTransactionOpen(prisma, userId));
   // Committed first: those changed the account and are closed as such.
   const afterCommit = await prisma.backupRestoreJob.updateMany({
     where: { ...stale, committedAt: { not: null } },
@@ -269,15 +279,17 @@ async function releaseAbandonedJobs(userId: string, now: Date): Promise<void> {
     },
   });
   if (afterCommit.count > 0) invalidateUserData(userId);
-  await prisma.backupRestoreJob.updateMany({
-    where: { ...stale, committedAt: null },
-    data: {
-      status: "failed",
-      phase: null,
-      failure: failureJson(INTERRUPTED),
-      completedAt: now,
-    },
-  });
+  if (!open) {
+    await prisma.backupRestoreJob.updateMany({
+      where: { ...stale, committedAt: null },
+      data: {
+        status: "failed",
+        phase: null,
+        failure: failureJson(INTERRUPTED),
+        completedAt: now,
+      },
+    });
+  }
   await prisma.backupRestoreJob.updateMany({
     where: { userId, status: "queued", createdAt: { lt: unclaimedBefore } },
     data: {
@@ -420,7 +432,7 @@ export async function runBackupRestoreJob(
   }
   const startedAt = new Date();
   const claimed = await prisma.backupRestoreJob.updateMany({
-    where: { id: row.id, status: "queued" },
+    where: { id: row.id, status: "queued", attempts: row.attempts },
     data: {
       status: "running",
       phase: "validating",
@@ -430,6 +442,9 @@ export async function runBackupRestoreJob(
     },
   });
   if (claimed.count === 0) return jobDone({ restore_claimed: false });
+  // This start of the job, and no later one: once the sweep has released it,
+  // nothing this worker still writes may reach the row.
+  const own = { id: row.id, status: "running", attempts: row.attempts + 1 };
   annotate({
     meta: {
       restore_job_id: row.id,
@@ -451,7 +466,7 @@ export async function runBackupRestoreJob(
     if (writing) return;
     writing = prisma.backupRestoreJob
       .updateMany({
-        where: { id: row.id, status: "running" },
+        where: own,
         data: { phase, progress: toJson(progress), heartbeatAt: new Date() },
       })
       .catch(() => undefined)
@@ -475,7 +490,7 @@ export async function runBackupRestoreJob(
     if (writing) await writing;
     const completedAt = new Date();
     await prisma.backupRestoreJob.updateMany({
-      where: { id: row.id, status: "running" },
+      where: own,
       data: {
         status,
         phase: null,
@@ -523,10 +538,14 @@ export async function runBackupRestoreJob(
       deadline: options.deadline,
       recordCommit: async (tx) => {
         const committedAt = new Date();
-        await tx.backupRestoreJob.updateMany({
-          where: { id: row.id, status: "running" },
+        const kept = await tx.backupRestoreJob.updateMany({
+          where: own,
           data: { committedAt, phase: "rebuilding", heartbeatAt: committedAt },
         });
+        // Released meanwhile: thrown inside the transaction, so it rolls back.
+        if (kept.count === 0) {
+          throw new Error("The restore was released and may not commit");
+        }
       },
       onCommitted: async () => {
         committed = true;
@@ -628,6 +647,12 @@ export async function sweepInterruptedRestores(
   let requeued = 0;
   let failed = 0;
   for (const row of rows) {
+    if (
+      !row.committedAt &&
+      (await isRestoreTransactionOpen(prisma, row.userId))
+    ) {
+      continue;
+    }
     // The delivery the dead worker held stays active in pg-boss until its
     // expiry and would then read as a timed-out job. It is superseded.
     if (boss && row.pgBossJobId) {
@@ -725,6 +750,17 @@ export async function enqueueBackupRestoreSweepAtBoot(
     // The admission check fails an abandoned job the next time the account
     // is restored, so a missed sweep costs a retry, not a stuck account.
   }
+}
+
+/** The five-minute look for restores whose worker is gone. */
+export async function handleBackupRestoreSweep(): Promise<JobOutcome> {
+  return withBackgroundEvent("job.backup_restore_sweep", async () => {
+    const swept = await sweepInterruptedRestores();
+    return jobDone({
+      restore_requeued: swept.requeued,
+      restore_failed: swept.failed,
+    });
+  });
 }
 
 /** The queue's handler. */

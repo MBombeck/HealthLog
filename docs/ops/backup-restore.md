@@ -350,3 +350,13 @@ Both backup passes note which account they are on. An account whose last
 attempt never finished (the process died under it) is taken last on the next
 run and named in Admin > Backups, so one record too large for the container
 cannot keep everyone else from a copy.
+
+## A restore that stops halfway
+
+A restore is one transaction, so one that stops changed nothing. When the
+server restarted or the database went away under it, a check every five minutes
+finds the restore whose worker stopped reporting two minutes ago and starts it
+again, once. The second time it is marked as failed and the account is free for
+backups and a new restore. A restore whose transaction is still open in the
+database is left alone, and one that was given up cannot commit any more, so
+two restores never replace the same account at once.
