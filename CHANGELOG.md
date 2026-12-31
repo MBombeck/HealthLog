@@ -464,6 +464,7 @@
 - On a phone, the plus in the tab bar opens the page's own form on Measurements and Mood, and the second button in the page header is gone.
 - Things that carried two names carry one. The settings page that only deletes is called "Delete or reset" instead of "Advanced"; the search still finds it under the old word. In Data & privacy the link to the AI settings has the name of the switch it opens, and the second link to your signed-in devices is gone. In Insights a page and its group are named the same in the tab, the heading, the arrangement and the search. "Customize page" on the workouts page has one row for export and import, which both led to the same place.
 - An error in a long form on a phone scrolls into view; it appeared below the visible part, so a refused invitation looked as if nothing had happened. A handover link that was not copied yet, and a name typed under a profile's guardians, are no longer lost without a question. The history of a new profile says that nothing is recorded yet, the search opens a sheet on the page that is already open, and a guardian no longer reads that only the profile itself can edit its readings.
+- A plan counted from the last dose, such as an injection every seven days: the same overdue dose marked on a second phone no longer adds a second intake, and the intake form records an overdue dose instead of refusing it.
 
 ### Security
 

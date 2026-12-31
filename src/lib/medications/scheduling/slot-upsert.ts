@@ -705,6 +705,7 @@ export interface ResolveForcedSlotInput {
   slotInstant: Date;
   now?: Date;
   client?: PrismaLike;
+  includeOpenRollingOccurrence?: boolean;
 }
 
 /**
@@ -744,6 +745,7 @@ export async function resolveForcedSlotBandForWrite(
       client,
     ),
     now: input.now,
+    includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
   });
 }
 

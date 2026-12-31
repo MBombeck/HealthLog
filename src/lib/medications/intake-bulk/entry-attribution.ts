@@ -20,7 +20,10 @@ import {
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { slotHeldByAnotherDose } from "@/lib/medications/scheduling/extra-dose";
-import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
+import {
+  bindNamedTake,
+  pinsOpenRollingDose,
+} from "@/lib/medications/scheduling/named-slot";
 import type { BulkIntakeEntry } from "./batch-state";
 
 export interface EntryAttribution {
@@ -65,6 +68,17 @@ async function attributePin(
     slotInstant: forceSlotInstant,
   });
   if (canonicalSlot === null) {
+    if (
+      await pinsOpenRollingDose({
+        userId: user.id,
+        medicationId: entry.medicationId,
+        userTz: user.timezone,
+        takenAt: entry.takenAt as Date,
+        pin: forceSlotInstant,
+      })
+    ) {
+      return attributeTake(ctx, forceSlotInstant);
+    }
     // Mirrors the single route's 422 (`medications.intake.force_slot
     // .invalid`) as a per-entry skip so one bad pin never fails the
     // batch.
@@ -89,7 +103,10 @@ async function attributePin(
   };
 }
 
-async function attributeTake(ctx: EntryContext): Promise<EntryAttribution> {
+async function attributeTake(
+  ctx: EntryContext,
+  pin?: Date,
+): Promise<EntryAttribution> {
   const { user, entry } = ctx;
   const takenAt = entry.takenAt as Date;
   const attribution = await resolveSlotForWriteByBand({
@@ -107,7 +124,8 @@ async function attributeTake(ctx: EntryContext): Promise<EntryAttribution> {
     userTz: user.timezone,
     takenAt,
     bandSlot: attribution.slotInstant,
-    namedSlot: entry.scheduledFor,
+    namedSlot: pin ?? entry.scheduledFor,
+    pinned: pin !== undefined,
   });
   let canonicalSlot = bound.canonicalSlot;
   let heldByAnotherDose = false;

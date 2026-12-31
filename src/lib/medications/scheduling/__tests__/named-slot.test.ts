@@ -7,7 +7,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const resolveBand = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   resolveForcedSlotBandForWrite: resolveBand,
+  // What stands on a named instant is stored data; the rolling-plan cases run
+  // against Postgres in `rolling-named-open-dose.test.ts`.
+  findSlotRows: async () => [],
 }));
+vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 import {
   bindNamedTake,

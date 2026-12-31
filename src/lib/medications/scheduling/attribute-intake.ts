@@ -250,6 +250,8 @@ export interface ResolveForcedSlotBandInput {
   lastIntakeAt?: Date | null;
   intakeInstants?: Date[];
   now?: Date;
+  /** Accept the open dose of a plan counted from the last take as well. */
+  includeOpenRollingOccurrence?: boolean;
 }
 
 /**
@@ -269,6 +271,7 @@ export function resolveForcedSlotBand(
     lastIntakeAt: input.lastIntakeAt,
     intakeInstants: input.intakeInstants,
     now: input.now ?? input.slotInstant,
+    includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
   });
   if (!hasExpectedSlots) return null;
 

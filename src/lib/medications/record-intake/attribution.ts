@@ -30,7 +30,10 @@ import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
-import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
+import {
+  bindNamedTake,
+  pinsOpenRollingDose,
+} from "@/lib/medications/scheduling/named-slot";
 
 /** A coded 422 refusal the route answers with `apiError`. */
 export interface IntakeWriteRefusal {
@@ -90,6 +93,18 @@ async function attributePin(
     slotInstant: forceSlotInstant,
   });
   if (canonicalSlot === null) {
+    if (
+      resolvedTakenAt !== null &&
+      (await pinsOpenRollingDose({
+        userId: user.id,
+        medicationId: id,
+        userTz: user.timezone,
+        takenAt: resolvedTakenAt,
+        pin: forceSlotInstant,
+      }))
+    ) {
+      return attributeTake(input, forceSlotInstant);
+    }
     annotate({
       action: { name: "medication.intake.force_slot.invalid" },
       meta: { medication_id: id },
@@ -126,6 +141,7 @@ async function attributePin(
 
 async function attributeTake(
   input: AttributionInput,
+  pin?: Date,
 ): Promise<IntakeAttribution> {
   const {
     user,
@@ -155,7 +171,9 @@ async function attributeTake(
     userTz: user.timezone,
     takenAt,
     bandSlot: attribution.slotInstant,
-    namedSlot: scheduledFor === undefined ? undefined : incomingScheduledFor,
+    namedSlot:
+      pin ?? (scheduledFor === undefined ? undefined : incomingScheduledFor),
+    pinned: pin !== undefined,
   });
   return { kind: "attributed", ...bound };
 }
