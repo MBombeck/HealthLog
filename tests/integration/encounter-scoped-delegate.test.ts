@@ -411,22 +411,25 @@ describe("closing a checkup needs the checkup's own domain", () => {
     expect(await getPrismaClient().encounter.count()).toBe(2);
   });
 
-  it("closes it for a delegate who holds measurements too", async () => {
+  // Closing a checkup directly needs MANAGE; adding a visit is no way round it.
+  it.each([
+    ["WRITE", ["profile", "measurements"], false],
+    // Manage access always covers the whole record.
+    ["MANAGE", null, true],
+  ] as const)("%s over %s closes it: %s", async (level, domains, closes) => {
     const checkup = await seedCheckup();
-    await switchInto("WRITE", ["profile", "measurements"]);
+    await switchInto(level, domains && [...domains]);
 
     const res = await fileVisit(checkup.id);
     expect(res.status).toBe(201);
     const parsed = (await res.json()) as {
       data: { skipped: { links: number } };
     };
-    expect(parsed.data.skipped.links).toBe(0);
-    expect(
-      (
-        await getPrismaClient().measurementReminder.findUniqueOrThrow({
-          where: { id: checkup.id },
-        })
-      ).lastSatisfiedAt,
-    ).not.toBeNull();
+    expect(parsed.data.skipped.links).toBe(closes ? 0 : 1);
+    const stored =
+      await getPrismaClient().measurementReminder.findUniqueOrThrow({
+        where: { id: checkup.id },
+      });
+    expect(stored.lastSatisfiedAt !== null).toBe(closes);
   });
 });

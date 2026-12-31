@@ -1,7 +1,7 @@
 /**
  * 1.50 — the person setup for one's own record, walked in a browser.
  *
- * Who (with the disclaimer), the areas, the basics, the sources, the
+ * Who (with the disclaimer), the areas, the basics, the
  * reminders and, while the server offers the Coach, the AI question; then
  * the dashboard with its setup card. "Finish later" ends the redirect and the
  * card's first row leads back to where the flow stopped. Everything
@@ -63,9 +63,8 @@ test.describe("setup flow — one's own record", () => {
     await page.locator("#onboarding-display-name").fill("Setup BP");
     await next(page);
 
-    await expectScreen(page, "sources");
-    await skip(page);
-
+    // Over plain HTTP with no service set up there is nothing to connect, so
+    // the sources screen is left out.
     await expectScreen(page, "reminders");
     await skip(page);
 

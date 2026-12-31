@@ -25,6 +25,7 @@
       "dataSpanDays": 0,
       "totalMeasurements": 0,
       "revalidating": false,
+      "hasRecords": false,
       "ai": {
         "briefing": {
           "available": false,

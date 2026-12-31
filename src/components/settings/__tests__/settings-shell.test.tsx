@@ -514,7 +514,7 @@ describe("<SettingsShell>", () => {
     // v1.4.16: the consolidated Export section is a top-level
     // entry in the sidebar; the link must be present in both locales.
     expect(html).toContain('href="/settings/export"');
-    expect(html).toContain("Advanced");
+    expect(html).toContain("Delete or reset");
     // About is back in the settings nav as the last entry (it also
     // stays linked from the sidebar user-card dropdown).
     expect(html).toContain('href="/settings/about"');
@@ -552,7 +552,7 @@ describe("<SettingsShell>", () => {
     expect(html).toContain(">KI</a>");
     // German keeps the noun capitalised: "API & Tokens".
     expect(html).toContain("API &amp; Tokens");
-    expect(html).toContain("Erweitert");
+    expect(html).toContain("Löschen oder zurücksetzen");
     // "Über diese App" (About) is back as the last in-shell nav entry
     // (the sidebar user-card dropdown keeps its own link too).
     expect(html).toContain('href="/settings/about"');

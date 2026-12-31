@@ -174,12 +174,17 @@ export default defineConfig({
               // `findFile` lets it through again and says how often it was
               // asked for meanwhile. A mock that throws never settles the
               // `import()` here, so only the network can fail one.
-              async loseFile({ page }, name: string) {
+              // With `times` only that many requests are refused.
+              async loseFile({ page }, name: string, times?: number) {
                 lost.set(name, 0);
-                await page.route(`**/${name}*`, (route) => {
-                  lost.set(name, (lost.get(name) ?? 0) + 1);
-                  return route.abort();
-                });
+                await page.route(
+                  `**/${name}*`,
+                  (route) => {
+                    lost.set(name, (lost.get(name) ?? 0) + 1);
+                    return route.abort();
+                  },
+                  times ? { times } : {},
+                );
               },
               // How often it was asked for so far, still refusing it.
               async lostFile(_context, name: string) {

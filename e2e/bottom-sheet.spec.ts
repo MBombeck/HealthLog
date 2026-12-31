@@ -492,7 +492,8 @@ test.describe("the bottom sheet", () => {
     page,
   }) => {
     await emulateCapture(page);
-    await page.goto("/mood");
+    // Mood and measurements open their own form from the plus; labs asks.
+    await page.goto("/labs");
     await page.locator('[data-testid="bottom-nav-capture"]').tap();
     await page.locator('[data-testid="capture-picker-symptom"]').tap();
     const form = page.locator(

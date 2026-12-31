@@ -12,6 +12,7 @@ import { computeTickGrid, type TickLayout } from "@/lib/charts/x-axis-density";
 import type { ChartDataPoint } from "./types";
 import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
 import { median } from "@/lib/stats/central";
+import { typeWords } from "@/lib/measurements/type-words";
 
 const BASE_TYPE_LABEL_KEYS: Record<string, string> = {
   WEIGHT: "charts.weight",
@@ -58,7 +59,7 @@ export function getTypeLabel(
   const key = BASE_TYPE_LABEL_KEYS[type];
   if (key) return t(key);
   const measurementKey = measurementLabelKey(type);
-  return translateOrNull(t, measurementKey) ?? type;
+  return translateOrNull(t, measurementKey) ?? typeWords(type);
 }
 
 /**

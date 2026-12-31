@@ -4,8 +4,8 @@ import { expect, test } from "./setup/test";
 import { STORAGE_STATE_PATH } from "./setup/global-setup";
 
 /**
- * "Delete all cycle data" while cycle tracking is off: Settings, Advanced is
- * the way in then, because the cycle page is closed. The deletion and the
+ * "Delete all cycle data" while cycle tracking is off: Settings, Delete or
+ * reset is the way in then, because the cycle page is closed. The deletion and the
  * read behind the card are mocked, so the shared account keeps its rows; the
  * route is held by `tests/integration/cycle-purge.test.ts`.
  */

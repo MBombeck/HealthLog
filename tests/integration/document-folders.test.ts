@@ -576,7 +576,7 @@ describe("one file Drive will not hand out", () => {
       drive.state.files = [pdfFile(1), pdfFile(2)];
       drive.state.refusedDownloads.set(pdfFile(1).id, { status, reason });
       expect(await read()).toEqual({
-        outcome: "ok",
+        outcome: "some_failed",
         imported: 1,
         filesFailed: 1,
       });

@@ -1315,7 +1315,6 @@
     "shortTypeSleepQualitySelf": "Sleep rating"
   },
   "metricCatalog": {
-    "title": "What HealthLog can track",
     "description": "Every metric domain HealthLog supports, whether or not you have data for it yet, and what would supply it.",
     "statusModuleOff": "Off",
     "loadError": "Could not load your tracking status.",
@@ -2710,6 +2709,8 @@
       "method": "How this is worked out"
     },
     "import": {
+      "repeatTitle": "Import again?",
+      "repeatWarning": "Most of these doses are already stored at other times and can end up there twice.",
       "resultSuccess": "{imported, plural, one {# intake} other {# intakes}} imported",
       "resultPartial": "{imported} imported, {skipped} skipped.",
       "resultNothing": "Nothing was imported: {skipped, plural, one {the # entry was} other {all # entries were}} skipped.",
@@ -3758,14 +3759,14 @@
     "navWeight": "Weight",
     "navPulse": "Pulse",
     "navMood": "Mood",
-    "navMedication": "Medication",
+    "navMedication": "Medications",
     "navNutrients": "Nutrients",
     "navBmi": "BMI",
     "navSleep": "Sleep",
     "navHrv": "HRV",
-    "navRestingHr": "Resting HR",
-    "navOxygenSaturation": "Oxygen",
-    "navBodyTemperature": "Temperature",
+    "navRestingHr": "Resting heart rate",
+    "navOxygenSaturation": "Oxygen saturation",
+    "navBodyTemperature": "Body temperature",
     "navSteps": "Steps",
     "navActiveEnergy": "Active energy",
     "navAriaLabel": "Skip to section",
@@ -3773,32 +3774,25 @@
     "pillScrollRight": "Scroll tabs right",
     "tabStrip": {
       "vitalsParent": {
-        "label": "Vitals",
-        "header": "Vital signs"
+        "label": "Vitals"
       },
       "bodyParent": {
-        "label": "Body",
-        "header": "Body composition"
+        "label": "Body"
       },
       "activityParent": {
-        "label": "Activity",
-        "header": "Activity & mobility"
+        "label": "Activity"
       },
       "heartParent": {
-        "label": "Heart",
-        "header": "Heart health"
+        "label": "Heart"
       },
       "hearingParent": {
-        "label": "Hearing",
-        "header": "Hearing & audio exposure"
+        "label": "Hearing"
       },
       "environmentParent": {
-        "label": "Environment",
-        "header": "Environment"
+        "label": "Environment"
       },
       "metabolicParent": {
-        "label": "Metabolic",
-        "header": "Metabolic"
+        "label": "Metabolic"
       }
     },
     "hrv": {
@@ -4323,8 +4317,8 @@
         }
       }
     },
-    "navBloodGlucose": "Glucose",
-    "navBloodKetones": "Ketones",
+    "navBloodGlucose": "Blood glucose",
+    "navBloodKetones": "Blood ketones",
     "bloodKetones": {
       "title": "Blood ketones",
       "description": "Your beta-hydroxybutyrate readings, in {unit}.",
@@ -4372,7 +4366,7 @@
         "title": "No nerve-response data yet"
       }
     },
-    "navTotalBodyWater": "Body water",
+    "navTotalBodyWater": "Total body water",
     "navExtracellularWater": "Extracellular water",
     "navIntracellularWater": "Intracellular water",
     "navNerveResponseScore": "Nerve response score",
@@ -4393,7 +4387,7 @@
         "title": "No flights data yet"
       }
     },
-    "navFlightsClimbed": "Flights",
+    "navFlightsClimbed": "Flights climbed",
     "walkingRunningDistance": {
       "title": "Walking + running distance",
       "description": "Walking and running distance you covered each day, in {unit}.",
@@ -4402,7 +4396,7 @@
         "title": "No distance data yet"
       }
     },
-    "navWalkingRunningDistance": "Distance",
+    "navWalkingRunningDistance": "Walking + running distance",
     "fatFreeMass": {
       "title": "Fat-free mass",
       "description": "Your fat-free mass over time, in {unit}.",
@@ -4448,7 +4442,7 @@
         "title": "No skin-temperature data yet"
       }
     },
-    "navSkinTemperature": "Skin temp",
+    "navSkinTemperature": "Skin temperature",
     "pulseWaveVelocity": {
       "title": "Pulse wave velocity",
       "description": "Your arterial pulse-wave velocity over time, in m/s. Higher values suggest stiffer arteries.",
@@ -4502,7 +4496,7 @@
         "title": "No daylight data yet"
       }
     },
-    "navTimeInDaylight": "Daylight",
+    "navTimeInDaylight": "Time in daylight",
     "walkingSteadiness": {
       "title": "Walking steadiness",
       "description": "Your walking steadiness over time, as a percentage.",
@@ -4520,7 +4514,7 @@
         "title": "No loud-event data yet"
       }
     },
-    "navAudioExposureEvent": "Loud events",
+    "navAudioExposureEvent": "Loud audio events",
     "respiratoryRate": {
       "title": "Respiratory rate",
       "description": "Your respiratory rate over time, in breaths per minute.",
@@ -4565,7 +4559,7 @@
         "title": "No double-support data yet"
       }
     },
-    "navWalkingDoubleSupport": "Double support",
+    "navWalkingDoubleSupport": "Double support time",
     "walkingStepLength": {
       "title": "Walking step length",
       "description": "Your average walking step length over time, in {unit}.",
@@ -4574,7 +4568,7 @@
         "title": "No step-length data yet"
       }
     },
-    "navWalkingStepLength": "Step length",
+    "navWalkingStepLength": "Walking step length",
     "walkingSpeed": {
       "title": "Walking speed",
       "description": "Your average walking speed over time, in {unit}.",
@@ -4693,7 +4687,8 @@
         "channel": {
           "ALCOHOL": "alcohol use",
           "WORKOUT_MINUTES": "workout minutes",
-          "TRAINING_LOAD": "training load"
+          "TRAINING_LOAD": "training load",
+          "SYMPTOM_SEVERITY": "symptom severity"
         }
       },
       "inTargetTitle": "In your range",
@@ -4956,7 +4951,7 @@
         "title": "No wrist-temperature data yet"
       }
     },
-    "navWristTemperature": "Wrist temp",
+    "navWristTemperature": "Wrist temperature",
     "falls": {
       "title": "Falls",
       "description": "Hard falls your Apple Watch detected, counted per day.",
@@ -4974,7 +4969,7 @@
         "title": "No six-minute-walk data yet"
       }
     },
-    "navSixMinuteWalk": "6-min walk",
+    "navSixMinuteWalk": "Six-minute walk",
     "stairAscentSpeed": {
       "title": "Stair ascent speed",
       "description": "How fast you climb stairs, measured by your iPhone or Watch.",
@@ -4983,7 +4978,7 @@
         "title": "No stair-ascent-speed data yet"
       }
     },
-    "navStairAscentSpeed": "Stair ascent",
+    "navStairAscentSpeed": "Stair ascent speed",
     "stairDescentSpeed": {
       "title": "Stair descent speed",
       "description": "How fast you go down stairs, measured by your iPhone or Watch.",
@@ -4992,7 +4987,7 @@
         "title": "No stair-descent-speed data yet"
       }
     },
-    "navStairDescentSpeed": "Stair descent",
+    "navStairDescentSpeed": "Stair descent speed",
     "breathingDisturbances": {
       "title": "Breathing disturbances",
       "description": "How often your breathing was disturbed during sleep.",
@@ -5001,7 +4996,7 @@
         "title": "No breathing-disturbance data yet"
       }
     },
-    "navBreathingDisturbances": "Breathing",
+    "navBreathingDisturbances": "Breathing disturbances",
     "rhythmEvents": {
       "sectionTitle": "Device health notifications",
       "loadError": "Could not load your device notifications.",
@@ -5130,9 +5125,9 @@
       "dismiss": "Hide until the next panel"
     },
     "navGripStrength": "Grip strength",
-    "navPainNrs": "Pain",
-    "navWaistCircumference": "Waist",
-    "navWaistToHeight": "Waist-to-height",
+    "navPainNrs": "Pain (0-10)",
+    "navWaistCircumference": "Waist circumference",
+    "navWaistToHeight": "Waist-to-height ratio",
     "gripStrength": {
       "title": "Grip strength",
       "description": "Maximal handgrip force, a proxy for whole-body strength.",
@@ -5170,7 +5165,6 @@
       }
     },
     "ecg": {
-      "sectionTitle": "ECG recordings",
       "loadError": "Could not load your ECG recordings.",
       "backToList": "Back to recordings",
       "clinicianNote": "If this result concerns you, discuss this recording with a clinician.",
@@ -5204,7 +5198,8 @@
         "cta": "View recordings"
       },
       "emptyTitle": "No ECG recordings yet",
-      "emptyCta": "Connect a device"
+      "emptyCta": "Connect a device",
+      "recordTitle": "ECG recording"
     },
     "intradayPulse": {
       "title": "Pulse over the day",
@@ -5785,7 +5780,7 @@
         "title": "API & tokens"
       },
       "advanced": {
-        "title": "Advanced"
+        "title": "Delete or reset"
       },
       "export": {
         "title": "Export & import",
@@ -7499,15 +7494,6 @@
         "immediateNotice": "Deletion removes your data immediately. If this server keeps encrypted off-host backups, the copies of your data are deleted from that storage right after, or on the next nightly run if the storage is unreachable. Copies in backups of the whole database age out after their retention period.",
         "graceNotice": "When you delete your account, it is locked immediately and erased after {days, plural, one {# day} other {# days}}, together with the backups of this account, including the encrypted off-host ones. Until then, an admin of this server can undo the deletion. Deleting all data works the same way: a copy of the record is kept for {days, plural, one {# day} other {# days}}, so an admin can restore it. Copies in backups of the whole database age out after their retention period."
       },
-      "posture": {
-        "title": "Privacy posture",
-        "description": "Control how much of your data is shared with AI features.",
-        "openAi": "AI privacy mode"
-      },
-      "sessions": {
-        "title": "Sessions and devices",
-        "description": "Where you are signed in, the devices that skip the second factor, and the security activity of your account."
-      },
       "whoHasAccess": {
         "title": "Who can reach your record",
         "doors": {
@@ -7933,7 +7919,6 @@
       "channels": "Delivery channels",
       "sources": "Data sources",
       "addTitle": "Add",
-      "allAdded": "Everything this server offers is set up.",
       "noSources": "No data source yet",
       "noChannels": "No delivery channel yet",
       "ownCredentials": "Needs your own app credentials",
@@ -12893,10 +12878,11 @@
       "folic_acid": "Folic acid",
       "trans_fat": "Trans fat",
       "unsaturated_fat": "Unsaturated fat",
-      "energy_from_fat": "Energy from fat"
+      "energy_from_fat": "Energy from fat",
+      "choline": "Choline",
+      "silicon": "Silicon"
     },
     "page": {
-      "title": "Nutrient intake",
       "description": "Daily totals from your health app or a tracker.",
       "moduleOffDescription": "Turn on the nutrients module to see hydration, energy, macronutrients and vitamin/mineral intake here. Synced intake becomes part of the record the Coach can read.",
       "moduleOffCta": "Turn on nutrients",
@@ -14805,7 +14791,9 @@
       "careCalendar": "calendar, ICS, subscription, appointments, check-ups, vaccinations",
       "whoHasAccess": "access, who can see, sharing, links, tokens, sessions",
       "adminPush": "push, relay, Web Push, VAPID, APNs, delivery",
-      "adminSystemStatus": "migrations, version, update, channel, edge, database"
+      "adminSystemStatus": "migrations, version, update, channel, edge, database",
+      "deleteOrReset": "Advanced",
+      "briefingHistory": "AI privacy mode"
     }
   },
   "shortcuts": {
@@ -15932,7 +15920,7 @@
         "ai": "AI"
       },
       "areas": {
-        "body": "Pick as many as you like; they decide which modules are on."
+        "body": "Pick as many as you like; they decide what you see first."
       },
       "units": {
         "title": "Region and units",
@@ -16139,7 +16127,6 @@
     "goals": "Goals",
     "goalsSet": "{count, plural, one {# set} other {# set}}",
     "sources": "Sources",
-    "import": "Import",
     "export": "Export"
   },
   "list": {

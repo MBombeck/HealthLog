@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { TileHeader } from "@/components/insights/tile-header";
+import { MANAGER_GROUP_LABEL_KEYS } from "@/lib/insights/sub-page-tabs";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { useAuth } from "@/hooks/use-auth";
 import { useWorkouts } from "@/hooks/use-workouts";
@@ -37,7 +38,6 @@ import {
   type InsightInputs,
 } from "@/lib/insights/metric-availability";
 import {
-  CATALOG_GROUP_HEADER_KEYS,
   CATALOG_GROUP_ORDER,
   catalogEntriesByGroup,
   type CatalogEntry,
@@ -309,7 +309,7 @@ export default function MetricCatalogPage() {
   }
 
   return (
-    <SubPageShell title={t("metricCatalog.title")}>
+    <SubPageShell title={t("insights.navCatalog")}>
       <div className="space-y-6">
         {CATALOG_GROUP_ORDER.map((group) => {
           const entries = (grouped.get(group) ?? []).filter(isEntryVisible);
@@ -332,7 +332,7 @@ export default function MetricCatalogPage() {
               <CardHeader>
                 <TileHeader
                   icon={Icon}
-                  title={t(CATALOG_GROUP_HEADER_KEYS[group])}
+                  title={t(MANAGER_GROUP_LABEL_KEYS[group])}
                 />
               </CardHeader>
               <CardContent className="space-y-2">

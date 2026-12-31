@@ -202,7 +202,8 @@ describe("summarizeAppleHealthSkips", () => {
     );
     expect(html).not.toContain('data-testid="apple-health-skip-refused"');
     expect(html).toContain('data-testid="apple-health-skip-breakdown"');
-    expect(html).toContain(key);
+    expect(html).toContain("Weight: 4200");
+    expect(html).not.toContain(key);
   });
 
   it("returns zeros for an empty / missing result", () => {

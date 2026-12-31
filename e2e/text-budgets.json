@@ -6,11 +6,11 @@
     "/settings/notifications": 100,
     "/settings/access": 40,
     "/settings/ai": 280,
-    "/settings/health-record": 160,
+    "/settings/health-record": 210,
     "/settings/privacy": 240,
     "/settings/api": 40,
     "/admin/backups": 270,
-    "/achievements": 130
+    "/achievements": 210
   },
   "explainers": {
     "/admin": 2,

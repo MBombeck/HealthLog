@@ -8,8 +8,14 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
+
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
+import { isChunkLoadError } from "@/lib/pwa/chunk-reload";
+
+/** One toast, however many parts of the same surface were lost. */
+const TOAST_ID = "on-demand-failed";
 
 /** One component whose code loads apart from the page. */
 export interface OnDemand<P> {
@@ -65,7 +71,8 @@ export function useLoaded<P>(part: OnDemand<P>): ComponentType<P> | null {
 /**
  * The component behind `part`, loading it while `wanted`, with `loading` in
  * its place until then. If it does not arrive, a toast says so and `onFailed`
- * takes the request back; wanting it again tries again.
+ * takes the request back; wanting it again tries again, so `wanted` has to
+ * fall in between. Taken back while it loads, the arrival opens nothing.
  */
 export function OnDemandPart<P extends object>({
   part,
@@ -85,8 +92,20 @@ export function OnDemandPart<P extends object>({
   const failed = useRef<(error: unknown) => void>(undefined);
   useEffect(() => {
     failed.current = (error) => {
-      // One toast, however many parts of the same surface were lost.
-      showErrorToast(t("common.loadFailed"), { id: "on-demand-failed" });
+      // Online and still no file: a deploy has replaced it, and only a new
+      // page knows the new name. A reload drops what is typed on the page
+      // underneath, so the person decides when.
+      const replaced =
+        navigator.onLine && error instanceof Error && isChunkLoadError(error);
+      showErrorToast(t("common.loadFailed"), {
+        id: TOAST_ID,
+        action: replaced
+          ? {
+              label: t("version.updateAvailable.reload"),
+              onClick: () => window.location.reload(),
+            }
+          : undefined,
+      });
       const g = window as typeof window & {
         __healthlog_onError?: (err: unknown) => void;
       };
@@ -105,7 +124,10 @@ export function OnDemandPart<P extends object>({
       live = false;
     };
   }, [part, missing]);
+  const arrived = loaded !== null;
+  useEffect(() => {
+    if (arrived) toast.dismiss(TOAST_ID);
+  }, [arrived]);
   // `createElement`: the component is one module's export, never a new one.
-  if (loaded) return createElement(loaded, props);
-  return wanted ? loading : null;
+  return loaded ? createElement(loaded, props) : loading;
 }

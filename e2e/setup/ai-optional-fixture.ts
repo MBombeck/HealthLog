@@ -49,7 +49,7 @@ async function withAccount<T>(
   }
 }
 
-/** Back to a plain account: no provider, no stored AI text, no consent. */
+/** Back to a plain account: one reading, no provider, no AI text, no consent. */
 export async function resetAiOptionalAccount(): Promise<void> {
   await withAccount(async (pool, userId) => {
     await pool.query(
@@ -69,6 +69,17 @@ export async function resetAiOptionalAccount(): Promise<void> {
     await pool.query("DELETE FROM coach_conversations WHERE user_id = $1", [
       userId,
     ]);
+    // One reading: an empty record gets the "nothing yet" page, not the
+    // overview these journeys look at.
+    await pool.query(
+      `INSERT INTO measurements
+         (id, user_id, type, value, unit, source, measured_at,
+          created_at, updated_at)
+       VALUES ('e2e-ai-optional-weight', $1, 'WEIGHT', 80, 'kg', 'MANUAL',
+               now(), now(), now())
+       ON CONFLICT (id) DO NOTHING`,
+      [userId],
+    );
   });
 }
 

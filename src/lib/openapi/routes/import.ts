@@ -101,6 +101,9 @@ const csvImportResponse = z
       .number()
       .int()
       .describe("Total data rows parsed (excludes header)."),
+    types: z
+      .array(measurementTypeEnum)
+      .describe("The measurement types the run wrote; empty in `dryRun`."),
     dryRun: z.boolean(),
     rows: z.array(csvImportRowResult),
   })

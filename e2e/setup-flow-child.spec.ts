@@ -86,8 +86,12 @@ test.describe("setup flow — a child's managed profile", () => {
     expect(switched.status(), "switching into the child's record").toBe(200);
     try {
       const child = await readMe(page);
-      for (const key of ["glucose", "sleep", "mood", "labs"]) {
+      for (const key of ["mood", "labs"]) {
         expect(child.modules[key], `child module ${key}`).toBe(false);
+      }
+      // A device can fill these later, so not picking them hides nothing.
+      for (const key of ["glucose", "sleep"]) {
+        expect(child.modules[key], `child module ${key}`).not.toBe(false);
       }
       // The flow does not ask about medication; an unasked question leaves
       // the module at its default.

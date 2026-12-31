@@ -15,14 +15,26 @@ import { describe, expect, it } from "vitest";
 import {
   deriveOnboardingModuleDefaults,
   isModuleKey,
+  isOptInModule,
   mergeDerivedModulePreferences,
   MODULE_REGISTRY,
   ONBOARDING_ALWAYS_ON_MODULES,
   ONBOARDING_AREA_KEYS,
   ONBOARDING_AREA_MODULES,
   OWNED_MODULE_KEYS,
+  SELF_FILLING_MODULES,
+  type ModuleKey,
   type OnboardingModuleNeeds,
 } from "../registry";
+
+import { measurementTypesOwnedBy } from "../measurement-scope";
+import { SURFACE_MODULE } from "../surface";
+
+/** The navigation destinations a module owns. */
+const navOf = (key: string) =>
+  Object.entries(SURFACE_MODULE).filter(
+    ([id, owner]) => owner === key && id.startsWith("nav:"),
+  );
 
 /** A record with nothing in it — the state a first setup describes. */
 const NO_DATA: ReadonlySet<string> = new Set();
@@ -67,10 +79,12 @@ describe("the area → module map", () => {
 });
 
 describe("deriveOnboardingModuleDefaults", () => {
-  it("answers for every directly-owned module and for none of the delegated ones", () => {
+  it("answers for every directly-owned module but the self-filling ones and the vaccinations, and for none of the delegated ones", () => {
     const derived = deriveOnboardingModuleDefaults(needs());
     expect(Object.keys(derived.preferences).sort()).toEqual(
-      [...OWNED_MODULE_KEYS].sort(),
+      OWNED_MODULE_KEYS.filter(
+        (key) => !SELF_FILLING_MODULES.has(key) && key !== "vaccinations",
+      ).sort(),
     );
     expect(derived.preferences).not.toHaveProperty("cycle");
     expect(derived.preferences).not.toHaveProperty("coach");
@@ -107,9 +121,39 @@ describe("deriveOnboardingModuleDefaults", () => {
     expect(preferences.mood).toBe(true);
     expect(preferences.mentalHealth).toBe(true);
     expect(preferences.labs).toBe(false);
-    expect(preferences.workouts).toBe(false);
     expect(preferences.illness).toBe(false);
+    expect(preferences).not.toHaveProperty("workouts");
     expect(cycleTracking).toBe(false);
+  });
+
+  it("stores no off for a module a connection can fill", () => {
+    const { preferences } = deriveOnboardingModuleDefaults(
+      needs({ areas: ["blood-pressure"] }),
+    );
+    expect(SELF_FILLING_MODULES.size).toBe(5);
+    for (const key of SELF_FILLING_MODULES) {
+      expect(preferences, key).not.toHaveProperty(key);
+      // On without being asked for: nothing of it may stand in the navigation.
+      expect(navOf(key), key).toEqual([]);
+    }
+    // A module that owns sensor readings and no navigation entry belongs here.
+    for (const key of OWNED_MODULE_KEYS) {
+      if (measurementTypesOwnedBy(key).length === 0) continue;
+      if (navOf(key).length > 0) continue;
+      expect(SELF_FILLING_MODULES.has(key), key).toBe(true);
+    }
+  });
+
+  it("switches nothing off when the areas question was skipped", () => {
+    const { preferences } = deriveOnboardingModuleDefaults(
+      needs({ areasSkipped: true }),
+    );
+    expect(
+      Object.entries(preferences)
+        .filter(([, on]) => !on)
+        .map(([key]) => key)
+        .sort(),
+    ).toEqual(["doctorReport", "medications"]);
   });
 
   it("reports the cycle area separately, because the module blob does not own it", () => {
@@ -160,10 +204,20 @@ describe("deriveOnboardingModuleDefaults", () => {
           .vaccinations,
       ).toBe(true);
     }
-    expect(
-      deriveOnboardingModuleDefaults(needs({ recordTarget: "me" })).preferences
-        .vaccinations,
-    ).toBe(false);
+  });
+
+  it("stores no off for a module that is on by default and no question names", () => {
+    const { preferences } = deriveOnboardingModuleDefaults(needs());
+    const asked = new Set<ModuleKey>([
+      ...Object.values(ONBOARDING_AREA_MODULES).flat(),
+      "medications",
+      "doctorReport",
+    ]);
+    const never = OWNED_MODULE_KEYS.filter(
+      (key) => !asked.has(key) && !isOptInModule(key),
+    );
+    expect(never).toContain("vaccinations");
+    for (const key of never) expect(preferences[key], key).not.toBe(false);
   });
 
   it("leaves the opt-in surfaces off unless something asks for them", () => {
@@ -172,7 +226,6 @@ describe("deriveOnboardingModuleDefaults", () => {
     );
     expect(preferences.mcp).toBe(false);
     expect(preferences.nutrients).toBe(false);
-    expect(preferences.environment).toBe(false);
   });
 });
 
@@ -195,7 +248,7 @@ describe("mergeDerivedModulePreferences", () => {
     const { preferences } = deriveOnboardingModuleDefaults(needs());
     const merged = mergeDerivedModulePreferences({}, preferences, NO_DATA);
     expect(merged.labs).toBe(false);
-    expect(merged.workouts).toBe(false);
+    expect(merged.illness).toBe(false);
   });
 
   it("switches on what the answers named even where the record had it off", () => {
@@ -238,7 +291,17 @@ describe("mergeDerivedModulePreferences", () => {
     );
     expect(merged).not.toHaveProperty("labs");
     expect(merged).not.toHaveProperty("mood");
-    expect(merged.workouts).toBe(false);
+    expect(merged.illness).toBe(false);
+  });
+
+  it("keeps a sensor area the person switched off by hand off", () => {
+    const { preferences } = deriveOnboardingModuleDefaults(needs());
+    const merged = mergeDerivedModulePreferences(
+      { glucose: false },
+      preferences,
+      NO_DATA,
+    );
+    expect(merged.glucose).toBe(false);
   });
 
   it("keeps a stored explicit off where the domain holds rows", () => {

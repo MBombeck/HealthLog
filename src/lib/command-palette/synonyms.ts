@@ -169,6 +169,8 @@ export const PALETTE_KEYWORD_KEYS: Readonly<Record<string, string>> = {
   "settings:health-record#report-schedule": "palette.keywords.reportSchedule",
   "settings:health-record#calendar": "palette.keywords.careCalendar",
   "settings:privacy#who-has-access": "palette.keywords.whoHasAccess",
+  "settings:privacy#privacy-posture": "palette.keywords.briefingHistory",
+  "settings:advanced": "palette.keywords.deleteOrReset",
   "admin:services": "palette.keywords.adminPush",
   "admin:system-status": "palette.keywords.adminSystemStatus",
 };

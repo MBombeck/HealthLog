@@ -5,7 +5,8 @@
  *
  * One coherent pane that ASSEMBLES already-shipped machinery — it does not
  * rebuild any of it. Each block states a fact or links to the surface that
- * owns the action (account deletion / data reset, AI privacy mode). The
+ * owns the action (account deletion / data reset, the history the briefing
+ * reads). The
  * retention + encryption facts are read from the server so the copy stays
  * truthful, and the backup↔deletion lag is disclosed honestly.
  *
@@ -22,7 +23,6 @@ import {
   Clock,
   Sparkles,
   Info,
-  MonitorSmartphone,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -200,22 +200,15 @@ export function PrivacySection() {
         </SettingsCardActions>
       </SettingsCard>
 
-      {/* What is set elsewhere, one row each: sessions, trusted devices and
-          the security activity under Security, and how much of the record
-          the AI features read under AI. People look for both here. */}
+      {/* Set under AI, looked for here: how much of the record the briefing
+          reads. The row carries the name of the switch it opens. */}
       <SettingsLinkRowsCard
         links={[
           {
-            anchor: "sessions-link",
-            href: "/settings/security#sessions",
-            icon: MonitorSmartphone,
-            label: t("settings.privacy.sessions.title"),
-          },
-          {
             anchor: "privacy-posture",
-            href: "/settings/ai",
+            href: "/settings/ai#ai-runtime",
             icon: Sparkles,
-            label: t("settings.privacy.posture.openAi"),
+            label: t("settings.rawData"),
           },
         ]}
       />

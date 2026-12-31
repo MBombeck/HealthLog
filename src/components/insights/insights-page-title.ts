@@ -34,7 +34,7 @@ const SUB_PAGE_SLUG_SET: ReadonlySet<string> = new Set(SUB_PAGE_SLUGS);
  */
 const DETAIL_TITLE_KEYS: Readonly<Record<string, (id: string) => string>> = {
   workouts: () => "palette.records.kind.workout",
-  ecg: () => "insights.ecg.sectionTitle",
+  ecg: () => "insights.ecg.recordTitle",
   nutrients: (code) => `nutrients.names.${code}`,
   // An unknown slug shows readiness.
   scores: (slug) =>

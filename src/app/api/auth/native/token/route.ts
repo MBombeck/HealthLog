@@ -5,7 +5,7 @@
  * app presents the one-time handoff code it received on
  * `healthlog://login-callback?code=` plus its PKCE `codeVerifier`; on success it
  * receives the SAME native token bundle password login issues
- * (`{ token, tokenExpiresAt, refreshToken, refreshTokenExpiresAt }`).
+ * (`{ token, tokenExpiresAt, refreshToken, refreshTokenExpiresAt, sessionEndsAt }`).
  *
  * Byte-for-byte the posture of `POST /api/auth/oidc/native/token`, with the
  * `flow: "web_login"` gate on the shared consume:
