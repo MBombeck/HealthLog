@@ -38,10 +38,8 @@ import {
   pauseTookSlot,
 } from "@/lib/medications/scheduling/pause-eras";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
-import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
 import {
   buildBandsForSchedulesWithEras,
-  canonicalSchedulesFromRevision,
   withStartAsTimeOfDay,
 } from "@/lib/medications/scheduling/schedule-eras";
 import {
@@ -254,7 +252,7 @@ export function buildExpectedLedger(
         // On no slot because it could have meant either of two open doses.
         ...(rollingPlans && input.answers
           ? input.answers
-              .filter((a) => a.skipped && !a.takenAt && isOnOwnTime(a))
+              .filter((a) => a.skipped && isOnOwnTime(a))
               .map((a) => a.scheduledFor)
           : []),
       ].map((at) => at.getTime()),
@@ -306,7 +304,7 @@ export function buildExpectedLedger(
     stillOpenRollingBands: () =>
       plan.autoMarkTaken || courseIsOverAt(plan, now)
         ? []
-        : stillOpenRollingDoses(openSince(new Date(0)), plan, schedules, now),
+        : stillOpenRollingDoses(openSince(new Date(0)), plan, now),
   };
 }
 
@@ -314,8 +312,8 @@ export function buildExpectedLedger(
  * The doses counted from the last one whose window is over. Nothing comes
  * after such a dose until it is taken or skipped, so it stays the next dose
  * under its own date, overdue, also once the nightly pass has counted it as
- * missed. A change of its plan ends it. A pause hides it and hands it back:
- * nothing else would ask for the plan again after the resume.
+ * missed. A pause hides it until the resume, and a changed plan places it
+ * anew: nothing else would ask for the medication again.
  *
  * Its cutoff has passed, and a client drops a dose past the cutoff: the band
  * carries one that lies ahead, moved by whole weeks so it does not change
@@ -325,27 +323,12 @@ export function buildExpectedLedger(
 function stillOpenRollingDoses(
   open: readonly SlotBand[],
   plan: ComplianceMedicationContext,
-  schedules: readonly CanonicalSchedule[],
   now: Date,
 ): SlotBand[] {
-  const planKept = (band: SlotBand) => {
-    const own = schedules.find((s) => s.id === band.scheduleId);
-    return (plan.scheduleRevisions ?? [])
-      .filter((r) => !r.supersededByRevisionId && r.validUntil > band.at)
-      .every((r) =>
-        canonicalSchedulesFromRevision(r).some(
-          (s) =>
-            s.rollingIntervalDays === own?.rollingIntervalDays &&
-            s.timesOfDay[0] === own?.timesOfDay[0],
-        ),
-      );
-  };
   return open
     .filter(
       (band) =>
-        band.overdueEnd < now &&
-        !plan.pauseEras?.some((era) => !era.resumedAt) &&
-        planKept(band),
+        band.overdueEnd < now && !plan.pauseEras?.some((era) => !era.resumedAt),
     )
     .map((band) => {
       const weeks = Math.floor((+now - +band.overdueEnd) / WEEK_MS) + 2;
