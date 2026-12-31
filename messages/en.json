@@ -7997,6 +7997,8 @@
       "mirrorMoreLabel": "What writing to Apple Health means",
       "revoked": "Revoked",
       "hideRevoked": "Hide revoked",
+      "noExpiry": "No expiry",
+      "validUntil": "Valid until {date}",
       "menuLabel": "Actions for {name}",
       "scope": {
         "all": "Full access",
@@ -8011,8 +8013,8 @@
         "homes": "Home switch"
       },
       "scopeInfo": {
-        "measurements": "Adds readings, custom metric values and daily nutrient totals to your record. It cannot read, change or delete anything.",
-        "workouts": "Adds new workouts to your record. It cannot read, change or delete anything.",
+        "measurements": "Adds readings, custom metric values and daily nutrient totals to your record. It reads nothing, and can replace or remove only what came in through a token.",
+        "workouts": "Adds new workouts to your record. It cannot read or delete anything, and can change only what came in through a token.",
         "documents": "Adds new documents to your vault. It cannot list, open, change or delete anything.",
         "homes": "Switches your active home to one you saved. It cannot read your homes or anything else."
       },

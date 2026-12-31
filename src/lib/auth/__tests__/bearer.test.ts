@@ -90,7 +90,7 @@ describe("resolveBearerToken", () => {
       userId: "user-1",
       permissions: [],
       revoked: true,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     await expect(
       resolveBearerToken(RAW_TOKEN, WILDCARD_ONLY),
@@ -122,7 +122,7 @@ describe("resolveBearerToken", () => {
       userId: "user-1",
       permissions: ["something:else"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     await expect(
       resolveBearerToken(RAW_TOKEN, scope("health:write")),
@@ -160,7 +160,7 @@ describe("resolveBearerToken", () => {
       userId: "user-1",
       permissions: ["fhir:read"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue(FAKE_USER as never);
     const res = await resolveBearerToken(RAW_TOKEN, scope("fhir:read"));
@@ -173,7 +173,7 @@ describe("resolveBearerToken", () => {
       userId: "user-1",
       permissions: ["health:read"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue(FAKE_USER as never);
     const res = await resolveBearerToken(RAW_TOKEN, ANY_VALID);
@@ -186,7 +186,7 @@ describe("resolveBearerToken", () => {
       userId: "user-1",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue(FAKE_USER as never);
     const res = await resolveBearerToken(RAW_TOKEN, WILDCARD_ONLY);
@@ -199,7 +199,7 @@ describe("resolveBearerToken", () => {
       userId: "user-1",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue(FAKE_USER as never);
     const res = await resolveBearerToken(RAW_TOKEN, scope("health:write"));

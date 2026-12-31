@@ -7997,6 +7997,8 @@
       "mirrorMoreLabel": "Wat schrijven naar Apple Gezondheid betekent",
       "revoked": "Ingetrokken",
       "hideRevoked": "Ingetrokken verbergen",
+      "noExpiry": "Zonder vervaldatum",
+      "validUntil": "Geldig tot {date}",
       "menuLabel": "Acties voor {name}",
       "scope": {
         "all": "Volledige toegang",
@@ -8011,8 +8013,8 @@
         "homes": "Thuislocatie wisselen"
       },
       "scopeInfo": {
-        "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
-        "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
+        "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen en alleen vervangen of verwijderen wat via een token is binnengekomen.",
+        "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen of verwijderen en alleen wijzigen wat via een token is binnengekomen.",
         "documents": "Voegt nieuwe documenten toe aan je kluis. Het kan niets tonen, openen, wijzigen of verwijderen.",
         "homes": "Wisselt je actieve thuislocatie naar een opgeslagen locatie. Het kan je locaties en verder niets lezen."
       },

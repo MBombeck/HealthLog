@@ -177,6 +177,29 @@ test.describe("Settings → API & tokens", () => {
     await expect(page).not.toHaveURL(/new-token=/);
   });
 
+  test("No expiry stands last, is not preselected and is sent as null", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const minted = await mockTokens(page);
+    await page.goto("/settings/api");
+    await expect(page.locator("main")).toContainText(/No expiry|Ohne Ablauf/);
+
+    await page.locator('[data-testid="api-new-token"]:visible').click();
+    const form = page.locator('[data-slot="api-new-token-form"]');
+    await form.getByRole("textbox").fill("Scale");
+    const expiry = form.locator("select").nth(1);
+    await expect(expiry).toHaveValue("365");
+    await expect(expiry.locator("option").last()).toHaveAttribute(
+      "value",
+      "none",
+    );
+    await expiry.selectOption("none");
+    await page.getByTestId("api-new-token-create").click();
+    await expect(page.getByTestId("api-new-token-value")).toHaveText(MINTED);
+    expect(JSON.parse(minted[0])).toMatchObject({ expiresInDays: null });
+  });
+
   test("a row's menu revokes only after asking", async ({ page }) => {
     await mockTokens(page);
     await page.goto("/settings/api");

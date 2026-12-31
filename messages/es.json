@@ -7997,6 +7997,8 @@
       "mirrorMoreLabel": "Qué significa escribir en Apple Salud",
       "revoked": "Revocado",
       "hideRevoked": "Ocultar revocados",
+      "noExpiry": "Sin caducidad",
+      "validUntil": "Válido hasta el {date}",
       "menuLabel": "Acciones para {name}",
       "scope": {
         "all": "Acceso total",
@@ -8011,8 +8013,8 @@
         "homes": "Cambio de ubicación"
       },
       "scopeInfo": {
-        "measurements": "Añade valores medidos, valores de métricas propias y totales diarios de nutrientes a tu historial. No puede leer, cambiar ni borrar nada.",
-        "workouts": "Añade entrenamientos nuevos a tu historial. No puede leer, cambiar ni borrar nada.",
+        "measurements": "Añade valores medidos, valores de métricas propias y totales diarios de nutrientes a tu historial. No puede leer nada y solo puede reemplazar o borrar lo que llegó mediante un token.",
+        "workouts": "Añade entrenamientos nuevos a tu historial. No puede leer ni borrar nada y solo puede cambiar lo que llegó mediante un token.",
         "documents": "Añade documentos nuevos a tu archivo. No puede listar, abrir, cambiar ni borrar nada.",
         "homes": "Cambia tu ubicación activa a una que hayas guardado. No puede leer tus ubicaciones ni nada más."
       },

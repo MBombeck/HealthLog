@@ -7997,6 +7997,8 @@
       "mirrorMoreLabel": "Was das Schreiben in Apple Health bedeutet",
       "revoked": "Widerrufen",
       "hideRevoked": "Widerrufene ausblenden",
+      "noExpiry": "Ohne Ablauf",
+      "validUntil": "Gültig bis {date}",
       "menuLabel": "Aktionen für {name}",
       "scope": {
         "all": "Vollzugriff",
@@ -8011,8 +8013,8 @@
         "homes": "Heimatort wechseln"
       },
       "scopeInfo": {
-        "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
-        "workouts": "Trägt neue Trainings in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
+        "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen kann es nichts, ersetzen oder löschen nur, was über ein Token kam.",
+        "workouts": "Trägt neue Trainings in deine Akte ein. Lesen oder löschen kann es nichts, ändern nur, was über ein Token kam.",
         "documents": "Legt neue Dokumente in deine Ablage. Auflisten, öffnen, ändern oder löschen kann es nichts.",
         "homes": "Wechselt deinen aktiven Heimatort zu einem gespeicherten. Deine Heimatorte oder sonst etwas lesen kann es nicht."
       },

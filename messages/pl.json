@@ -7997,6 +7997,8 @@
       "mirrorMoreLabel": "Co oznacza zapis do Apple Zdrowie",
       "revoked": "Unieważniony",
       "hideRevoked": "Ukryj unieważnione",
+      "noExpiry": "Bez terminu ważności",
+      "validUntil": "Ważny do {date}",
       "menuLabel": "Akcje dla {name}",
       "scope": {
         "all": "Pełny dostęp",
@@ -8011,8 +8013,8 @@
         "homes": "Zmiana lokalizacji"
       },
       "scopeInfo": {
-        "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do Twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
-        "workouts": "Dodaje nowe treningi do Twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
+        "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do Twojej dokumentacji. Nie może niczego odczytać, a zastąpić lub usunąć może tylko to, co dotarło przez token.",
+        "workouts": "Dodaje nowe treningi do Twojej dokumentacji. Nie może niczego odczytać ani usunąć, a zmienić może tylko to, co dotarło przez token.",
         "documents": "Dodaje nowe dokumenty do Twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć.",
         "homes": "Zmienia aktywną lokalizację domową na jedną z zapisanych. Nie może odczytać Twoich lokalizacji ani niczego innego."
       },
