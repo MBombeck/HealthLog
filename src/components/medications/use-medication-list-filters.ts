@@ -16,7 +16,7 @@ import {
   filterMedications,
   type MedicationListFilters,
 } from "@/lib/medications/medication-list-filters";
-import type { useTranslations } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import { useAuth } from "@/hooks/use-auth";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
