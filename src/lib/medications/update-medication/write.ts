@@ -9,7 +9,11 @@
  * dose-day refresh and the grace bridge stay outside: both read or write what
  * this commit settles, and neither may undo it.
  */
-import type { Prisma } from "@/generated/prisma/client";
+import type {
+  Medication,
+  MedicationSchedule,
+  Prisma,
+} from "@/generated/prisma/client";
 import { storedDeliveryForm } from "@/lib/medications/delivery-form";
 import { storedDoseText } from "@/lib/medications/dose-wording";
 import { prisma } from "@/lib/db";
@@ -463,9 +467,9 @@ async function recordPauseTransition(
   }
 }
 
-export type EditedMedication = Prisma.MedicationGetPayload<{
-  include: { schedules: true };
-}>;
+export type EditedMedication = Medication & {
+  schedules: MedicationSchedule[];
+};
 
 /**
  * The transaction. Throws `CourseWriteError` when a concurrent course write
