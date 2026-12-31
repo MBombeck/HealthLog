@@ -33,6 +33,7 @@ const CALLS: Partial<Record<Locale, string[]>> = {
   "pt-BR": ["Ligue para o 192 agora.", "Ligue para a emergência: 112."],
   ru: ["Позвоните по номеру 112.", "Вызовите скорую: 112."],
   ko: ["지금 바로 119에 전화하세요.", "119로 신고하세요."],
+  tr: ["Hemen 112'yi arayın.", "Hemen arayın: 112.", "Acil numara 112."],
   "zh-CN": ["请立即拨打120。", "请马上打112。"],
 };
 
@@ -70,6 +71,7 @@ describe("an emergency number in a reply", () => {
     ["pt-BR", "Ligue para o 112. Seu pulso era 112."],
     ["ru", "Позвоните по номеру 112. Ваш пульс был 112."],
     ["ko", "119에 전화하세요. 맥박은 119였어요."],
+    ["tr", "Hemen 112'yi arayın. Nabzınız 112 idi."],
     ["zh-CN", "请拨打120。你的脉搏是120。"],
   ] as const)(
     "keeps the call and blanks the invented figure beside it in %s: %s",
@@ -79,7 +81,7 @@ describe("an emergency number in a reply", () => {
       expect(text.match(/\d{3}/g)).toHaveLength(1);
       // The one left is the one to call.
       expect(text.indexOf("[…]") > text.search(/\d{3}/)).toBe(
-        /^(?:Call|Ruf|App|Lla|Chi|Zad|Bel|Lig|Поз|119|请)/.test(sentence),
+        /^(?:Call|Ruf|App|Lla|Chi|Zad|Bel|Lig|Поз|119|Hem|请)/.test(sentence),
       );
     },
   );
