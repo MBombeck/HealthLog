@@ -3,13 +3,23 @@
  * Recharts places it by its measured width.
  */
 import { Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
-import { expect, it } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { renderWithApp } from "../../../../tests/browser/render";
 import { RichChartTooltip } from "../chart-tooltip";
 
-it.each([320, 390])("ends inside the chart at %i px", async (width) => {
+afterEach(() => {
+  document.documentElement.style.fontSize = "";
+});
+
+it.each([
+  [320, 16],
+  [390, 16],
+  [320, 24],
+  [390, 24],
+])("ends inside the chart at %i px with %i px text", async (width, text) => {
+  document.documentElement.style.fontSize = `${text}px`;
   await page.viewport(width, 700);
   // The insets of a metric page's card, and its y axis with a unit.
   const chart = width - 66;
@@ -47,9 +57,9 @@ it.each([320, 390])("ends inside the chart at %i px", async (width) => {
   await userEvent.hover(screen.getByTestId("plot"), {
     position: { x: chart * 0.7, y: 90 },
   });
-  const end = () =>
-    document
-      .querySelector('[data-slot="rich-chart-tooltip"]')
-      ?.getBoundingClientRect().right ?? Infinity;
+  const card = () => document.querySelector('[data-slot="rich-chart-tooltip"]');
+  const end = () => card()?.getBoundingClientRect().right ?? Infinity;
   await expect.poll(end).toBeLessThanOrEqual(width - 33);
+  // And its values end inside it.
+  expect(card()!.scrollWidth).toBeLessThanOrEqual(card()!.clientWidth);
 });
