@@ -72,7 +72,7 @@ import { ReadinessCard } from "./readiness-card";
 import { showReadinessCard } from "./readiness-model";
 import { TimelineReadinessSheet } from "./readiness-sheet.lazy";
 import { Segmented } from "@/components/ui/segmented";
-import { PageAddButton } from "@/components/ui/page-customize";
+import { PageAddButton } from "@/components/ui/page-add-button";
 import { SERIES_PALETTE, assignSeriesColors } from "./series-colors";
 import { useSeriesValueFormat } from "./use-series-value-format";
 import { TimelinePanel } from "./timeline-panel";
