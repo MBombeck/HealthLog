@@ -13,7 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { useIsMobile } from "@/hooks/use-is-mobile";
+import { useHasRoom } from "@/hooks/use-has-room";
 import {
   holdsOwnerRights,
   useRecordCapabilities,
@@ -107,11 +107,10 @@ export function MeasurementList({
       : null;
   const display = useMeasurementRowDisplay();
   // Only the active layout mounts: a dense day-grouped page used to build
-  // every row twice, once per layout, with only CSS hiding one. The hook
-  // resolves to the desktop branch on the server and the first client paint
-  // (matching the SSR HTML), then follows the viewport; the `md:*` classes
-  // stay as a guard for that first frame.
-  const isMobile = useIsMobile("md");
+  // every row twice, once per layout, with only CSS hiding one. The table
+  // needs 52rem of its own; beside a sidebar a 1024 px window has less, and
+  // the rows' actions ended outside the card.
+  const [listRef, hasTableRoom] = useHasRoom(52);
   const router = useRouter();
   // A row's type badge drills into that metric's Insights page when there is
   // one, else into the list filtered to the type.
@@ -193,7 +192,7 @@ export function MeasurementList({
 
   return (
     <>
-      <div className="space-y-4">
+      <div ref={listRef} className="space-y-4">
         {/* The filter rail; on the locked-type page (the metric is fixed by
             the route) only the count line remains. */}
         {lockedType ? (
@@ -214,7 +213,7 @@ export function MeasurementList({
               canManage && data?.measurements?.length ? (
                 <ListMoreMenu
                   filters={filters}
-                  selectable={isMobile}
+                  selectable={!hasTableRoom}
                   selecting={selecting}
                   onToggle={() => setSelecting(!selecting)}
                   onLeave={clearSelection}
@@ -243,8 +242,8 @@ export function MeasurementList({
           />
         ) : (
           <>
-            {/* Desktop table or phone list, whichever layout is active. */}
-            {!isMobile && (
+            {/* Table or list, whichever the width has room for. */}
+            {hasTableRoom && (
               <MeasurementTable
                 measurements={data.measurements}
                 rows={rows}
@@ -252,7 +251,7 @@ export function MeasurementList({
                 list={list}
               />
             )}
-            {isMobile && (
+            {!hasTableRoom && (
               <MeasurementCardList
                 measurements={data.measurements}
                 rows={rows}

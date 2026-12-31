@@ -192,11 +192,13 @@ const MIN_BAND_HALF_WIDTH: Readonly<Record<string, number>> = {
   RESTING_HEART_RATE: 2, // bpm
   PULSE: 3, // bpm
   HEART_RATE_VARIABILITY: 3, // ms
+  HRV_RMSSD: 3, // ms
   RESPIRATORY_RATE: 0.5, // breaths/min
   OXYGEN_SATURATION: 1, // %
   BODY_TEMPERATURE: 0.2, // °C
   SKIN_TEMPERATURE: 0.2, // °C
   WRIST_TEMPERATURE: 0.2, // °C
+  BODY_TEMPERATURE_DEVIATION: 0.2, // °C
   BLOOD_PRESSURE_SYS: 4, // mmHg
   BLOOD_PRESSURE_DIA: 3, // mmHg
   BLOOD_GLUCOSE: 5, // mg/dL

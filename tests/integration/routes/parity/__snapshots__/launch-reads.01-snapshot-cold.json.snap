@@ -2250,7 +2250,6 @@
           "band": "green",
           "positive": [
             "rhr",
-            "hrv",
             "sleep"
           ],
           "negative": [

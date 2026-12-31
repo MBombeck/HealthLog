@@ -100,7 +100,12 @@ describe("remove a saved API key", () => {
       it("offers the remove control while a key is stored", () => {
         const html = render(Form, provider(saved));
         expect(html).toContain(slot);
-        expect(html).toContain("Remove API key");
+        // An icon with a name: the words left the key field no room at 320 px.
+        const button = html.match(
+          new RegExp(`<button[^>]*${slot}[^>]*>[\\s\\S]*?</button>`),
+        )?.[0];
+        expect(button).toContain('aria-label="Remove API key"');
+        expect(button).not.toContain(">Remove API key");
       });
 
       it("offers nothing to remove when no key is stored", () => {

@@ -8318,7 +8318,7 @@
     "deleteAllData": "Usuń wszystkie dane globalnie",
     "deleteAllDescription": "Usuwa wszystkie rekordy wszystkich kont; konta i dane logowania zostają zachowane.",
     "deleteAllConfirm": "Na pewno usunąć wszystkie dane?",
-    "deleteAllConfirmDescription": "Ta operacja trwale usuwa wszystkie rekordy wszystkich kont w całej bazie danych, a nie wybrane tabele. Zachowane zostają: konta użytkowników i ich dane logowania, konfiguracja instancji oraz uprawnienia, dzięki którym profile zarządzane pozostają dostępne. Po zakończeniu do dziennika audytu trafia potwierdzenie tego usunięcia; wcześniejsza historia znika razem z resztą.",
+    "deleteAllConfirmDescription": "Trwale usuwa wszystkie rekordy wszystkich kont. Zostają konta i ich dane logowania, konfiguracja instancji oraz dostęp do profili zarządzanych.",
     "deleteButton": "Usuń wszystkie dane",
     "deleteAllPromptLabel": "Wpisz {token}, aby kontynuować",
     "finalDelete": "Usuń trwale",

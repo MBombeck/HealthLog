@@ -225,7 +225,7 @@ export default function PrivacyPage() {
           <p className="text-muted-foreground text-xs">
             Policy version {POLICY_VERSION}
           </p>
-          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+          <h1 className="text-3xl font-bold tracking-tight break-words hyphens-auto md:text-4xl">
             <span lang="de">Datenschutzerklärung</span>{" "}
             <span className="text-muted-foreground" lang="en">
               / Privacy Policy

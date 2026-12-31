@@ -8318,7 +8318,7 @@
     "deleteAllData": "Elimina tutti i dati globalmente",
     "deleteAllDescription": "Elimina tutti i record di tutti gli account; gli account e le credenziali di accesso vengono conservati.",
     "deleteAllConfirm": "Eliminare davvero tutti i dati?",
-    "deleteAllConfirmDescription": "Questa operazione elimina definitivamente tutti i record di tutti gli account nell'intero database, non una selezione di tabelle. Vengono conservati: gli account utente e le loro credenziali di accesso, la configurazione dell'istanza e le deleghe che mantengono raggiungibili i profili gestiti. Al termine nel log di audit viene scritta una ricevuta di questa cancellazione; la cronologia precedente se ne va con tutto il resto.",
+    "deleteAllConfirmDescription": "Elimina definitivamente tutti i record di tutti gli account. Restano gli account con le loro credenziali, la configurazione dell'istanza e l'accesso ai profili gestiti.",
     "deleteButton": "Elimina tutti i dati",
     "deleteAllPromptLabel": "Digita {token} per continuare",
     "finalDelete": "Elimina definitivamente",

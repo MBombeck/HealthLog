@@ -10,7 +10,11 @@ import { describe, expect, it } from "vitest";
 
 import { buildSlotBands, type SlotWindowInput } from "../attribution";
 import { reconstructDoseHistory, type HistoryIntake } from "../dose-history";
-import { DOUBLE_ENTRY_TOLERANCE_MS, isAnotherDose } from "../extra-dose";
+import {
+  anotherDoseThan,
+  DOUBLE_ENTRY_TOLERANCE_MS,
+  isAnotherDose,
+} from "../extra-dose";
 
 const MIN = 60_000;
 const t0 = new Date("2026-06-09T20:00:00Z");
@@ -124,6 +128,35 @@ describe("isAnotherDose", () => {
         TZ,
       ),
     ).toBe(false);
+  });
+});
+
+describe("anotherDoseThan: which records name the slot", () => {
+  // The slot holds a dose Apple Health recorded eight minutes before it.
+  const held = {
+    takenAt: plus(-8),
+    externalId: "hk-1",
+    skipped: false,
+    autoMissed: false,
+    autoRecorded: false,
+  };
+
+  it.each([
+    ["an unscheduled dose a minute after the slot", 1, 1, true],
+    ["an unscheduled dose a minute before the slot", -1, -1, true],
+    ["a dose edited in Health that names the slot", 1, 0, false],
+    ["a dose taken on the slot's own minute", 0, 0, false],
+    ["a scheduled time seconds off the slot", 1, 0.5, false],
+  ])("%s", (_label, taken, scheduled, another) => {
+    expect(
+      anotherDoseThan({
+        canonicalSlot: t0,
+        takenAt: plus(taken),
+        externalId: "hk-2",
+        scheduledFor: plus(scheduled),
+        userTz: "Europe/Berlin",
+      })(held),
+    ).toBe(another);
   });
 });
 

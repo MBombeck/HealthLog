@@ -8318,7 +8318,7 @@
     "deleteAllData": "Alle Daten global löschen",
     "deleteAllDescription": "Löscht alle Datensätze aller Konten; die Konten selbst und ihre Zugangsdaten bleiben erhalten.",
     "deleteAllConfirm": "Alle Daten löschen?",
-    "deleteAllConfirmDescription": "Dieser Vorgang löscht unwiderruflich alle Datensätze aller Konten in der gesamten Datenbank, nicht eine Auswahl von Tabellen. Erhalten bleiben: die Nutzerkonten und ihre Anmelde-Zugangsdaten, die Konfiguration der Instanz und die Berechtigungen, über die betreute Profile erreichbar bleiben. Ein Beleg für diesen Vorgang wird danach ins Audit-Log geschrieben; die Audit-Historie davor geht mit allem anderen.",
+    "deleteAllConfirmDescription": "Löscht unwiderruflich alle Datensätze aller Konten. Erhalten bleiben die Konten mit ihren Zugangsdaten, die Einstellungen der Instanz und der Zugriff auf betreute Profile.",
     "deleteButton": "Alle Daten löschen",
     "deleteAllPromptLabel": "Tippe {token} zum Fortfahren",
     "finalDelete": "Endgültig löschen",

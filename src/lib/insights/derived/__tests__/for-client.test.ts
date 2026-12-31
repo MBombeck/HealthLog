@@ -67,6 +67,19 @@ const partsOf = (a: { value: unknown }) =>
   (a.value as { components: Part[] }).components;
 
 describe("derivedForClient", () => {
+  it("keeps the server's usual-range mark off the wire", () => {
+    const marked = answer();
+    marked.value.components = marked.value.components.map((c) => ({
+      ...c,
+      withinUsual: true as const,
+    }));
+    for (const part of partsOf(
+      derivedForClient("READINESS", marked, current),
+    )) {
+      expect(part).not.toHaveProperty("withinUsual");
+    }
+  });
+
   it.each(["READINESS", "RECOVERY_SCORE"])(
     "gives an older app only the %s parts it can name",
     (metric) => {

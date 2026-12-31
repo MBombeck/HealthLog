@@ -20,7 +20,7 @@ import {
  * Every signed-in route, at an iPhone width, does not scroll sideways.
  *
  * `mobile-horizontal-overflow.spec.ts` sweeps five widths over four
- * content-heavy routes. This file is the breadth half: one width, every route.
+ * content-heavy routes. This file is the breadth half: two phone widths, every route.
  * It exists because the lab list panned sideways on a phone for weeks while
  * the guard was green — `/labs` was simply not on the list. A hand-kept list
  * goes stale the day a route is added, so the routes here are read from
@@ -36,12 +36,14 @@ import {
  * The account is `E2E_MOBILE_ROUTES`, which `globalSetup` fills with one or
  * two of everything (`mobile-routes-fixture.ts`): an empty page fits any
  * viewport and would prove nothing. It renders in German, the locale with the
- * longest common strings, and at 390 px — the iPhone width the lab list broke
- * at.
+ * longest common strings, at 390 px, the iPhone width the lab list broke at,
+ * and at 320 px, the narrowest supported.
  */
 
 const APP_DIR = join(process.cwd(), "src", "app");
 const WIDTH = 390;
+/** The narrowest phone the app supports, measured on the same visit. */
+const NARROW_WIDTH = 320;
 
 /** Route patterns that are not signed-in surfaces, and why. */
 const NOT_SIGNED_IN: Record<string, string> = {
@@ -252,7 +254,7 @@ test.describe("every signed-in route fits a phone", () => {
   for (const pattern of PATTERNS) {
     if (NOT_SIGNED_IN[pattern]) continue;
 
-    test(`${pattern} does not scroll sideways at ${WIDTH}px`, async ({
+    test(`${pattern} does not scroll sideways at ${WIDTH} and ${NARROW_WIDTH}px`, async ({
       page,
     }) => {
       test.slow();
@@ -277,6 +279,10 @@ test.describe("every signed-in route fits a phone", () => {
         );
         await settleForOverflowMeasurement(page);
         await expectNoHorizontalOverflow(page, `${path} @${WIDTH}px`);
+        await page.setViewportSize({ width: NARROW_WIDTH, height: 568 });
+        await settleForOverflowMeasurement(page);
+        await expectNoHorizontalOverflow(page, `${path} @${NARROW_WIDTH}px`);
+        await page.setViewportSize({ width: WIDTH, height: 844 });
       }
     });
   }

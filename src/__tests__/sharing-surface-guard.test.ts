@@ -4279,11 +4279,14 @@ const BELOW_MANAGE_VIEWERS: readonly RecordViewer[] = [
   })),
 ];
 
+let clientFilesCache: string[] | null = null;
+
 /** Client source: everything but the request handlers and the tests. */
 function clientSourceFiles(): string[] {
-  return sourceFiles().filter(
+  clientFilesCache ??= sourceFiles().filter(
     (rel) => !rel.startsWith("app/api/") && !rel.endsWith("/route.ts"),
   );
+  return clientFilesCache;
 }
 
 let importersCache: Map<string, Set<string>> | null = null;
@@ -4343,6 +4346,8 @@ function importers(): Map<string, Set<string>> {
  * importers that name what it re-exports.
  */
 function reexportedFrom(barrel: string, target: string): string[] | null {
+  // Most files re-export nothing; the walk asks for every edge it follows.
+  if (!/export\s*(?:type\s*)?\{[^}]*\}\s*from/.test(read(barrel))) return null;
   const known = new Set(clientSourceFiles());
   const names: string[] = [];
   const pattern = /export\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;

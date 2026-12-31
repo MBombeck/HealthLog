@@ -12,7 +12,9 @@
  *
  * It stands beside the key field it clears, as a secondary button, not in
  * the card's action row: a red "remove" next to "Save" read as the card's
- * other main action. The confirmation stays destructive.
+ * other main action. The confirmation stays destructive. An icon with a name
+ * for screen readers, because the words took the field's room on a phone; the
+ * question that follows says what goes.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
@@ -58,9 +60,11 @@ export function RemoveSavedKeyButton({ field }: { field: SavedKeyField }) {
       slot={`settings-ai-remove-key-${field}`}
       destructive
       variant="outline"
-      className="ml-auto shrink-0"
+      size="icon"
+      className="shrink-0"
       icon={<Trash2 className="size-4" aria-hidden />}
-      label={t("settings.ai.removeKey.label")}
+      label=""
+      ariaLabel={t("settings.ai.removeKey.label")}
       title={t("settings.ai.removeKey.title")}
       body={t("settings.ai.removeKey.body")}
       confirmLabel={t("settings.ai.removeKey.confirm")}

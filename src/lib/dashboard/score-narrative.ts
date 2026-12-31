@@ -8,7 +8,7 @@
  *   - `tension` — the honest "internal read" when the readiness composite's
  *     contributors DISAGREE (good sleep but a rising resting pulse, …). Reuses
  *     the SAME readiness components the wellness ring grades + the SAME
- *     `deriveTension` disagreement detector the Coach snapshot uses, so the card
+ *     `tensionSides` split the Coach snapshot uses, so the card
  *     and the Coach never narrate two different verdicts. Clinical-floors
  *     override: when a real clinical red-flag is in play (the coincident-
  *     deviation flag fired WITHOUT an illness explanation) the tension is
@@ -39,11 +39,7 @@ import {
   type ReadinessComponentKey,
 } from "@/lib/insights/derived";
 import { readDayMeanSeries } from "@/lib/insights/derived/baseline";
-import {
-  deriveTension,
-  TENSION_HIGH_SCORE,
-  TENSION_LOW_SCORE,
-} from "@/lib/ai/coach/derived-snapshot";
+import { tensionSides } from "@/lib/ai/coach/derived-snapshot";
 import { detectStreak, type StreakPoint } from "@/lib/insights/streak-detector";
 import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
 import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
@@ -146,7 +142,7 @@ export async function buildScoreNarrativeBlock(
 /**
  * Resolve the Tension Verdict from the readiness contributors + the clinical
  * override. Reuses `computeReadiness` (the same engine the wellness ring grades)
- * and the shared `deriveTension` detector; the clinical override fires when the
+ * and the shared `tensionSides` split; the clinical override fires when the
  * coincident-deviation flag fired WITHOUT an illness explanation.
  */
 async function buildTension(
@@ -174,7 +170,7 @@ async function buildTension(
   if (!isDerivedOk(readiness)) return null;
 
   const components = readiness.value.components.flatMap((c) =>
-    isTensionKey(c.key) ? [{ key: c.key, value: c.value }] : [],
+    isTensionKey(c.key) ? [{ ...c, key: c.key }] : [],
   );
   const band = narrowBand(readiness.value.band);
 
@@ -190,32 +186,11 @@ async function buildTension(
   // red-flag path dominates. A red-flag is never reconciled away.
   if (clinicalOverride) return null;
 
-  // Reuse the shared `deriveTension` detector for the authoritative fire
-  // decision (same disagreement thresholds the Coach narrates). It emits ENGLISH
-  // display labels; we consume only its DECISION and re-derive the contributor
-  // KEY lists from the SAME components against the SAME exported thresholds, so
-  // the client can localise. `clinicalOverride: false` here — the suppress above
-  // already handled the red-flag case.
-  const decision = deriveTension(
-    components.map((c) => ({ key: c.key, value: c.value })),
-    band,
-    false,
-  );
-  if (!decision) return null;
-
-  const positive: TensionKey[] = [];
-  const negative: TensionKey[] = [];
-  for (const c of components) {
-    if (c.value === null) continue;
-    if (c.value >= TENSION_HIGH_SCORE) positive.push(c.key);
-    else if (c.value <= TENSION_LOW_SCORE) negative.push(c.key);
-  }
-
-  return {
-    band: narrowBand(decision.band) ?? "yellow",
-    positive,
-    negative,
-  };
+  // The split the Coach narrates, by key so the client can localise it. One
+  // side alone is no disagreement.
+  const { positive, negative } = tensionSides(components);
+  if (positive.length === 0 || negative.length === 0) return null;
+  return { band: band ?? "yellow", positive, negative };
 }
 
 /**

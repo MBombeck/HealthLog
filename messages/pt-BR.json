@@ -8318,7 +8318,7 @@
     "deleteAllData": "Excluir todos os dados globalmente",
     "deleteAllDescription": "Exclui todos os registros que cada conta possui; as contas e suas credenciais de login são mantidas.",
     "deleteAllConfirm": "Realmente excluir todos os dados?",
-    "deleteAllConfirmDescription": "Isso exclui permanentemente os registros de todas as contas em todo o banco de dados, não uma seleção de tabelas. Mantidos: as contas de usuário e as credenciais com que fazem login, a configuração da instância e as concessões de delegação que mantêm os perfis gerenciados acessíveis. Um comprovante desta limpeza é escrito no log de auditoria depois; o histórico de auditoria anterior vai embora com todo o resto.",
+    "deleteAllConfirmDescription": "Exclui permanentemente todos os registros de todas as contas. As contas e suas credenciais de login, a configuração da instância e o acesso aos perfis gerenciados são mantidos.",
     "deleteButton": "Excluir todos os dados",
     "deleteAllPromptLabel": "Digite {token} para continuar",
     "finalDelete": "Excluir permanentemente",

@@ -90,12 +90,21 @@ export interface ExternalDose {
   userTz: string;
 }
 
-/** {@link isAnotherDose} for one external record and its slot. */
+/**
+ * {@link isAnotherDose} for one external record and its slot.
+ *
+ * For an unscheduled dose the phone sends the time it was taken as its
+ * scheduled time. Within a minute of the slot that only looks like the slot's
+ * name: a dose at 08:01 replaced the one taken at 07:52 on an 08:00 plan. So a
+ * time that is merely the dose's own names the slot only if it is the slot.
+ */
 export function anotherDoseThan(dose: ExternalDose) {
+  const named = dose.scheduledFor?.getTime();
+  const slot = dose.canonicalSlot.getTime();
   const namesSlot =
-    dose.scheduledFor !== null &&
-    Math.abs(dose.scheduledFor.getTime() - dose.canonicalSlot.getTime()) <=
-      DOUBLE_ENTRY_TOLERANCE_MS;
+    named !== undefined &&
+    Math.abs(named - slot) <= DOUBLE_ENTRY_TOLERANCE_MS &&
+    (named === slot || named !== dose.takenAt.getTime());
   return (held: Parameters<typeof isAnotherDose>[0]) =>
     isAnotherDose(held, { ...dose, namesSlot }, dose.userTz);
 }

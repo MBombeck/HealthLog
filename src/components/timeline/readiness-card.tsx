@@ -64,7 +64,7 @@ export function ReadinessCard({
       </CardHeader>
       <CardContent className="space-y-2">
         <p className="text-sm">{summary}</p>
-        <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))]">
           {gaps.map((gap) => {
             const line = wordKey(
               t,
