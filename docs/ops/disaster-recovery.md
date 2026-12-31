@@ -182,21 +182,72 @@ unreadable.
 
 ## Going back to before a migration
 
-The entrypoint dumps the database before it applies migrations. To return to
-that state (the previous image, the data as it was before the update):
+The entrypoint dumps the database before it applies migrations. The steps
+below put that dump back in place of the current database. Nothing is dropped
+until the dump has been read, and the `&&` keeps the current database when the
+copy of it could not be written: if that command fails, stop there.
+
+**1. Is `db-restore` in your compose file?** It came with v1.46.0; an older
+file that you kept has no such service.
+
+```bash
+docker compose config --services | grep db-restore
+```
+
+**2. With `db-restore`.** Stop the app and look for the dump. Go on only when
+the list names the one you want.
 
 ```bash
 docker compose stop app
-# Keep the current state too, in case it is wanted later.
-docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump
-docker compose exec db dropdb -U healthlog healthlog
-docker compose exec db createdb -U healthlog healthlog
 docker compose run --rm db-restore list
-docker compose run --rm db-restore healthlog-<time>-pre-migration.dump
-# Pin the version you ran before the update in .env, with the leading
-# colon: HEALTHLOG_IMAGE_REF=:v1.48.5 (or @sha256:<digest>).
-docker compose up -d
 ```
+
+Keep the current state too, then replace it:
+
+```bash
+docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump &&
+  docker compose exec -T db dropdb -U healthlog healthlog &&
+  docker compose exec -T db createdb -U healthlog healthlog &&
+  docker compose run --rm db-restore healthlog-<time>-pre-migration.dump
+```
+
+**2. Without `db-restore`**, with a dump you took yourself, here
+`healthlog-before-update.dump` in the current directory. First restore it into
+a second database, beside the current one:
+
+```bash
+docker compose stop app
+docker compose exec -T db createdb -U healthlog healthlog_check &&
+  docker compose exec -T db pg_restore -U healthlog -d healthlog_check \
+    --no-owner --exit-on-error < healthlog-before-update.dump &&
+  docker compose exec -T db psql -U healthlog -d healthlog_check \
+    -c 'SELECT count(*) FROM users'
+```
+
+Go on only when `pg_restore` printed no error and the count is the number of
+your accounts. Otherwise leave the database `healthlog` as it is. Keep the
+current state too, then replace it:
+
+```bash
+docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump &&
+  docker compose exec -T db dropdb -U healthlog healthlog &&
+  docker compose exec -T db createdb -U healthlog healthlog &&
+  docker compose exec -T db pg_restore -U healthlog -d healthlog \
+    --no-owner --exit-on-error < healthlog-before-update.dump &&
+  docker compose exec -T db dropdb -U healthlog healthlog_check
+```
+
+If it stops on the way, the copy you checked is still there as the database
+`healthlog_check`.
+
+**3. Start.** Which version depends on why you are here:
+
+- The update was interrupted, and the log told you to restore the dump: stay
+  on the new version. `docker compose up -d` starts the update again from the
+  restored state; let it finish.
+- You want the previous version back: pin the version you ran before the
+  update in `.env`, with the leading colon (`HEALTHLOG_IMAGE_REF=:v1.48.5`, or
+  `@sha256:<digest>`), then `docker compose up -d`.
 
 The dump before a migration is taken while the new image starts. If it fails
 on a directory that keeps it (a full disk, most often), the start stops before

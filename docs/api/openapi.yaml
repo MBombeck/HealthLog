@@ -2315,10 +2315,12 @@ paths:
         write-once — there is no widen path. `selection` omitted means an empty scope, not a default one, and the
         `INSURANCE` leaf is refused with a 422 because the share view never decrypts the insurance number. An optional
         `documentIds` array (bounded ≤50) is validated as the caller's own live documents and frozen onto the link; a
-        documents-only share (no report scope, non-empty `documentIds`) is valid. `expiresAt` is required and capped at
-        90 days. Auth via cookie or Bearer; rate-limited (`share-link:<userId>`, 20/h). Strict: unknown keys 422. A
-        browser session needs a fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof` within the last
-        five minutes (with a second factor, on an account that has one). Without it the answer is 401
+        documents-only share (no report scope, non-empty `documentIds`) is valid. While the record's `doctorReport`
+        module is off a link serves its documents only, so a create without `documentIds` is refused with 403
+        `module.disabled` and `meta.module: \"doctorReport\"`; one with documents still works. `expiresAt` is required
+        and capped at 90 days. Auth via cookie or Bearer; rate-limited (`share-link:<userId>`, 20/h). Strict: unknown
+        keys 422. A browser session needs a fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof`
+        within the last five minutes (with a second factor, on an account that has one). Without it the answer is 401
         `auth.reproof.required`, with `meta.methods` naming the proofs the account can give. A Bearer caller is not
         asked for more than its token yet. Since v1.51.0 the route honours `Idempotency-Key`: a repeat with the same key
         and body within 24 hours creates nothing and answers 409 `idempotency.already_created` instead of replaying the
@@ -21368,12 +21370,11 @@ paths:
         `TIME` beside one upper-case column per measurement) and `legacy` (openScale 2, `dateTime` beside lower-case
         columns, `0.0` for no value); any other file is refused with `import.openscale.not_openscale`. Times are read in
         `timezone`, else the account's zone. Units are openScale's defaults: `WEIGHT` (kg), `BMI`, `BODY_FAT` (%), `LBM`
-        (kg, `LEAN_BODY_MASS`), `VISCERAL_FAT`, `WAIST` (cm), `WHTR` and `HEART_RATE` (`PULSE`) are stored as they are;
-        `WATER` and `MUSCLE` (percent of body weight) become `TOTAL_BODY_WATER` and `MUSCLE_MASS` in kg with the row's
-        weight, and are refused with `missing_weight` (field: the metric) on a row without one, while the row's other
-        values still land. openScale 3's `BONE` is not imported (`bone_percent`: a share of body weight, not kg of bone
-        mineral); openScale 2's `bone` is kg and lands as `BONE_MASS`, nor are openScale's formula figures (`estimate`:
-        `BMR`, `TDEE`, `CALIPER`) or a column no metric holds (`no_metric`); `openscale.columns` lists every filled
+        (kg, `LEAN_BODY_MASS`), `BONE` (kg, `BONE_MASS`), `VISCERAL_FAT`, `WAIST` (cm), `WHTR` and `HEART_RATE`
+        (`PULSE`) are stored as they are; `WATER` and `MUSCLE` (percent of body weight) become `TOTAL_BODY_WATER` and
+        `MUSCLE_MASS` in kg with the row's weight, and are refused with `missing_weight` (field: the metric) on a row
+        without one, while the row's other values still land. openScale's formula figures (`estimate`: `BMR`, `TDEE`,
+        `CALIPER`) and a column no metric holds (`no_metric`) are not imported; `openscale.columns` lists every filled
         value column with what it becomes. A value outside its metric's band is refused with `out_of_range` and the band
         in `expected`; the rest of its row is still imported. Every row counts once, so `rows` = `inserted` +
         `duplicates` + `failed`: a row with a value to write is inserted, one whose every value the record holds already
@@ -81365,7 +81366,8 @@ components:
           enum:
             - slot
             - ad_hoc
-          description: "`slot` — a scheduled dose window; `ad_hoc` — a standalone off-schedule intake."
+          description: "`slot` — a scheduled dose window; `ad_hoc` — an entry on no slot: an off-schedule take (`status`
+            `ad_hoc`), or a skipped or missed dose (`status` `skipped` or `missed`)."
         at:
           type: string
           format: date-time
@@ -101885,14 +101887,11 @@ components:
                     anyOf:
                       - type: string
                         enum:
-                          - bone_percent
                           - estimate
                           - no_metric
                       - type: "null"
-                    description: "Why the column is not imported: `bone_percent` (openScale 3's bone, a percent of body weight, where
-                      HealthLog keeps bone mineral in kg; openScale 2's bone is kg and is imported), `estimate` (a
-                      figure openScale computes from a formula, such as BMR), `no_metric` (no HealthLog metric holds
-                      it)."
+                    description: "Why the column is not imported: `estimate` (a figure openScale computes from a formula, such as BMR),
+                      `no_metric` (no HealthLog metric holds it)."
                 required:
                   - column
                   - type
@@ -121932,8 +121931,17 @@ components:
           description: Every directly-owned module key, always present, with the registry default filled in for keys the record
             has never persisted — so a Guardian administers the whole supported surface rather than only what happens to
             be stored.
+        cycleTrackingEnabled:
+          type: boolean
+          description: Whether cycle tracking is on for the record, with the default its sex derives already applied.
+        openShareLinks:
+          type: boolean
+          description: Whether the record has a clinician share link that opens right now. Turning `doctorReport` off cuts such a
+            link down to its documents, so a client asks before it saves that.
       required:
         - modulePreferences
+        - cycleTrackingEnabled
+        - openShareLinks
       additionalProperties: false
     RecordNotificationSettings:
       type: object

@@ -1,10 +1,18 @@
 import type { FormEvent } from "react";
 
-import { SettingRows } from "@/components/ui/setting-row";
+import { ModuleGroupRows } from "@/components/settings/module-group-rows";
+import { useDoctorReportOff } from "@/components/settings/use-doctor-report-off";
+import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
-import { MODULE_REGISTRY } from "@/lib/modules/registry";
+import {
+  MODULE_GROUPS_WITH_REST,
+  listedModuleGroups,
+  moduleRowId,
+} from "@/lib/modules/groups";
+import { MODULE_REGISTRY, type ModuleKey } from "@/lib/modules/registry";
 import { MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS } from "@/lib/record-settings";
 
+import { MODULE_ICONS } from "../module-icons";
 import {
   asRecord,
   FormFooter,
@@ -64,45 +72,65 @@ export function ModulesSettingsForm({
 }: SettingsFormProps) {
   const { t } = useTranslations();
   const preferences = asRecord(settings.modulePreferences);
-  const entries = Object.entries(MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS) as [
-    keyof typeof MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS,
-    boolean,
-  ][];
+  const defaults: Partial<Record<ModuleKey, boolean>> =
+    MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS;
+  const isOn = (key: ModuleKey) =>
+    ((preferences[key] as boolean | undefined) ?? defaults[key]) === true;
+  // Asked at the moment of saving: a link may have been made since the form
+  // was opened.
+  const reportOff = useDoctorReportOff((signal) =>
+    apiGet<{ settings: { openShareLinks: boolean } }>(
+      "/api/record-settings/modules",
+      { signal },
+    ).then((data) => data.settings.openShareLinks),
+  );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSave(managedModulesPatch(settings, new FormData(event.currentTarget)));
+    const patch = managedModulesPatch(
+      settings,
+      new FormData(event.currentTarget),
+    );
+    const save = () => onSave(patch);
+    if (isOn("doctorReport") && !patch.modulePreferences.doctorReport) {
+      reportOff.request(save);
+    } else {
+      save();
+    }
   }
 
   return (
     <form className="space-y-4" onSubmit={submit}>
-      <SettingRows>
-        {entries.map(([key, defaultEnabled]) => (
-          <ManagedSwitchRow
-            key={key}
-            name={key}
-            label={t(MODULE_REGISTRY[key].labelKey)}
-            defaultChecked={
-              preferences[key] === undefined
-                ? defaultEnabled
-                : preferences[key] === true
-            }
-            disabled={disabled}
-          />
-        ))}
-        {/* Cycle sits below the rest because it is not one of
-          them: it is a DELEGATED module, so its state lives in the record's own
-          cycle profile rather than in the module blob, and it had no row here
-          at all. A guardian could not turn it off for a record whose sex says
-          it should be on, which is the case #939 was opened about. */}
-        <ManagedSwitchRow
-          name="cycleTrackingEnabled"
-          label={t(MODULE_REGISTRY.cycle.labelKey)}
-          defaultChecked={settings.cycleTrackingEnabled === true}
-          disabled={disabled}
-        />
-      </SettingRows>
-      <FormFooter disabled={disabled} label={saveLabel} error={error} />
+      <ModuleGroupRows
+        groups={listedModuleGroups(
+          MODULE_GROUPS_WITH_REST,
+          (key) => key === "cycle" || key in defaults,
+        )}
+        renderRow={(key) => (
+          // Cycle is not one of the direct modules: its state lives in the
+          // record's own cycle profile rather than in the module blob, so it
+          // has a name of its own in the form (#939).
+          <div id={moduleRowId(key)} className="scroll-mt-28">
+            <ManagedSwitchRow
+              name={key === "cycle" ? "cycleTrackingEnabled" : key}
+              label={t(MODULE_REGISTRY[key].labelKey)}
+              icon={MODULE_ICONS[key]}
+              defaultChecked={
+                key === "cycle"
+                  ? settings.cycleTrackingEnabled === true
+                  : isOn(key)
+              }
+              disabled={disabled}
+            />
+          </div>
+        )}
+      />
+      <FormFooter
+        disabled={disabled || reportOff.looking}
+        label={saveLabel}
+        error={error}
+      />
+      {reportOff.dialog}
     </form>
   );
 }

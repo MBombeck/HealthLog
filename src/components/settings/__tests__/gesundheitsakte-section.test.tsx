@@ -13,7 +13,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/settings/health-record",
 }));
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@/hooks/use-ai-capability", () => ({
+  useAiCapability: () => ({ available: true, reason: null }),
+}));
+
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: () => ({ data: null, isLoading: false, refetch: vi.fn() }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
   useMutation: () => ({ mutate: vi.fn(), isPending: false }),

@@ -682,7 +682,6 @@
     "collapseSidebarLabel": "Collapse sidebar",
     "expandSidebarLabel": "Expand sidebar",
     "userMenu": "User menu",
-    "accountSettings": "Account settings",
     "mood": "Mood",
     "coach": "Coach",
     "skipToContent": "Skip to content",
@@ -3230,7 +3229,6 @@
       "emptyTitle": "Every card is hidden"
     },
     "bmiEmptyTitle": "Set your height to see BMI",
-    "bmiEmptyAction": "Open account settings",
     "heroRegenerating": "Regenerating",
     "regenerateAnalysis": "Re-run assessment",
     "regenerateSuccess": "Assessment refreshed",
@@ -3658,7 +3656,7 @@
       "errorNotPermitted": "The Coach is not available inside a record someone shared with you.",
       "errorUnavailable": "The Coach could not check its settings just now. Please try again in a moment.",
       "errorOperatorOff": "AI is switched off on this server, so the Coach cannot answer.",
-      "errorCoachOff": "The Coach is switched off. You can turn it back on in Settings, Modules.",
+      "errorCoachOff": "The Coach is switched off. You can turn it back on in Settings, {page}.",
       "frame": {
         "showPanel": "Show conversations",
         "hidePanel": "Hide conversations",
@@ -5525,11 +5523,9 @@
       "groups": {
         "account": "Account",
         "healthProfile": "Health profile",
-        "ai": "AI",
         "connectivity": "Connectivity",
         "system": "System",
-        "tracking": "Tracking",
-        "arrangement": "Arrangement",
+        "app": "App",
         "notifications": "Notifications",
         "connections": "Connections",
         "data": "Data",
@@ -5656,7 +5652,7 @@
     },
     "sections": {
       "account": {
-        "title": "Account"
+        "title": "Profile & display"
       },
       "integrations": {
         "title": "Integrations",
@@ -5788,7 +5784,7 @@
         }
       },
       "ai": {
-        "title": "AI provider"
+        "title": "AI"
       },
       "api": {
         "title": "API & tokens"
@@ -6255,7 +6251,16 @@
           "arrangementTitle": "Order and view",
           "moduleSettingsTitle": "Module settings"
         },
-        "customize": "Customize {name}"
+        "customize": "Customize {name}",
+        "groups": {
+          "wellbeing": "Mood & wellbeing",
+          "rest": "More features"
+        },
+        "doctorReportOff": {
+          "title": "Turn off the doctor report?",
+          "body": "Open share links will then show only the attached documents. Turn it back on and they show the report again.",
+          "confirm": "Turn off"
+        }
       },
       "health-record": {
         "title": "Doctor report"
@@ -6277,7 +6282,6 @@
       },
       "environment": {
         "title": "Location & weather",
-        "disabledHint": "Turn on the Environment module to set a home location and pull in daily weather and daylight.",
         "searchPlaceholder": "Search for a city",
         "search": "Search",
         "searchError": "Could not search for that place.",
@@ -7205,7 +7209,7 @@
       "rangeCustomEnd": "To",
       "errorGeneric": "The export could not be generated. Please try again.",
       "errorRateLimit": "You have reached the export limit for this hour.",
-      "errorModuleDisabled": "The health record export is switched off for this account.",
+      "errorModuleDisabled": "The doctor report is switched off.",
       "visitOffer": "A visit is coming up on {when}: {what}.",
       "visitOfferApplyWindow": "Use this window"
     },
@@ -7235,7 +7239,6 @@
       "copyPassphrase": "Copy passphrase",
       "protected": "Passphrase",
       "attachTitle": "Attach documents",
-      "attachButton": "Choose documents",
       "attachCount": "{count} of {max} selected",
       "attachFrozen": "Can’t be changed later.",
       "attachRemove": "Remove {title}",
@@ -7466,7 +7469,9 @@
       "encryption": {
         "title": "Encrypted at rest",
         "summary": "{algorithm}, {columns, plural, one {# field} other {# fields}}",
-        "statement": "Your sensitive data is encrypted at rest with AES-256-GCM."
+        "statement": "Your sensitive data is encrypted at rest with AES-256-GCM.",
+        "detailTitle": "What is encrypted and what is not",
+        "detail": "HealthLog is self-hosted: your health data lives in your own instance's database. Notes and other free text, documents, questionnaire answers, AI-written text and access tokens are encrypted at rest; measurement values, lab results, medication names and mood scores are stored unencrypted and rely on the security of your server. AI features send data only to the AI provider set up for your account, and there is no third-party analytics on your health data."
       },
       "stored": {
         "title": "What's stored",
@@ -7529,8 +7534,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Remote MCP endpoint",
-      "enableDescription": "An assistant reads your data through a token.",
       "endpointLabel": "Connector URL",
       "tokensTitle": "Connector tokens",
       "writeScopeToggleLabel": "Allow logging",
@@ -7863,9 +7866,6 @@
     "passkeyRemovedToast": "Passkey removed.",
     "integrationDisconnected": "{provider} disconnected.",
     "integrationDisconnectFailed": "Could not disconnect {provider}.",
-    "moduleState": {
-      "change": "Change in Modules"
-    },
     "timezoneUseDevice": "Use this device's timezone ({zone})",
     "dangerZoneConfirmDescriptionGrace": "This deletes everything in your record: measurements, medications, mood entries, lab results, cycle entries, documents, AI conversations and every integration connection, together with everything derived from them and anything you deleted earlier. Share links you gave to a doctor stop working immediately. Your account stays, along with the credentials you sign in with and display settings such as language, timezone and units. A copy of your record is kept for {days, plural, one {# day} other {# days}}, so an admin of this server can restore it until then. After that the deletion is final.",
     "deleteAccountCardDetailGrace": "Locked right away, erased after {days, plural, one {# day} other {# days}}.",
@@ -8401,7 +8401,7 @@
         "title": "Monitoring"
       },
       "coach": {
-        "title": "Coach"
+        "title": "AI"
       },
       "reminders": {
         "title": "Reminders"
@@ -11158,7 +11158,7 @@
       "label": "Illness"
     },
     "mcp": {
-      "label": "External assistant access (MCP)"
+      "label": "MCP connector"
     },
     "environment": {
       "label": "Location & weather"
@@ -12768,7 +12768,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog is self-hosted: your health data lives in your own instance's database. Notes and other free text, documents, questionnaire answers, AI-written text and access tokens are encrypted at rest; measurement values, lab results, medication names and mood scores are stored unencrypted and rely on the security of your server. AI features send data only to the AI provider set up for your account, and there is no third-party analytics on your health data.",
     "notDiagnosis": "HealthLog describes your own data; it does not diagnose.",
     "notCause": "These are patterns in your data, not causes."
   },
@@ -14806,6 +14805,11 @@
       "adminPush": "push, relay, Web Push, VAPID, APNs, delivery",
       "adminSystemStatus": "migrations, version, update, channel, edge, database",
       "deleteOrReset": "Advanced",
+      "account": "Account, Account settings",
+      "ai": "AI provider",
+      "adminAi": "Coach",
+      "mcp": "External assistant access (MCP)",
+      "moodPage": "Mood tags",
       "briefingHistory": "AI privacy mode"
     }
   },
@@ -15042,8 +15046,7 @@
     "outOfRange": "{metric}: expected {min} to {max}",
     "openscale": {
       "imported": "Imported",
-      "notImported": "Not imported",
-      "bonePercent": "percent, not kg"
+      "notImported": "Not imported"
     },
     "skippedValues": "{count, plural, one {# value skipped.} other {# values skipped.}}"
   },

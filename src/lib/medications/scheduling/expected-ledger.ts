@@ -56,7 +56,7 @@ export interface ExpectedLedgerInput {
   intakeInstants: Date[];
   /**
    * The rows to place on the slots. Those due outside the range are left out,
-   * except a rolling dose due before it and taken in it.
+   * except a rolling dose due outside it and taken in it.
    */
   intakes: HistoryIntake[];
   /**
@@ -134,14 +134,14 @@ export function buildExpectedLedger(
     return own;
   });
   // A rolling plan's slot is the take itself, also when the dose was due
-  // before the range: without its row the slot would read as missed.
+  // outside the range (taken at 8 for 9 o'clock, read at 8:05): without its
+  // row the slot would read as due again or missed.
   const rollingSlots = new Set(
     expectedBands(groups.filter((g) => g.rolling)).map((b) => b.at.getTime()),
   );
   const inRange = (i: HistoryIntake) =>
-    i.scheduledFor <= to &&
-    (i.scheduledFor >= from ||
-      (i.takenAt !== null && rollingSlots.has(i.takenAt.getTime())));
+    (i.scheduledFor >= from && i.scheduledFor <= to) ||
+    (i.takenAt !== null && rollingSlots.has(i.takenAt.getTime()));
 
   const rows = reconstructDoseHistory(
     bands,

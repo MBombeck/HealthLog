@@ -682,7 +682,6 @@
     "collapseSidebarLabel": "Zijbalk inklappen",
     "expandSidebarLabel": "Zijbalk uitklappen",
     "userMenu": "Gebruikersmenu",
-    "accountSettings": "Accountinstellingen",
     "mood": "Stemming",
     "coach": "Coach",
     "skipToContent": "Naar de inhoud",
@@ -3230,7 +3229,6 @@
       "emptyTitle": "Alle kaarten zijn verborgen"
     },
     "bmiEmptyTitle": "Stel je lengte in om je BMI te zien",
-    "bmiEmptyAction": "Accountinstellingen openen",
     "heroRegenerating": "Opnieuw genereren",
     "regenerateAnalysis": "Beoordeling opnieuw uitvoeren",
     "regenerateSuccess": "Beoordeling vernieuwd",
@@ -3658,7 +3656,7 @@
       "errorNotPermitted": "De Coach is niet beschikbaar in een dossier dat iemand met je heeft gedeeld.",
       "errorUnavailable": "De Coach kon zijn instellingen zojuist niet controleren. Probeer het zo meteen opnieuw.",
       "errorOperatorOff": "AI is uitgeschakeld op deze server, dus de Coach kan niet antwoorden.",
-      "errorCoachOff": "De Coach is uitgeschakeld. Je kunt hem weer inschakelen bij Instellingen, Modules.",
+      "errorCoachOff": "De Coach is uitgeschakeld. Je kunt hem weer inschakelen bij Instellingen, {page}.",
       "frame": {
         "showPanel": "Gesprekken tonen",
         "hidePanel": "Gesprekken verbergen",
@@ -5525,11 +5523,9 @@
       "groups": {
         "account": "Account",
         "healthProfile": "Gezondheidsprofiel",
-        "ai": "AI",
         "connectivity": "Verbindingen",
         "system": "Systeem",
-        "tracking": "Bijhouden",
-        "arrangement": "Indeling",
+        "app": "App",
         "notifications": "Meldingen",
         "connections": "Verbindingen",
         "data": "Gegevens",
@@ -5656,7 +5652,7 @@
     },
     "sections": {
       "account": {
-        "title": "Account"
+        "title": "Profiel en weergave"
       },
       "integrations": {
         "title": "Koppelingen",
@@ -5788,7 +5784,7 @@
         }
       },
       "ai": {
-        "title": "AI-provider"
+        "title": "AI"
       },
       "api": {
         "title": "API en tokens"
@@ -6255,7 +6251,16 @@
           "arrangementTitle": "Volgorde en weergave",
           "moduleSettingsTitle": "Module-instellingen"
         },
-        "customize": "{name} aanpassen"
+        "customize": "{name} aanpassen",
+        "groups": {
+          "wellbeing": "Stemming en welzijn",
+          "rest": "Meer functies"
+        },
+        "doctorReportOff": {
+          "title": "Artsenrapport uitschakelen?",
+          "body": "Open deellinks tonen dan alleen nog de bijgevoegde documenten. Schakel je het weer in, dan tonen ze het rapport weer.",
+          "confirm": "Uitschakelen"
+        }
       },
       "health-record": {
         "title": "Artsenrapport"
@@ -6277,7 +6282,6 @@
       },
       "environment": {
         "title": "Locatie en weer",
-        "disabledHint": "Schakel de module Omgeving in om een thuislocatie in te stellen en dagelijks weer- en daglichtgegevens op te halen.",
         "searchPlaceholder": "Zoek een stad",
         "search": "Zoeken",
         "searchError": "Zoeken naar die plaats is mislukt.",
@@ -7205,7 +7209,7 @@
       "rangeCustomEnd": "Tot",
       "errorGeneric": "De export kon niet worden gegenereerd. Probeer het opnieuw.",
       "errorRateLimit": "Je hebt de exportlimiet voor dit uur bereikt.",
-      "errorModuleDisabled": "De export van het gezondheidsdossier is uitgeschakeld voor dit account.",
+      "errorModuleDisabled": "Het artsenrapport is uitgeschakeld.",
       "visitOffer": "Er staat een bezoek gepland op {when}: {what}.",
       "visitOfferApplyWindow": "Deze periode gebruiken"
     },
@@ -7235,7 +7239,6 @@
       "copyPassphrase": "Wachtwoordzin kopiëren",
       "protected": "Wachtwoordzin",
       "attachTitle": "Documenten bijvoegen",
-      "attachButton": "Documenten kiezen",
       "attachCount": "{count} van {max} geselecteerd",
       "attachFrozen": "Later niet te wijzigen.",
       "attachRemove": "{title} verwijderen",
@@ -7466,7 +7469,9 @@
       "encryption": {
         "title": "Versleuteld opgeslagen",
         "summary": "{algorithm}, {columns, plural, one {# veld} other {# velden}}",
-        "statement": "Je gevoelige gegevens worden versleuteld opgeslagen met AES-256-GCM."
+        "statement": "Je gevoelige gegevens worden versleuteld opgeslagen met AES-256-GCM.",
+        "detailTitle": "Wat versleuteld is en wat niet",
+        "detail": "HealthLog is zelf gehost: je gezondheidsgegevens staan in de database van je eigen instantie. Notities en andere vrije tekst, documenten, antwoorden op vragenlijsten, door AI geschreven tekst en toegangstokens worden versleuteld opgeslagen; meetwaarden, labuitslagen, medicijnnamen en stemmingsscores worden onversleuteld opgeslagen en zijn afhankelijk van de beveiliging van je server. AI-functies sturen alleen gegevens naar de AI-provider die voor je account is ingesteld, en er is geen analyse door derden van je gezondheidsgegevens."
       },
       "stored": {
         "title": "Wat wordt opgeslagen",
@@ -7529,8 +7534,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Extern MCP-endpoint",
-      "enableDescription": "Een assistent leest je gegevens via een token.",
       "endpointLabel": "Connector-URL",
       "tokensTitle": "Connectortokens",
       "writeScopeToggleLabel": "Vastleggen toestaan",
@@ -7863,9 +7866,6 @@
     "passkeyRemovedToast": "Passkey verwijderd.",
     "integrationDisconnected": "{provider} ontkoppeld.",
     "integrationDisconnectFailed": "{provider} kon niet worden ontkoppeld.",
-    "moduleState": {
-      "change": "Wijzigen in Modules"
-    },
     "timezoneUseDevice": "Tijdzone van dit apparaat gebruiken ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Hiermee wordt alles in je dossier verwijderd: metingen, medicatie, stemmingsregistraties, labuitslagen, cyclusregistraties, documenten, AI-gesprekken en alle koppelingen, samen met alles wat daarvan is afgeleid en alles wat je eerder hebt verwijderd. Deellinks die je aan een arts hebt gegeven, werken direct niet meer. Je account blijft bestaan, net als de inloggegevens waarmee je inlogt en weergave-instellingen zoals taal, tijdzone en eenheden. Een kopie van je dossier wordt {days, plural, one {# dag} other {# dagen}} bewaard, zodat een beheerder van deze server die tot dan kan terugzetten. Daarna is de verwijdering definitief.",
     "deleteAccountCardDetailGrace": "Direct vergrendeld, na {days, plural, one {# dag} other {# dagen}} gewist.",
@@ -8401,7 +8401,7 @@
         "title": "Bewaking"
       },
       "coach": {
-        "title": "Coach"
+        "title": "AI"
       },
       "reminders": {
         "title": "Herinneringen"
@@ -11158,7 +11158,7 @@
       "label": "Ziekte"
     },
     "mcp": {
-      "label": "Toegang voor externe assistent (MCP)"
+      "label": "MCP-connector"
     },
     "environment": {
       "label": "Locatie en weer"
@@ -12768,7 +12768,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog is zelf gehost: je gezondheidsgegevens staan in de database van je eigen instantie. Notities en andere vrije tekst, documenten, antwoorden op vragenlijsten, door AI geschreven tekst en toegangstokens worden versleuteld opgeslagen; meetwaarden, labuitslagen, medicijnnamen en stemmingsscores worden onversleuteld opgeslagen en zijn afhankelijk van de beveiliging van je server. AI-functies sturen alleen gegevens naar de AI-provider die voor je account is ingesteld, en er is geen analyse door derden van je gezondheidsgegevens.",
     "notDiagnosis": "HealthLog beschrijft je eigen gegevens; het stelt geen diagnose.",
     "notCause": "Dit zijn patronen in je gegevens, geen oorzaken."
   },
@@ -14806,6 +14805,11 @@
       "adminPush": "push, relay, Web Push, VAPID, APNs, bezorging",
       "adminSystemStatus": "migraties, versie, update, kanaal, edge, database",
       "deleteOrReset": "Geavanceerd",
+      "account": "Account, Accountinstellingen",
+      "ai": "AI-provider",
+      "adminAi": "Coach",
+      "mcp": "Toegang voor externe assistent (MCP)",
+      "moodPage": "Stemmingstags",
       "briefingHistory": "AI-privacymodus"
     }
   },
@@ -15042,8 +15046,7 @@
     "outOfRange": "{metric}: verwacht {min} tot {max}",
     "openscale": {
       "imported": "Geïmporteerd",
-      "notImported": "Niet geïmporteerd",
-      "bonePercent": "procent, geen kg"
+      "notImported": "Niet geïmporteerd"
     },
     "skippedValues": "{count, plural, one {# waarde overgeslagen.} other {# waarden overgeslagen.}}"
   },

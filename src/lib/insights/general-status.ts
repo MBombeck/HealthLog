@@ -1,4 +1,5 @@
 import { isWindowSufficient } from "@/lib/analytics/window-confidence";
+import { withoutAnsweredMisses } from "@/lib/medications/dose-state/ledger";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
@@ -287,7 +288,7 @@ async function readAdherenceSeries(userId: string, now: Date, userTz: string) {
   // series renders. Without a `scheduledFor` floor this scanned all intake
   // history; the adherence fold below only consumes the trailing year.
   const intakeWindowStart = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
-  const intakeEvents = await prisma.medicationIntakeEvent.findMany({
+  const intakeRows = await prisma.medicationIntakeEvent.findMany({
     // v1.7.0 sync — exclude tombstoned rows.
     where: {
       userId,
@@ -298,11 +299,25 @@ async function readAdherenceSeries(userId: string, now: Date, userTz: string) {
     },
     orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
     select: {
+      medicationId: true,
       scheduledFor: true,
       takenAt: true,
       skipped: true,
+      medication: {
+        select: { schedules: { select: { rollingIntervalDays: true } } },
+      },
     },
   });
+  // The open row left beside a take on another one is no dose of its own.
+  const intakeEvents = [
+    ...Map.groupBy(intakeRows, (e) => e.medicationId).values(),
+  ].flatMap((own) =>
+    withoutAnsweredMisses(
+      own[0]!.medication.schedules,
+      own.map((e) => ({ ...e, autoMissed: !e.takenAt && !e.skipped })),
+      userTz,
+    ),
+  );
 
   const adherenceByDay = new Map<
     string,

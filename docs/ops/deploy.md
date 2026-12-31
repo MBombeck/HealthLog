@@ -186,6 +186,14 @@ migration"). The pre-migration dump itself is written once for a given
 state: a start that finds a dump of the same image and the same newest applied
 migration written within the last day does not write a second one.
 
+If the log gave you the command and the next start then stops at that same
+migration with `already exists` (for `0409_drop_plaintext_location`:
+`column "home_lat" does not exist`), the first attempt had applied it and was
+cut off before that was recorded. Run the command once more with `--applied`
+in place of `--rolled-back`, then start again. Do this only for a migration
+the log gave you the command for, never for one it told you to restore the
+dump for.
+
 ### The migration lock is held
 
 A start that finds Prisma's migration lock taken waits up to ten minutes for
@@ -284,7 +292,9 @@ its index builds, before the app starts; on a large queue that start takes as
 long as the builds. Stop the old container (and a separate worker) before the
 new one starts, as for any update with migrations. A web container and a
 worker container that start together wait for each other on an advisory lock
-and derive the same password. Going back to 1.46 runs as the owner, as 1.46
+and derive the same password. Without a restart policy, one of two containers
+that start together can exit once with `deadlock detected`; start it again.
+Going back to 1.46 runs as the owner, as 1.46
 always did, and finds nothing in the queue schema it did not create.
 
 ### A Postgres minor update

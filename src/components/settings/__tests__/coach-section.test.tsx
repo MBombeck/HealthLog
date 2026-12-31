@@ -84,8 +84,8 @@ describe("<CoachSection> — SSR smoke", () => {
     expect(html).toContain('id="settings-section-coach-title"');
     expect(html).toContain('data-slot="settings-coach-state-card"');
     expect(html).toContain('data-enabled="true"');
-    expect(html).toContain('href="/settings/modules#module-coach"');
-    // v1.44 — no switch of its own: one state, one control, in Modules.
+    expect(html).toContain('href="/settings/ai#module-coach"');
+    // v1.44 — no switch of its own: one state, one control, on the AI page.
     const card = html.match(
       /data-slot="settings-coach-state-card"[\s\S]*?<\/a>/,
     )?.[0];
