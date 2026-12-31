@@ -1803,6 +1803,11 @@
     "intakeToastSkipped": "{name} : sautée",
     "intakeToastFailed": "Impossible d'enregistrer {name}. Réessayez",
     "intakeAlreadyTaken": "{name} était déjà enregistré comme pris. Rien de nouveau n’a été enregistré.",
+    "alreadyRecorded": {
+      "today": "{name} était déjà enregistré à {time}.",
+      "onDay": "{name} était déjà enregistré le {date} à {time}.",
+      "extraHint": "C’était une autre dose ? Enregistrez-la comme dose supplémentaire."
+    },
     "intakeUndoFailed": "Annulation impossible. Corrigez dans l'historique",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (dans {days, plural, one {# jour} other {# jours}})",
@@ -9942,6 +9947,7 @@
     "snoozedFor": "{name} reporté de {duration}.",
     "skipped": "{name} sauté.",
     "alreadyRecorded": "{name} était déjà enregistré.",
+    "extraDoseHint": "C’était une autre dose ? Enregistrez-la dans HealthLog comme dose supplémentaire.",
     "recordedAsTaken": "{name} enregistré comme pris.",
     "confirmed": "{name} confirmé.",
     "genericConfirmed": "Confirmé.",

@@ -1803,6 +1803,11 @@
     "intakeToastSkipped": "{name}：已跳过",
     "intakeToastFailed": "无法记录{name}。请重试",
     "intakeAlreadyTaken": "{name} 已被记录为已服。没有新增内容。",
+    "alreadyRecorded": {
+      "today": "{name} 已在 {time} 记录过。",
+      "onDay": "{name} 已在 {date} {time} 记录过。",
+      "extraHint": "这是另外一次吗？请记为额外一次。"
+    },
     "intakeUndoFailed": "无法撤销。请打开历史记录修正",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label}（{days, plural, other {#天后}}）",
@@ -9942,6 +9947,7 @@
     "snoozedFor": "{name} 已推迟 {duration}。",
     "skipped": "{name} 已跳过。",
     "alreadyRecorded": "{name} 已经记录过了。",
+    "extraDoseHint": "这是另外一次吗？请在 HealthLog 中记为额外一次。",
     "recordedAsTaken": "{name} 已记录为已服用。",
     "confirmed": "{name} 已确认。",
     "genericConfirmed": "已确认。",

@@ -38,7 +38,7 @@ primeLocales("de");
  */
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
 // The Radix Dialog portals at runtime, so its body never materialises in
@@ -95,6 +95,7 @@ const text = (dose: string) => ({
 });
 
 const formatTime = (at: Date) => at.toISOString().slice(11, 16);
+const formatDay = (at: Date) => at.toISOString().slice(0, 10);
 
 function fakeQueryClient(): QueryClientType {
   return {
@@ -328,6 +329,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
       t,
       queryClient,
       formatTime,
+      formatDay,
     });
 
     expect(result).toEqual({ taken: 2, failed: 0 });
@@ -365,6 +367,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
       t,
       queryClient,
       formatTime,
+      formatDay,
     });
     const options = vi.mocked(toast.success).mock.calls[0][1] as unknown as {
       action: { onClick: () => void };
@@ -413,6 +416,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
       t,
       queryClient: fakeQueryClient(),
       formatTime,
+      formatDay,
     });
     const options = vi.mocked(toast.success).mock.calls[0][1] as unknown as {
       action: { onClick: () => void };
@@ -447,6 +451,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
       ],
       t,
       formatTime,
+      formatDay,
       queryClient: fakeQueryClient(),
     });
 
@@ -476,6 +481,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
       t,
       queryClient,
       formatTime,
+      formatDay,
     });
 
     expect(result).toEqual({ taken: 1, failed: 1 });
@@ -504,6 +510,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
       medications: [dueTwo[0]],
       t,
       formatTime,
+      formatDay,
       queryClient,
     });
 
@@ -525,6 +532,45 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
     vi.unstubAllGlobals();
   });
 
+  it("names a dose somebody recorded before instead of counting it", async () => {
+    const recorded = {
+      id: "evt-a",
+      alreadyTaken: true,
+      takenAt: "2026-06-05T08:02:00.000Z",
+      slotInstant: "2026-06-05T08:00:00.000Z",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          headers: new Headers(),
+          text: vi.fn().mockResolvedValue(JSON.stringify({ data: recorded })),
+        })
+        .mockResolvedValueOnce(okResponse("evt-b")),
+    );
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.info).mockClear();
+
+    const result = await runTakeAllDue({
+      medications: dueTwo,
+      t,
+      formatTime,
+      formatDay,
+      queryClient: fakeQueryClient(),
+    });
+
+    expect(result).toEqual({ taken: 1, failed: 0 });
+    expect(vi.mocked(toast.info).mock.calls[0][0]).toMatch(
+      /alreadyRecorded\.onDay.*08:02/,
+    );
+    expect(vi.mocked(toast.success).mock.calls[0][0]).toBe(
+      'medications.takeAllDue.successToast:{"count":1}',
+    );
+    vi.unstubAllGlobals();
+  });
+
   it("reports total failure without invalidating (nothing changed server-side)", async () => {
     vi.stubGlobal(
       "fetch",
@@ -542,6 +588,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
       t,
       queryClient,
       formatTime,
+      formatDay,
     });
 
     expect(result).toEqual({ taken: 0, failed: 2 });

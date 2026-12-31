@@ -428,10 +428,19 @@ describe("Telegram webhook — callback dispatch", () => {
     // Second call: existing-row lookup hits → no second write.
     vi.mocked(prisma.medicationIntakeEvent.findUnique).mockResolvedValueOnce({
       id: "intake-existing",
+      scheduledFor: new Date("2026-01-05T07:00:00.000Z"),
+      takenAt: new Date("2026-01-05T07:02:00.000Z"),
+      skipped: false,
+      autoRecorded: false,
+      deletedAt: null,
     } as never);
     const res2 = await POST(tgRequest(callbackUpdate("taken:med-1")));
     expect(res2.status).toBe(200);
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledTimes(1); // unchanged
+    // The time of the recorded take, on the person's own clock.
+    expect(vi.mocked(answerTelegramCallbackQuery).mock.lastCall?.[2]).toMatch(
+      /^Ramipril was already recorded on .+ at 08:02\sAM\./,
+    );
   });
 
   it("'snooze:<medId>:60' updates the medication's snoozedUntil and answers with the locale-translated message", async () => {

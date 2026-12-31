@@ -1803,6 +1803,11 @@
     "intakeToastSkipped": "{name}: übersprungen",
     "intakeToastFailed": "{name} konnte nicht erfasst werden. Bitte erneut versuchen",
     "intakeAlreadyTaken": "{name} war schon als genommen erfasst. Nichts Neues gespeichert.",
+    "alreadyRecorded": {
+      "today": "{name} war schon um {time} erfasst.",
+      "onDay": "{name} war schon am {date} um {time} erfasst.",
+      "extraHint": "War das eine weitere Dosis? Erfasse sie als zusätzliche Dosis."
+    },
     "intakeUndoFailed": "Rückgängig fehlgeschlagen. Im Verlauf korrigieren",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (in {days, plural, one {# Tag} other {# Tagen}})",
@@ -9942,6 +9947,7 @@
     "snoozedFor": "{name} für {duration} zurückgestellt.",
     "skipped": "{name} übersprungen.",
     "alreadyRecorded": "{name} war bereits erfasst.",
+    "extraDoseHint": "War das eine weitere Dosis? Erfasse sie in HealthLog als zusätzliche Dosis.",
     "recordedAsTaken": "{name} als genommen erfasst.",
     "confirmed": "{name} bestätigt.",
     "genericConfirmed": "Bestätigt.",

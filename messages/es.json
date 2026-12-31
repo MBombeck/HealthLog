@@ -1803,6 +1803,11 @@
     "intakeToastSkipped": "{name}: omitida",
     "intakeToastFailed": "No se pudo registrar {name}; inténtalo de nuevo",
     "intakeAlreadyTaken": "{name} ya estaba registrado como tomado. No se guardó nada nuevo.",
+    "alreadyRecorded": {
+      "today": "{name} ya estaba registrado a las {time}.",
+      "onDay": "{name} ya estaba registrado el {date} a las {time}.",
+      "extraHint": "¿Era otra dosis? Regístrala como dosis extra."
+    },
     "intakeUndoFailed": "No se pudo deshacer; corrígelo en el historial",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (en {days, plural, one {# día} other {# días}})",
@@ -9942,6 +9947,7 @@
     "snoozedFor": "{name} pospuesto durante {duration}.",
     "skipped": "{name} omitido.",
     "alreadyRecorded": "{name} ya estaba registrado.",
+    "extraDoseHint": "¿Era otra dosis? Regístrala en HealthLog como dosis extra.",
     "recordedAsTaken": "{name} registrado como tomado.",
     "confirmed": "{name} confirmado.",
     "genericConfirmed": "Confirmado.",

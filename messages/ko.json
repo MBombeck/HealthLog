@@ -1803,6 +1803,11 @@
     "intakeToastSkipped": "{name}: 건너뜀",
     "intakeToastFailed": "기록하지 못했어요: {name}. 다시 시도해 주세요",
     "intakeAlreadyTaken": "{name}은(는) 이미 복용한 것으로 기록되어 있습니다. 새로 저장된 내용은 없습니다.",
+    "alreadyRecorded": {
+      "today": "{name}: 이미 {time}에 기록돼 있어요.",
+      "onDay": "{name}: 이미 {date} {time}에 기록돼 있어요.",
+      "extraHint": "한 번 더 복용한 건가요? 추가 복용으로 기록해 주세요."
+    },
     "intakeUndoFailed": "되돌리지 못했어요. 기록에서 수정해 주세요",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} ({days, plural, other {#일}} 후)",
@@ -9942,6 +9947,7 @@
     "snoozedFor": "{name}: {duration} 동안 미뤘어요.",
     "skipped": "{name}: 건너뛰었어요.",
     "alreadyRecorded": "{name}: 이미 기록돼 있어요.",
+    "extraDoseHint": "한 번 더 복용한 건가요? HealthLog에서 추가 복용으로 기록해 주세요.",
     "recordedAsTaken": "{name}: 복용으로 기록했어요.",
     "confirmed": "{name}: 확인했어요.",
     "genericConfirmed": "확인했어요.",

@@ -1803,6 +1803,11 @@
     "intakeToastSkipped": "{name}: пропущено",
     "intakeToastFailed": "Не удалось записать {name}. Попробуйте ещё раз",
     "intakeAlreadyTaken": "{name} уже отмечен как принятый. Ничего нового не сохранено.",
+    "alreadyRecorded": {
+      "today": "{name}: уже записано в {time}.",
+      "onDay": "{name}: уже записано {date} в {time}.",
+      "extraHint": "Это была ещё одна доза? Запишите её как дополнительную дозу."
+    },
     "intakeUndoFailed": "Не удалось отменить. Откройте историю, чтобы исправить",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (через {days, plural, one {# день} few {# дня} many {# дней} other {# дня}})",
@@ -9942,6 +9947,7 @@
     "snoozedFor": "{name} отложено на {duration}.",
     "skipped": "{name} пропущено.",
     "alreadyRecorded": "{name} уже записано.",
+    "extraDoseHint": "Это была ещё одна доза? Запишите её в HealthLog как дополнительную дозу.",
     "recordedAsTaken": "{name} записано как принятое.",
     "confirmed": "{name} подтверждено.",
     "genericConfirmed": "Подтверждено.",

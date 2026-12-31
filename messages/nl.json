@@ -1803,6 +1803,11 @@
     "intakeToastSkipped": "{name}: overgeslagen",
     "intakeToastFailed": "{name} kon niet worden geregistreerd. Probeer het opnieuw",
     "intakeAlreadyTaken": "{name} was al als ingenomen vastgelegd. Er is niets nieuws opgeslagen.",
+    "alreadyRecorded": {
+      "today": "{name} was al vastgelegd om {time}.",
+      "onDay": "{name} was al vastgelegd op {date} om {time}.",
+      "extraHint": "Was dit nog een dosis? Leg die vast als extra dosis."
+    },
     "intakeUndoFailed": "Ongedaan maken mislukt. Open de geschiedenis om het te corrigeren",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (over {days, plural, one {# dag} other {# dagen}})",
@@ -9942,6 +9947,7 @@
     "snoozedFor": "{name} uitgesteld met {duration}.",
     "skipped": "{name} overgeslagen.",
     "alreadyRecorded": "{name} was al geregistreerd.",
+    "extraDoseHint": "Was dit nog een dosis? Leg die in HealthLog vast als extra dosis.",
     "recordedAsTaken": "{name} geregistreerd als ingenomen.",
     "confirmed": "{name} bevestigd.",
     "genericConfirmed": "Bevestigd.",

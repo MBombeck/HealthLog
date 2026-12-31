@@ -10,6 +10,10 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { invalidateMedicationReads } from "@/lib/query-keys";
 import { apiDelete, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import {
+  showAlreadyRecorded,
+  type AlreadyTakenAnswer,
+} from "@/components/medications/already-recorded-toast";
 import type { TakeSlot } from "@/lib/medications/dose-state/pill";
 import { takeFields } from "@/lib/medications/dose-state/take-rule";
 import {
@@ -220,6 +224,8 @@ export async function runRecordIntake(deps: {
   recordName?: string | null;
   /** The reader's clock for the toast ("Ramipril: taken, 08:12"). */
   formatTime: (at: Date) => string;
+  /** The reader's short date, for a dose recorded on another day. */
+  formatDay: (at: Date) => string;
 }): Promise<void> {
   const {
     medication,
@@ -232,6 +238,7 @@ export async function runRecordIntake(deps: {
     onRecorded,
     recordName,
     formatTime,
+    formatDay,
   } = deps;
 
   setIntakeLoading(skipped ? "skip" : "take");
@@ -256,6 +263,7 @@ export async function runRecordIntake(deps: {
           alreadyTaken?: boolean;
           takenAt?: string | null;
           scheduledFor?: string | null;
+          slotInstant?: string | null;
         }
       | undefined
     >(
@@ -266,9 +274,13 @@ export async function runRecordIntake(deps: {
     // The slot already held a take (another device, a pill box): nothing was
     // recorded, so there is nothing of this tap's own to undo.
     if (created?.alreadyTaken) {
-      toast.info(
-        t("medications.intakeAlreadyTaken", { name: medication.name }),
-      );
+      showAlreadyRecorded({
+        doses: [{ name: medication.name, answer: created }],
+        skipped,
+        t,
+        formatTime,
+        formatDay,
+      });
       await invalidateMedicationReads(queryClient);
       return;
     }
@@ -375,6 +387,8 @@ export async function runLogIntake(deps: {
   recordName?: string | null;
   /** The reader's clock for the toast. */
   formatTime: (at: Date) => string;
+  /** The reader's short date, for a dose recorded on another day. */
+  formatDay: (at: Date) => string;
   /**
    * The POST, when the caller sends it its own way (the capture sheet's
    * idempotent post, which survives a retried tap).
@@ -400,6 +414,7 @@ export async function runLogIntake(deps: {
     undoIntake,
     recordName,
     formatTime,
+    formatDay,
     post = (url, body) => apiPost(url, body),
     onFailure,
   } = deps;
@@ -418,7 +433,11 @@ export async function runLogIntake(deps: {
       `/api/medications/${medication.id}/intake`,
       body,
     )) as
-      | { id?: string; alreadyTaken?: boolean; scheduledFor?: string | null }
+      | ({
+          id?: string;
+          alreadyTaken?: boolean;
+          scheduledFor?: string | null;
+        } & AlreadyTakenAnswer)
       | undefined;
     const eventId = created?.id;
     // Started, not awaited: the dialog closes on this answer. A scheduled
@@ -427,9 +446,13 @@ export async function runLogIntake(deps: {
     void invalidateMedicationReads(queryClient);
     // The slot already held a take: nothing of this entry was recorded.
     if (created?.alreadyTaken) {
-      toast.info(
-        t("medications.intakeAlreadyTaken", { name: medication.name }),
-      );
+      showAlreadyRecorded({
+        doses: [{ name: medication.name, answer: created }],
+        skipped,
+        t,
+        formatTime,
+        formatDay,
+      });
       return true;
     }
     const message = intakeToastMessage({
@@ -673,6 +696,7 @@ export function useMedicationIntake({
       onRecorded,
       recordName,
       formatTime: (at) => fmt.time(at),
+      formatDay: (at) => fmt.dateShortSmart(at),
     });
 
   return { intakeLoading, recordIntake, undoIntake };

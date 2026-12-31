@@ -40,6 +40,7 @@ import {
   markMedicationSkipped,
   markMedicationTaken,
 } from "@/lib/telegram-dose-writes";
+import { alreadyRecordedReply } from "@/lib/telegram-already-recorded";
 
 /**
  * Telegram webhook update handlers, split out of
@@ -265,14 +266,12 @@ export async function handleCallback(update: TelegramUpdate) {
       chatId,
       messageId,
     });
-    const name = medication.name;
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      skip === "alreadyTaken"
-        ? t("telegram.alreadyRecorded", { name })
-        : t("telegram.skipped", { name }),
-    );
+    const { name } = medication;
+    const reply =
+      skip === "skipped"
+        ? t("telegram.skipped", { name })
+        : await alreadyRecordedReply({ user, locale, name, row: skip });
+    await answerTelegramCallbackQuery(botToken, callback.id, reply);
     if (messageId) await deleteMessage(botToken, chatId, messageId);
     await cleanupReminderTracking(user.id, medicationId);
   } else if (data.startsWith("ack:")) {

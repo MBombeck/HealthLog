@@ -228,8 +228,7 @@ export function MedicationIntakeQuickAdd({
     setError(null);
     const med = { id: selectedMedication.id, name: selectedMedication.name };
     try {
-      // The idempotent post survives a retried tap; the toast, the Undo
-      // and the record naming are the shared ones.
+      // The idempotent post survives a retried tap; the toasts are shared.
       const ok = await runLogIntake({
         medication: med,
         ...intakeWriteOf(form),
@@ -237,6 +236,7 @@ export function MedicationIntakeQuickAdd({
         queryClient,
         recordName,
         formatTime: (at) => fmt.time(at),
+        formatDay: (at) => fmt.dateShortSmart(at),
         onFailure: setError,
         post: (url, body) => post(url, body),
         undoIntake: logIntakeUndo({ medication: med, t, queryClient, fmt }),

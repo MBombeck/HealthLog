@@ -49,6 +49,10 @@ import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { apiDelete, apiPost } from "@/lib/api/api-fetch";
+import {
+  showAlreadyRecorded,
+  type AlreadyTakenDose,
+} from "@/components/medications/already-recorded-toast";
 import { intakeToastOptions } from "@/components/medications/use-medication-intake";
 import { intakeRemovedMessage } from "@/components/medications/intake-dose-label";
 import { invalidateMedicationReads } from "@/lib/query-keys";
@@ -199,13 +203,18 @@ export async function runTakeAllDue(deps: {
   recordName?: string | null;
   /** The reader's clock, which the Undo's toast names a dose with. */
   formatTime: (at: Date) => string;
+  /** The reader's short date, for a dose recorded on another day. */
+  formatDay: (at: Date) => string;
 }): Promise<{ taken: number; failed: number }> {
-  const { medications, t, queryClient, recordName, formatTime } = deps;
+  const { medications, t, queryClient, recordName, formatTime, formatDay } =
+    deps;
   let taken = 0;
   let failed = 0;
   // The rows this sweep wrote, for its one Undo (a slot that already held a
   // take wrote nothing and is not undone).
   const written: WrittenTake[] = [];
+  // The doses somebody recorded before: named with their time, not counted.
+  const recordedBefore: AlreadyTakenDose[] = [];
 
   for (const med of medications) {
     try {
@@ -216,6 +225,7 @@ export async function runTakeAllDue(deps: {
             alreadyTaken?: boolean;
             takenAt?: string | null;
             scheduledFor?: string | null;
+            slotInstant?: string | null;
           }
         | undefined
       >(
@@ -224,7 +234,11 @@ export async function runTakeAllDue(deps: {
           ? { skipped: false, scheduledFor: med.scheduledFor.toISOString() }
           : { skipped: false },
       );
-      if (created?.id && !created.alreadyTaken) {
+      if (created?.alreadyTaken) {
+        recordedBefore.push({ name: med.name, answer: created });
+        continue;
+      }
+      if (created?.id) {
         written.push({
           medicationId: med.id,
           id: created.id,
@@ -248,11 +262,20 @@ export async function runTakeAllDue(deps: {
   // reload (the maintainer's exact repro, v1.32.19). A zero-success run
   // changed nothing server-side — skip the refetch and keep the due set for
   // the retry.
-  if (taken > 0) {
+  if (taken > 0 || recordedBefore.length > 0) {
     await invalidateMedicationReads(queryClient);
   }
 
-  if (failed === 0) {
+  showAlreadyRecorded({
+    doses: recordedBefore,
+    skipped: false,
+    t,
+    formatTime,
+    formatDay,
+  });
+  if (failed === 0 && taken === 0) {
+    // Everything was recorded before: the notice above says it all.
+  } else if (failed === 0) {
     // One Undo for the whole sweep, like a single take's; the shared helper
     // still decides (inside somebody else's record it names the record and
     // offers no Undo, which a delegate could not use).

@@ -133,6 +133,7 @@ export function LogIntakeDialog({
         queryClient,
         recordName,
         formatTime: (at) => fmt.time(at),
+        formatDay: (at) => fmt.dateShortSmart(at),
         onFailure: setError,
         undoIntake: logIntakeUndo({ medication: med, t, queryClient, fmt }),
       });

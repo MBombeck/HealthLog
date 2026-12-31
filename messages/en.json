@@ -1803,6 +1803,11 @@
     "intakeToastSkipped": "{name}: skipped",
     "intakeToastFailed": "Could not record {name}. Try again",
     "intakeAlreadyTaken": "{name} was already recorded as taken. Nothing new was saved.",
+    "alreadyRecorded": {
+      "today": "{name} was already recorded at {time}.",
+      "onDay": "{name} was already recorded on {date} at {time}.",
+      "extraHint": "Was this another dose? Record it as an extra dose."
+    },
     "intakeUndoFailed": "Could not undo. Open the history to fix it",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (in {days, plural, one {# day} other {# days}})",
@@ -9942,6 +9947,7 @@
     "snoozedFor": "{name} snoozed for {duration}.",
     "skipped": "{name} skipped.",
     "alreadyRecorded": "{name} was already recorded.",
+    "extraDoseHint": "Was this another dose? Record it in HealthLog as an extra dose.",
     "recordedAsTaken": "{name} recorded as taken.",
     "confirmed": "{name} confirmed.",
     "genericConfirmed": "Confirmed.",
