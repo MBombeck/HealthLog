@@ -158,7 +158,9 @@ entrypoint reads that record (`scripts/migrate-deploy.mjs --precheck`):
   build, which the start also runs again (a guard test holds the rule), so a
   stop that cuts one off never needs you.
 - Any other failed migration stops the boot with exit code 4. The log names
-  the migration, the first lines Prisma recorded and the command below. No
+  the migration, the first lines Prisma recorded and the way out: the command
+  below, or the dump from before the update when a part of the migration may
+  already be in the database. No
   dump is written, nothing is migrated, and the container waits ten minutes
   before it exits, so a restart policy does not spin.
 
@@ -168,7 +170,8 @@ running migration as interrupted; the second one now waits until the first
 has finished migrating and clears nothing. It waits ten minutes at most (see
 below).
 
-Read the cause in the log, fix it, then clear the record and start again:
+When the log gives you the command, read the cause, fix it, then clear the
+record and start again:
 
 ```sh
 docker compose run --rm --entrypoint sh app -c \
@@ -312,6 +315,12 @@ ask for this schema:
 
 ### v1.51.0 notes
 
+- Updating from v1.43.10 or older: take a `pg_dump` yourself before you pull
+  the new image, and do not stop the container during its first start. Some
+  migrations of that time commit statement by statement and cannot be run a
+  second time, so a start that is cut off in one of them needs that dump to go
+  on. Compose files of those versions have no `backups` volume, so the dump the
+  start takes by itself is lost with the container.
 - Rollback to v1.50.3: the way back is the pre-migration dump (see "Job queue
   schema 48 to 49" below), which loses what was entered since the update. If
   you switch only the image back and keep the migrated database, look at the

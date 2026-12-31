@@ -602,6 +602,48 @@ export function resolveCommand(name) {
 }
 
 /**
+ * Whether marking the failed migration rolled back is a way out: the file
+ * applies whole or not at all, is one statement, or was written to be run
+ * again. Any other file commits statement by statement, so an attempt that
+ * was cut off can have left a part of it in the database, and a second run
+ * stops at what is already there.
+ *
+ * @param {string} name
+ * @param {string | null} sql the migration file, null when not in the image
+ * @returns {boolean}
+ */
+export function canBeClearedByHand(name, sql) {
+  if (typeof sql !== "string") return false;
+  return (
+    runsAsOneTransaction(sql) ||
+    topLevelStatements(sql).length === 1 ||
+    isRerunnable(name, sql)
+  );
+}
+
+/** What the operator does about failed migrations, as log lines. */
+export function recoveryAdvice(names, readMigration) {
+  if (
+    names.length === 1 &&
+    canBeClearedByHand(names[0], readMigration(names[0]))
+  ) {
+    return [
+      "look at the cause above. When it is gone, mark the migration rolled back and start again:",
+      `  ${resolveCommand(names[0])}`,
+      'docs/ops/deploy.md, "A migration failed".',
+    ];
+  }
+  return [
+    "a part of it may already be in the database, and running it again would stop at that part. " +
+      "Do not mark it rolled back.",
+    "restore the dump from before the update, then start again without interrupting it: " +
+      'docs/ops/disaster-recovery.md, "Going back to before a migration".',
+    "without a dump, leave the database as it is and ask at https://github.com/MBombeck/HealthLog/issues " +
+      "with the lines above.",
+  ];
+}
+
+/**
  * Before the pre-migration dump: is a failed migration on record, and can the
  * boot clear it by itself? `migrate deploy` refuses everything after a failed
  * row (P3009), so a dump taken first is written for nothing, and under a
@@ -648,14 +690,15 @@ export async function precheckFailedMigration({
   }
   const { client, schema } = opened;
 
-  const stop = (name, why, logs) => {
+  const readMigration = migrationReader(migrationsDir);
+  const stop = (names, why, logs) => {
     console.error(
-      `HealthLog: ERROR — migration ${name} failed on an earlier start and is still on record as failed, ` +
+      `HealthLog: ERROR — migration ${names.join(", ")} failed on an earlier start and is still on record as failed, ` +
         `so no migration can run after it and nothing was changed by this start.\n` +
         `HealthLog: why: ${why}. Recorded: ${excerpt(logs)}\n` +
-        `HealthLog: look at the cause above. When it is gone, mark the migration rolled back and start again:\n` +
-        `HealthLog:   ${resolveCommand(name)}\n` +
-        `HealthLog: docs/ops/deploy.md, "A migration failed".`,
+        recoveryAdvice(names, readMigration)
+          .map((line) => `HealthLog: ${line}`)
+          .join("\n"),
     );
     return FAILED_MIGRATION_EXIT;
   };
@@ -706,7 +749,7 @@ export async function precheckFailedMigration({
     if (rows.length > 1) {
       await client.query("ROLLBACK");
       return stop(
-        rows.map((r) => r.migration_name).join(", "),
+        rows.map((r) => r.migration_name),
         "more than one migration is on record as failed",
         rows[0].logs,
       );
@@ -715,12 +758,12 @@ export async function precheckFailedMigration({
     const decision = decideLockRetry({
       output: "P3009",
       failedRows: rows,
-      readMigration: migrationReader(migrationsDir),
+      readMigration,
     });
     if (!decision.retry) {
       await client.query("ROLLBACK");
       return stop(
-        row.migration_name,
+        [row.migration_name],
         decision.reason === "not a lock timeout"
           ? "its log shows neither a lock timeout, a deadlock nor a lost connection"
           : decision.reason,
@@ -730,7 +773,7 @@ export async function precheckFailedMigration({
     if ((row.rolled_back_before ?? 0) > 0) {
       await client.query("ROLLBACK");
       return stop(
-        row.migration_name,
+        [row.migration_name],
         "it was already marked rolled back by an earlier start and failed again",
         row.logs,
       );
