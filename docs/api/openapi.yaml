@@ -21370,12 +21370,11 @@ paths:
         `TIME` beside one upper-case column per measurement) and `legacy` (openScale 2, `dateTime` beside lower-case
         columns, `0.0` for no value); any other file is refused with `import.openscale.not_openscale`. Times are read in
         `timezone`, else the account's zone. Units are openScale's defaults: `WEIGHT` (kg), `BMI`, `BODY_FAT` (%), `LBM`
-        (kg, `LEAN_BODY_MASS`), `VISCERAL_FAT`, `WAIST` (cm), `WHTR` and `HEART_RATE` (`PULSE`) are stored as they are;
-        `WATER` and `MUSCLE` (percent of body weight) become `TOTAL_BODY_WATER` and `MUSCLE_MASS` in kg with the row's
-        weight, and are refused with `missing_weight` (field: the metric) on a row without one, while the row's other
-        values still land. openScale 3's `BONE` is not imported (`bone_percent`: a share of body weight, not kg of bone
-        mineral); openScale 2's `bone` is kg and lands as `BONE_MASS`, nor are openScale's formula figures (`estimate`:
-        `BMR`, `TDEE`, `CALIPER`) or a column no metric holds (`no_metric`); `openscale.columns` lists every filled
+        (kg, `LEAN_BODY_MASS`), `BONE` (kg, `BONE_MASS`), `VISCERAL_FAT`, `WAIST` (cm), `WHTR` and `HEART_RATE`
+        (`PULSE`) are stored as they are; `WATER` and `MUSCLE` (percent of body weight) become `TOTAL_BODY_WATER` and
+        `MUSCLE_MASS` in kg with the row's weight, and are refused with `missing_weight` (field: the metric) on a row
+        without one, while the row's other values still land. openScale's formula figures (`estimate`: `BMR`, `TDEE`,
+        `CALIPER`) and a column no metric holds (`no_metric`) are not imported; `openscale.columns` lists every filled
         value column with what it becomes. A value outside its metric's band is refused with `out_of_range` and the band
         in `expected`; the rest of its row is still imported. Every row counts once, so `rows` = `inserted` +
         `duplicates` + `failed`: a row with a value to write is inserted, one whose every value the record holds already
@@ -101887,14 +101886,11 @@ components:
                     anyOf:
                       - type: string
                         enum:
-                          - bone_percent
                           - estimate
                           - no_metric
                       - type: "null"
-                    description: "Why the column is not imported: `bone_percent` (openScale 3's bone, a percent of body weight, where
-                      HealthLog keeps bone mineral in kg; openScale 2's bone is kg and is imported), `estimate` (a
-                      figure openScale computes from a formula, such as BMR), `no_metric` (no HealthLog metric holds
-                      it)."
+                    description: "Why the column is not imported: `estimate` (a figure openScale computes from a formula, such as BMR),
+                      `no_metric` (no HealthLog metric holds it)."
                 required:
                   - column
                   - type

@@ -15032,8 +15032,7 @@
     "outOfRange": "{metric}：应为 {min} 至 {max}",
     "openscale": {
       "imported": "已导入",
-      "notImported": "未导入",
-      "bonePercent": "百分比，不是 kg"
+      "notImported": "未导入"
     },
     "skippedValues": "{count, plural, other {跳过#个值。}}"
   },

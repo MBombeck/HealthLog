@@ -15032,8 +15032,7 @@
     "outOfRange": "{metric}: expected {min} to {max}",
     "openscale": {
       "imported": "Imported",
-      "notImported": "Not imported",
-      "bonePercent": "percent, not kg"
+      "notImported": "Not imported"
     },
     "skippedValues": "{count, plural, one {# value skipped.} other {# values skipped.}}"
   },

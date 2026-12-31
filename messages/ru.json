@@ -15032,8 +15032,7 @@
     "outOfRange": "{metric}: ожидается от {min} до {max}",
     "openscale": {
       "imported": "Импортировано",
-      "notImported": "Не импортировано",
-      "bonePercent": "проценты, не кг"
+      "notImported": "Не импортировано"
     },
     "skippedValues": "{count, plural, one {# значение пропущено.} few {# значения пропущено.} many {# значений пропущено.} other {# значения пропущено.}}"
   },
