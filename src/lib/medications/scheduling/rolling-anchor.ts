@@ -6,7 +6,9 @@
  * rhythm on or after the day of the skip: skipping last week's injection
  * today leaves today's due, not last week's. The rhythm keeps its weekday;
  * only a take moves it. A skip that answered nothing (the open dose was not
- * near yet) changes nothing.
+ * near yet) changes nothing. Neither does one that stands on
+ * another plan's slot: it answered that dose, and the rolling dose of the
+ * evening lost its reminder to the tablet skipped in the morning.
  *
  * The position is handed on as the take that would put it there
  * (`rollingIntakeAnchorFor`), so every reader of the engine agrees.
@@ -26,11 +28,14 @@ import {
   type Occurrence,
   type RecurrenceContext,
 } from "@/lib/medications/scheduling/recurrence";
+import { ANCHOR_EPSILON_MS } from "@/lib/medications/scheduling/dose-history";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const isSameSlot = (a: Date, b: Date) =>
+  Math.abs(a.getTime() - b.getTime()) <= ANCHOR_EPSILON_MS;
 /** A second tap within this time is the same skip. */
 const SAME_SKIP_MS = 60 * 1000;
 /** Ten years of a daily plan. */
@@ -83,6 +88,15 @@ export function anchorPastSkips(
     schedule.rollingIntervalDays! >= 2
       ? DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays * DAY_MS
       : 0;
+  const others = schedules.filter(
+    (s) => s !== schedule && s.scheduleType !== "PRN",
+  );
+  const isAnotherPlans = (at: Date) =>
+    others.some((other) => {
+      const before = new Date(at.getTime() - ANCHOR_EPSILON_MS - 1);
+      const slot = nextOccurrenceAfter(other, before, ctx);
+      return slot !== null && isSameSlot(slot.at, at);
+    });
   let last: Occurrence | null = null;
   let steps = 0;
   const inOrder = [...skips].sort(
@@ -90,6 +104,12 @@ export function anchorPastSkips(
   );
   for (const skip of inOrder) {
     if (!open || day(skip.scheduledFor) < day(open.at) - earlyMs) continue;
+    if (
+      !isSameSlot(skip.scheduledFor, open.at) &&
+      isAnotherPlans(skip.scheduledFor)
+    ) {
+      continue;
+    }
     const decidedOn = Math.max(day(skip.scheduledFor), day(skip.updatedAt));
     do {
       last = open;
