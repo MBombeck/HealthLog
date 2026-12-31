@@ -13,6 +13,7 @@ import {
 } from "@/lib/medications/ingredients/recompute-job";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { ingestScopesOf } from "@/lib/medications/ingest-scope";
 import { deleteMedicationCategory } from "@/lib/medication-category";
 import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
@@ -37,13 +38,12 @@ export async function deleteMedication(input: {
 }): Promise<void> {
   const { userId, id, existing } = input;
 
-  // Revoke API tokens scoped to this medication
-  const medicationScope = `medication:${id}:ingest`;
+  // Revoke the API tokens that record on this medication
   await prisma.apiToken.updateMany({
     where: {
       userId,
       revoked: false,
-      permissions: { has: medicationScope },
+      permissions: { hasSome: await ingestScopesOf(userId, id) },
     },
     data: { revoked: true },
   });

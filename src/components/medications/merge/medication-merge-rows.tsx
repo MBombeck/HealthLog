@@ -26,6 +26,14 @@ import { MedicationMergeSheet } from "./medication-merge-sheet";
 
 type Merged = MergeView["merged"][number];
 
+/** One read for the rows and for the delete dialog beside them. */
+export function useMedicationMerge(medicationId: string) {
+  return useQuery({
+    queryKey: queryKeys.medicationMerge(medicationId),
+    queryFn: () => apiGet<MergeView>(`/api/medications/${medicationId}/merge`),
+  });
+}
+
 export function MedicationMergeRows({
   medication,
   className,
@@ -36,10 +44,7 @@ export function MedicationMergeRows({
   const { t } = useTranslations();
   const [open, setOpen] = useState(false);
   const [separating, setSeparating] = useState<Merged | null>(null);
-  const { data } = useQuery({
-    queryKey: queryKeys.medicationMerge(medication.id),
-    queryFn: () => apiGet<MergeView>(`/api/medications/${medication.id}/merge`),
-  });
+  const { data } = useMedicationMerge(medication.id);
   if (!data) return null;
 
   return (

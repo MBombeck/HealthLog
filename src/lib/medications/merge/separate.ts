@@ -406,11 +406,11 @@ export interface MergedMedication {
   staying: number;
 }
 
-/** The merges into one medication that can still be taken back. */
+/** The merges into one medication: how many, and those still separable. */
 export async function mergesInto(
   userId: string,
   intoId: string,
-): Promise<MergedMedication[]> {
+): Promise<{ merged: MergedMedication[]; mergedCount: number }> {
   const merges = await prisma.medicationMerge.findMany({
     where: { userId, intoId },
     select: {
@@ -421,12 +421,12 @@ export async function mergesInto(
     orderBy: [{ mergedAt: "asc" }, { medicationId: "asc" }],
   });
   const now = new Date();
-  const out: MergedMedication[] = [];
+  const merged: MergedMedication[] = [];
   for (const merge of merges) {
     const until = separableUntil(merge.mergedAt);
     if (until <= now) continue;
     const s = await loadSeparation(prisma, userId, merge.medicationId);
-    out.push({
+    merged.push({
       medicationId: merge.medicationId,
       name: merge.medication.name,
       separableUntil: until.toISOString(),
@@ -435,7 +435,7 @@ export async function mergesInto(
       staying: merges.length > 1 ? countStaying(s) : 0,
     });
   }
-  return out;
+  return { merged, mergedCount: merges.length };
 }
 
 /** Take the merge back. Answers the medication the doses came from. */

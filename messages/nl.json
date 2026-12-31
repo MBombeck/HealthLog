@@ -2394,6 +2394,7 @@
           "button": "Verwijderen",
           "dialogTitle": "{name} verwijderen?",
           "dialogBody": "Het medicijn, de schema's, de innamegeschiedenis, bijwerkingen, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
+          "dialogBodyMerged": "Het medicijn, {count, plural, one {het samengevoegde medicijn} other {de # samengevoegde medicijnen}} uit Apple Health, de schema's, de innamegeschiedenis, bijwerkingen, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
           "toast": "Medicijn verwijderd"
         }
       },

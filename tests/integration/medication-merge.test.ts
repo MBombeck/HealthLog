@@ -13,6 +13,7 @@ process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import { hashToken } from "@/lib/auth/hmac";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
@@ -143,6 +144,7 @@ interface View {
   candidates: { id: string }[];
   suggestedId: string | null;
   merged: { medicationId: string; returning: number; staying: number }[];
+  mergedCount: number;
   preview: { moved: number; joined: number; setsAside: boolean } | null;
 }
 async function view(id: string, into?: string) {
@@ -206,6 +208,38 @@ async function take(id: string, takenAt: Date) {
   );
   expect(res.status, JSON.stringify(res)).toBe(201);
   return res;
+}
+/** A token as the medication's API switch mints it. */
+async function endpointToken(medicationId: string): Promise<string> {
+  const raw = `hlk_${medicationId.padEnd(64, "0")}`;
+  await prisma().apiToken.create({
+    data: {
+      userId: USER,
+      name: "Shortcut",
+      tokenHash: hashToken(raw),
+      permissions: ["medication:ingest", `medication:${medicationId}:ingest`],
+    },
+  });
+  return raw;
+}
+async function ingest(token: string, medicationName: string, key: string) {
+  const { POST } = await import("@/app/api/ingest/medication/route");
+  const sent = request("POST", "/api/ingest/medication", {
+    medicationName,
+    idempotencyKey: key,
+  });
+  sent.headers.set("authorization", `Bearer ${token}`);
+  return answer<{ medicationId: string }>(await POST(sent));
+}
+async function endpoint(id: string, enabled?: boolean) {
+  const { GET, PUT } =
+    await import("@/app/api/medications/[id]/api-endpoint/route");
+  const path = `/api/medications/${id}/api-endpoint`;
+  return answer<{ enabled: boolean }>(
+    enabled === undefined
+      ? await GET(request("GET", path), params(id))
+      : await PUT(request("PUT", path, { enabled }), params(id)),
+  );
 }
 async function deleteInHealth(externalIds: string[]) {
   const { DELETE } =
@@ -537,6 +571,47 @@ describe("what the phone sends afterwards", () => {
   });
 });
 
+describe("a token of the merged medication", () => {
+  it("keeps recording, on the one that stays, under either name", async () => {
+    const { own, apple } = await pair();
+    const token = await endpointToken(apple);
+    await merge(apple, own);
+
+    const first = await ingest(token, "Ramipril 5 mg", "key-1");
+    expect(first.status, JSON.stringify(first)).toBe(201);
+    expect(first.data.medicationId).toBe(own);
+    // The same dose reported again, now under the name that stays.
+    const second = await ingest(token, "Ramipril", "key-2");
+    expect(second.status, JSON.stringify(second)).toBe(200);
+    expect(await live(own)).toHaveLength(1);
+    expect(await live(apple)).toHaveLength(0);
+    expect(await stock(own)).toBe(STOCK - 1);
+    expect(await stock(apple)).toBe(STOCK);
+  });
+
+  it("reaches no other medication", async () => {
+    const { own, apple } = await pair();
+    const other = await addMedication(USER, { name: "Ibuprofen" });
+    const token = await endpointToken(apple);
+    await merge(apple, own);
+    const res = await ingest(token, "Ibuprofen", "key-1");
+    expect(res).toMatchObject({
+      status: 404,
+      code: "ingest.medication.notFound",
+    });
+    expect(await live(other)).toHaveLength(0);
+  });
+
+  it("is counted and ended where the medication lives on", async () => {
+    const { own, apple } = await pair();
+    const token = await endpointToken(apple);
+    await merge(apple, own);
+    expect((await endpoint(own)).data.enabled).toBe(true);
+    expect((await endpoint(own, false)).status).toBe(200);
+    expect((await ingest(token, "Ramipril", "key-1")).status).toBe(401);
+  });
+});
+
 describe("separating", () => {
   it("restores both medications as they were", async () => {
     const { own, apple } = await pair();
@@ -660,9 +735,20 @@ describe("separating", () => {
 });
 
 describe("the medication that stays is deleted", () => {
-  it("takes the merged one with it", async () => {
+  it("takes the merged one with it, also when it can no longer be separated", async () => {
     const { own, apple } = await pair();
+    const token = await endpointToken(apple);
+    expect((await view(own)).data.mergedCount).toBe(0);
     await merge(apple, own);
+    await prisma().medicationMerge.update({
+      where: { medicationId: apple },
+      data: { mergedAt: ago(40, "08:00") },
+    });
+    // What the delete dialog says goes with it.
+    expect((await view(own)).data).toMatchObject({
+      merged: [],
+      mergedCount: 1,
+    });
     const { DELETE } = await import("@/app/api/medications/[id]/route");
     const res = await DELETE(
       request("DELETE", `/api/medications/${own}`),
@@ -670,6 +756,7 @@ describe("the medication that stays is deleted", () => {
     );
     expect(res.status).toBe(200);
     expect(await prisma().medication.count()).toBe(0);
+    expect((await ingest(token, "Ramipril", "key-1")).status).toBe(401);
   });
 });
 

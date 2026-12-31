@@ -33088,7 +33088,8 @@ paths:
         carry either the `*` wildcard or the `medication:ingest` scope — AND, once the named medication resolves, either
         `*` or that medication's own `medication:{id}:ingest` scope. The second check runs after the lookup. An unknown
         name and a name outside the token's scope both answer the same 404 (`ingest.medication.notFound`), so a scoped
-        token cannot learn which medications exist.
+        token cannot learn which medications exist. A token of an Apple Health medication that was merged into another
+        keeps working: under either name its doses are recorded on the medication that stays.
 
 
         **The operator can switch this off.** With the global API kill switch disabled every request is refused with 403
@@ -127186,6 +127187,12 @@ components:
                   - staying
                 additionalProperties: false
               description: Apple Health medications merged into this one, while separable.
+            mergedCount:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: All Apple Health medications merged into this one, also those that can no longer be separated. Deleting
+                this medication deletes them too.
             preview:
               anyOf:
                 - $ref: "#/components/schemas/MedicationMergePreview"
@@ -127195,6 +127202,7 @@ components:
             - candidates
             - suggestedId
             - merged
+            - mergedCount
             - preview
           additionalProperties: false
         error:

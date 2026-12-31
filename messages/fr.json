@@ -2394,6 +2394,7 @@
           "button": "Supprimer",
           "dialogTitle": "Supprimer {name} ?",
           "dialogBody": "Le médicament, ses horaires, l’historique des prises, les effets secondaires, les jetons API, la configuration des phases et les rappels seront supprimés définitivement.",
+          "dialogBodyMerged": "Le médicament, {count, plural, one {celui fusionné} other {les # fusionnés}} depuis Apple Health, ses horaires, l’historique des prises, les effets secondaires, les jetons API, la configuration des phases et les rappels seront supprimés définitivement.",
           "toast": "Médicament supprimé"
         }
       },

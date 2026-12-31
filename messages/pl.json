@@ -2394,6 +2394,7 @@
           "button": "Usuń",
           "dialogTitle": "Usunąć {name}?",
           "dialogBody": "Lek, jego harmonogramy, historia przyjęć, skutki uboczne, tokeny API, konfiguracja faz i przypomnienia zostaną trwale usunięte.",
+          "dialogBodyMerged": "Lek, {count, plural, one {połączony z nim lek} few {# połączone z nim leki} many {# połączonych z nim leków} other {# połączonego z nim leku}} z Apple Health, jego harmonogramy, historia przyjęć, skutki uboczne, tokeny API, konfiguracja faz i przypomnienia zostaną trwale usunięte.",
           "toast": "Lek usunięty"
         }
       },

@@ -31,6 +31,7 @@ vi.mock("@/lib/db", () => ({
     apiToken: {
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
+    medicationMerge: { findMany: vi.fn().mockResolvedValue([]) },
     // v1.43 — no composition: the GET carries `ingredients: []` and a PUT
     // queues no supplement recompute.
     medicationIngredient: {

@@ -2394,6 +2394,7 @@
           "button": "Löschen",
           "dialogTitle": "{name} löschen?",
           "dialogBody": "Medikament, Zeitpläne, Verlauf, Nebenwirkungen, API-Tokens, Phasen-Konfiguration und Erinnerungen werden unwiderruflich gelöscht.",
+          "dialogBodyMerged": "Medikament, {count, plural, one {das zusammengeführte Medikament} other {# zusammengeführte Medikamente}} aus Apple Health, Zeitpläne, Verlauf, Nebenwirkungen, API-Tokens, Phasen-Konfiguration und Erinnerungen werden unwiderruflich gelöscht.",
           "toast": "Medikament gelöscht"
         }
       },

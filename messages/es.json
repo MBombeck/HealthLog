@@ -2394,6 +2394,7 @@
           "button": "Eliminar",
           "dialogTitle": "¿Eliminar {name}?",
           "dialogBody": "El medicamento, sus horarios, el historial de tomas, los efectos secundarios, los tokens de API, la configuración de fases y los recordatorios se eliminarán de forma permanente.",
+          "dialogBodyMerged": "El medicamento, {count, plural, one {el combinado} other {los # combinados}} de Apple Health, sus horarios, el historial de tomas, los efectos secundarios, los tokens de API, la configuración de fases y los recordatorios se eliminarán de forma permanente.",
           "toast": "Medicamento eliminado"
         }
       },

@@ -41,6 +41,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { invalidateMedicationReads, queryKeys } from "@/lib/query-keys";
 import { apiDelete, apiPost, apiPut } from "@/lib/api/api-fetch";
+import { useMedicationMerge } from "@/components/medications/merge/medication-merge-rows";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 
 const PAUSE_SWITCH_ID = "medication-detail-pause-switch";
@@ -299,6 +300,8 @@ export function DangerZoneBody({
   const router = useRouter();
   const queryClient = useQueryClient();
 
+  const mergedCount = useMedicationMerge(medicationId).data?.mergedCount ?? 0;
+
   const [purgeDialogOpen, setPurgeDialogOpen] = useState(false);
   const [tier3aBusy, setTier3aBusy] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -442,7 +445,13 @@ export function DangerZoneBody({
         title={t("medications.detail.zone.delete.dialogTitle", {
           name: medicationName,
         })}
-        body={t("medications.detail.zone.delete.dialogBody")}
+        body={
+          mergedCount > 0
+            ? t("medications.detail.zone.delete.dialogBodyMerged", {
+                count: mergedCount,
+              })
+            : t("medications.detail.zone.delete.dialogBody")
+        }
         action={t("medications.detail.zone.delete.button")}
         busy={tier3bBusy}
         onConfirm={() => void tier3bDelete()}

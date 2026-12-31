@@ -8,15 +8,12 @@ import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { readBodyCapped } from "@/lib/http/read-capped";
 import { isApiGloballyEnabled } from "@/lib/app-settings";
 import { endpointTokenName } from "@/lib/medications/endpoint-token-name";
+import { ingestScope, ingestScopesOf } from "@/lib/medications/ingest-scope";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { NextRequest } from "next/server";
 import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
-
-function medicationScope(medicationId: string): string {
-  return `medication:${medicationId}:ingest`;
-}
 
 export const GET = apiHandler(
   async (_request: NextRequest, { params }: RouteParams) => {
@@ -27,14 +24,14 @@ export const GET = apiHandler(
     const guard = await assertMedicationOwnership(id, user.id);
     if (guard) return guard;
 
-    const scope = medicationScope(id);
+    const scopes = await ingestScopesOf(user.id, id);
     const now = new Date();
 
     const activeTokenCount = await prisma.apiToken.count({
       where: {
         userId: user.id,
         revoked: false,
-        permissions: { has: scope },
+        permissions: { hasSome: scopes },
         OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
       },
     });
@@ -84,7 +81,7 @@ export const PUT = apiHandler(
       return apiError("Invalid request", 422);
     }
 
-    const scope = medicationScope(id);
+    const scopes = await ingestScopesOf(user.id, id);
 
     // Turning it off revokes tokens, which the operator's switch never stops.
     if (enabled && !(await isApiGloballyEnabled())) {
@@ -96,7 +93,7 @@ export const PUT = apiHandler(
         where: {
           userId: user.id,
           revoked: false,
-          permissions: { has: scope },
+          permissions: { hasSome: scopes },
           OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
         },
       });
@@ -127,7 +124,7 @@ export const PUT = apiHandler(
           userId: user.id,
           name: endpointTokenName(medication.name),
           tokenHash: tokenHashValue,
-          permissions: ["medication:ingest", scope],
+          permissions: ["medication:ingest", ingestScope(id)],
           expiresAt: null,
         },
       });
@@ -162,7 +159,7 @@ export const PUT = apiHandler(
       where: {
         userId: user.id,
         revoked: false,
-        permissions: { has: scope },
+        permissions: { hasSome: scopes },
       },
       data: { revoked: true },
     });

@@ -2394,6 +2394,7 @@
           "button": "Excluir",
           "dialogTitle": "Excluir {name}?",
           "dialogBody": "O medicamento, seus cronogramas, histórico de tomadas, efeitos colaterais, tokens de API, configuração de fases e lembretes serão removidos permanentemente.",
+          "dialogBodyMerged": "O medicamento, {count, plural, one {o combinado} other {os # combinados}} do Apple Health, seus cronogramas, histórico de tomadas, efeitos colaterais, tokens de API, configuração de fases e lembretes serão removidos permanentemente.",
           "toast": "Medicamento excluído"
         }
       },

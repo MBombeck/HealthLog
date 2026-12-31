@@ -62,6 +62,9 @@ const mergeView = z.object({
     .describe(
       "Apple Health medications merged into this one, while separable.",
     ),
+  mergedCount: count().describe(
+    "All Apple Health medications merged into this one, also those that can no longer be separated. Deleting this medication deletes them too.",
+  ),
   preview: mergePreview
     .nullable()
     .describe("What confirming would do. Only with `?into=`."),

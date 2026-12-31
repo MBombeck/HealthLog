@@ -83,7 +83,7 @@ export const GET = apiHandler(
       return apiSuccess({
         candidates,
         suggestedId,
-        merged: await mergesInto(user.id, id),
+        ...(await mergesInto(user.id, id)),
         preview: into
           ? await previewMerge({ user, fromId: id, intoId: into })
           : null,

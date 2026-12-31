@@ -36,6 +36,7 @@ import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded"
 import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { ingestAnswer, type IngestCall } from "@/lib/medications/ingest-answer";
+import { ingestScope } from "@/lib/medications/ingest-scope";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { isP2002 } from "@/lib/prisma-errors";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
@@ -118,8 +119,9 @@ async function afterIngestedDose(input: {
  * (`isMedicationActiveAt` at the take's instant): the switch on and the
  * course not over, so a finished course of the same name never takes the
  * dose. Of several active medications of one name, the one in the token's
- * scope wins, then the oldest, so the choice is stable. Null when none in
- * scope matches.
+ * scope wins, then the oldest, so the choice is stable. A medication also
+ * answers to the scope and the name of an Apple Health one merged into it
+ * (#2247), its own name first. Null when none in scope matches.
  */
 async function findIngestMedication(
   token: { userId: string; permissions: string[] },
@@ -129,19 +131,32 @@ async function findIngestMedication(
 ) {
   const fullAccess = token.permissions.includes("*");
   const inScope = (id: string) =>
-    fullAccess || token.permissions.includes(`medication:${id}:ingest`);
+    fullAccess || token.permissions.includes(ingestScope(id));
   const wanted = foldMedicationName(name);
   const candidates = (
     await prisma.medication.findMany({
       where: { userId: token.userId, active: true },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      include: {
+        merges: {
+          select: {
+            medicationId: true,
+            medication: { select: { name: true } },
+          },
+        },
+      },
     })
   ).filter(
     (m) =>
-      foldMedicationName(m.name) === wanted &&
+      (inScope(m.id) || m.merges.some((x) => inScope(x.medicationId))) &&
       isMedicationActiveAt(m, at, timeZone),
   );
-  return candidates.find((m) => inScope(m.id)) ?? null;
+  const named = (name: string) => foldMedicationName(name) === wanted;
+  return (
+    candidates.find((m) => named(m.name)) ??
+    candidates.find((m) => m.merges.some((x) => named(x.medication.name))) ??
+    null
+  );
 }
 
 /**

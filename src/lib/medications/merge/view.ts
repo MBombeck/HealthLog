@@ -6,5 +6,7 @@ export interface MergeView {
   candidates: MergeCandidate[];
   suggestedId: string | null;
   merged: MergedMedication[];
+  /** All of them, also past separating: deleting this one deletes them. */
+  mergedCount: number;
   preview: MergePreview | null;
 }

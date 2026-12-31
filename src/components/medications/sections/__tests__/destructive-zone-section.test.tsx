@@ -112,8 +112,10 @@ describe("the delete dialog", () => {
   it.each(locales)("names the side effects in %s", (locale) => {
     const text = (key: string) =>
       resolveKey(allMessages[locale], key)!.toLowerCase();
-    expect(text("medications.detail.zone.delete.dialogBody")).toContain(
-      text("medications.sideEffects.section"),
-    );
+    for (const body of ["dialogBody", "dialogBodyMerged"]) {
+      expect(text(`medications.detail.zone.delete.${body}`)).toContain(
+        text("medications.sideEffects.section"),
+      );
+    }
   });
 });

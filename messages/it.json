@@ -2394,6 +2394,7 @@
           "button": "Elimina",
           "dialogTitle": "Eliminare {name}?",
           "dialogBody": "Il farmaco, i suoi programmi, lo storico delle assunzioni, gli effetti collaterali, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
+          "dialogBodyMerged": "Il farmaco, {count, plural, one {quello unito} other {i # uniti}} da Apple Health, i suoi programmi, lo storico delle assunzioni, gli effetti collaterali, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
           "toast": "Farmaco eliminato"
         }
       },

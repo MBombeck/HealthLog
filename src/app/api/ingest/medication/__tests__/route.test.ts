@@ -101,8 +101,8 @@ beforeEach(() => {
       where: { name: "by-name" },
     });
     // The list is read with `active: true`, so every row it returns has its
-    // switch on; the fixtures leave the column out.
-    return one ? [{ active: true, ...(one as object) }] : [];
+    // switch on; the fixtures leave the column out. Nothing is merged.
+    return one ? [{ active: true, merges: [], ...(one as object) }] : [];
   }) as unknown as typeof prisma.medication.findMany);
   vi.mocked(auditLog).mockResolvedValue(undefined);
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true } as never);

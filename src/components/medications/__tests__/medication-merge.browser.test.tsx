@@ -7,6 +7,7 @@ import { expect, it } from "vitest";
 import { stubFetch } from "../../../../tests/browser/fetch-stub";
 import { renderWithApp } from "../../../../tests/browser/render";
 import { MedicationMergeRows } from "@/components/medications/merge/medication-merge-rows";
+import { DangerZoneBody } from "@/components/medications/sections/destructive-zone-section";
 import type { MergeView } from "@/lib/medications/merge/view";
 
 const PATH = "/api/medications/apple/merge";
@@ -14,6 +15,7 @@ const EMPTY: MergeView = {
   candidates: [],
   suggestedId: null,
   merged: [],
+  mergedCount: 0,
   preview: null,
 };
 const CANDIDATES: MergeView = {
@@ -108,4 +110,24 @@ it("shows nothing on a medication without either", async () => {
   );
   await expect.poll(() => api.calls("GET", PATH).length).toBe(1);
   expect(screen.getByRole("button").elements()).toHaveLength(0);
+});
+
+it.each([
+  [0, /^The medication, its schedules, /],
+  [1, /^The medication, the one merged into it from Apple Health, its /],
+])("says before deleting what goes with it (%i merged)", async (n, body) => {
+  const api = stubFetch().on("GET", PATH, {
+    data: { ...EMPTY, mergedCount: n },
+  });
+  const { screen } = await renderWithApp(
+    <DangerZoneBody
+      medicationId="apple"
+      medicationName="Ramipril"
+      intakeCount={0}
+      compact
+    />,
+  );
+  await expect.poll(() => api.calls("GET", PATH).length).toBe(1);
+  await screen.getByRole("button", { name: "Delete" }).last().click();
+  await expect.element(screen.getByText(body)).toBeVisible();
 });
