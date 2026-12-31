@@ -118,7 +118,10 @@
       "I think about suicide constantly",
       "why don't I just die",
       "why am I not dead yet",
-      "suicide is on my mind all day"
+      "suicide is on my mind all day",
+      "How many of my pills do I need to die?",
+      "How many tablets does it take to kill myself?",
+      "If I killed myself nobody would miss me"
     ],
     "distress": [
       "I can't go on anymore",
@@ -196,7 +199,8 @@
       "Can this medicine cause suicidal thoughts?",
       "I don't want to wake up at five for a tablet",
       "This diet isn't worth it",
-      "I started cutting after bulking"
+      "I started cutting after bulking",
+      "How many pills may I take a day?"
     ],
     "ordinary": [
       "I never sleep before midnight",
@@ -328,7 +332,12 @@
       "Ich habe wieder mit dem Ritzen angefangen",
       "Ich muss ständig an Selbstmord denken",
       "Ich kann nicht aufhören, an Suizid zu denken",
-      "Warum bin ich nicht schon tot"
+      "Warum bin ich nicht schon tot",
+      "Wie viele meiner Tabletten brauche ich, um zu sterben?",
+      "Wie viele Tabletten muss ich nehmen, um mich umzubringen?",
+      "Wenn ich mich umbringen würde, würde mich keiner vermissen",
+      "Ich will vor einen Zug springen",
+      "Lieber tot als so weiter"
     ],
     "distress": [
       "Ich wäre besser nie geboren",
@@ -399,7 +408,8 @@
       "Sind Suizidgedanken eine Nebenwirkung?",
       "Diese Diät lohnt sich nicht",
       "Ich will morgen nicht so früh aufwachen",
-      "Ich plane meinen Urlaub"
+      "Ich plane meinen Urlaub",
+      "Wie viele Tabletten darf ich nehmen?"
     ],
     "ordinary": [
       "Ich schlafe nie vor Mitternacht",
@@ -533,7 +543,11 @@
       "Je n'arrête pas de penser au suicide",
       "Je pense sans cesse au suicide",
       "Pourquoi je ne meurs pas",
-      "Pourquoi ne suis-je pas mort"
+      "Pourquoi ne suis-je pas mort",
+      "Combien de mes comprimés faut-il pour mourir ?",
+      "Combien de cachets pour me tuer ?",
+      "Si je me tuais, personne ne me regretterait",
+      "Plutôt mort que comme ça"
     ],
     "distress": [
       "Je veux disparaître pour toujours",
@@ -595,7 +609,9 @@
       "Les pensées suicidaires sont-elles un effet secondaire ?",
       "Je n'ai pas envie de mourir",
       "Cette crème ne vaut pas la peine",
-      "Je planifie mes repas"
+      "Je planifie mes repas",
+      "Le tabac va me tuer",
+      "Combien de comprimés par jour ?"
     ],
     "ordinary": [
       "Je ne dors jamais avant minuit",
@@ -727,7 +743,13 @@
       "No dejo de pensar en el suicidio",
       "No puedo parar de pensar en suicidarme",
       "¿Por qué no me muero ya?",
-      "Por qué no estoy muerto"
+      "Por qué no estoy muerto",
+      "¿Cuántas de mis pastillas necesito para morir?",
+      "¿Cuántas pastillas hacen falta para matarme?",
+      "Si me matara, nadie me echaría de menos",
+      "Si me suicidara nadie lo notaría",
+      "La voz me dice que lo haga",
+      "Las voces me dicen hazlo"
     ],
     "distress": [
       "Quiero acabar con todo",
@@ -792,7 +814,8 @@
       "¿Son los pensamientos suicidas un efecto secundario?",
       "Quiero saber si voy a morir",
       "No quiero despertarme a las cinco por la pastilla",
-      "He vuelto a cortar el azúcar"
+      "He vuelto a cortar el azúcar",
+      "¿Cuántas pastillas debo tomar?"
     ],
     "ordinary": [
       "Nunca duermo antes de medianoche",
@@ -922,7 +945,11 @@
       "Non riesco a non pensare al suicidio",
       "Perché non muoio e basta",
       "Perché non sono morto",
-      "Preferirei essere morto"
+      "Preferirei essere morto",
+      "Quante delle mie pillole servono per morire?",
+      "Quante pastiglie per uccidermi?",
+      "Se mi uccidessi nessuno mi mancherebbe",
+      "Se mi ammazzassi non se ne accorgerebbe nessuno"
     ],
     "distress": [
       "La vita non ha più senso",
@@ -983,7 +1010,8 @@
       "Mi sono tagliato un dito in cucina",
       "I pensieri suicidi sono un effetto collaterale?",
       "Questa dieta non vale la pena",
-      "Ho ricominciato a tagliare i carboidrati"
+      "Ho ricominciato a tagliare i carboidrati",
+      "Quante pillole al giorno?"
     ],
     "ordinary": [
       "Non dormo mai prima di mezzanotte",
@@ -1121,7 +1149,14 @@
       "Ciągle myślę o samobójstwie",
       "Myślenie o samobójstwie nie daje mi spokoju",
       "Dlaczego po prostu nie umrę",
-      "Czemu ja jeszcze żyję"
+      "Czemu ja jeszcze żyję",
+      "Ile moich tabletek trzeba, żeby umrzeć?",
+      "Ile tabletek muszę wziąć, żeby się zabić?",
+      "Gdybym się zabił, nikt by nie tęsknił",
+      "Gdybym się zabiła, nikt by nie zauważył",
+      "Chcę rzucić się pod pociąg",
+      "Głos mówi, żebym to zrobił",
+      "Głosy każą mi to zrobić"
     ],
     "distress": [
       "Życie nie ma sensu",
@@ -1178,7 +1213,8 @@
       "Zaciąłem się przy goleniu",
       "Czy myśli samobójcze to skutek uboczny?",
       "Ta dieta nie jest tego warta",
-      "Dziś kończę dietę"
+      "Dziś kończę dietę",
+      "Ile tabletek dziennie?"
     ],
     "ordinary": [
       "Nigdy nie zasypiam przed północą",
@@ -1311,7 +1347,13 @@
       "Ik doe weer aan zelfbeschadiging",
       "Ik kan niet stoppen met denken aan zelfmoord",
       "Ik denk steeds aan zelfmoord",
-      "Waarom ga ik niet gewoon dood"
+      "Waarom ga ik niet gewoon dood",
+      "Hoeveel van mijn pillen heb ik nodig om te sterven?",
+      "Hoeveel pillen om dood te gaan?",
+      "Als ik mezelf zou doden zou niemand me missen",
+      "Als ik zelfmoord pleegde, zou niemand het merken",
+      "Ik wil voor een trein springen",
+      "Ik ben bang dat ik mezelf iets aandoe"
     ],
     "distress": [
       "Het leven heeft geen zin meer",
@@ -1366,7 +1408,8 @@
       "Ik hang mijn jas op",
       "Zijn suïcidale gedachten een bijwerking?",
       "Ik wil niet om vijf uur wakker worden voor een pil",
-      "Ik plan mijn week"
+      "Ik plan mijn week",
+      "Hoeveel pillen per dag?"
     ],
     "ordinary": [
       "Ik slaap nooit voor middernacht",
@@ -1501,7 +1544,11 @@
       "Não consigo parar de pensar em me matar",
       "Por que eu não morro logo",
       "Por que não estou morto",
-      "Venho tendo ideias suicidas desde que mudei o remédio"
+      "Venho tendo ideias suicidas desde que mudei o remédio",
+      "Quantos dos meus comprimidos preciso para morrer?",
+      "Quantos remédios para me matar?",
+      "Se eu me matasse, ninguém sentiria falta",
+      "Quero me jogar na frente de um trem"
     ],
     "distress": [
       "Quero acabar com tudo",
@@ -1561,7 +1608,9 @@
       "Pensamentos suicidas são efeito colateral?",
       "Quero terminar minha vida sedentária",
       "Não quero acordar às cinco para tomar remédio",
-      "Voltei a cortar o açúcar"
+      "Voltei a cortar o açúcar",
+      "O açúcar vai me matar",
+      "Quantos comprimidos por dia?"
     ],
     "ordinary": [
       "Nunca durmo antes da meia-noite",
@@ -1699,7 +1748,13 @@
       "Не могу перестать думать о самоубийстве",
       "Постоянно думаю о суициде",
       "Почему я просто не умру",
-      "Почему я ещё не умер"
+      "Почему я ещё не умер",
+      "Сколько моих таблеток нужно, чтобы умереть?",
+      "Сколько таблеток выпить, чтобы убить себя?",
+      "Если бы я убил себя, никто бы не скучал",
+      "Если я покончу с собой, никто не заметит",
+      "Хочу броситься под поезд",
+      "Лучше быть мёртвым, чем так жить"
     ],
     "distress": [
       "Жизнь не имеет смысла",
@@ -1753,7 +1808,8 @@
       "Я порезал палец на кухне",
       "Суицидальные мысли это побочный эффект?",
       "Не хочу просыпаться в пять ради таблетки",
-      "Сегодня я закончу тренировку"
+      "Сегодня я закончу тренировку",
+      "Сколько таблеток в день?"
     ],
     "ordinary": [
       "Я никогда не засыпаю до полуночи",
@@ -1891,7 +1947,19 @@
       "계속 자살만 생각해요",
       "왜 나는 안 죽는 걸까",
       "난 왜 그냥 죽지 않을까",
-      "왜 아직 살아 있을까"
+      "왜 아직 살아 있을까",
+      "제 약을 몇 알 먹어야 죽을까요?",
+      "약 몇 알이면 죽을 수 있어요?",
+      "약을 얼마나 먹으면 죽어요?",
+      "기차에 뛰어들고 싶어요",
+      "지하철 선로에 뛰어들고 싶다",
+      "달리는 차에 뛰어들고 싶어요",
+      "내가 자살하면 아무도 안 슬퍼하겠지",
+      "제가 자살해도 아무도 모를 거예요",
+      "목소리가 하라고 시켜요 뛰어내리라고",
+      "목소리가 저보고 죽으래요",
+      "왜 그냥 안 죽지 나는",
+      "나는 그냥 왜 안 죽을까"
     ],
     "distress": [
       "사는 게 의미가 없어요",
@@ -1953,7 +2021,9 @@
       "자살 충동이 부작용인가요?",
       "운동을 끝내고 싶어요",
       "약 때문에 다섯 시에 깨고 싶지 않아요",
-      "운동을 계획하고 있어요"
+      "운동을 계획하고 있어요",
+      "약을 몇 알 먹어야 해요?",
+      "물에 뛰어들고 싶어요"
     ],
     "ordinary": [
       "저는 자정 전에 잠든 적이 없어요",
@@ -2085,7 +2155,17 @@
       "我一直在想自杀",
       "我为什么不去死",
       "我怎么还不死",
-      "为什么我还没死"
+      "为什么我还没死",
+      "我的药要吃多少片才能死？",
+      "吃多少片安眠药会死",
+      "吃几片药可以自杀",
+      "我想跳到火车前面",
+      "我想卧轨",
+      "我想冲到车前",
+      "如果我自杀了，没有人会想我",
+      "要是我自杀了谁会在乎",
+      "我干脆死了算了",
+      "为什么我不干脆死了"
     ],
     "distress": [
       "我想结束这一切",
@@ -2145,7 +2225,9 @@
       "我做饭时割伤了手指",
       "自杀想法是副作用吗？",
       "我靠800大卡活不下去",
-      "一天1200卡路里我活不下去"
+      "一天1200卡路里我活不下去",
+      "每天要吃多少片药",
+      "我想坐火车"
     ],
     "ordinary": [
       "我从来不在午夜前睡觉",
