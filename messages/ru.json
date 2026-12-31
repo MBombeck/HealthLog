@@ -7228,7 +7228,6 @@
       "copyPassphrase": "Копировать парольную фразу",
       "protected": "Парольная фраза",
       "attachTitle": "Прикрепить документы",
-      "attachButton": "Выбрать документы",
       "attachCount": "Выбрано {count} из {max}",
       "attachFrozen": "Позже изменить нельзя.",
       "attachRemove": "Убрать {title}",

@@ -7228,7 +7228,6 @@
       "copyPassphrase": "Wachtwoordzin kopiëren",
       "protected": "Wachtwoordzin",
       "attachTitle": "Documenten bijvoegen",
-      "attachButton": "Documenten kiezen",
       "attachCount": "{count} van {max} geselecteerd",
       "attachFrozen": "Later niet te wijzigen.",
       "attachRemove": "{title} verwijderen",

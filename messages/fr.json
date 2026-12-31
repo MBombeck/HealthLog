@@ -7228,7 +7228,6 @@
       "copyPassphrase": "Copier la phrase secrète",
       "protected": "Phrase secrète",
       "attachTitle": "Joindre des documents",
-      "attachButton": "Choisir des documents",
       "attachCount": "{count} sur {max} sélectionnés",
       "attachFrozen": "Non modifiable ensuite.",
       "attachRemove": "Retirer {title}",

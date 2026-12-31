@@ -7228,7 +7228,6 @@
       "copyPassphrase": "Copy passphrase",
       "protected": "Passphrase",
       "attachTitle": "Attach documents",
-      "attachButton": "Choose documents",
       "attachCount": "{count} of {max} selected",
       "attachFrozen": "Can’t be changed later.",
       "attachRemove": "Remove {title}",

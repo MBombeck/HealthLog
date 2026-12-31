@@ -7228,7 +7228,6 @@
       "copyPassphrase": "复制口令",
       "protected": "口令",
       "attachTitle": "附加文档",
-      "attachButton": "选择文档",
       "attachCount": "已选 {count} / {max}",
       "attachFrozen": "之后无法更改。",
       "attachRemove": "移除 {title}",

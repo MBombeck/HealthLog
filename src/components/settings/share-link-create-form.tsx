@@ -404,7 +404,7 @@ export function ShareLinkCreateForm({
                 data-testid="share-attach-open"
               >
                 <FileText className="mr-1.5 h-3.5 w-3.5" />
-                {t("settings.sharing.attachButton")}
+                {t("settings.sections.export.import.pickerChoose")}
               </Button>
             }
           />

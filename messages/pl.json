@@ -7228,7 +7228,6 @@
       "copyPassphrase": "Kopiuj hasło",
       "protected": "Hasło",
       "attachTitle": "Dołącz dokumenty",
-      "attachButton": "Wybierz dokumenty",
       "attachCount": "Wybrano {count} z {max}",
       "attachFrozen": "Później nie można tego zmienić.",
       "attachRemove": "Usuń {title}",

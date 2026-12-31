@@ -7228,7 +7228,6 @@
       "copyPassphrase": "암호 복사",
       "protected": "암호",
       "attachTitle": "문서 첨부",
-      "attachButton": "문서 선택",
       "attachCount": "{max}개 중 {count}개 선택됨",
       "attachFrozen": "나중에 바꿀 수 없어요.",
       "attachRemove": "제거: {title}",

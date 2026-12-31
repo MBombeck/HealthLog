@@ -7228,7 +7228,6 @@
       "copyPassphrase": "Copiar frase-senha",
       "protected": "Frase-senha",
       "attachTitle": "Anexar documentos",
-      "attachButton": "Escolher documentos",
       "attachCount": "{count} de {max} selecionados",
       "attachFrozen": "Não pode ser alterado depois.",
       "attachRemove": "Remover {title}",
