@@ -95,6 +95,14 @@ const baseArgs = {
   alsoRequires: [],
 };
 
+const modelSays = (content: string) =>
+  vi.mocked(runStreamingRawCompletionWithFallback).mockResolvedValue({
+    result: { content, tokensUsed: 10, model: "m" },
+    workingProvider: { providerType: "anthropic" },
+    fallbackHops: [],
+    tokensSpent: 0,
+  } as never);
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(resolveDocumentTextProvider).mockResolvedValue(PICK as never);
@@ -102,12 +110,7 @@ beforeEach(() => {
   vi.mocked(appendMessage).mockImplementation(
     async (p) => ({ id: p.role === "assistant" ? "a" : "u", ...p }) as never,
   );
-  vi.mocked(runStreamingRawCompletionWithFallback).mockResolvedValue({
-    result: { content: "ok", tokensUsed: 10, model: "m" },
-    workingProvider: { providerType: "anthropic" },
-    fallbackHops: [],
-    tokensSpent: 0,
-  } as never);
+  modelSays("ok");
 });
 
 describe("streamFencedReply — the capability at the wire", () => {
@@ -188,12 +191,7 @@ describe("streamFencedReply — single provider, no cascade", () => {
 describe("streamFencedReply: the emergency number", () => {
   const offerUnder = vi.fn();
   const answerWith = async (content: string) => {
-    vi.mocked(runStreamingRawCompletionWithFallback).mockResolvedValue({
-      result: { content, tokensUsed: 10, model: "m" },
-      workingProvider: { providerType: "anthropic" },
-      fallbackHops: [],
-      tokensSpent: 0,
-    } as never);
+    modelSays(content);
     offerUnder.mockResolvedValue({ text: "HELPLINES", kept: true });
     const events = await drain(
       await streamFencedReply({
@@ -234,16 +232,7 @@ describe("streamFencedReply: the emergency number", () => {
 
 describe("streamFencedReply — numeric grounding over the UNION", () => {
   it("retains a number present in one attached doc; strips a number in NONE", async () => {
-    vi.mocked(runStreamingRawCompletionWithFallback).mockResolvedValue({
-      result: {
-        content: "Document B lists 55 and the total is 999.",
-        tokensUsed: 10,
-        model: "m",
-      },
-      workingProvider: { providerType: "anthropic" },
-      fallbackHops: [],
-      tokensSpent: 0,
-    } as never);
+    modelSays("Document B lists 55 and the total is 999.");
     const res = await streamFencedReply({
       ...baseArgs,
       docs: [doc("a", "reading 160 mg/dL"), doc("b", "level 55 units")],

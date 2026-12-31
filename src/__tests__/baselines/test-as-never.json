@@ -355,7 +355,7 @@
     "lib/doctor-report/__tests__/leaf-gating-sweep.test.ts": 2,
     "lib/documents/__tests__/assist-kinds.test.ts": 1,
     "lib/documents/__tests__/commit.test.ts": 9,
-    "lib/documents/__tests__/fenced-chat-pipeline.test.ts": 6,
+    "lib/documents/__tests__/fenced-chat-pipeline.test.ts": 5,
     "lib/documents/__tests__/index-document.test.ts": 15,
     "lib/documents/__tests__/index-outcome-record.test.ts": 14,
     "lib/documents/__tests__/prepare-vision-raster-failure.test.ts": 6,

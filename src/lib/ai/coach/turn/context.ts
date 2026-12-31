@@ -12,8 +12,8 @@ import { localeLanguageNames as LANGUAGE_NAMES } from "@/lib/i18n/config";
 import type { CoachScope } from "@/lib/ai/coach/types";
 import { enqueueCoachMemoryRefresh } from "@/lib/ai/coach/coach-memory-shared";
 import { instructionLocale } from "@/lib/ai/prompts/output-language";
+import { emergencyNote } from "@/lib/ai/coach/emergency-note";
 import {
-  emergencyNote,
   marked,
   withEmergencyMark,
   type EmergencyHelp,

@@ -6,9 +6,9 @@ import {
   findUnverifiedCoachNumbers,
   stripUnverifiedNumbers,
 } from "@/lib/ai/coach/coach-prose-grounding";
+import { emergencyNote } from "@/lib/ai/coach/emergency-note";
 import {
   cutsEmergencyCall,
-  emergencyNote,
   namesEmergency,
   withEmergencyMark,
   withEmergencyNumber,

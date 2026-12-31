@@ -43,9 +43,9 @@ import {
   AllProvidersFailedError,
   runStreamingRawCompletionWithFallback,
 } from "@/lib/ai/provider-runner";
+import { emergencyNote } from "@/lib/ai/coach/emergency-note";
 import {
   cutsEmergencyCall,
-  emergencyNote,
   marked,
   withEmergencyNumber,
   type EmergencyHelp,
