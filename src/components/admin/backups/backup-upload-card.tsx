@@ -53,8 +53,8 @@ export function BackupUpload({
 }
 
 /**
- * The upload row: separate from the table so admins can ingest a backup file
- * independently of any existing rows. The visible button proxies a hidden
+ * The upload row, last on the card: a copy that is not in the list above it
+ * comes in from a file and joins it. The visible button proxies a hidden
  * file input so the layout stays clean while keyboard and screen-reader users
  * keep a labelled control.
  */

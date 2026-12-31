@@ -28,7 +28,10 @@ import type { BackupRow, BackupsList } from "@/types/backups";
 
 import { RestoreJobStatus, visibleRestoreJobs } from "./backup-restore-status";
 import { BackupRowsCards, BackupRowsTable } from "./backups/backup-rows";
-import { DatabaseDumpRow } from "./backups/database-dump-row";
+import {
+  DatabaseDumpRow,
+  databaseDumpRetention,
+} from "./backups/database-dump-row";
 import { BackupUpload } from "./backups/backup-upload-card";
 import { useBackupUpload } from "./backups/use-backup-upload";
 import {
@@ -77,6 +80,14 @@ export function BackupsSection() {
     ) => restore.mutate({ row, ...options }),
   };
 
+  const bucketLifecycle =
+    data?.database && data.offhost.configured
+      ? data.offhost.lifecycle.database
+      : null;
+  const retention = data?.database
+    ? databaseDumpRetention(data.database, bucketLifecycle, t)
+    : null;
+
   return (
     <SettingsCard>
       {recentProof.dialog}
@@ -85,6 +96,7 @@ export function BackupsSection() {
       <SettingsCardHeader
         icon={Database}
         title={t("admin.section.backups.localTitle")}
+        info={retention}
         titleAccessory={
           data ? (
             <Badge variant="secondary" className="text-xs">
@@ -97,9 +109,7 @@ export function BackupsSection() {
       {data?.database ? (
         <DatabaseDumpRow
           health={data.database}
-          bucketLifecycle={
-            data.offhost.configured ? data.offhost.lifecycle.database : null
-          }
+          bucketLifecycle={bucketLifecycle}
         />
       ) : null}
       {data?.schedule ? (
@@ -108,8 +118,6 @@ export function BackupsSection() {
       {data?.scheduleActivity ? (
         <BackupPassActivityNotice activity={data.scheduleActivity} />
       ) : null}
-
-      <BackupUpload flow={uploadFlow} />
 
       {visibleRestoreJobs(restoreJobs, dismissedRestores).map((job) => (
         <RestoreJobStatus
@@ -156,6 +164,8 @@ export function BackupsSection() {
           <BackupRowsCards rows={rows} {...rowActions} />
         </div>
       )}
+
+      <BackupUpload flow={uploadFlow} />
 
       <SettingsCardActions>
         <Button

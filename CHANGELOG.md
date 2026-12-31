@@ -126,6 +126,7 @@
 - In Admin, Modules, the Coach has a working switch like every other module; it is the same switch as in the Coach section. Both Modules pages list the modules in one order, and a module with settings of its own has a wrench beside its switch. "About this app" is the last entry of the Admin menu, as in Settings.
 - The time a daily briefing, a status note or a period summary was updated stands quietly under the text, without a line above it.
 - The card with your device's rhythm notices shows the last 30 days and can be put away. A new notice brings it back, on every device, and one you never put away stays while it is recent. Older notices are in the measurement list. `GET /api/insights/rhythm-events` answers which to show in `card`; `events` stays the whole history.
+- Backups, On this server: the database dump is one line with its date, size and place, and how long a deleted account stays in the dumps is behind the (i). Taking in an account copy from a file sits below the list and is named for what it does.
 
 ### Fixed
 
