@@ -26,7 +26,7 @@ export function CodexProviderForm({
 }: {
   settings: InsightsSettings | null | undefined;
 }) {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const { t } = useTranslations();
   const queryClient = useQueryClient();
 
   const [msg, setMsg] = useState<string | null>(null);
@@ -157,48 +157,13 @@ export function CodexProviderForm({
 
   return (
     <div data-testid="ai-provider-config-codex" className="space-y-4">
-      {/* The card's chip says whether it works; this row says since when and
-          on which model, once one has answered. */}
       {isConnected || status === "expired" ? (
-        <SettingRows>
-          <SettingRow
-            data-slot="codex-connection"
-            label={
-              !isConnected
-                ? t("settings.integrationList.reason.reauthRequired")
-                : settings?.codexConnectedAt
-                  ? t("settings.ai.connectedSince", {
-                      when: fmt.dateTime(settings.codexConnectedAt),
-                    })
-                  : t("setup.person.sources.connected")
-            }
-            meta={
-              isConnected && settings?.codexModel
-                ? t("settings.ai.codex.modelInUse", {
-                    model: settings.codexModel,
-                  })
-                : undefined
-            }
-            trailing={
-              isConnected ? (
-                <ConfirmButton
-                  slot="settings-codex-disconnect"
-                  destructive
-                  variant="outline"
-                  size="sm"
-                  className="text-destructive shrink-0"
-                  icon={<Trash2 className="h-4 w-4" />}
-                  label={t("settings.ai.codex.disconnectButton")}
-                  title={t("settings.ai.codex.disconnectTitle")}
-                  body={t("settings.ai.codex.disconnectBody")}
-                  confirmLabel={t("settings.ai.codex.disconnectConfirm")}
-                  pending={disconnecting}
-                  onConfirm={handleDisconnect}
-                />
-              ) : undefined
-            }
-          />
-        </SettingRows>
+        <CodexConnectionRow
+          settings={settings}
+          connected={isConnected}
+          disconnecting={disconnecting}
+          onDisconnect={handleDisconnect}
+        />
       ) : null}
 
       {msg && (
@@ -282,5 +247,64 @@ export function CodexProviderForm({
         </SettingsCardActions>
       )}
     </div>
+  );
+}
+
+/**
+ * Since when the account is connected and, once one has answered, on which
+ * model; whether it works is the card's chip to say. An expired sign-in asks
+ * for a new one.
+ */
+function CodexConnectionRow({
+  settings,
+  connected,
+  disconnecting,
+  onDisconnect,
+}: {
+  settings: InsightsSettings | null | undefined;
+  connected: boolean;
+  disconnecting: boolean;
+  onDisconnect: () => void;
+}) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  let label = t("settings.integrationList.reason.reauthRequired");
+  if (connected) {
+    label = settings?.codexConnectedAt
+      ? t("settings.ai.connectedSince", {
+          when: fmt.dateTime(settings.codexConnectedAt),
+        })
+      : t("setup.person.sources.connected");
+  }
+  return (
+    <SettingRows>
+      <SettingRow
+        data-slot="codex-connection"
+        label={label}
+        meta={
+          connected && settings?.codexModel
+            ? t("settings.ai.codex.modelInUse", { model: settings.codexModel })
+            : undefined
+        }
+        trailing={
+          connected ? (
+            <ConfirmButton
+              slot="settings-codex-disconnect"
+              destructive
+              variant="outline"
+              size="sm"
+              className="text-destructive shrink-0"
+              icon={<Trash2 className="h-4 w-4" />}
+              label={t("settings.ai.codex.disconnectButton")}
+              title={t("settings.ai.codex.disconnectTitle")}
+              body={t("settings.ai.codex.disconnectBody")}
+              confirmLabel={t("settings.ai.codex.disconnectConfirm")}
+              pending={disconnecting}
+              onConfirm={onDisconnect}
+            />
+          ) : undefined
+        }
+      />
+    </SettingRows>
   );
 }
