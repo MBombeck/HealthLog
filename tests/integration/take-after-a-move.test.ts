@@ -148,7 +148,7 @@ describe.each(MOVES)("a dose taken before a move to %s", (zone, later) => {
     ["alone", [daily("08:00")], "08:00"],
     ["twice a day", [daily("08:00", "20:00")], "08:00"],
     ["beside a weekly one", [daily("08:00"), weekly], "08:00"],
-    ["beside a weekly one, the weekly one", [daily("08:00"), weekly], "09:00"],
+    ["a weekly one, by an old screen", [daily("08:00"), weekly], "09:00"],
   ];
   it.each(plans)("is not stored twice (%s)", async (_, schedules, time) => {
     const w = await world(schedules);
@@ -161,7 +161,9 @@ describe.each(MOVES)("a dose taken before a move to %s", (zone, later) => {
     }
     const stored = await w.takes();
     await w.move(at("09:30", HOME), zone);
-    const slot = at(time, zone).toISOString();
+    // The weekly dose is no slot of that day any more: only a screen from
+    // before the move still names it.
+    const slot = at(time, time === "08:00" ? zone : HOME).toISOString();
     const now = at(later, zone);
     const first = time === "08:00" ? taken : at("09:04", HOME);
 
@@ -284,3 +286,22 @@ it("sends no reminder for a dose skipped before the move, and stores its take", 
   });
   expect(await w.takes()).toBe(1);
 });
+
+it.each([
+  [["08:00", "20:00"], "08:00", "America/Los_Angeles"],
+  [["06:00", "12:00", "18:00", "23:30"], "12:00", "America/New_York"],
+])(
+  "stores the next of %j, its %s after a move to %s",
+  async (times, time, zone) => {
+    const w = await world([daily(...times)]);
+    await w.page(at(time, HOME), {
+      scheduledFor: at(time, HOME).toISOString(),
+    });
+    await w.move(at("12:30", HOME), zone);
+    expect(await reminded(zone, "05:00")).toContain(time);
+    await w.page(at(time, zone), {
+      scheduledFor: at(time, zone).toISOString(),
+    });
+    expect(await w.takes()).toBe(2);
+  },
+);

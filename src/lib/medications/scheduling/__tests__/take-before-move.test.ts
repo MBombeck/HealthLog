@@ -5,10 +5,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { auditRows, readIntakes, slotAt } = vi.hoisted(() => ({
+const { auditRows, readIntakes, loadPlans } = vi.hoisted(() => ({
   auditRows: vi.fn(),
   readIntakes: vi.fn(),
-  slotAt: vi.fn(),
+  loadPlans: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -17,21 +17,53 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
-  resolveForcedSlotBandForWrite: slotAt,
+  loadAttributeMedication: loadPlans,
 }));
 
 import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { takeBeforeMove } from "../take-before-move";
 
-const eight = (zone: string) =>
-  zonedWallClockToUtc(
-    { year: 2026, month: 7, day: 8, hour: 8, minute: 0 },
+/** 8 July 2026, a Wednesday. */
+const local = (zone: string, time: string) => {
+  const [hour, minute] = time.split(":").map(Number);
+  return zonedWallClockToUtc(
+    { year: 2026, month: 7, day: 8, hour: hour!, minute: minute! },
     zone,
   );
+};
+const eight = (zone: string) => local(zone, "08:00");
+const plan = (timesOfDay: string[], over: object = {}) => ({
+  id: timesOfDay.join(),
+  rrule: null,
+  rollingIntervalDays: null,
+  timesOfDay,
+  daysOfWeek: null,
+  windowStart: timesOfDay[0]!,
+  windowEnd: timesOfDay[0]!,
+  reminderGraceMinutes: null,
+  scheduleType: "SCHEDULED",
+  cyclicOnWeeks: null,
+  cyclicOffWeeks: null,
+  doseWindows: null,
+  ...over,
+});
+const plans = (startsOn: string, ...schedules: object[]) =>
+  loadPlans.mockResolvedValue({
+    medication: {
+      id: "m",
+      startsOn: new Date(`${startsOn}T00:00:00Z`),
+      endsOn: null,
+      endedAt: null,
+      oneShot: false,
+      createdAt: new Date(`${startsOn}T00:00:00Z`),
+      schedules,
+    },
+    lastIntakeAt: null,
+  });
 const moved = (previous: string | null, next: string) =>
   auditRows.mockResolvedValue([
     {
-      createdAt: new Date(+eight(previous ?? next) + 60 * 60_000),
+      createdAt: local(previous ?? next, "23:59"),
       details: JSON.stringify({ previous, next }),
     },
   ]);
@@ -46,17 +78,18 @@ const row = (zone: string, over: object = {}) => ({
   attributionSource: "AUTO",
   ...over,
 });
-const asked = (zone: string, orSkipped = false) =>
+const asked = (zone: string, orSkipped = false, time = "08:00") =>
   takeBeforeMove({
     userId: "u",
     medicationId: "m",
-    slot: eight(zone),
+    slot: local(zone, time),
     orSkipped,
   });
 
 beforeEach(() => {
   readIntakes.mockReset().mockResolvedValue([]);
-  slotAt.mockReset().mockResolvedValue(null);
+  loadPlans.mockReset();
+  plans("2026-01-05", plan(["08:00"]));
 });
 
 it.each([
@@ -75,37 +108,72 @@ it.each([
   expect(readIntakes).not.toHaveBeenCalled();
 });
 
-it.each(["Europe/Athens", "Europe/London", "America/New_York"])(
-  "finds the 08:00 of Berlin in %s, without a look at the plan",
-  async (zone) => {
-    moved("Europe/Berlin", zone);
-    readIntakes.mockResolvedValue([row("Europe/Berlin")]);
-    expect(await asked(zone)).toMatchObject({ id: "row" });
-    expect(slotAt).not.toHaveBeenCalled();
-  },
-);
+const [BERLIN, ATHENS, LONDON, NEW_YORK, ANGELES, AUCKLAND, HONOLULU, TOKYO] = [
+  "Europe/Berlin",
+  "Europe/Athens",
+  "Europe/London",
+  "America/New_York",
+  "America/Los_Angeles",
+  "Pacific/Auckland",
+  "Pacific/Honolulu",
+  "Asia/Tokyo",
+];
+const DAILY = plan(["08:00"]);
+const TWICE = plan(["08:00", "20:00"]);
+const FOUR = plan(["06:00", "12:00", "18:00", "23:59"]);
+const WEDNESDAY = plan(["08:00"], { daysOfWeek: "3" });
+const EVERY = (days: number) => plan(["08:00"], { rollingIntervalDays: days });
 
-describe.each([
-  ["Pacific/Auckland", "Pacific/Honolulu"],
-  ["Asia/Tokyo", "America/Los_Angeles"],
-])("from %s to %s, where the day comes twice", (home, zone) => {
-  beforeEach(() => {
+describe.each(["2026-01-05", "2026-07-08"])("a plan from %s on", (start) => {
+  it.each<[string, string, string, string, object[]]>([
+    ["daily", "08:00", BERLIN, ATHENS, [DAILY]],
+    ["daily", "08:00", BERLIN, LONDON, [DAILY]],
+    ["daily", "08:00", BERLIN, NEW_YORK, [DAILY]],
+    ["daily", "08:00", BERLIN, ANGELES, [DAILY]],
+    ["daily", "08:00", NEW_YORK, TOKYO, [DAILY]],
+    ["daily", "08:00", HONOLULU, AUCKLAND, [DAILY]],
+    ["twice a day, six hours on", "08:00", BERLIN, NEW_YORK, [TWICE]],
+    ["twice a day", "20:00", BERLIN, TOKYO, [TWICE]],
+    ["four times a day", "12:00", BERLIN, ATHENS, [FOUR]],
+    ["on Wednesdays", "08:00", TOKYO, ANGELES, [WEDNESDAY]],
+    ["on Wednesdays", "08:00", AUCKLAND, HONOLULU, [WEDNESDAY]],
+    ["every 7 days", "08:00", AUCKLAND, HONOLULU, [EVERY(7)]],
+    // Another plan's time says nothing about this one.
+    [
+      "on Wednesdays beside another",
+      "08:00",
+      BERLIN,
+      NEW_YORK,
+      [WEDNESDAY, plan(["02:00"])],
+    ],
+  ])("%s: %s of %s is taken in %s", async (_, time, home, zone, schedules) => {
+    plans(start, ...schedules);
     moved(home, zone);
-    readIntakes.mockResolvedValue([row(home)]);
+    readIntakes.mockResolvedValue([
+      row(home, {
+        scheduledFor: local(home, time),
+        takenAt: local(home, time),
+      }),
+    ]);
+    expect(await asked(zone, false, time)).toMatchObject({ id: "row" });
   });
 
-  it("is the next dose of a plan with one on the day beside", async () => {
-    for (const side of [-1, 1]) {
-      const beside = +eight(zone) + side * 24 * 60 * 60_000;
-      slotAt.mockImplementation(async ({ slotInstant }) =>
-        +slotInstant === beside ? {} : null,
-      );
-      expect(await asked(zone)).toBeNull();
-    }
-  });
-
-  it("is the same dose of a weekly plan", async () => {
-    expect(await asked(zone)).toMatchObject({ id: "row" });
+  it.each<[string, string, string, string, object[]]>([
+    ["daily", "08:00", AUCKLAND, HONOLULU, [DAILY]],
+    ["daily", "08:00", TOKYO, ANGELES, [DAILY]],
+    ["twice a day, nine hours on", "08:00", BERLIN, ANGELES, [TWICE]],
+    ["four times a day, six hours on", "12:00", BERLIN, NEW_YORK, [FOUR]],
+    ["every day from the last dose", "08:00", AUCKLAND, HONOLULU, [EVERY(1)]],
+  ])("%s: %s of %s is due in %s", async (_, time, home, zone, schedules) => {
+    plans(start, ...schedules);
+    moved(home, zone);
+    readIntakes.mockResolvedValue([
+      row(home, {
+        scheduledFor: local(home, time),
+        takenAt: local(home, time),
+      }),
+    ]);
+    expect(await asked(zone, false, time)).toBeNull();
   });
 });
 

@@ -19,6 +19,8 @@ const PLACES_A_DOSE =
 const EXEMPT: Record<string, string> = {
   "lib/medications/scheduling/next-due.ts":
     "places what the caller's medication carries",
+  "lib/medications/scheduling/take-before-move.ts":
+    "places what the loaded medication carries, and counts such a plan by its interval",
   "lib/analytics/compliance/adapters.ts":
     "the card's own calculation adds the plans to the context it gets",
 };

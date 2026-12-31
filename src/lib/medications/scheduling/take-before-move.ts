@@ -8,10 +8,11 @@
  * dose, the same time of the same day, so a tap on it answers "already taken"
  * instead of storing a second one.
  *
- * Far enough west the day comes twice: 08:00 taken in Auckland is ten in the
- * morning of the day before in Honolulu, and the 08:00 that follows 22 hours
- * later is the next tablet. More than half a day apart it is the same dose only
- * when the plan has none on the days beside it, as a weekly one.
+ * After a flight west the clock shows the same time again hours later, and by
+ * then the next dose can be due: 08:00 taken in Auckland is ten in the morning
+ * of the day before in Honolulu, and the 08:00 of the date comes 22 hours after
+ * it. So the take is that dose only while no other time of the plan lies nearer
+ * to it (`standsForAnother`).
  *
  * The zone a dose was planned in is not on its row. The audit trail names each
  * change with the zone before it (`writeUserTimezone`); without an entry
@@ -24,11 +25,17 @@ import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
-import { resolveForcedSlotBandForWrite } from "@/lib/medications/scheduling/slot-upsert";
+import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
+import { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
+import {
+  buildCanonicalSchedule,
+  buildRecurrenceContext,
+} from "@/lib/medications/scheduling/worker-helpers";
 import { isValidTimezone } from "@/lib/tz/format";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 const MINUTE_MS = 60 * 1000;
 /** No two zones are further apart. */
 const WIDEST_MOVE_MS = 26 * HOUR_MS;
@@ -113,16 +120,59 @@ export async function takeBeforeMove(input: {
     return Math.abs(+planned - +slot) < MINUTE_MS;
   });
   if (!answer) return null;
-  if (Math.abs(+slot - +answer.scheduledFor) <= 12 * HOUR_MS) return answer;
-  const clock = wallClockInTz(slot, present);
-  for (const day of [clock.day - 1, clock.day + 1]) {
-    const beside = await resolveForcedSlotBandForWrite({
-      userId,
-      medicationId,
-      userTz: present,
-      slotInstant: zonedWallClockToUtc({ ...clock, day }, present),
+  return (await standsForAnother(input, answer.scheduledFor, present))
+    ? null
+    : answer;
+}
+
+/**
+ * Whether a dose taken at `taken` stands, on the clock of the present zone,
+ * nearer to another time of the plan than to the later `slot`. Halfway between
+ * two it is the one of the same name.
+ */
+async function standsForAnother(
+  input: { userId: string; medicationId: string; slot: Date },
+  taken: Date,
+  timeZone: string,
+): Promise<boolean> {
+  const { slot } = input;
+  const ahead = +slot - +taken;
+  // A flight east: the slot was over before the dose was taken.
+  if (ahead <= 0) return false;
+  const loaded = await loadAttributeMedication({
+    ...input,
+    userTz: timeZone,
+    client: prisma,
+  });
+  if (!loaded) return false;
+  const ctx = buildRecurrenceContext({
+    medication: loaded.medication,
+    userTz: timeZone,
+    lastIntakeAt: loaded.lastIntakeAt,
+  });
+  const { hour, minute } = wallClockInTz(slot, timeZone);
+  const clock = [hour, minute].map((n) => String(n).padStart(2, "0")).join(":");
+  const isNearer = (at: number) => Math.abs(at - +taken) < ahead - MINUTE_MS;
+  return loaded.medication.schedules
+    .map(buildCanonicalSchedule)
+    .some((plan) => {
+      // Counted from the last dose, its times are an interval apart.
+      if (plan.rollingIntervalDays) {
+        return (
+          plan.timesOfDay.includes(clock) &&
+          isNearer(+slot - plan.rollingIntervalDays * DAY_MS)
+        );
+      }
+      const times = occurrencesBetween(
+        plan,
+        new Date(+slot - 2 * DAY_MS),
+        new Date(+slot + 2 * DAY_MS),
+        ctx,
+      ).map(({ at }) => +at);
+      if (!times.some((at) => Math.abs(at - +slot) < MINUTE_MS)) return false;
+      // On its first day a plan has no day before: the day after stands in.
+      return times.some(
+        (at) => isNearer(at) || (at > +slot && isNearer(at - 2 * DAY_MS)),
+      );
     });
-    if (beside) return null;
-  }
-  return answer;
 }
