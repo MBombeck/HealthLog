@@ -9737,10 +9737,10 @@
       "moodBad": "Źle"
     },
     "content": {
-      "title": "Wartości zdrowotne w powiadomieniach",
-      "description": "Wartości widać wtedy także na ekranie blokady.",
-      "detailedToast": "Powiadomienia zawierają teraz wartości zdrowotne.",
-      "genericToast": "Powiadomienia nie zawierają już wartości zdrowotnych."
+      "title": "Wynik w porannym powiadomieniu",
+      "description": "Widać go wtedy także na ekranie blokady.",
+      "detailedToast": "Poranne powiadomienie pokazuje teraz Twój wynik.",
+      "genericToast": "Poranne powiadomienie nie pokazuje już Twojego wyniku."
     },
     "checkupReminders": {
       "title": "Przypomnienia o badaniach kontrolnych"

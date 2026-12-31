@@ -9737,10 +9737,10 @@
       "moodBad": "Mal"
     },
     "content": {
-      "title": "Valeurs de santé dans les notifications",
-      "description": "Les valeurs s'affichent alors aussi sur l'écran verrouillé.",
-      "detailedToast": "Les notifications incluent désormais des valeurs de santé.",
-      "genericToast": "Les notifications n'incluent plus de valeurs de santé."
+      "title": "Score dans la notification du matin",
+      "description": "Il s'affiche alors aussi sur l'écran verrouillé.",
+      "detailedToast": "La notification du matin affiche désormais votre score.",
+      "genericToast": "La notification du matin n'affiche plus votre score."
     },
     "checkupReminders": {
       "title": "Rappels de bilans"

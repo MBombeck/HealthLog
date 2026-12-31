@@ -9737,10 +9737,10 @@
       "moodBad": "Male"
     },
     "content": {
-      "title": "Valori di salute nelle notifiche",
-      "description": "I valori compaiono allora anche nella schermata di blocco.",
-      "detailedToast": "Le notifiche ora includono valori di salute.",
-      "genericToast": "Le notifiche non includono più valori di salute."
+      "title": "Punteggio nella notifica del mattino",
+      "description": "Compare allora anche nella schermata di blocco.",
+      "detailedToast": "La notifica del mattino ora mostra il tuo punteggio.",
+      "genericToast": "La notifica del mattino non mostra più il tuo punteggio."
     },
     "checkupReminders": {
       "title": "Promemoria dei controlli"

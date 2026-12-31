@@ -9737,10 +9737,10 @@
       "moodBad": "Bad"
     },
     "content": {
-      "title": "Health figures in notifications",
-      "description": "Figures then also show on the lock screen.",
-      "detailedToast": "Notifications now include health figures.",
-      "genericToast": "Notifications no longer include health figures."
+      "title": "Score in the morning notification",
+      "description": "It then also shows on the lock screen.",
+      "detailedToast": "The morning notification now shows your score.",
+      "genericToast": "The morning notification no longer shows your score."
     },
     "checkupReminders": {
       "title": "Check-up reminders"

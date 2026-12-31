@@ -475,6 +475,7 @@
 - An error in a long form on a phone scrolls into view; it appeared below the visible part, so a refused invitation looked as if nothing had happened. A name typed under a profile's guardians is no longer lost without a question. A profile's history names you like everyone else, an empty one says that nothing is recorded yet, the search opens a sheet on the page that is already open, and a guardian no longer reads that only the profile itself can edit its readings.
 - A plan counted from the last dose, such as an injection every seven days: the same overdue dose marked on a second phone no longer adds a second intake, and the card and the intake form record a due dose instead of refusing it. On a plan of two to four days a dose taken early is stored instead of counting as the last one again, a dose taken before its own window opens no longer stays overdue, and a screen that was not refreshed no longer hides the next dose. The history counts those early doses as taken, so the rate of a plan with its own window can rise for past weeks.
 - Folding the sidebar is as calm as opening it: the words fade, the icons stay where they are and only the edge moves. They used to jump to the middle and slide back.
+- The notification switch "Health figures in notifications" only ever decided about the score in the morning notification and is now called that. Dose reminders name the medication and the dose either way.
 
 ### Security
 

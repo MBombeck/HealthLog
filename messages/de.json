@@ -9737,10 +9737,10 @@
       "moodBad": "Schlecht"
     },
     "content": {
-      "title": "Gesundheitswerte in Benachrichtigungen",
-      "description": "Werte stehen dann auch auf dem Sperrbildschirm.",
-      "detailedToast": "Benachrichtigungen zeigen jetzt Gesundheitswerte.",
-      "genericToast": "Benachrichtigungen zeigen keine Gesundheitswerte mehr."
+      "title": "Score in der Morgenbenachrichtigung",
+      "description": "Er steht dann auch auf dem Sperrbildschirm.",
+      "detailedToast": "Die Morgenbenachrichtigung zeigt jetzt deinen Score.",
+      "genericToast": "Die Morgenbenachrichtigung zeigt deinen Score nicht mehr."
     },
     "checkupReminders": {
       "title": "Vorsorge-Erinnerungen"

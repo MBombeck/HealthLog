@@ -9737,10 +9737,10 @@
       "moodBad": "Slecht"
     },
     "content": {
-      "title": "Gezondheidscijfers in meldingen",
-      "description": "Cijfers staan dan ook op het vergrendelscherm.",
-      "detailedToast": "Meldingen bevatten nu gezondheidscijfers.",
-      "genericToast": "Meldingen bevatten geen gezondheidscijfers meer."
+      "title": "Score in de ochtendmelding",
+      "description": "Hij staat dan ook op het vergrendelscherm.",
+      "detailedToast": "De ochtendmelding toont nu je score.",
+      "genericToast": "De ochtendmelding toont je score niet meer."
     },
     "checkupReminders": {
       "title": "Herinneringen voor controles"

@@ -9737,10 +9737,10 @@
       "moodBad": "差"
     },
     "content": {
-      "title": "通知中的健康数值",
-      "description": "数值随后也会显示在锁屏上。",
-      "detailedToast": "通知现在会包含健康数值。",
-      "genericToast": "通知不再包含健康数值。"
+      "title": "晨间通知中的评分",
+      "description": "评分随后也会显示在锁屏上。",
+      "detailedToast": "晨间通知现在会显示你的评分。",
+      "genericToast": "晨间通知不再显示你的评分。"
     },
     "checkupReminders": {
       "title": "体检提醒"

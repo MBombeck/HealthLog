@@ -9737,10 +9737,10 @@
       "moodBad": "Mal"
     },
     "content": {
-      "title": "Valores de salud en las notificaciones",
-      "description": "Los valores aparecen entonces también en la pantalla de bloqueo.",
-      "detailedToast": "Las notificaciones ahora incluyen valores de salud.",
-      "genericToast": "Las notificaciones ya no incluyen valores de salud."
+      "title": "Puntuación en la notificación matinal",
+      "description": "Entonces aparece también en la pantalla de bloqueo.",
+      "detailedToast": "La notificación matinal ahora muestra tu puntuación.",
+      "genericToast": "La notificación matinal ya no muestra tu puntuación."
     },
     "checkupReminders": {
       "title": "Recordatorios de revisión"

@@ -9737,10 +9737,10 @@
       "moodBad": "나쁨"
     },
     "content": {
-      "title": "알림의 건강 수치",
-      "description": "그러면 수치가 잠금 화면에도 표시돼요.",
-      "detailedToast": "이제 알림에 건강 수치가 포함됩니다.",
-      "genericToast": "이제 알림에 건강 수치가 포함되지 않습니다."
+      "title": "아침 알림의 점수",
+      "description": "그러면 잠금 화면에도 표시돼요.",
+      "detailedToast": "이제 아침 알림에 점수가 표시됩니다.",
+      "genericToast": "이제 아침 알림에 점수가 표시되지 않습니다."
     },
     "checkupReminders": {
       "title": "검진 리마인더"

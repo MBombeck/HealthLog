@@ -9737,10 +9737,10 @@
       "moodBad": "Ruim"
     },
     "content": {
-      "title": "Números de saúde nas notificações",
-      "description": "Os números aparecem então também na tela de bloqueio.",
-      "detailedToast": "As notificações agora incluem números de saúde.",
-      "genericToast": "As notificações não incluem mais números de saúde."
+      "title": "Pontuação na notificação matinal",
+      "description": "Ela aparece então também na tela de bloqueio.",
+      "detailedToast": "A notificação matinal agora mostra sua pontuação.",
+      "genericToast": "A notificação matinal não mostra mais sua pontuação."
     },
     "checkupReminders": {
       "title": "Lembretes de check-up"
