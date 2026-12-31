@@ -86,7 +86,7 @@ export function UmamiSection() {
         status={configured ? <StatusChip tone="active" /> : null}
       />
 
-      <CardQueryBody query={settingsQuery} slot="admin-umami">
+      <CardQueryBody rows={5} query={settingsQuery} slot="admin-umami">
         <SettingRows>
           <SettingsToggle
             label={t("admin.umamiEnabled")}

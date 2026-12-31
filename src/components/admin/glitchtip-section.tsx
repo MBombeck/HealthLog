@@ -154,7 +154,7 @@ export function GlitchtipSection() {
           ) : null
         }
       />
-      <CardQueryBody query={settingsQuery} slot="admin-glitchtip">
+      <CardQueryBody rows={6} query={settingsQuery} slot="admin-glitchtip">
         <SettingRows>
           <SettingsToggle
             label={t("admin.glitchtipEnabled")}

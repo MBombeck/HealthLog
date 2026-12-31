@@ -132,7 +132,7 @@ export function WebPushVapidSection() {
         status={configured ? <StatusChip tone="active" /> : null}
       />
 
-      <CardQueryBody query={settingsQuery} slot="admin-web-push-vapid">
+      <CardQueryBody rows={5} query={settingsQuery} slot="admin-web-push-vapid">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="admin-web-push-public-key">
