@@ -15066,7 +15066,8 @@
     "outOfRange": "{metric}: expected {min} to {max}",
     "openscale": {
       "imported": "Imported",
-      "notImported": "Not imported"
+      "notImported": "Not imported",
+      "live": "Receive new weigh-ins automatically"
     },
     "skippedValues": "{count, plural, one {# value skipped.} other {# values skipped.}}"
   },

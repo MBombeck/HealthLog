@@ -83,6 +83,8 @@ const NO_FEATURE_KEY: Record<string, string> = {
     "The web's Daylio import sheet, which ships with the server it calls; the native apps offer no file import.",
   "/api/import/openscale-csv":
     "The web's openScale import sheet, which ships with the server it calls; the native apps offer no file import.",
+  "/api/ingest/openscale":
+    "The webhook address the person types into openScale-sync; neither the web app nor the native ones call it.",
   "/api/export/workouts/{id}/fit":
     "A download link on the web's workout page, which ships with the server it calls; the native apps offer no FIT download.",
   "/api/auth/password-strength":

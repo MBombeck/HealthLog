@@ -15066,7 +15066,8 @@
     "outOfRange": "{metric}: oczekiwano od {min} do {max}",
     "openscale": {
       "imported": "Zaimportowano",
-      "notImported": "Nie zaimportowano"
+      "notImported": "Nie zaimportowano",
+      "live": "Odbieraj nowe pomiary wagi automatycznie"
     },
     "skippedValues": "{count, plural, one {# wartość pominięta.} few {# wartości pominięte.} many {# wartości pominiętych.} other {# wartości pominiętej.}}"
   },

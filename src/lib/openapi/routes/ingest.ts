@@ -1,12 +1,14 @@
 /**
- * OpenAPI route table — the external medication-ingest endpoint.
+ * OpenAPI route table — the external medication-ingest endpoint, and the
+ * webhook openScale-sync posts weigh-ins to (a readings token through the
+ * generic gate, with a request shape that is the app's, not ours).
  *
  * Part of the OpenAPI route table; aggregated in `./index.ts`. The request
  * body is the runtime `externalIntakeSchema`; the response extends the shared
  * `MedicationIntakeEvent` resource the medications module already publishes,
  * so the two surfaces cannot describe the same row differently.
  *
- * This route is its own module because its AUTH is its own thing. It is one
+ * The medication route is its own module because its AUTH is its own thing. It is one
  * of the three surfaces that resolve a Bearer token OUTSIDE `requireAuth`
  * (`src/__tests__/bearer-scope-enforcement-guard.test.ts` freezes the set),
  * and it is the only one that a home-automation bridge is meant to call. So
@@ -18,6 +20,12 @@ import type { ZodOpenApiObject } from "zod-openapi";
 import { z } from "zod/v4";
 
 import { externalIntakeSchema } from "@/lib/validations/medication";
+import {
+  openscaleWebhookQuerySchema,
+  openscaleWebhookResponseSchema,
+  openscaleWebhookSchema,
+  openscaleWeighInSchema,
+} from "@/lib/validations/openscale-webhook";
 import { repeatedIntakeEventResource } from "./medications/schemas";
 import { dataEnvelope, errorEnvelope, stdResponses } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
@@ -53,7 +61,64 @@ const ingestedDoseResource = repeatedIntakeEventResource
       "Since v1.51 a token without `*` reads nothing back that it did not send. It gets the `id`, `userId` and `medicationId`, the state (`skipped`, `autoMissed`, `autoRecorded`, `alreadyTaken`), its own `idempotencyKey` and `takenAt` (the time of the call when it sent none), and in `scheduledFor` the dose of the plan its take belongs to, or the time it sent for a take on no slot. `source` is `API`, `attributionSource` is `AUTO`, `takenVia` is `INTEGRATION`. `takenAt` and `takenVia` are null when they would not describe the recorded dose: with `alreadyTaken: true`, and on a retry of a dose that has been skipped, corrected or taken back since. Every other field is null. A `*` token gets the stored row.",
   });
 
+const openscaleRequest = z
+  .union([
+    openscaleWebhookSchema,
+    openscaleWeighInSchema.extend({ event: z.enum(["insert", "update"]) }),
+  ])
+  .meta({
+    id: "OpenscaleWebhookRequest",
+    description:
+      "What openScale-sync posts: a weigh-in with `event` beside its fields, several under `measurements`, a deletion by `userId` and `date`, `clear` for a user, or `test`.",
+  });
+
+const refusal = (description: string) => ({
+  description,
+  content: { "application/json": { schema: errorEnvelope } },
+});
+
 export const ingestPaths: NonNullable<ZodOpenApiObject["paths"]> = {
+  "/api/ingest/openscale": {
+    post: {
+      tags: ["Measurements"],
+      summary: "Weigh-ins from openScale-sync's webhook (v1.51)",
+      description:
+        "The address for the webhook of openScale-sync (Android). Bearer only: a `measurements:write` token in the `Authorization` header, on the holder's own record; a session or a `*` token is refused 403. `user` is the number of the one openScale user the address takes, because the app posts every user of the phone to it; the others' weigh-ins are left out, and a token that holds one user's weigh-ins refuses another number with 409.\n\n" +
+        "Values are stored like those of `POST /api/import/openscale-csv` (same metrics, units and `externalId`), with source `EXTERNAL`. `insert` and `update` are the same upsert, so sending again changes nothing. A weigh-in the CSV import or Health Connect brought already, or a value another source holds within a minute, is not stored twice (`duplicates`). A value the person corrected or deleted in HealthLog stays (`kept`). `delete`, and an `update` that lists a weigh-in without a value it had, remove only what this webhook wrote. `clear` removes nothing. A `delete` is followed only while the weigh-in is less than 24 hours old, by its own time; an older one stays (`kept`).\n\n" +
+        "The app keeps a refused change and sends it again, whatever the status, so a value that can never be stored is counted under `skipped` in a 200. Body at most 16 MB and 20,000 weigh-ins; 600 requests a minute per account.",
+      requestParams: { query: openscaleWebhookQuerySchema },
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: openscaleRequest } },
+      },
+      responses: {
+        ...stdResponses,
+        "200": {
+          description: "Taken in; counts only.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                openscaleWebhookResponseSchema,
+                "OpenscaleWebhookEnvelope",
+              ),
+            },
+          },
+        },
+        "403": refusal(
+          "`ingest.openscale.token_required`: a session or a `*` token; use a readings token.",
+        ),
+        "409": refusal(
+          "`ingest.openscale.other_user`: the token already holds weigh-ins of another openScale user.",
+        ),
+        "422": refusal(
+          "`ingest.openscale.user_required`: the address names no openScale user; the message lists the users the phone sent. `ingest.openscale.unknown_user`: nothing is stored yet and no weigh-in is of the named user. `ingest.openscale.invalid`: not a message of openScale-sync.",
+        ),
+        "503": refusal(
+          "`ingest.openscale.unavailable`: some values could not be stored right now. Send the same message again.",
+        ),
+      },
+    },
+  },
   "/api/ingest/medication": {
     post: {
       tags: ["Medications"],

@@ -15066,7 +15066,8 @@
     "outOfRange": "{metric}：应为 {min} 至 {max}",
     "openscale": {
       "imported": "已导入",
-      "notImported": "未导入"
+      "notImported": "未导入",
+      "live": "自动接收新的体重测量"
     },
     "skippedValues": "{count, plural, other {跳过#个值。}}"
   },

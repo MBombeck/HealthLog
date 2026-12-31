@@ -15066,7 +15066,8 @@
     "outOfRange": "{metric}: {min}~{max} 범위여야 함",
     "openscale": {
       "imported": "가져온 항목",
-      "notImported": "가져오지 않은 항목"
+      "notImported": "가져오지 않은 항목",
+      "live": "새 체중 측정값 자동으로 받기"
     },
     "skippedValues": "{count, plural, other {값 #개 건너뜀.}}"
   },

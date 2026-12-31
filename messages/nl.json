@@ -15066,7 +15066,8 @@
     "outOfRange": "{metric}: verwacht {min} tot {max}",
     "openscale": {
       "imported": "Geïmporteerd",
-      "notImported": "Niet geïmporteerd"
+      "notImported": "Niet geïmporteerd",
+      "live": "Nieuwe wegingen automatisch ontvangen"
     },
     "skippedValues": "{count, plural, one {# waarde overgeslagen.} other {# waarden overgeslagen.}}"
   },

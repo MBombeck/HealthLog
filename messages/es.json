@@ -15066,7 +15066,8 @@
     "outOfRange": "{metric}: se espera de {min} a {max}",
     "openscale": {
       "imported": "Importado",
-      "notImported": "No importado"
+      "notImported": "No importado",
+      "live": "Recibir nuevos pesajes automáticamente"
     },
     "skippedValues": "{count, plural, one {# valor omitido.} other {# valores omitidos.}}"
   },
