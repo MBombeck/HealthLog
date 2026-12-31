@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Disponibilité à l'entraînement",
     "typeAcuteTrainingLoad": "Charge d'entraînement aiguë",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Clinique",
     "valueOutOfRange": "Saisissez une valeur entre {min} et {max} {unit}.",
     "valueOutOfRangeNoUnit": "Saisissez une valeur entre {min} et {max}.",
     "lastValueDeviates": "Très différent de votre dernière mesure. Est-ce correct ?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Appareil externe",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Clinique"
         },
         "deviceLabels": {
           "watch": "Montre",

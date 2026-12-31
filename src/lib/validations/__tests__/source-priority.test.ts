@@ -10,10 +10,13 @@ import {
   getSourceLadder,
   normalizeDeviceType,
   parseSourcePriority,
-  resolveSleepDebtSource,
   sourcePrioritySchema,
+  type SourcePriorityMetricKey,
 } from "../source-priority";
+import { resolveSleepDebtSource } from "../sleep-debt-source";
 import { measurementSourceEnum } from "../measurement";
+import { VITAL_LOINC } from "@/lib/import/fhir-bundle/vitals";
+import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 
 /**
  * v1.4.25 — per-user, per-metric-class source-priority foundation.
@@ -442,8 +445,8 @@ describe("getSourceLadder + getDeviceTypeLadder helpers", () => {
       metricPriority: { weight: ["MANUAL"] },
     });
     expect(getSourceLadder(resolved, "weight")[0]).toBe("MANUAL");
-    expect(getSourceLadder(resolved, "bloodPressure")).toEqual(
-      DEFAULT_SOURCE_PRIORITY.bloodPressure,
+    expect(getSourceLadder(resolved, "steps")).toEqual(
+      DEFAULT_SOURCE_PRIORITY.steps,
     );
   });
 
@@ -636,12 +639,53 @@ describe("DEFAULT_SOURCE_PRIORITY — the sources that had no place (v1.43.11)",
     }
   });
 
+  it("reads a clinic's readings after every other source, unless ranked higher", () => {
+    // Every type a clinical record can state, a new one as well.
+    const closed = new Set(
+      Object.values(VITAL_LOINC).flatMap(
+        ({ type }) => metricKeyForType(type) ?? [],
+      ),
+    );
+    expect(closed.size).toBeGreaterThanOrEqual(8);
+    for (const [key, ladder] of Object.entries(DEFAULT_SOURCE_PRIORITY)) {
+      if (ladder.includes("CLINIC")) closed.add(key as SourcePriorityMetricKey);
+    }
+    for (const key of closed) {
+      const ladder = getSourceLadder(parseSourcePriority(null), key);
+      expect(ladder.at(-1)).toBe("CLINIC");
+      expect(new Set(ladder).size).toBe(measurementSourceEnum.options.length);
+    }
+    // A saved order that never placed the clinic, or left it at the end.
+    for (const key of closed) {
+      const usual = DEFAULT_SOURCE_PRIORITY[key].filter((s) => s !== "CLINIC");
+      for (const saved of [
+        ["APPLE_HEALTH", "WITHINGS"],
+        ["APPLE_HEALTH", "MANUAL"],
+        ["MANUAL"],
+        [...usual].reverse(),
+        ["APPLE_HEALTH", "CLINIC"],
+      ]) {
+        const ladder = getSourceLadder(
+          parseSourcePriority({ metricPriority: { [key]: saved } }),
+          key,
+        );
+        expect(ladder.at(-1), `${key}: ${saved}`).toBe("CLINIC");
+        expect(new Set(ladder).size).toBe(measurementSourceEnum.options.length);
+      }
+    }
+    const own = parseSourcePriority({ pulse: ["CLINIC", "MANUAL"] });
+    expect(getSourceLadder(own, "pulse")[0]).toBe("CLINIC");
+    expect(getSourceLadder(own, "pulse")).not.toContain("IMPORT");
+  });
+
   it("leaves the order of the sources the ladders already named alone", () => {
     const added = new Set<string>([
       ...HAND_ENTERED,
       "HEALTH_CONNECT",
       // Garmin joined the ladders later; without it the rest kept its order.
       "GARMIN",
+      // A clinic's readings stand last, for the days without any other.
+      "CLINIC",
     ]);
     const without = (key: keyof typeof DEFAULT_SOURCE_PRIORITY) =>
       DEFAULT_SOURCE_PRIORITY[key].filter((s) => !added.has(s));

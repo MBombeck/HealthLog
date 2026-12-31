@@ -282,6 +282,29 @@ device classifications are preserved as source-reported facts;
 unknown or localized classifications are stored as `null`. HealthLog
 does not inspect the waveform to infer AFib or make a diagnosis.
 
+### Vital signs from Health Records
+
+An app version after 1.8.0 can send the vital signs a clinic recorded to
+`POST /api/labs/fhir-batch` (`recordType: "vital_sign"`); no released app
+does yet, so nothing arrives before that update. The export import above
+does not read them. HealthLog stores blood pressure, pulse, resting heart
+rate, SpO2, respiratory rate, body temperature, weight and body fat as
+measurements with the source Clinic, by LOINC code and UCUM unit. A height
+fills an empty profile height, a BMI is left to HealthLog's own calculation,
+and everything else is answered with the reason it was left out.
+
+- **Counted once.** Every record is a reading of its own. A value you also
+  typed in stands in the list twice, once as yours and once as the clinic's,
+  and the day counts yours.
+- **Corrections.** A corrected record replaces its earlier version, a
+  withdrawn one is removed, and a reading you deleted stays deleted. A note
+  you added stays, and so does a time you corrected.
+- **What it counts for.** The clinic comes last in the source order. A day
+  with a reading from anywhere else is read from that one; on a day without, the
+  clinic's reading counts in charts, the health score and the blood pressure
+  target, whose bands are the guideline's office ranges. The seven-day home
+  blood pressure week never uses it, and it earns no badge.
+
 ### Lab results from Health Records
 
 When the Health app holds lab results downloaded from a provider

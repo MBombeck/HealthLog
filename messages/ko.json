@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "트레이닝 준비도",
     "typeAcuteTrainingLoad": "급성 훈련 부하",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "병원",
     "valueOutOfRange": "{min}에서 {max} {unit} 사이의 값을 입력해 주세요.",
     "valueOutOfRangeNoUnit": "{min}에서 {max} 사이의 값을 입력해 주세요.",
     "lastValueDeviates": "지난 측정값과 많이 다릅니다. 맞나요?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "외부 기기",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "병원"
         },
         "deviceLabels": {
           "watch": "워치",

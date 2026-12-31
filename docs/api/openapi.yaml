@@ -6586,6 +6586,7 @@ paths:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
           description: Only this source's rows. Narrows the plain list and, since 1.50, the chart's daily series (`source=rollup`
             with `aggregate=daily`), which then shows one source alone instead of the canonical pick across sources.
         - in: query
@@ -7034,9 +7035,10 @@ paths:
         - Measurements
       summary: Delete measurements by external ID (iOS deletion-sync)
       description: "Removes the user's HealthKit-ingested measurement rows (source `APPLE_HEALTH`) whose externalId is in the
-        request list. Only app-minted rows are eligible: an externalId that maps to an integration- or manually-sourced
-        row (a colliding externalUUID) is a no-op, never a delete. Rows owned by another user are silently skipped
-        (cross-user 404 guard). Up to 500 externalIds per call."
+        request list. With `source: \"CLINIC\"` it removes vital signs from clinical records instead, by the
+        `externalIds` that `POST /api/labs/fhir-batch` answered. Only app-minted rows are eligible: an externalId that
+        maps to an integration- or manually-sourced row (a colliding externalUUID) is a no-op, never a delete. Rows
+        owned by another user are silently skipped (cross-user 404 guard). Up to 500 externalIds per call."
       requestBody:
         required: true
         content:
@@ -8266,6 +8268,7 @@ paths:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
           description: First source. Defaults to the source covering the most days.
         - in: query
           name: b
@@ -8290,6 +8293,7 @@ paths:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
           description: Second source. Defaults to the next one.
       responses:
         "200":
@@ -12276,7 +12280,7 @@ paths:
               type: object
               properties:
                 steps:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12298,8 +12302,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 activeEnergy:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12321,8 +12326,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 walkingRunningDistance:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12344,8 +12350,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 flightsClimbed:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12367,8 +12374,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 sleep:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12390,8 +12398,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 weight:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12413,8 +12422,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 bloodPressure:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12436,8 +12446,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 pulse:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12459,8 +12470,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 bodyFat:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12482,8 +12494,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 bodyTemperature:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12505,8 +12518,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 spo2:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12528,8 +12542,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 hrv:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12551,8 +12566,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 restingHeartRate:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12574,8 +12590,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 vo2Max:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12597,8 +12614,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 skinTemperature:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12620,8 +12638,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 respiratoryRate:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12643,8 +12662,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 recovery:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12666,8 +12686,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 stress:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12689,8 +12710,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 sleepDebt:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12712,8 +12734,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 hrvRmssd:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12735,8 +12758,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 bodyBattery:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12758,8 +12782,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 stressLevel:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12781,8 +12806,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 trainingReadiness:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12804,8 +12830,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 acuteTrainingLoad:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12827,8 +12854,9 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 sleepApnea:
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -12850,11 +12878,12 @@ paths:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                 metricPriority:
                   type: object
                   properties:
                     steps:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -12876,8 +12905,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     activeEnergy:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -12899,8 +12929,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     walkingRunningDistance:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -12922,8 +12953,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     flightsClimbed:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -12945,8 +12977,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     sleep:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -12968,8 +13001,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     weight:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -12991,8 +13025,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     bloodPressure:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13014,8 +13049,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     pulse:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13037,8 +13073,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     bodyFat:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13060,8 +13097,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     bodyTemperature:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13083,8 +13121,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     spo2:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13106,8 +13145,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     hrv:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13129,8 +13169,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     restingHeartRate:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13152,8 +13193,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     vo2Max:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13175,8 +13217,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     skinTemperature:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13198,8 +13241,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     respiratoryRate:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13221,8 +13265,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     recovery:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13244,8 +13289,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     stress:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13267,8 +13313,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     sleepDebt:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13290,8 +13337,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     hrvRmssd:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13313,8 +13361,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     bodyBattery:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13336,8 +13385,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     stressLevel:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13359,8 +13409,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     trainingReadiness:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13382,8 +13433,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     acuteTrainingLoad:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13405,8 +13457,9 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                     sleepApnea:
-                      maxItems: 17
+                      maxItems: 18
                       type: array
                       items:
                         type: string
@@ -13428,6 +13481,7 @@ paths:
                           - EXTERNAL
                           - HEALTH_CONNECT
                           - GARMIN
+                          - CLINIC
                 deviceTypePriority:
                   type: object
                   properties:
@@ -22717,7 +22771,7 @@ paths:
     post:
       tags:
         - Labs
-      summary: Ingest lab results from Apple Health's Health Records
+      summary: Ingest lab results and vital signs from Apple Health's Health Records
       description: "Maps each FHIR lab result (DSTU2 or R4 Observation) to a lab reading and writes it: final results only
         (`final`, `amended`, `corrected`), the laboratory category, numeric values in their unit (UCUM codes are read),
         a value with a comparator (`<0.5 mg/L`) kept as text as printed, string and coded values as text, the report's
@@ -22728,7 +22782,9 @@ paths:
         from an export is a `duplicate` here, and sending a batch again is safe. First write wins: an amended result
         under a held identity is a duplicate. Owner-only: a cookie session or a full-scope login token. The body is
         capped at 1 MiB (413 past it): a client splits a large sync by size as well as by count. Rate limit 60 batches a
-        minute; Idempotency-Key supported. A response carrying `write_failed` is not replayed for its key. Audits as
+        minute; Idempotency-Key supported. A record with `recordType: \"vital_sign\"` follows rules of its own (see
+        `FhirLabRecordResult`): it becomes measurements of the source `CLINIC`, a corrected record replaces them and a
+        withdrawn one removes them. A response carrying `write_failed` is not replayed for its key. Audits as
         `labs.fhir.batch` with counts only."
       parameters:
         - *a9
@@ -22740,8 +22796,8 @@ paths:
               $ref: "#/components/schemas/FhirLabBatchRequest"
       responses:
         "200":
-          description: Batch processed; one result per record. `outcome` reads `inserted` against `failed` (skips and duplicates
-            are information, not failure).
+          description: Batch processed; one result per record. `outcome` reads `inserted`, `updated` and `removed` against
+            `failed` (skips and duplicates are information, not failure).
           content:
             application/json:
               schema:
@@ -39044,6 +39100,15 @@ components:
             type: string
             minLength: 1
             maxLength: 120
+        source:
+          default: APPLE_HEALTH
+          description: "Whose rows the ids name: the app's own samples, or, with `CLINIC`, the vital signs `POST
+            /api/labs/fhir-batch` stored. Send it only to a server that lists `clinical-records.vital-signs`; an older
+            one refuses the field with 422."
+          type: string
+          enum:
+            - APPLE_HEALTH
+            - CLINIC
         computedAt:
           description: When the phone found the `stats:` rows of the list (day totals, heart-rate windows) empty. A total sent
             afterwards with an earlier `computedAt` is answered `skipped`, reason `stale`, instead of bringing the row
@@ -39253,6 +39318,7 @@ components:
         - EXTERNAL
         - HEALTH_CONNECT
         - GARMIN
+        - CLINIC
       description: Origin of the measurement. v1.4.23 added APPLE_HEALTH for the iOS HealthKit batch ingest path. v1.38.x
         added EXTERNAL for rows pushed in under a narrow `measurements:write` Bearer — a scale, a watch bridge, a
         home-automation rule — and workouts pushed in under a narrow `workouts:write` Bearer carry it too. No client may
@@ -46943,13 +47009,22 @@ components:
           items:
             type: object
             properties:
+              recordType:
+                description: "What HealthKit filed the record as: `lab_result` (`HKClinicalTypeIdentifierLabResultRecord`, the default)
+                  or `vital_sign` (`HKClinicalTypeIdentifierVitalSignRecord`). Send `vital_sign` only to a server that
+                  lists `clinical-records.vital-signs` in `GET /api/version`; another one reads every record as a lab
+                  result."
+                type: string
+                enum:
+                  - lab_result
+                  - vital_sign
               resource:
                 type: object
                 propertyNames:
                   type: string
                 additionalProperties: {}
-                description: The FHIR resource as JSON (`HKFHIRResource.data`), DSTU2 or R4. Only Observations of the laboratory
-                  category are kept.
+                description: The FHIR resource as JSON (`HKFHIRResource.data`), DSTU2 or R4. As a lab result, only Observations of the
+                  laboratory category are kept.
               fhirVersion:
                 description: "`HKFHIRResource.fhirVersion` (e.g. `4.0.1`)."
                 type: string
@@ -46971,7 +47046,8 @@ components:
       required:
         - records
       additionalProperties: false
-      description: "1 to 200 Health Records lab results (`HKClinicalTypeIdentifierLabResultRecord`), each the FHIR resource as
+      description: "1 to 200 Health Records lab results (`HKClinicalTypeIdentifierLabResultRecord`) or vital signs
+        (`HKClinicalTypeIdentifierVitalSignRecord`, sent with `recordType: \"vital_sign\"`), each the FHIR resource as
         JSON plus the HealthKit fields its identity is built from. Send a panel and its members in the same batch so the
         members carry the panel's name. No `userId`: the owner is the caller."
     UpdateLabResultRequest:
@@ -58095,6 +58171,7 @@ components:
               - workouts.surfing-climbing
               - auth.session-ends-at
               - nutrients.water-set-zero
+              - clinical-records.vital-signs
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -58664,7 +58741,13 @@ components:
             decides the length, so read the newest answer. `nutrients.water-set-zero`: POST /api/nutrients/water with
             mode set takes amountMl 0 and removes the hand-entered total, so undoing the day's only entry leaves the day
             unrecorded, not recorded as 0; the total of another source stays, and the answer carries amount 0. Before, 0
-            was refused with 422. mode add still needs at least 1."
+            was refused with 422. mode add still needs at least 1. `clinical-records.vital-signs`: POST
+            /api/labs/fhir-batch takes recordType: vital_sign on a record, for HKClinicalTypeIdentifierVitalSignRecord,
+            and stores it as measurements of the source CLINIC. Beside inserted, duplicate, skipped and failed it
+            answers updated (a corrected record replaced its earlier version) and removed (a withdrawn one), and
+            externalIds, the ids to send to DELETE /api/measurements/by-external-ids with source CLINIC when HealthKit
+            reports the record deleted. A server without the key reads the record as a lab result (skipped, not_lab) and
+            refuses source on the delete with 422."
       required:
         - version
         - buildSha
@@ -59691,6 +59774,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               notes:
                 type:
                   - string
@@ -61378,6 +61462,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalId:
                 type:
                   - string
@@ -63086,6 +63171,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalId:
                 type:
                   - string
@@ -63157,6 +63243,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalId:
                 type: string
                 minLength: 1
@@ -63629,6 +63716,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               type:
                 type: string
                 enum:
@@ -66253,6 +66341,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalId:
                 type:
                   - string
@@ -66716,6 +66805,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalRecordingId:
                 type: string
                 minLength: 1
@@ -73972,6 +74062,7 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         picked:
           anyOf:
             - type: string
@@ -73993,6 +74084,7 @@ components:
                 - EXTERNAL
                 - HEALTH_CONNECT
                 - GARMIN
+                - CLINIC
             - type: "null"
           description: "The source the day is read from: the first of `sources`. It can stand below another on the ladder when
             that one's summed day is 0. Null on a day without readings and for a metric without a ladder."
@@ -74035,6 +74127,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               rank:
                 type: integer
                 minimum: -9007199254740991
@@ -74295,6 +74388,7 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         unit:
           type:
             - string
@@ -74324,6 +74418,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               days:
                 type: integer
                 minimum: -9007199254740991
@@ -74353,6 +74448,7 @@ components:
                 - EXTERNAL
                 - HEALTH_CONNECT
                 - GARMIN
+                - CLINIC
             - type: "null"
         b:
           anyOf:
@@ -74375,6 +74471,7 @@ components:
                 - EXTERNAL
                 - HEALTH_CONNECT
                 - GARMIN
+                - CLINIC
             - type: "null"
         days:
           type: array
@@ -74414,6 +74511,7 @@ components:
                       - EXTERNAL
                       - HEALTH_CONNECT
                       - GARMIN
+                      - CLINIC
                   - type: "null"
             required:
               - date
@@ -83249,7 +83347,7 @@ components:
       type: object
       properties:
         steps:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83271,8 +83369,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         activeEnergy:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83294,8 +83393,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         walkingRunningDistance:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83317,8 +83417,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         flightsClimbed:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83340,8 +83441,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         sleep:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83363,8 +83465,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         weight:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83386,8 +83489,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         bloodPressure:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83409,8 +83513,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         pulse:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83432,8 +83537,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         bodyFat:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83455,8 +83561,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         bodyTemperature:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83478,8 +83585,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         spo2:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83501,8 +83609,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         hrv:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83524,8 +83633,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         restingHeartRate:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83547,8 +83657,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         vo2Max:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83570,8 +83681,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         skinTemperature:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83593,8 +83705,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         respiratoryRate:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83616,8 +83729,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         recovery:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83639,8 +83753,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         stress:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83662,8 +83777,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         sleepDebt:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83685,8 +83801,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         hrvRmssd:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83708,8 +83825,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         bodyBattery:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83731,8 +83849,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         stressLevel:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83754,8 +83873,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         trainingReadiness:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83777,8 +83897,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         acuteTrainingLoad:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83800,8 +83921,9 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         sleepApnea:
-          maxItems: 17
+          maxItems: 18
           type: array
           items:
             type: string
@@ -83823,11 +83945,12 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
         metricPriority:
           type: object
           properties:
             steps:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -83849,8 +83972,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             activeEnergy:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -83872,8 +83996,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             walkingRunningDistance:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -83895,8 +84020,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             flightsClimbed:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -83918,8 +84044,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             sleep:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -83941,8 +84068,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             weight:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -83964,8 +84092,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             bloodPressure:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -83987,8 +84116,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             pulse:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84010,8 +84140,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             bodyFat:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84033,8 +84164,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             bodyTemperature:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84056,8 +84188,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             spo2:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84079,8 +84212,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             hrv:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84102,8 +84236,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             restingHeartRate:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84125,8 +84260,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             vo2Max:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84148,8 +84284,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             skinTemperature:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84171,8 +84308,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             respiratoryRate:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84194,8 +84332,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             recovery:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84217,8 +84356,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             stress:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84240,8 +84380,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             sleepDebt:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84263,8 +84404,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             hrvRmssd:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84286,8 +84428,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             bodyBattery:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84309,8 +84452,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             stressLevel:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84332,8 +84476,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             trainingReadiness:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84355,8 +84500,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             acuteTrainingLoad:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84378,8 +84524,9 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
             sleepApnea:
-              maxItems: 17
+              maxItems: 18
               type: array
               items:
                 type: string
@@ -84401,6 +84548,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
           additionalProperties: false
         deviceTypePriority:
           type: object
@@ -84453,6 +84601,7 @@ components:
               - EXTERNAL
               - HEALTH_CONNECT
               - GARMIN
+              - CLINIC
           description: Ranked sources this account has connected or holds at least one measurement from, in ladder-catalogue
             order. Read-only; an editor may list only these while the ladders keep every source.
       required:
@@ -103789,6 +103938,14 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        updated:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        removed:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
         duplicate:
           type: integer
           minimum: -9007199254740991
@@ -103811,6 +103968,8 @@ components:
       required:
         - results
         - inserted
+        - updated
+        - removed
         - duplicate
         - skipped
         - failed
@@ -103827,6 +103986,8 @@ components:
           type: string
           enum:
             - inserted
+            - updated
+            - removed
             - duplicate
             - skipped
             - failed
@@ -103851,13 +104012,27 @@ components:
             - text_too_long
             - write_failed
             - unwritable
+            - unsupported_vital
+            - computed_value
+            - out_of_range
+            - profile_height_set
+            - deleted_in_healthlog
+        externalIds:
+          description: "Vital signs only: the `externalId` of each measurement that holds the record (two for a blood pressure).
+            Keep them with the record's HealthKit UUID; when that record is deleted, send them to `DELETE
+            /api/measurements/by-external-ids` with `source: \"CLINIC\"`. Absent when the record holds no measurement of
+            its own."
+          type: array
+          items:
+            type: string
       required:
         - index
         - status
       additionalProperties: false
-      description: "One record's outcome, by its position in the request. `inserted`: written. `duplicate`: the record already
-        holds it, under the same identity (deleted readings included, also once the reading or its whole marker is gone,
-        so a deleted result stays deleted) or as the same reading on the same day from another source. `skipped`: not a
+      description: >-
+        One record's outcome, by its position in the request. `inserted`: written. `duplicate`: the record already holds
+        it, under the same identity (deleted readings included, also once the reading or its whole marker is gone, so a
+        deleted result stays deleted) or as the same reading on the same day from another source. `skipped`: not a
         reading HealthLog keeps, with `reason` `not_observation` | `not_lab` (no category names a lab; a code, display
         or text containing `lab` in any case counts) | `not_final` (preliminary; it is taken once final) | `withdrawn`
         (entered in error or cancelled; a reading already stored from an earlier version of the result is not removed,
@@ -103868,7 +104043,21 @@ components:
         name; the other records still write) | `unit_mismatch` (the account's marker is in a unit this one does not
         convert into) | `marker_unit_unset` (the account's marker has no unit and already holds numbers; set the
         marker's unit, then send it again) | `text_too_long` | `unwritable` (the database refused the reading) |
-        `write_failed` (transient: send it again)."
+        `write_failed` (transient: send it again).
+
+
+        A vital sign (`recordType: "vital_sign"`) is stored as measurements of the source `CLINIC`: weight, blood
+        pressure (one record, two measurements), pulse, resting heart rate, SpO2, respiratory rate, body temperature and
+        body fat, by LOINC code and UCUM unit. `updated`: a corrected record replaced what its earlier version left.
+        `removed`: the record is withdrawn at its source and its measurements are gone. `duplicate` is the same record
+        sent again; a reading another source states as well is stored beside it, and the source order decides which one
+        a day counts. A time or note the person changed on a stored reading stays. A height fills an empty profile
+        height (`inserted`) and is never stored as a measurement. Its reasons beside the shared ones:
+        `unsupported_vital` (a code HealthLog has no place for) | `unit_mismatch` (a unit it does not know; always
+        `skipped` here) | `unsupported_value` (a bound such as `<90`, or a panel that states one half twice) |
+        `computed_value` (a BMI, which HealthLog works out itself) | `out_of_range` (also a diastolic above its
+        systolic) | `profile_height_set` | `deleted_in_healthlog` (the person deleted the reading, and it stays deleted)
+        | `withdrawn` (nothing was stored). All skips are final for this version of the record.
     LabOverviewEnvelope:
       type: object
       properties:

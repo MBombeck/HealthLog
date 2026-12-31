@@ -133,6 +133,7 @@ export const SERVER_FEATURES = [
   "workouts.surfing-climbing",
   "auth.session-ends-at",
   "nutrients.water-set-zero",
+  "clinical-records.vital-signs",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -367,6 +368,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "A meal deleted through deletes of POST /api/nutrition/meals/batch comes back when the same source sends it again: it answers updated with its old id, instead of skipped deleted. A meal deleted in HealthLog (DELETE /api/nutrition/meals/{id}) still answers skipped deleted for good. Meals deleted through deletes before the server kept the origin come back too where its audit log proves who deleted them.",
   "nutrition.meal-replaces":
     "Every result of POST /api/nutrition/meals/batch but skipped carries state, an opaque name for what the meal now holds, and an entry takes an optional replaces: the state this device last got for the meal, a list of up to four when an answer got lost, or null when it holds none. An entry that would take a nutrient or part of one out of the stored meal answers skipped with reason would_lose_nutrients unless it names the stored state; settled for the device, which neither sends it again nor remembers it as sent. Without the field an entry replaces the meal whole and the reason never comes.",
+  "clinical-records.vital-signs":
+    "POST /api/labs/fhir-batch takes recordType: vital_sign on a record, for HKClinicalTypeIdentifierVitalSignRecord, and stores it as measurements of the source CLINIC. Beside inserted, duplicate, skipped and failed it answers updated (a corrected record replaced its earlier version) and removed (a withdrawn one), and externalIds, the ids to send to DELETE /api/measurements/by-external-ids with source CLINIC when HealthKit reports the record deleted. A server without the key reads the record as a lab result (skipped, not_lab) and refuses source on the delete with 422.",
   "measurements.stats-deletion-computed-at":
     "DELETE /api/measurements/by-external-ids takes an optional computedAt (ISO 8601): when the phone found the stats: rows of the list empty. A stats: total or heart-rate window sent later with an earlier computedAt answers skipped with reason stale instead of bringing the row back, and a row computed after it is not deleted. Without the key the field is refused with 422.",
   "nutrients.computed-at":

@@ -86,4 +86,40 @@ export const MEASUREMENT_SOURCES = [
   // provider. Part of this enum so the read/response shapes (and the iOS
   // decoder) can decode the rows it surfaces.
   "GARMIN",
+  // Vital signs a clinic recorded, from Apple Health's Health Records (#2175).
+  // Server-resolved: only the clinical records intake writes these rows, so
+  // the value is absent from `WRITABLE_MEASUREMENT_SOURCES` and the batch
+  // allowlist. What such a reading counts for is said at `CLINIC_SOURCE`.
+  "CLINIC",
 ] as const;
+
+type Source = (typeof MEASUREMENT_SOURCES)[number];
+
+/**
+ * What a clinic recorded (#2175), and what it counts for.
+ *
+ * It closes every source ladder, behind the sources a ladder does not name
+ * (`getSourceLadder`). A day with a reading from anywhere else is read from
+ * that one; a clinic's stands for the day only when there is nothing else,
+ * and then it counts in charts, the health score, the blood pressure target
+ * and its in-target share like any other reading. Two reasons. The target
+ * bands here are the guideline's office treatment ranges (`bp-targets.ts`),
+ * so a value measured in an office is what they were written for. And people
+ * type their clinic's values in today, where they count: the same value must
+ * not weigh differently because it arrived by itself.
+ *
+ * So the list may show one number twice, once typed and once as the clinic's,
+ * and no day counts it twice.
+ *
+ * The one place that leaves them out is the guided home blood pressure week
+ * (`bp-home-week/read.ts`): a protocol of readings taken at home, whose
+ * threshold holds only for those. Badges leave them out as they do a file
+ * import, since the person recorded nothing.
+ */
+export const CLINIC_SOURCE = "CLINIC" satisfies Source;
+
+/** Sources whose readings no badge counts: the person recorded nothing. */
+export const NOT_RECORDED_BY_PERSON = [
+  "IMPORT",
+  CLINIC_SOURCE,
+] as const satisfies readonly Source[];

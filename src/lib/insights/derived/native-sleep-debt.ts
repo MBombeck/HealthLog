@@ -22,10 +22,8 @@ import type {
   MeasurementType,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import {
-  parseSourcePriority,
-  resolveSleepDebtSource,
-} from "@/lib/validations/source-priority";
+import { parseSourcePriority } from "@/lib/validations/source-priority";
+import { resolveSleepDebtSource } from "@/lib/validations/sleep-debt-source";
 
 /**
  * How old a device's debt may be and still stand for "now". It is written at
