@@ -635,7 +635,8 @@
     "imagingColConclusion": "Conclusión",
     "symptomsTitle": "Síntomas (intensidad de 0 a 10)",
     "symptomsColDays": "Días",
-    "symptomsColLast": "Última vez"
+    "symptomsColLast": "Última vez",
+    "otherUnitEntries": "{count, plural, one {# entrada en otra unidad} other {# entradas en otra unidad}}"
   },
   "errorBoundary": {
     "title": "Algo ha salido mal",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "Mejor ánimo suele coincidir con un {factor} más bajo al día siguiente en tus datos.",
         "stat": "{n, plural, one {# día emparejado} other {# días emparejados}}, r = {r}, q = {q}",
         "statLabel": "Cómo se calculó esto",
-        "explainerLabel": "Cómo se calculó esto",
         "channel": {
           "ALCOHOL": "consumo de alcohol",
           "WORKOUT_MINUTES": "minutos de entrenamiento",

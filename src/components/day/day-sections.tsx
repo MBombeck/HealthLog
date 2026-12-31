@@ -58,7 +58,6 @@ import { cn } from "@/lib/utils";
 import type { DayFocus } from "./day-layer-controller";
 import {
   curateDayValues,
-  numberLinePositions,
   tileKeyOf,
   type DayValueTile,
 } from "./day-values-model";
@@ -73,6 +72,7 @@ import {
 } from "./label-keys";
 import { cycleRunningLine } from "./day-cycle-line";
 import { DayCustomMetricTile } from "./day-custom-metric-tile";
+import { NumberLine } from "./day-number-line";
 import { DayGkiTile } from "./day-gki-tile";
 import { useDayValueFormat } from "./use-day-value-format";
 import {
@@ -464,36 +464,6 @@ export function DayRunning({
 }
 
 /* ─── Values ──────────────────────────────────────────────────────────── */
-
-export function NumberLine({
-  value,
-  band,
-}: {
-  value: number;
-  band: { lo: number; hi: number };
-}) {
-  const pos = numberLinePositions(value, band);
-  return (
-    <div
-      className="relative mt-1.5 h-2.5"
-      aria-hidden="true"
-      data-slot="day-number-line"
-    >
-      <span className="bg-border absolute inset-x-0 top-1 h-0.5 rounded-full" />
-      <span
-        className="bg-muted-foreground/45 absolute top-[3px] h-1 rounded-full"
-        style={{
-          left: `${pos.lo}%`,
-          width: `${Math.max(pos.hi - pos.lo, 1)}%`,
-        }}
-      />
-      <span
-        className="bg-foreground ring-card absolute top-px -ml-1 size-2 rounded-full ring-2"
-        style={{ left: `${pos.point}%` }}
-      />
-    </div>
-  );
-}
 
 function ValueTile({
   tile,

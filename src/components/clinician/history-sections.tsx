@@ -652,13 +652,14 @@ function CustomMetricsSection({
   fmtDigits: (n: number, digits?: number) => string;
 }) {
   const metrics = report.customMetrics ?? [];
+  const left = report.customMetricsOtherUnit ?? [];
   return (
     <LeafSection
       t={t}
       scope={scope}
       leaves={["CUSTOM_METRICS"]}
       title={t("customMetrics.sectionTitle")}
-      empty={metrics.length === 0}
+      empty={metrics.length + left.length === 0}
     >
       {metrics.map((metric) => {
         const { name, unit, decimals } = metric;
@@ -678,6 +679,13 @@ function CustomMetricsSection({
           />
         );
       })}
+      {left.map(({ name, count }) => (
+        <StatRow
+          key={`${name}:left`}
+          label={name}
+          value={t("doctorReport.otherUnitEntries", { count })}
+        />
+      ))}
     </LeafSection>
   );
 }

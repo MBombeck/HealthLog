@@ -81,6 +81,7 @@ export const REPORT_GROUP_ORDER = [
   "glucose",
   "labs",
   "imaging",
+  "customMetrics",
   "medications",
   "history",
   "sensitive",
@@ -92,7 +93,7 @@ export type ReportGroupId = (typeof REPORT_GROUP_ORDER)[number];
  * The fenced tier. It renders below a separator with no group checkbox, so no
  * single control can turn on more than one of these at a time, and it is never
  * in the shipped template. Mental-health screening totals, mood and cycle are
- * the user's own sensitive data; family history is third-party information
+ * the user's own sensitive data, and so are the symptoms they named; family history is third-party information
  * about people who consented to nothing.
  */
 export const SENSITIVE_GROUP_ID = "sensitive" satisfies ReportGroupId;
@@ -276,7 +277,6 @@ export const STRUCTURED_LEAF_GROUP: Record<StructuredLeafId, ReportGroupId> = {
   WORKOUTS: "activity",
   ALLERGIES: "history",
   ILLNESS_EPISODES: "history",
-  SYMPTOMS: "history",
   SEIZURES: "history",
   VISITS: "history",
   // What the person wants to ask at a booked visit. Its own leaf, so nothing
@@ -288,7 +288,11 @@ export const STRUCTURED_LEAF_GROUP: Record<StructuredLeafId, ReportGroupId> = {
   // finding, not a condition, so it does not sit under conditions & allergies.
   IMAGING_EXAMS: "imaging",
   ECG_RECORDINGS: "cardio",
-  CUSTOM_METRICS: "body",
+  // Their own row: only the person knows what they stand for, so no clinical
+  // group fits them all.
+  CUSTOM_METRICS: "customMetrics",
+  // Named by the person, so a whole group ticked at once never carries them.
+  SYMPTOMS: "sensitive",
   FAMILY_HISTORY: "sensitive",
   MOOD: "sensitive",
   CYCLE: "sensitive",
@@ -340,6 +344,7 @@ export const REPORT_GROUP_LABEL_KEYS: Record<ReportGroupId, string> = {
   glucose: "reportSelection.groupGlucose",
   labs: "reportSelection.groupLabs",
   imaging: "reportSelection.groupImaging",
+  customMetrics: "customMetrics.sectionTitle",
   medications: "reportSelection.groupMedications",
   history: "reportSelection.groupHistory",
   sensitive: "reportSelection.groupSensitive",

@@ -12,7 +12,7 @@
  * click happened, and that is the whole difference between a chosen scope and
  * a scope somebody merely failed to untick.
  *
- * Twelve group rows plus a fenced tier below a separator. The fenced tier has
+ * One row per group plus a fenced tier below a separator. The fenced tier has
  * NO group checkbox: there is no control anywhere in this component that can
  * turn on more than one sensitive leaf at a time, and there is no select-all.
  * The fence uses no colour to mark itself — a separator, a heading, and

@@ -55,7 +55,7 @@ export async function loadReportSymptoms(
         count: events.length,
         days: symptomDayPeaks(events, window).size,
         avgIntensity: mean(events.map((e) => e.intensity)) ?? 0,
-        maxIntensity: Math.max(...events.map((e) => e.intensity)),
+        maxIntensity: events.reduce((a, e) => Math.max(a, e.intensity), 0),
         lastOccurredAt: events[events.length - 1].occurredAt.toISOString(),
       }))
       // The most frequent first; the read's order settles a tie.

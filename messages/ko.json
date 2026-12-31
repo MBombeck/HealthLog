@@ -635,7 +635,8 @@
     "imagingColConclusion": "결과",
     "symptomsTitle": "증상 (강도 0~10)",
     "symptomsColDays": "일수",
-    "symptomsColLast": "마지막"
+    "symptomsColLast": "마지막",
+    "otherUnitEntries": "{count, plural, other {다른 단위로 기록된 항목 #건}}"
   },
   "errorBoundary": {
     "title": "문제가 생겼어요",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "기분이 좋으면 다음 날 {factor} 값은 낮은 편이에요.",
         "stat": "짝지은 {n, plural, other {#일}}, r = {r}, q = {q}",
         "statLabel": "계산 방법",
-        "explainerLabel": "계산 방법",
         "channel": {
           "ALCOHOL": "음주",
           "WORKOUT_MINUTES": "운동 시간",

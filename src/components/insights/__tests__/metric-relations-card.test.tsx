@@ -26,6 +26,7 @@ const { caps } = vi.hoisted(() => ({
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ isAuthenticated: true }),
 }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/insights/weight" }));
 vi.mock("@/hooks/use-record-capabilities", () => ({
   useRecordCapabilities: () => caps.current,
 }));
@@ -80,6 +81,10 @@ describe("<MetricRelationsCard>", () => {
       expect(html).toContain("On days with more steps");
       expect(html.match(/Discovered relationships/g)).toHaveLength(1);
       expect(html).not.toContain("data-mood-role");
+      // The method and the figures stand on the page the header leads to.
+      expect(html).toContain('href="/insights/relations?from=');
+      expect(html).toContain("60 days");
+      expect(html).not.toMatch(/false-discovery|paired|q = /);
     }
   });
 

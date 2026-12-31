@@ -635,7 +635,8 @@
     "imagingColConclusion": "结论",
     "symptomsTitle": "症状（强度 0 至 10）",
     "symptomsColDays": "天数",
-    "symptomsColLast": "最近一次"
+    "symptomsColLast": "最近一次",
+    "otherUnitEntries": "{count, plural, other {#条记录使用其他单位}}"
   },
   "errorBoundary": {
     "title": "出了问题",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "心情较好往往伴随次日{factor}更低。",
         "stat": "{n, plural, other {#个配对日}}，r = {r}，q = {q}",
         "statLabel": "这是如何计算的",
-        "explainerLabel": "这是如何计算的",
         "channel": {
           "ALCOHOL": "饮酒",
           "WORKOUT_MINUTES": "运动分钟数",

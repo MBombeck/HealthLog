@@ -16,6 +16,7 @@
  * Each helper degrades to an EMPTY series when the user has no data, so the
  * channel drops out of discovery (n ≥ 20) rather than fabricating a constant.
  */
+import { sameUnit } from "@/lib/custom-metrics/same-unit";
 import { labReadingsUntil } from "@/lib/labs/reading-day";
 import { prisma } from "@/lib/db";
 import {
@@ -351,8 +352,7 @@ export const MAX_CUSTOM_CORRELATION_CHANNELS = 8;
  * Read only active, owner-scoped custom metrics that explicitly opted into
  * discovery. Metrics are selected oldest-first with an id tie-break and capped
  * before entries are read, bounding both channel count and pair-space growth.
- * Historical rows whose unit snapshot differs from the definition's current
- * unit are excluded so a rename/conversion can never mix units.
+ * Entries in another unit than the metric has now are left out (`sameUnit`).
  */
 export async function fetchCustomMetricBehaviourSeries(
   userId: string,
@@ -389,7 +389,7 @@ export async function fetchCustomMetricBehaviourSeries(
     role: "behaviour" as const,
     points: toDailyMeans(
       metric.entries
-        .filter((entry) => entry.unit === metric.unit)
+        .filter((entry) => sameUnit(entry.unit, metric.unit))
         .map((entry) => ({ value: entry.value, at: entry.measuredAt })),
       tz,
     ),

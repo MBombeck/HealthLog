@@ -635,7 +635,8 @@
     "imagingColConclusion": "Ergebnis",
     "symptomsTitle": "Symptome (Stärke 0 bis 10)",
     "symptomsColDays": "Tage",
-    "symptomsColLast": "Zuletzt"
+    "symptomsColLast": "Zuletzt",
+    "otherUnitEntries": "{count, plural, one {# Eintrag in einer anderen Einheit} other {# Einträge in einer anderen Einheit}}"
   },
   "errorBoundary": {
     "title": "Da ist etwas schiefgelaufen",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "Bessere Stimmung geht in deinen Daten tendenziell mit niedrigeren Werten bei {factor} am Folgetag einher.",
         "stat": "{n, plural, one {# gepaarter Tag} other {# gepaarte Tage}}, r = {r}, q = {q}",
         "statLabel": "Wie das berechnet wurde",
-        "explainerLabel": "Wie das berechnet wurde",
         "channel": {
           "ALCOHOL": "Alkoholkonsum",
           "WORKOUT_MINUTES": "Trainingsdauer",

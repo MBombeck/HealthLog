@@ -204,7 +204,13 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     expect(html).toContain("Nothing selected yet");
     // Every leaf the panel renders at all is off. Only the fenced tier renders
     // leaf rows while every group is collapsed, and none of them is checked.
-    for (const leaf of ["MOOD", "CYCLE", "FAMILY_HISTORY", "PHQ9_SCORE"]) {
+    for (const leaf of [
+      "SYMPTOMS",
+      "MOOD",
+      "CYCLE",
+      "FAMILY_HISTORY",
+      "PHQ9_SCORE",
+    ]) {
       expect(leafChecked(html, leaf), leaf).toBe(false);
     }
   });
@@ -216,14 +222,15 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     // state.
     expect(groupChip(html, "identity")).toBe("0/3");
     expect(groupChip(html, "vitals")).toBe("0/11");
-    expect(groupChip(html, "body")).toBe("0/16");
+    expect(groupChip(html, "body")).toBe("0/15");
     expect(groupChip(html, "labs")).toBe("0/1");
     // Imaging is its own group beside the labs, not a condition.
     expect(groupChip(html, "imaging")).toBe("0/1");
+    expect(groupChip(html, "customMetrics")).toBe("0/1");
     expect(groupChip(html, "medications")).toBe("0/6");
-    // ALLERGIES, ILLNESS_EPISODES, SYMPTOMS, SEIZURES, VISITS,
+    // ALLERGIES, ILLNESS_EPISODES, SEIZURES, VISITS,
     // VISIT_QUESTIONS, SURGICAL_HISTORY, IMMUNIZATIONS.
-    expect(groupChip(html, "history")).toBe("0/8");
+    expect(groupChip(html, "history")).toBe("0/7");
     expect(groupChip(html, "cardio")).toBe("0/19");
     expect(groupChip(html, "activity")).toBe("0/31");
     expect(groupChip(html, "sleepRecovery")).toBe("0/21");
@@ -341,7 +348,7 @@ describe("<HealthRecordExportPanel> — a repeat run", () => {
     // A shape the server cannot read is not consent to anything, so the panel
     // treats it as a first run: nothing selected, Generate refused, the
     // standard-report button one click away.
-    expect(groupChip(html, "body")).toBe("0/16");
+    expect(groupChip(html, "body")).toBe("0/15");
     expect(generateDisabled(html)).toBe(true);
     expect(html).toContain('data-testid="report-apply-standard-export"');
   });

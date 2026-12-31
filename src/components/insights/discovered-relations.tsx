@@ -18,8 +18,10 @@ import type { DiscoveredCorrelation } from "@/lib/queries/use-correlation-discov
  * its false-discovery correction arrive here; nothing is computed or filtered
  * by strength on this side.
  *
- * A header-less subsection for the card that owns the read: the mood page's
- * "What stands out" and the metric pages' `<MetricRelationsCard>`. A pair
+ * A header-less list for the surface that owns the read: the mood page's
+ * "What stands out", the metric pages' `<MetricRelationsCard>` and
+ * `/insights/relations`, which holds them all with the method and the figures
+ * behind each; the other two say only how many days a pair rests on. A pair
  * with mood is worded here, every other one by the server's own sentence
  * (`interpretation`), so a relation reads the same wherever it stands.
  */
@@ -108,13 +110,11 @@ export function pairsOf(
 
 export function DiscoveredRelations({
   pairs,
-  pairsTested,
-  titled = true,
+  statistics = false,
 }: {
   pairs: DiscoveredCorrelation[];
-  pairsTested: number;
-  /** False where the card around it already carries the title. */
-  titled?: boolean;
+  /** The figures behind each pair, for the page that lists them all. */
+  statistics?: boolean;
 }) {
   const { t } = useTranslations();
   const nf = useFormatters();
@@ -123,19 +123,7 @@ export function DiscoveredRelations({
   if (pairs.length === 0) return null;
 
   return (
-    <div data-slot="discovered-relations" className="space-y-1">
-      {/* <sm stacks the caveat caption under the subheading — beside a
-          2-line heading it wrapped to 9 lines at ~58 % of the row width on
-          phone viewports. */}
-      <div className="text-foreground flex flex-col gap-1 text-sm font-medium sm:flex-row sm:items-center sm:gap-1.5">
-        {titled ? <span>{t("insights.mood.discovery.subheading")}</span> : null}
-        <MoodExplainerIcon
-          label={t("insights.mood.discovery.explainerLabel")}
-          detail={t("insights.mood.discovery.footer", {
-            tested: pairsTested,
-          })}
-        />
-      </div>
+    <div data-slot="discovered-relations">
       <ul className="divide-border divide-y">
         {pairs.map((pair) => {
           const patternId = pair.patternId;
@@ -179,11 +167,8 @@ export function DiscoveredRelations({
               }
               data-direction={up ? "up" : "down"}
             >
-              {/* The {n} paired days · r · q numeric detail rides an explainer
-                  caption beside the finding on ≥sm; on phone widths it stacks
-                  below the sentence instead of squeezing to a 4-line sliver
-                  at ~25 % of the row. The finding itself reads in the
-                  standard foreground colour. */}
+              {/* Beside the finding from sm up, below it on a phone, where it
+                  would be squeezed to a sliver of the row. */}
               <span
                 className={cn(
                   "text-foreground flex flex-col gap-1",
@@ -199,11 +184,15 @@ export function DiscoveredRelations({
                 </span>
                 <MoodExplainerIcon
                   label={t("insights.mood.discovery.statLabel")}
-                  detail={t("insights.mood.discovery.stat", {
-                    n: pair.n,
-                    r: nf.number(pair.r, 2),
-                    q: nf.number(pair.qValue, 3),
-                  })}
+                  detail={
+                    statistics
+                      ? t("insights.mood.discovery.stat", {
+                          n: pair.n,
+                          r: nf.number(pair.r, 2),
+                          q: nf.number(pair.qValue, 3),
+                        })
+                      : t("insights.mood.dimensions.window", { days: pair.n })
+                  }
                 />
               </span>
               {patternId ? (

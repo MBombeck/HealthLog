@@ -23,6 +23,16 @@ export const dayCustomMetric = z
     ...metricFields,
     value: z.number().describe("The mean of the day's entries."),
     count: z.number().int().min(1).describe("The entries behind it."),
+    band: z
+      .object({
+        lo: z.number(),
+        hi: z.number(),
+        n: z.number().int().nonnegative(),
+      })
+      .nullable()
+      .describe(
+        "The person's own usual range over the 30 days before this day, from their daily means. Null with too little history.",
+      ),
   })
   .meta({ id: "DayCustomMetric" });
 

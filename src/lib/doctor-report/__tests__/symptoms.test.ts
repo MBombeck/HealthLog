@@ -51,6 +51,17 @@ describe("the symptoms on the report", () => {
     );
   });
 
+  it("stands more occurrences than a call takes arguments", async () => {
+    const one = occurrence("Aura", "2026-01-05T10:00:00.000Z", 2);
+    findMany.mockResolvedValue([
+      ...Array.from({ length: 300_000 }, () => one),
+      { ...one, intensity: 7 },
+    ]);
+    expect(await loadReportSymptoms("u1", START, END, "UTC")).toMatchObject([
+      { count: 300_001, maxIntensity: 7 },
+    ]);
+  });
+
   it("reads only this record's live occurrences, and never the note", async () => {
     findMany.mockResolvedValue([]);
     expect(await loadReportSymptoms("u1", START, END, "UTC")).toBeNull();

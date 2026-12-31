@@ -635,7 +635,8 @@
     "imagingColConclusion": "Wniosek",
     "symptomsTitle": "Objawy (nasilenie od 0 do 10)",
     "symptomsColDays": "Dni",
-    "symptomsColLast": "Ostatnio"
+    "symptomsColLast": "Ostatnio",
+    "otherUnitEntries": "{count, plural, one {# wpis w innej jednostce} few {# wpisy w innej jednostce} many {# wpisów w innej jednostce} other {# wpisu w innej jednostce}}"
   },
   "errorBoundary": {
     "title": "Coś poszło nie tak",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "Lepszy nastrój zwykle wiąże się z niższym {factor} następnego dnia w Twoich danych.",
         "stat": "{n, plural, one {# sparowany dzień} few {# sparowane dni} many {# sparowanych dni} other {# sparowanego dnia}}, r = {r}, q = {q}",
         "statLabel": "Jak to obliczono",
-        "explainerLabel": "Jak to obliczono",
         "channel": {
           "ALCOHOL": "spożycie alkoholu",
           "WORKOUT_MINUTES": "minuty treningu",

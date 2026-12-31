@@ -635,7 +635,8 @@
     "imagingColConclusion": "Conclusion",
     "symptomsTitle": "Symptômes (intensité de 0 à 10)",
     "symptomsColDays": "Jours",
-    "symptomsColLast": "Dernière fois"
+    "symptomsColLast": "Dernière fois",
+    "otherUnitEntries": "{count, plural, one {# entrée dans une autre unité} other {# entrées dans une autre unité}}"
   },
   "errorBoundary": {
     "title": "Une erreur est survenue",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "Une meilleure humeur tend à coïncider avec un {factor} plus bas le lendemain dans vos données.",
         "stat": "{n, plural, one {# jour apparié} other {# jours appariés}}, r = {r}, q = {q}",
         "statLabel": "Comment ceci est calculé",
-        "explainerLabel": "Comment ceci est calculé",
         "channel": {
           "ALCOHOL": "consommation d'alcool",
           "WORKOUT_MINUTES": "minutes d'entraînement",

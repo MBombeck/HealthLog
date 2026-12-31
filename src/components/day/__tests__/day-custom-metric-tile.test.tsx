@@ -20,6 +20,7 @@ const GRIP = {
   decimals: 1,
   value: 41.5,
   count: 2,
+  band: null,
 };
 
 function render(metrics: NonNullable<DayResponse["customMetrics"]>) {
@@ -38,6 +39,13 @@ describe("an own metric among the day's values", () => {
     expect(html).toContain("Schnitt aus 2 Messungen");
     expect(html).toContain('href="/custom-metrics/cm1"');
     expect(render([{ ...GRIP, count: 1 }])).not.toContain("Messung");
+  });
+
+  it("draws the usual-range line once there is a range", () => {
+    expect(render([GRIP])).not.toContain('data-slot="day-number-line"');
+    const html = render([{ ...GRIP, band: { lo: 39.25, hi: 44, n: 12 } }]);
+    expect(html).toContain('data-slot="day-number-line"');
+    expect(html).toContain("39,3");
   });
 
   it("is plain text where the metric's page is not open to the reader", () => {

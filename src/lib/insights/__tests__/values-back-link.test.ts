@@ -16,6 +16,15 @@ describe("resolveValuesBackHref", () => {
     );
   });
 
+  it("returns to a person's own metric", () => {
+    expect(resolveValuesBackHref("/custom-metrics/cm1")).toBe(
+      "/custom-metrics/cm1",
+    );
+    expect(resolveValuesBackHref("/custom-metrics//evil.example")).toBe(
+      "/insights",
+    );
+  });
+
   it("falls back to the overview when from is missing", () => {
     expect(resolveValuesBackHref(null)).toBe("/insights");
     expect(resolveValuesBackHref(undefined)).toBe("/insights");

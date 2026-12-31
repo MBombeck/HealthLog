@@ -43,6 +43,10 @@ const FRAME_CLASS =
 
 /** `file > Frame > Child` → why the frame can never be drawn empty. */
 const ALLOWED: Record<string, string> = {
+  "app/insights/relations/page.tsx > Card > DiscoveredRelations":
+    "The page shows its empty state on `discovered.length === 0`, the same condition the child gates on.",
+  "app/insights/relations/page.tsx > CardContent > DiscoveredRelations":
+    "Same card as the entry above.",
   "components/insights/mood/mood-insights-sections.tsx > CardContent > MoodBetterDays":
     "The section returns null when `betterDays` is empty before drawing the card, the same condition the child gates on.",
   "components/insights/metric-relations-card.tsx > CardContent > DiscoveredRelations":

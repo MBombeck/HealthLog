@@ -119,3 +119,13 @@ describe("doctor report headings", () => {
     expect(illness).toBeGreaterThan(imaging);
   });
 });
+
+describe("own metrics logged in another unit", () => {
+  it("are counted under the table, also when no figure is left", () => {
+    const lines = render(buildClinicalRecordsNotesSection, {
+      customMetricsOtherUnit: [{ name: "Water", count: 12 }],
+    });
+    expect(lines).toContain("customMetrics.sectionTitle");
+    expect(lines).toContain("Water: doctorReport.otherUnitEntries");
+  });
+});

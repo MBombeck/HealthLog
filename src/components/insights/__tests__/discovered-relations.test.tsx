@@ -27,14 +27,11 @@ import type { DiscoveredCorrelation } from "@/lib/queries/use-correlation-discov
  * the card performs.
  */
 
-function renderWith(
-  discovered: DiscoveredCorrelation[],
-  pairsTested = discovered.length,
-) {
+function renderWith(discovered: DiscoveredCorrelation[], statistics = false) {
   const pairs = pairsOf(discovered, ["MOOD"]);
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
-      <DiscoveredRelations pairs={pairs} pairsTested={pairsTested} />
+      <DiscoveredRelations pairs={pairs} statistics={statistics} />
     </I18nProvider>,
   );
 }
@@ -57,7 +54,7 @@ describe("<DiscoveredRelations>", () => {
   it("renders nothing with no pairs", () => {
     const html = renderToStaticMarkup(
       <I18nProvider initialLocale="en">
-        <DiscoveredRelations pairs={[]} pairsTested={0} />
+        <DiscoveredRelations pairs={[]} />
       </I18nProvider>,
     );
     expect(html).toBe("");
@@ -80,10 +77,14 @@ describe("<DiscoveredRelations>", () => {
     // factor label resolves to the localized measurement name
     expect(html).toContain("Time in Daylight");
     expect(html).toContain("higher next-day mood");
-    // The n/r/q detail reads inline as a muted caption, so the stat string is present in the
-    // static markup.
-    expect(html).toContain('data-slot="mood-explainer-detail"');
-    expect(html).toContain("40 paired days");
+  });
+
+  it("says how many days a pair rests on, and the figures only where asked", () => {
+    const plain = renderWith([pair({})]);
+    expect(plain).toContain("40 days");
+    expect(plain).not.toMatch(/paired|r = |q = /);
+    const full = renderWith([pair({})], true);
+    expect(full).toContain("40 paired days, r = 0.50, q = 0.020");
   });
 
   it("phrases a mood → next-day outcome pair", () => {
@@ -113,21 +114,12 @@ describe("<DiscoveredRelations>", () => {
     expect(html).not.toMatch(/SCREEN_TIME|from the server/);
   });
 
-  it("filters to mood pairs and reads the full-family caveat inline", () => {
-    const html = renderWith(
-      [
-        pair({ behaviour: "TIME_IN_DAYLIGHT", outcome: "MOOD" }),
-        pair({ behaviour: "ACTIVITY_STEPS", outcome: "WEIGHT" }), // non-mood
-      ],
-      12,
-    );
-    expect((html.match(/data-slot="discovered-pair"/g) ?? []).length).toBe(1);
-    // The false-discovery footer reads inline as a muted caption,
-    // so both the caption slot and its text are present in the static markup.
-    expect(
-      (html.match(/data-slot="mood-explainer-detail"/g) ?? []).length,
-    ).toBeGreaterThanOrEqual(1);
-    expect(html).toContain("day-to-day pairs tested");
+  it("filters to mood pairs", () => {
+    const html = renderWith([
+      pair({ behaviour: "TIME_IN_DAYLIGHT", outcome: "MOOD" }),
+      pair({ behaviour: "ACTIVITY_STEPS", outcome: "WEIGHT" }),
+    ]);
+    expect(html.match(/data-slot="discovered-pair"/g)).toHaveLength(1);
   });
 });
 

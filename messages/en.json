@@ -635,7 +635,8 @@
     "imagingColConclusion": "Conclusion",
     "symptomsTitle": "Symptoms (severity 0 to 10)",
     "symptomsColDays": "Days",
-    "symptomsColLast": "Last"
+    "symptomsColLast": "Last",
+    "otherUnitEntries": "{count, plural, one {# entry in another unit} other {# entries in another unit}}"
   },
   "errorBoundary": {
     "title": "Something went wrong",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "Higher mood tends to go with lower next-day {factor} in your data.",
         "stat": "{n, plural, one {# paired day} other {# paired days}}, r = {r}, q = {q}",
         "statLabel": "How this was computed",
-        "explainerLabel": "How this was computed",
         "channel": {
           "ALCOHOL": "alcohol use",
           "WORKOUT_MINUTES": "workout minutes",

@@ -200,7 +200,7 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
         : Promise.resolve([]),
       // The same holds for the person's own metrics.
       valuesReadable && args.modelBound !== true
-        ? readDayCustomMetrics(recordId, dayStart, dayEnd)
+        ? readDayCustomMetrics({ userId: recordId, day, tz, dayStart, dayEnd })
         : Promise.resolve([]),
     ]);
 

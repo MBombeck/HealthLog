@@ -635,7 +635,8 @@
     "imagingColConclusion": "Conclusione",
     "symptomsTitle": "Sintomi (intensità da 0 a 10)",
     "symptomsColDays": "Giorni",
-    "symptomsColLast": "Ultima volta"
+    "symptomsColLast": "Ultima volta",
+    "otherUnitEntries": "{count, plural, one {# voce in un’altra unità} other {# voci in un’altra unità}}"
   },
   "errorBoundary": {
     "title": "Qualcosa è andato storto",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "Un umore migliore tende a coincidere con un {factor} più basso il giorno dopo nei tuoi dati.",
         "stat": "{n, plural, one {# giorno appaiato} other {# giorni appaiati}}, r = {r}, q = {q}",
         "statLabel": "Come è stato calcolato",
-        "explainerLabel": "Come è stato calcolato",
         "channel": {
           "ALCOHOL": "consumo di alcol",
           "WORKOUT_MINUTES": "minuti di allenamento",

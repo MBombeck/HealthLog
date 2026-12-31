@@ -635,7 +635,8 @@
     "imagingColConclusion": "Conclusão",
     "symptomsTitle": "Sintomas (intensidade de 0 a 10)",
     "symptomsColDays": "Dias",
-    "symptomsColLast": "Última vez"
+    "symptomsColLast": "Última vez",
+    "otherUnitEntries": "{count, plural, one {# registro em outra unidade} other {# registros em outra unidade}}"
   },
   "errorBoundary": {
     "title": "Algo deu errado",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "Maior humor tende a vir com menor {factor} no dia seguinte nos seus dados.",
         "stat": "{n, plural, one {# dia pareado} other {# dias pareados}}, r = {r}, q = {q}",
         "statLabel": "Como isto foi calculado",
-        "explainerLabel": "Como isto foi calculado",
         "channel": {
           "ALCOHOL": "consumo de álcool",
           "WORKOUT_MINUTES": "minutos de treino",

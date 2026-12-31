@@ -160,6 +160,7 @@ const CHILD_PAGES: Readonly<Record<string, string>> = {
   "/medications/new": "/medications",
   "/insights/health-score": "/insights",
   "/insights/sources": "/insights",
+  "/insights/relations": "/insights",
 };
 
 const PAGE_ROUTES: readonly string[] = requireFloor(
@@ -204,12 +205,13 @@ describe("1. every page route is an entry or a declared child of one", () => {
     ).toBe(true);
   });
 
-  // The installed app has no browser back button, so these three, which only
+  // The installed app has no browser back button, so these four, which only
   // a link opens, lead back themselves.
   it.each([
     "src/app/coach/conversations/page.tsx",
     "src/app/coach/plans/page.tsx",
     "src/app/insights/sources/page.tsx",
+    "src/app/insights/relations/page.tsx",
   ])("%s links back to where it was opened from", (file) => {
     expect(readSource(file, "export default function")).toMatch(
       /\bbackLink=\{/,

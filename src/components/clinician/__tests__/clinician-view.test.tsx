@@ -92,6 +92,18 @@ function render(
 }
 
 describe("<ClinicianView>", () => {
+  it("says how many entries of an own metric are in another unit", () => {
+    const report = makeReport({
+      customMetricsOtherUnit: [{ name: "Water", count: 12 }],
+    });
+    const html = render(report);
+    expect(html).toContain("Water");
+    expect(html).toContain("12 entries in another unit");
+    expect(
+      render(report, { selection: selectionFromLeaves(["WEIGHT"]) }),
+    ).not.toContain("Water");
+  });
+
   it("renders selected anamnesis and allergy facts with the PDF vocabulary", () => {
     const html = render(
       makeReport({

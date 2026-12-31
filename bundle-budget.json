@@ -79,6 +79,7 @@
     "/insights/pulse-wave-velocity/page": 332,
     "/insights/pulse/page": 328,
     "/insights/recovery/page": 320,
+    "/insights/relations/page": 313,
     "/insights/respiratory-rate/page": 332,
     "/insights/resting-pulse/page": 333,
     "/insights/scores/[metric]/page": 327,

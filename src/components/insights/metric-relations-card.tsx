@@ -6,6 +6,7 @@ import {
   DiscoveredRelations,
   pairsOf,
 } from "@/components/insights/discovered-relations";
+import { RelationsLink } from "@/components/insights/relations-link";
 import { TileHeader } from "@/components/insights/tile-header";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
@@ -50,21 +51,18 @@ export function MetricRelationsCard({
   const { data } = useCorrelationDiscovery(readable && scanned);
   const pairs =
     readable && scanned && data ? pairsOf(data.discovered, keys) : [];
-  if (!data || pairs.length === 0) return null;
+  if (pairs.length === 0) return null;
   return (
     <Card data-slot="metric-relations">
       <CardHeader>
         <TileHeader
           icon={Spline}
           title={t("insights.mood.discovery.subheading")}
+          right={<RelationsLink />}
         />
       </CardHeader>
       <CardContent>
-        <DiscoveredRelations
-          pairs={pairs}
-          pairsTested={data.pairsTested}
-          titled={false}
-        />
+        <DiscoveredRelations pairs={pairs} />
       </CardContent>
     </Card>
   );

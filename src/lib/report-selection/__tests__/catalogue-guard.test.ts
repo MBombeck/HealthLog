@@ -120,6 +120,16 @@ describe("report selection catalogue", () => {
     },
   );
 
+  // A group's own box ticks all of it, so what the person named themselves
+  // stands where every entry is ticked alone, or in a row of its own.
+  it("lets no group sweep in a named symptom or an own metric", () => {
+    const groupOf = (leaf: string) =>
+      REPORT_GROUPS.find((g) => (g.leaves as readonly string[]).includes(leaf));
+    expect(groupOf("SYMPTOMS")?.id).toBe("sensitive");
+    expect(groupOf("CUSTOM_METRICS")?.leaves).toEqual(["CUSTOM_METRICS"]);
+    expect(groupOf("ECG_RECORDINGS")?.id).toBe("cardio");
+  });
+
   it("orders the groups the way the panel and the PDF read them", () => {
     expect(REPORT_GROUPS.map((g) => g.id)).toEqual([...REPORT_GROUP_ORDER]);
     // The fenced tier is last, so it sits below every group control rather
@@ -189,7 +199,7 @@ describe("template purity", () => {
     expect(unknown).toEqual([]);
   });
 
-  it("fences exactly the twelve leaves the design names", () => {
+  it("fences exactly the thirteen leaves the design names", () => {
     expect([...SENSITIVE_LEAF_IDS].sort()).toEqual(
       [
         "ANAMNESIS",
@@ -207,6 +217,8 @@ describe("template purity", () => {
         "PHQ9_SCORE",
         "SCI_SCORE",
         "WHO5_SCORE",
+        // What the person named themselves.
+        "SYMPTOMS",
       ].sort(),
     );
   });

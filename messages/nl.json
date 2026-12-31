@@ -635,7 +635,8 @@
     "imagingColConclusion": "Conclusie",
     "symptomsTitle": "Symptomen (intensiteit 0 tot 10)",
     "symptomsColDays": "Dagen",
-    "symptomsColLast": "Laatst"
+    "symptomsColLast": "Laatst",
+    "otherUnitEntries": "{count, plural, one {# registratie in een andere eenheid} other {# registraties in een andere eenheid}}"
   },
   "errorBoundary": {
     "title": "Er is iets misgegaan",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "Een hogere stemming gaat in je gegevens vaak samen met lagere waarden voor {factor} de volgende dag.",
         "stat": "{n, plural, one {# gekoppelde dag} other {# gekoppelde dagen}}, r = {r}, q = {q}",
         "statLabel": "Hoe dit is berekend",
-        "explainerLabel": "Hoe dit is berekend",
         "channel": {
           "ALCOHOL": "alcoholgebruik",
           "WORKOUT_MINUTES": "trainingsminuten",

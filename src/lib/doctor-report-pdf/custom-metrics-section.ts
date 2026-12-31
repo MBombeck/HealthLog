@@ -12,6 +12,9 @@ export function drawCustomMetricsTable(
   start: number,
 ): number {
   const { data, t, num, fmtDate } = context;
+  const rows = data.customMetrics ?? [];
+  const left = data.customMetricsOtherUnit ?? [];
+  const listed = new Set(rows.map((metric) => metric.name));
   return drawPlainTable(
     context,
     start,
@@ -25,17 +28,31 @@ export function drawCustomMetricsTable(
       t("doctorReport.colN"),
       t("doctorReport.symptomsColLast"),
     ],
-    (data.customMetrics ?? []).map((metric) => {
-      const value = (n: number) => formatMetricValue(n, metric.decimals, num);
-      return [
-        `${metric.name} (${metric.unit})`,
-        value(metric.latest),
-        value(metric.avg),
-        value(metric.min),
-        value(metric.max),
-        String(metric.count),
-        fmtDate(metric.latestAt),
-      ];
-    }),
+    [
+      ...rows.map((metric) => {
+        const value = (n: number) => formatMetricValue(n, metric.decimals, num);
+        return [
+          `${metric.name} (${metric.unit})`,
+          value(metric.latest),
+          value(metric.avg),
+          value(metric.min),
+          value(metric.max),
+          String(metric.count),
+          fmtDate(metric.latestAt),
+        ];
+      }),
+      // Named even when every entry is in another unit, for the line below.
+      ...left
+        .filter(({ name }) => !listed.has(name))
+        .map(({ name }) => [name, "", "", "", "", "0", ""]),
+    ],
+    left.length === 0
+      ? null
+      : left
+          .map(
+            ({ name, count }) =>
+              `${name}: ${t("doctorReport.otherUnitEntries", { count })}`,
+          )
+          .join("\n"),
   );
 }

@@ -635,7 +635,8 @@
     "imagingColConclusion": "Заключение",
     "symptomsTitle": "Симптомы (интенсивность от 0 до 10)",
     "symptomsColDays": "Дни",
-    "symptomsColLast": "Последний раз"
+    "symptomsColLast": "Последний раз",
+    "otherUnitEntries": "{count, plural, one {# запись в другой единице} few {# записи в другой единице} many {# записей в другой единице} other {# записи в другой единице}}"
   },
   "errorBoundary": {
     "title": "Что-то пошло не так",
@@ -4687,7 +4688,6 @@
         "outcomeDown": "Более высокое настроение в ваших данных обычно связано с более низким {factor} на следующий день.",
         "stat": "{n, plural, one {# парный день} few {# парных дня} many {# парных дней} other {# парного дня}}, r = {r}, q = {q}",
         "statLabel": "Как это рассчитано",
-        "explainerLabel": "Как это рассчитано",
         "channel": {
           "ALCOHOL": "употребление алкоголя",
           "WORKOUT_MINUTES": "минуты тренировок",

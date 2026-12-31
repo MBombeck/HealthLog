@@ -13,6 +13,7 @@ import {
   type MoodNarrativeItem,
 } from "./mood-narrative-feed";
 import { DiscoveredRelations, pairsOf } from "../discovered-relations";
+import { RelationsLink } from "../relations-link";
 import { EmptyState } from "@/components/ui/empty-state";
 
 /**
@@ -78,10 +79,13 @@ export function MoodWhatStandsOut({
           />
         ) : null}
         {hasDiscovered && (
-          <DiscoveredRelations
-            pairs={moodPairs}
-            pairsTested={data?.pairsTested ?? moodPairs.length}
-          />
+          <div className="space-y-1">
+            <div className="flex items-baseline justify-between gap-2 text-sm font-medium">
+              <span>{t("insights.mood.discovery.subheading")}</span>
+              <RelationsLink />
+            </div>
+            <DiscoveredRelations pairs={moodPairs} />
+          </div>
         )}
       </CardContent>
     </Card>

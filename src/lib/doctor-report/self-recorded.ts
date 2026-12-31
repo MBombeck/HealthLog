@@ -9,6 +9,7 @@ import type { SeizureReportSection } from "@/lib/seizures/report-types";
 
 import {
   loadReportCustomMetrics,
+  type CustomMetricOtherUnitRow,
   type CustomMetricReportRow,
 } from "./custom-metrics";
 import { loadReportEcg, type EcgReport } from "./ecg";
@@ -39,6 +40,11 @@ export interface SelfRecordedReport {
    * Null/absent when the `CUSTOM_METRICS` leaf refuses them or there is none.
    */
   customMetrics?: CustomMetricReportRow[] | null;
+  /**
+   * How many of a metric's entries in the window the figures leave out for
+   * being in another unit. Null/absent when there are none.
+   */
+  customMetricsOtherUnit?: CustomMetricOtherUnitRow[] | null;
 }
 
 export async function loadSelfRecorded(
@@ -48,7 +54,7 @@ export async function loadSelfRecorded(
   tz: string,
   gate: ReportGate,
 ): Promise<SelfRecordedReport> {
-  const [symptoms, seizureDiary, ecg, customMetrics] = await Promise.all([
+  const [symptoms, seizureDiary, ecg, ownMetrics] = await Promise.all([
     gate.admits("SYMPTOMS") ? loadReportSymptoms(userId, start, end, tz) : null,
     gate.admits("SEIZURES")
       ? loadSeizureReport(userId, start, end, tz, {
@@ -64,5 +70,5 @@ export async function loadSelfRecorded(
       ? loadReportCustomMetrics(userId, start, end)
       : null,
   ]);
-  return { symptoms, seizureDiary, ecg, customMetrics };
+  return { symptoms, seizureDiary, ecg, ...ownMetrics };
 }

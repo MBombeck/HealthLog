@@ -129,6 +129,7 @@ describe("own metrics on their day", () => {
         decimals: 1,
         value: 41.5,
         count: 2,
+        band: null,
       },
     ]);
     expect((await day(auth, "2026-11-11")).customMetrics).toMatchObject([
@@ -139,6 +140,30 @@ describe("own metrics on their day", () => {
       "2026-11-10": ["values"],
       "2026-11-11": ["values"],
     });
+  });
+
+  it("carries the usual range of the 30 days before, by local day", async () => {
+    const owner = await makeUser({ timezone: "Europe/Berlin" });
+    const at = (n: number, time = "08:00") =>
+      `2026-11-${String(n).padStart(2, "0")}T${time}:00.000Z`;
+    const week = [1, 2, 3, 4, 5, 6].map((n) => ({ at: at(n), value: n % 2 }));
+    await metric(owner, "Coffee", [
+      // Outside the 30 days, and a second unit: neither counts.
+      { at: "2026-10-01T08:00:00.000Z", value: 500 },
+      { at: at(8), value: 900, unit: "lb" },
+      ...week,
+      { at: at(10), value: 2 },
+      { at: at(11), value: 2 },
+    ]);
+    const auth = await makeSession(owner);
+    const band = async (date: string) =>
+      (await day(auth, date)).customMetrics?.[0]?.band;
+    // Six days before the 10th are too few, seven before the 11th are enough.
+    expect(await band(DAY)).toBeNull();
+    const range = await band("2026-11-11");
+    expect(range).toMatchObject({ lo: 0, n: 7 });
+    expect(range!.hi).toBeGreaterThan(1);
+    expect(range!.hi).toBeLessThan(10);
   });
 
   it("keeps them out of the day a model reads", async () => {
