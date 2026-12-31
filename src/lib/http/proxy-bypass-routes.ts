@@ -41,7 +41,7 @@ export const PROXY_BYPASS_ROUTES: readonly string[] = [
   // A Gadgetbridge database (512 MB) or a FHIR R4 Bundle (32 MB).
   "/api/import/gadgetbridge",
   "/api/import/fhir-bundle",
-  // Backup file upload, up to 512 MB raw.
+  // Backup file upload, up to the stored-copy limit (2 GB by default).
   "/api/admin/backups/upload",
   // Document vault upload, admin-tunable per-file cap.
   "/api/documents/inbound",

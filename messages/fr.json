@@ -96,6 +96,16 @@
     "shownOnce": "Affiché seulement maintenant."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Ce fichier a besoin d'une clé de chiffrement que ce serveur n'a pas. Ajoutez l'ancienne clé à ENCRYPTION_KEYS. Rien n'a été enregistré."
+      },
+      "upload": {
+        "too_large": "Ce fichier de sauvegarde est trop volumineux. Augmentez BACKUP_MAX_STORED_MB dans .env. Si un proxy se trouve devant HealthLog, augmentez aussi sa limite d'envoi.",
+        "unreadable": "Ce fichier est endommagé, incomplet ou n'est pas une sauvegarde HealthLog. Rien n'a été enregistré.",
+        "newer_version": "Ce fichier provient d'une version plus récente de HealthLog. Mettez d'abord ce serveur à jour. Rien n'a été enregistré."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL n'est pas définie, Telegram ne peut pas joindre ce serveur.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Votre session a expiré, rien n'a donc été modifié. Reconnectez-vous pour continuer.",
+      "payload_too_large": "Le fichier est plus volumineux que ce qu'accepte le serveur ou le proxy placé devant lui.",
       "rate_limited": "Il y a trop de requêtes pour le moment, rien n'a donc été modifié. Patientez un instant puis réessayez.",
       "forbidden": "Vous n'avez pas l'autorisation pour cette action, rien n'a donc été modifié.",
       "invalid": "Certaines saisies n'ont pas été acceptées, rien n'a donc été modifié. Vérifiez-les puis réessayez."
@@ -8510,6 +8521,7 @@
         "scheduleStaleTitle": "La sauvegarde hebdomadaire s'est arrêtée",
         "scheduleStaleDescription": "La copie planifiée la plus récente date de {days, plural, one {# jour} other {# jours}}. Une exécution hebdomadaire qui fonctionne n'en laisse jamais une dépasser {threshold, plural, one {# jour} other {# jours}}.",
         "scheduleFailedTitle": "La dernière exécution planifiée de la sauvegarde a échoué",
+        "scheduleIncompleteTitle": "La dernière sauvegarde a laissé un compte de côté",
         "scheduleFailedDescription": "{when} : {reason}",
         "scheduleFailedNoReason": "aucune raison enregistrée",
         "scheduleRemedy": "Lancez une sauvegarde maintenant et vérifiez qu'une nouvelle ligne apparaît. Si elle échoue à nouveau, le journal du worker indique le compte sur lequel elle s'est arrêtée.",
@@ -8521,13 +8533,12 @@
         },
         "download": "Télécharger",
         "downloadAria": "Télécharger la sauvegarde de {username}",
-        "scheduleIncompleteTitle": "La dernière sauvegarde a laissé un compte de côté",
         "downloadFailed": "Échec du téléchargement",
         "downloadStarted": "Téléchargement démarré",
         "uploadTitle": "Téléverser une sauvegarde",
         "uploadDescription": "Vérifiez une copie de compte et stockez-la à côté des copies de ce serveur.",
         "uploadButton": "Téléverser un fichier",
-        "uploadHelp": ".json ou .json.gz, jusqu’à 512 Mo",
+        "uploadHelp": ".json ou .json.gz",
         "uploadSuccess": "Sauvegarde téléversée ({count, plural, one {# enregistrement} other {# enregistrements}})",
         "uploadFailed": "Échec du téléversement",
         "restore": "Restaurer",
@@ -9029,6 +9040,7 @@
         "weekly_copy": {
           "no_accounts": "Il n'y a pas encore de compte à copier.",
           "stale": "La copie hebdomadaire la plus ancienne date de {days, plural, one {# jour} other {# jours}}. Comptes en retard : {accounts}.",
+          "last_failed": "La dernière exécution n'a pas pu copier tous les comptes. Comptes sans nouvelle copie : {accounts}.",
           "never": "Un compte n'a pas eu de copie hebdomadaire depuis {days, plural, one {# jour} other {# jours}}. Comptes en retard : {accounts}.",
           "first_pending": "La première copie hebdomadaire est faite tôt le dimanche matin.",
           "fresh": "Chaque compte a une copie de la semaine dernière."
@@ -9040,7 +9052,6 @@
           "fresh": "Chaque compte a une copie récente dans le bucket hors hôte."
         },
         "restore_drill": {
-          "last_failed": "La dernière exécution n'a pas pu copier tous les comptes. Comptes sans nouvelle copie : {accounts}.",
           "not_configured": "Le test lit le bucket hors hôte, qui n'est pas configuré.",
           "not_run_yet": "Le test de restauration mensuel n'a pas encore été lancé.",
           "failed": "Le dernier test de restauration a échoué : {failed} copies sur {checked, plural, other {#}} n'ont pas pu être relues.",

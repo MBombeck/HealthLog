@@ -200,10 +200,10 @@ BACKUP_ENCRYPTION_KEY=<the key the object was written under> \
 pnpm dlx tsx scripts/restore-backup.ts 2026-05-08/user-<id>.json.enc /tmp/restored.json
 ```
 
-Then upload `/tmp/restored.json` in Admin > Backups (up to 512 MB after
-compression) and restore it from its row. When the account `<id>` no longer
-exists on this server, the upload offers to put the copy into another account
-(next section).
+Then upload `/tmp/restored.json` in Admin > Backups (up to
+`BACKUP_MAX_STORED_MB` after compression, 2 GB by default) and restore it from
+its row. When the account `<id>` no longer exists on this server, the upload
+offers to put the copy into another account (next section).
 
 Every restore, preview and upload checks first that this server holds every
 application key the copy's content was written under, and refuses with the key
@@ -341,6 +341,12 @@ Writing, reading and restoring a copy streams: the record goes through a page
 at a time, documents one at a time, and a stored copy is kept as sealed pieces
 of about a megabyte. Memory does not grow with the record. Give the app
 container at least 1 GB.
+
+An upload takes a file as large as the stored-copy limit below, so every copy
+downloaded here can be uploaded again. The browser compresses the file on the
+way. A reverse proxy in front of HealthLog has its own limit for uploads
+(`client_max_body_size` in nginx, 100 MB on Cloudflare's free plan); where it
+is lower, upload past the proxy, for example over the local network.
 
 `BACKUP_MAX_STORED_MB` (default 2048) caps one account's stored copy. An account
 past it fails alone, keeps its previous copy, and is counted as

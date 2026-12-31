@@ -96,6 +96,16 @@
     "shownOnce": "Shown only now."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "This file needs an encryption key this server does not have. Add the old key to ENCRYPTION_KEYS. Nothing was stored."
+      },
+      "upload": {
+        "too_large": "This backup file is too large. In .env, raise BACKUP_MAX_STORED_MB. If a proxy sits in front of HealthLog, raise its upload limit too.",
+        "unreadable": "This file is damaged, incomplete or not a HealthLog backup. Nothing was stored.",
+        "newer_version": "This file comes from a newer HealthLog version. Update this server first. Nothing was stored."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL is not set, so Telegram cannot reach this server.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Your session has ended, so nothing was changed. Sign in again to continue.",
+      "payload_too_large": "The file is larger than the server or the proxy in front of it accepts.",
       "rate_limited": "There are too many requests just now, so nothing was changed. Wait a moment and try again.",
       "forbidden": "You don't have permission for this, so nothing was changed.",
       "invalid": "Some of the entries were not accepted, so nothing was changed. Check them and try again."
@@ -8510,6 +8521,7 @@
         "scheduleStaleTitle": "The weekly backup has stopped",
         "scheduleStaleDescription": "The newest scheduled copy is {days, plural, one {# day} other {# days}} old. A working weekly run never leaves one older than {threshold, plural, one {# day} other {# days}}.",
         "scheduleFailedTitle": "The last scheduled backup run failed",
+        "scheduleIncompleteTitle": "The last backup run left out an account",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "no reason recorded",
         "scheduleRemedy": "Run a backup now and check that a fresh row appears. If it fails again, the worker log names the account it stopped on.",
@@ -8521,13 +8533,12 @@
         },
         "download": "Download",
         "downloadAria": "Download backup for {username}",
-        "scheduleIncompleteTitle": "The last backup run left out an account",
         "downloadFailed": "Download failed",
         "downloadStarted": "Download started",
         "uploadTitle": "Upload backup",
         "uploadDescription": "Check an account copy and store it beside this server's copies.",
         "uploadButton": "Upload file",
-        "uploadHelp": ".json or .json.gz, up to 512 MB",
+        "uploadHelp": ".json or .json.gz",
         "uploadSuccess": "Backup uploaded ({count, plural, one {# record} other {# records}})",
         "uploadFailed": "Upload failed",
         "restore": "Restore",
@@ -9029,6 +9040,7 @@
         "weekly_copy": {
           "no_accounts": "There are no accounts to copy yet.",
           "stale": "The oldest weekly copy is {days, plural, one {# day} other {# days}} old. Accounts behind: {accounts}.",
+          "last_failed": "The last run could not copy every account. Accounts without a new copy: {accounts}.",
           "never": "An account has had no weekly copy for {days, plural, one {# day} other {# days}}. Accounts behind: {accounts}.",
           "first_pending": "The first weekly copy is made early on Sunday.",
           "fresh": "Every account has a copy from the last week."
@@ -9040,7 +9052,6 @@
           "fresh": "Every account has a recent copy in the off-host bucket."
         },
         "restore_drill": {
-          "last_failed": "The last run could not copy every account. Accounts without a new copy: {accounts}.",
           "not_configured": "The drill reads the off-host bucket, which is not set up.",
           "not_run_yet": "The monthly restore drill has not run yet.",
           "failed": "The last restore drill failed: {failed} of {checked, plural, one {# copy} other {# copies}} could not be read back.",

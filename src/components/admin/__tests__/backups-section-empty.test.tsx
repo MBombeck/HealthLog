@@ -124,8 +124,8 @@ describe("BackupsSection — empty state", () => {
     )?.[0];
     const className = helpElement?.match(/\bclass="([^"]*)"/)?.[1] ?? "";
 
-    expect(english).toContain(".json or .json.gz, up to 512\u00a0MB");
-    expect(german).toContain(".json oder .json.gz, bis 512\u00a0MB");
+    expect(english).toContain(".json or .json.gz");
+    expect(german).toContain(".json oder .json.gz");
     expect(helpElement).toBeDefined();
     expect(className.split(/\s+/)).toContain("text-muted-foreground");
     expect(className).not.toMatch(/\b(?:opacity-\d+|text-\S+\/\d+)\b/);

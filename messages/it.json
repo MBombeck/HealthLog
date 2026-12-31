@@ -96,6 +96,16 @@
     "shownOnce": "Mostrato solo ora."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Questo file richiede una chiave di cifratura che questo server non ha. Aggiungi la vecchia chiave a ENCRYPTION_KEYS. Non è stato salvato nulla."
+      },
+      "upload": {
+        "too_large": "Questo file di backup è troppo grande. Aumenta BACKUP_MAX_STORED_MB in .env. Se davanti a HealthLog c'è un proxy, aumenta anche il suo limite di caricamento.",
+        "unreadable": "Questo file è danneggiato, incompleto o non è un backup di HealthLog. Non è stato salvato nulla.",
+        "newer_version": "Questo file proviene da una versione più recente di HealthLog. Aggiorna prima questo server. Non è stato salvato nulla."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL non è impostato, Telegram non raggiunge questo server.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "La tua sessione è scaduta, quindi non è stato modificato nulla. Accedi di nuovo per continuare.",
+      "payload_too_large": "Il file è più grande di quanto accetti il server o il proxy che lo precede.",
       "rate_limited": "Ci sono troppe richieste in questo momento, quindi non è stato modificato nulla. Attendi un attimo e riprova.",
       "forbidden": "Non hai l'autorizzazione per farlo, quindi non è stato modificato nulla.",
       "invalid": "Alcuni dati non sono stati accettati, quindi non è stato modificato nulla. Controllali e riprova."
@@ -8510,6 +8521,7 @@
         "scheduleStaleTitle": "Il backup settimanale si è fermato",
         "scheduleStaleDescription": "La copia pianificata più recente ha {days, plural, one {# giorno} other {# giorni}}. Un'esecuzione settimanale funzionante non ne lascia mai una più vecchia di {threshold, plural, one {# giorno} other {# giorni}}.",
         "scheduleFailedTitle": "L'ultima esecuzione pianificata del backup non è riuscita",
+        "scheduleIncompleteTitle": "L'ultimo backup ha lasciato fuori un account",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "nessun motivo registrato",
         "scheduleRemedy": "Avvia subito un backup e verifica che compaia una riga nuova. Se fallisce di nuovo, il log del worker indica l'account su cui si è fermato.",
@@ -8521,13 +8533,12 @@
         },
         "download": "Scarica",
         "downloadAria": "Scarica il backup di {username}",
-        "scheduleIncompleteTitle": "L'ultimo backup ha lasciato fuori un account",
         "downloadFailed": "Download non riuscito",
         "downloadStarted": "Download avviato",
         "uploadTitle": "Carica backup",
         "uploadDescription": "Controlla una copia dell’account e la conserva accanto alle copie di questo server.",
         "uploadButton": "Carica file",
-        "uploadHelp": ".json o .json.gz, fino a 512 MB",
+        "uploadHelp": ".json o .json.gz",
         "uploadSuccess": "Backup caricato ({count, plural, one {# record} other {# record}})",
         "uploadFailed": "Caricamento non riuscito",
         "restore": "Ripristina",
@@ -9029,6 +9040,7 @@
         "weekly_copy": {
           "no_accounts": "Non ci sono ancora account da copiare.",
           "stale": "La copia settimanale più vecchia ha {days, plural, one {# giorno} other {# giorni}}. Account in ritardo: {accounts}.",
+          "last_failed": "L'ultima esecuzione non è riuscita a copiare tutti gli account. Account senza una nuova copia: {accounts}.",
           "never": "Un account non ha una copia settimanale da {days, plural, one {# giorno} other {# giorni}}. Account in ritardo: {accounts}.",
           "first_pending": "La prima copia settimanale viene creata domenica mattina presto.",
           "fresh": "Ogni account ha una copia dell'ultima settimana."
@@ -9040,7 +9052,6 @@
           "fresh": "Ogni account ha una copia recente nel bucket fuori host."
         },
         "restore_drill": {
-          "last_failed": "L'ultima esecuzione non è riuscita a copiare tutti gli account. Account senza una nuova copia: {accounts}.",
           "not_configured": "La prova legge il bucket fuori host, che non è configurato.",
           "not_run_yet": "La prova di ripristino mensile non è ancora stata eseguita.",
           "failed": "L'ultima prova di ripristino non è riuscita: {failed} copie su {checked, plural, other {#}} non si sono potute rileggere.",

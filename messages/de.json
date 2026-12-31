@@ -96,6 +96,16 @@
     "shownOnce": "Nur jetzt sichtbar."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Diese Datei braucht einen Schlüssel, den dieser Server nicht hat. Trage den alten Schlüssel in ENCRYPTION_KEYS ein. Nichts wurde gespeichert."
+      },
+      "upload": {
+        "too_large": "Diese Sicherungsdatei ist zu groß. Erhöhe in der .env BACKUP_MAX_STORED_MB. Steht ein Proxy vor HealthLog, erhöhe auch dessen Upload-Grenze.",
+        "unreadable": "Diese Datei ist beschädigt, unvollständig oder keine HealthLog-Sicherung. Nichts wurde gespeichert.",
+        "newer_version": "Diese Datei stammt aus einer neueren HealthLog-Version. Aktualisiere zuerst diesen Server. Nichts wurde gespeichert."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL ist nicht gesetzt, Telegram erreicht diesen Server nicht.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Deine Sitzung ist abgelaufen, daher wurde nichts geändert. Melde dich erneut an, um weiterzumachen.",
+      "payload_too_large": "Die Datei ist größer, als der Server oder der Proxy davor annimmt.",
       "rate_limited": "Gerade gibt es zu viele Anfragen, daher wurde nichts geändert. Warte kurz und versuche es erneut.",
       "forbidden": "Dafür fehlt dir die Berechtigung, daher wurde nichts geändert.",
       "invalid": "Einige Angaben wurden nicht angenommen, daher wurde nichts geändert. Prüfe sie und versuche es erneut."
@@ -8510,6 +8521,7 @@
         "scheduleStaleTitle": "Die wöchentliche Sicherung läuft nicht mehr",
         "scheduleStaleDescription": "Die neueste geplante Kopie ist {days, plural, one {# Tag} other {# Tage}} alt. Ein funktionierender wöchentlicher Lauf lässt keine älter als {threshold, plural, one {# Tag} other {# Tage}} werden.",
         "scheduleFailedTitle": "Der letzte geplante Sicherungslauf ist fehlgeschlagen",
+        "scheduleIncompleteTitle": "Der letzte Sicherungslauf hat ein Konto ausgelassen",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "kein Grund aufgezeichnet",
         "scheduleRemedy": "Starte jetzt eine Sicherung und prüfe, ob eine frische Zeile erscheint. Schlägt sie erneut fehl, nennt das Worker-Protokoll das Konto, an dem sie stehen geblieben ist.",
@@ -8521,13 +8533,12 @@
         },
         "download": "Herunterladen",
         "downloadAria": "Backup für {username} herunterladen",
-        "scheduleIncompleteTitle": "Der letzte Sicherungslauf hat ein Konto ausgelassen",
         "downloadFailed": "Download fehlgeschlagen",
         "downloadStarted": "Download gestartet",
         "uploadTitle": "Backup hochladen",
         "uploadDescription": "Prüft eine Kontokopie und speichert sie neben den Kopien dieses Servers.",
         "uploadButton": "Datei hochladen",
-        "uploadHelp": ".json oder .json.gz, bis 512 MB",
+        "uploadHelp": ".json oder .json.gz",
         "uploadSuccess": "Backup hochgeladen ({count, plural, one {# Datensatz} other {# Datensätze}})",
         "uploadFailed": "Upload fehlgeschlagen",
         "restore": "Wiederherstellen",
@@ -9029,6 +9040,7 @@
         "weekly_copy": {
           "no_accounts": "Es gibt noch keine Konten zum Kopieren.",
           "stale": "Die älteste wöchentliche Kopie ist {days, plural, one {# Tag} other {# Tage}} alt. Konten im Rückstand: {accounts}.",
+          "last_failed": "Der letzte Lauf konnte nicht jedes Konto sichern. Konten ohne neue Kopie: {accounts}.",
           "never": "Ein Konto hat seit {days, plural, one {# Tag} other {# Tagen}} keine wöchentliche Kopie. Konten im Rückstand: {accounts}.",
           "first_pending": "Die erste wöchentliche Kopie entsteht am frühen Sonntagmorgen.",
           "fresh": "Jedes Konto hat eine Kopie aus der letzten Woche."
@@ -9040,7 +9052,6 @@
           "fresh": "Jedes Konto hat eine aktuelle Kopie im externen Bucket."
         },
         "restore_drill": {
-          "last_failed": "Der letzte Lauf konnte nicht jedes Konto sichern. Konten ohne neue Kopie: {accounts}.",
           "not_configured": "Die Probe liest den externen Bucket, und der ist nicht eingerichtet.",
           "not_run_yet": "Die monatliche Wiederherstellungsprobe ist noch nicht gelaufen.",
           "failed": "Die letzte Wiederherstellungsprobe ist fehlgeschlagen: {failed} von {checked, plural, one {# Kopie} other {# Kopien}} ließen sich nicht zurücklesen.",

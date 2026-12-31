@@ -96,6 +96,16 @@
     "shownOnce": "Widoczny tylko teraz."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Ten plik wymaga klucza szyfrowania, którego ten serwer nie ma. Dodaj stary klucz do ENCRYPTION_KEYS. Nic nie zapisano."
+      },
+      "upload": {
+        "too_large": "Ten plik kopii zapasowej jest za duży. Zwiększ BACKUP_MAX_STORED_MB w .env. Jeśli przed HealthLog stoi proxy, zwiększ też jego limit przesyłania.",
+        "unreadable": "Ten plik jest uszkodzony, niekompletny albo nie jest kopią zapasową HealthLog. Nic nie zapisano.",
+        "newer_version": "Ten plik pochodzi z nowszej wersji HealthLog. Najpierw zaktualizuj ten serwer. Nic nie zapisano."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL nie jest ustawiony, więc Telegram nie dociera do tego serwera.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Twoja sesja wygasła, więc nic nie zostało zmienione. Zaloguj się ponownie, aby kontynuować.",
+      "payload_too_large": "Plik jest większy, niż przyjmuje serwer lub stojące przed nim proxy.",
       "rate_limited": "W tej chwili jest zbyt wiele zapytań, więc nic nie zostało zmienione. Zaczekaj chwilę i spróbuj ponownie.",
       "forbidden": "Nie masz do tego uprawnień, więc nic nie zostało zmienione.",
       "invalid": "Niektóre dane nie zostały przyjęte, więc nic nie zostało zmienione. Sprawdź je i spróbuj ponownie."
@@ -8510,6 +8521,7 @@
         "scheduleStaleTitle": "Cotygodniowa kopia zapasowa przestała powstawać",
         "scheduleStaleDescription": "Najnowsza zaplanowana kopia ma {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Działające cotygodniowe uruchomienie nigdy nie zostawia kopii starszej niż {threshold, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
         "scheduleFailedTitle": "Ostatnie zaplanowane uruchomienie kopii zapasowej nie powiodło się",
+        "scheduleIncompleteTitle": "Ostatnia kopia zapasowa pominęła konto",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "nie zapisano przyczyny",
         "scheduleRemedy": "Uruchom kopię teraz i sprawdź, czy pojawi się nowy wiersz. Jeśli znowu się nie powiedzie, log workera wskaże konto, na którym się zatrzymał.",
@@ -8521,13 +8533,12 @@
         },
         "download": "Pobierz",
         "downloadAria": "Pobierz kopię zapasową dla {username}",
-        "scheduleIncompleteTitle": "Ostatnia kopia zapasowa pominęła konto",
         "downloadFailed": "Pobieranie nie powiodło się",
         "downloadStarted": "Rozpoczęto pobieranie",
         "uploadTitle": "Prześlij kopię zapasową",
         "uploadDescription": "Sprawdza kopię konta i zapisuje ją obok kopii tego serwera.",
         "uploadButton": "Prześlij plik",
-        "uploadHelp": ".json lub .json.gz, do 512 MB",
+        "uploadHelp": ".json lub .json.gz",
         "uploadSuccess": "Przesłano kopię zapasową ({count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}})",
         "uploadFailed": "Przesyłanie nie powiodło się",
         "restore": "Przywróć",
@@ -9029,6 +9040,7 @@
         "weekly_copy": {
           "no_accounts": "Nie ma jeszcze kont do skopiowania.",
           "stale": "Najstarsza cotygodniowa kopia ma {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Zaległe konta: {accounts}.",
+          "last_failed": "Ostatnie uruchomienie nie skopiowało wszystkich kont. Konta bez nowej kopii: {accounts}.",
           "never": "Jedno z kont od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}} nie ma cotygodniowej kopii. Zaległe konta: {accounts}.",
           "first_pending": "Pierwsza cotygodniowa kopia powstaje wcześnie rano w niedzielę.",
           "fresh": "Każde konto ma kopię z ostatniego tygodnia."
@@ -9040,7 +9052,6 @@
           "fresh": "Każde konto ma aktualną kopię w buckecie poza hostem."
         },
         "restore_drill": {
-          "last_failed": "Ostatnie uruchomienie nie skopiowało wszystkich kont. Konta bez nowej kopii: {accounts}.",
           "not_configured": "Próba odczytuje bucket poza hostem, który nie jest skonfigurowany.",
           "not_run_yet": "Comiesięczna próba przywracania jeszcze się nie odbyła.",
           "failed": "Ostatnia próba przywracania nie powiodła się: nie udało się odczytać {failed} z {checked, plural, one {# kopii} few {# kopii} many {# kopii} other {# kopii}}.",

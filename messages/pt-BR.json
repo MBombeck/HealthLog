@@ -96,6 +96,16 @@
     "shownOnce": "Mostrado só agora."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Este arquivo precisa de uma chave de criptografia que este servidor não tem. Adicione a chave antiga a ENCRYPTION_KEYS. Nada foi salvo."
+      },
+      "upload": {
+        "too_large": "Este arquivo de backup é grande demais. Aumente BACKUP_MAX_STORED_MB no .env. Se houver um proxy na frente do HealthLog, aumente também o limite de envio dele.",
+        "unreadable": "Este arquivo está danificado, incompleto ou não é um backup do HealthLog. Nada foi salvo.",
+        "newer_version": "Este arquivo vem de uma versão mais nova do HealthLog. Atualize primeiro este servidor. Nada foi salvo."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL não está definida, então o Telegram não alcança este servidor.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Sua sessão terminou, então nada foi alterado. Entre novamente para continuar.",
+      "payload_too_large": "O arquivo é maior do que o servidor ou o proxy na frente dele aceita.",
       "rate_limited": "Há solicitações demais neste momento, então nada foi alterado. Aguarde um pouco e tente de novo.",
       "forbidden": "Você não tem permissão para isso, então nada foi alterado.",
       "invalid": "Alguns dados não foram aceitos, então nada foi alterado. Confira e tente de novo."
@@ -8510,6 +8521,7 @@
         "scheduleStaleTitle": "O backup semanal parou",
         "scheduleStaleDescription": "A cópia agendada mais recente tem {days, plural, one {# dia} other {# dias}}. Uma execução semanal funcional nunca deixa uma com mais de {threshold, plural, one {# dia} other {# dias}}.",
         "scheduleFailedTitle": "A última execução agendada de backup falhou",
+        "scheduleIncompleteTitle": "O último backup deixou uma conta de fora",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "nenhum motivo registrado",
         "scheduleRemedy": "Execute um backup agora e verifique se uma linha nova aparece. Se falhar novamente, o log do worker indica a conta em que parou.",
@@ -8521,13 +8533,12 @@
         },
         "download": "Baixar",
         "downloadAria": "Baixar backup de {username}",
-        "scheduleIncompleteTitle": "O último backup deixou uma conta de fora",
         "downloadFailed": "Falha no download",
         "downloadStarted": "Download iniciado",
         "uploadTitle": "Enviar backup",
         "uploadDescription": "Verifica uma cópia de conta e a guarda junto às cópias deste servidor.",
         "uploadButton": "Enviar arquivo",
-        "uploadHelp": ".json ou .json.gz, até 512 MB",
+        "uploadHelp": ".json ou .json.gz",
         "uploadSuccess": "Backup enviado ({count, plural, one {# registro} other {# registros}})",
         "uploadFailed": "Falha no envio",
         "restore": "Restaurar",
@@ -9029,6 +9040,7 @@
         "weekly_copy": {
           "no_accounts": "Ainda não há contas para copiar.",
           "stale": "A cópia semanal mais antiga tem {days, plural, one {# dia} other {# dias}}. Contas atrasadas: {accounts}.",
+          "last_failed": "A última execução não conseguiu copiar todas as contas. Contas sem uma cópia nova: {accounts}.",
           "never": "Uma conta está sem cópia semanal há {days, plural, one {# dia} other {# dias}}. Contas atrasadas: {accounts}.",
           "first_pending": "A primeira cópia semanal é feita na madrugada de domingo.",
           "fresh": "Todas as contas têm uma cópia da última semana."
@@ -9040,7 +9052,6 @@
           "fresh": "Todas as contas têm uma cópia recente no bucket fora do host."
         },
         "restore_drill": {
-          "last_failed": "A última execução não conseguiu copiar todas as contas. Contas sem uma cópia nova: {accounts}.",
           "not_configured": "O teste lê o bucket fora do host, que não está configurado.",
           "not_run_yet": "O teste mensal de restauração ainda não foi executado.",
           "failed": "O último teste de restauração falhou: {failed} de {checked, plural, one {# cópia} other {# cópias}} não puderam ser lidas de volta.",

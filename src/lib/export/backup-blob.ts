@@ -86,6 +86,25 @@ export function defaultBackupStoreLimit(): number {
 
 /** The stable code of the 413 an upload too large to store is answered with. */
 export const BACKUP_UPLOAD_TOO_LARGE_CODE = "backup.upload.too_large";
+/** A file that is damaged, cut short, or not a backup of this app. */
+export const BACKUP_UPLOAD_UNREADABLE_CODE = "backup.upload.unreadable";
+/** A file written by a newer version than this server runs. */
+export const BACKUP_UPLOAD_NEWER_CODE = "backup.upload.newer_version";
+
+/** What an upload takes at least, whatever the stored-copy limit says. */
+const MIN_UPLOAD_LIMIT_BYTES = 512 * 1024 * 1024;
+
+/**
+ * The largest backup file an upload takes, as sent. It follows the
+ * stored-copy limit: a stored copy is the compressed file with a seal around
+ * each piece, so any copy this server stored, downloaded and compressed
+ * again, fits. A fixed limit of its own once refused a gigabyte of documents
+ * the same page had just handed out. The file is read as a stream, so its
+ * size does not depend on the memory of the process.
+ */
+export function backupUploadLimit(): number {
+  return Math.max(MIN_UPLOAD_LIMIT_BYTES, defaultBackupStoreLimit());
+}
 
 /**
  * Thrown when one account's encrypted copy passes the stored-copy limit.

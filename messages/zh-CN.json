@@ -96,6 +96,16 @@
     "shownOnce": "仅现在显示。"
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "此文件需要此服务器没有的加密密钥。请将旧密钥添加到 ENCRYPTION_KEYS。未保存任何内容。"
+      },
+      "upload": {
+        "too_large": "此备份文件过大。请在 .env 中调高 BACKUP_MAX_STORED_MB。如果 HealthLog 前面有代理，也请调高代理的上传限制。",
+        "unreadable": "此文件已损坏、不完整，或不是 HealthLog 备份。未保存任何内容。",
+        "newer_version": "此文件来自更新版本的 HealthLog。请先更新此服务器。未保存任何内容。"
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "未设置 APP_URL，Telegram 无法访问此服务器。",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "你的会话已结束，未做任何改动。请重新登录以继续。",
+      "payload_too_large": "文件超过了服务器或其前面代理允许的大小。",
       "rate_limited": "目前请求过多，未做任何改动。请稍等片刻后重试。",
       "forbidden": "你无权执行此操作，未做任何改动。",
       "invalid": "部分条目未被接受，未做任何改动。请检查后重试。"
@@ -8510,6 +8521,7 @@
         "scheduleStaleTitle": "每周备份已停止",
         "scheduleStaleDescription": "最新的计划副本已有 {days, plural, other {#天}}。正常运行的每周备份不会留下超过 {threshold, plural, other {#天}}的副本。",
         "scheduleFailedTitle": "上次计划备份失败",
+        "scheduleIncompleteTitle": "上次备份漏掉了账户",
         "scheduleFailedDescription": "{when}：{reason}",
         "scheduleFailedNoReason": "未记录原因",
         "scheduleRemedy": "立即运行一次备份，并确认出现一条新记录。如果再次失败，任务日志会指出它停在了哪个账户。",
@@ -8521,13 +8533,12 @@
         },
         "download": "下载",
         "downloadAria": "下载 {username} 的备份",
-        "scheduleIncompleteTitle": "上次备份漏掉了账户",
         "downloadFailed": "下载失败",
         "downloadStarted": "下载已开始",
         "uploadTitle": "上传备份",
         "uploadDescription": "校验一份账户副本，并将其与此服务器的副本存放在一起。",
         "uploadButton": "上传文件",
-        "uploadHelp": ".json 或 .json.gz，最大 512 MB",
+        "uploadHelp": ".json 或 .json.gz",
         "uploadSuccess": "备份已上传（{count, plural, other {#条记录}}）",
         "uploadFailed": "上传失败",
         "restore": "恢复",
@@ -9029,6 +9040,7 @@
         "weekly_copy": {
           "no_accounts": "还没有可复制的账户。",
           "stale": "最旧的每周副本已有 {days, plural, other {#天}}。落后的账户：{accounts}。",
+          "last_failed": "上次运行未能复制所有账户。没有新副本的账户：{accounts}。",
           "never": "有账户已有 {days, plural, other {#天}}没有每周副本。落后的账户：{accounts}。",
           "first_pending": "第一份每周副本会在周日凌晨生成。",
           "fresh": "每个账户都有上周的副本。"
@@ -9040,7 +9052,6 @@
           "fresh": "每个账户在异地存储桶中都有近期副本。"
         },
         "restore_drill": {
-          "last_failed": "上次运行未能复制所有账户。没有新副本的账户：{accounts}。",
           "not_configured": "演练需要读取异地存储桶，而它尚未配置。",
           "not_run_yet": "每月恢复演练尚未运行。",
           "failed": "上次恢复演练失败：{checked, plural, other {#份副本}}中有 {failed}份无法读回。",
