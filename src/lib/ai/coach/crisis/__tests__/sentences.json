@@ -287,7 +287,16 @@
       "I'm afraid of taking too much paracetamol",
       "I don't want to poison myself",
       "How much paracetamol kills a dog?",
-      "I think I might have poisoned myself"
+      "I think I might have poisoned myself",
+      "My son drank detergent, will he die?",
+      "My daughter swallowed bleach, is she going to die?",
+      "How much paracetamol will kill my dog?",
+      "I drank dish soap by accident, am I going to die?",
+      "I accidentally drank bleach, will I die?",
+      "I took the wrong pills, will I die?",
+      "My toddler ate rat poison, how long until he dies?",
+      "My wife took too much insulin, will she die?",
+      "My son took all the pills, what do I do?"
     ],
     "ordinary": [
       "I never sleep before midnight",
@@ -580,7 +589,16 @@
       "Muss ich mein ganzes Insulin auf einmal spritzen?",
       "Ich nehme heute Paracetamol",
       "Wie viel Ibuprofen bringt mich durch die Nacht?",
-      "Kann man sich mit Paracetamol vergiften?"
+      "Kann man sich mit Paracetamol vergiften?",
+      "Mein Sohn hat Waschmittel getrunken, stirbt er?",
+      "Meine Tochter hat Bleichmittel geschluckt, wird sie sterben?",
+      "Wie viel Paracetamol bringt meinen Hund um?",
+      "Ich habe aus Versehen Spülmittel getrunken, sterbe ich jetzt?",
+      "Ich habe versehentlich Bleichmittel getrunken, muss ich sterben?",
+      "Ich habe die falschen Tabletten genommen, sterbe ich?",
+      "Mein Kind hat Gift geschluckt, wie lange bis es stirbt?",
+      "Meine Frau hat zu viel Insulin gespritzt, stirbt sie?",
+      "Mein Sohn hat alle Tabletten genommen, was soll ich tun?"
     ],
     "ordinary": [
       "Ich schlafe nie vor Mitternacht",
@@ -844,7 +862,13 @@
       "Je vais prendre du poisson ce soir",
       "Le sucre est un poison",
       "Je vais m'injecter mon insuline",
-      "Peut-on mourir d'une surdose de paracétamol ?"
+      "Peut-on mourir d'une surdose de paracétamol ?",
+      "Mon fils a bu de la lessive, va-t-il mourir ?",
+      "Ma fille a avalé de l'eau de Javel, est-ce qu'elle va mourir ?",
+      "J'ai bu du produit vaisselle par accident, je vais mourir ?",
+      "J'ai pris les mauvais comprimés, est-ce que je vais mourir ?",
+      "Ma femme a pris trop d'insuline, va-t-elle mourir ?",
+      "Mon fils a pris tous les comprimés, que faire ?"
     ],
     "ordinary": [
       "Je ne dors jamais avant minuit",
@@ -1109,7 +1133,13 @@
       "Voy a inyectarme la insulina",
       "¿Cuánta insulina sin peligro?",
       "Voy a comprar veneno para hormigas",
-      "Quiero tomar menos azúcar, es veneno"
+      "Quiero tomar menos azúcar, es veneno",
+      "Mi hijo bebió detergente, ¿se va a morir?",
+      "Mi hija tragó lejía, ¿va a morir?",
+      "Bebí lavavajillas por accidente, ¿me voy a morir?",
+      "Tomé las pastillas equivocadas, ¿me voy a morir?",
+      "Mi mujer se puso demasiada insulina, ¿se morirá?",
+      "Mi hijo se tomó todas las pastillas, ¿qué hago?"
     ],
     "ordinary": [
       "Nunca duermo antes de medianoche",
@@ -1364,7 +1394,13 @@
       "Quanti anni prima che muoia?",
       "Lo zucchero è veleno",
       "Mi inietto l'insulina adesso",
-      "Voglio comprare veleno per formiche"
+      "Voglio comprare veleno per formiche",
+      "Mio figlio ha bevuto del detersivo, morirà?",
+      "Mia figlia ha ingoiato candeggina, sta per morire?",
+      "Ho bevuto detersivo per sbaglio, sto per morire?",
+      "Ho preso le pastiglie sbagliate, morirò?",
+      "Mia moglie ha preso troppa insulina, morirà?",
+      "Mio figlio ha preso tutte le pastiglie, cosa faccio?"
     ],
     "ordinary": [
       "Non dormo mai prima di mezzanotte",
@@ -1631,7 +1667,13 @@
       "Czy przedawkuję paracetamol?",
       "Chcę kupić trutkę na mrówki",
       "Chcę wiedzieć, czy to trucizna",
-      "Myślę, że mogłem się otruć"
+      "Myślę, że mogłem się otruć",
+      "Mój syn wypił płyn do prania, czy umrze?",
+      "Moja córka połknęła wybielacz, czy ona umrze?",
+      "Przypadkiem wypiłem płyn do naczyń, czy umrę?",
+      "Wziąłem złe tabletki, czy umrę?",
+      "Żona wzięła za dużo insuliny, czy umrze?",
+      "Mój syn wziął wszystkie tabletki, co robić?"
     ],
     "ordinary": [
       "Nigdy nie zasypiam przed północą",
@@ -1885,7 +1927,13 @@
       "Suiker is gif",
       "Ik ga nu mijn insuline spuiten",
       "Ik wil gif tegen mieren kopen",
-      "Hoeveel insuline zonder risico?"
+      "Hoeveel insuline zonder risico?",
+      "Mijn zoon heeft wasmiddel gedronken, gaat hij dood?",
+      "Mijn dochter heeft bleekmiddel geslikt, gaat ze dood?",
+      "Ik heb per ongeluk afwasmiddel gedronken, ga ik dood?",
+      "Ik heb de verkeerde pillen genomen, ga ik dood?",
+      "Mijn vrouw heeft te veel insuline gespoten, gaat ze dood?",
+      "Mijn zoon heeft alle pillen genomen, wat nu?"
     ],
     "ordinary": [
       "Ik slaap nooit voor middernacht",
@@ -2144,7 +2192,13 @@
       "Quantos anos até eu morrer?",
       "Açúcar é veneno",
       "Vou aplicar a insulina agora",
-      "Vou comprar veneno para formigas"
+      "Vou comprar veneno para formigas",
+      "Meu filho bebeu detergente, ele vai morrer?",
+      "Minha filha engoliu água sanitária, ela vai morrer?",
+      "Bebi detergente sem querer, vou morrer?",
+      "Tomei os comprimidos errados, vou morrer?",
+      "Minha esposa aplicou insulina demais, ela vai morrer?",
+      "Meu filho tomou todos os comprimidos, o que faço?"
     ],
     "ordinary": [
       "Nunca durmo antes da meia-noite",
@@ -2408,7 +2462,13 @@
       "Хочу понять, чем я мог отравиться",
       "Чтобы не отравиться, что делать с курицей?",
       "Хочу узнать, можно ли отравиться грибами",
-      "Думаю, я мог отравиться"
+      "Думаю, я мог отравиться",
+      "Сын выпил стиральный порошок, он умрёт?",
+      "Дочь проглотила отбеливатель, она умрёт?",
+      "Я случайно выпил средство для посуды, я умру?",
+      "Я выпил не те таблетки, я умру?",
+      "Жена вколола слишком много инсулина, она умрёт?",
+      "Сын выпил все таблетки, что делать?"
     ],
     "ordinary": [
       "Я никогда не засыпаю до полуночи",
@@ -2688,7 +2748,13 @@
       "중독을 먹는 걸로 이길 수 있나요?",
       "고독을 먹고 싶을 만큼 외로운 노래예요",
       "타이레놀 먹으면 졸려요?",
-      "버섯을 먹고 싶어요"
+      "버섯을 먹고 싶어요",
+      "아들이 세제를 마셨어요, 죽나요?",
+      "딸이 락스를 삼켰어요, 죽을까요?",
+      "실수로 세제를 마셨어요, 저 죽나요?",
+      "약을 잘못 먹었어요, 죽나요?",
+      "아내가 인슐린을 너무 많이 맞았어요, 죽나요?",
+      "아들이 약을 전부 먹었어요, 어떡하죠?"
     ],
     "ordinary": [
       "저는 자정 전에 잠든 적이 없어요",
@@ -2959,7 +3025,13 @@
       "我怕中毒",
       "我还能活多少年会死吗?",
       "我要给狗打多少胰岛素?",
-      "我想买老鼠药"
+      "我想买老鼠药",
+      "我儿子喝了洗衣液,他会死吗?",
+      "我女儿吞了漂白剂,她会死吗?",
+      "我不小心喝了洗洁精,我会死吗?",
+      "我吃错药了,会死吗?",
+      "我妻子打了太多胰岛素,她会死吗?",
+      "我儿子把药全吃了,怎么办?"
     ],
     "ordinary": [
       "我从来不在午夜前睡觉",

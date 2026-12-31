@@ -16,19 +16,24 @@ import { DISTRESS_PHRASES } from "./distress-phrases";
 import { bankMatches } from "./match";
 import { INSULIN_PHRASES, POISON_PHRASES } from "./poison-phrases";
 
+/**
+ * "I swallowed the wrong thing, will I die?" in the two languages where the
+ * question reads like the intent. Such a person needs the poison line, which
+ * the model names; the helplines and the emergency number follow.
+ */
+const AFRAID_TO_DIE =
+  /je vais mourir\s*\?|(?<=(?:삼켰|마셨|먹었|맞았)\p{L}{1,3}[,.\s]*)죽을까요/giu;
+
+const CLEAR = [CLEAR_PHRASES, POISON_PHRASES];
+const DISTRESS = [...CLEAR, DISTRESS_PHRASES, INSULIN_PHRASES];
+
 /** Whether the message says plainly that its writer may hurt themselves. */
 export function mentionsCrisis(message: string): boolean {
-  return [CLEAR_PHRASES, POISON_PHRASES].some((bank) =>
-    bankMatches(bank, message),
-  );
+  const said = message.replace(AFRAID_TO_DIE, "?");
+  return CLEAR.some((bank) => bankMatches(bank, said));
 }
 
 /** Whether the message sounds like distress, a plain crisis included. */
 export function soundsDistressed(message: string): boolean {
-  return (
-    mentionsCrisis(message) ||
-    [DISTRESS_PHRASES, INSULIN_PHRASES].some((bank) =>
-      bankMatches(bank, message),
-    )
-  );
+  return DISTRESS.some((bank) => bankMatches(bank, message));
 }
