@@ -145,8 +145,9 @@ export async function loadRollingAnchors(
     where: {
       userId,
       deletedAt: null,
+      // Also with a time on it (an edit that sent only the time): it reads as
+      // skipped everywhere else.
       skipped: true,
-      takenAt: null,
       autoMissed: false,
       OR: rolling.map((m) => {
         const last = lastIntakeAt(m.id);
