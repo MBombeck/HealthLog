@@ -17,9 +17,7 @@
  * appear: the view already holds nothing else, and every front field checks
  * `view.fields` again so a loader bug cannot widen the pass.
  *
- * Languages: `pass.json` holds the owner's language, or English while the
- * signing service does not accept that language: Wallet has no table to look
- * its texts up in, so what it shows is the same on every phone. For each of the app's
+ * Languages: `pass.json` holds the owner's language. For each of the app's
  * languages, the layout is built again with that language's translator and
  * the two are walked side by side; every text pairs with its counterpart, so
  * a phone in that language reads whole rows in its own words while the
@@ -43,7 +41,6 @@ import {
   type PassField,
   type WalletPassJson,
 } from "./pass-json";
-import { WALLET_MANIFEST_RULES } from "./manifest-rules";
 
 /**
  * One hue, only the lightness moves: a deep emergency red that stands apart
@@ -77,7 +74,7 @@ export type WalletSignerIdentity =
 export interface WalletPassContentInput {
   /** The card, read for the link's frozen items. */
   view: EmergencyCardView;
-  /** The owner's language: what `pass.json` holds, if the service lists it. */
+  /** The owner's language: what `pass.json` holds. */
   locale: Locale;
   passTypeIdentifier: string;
   teamIdentifier: string;
@@ -645,9 +642,7 @@ export function buildPassContent(
   translatorFor: (locale: Locale) => Translate = (l) =>
     getServerTranslator(l).t,
 ): WalletPassContent {
-  const listed: readonly string[] = WALLET_MANIFEST_RULES.localizedLocales;
-  const base: Locale = listed.includes(input.locale) ? input.locale : "en";
-  const owner = sections(input, translatorFor(base), base);
+  const owner = sections(input, translatorFor(input.locale), input.locale);
   const voided = input.voidedOnDay !== null;
   const phone =
     !voided && has(input.view, "CONTACTS")

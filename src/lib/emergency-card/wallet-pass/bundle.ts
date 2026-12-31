@@ -27,8 +27,8 @@ export type PassFiles = Map<string, Uint8Array>;
  * The languages a pass carries a `pass.strings` table for: the app's, less
  * any the signing service does not accept yet. The service refuses a manifest
  * with an unknown `.lproj` for every account, so a language added to the app
- * before the service lists it must not reach the pass. Such a reader gets the
- * pass in English. Once the service and `manifest-rules.ts` list
+ * before the service lists it must not reach the pass. Wallet then shows such
+ * a reader the pass's English. Once the service and `manifest-rules.ts` list
  * the language, it joins here without a change to this file.
  */
 export const WALLET_PASS_LOCALES: readonly string[] = locales.filter((l) =>

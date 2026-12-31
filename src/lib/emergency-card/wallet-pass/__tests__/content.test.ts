@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { locales } from "@/lib/i18n/config";
+import { locales, type Locale } from "@/lib/i18n/config";
 
 import {
   buildPassContent,
@@ -438,7 +438,9 @@ describe("pass.strings", () => {
     }
   });
 
-  it("is English throughout for an owner whose language the service does not list", () => {
+  it("is never mixed for an owner whose language the service does not list", () => {
+    // pass.json is whole in the owner's language and every table translates
+    // all of it, so a phone shows one or the other.
     const accepted: readonly string[] = WALLET_MANIFEST_RULES.localizedLocales;
     const unlisted = locales.filter((l) => !accepted.includes(l));
     expect(unlisted).toContain("tr");
@@ -450,7 +452,14 @@ describe("pass.strings", () => {
       const english = buildPassContent({ ...input, locale: "en" });
       for (const locale of unlisted) {
         const theirs = buildPassContent({ ...input, locale });
-        expect(theirs, locale).toEqual(english);
+        const own = english.strings[locale].map(([, text]) => text);
+        expect(theirs.strings.en.map(([key]) => key)).toEqual(own);
+        expect(theirs.passJson.logoText).toBe(own[0]);
+        for (const table of WALLET_PASS_LOCALES as Locale[]) {
+          expect(theirs.strings[table].map(([, text]) => text)).toEqual(
+            english.strings[table].map(([, text]) => text),
+          );
+        }
       }
     }
   });
