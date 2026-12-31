@@ -21,6 +21,8 @@ import { foldLabel } from "@/lib/i18n/fold-label";
 import { anyTurkishI, foldTurkishI, lowerForMatch } from "@/lib/i18n/turkish-i";
 import type { MarkerIndex } from "@/lib/labs/marker-name-match";
 import { resolveByOwnNames } from "@/lib/labs/marker-name-match";
+import { nutrientChannelName } from "@/lib/insights/correlation-channels";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { readLabNumber } from "@/lib/labs/lab-text-parser";
 import { parseReferenceRange } from "@/lib/labs/parse-reference-range";
 import { medicationCategoryOptions } from "@/lib/medications/category-filter";
@@ -215,4 +217,9 @@ describe("the order of a list", () => {
       medicationCategoryOptions(meds, (key) => key, "tr").map((o) => o.label),
     ).toEqual(["Cilt", "Çarpıntı", "Hormon", "Işın", "İdrar"]);
   });
+});
+
+it("words a nutrient inside a sentence with one plain i", () => {
+  const { t } = getServerTranslator("tr");
+  expect(nutrientChannelName("NUTRIENT:iodine", t, "tr")).toBe("iyot alımı");
 });

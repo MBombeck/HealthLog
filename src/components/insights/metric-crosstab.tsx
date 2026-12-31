@@ -179,6 +179,8 @@ export function MetricCrosstab({
                 <PatternDismissedNotice
                   compact
                   patternId={patternId}
+                  finding={row.pairLabel}
+                  takesFocus={dismissal.lastDecided === patternId}
                   onRestored={() => dismissal.setDismissed(patternId, false)}
                   onSettled={() => dismissal.clearDismissed(patternId, false)}
                 />
@@ -216,6 +218,8 @@ export function MetricCrosstab({
                 {patternId ? (
                   <PatternDismissButton
                     patternId={patternId}
+                    finding={row.pairLabel}
+                    takesFocus={dismissal.lastDecided === patternId}
                     onDismissed={() => dismissal.setDismissed(patternId, true)}
                     onSettled={() => dismissal.clearDismissed(patternId, true)}
                     className="shrink-0"

@@ -21,7 +21,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { ADMIN_ICONS } from "@/components/layout/destination-icons/admin";
-import { RAIL_ICONS } from "@/components/layout/destination-icons/rail";
+import { AREA_ICONS } from "@/components/layout/destination-icons/areas";
 import { SHARED_ICONS } from "@/components/layout/destination-icons/shared";
 import { PageHeader } from "@/components/ui/page-header";
 import { SubNavLink, SubNavRow } from "@/components/ui/sub-nav";
@@ -39,10 +39,9 @@ import { isAdminSectionSlug, type AdminSectionSlug } from "./section-slugs";
 /**
  * The Admin rail's glyphs, the same ones `DESTINATION_ICONS` holds, read from
  * the per-surface maps: the full map would bring the Settings and area glyphs
- * onto every Admin page. The Coach's glyph comes from the main rail, which
- * the app shell carries anyway.
+ * onto every Admin page.
  */
-const ICON = { ...ADMIN_ICONS, ...SHARED_ICONS, coach: RAIL_ICONS.coach };
+const ICON = { ...ADMIN_ICONS, ...SHARED_ICONS, ai: AREA_ICONS.ai };
 
 const AdminOverviewIcon = ICON.adminOverview;
 
@@ -57,7 +56,6 @@ interface AdminSection {
 type AdminSectionGroup =
   | "system"
   | "notifications"
-  | "ai"
   | "connectivity"
   | "account"
   | "serverData"
@@ -68,7 +66,6 @@ const ADMIN_SECTION_GROUP_LABEL_KEYS: Record<AdminSectionGroup, string | null> =
   {
     system: "settings.shell.groups.system",
     notifications: "settings.shell.groups.notifications",
-    ai: "settings.shell.groups.ai",
     connectivity: "settings.shell.groups.connectivity",
     account: "settings.shell.groups.account",
     serverData: "settings.shell.groups.serverData",
@@ -81,9 +78,9 @@ const ADMIN_SECTION_GROUP_LABEL_KEYS: Record<AdminSectionGroup, string | null> =
  * all line up. Don't reorder without updating tests.
  *
  * Each group holds one subject: push lives in one place (channels,
- * Web Push keys, the relay and delivery health under Notifications), the AI
- * group holds only the Coach, server-wide module availability sits with the
- * system, and the group for what the server stores is "Server data".
+ * Web Push keys, the relay and delivery health under Notifications),
+ * server-wide module availability and the AI sit with the system, and the
+ * group for what the server stores is "Server data".
  */
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
   {
@@ -106,6 +103,14 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     icon: ICON.serverModules,
     group: "system",
   },
+  // Everything about the server's AI on one page. The address keeps its old
+  // name.
+  {
+    slug: "coach",
+    titleKey: "admin.section.coach.title",
+    icon: ICON.ai,
+    group: "system",
+  },
   {
     slug: "services",
     titleKey: "admin.section.services.title",
@@ -117,15 +122,6 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     titleKey: "admin.section.reminders.title",
     icon: ICON.reminderChecks,
     group: "notifications",
-  },
-  // v1.18.1 — single "Coach" entry replacing the former ai-quality,
-  // assistant, and coach-feedback trio. The section body stacks all
-  // three surfaces so the coach-quality picture lives in one place.
-  {
-    slug: "coach",
-    titleKey: "admin.section.coach.title",
-    icon: ICON.coach,
-    group: "ai",
   },
   {
     slug: "integrations",
@@ -192,6 +188,13 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     group: "about",
   },
 ] as const;
+
+function entriesIn(
+  sections: readonly AdminSection[],
+  group: AdminSectionGroup,
+): number {
+  return sections.filter((section) => section.group === group).length;
+}
 
 export interface AdminShellProps {
   /**
@@ -413,6 +416,7 @@ export function AdminShell({ active, title, children }: AdminShellProps) {
                     <SubShellNavGroup
                       group={section.group}
                       label={groupLabelKey ? t(groupLabelKey) : null}
+                      entries={entriesIn(visibleSections, section.group)}
                     />
                   ) : null}
                   <li>

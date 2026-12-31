@@ -26,6 +26,8 @@ describe("<PageHeader> heading options", () => {
     const html = renderToStaticMarkup(
       <PageHeader title="Pulse" titleAccessory={<span>Beta</span>} />,
     );
-    expect(html).toMatch(/<h1[^>]*>Pulse<\/h1><span>Beta<\/span>/);
+    expect(html).toMatch(
+      /<h1[^>]*>Pulse<\/h1><span[^>]*><span>Beta<\/span><\/span>/,
+    );
   });
 });

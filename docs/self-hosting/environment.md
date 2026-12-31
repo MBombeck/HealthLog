@@ -62,8 +62,8 @@ on the LAN is allowed).
 - **For the whole instance:** `ENVIRONMENT_AIR_QUALITY_DISABLED=1` turns the
   air-quality part off for every account (`1`, `true`, `yes` or `on`). The
   weather keeps working. Settings then says the operator turned it off.
-- The whole module is a normal module switch (Settings > Modules), and an
-  operator can make it unavailable like any other module.
+- The whole module has its switch on top of Settings > Location & weather, and
+  an operator can make it unavailable like any other module.
 
 All four variables are on the compose `environment:` whitelist.
 

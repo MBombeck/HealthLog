@@ -47,6 +47,7 @@ describe("openScale 3 export", () => {
     expect(valuesOf(rows[0]!)).toEqual({
       BODY_MASS_INDEX: 24.6,
       BODY_FAT: 22.4,
+      BONE_MASS: 3.1,
       PULSE: 64,
       LEAN_BODY_MASS: 62.1,
       // Percent of the row's own weight, in kg.
@@ -68,12 +69,7 @@ describe("openScale 3 export", () => {
     );
   });
 
-  it("never imports bone, and names why", () => {
-    const bone = layout.columns.find((c) => c.column === "BONE");
-    expect(bone).toMatchObject({ type: null, skip: "bone_percent" });
-    for (const row of rows) {
-      expect(row.values.some((v) => v.type === "BONE_MASS")).toBe(false);
-    }
+  it("names why a column is not imported", () => {
     expect(layout.columns.find((c) => c.column === "BMR")?.skip).toBe(
       "estimate",
     );
@@ -112,7 +108,6 @@ describe("openScale 2 export", () => {
 
   it("reads 0.0 as no value and both date shapes", () => {
     expect(valuesOf(rows[0]!)).toEqual({
-      // openScale 2 kept bone in kg.
       BONE_MASS: 3.1,
       BODY_FAT: 23,
       LEAN_BODY_MASS: 60.4,

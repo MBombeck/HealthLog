@@ -141,6 +141,8 @@ function timeline(values: readonly string[]): TimelineResponse {
     ],
     symptomSeries: [],
     availableSymptoms: [],
+    customMetricSeries: [],
+    availableCustomMetrics: [],
     notable: [],
   };
 }

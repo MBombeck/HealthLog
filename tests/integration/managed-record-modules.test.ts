@@ -162,6 +162,51 @@ beforeEach(async () => {
   counter = 0;
 });
 
+describe("the open share links a guardian is asked about", () => {
+  it("answers for the links of the profile that still open", async () => {
+    const { guardian, profile } = await guardianInside();
+    const prisma = getPrismaClient();
+    const asked = async () => {
+      const response = await readModules();
+      expect(response.status).toBe(200);
+      return (await response.json()).data.settings.openShareLinks;
+    };
+    const link = (over: {
+      userId: string;
+      createdById: string;
+      expiresAt?: Date;
+      revokedAt?: Date;
+    }) =>
+      prisma.clinicianShareLink.create({
+        data: {
+          tokenHash: `link-${counter++}`,
+          label: "Clinic",
+          rangeStart: new Date("2026-01-01"),
+          sectionsJson: { v: 2, leaves: [] },
+          expiresAt: new Date(Date.now() + 1e9),
+          ...over,
+        },
+      });
+
+    // The guardian's own link, an expired one, a revoked one, and one made by
+    // somebody without access to the profile: none of them opens.
+    const stranger = await makeUser("stranger");
+    const by = { userId: profile.id, createdById: guardian.id };
+    await link({ userId: guardian.id, createdById: guardian.id });
+    await link({ ...by, expiresAt: new Date(Date.now() - 1000) });
+    await link({ ...by, revokedAt: new Date() });
+    await link({ ...by, createdById: stranger.id });
+    expect(await asked()).toBe(false);
+
+    await link(by);
+    expect(await asked()).toBe(true);
+    const saved = await patchModules({
+      modulePreferences: { doctorReport: false },
+    });
+    expect((await saved.json()).data.settings.openShareLinks).toBe(true);
+  });
+});
+
 describe("a guardian turning Cycle off for the record they look after", () => {
   it("writes the record's own cycle profile and leaves their account alone", async () => {
     const { guardian, profile, session } = await guardianInside();

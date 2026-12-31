@@ -46,8 +46,7 @@ import {
   seizureCompositionSection,
   imagingCompositionSection,
   imagingReportsFromReportData,
-  sideEffectCompositionSection,
-  sideEffectObservationsFromReportData,
+  selfRecordedFhir,
   medicationStatementsFromReportData,
   medicationAdministrationsFromReportData,
   visitQuestionsCompositionSection,
@@ -169,7 +168,6 @@ export function buildFhirDocumentBundle(
   const coverageRefs: FhirReference[] = [];
   const seizureRefs: FhirReference[] = [];
   const imagingRefs: FhirReference[] = [];
-  const sideEffectRefs: FhirReference[] = [];
 
   /**
    * Mint the entry identity. `fullUrl` is a fresh RFC-4122 UUID per entry —
@@ -280,11 +278,9 @@ export function buildFhirDocumentBundle(
     imagingRefs.push({ reference: `DiagnosticReport/${report.id}` });
   }
 
-  // --- An Observation per noted side effect -------------------------------
-  for (const obs of sideEffectObservationsFromReportData(data)) {
-    push(obs);
-    sideEffectRefs.push({ reference: `Observation/${obs.id}` });
-  }
+  // --- What the person noted themselves: side effects, symptoms ----------
+  const selfRecorded = selfRecordedFhir(data);
+  selfRecorded.resources.forEach(push);
 
   // --- AllergyIntolerance per recorded allergy (v1.25) -------------------
   // Always-available structured records (not time-windowed). Patient-reported
@@ -446,7 +442,7 @@ export function buildFhirDocumentBundle(
         : []),
       ...seizureCompositionSection(seizureRefs),
       ...imagingCompositionSection(imagingRefs),
-      ...sideEffectCompositionSection(data, sideEffectRefs),
+      ...selfRecorded.sections,
       // v1.25 — structured allergy records (AllergyIntolerance). Present only
       // when the account recorded at least one allergy.
       ...(allergyRefs.length > 0

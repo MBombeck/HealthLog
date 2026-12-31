@@ -91,6 +91,10 @@ const FORMATS: Record<StructuredLeafId, { pdf: string; fhir: Carried }> = {
     pdf: "Sinusitis",
     fhir: { marker: "Sinusitis" },
   },
+  SYMPTOMS: {
+    pdf: "Morning headache",
+    fhir: { marker: "Morning headache" },
+  },
   SEIZURES: {
     pdf: "Evening cluster type",
     fhir: { marker: "Seizure diary" },
@@ -112,6 +116,14 @@ const FORMATS: Record<StructuredLeafId, { pdf: string; fhir: Carried }> = {
   IMMUNIZATIONS: {
     pdf: "Seasonal influenza",
     fhir: { absent: "Decided at `buildFhirDocumentBundle`: no Immunization." },
+  },
+  CUSTOM_METRICS: {
+    pdf: "Grip strength",
+    fhir: { marker: "Grip strength" },
+  },
+  ECG_RECORDINGS: {
+    pdf: "Inconclusive recording",
+    fhir: { marker: "Device result: inconclusive recording" },
   },
   IMAGING_EXAMS: {
     pdf: "Small meniscus tear",

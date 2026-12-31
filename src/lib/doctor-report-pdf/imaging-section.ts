@@ -1,8 +1,8 @@
 /**
  * The doctor report's imaging table (#1672). Reference data (not
  * time-windowed), populated when the IMAGING_EXAMS leaf is selected AND the
- * `imaging` module is on AND an exam exists. Oldest first, like the surgical
- * history; drawn as its own group right after the lab results. The exam is the modality with the body part and side;
+ * `imaging` module is on AND an exam exists. Newest first, like the ECG
+ * recordings; drawn as its own group right after the lab results. The exam is the modality with the body part and side;
  * the conclusion is the person's own words, never an interpretation. Returns
  * the cursor below the table, or the cursor it was given when there is
  * nothing to draw.

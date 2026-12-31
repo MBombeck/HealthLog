@@ -632,7 +632,11 @@
     "imagingColDate": "Tarih",
     "imagingColExam": "Tetkik",
     "imagingColFacility": "Sağlık kuruluşu",
-    "imagingColConclusion": "Sonuç"
+    "imagingColConclusion": "Sonuç",
+    "symptomsTitle": "Belirtiler (şiddet 0 ile 10 arası)",
+    "symptomsColDays": "Gün",
+    "symptomsColLast": "Son kayıt",
+    "otherUnitEntries": "{count, plural, one {Başka birimde # kayıt} other {Başka birimde # kayıt}}"
   },
   "errorBoundary": {
     "title": "Bir sorun oluştu",
@@ -671,7 +675,6 @@
     "collapseSidebarLabel": "Kenar çubuğunu daralt",
     "expandSidebarLabel": "Kenar çubuğunu genişlet",
     "userMenu": "Kullanıcı menüsü",
-    "accountSettings": "Hesap ayarları",
     "mood": "Ruh hâli",
     "coach": "Koç",
     "skipToContent": "İçeriğe geç",
@@ -3124,13 +3127,13 @@
         "above": "üstünde",
         "below": "altında"
       },
-      "channelFactor": "puanlanan {factor}",
+      "channelFactor": "“{factor}” puanı",
       "channel": {
         "WEIGHT": "kilo",
         "BLOOD_GLUCOSE": "kan şekeri",
         "BLOOD_PRESSURE_SYS": "sistolik tansiyon",
         "BLOOD_PRESSURE_DIA": "diyastolik tansiyon",
-        "ACTIVITY_STEPS": "günlük adım",
+        "ACTIVITY_STEPS": "günlük adım sayısı",
         "SLEEP_DURATION": "uyku süresi",
         "HEART_RATE_VARIABILITY": "kalp atış hızı değişkenliği (SDNN)",
         "RESTING_HEART_RATE": "dinlenme nabzı",
@@ -3141,13 +3144,13 @@
         "ENV_TEMP_MEAN": "günlük sıcaklık",
         "ENV_TEMP_MIN": "gecenin en düşük sıcaklığı",
         "ENV_SUNSHINE": "güneşlenme süresi",
-        "ENV_DAYLIGHT": "gün ışığı",
+        "ENV_DAYLIGHT": "gündüz süresi",
         "ENV_PRECIP": "yağış",
         "ENV_PRESSURE_MEAN": "hava basıncı",
-        "ENV_PRESSURE_DELTA": "gün içi hava basıncı değişimi",
-        "ENV_PM25": "ince partikül (PM2,5)",
-        "ENV_OZONE_8H": "ozon",
-        "ENV_POLLEN_MAX": "polen",
+        "ENV_PRESSURE_DELTA": "günlük hava basıncı değişimi",
+        "ENV_PM25": "ince partikül düzeyi (PM2,5)",
+        "ENV_OZONE_8H": "ozon düzeyi",
+        "ENV_POLLEN_MAX": "polen düzeyi",
         "HRV_RMSSD": "kalp atış hızı değişkenliği (RMSSD)",
         "HYDRATION": "su tüketimi",
         "CAFFEINE": "kafein tüketimi",
@@ -3159,7 +3162,7 @@
         "STAND_MINUTES": "ayakta kalma dakikası",
         "MINDFUL_MINUTES": "farkındalık dakikası",
         "STATE_OF_MIND_VALENCE": "kaydedilen duygu durumu",
-        "INDOOR_CO2": "iç mekân CO2",
+        "INDOOR_CO2": "iç mekân CO2 düzeyi",
         "INDOOR_TEMPERATURE": "oda sıcaklığı",
         "INDOOR_HUMIDITY": "oda nemi",
         "SCREEN_TIME": "ekran süresi",
@@ -3168,9 +3171,9 @@
         "MOVEMENT_DISTANCE": "kat edilen mesafe"
       },
       "daily": {
-        "high": "Verilerinizde daha yüksek {behaviour} değerlerinin ardından ertesi gün genellikle {direction} {outcome} değerleri görülüyor. Bu, izlenecek bir örüntüdür, neden değildir.",
-        "moderate": "Verilerinizde, şimdiye kadarki bulgulara göre, daha yüksek {behaviour} değerlerinin ardından ertesi gün {direction} {outcome} değerleri görülüyor gibi. Bu, izlenecek bir örüntüdür, neden değildir.",
-        "faint": "Verilerinizde daha yüksek {behaviour} değerlerinin ardından ertesi gün {direction} {outcome} değerlerine dair olsa olsa zayıf bir ipucu var. Dayanak alınamayacak kadar küçük ve asla bir neden değil."
+        "high": "Bir önceki gün {behaviour} daha yüksek olduğunda, {outcome} genellikle {direction} seyretti.",
+        "moderate": "Bir önceki gün {behaviour} daha yüksek olduğunda, {outcome} şimdiye kadar genellikle {direction} seyretti.",
+        "faint": "Bir önceki gün {behaviour} daha yüksek olduğunda, {outcome} biraz {direction} seyretmiş olabilir."
       },
       "lab": {
         "default": "Verilerinizde daha yüksek {lab} sonuçları, aynı dönemlerdeki {direction} {outcome} değerleriyle birlikte görülüyor. Bu, doktorunuzla izlemeye değer bir ilişkidir, asla bir neden değildir.",
@@ -3190,16 +3193,18 @@
         "weightWeekday": "{weekday} günlerinde kilonuz, diğer günlerin ortalamasının {delta} {unit} {direction}; izlemeye değer bir örüntü."
       },
       "dailySameDay": {
-        "high": "Verilerinizde o gün ve bir önceki gün daha yüksek {behaviour} değerleri, genellikle {direction} {outcome} değerleriyle birlikte görülüyor. Bu, izlenecek bir örüntüdür, neden değildir.",
-        "moderate": "Verilerinizde, şimdiye kadarki bulgulara göre, o gün ve bir önceki gün daha yüksek {behaviour} değerleri, {direction} {outcome} değerleriyle birlikte görülüyor gibi. Bu, izlenecek bir örüntüdür, neden değildir.",
-        "faint": "Verilerinizde o gün ve bir önceki gün daha yüksek {behaviour} değerleriyle {direction} {outcome} değerleri arasında olsa olsa zayıf bir ipucu var. Dayanak alınamayacak kadar küçük ve asla bir neden değil."
+        "high": "Aynı gün ve bir önceki gün {behaviour} daha yüksek olduğunda, {outcome} genellikle {direction} seyretti.",
+        "moderate": "Aynı gün ve bir önceki gün {behaviour} daha yüksek olduğunda, {outcome} şimdiye kadar genellikle {direction} seyretti.",
+        "faint": "Aynı gün ve bir önceki gün {behaviour} daha yüksek olduğunda, {outcome} biraz {direction} seyretmiş olabilir."
       },
       "channelNutrient": "{nutrient} alımı",
       "dailyOvernight": {
-        "high": "Verilerinizde gece boyunca daha yüksek {behaviour} değerleri, aynı gece genellikle {direction} {outcome} değerleriyle birlikte görülüyor. Bu, izlenecek bir örüntüdür, neden değildir.",
-        "moderate": "Verilerinizde, şimdiye kadarki bulgulara göre, gece boyunca daha yüksek {behaviour} değerleri, aynı gece {direction} {outcome} değerleriyle birlikte görülüyor gibi. Bu, izlenecek bir örüntüdür, neden değildir.",
-        "faint": "Verilerinizde gece boyunca daha yüksek {behaviour} değerleriyle aynı geceki {direction} {outcome} değerleri arasında olsa olsa zayıf bir ipucu var. Dayanak alınamayacak kadar küçük ve asla bir neden değil."
-      }
+        "high": "Gece boyunca {behaviour} daha yüksek olduğunda, {outcome} genellikle {direction} seyretti.",
+        "moderate": "Gece boyunca {behaviour} daha yüksek olduğunda, {outcome} şimdiye kadar genellikle {direction} seyretti.",
+        "faint": "Gece boyunca {behaviour} daha yüksek olduğunda, {outcome} biraz {direction} seyretmiş olabilir."
+      },
+      "caution": "Bu bir örüntü, bir neden değil.",
+      "channelCustom": "“{name}” değeri"
     },
     "noAnalysisYet": "Henüz değerlendirme yok.",
     "assessmentPreparing": "Değerlendirmeniz hazırlanıyor…",
@@ -3219,7 +3224,6 @@
       "emptyTitle": "Tüm kartlar gizli"
     },
     "bmiEmptyTitle": "VKİ için boyunuzu girin",
-    "bmiEmptyAction": "Hesap ayarlarını aç",
     "heroRegenerating": "Yeniden oluşturuluyor",
     "regenerateAnalysis": "Değerlendirmeyi yenile",
     "regenerateSuccess": "Değerlendirme yenilendi",
@@ -3647,7 +3651,7 @@
       "errorNotPermitted": "Koç, sizinle paylaşılan bir sağlık dosyasında kullanılamaz.",
       "errorUnavailable": "Koç şu anda ayarlarını kontrol edemedi. Lütfen birazdan tekrar deneyin.",
       "errorOperatorOff": "Bu sunucuda yapay zekâ kapalı olduğu için Koç yanıt veremiyor.",
-      "errorCoachOff": "Koç kapalı. Ayarlar, Modüller bölümünden yeniden açabilirsiniz.",
+      "errorCoachOff": "Koç kapalı. Ayarlar, {page} bölümünden yeniden açabilirsiniz.",
       "frame": {
         "showPanel": "Sohbetleri göster",
         "hidePanel": "Sohbetleri gizle",
@@ -4678,19 +4682,7 @@
         "title": "Dikkat çekenler",
         "subheading": "Bulunan ilişkiler",
         "footer": "Tüm ölçütlerinizde sınanan {tested, plural, one {# günden güne ilişki} other {# günden güne ilişki}} arasından, yanlış keşif düzeltmesinden sonra öne çıktı.",
-        "moodUp": "Verilerinizde daha yüksek {factor} değerlerinin ertesi günü ruh hâli genellikle daha yüksek.",
-        "moodDown": "Verilerinizde daha yüksek {factor} değerlerinin ertesi günü ruh hâli genellikle daha düşük.",
-        "outcomeUp": "Verilerinizde daha iyi bir ruh hâlinin ertesi günü {factor} değerleri genellikle daha yüksek.",
-        "outcomeDown": "Verilerinizde daha iyi bir ruh hâlinin ertesi günü {factor} değerleri genellikle daha düşük.",
-        "stat": "{n, plural, one {# eşleşmiş gün} other {# eşleşmiş gün}}, r = {r}, q = {q}",
-        "statLabel": "Nasıl hesaplandı",
-        "explainerLabel": "Nasıl hesaplandı",
-        "channel": {
-          "ALCOHOL": "alkol tüketimi",
-          "WORKOUT_MINUTES": "antrenman süresi",
-          "TRAINING_LOAD": "antrenman yükü",
-          "SYMPTOM_SEVERITY": "belirti şiddeti"
-        }
+        "stat": "{n, plural, one {# eşleşmiş gün} other {# eşleşmiş gün}}, r = {r}, {q}"
       },
       "inTargetTitle": "Hedef aralığınızda",
       "dimensions": {
@@ -5178,6 +5170,7 @@
       },
       "meta": {
         "recorded": "Kayıt zamanı",
+        "deviceResult": "Cihaz sonucu",
         "duration": "Süre",
         "lead": "Derivasyon",
         "averageHeartRate": "Ortalama nabız",
@@ -5514,11 +5507,9 @@
       "groups": {
         "account": "Hesap",
         "healthProfile": "Sağlık profili",
-        "ai": "Yapay zekâ",
         "connectivity": "Bağlantı",
         "system": "Sistem",
-        "tracking": "Takip",
-        "arrangement": "Düzen",
+        "app": "Uygulama",
         "notifications": "Bildirimler",
         "connections": "Bağlantılar",
         "data": "Veriler",
@@ -5645,7 +5636,7 @@
     },
     "sections": {
       "account": {
-        "title": "Hesap"
+        "title": "Profil ve görünüm"
       },
       "integrations": {
         "title": "Entegrasyonlar",
@@ -5777,7 +5768,7 @@
         }
       },
       "ai": {
-        "title": "Yapay zekâ sağlayıcısı"
+        "title": "Yapay zekâ"
       },
       "api": {
         "title": "API ve token'lar"
@@ -6244,7 +6235,18 @@
           "arrangementTitle": "Sıra ve görünüm",
           "moduleSettingsTitle": "Modül ayarları"
         },
-        "customize": "Özelleştir: {name}"
+        "customize": "Özelleştir: {name}",
+        "groups": {
+          "wellbeing": "Ruh hâli ve iyilik hâli",
+          "rest": "Diğer özellikler"
+        },
+        "partOff": "{name} kapalı",
+        "partsOff": "{count} kapalı",
+        "doctorReportOff": {
+          "title": "Doktor için rapor kapatılsın mı?",
+          "body": "Açık paylaşım bağlantıları o zaman yalnızca ekli belgeleri gösterir. Yeniden açtığınızda raporu da yeniden gösterirler.",
+          "confirm": "Kapat"
+        }
       },
       "health-record": {
         "title": "Doktor için rapor"
@@ -6266,7 +6268,6 @@
       },
       "environment": {
         "title": "Konum ve hava durumu",
-        "disabledHint": "Ev konumunu belirlemek ve günlük hava durumu ile gün ışığını almak için Çevre modülünü açın.",
         "searchPlaceholder": "Şehir ara",
         "search": "Ara",
         "searchError": "Bu yer aranamadı.",
@@ -7194,7 +7195,7 @@
       "rangeCustomEnd": "Bitiş",
       "errorGeneric": "Dışa aktarım oluşturulamadı. Lütfen tekrar deneyin.",
       "errorRateLimit": "Bu saat için dışa aktarma sınırına ulaştınız.",
-      "errorModuleDisabled": "Sağlık dosyasının dışa aktarımı bu hesap için kapalı.",
+      "errorModuleDisabled": "Doktor için rapor kapalı.",
       "visitOffer": "Yaklaşan bir randevu var, {when}: {what}.",
       "visitOfferApplyWindow": "Bu dönemi kullan"
     },
@@ -7224,7 +7225,6 @@
       "copyPassphrase": "Parola cümlesini kopyala",
       "protected": "Parola cümlesi",
       "attachTitle": "Belge ekle",
-      "attachButton": "Belge seç",
       "attachCount": "{count} / {max} seçildi",
       "attachFrozen": "Sonradan değiştirilemez.",
       "attachRemove": "Kaldır: {title}",
@@ -7455,7 +7455,9 @@
       "encryption": {
         "title": "Şifrelenmiş olarak saklanır",
         "summary": "{algorithm}, {columns, plural, one {# alan} other {# alan}}",
-        "statement": "Hassas verileriniz AES-256-GCM ile şifrelenmiş olarak saklanır."
+        "statement": "Hassas verileriniz AES-256-GCM ile şifrelenmiş olarak saklanır.",
+        "detailTitle": "Neler şifrelenir, neler şifrelenmez",
+        "detail": "HealthLog'u kendiniz barındırırsınız: sağlık verileriniz kendi kurulumunuzun veri tabanında durur. Notlar ve diğer serbest metinler, belgeler, anket yanıtları, yapay zekânın yazdığı metinler ve erişim token'ları şifrelenmiş olarak saklanır; ölçüm değerleri, tahlil sonuçları, ilaç adları ve ruh hâli puanları şifrelenmeden saklanır ve güvenlikleri sunucunuzun güvenliğine bağlıdır. Yapay zekâ özellikleri verileri yalnızca hesabınız için ayarlanan yapay zekâ sağlayıcısına gönderir ve sağlık verileriniz üçüncü taraf analizine verilmez."
       },
       "stored": {
         "title": "Neler saklanır",
@@ -7518,8 +7520,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Uzak MCP uç noktası",
-      "enableDescription": "Bir asistan, verilerinizi bir token aracılığıyla okur.",
       "endpointLabel": "Bağlayıcı URL'si",
       "tokensTitle": "Bağlayıcı token'ları",
       "writeScopeToggleLabel": "Kayıt eklemeye izin ver",
@@ -7852,9 +7852,6 @@
     "passkeyRemovedToast": "Geçiş anahtarı kaldırıldı.",
     "integrationDisconnected": "{provider} bağlantısı kesildi.",
     "integrationDisconnectFailed": "{provider} bağlantısı kesilemedi.",
-    "moduleState": {
-      "change": "Modüller altında değiştir"
-    },
     "timezoneUseDevice": "Bu cihazın saat dilimini kullan ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Sağlık dosyanızdaki her şey silinir: ölçümler, ilaçlar, ruh hâli kayıtları, tahlil sonuçları, döngü kayıtları, belgeler, yapay zekâ sohbetleri ve tüm entegrasyon bağlantıları; bunlardan türetilen her şey ve daha önce sildikleriniz de dâhil. Bir doktora verdiğiniz paylaşım bağlantıları hemen çalışmaz olur. Hesabınız, giriş bilgileriniz ve dil, saat dilimi, birimler gibi görünüm ayarlarınız kalır. Dosyanızın bir kopyası {days, plural, one {# gün} other {# gün}} saklanır; bu sunucunun bir yöneticisi o zamana kadar dosyayı geri yükleyebilir. Sonrasında silme kesindir.",
     "deleteAccountCardDetailGrace": "Hemen kilitlenir, {days, plural, one {# gün} other {# gün}} sonra silinir.",
@@ -8390,7 +8387,7 @@
         "title": "İzleme"
       },
       "coach": {
-        "title": "Koç"
+        "title": "Yapay zekâ"
       },
       "reminders": {
         "title": "Hatırlatmalar"
@@ -11144,7 +11141,7 @@
       "label": "Hastalıklar"
     },
     "mcp": {
-      "label": "Harici asistan erişimi (MCP)"
+      "label": "MCP bağlayıcısı"
     },
     "environment": {
       "label": "Konum ve hava durumu"
@@ -12377,10 +12374,6 @@
       "mugwort": "pelin",
       "olive": "zeytin",
       "ragweed": "ambrosya"
-    },
-    "movement": {
-      "awayFromHome": "Ev dışında geçen süre",
-      "distance": "Katedilen mesafe"
     }
   },
   "documents": {
@@ -12754,7 +12747,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog kendi sunucunuzda çalışır: sağlık verileriniz kendi sunucunuzun veri tabanında durur. Notlar ve diğer serbest metinler, belgeler, anket yanıtları, yapay zekânın yazdığı metinler ve erişim token'ları şifreli saklanır; ölçüm değerleri, tahlil sonuçları, ilaç adları ve ruh hâli puanları şifresiz saklanır ve sunucunuzun güvenliğine dayanır. Yapay zekâ özellikleri verileri yalnızca hesabınız için ayarlanmış yapay zekâ sağlayıcısına gönderir ve sağlık verilerinizde üçüncü tarafların analiz araçları kullanılmaz.",
     "notDiagnosis": "HealthLog kendi verilerinizi açıklar; tanı koymaz.",
     "notCause": "Bunlar verilerinizdeki örüntülerdir, nedenler değil."
   },
@@ -13380,7 +13372,8 @@
     "leafMedicationSideEffects": "İlaca göre yan etkiler",
     "leafWorkouts": "Antrenmanlar (spor dalına göre özet)",
     "leafSeizures": "Nöbet günlüğü",
-    "leafImagingExams": "Görüntüleme tetkikleri"
+    "leafImagingExams": "Görüntüleme tetkikleri",
+    "leafSymptoms": "Belirtiler ve şiddetleri"
   },
   "recordSharing": {
     "banner": {
@@ -14527,7 +14520,13 @@
         "empty": "Henüz yok",
         "seizuresOne": "Nöbet olan {count} gün",
         "seizuresFew": "Nöbet olan {count} gün",
-        "seizuresOther": "Nöbet olan {count} gün"
+        "seizuresOther": "Nöbet olan {count} gün",
+        "imagingOne": "{count} tetkik",
+        "imagingFew": "{count} tetkik",
+        "imagingOther": "{count} tetkik",
+        "ecgOne": "{count} kayıt",
+        "ecgFew": "{count} kayıt",
+        "ecgOther": "{count} kayıt"
       },
       "gap": {
         "valuesEmpty": "Kaynak bağla",
@@ -14646,7 +14645,10 @@
       "seizuresFew": "{count} nöbet",
       "seizuresOther": "{count} nöbet",
       "pregnancy": "Gebelik",
-      "postpartum": "Doğum sonrası"
+      "postpartum": "Doğum sonrası",
+      "ecgRecordingsOne": "{count} kayıt",
+      "ecgRecordingsFew": "{count} kayıt",
+      "ecgRecordingsOther": "{count} kayıt"
     },
     "labs": {
       "menuTitle": "Tahlil sonuçları",
@@ -14674,7 +14676,8 @@
       "daysFew": "{count} günün ortalaması",
       "daysOther": "{count} günün ortalaması"
     },
-    "pregnancyWeek": "gebeliğin {week}. haftası"
+    "pregnancyWeek": "gebeliğin {week}. haftası",
+    "metricsFull": "Aynı anda en fazla {max, plural, one {# ölçüt} other {# ölçüt}}. Başka birini eklemek için birini kaldırın."
   },
   "lifeEvents": {
     "title": "Yaşam olayı",
@@ -14792,6 +14795,11 @@
       "adminPush": "push, aktarıcı, Web Push, VAPID, APNs, iletim",
       "adminSystemStatus": "geçişler, sürüm, güncelleme, kanal, edge, veri tabanı",
       "deleteOrReset": "Gelişmiş",
+      "account": "Hesap, Hesap ayarları",
+      "ai": "Yapay zekâ sağlayıcısı",
+      "adminAi": "Koç",
+      "mcp": "Harici asistan erişimi (MCP)",
+      "moodPage": "Ruh hâli etiketleri",
       "briefingHistory": "Yapay zekâ gizlilik modu"
     }
   },
@@ -15028,8 +15036,7 @@
     "outOfRange": "{metric}: beklenen {min} ile {max} arası",
     "openscale": {
       "imported": "İçe aktarıldı",
-      "notImported": "İçe aktarılmaz",
-      "bonePercent": "yüzde, kg değil"
+      "notImported": "İçe aktarılmaz"
     },
     "skippedValues": "{count, plural, one {# değer atlandı.} other {# değer atlandı.}}"
   },

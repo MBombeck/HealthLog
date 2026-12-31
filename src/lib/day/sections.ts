@@ -45,9 +45,13 @@ import { ENTIRE_RECORD, type ShareScope } from "@/lib/sharing/scope";
  * whole record or admit no delegate at all. A grant scoped to some sections
  * never reaches them, so a scoped delegate sees `not_shared`; a grant over
  * the whole record does.
+ *
+ * `manage` is a grant over the whole record at the MANAGE level, which the
+ * ECG routes ask for: somebody who may only look at the record does not see a
+ * recording there, and not here either.
  */
 export const DAY_SECTION_SHARE_DOMAIN: Readonly<
-  Record<DaySectionKey, ShareScope | null>
+  Record<DaySectionKey, ShareScope | "manage" | null>
 > = Object.freeze({
   values: "measurements",
   sleep: "measurements",
@@ -61,6 +65,9 @@ export const DAY_SECTION_SHARE_DOMAIN: Readonly<
   seizures: "illness",
   allergies: "profile",
   labs: "labs",
+  // The imaging routes read under the labs section of a grant.
+  imaging: "labs",
+  ecg: "manage",
   visits: "profile",
   vaccinations: "profile",
   checkups: "measurements",
@@ -101,12 +108,15 @@ export interface DayAccess {
  * true on the owner's own record, the grant's sections otherwise, and
  * `record` only for a grant over the whole record. `owner` is
  * true only when the caller reads their own record (no grant); it opens the
- * sections that map to no sharing domain.
+ * sections that map to no sharing domain. `manages` is
+ * `actingManagesRecord`; a caller that does not say leaves those sections shut
+ * for a delegate.
  */
 export function resolveDayAccessFrom(args: {
   modules: Readonly<Record<ModuleKey, boolean>>;
   domainVisible: (domain: ShareScope) => boolean;
   owner: boolean;
+  manages?: boolean;
 }): DayAccess {
   const readable = new Set<DaySectionKey>();
   const notShared: DaySectionKey[] = [];
@@ -118,7 +128,12 @@ export function resolveDayAccessFrom(args: {
       continue;
     }
     const domain = DAY_SECTION_SHARE_DOMAIN[section];
-    const shared = domain === null ? args.owner : args.domainVisible(domain);
+    const shared =
+      domain === null
+        ? args.owner
+        : domain === "manage"
+          ? (args.manages ?? args.owner)
+          : args.domainVisible(domain);
     if (shared) readable.add(section);
     else notShared.push(section);
   }
@@ -136,6 +151,7 @@ export async function resolveDayAccess(args: {
   recordId: string;
   domainVisible: (domain: ShareScope) => boolean;
   owner: boolean;
+  manages?: boolean;
 }): Promise<DayAccess> {
   const modules = await resolveModuleMap(args.recordId);
   return resolveDayAccessFrom({ ...args, modules });

@@ -124,7 +124,14 @@ function serializeRow(
     kind: row.kind,
     at: row.at.toISOString(),
     timeOfDay: row.timeOfDay,
-    status: row.status,
+    // An ad-hoc row without a take is a skip or a miss that sits on no slot.
+    // Clients read `ad_hoc` as an extra dose taken.
+    status:
+      row.status === "ad_hoc" && row.intake && !row.intake.takenAt
+        ? row.intake.skipped
+          ? "skipped"
+          : "missed"
+        : row.status,
     state: wire.state,
     takenLate: wire.takenLate,
     slotDose,

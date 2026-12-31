@@ -1,11 +1,17 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
+import { arrangeResults } from "@/components/command-palette/command-palette";
 import {
   buildPaletteIndex,
   tasksBeforeSwitches,
   type PaletteIndexInput,
 } from "@/components/command-palette/build-index";
 import { rankEntries } from "@/lib/command-palette/rank";
+
+import { locales } from "@/lib/i18n/config";
 
 import enMessages from "../../../../messages/en.json";
 
@@ -39,7 +45,8 @@ describe("buildPaletteIndex — modules", () => {
     expect(entries).not.toContain("nav:/timeline");
     expect(entries).not.toContain("insights:mood");
     expect(entries).not.toContain("settings:notifications#mood-reminder");
-    expect(entries).not.toContain("settings:environment");
+    // The page stays: its first row is the switch that turns it on again.
+    expect(entries).toContain("settings:environment");
     expect(entries).not.toContain("settings:environment#home-location");
   });
 
@@ -70,6 +77,35 @@ describe("buildPaletteIndex — modules", () => {
     const withIt = ids(index({ navModules: { coach: true } }));
     expect(withIt).toContain("nav:/coach");
     expect(withIt).toContain("action:coach");
+  });
+
+  it("finds a switch by the Modules page and by the page it moved to", () => {
+    const entries = index({
+      moduleToggles: [
+        { key: "coach", enabled: true },
+        { key: "sleep", enabled: true },
+      ],
+    });
+    const words = (id: string) => entries.find((e) => e.id === id)?.keywords;
+    expect(words("module:coach")).toEqual(
+      expect.arrayContaining([
+        "settings.sections.modules.title",
+        "settings.sections.ai.title",
+      ]),
+    );
+    expect(words("module:sleep")).toContain("nav.measurements");
+  });
+
+  it("leads to the doctor report's switch, which asks, instead of turning it off", () => {
+    const run = (enabled: boolean) =>
+      index({ moduleToggles: [{ key: "doctorReport", enabled }] }).find(
+        (e) => e.id === "module:doctorReport",
+      )?.run;
+    expect(run(true)).toEqual({
+      kind: "href",
+      href: "/settings/health-record#module-doctorReport",
+    });
+    expect(run(false)).toMatchObject({ kind: "module", enabled: false });
   });
 
   it("offers the switches it is given, with their state", () => {
@@ -128,6 +164,19 @@ describe("buildPaletteIndex — a shared record", () => {
     expect(settings.map((e) => e.id)).toEqual(["settings:anamnesis"]);
   });
 
+  it("keeps the Coach page of a managed profile whose Coach is off", () => {
+    const coachPage = (recordKind: "managed" | "shared") =>
+      ids(
+        shared({
+          modules: { coach: false },
+          settingsListed: () => true,
+          record: { recordKind, level: "manage" },
+        }),
+      ).includes("settings:coach");
+    expect(coachPage("managed")).toBe(true);
+    expect(coachPage("shared")).toBe(false);
+  });
+
   it("drops the add action when the grant cannot write", () => {
     expect(ids(shared({ canCapture: false }))).not.toContain("action:capture");
   });
@@ -181,5 +230,54 @@ describe("palette ranking — a task word lands on the task", () => {
     const switchAt = hits.findIndex((e) => e.id === "module:doctorReport");
     expect(switchAt).toBe(hits.length - 1);
     expect(switchAt).toBeGreaterThan(0);
+  });
+});
+
+/** What renamed pages were called before, per language. */
+const OLD_NAMES: Record<string, { account: string; ai: string }> = {
+  de: { account: "Konto", ai: "KI-Anbieter" },
+  en: { account: "Account", ai: "AI provider" },
+  es: { account: "Cuenta", ai: "Proveedor de IA" },
+  fr: { account: "Compte", ai: "Fournisseur d'IA" },
+  it: { account: "Account", ai: "Provider IA" },
+  ko: { account: "계정", ai: "AI 제공자" },
+  nl: { account: "Account", ai: "AI-provider" },
+  pl: { account: "Konto", ai: "Dostawca AI" },
+  "pt-BR": { account: "Conta", ai: "Provedor de IA" },
+  ru: { account: "Аккаунт", ai: "Провайдер ИИ" },
+  tr: { account: "Hesap", ai: "Yapay zekâ sağlayıcısı" },
+  "zh-CN": { account: "账户", ai: "AI 提供商" },
+};
+
+describe.each(locales)("palette ranking in %s", (locale) => {
+  const bundle: unknown = JSON.parse(
+    readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
+  );
+  const translate = (key: string) => {
+    const text = key
+      .split(".")
+      .reduce<unknown>(
+        (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+        bundle,
+      );
+    return typeof text === "string" ? text : key;
+  };
+  const entries = index({ t: translate, isAdmin: true });
+  const first = (query: string) =>
+    arrangeResults(query, entries, [])[0]?.entries[0]?.id;
+
+  it("finds a renamed page first by its old name", () => {
+    expect(first(OLD_NAMES[locale]!.account)).toBe("settings:account");
+    expect(first(OLD_NAMES[locale]!.ai)).toBe("settings:ai");
+  });
+
+  it("puts the person's AI page before the operator's", () => {
+    const hits = arrangeResults(
+      translate("settings.sections.ai.title"),
+      entries,
+      [],
+    ).flatMap((section) => section.entries.map((entry) => entry.id));
+    expect(hits[0]).toBe("settings:ai");
+    expect(hits).toContain("admin:coach");
   });
 });

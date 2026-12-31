@@ -5,7 +5,7 @@ import { useTheme } from "@/components/theme-provider";
 import { Segmented } from "@/components/ui/segmented";
 import { useTranslations } from "@/lib/i18n/context";
 
-/** The same choice as a segmented row, for Settings > Account > Display. */
+/** The same choice as a segmented row, for Settings > Profile & display > Display. */
 export function ThemeSegmented() {
   const { theme, setTheme } = useTheme();
   const { t } = useTranslations();

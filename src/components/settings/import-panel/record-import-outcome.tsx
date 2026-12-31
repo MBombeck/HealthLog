@@ -61,13 +61,7 @@ export function RecordImportOutcome({
       ],
       [
         t("recordImport.openscale.notImported"),
-        columns.flatMap((c) =>
-          c.skip === "bone_percent"
-            ? [`${c.column} (${t("recordImport.openscale.bonePercent")})`]
-            : c.skip
-              ? [c.column]
-              : [],
-        ),
+        columns.flatMap((c) => (c.skip ? [c.column] : [])),
       ],
     );
   }

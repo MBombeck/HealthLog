@@ -632,7 +632,11 @@
     "imagingColDate": "Datum",
     "imagingColExam": "Untersuchung",
     "imagingColFacility": "Praxis",
-    "imagingColConclusion": "Ergebnis"
+    "imagingColConclusion": "Ergebnis",
+    "symptomsTitle": "Symptome (Stärke 0 bis 10)",
+    "symptomsColDays": "Tage",
+    "symptomsColLast": "Zuletzt",
+    "otherUnitEntries": "{count, plural, one {# Eintrag in einer anderen Einheit} other {# Einträge in einer anderen Einheit}}"
   },
   "errorBoundary": {
     "title": "Da ist etwas schiefgelaufen",
@@ -671,7 +675,6 @@
     "collapseSidebarLabel": "Seitenleiste einklappen",
     "expandSidebarLabel": "Seitenleiste ausklappen",
     "userMenu": "Nutzermenü",
-    "accountSettings": "Kontoeinstellungen",
     "mood": "Stimmung",
     "coach": "Coach",
     "skipToContent": "Zum Inhalt springen",
@@ -3124,7 +3127,7 @@
         "above": "über",
         "below": "unter"
       },
-      "channelFactor": "die Bewertung von {factor}",
+      "channelFactor": "die Bewertung von „{factor}“",
       "channel": {
         "WEIGHT": "das Gewicht",
         "BLOOD_GLUCOSE": "der Blutzucker",
@@ -3140,14 +3143,14 @@
         "SYMPTOM_SEVERITY": "die Symptomstärke",
         "ENV_TEMP_MEAN": "die Tagestemperatur",
         "ENV_TEMP_MIN": "die nächtliche Tiefsttemperatur",
-        "ENV_SUNSHINE": "der Sonnenschein",
-        "ENV_DAYLIGHT": "das Tageslicht",
-        "ENV_PRECIP": "der Niederschlag",
+        "ENV_SUNSHINE": "die Sonnenscheindauer",
+        "ENV_DAYLIGHT": "die Tageslichtdauer",
+        "ENV_PRECIP": "die Niederschlagsmenge",
         "ENV_PRESSURE_MEAN": "der Luftdruck",
-        "ENV_PRESSURE_DELTA": "die Luftdruckschwankung am Tag",
-        "ENV_PM25": "der Feinstaub (PM2,5)",
-        "ENV_OZONE_8H": "das Ozon",
-        "ENV_POLLEN_MAX": "der Pollenflug",
+        "ENV_PRESSURE_DELTA": "die tägliche Luftdruckschwankung",
+        "ENV_PM25": "die Feinstaubbelastung (PM2,5)",
+        "ENV_OZONE_8H": "die Ozonbelastung",
+        "ENV_POLLEN_MAX": "die Pollenbelastung",
         "HRV_RMSSD": "die Herzratenvariabilität (RMSSD)",
         "HYDRATION": "die Trinkmenge",
         "CAFFEINE": "die Koffeinmenge",
@@ -3155,9 +3158,9 @@
         "ALCOHOL": "der Alkoholkonsum",
         "WORKOUT_MINUTES": "die Trainingsdauer",
         "TRAINING_LOAD": "die Trainingslast",
-        "EXERCISE_MINUTES": "die Trainingsminuten der Aktivitätsringe",
-        "STAND_MINUTES": "die Stehminuten",
-        "MINDFUL_MINUTES": "die Achtsamkeitsminuten",
+        "EXERCISE_MINUTES": "die Trainingszeit der Aktivitätsringe",
+        "STAND_MINUTES": "die Stehzeit",
+        "MINDFUL_MINUTES": "die Achtsamkeitszeit",
         "STATE_OF_MIND_VALENCE": "die erfasste Gemütslage",
         "INDOOR_CO2": "der CO2-Wert im Raum",
         "INDOOR_TEMPERATURE": "die Raumtemperatur",
@@ -3168,9 +3171,9 @@
         "MOVEMENT_DISTANCE": "die zurückgelegte Strecke"
       },
       "daily": {
-        "high": "Wenn {behaviour} höher liegt, fällt {outcome} am Folgetag in deinen Daten tendenziell {direction} aus. Das ist ein Muster, das Beachtung verdient, keine Ursache.",
-        "moderate": "Wenn {behaviour} höher liegt, scheint {outcome} am Folgetag nach bisheriger Datenlage eher {direction} auszufallen. Das ist ein Muster, das Beachtung verdient, keine Ursache.",
-        "faint": "Wenn {behaviour} höher liegt, gibt es in deinen Daten allenfalls einen schwachen Hinweis darauf, dass {outcome} am Folgetag {direction} ausfällt. Das ist zu gering, um sich darauf zu verlassen, und niemals eine Ursache."
+        "high": "Nach Tagen, an denen {behaviour} höher lag, war {outcome} eher {direction}.",
+        "moderate": "Nach Tagen, an denen {behaviour} höher lag, war {outcome} bisher eher {direction}.",
+        "faint": "Nach Tagen, an denen {behaviour} höher lag, war {outcome} vielleicht etwas {direction}."
       },
       "lab": {
         "default": "Höhere {lab}-Werte gehen in deinen Daten damit einher, dass {outcome} im selben Zeitraum {direction} ausfällt, ein Zusammenhang, den du ärztlich im Blick behalten solltest, niemals eine Ursache.",
@@ -3190,16 +3193,18 @@
         "weightWeekday": "Das Gewicht am {weekday} liegt {delta} {unit} {direction} deinem Durchschnitt der übrigen Tage, ein Muster, das Beachtung verdient."
       },
       "dailySameDay": {
-        "high": "Mehr {behaviour} am selben Tag und am Vortag geht in deinen Daten tendenziell mit {direction} {outcome} einher. Das ist ein Muster, das sich zu beobachten lohnt, keine Ursache.",
-        "moderate": "Mehr {behaviour} am selben Tag und am Vortag scheint in deinen Daten nach bisheriger Lage mit {direction} {outcome} einherzugehen. Das ist ein Muster, das sich zu beobachten lohnt, keine Ursache.",
-        "faint": "Mehr {behaviour} am selben Tag und am Vortag zeigt in deinen Daten allenfalls einen schwachen Hinweis auf {direction} {outcome}. Das ist zu klein, um sich darauf zu stützen, und nie eine Ursache."
+        "high": "Wenn {behaviour} am selben Tag und am Vortag höher lag, war {outcome} eher {direction}.",
+        "moderate": "Wenn {behaviour} am selben Tag und am Vortag höher lag, war {outcome} bisher eher {direction}.",
+        "faint": "Wenn {behaviour} am selben Tag und am Vortag höher lag, war {outcome} vielleicht etwas {direction}."
       },
-      "channelNutrient": "die Zufuhr von {nutrient}",
+      "channelNutrient": "die aufgenommene Menge {nutrient}",
       "dailyOvernight": {
-        "high": "Wenn {behaviour} über Nacht höher liegt, fällt {outcome} in derselben Nacht in deinen Daten tendenziell {direction} aus. Das ist ein Muster, das Beachtung verdient, keine Ursache.",
-        "moderate": "Wenn {behaviour} über Nacht höher liegt, scheint {outcome} in derselben Nacht nach bisheriger Datenlage eher {direction} auszufallen. Das ist ein Muster, das Beachtung verdient, keine Ursache.",
-        "faint": "Wenn {behaviour} über Nacht höher liegt, gibt es in deinen Daten allenfalls einen schwachen Hinweis darauf, dass {outcome} in derselben Nacht {direction} ausfällt. Das ist zu gering, um sich darauf zu verlassen, und niemals eine Ursache."
-      }
+        "high": "In Nächten, in denen {behaviour} höher lag, war {outcome} eher {direction}.",
+        "moderate": "In Nächten, in denen {behaviour} höher lag, war {outcome} bisher eher {direction}.",
+        "faint": "In Nächten, in denen {behaviour} höher lag, war {outcome} vielleicht etwas {direction}."
+      },
+      "caution": "Ein Muster, keine Ursache.",
+      "channelCustom": "der Wert für „{name}“"
     },
     "emptyTitle": "Noch nicht genug Daten",
     "emptyAddMeasurement": "Messwert erfassen",
@@ -3217,7 +3222,6 @@
       "emptyTitle": "Alle Karten ausgeblendet"
     },
     "bmiEmptyTitle": "Größe hinzufügen für BMI",
-    "bmiEmptyAction": "Account-Einstellungen öffnen",
     "noAnalysisYet": "Noch keine Einschätzung vorhanden.",
     "assessmentPreparing": "Einschätzung wird vorbereitet…",
     "heroRegenerating": "Wird generiert",
@@ -3647,7 +3651,7 @@
       "errorNotPermitted": "Der Coach ist in einer Akte, die jemand mit dir teilt, nicht verfügbar.",
       "errorUnavailable": "Der Coach konnte seine Einstellungen gerade nicht prüfen. Bitte versuch es gleich noch einmal.",
       "errorOperatorOff": "KI ist auf diesem Server abgeschaltet, deshalb kann der Coach nicht antworten.",
-      "errorCoachOff": "Der Coach ist ausgeschaltet. Du kannst ihn unter Einstellungen, Module wieder einschalten.",
+      "errorCoachOff": "Der Coach ist ausgeschaltet. Du kannst ihn unter Einstellungen, {page} wieder einschalten.",
       "frame": {
         "showPanel": "Unterhaltungen einblenden",
         "hidePanel": "Unterhaltungen ausblenden",
@@ -4678,19 +4682,7 @@
         "title": "Was auffällt",
         "subheading": "Entdeckte Zusammenhänge",
         "footer": "Herausgefiltert aus {tested, plural, one {# Tag-zu-Tag-Paar} other {# Tag-zu-Tag-Paaren}}, die über all deine Werte getestet wurden, nach der Korrektur für Fehlentdeckungen.",
-        "moodUp": "Höhere Werte bei {factor} gehen in deinen Daten tendenziell mit besserer Stimmung am Folgetag einher.",
-        "moodDown": "Höhere Werte bei {factor} gehen in deinen Daten tendenziell mit schlechterer Stimmung am Folgetag einher.",
-        "outcomeUp": "Bessere Stimmung geht in deinen Daten tendenziell mit höheren Werten bei {factor} am Folgetag einher.",
-        "outcomeDown": "Bessere Stimmung geht in deinen Daten tendenziell mit niedrigeren Werten bei {factor} am Folgetag einher.",
-        "stat": "{n, plural, one {# gepaarter Tag} other {# gepaarte Tage}}, r = {r}, q = {q}",
-        "statLabel": "Wie das berechnet wurde",
-        "explainerLabel": "Wie das berechnet wurde",
-        "channel": {
-          "ALCOHOL": "Alkoholkonsum",
-          "WORKOUT_MINUTES": "Trainingsdauer",
-          "TRAINING_LOAD": "Trainingslast",
-          "SYMPTOM_SEVERITY": "Symptomstärke"
-        }
+        "stat": "{n, plural, one {# gepaarter Tag} other {# gepaarte Tage}}, r = {r}, {q}"
       },
       "inTargetTitle": "Im Zielbereich",
       "dimensions": {
@@ -5178,6 +5170,7 @@
       },
       "meta": {
         "recorded": "Aufgezeichnet",
+        "deviceResult": "Geräte-Ergebnis",
         "duration": "Dauer",
         "lead": "Ableitung",
         "averageHeartRate": "Durchschnittliche Herzfrequenz",
@@ -5514,11 +5507,9 @@
       "groups": {
         "account": "Konto",
         "healthProfile": "Gesundheitsprofil",
-        "ai": "KI",
         "connectivity": "Konnektivität",
         "system": "System",
-        "tracking": "Erfassung",
-        "arrangement": "Anordnung",
+        "app": "App",
         "notifications": "Benachrichtigungen",
         "connections": "Verbindungen",
         "data": "Daten",
@@ -5645,7 +5636,7 @@
     },
     "sections": {
       "account": {
-        "title": "Konto"
+        "title": "Profil & Darstellung"
       },
       "integrations": {
         "title": "Integrationen",
@@ -5777,7 +5768,7 @@
         }
       },
       "ai": {
-        "title": "KI-Anbieter"
+        "title": "KI"
       },
       "api": {
         "title": "API & Tokens"
@@ -6244,7 +6235,18 @@
           "arrangementTitle": "Reihenfolge und Ansicht",
           "moduleSettingsTitle": "Moduleinstellungen"
         },
-        "customize": "{name} anpassen"
+        "customize": "{name} anpassen",
+        "groups": {
+          "wellbeing": "Stimmung & Wohlbefinden",
+          "rest": "Weitere Funktionen"
+        },
+        "partOff": "{name} aus",
+        "partsOff": "{count} aus",
+        "doctorReportOff": {
+          "title": "Arztbericht ausschalten?",
+          "body": "Offene Freigabelinks zeigen dann nur noch die angehängten Dokumente. Schaltest du ihn wieder ein, zeigen sie auch den Bericht wieder.",
+          "confirm": "Ausschalten"
+        }
       },
       "health-record": {
         "title": "Arztbericht"
@@ -6266,7 +6268,6 @@
       },
       "environment": {
         "title": "Standort & Wetter",
-        "disabledHint": "Aktiviere das Umwelt-Modul, um einen Heimatort festzulegen und tägliches Wetter und Tageslicht abzurufen.",
         "searchPlaceholder": "Stadt suchen",
         "search": "Suchen",
         "searchError": "Ort konnte nicht gesucht werden.",
@@ -7194,7 +7195,7 @@
       "rangeCustomEnd": "Bis",
       "errorGeneric": "Der Export konnte nicht erstellt werden. Bitte erneut versuchen.",
       "errorRateLimit": "Das Exportlimit für diese Stunde ist erreicht.",
-      "errorModuleDisabled": "Der Gesundheitsakten-Export ist für dieses Konto ausgeschaltet.",
+      "errorModuleDisabled": "Der Arztbericht ist ausgeschaltet.",
       "visitOffer": "Am {when} steht ein Termin an: {what}.",
       "visitOfferApplyWindow": "Zeitraum übernehmen"
     },
@@ -7224,7 +7225,6 @@
       "copyPassphrase": "Passphrase kopieren",
       "protected": "Passphrase",
       "attachTitle": "Dokumente anhängen",
-      "attachButton": "Dokumente auswählen",
       "attachCount": "{count} von {max} ausgewählt",
       "attachFrozen": "Später nicht änderbar.",
       "attachRemove": "{title} entfernen",
@@ -7455,7 +7455,9 @@
       "encryption": {
         "title": "Verschlüsselt gespeichert",
         "summary": "{algorithm}, {columns, plural, one {# Feld} other {# Felder}}",
-        "statement": "Deine sensiblen Daten werden mit AES-256-GCM verschlüsselt gespeichert."
+        "statement": "Deine sensiblen Daten werden mit AES-256-GCM verschlüsselt gespeichert.",
+        "detailTitle": "Was verschlüsselt ist und was nicht",
+        "detail": "HealthLog wird selbst gehostet: Deine Gesundheitsdaten liegen in der Datenbank deiner eigenen Instanz. Notizen und andere Freitexte, Dokumente, Fragebogen-Antworten, von der KI geschriebene Texte und Zugangs-Tokens sind im Ruhezustand verschlüsselt; Messwerte, Laborwerte, Medikamentennamen und Stimmungswerte werden unverschlüsselt gespeichert und sind so sicher wie dein Server. KI-Funktionen senden Daten nur an den KI-Anbieter, der für dein Konto eingerichtet ist, und es gibt keine Drittanbieter-Analyse deiner Gesundheitsdaten."
       },
       "stored": {
         "title": "Was gespeichert wird",
@@ -7518,8 +7520,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Remote-MCP-Endpunkt",
-      "enableDescription": "Ein Assistent liest deine Daten über ein Token.",
       "endpointLabel": "Connector-URL",
       "tokensTitle": "Connector-Tokens",
       "writeScopeToggleLabel": "Eintragen erlauben",
@@ -7852,9 +7852,6 @@
     "passkeyRemovedToast": "Passkey entfernt.",
     "integrationDisconnected": "{provider} getrennt.",
     "integrationDisconnectFailed": "{provider} konnte nicht getrennt werden.",
-    "moduleState": {
-      "change": "Unter Module ändern"
-    },
     "timezoneUseDevice": "Zeitzone dieses Geräts übernehmen ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Dieser Vorgang löscht alles in deiner Akte: Messwerte, Medikamente, Stimmungseinträge, Laborwerte, Zykluseinträge, Dokumente, KI-Gespräche und jede Integrationsverbindung, dazu alles daraus Abgeleitete und alles, was du früher gelöscht hast. Freigabelinks, die du an eine Praxis gegeben hast, funktionieren sofort nicht mehr. Dein Konto bleibt bestehen, ebenso deine Anmeldedaten und Anzeigeeinstellungen wie Sprache, Zeitzone und Einheiten. Eine Kopie deiner Akte wird {days, plural, one {# Tag} other {# Tage}} aufbewahrt, sodass ein Admin dieses Servers sie bis dahin wiederherstellen kann. Danach ist die Löschung endgültig.",
     "deleteAccountCardDetailGrace": "Sofort gesperrt, nach {days, plural, one {# Tag} other {# Tagen}} gelöscht.",
@@ -8390,7 +8387,7 @@
         "title": "Monitoring"
       },
       "coach": {
-        "title": "Coach"
+        "title": "KI"
       },
       "reminders": {
         "title": "Erinnerungen"
@@ -11144,7 +11141,7 @@
       "label": "Krankheit"
     },
     "mcp": {
-      "label": "Externer Assistentenzugriff (MCP)"
+      "label": "MCP-Connector"
     },
     "environment": {
       "label": "Standort & Wetter"
@@ -12377,10 +12374,6 @@
       "mugwort": "Beifuß",
       "olive": "Olive",
       "ragweed": "Ambrosia"
-    },
-    "movement": {
-      "awayFromHome": "Zeit außer Haus",
-      "distance": "Zurückgelegte Strecke"
     }
   },
   "documents": {
@@ -12754,7 +12747,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog wird selbst gehostet: Deine Gesundheitsdaten liegen in der Datenbank deiner eigenen Instanz. Notizen und andere Freitexte, Dokumente, Fragebogen-Antworten, von der KI geschriebene Texte und Zugangs-Tokens sind im Ruhezustand verschlüsselt; Messwerte, Laborwerte, Medikamentennamen und Stimmungswerte werden unverschlüsselt gespeichert und sind so sicher wie dein Server. KI-Funktionen senden Daten nur an den KI-Anbieter, der für dein Konto eingerichtet ist, und es gibt keine Drittanbieter-Analyse deiner Gesundheitsdaten.",
     "notDiagnosis": "HealthLog beschreibt deine eigenen Daten; es stellt keine Diagnose.",
     "notCause": "Das sind Muster in deinen Daten, keine Ursachen."
   },
@@ -13380,7 +13372,8 @@
     "leafMedicationSideEffects": "Nebenwirkungen je Medikament",
     "leafWorkouts": "Trainings (Übersicht je Sportart)",
     "leafSeizures": "Anfallskalender",
-    "leafImagingExams": "Bildgebung"
+    "leafImagingExams": "Bildgebung",
+    "leafSymptoms": "Symptome mit Stärke"
   },
   "recordSharing": {
     "banner": {
@@ -14527,7 +14520,13 @@
         "empty": "Noch keine",
         "seizuresOne": "{count} Tag mit Anfällen",
         "seizuresFew": "{count} Tage mit Anfällen",
-        "seizuresOther": "{count} Tage mit Anfällen"
+        "seizuresOther": "{count} Tage mit Anfällen",
+        "imagingOne": "{count} Untersuchung",
+        "imagingFew": "{count} Untersuchungen",
+        "imagingOther": "{count} Untersuchungen",
+        "ecgOne": "{count} Aufzeichnung",
+        "ecgFew": "{count} Aufzeichnungen",
+        "ecgOther": "{count} Aufzeichnungen"
       },
       "gap": {
         "valuesEmpty": "Quellen verbinden",
@@ -14646,7 +14645,10 @@
       "seizuresFew": "{count} Anfälle",
       "seizuresOther": "{count} Anfälle",
       "pregnancy": "Schwangerschaft",
-      "postpartum": "Nach der Geburt"
+      "postpartum": "Nach der Geburt",
+      "ecgRecordingsOne": "{count} Aufzeichnung",
+      "ecgRecordingsFew": "{count} Aufzeichnungen",
+      "ecgRecordingsOther": "{count} Aufzeichnungen"
     },
     "labs": {
       "menuTitle": "Laborwerte",
@@ -14674,7 +14676,8 @@
       "daysFew": "Schnitt aus {count} Tagen",
       "daysOther": "Schnitt aus {count} Tagen"
     },
-    "pregnancyWeek": "Schwangerschaftswoche {week}"
+    "pregnancyWeek": "Schwangerschaftswoche {week}",
+    "metricsFull": "Bis zu {max, plural, one {# Metrik} other {# Metriken}} gleichzeitig. Entferne eine, um eine andere hinzuzufügen."
   },
   "lifeEvents": {
     "title": "Lebensereignis",
@@ -14792,6 +14795,11 @@
       "adminPush": "Push, Relay, Web Push, VAPID, APNs, Zustellung",
       "adminSystemStatus": "Migrationen, Version, Update, Kanal, Edge, Datenbank",
       "deleteOrReset": "Erweitert",
+      "account": "Konto, Kontoeinstellungen",
+      "ai": "KI-Anbieter",
+      "adminAi": "Coach",
+      "mcp": "Externer Assistentenzugriff (MCP)",
+      "moodPage": "Stimmungs-Tags",
       "briefingHistory": "KI-Datenschutzmodus"
     }
   },
@@ -15028,8 +15036,7 @@
     "outOfRange": "{metric}: erwartet {min} bis {max}",
     "openscale": {
       "imported": "Importiert",
-      "notImported": "Nicht importiert",
-      "bonePercent": "Prozent, nicht kg"
+      "notImported": "Nicht importiert"
     },
     "skippedValues": "{count, plural, one {# Wert übersprungen.} other {# Werte übersprungen.}}"
   },

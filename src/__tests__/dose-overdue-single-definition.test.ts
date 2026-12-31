@@ -121,7 +121,7 @@ describe("one meaning of overdue for a dose", () => {
       "src/lib/dashboard/meds-today.ts",
       "src/lib/mcp/tools/get-medication-schedule.ts",
     ]) {
-      const source = stripComments(readSource(reader, "loadNextDoses("));
+      const source = stripComments(readSource(reader, "loadNextDoses"));
       expect(source, reader).not.toMatch(/computeNextDue(At)?\(/);
     }
   });

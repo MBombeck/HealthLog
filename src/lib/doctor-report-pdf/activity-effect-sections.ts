@@ -11,6 +11,7 @@
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { PDF_FONT_FAMILY } from "./fonts";
+import { note } from "./plain-table";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { formatEstimate } from "@/lib/medications/efficacy/segmented-format";
 import type { EfficacySegmented } from "@/lib/medications/efficacy/segmented-effect";
@@ -63,25 +64,6 @@ function heading(
   doc.setTextColor(30, 30, 30);
   doc.text(text, margin, top);
   return top + 5;
-}
-
-function note(
-  context: DoctorReportPdfRenderContext,
-  y: number,
-  text: string,
-): number {
-  const { doc, margin, pageWidth, ensureSpace } = context;
-  doc.setFontSize(8);
-  doc.setFont(PDF_FONT_FAMILY, "normal");
-  doc.setTextColor(90, 90, 90);
-  let cursor = y;
-  for (const line of doc.splitTextToSize(text, pageWidth - 2 * margin)) {
-    cursor = ensureSpace(cursor, 4);
-    doc.text(line, margin, cursor);
-    cursor += 3.8;
-  }
-  doc.setTextColor(30, 30, 30);
-  return cursor;
 }
 
 /** The per-sport workout summary. */

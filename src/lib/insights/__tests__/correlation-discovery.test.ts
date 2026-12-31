@@ -133,9 +133,9 @@ describe("discoverCorrelations", () => {
     expect(result.discovered).toHaveLength(1);
     const pair = result.discovered[0];
     expect(pair.behaviour).toBe("FACTOR:work");
-    // The interpretation strips the namespace and reads "rated work", never
+    // The interpretation strips the namespace and names "work", never
     // the raw key, and stays causation-banned.
-    expect(pair.interpretation).toContain("rated work");
+    expect(pair.interpretation).toContain("“work” ratings");
     expect(pair.interpretation).not.toContain("FACTOR:");
     expect(pair.interpretation).toMatch(/not a cause/);
   });
@@ -349,7 +349,7 @@ describe("D2-2 — effect-size floor on discovered drivers", () => {
     );
     expect(pair).toBeDefined();
     expect(pair!.tier).toBe("high");
-    expect(pair!.interpretation).toMatch(/tends to go with/);
+    expect(pair!.interpretation).toMatch(/tended to be/);
     expect(pair!.interpretation).toMatch(/not a cause/);
   });
 
@@ -384,9 +384,9 @@ describe("D2-2 — effect-size floor on discovered drivers", () => {
     expect(Math.abs(pair!.shrunkR)).toBeGreaterThanOrEqual(EFFECT_SIZE_FLOOR);
     expect(Math.abs(pair!.shrunkR)).toBeLessThan(CONFIDENT_EFFECT_THRESHOLD);
     // Faint phrasing is hedged, never the confident "tends to go with".
-    expect(pair!.interpretation).toMatch(/faint hint/);
-    expect(pair!.interpretation).not.toMatch(/tends to go with/);
-    expect(pair!.interpretation).toMatch(/never a cause/);
+    expect(pair!.interpretation).toMatch(/may have been slightly/);
+    expect(pair!.interpretation).not.toMatch(/tended to be/);
+    expect(pair!.interpretation).toMatch(/not a cause/);
   });
 
   // ── i18n regression guard (v1.30.10) ─────────────────────────────────
@@ -423,14 +423,14 @@ describe("D2-2 — effect-size floor on discovered drivers", () => {
     // The load-bearing, correctly-negated "not a cause" survives in German.
     expect(de!.interpretation).toMatch(/keine Ursache/);
     // And it is NOT the English leak the maintainer saw.
-    expect(de!.interpretation).not.toMatch(/tends to go with/);
+    expect(de!.interpretation).not.toMatch(/tended to be/);
     expect(de!.interpretation).not.toMatch(
       /a pattern worth watching, not a cause/,
     );
     expect(de!.interpretation).not.toEqual(en!.interpretation);
 
     // English default stays exactly the established wording.
-    expect(en!.interpretation).toMatch(/tends to go with/);
+    expect(en!.interpretation).toMatch(/tended to be/);
     expect(en!.interpretation).toMatch(/not a cause/);
   });
 });
@@ -897,7 +897,7 @@ describe("v1.42 — per-series lag and the averaged environment window", () => {
     expect(pair.nEff).toBeGreaterThan(0);
     expect(pair.nEff).toBeLessThanOrEqual(pair.n);
     expect(pair.interpretation).toMatch(/on the day and the day before/);
-    expect(pair.interpretation).not.toMatch(/next-day/);
+    expect(pair.interpretation).not.toMatch(/After days/);
   });
 
   it("keeps the next-day lag and wording for every other channel", () => {
@@ -914,7 +914,7 @@ describe("v1.42 — per-series lag and the averaged environment window", () => {
       { locale: "en" },
     );
     expect(result.discovered[0].lagDays).toBe(1);
-    expect(result.discovered[0].interpretation).toMatch(/next-day/);
+    expect(result.discovered[0].interpretation).toMatch(/^After days/);
   });
 
   it("counts each exposure × outcome once in the false-discovery family", () => {

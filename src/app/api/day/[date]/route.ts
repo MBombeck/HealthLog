@@ -24,7 +24,10 @@ import { resolveDayAccess } from "@/lib/day/sections";
 import { dayPathSchema } from "@/lib/day/wire-schemas";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
+import {
+  actingDomainVisibility,
+  actingManagesRecord,
+} from "@/lib/sharing/acting-domains";
 
 type RouteParams = { params: Promise<{ date: string }> };
 
@@ -38,6 +41,7 @@ export const GET = apiHandler(async (_request: Request, ctx: RouteParams) => {
     recordId: user.id,
     domainVisible: await actingDomainVisibility(prisma, grantId),
     owner: grantId === null,
+    manages: await actingManagesRecord(prisma, grantId),
   });
   const day = await loadDay({
     recordId: user.id,
