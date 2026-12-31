@@ -15,7 +15,10 @@ import {
   MoodNarrativeFeed,
   type MoodNarrativeItem,
 } from "./mood-narrative-feed";
-import { DiscoveredRelations } from "../discovered-relations";
+import {
+  DiscoveredRelations,
+  RELATIONS_ON_A_CARD,
+} from "../discovered-relations";
 import { RelationsLink } from "../relations-link";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -87,7 +90,10 @@ export function MoodWhatStandsOut({
               <span>{t("insights.mood.discovery.subheading")}</span>
               <RelationsLink />
             </div>
-            <DiscoveredRelations pairs={moodPairs} />
+            <DiscoveredRelations
+              pairs={moodPairs}
+              limit={RELATIONS_ON_A_CARD}
+            />
           </div>
         )}
       </CardContent>

@@ -3128,7 +3128,7 @@
         "above": "powyżej",
         "below": "poniżej"
       },
-      "channelFactor": "ocena czynnika {factor}",
+      "channelFactor": "ocena czynnika „{factor}”",
       "channel": {
         "WEIGHT": "waga",
         "BLOOD_GLUCOSE": "poziom cukru we krwi",
@@ -3140,17 +3140,17 @@
         "RESTING_HEART_RATE": "spoczynkowe tętno",
         "TIME_IN_DAYLIGHT": "czas w świetle dziennym",
         "MOOD": "nastrój",
-        "MEDICATION_COMPLIANCE": "przyjmowanie leków",
+        "MEDICATION_COMPLIANCE": "regularność przyjmowania leków",
         "SYMPTOM_SEVERITY": "nasilenie objawów",
         "ENV_TEMP_MEAN": "temperatura dobowa",
         "ENV_TEMP_MIN": "nocna temperatura minimalna",
         "ENV_SUNSHINE": "nasłonecznienie",
-        "ENV_DAYLIGHT": "światło dzienne",
+        "ENV_DAYLIGHT": "długość dnia",
         "ENV_PRECIP": "ilość opadów",
         "ENV_PRESSURE_MEAN": "ciśnienie atmosferyczne",
-        "ENV_PRESSURE_DELTA": "dobowa zmiana ciśnienia",
-        "ENV_PM25": "pył drobny (PM2,5)",
-        "ENV_OZONE_8H": "ozon",
+        "ENV_PRESSURE_DELTA": "dobowe wahanie ciśnienia atmosferycznego",
+        "ENV_PM25": "stężenie pyłu drobnego (PM2,5)",
+        "ENV_OZONE_8H": "stężenie ozonu",
         "ENV_POLLEN_MAX": "stężenie pyłków",
         "HRV_RMSSD": "zmienność rytmu serca (RMSSD)",
         "HYDRATION": "spożycie wody",
@@ -3163,7 +3163,7 @@
         "STAND_MINUTES": "czas na stojąco",
         "MINDFUL_MINUTES": "czas uważności",
         "STATE_OF_MIND_VALENCE": "zapisany stan ducha",
-        "INDOOR_CO2": "CO2 w pomieszczeniu",
+        "INDOOR_CO2": "poziom CO2 w pomieszczeniu",
         "INDOOR_TEMPERATURE": "temperatura w pomieszczeniu",
         "INDOOR_HUMIDITY": "wilgotność w pomieszczeniu",
         "SCREEN_TIME": "czas przed ekranem",
@@ -3172,9 +3172,9 @@
         "MOVEMENT_DISTANCE": "przebyty dystans"
       },
       "daily": {
-        "high": "Gdy {behaviour} rośnie, {outcome} następnego dnia zwykle wykazuje tendencję do {direction} w Twoich danych. To wzorzec wart obserwacji, nie przyczyna.",
-        "moderate": "Gdy {behaviour} rośnie, {outcome} następnego dnia wydaje się wykazywać tendencję do {direction}, na podstawie dostępnych danych. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Gdy {behaviour} rośnie, w Twoich danych pojawia się co najwyżej słaba wskazówka, że {outcome} następnego dnia wykazuje tendencję do {direction}. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna."
+        "high": "Po dniach, w których {behaviour} rośnie, {outcome} wykazuje tendencję do {direction}.",
+        "moderate": "Po dniach, w których {behaviour} rośnie, {outcome} jak dotąd wykazuje tendencję do {direction}.",
+        "faint": "Po dniach, w których {behaviour} rośnie, widać słabą wskazówkę, że {outcome} wykazuje tendencję do {direction}."
       },
       "lab": {
         "default": "Wyższe wartości {lab} idą w parze z tym, że {outcome} wykazuje tendencję do {direction} w tych samych okresach w Twoich danych, zależność, którą warto obserwować z lekarzem, nigdy przyczyna.",
@@ -3194,16 +3194,18 @@
         "weightWeekday": "{weekday}: Twoja waga jest {delta} {unit} {direction} Twojej średniej z pozostałych dni, wzorzec wart obserwacji."
       },
       "dailySameDay": {
-        "high": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, {outcome} zwykle wykazuje tendencję do {direction} w Twoich danych. To wzorzec wart obserwacji, nie przyczyna.",
-        "moderate": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, {outcome} wydaje się wykazywać tendencję do {direction}, na podstawie dostępnych danych. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, w Twoich danych pojawia się co najwyżej słaba wskazówka, że {outcome} wykazuje tendencję do {direction}. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna."
+        "high": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, {outcome} wykazuje tendencję do {direction}.",
+        "moderate": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, {outcome} jak dotąd wykazuje tendencję do {direction}.",
+        "faint": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, widać słabą wskazówkę, że {outcome} wykazuje tendencję do {direction}."
       },
-      "channelNutrient": "spożycie: {nutrient}",
+      "channelNutrient": "spożycie składnika „{nutrient}”",
       "dailyOvernight": {
-        "high": "Gdy {behaviour} rośnie w nocy, {outcome} tej samej nocy zwykle wykazuje tendencję do {direction} w Twoich danych. To wzorzec wart obserwacji, nie przyczyna.",
-        "moderate": "Gdy {behaviour} rośnie w nocy, {outcome} tej samej nocy wydaje się wykazywać tendencję do {direction}, na podstawie dostępnych danych. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Gdy {behaviour} rośnie w nocy, w Twoich danych pojawia się co najwyżej słaba wskazówka, że {outcome} tej samej nocy wykazuje tendencję do {direction}. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna."
-      }
+        "high": "W noce, w które {behaviour} rośnie, {outcome} wykazuje tendencję do {direction}.",
+        "moderate": "W noce, w które {behaviour} rośnie, {outcome} jak dotąd wykazuje tendencję do {direction}.",
+        "faint": "W noce, w które {behaviour} rośnie, widać słabą wskazówkę, że {outcome} wykazuje tendencję do {direction}."
+      },
+      "caution": "To wzorzec, nie przyczyna.",
+      "channelCustom": "wartość „{name}”"
     },
     "noAnalysisYet": "Brak oceny.",
     "assessmentPreparing": "Przygotowywanie oceny…",
@@ -4682,18 +4684,8 @@
         "title": "Co się wyróżnia",
         "subheading": "Wykryte relacje",
         "footer": "Wyłonione z {tested, plural, one {# pary} few {# par} many {# par} other {# pary}} dzień po dniu testowanych na wszystkich Twoich wskaźnikach, po korekcie fałszywych odkryć.",
-        "moodUp": "Wyższy {factor} zwykle wiąże się z lepszym nastrojem następnego dnia w Twoich danych.",
-        "moodDown": "Wyższy {factor} zwykle wiąże się z gorszym nastrojem następnego dnia w Twoich danych.",
-        "outcomeUp": "Lepszy nastrój zwykle wiąże się z wyższym {factor} następnego dnia w Twoich danych.",
-        "outcomeDown": "Lepszy nastrój zwykle wiąże się z niższym {factor} następnego dnia w Twoich danych.",
-        "stat": "{n, plural, one {# sparowany dzień} few {# sparowane dni} many {# sparowanych dni} other {# sparowanego dnia}}, r = {r}, q = {q}",
-        "statLabel": "Jak to obliczono",
-        "channel": {
-          "ALCOHOL": "spożycie alkoholu",
-          "WORKOUT_MINUTES": "minuty treningu",
-          "TRAINING_LOAD": "obciążenie treningowe",
-          "SYMPTOM_SEVERITY": "poziom nasilenia objawów"
-        }
+        "stat": "{n, plural, one {# sparowany dzień} few {# sparowane dni} many {# sparowanych dni} other {# sparowanego dnia}}, r = {r}, {q}",
+        "statLabel": "Jak to obliczono"
       },
       "inTargetTitle": "W Twoim zakresie",
       "dimensions": {
@@ -5181,6 +5173,7 @@
       },
       "meta": {
         "recorded": "Zarejestrowano",
+        "deviceResult": "Wynik urządzenia",
         "duration": "Czas trwania",
         "lead": "Odprowadzenie",
         "averageHeartRate": "Średnie tętno",

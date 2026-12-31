@@ -97109,7 +97109,12 @@ components:
             sits between. A below-floor pair never reaches this list."
         interpretation:
           type: string
-          description: Conservative, descriptive interpretation — never causal.
+          description: The finding and the caution as finished sentences in the reader's language, complete on their own
+            (`finding` plus "A pattern, not a cause.").
+        finding:
+          type: string
+          description: "v1.51: the finding alone, for a surface that shows the caution once for a whole list. Show
+            `interpretation` wherever it is not shown."
         lagDays:
           type: integer
           minimum: -9007199254740991
@@ -97145,6 +97150,7 @@ components:
         - shrunkR
         - tier
         - interpretation
+        - finding
         - lagDays
       additionalProperties: false
     EmergingCorrelationResult:

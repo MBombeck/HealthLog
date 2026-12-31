@@ -1116,7 +1116,14 @@ export const discoveredCorrelation = z
       ),
     interpretation: z
       .string()
-      .describe("Conservative, descriptive interpretation — never causal."),
+      .describe(
+        'The finding and the caution as finished sentences in the reader\'s language, complete on their own (`finding` plus "A pattern, not a cause.").',
+      ),
+    finding: z
+      .string()
+      .describe(
+        "v1.51: the finding alone, for a surface that shows the caution once for a whole list. Show `interpretation` wherever it is not shown.",
+      ),
     lagDays: z
       .number()
       .int()

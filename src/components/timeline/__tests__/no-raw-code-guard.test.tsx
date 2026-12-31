@@ -389,6 +389,7 @@ describe.each<Locale>(["de", "en"])("the timeline in %s", (locale) => {
               grouping="month"
               selected={SELECTED}
               seriesColor={() => "var(--chart-1)"}
+              seriesLabel={(key) => key}
               seriesFormat={format}
               onOpenDay={noop}
               onEditLifeEvent={null}

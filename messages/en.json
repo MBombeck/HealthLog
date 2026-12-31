@@ -3128,7 +3128,7 @@
         "above": "above",
         "below": "below"
       },
-      "channelFactor": "rated {factor}",
+      "channelFactor": "“{factor}” ratings",
       "channel": {
         "WEIGHT": "weight",
         "BLOOD_GLUCOSE": "blood glucose",
@@ -3144,14 +3144,14 @@
         "SYMPTOM_SEVERITY": "symptom severity",
         "ENV_TEMP_MEAN": "daily temperature",
         "ENV_TEMP_MIN": "overnight low temperature",
-        "ENV_SUNSHINE": "sunshine",
-        "ENV_DAYLIGHT": "daylight",
+        "ENV_SUNSHINE": "sunshine duration",
+        "ENV_DAYLIGHT": "daylight duration",
         "ENV_PRECIP": "precipitation",
         "ENV_PRESSURE_MEAN": "barometric pressure",
-        "ENV_PRESSURE_DELTA": "intraday pressure swing",
-        "ENV_PM25": "fine particles (PM2.5)",
-        "ENV_OZONE_8H": "ozone",
-        "ENV_POLLEN_MAX": "pollen",
+        "ENV_PRESSURE_DELTA": "the daily swing in barometric pressure",
+        "ENV_PM25": "fine-particle levels (PM2.5)",
+        "ENV_OZONE_8H": "ozone levels",
+        "ENV_POLLEN_MAX": "pollen levels",
         "HRV_RMSSD": "heart-rate variability (RMSSD)",
         "HYDRATION": "water intake",
         "CAFFEINE": "caffeine intake",
@@ -3163,7 +3163,7 @@
         "STAND_MINUTES": "standing minutes",
         "MINDFUL_MINUTES": "mindful minutes",
         "STATE_OF_MIND_VALENCE": "logged state of mind",
-        "INDOOR_CO2": "indoor CO2",
+        "INDOOR_CO2": "indoor CO2 levels",
         "INDOOR_TEMPERATURE": "room temperature",
         "INDOOR_HUMIDITY": "room humidity",
         "SCREEN_TIME": "screen time",
@@ -3172,9 +3172,9 @@
         "MOVEMENT_DISTANCE": "distance traveled"
       },
       "daily": {
-        "high": "Higher {behaviour} tends to go with {direction} next-day {outcome} in your data. It is a pattern to watch, not a cause.",
-        "moderate": "Higher {behaviour} looks like it goes with {direction} next-day {outcome} in your data, on the evidence so far. It is a pattern to watch, not a cause.",
-        "faint": "Higher {behaviour} shows at most a faint hint of {direction} next-day {outcome} in your data. It is too small to lean on and never a cause."
+        "high": "After days when {behaviour} ran higher, {outcome} tended to be {direction}.",
+        "moderate": "After days when {behaviour} ran higher, {outcome} so far tended to be {direction}.",
+        "faint": "After days when {behaviour} ran higher, {outcome} may have been slightly {direction}."
       },
       "lab": {
         "default": "Higher {lab} readings line up with {direction} {outcome} over the same periods in your data, an association worth watching with your clinician, never a cause.",
@@ -3194,16 +3194,18 @@
         "weightWeekday": "{weekday} weights run {delta} {unit} {direction} your other-day average, a pattern worth watching."
       },
       "dailySameDay": {
-        "high": "Higher {behaviour} on the day and the day before tends to go with {direction} {outcome} in your data. It is a pattern to watch, not a cause.",
-        "moderate": "Higher {behaviour} on the day and the day before looks like it goes with {direction} {outcome} in your data, on the evidence so far. It is a pattern to watch, not a cause.",
-        "faint": "Higher {behaviour} on the day and the day before shows a faint hint, if anything, of {direction} {outcome} in your data. It is too small to lean on and never a cause."
+        "high": "When {behaviour} ran higher on the day and the day before, {outcome} tended to be {direction}.",
+        "moderate": "When {behaviour} ran higher on the day and the day before, {outcome} so far tended to be {direction}.",
+        "faint": "When {behaviour} ran higher on the day and the day before, {outcome} may have been slightly {direction}."
       },
-      "channelNutrient": "{nutrient} intake",
+      "channelNutrient": "intake of {nutrient}",
       "dailyOvernight": {
-        "high": "Higher {behaviour} overnight tends to go with {direction} {outcome} that night in your data. It is a pattern to watch, not a cause.",
-        "moderate": "Higher {behaviour} overnight looks like it goes with {direction} {outcome} that night in your data, on the evidence so far. It is a pattern to watch, not a cause.",
-        "faint": "Higher {behaviour} overnight shows at most a faint hint of {direction} {outcome} that night in your data. It is too small to lean on and never a cause."
-      }
+        "high": "On nights when {behaviour} ran higher, {outcome} tended to be {direction}.",
+        "moderate": "On nights when {behaviour} ran higher, {outcome} so far tended to be {direction}.",
+        "faint": "On nights when {behaviour} ran higher, {outcome} may have been slightly {direction}."
+      },
+      "caution": "A pattern, not a cause.",
+      "channelCustom": "“{name}” values"
     },
     "noAnalysisYet": "No assessment yet.",
     "assessmentPreparing": "Preparing your assessment…",
@@ -4682,18 +4684,8 @@
         "title": "What stands out",
         "subheading": "Discovered relationships",
         "footer": "Surfaced from {tested, plural, one {# day-to-day pair} other {# day-to-day pairs}} tested across all your metrics, after the false-discovery correction.",
-        "moodUp": "Higher {factor} tends to go with higher next-day mood in your data.",
-        "moodDown": "Higher {factor} tends to go with lower next-day mood in your data.",
-        "outcomeUp": "Higher mood tends to go with higher next-day {factor} in your data.",
-        "outcomeDown": "Higher mood tends to go with lower next-day {factor} in your data.",
-        "stat": "{n, plural, one {# paired day} other {# paired days}}, r = {r}, q = {q}",
-        "statLabel": "How this was computed",
-        "channel": {
-          "ALCOHOL": "alcohol use",
-          "WORKOUT_MINUTES": "workout minutes",
-          "TRAINING_LOAD": "training load",
-          "SYMPTOM_SEVERITY": "symptom severity"
-        }
+        "stat": "{n, plural, one {# paired day} other {# paired days}}, r = {r}, {q}",
+        "statLabel": "How this was computed"
       },
       "inTargetTitle": "In your range",
       "dimensions": {
@@ -5181,6 +5173,7 @@
       },
       "meta": {
         "recorded": "Recorded",
+        "deviceResult": "Device result",
         "duration": "Duration",
         "lead": "Lead",
         "averageHeartRate": "Average heart rate",

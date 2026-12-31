@@ -54,6 +54,17 @@ describe("an own metric among the day's values", () => {
     opens.value = true;
   });
 
+  it("counts towards the first eight, and in the number of all values", () => {
+    const own = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...GRIP, metricId: `cm${i}` }));
+    const tiles = (html: string) =>
+      html.match(/data-slot="day-custom-metric"/g)?.length;
+    expect(tiles(render(own(8)))).toBe(8);
+    expect(render(own(8))).not.toContain('data-slot="day-values-all"');
+    expect(tiles(render(own(11)))).toBe(8);
+    expect(render(own(11))).toContain("Alle 11 Werte");
+  });
+
   it("leaves the group out when there is nothing", () => {
     expect(render([])).toBe("");
   });

@@ -104,6 +104,24 @@ describe("<ClinicianView>", () => {
     ).not.toContain("Water");
   });
 
+  it("says that an ECG result is the device's", () => {
+    const html = render(
+      makeReport({
+        ecg: {
+          recordings: [
+            {
+              recordedAt: "2026-01-20T08:00:00.000Z",
+              result: "NOT_DETECTED",
+              averageHeartRate: 61,
+            },
+          ],
+          truncation: null,
+        } as DoctorReportData["ecg"],
+      }),
+    );
+    expect(html).toContain("Device result: ");
+  });
+
   it("renders selected anamnesis and allergy facts with the PDF vocabulary", () => {
     const html = render(
       makeReport({

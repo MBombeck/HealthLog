@@ -43,7 +43,7 @@ function pair(over: Partial<DiscoveredCorrelation>): DiscoveredCorrelation {
     r: -0.4,
     pValue: 0.001,
     qValue: 0.01,
-    interpretation: "On days with more steps, weight tends to be lower.",
+    finding: "On days with more steps, weight tends to be lower.",
     lagDays: 1,
     ...over,
   };
@@ -90,7 +90,6 @@ describe("<MetricRelationsCard>", () => {
       expect(html).toContain('data-slot="metric-relations"');
       expect(html).toContain("On days with more steps");
       expect(html.match(/Discovered relationships/g)).toHaveLength(1);
-      expect(html).not.toContain("data-mood-role");
       // The method and the figures stand on the page the header leads to.
       expect(html).toContain('href="/insights/relations?from=');
       expect(html).toContain("60 days");
@@ -98,13 +97,13 @@ describe("<MetricRelationsCard>", () => {
     }
   });
 
-  it("keeps the mood page's wording for a pair with mood", () => {
-    const { html } = render(
-      ["ACTIVITY_STEPS"],
-      [pair({ outcome: "MOOD", r: 0.4, interpretation: "server words" })],
+  it("lists three relations and the caution once", () => {
+    const four = ["WEIGHT", "MOOD", "HRV_RMSSD", "SLEEP_DURATION"].map(
+      (outcome) => pair({ outcome }),
     );
-    expect(html).toContain("higher next-day mood");
-    expect(html).not.toContain("server words");
+    const { html } = render(["ACTIVITY_STEPS"], four);
+    expect(html.match(/data-slot="discovered-pair"/g)).toHaveLength(3);
+    expect(html.match(/A pattern, not a cause/g)).toHaveLength(1);
   });
 
   it("renders nothing without a relation of its own, and nothing while loading", () => {

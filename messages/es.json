@@ -3128,7 +3128,7 @@
         "above": "por encima de",
         "below": "por debajo de"
       },
-      "channelFactor": "la valoración de {factor}",
+      "channelFactor": "la valoración de «{factor}»",
       "channel": {
         "WEIGHT": "el peso",
         "BLOOD_GLUCOSE": "la glucemia",
@@ -3145,13 +3145,13 @@
         "ENV_TEMP_MEAN": "la temperatura diaria",
         "ENV_TEMP_MIN": "la temperatura mínima nocturna",
         "ENV_SUNSHINE": "el número de horas de sol",
-        "ENV_DAYLIGHT": "la luz natural",
+        "ENV_DAYLIGHT": "la duración de la luz natural",
         "ENV_PRECIP": "la cantidad de precipitación",
         "ENV_PRESSURE_MEAN": "la presión atmosférica",
-        "ENV_PRESSURE_DELTA": "la variación de presión del día",
+        "ENV_PRESSURE_DELTA": "la oscilación diaria de la presión atmosférica",
         "ENV_PM25": "el nivel de partículas finas (PM2,5)",
-        "ENV_OZONE_8H": "el ozono",
-        "ENV_POLLEN_MAX": "el polen",
+        "ENV_OZONE_8H": "el nivel de ozono",
+        "ENV_POLLEN_MAX": "el nivel de polen",
         "HRV_RMSSD": "la variabilidad de la frecuencia cardíaca (RMSSD)",
         "HYDRATION": "la ingesta de agua",
         "CAFFEINE": "la ingesta de cafeína",
@@ -3163,7 +3163,7 @@
         "STAND_MINUTES": "el tiempo de pie",
         "MINDFUL_MINUTES": "el tiempo de atención plena",
         "STATE_OF_MIND_VALENCE": "el estado emocional registrado",
-        "INDOOR_CO2": "el CO2 interior",
+        "INDOOR_CO2": "el nivel de CO2 interior",
         "INDOOR_TEMPERATURE": "la temperatura interior",
         "INDOOR_HUMIDITY": "la humedad interior",
         "SCREEN_TIME": "el tiempo de pantalla",
@@ -3172,9 +3172,9 @@
         "MOVEMENT_DISTANCE": "la distancia recorrida"
       },
       "daily": {
-        "high": "Cuando {behaviour} es mayor, {outcome} del día siguiente tiende a {direction} en tus datos. Es un patrón que conviene observar, no una causa.",
-        "moderate": "Cuando {behaviour} es mayor, {outcome} del día siguiente parece tender a {direction}, según los datos disponibles. Es un patrón que conviene observar, no una causa.",
-        "faint": "Cuando {behaviour} es mayor, como mucho se insinúa en tus datos que {outcome} del día siguiente tienda a {direction}. Es demasiado leve para fiarse y nunca una causa."
+        "high": "Tras los días en que subía {behaviour}, {outcome} tendía a {direction}.",
+        "moderate": "Tras los días en que subía {behaviour}, {outcome} tendía hasta ahora a {direction}.",
+        "faint": "Tras los días en que subía {behaviour}, hay un leve indicio de que {outcome} tendía a {direction}."
       },
       "lab": {
         "default": "Unos valores de {lab} más altos coinciden con que {outcome} tienda a {direction} en los mismos periodos de tus datos, una asociación que conviene vigilar con tu médico, nunca una causa.",
@@ -3194,16 +3194,18 @@
         "weightWeekday": "{weekday}: tu peso está {delta} {unit} {direction} tu media de los demás días, un patrón que conviene observar."
       },
       "dailySameDay": {
-        "high": "Cuando {behaviour} es mayor el mismo día y el día anterior, {outcome} tiende a {direction} en tus datos. Es un patrón que conviene observar, no una causa.",
-        "moderate": "Cuando {behaviour} es mayor el mismo día y el día anterior, {outcome} parece tender a {direction}, según los datos disponibles. Es un patrón que conviene observar, no una causa.",
-        "faint": "Cuando {behaviour} es mayor el mismo día y el día anterior, como mucho se insinúa en tus datos que {outcome} tienda a {direction}. Es demasiado leve para fiarse y nunca una causa."
+        "high": "Cuando subía {behaviour} el mismo día y el anterior, {outcome} tendía a {direction}.",
+        "moderate": "Cuando subía {behaviour} el mismo día y el anterior, {outcome} tendía hasta ahora a {direction}.",
+        "faint": "Cuando subía {behaviour} el mismo día y el anterior, hay un leve indicio de que {outcome} tendía a {direction}."
       },
       "channelNutrient": "la ingesta de {nutrient}",
       "dailyOvernight": {
-        "high": "Cuando {behaviour} es mayor durante la noche, {outcome} esa misma noche tiende a {direction} en tus datos. Es un patrón que conviene observar, no una causa.",
-        "moderate": "Cuando {behaviour} es mayor durante la noche, {outcome} esa misma noche parece tender a {direction}, según los datos disponibles. Es un patrón que conviene observar, no una causa.",
-        "faint": "Cuando {behaviour} es mayor durante la noche, como mucho se insinúa en tus datos que {outcome} esa misma noche tienda a {direction}. Es demasiado leve para fiarse y nunca una causa."
-      }
+        "high": "Las noches en que subía {behaviour}, {outcome} tendía a {direction}.",
+        "moderate": "Las noches en que subía {behaviour}, {outcome} tendía hasta ahora a {direction}.",
+        "faint": "Las noches en que subía {behaviour}, hay un leve indicio de que {outcome} tendía a {direction}."
+      },
+      "caution": "Es un patrón, no una causa.",
+      "channelCustom": "el valor de «{name}»"
     },
     "noAnalysisYet": "Aún no hay valoración.",
     "assessmentPreparing": "Preparando tu valoración…",
@@ -4682,18 +4684,8 @@
         "title": "Lo que destaca",
         "subheading": "Relaciones descubiertas",
         "footer": "Extraídas de {tested, plural, one {# par de un día a otro probado} other {# pares de un día a otro probados}} en todas tus métricas, tras la corrección de falsos descubrimientos.",
-        "moodUp": "Un mayor {factor} suele coincidir con mejor ánimo al día siguiente en tus datos.",
-        "moodDown": "Un mayor {factor} suele coincidir con peor ánimo al día siguiente en tus datos.",
-        "outcomeUp": "Mejor ánimo suele coincidir con un {factor} más alto al día siguiente en tus datos.",
-        "outcomeDown": "Mejor ánimo suele coincidir con un {factor} más bajo al día siguiente en tus datos.",
-        "stat": "{n, plural, one {# día emparejado} other {# días emparejados}}, r = {r}, q = {q}",
-        "statLabel": "Cómo se calculó esto",
-        "channel": {
-          "ALCOHOL": "consumo de alcohol",
-          "WORKOUT_MINUTES": "minutos de entrenamiento",
-          "TRAINING_LOAD": "carga de entrenamiento",
-          "SYMPTOM_SEVERITY": "nivel de intensidad de los síntomas"
-        }
+        "stat": "{n, plural, one {# día emparejado} other {# días emparejados}}, r = {r}, {q}",
+        "statLabel": "Cómo se calculó esto"
       },
       "inTargetTitle": "En tu rango",
       "dimensions": {
@@ -5181,6 +5173,7 @@
       },
       "meta": {
         "recorded": "Registrado",
+        "deviceResult": "Resultado del dispositivo",
         "duration": "Duración",
         "lead": "Derivación",
         "averageHeartRate": "Frecuencia cardíaca media",

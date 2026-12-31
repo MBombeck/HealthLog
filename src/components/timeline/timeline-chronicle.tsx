@@ -155,6 +155,7 @@ export function TimelineChronicle({
   grouping,
   selected,
   seriesColor,
+  seriesLabel,
   seriesFormat,
   onOpenDay,
   onEditLifeEvent,
@@ -165,6 +166,8 @@ export function TimelineChronicle({
   selected: string | null;
   /** The colour of each value line, as on the chart (`series-colors.ts`). */
   seriesColor: (key: string) => string;
+  /** The name of a value line, for the ones the person named. */
+  seriesLabel: (key: string) => string;
   /** How a value reads (`useSeriesValueFormat`). */
   seriesFormat: SeriesValueFormat;
   onOpenDay: (date: string) => void;
@@ -269,7 +272,7 @@ export function TimelineChronicle({
           if (row.type === "header") {
             const bucketMeans = means.get(row.group);
             const parts = bucketMeans
-              ? meanParts(bucketMeans.values, seriesFormat)
+              ? meanParts(bucketMeans.values, seriesFormat, seriesLabel)
               : [];
             return (
               <li

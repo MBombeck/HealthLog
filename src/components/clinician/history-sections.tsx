@@ -549,8 +549,8 @@ export function ImmunizationsSection({
 }
 
 /**
- * The imaging exams (#1672). Reference data, oldest first like the surgical
- * history. The conclusion is the person's own words; the files are not on
+ * The imaging exams (#1672). Reference data, newest first like the ECG
+ * recordings below them. The conclusion is the person's own words; the files are not on
  * the page.
  */
 function ImagingSection({
@@ -626,7 +626,7 @@ function EcgSection({
           key={`${row.recordedAt}-${index}`}
           label={fmtDateTime(row.recordedAt)}
           value={compose([
-            ecgResultLabel(row.result, t) ?? t("insights.ecg.result.none"),
+            `${t("insights.ecg.meta.deviceResult")}: ${ecgResultLabel(row.result, t) ?? t("insights.ecg.result.none")}`,
             row.averageHeartRate === null
               ? null
               : t("insights.ecg.meta.bpmValue", { bpm: row.averageHeartRate }),

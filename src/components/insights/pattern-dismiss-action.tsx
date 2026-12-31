@@ -93,12 +93,16 @@ export function resolvePatternDismissed(
 
 export function usePatternDismissalOverrides() {
   const [overrides, dispatch] = useReducer(patternDismissalOverrideReducer, {});
+  const [lastDecided, setLastDecided] = useState<string | null>(null);
 
   return {
+    /** The pattern decided on last: what replaced its button takes the focus. */
+    lastDecided,
     isDismissed(patternId: string | null | undefined, persisted: boolean) {
       return resolvePatternDismissed(overrides, patternId, persisted);
     },
     setDismissed(patternId: string, dismissed: boolean) {
+      setLastDecided(patternId);
       dispatch({
         type: "optimistic",
         patternId,
@@ -115,15 +119,24 @@ export function usePatternDismissalOverrides() {
   };
 }
 
+interface PatternActionProps {
+  patternId: string;
+  /** What the pattern says, so a list of these buttons can be told apart. */
+  finding: string;
+  /** Mounted in place of the button that was just pressed. */
+  takesFocus?: boolean;
+  onSettled: () => void;
+}
+
 export function PatternDismissButton({
   patternId,
+  finding,
+  takesFocus = false,
   onDismissed,
   onSettled,
   className,
-}: {
-  patternId: string;
+}: PatternActionProps & {
   onDismissed: () => void;
-  onSettled: () => void;
   className?: string;
 }) {
   const { t } = useTranslations();
@@ -153,7 +166,8 @@ export function PatternDismissButton({
       disabled={pending}
       onClick={dismiss}
       className={cn("gap-1.5", className)}
-      aria-label={t("insights.pattern.dismiss")}
+      autoFocus={takesFocus}
+      aria-label={`${t("insights.pattern.dismiss")}: ${finding}`}
     >
       <X className="size-3.5" aria-hidden="true" />
       {t("insights.pattern.dismiss")}
@@ -163,13 +177,13 @@ export function PatternDismissButton({
 
 export function PatternDismissedNotice({
   patternId,
+  finding,
+  takesFocus = false,
   onRestored,
   onSettled,
   compact = false,
-}: {
-  patternId: string;
+}: PatternActionProps & {
   onRestored: () => void;
-  onSettled: () => void;
   compact?: boolean;
 }) {
   const { t } = useTranslations();
@@ -211,6 +225,8 @@ export function PatternDismissedNotice({
         disabled={pending}
         onClick={restore}
         className="gap-1.5"
+        autoFocus={takesFocus}
+        aria-label={`${t("insights.pattern.restore")}: ${finding}`}
       >
         <RotateCcw className="size-3.5" aria-hidden="true" />
         {t("insights.pattern.restore")}

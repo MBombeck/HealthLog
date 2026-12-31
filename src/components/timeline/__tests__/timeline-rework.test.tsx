@@ -222,6 +222,7 @@ describe("one medication, one entry", () => {
               grouping="month"
               selected={null}
               seriesColor={() => "var(--chart-1)"}
+              seriesLabel={(key) => key}
               seriesFormat={format}
               onOpenDay={noop}
               onEditLifeEvent={null}

@@ -57,6 +57,7 @@ import { cn } from "@/lib/utils";
 
 import type { DayFocus } from "./day-layer-controller";
 import {
+  CURATED_VALUE_COUNT,
   curateDayValues,
   tileKeyOf,
   type DayValueTile,
@@ -560,7 +561,11 @@ export function DayValues({
   const { curated, rest } = curateDayValues(values, focusTypes);
   const focusKeys = new Set(focusTypes.map(tileKeyOf));
   const tiles = expanded ? [...curated, ...rest] : curated;
-  const total = curated.length + rest.length;
+  // The own metrics come after the measured values and share their limit.
+  const shownMetrics = expanded
+    ? metrics
+    : metrics.slice(0, CURATED_VALUE_COUNT - curated.length);
+  const total = curated.length + rest.length + metrics.length;
   return (
     <section className="space-y-2" data-slot="day-values">
       <div className="flex items-baseline justify-between gap-2">
@@ -578,11 +583,11 @@ export function DayValues({
           />
         ))}
         <DayGkiTile points={day.glucoseKetoneIndex ?? []} />
-        {metrics.map((metric) => (
+        {shownMetrics.map((metric) => (
           <DayCustomMetricTile key={metric.metricId} metric={metric} />
         ))}
       </ul>
-      {rest.length > 0 ? (
+      {total > CURATED_VALUE_COUNT ? (
         <button
           type="button"
           data-slot="day-values-all"

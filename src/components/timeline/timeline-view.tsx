@@ -713,6 +713,7 @@ export function TimelineView() {
               grouping={grouping}
               selected={dayParam}
               seriesColor={seriesColor}
+              seriesLabel={seriesLabel}
               seriesFormat={seriesFormat}
               onOpenDay={openDay}
               onEditLifeEvent={canAddLifeEvent ? editLifeEvent : null}

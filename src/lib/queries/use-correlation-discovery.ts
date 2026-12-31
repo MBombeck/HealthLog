@@ -13,7 +13,8 @@ export interface DiscoveredCorrelation {
   r: number;
   pValue: number;
   qValue: number;
-  interpretation: string;
+  /** The finding alone; the card says the caution once for all of them. */
+  finding: string;
   lagDays: number;
   behaviourLabel?: string;
   outcomeLabel?: string;

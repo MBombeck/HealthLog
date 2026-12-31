@@ -1,193 +1,118 @@
 "use client";
 
+import { useState } from "react";
+
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { MoodExplainerIcon } from "./mood/mood-explainer-icon";
 import {
   PatternDismissButton,
   PatternDismissedNotice,
   usePatternDismissalOverrides,
 } from "@/components/insights/pattern-dismiss-action";
-import { FACTOR_CHANNEL_PREFIX } from "@/lib/insights/correlation-channels";
-import { metricName } from "@/lib/measurements/type-label-keys";
-import { cn } from "@/lib/utils";
 import type { DiscoveredCorrelation } from "@/lib/queries/use-correlation-discovery";
+
+/** How many relations a card lists before "View all" takes over. */
+export const RELATIONS_ON_A_CARD = 3;
+
+/** Below this the rounded figure reads as zero, which no q-value is. */
+const SMALLEST_Q = 0.001;
 
 /**
  * Discovered relations between two of the person's values, from the
  * all-pairs scan behind `/api/insights/correlations`. Only pairs that survive
  * its false-discovery correction arrive here; nothing is computed or filtered
- * by strength on this side.
+ * by strength on this side, and every sentence is the server's own finding,
+ * so a relation reads the same wherever it stands.
  *
  * A header-less list for the surface that owns the read: the mood page's
- * "What stands out", the metric pages' `<MetricRelationsCard>` and
- * `/insights/relations`, which holds them all with the method and the figures
- * behind each; the other two say only how many days a pair rests on. A pair
- * with mood is worded here, every other one by the server's own sentence
- * (`interpretation`), so a relation reads the same wherever it stands.
+ * "What stands out" and the metric pages' `<MetricRelationsCard>` show the
+ * strongest three and say how many days each rests on; `/insights/relations`
+ * holds them all, with the method and the figures behind each. The caution
+ * stands once, under the list.
  */
-
-/** Map a discovery channel key to its localized measurement-type label. */
-const CHANNEL_LABEL_KEY: Record<string, string> = {
-  TIME_IN_DAYLIGHT: "measurements.typeTimeInDaylight",
-  BLOOD_GLUCOSE: "measurements.typeBloodGlucose",
-  BLOOD_PRESSURE_SYS: "thresholds.metricBpSys",
-  BLOOD_PRESSURE_DIA: "thresholds.metricBpDia",
-  ACTIVITY_STEPS: "measurements.typeSteps",
-  SLEEP_DURATION: "measurements.typeSleep",
-  HEART_RATE_VARIABILITY: "measurements.typeHeartRateVariability",
-  RESTING_HEART_RATE: "measurements.typeRestingHeartRate",
-  WEIGHT: "measurements.typeWeight",
-  // The environmental-exposure channels, so a "daylight → mood"
-  // relation reads with its descriptive label instead of the raw ENV_ key.
-  ENV_TEMP_MEAN: "environment.fields.tempMean",
-  ENV_TEMP_MIN: "environment.fields.tempMin",
-  ENV_SUNSHINE: "environment.fields.sunshine",
-  ENV_DAYLIGHT: "environment.fields.daylight",
-  ENV_PRECIP: "environment.fields.precip",
-  ENV_PRESSURE_MEAN: "environment.fields.pressureMean",
-  ENV_PRESSURE_DELTA: "environment.fields.pressureDelta",
-  // The air-quality channels.
-  ENV_PM25: "environment.fields.pm25",
-  ENV_OZONE_8H: "environment.fields.ozone8h",
-  ENV_POLLEN_MAX: "environment.fields.pollenMax",
-  // The Dawarich movement channels.
-  MOVEMENT_AWAY: "environment.movement.awayFromHome",
-  MOVEMENT_DISTANCE: "environment.movement.distance",
-  // The extended channel families.
-  HRV_RMSSD: "measurements.typeHrvRmssd",
-  EXERCISE_MINUTES: "measurements.typeExerciseMinutes",
-  STAND_MINUTES: "measurements.typeStandMinutes",
-  MINDFUL_MINUTES: "measurements.typeMindfulMinutes",
-  SCREEN_TIME: "measurements.typeScreenTime",
-  SCREEN_TIME_EVENING: "measurements.typeScreenTimeEvening",
-  HYDRATION: "nutrients.names.water",
-  CAFFEINE: "nutrients.names.caffeine",
-  ENERGY_BALANCE: "nutrients.energyBalance.title",
-  ALCOHOL: "insights.mood.discovery.channel.ALCOHOL",
-  WORKOUT_MINUTES: "insights.mood.discovery.channel.WORKOUT_MINUTES",
-  TRAINING_LOAD: "insights.mood.discovery.channel.TRAINING_LOAD",
-  MEDICATION_COMPLIANCE: "insights.medicationCompliance",
-  SYMPTOM_SEVERITY: "insights.mood.discovery.channel.SYMPTOM_SEVERITY",
-};
-
-/** A micronutrient channel (`NUTRIENT:<code>`) reads under its catalog name. */
-const NUTRIENT_PREFIX = "NUTRIENT:";
-
-function channelLabelKey(channelKey: string): string | null {
-  if (channelKey.startsWith(NUTRIENT_PREFIX)) {
-    return `nutrients.names.${channelKey.slice(NUTRIENT_PREFIX.length)}`;
-  }
-  return CHANNEL_LABEL_KEY[channelKey] ?? null;
-}
-
-/**
- * The name of the channel a mood pair is about: the page's own, then the one
- * the server sends (a custom metric, a rated factor), then the metric's.
- */
-export function moodChannelName(
-  channelKey: string,
-  serverLabel: string | undefined,
-  t: (key: string) => string,
-): string {
-  const key = channelLabelKey(channelKey);
-  if (key) return t(key);
-  return (
-    serverLabel ??
-    metricName(channelKey.replace(FACTOR_CHANNEL_PREFIX, ""), t).full
-  );
-}
-
 export function DiscoveredRelations({
   pairs,
   statistics = false,
+  limit,
 }: {
   pairs: DiscoveredCorrelation[];
   /** The figures behind each pair, for the page that lists them all. */
   statistics?: boolean;
+  /** At most this many, the strongest first. */
+  limit?: number;
 }) {
   const { t } = useTranslations();
   const nf = useFormatters();
   const dismissal = usePatternDismissalOverrides();
+  // Decided on here: such a pair keeps its place, so its notice (and the
+  // focus on it) stays where the button was.
+  const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
 
   if (pairs.length === 0) return null;
 
+  const decide = (patternId: string, dismissed: boolean) => {
+    setDecided((ids) => new Set(ids).add(patternId));
+    dismissal.setDismissed(patternId, dismissed);
+  };
+  // A pair dismissed on an earlier visit gives its place on a card to the
+  // next one; the page that lists them all still offers to show it again.
+  const open = pairs.filter(
+    (pair) =>
+      !pair.dismissed ||
+      (pair.patternId !== undefined && decided.has(pair.patternId)),
+  );
+  const shown =
+    limit === undefined
+      ? pairs
+      : (open.length > 0 ? open : pairs).slice(0, limit);
+
   return (
-    <div data-slot="discovered-relations">
+    <div data-slot="discovered-relations" className="space-y-2">
       <ul className="divide-border divide-y">
-        {pairs.map((pair) => {
+        {shown.map((pair) => {
           const patternId = pair.patternId;
-          const moodIsOutcome = pair.outcome === "MOOD";
-          const withMood = moodIsOutcome || pair.behaviour === "MOOD";
-          const channelKey = moodIsOutcome ? pair.behaviour : pair.outcome;
-          const dynamicLabel = moodIsOutcome
-            ? pair.behaviourLabel
-            : pair.outcomeLabel;
-          const factorLabel = moodChannelName(channelKey, dynamicLabel, t);
+          const key = `${pair.behaviour}->${pair.outcome}`;
           if (
             patternId &&
             dismissal.isDismissed(patternId, pair.dismissed === true)
           ) {
             return (
-              <li key={pair.canonicalKey ?? patternId} className="py-2">
+              <li key={key} className="py-2">
                 <PatternDismissedNotice
                   compact
                   patternId={patternId}
-                  onRestored={() => dismissal.setDismissed(patternId, false)}
+                  finding={pair.finding}
+                  takesFocus={dismissal.lastDecided === patternId}
+                  onRestored={() => decide(patternId, false)}
                   onSettled={() => dismissal.clearDismissed(patternId, false)}
                 />
               </li>
             );
           }
-          const up = pair.r >= 0;
-          const sentenceKey = moodIsOutcome
-            ? up
-              ? "insights.mood.discovery.moodUp"
-              : "insights.mood.discovery.moodDown"
-            : up
-              ? "insights.mood.discovery.outcomeUp"
-              : "insights.mood.discovery.outcomeDown";
           return (
             <li
-              key={`${pair.behaviour}->${pair.outcome}`}
+              key={key}
               className="flex flex-col gap-1 py-2 text-sm"
               data-slot="discovered-pair"
-              data-mood-role={
-                withMood ? (moodIsOutcome ? "outcome" : "behaviour") : undefined
-              }
-              data-direction={up ? "up" : "down"}
             >
-              {/* Beside the finding from sm up, below it on a phone, where it
-                  would be squeezed to a sliver of the row. */}
-              <span
-                className={cn(
-                  "text-foreground flex flex-col gap-1",
-                  // The server's sentence runs over several lines, and a
-                  // caption beside it would be squeezed.
-                  withMood && "sm:flex-row sm:items-center sm:gap-1.5",
-                )}
-              >
-                <span>
-                  {withMood
-                    ? t(sentenceKey, { factor: factorLabel })
-                    : pair.interpretation}
-                </span>
-                <MoodExplainerIcon
-                  label={t("insights.mood.discovery.statLabel")}
-                  detail={
-                    statistics
-                      ? t("insights.mood.discovery.stat", {
-                          n: pair.n,
-                          r: nf.number(pair.r, 2),
-                          q: nf.number(pair.qValue, 3),
-                        })
-                      : t("insights.mood.dimensions.window", { days: pair.n })
-                  }
-                />
+              <span className="text-foreground">{pair.finding}</span>
+              <span className="text-muted-foreground text-xs">
+                {statistics
+                  ? t("insights.mood.discovery.stat", {
+                      n: pair.n,
+                      r: nf.number(pair.r, 2),
+                      q:
+                        pair.qValue < SMALLEST_Q
+                          ? `q < ${nf.number(SMALLEST_Q, 3)}`
+                          : `q = ${nf.number(pair.qValue, 3)}`,
+                    })
+                  : t("insights.mood.dimensions.window", { days: pair.n })}
               </span>
               {patternId ? (
                 <PatternDismissButton
                   patternId={patternId}
-                  onDismissed={() => dismissal.setDismissed(patternId, true)}
+                  finding={pair.finding}
+                  takesFocus={dismissal.lastDecided === patternId}
+                  onDismissed={() => decide(patternId, true)}
                   onSettled={() => dismissal.clearDismissed(patternId, true)}
                   className="self-start"
                 />
@@ -196,6 +121,12 @@ export function DiscoveredRelations({
           );
         })}
       </ul>
+      <p
+        data-slot="relations-caution"
+        className="text-muted-foreground text-xs"
+      >
+        {t("insights.correlation.caution")}
+      </p>
     </div>
   );
 }

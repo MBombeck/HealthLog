@@ -64,11 +64,7 @@ describe("the sleep page", () => {
       </I18nProvider>,
     );
     const order = [...html.matchAll(/data-stub="([a-z]+)"/g)].map((m) => m[1]);
-    expect(order.slice(-4)).toEqual([
-      "target",
-      "apnea",
-      "relations",
-      "sources",
-    ]);
+    expect(order.slice(-3)).toEqual(["target", "apnea", "sources"]);
+    expect(order.indexOf("relations")).toBe(order.indexOf("status") - 1);
   });
 });

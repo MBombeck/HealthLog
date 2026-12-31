@@ -120,6 +120,24 @@ describe("doctor report headings", () => {
   });
 });
 
+describe("the ECG table", () => {
+  it("says in its column that the device found the result", () => {
+    const lines = render(buildClinicalRecordsNotesSection, {
+      ecg: {
+        recordings: [
+          {
+            recordedAt: "2026-03-01T12:00:00.000Z",
+            result: "NOT_DETECTED",
+            averageHeartRate: 61,
+          },
+        ],
+        truncation: null,
+      },
+    });
+    expect(lines).toContain("insights.ecg.meta.deviceResult");
+  });
+});
+
 describe("own metrics logged in another unit", () => {
   it("are counted under the table, also when no figure is left", () => {
     const lines = render(buildClinicalRecordsNotesSection, {

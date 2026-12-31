@@ -20,7 +20,7 @@ export function drawEcgTable(
     t("insights.ecg.crossLink.title"),
     [
       t("insights.ecg.meta.recorded"),
-      t("labs.form.qualitativeResult"),
+      t("insights.ecg.meta.deviceResult"),
       t("insights.ecg.meta.averageHeartRate"),
     ],
     (ecg?.recordings ?? []).map((row) => [

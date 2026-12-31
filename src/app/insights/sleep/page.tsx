@@ -100,6 +100,8 @@ export default function InsightsSchlafPage() {
 
       <SleepOverview />
 
+      <MetricRelationsCard channels={["SLEEP_DURATION"]} />
+
       {/*
         v1.8.7.1 — the duration/architecture assessment lands via the generic
         metric-status route (`?metric=SLEEP_DURATION`). The shared
@@ -159,8 +161,6 @@ export default function InsightsSchlafPage() {
       {/* After the target card: seven to nine hours is a goal for sleep, not
           for the hours the device ran. */}
       <SleepApneaSection />
-
-      <MetricRelationsCard channels={["SLEEP_DURATION"]} />
 
       {/* v1.44 (#1204) — where these values come from. */}
       <SourceProvenanceLink type="SLEEP_DURATION" />

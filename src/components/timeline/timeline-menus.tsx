@@ -122,9 +122,11 @@ export function ValueSeriesMenu({
           style={checked ? { background: color(key) } : undefined}
           aria-hidden="true"
         />
-        {label(key)}
+        <span className="min-w-0 break-words">{label(key)}</span>
         {hint ? (
-          <span className="text-muted-foreground ml-auto text-xs">{hint}</span>
+          <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+            {hint}
+          </span>
         ) : null}
       </DropdownMenuCheckboxItem>
     );

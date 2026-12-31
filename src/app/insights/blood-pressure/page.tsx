@@ -205,12 +205,12 @@ export default function InsightsBlutdruckPage() {
         dbp={diaSummary?.latest ?? null}
       />
 
-      {/* v1.12.4 — Einschätzung is the last content block; the stat strip
-          (rendered by the shell) closes the spine below it. */}
       <MetricRelationsCard
         channels={["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"]}
       />
 
+      {/* v1.12.4 — Einschätzung is the last content block; the stat strip
+          (rendered by the shell) closes the spine below it. */}
       <SlugInsightStatusCard
         slug="blood-pressure"
         icon={<HeartPulse className="h-5 w-5" />}

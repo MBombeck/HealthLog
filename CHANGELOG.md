@@ -88,6 +88,7 @@
 
 ### Changed
 
+- The relationships between your values read as one short sentence each, for example "After days when caffeine intake ran higher, weight tended to be higher.", with "A pattern, not a cause." once under the list, or at the end of the sentence in the apps. A card shows three at most and "View all" leads to the rest. The names of your own metrics, symptoms and tags stand in quotation marks, and the sentences were gone over in all eleven languages. `GET /api/insights/correlations` carries the sentence without the caution as `finding`.
 - A normal resting pulse for adults is 60 to 100 bpm everywhere, the range the American Heart Association gives. The app held four different ranges: the goal card and the dashboard graded by population percentiles, 61 to 77 for a man of 40, the notes by 50 to 90, an assistant over MCP by 50 to 100. 40 to 59 is unremarkable: no amber, no "slightly low", and such a day counts as in range. A range you set yourself goes before all of it, and children keep the ranges for their age. `GET /api/dashboard/snapshot` and `GET /api/insights/targets` add `unremarkableMin` for apps that draw the band.
 - Adherence is judged on one scale: from 90 % very good, from 80 % good, below that low. The goal on the insights page called 75 % "Good" while the overview warned about it, and the insight cards praised only from 95 %.
 - `GET /api/medications/{id}/cadence` is deprecated and will be removed in 1.52.0. No client reads it any more; the dose history and the compliance read carry the same figures.

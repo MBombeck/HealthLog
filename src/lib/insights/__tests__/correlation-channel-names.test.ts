@@ -49,7 +49,7 @@ const bundle = (locale: string) =>
     readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
   ) as Bundle;
 
-/** The name a pair should carry, read from the file. */
+/** The name a pair should carry, read from the file, case aside. */
 function publishedIn(locale: string, key: string): string {
   const { insights, nutrients } = bundle(locale);
   const code = key.replace("NUTRIENT:", "");
@@ -80,8 +80,10 @@ describe("correlation channel names", () => {
         const newer = (NEWER_NUTRIENT_CODES as readonly string[]).includes(
           code,
         );
-        expect(publishedChannelName(key, t), key).toBe(
-          newer ? publishedIn(locale, key) : undefined,
+        // Running text drops a label's capital (`correlation-sentences.test.ts`
+        // has the words), so the names are compared without their case.
+        expect(publishedChannelName(key, t, locale)?.toLowerCase(), key).toBe(
+          newer ? publishedIn(locale, key).toLowerCase() : undefined,
         );
       }
     },
@@ -111,9 +113,12 @@ describe("correlation channel names", () => {
       },
     ];
     const [pair] = discoverCorrelations(series, { locale: "de" }).discovered;
-    const name = publishedIn("de", key);
-    expect(pair?.behaviourLabel).toBe(name);
-    expect(pair?.interpretation).toContain(name);
+    const name = publishedIn("de", key).toLowerCase();
+    expect(pair?.behaviourLabel?.toLowerCase()).toBe(name);
+    expect(pair?.interpretation).toContain(pair?.behaviourLabel);
+    expect(pair?.interpretation).toBe(
+      `${pair?.finding} Ein Muster, keine Ursache.`,
+    );
     expect(pair?.outcomeLabel).toBeUndefined();
   });
 });

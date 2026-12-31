@@ -3128,7 +3128,7 @@
         "above": "sopra",
         "below": "sotto"
       },
-      "channelFactor": "la valutazione di {factor}",
+      "channelFactor": "la valutazione di «{factor}»",
       "channel": {
         "WEIGHT": "il peso",
         "BLOOD_GLUCOSE": "la glicemia",
@@ -3145,12 +3145,12 @@
         "ENV_TEMP_MEAN": "la temperatura giornaliera",
         "ENV_TEMP_MIN": "la temperatura minima notturna",
         "ENV_SUNSHINE": "il soleggiamento",
-        "ENV_DAYLIGHT": "la luce del giorno",
+        "ENV_DAYLIGHT": "la durata della luce diurna",
         "ENV_PRECIP": "la quantità di precipitazioni",
         "ENV_PRESSURE_MEAN": "la pressione atmosferica",
-        "ENV_PRESSURE_DELTA": "l'oscillazione di pressione nella giornata",
+        "ENV_PRESSURE_DELTA": "l'oscillazione giornaliera della pressione atmosferica",
         "ENV_PM25": "il particolato fine (PM2,5)",
-        "ENV_OZONE_8H": "l’ozono",
+        "ENV_OZONE_8H": "il livello di ozono",
         "ENV_POLLEN_MAX": "il livello di pollini",
         "HRV_RMSSD": "la variabilità della frequenza cardiaca (RMSSD)",
         "HYDRATION": "l'assunzione di acqua",
@@ -3163,7 +3163,7 @@
         "STAND_MINUTES": "il tempo in piedi",
         "MINDFUL_MINUTES": "il tempo di consapevolezza",
         "STATE_OF_MIND_VALENCE": "lo stato d'animo registrato",
-        "INDOOR_CO2": "la CO2 interna",
+        "INDOOR_CO2": "il livello di CO2 interna",
         "INDOOR_TEMPERATURE": "la temperatura interna",
         "INDOOR_HUMIDITY": "l'umidità interna",
         "SCREEN_TIME": "il tempo schermo",
@@ -3172,9 +3172,9 @@
         "MOVEMENT_DISTANCE": "la distanza percorsa"
       },
       "daily": {
-        "high": "Quando {behaviour} sale, {outcome} del giorno dopo tende a {direction} nei tuoi dati. È un andamento da osservare, non una causa.",
-        "moderate": "Quando {behaviour} sale, {outcome} del giorno dopo sembra tendere a {direction}, per quanto emerge finora. È un andamento da osservare, non una causa.",
-        "faint": "Quando {behaviour} sale, al più si intravede nei tuoi dati un debole indizio che {outcome} del giorno dopo tenda a {direction}. È troppo lieve per farci affidamento e mai una causa."
+        "high": "Dopo i giorni in cui {behaviour} era in aumento, {outcome} tendeva a {direction}.",
+        "moderate": "Dopo i giorni in cui {behaviour} era in aumento, {outcome} finora tendeva a {direction}.",
+        "faint": "Dopo i giorni in cui {behaviour} era in aumento, un debole indizio fa pensare che {outcome} tendesse a {direction}."
       },
       "lab": {
         "default": "Valori di {lab} più alti si accompagnano al fatto che {outcome} tende a {direction} negli stessi periodi dei tuoi dati, un'associazione da tenere d'occhio con il tuo medico, mai una causa.",
@@ -3194,16 +3194,18 @@
         "weightWeekday": "{weekday}: il tuo peso è {delta} {unit} {direction} la tua media degli altri giorni, un andamento da osservare."
       },
       "dailySameDay": {
-        "high": "Quando {behaviour} sale nello stesso giorno e in quello prima, {outcome} tende a {direction} nei tuoi dati. È un andamento da osservare, non una causa.",
-        "moderate": "Quando {behaviour} sale nello stesso giorno e in quello prima, {outcome} sembra tendere a {direction}, per quanto emerge finora. È un andamento da osservare, non una causa.",
-        "faint": "Quando {behaviour} sale nello stesso giorno e in quello prima, al più si intravede nei tuoi dati un debole indizio che {outcome} tenda a {direction}. È troppo lieve per farci affidamento e mai una causa."
+        "high": "Quando {behaviour} era in aumento nello stesso giorno e in quello prima, {outcome} tendeva a {direction}.",
+        "moderate": "Quando {behaviour} era in aumento nello stesso giorno e in quello prima, {outcome} finora tendeva a {direction}.",
+        "faint": "Quando {behaviour} era in aumento nello stesso giorno e in quello prima, un debole indizio fa pensare che {outcome} tendesse a {direction}."
       },
       "channelNutrient": "l'assunzione di {nutrient}",
       "dailyOvernight": {
-        "high": "Quando {behaviour} sale durante la notte, {outcome} quella stessa notte tende a {direction} nei tuoi dati. È un andamento da osservare, non una causa.",
-        "moderate": "Quando {behaviour} sale durante la notte, {outcome} quella stessa notte sembra tendere a {direction}, per quanto emerge finora. È un andamento da osservare, non una causa.",
-        "faint": "Quando {behaviour} sale durante la notte, al più si intravede nei tuoi dati un debole indizio che {outcome} quella stessa notte tenda a {direction}. È troppo lieve per farci affidamento e mai una causa."
-      }
+        "high": "Nelle notti in cui {behaviour} era in aumento, {outcome} tendeva a {direction}.",
+        "moderate": "Nelle notti in cui {behaviour} era in aumento, {outcome} finora tendeva a {direction}.",
+        "faint": "Nelle notti in cui {behaviour} era in aumento, un debole indizio fa pensare che {outcome} tendesse a {direction}."
+      },
+      "caution": "È un andamento, non una causa.",
+      "channelCustom": "il valore di «{name}»"
     },
     "noAnalysisYet": "Ancora nessuna valutazione.",
     "assessmentPreparing": "Preparazione della valutazione…",
@@ -4682,18 +4684,8 @@
         "title": "Cosa risalta",
         "subheading": "Relazioni scoperte",
         "footer": "Estratte da {tested, plural, one {# coppia giorno per giorno testata} other {# coppie giorno per giorno testate}} su tutte le tue misure, dopo la correzione per le false scoperte.",
-        "moodUp": "Un {factor} più alto tende a coincidere con un umore migliore il giorno dopo nei tuoi dati.",
-        "moodDown": "Un {factor} più alto tende a coincidere con un umore peggiore il giorno dopo nei tuoi dati.",
-        "outcomeUp": "Un umore migliore tende a coincidere con un {factor} più alto il giorno dopo nei tuoi dati.",
-        "outcomeDown": "Un umore migliore tende a coincidere con un {factor} più basso il giorno dopo nei tuoi dati.",
-        "stat": "{n, plural, one {# giorno appaiato} other {# giorni appaiati}}, r = {r}, q = {q}",
-        "statLabel": "Come è stato calcolato",
-        "channel": {
-          "ALCOHOL": "consumo di alcol",
-          "WORKOUT_MINUTES": "minuti di allenamento",
-          "TRAINING_LOAD": "carico di allenamento",
-          "SYMPTOM_SEVERITY": "livello di gravità dei sintomi"
-        }
+        "stat": "{n, plural, one {# giorno appaiato} other {# giorni appaiati}}, r = {r}, {q}",
+        "statLabel": "Come è stato calcolato"
       },
       "inTargetTitle": "Nel tuo intervallo",
       "dimensions": {
@@ -5181,6 +5173,7 @@
       },
       "meta": {
         "recorded": "Registrato",
+        "deviceResult": "Risultato del dispositivo",
         "duration": "Durata",
         "lead": "Derivazione",
         "averageHeartRate": "Frequenza cardiaca media",

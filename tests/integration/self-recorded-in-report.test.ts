@@ -186,6 +186,27 @@ describe("ECG recordings in the report", () => {
     });
   });
 
+  it("stands beside the imaging exams in one order, newest first", async () => {
+    const owner = await makeUser();
+    await prisma.imagingExam.createMany({
+      data: ["2025-03-04", "2026-05-06", "2024-01-02"].map((day) => ({
+        userId: owner.id,
+        modality: "X_RAY" as const,
+        performedAt: new Date(`${day}T00:00:00.000Z`),
+      })),
+    });
+    const { imagingExams } = await collectDoctorReportData(
+      owner.id,
+      lastDays(30),
+      selectionFromLeaves(["IMAGING_EXAMS"]),
+    );
+    expect(imagingExams?.map((exam) => exam.performedAt.slice(0, 4))).toEqual([
+      "2026",
+      "2025",
+      "2024",
+    ]);
+  });
+
   it("stays out while it is not chosen", async () => {
     const owner = await makeUser();
     await seedEcgs(owner, 1);
