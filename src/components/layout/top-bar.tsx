@@ -102,14 +102,14 @@ export function TopBar() {
           just left of any docked panel's strip. */}
       <CommandPaletteTrigger />
 
-      {/* Page-owned actions (the Coach's conversations toggle). `ml-auto`
-          keeps them at the trailing edge, right before the mobile avatar
-          menu; `empty:hidden` takes the slot out of the row on every page
-          that leaves it empty, so the header lays out exactly as before. */}
+      {/* Page-owned actions (the Coach's new conversation and conversations
+          toggle), right after the magnifier, whose `ml-auto` takes them to the
+          trailing end with it; `empty:hidden` takes the slot out of the row on
+          every page that leaves it empty. */}
       {/* On desktop the last action sits 12 px from the bar's trailing edge
-          (`md:-mr-3` against `md:px-6`), so a panel toggle stands against the
-          panel it controls. */}
-      <TopBarActionsOutlet className="ml-auto flex shrink-0 items-center gap-1 empty:hidden md:-mr-3" />
+          (`-mr-3` against `md:px-6`), so a panel toggle stands against the
+          panel it controls. A phone held sideways has the avatar there. */}
+      <TopBarActionsOutlet className="shell-desktop:-mr-3 flex shrink-0 items-center gap-1 empty:hidden" />
 
       {/* Mobile-only auth section (desktop uses sidebar user section) */}
       <div className="shell-desktop:hidden flex items-center gap-2">
