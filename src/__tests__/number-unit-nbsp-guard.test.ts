@@ -249,6 +249,8 @@ describe("number and unit: server code", () => {
     "src/lib/jobs/measurement-maintenance.ts": 1,
     "src/lib/jobs/reaction-line.ts": 4,
     "src/lib/labs/fhir-import/map-observation.ts": 1,
+    // The stored text of an untouched dose ("2 tablets"), written, not shown.
+    "src/lib/medications/slot-dose-text.ts": 1,
     // The one text of a dose step, in the form `Medication.dose` is stored in;
     // the day view and the timeline each joined their own before.
     "src/lib/medications/dose-on-day.ts": 1,
