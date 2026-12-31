@@ -102,7 +102,7 @@ export function MeasurementList({
   // not change. In the caller's own record, and for a read-only delegate who
   // was offered no add button to be surprised by, there is nothing to explain.
   const delegateName =
-    inSharedRecord && canWrite && activeRecord
+    inSharedRecord && canWrite && !canManage && activeRecord
       ? accountLabel(activeRecord)
       : null;
   const display = useMeasurementRowDisplay();

@@ -143,7 +143,8 @@ test("switching it on opens the readiness inventory, which leads to the timeline
   page,
 }) => {
   await mockTimeline(page, "ready", TODAY);
-  await page.goto("/settings/modules");
+  // The link opens the group the switch sits in.
+  await page.goto("/settings/modules#module-timeline");
   const toggle = page.locator("#module-toggle-timeline");
   await expect(toggle).toHaveAttribute("aria-checked", "false", {
     timeout: 20_000,

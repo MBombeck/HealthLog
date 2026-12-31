@@ -35,7 +35,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
-import { isSurfaceVisible } from "@/lib/modules/surface";
+import { isSettingsSectionOffered } from "@/lib/modules/surface";
 import { useDocumentTitle } from "@/lib/navigation/route-title";
 import { isSettingsDestinationListedForRecord } from "@/lib/record-settings/classification";
 import type { AccountAccessEntry } from "@/lib/sharing/account-access-view";
@@ -66,22 +66,15 @@ export {
  * paints a non-interactive header above the first visible entry of each, and
  * the phone's section sheet uses the same headers.
  *
- * Account: who you are and who can get in. Tracking: what the app records.
- * Arrangement: order and view only. Notifications: every reminder. Health
- * profile: what describes you. AI and Connections: what talks to the outside.
- * Data: export, import, privacy and deletion. Last, set apart and without a
- * header, the entry about the app; Admin ends the same way.
+ * Account: who you are and who can get in. App: what it records (Modules), in
+ * which order it shows it (Arrangement), when it speaks up (Notifications),
+ * and the AI with its Coach. Health profile: what describes you. Connections:
+ * what talks to the outside. Data: export, import, privacy and deletion.
+ * Last, set apart and without a header, the entry about the app; Admin ends
+ * the same way.
  */
 export type SettingsSectionGroup =
-  | "account"
-  | "tracking"
-  | "arrangement"
-  | "notifications"
-  | "healthProfile"
-  | "ai"
-  | "connections"
-  | "data"
-  | "about";
+  "account" | "app" | "healthProfile" | "connections" | "data" | "about";
 
 /** Each group's header label, under `settings.shell.groups.*`; null: none. */
 export const SETTINGS_SECTION_GROUP_LABEL_KEYS: Record<
@@ -89,11 +82,8 @@ export const SETTINGS_SECTION_GROUP_LABEL_KEYS: Record<
   string | null
 > = {
   account: "settings.shell.groups.account",
-  tracking: "settings.shell.groups.tracking",
-  arrangement: "settings.shell.groups.arrangement",
-  notifications: "settings.shell.groups.notifications",
+  app: "settings.shell.groups.app",
   healthProfile: "settings.shell.groups.healthProfile",
-  ai: "settings.shell.groups.ai",
   connections: "settings.shell.groups.connections",
   data: "settings.shell.groups.data",
   about: null,
@@ -145,27 +135,41 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     icon: ICON.access,
     group: "account",
   },
-  // ── Tracking ── which areas are recorded; each module's own settings
+  // ── App ── Modules: which areas are recorded; each module's own settings
   // (biomarkers, mood tags, injection sites) open from its row.
   {
     slug: "modules",
     titleKey: "settings.sections.modules.title",
     icon: ICON.modules,
-    group: "tracking",
+    group: "app",
   },
-  // ── Arrangement ── order and view, nothing else. The slug stays `layout`.
+  // Arrangement: order and view, nothing else. The slug stays `layout`.
   {
     slug: "layout",
     titleKey: "settings.sections.layout.title",
     icon: ICON.arrangement,
-    group: "arrangement",
+    group: "app",
   },
-  // ── Notifications ── every reminder kind, or the link to where it lives.
+  // Notifications: every reminder kind, or the link to where it lives.
   {
     slug: "notifications",
     titleKey: "settings.sections.notifications.title",
     icon: ICON.notifications,
-    group: "notifications",
+    group: "app",
+  },
+  // AI: its switches, the provider, the limits.
+  {
+    slug: "ai",
+    titleKey: "settings.sections.ai.title",
+    icon: ICON.ai,
+    group: "app",
+  },
+  // Module-gated on the coach module (`settings:coach`).
+  {
+    slug: "coach",
+    titleKey: "settings.sections.coach.title",
+    icon: ICON.coach,
+    group: "app",
   },
   // ── Health profile ──
   {
@@ -186,26 +190,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     icon: ICON.medicalHistory,
     group: "healthProfile",
   },
-  // Module-gated on the opt-in `environment` module.
+  // Not module-gated: its first row is the module's switch.
   {
     slug: "environment",
     titleKey: "settings.sections.environment.title",
     icon: ICON.environment,
     group: "healthProfile",
-  },
-  // ── AI ──
-  {
-    slug: "ai",
-    titleKey: "settings.sections.ai.title",
-    icon: ICON.ai,
-    group: "ai",
-  },
-  // Module-gated on the coach module (`settings:coach`).
-  {
-    slug: "coach",
-    titleKey: "settings.sections.coach.title",
-    icon: ICON.coach,
-    group: "ai",
   },
   // ── Connections ── data coming in (integrations, which source wins) and
   // programmatic access going out (tokens, the MCP connector).
@@ -227,8 +217,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     icon: ICON.apiTokens,
     group: "connections",
   },
-  // Not module-gated: the page shows the connector's state and links to the
-  // one switch in Modules.
+  // Not module-gated: the page has the connector's one switch.
   {
     slug: "mcp",
     titleKey: "settings.sections.mcp.title",
@@ -435,15 +424,14 @@ export function SettingsShell({
   // applies once, after hydration, as an ordinary client update.
   // `useMounted()` is the SSR-safe hydration probe: it returns the server
   // snapshot (`false`) on the server render AND the first client paint, then
-  // the client snapshot (`true`) after hydration commits. No setState in an
-  // effect (which the lint rule flags as a cascading render), and no risk of
-  // the two passes disagreeing.
+  // the client snapshot (`true`) after hydration commits.
   const hydrated = useMounted();
   const modules = user?.modules;
   const activeRecord = user?.accountAccess?.active ?? null;
   const allVisibleSections = SETTINGS_SECTIONS.filter(
     (section) =>
-      !hydrated || isSurfaceVisible(`settings:${section.slug}`, modules),
+      !hydrated ||
+      isSettingsSectionOffered(section.slug, modules, activeRecord?.recordKind),
   );
 
   // The server has already resolved which record is active, and which
@@ -587,6 +575,7 @@ export function SettingsShell({
                   <SubShellNavGroup
                     group={group}
                     label={groupLabel(t, group)}
+                    entries={sections.length}
                     first={groupIndex === 0}
                   />
                   {sections.map((section) => {

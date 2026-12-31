@@ -72,6 +72,15 @@ describe("<AdminShell>", () => {
     expect(separators).toHaveLength(groupHeaders.length - 1);
   });
 
+  it("names no group that holds a single page", () => {
+    const sizes = new Map<string, number>();
+    for (const { group } of ADMIN_SECTIONS) {
+      sizes.set(group, (sizes.get(group) ?? 0) + 1);
+    }
+    sizes.delete("about");
+    expect([...sizes].filter(([, size]) => size < 2)).toEqual([]);
+  });
+
   it("ends with the page about the app, under a line and named as in Settings", () => {
     expect(ADMIN_SECTIONS.at(-1)?.slug).toBe("about");
     const html = renderShell({ active: "about", pathname: "/admin/about" });

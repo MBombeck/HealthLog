@@ -1,10 +1,20 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
-/** Open a sheet when the page is reached through its row's own anchor. */
+import { onAnchorFollowed } from "@/lib/dom/scroll-to-anchor";
+
+/**
+ * Open a sheet when its row's own anchor is followed: on arrival, and from the
+ * search while the page is already open.
+ */
 export function useOpenOnAnchor(anchor: string, open: () => void): void {
+  const latest = useRef(open);
   useEffect(() => {
-    if (window.location.hash === `#${anchor}`) open();
-    // Once, on arrival; a later hash change is the reader's own scrolling.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    latest.current = open;
+  });
+  useEffect(() => {
+    if (window.location.hash === `#${anchor}`) latest.current();
+    return onAnchorFollowed((followed) => {
+      if (followed === anchor) latest.current();
+    });
   }, [anchor]);
 }

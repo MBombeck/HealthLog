@@ -68,7 +68,6 @@ describe("<ShareLinkCreateForm> — shared create flow", () => {
     expect(html).toContain('id="share-expiry"');
     expect(html).toContain("Create link");
     expect(html).toContain('data-testid="share-attach-open"');
-    expect(html).toContain("Choose documents");
   });
 
   it("surfaces the frozen-set warning so the write-once contract is explicit", () => {

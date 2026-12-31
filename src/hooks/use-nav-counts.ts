@@ -10,7 +10,7 @@
  * the cached answer; every dose write and every check-up write evicts it
  * (`queryKeys.navCounts()` in the dependent-key sets). Inside somebody else's
  * record no count is shown and nothing is asked. Neither when the person
- * switched the counts off (`showNavCounts`, Settings > Account > Display):
+ * switched the counts off (`showNavCounts`, Settings > Profile & display > Display):
  * no count, and no read either.
  */
 import { useQuery } from "@tanstack/react-query";

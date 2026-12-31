@@ -20,7 +20,8 @@ vi.mock("@/hooks/use-auth", () => ({
   }),
 }));
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: () => ({
     data: undefined,
     isError: true,

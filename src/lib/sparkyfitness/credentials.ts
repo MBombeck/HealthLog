@@ -20,7 +20,7 @@ export interface SparkyFitnessCredentials {
    * Names the connection on every meal and water total it writes. Another
    * instance or another account's key gives another stamp, and a sync removes
    * only what carries its own. The same account under a new address or key
-   * puts the new stamp on each meal it reads again, by the meal's id.
+   * takes over what the old stamp wrote (`adopt-stamp.ts`).
    */
   stamp: string;
 }

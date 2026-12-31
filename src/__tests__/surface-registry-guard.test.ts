@@ -368,7 +368,7 @@ describe("3. every entry is in the palette and found by its name and words", () 
     const lost: string[] = [];
     for (const entry of SURFACE_REGISTRY) {
       if (!entry.keywordsKey) continue;
-      for (const word of t(entry.keywordsKey).split(",")) {
+      for (const word of t(entry.keywordsKey).split(/[,、]/)) {
         const query = word.trim();
         if (!query) continue;
         const hits = rankEntries(query, index);

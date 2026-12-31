@@ -512,14 +512,32 @@ async function restoreCommand(arg, flags, env) {
       await client.end().catch(() => {});
     }
     out();
-    out(
-      `Restored ${manifest.file}. Start the app with the image this dump came from or a newer one ` +
-        `(HealthLog ${manifest.appVersion ?? "?"}, newest migration ${manifest.latestMigration ?? "none"}): docker compose up -d`,
-    );
+    out(restoredText(manifest));
     return 0;
   } finally {
     if (scratch) await dropScratch(scratch);
   }
+}
+
+/**
+ * The closing line of a restore. `appVersion` is the version that wrote the
+ * dump. For a pre-migration dump that is the new one, and the version the
+ * data came from is not recorded, so the line does not name a version.
+ *
+ * @param {{ file: string; kind: string; appVersion?: string | null; latestMigration?: string | null }} manifest
+ */
+export function restoredText(manifest) {
+  const migration = `newest migration ${manifest.latestMigration ?? "none"}`;
+  if (manifest.kind === "pre-migration") {
+    return (
+      `Restored ${manifest.file}, the state before an update (${migration}). To go back, start the app with the version ` +
+      `you ran before that update (HEALTHLOG_IMAGE_REF); a newer version updates the database again: docker compose up -d`
+    );
+  }
+  return (
+    `Restored ${manifest.file}. Start the app with the image this dump came from or a newer one ` +
+    `(HealthLog ${manifest.appVersion ?? "?"}, ${migration}): docker compose up -d`
+  );
 }
 
 export async function main(argv = process.argv.slice(2), env = process.env) {

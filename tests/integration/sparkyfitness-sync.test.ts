@@ -281,6 +281,46 @@ describe("SparkyFitness sync", () => {
     });
   });
 
+  it.each(["stamped", "written before stamps"])(
+    "follows deletions and less water made while the key changed (%s)",
+    async (state) => {
+      const user = await connected();
+      wire.food = [
+        row("a", { calories: 500 }),
+        row("b", { calories: 450 }),
+        row("c", { calories: 400 }),
+      ];
+      wire.water = { "2026-04-14": 2000 };
+      await syncUserSparkyFitness(user.id, { now: NOW });
+      expect(await totals(user.id)).toMatchObject({ energy: 2700 });
+      if (state !== "stamped") {
+        await prisma.mealEntry.updateMany({ data: { sourceApp: null } });
+        await prisma.nutrientIntakeDay.updateMany({
+          data: { externalSourceVersion: null },
+        });
+      }
+
+      await connectTo(user.id, "sparky.example.com", "renewed");
+      wire.food = [row("a", { calories: 500 })];
+      wire.water = { "2026-04-14": 500 };
+      const result = await syncUserSparkyFitness(user.id, { now: later(1) });
+      expect(result).toMatchObject({ failed: false, deletedMeals: 2 });
+      expect(await totals(user.id)).toMatchObject({ energy: 1000, water: 500 });
+    },
+  );
+
+  it("does not take over another instance that counts its meals alike", async () => {
+    const user = await connected();
+    wire.food = [row("1"), row("2"), row("3")];
+    await syncUserSparkyFitness(user.id, { now: NOW });
+
+    await connectTo(user.id, "other.example.com", "other");
+    wire.food = [row("1")];
+    const result = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(result).toMatchObject({ failed: false, deletedMeals: 0 });
+    expect(await live(user.id)).toHaveLength(3);
+  });
+
   it.each([
     ["date", { entry_date: "someday" }],
     ["id", { id: null }],

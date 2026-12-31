@@ -20,7 +20,6 @@ import { Sparkles } from "lucide-react";
 
 import { StatusChip } from "@/components/ui/status-chip";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MedicalDisclaimer } from "@/components/common/medical-disclaimer";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -243,10 +242,6 @@ export function AiInsightsCard({
                 queryKey: queryKeys.insightsRoot(),
               })
             }
-            // v1.25 — the data-posture statement lives where the provider
-            // key is configured: self-hosted, data stays on this instance,
-            // BYOK / local model, no third-party analytics.
-            footnote={<MedicalDisclaimer variant="dataPosture" />}
           />
         </>
       )}

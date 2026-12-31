@@ -18,7 +18,7 @@
  */
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, Key, Link2, Loader2, Plug } from "lucide-react";
+import { Check, Copy, Key, Link2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
@@ -30,7 +30,8 @@ import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { ModuleStateCard } from "@/components/settings/module-state-card";
+import { CARD_FOOT } from "@/components/settings/_card-note";
+import { ModuleSwitchCard } from "@/components/settings/module-switch";
 import { RowMenu } from "@/components/ui/row-menu";
 import {
   AccessTable,
@@ -173,33 +174,20 @@ function McpConnectionsCard() {
 }
 
 /**
- * The connector's state, with a link to the one switch in Settings > Modules.
- * Turning the module off pauses the endpoint: it refuses every call, while the
- * tokens and connections below stay as they are and work again once it is on.
- * Nothing here or in Modules revokes a token as a side effect (#1170); a token
- * goes only through its own revoke.
+ * The connector's switch and the address an assistant connects to. Turning
+ * it off pauses the endpoint: it refuses every call, while the tokens and
+ * connections below stay as they are and work again once it is on. The switch
+ * never revokes a token as a side effect (#1170); a token goes only through
+ * its own revoke.
  */
 function McpEnableCard() {
   const { t } = useTranslations();
-  const { user } = useAuth();
-
-  // The opt-in module is OFF until explicitly enabled — `user.modules.mcp` is
-  // the resolved state (true only when the user turned it on).
-  const enabled = user?.modules?.mcp === true;
   const endpoint =
     typeof window !== "undefined" ? `${window.location.origin}/mcp` : "/mcp";
 
   return (
-    <ModuleStateCard
-      moduleKey="mcp"
-      enabled={enabled}
-      icon={Plug}
-      title={t("settings.mcp.enableTitle")}
-      description={t("settings.mcp.enableDescription")}
-      anchor="mcp-enable"
-      slot="settings-mcp-state-card"
-    >
-      <div>
+    <ModuleSwitchCard modules={["mcp"]} anchor="mcp-enable">
+      <div className={CARD_FOOT}>
         <p className="text-muted-foreground mb-1 text-xs">
           {t("settings.mcp.endpointLabel")}
         </p>
@@ -207,7 +195,7 @@ function McpEnableCard() {
           {endpoint}
         </code>
       </div>
-    </ModuleStateCard>
+    </ModuleSwitchCard>
   );
 }
 

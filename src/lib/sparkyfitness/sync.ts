@@ -38,6 +38,7 @@ import { SafeFetchError } from "@/lib/safe-fetch";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { adoptEarlierStamps } from "./adopt-stamp";
 
 import {
   fetchCustomNutrientUnits,
@@ -281,6 +282,9 @@ async function syncFoodEntryChunk(
 
   if (parsed.entries.length > 0) {
     try {
+      await underMeasurementLock(prisma, userId, (tx) =>
+        adoptEarlierStamps(tx, userId, conn.stamp, parsed.seenExternalIds),
+      );
       const results = await writeMeals(
         prisma,
         userId,
