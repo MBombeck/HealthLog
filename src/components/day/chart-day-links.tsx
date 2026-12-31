@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useMemo, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import type { DateKey } from "@/lib/day/contract";
 import { prefersReducedMotion } from "@/lib/charts/reduced-motion";
@@ -31,7 +38,8 @@ import { useTodayKey } from "./use-today-key";
  *     ("View the whole day", a calm 44 px row) opens the day. Two steps on
  *     purpose (the maintainer's call, after trying one on the beta): a
  *     point is a small target, and one tap that opened a sheet would open
- *     days by accident;
+ *     days by accident. A press anywhere outside the chart puts the tooltip
+ *     away (`usePinnedTooltip`), and so does opening the day;
  *   - the open day is marked with `OPEN_DAY_LINE` (a dashed vertical line)
  *     at `openIndex`;
  *   - `ChartDayFooter` draws the row of day dots.
@@ -88,6 +96,7 @@ export interface ChartDayLinks {
   plotProps: {
     ref: React.RefObject<HTMLDivElement | null>;
     "data-day-links"?: "true";
+    onClickCapture?: () => void;
   };
   /** Class for the same element: a pointer cursor on a fine pointer. */
   plotClassName: string;
@@ -105,9 +114,35 @@ export interface ChartDayLinks {
     trigger: "click" | "hover";
     wrapperStyle?: React.CSSProperties;
     isAnimationActive?: boolean;
+    active?: false;
   };
   /** The tooltip's button for point `index`, on a touch screen only. */
   tooltipAction: (index: number | undefined) => ReactNode | undefined;
+}
+
+/**
+ * Recharts never lets go of a clicked point: with `trigger="click"` the
+ * tooltip stayed until the page was left, and the Coach button stayed hidden
+ * with it. So a press outside the plot dismisses it here, and the next tap on
+ * the chart brings it back. `active: false` hides what Recharts still holds.
+ */
+function usePinnedTooltip(plotRef: React.RefObject<HTMLDivElement | null>) {
+  const [tip, setTip] = useState<"untouched" | "pinned" | "dismissed">(
+    "untouched",
+  );
+  useEffect(() => {
+    if (tip !== "pinned") return;
+    const away = (event: PointerEvent) => {
+      if (!plotRef.current?.contains(event.target as Node)) setTip("dismissed");
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [tip, plotRef]);
+  return {
+    pin: () => setTip("pinned"),
+    dismiss: () => setTip("dismissed"),
+    dismissed: tip === "dismissed",
+  };
 }
 
 export function useChartDayLinks({
@@ -120,6 +155,7 @@ export function useChartDayLinks({
   const openKey = useOpenDay();
   const today = useTodayKey();
   const plotRef = useRef<HTMLDivElement>(null);
+  const pinned = usePinnedTooltip(plotRef);
 
   const canOpen = useCallback(
     (index: number) => enabled && isOpenableDay(days[index] ?? null, today),
@@ -168,6 +204,7 @@ export function useChartDayLinks({
     plotProps: {
       ref: plotRef,
       "data-day-links": enabled ? "true" : undefined,
+      onClickCapture: enabled && coarse ? pinned.pin : undefined,
     },
     plotClassName: enabled && !coarse ? "cursor-pointer" : "",
     onChartClick,
@@ -177,13 +214,19 @@ export function useChartDayLinks({
             trigger: "click",
             wrapperStyle: { pointerEvents: "auto", zIndex: 20 },
             isAnimationActive: false,
+            ...(pinned.dismissed && { active: false }),
           }
         : prefersReducedMotion()
           ? { trigger: "hover", isAnimationActive: false }
           : { trigger: "hover" },
     tooltipAction: (index) =>
       enabled && coarse && index !== undefined && canOpen(index) ? (
-        <TooltipDayAction onOpen={() => open(index)} />
+        <TooltipDayAction
+          onOpen={() => {
+            pinned.dismiss();
+            open(index);
+          }}
+        />
       ) : undefined,
   };
 }
