@@ -17,6 +17,8 @@ import {
   invalidateUserProfile,
 } from "@/lib/cache/invalidate";
 import { noteBpWeekZone } from "@/lib/bp-home-week/zone-history";
+import { auditLog } from "@/lib/auth/audit";
+import { TIMEZONE_CHANGE_ACTION } from "@/lib/auth/timezone-change";
 import { prisma } from "@/lib/db";
 import { reconsiderDailyResults } from "@/lib/insights/daily-results/refresh";
 import { describeError } from "@/lib/logging/describe-error";
@@ -76,6 +78,9 @@ export function identityChange(
  * The row is locked first, so of two overlapping writes the later one also
  * notes last, and a week that starts meanwhile waits for the zone.
  *
+ * A changed zone is audited here with the one before it: a dose taken before
+ * the move is read on the old clock (`take-before-move.ts`).
+ *
  * Every write to the account inside `write` must go through its `tx`. A caller
  * that is in a transaction already passes it as `outer`.
  */
@@ -86,8 +91,24 @@ export function writeUserTimezone<T>(
 ): Promise<T> {
   const run = async (tx: Prisma.TransactionClient) => {
     await lockUserRow(tx, userId);
+    const zone = async () =>
+      (
+        await tx.user.findUnique({
+          where: { id: userId },
+          select: { timezone: true },
+        })
+      )?.timezone ?? null;
+    const previous = await zone();
     const written = await write(tx);
     await noteBpWeekZone(tx, userId, new Date());
+    const next = await zone();
+    if (next !== previous) {
+      await auditLog(TIMEZONE_CHANGE_ACTION, {
+        userId,
+        client: tx,
+        details: { previous, next },
+      });
+    }
     return written;
   };
   return outer ? run(outer) : prisma.$transaction(run);

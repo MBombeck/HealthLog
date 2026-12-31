@@ -13,6 +13,7 @@ import {
   resolveForcedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { decideDose } from "@/lib/medications/scheduling/dose-rule";
+import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { resolveTakeSlotForExistingRow } from "@/lib/medications/scheduling/existing-row-slot";
 import {
@@ -360,6 +361,15 @@ export async function applyTakenStatus(
   if (!input.mayEdit && isAnswered(existing)) return inPlace(undefined);
   const target = await targetSlotOf(input, resolvedTakenAt);
   if ("kind" in target) return target;
+  if (!pins && !wasTaken) {
+    const taken = await takeBeforeMove({
+      userId: input.userId,
+      medicationId: existing.medicationId,
+      slot: target.slot,
+      exceptId: input.intakeId,
+    });
+    if (taken) return { kind: "alreadyTaken", row: taken };
+  }
   if (target.slot.getTime() === existing.scheduledFor.getTime()) {
     return inPlace(target.attributionSource);
   }

@@ -70,6 +70,10 @@ const prismaMock = {
   },
 };
 
+// No move to another time zone; `take-after-a-move.test.ts` has them.
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
 vi.mock("@/lib/jobs/reminder/shared", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/jobs/reminder/shared")>();

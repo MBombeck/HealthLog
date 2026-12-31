@@ -20,7 +20,9 @@ import {
   loadReminderSlots,
   REMINDER_LOOKBACK_MS,
   reminderSlotKey,
+  type ReminderSlot,
 } from "@/lib/medications/scheduling/reminder-slots";
+import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import { loadRemindableMedications } from "@/lib/medications/scheduling/remindable-medications";
 import { reminderSlotDose } from "@/lib/medications/rolling-takes";
 import { shouldMintMissedDoseRow } from "@/lib/medications/scheduling/worker-helpers";
@@ -43,6 +45,29 @@ import { resolveSnoozeMinutes } from "@/lib/validations/notification-prefs";
 
 export interface ReminderCheckPayload {
   triggeredAt: string;
+}
+
+/** No reminder for a dose answered, held by another, or taken before a move. */
+async function isSettled(
+  med: { id: string; userId: string },
+  slot: ReminderSlot,
+  answered: ReadonlySet<string>,
+  held: ReadonlySet<number>,
+): Promise<boolean> {
+  if (
+    !slot.owed ||
+    answered.has(reminderSlotKey(slot)) ||
+    held.has(slot.slotInstant.getTime())
+  ) {
+    return true;
+  }
+  // Reads no intake unless the person changed time zones lately.
+  const taken = await takeBeforeMove({
+    userId: med.userId,
+    medicationId: med.id,
+    slot: slot.slotInstant,
+  });
+  return taken !== null;
 }
 
 /**
@@ -112,13 +137,7 @@ export async function handleReminderCheck(
             if (!due) continue;
             const { slot, phase: currentPhase, followUp, again } = due;
             const slotScheduledFor = slot.slotInstant;
-            if (
-              !slot.owed ||
-              answered.has(reminderSlotKey(slot)) ||
-              held.has(slotScheduledFor.getTime())
-            ) {
-              continue;
-            }
+            if (await isSettled(med, slot, answered, held)) continue;
             const minutesToOverdue =
               (slot.overdueSince.getTime() - now.getTime()) / 60_000;
 

@@ -5,6 +5,7 @@
  */
 import { prisma as defaultPrisma } from "@/lib/db";
 import { holdsTake } from "./holds-take";
+import { takeBeforeMove } from "./take-before-move";
 import { findSlotRows, type SlotIntakeRow } from "./slot-upsert";
 
 type PrismaLike = Parameters<typeof findSlotRows>[0];
@@ -54,11 +55,20 @@ export async function findPinConflictRow(
     input.medicationId,
     input.canonicalSlot,
   );
-  const held = rows.find((row) => {
+  const onSlot = rows.find((row) => {
     if (input.excludeEventId && row.id === input.excludeEventId) return false;
     if (!holdsTake(row)) return false;
     return row.takenAt?.getTime() !== input.incomingTakenAt?.getTime();
   });
+  // Taken before a move to another time zone, it stands beside its slot.
+  const held =
+    onSlot ??
+    (await takeBeforeMove({
+      userId: input.userId,
+      medicationId: input.medicationId,
+      slot: input.canonicalSlot,
+      exceptId: input.excludeEventId,
+    }));
   if (!held?.takenAt) return null;
   return {
     slotInstant: input.canonicalSlot,

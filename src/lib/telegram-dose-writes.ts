@@ -21,6 +21,7 @@ import {
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
+import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
@@ -170,7 +171,15 @@ export async function markMedicationTaken(
       bandSlot,
       namedSlot: undefined,
     });
-    const canonicalSlot = reminderSlot ?? bound.canonicalSlot;
+    const before =
+      reminderSlot &&
+      (await takeBeforeMove({
+        userId,
+        medicationId: medication.id,
+        slot: reminderSlot,
+      }));
+    const canonicalSlot =
+      before?.scheduledFor ?? reminderSlot ?? bound.canonicalSlot;
     // "Missed" is said after the dose's window has closed, so a tap on it
     // lies outside that window, in none or in the next dose's. Pinned, the
     // take stays on the dose the message named; unpinned, the ledger and the

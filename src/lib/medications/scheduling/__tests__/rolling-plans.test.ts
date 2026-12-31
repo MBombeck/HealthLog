@@ -475,6 +475,54 @@ describe("rollingPlansOf", () => {
     },
   );
 
+  describe("without a move, a forgotten tablet of 08:00 takes nothing", () => {
+    const late = (day: number, time: string) =>
+      take(new Date(+at(day, time) + 180_000), at(day, time));
+    const nine = [1, 2, 3, 4].map((day) => late(day, "09:00"));
+    const tablet = plan("tablet", "08:00");
+    const daysOf = (schedules: CanonicalSchedule[], rows: PlanRow[]) =>
+      plansOf(
+        schedules,
+        rows.toSorted((a, b) => +a.takenAt! - +b.takenAt!),
+      )?.get("r")?.takes.length;
+
+    it.each<[string, CanonicalSchedule]>([
+      ["a tablet every day", tablet],
+      ["one on Mondays", plan("tablet", "08:00", { daysOfWeek: "1" })],
+      ["one at 21:00", plan("tablet", "21:00")],
+    ])("from a plan of every day at 09:00 beside %s", (_, beside) => {
+      expect(daysOf([every(1, "r", "09:00"), beside], nine)).toBe(4);
+    });
+
+    it("from it once the tablet was stopped", () => {
+      const before = [late(1, "08:00"), late(2, "08:00")];
+      expect(
+        daysOf([every(1, "r", "09:00"), tablet], [...nine, ...before]),
+      ).toBe(4);
+    });
+
+    it("from a weekly dose, with a take an hour later", () => {
+      const rows = [late(1, "09:00"), late(8, "09:00"), take(at(8, "10:00"))];
+      expect(daysOf([every(7, "r", "09:00"), tablet], rows)).toBe(2);
+    });
+
+    it.each([3, 7])(
+      "from a weekly dose beside one every %s days at 10:00",
+      (days) => {
+        const rows = [
+          ...[1, 8].map((day) => late(day, "09:00")),
+          ...(days === 7 ? [1, 8] : [1, 4, 7]).map((day) => late(day, "10:00")),
+        ];
+        expect(
+          daysOf(
+            [every(7, "r", "09:00"), every(days, "q", "10:00"), tablet],
+            rows,
+          ),
+        ).toBe(2);
+      },
+    );
+  });
+
   it("moves only the plan whose dose was skipped", () => {
     const rows = [first, skip(at(5, "21:00")), skip(at(8, "09:00"))];
     const anchor = plansOf([weekly, daily], rows)?.get("weekly")?.anchor;

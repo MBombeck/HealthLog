@@ -429,6 +429,44 @@ describe("a weekly dose nobody recorded", () => {
     );
   });
 
+  it.each([4, 25])(
+    "asks for nothing in a pause of %i days, and for one dose after it",
+    async (days) => {
+      const world = await weekly();
+      const { PUT } = await import("@/app/api/medications/[id]/route");
+      const setActive = (active: boolean) =>
+        world.call(PUT, "PUT", "/api/medications/{id}", { active });
+      await live(8, 14);
+      vi.setSystemTime(at(15, "10:00"));
+      await setActive(false);
+      vi.mocked(dispatchNotification).mockClear();
+      await live(16, 14 + days);
+      expect(dispatchNotification).not.toHaveBeenCalled();
+      const { named } = await said(world, at(14 + days, "14:00"));
+      expect([named.dashboard, named.mcp]).toEqual([
+        [null, false],
+        [null, undefined],
+      ]);
+
+      const back = 15 + days;
+      vi.setSystemTime(at(back, "10:00"));
+      await setActive(true);
+      expect((await said(world, at(back, "14:00"))).named).toEqual(
+        everywhere(at(8, "09:00"), true),
+      );
+      await live(back, back + 9);
+      expect(dispatchNotification).not.toHaveBeenCalled();
+      const now = at(back + 10, "14:00");
+      expect((await said(world, now)).named).toEqual(
+        everywhere(at(8, "09:00"), true),
+      );
+      await BY.web(world, takeNow());
+      expect((await said(world, now)).named).toEqual(
+        everywhere(at(back + 17, "09:00"), false),
+      );
+    },
+  );
+
   it("comes back after a pause that began later, and ends with the course", async () => {
     const world = await weekly();
     await live(8, 14);

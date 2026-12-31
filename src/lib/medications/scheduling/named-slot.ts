@@ -45,6 +45,7 @@ import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import { takeAmongPlans } from "@/lib/medications/scheduling/take-among-plans";
+import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import {
   findSlotRows,
   loadAttributeMedication,
@@ -84,7 +85,23 @@ export interface NamedTakeBinding {
  * Bind a take: the named slot when it counts for the take, otherwise the
  * band's slot (or none).
  */
-export async function bindNamedTake(input: {
+export async function bindNamedTake(
+  input: NamedTake,
+): Promise<NamedTakeBinding> {
+  const bound = await bindToSlot(input);
+  if (input.external || !bound.canonicalSlot) return bound;
+  const taken = await takeBeforeMove({
+    userId: input.userId,
+    medicationId: input.medicationId,
+    slot: bound.canonicalSlot,
+  });
+  // On the slot of that take the write answers "already taken".
+  return taken
+    ? { canonicalSlot: taken.scheduledFor, attributionSource: "AUTO" }
+    : bound;
+}
+
+interface NamedTake {
   userId: string;
   medicationId: string;
   userTz: string;
@@ -97,7 +114,9 @@ export async function bindNamedTake(input: {
   pinned?: boolean;
   /** A dose record of Apple Health: it keeps its own rules. */
   external?: boolean;
-}): Promise<NamedTakeBinding> {
+}
+
+async function bindToSlot(input: NamedTake): Promise<NamedTakeBinding> {
   const byBand: NamedTakeBinding = {
     canonicalSlot: input.bandSlot,
     attributionSource: "AUTO",
@@ -136,8 +155,6 @@ export async function bindNamedTake(input: {
     attributionSource: pinSource(band.at, input.takenAt),
   };
 }
-
-type NamedTake = Parameters<typeof bindNamedTake>[0];
 
 /**
  * A released pin on the take's own instant: no reader binds it to the open

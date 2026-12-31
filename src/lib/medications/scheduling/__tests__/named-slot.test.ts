@@ -5,6 +5,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const resolveBand = vi.hoisted(() => vi.fn());
+// No move to another time zone; `take-after-a-move.test.ts` has them.
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
 vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   resolveForcedSlotBandForWrite: resolveBand,
   // What stands on a named instant is stored data; the rolling-plan cases run
