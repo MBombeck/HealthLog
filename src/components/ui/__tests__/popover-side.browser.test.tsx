@@ -85,3 +85,26 @@ it("keeps clear of the notch and the home indicator", async () => {
     root.removeProperty("--safe-area-bottom");
   }
 });
+
+it("gives a calendar the whole width of a 320 px phone", async () => {
+  await page.viewport(320, 568);
+  const { screen } = await renderWithApp(
+    <Popover>
+      <PopoverTrigger style={{ position: "fixed", top: 100, left: 230 }}>
+        Open
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-auto max-w-none p-0">
+        {/* Seven 44 px days, the calendar's padding under 22rem. */}
+        <div style={{ width: 316, height: 200 }}>Calendar</div>
+      </PopoverContent>
+    </Popover>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Open" }));
+  const box = () =>
+    document
+      .querySelector('[data-slot="popover-content"]')!
+      .getBoundingClientRect();
+  await expect.poll(() => Math.round(box().width)).toBe(318);
+  expect(box().left).toBeGreaterThanOrEqual(0);
+  expect(box().right).toBeLessThanOrEqual(320);
+});

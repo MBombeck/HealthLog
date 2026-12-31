@@ -1,4 +1,6 @@
 const GAP = 8;
+/** Below this the calendar, seven 44 px days, needs the window's whole width. */
+const NARROW = 352;
 
 /**
  * How far a menu or popover stays from each edge of the window: a small gap,
@@ -7,12 +9,13 @@ const GAP = 8;
  */
 export function windowEdgePadding() {
   const root = getComputedStyle(document.documentElement);
-  const edge = (side: string) =>
-    GAP + (parseFloat(root.getPropertyValue(`--safe-area-${side}`)) || 0);
+  const beside = window.innerWidth < NARROW ? 0 : GAP;
+  const edge = (side: string, gap: number) =>
+    gap + (parseFloat(root.getPropertyValue(`--safe-area-${side}`)) || 0);
   return {
-    top: edge("top"),
-    right: edge("right"),
-    bottom: edge("bottom"),
-    left: edge("left"),
+    top: edge("top", GAP),
+    right: edge("right", beside),
+    bottom: edge("bottom", GAP),
+    left: edge("left", beside),
   };
 }
