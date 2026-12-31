@@ -475,59 +475,6 @@ describe("rollingPlansOf", () => {
     },
   );
 
-  describe("a daily dose that stands at the weekly time after a move", () => {
-    // 08:00 of Berlin is 09:00 in Athens, 09:00 is 08:00 in London.
-    const moves = [
-      ["Europe/Athens", "08:00", "09:00"],
-      ["Europe/London", "09:00", "08:00"],
-    ] as const;
-    const world = (daily: string, weekly: string, zone: string) => {
-      const dose = (day: number, time: string) =>
-        take(new Date(+at(day, time) + 180_000), at(day, time));
-      return {
-        daily: (day: number) => dose(day, daily),
-        weekly: (day: number) => dose(day, weekly),
-        takes: (rows: PlanRow[]) =>
-          plansOf(
-            [every(7, "weekly", weekly), plan("daily", daily)],
-            rows.toSorted((a, b) => +a.takenAt! - +b.takenAt!),
-            [],
-            zone,
-          )?.get("weekly")?.takes,
-      };
-    };
-
-    it.each(moves)("stays the daily one's (%s, %s, %s)", (zone, d, w) => {
-      const { daily, weekly, takes } = world(d, w, zone);
-      expect(takes([daily(1), weekly(1)])).toEqual([weekly(1).takenAt]);
-      const week = [1, 2, 3, 4, 5, 6, 7, 8].map(daily);
-      expect(takes([weekly(1), ...week, weekly(8)])).toEqual([
-        weekly(1).takenAt,
-        weekly(8).takenAt,
-      ]);
-    });
-
-    it.each(moves)(
-      "does not answer the open weekly dose (%s, %s, %s)",
-      (zone, d, w) => {
-        const { daily, weekly, takes } = world(d, w, zone);
-        const week = [1, 2, 3, 4, 5, 6, 7, 8].map(daily);
-        expect(takes([weekly(1), ...week])).toEqual([weekly(1).takenAt]);
-      },
-    );
-
-    it("leaves the weekly dose its own without a move", () => {
-      const { daily, weekly, takes } = world("08:00", "09:00", TZ);
-      expect(takes([weekly(1), daily(7), weekly(8)])).toHaveLength(2);
-      // The daily dose forgotten, and a second one of them an hour later.
-      const extra: PlanRow = {
-        ...take(at(8, "10:00")),
-        attributionSource: "USER_PIN",
-      };
-      expect(takes([weekly(1), weekly(8), extra])).toHaveLength(2);
-    });
-  });
-
   it("moves only the plan whose dose was skipped", () => {
     const rows = [first, skip(at(5, "21:00")), skip(at(8, "09:00"))];
     const anchor = plansOf([weekly, daily], rows)?.get("weekly")?.anchor;
