@@ -149,6 +149,23 @@ function entryText(
   return { title: label, meta: meta || null };
 }
 
+/**
+ * The means ride on the month headers, each bucket on the newest month it
+ * overlaps; the year view lists none.
+ */
+function headerMeans(
+  timeline: TimelineResponse,
+  grouping: ChronicleGrouping,
+  rows: ReturnType<typeof buildChronicle>,
+): ReturnType<typeof chronicleMeans> {
+  if (grouping !== "month") return new Map();
+  return chronicleMeans(
+    timeline.series,
+    timeline.bucket,
+    rows.flatMap((r) => (r.type === "header" ? [r.group] : [])),
+  );
+}
+
 export function TimelineChronicle({
   timeline,
   today,
@@ -179,16 +196,7 @@ export function TimelineChronicle({
   const [standingOpen, setStandingOpen] = useState(true);
   const chips = standingChips(timeline, (item) => words(item).label);
   const rows = buildChronicle(timeline, today, grouping);
-  // The means ride on the month headers, each bucket on the newest month it
-  // overlaps; the year view lists none.
-  const means =
-    grouping === "month"
-      ? chronicleMeans(
-          timeline.series,
-          timeline.bucket,
-          rows.flatMap((r) => (r.type === "header" ? [r.group] : [])),
-        )
-      : new Map<string, never>();
+  const means = headerMeans(timeline, grouping, rows);
 
   const groupLabel = (group: string) =>
     grouping === "month" ? formatMonthYear(group, intl) : group.slice(0, 4);

@@ -4684,8 +4684,7 @@
         "title": "Wat opvalt",
         "subheading": "Ontdekte verbanden",
         "footer": "Naar voren gekomen uit {tested, plural, one {# geteste paar} other {# geteste paren}} van dag op dag over al je waarden, na correctie voor fout-positieve ontdekkingen.",
-        "stat": "{n, plural, one {# gekoppelde dag} other {# gekoppelde dagen}}, r = {r}, {q}",
-        "statLabel": "Hoe dit is berekend"
+        "stat": "{n, plural, one {# gekoppelde dag} other {# gekoppelde dagen}}, r = {r}, {q}"
       },
       "inTargetTitle": "Binnen je bereik",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "bijvoet",
       "olive": "olijf",
       "ragweed": "ambrosia"
-    },
-    "movement": {
-      "awayFromHome": "Tijd buitenshuis",
-      "distance": "Afgelegde afstand"
     }
   },
   "documents": {

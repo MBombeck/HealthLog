@@ -4684,8 +4684,7 @@
         "title": "Was auffällt",
         "subheading": "Entdeckte Zusammenhänge",
         "footer": "Herausgefiltert aus {tested, plural, one {# Tag-zu-Tag-Paar} other {# Tag-zu-Tag-Paaren}}, die über all deine Werte getestet wurden, nach der Korrektur für Fehlentdeckungen.",
-        "stat": "{n, plural, one {# gepaarter Tag} other {# gepaarte Tage}}, r = {r}, {q}",
-        "statLabel": "Wie das berechnet wurde"
+        "stat": "{n, plural, one {# gepaarter Tag} other {# gepaarte Tage}}, r = {r}, {q}"
       },
       "inTargetTitle": "Im Zielbereich",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "Beifuß",
       "olive": "Olive",
       "ragweed": "Ambrosia"
-    },
-    "movement": {
-      "awayFromHome": "Zeit außer Haus",
-      "distance": "Zurückgelegte Strecke"
     }
   },
   "documents": {

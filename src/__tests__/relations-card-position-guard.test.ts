@@ -3,11 +3,9 @@
  * directly before the assessment. They had drifted to the foot of one page
  * while the others showed them above it.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { scanSourceMatches } from "./helpers/source-files";
+import { readSource, scanSourceMatches } from "./helpers/source-files";
 
 /** Mounts the card on a page that has no assessment to stand before. */
 const WITHOUT_ASSESSMENT = [
@@ -23,7 +21,7 @@ const pages = scanSourceMatches("src", /<MetricRelationsCard\b/g, {
 
 describe("the place of the relations card", () => {
   it.each([...new Set(pages)])("is before the assessment in %s", (file) => {
-    const source = readFileSync(join(process.cwd(), "src", file), "utf8");
+    const source = readSource(`src/${file}`, "<MetricRelationsCard");
     const after = source
       .slice(source.indexOf("<MetricRelationsCard"))
       .replace(/^<MetricRelationsCard[\s\S]*?\/>/, "")

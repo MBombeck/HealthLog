@@ -4684,8 +4684,7 @@
         "title": "Co się wyróżnia",
         "subheading": "Wykryte relacje",
         "footer": "Wyłonione z {tested, plural, one {# pary} few {# par} many {# par} other {# pary}} dzień po dniu testowanych na wszystkich Twoich wskaźnikach, po korekcie fałszywych odkryć.",
-        "stat": "{n, plural, one {# sparowany dzień} few {# sparowane dni} many {# sparowanych dni} other {# sparowanego dnia}}, r = {r}, {q}",
-        "statLabel": "Jak to obliczono"
+        "stat": "{n, plural, one {# sparowany dzień} few {# sparowane dni} many {# sparowanych dni} other {# sparowanego dnia}}, r = {r}, {q}"
       },
       "inTargetTitle": "W Twoim zakresie",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "bylica",
       "olive": "oliwka",
       "ragweed": "ambrozja"
-    },
-    "movement": {
-      "awayFromHome": "Czas poza domem",
-      "distance": "Przebyty dystans"
     }
   },
   "documents": {

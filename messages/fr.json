@@ -4684,8 +4684,7 @@
         "title": "Ce qui ressort",
         "subheading": "Relations découvertes",
         "footer": "Issues de {tested, plural, one {# paire d'un jour à l'autre testée} other {# paires d'un jour à l'autre testées}} sur l'ensemble de vos mesures, après correction des fausses découvertes.",
-        "stat": "{n, plural, one {# jour apparié} other {# jours appariés}}, r = {r}, {q}",
-        "statLabel": "Comment ceci est calculé"
+        "stat": "{n, plural, one {# jour apparié} other {# jours appariés}}, r = {r}, {q}"
       },
       "inTargetTitle": "Dans votre plage",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "armoise",
       "olive": "olivier",
       "ragweed": "ambroisie"
-    },
-    "movement": {
-      "awayFromHome": "Temps hors de chez soi",
-      "distance": "Distance parcourue"
     }
   },
   "documents": {

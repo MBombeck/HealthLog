@@ -4684,8 +4684,7 @@
         "title": "What stands out",
         "subheading": "Discovered relationships",
         "footer": "Surfaced from {tested, plural, one {# day-to-day pair} other {# day-to-day pairs}} tested across all your metrics, after the false-discovery correction.",
-        "stat": "{n, plural, one {# paired day} other {# paired days}}, r = {r}, {q}",
-        "statLabel": "How this was computed"
+        "stat": "{n, plural, one {# paired day} other {# paired days}}, r = {r}, {q}"
       },
       "inTargetTitle": "In your range",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "mugwort",
       "olive": "olive",
       "ragweed": "ragweed"
-    },
-    "movement": {
-      "awayFromHome": "Time away from home",
-      "distance": "Distance traveled"
     }
   },
   "documents": {

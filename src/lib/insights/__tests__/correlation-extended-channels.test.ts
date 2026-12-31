@@ -335,7 +335,7 @@ describe("discoverCorrelations — targets and phrasing", () => {
     expect(pair.lagDays).toBe(0);
     expect(pair.n).toBe(60);
     expect(pair.r).toBeCloseTo(-1, 9);
-    expect(pair.interpretation).toMatch(/^On nights with/);
+    expect(pair.interpretation).toMatch(/^On nights when/);
   });
 
   it("names a micronutrient by its catalog name in the reader's language", () => {

@@ -4684,8 +4684,7 @@
         "title": "Lo que destaca",
         "subheading": "Relaciones descubiertas",
         "footer": "Extraídas de {tested, plural, one {# par de un día a otro probado} other {# pares de un día a otro probados}} en todas tus métricas, tras la corrección de falsos descubrimientos.",
-        "stat": "{n, plural, one {# día emparejado} other {# días emparejados}}, r = {r}, {q}",
-        "statLabel": "Cómo se calculó esto"
+        "stat": "{n, plural, one {# día emparejado} other {# días emparejados}}, r = {r}, {q}"
       },
       "inTargetTitle": "En tu rango",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "artemisa",
       "olive": "olivo",
       "ragweed": "ambrosía"
-    },
-    "movement": {
-      "awayFromHome": "Tiempo fuera de casa",
-      "distance": "Distancia recorrida"
     }
   },
   "documents": {

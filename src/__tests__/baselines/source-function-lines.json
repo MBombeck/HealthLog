@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 261,
-  "total": 79008,
+  "total": 78998,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 272,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -169,8 +169,8 @@
     "components/targets/target-edit-sheet.tsx :: TargetEditSheetBody": 476,
     "components/timeline/life-event-form.tsx :: LifeEventForm": 276,
     "components/timeline/timeline-chart.tsx :: ChartBody": 214,
-    "components/timeline/timeline-chronicle.tsx :: TimelineChronicle": 246,
-    "components/timeline/timeline-view.tsx :: TimelineView": 461,
+    "components/timeline/timeline-chronicle.tsx :: TimelineChronicle": 240,
+    "components/timeline/timeline-view.tsx :: TimelineView": 457,
     "components/ui/responsive-sheet.tsx :: ResponsiveSheet": 233,
     "components/vaccinations/custom-vaccine-sheet.tsx :: CustomVaccineSheet": 243,
     "components/vaccinations/vaccination-form.tsx :: VaccinationForm": 212,

@@ -4684,8 +4684,7 @@
         "title": "O que se destaca",
         "subheading": "Relações descobertas",
         "footer": "Extraído de {tested, plural, one {# par dia a dia testado} other {# pares dia a dia testados}} em todas as suas métricas, após a correção de falsas descobertas.",
-        "stat": "{n, plural, one {# dia pareado} other {# dias pareados}}, r = {r}, {q}",
-        "statLabel": "Como isto foi calculado"
+        "stat": "{n, plural, one {# dia pareado} other {# dias pareados}}, r = {r}, {q}"
       },
       "inTargetTitle": "Na sua faixa",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "artemísia",
       "olive": "oliveira",
       "ragweed": "ambrosia"
-    },
-    "movement": {
-      "awayFromHome": "Tempo fora de casa",
-      "distance": "Distância percorrida"
     }
   },
   "documents": {

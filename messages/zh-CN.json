@@ -4684,8 +4684,7 @@
         "title": "值得注意的地方",
         "subheading": "发现的关系",
         "footer": "从全部指标上检验的 {tested, plural, other {#个日间配对}}中，经多重检验校正后浮现的结果。",
-        "stat": "{n, plural, other {#个配对日}}，r = {r}，{q}",
-        "statLabel": "这是如何计算的"
+        "stat": "{n, plural, other {#个配对日}}，r = {r}，{q}"
       },
       "inTargetTitle": "处于你的区间",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "艾蒿",
       "olive": "橄榄",
       "ragweed": "豚草"
-    },
-    "movement": {
-      "awayFromHome": "离家在外的时间",
-      "distance": "出行距离"
     }
   },
   "documents": {

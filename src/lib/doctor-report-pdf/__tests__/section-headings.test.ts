@@ -1,3 +1,4 @@
+import autoTable from "jspdf-autotable";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("jspdf-autotable", () => ({ default: vi.fn(), applyPlugin: vi.fn() }));
@@ -45,6 +46,7 @@ function render(
     num: (value: number) => String(value),
     fmtDate: (iso: string) => iso.slice(0, 10),
     fmtCalendarDate: (iso: string) => iso.slice(0, 10),
+    dateTime: (at: Date) => at.toISOString(),
     dateShort: (iso: string) => iso.slice(0, 10),
     includeCharts: true,
     margin: 15,
@@ -122,7 +124,7 @@ describe("doctor report headings", () => {
 
 describe("the ECG table", () => {
   it("says in its column that the device found the result", () => {
-    const lines = render(buildClinicalRecordsNotesSection, {
+    render(buildClinicalRecordsNotesSection, {
       ecg: {
         recordings: [
           {
@@ -134,7 +136,14 @@ describe("the ECG table", () => {
         truncation: null,
       },
     });
-    expect(lines).toContain("insights.ecg.meta.deviceResult");
+    const [, table] = vi.mocked(autoTable).mock.lastCall!;
+    expect(table.head).toEqual([
+      [
+        "insights.ecg.meta.recorded",
+        "insights.ecg.meta.deviceResult",
+        "insights.ecg.meta.averageHeartRate",
+      ],
+    ]);
   });
 });
 

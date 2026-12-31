@@ -3,10 +3,9 @@
  * every language. A missing key falls back to English in all of them, and
  * only a reader of that language sees it.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { readSource } from "@/__tests__/helpers/source-files";
 import { ENVIRONMENT_FIELDS } from "@/lib/environment/fields";
 import { locales } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -45,9 +44,7 @@ interface Bundle {
 }
 /** The file itself: the translator would answer a gap in English. */
 const bundle = (locale: string) =>
-  JSON.parse(
-    readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
-  ) as Bundle;
+  JSON.parse(readSource(`messages/${locale}.json`, '"insights": {')) as Bundle;
 
 /** The name a pair should carry, read from the file, case aside. */
 function publishedIn(locale: string, key: string): string {

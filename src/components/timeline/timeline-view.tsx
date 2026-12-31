@@ -433,6 +433,7 @@ export function TimelineView() {
   }
 
   const seriesLabel = useSeriesLabel(data);
+  const lines = { seriesLabel, seriesColor, seriesFormat };
 
   const shownWindow = data
     ? windowFor(
@@ -630,9 +631,7 @@ export function TimelineView() {
                   today={today}
                   selected={effectiveSelected}
                   hiddenLanes={hidden}
-                  seriesLabel={seriesLabel}
-                  seriesColor={seriesColor}
-                  seriesFormat={seriesFormat}
+                  {...lines}
                   onSelect={setSelected}
                   onOpenDay={openDay}
                 />
@@ -641,9 +640,7 @@ export function TimelineView() {
                   selected={effectiveSelected}
                   showHint={chosen === null}
                   today={today}
-                  seriesLabel={seriesLabel}
-                  seriesColor={seriesColor}
-                  seriesFormat={seriesFormat}
+                  {...lines}
                   onOpenDay={openDay}
                   onEditLifeEvent={canAddLifeEvent ? editLifeEvent : undefined}
                 />
@@ -712,9 +709,7 @@ export function TimelineView() {
               today={today}
               grouping={grouping}
               selected={dayParam}
-              seriesColor={seriesColor}
-              seriesLabel={seriesLabel}
-              seriesFormat={seriesFormat}
+              {...lines}
               onOpenDay={openDay}
               onEditLifeEvent={canAddLifeEvent ? editLifeEvent : null}
             />

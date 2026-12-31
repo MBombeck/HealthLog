@@ -4684,8 +4684,7 @@
         "title": "눈에 띄는 점",
         "subheading": "발견된 관계",
         "footer": "모든 지표에서 검정한 일자별 조합 {tested, plural, other {#개}} 중 허위 발견 보정을 거쳐 추려낸 결과예요.",
-        "stat": "짝지은 {n, plural, other {#일}}, r = {r}, {q}",
-        "statLabel": "계산 방법"
+        "stat": "짝지은 {n, plural, other {#일}}, r = {r}, {q}"
       },
       "inTargetTitle": "내 범위 안",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "쑥",
       "olive": "올리브",
       "ragweed": "돼지풀"
-    },
-    "movement": {
-      "awayFromHome": "집 밖에 있던 시간",
-      "distance": "이동 거리"
     }
   },
   "documents": {

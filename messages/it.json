@@ -4684,8 +4684,7 @@
         "title": "Cosa risalta",
         "subheading": "Relazioni scoperte",
         "footer": "Estratte da {tested, plural, one {# coppia giorno per giorno testata} other {# coppie giorno per giorno testate}} su tutte le tue misure, dopo la correzione per le false scoperte.",
-        "stat": "{n, plural, one {# giorno appaiato} other {# giorni appaiati}}, r = {r}, {q}",
-        "statLabel": "Come è stato calcolato"
+        "stat": "{n, plural, one {# giorno appaiato} other {# giorni appaiati}}, r = {r}, {q}"
       },
       "inTargetTitle": "Nel tuo intervallo",
       "dimensions": {
@@ -12373,10 +12372,6 @@
       "mugwort": "artemisia",
       "olive": "olivo",
       "ragweed": "ambrosia"
-    },
-    "movement": {
-      "awayFromHome": "Tempo fuori casa",
-      "distance": "Distanza percorsa"
     }
   },
   "documents": {
