@@ -66,6 +66,7 @@ async function isSettled(
     userId: med.userId,
     medicationId: med.id,
     slot: slot.slotInstant,
+    orSkipped: true,
   });
   return taken !== null;
 }

@@ -8,6 +8,11 @@
  * dose, the same time of the same day, so a tap on it answers "already taken"
  * instead of storing a second one.
  *
+ * Far enough west the day comes twice: 08:00 taken in Auckland is ten in the
+ * morning of the day before in Honolulu, and the 08:00 that follows 22 hours
+ * later is the next tablet. More than half a day apart it is the same dose only
+ * when the plan has none on the days beside it, as a weekly one.
+ *
  * The zone a dose was planned in is not on its row. The audit trail names each
  * change with the zone before it (`writeUserTimezone`); without an entry
  * nothing is assumed, and the take is stored.
@@ -15,7 +20,11 @@
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { TIMEZONE_CHANGE_ACTION } from "@/lib/auth/timezone-change";
 import { prisma } from "@/lib/db";
-import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import {
+  holdsAnswer,
+  holdsTake,
+} from "@/lib/medications/scheduling/holds-take";
+import { resolveForcedSlotBandForWrite } from "@/lib/medications/scheduling/slot-upsert";
 import { isValidTimezone } from "@/lib/tz/format";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
@@ -52,6 +61,8 @@ export async function takeBeforeMove(input: {
   slot: Date;
   /** A row that never answers for itself: the one being edited. */
   exceptId?: string;
+  /** A skipped dose answers as well: nobody is reminded of it. */
+  orSkipped?: boolean;
 }): Promise<MedicationIntakeEvent | null> {
   const { userId, medicationId, slot } = input;
   const from = new Date(slot.getTime() - WIDEST_MOVE_MS);
@@ -73,7 +84,9 @@ export async function takeBeforeMove(input: {
       userId,
       medicationId,
       deletedAt: null,
-      takenAt: { not: null },
+      ...(input.orSkipped
+        ? { OR: [{ takenAt: { not: null } }, { skipped: true }] }
+        : { takenAt: { not: null } }),
       scheduledFor: {
         gte: from,
         lte: new Date(slot.getTime() + WIDEST_MOVE_MS),
@@ -82,21 +95,34 @@ export async function takeBeforeMove(input: {
     },
     orderBy: [{ takenAt: "asc" }, { id: "asc" }],
   });
-  return (
-    rows.find((row) => {
-      const { takenAt, scheduledFor } = row;
-      if (!holdsTake(row) || !takenAt || +scheduledFor === +slot) return false;
-      // An extra dose is no planned one.
-      if (row.attributionSource === "USER_PIN" && +takenAt === +scheduledFor) {
-        return false;
-      }
-      const zone = moves.find(({ at }) => at >= takenAt)?.previous;
-      if (!zone) return false;
-      const planned = zonedWallClockToUtc(
-        wallClockInTz(scheduledFor, zone),
-        present,
-      );
-      return Math.abs(+planned - +slot) < MINUTE_MS;
-    }) ?? null
-  );
+  const holds = input.orSkipped ? holdsAnswer : holdsTake;
+  const answer = rows.find((row) => {
+    const { scheduledFor } = row;
+    const takenAt = row.takenAt ?? row.createdAt;
+    if (!holds(row) || +scheduledFor === +slot) return false;
+    // An extra dose is no planned one.
+    if (row.attributionSource === "USER_PIN" && +takenAt === +scheduledFor) {
+      return false;
+    }
+    const zone = moves.find(({ at }) => at >= takenAt)?.previous;
+    if (!zone) return false;
+    const planned = zonedWallClockToUtc(
+      wallClockInTz(scheduledFor, zone),
+      present,
+    );
+    return Math.abs(+planned - +slot) < MINUTE_MS;
+  });
+  if (!answer) return null;
+  if (Math.abs(+slot - +answer.scheduledFor) <= 12 * HOUR_MS) return answer;
+  const clock = wallClockInTz(slot, present);
+  for (const day of [clock.day - 1, clock.day + 1]) {
+    const beside = await resolveForcedSlotBandForWrite({
+      userId,
+      medicationId,
+      userTz: present,
+      slotInstant: zonedWallClockToUtc({ ...clock, day }, present),
+    });
+    if (beside) return null;
+  }
+  return answer;
 }

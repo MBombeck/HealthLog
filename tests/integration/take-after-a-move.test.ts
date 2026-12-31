@@ -73,10 +73,10 @@ const daily = (...timesOfDay: string[]) => ({
 });
 const weekly = { ...daily("09:00"), rollingIntervalDays: 7 };
 
-async function world(schedules: object[]) {
+async function world(schedules: object[], home = HOME) {
   const prisma = getPrismaClient();
-  vi.setSystemTime(at("00:00", HOME));
-  const user = await makeUser({ timezone: HOME });
+  vi.setSystemTime(at("00:00", home));
+  const user = await makeUser({ timezone: home });
   const auth = await makeSession(user);
   const { id } = await prisma.medication.create({
     data: {
@@ -234,6 +234,52 @@ it("stores a dose nobody took before the move", async () => {
   await w.move(at("09:30", HOME), "Europe/Athens");
   const now = at("12:00", "Europe/Athens");
   await w.page(now, {
+    scheduledFor: at("08:00", "Europe/Athens").toISOString(),
+  });
+  expect(await w.takes()).toBe(1);
+});
+
+describe.each([
+  ["Pacific/Auckland", "Pacific/Honolulu"],
+  ["Asia/Tokyo", "America/Los_Angeles"],
+])("a move from %s to %s, where the day comes twice", (home, zone) => {
+  const taken = async (schedule: object) => {
+    const w = await world([schedule], home);
+    await w.page(at("08:03", home), {
+      scheduledFor: at("08:00", home).toISOString(),
+    });
+    await w.move(at("09:30", home), zone);
+    return w;
+  };
+  const again = { scheduledFor: at("08:00", zone).toISOString() };
+
+  it("asks for the next tablet and stores it", async () => {
+    const w = await taken(daily("08:00"));
+    expect(await reminded(zone, "07:30")).toEqual(["08:00"]);
+    await w.page(at("08:05", zone), again);
+    expect(await w.takes()).toBe(2);
+  });
+
+  it("keeps a dose of one weekday done", async () => {
+    const w = await taken({ ...daily("08:00"), daysOfWeek: "3" });
+    expect(await reminded(zone, "07:30")).toEqual([]);
+    const { data } = await w.page(at("08:05", zone), again);
+    expect(data).toMatchObject({ alreadyTaken: true });
+    expect(await w.takes()).toBe(1);
+  });
+});
+
+it("sends no reminder for a dose skipped before the move, and stores its take", async () => {
+  const w = await world([daily("08:00")]);
+  const scheduledFor = at("08:00", HOME).toISOString();
+  await w.page(at("08:03", HOME), {
+    scheduledFor,
+    takenAt: undefined,
+    skipped: true,
+  });
+  await w.move(at("09:30", HOME), "Europe/Athens");
+  expect(await reminded("Europe/Athens", "07:30")).toEqual([]);
+  await w.page(at("12:00", "Europe/Athens"), {
     scheduledFor: at("08:00", "Europe/Athens").toISOString(),
   });
   expect(await w.takes()).toBe(1);
