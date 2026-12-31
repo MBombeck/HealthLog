@@ -23,10 +23,10 @@ const BASE = "grid auto-rows-fr gap-3 grid-cols-2";
 const BY_COUNT: Record<number, string> = {
   3: `${BASE} @min-[33rem]:grid-cols-3`,
   4: `${BASE} @min-[44.25rem]:grid-cols-4`,
-  5: `${BASE} @min-[55.5rem]:grid-cols-5 @min-[55.5rem]:@max-[61.25rem]:[&_:is([data-slot=trend-card],[data-slot=trend-card-skeleton])]:px-4`,
+  5: `${BASE} @min-[55.5rem]:grid-cols-5 @min-[55.5rem]:@max-[61.25rem]:**:data-[slot=trend-card]:px-4 @min-[55.5rem]:@max-[61.25rem]:**:data-[slot=trend-card-skeleton]:px-4`,
 };
 
-const SIX_UP = `${BASE} @min-[33rem]:grid-cols-3 @min-[66.75rem]:grid-cols-6 @min-[66.75rem]:@max-[73.5rem]:[&_:is([data-slot=trend-card],[data-slot=trend-card-skeleton])]:px-4`;
+const SIX_UP = `${BASE} @min-[33rem]:grid-cols-3 @min-[66.75rem]:grid-cols-6 @min-[66.75rem]:@max-[73.5rem]:**:data-[slot=trend-card]:px-4 @min-[66.75rem]:@max-[73.5rem]:**:data-[slot=trend-card-skeleton]:px-4`;
 
 /** The grid classes for a strip of `count` tiles. */
 export function tileGridClass(count: number): string {
