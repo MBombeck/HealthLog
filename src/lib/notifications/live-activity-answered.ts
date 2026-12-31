@@ -37,13 +37,9 @@ import {
   endedMedicationContentState,
   type MedicationLiveActivityContentState,
 } from "@/lib/notifications/live-activity-content-state";
-import type { DoseState } from "@/lib/medications/dose-state/resolve";
-import { sameActivitySlot } from "@/lib/push-relay/activity-slot";
-import {
-  ACTIVITY_LEAD_MS,
-  openActivityDoses,
-} from "@/lib/push-relay/live-activity";
-import { answeredOffSlot, doseAt } from "@/lib/push-relay/live-activity-dose";
+import { openRowIsLeftover } from "@/lib/medications/dose-state/today";
+import { activitySlotWindow } from "@/lib/push-relay/activity-slot";
+import { openActivityDoses } from "@/lib/push-relay/live-activity";
 import { endActivitiesOverRelay } from "@/lib/push-relay/medication-pushes";
 import {
   loadPushContext,
@@ -87,18 +83,13 @@ export type ActivityDevice = Prisma.DeviceGetPayload<{
   select: typeof ACTIVITY_DEVICE_SELECT;
 }>;
 
-const OPEN: ReadonlySet<DoseState> = new Set(["pending", "due", "overdue"]);
-
 /**
  * The content-state to end an Activity showing `dose` with, or null while
- * that dose is still open. With a slot: once the dose there is answered,
- * wherever its take is stored: a plan counted from the last dose keeps a take
- * on its own instant, and a search for an answered row at the slot found
- * none (`answeredOffSlot`). The
- * slot the app registered is matched within `ACTIVITY_SLOT_TOLERANCE_MS`,
- * because it comes from the device's own schedule and need not equal the
- * stored instant to the millisecond. With a medication only: once none of
- * its tracked doses the app could show is open
+ * that dose is still open. With a slot: once that slot's live row is taken
+ * or skipped; the slot the app registered is matched within
+ * `activitySlotWindow`, because it comes from the device's own schedule and
+ * need not equal the stored instant to the millisecond. With a medication
+ * only: once none of its tracked doses the app could show is open
  * (`openActivityDoses`: up to two hours ahead, and not yet missed by the
  * medication's own bands). With neither (a device-level token): once no
  * tracked dose of the account is.
@@ -108,38 +99,35 @@ export async function liveActivityEndState(
   dose: ActivityDose,
 ): Promise<MedicationLiveActivityContentState | null> {
   const now = Date.now();
-  const { medicationId, slotInstant } = dose;
-  // Open by the resolver's bands, the same doses a relay pass would show.
-  const open = await openActivityDoses(
-    userId,
-    new Date(now),
-    medicationId ?? undefined,
-  );
-  if (medicationId === null || slotInstant === null) {
-    if (open.length > 0) return null;
-  } else {
-    if (open.some((d) => sameActivitySlot(slotInstant, d.scheduledFor))) {
+  if (dose.medicationId !== null && dose.slotInstant !== null) {
+    const answered = await prisma.medicationIntakeEvent.count({
+      where: {
+        userId,
+        medicationId: dose.medicationId,
+        scheduledFor: activitySlotWindow(dose.slotInstant),
+        deletedAt: null,
+        OR: [{ takenAt: { not: null } }, { skipped: true }],
+      },
+    });
+    if (
+      answered === 0 &&
+      !(await openRowIsLeftover({
+        userId,
+        medicationId: dose.medicationId,
+        slot: activitySlotWindow(dose.slotInstant),
+        now: new Date(now),
+      }))
+    ) {
       return null;
     }
-    // What that read leaves out: a dose further ahead or behind, and one of a
-    // paused medication.
-    const shown = await doseAt(
+  } else {
+    // Open by the resolver's bands, the same doses a relay pass would show.
+    const open = await openActivityDoses(
       userId,
-      medicationId,
-      slotInstant,
       new Date(now),
+      dose.medicationId ?? undefined,
     );
-    const unanswered =
-      shown !== null
-        ? OPEN.has(shown.resolved.state)
-        : slotInstant.getTime() > now + ACTIVITY_LEAD_MS ||
-          !(await answeredOffSlot(
-            userId,
-            medicationId,
-            slotInstant,
-            new Date(now),
-          ));
-    if (unanswered) return null;
+    if (open.length > 0) return null;
   }
   const user = await prisma.user.findUnique({
     where: { id: userId },

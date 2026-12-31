@@ -55,20 +55,17 @@ const channelFindUnique = vi.fn();
 const deviceDeleteMany = vi.fn();
 const userFindUnique = vi.fn();
 const deviceUpdateMany = vi.fn();
+const intakeCount = vi.fn();
 const activityDeleteMany = vi.fn();
 const openActivityDoses = vi.fn();
 
 // Which doses are still open is the dose-state resolver's answer, read
 // through the relay pass's own helper.
-// No dose here lies outside that read (`lock-screen-follows-open-dose.test.ts`
-// runs on Postgres).
-vi.mock("@/lib/push-relay/live-activity-dose", () => ({
-  doseAt: async () => null,
-  answeredOffSlot: async (_user: string, medicationId: string) =>
-    medicationId === "m-a",
+// No open row here was answered on another row (its own test runs on Postgres).
+vi.mock("@/lib/medications/dose-state/today", () => ({
+  openRowIsLeftover: async () => false,
 }));
 vi.mock("@/lib/push-relay/live-activity", () => ({
-  ACTIVITY_LEAD_MS: 2 * 60 * 60 * 1000,
   openActivityDoses: (...a: unknown[]) => openActivityDoses(...a),
 }));
 
@@ -102,6 +99,9 @@ vi.mock("@/lib/db", () => ({
       findMany: (...a: unknown[]) => deviceFindMany(...a),
       deleteMany: (...a: unknown[]) => deviceDeleteMany(...a),
       updateMany: (...a: unknown[]) => deviceUpdateMany(...a),
+    },
+    medicationIntakeEvent: {
+      count: (...a: unknown[]) => intakeCount(...a),
     },
     liveActivityToken: {
       deleteMany: (...a: unknown[]) => activityDeleteMany(...a),
@@ -156,6 +156,7 @@ beforeEach(() => {
   rawSendMock.mockResolvedValue({ ok: true, status: 200 });
   deviceDeleteMany.mockResolvedValue({ count: 0 });
   deviceUpdateMany.mockResolvedValue({ count: 0 });
+  intakeCount.mockResolvedValue(0);
   openActivityDoses.mockResolvedValue([]);
   activityDeleteMany.mockResolvedValue({ count: 0 });
   userFindUnique.mockResolvedValue({
@@ -464,9 +465,9 @@ describe("queueMedicationIntakeSync — Live Activity push", () => {
         ],
       }),
     ]);
-    openActivityDoses.mockImplementation(
-      async (_user: string, _now: Date, medicationId?: string) =>
-        medicationId === "m-b" ? [{ scheduledFor: openSlot }] : [],
+    intakeCount.mockImplementation(
+      async (args: { where: { medicationId?: string } }) =>
+        args.where.medicationId === "m-a" ? 1 : 0,
     );
 
     queueMedicationIntakeSync({ userId: nextUserId() });
