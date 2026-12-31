@@ -433,8 +433,22 @@ function claimFromSecondPass(
 }
 
 /**
- * A skip logged beside the slot's own minute answers the slot whose window it
- * lies in, when nothing else did. The slot read as missed next to the skip.
+ * The slot a skip is for: the one at its minute, else the nearest whose window
+ * it lies in, answered or not. Asked for a free one, a skip beside a dose
+ * already taken moved on to a missed one and hid it.
+ */
+export function slotOfSkip(at: Date, bands: SlotBand[]): SlotBand | null {
+  return (
+    nearestAnchorBand(at, bands) ??
+    attributeIntakeToSlot(at, bands)?.band ??
+    null
+  );
+}
+
+/**
+ * A skip logged beside the slot's own minute answers that slot when nothing
+ * else did; the slot read as missed next to the skip. Else it stays a row of
+ * its own.
  */
 function claimSlotOfSkip(
   i: HistoryIntake,
@@ -442,8 +456,11 @@ function claimSlotOfSkip(
   claim: SlotClaims,
 ): boolean {
   if (!i.skipped || i.takenAt) return false;
-  const free = bands.filter((band) => !claim.has(band));
-  const band = attributeIntakeToSlot(i.scheduledFor, free)?.band;
+  const own = slotOfSkip(i.scheduledFor, bands);
+  // Two plans due at one minute: the one not answered yet.
+  const band = bands.find(
+    (b) => b.at.getTime() === own?.at.getTime() && !claim.has(b),
+  );
   if (!band) return false;
   claim.set(band, { intake: i, status: "skipped" });
   return true;

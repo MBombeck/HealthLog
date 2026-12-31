@@ -31,7 +31,10 @@ import {
 } from "@/lib/medications/scheduling/attribution";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { buildBandsForMedication } from "@/lib/medications/scheduling/band-minter";
-import { nearestAnchorBand } from "@/lib/medications/scheduling/dose-history";
+import {
+  nearestAnchorBand,
+  slotOfSkip,
+} from "@/lib/medications/scheduling/dose-history";
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
 import {
   liveEraStart,
@@ -165,13 +168,15 @@ type RecordedDose = SlotOutcome & {
 
 /**
  * The slots recorded doses answer. A take binds to the slot whose window it
- * falls in; a skip, and a take the person pinned to a slot, to the slot they
- * name. A released pin (`scheduledFor` is `takenAt`) answers none. Each binds
- * to one slot of one schedule row, over all rows of the medication at once.
+ * falls in; a skip to the slot it is for (`slotOfSkip`); a take the person
+ * pinned to the slot they name. A released pin (`scheduledFor` is `takenAt`)
+ * answers none. Each binds to one slot of one schedule row, over all rows of
+ * the medication at once.
  */
 function answeredSlots(
   bands: ReadonlyArray<{ scheduleId: string; band: SlotBand }>,
   recorded: readonly RecordedDose[],
+  eraStart: number | null,
 ): Set<string> {
   const pool = bands.map((b) => b.band);
   const owner = new Map(bands.map((b) => [b.band, b.scheduleId]));
@@ -179,8 +184,15 @@ function answeredSlots(
   for (const dose of recorded) {
     const pinned = dose.attributionSource === "USER_PIN";
     let band: SlotBand | null | undefined = null;
-    if (dose.skipped) band = nearestAnchorBand(dose.scheduledFor, pool);
-    else if (dose.takenAt && !pinned) {
+    if (dose.skipped) {
+      // Skipped under the plan before: only a slot at the same minute is still
+      // meant, never the next one of the plan that replaced it.
+      const ofPlanBefore =
+        eraStart !== null && dose.scheduledFor.getTime() < eraStart;
+      band = ofPlanBefore
+        ? nearestAnchorBand(dose.scheduledFor, pool)
+        : slotOfSkip(dose.scheduledFor, pool);
+    } else if (dose.takenAt && !pinned) {
       band = attributeIntakeToSlot(dose.takenAt, pool)?.band;
     } else if (
       dose.takenAt &&
@@ -364,7 +376,7 @@ export async function loadReminderSlots(
         to,
         now,
       })
-    : answeredSlots(owned, ofThisEra);
+    : answeredSlots(owned, ofThisEra, era);
 
   // The doses a snooze can hold, by the today list's own rule.
   const open = slots.filter((s) => !answered.has(reminderSlotKey(s)));
