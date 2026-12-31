@@ -112,8 +112,8 @@ export function StatRow({
       <span
         className={
           emphasise
-            ? "min-w-0 text-sm font-semibold break-words whitespace-pre-wrap tabular-nums"
-            : "min-w-0 text-sm font-medium break-words whitespace-pre-wrap tabular-nums"
+            ? "min-w-0 text-sm font-semibold break-words whitespace-pre-wrap tabular-nums sm:text-right"
+            : "min-w-0 text-sm font-medium break-words whitespace-pre-wrap tabular-nums sm:text-right"
         }
       >
         {value}
