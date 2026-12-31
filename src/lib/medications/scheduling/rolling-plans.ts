@@ -488,6 +488,12 @@ function ownersOf(
   }
   // The time of day of another time zone.
   if (!ownTime) {
+    // Stored on a dose already taken, whose slot is its take: Apple Health
+    // reported that one again. It is no answer to the dose of another plan.
+    const isCopy = lines.some(({ takes }) =>
+      takes.some((taken) => Math.abs(taken.getTime() - at) <= MINUTE_MS),
+    );
+    if (isCopy) return [];
     const open = nearest(allOpen);
     return !open || oneOfMany(open) ? [] : [open];
   }

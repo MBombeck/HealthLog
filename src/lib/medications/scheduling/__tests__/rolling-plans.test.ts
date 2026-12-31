@@ -523,6 +523,25 @@ describe("rollingPlansOf", () => {
     );
   });
 
+  it.each([2, 10, 25])(
+    "gives a dose reported again %i minutes on to no other plan",
+    (minutes) => {
+      const taken = at(8, "08:02");
+      const again = new Date(taken.getTime() + minutes * 60_000);
+      const plans = plansOf(
+        [every(7, "eight", "08:00"), weekly],
+        [
+          take(at(1, "08:00")),
+          first,
+          { ...take(taken, at(8, "08:00")), attributionSource: "USER_PIN" },
+          { ...take(again, taken), externalId: "health" },
+        ],
+      );
+      expect(plans?.get("eight")?.takes).toEqual([at(1, "08:00"), taken]);
+      expect(plans?.get("weekly")?.takes).toEqual([at(1, "09:05")]);
+    },
+  );
+
   it("moves only the plan whose dose was skipped", () => {
     const rows = [first, skip(at(5, "21:00")), skip(at(8, "09:00"))];
     const anchor = plansOf([weekly, daily], rows)?.get("weekly")?.anchor;
