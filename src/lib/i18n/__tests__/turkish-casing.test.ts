@@ -28,8 +28,9 @@ import { parseReferenceRange } from "@/lib/labs/parse-reference-range";
 import { medicationCategoryOptions } from "@/lib/medications/category-filter";
 import { matchesMedicationFilters } from "@/lib/medications/medication-list-filters";
 import { loadPractitionerSuggestions } from "@/lib/practitioners/suggestions";
-import { markMatches } from "@/lib/search/match";
+import { foldForMatch as foldForSearch, markMatches } from "@/lib/search/match";
 import { HELP_WORDS } from "@/lib/telegram-bare-words";
+import { INTAKE_KEYWORD } from "@/lib/telegram-typed-words";
 
 /** The same words small, in Turkish capitals, and typed without the dots. */
 const PAIRS: ReadonlyArray<[string, string]> = [
@@ -190,6 +191,24 @@ describe("words the app has to hear", () => {
   });
 });
 
+describe("a dose typed to the bot", () => {
+  it.each(["aldım İnderal", "ALDIM İnderal", "aldim", "taken X"])(
+    "takes %s as a dose",
+    (text) => expect(INTAKE_KEYWORD.test(text)).toBe(true),
+  );
+
+  it.each(["aldımsa İnderal", "aldıması", "takenaway"])(
+    "does not take %s for one",
+    (text) => expect(INTAKE_KEYWORD.test(text)).toBe(false),
+  );
+});
+
+describe("the search page", () => {
+  it.each(PAIRS)("compares %s and %s as one word", (small, capitals) => {
+    expect(foldForSearch(capitals)).toBe(foldForSearch(small));
+  });
+});
+
 describe("a Turkish lab sheet", () => {
   it("reads the decimal comma", () => {
     expect(readLabNumber("5,4", null)?.value).toBe(5.4);
@@ -202,6 +221,18 @@ describe("a Turkish lab sheet", () => {
     ["REFERANS ARALIĞI 3,5 - 5,0", 3.5, 5],
     ["en fazla 5,0", null, 5],
     ["EN AZ 3,5", 3.5, null],
+    ["en az 3,5 en fazla 5,0", 3.5, 5],
+    ["en az 3,5 mg/dL, en çok 5,0 mg/dL", 3.5, 5],
+    ["5,0'dan küçük", null, 5],
+    ["5,0’DAN KÜÇÜK", null, 5],
+    ["5,0'dan büyük", 5, null],
+    ["200 mg/dL'den düşük", null, 200],
+    ["5,0 altında", null, 5],
+    ["3,5 ve üzeri", 3.5, null],
+    ["Referans: 40 mg/dL üstü", 40, null],
+    // No bound is better than a guessed one.
+    ["5,0'dan sonra", null, null],
+    ["5,0", null, null],
   ])("reads the range %s", (text, low, high) => {
     const range = parseReferenceRange(text);
     expect(range).toMatchObject({ low, high });
