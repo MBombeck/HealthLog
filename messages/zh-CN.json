@@ -4694,7 +4694,8 @@
         "channel": {
           "ALCOHOL": "饮酒",
           "WORKOUT_MINUTES": "运动分钟数",
-          "TRAINING_LOAD": "训练负荷"
+          "TRAINING_LOAD": "训练负荷",
+          "SYMPTOM_SEVERITY": "症状严重程度"
         }
       },
       "inTargetTitle": "处于你的区间",
@@ -7931,7 +7932,6 @@
       "channels": "推送渠道",
       "sources": "数据来源",
       "addTitle": "添加",
-      "allAdded": "此服务器提供的一切都已设置。",
       "noSources": "还没有数据来源",
       "noChannels": "还没有推送渠道",
       "ownCredentials": "需要你自己的应用凭据",

@@ -29,6 +29,7 @@ import {
   answerYou,
   complete,
   expectScreen,
+  offerASource,
   SHELL,
   type SetupScreen,
 } from "./setup-flow-helpers";
@@ -194,6 +195,7 @@ test.describe("setup flow — every locale at 30% longer strings", () => {
       test(`${locale} fits at ${vp.label}`, async ({ page, context }) => {
         test.setTimeout(180_000);
         await resetSetupFlow(E2E_SETUP_LOCALE.username);
+        await offerASource(page);
         await answerYou(page);
         await answer(page, { step: "sources", status: "skipped" });
         await complete(page);

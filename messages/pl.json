@@ -4694,7 +4694,8 @@
         "channel": {
           "ALCOHOL": "spożycie alkoholu",
           "WORKOUT_MINUTES": "minuty treningu",
-          "TRAINING_LOAD": "obciążenie treningowe"
+          "TRAINING_LOAD": "obciążenie treningowe",
+          "SYMPTOM_SEVERITY": "poziom nasilenia objawów"
         }
       },
       "inTargetTitle": "W Twoim zakresie",
@@ -7931,7 +7932,6 @@
       "channels": "Kanały dostarczania",
       "sources": "Źródła danych",
       "addTitle": "Dodaj",
-      "allAdded": "Wszystko, co oferuje ten serwer, jest skonfigurowane.",
       "noSources": "Brak źródeł danych",
       "noChannels": "Brak kanałów dostarczania",
       "ownCredentials": "Wymaga własnych danych aplikacji",

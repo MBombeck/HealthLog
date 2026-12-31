@@ -4694,7 +4694,8 @@
         "channel": {
           "ALCOHOL": "consommation d'alcool",
           "WORKOUT_MINUTES": "minutes d'entraînement",
-          "TRAINING_LOAD": "charge d'entraînement"
+          "TRAINING_LOAD": "charge d'entraînement",
+          "SYMPTOM_SEVERITY": "niveau de sévérité des symptômes"
         }
       },
       "inTargetTitle": "Dans votre plage",
@@ -7931,7 +7932,6 @@
       "channels": "Canaux de diffusion",
       "sources": "Sources de données",
       "addTitle": "Ajouter",
-      "allAdded": "Tout ce que propose ce serveur est configuré.",
       "noSources": "Aucune source de données pour l’instant",
       "noChannels": "Aucun canal de diffusion pour l’instant",
       "ownCredentials": "Nécessite vos propres identifiants d’application",

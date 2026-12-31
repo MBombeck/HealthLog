@@ -94,6 +94,11 @@ vi.mock("@/lib/insights/comprehensive-aggregator", () => ({
   buildComprehensiveAggregate: vi.fn(),
 }));
 
+// The all-time presence read beside a body with nothing in its 90 days.
+vi.mock("@/lib/insights/comprehensive-overview/has-records", () => ({
+  overviewHasRecords: vi.fn(async () => false),
+}));
+
 vi.mock("@/lib/ai/provider", () => ({
   probeProviderPresence: vi.fn(async () => false),
 }));
@@ -253,6 +258,7 @@ describe("GET /api/insights/comprehensive — envelope shape", () => {
       "hasProvider",
       "dataSpanDays",
       "totalMeasurements",
+      "hasRecords",
     ];
     for (const key of requiredKeys) {
       expect(body.data).toHaveProperty(key);

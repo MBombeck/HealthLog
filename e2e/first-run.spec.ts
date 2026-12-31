@@ -150,8 +150,8 @@ test("a fresh server, from the setup code to the owner's dashboard", async ({
   await next(page);
   await expectScreen(page, "units");
   await next(page);
-  await expectScreen(page, "sources");
-  await page.locator('[data-slot="onboarding-skip"]').click();
+  // Over plain HTTP with no service set up there is nothing to connect, so
+  // the sources screen is left out.
   await expectScreen(page, "reminders");
   await page.locator('[data-slot="onboarding-skip"]').click();
   await page.waitForURL(/\/onboarding\/ai$|\/$/, { timeout: 15_000 });

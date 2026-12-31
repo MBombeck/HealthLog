@@ -206,8 +206,9 @@ test.describe("Settings → Integrations: list, sheet, add", () => {
     const add = page.locator('[data-slot="integration-add-sheet"]');
     await expect(add).toBeVisible({ timeout: 15_000 });
     await expect(add.locator('[data-testid^="integration-add-"]')).toHaveCount(
-      5,
+      6,
     );
+    await expect(add.getByTestId("integration-add-file")).toBeVisible();
     // The operator offers no mail transport and no document sources.
     await expect(add.getByTestId("integration-add-email")).toHaveCount(0);
     await expect(add.getByTestId("integration-add-dawarich")).toHaveCount(0);

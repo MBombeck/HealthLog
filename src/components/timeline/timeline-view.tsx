@@ -54,9 +54,11 @@ import {
   type TimelineResponse,
   type TimelineZoom,
 } from "@/lib/day/contract";
-import type { MeasurementType } from "@/generated/prisma/client";
 import { useTranslations } from "@/lib/i18n/context";
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
+import {
+  MEASUREMENT_TYPE_LABEL_KEYS,
+  metricName,
+} from "@/lib/measurements/type-label-keys";
 import type { ModuleKey } from "@/lib/modules/registry";
 
 import type { ChronicleGrouping } from "./chronicle-model";
@@ -241,8 +243,7 @@ function useSeriesLabel(
         ? t("timeline.readiness.lanes.mood")
         : timelineSymptomDefinitionId(key) !== null
           ? (symptomLabels.get(key) ?? t("timeline.symptoms.unnamed"))
-          : (labNames.get(key) ??
-            t(MEASUREMENT_TYPE_LABEL_KEYS[key as MeasurementType] ?? key));
+          : (labNames.get(key) ?? metricName(key, t).full);
 }
 
 /**

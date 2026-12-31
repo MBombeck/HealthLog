@@ -36,6 +36,7 @@ import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useAuth } from "@/hooks/use-auth";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
 import { apiGet, apiPost } from "@/lib/api/api-fetch";
 import { CONFIRMS_INLINE, TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -129,6 +130,9 @@ export function IntegrationSheet({
             onOpen={() => setExclusions(true)}
           />
         ) : null}
+        {item.group === "source" && item.setUp ? (
+          <SourceAreaRows item={item} />
+        ) : null}
         <IntegrationSheetSlotsContext.Provider
           value={{ actions: actionsEl, menu: menuEl }}
         >
@@ -147,6 +151,26 @@ export function IntegrationSheet({
       </div>
     </ResponsiveSheet>
   );
+}
+
+/** The areas this source brought values for that are switched off. */
+function SourceAreaRows({ item }: { item: IntegrationOverviewItem }) {
+  const { isAuthenticated } = useAuth();
+  const apple = item.key === "apple-health";
+  const { data: envelope } = useIntegrationStatuses(isAuthenticated && !apple);
+  const phone = useQuery({
+    queryKey: queryKeys.healthKitStatus(),
+    queryFn: () =>
+      apiGet<{ metricFreshness?: Array<{ type: string }> }>(
+        "/api/integrations/healthkit",
+      ),
+    enabled: isAuthenticated && apple,
+  });
+  const entries = apple
+    ? phone.data?.metricFreshness
+    : envelope?.integrations.find((entry) => entry.integration === item.key)
+        ?.metricFreshness;
+  return <AreaOffRows types={(entries ?? []).map((entry) => entry.type)} />;
 }
 
 /** The facts as rows: status, reason, last sync, what it brings. */

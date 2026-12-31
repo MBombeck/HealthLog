@@ -47,6 +47,7 @@ import {
   toOnboardingStateDto,
 } from "@/lib/onboarding/needs-store";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { sourcesOffered } from "@/lib/onboarding/sources-offered";
 import { computePlan, parsePinnedPlan } from "@/lib/onboarding/wizard-steps";
 import { onboardingAnswerSchema } from "@/lib/validations/onboarding-needs";
 import { isDemoMode } from "@/lib/demo-mode";
@@ -141,7 +142,11 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
   const offers = await loadOnboardingOffers(user.id);
   const plan =
     answer.step === "who" && !isDemoMode()
-      ? computePlan(answer.recordTarget, offers.ai)
+      ? computePlan(
+          answer.recordTarget,
+          offers.ai,
+          await sourcesOffered(user, request.headers.get("origin")),
+        )
       : null;
 
   const record = {

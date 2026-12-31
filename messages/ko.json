@@ -4694,7 +4694,8 @@
         "channel": {
           "ALCOHOL": "음주",
           "WORKOUT_MINUTES": "운동 시간",
-          "TRAINING_LOAD": "훈련 부하"
+          "TRAINING_LOAD": "훈련 부하",
+          "SYMPTOM_SEVERITY": "증상 심각도"
         }
       },
       "inTargetTitle": "내 범위 안",
@@ -7931,7 +7932,6 @@
       "channels": "전송 채널",
       "sources": "데이터 소스",
       "addTitle": "추가",
-      "allAdded": "이 서버가 제공하는 항목이 모두 설정되었습니다.",
       "noSources": "아직 데이터 소스가 없습니다",
       "noChannels": "아직 전달 채널이 없습니다",
       "ownCredentials": "자체 앱 자격 증명 필요",

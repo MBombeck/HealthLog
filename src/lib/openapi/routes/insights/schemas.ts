@@ -2925,6 +2925,11 @@ export const insightsComprehensiveResponse = z
       ),
     dataSpanDays: z.number().int().nonnegative(),
     totalMeasurements: z.number().int().nonnegative(),
+    hasRecords: z
+      .boolean()
+      .describe(
+        "Whether the record holds any entry at all, whenever it was recorded. False only while nothing has ever been recorded; `totalMeasurements` counts 90 days.",
+      ),
     revalidating: z
       .boolean()
       .describe(

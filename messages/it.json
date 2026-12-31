@@ -4694,7 +4694,8 @@
         "channel": {
           "ALCOHOL": "consumo di alcol",
           "WORKOUT_MINUTES": "minuti di allenamento",
-          "TRAINING_LOAD": "carico di allenamento"
+          "TRAINING_LOAD": "carico di allenamento",
+          "SYMPTOM_SEVERITY": "livello di gravità dei sintomi"
         }
       },
       "inTargetTitle": "Nel tuo intervallo",
@@ -7931,7 +7932,6 @@
       "channels": "Canali di recapito",
       "sources": "Fonti di dati",
       "addTitle": "Aggiungi",
-      "allAdded": "Tutto ciò che offre questo server è configurato.",
       "noSources": "Ancora nessuna fonte di dati",
       "noChannels": "Ancora nessun canale di consegna",
       "ownCredentials": "Servono le tue credenziali dell’app",

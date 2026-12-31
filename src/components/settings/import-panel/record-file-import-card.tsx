@@ -29,6 +29,12 @@ import {
   ImportSource,
   useFinishedJobMeta,
 } from "./import-card-shell";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
+import {
+  importLineName,
+  moduleOfImportLine,
+  readableSkips,
+} from "./import-names";
 
 const TERMINAL_STATES: readonly string[] = ["done", "failed"];
 
@@ -101,6 +107,7 @@ function useCopy(kind: CardKind) {
 }
 
 export function RecordFileImportSource({ kind }: { kind: CardKind }) {
+  const { t } = useTranslations();
   const copy = useCopy(kind);
   const finishedMeta = useFinishedJobMeta();
   const [open, setOpen] = useState(false);
@@ -230,7 +237,7 @@ export function RecordFileImportSource({ kind }: { kind: CardKind }) {
         {lines.map((line) => (
           <ListItem
             key={line.key}
-            title={line.key}
+            title={importLineName(line.key, t)}
             meta={copy.lineCounts(line.imported, line.duplicates)}
           />
         ))}
@@ -238,13 +245,17 @@ export function RecordFileImportSource({ kind }: { kind: CardKind }) {
       {skips.length > 0 && (
         <ImportDetails>
           <p>{copy.skippedHeading}</p>
-          {skips.map((skip) => (
-            <p key={`${skip.key}-${skip.reason}`} className="break-all">
-              {skip.key} ({skip.reason}): {skip.count}
+          {readableSkips(skips, t).map((skip) => (
+            <p key={skip.text}>
+              {skip.text}: {skip.count}
             </p>
           ))}
         </ImportDetails>
       )}
+      <AreaOffRows
+        types={lines.map((line) => line.key)}
+        modules={lines.flatMap((line) => moduleOfImportLine(line.key) ?? [])}
+      />
     </ImportSource>
   );
 }

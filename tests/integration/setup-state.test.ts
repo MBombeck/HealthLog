@@ -153,6 +153,29 @@ describe("the person half", () => {
     expect(row.planJson).toEqual(["you", "sources", "reminders"]);
   });
 
+  it("leaves the sources out of a browser's plan while nothing can be connected", async () => {
+    const user = await makeUser("USER");
+    await signIn(user.id);
+    const { PATCH } = await import("@/app/api/onboarding/answers/route");
+    const res = await (PATCH as (r: Request) => Promise<Response>)(
+      new Request("http://localhost/api/onboarding/answers", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://192.0.2.10:3000",
+          host: "192.0.2.10:3000",
+        },
+        body: JSON.stringify({ step: "who", recordTarget: "me" }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    const pinned = await state(await getSetup());
+    expect(pinned.person.segments.map((s) => s.id)).toEqual([
+      "you",
+      "reminders",
+    ]);
+  });
+
   it("reads an account that finished before 1.50 as done, with no card", async () => {
     const user = await makeUser("USER");
     const at = new Date("2026-10-01T09:00:00.000Z");
@@ -427,6 +450,20 @@ describe("what the rows of the card count", () => {
       data: { revoked: true },
     });
     expect(await statusOf("source")).toBe("todo");
+  });
+
+  it("counts a finished file import as a source, not a failed one", async () => {
+    const user = await makeUser("USER");
+    await signIn(user.id);
+    const job = await getPrismaClient().importJob.create({
+      data: { userId: user.id, uploadBytes: 1, status: "failed" },
+    });
+    expect(await statusOf("source")).toBe("todo");
+    await getPrismaClient().importJob.update({
+      where: { id: job.id },
+      data: { status: "done" },
+    });
+    expect(await statusOf("source")).toBe("done");
   });
 
   it("counts a Health Connect folder while it is on", async () => {
