@@ -64,7 +64,7 @@ export interface ExpectedLedgerInput {
    * Where the open dose of a rolling cadence is counted from, past the doses
    * that were skipped (`rolling-anchor.ts`). Absent: the last take.
    */
-  rollingAnchor?: Date | null;
+  rollingAnchorOf?: (scheduleId: string) => Date | null;
 }
 
 export interface ExpectedLedger {
@@ -158,21 +158,27 @@ export function buildExpectedLedger(
     family: groups[0]?.family ?? "none",
     openRollingBands: () =>
       expectedBands(
-        buildBandsForSchedules({
-          medication,
-          schedules: schedules.filter((s) => s.rollingIntervalDays !== null),
-          ctx: {
-            ...ctx,
-            lastIntakeAt: input.rollingAnchor ?? ctx.lastIntakeAt,
-          },
-          userTz: plan.timeZone,
-          range: { from, to },
-          now,
-          // With no intake instants the minter answers the one occurrence
-          // that follows the last take.
-          intakeInstants: [],
-          includeOpenRollingOccurrence: true,
-        }),
+        schedules
+          .filter((s) => s.rollingIntervalDays !== null)
+          .flatMap((schedule) =>
+            buildBandsForSchedules({
+              medication,
+              schedules: [schedule],
+              ctx: {
+                ...ctx,
+                lastIntakeAt: input.rollingAnchorOf
+                  ? input.rollingAnchorOf(schedule.id)
+                  : ctx.lastIntakeAt,
+              },
+              userTz: plan.timeZone,
+              range: { from, to },
+              now,
+              // With no intake instants the minter answers the one occurrence
+              // that follows the last take.
+              intakeInstants: [],
+              includeOpenRollingOccurrence: true,
+            }),
+          ),
       ),
   };
 }

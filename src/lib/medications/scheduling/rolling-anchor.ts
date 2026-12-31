@@ -10,10 +10,21 @@
  * another plan's slot: it answered that dose, and the rolling dose of the
  * evening lost its reminder to the tablet skipped in the morning.
  *
+ * With two such plans or more, each is counted from its own last dose
+ * ({@link ownRollingAnchor}): the 08:00 tablet of one hid the 09:00 dose of the
+ * other. Beside plans by the calendar a single one is counted from the last
+ * take of the medication, whatever plan it was for.
+ *
  * The position is handed on as the take that would put it there
  * (`rollingIntakeAnchorFor`), so every reader of the engine agrees.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
+import { defaultDoseBand } from "@/lib/analytics/compliance/dose-status";
+import { fieldShapeFamily } from "@/lib/medications/scheduling/cadence-family";
+import {
+  isOnAnotherPlan,
+  isOnTimeOf,
+} from "@/lib/medications/scheduling/plan-of-take";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
@@ -23,6 +34,7 @@ import {
 import {
   advanceRollingOccurrence,
   nextOccurrenceAfter,
+  occurrencesBetween,
   rollingIntakeAnchorFor,
   type CanonicalSchedule,
   type Occurrence,
@@ -137,6 +149,127 @@ export function rollingAnchorPastSkips(input: {
   );
 }
 
+/** What the count of one plan among several reads of a recorded dose. */
+export interface PlanDose {
+  scheduledFor: Date;
+  takenAt: Date | null;
+  skipped: boolean;
+  autoMissed: boolean;
+  attributionSource: "AUTO" | "USER_PIN";
+  updatedAt: Date;
+}
+
+const isRolling = (plan: CanonicalSchedule) =>
+  plan.rollingIntervalDays !== null &&
+  plan.rollingIntervalDays > 0 &&
+  plan.scheduleType !== "PRN";
+
+/** Whether each plan counted from the last dose has a count of its own. */
+export const countsPlansApart = (
+  plans: readonly CanonicalSchedule[],
+  oneShot: boolean,
+): boolean => !oneShot && plans.filter(isRolling).length > 1;
+
+/** How far back the doses matter: a dose missed for good is counted no more. */
+function readsFrom(
+  plans: readonly { rollingIntervalDays: number | null }[],
+  now: Date,
+): Date {
+  const longest = Math.max(...plans.map((p) => p.rollingIntervalDays ?? 0));
+  const { weeklyOnTimeDays, weeklyOverdueDays } = DOSE_WINDOW_DEFAULTS;
+  const days = longest + weeklyOnTimeDays + weeklyOverdueDays + 2;
+  return new Date(now.getTime() - days * DAY_MS);
+}
+
+/**
+ * Where one of several plans counted from the last dose stands, by its own
+ * takes and skips. `ctx` carries the last take of any plan, and that count
+ * stays wherever the own one cannot be trusted:
+ *
+ *   - its dose is past the miss cutoff,
+ *   - a dose on record stands on no plan's time. The person moved or changed
+ *     the plan, and a taken dose may read as the other plan's,
+ *   - nothing of the plan is on record yet and today's list never showed its
+ *     dose. A take is all there is to go by then, and it may be this one's.
+ */
+export function ownRollingAnchor(input: {
+  plan: CanonicalSchedule;
+  plans: readonly CanonicalSchedule[];
+  ctx: RecurrenceContext;
+  doses: readonly PlanDose[];
+  now: Date;
+}): Date | null {
+  const { plan, plans, ctx, now } = input;
+  const lastOfAny = ctx.lastIntakeAt;
+  const since = readsFrom(plans, now);
+  const doses = input.doses.filter(
+    (d) => (d.takenAt ?? d.scheduledFor) >= since,
+  );
+  const rolling = plans.filter(isRolling);
+  const calendar = plans.filter(
+    (p) => !isRolling(p) && p.scheduleType !== "PRN",
+  );
+  const isOnCalendar = (slot: Date) =>
+    calendar.some(
+      (p) =>
+        occurrencesBetween(
+          p,
+          new Date(slot.getTime() - ANCHOR_EPSILON_MS),
+          new Date(slot.getTime() + ANCHOR_EPSILON_MS),
+          ctx,
+        ).length > 0,
+    );
+  const isOnSomePlan = (slot: Date) =>
+    rolling.some((p) => isOnTimeOf(p, slot, ctx.timeZone)) ||
+    isOnCalendar(slot);
+  const named = doses.filter(
+    (d) => d.scheduledFor.getTime() !== d.takenAt?.getTime(),
+  );
+  if (!named.every((d) => isOnSomePlan(d.scheduledFor))) return lastOfAny;
+
+  const own = doses.filter(
+    (row) =>
+      !isOnAnotherPlan({
+        plan,
+        rolling,
+        row,
+        userTz: ctx.timeZone,
+        isOnCalendar,
+      }),
+  );
+  const lastTake = own.reduce<Date | null>(
+    (last, { takenAt, skipped }) =>
+      takenAt && !skipped && (!last || takenAt > last) ? takenAt : last,
+    null,
+  );
+  const anchor = anchorPastSkips(
+    [plan],
+    { ...ctx, lastIntakeAt: lastTake },
+    own.filter(
+      (d) =>
+        d.skipped && !d.autoMissed && (!lastTake || d.scheduledFor > lastTake),
+    ),
+  );
+  const open = nextOccurrenceAfter(
+    plan,
+    anchor ?? ctx.medication.startsOn ?? ctx.medication.createdAt,
+    { ...ctx, lastIntakeAt: anchor },
+  );
+  if (!open) return anchor;
+  const { overdueEnd } = defaultDoseBand(open.at, fieldShapeFamily(plan));
+  if (overdueEnd < now) return lastOfAny;
+  const wasShown = own.some(
+    (d) => !d.takenAt && isSameSlot(d.scheduledFor, open.at),
+  );
+  return anchor || wasShown ? anchor : lastOfAny;
+}
+
+/** The anchor of a medication's plan. `scheduleId` tells several apart. */
+export type RollingAnchorOf = (
+  medicationId: string,
+  scheduleId?: string,
+) => Date | null;
+
 /** The position of each medication's plan, from one read for all of them. */
 export async function loadRollingAnchors(
   client: Pick<PrismaClient, "medicationIntakeEvent">,
@@ -145,7 +278,77 @@ export async function loadRollingAnchors(
     userTz: string;
     medications: readonly RollingAnchorMedication[];
     lastIntakeAt: (medicationId: string) => Date | null;
+    now?: Date;
   },
+): Promise<RollingAnchorOf> {
+  const own = await loadOwnAnchors(client, input);
+  const shared = await loadSharedAnchors(client, input);
+  return (id, scheduleId) => {
+    const key = `${id}|${scheduleId}`;
+    // Null is an answer: the plan starts with its first dose.
+    return own.has(key) ? own.get(key)! : shared(id);
+  };
+}
+
+type AnchorInput = Parameters<typeof loadRollingAnchors>[1];
+
+/** The anchor of each plan of a medication with several; others have none. */
+async function loadOwnAnchors(
+  client: Pick<PrismaClient, "medicationIntakeEvent">,
+  { userId, userTz, medications, lastIntakeAt, now = new Date() }: AnchorInput,
+): Promise<Map<string, Date | null>> {
+  const several = medications
+    .map((medication) => ({
+      medication,
+      plans: medication.schedules.map(buildCanonicalSchedule),
+    }))
+    .filter(({ medication, plans }) =>
+      countsPlansApart(plans, medication.oneShot),
+    );
+  if (several.length === 0) return new Map();
+  const doses = await client.medicationIntakeEvent.findMany({
+    where: {
+      userId,
+      deletedAt: null,
+      OR: several.map(({ medication, plans }) => {
+        const since = { gte: readsFrom(plans, now) };
+        return {
+          medicationId: medication.id,
+          OR: [{ scheduledFor: since }, { takenAt: since }],
+        };
+      }),
+    },
+    select: {
+      medicationId: true,
+      scheduledFor: true,
+      takenAt: true,
+      skipped: true,
+      autoMissed: true,
+      attributionSource: true,
+      updatedAt: true,
+    },
+  });
+  return new Map(
+    several.flatMap(({ medication, plans }) => {
+      const ctx = buildRecurrenceContext({
+        medication,
+        userTz,
+        lastIntakeAt: lastIntakeAt(medication.id),
+      });
+      const recorded = doses.filter((d) => d.medicationId === medication.id);
+      return plans
+        .filter(isRolling)
+        .map((plan): [string, Date | null] => [
+          `${medication.id}|${plan.id}`,
+          ownRollingAnchor({ plan, plans, ctx, doses: recorded, now }),
+        ]);
+    }),
+  );
+}
+
+async function loadSharedAnchors(
+  client: Pick<PrismaClient, "medicationIntakeEvent">,
+  input: AnchorInput,
 ): Promise<(medicationId: string) => Date | null> {
   const { userId, userTz, lastIntakeAt } = input;
   const rolling = input.medications.filter((m) => rollingScheduleOf(m));

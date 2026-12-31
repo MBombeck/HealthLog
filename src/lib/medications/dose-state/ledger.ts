@@ -324,6 +324,7 @@ export async function loadDoseLedgers(input: {
       schedules: dueSchedules(medication),
     })),
     lastIntakeAt: (id) => lastTakeIn(windowOf(id)),
+    now: input.now,
   });
   const out = new Map<string, DoseLedger>();
   for (const l of input.ledgers) {
@@ -336,7 +337,8 @@ export async function loadDoseLedgers(input: {
         from: l.from,
         to: l.to,
         now: input.now,
-        rollingAnchor: rollingAnchorOf(l.medication.id),
+        rollingAnchorOf: (scheduleId) =>
+          rollingAnchorOf(l.medication.id, scheduleId),
         ...read,
       }),
     );
@@ -418,7 +420,7 @@ function composeDoseLedger(input: {
   events: WindowIntake[];
   anchorBefore: Date | null;
   /** Absent for assumed takes, which open no dose. */
-  rollingAnchor?: Date | null;
+  rollingAnchorOf?: (scheduleId?: string) => Date | null;
 }): DoseLedger {
   const { medication, userTz, from, to, now, anchorBefore } = input;
   const events = withoutAnsweredMisses(
@@ -440,7 +442,7 @@ function composeDoseLedger(input: {
   }));
 
   const lastIntakeAt = lastTakeIn({ events, anchorBefore });
-  const rollingAnchor = input.rollingAnchor ?? lastIntakeAt;
+  const rollingAnchor = input.rollingAnchorOf?.() ?? lastIntakeAt;
 
   // A dose may be recorded before its slot's own time: the dose window opens
   // up to two hours early, and a skip can be logged ahead. Such a row is
@@ -482,7 +484,7 @@ function composeDoseLedger(input: {
       .concat(anchorBefore ? [anchorBefore] : [])
       .sort((a, b) => a.getTime() - b.getTime()),
     intakes: mapped,
-    rollingAnchor,
+    rollingAnchorOf: input.rollingAnchorOf,
   });
 
   // A skip on the open rolling dose, or a recorded miss, answers it.

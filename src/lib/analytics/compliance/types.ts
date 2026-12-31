@@ -346,4 +346,6 @@ export interface ComplianceIntakeInstant {
   autoMissed?: boolean;
   /** When the row was last written; a skip counts from that day. */
   updatedAt?: Date;
+  /** USER_PIN on the take's own instant marks an extra dose. */
+  attributionSource?: "AUTO" | "USER_PIN";
 }

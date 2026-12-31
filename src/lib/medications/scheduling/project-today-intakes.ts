@@ -196,20 +196,18 @@ export async function expectedSlots(
     userTz,
     medications: activeMedications,
     lastIntakeAt: (id) => lastIntakeByMedication.get(id) ?? null,
+    now,
   });
 
   for (const med of activeMedications) {
     if (med.schedules.length === 0) continue;
     const eraStart = liveEraStart(med.scheduleRevisions);
-    const lastIntakeAt = rollingAnchorOf(med.id);
-
-    const ctx = buildRecurrenceContext({
-      medication: med,
-      userTz,
-      lastIntakeAt,
-    });
-
     for (const schedule of med.schedules) {
+      const ctx = buildRecurrenceContext({
+        medication: med,
+        userTz,
+        lastIntakeAt: rollingAnchorOf(med.id, schedule.id),
+      });
       const rolling = schedule.rollingIntervalDays !== null;
       // The slots come from the engine as they are, never rebuilt from the
       // schedule's times: a rebuilt time landed an hour off on the day the

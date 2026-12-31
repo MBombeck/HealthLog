@@ -42,6 +42,7 @@ import {
 } from "@/lib/medications/dose-state/take-rule";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import { openDoseOfOwnPlan } from "@/lib/medications/scheduling/own-rolling-dose";
 import { takeAmongPlans } from "@/lib/medications/scheduling/take-among-plans";
 import {
   findSlotRows,
@@ -206,13 +207,31 @@ async function bindOpenRollingDose(
           slotInstant: named,
           includeOpenRollingOccurrence: true,
         });
-  if (!open) return bindByClock(input, byBand);
+  if (!open) return bindDoseOfOwnPlan(input, named, byBand);
   // On no slot of its own yet, the take will be the slot.
   if (input.bandSlot === null) return byBand;
   return namedSlotCountsForTake(open, takenAt) ||
     isWithinReach(open.at, takenAt)
     ? { canonicalSlot: open.at, attributionSource: "USER_PIN" }
     : bindBesideHeld(input, byBand);
+}
+
+/**
+ * A take of another plan moves the open dose for every reader, but the dose the
+ * person names is still open for its own plan (`own-rolling-dose.ts`).
+ */
+async function bindDoseOfOwnPlan(
+  input: NamedTake,
+  named: Date,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const own =
+    input.external || named.getTime() === input.takenAt.getTime()
+      ? null
+      : await openDoseOfOwnPlan({ ...input, named });
+  return own && isWithinReach(own, input.takenAt)
+    ? { canonicalSlot: own, attributionSource: "USER_PIN" }
+    : bindByClock(input, byBand);
 }
 
 /** The shortest rhythm of the medication's plans counted from the last take. */

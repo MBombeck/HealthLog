@@ -123,6 +123,24 @@ export function intakeToastMessage(input: {
 const SAME_SLOT_MS = 60_000;
 
 /**
+ * The dose the server filed a take under when the control did not name it:
+ * with several plans a take can answer another one's open dose. The person has
+ * to read which, or a second record of the same tablet goes unseen. Null for
+ * the named dose and for a take filed on its own minute, an extra one.
+ */
+function filedElsewhere(
+  created: { scheduledFor?: string | null } | undefined,
+  takenAt: Date,
+  named: Date | null,
+): Date | null {
+  if (!created?.scheduledFor) return null;
+  const filed = new Date(created.scheduledFor);
+  const isAt = (other: Date) =>
+    Math.abs(filed.getTime() - other.getTime()) <= SAME_SLOT_MS;
+  return isAt(takenAt) || (named && isAt(named)) ? null : filed;
+}
+
+/**
  * The POST body of a card take or skip. A skip names its slot; a take binds
  * by the one take rule the card computed (`cardTakeSlot`): `scheduledFor`
  * through the band, `forceSlotInstant` for a pinned take, `extraDose` for
@@ -285,6 +303,9 @@ export async function runRecordIntake(deps: {
       slot.binding !== "extra" &&
       Math.abs(filedAt - slot.at.getTime()) <= SAME_SLOT_MS;
     const takenAt = created?.takenAt ? new Date(created.takenAt) : new Date();
+    const elsewhere = skipped
+      ? null
+      : filedElsewhere(created, takenAt, slot?.at ?? null);
     // The dose the Undo names: the slot the server filed it under, else the
     // one the card named.
     const dose: IntakeDose = {
@@ -299,8 +320,8 @@ export async function runRecordIntake(deps: {
         skipped,
         takenAt,
         formatTime,
-        countedFor: counted ? slot.at : null,
-        extra: slot != null && !counted,
+        countedFor: counted ? slot.at : elsewhere,
+        extra: slot != null && !counted && !elsewhere,
       }),
       intakeToastOptions({
         recordName,
@@ -432,12 +453,21 @@ export async function runLogIntake(deps: {
       );
       return true;
     }
+    const named = forceSlotInstant ?? scheduledFor;
+    const elsewhere = skipped
+      ? null
+      : filedElsewhere(
+          created,
+          new Date(takenAt),
+          named ? new Date(named) : null,
+        );
     const message = intakeToastMessage({
       t,
       name: medication.name,
       skipped,
       takenAt: new Date(takenAt),
       formatTime,
+      countedFor: elsewhere,
       extra: !skipped && extraDose === true,
     });
     // v1.30.1 — only pass a second `toast.success` argument when there's

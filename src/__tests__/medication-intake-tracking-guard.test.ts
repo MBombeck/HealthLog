@@ -103,6 +103,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "whether a recorded dose on a slot is another one, split from slot-upsert",
   "lib/medications/scheduling/take-among-plans.ts":
     "which dose of one medication a take being recorded is, no rate",
+  "lib/medications/scheduling/own-rolling-dose.ts":
+    "which open dose of one medication a take names, no rate",
   "lib/medications/scheduling/worker-helpers.ts":
     "slot lookups for one medication the caller already selected",
   "lib/medications/inventory/consumption.ts":

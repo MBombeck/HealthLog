@@ -237,11 +237,7 @@ export async function loadReminderSlots(
     userTz,
     medications: [medication],
     lastIntakeAt: () => lastTake,
-  });
-  const ctx = buildRecurrenceContext({
-    medication,
-    userTz,
-    lastIntakeAt: rollingAnchorOf(medication.id),
+    now,
   });
   // Every slot around `now`, the ones ahead included: a snooze may answer
   // the next one.
@@ -249,6 +245,11 @@ export async function loadReminderSlots(
   const ofToday = new Set<ReminderSlot>();
   const owned: Array<{ scheduleId: string; band: SlotBand }> = [];
   for (const schedule of medication.schedules) {
+    const ctx = buildRecurrenceContext({
+      medication,
+      userTz,
+      lastIntakeAt: rollingAnchorOf(medication.id, schedule.id),
+    });
     const canonical = buildCanonicalSchedule(schedule);
     const rolling = canonical.rollingIntervalDays !== null;
     const { bands, family } = buildBandsForMedication({

@@ -298,6 +298,37 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
     );
   });
 
+  it("names the dose the server filed the take under when it is another one", async () => {
+    const created = {
+      id: "evt-other",
+      takenAt: "2026-06-05T09:20:00.000Z",
+      scheduledFor: "2026-06-05T09:00:00.000Z",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => Response.json({ data: created })),
+    );
+    const deps = {
+      formatTime: clock,
+      medication,
+      skipped: false,
+      t: named,
+      queryClient: fakeQueryClient(),
+    };
+    const filed =
+      'medications.intakeToastTakenFor{"name":"Mounjaro","time":"09:20","slot":"09:00"}';
+
+    await runRecordIntake({
+      ...deps,
+      setIntakeLoading: vi.fn(),
+      undoIntake: vi.fn(),
+    });
+    await runLogIntake({ ...deps, takenAt: created.takenAt });
+
+    const shown = vi.mocked(toast.success).mock.calls.map(([text]) => text);
+    expect(shown).toEqual([filed, filed]);
+  });
+
   it("targets the morning vs evening slot purely from the supplied scheduledFor, not the wall-clock", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,

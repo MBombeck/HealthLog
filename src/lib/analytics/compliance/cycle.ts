@@ -3,6 +3,9 @@
 
 import {
   anchorPastSkips,
+  countsPlansApart,
+  ownRollingAnchor,
+  type PlanDose,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
 import {
@@ -135,6 +138,20 @@ function skipsAfter(
   );
 }
 
+function planDoseOf(intake: ComplianceIntakeInstant): PlanDose[] {
+  const { scheduledFor, attributionSource = "AUTO" } = intake;
+  if (!scheduledFor) return [];
+  return [
+    {
+      ...intake,
+      scheduledFor,
+      attributionSource,
+      autoMissed: intake.autoMissed === true,
+      updatedAt: intake.updatedAt ?? scheduledFor,
+    },
+  ];
+}
+
 export function buildCurrentCycle(
   schedules: ComplianceSchedule[],
   ctx: ComplianceMedicationContext,
@@ -172,12 +189,29 @@ export function buildCurrentCycle(
     lastIntakeAt === lastTake
       ? allIntakes
       : allIntakes.filter((e) => !e.skipped || e.autoMissed);
+  // Several plans counted from the last dose have a count each, like the list.
+  const planDoses = countsPlansApart(canonicals, ctx.oneShot)
+    ? allIntakes.flatMap(planDoseOf)
+    : null;
+  const anchorOf = (plan: CanonicalSchedule) =>
+    planDoses
+      ? ownRollingAnchor({
+          plan,
+          plans: canonicals,
+          ctx: { ...recurrenceCtx, lastIntakeAt: lastTake },
+          doses: planDoses,
+          now,
+        })
+      : lastIntakeAt;
   const nearestCache: NearestOccurrenceCache = new Map();
   for (const canonical of canonicals) {
     if (canonical.scheduleType === "PRN") continue;
     const n = canonical.rollingIntervalDays;
     if (n !== null && n > 0) {
-      const rollingCtx = { ...recurrenceCtx, lastIntakeAt };
+      const rollingCtx = {
+        ...recurrenceCtx,
+        lastIntakeAt: anchorOf(canonical),
+      };
       let open = nextOccurrenceAfter(canonical, now, rollingCtx);
       // A skip or an auto-miss closes the occurrence without a take, so it
       // does not re-anchor the cadence; the next occurrence follows it by
