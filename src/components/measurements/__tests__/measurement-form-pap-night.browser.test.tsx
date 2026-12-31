@@ -274,6 +274,7 @@ describe("a night that has values", () => {
     ];
     const form = await mount();
     await form.ahi.fill("2");
+    await form.usage.clear();
     await form.date.fill("12/19/2026");
     await userEvent.keyboard("{Tab}");
     await expect.element(form.usage).toHaveValue("5:00");

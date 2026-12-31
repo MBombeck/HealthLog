@@ -146,7 +146,15 @@ export function usePapNightEntry({
 
   return {
     date,
-    setDate,
+    /** Typed values move with the date; a cleared field opens anew. */
+    setDate(next: string) {
+      setDate(next);
+      setDraft(
+        Object.fromEntries(
+          Object.entries(draft).filter(([, text]) => text.trim() !== ""),
+        ),
+      );
+    },
     today,
     fields,
     query,

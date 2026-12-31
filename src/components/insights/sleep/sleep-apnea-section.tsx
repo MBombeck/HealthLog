@@ -8,6 +8,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useTranslations } from "@/lib/i18n/context";
+import { PAGES } from "@/lib/links/pages";
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
 import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 
@@ -17,6 +18,8 @@ const ICONS = {
   PAP_LEAK: Wind,
   PAP_PRESSURE: Gauge,
 } as const;
+
+const ADD_NIGHT_HREF = `${PAGES.measurements}?add=PAP_USAGE&returnTo=${encodeURIComponent(`${PAGES.insights}/sleep`)}`;
 
 /**
  * What the sleep apnea device reported, one tile per figure that has values;
@@ -46,7 +49,7 @@ export function SleepApneaSection() {
             <SubPageAddButton
               slot="sleep-apnea-add"
               label={`${t("measurements.addMeasurement")}: ${title}`}
-              href="/measurements?add=PAP_USAGE&returnTo=%2Finsights%2Fsleep"
+              href={ADD_NIGHT_HREF}
             />
           ) : undefined
         }

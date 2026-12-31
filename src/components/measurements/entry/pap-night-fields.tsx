@@ -78,7 +78,6 @@ export function PapNightFields({
                   unit={papUnit(field.type, t)}
                 />
               }
-              hint={hint ? <span id={`${id}-hint`}>{hint}</span> : null}
               error={field.error}
             >
               <Input
@@ -103,6 +102,11 @@ export function PapNightFields({
                     .join(" ") || undefined
                 }
               />
+              {hint ? (
+                <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+                  {hint}
+                </p>
+              ) : null}
             </FieldGroup>
           );
         })}

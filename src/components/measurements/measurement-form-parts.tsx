@@ -156,7 +156,8 @@ export function UnitName({
 }) {
   return (
     <>
-      <span className="truncate">{name}</span>
+      {/* The padding keeps descenders inside the box `truncate` cuts at. */}
+      <span className="-my-1 truncate py-1">{name}</span>
       {unit ? (
         <span className="text-muted-foreground shrink-0 text-xs font-normal">
           {unit}

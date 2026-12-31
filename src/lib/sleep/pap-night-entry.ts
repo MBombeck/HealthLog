@@ -20,8 +20,8 @@ import {
 } from "@/lib/measurements/parse-duration";
 import { validateMeasurementRange } from "@/lib/measurements/value-ranges";
 import { PAP_TYPES } from "@/lib/sleep/pap-nights";
-import { userDayKey } from "@/lib/tz/format";
-import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
+import { formatInUserTz, userDayKey } from "@/lib/tz/format";
+import { instantFromField } from "@/lib/tz/instant-field";
 import { readingDayKey } from "@/lib/tz/reading-zone";
 
 export type PapType = (typeof PAP_TYPES)[number];
@@ -132,9 +132,9 @@ function papNightInstant(
     (row) => row && userDayKey(new Date(row.measuredAt), timeZone) === date,
   );
   if (beside) return beside.measuredAt;
-  const field = instantFieldValue(now, timeZone);
-  if (field.slice(0, 10) === date) return now.toISOString();
-  return instantFromField(`${date}${field.slice(10)}`, timeZone);
+  const [today, time] = formatInUserTz(now, timeZone, "datetime").split(" ");
+  if (today === date) return now.toISOString();
+  return instantFromField(`${date}T${time}`, timeZone);
 }
 
 /** The rows a save sends, and the fields that do not read. */

@@ -152,6 +152,10 @@ describe("what a save sends", () => {
     expect(read({ PAP_LEAK: "12" }, [], { night }).rows[0]?.measuredAt).toBe(
       NOW.toISOString(),
     );
+    // The figure itself keeps its instant, so it replaces that same night.
+    expect(read({ PAP_USAGE: "6" }, [], { night }).rows[0]?.measuredAt).toBe(
+      "2026-12-21T00:30:00.000Z",
+    );
   });
 
   it("puts an earlier night on its own day in the profile's zone", () => {
