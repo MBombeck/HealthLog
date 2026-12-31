@@ -1549,7 +1549,7 @@ html [data-sonner-toaster][data-y-position="bottom"] {
  * whole day". Near the right edge of a chart at the bottom of the window,
  * the floating Coach button sat on top of that action. While the action is
  * on screen the button hides, as it does for the on-screen keyboard. */
-:root:has([data-slot="chart-tooltip-open-day"]) [data-slot="coach-fab"] {
+:root[data-chart-day-open] [data-slot="coach-fab"] {
   opacity: 0;
   pointer-events: none;
 }

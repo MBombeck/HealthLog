@@ -52,7 +52,11 @@ import { buildScoreNarrativeBlock } from "@/lib/dashboard/score-narrative";
 
 /** A readiness `ok` result with the given component values. */
 function readiness(
-  components: Array<{ key: string; value: number | null }>,
+  components: Array<{
+    key: string;
+    value: number | null;
+    withinUsual?: true;
+  }>,
   band = "yellow",
 ) {
   return {
@@ -121,6 +125,24 @@ describe("buildScoreNarrativeBlock — tension (A5)", () => {
       positive: ["sleep"],
       negative: ["rhr"],
     });
+  });
+
+  it("leaves a part within its usual range off the unfavourable side", async () => {
+    computeReadiness.mockResolvedValue(
+      readiness([
+        { key: "sleep", value: 85 },
+        { key: "rhr", value: 30, withinUsual: true },
+        { key: "hrv", value: 0 },
+      ]),
+    );
+    const { tension } = await buildScoreNarrativeBlock(
+      "u1",
+      PROFILE,
+      NOW,
+      "Europe/Berlin",
+      COVERAGE,
+    );
+    expect(tension?.negative).toEqual(["hrv"]);
   });
 
   it("is suppressed under the clinical-floors override", async () => {

@@ -15,10 +15,10 @@ Production installs normally track a release tag or `:latest`.
 
 Coolify handles the standard deploy ordering automatically: the
 container image is pulled, `docker-entrypoint.sh` runs
-`prisma migrate deploy` against the live database, and only then does
-the Next.js process bind to the listener. This page documents the
-ordering explicitly for manual-rollback and partial-deploy scenarios
-where the operator drives the steps by hand. The reader's version of the
+`prisma migrate deploy` against the live database when a migration is
+pending, and only then does the Next.js process bind to the listener.
+This page documents the ordering explicitly for manual-rollback and
+partial-deploy scenarios where the operator drives the steps by hand. The reader's version of the
 update, with the release calendar and the way back, is
 [Updates and deploy](https://docs.healthlog.dev/guides/updates-and-deploy/);
 this page holds the operator detail and the notes for each release.
@@ -219,6 +219,11 @@ docker compose exec db psql -U healthlog -c "
 A session that belongs to no running container may be ended with
 `SELECT pg_terminate_backend(<pid>)`. The container waits ten minutes before
 it exits, and the restart that follows migrates as usual.
+
+Behind PgBouncer in transaction mode the holder is often a pooled connection
+that a stopped container used: the log says `another start is migrating this
+database` although nothing else runs. Restart PgBouncer, then the app
+(docs/self-hosting/scaling.md).
 
 ### Accounts that differ only in case
 

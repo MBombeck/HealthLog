@@ -16,14 +16,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PrismaClient } from "@/generated/prisma/client";
 import {
-  COACH_NUDGE_SCORE_DROP,
   COACH_NUDGE_SLEEP_MIN_NIGHTS,
   COACH_NUDGE_TRIGGER_GROUPS,
   buildCoachNudgePayload,
   evaluateBpTrigger,
   evaluateComplianceTrigger,
   evaluateMeasurementGapTrigger,
-  evaluateScoreTrigger,
   evaluateSelfContextTrigger,
   evaluateSleepDebtTrigger,
   evaluateWeightTrigger,
@@ -31,6 +29,10 @@ import {
   resolveGreetingName,
   runCoachNudgeTick,
 } from "../coach-nudge";
+import {
+  COACH_NUDGE_SCORE_DROP,
+  evaluateScoreTrigger,
+} from "../coach-nudge-score";
 import { getAssistantFlags } from "@/lib/feature-flags";
 import { aiCapabilityForJob } from "@/lib/ai/capabilities/gate";
 import {
@@ -88,6 +90,17 @@ vi.mock("@/lib/measurements/newest-per-type", () => ({
   readNewestRowsPerType: reads.rows,
 }));
 vi.mock("@/lib/modules/gate", () => ({ resolveModuleMap: reads.modules }));
+// HealthLog's own readiness is worked out again before two weeks are compared.
+const readinessOf = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/insights/derived/readiness", () => ({
+  computeReadiness: readinessOf,
+}));
+vi.mock("@/lib/insights/derived/baseline", () => ({
+  loadBaselineProfile: vi.fn(async () => ({ ageYears: 40, sex: null })),
+}));
+vi.mock("@/lib/rollups/measurement-coverage", () => ({
+  probeRollupCoverage: vi.fn(async () => new Map()),
+}));
 
 beforeEach(() => {
   reads.doses.mockResolvedValue({ taken: 0, missed: 0 });
@@ -217,6 +230,84 @@ describe("findTriggerForUser RECOVERY_SCORE canonical resolution", () => {
       VITALS_ONLY,
     );
     expect(trigger).toBe("score");
+  });
+});
+
+describe("the score trigger on HealthLog's own readiness", () => {
+  const NOW = new Date("2026-06-15T05:00:00Z");
+  const DAY = 24 * 60 * 60 * 1000;
+  const user = {
+    id: "u-own",
+    heightCm: null,
+    dateOfBirth: null,
+    gender: null,
+    thresholdsJson: null,
+    timezone: "Europe/Berlin",
+    managedProfileAt: null,
+  };
+  // Stored: the last week far below the one before, as right after an update
+  // that changed the scale. A row lies on the day before its wake day.
+  const stored = Array.from({ length: 13 }, (_, i) => ({
+    value: i < 6 ? 60 : 85,
+    measuredAt: new Date(Date.UTC(2026, 5, 13 - i, 12)),
+    source: "COMPUTED",
+  }));
+  const ask = () =>
+    findTriggerForUser(
+      {
+        measurement: {
+          findMany: vi.fn(async (args: { where: { type?: string } }) =>
+            args.where.type === "RECOVERY_SCORE" ? stored : [],
+          ),
+        },
+      } as unknown as PrismaClient,
+      user,
+      NOW,
+      { medication: false, vitals: true, routine: false },
+    );
+  const day = (score: number, parts: number, fresh = true) => ({
+    status: "ok",
+    value: {
+      score,
+      fresh,
+      components: ["rhr", "hrv", "sleep", "mood"].map((key, i) => ({
+        key,
+        value: i < parts ? score : null,
+        weight: i < parts ? 1 / parts : 0,
+      })),
+    },
+  });
+  /** Each day's answer, by whether it lies in the last seven days. */
+  const answer = (of: (recent: boolean) => unknown) =>
+    readinessOf.mockImplementation(
+      async (_user: string, _profile: unknown, opts: { now: Date }) =>
+        of(opts.now.getTime() >= NOW.getTime() - 7 * DAY),
+    );
+
+  it("does not take a changed scale for a falling score", async () => {
+    answer(() => day(62, 4));
+    expect(await ask()).not.toBe("score");
+  });
+
+  it("speaks when the days fall on one scale", async () => {
+    answer((recent) => day(recent ? 50 : 75, 3));
+    expect(await ask()).toBe("score");
+    // Each day is read at its own end, with nothing that came later.
+    const opts = readinessOf.mock.calls.map((c) => c[2]);
+    expect(opts.every((o) => o.untilNow === true)).toBe(true);
+    expect(opts.map((o) => o.now.toISOString())).toContain(
+      "2026-06-10T21:59:59.999Z",
+    );
+  });
+
+  it("does not compare days that rest on fewer than three parts", async () => {
+    answer((recent) => day(recent ? 50 : 75, 2));
+    expect(await ask()).not.toBe("score");
+  });
+
+  it("leaves out a day whose inputs are not its own", async () => {
+    answer((recent) => day(recent ? 50 : 75, 4, false));
+    expect(await ask()).not.toBe("score");
   });
 });
 
