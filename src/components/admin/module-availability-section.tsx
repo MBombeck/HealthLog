@@ -103,6 +103,13 @@ export function ModuleAvailabilitySection() {
   const availability = availabilityQuery.data?.availability;
   const flags = flagsQuery.data?.raw;
 
+  // An explicit `false` from the operator layer is the only thing that turns
+  // a module off.
+  const isOn = (key: ModuleKey) =>
+    (SWITCH_OWNED_MODULE_KEYS.includes(key)
+      ? flags?.assistantCoachEnabled
+      : undefined) ?? availability?.[key] !== false;
+
   return (
     <SettingsCard
       as="section"
@@ -113,15 +120,13 @@ export function ModuleAvailabilitySection() {
         {availability && (
           <ModuleGroupRows
             groups={listedModuleGroups(MODULE_GROUPS_WITH_REST)}
+            isOn={isOn}
             renderRow={(key) => {
               if (SWITCH_OWNED_MODULE_KEYS.includes(key)) {
                 return (
                   <ModuleToggleRow
                     moduleKey={key}
-                    enabled={
-                      flags?.assistantCoachEnabled ??
-                      availability[key] !== false
-                    }
+                    enabled={isOn(key)}
                     disabledReason={
                       flags && !flags.assistantEnabled
                         ? t("admin.modules.assistantOff")
@@ -137,9 +142,7 @@ export function ModuleAvailabilitySection() {
               return (
                 <ModuleToggleRow
                   moduleKey={key}
-                  // An explicit `false` from the operator layer is the only
-                  // thing that turns a module off.
-                  enabled={availability[key] !== false}
+                  enabled={isOn(key)}
                   pending={mutation.isPending}
                   onToggle={(next) =>
                     mutation.mutate({ [key]: next } as Partial<AvailabilityMap>)

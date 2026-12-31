@@ -6245,6 +6245,8 @@
           "wellbeing": "Stimmung & Wohlbefinden",
           "rest": "Weitere Funktionen"
         },
+        "partOff": "{name} aus",
+        "partsOff": "{count} aus",
         "doctorReportOff": {
           "title": "Arztbericht ausschalten?",
           "body": "Offene Freigabelinks zeigen dann nur noch die angehängten Dokumente. Schaltest du ihn wieder ein, zeigen sie auch den Bericht wieder.",

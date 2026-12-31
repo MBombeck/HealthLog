@@ -6245,6 +6245,8 @@
           "wellbeing": "心情与身心健康",
           "rest": "其他功能"
         },
+        "partOff": "{name}已关闭",
+        "partsOff": "{count}项已关闭",
         "doctorReportOff": {
           "title": "关闭医生报告？",
           "body": "已打开的分享链接将只显示附加的文档。重新开启后，它们会再次显示报告。",

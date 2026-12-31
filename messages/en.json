@@ -6245,6 +6245,8 @@
           "wellbeing": "Mood & wellbeing",
           "rest": "More features"
         },
+        "partOff": "{name} off",
+        "partsOff": "{count} off",
         "doctorReportOff": {
           "title": "Turn off the doctor report?",
           "body": "Open share links will then show only the attached documents. Turn it back on and they show the report again.",

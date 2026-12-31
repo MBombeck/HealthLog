@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { ModuleGroupRows } from "@/components/settings/module-group-rows";
 import { useDoctorReportOff } from "@/components/settings/use-doctor-report-off";
@@ -74,8 +74,25 @@ export function ModulesSettingsForm({
   const preferences = asRecord(settings.modulePreferences);
   const defaults: Partial<Record<ModuleKey, boolean>> =
     MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS;
+  // Cycle is not one of the direct modules: its state lives in the record's
+  // own cycle profile rather than in the module blob, so it has a name of its
+  // own in the form (#939).
   const isOn = (key: ModuleKey) =>
-    ((preferences[key] as boolean | undefined) ?? defaults[key]) === true;
+    key === "cycle"
+      ? settings.cycleTrackingEnabled === true
+      : ((preferences[key] as boolean | undefined) ?? defaults[key]) === true;
+  const listed = listedModuleGroups(
+    MODULE_GROUPS_WITH_REST,
+    (key) => key === "cycle" || key in defaults,
+  );
+  // The switches as they stand on screen, saved or not. Taken once, as each
+  // row takes its own state.
+  const [shown, setShown] = useState(
+    () =>
+      new Map(
+        listed.flatMap((group) => group.modules).map((key) => [key, isOn(key)]),
+      ),
+  );
   // Asked at the moment of saving: a link may have been made since the form
   // was opened.
   const reportOff = useDoctorReportOff((signal) =>
@@ -102,23 +119,17 @@ export function ModulesSettingsForm({
   return (
     <form className="space-y-4" onSubmit={submit}>
       <ModuleGroupRows
-        groups={listedModuleGroups(
-          MODULE_GROUPS_WITH_REST,
-          (key) => key === "cycle" || key in defaults,
-        )}
+        groups={listed}
+        isOn={(key) => shown.get(key) === true}
         renderRow={(key) => (
-          // Cycle is not one of the direct modules: its state lives in the
-          // record's own cycle profile rather than in the module blob, so it
-          // has a name of its own in the form (#939).
           <div id={moduleRowId(key)} className="scroll-mt-28">
             <ManagedSwitchRow
               name={key === "cycle" ? "cycleTrackingEnabled" : key}
               label={t(MODULE_REGISTRY[key].labelKey)}
               icon={MODULE_ICONS[key]}
-              defaultChecked={
-                key === "cycle"
-                  ? settings.cycleTrackingEnabled === true
-                  : isOn(key)
+              defaultChecked={isOn(key)}
+              onChange={(on) =>
+                setShown((before) => new Map(before).set(key, on))
               }
               disabled={disabled}
             />

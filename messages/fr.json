@@ -6245,6 +6245,8 @@
           "wellbeing": "Humeur et bien-être",
           "rest": "Autres fonctions"
         },
+        "partOff": "Désactivé : {name}",
+        "partsOff": "{count} désactivés",
         "doctorReportOff": {
           "title": "Désactiver le rapport médical ?",
           "body": "Les liens de partage ouverts n'afficheront plus que les documents joints. Si vous le réactivez, ils afficheront de nouveau le rapport.",
