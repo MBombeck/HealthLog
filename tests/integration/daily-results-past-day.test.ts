@@ -6,6 +6,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const night = vi.hoisted(() => ({ fails: false }));
+const sleepDebt = vi.hoisted(() => ({ fails: false }));
+vi.mock("@/lib/insights/derived/native-sleep-debt", async (original) => {
+  const real =
+    await original<typeof import("@/lib/insights/derived/native-sleep-debt")>();
+  return {
+    ...real,
+    loadNativeSleepDebt: (
+      ...args: Parameters<typeof real.loadNativeSleepDebt>
+    ) =>
+      sleepDebt.fails
+        ? Promise.reject(new Error("statement timeout"))
+        : real.loadNativeSleepDebt(...args),
+  };
+});
 vi.mock("@/lib/insights/derived/readiness-night", async (original) => {
   const real =
     await original<typeof import("@/lib/insights/derived/readiness-night")>();
@@ -44,6 +58,7 @@ const NOW = new Date(`${TODAY}T14:00:00.000Z`);
 
 beforeEach(async () => {
   night.fails = false;
+  sleepDebt.fails = false;
   vi.restoreAllMocks();
   vi.spyOn(console, "warn").mockImplementation(() => {});
   await truncateAllTables(prisma);
@@ -89,12 +104,16 @@ async function change(
 }
 
 describe("a stored readiness worked out again", () => {
-  it("stays and comes up again when the night cannot be read", async () => {
+  it.each([
+    ["the night", night],
+    ["the device's sleep debt", sleepDebt],
+  ])("stays and comes up again when %s cannot be read", async (_name, read) => {
     const user = await owner();
     await history(user.id, 30);
     // Two poor nights, so that a blend without them reads better.
     const poor = reading("HEART_RATE_VARIABILITY", 12, "ms");
-    await arrive(user.id, [poor.one(3), poor.one(2)]);
+    const debt = reading("SLEEP_DEBT", 200, "min");
+    await arrive(user.id, [poor.one(3), poor.one(2), debt.one(2)]);
     await pass(user.id, 0);
     const before = await scores(user.id, "RECOVERY_SCORE");
     await settle(user.id);
@@ -102,7 +121,7 @@ describe("a stored readiness worked out again", () => {
       reading("RESPIRATORY_RATE", 14, "breaths/min").one(2),
     ]);
 
-    night.fails = true;
+    read.fails = true;
     const { failed } = await pass(user.id);
     expect(failed).toBeGreaterThan(0);
     expect(await scores(user.id, "RECOVERY_SCORE")).toEqual(before);
@@ -115,7 +134,7 @@ describe("a stored readiness worked out again", () => {
     );
     expect(page.status).toBe("ok");
 
-    night.fails = false;
+    read.fails = false;
     const again = await pass(user.id);
     expect(again.failed).toBe(0);
     expect(again.outcomes.stored + again.outcomes.unchanged).toBeGreaterThan(0);
