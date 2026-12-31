@@ -61,6 +61,7 @@ import {
   clearMeasurements,
   restoreMeasurements,
 } from "@/lib/export/measurements-restore";
+import { restoreMedicationMerges } from "@/lib/export/medication-merges-backup";
 import {
   clearIntakeEvents,
   clearMedications,
@@ -153,6 +154,8 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
   { name: "instance settings", run: restoreAppSettings },
   { name: "measurements", run: restoreMeasurements },
   { name: "medications", run: restoreMedications },
+  // Which hidden Apple Health medication stands for which; after both rows.
+  { name: "medication merges", run: restoreMedicationMerges },
   { name: "mood", run: restoreMood },
   {
     // Profile, observed spans, day logs and symptom links; delete-then-

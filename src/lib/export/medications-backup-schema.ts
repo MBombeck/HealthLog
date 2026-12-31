@@ -277,6 +277,35 @@ export const customMedicationCategorySchema = z
     message: "a custom category needs its label or its ciphertext",
     path: ["label"],
   });
+/**
+ * What an Apple Health medication the person merged into another one (#2247)
+ * stands for, and where its doses went. Every id is one of the same file.
+ */
+export const medicationMergeSchema = z
+  .object({
+    intoId: z.string().min(1),
+    mergedAt: isoDateTime,
+    wasActive: z.boolean(),
+    handedOver: z.unknown().optional(),
+    doses: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).optional(),
+            kind: z.string().min(1),
+            originalId: z.string().nullable().optional(),
+            doseId: z.string().min(1),
+            replacedId: z.string().nullable().optional(),
+            externalId: z.string().nullable().optional(),
+            takenAt: isoDateTime.nullable().optional(),
+            scheduledFor: isoDateTime.nullable().optional(),
+            createdAt: isoDateTime.optional(),
+          })
+          .passthrough(),
+      )
+      .default([]),
+  })
+  .passthrough();
 export const medicationSchema = z
   .object({
     id: z.string().min(1).optional(),
@@ -344,6 +373,8 @@ export const medicationSchema = z
     minimumStockDoses: z.number().int().nullable().optional(),
     externalSource: z.enum(IntakeSource).nullable().optional(),
     externalId: z.string().nullable().optional(),
+    // #2247 — disaster-recovery files only, null on a medication of its own.
+    mergedInto: medicationMergeSchema.nullable().optional(),
     createdAt: isoDateTime.optional(),
     updatedAt: isoDateTime.optional(),
     schedules: z.array(medicationScheduleSchema).default([]),

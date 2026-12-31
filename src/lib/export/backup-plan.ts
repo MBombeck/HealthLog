@@ -64,6 +64,9 @@ export const BACKED_UP_MODELS = [
   "MedicationDoseChange",
   "MedicationIntakeEvent",
   "MedicationPauseEra",
+  // #2247 — nested in the merged medication, disaster-recovery files only.
+  "MedicationMerge",
+  "MedicationMergeDose",
   "MedicationSideEffect",
   "MedicationEfficacyTarget",
   "MedicationInventoryItem",
@@ -271,6 +274,7 @@ export const BACKUP_WRITER_FILES: readonly string[] = [
   "src/lib/export/documents-backup.ts",
   "src/lib/export/document-text-backup.ts",
   "src/lib/export/medications-backup.ts",
+  "src/lib/export/medication-merges-backup.ts",
   "src/lib/export/mood-backup.ts",
   // Measurements are read through this pager, not directly — the "caller
   // delegates" mistake this list exists to prevent, caught on its first run.
@@ -389,6 +393,9 @@ export const TWO_ENDED_MODELS = [
   "MedicationIntakeEvent",
   "MedicationSideEffect",
   "MedicationPauseEra",
+  // #2247 — nested in the merged medication, disaster-recovery files only.
+  "MedicationMerge",
+  "MedicationMergeDose",
   "MedicationDoseChange",
   "MedicationCategoryAssignment",
   "MedicationCategoryLabel",

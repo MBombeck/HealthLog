@@ -32,6 +32,7 @@
  * each link was originally filed at, which the service's signature cannot
  * express.
  */
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 import {
@@ -112,6 +113,7 @@ export async function buildRelationLinksBackupSection(
   // results, visits, doses and conditions are skipped in a portable export
   // only. A medication carries no tombstone.
   const liveUnlessDr = disasterRecovery ? {} : { deletedAt: null };
+  const shown = disasterRecovery ? {} : NOT_MERGED_AWAY;
   const order = [{ createdAt: "asc" as const }, { id: "asc" as const }];
 
   const [labDocs, encounterMeds, encounterDoses, medDocs, medConditions] =
@@ -126,7 +128,7 @@ export async function buildRelationLinksBackupSection(
         select: { labResultId: true, documentId: true, createdAt: true },
       }),
       prisma.encounterMedicationLink.findMany({
-        where: { userId, encounter: liveUnlessDr },
+        where: { userId, encounter: liveUnlessDr, medication: shown },
         orderBy: order,
         select: { encounterId: true, medicationId: true, createdAt: true },
       }),
@@ -140,12 +142,12 @@ export async function buildRelationLinksBackupSection(
         select: { encounterId: true, vaccinationId: true, createdAt: true },
       }),
       prisma.medicationDocumentLink.findMany({
-        where: { userId, document: { deletedAt: null } },
+        where: { userId, document: { deletedAt: null }, medication: shown },
         orderBy: order,
         select: { medicationId: true, documentId: true, createdAt: true },
       }),
       prisma.medicationConditionLink.findMany({
-        where: { userId, episode: liveUnlessDr },
+        where: { userId, episode: liveUnlessDr, medication: shown },
         orderBy: order,
         select: { medicationId: true, episodeId: true, createdAt: true },
       }),

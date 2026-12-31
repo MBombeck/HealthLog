@@ -24,6 +24,8 @@ import {
 import { dayKeyOfDate } from "@/lib/medications/course-window";
 import { readMedicationNote } from "@/lib/medications/medication-note";
 import { ownValue } from "@/lib/own-key";
+import { serialiseMedicationMerge } from "@/lib/export/medication-merges-backup";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 // Side effects ride INSIDE their medication, exactly as the schedules
 // beside them do. The alternative — a top-level array carrying
@@ -67,6 +69,10 @@ const MEDICATION_BACKUP_INCLUDE = {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     include: { biomarker: { select: { name: true } } },
   },
+  // #2247 — which medication this Apple Health one stands for.
+  mergedInto: {
+    include: { doses: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+  },
 } satisfies Prisma.MedicationInclude;
 
 type BackupMedicationRow = Prisma.MedicationGetPayload<{
@@ -98,6 +104,7 @@ function serialiseMedicationRow(
           updatedAt: m.updatedAt.toISOString(),
           categoryUpdatedAt:
             m.categoryAssignment?.updatedAt.toISOString() ?? null,
+          mergedInto: serialiseMedicationMerge(m.mergedInto),
         }
       : // No id: a portable restore mints a fresh one. The relation links
         // still name this drug, so the file says which row they mean.
@@ -529,7 +536,9 @@ export async function buildMedicationsBackupPart(
   const { prisma, userId, disasterRecovery } = ctx;
   const [medications, intakeEvents] = await Promise.all([
     prisma.medication.findMany({
-      where: { userId },
+      // A merged Apple Health medication (#2247) is in a portable file through
+      // the medication it stands for, which has its doses.
+      where: disasterRecovery ? { userId } : { userId, ...NOT_MERGED_AWAY },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       include: MEDICATION_BACKUP_INCLUDE,
     }),

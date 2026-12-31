@@ -75,6 +75,9 @@ export const WIPE_MODELS = [
   "MedicationIntakeReplacedOutcome",
   "MedicationIntakeEvent",
   "MedicationPauseEra",
+  // Which Apple Health medication is one the person tracks (#2247); the
+  // record of its doses cascades.
+  "MedicationMerge",
   "MedicationSideEffect",
   "MedicationInventoryItem",
   "MedicationIntakeImportJob",

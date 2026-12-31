@@ -39,6 +39,7 @@ export const BACKED_UP_CHILD_MODELS: Readonly<Record<string, string>> = {
   MedicationSchedule: "Medication",
   MedicationScheduleRevision: "Medication",
   MedicationDoseChange: "Medication",
+  MedicationMergeDose: "MedicationMerge",
   MedicationEfficacyTarget: "Medication",
   MedicationInventoryEvent: "Medication",
   MedicationCategoryAssignment: "Medication",
