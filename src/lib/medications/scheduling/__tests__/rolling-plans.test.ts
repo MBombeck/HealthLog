@@ -566,6 +566,41 @@ describe("rollingPlansOf", () => {
     });
   });
 
+  describe("keeps a dose answered early on its plan when that changes before it is due", () => {
+    const revisions = [
+      {
+        id: "r",
+        validFrom: at(1, "00:00"),
+        validUntil: at(7, "21:30"),
+        payload: [weekly, plan("daily", "20:00")],
+      },
+    ];
+    it.each([
+      ["nothing", "09:00", "20:00"],
+      ["the other time", "09:00", "21:00"],
+      ["its own time", "10:00", "20:00"],
+      ["both, the other to its old time", "10:00", "09:00"],
+      ["the other to its time", "09:00", "09:00"],
+    ])("%s", (_, own, other) => {
+      const after = [every(7, "weekly", own), plan("daily", other)];
+      const early = take(at(7, "21:00"), at(8, "09:00"));
+      expect(plansOf(after, [first, early], revisions)?.get("weekly")).toEqual({
+        takes: [at(1, "09:05"), at(7, "21:00")],
+        anchor: at(7, "21:00"),
+        skipped: [],
+      });
+      const skipped = skip(at(8, "09:00"), at(7, "21:00"));
+      expect(
+        plansOf(after, [first, skipped], revisions)?.get("weekly")?.anchor,
+      ).toEqual(at(8, own));
+      // Tomorrow's tablet of the old plan is no weekly dose.
+      const tablet = take(at(7, "21:00"), at(8, "20:00"));
+      expect(
+        plansOf(after, [first, tablet], revisions)?.get("weekly")?.takes,
+      ).toEqual([at(1, "09:05")]);
+    });
+  });
+
   it("keeps a plan itself through an edit, and starts a new one with it", () => {
     const era = (payload: unknown) => [
       {

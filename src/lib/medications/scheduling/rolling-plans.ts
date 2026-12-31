@@ -123,9 +123,12 @@ export function rollingPlansOf(input: {
   ) {
     return undefined;
   }
+  const changes = revisions
+    .filter((r) => !r.supersededByRevisionId)
+    .map((r) => r.validUntil);
   const answers = input.rows
     .filter((r) => (r.skipped ? !r.autoMissed : r.takenAt))
-    .map((row) => ({ row, at: answeredAt(row, revisions) }))
+    .map((row) => ({ row, at: decidedAt(row, changes) }))
     .sort((a, b) => a.at - b.at);
   const marks = [
     ...answers.flatMap((a) => [a.at, a.row.scheduledFor.getTime()]),
@@ -152,13 +155,31 @@ export function rollingPlansOf(input: {
   const all: Line[] = [];
   let lines: Line[] = [];
   let next = 0;
+  // Decided before a change for a dose after it that the plans before do not
+  // have: entered later, it is for the plans from the change on.
+  let held: PlanRow[] = [];
   for (const [index, era] of eras.entries()) {
     lines = linesOf(era, lines, index === 0 ? null : era.from, ctx);
     for (const line of lines) if (!all.includes(line)) all.push(line);
     const fixed = fixedSlots(era, ctx, minutes);
+    const rows = held;
+    held = [];
     for (; next < answers.length; next++) {
       const { row, at } = answers[next]!;
       if (!era.live && at > era.to.getTime()) break;
+      rows.push(row);
+    }
+    for (const row of rows) {
+      const slot = row.scheduledFor.getTime();
+      if (
+        !era.live &&
+        slot > era.to.getTime() &&
+        !fixed.has(slot) &&
+        !lines.some((line) => isDueAt(line, slot, ctx))
+      ) {
+        held.push(row);
+        continue;
+      }
       for (const line of ownersOf(row, era, lines, fixed, rowCtx)) {
         if (row.takenAt) {
           line.takes.push(row.takenAt);
@@ -190,20 +211,17 @@ export function rollingPlansOf(input: {
 }
 
 /**
- * When a row counts: when it was taken. A dose of the plan after a change can
- * be named by a take from before it, entered later; the plans before have no
- * such dose, so it counts from the change on.
+ * When a row was decided. A skip is ordered by its dose, unless the plan was
+ * changed between the skip and that dose: it was for the plan before.
  */
-function answeredAt(
-  row: PlanRow,
-  revisions: readonly ScheduleRevisionLike[],
+function decidedAt(
+  { takenAt, scheduledFor, updatedAt = scheduledFor }: PlanRow,
+  changes: readonly Date[],
 ): number {
-  const at = (row.takenAt ?? row.scheduledFor).getTime();
-  const changes = revisions
-    .filter((r) => !r.supersededByRevisionId)
-    .map((r) => r.validUntil.getTime())
-    .filter((change) => at < change && change <= row.scheduledFor.getTime());
-  return Math.max(at, ...changes);
+  const isBeforeChange = changes.some(
+    (c) => updatedAt < c && c <= scheduledFor,
+  );
+  return (takenAt ?? (isBeforeChange ? updatedAt : scheduledFor)).getTime();
 }
 
 /** The take the next dose of a plan is counted from, past the doses skipped. */
@@ -223,6 +241,11 @@ function dueOf(line: Line, ctx: RecurrenceContext): number | null {
       })?.at.getTime() ?? null;
   }
   return line.due;
+}
+
+function isDueAt(line: Line, at: number, ctx: RecurrenceContext): boolean {
+  const due = dueOf(line, ctx);
+  return due !== null && Math.abs(due - at) <= MINUTE_MS;
 }
 
 /**
@@ -300,6 +323,8 @@ function startOf(
 interface FixedSlots {
   /** The slots within a day of an instant, ascending. */
   near: (at: number) => readonly number[];
+  /** Whether a plan has a slot then, also one after the era's end. */
+  has: (at: number) => boolean;
   answered: (slot: number) => boolean;
 }
 
@@ -336,6 +361,12 @@ function fixedSlots(
         Math.max(at - DAY_MS, era.from.getTime()),
         Math.min(at + DAY_MS, era.to.getTime()),
       ),
+    has: (at) =>
+      between(
+        aroundDay(Math.floor(at / DAY_MS)),
+        at - MINUTE_MS,
+        at + MINUTE_MS,
+      ).length > 0,
     answered: (slot) => minutes.has(minuteOf(slot)),
   };
 }
@@ -440,10 +471,7 @@ function ownersOf(
   const at = row.scheduledFor.getTime();
   const ownTime = isOnOwnTime(row);
 
-  const onSlot = lines.filter((line) => {
-    const due = dueOf(line, ctx);
-    return due !== null && Math.abs(due - at) <= MINUTE_MS;
-  });
+  const onSlot = lines.filter((line) => isDueAt(line, at, ctx));
   if (onSlot.length > 0) return onSlot;
   // An extra dose. After the slot: a dose taken on the minute it was due and
   // named is stored the same way.
