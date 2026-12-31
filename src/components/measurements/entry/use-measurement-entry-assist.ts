@@ -2,15 +2,18 @@
 
 import type { UnitDisplay } from "@/hooks/use-unit-display";
 import { toCanonicalMgdl, type GlucoseUnit } from "@/lib/glucose";
+import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
 import { CUMULATIVE_DAY_SUM_TYPES } from "@/lib/measurements/cumulative-day-sum";
 import {
+  durationEntryUnit,
   entryValueToCanonical,
   parseDecimalEntry,
   parseEntryOfType,
 } from "@/lib/measurements/entry-units";
 import { transformRescales } from "@/lib/measurements/display-transform";
 import { deviatesFromLast } from "@/lib/measurements/last-value-deviation";
+import { parseDurationEntry } from "@/lib/measurements/parse-duration";
 import { getUnitForType } from "@/lib/measurements/unit-map";
 
 import type { Measurement } from "../list/list-model";
@@ -54,6 +57,37 @@ export function canonicalEntryValue(
   return unitDisplay.isTransformed(type)
     ? value
     : entryValueToCanonical(type, value);
+}
+
+/**
+ * The one value of a single-field entry as it is stored, or the message key
+ * of what is wrong with it. Converted at this boundary: sleep is entered in
+ * hours and stored in minutes, and sending the typed number through filed a
+ * 7.5-hour night as seven and a half minutes.
+ */
+export function readSingleEntry(
+  type: string,
+  raw: string,
+  {
+    locale,
+    unitDisplay,
+    glucoseUnit,
+  }: { locale: Locale; unitDisplay: UnitDisplay; glucoseUnit: GlucoseUnit },
+): { value: number } | { errorKey: string; atField: boolean } {
+  const durationUnit = durationEntryUnit(type);
+  if (durationUnit !== null) {
+    const read = parseDurationEntry(raw, durationUnit);
+    if (read.ok) return { value: entryValueToCanonical(type, read.value) };
+    const errorKey =
+      read.reason === "tooLong"
+        ? "measurements.durationTooLong"
+        : "measurements.durationInvalid";
+    return { errorKey, atField: true };
+  }
+  const typed = parseEntryOfType(type, raw, locale);
+  return typed === null
+    ? { errorKey: "measurements.saveError", atField: false }
+    : { value: canonicalEntryValue(type, typed, unitDisplay, glucoseUnit) };
 }
 
 /**

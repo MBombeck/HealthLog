@@ -45,6 +45,22 @@ describe("recentEntryTypes", () => {
     ]);
   });
 
+  it("counts the figures of a sleep apnea night as one entry", () => {
+    const rows = [
+      at("2026-11-21T07:00:00Z", "PAP_LEAK"),
+      at("2026-11-21T07:00:00Z", "PAP_AHI"),
+      at("2026-11-21T07:00:00Z", "PAP_USAGE"),
+      at("2026-11-20T07:00:00Z", "WEIGHT"),
+    ];
+    const recent = recentEntryTypes(rows, [
+      ...OFFERED,
+      "PAP_USAGE",
+      "PAP_LEAK",
+    ]);
+    expect(recent).toEqual(["PAP_USAGE", "WEIGHT"]);
+    expect(nextUsualType(recent, "PAP_LEAK")).toBe("WEIGHT");
+  });
+
   it("leaves out a type the form does not offer", () => {
     const rows = [at("2026-11-21T07:00:00Z", "ACTIVITY_STEPS")];
     expect(recentEntryTypes(rows, OFFERED)).toEqual([]);

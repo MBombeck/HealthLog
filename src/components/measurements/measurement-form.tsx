@@ -23,11 +23,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { useAuth } from "@/hooks/use-auth";
 import { resolveGlucoseUnit } from "@/lib/glucose";
-import {
-  durationEntryUnit,
-  entryValueToCanonical,
-  parseEntryOfType,
-} from "@/lib/measurements/entry-units";
+import { durationEntryUnit } from "@/lib/measurements/entry-units";
 import { defaultGlucoseContext } from "@/lib/measurements/glucose-context-default";
 import {
   nextUsualType,
@@ -43,11 +39,13 @@ import { localizedApiError } from "@/lib/api/localized-error";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 
 import { DurationReadAs } from "./duration-read-as";
+import { papFieldId, PapNightFields } from "./entry/pap-night-fields";
+import { usePapNightEntry } from "./entry/use-pap-night-entry";
 import { useEntryType } from "./entry/use-entry-type";
 import { LastValueDeviation } from "./entry/last-value-line";
 import { MeasurementEntryFields } from "./entry/measurement-entry-fields";
 import {
-  canonicalEntryValue,
+  readSingleEntry,
   useMeasurementEntryAssist,
 } from "./entry/use-measurement-entry-assist";
 import {
@@ -58,9 +56,15 @@ import type { GlucoseContextValue } from "./glucose-context-select";
 import { ketoneFingerstickBatch } from "./ketone-fingerstick";
 import {
   BloodPressureFields,
+  bloodPressureBatch,
   MeasurementFormFooter,
   PairedGlucoseField,
 } from "./measurement-form-parts";
+import {
+  PAP_NIGHT_LABEL_KEY,
+  type PapNightDraft,
+} from "@/lib/sleep/pap-night-entry";
+import { isPapType } from "@/lib/sleep/pap-nights";
 import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
 
 interface MeasurementFormProps {
@@ -106,6 +110,12 @@ function entryInstant(field: string, timeZone: string): string | null {
     : instantFromField(field, timeZone);
 }
 
+/** The field that takes the focus when "Next value" moves on to `type`. */
+function firstFieldId(type: string): string {
+  if (type === "BLOOD_PRESSURE") return "sys";
+  return isPapType(type) ? papFieldId(type) : "value";
+}
+
 export function MeasurementForm({
   onSuccess,
   onCancel,
@@ -142,11 +152,22 @@ export function MeasurementForm({
   const [sysBp, setSysBp] = useState("");
   const [diaBp, setDiaBp] = useState("");
   const [pulse, setPulse] = useState("");
+  const [nightDraft, setNightDraft] = useState<PapNightDraft>({});
   const { type, setType } = useEntryType(
     moduleTypes.map((mt) => mt.value),
     normalizedDefault,
-    value !== "" || sysBp !== "" || diaBp !== "" || pulse !== "",
+    [value, sysBp, diaBp, pulse, ...Object.values(nightDraft)].some(Boolean),
   );
+  // The four sleep apnea figures are one entry, whichever was picked.
+  const isNightMode = isPapType(type);
+  const night = usePapNightEntry({
+    active: isNightMode,
+    draft: nightDraft,
+    setDraft: setNightDraft,
+    defaultDate,
+    timeZone,
+    mayReplace: canManageDomain("measurements"),
+  });
   // The glucose of a fingerstick entered with its ketones; optional.
   const [pairedGlucose, setPairedGlucose] = useState("");
   const [notes, setNotes] = useState("");
@@ -208,16 +229,21 @@ export function MeasurementForm({
   const durationRead =
     durationUnit !== null ? parseDurationEntry(value, durationUnit) : null;
 
-  function resetForm() {
-    setType(normalizedDefault || null);
+  function clearEntry() {
     setValue("");
     setSysBp("");
     setDiaBp("");
     setPulse("");
     setPairedGlucose("");
+    night.reset();
     setNotes("");
-    setMeasuredAt(localDateTimeValue(timeZone, defaultDate));
     setGlucoseContext(null);
+  }
+
+  function resetForm() {
+    setType(normalizedDefault || null);
+    clearEntry();
+    setMeasuredAt(localDateTimeValue(timeZone, defaultDate));
     setError(null);
     setValueError(null);
   }
@@ -231,43 +257,29 @@ export function MeasurementForm({
 
     try {
       let created: SavedRows;
+      let replaced = false; // a value of the night typed in before
       const timestamp = entryInstant(measuredAt, timeZone);
       if (timestamp === null) {
         setError(t("measurements.invalidTimestamp"));
         return;
       }
 
-      if (isBpMode) {
-        // Batch: Sys + Dia + optional Pulse
-        const batch: Array<{
-          type: string;
-          value: number;
-          measuredAt: string;
-          notes?: string;
-        }> = [
-          {
-            type: "BLOOD_PRESSURE_SYS",
-            value: parseFloat(sysBp),
-            measuredAt: timestamp,
-            notes: notes || undefined,
-          },
-          {
-            type: "BLOOD_PRESSURE_DIA",
-            value: parseFloat(diaBp),
-            measuredAt: timestamp,
-            notes: notes || undefined,
-          },
-        ];
-
-        if (pulse) {
-          batch.push({
-            type: "PULSE",
-            value: parseFloat(pulse),
-            measuredAt: timestamp,
-            notes: notes || undefined,
-          });
+      if (isNightMode) {
+        const read = night.read();
+        if (read.rows.length === 0) {
+          setError(read.error);
+          return;
         }
-
+        replaced = night.replaces(read.rows);
+        created = await post<SavedRows>("/api/measurements", read.rows);
+      } else if (isBpMode) {
+        const batch = bloodPressureBatch({
+          sys: sysBp,
+          dia: diaBp,
+          pulse,
+          measuredAt: timestamp,
+          notes,
+        });
         created = await post<SavedRows>("/api/measurements", batch);
       } else if (isKetoneMode) {
         const batch = ketoneFingerstickBatch({
@@ -285,79 +297,63 @@ export function MeasurementForm({
         }
         created = await post<SavedRows>("/api/measurements", batch);
       } else {
-        // Single measurement, converted at the entry boundary
-        // (`canonicalEntryValue`). Sleep is entered in hours and stored in
-        // minutes; sending the typed number through unconverted filed a
-        // 7.5-hour night as seven and a half minutes.
-        let typed: number | null;
-        if (durationRead) {
-          if (!durationRead.ok) {
-            setValueError(
-              t(
-                durationRead.reason === "tooLong"
-                  ? "measurements.durationTooLong"
-                  : "measurements.durationInvalid",
-              ),
-            );
-            return;
-          }
-          typed = durationRead.value;
-        } else {
-          typed = parseEntryOfType(type, value, locale);
-        }
-        if (typed === null) {
-          setError(t("measurements.saveError"));
+        const read = readSingleEntry(type, value, {
+          locale,
+          unitDisplay,
+          glucoseUnit,
+        });
+        if ("errorKey" in read) {
+          if (read.atField) setValueError(t(read.errorKey));
+          else setError(t(read.errorKey));
           return;
         }
-        const canonicalValue = durationRead
-          ? entryValueToCanonical(type, typed)
-          : canonicalEntryValue(type, typed, unitDisplay, glucoseUnit);
         created = await post<SavedRows>("/api/measurements", {
           type,
-          value: canonicalValue,
+          value: read.value,
           measuredAt: timestamp,
           notes: notes || undefined,
           ...(isGlucoseMode ? { glucoseContext } : {}),
         });
       }
 
-      const savedValue = isBpMode
-        ? `${sysBp}/${diaBp} mmHg`
-        : `${value.trim()} ${valueUnit}`.trim();
+      const savedValue = isNightMode
+        ? undefined
+        : isBpMode
+          ? `${sysBp}/${diaBp} mmHg`
+          : `${value.trim()} ${valueUnit}`.trim();
       const ids = (Array.isArray(created) ? created : [created]).map(
         (row) => row.id,
       );
-      setValue("");
-      setSysBp("");
-      setDiaBp("");
-      setPulse("");
-      setPairedGlucose("");
-      setNotes("");
-      setGlucoseContext(null);
+      clearEntry();
       // v1.36.x — a delegate's receipt names the record.
       showEntrySavedToast({
         t,
-        label: typeInfo ? t(typeInfo.labelKey) : t("measurements.title"),
+        label: t(
+          isNightMode
+            ? PAP_NIGHT_LABEL_KEY
+            : (typeInfo?.labelKey ?? "measurements.title"),
+        ),
         value: savedValue,
         recordName,
         // Undo removes what was just written through the list's own bulk
-        // delete; a delegate who may write but not delete gets no Undo.
-        undo: canManageDomain("measurements")
-          ? async () => {
-              await removeSavedMeasurements(ids);
-              void invalidateKeys(queryClient, measurementDependentKeys);
-              void refetchInactiveDailyReads(queryClient);
-            }
-          : undefined,
-        edit: { kind: "measurement", ids: ids.slice(0, 1) }, // BP: systolic
+        // delete; a delegate who may write but not delete gets no Undo, and
+        // neither does a replaced night: deleting is not the value before.
+        undo:
+          canManageDomain("measurements") && !replaced
+            ? async () => {
+                await removeSavedMeasurements(ids);
+                void invalidateKeys(queryClient, measurementDependentKeys);
+                void refetchInactiveDailyReads(queryClient);
+              }
+            : undefined,
+        // BP: systolic. A night of several figures is edited in this form.
+        edit: { kind: "measurement", ids: isNightMode ? ids : ids.slice(0, 1) },
       });
       if (goOn && nextType) {
         setType(nextType);
         // The next field takes the focus, ready to type.
         setTimeout(() => {
-          document
-            .getElementById(nextType === "BLOOD_PRESSURE" ? "sys" : "value")
-            ?.focus();
+          document.getElementById(firstFieldId(nextType))?.focus();
         }, 0);
       } else {
         onSuccess?.();
@@ -376,6 +372,7 @@ export function MeasurementForm({
   const footerNode = (
     <MeasurementFormFooter
       loading={loading}
+      waiting={night.waiting}
       formId={formId}
       onReset={resetForm}
       onCancel={onCancel}
@@ -395,7 +392,9 @@ export function MeasurementForm({
           }}
         >
           <SelectTrigger id="measurement-type" className="w-full">
-            <SelectValue />
+            <SelectValue>
+              {isNightMode ? t(PAP_NIGHT_LABEL_KEY) : undefined}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {offeredTypes.map((mt) => (
@@ -407,69 +406,79 @@ export function MeasurementForm({
         </Select>
       </FieldGroup>
 
-      <MeasurementEntryFields
-        unit={valueUnit}
-        value={value}
-        onValueChange={(next) => {
-          setValue(next);
-          setValueError(null);
-        }}
-        valueField={
-          isBpMode ? (
-            <BloodPressureFields
-              sys={sysBp}
-              dia={diaBp}
-              pulse={pulse}
-              onSys={setSysBp}
-              onDia={setDiaBp}
-              onPulse={setPulse}
-              autoFocus={autoFocus}
+      {isNightMode ? (
+        <PapNightFields
+          night={night}
+          focusType={type}
+          autoFocus={autoFocus}
+          invalid={!!error}
+          describedBy={errorDescriptor}
+        />
+      ) : (
+        <MeasurementEntryFields
+          unit={valueUnit}
+          value={value}
+          onValueChange={(next) => {
+            setValue(next);
+            setValueError(null);
+          }}
+          valueField={
+            isBpMode ? (
+              <BloodPressureFields
+                sys={sysBp}
+                dia={diaBp}
+                pulse={pulse}
+                onSys={setSysBp}
+                onDia={setDiaBp}
+                onPulse={setPulse}
+                autoFocus={autoFocus}
+                invalid={!!error}
+                describedBy={errorDescriptor}
+              />
+            ) : undefined
+          }
+          valueHint={
+            durationRead?.ok === true ? (
+              <DurationReadAs minutes={durationRead.minutes} />
+            ) : assist.deviates ? (
+              <LastValueDeviation deviates />
+            ) : null
+          }
+          valueError={valueError}
+          // A duration also takes "7:30" and "7h 30m", which the decimal
+          // keypad cannot type.
+          inputMode={durationUnit !== null ? "text" : "decimal"}
+          autoFocus={autoFocus}
+          glucoseContext={
+            isGlucoseMode || (isKetoneMode && pairedGlucose.trim() !== "")
+              ? {
+                  value: glucoseContext,
+                  // The add form offers no "none": a reading typed in always
+                  // says when it was taken.
+                  onChange: (v) => v && setGlucoseContext(v),
+                }
+              : null
+          }
+          timeZone={timeZone}
+          measuredAt={measuredAt}
+          onMeasuredAtChange={setMeasuredAt}
+          maxMeasuredAt={nowFieldValue(timeZone)}
+          notes={notes}
+          onNotesChange={setNotes}
+          invalid={!!error}
+          describedBy={errorDescriptor}
+        >
+          {isKetoneMode && (
+            <PairedGlucoseField
+              value={pairedGlucose}
+              onChange={setPairedGlucose}
+              unit={glucoseUnit}
               invalid={!!error}
               describedBy={errorDescriptor}
             />
-          ) : undefined
-        }
-        valueHint={
-          durationRead?.ok === true ? (
-            <DurationReadAs minutes={durationRead.minutes} />
-          ) : assist.deviates ? (
-            <LastValueDeviation deviates />
-          ) : null
-        }
-        valueError={valueError}
-        // A duration also takes "7:30" and "7h 30m", which the decimal
-        // keypad cannot type.
-        inputMode={durationUnit !== null ? "text" : "decimal"}
-        autoFocus={autoFocus}
-        glucoseContext={
-          isGlucoseMode || (isKetoneMode && pairedGlucose.trim() !== "")
-            ? {
-                value: glucoseContext,
-                // The add form offers no "none": a reading typed in always
-                // says when it was taken.
-                onChange: (v) => v && setGlucoseContext(v),
-              }
-            : null
-        }
-        timeZone={timeZone}
-        measuredAt={measuredAt}
-        onMeasuredAtChange={setMeasuredAt}
-        maxMeasuredAt={nowFieldValue(timeZone)}
-        notes={notes}
-        onNotesChange={setNotes}
-        invalid={!!error}
-        describedBy={errorDescriptor}
-      >
-        {isKetoneMode && (
-          <PairedGlucoseField
-            value={pairedGlucose}
-            onChange={setPairedGlucose}
-            unit={glucoseUnit}
-            invalid={!!error}
-            describedBy={errorDescriptor}
-          />
-        )}
-      </MeasurementEntryFields>
+          )}
+        </MeasurementEntryFields>
+      )}
 
       {error && (
         <div
