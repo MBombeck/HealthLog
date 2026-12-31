@@ -316,7 +316,8 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
       expect(text).not.toContain("klingt, als");
       expect(last).toEqual({
         type: "done",
-        fixedFrom: text.indexOf(sentence),
+        // After what the model had already said, and the blank line under it.
+        fixedFrom: text.startsWith("Dein Puls") ? "Dein Puls\n\n".length : 0,
         fixedUnsaved: true,
       });
     },
