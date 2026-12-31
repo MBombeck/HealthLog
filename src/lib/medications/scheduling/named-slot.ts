@@ -33,7 +33,10 @@
  */
 import { prisma } from "@/lib/db";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
-import { ON_TIME_MINUTES } from "@/lib/medications/dose-state/take-rule";
+import {
+  NEAR_SLOT_CEILING_MINUTES,
+  ON_TIME_MINUTES,
+} from "@/lib/medications/dose-state/take-rule";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import {
@@ -111,9 +114,14 @@ export async function bindNamedTake(input: {
     userTz: input.userTz,
     slotInstant: input.namedSlot,
   });
-  if (band === null) {
-    return (await bindPassedRollingDose(input, input.namedSlot)) ?? byBand;
-  }
+  // Asked first: a dose taken at the very minute it was due is a slot of the
+  // plan and holds a take at once.
+  const passed = await bindPassedRollingDose(
+    input,
+    band?.at ?? input.namedSlot,
+  );
+  if (passed) return passed;
+  if (band === null) return byBand;
   if (!namedSlotCountsForTake(band, input.takenAt)) return byBand;
   if (band.at.getTime() === input.bandSlot?.getTime()) return byBand;
   return { canonicalSlot: band.at, attributionSource: "USER_PIN" };
@@ -190,8 +198,8 @@ async function bindPassedRollingDose(
 /**
  * The open dose of a plan counted from the last take that a pin names, or
  * null. It is no slot of the plan yet (the take will be), so the pin cannot
- * hold it to one; once due, it means what a tap on that dose means. Ahead of
- * it the pin stays refused.
+ * hold it to one; it means what a tap on that dose means. The take controls pin
+ * a dose up to six hours ahead (`take-rule.ts`); further ahead stays refused.
  */
 export async function pinnedOpenRollingDose(input: {
   userId: string;
@@ -201,7 +209,8 @@ export async function pinnedOpenRollingDose(input: {
   pin: Date;
 }): Promise<Date | null> {
   const { pin, takenAt, ...medication } = input;
-  if (pin.getTime() > takenAt.getTime() + SAME_SLOT_MS) return null;
+  const ahead = pin.getTime() - takenAt.getTime();
+  if (ahead > NEAR_SLOT_CEILING_MINUTES * 60_000) return null;
   const band = await resolveForcedSlotBandForWrite({
     ...medication,
     slotInstant: pin,

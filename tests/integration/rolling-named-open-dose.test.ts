@@ -246,17 +246,48 @@ describe.each<Route>(["single", "bulk"])(
           takenAt: early.toISOString(),
           idempotencyKey: `early-${route}`,
         });
-        // Refused as before, and nothing pretends to be stored.
-        expect(await takes(ctx.medication.id)).toEqual([]);
+        expect(await takes(ctx.medication.id)).toEqual([early]);
+      },
+    );
 
-        const late = new Date(due.getTime() + 20 * 60_000);
-        vi.setSystemTime(late);
+    it.each([7, 13, 30])("refuses a pin %s hours ahead", async (hours) => {
+      const early = new Date(DUE.getTime() - hours * HOUR);
+      const ctx = await setup(early, true);
+      await post(route, ctx, {
+        forceSlotInstant: DUE.toISOString(),
+        takenAt: early.toISOString(),
+        idempotencyKey: `far-${route}`,
+      });
+      expect(await takes(ctx.medication.id)).toEqual([]);
+    });
+
+    it.each([0, -30_000])(
+      "stores the next dose when the last was logged on its minute (%s ms)",
+      async (off) => {
+        const takenAt = new Date(DUE.getTime() + off);
+        const ctx = await setup(takenAt);
+        const named = { scheduledFor: DUE.toISOString() };
         await post(route, ctx, {
-          ...pin,
-          takenAt: late.toISOString(),
-          idempotencyKey: `late-${route}`,
+          ...named,
+          takenAt: takenAt.toISOString(),
+          idempotencyKey: `one-${route}`,
         });
-        expect(await takes(ctx.medication.id)).toEqual([late]);
+        const repeat = new Date(takenAt.getTime() + 3 * HOUR);
+        vi.setSystemTime(repeat);
+        await post(route, ctx, {
+          ...named,
+          takenAt: repeat.toISOString(),
+          idempotencyKey: `two-${route}`,
+        });
+        expect(await takes(ctx.medication.id)).toEqual([takenAt]);
+        const next = new Date(takenAt.getTime() + 7 * DAY);
+        vi.setSystemTime(next);
+        await post(route, ctx, {
+          ...named,
+          takenAt: next.toISOString(),
+          idempotencyKey: `three-${route}`,
+        });
+        expect(await takes(ctx.medication.id)).toEqual([takenAt, next]);
       },
     );
 

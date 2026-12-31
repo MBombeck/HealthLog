@@ -210,6 +210,27 @@ function openDoseTakesOver(
 }
 
 /**
+ * Whether the matched band is the last take's own and the plan is past half
+ * its interval since: the take is then the next dose, early, not the last one
+ * reported again. The late tail of a take reaches five days, over the whole
+ * interval of a plan of two to four.
+ */
+function belongsToNextRollingDose(
+  day: Parameters<typeof buildMedicationDayBands>[0],
+  slot: Date,
+): boolean {
+  const intervals = day.medication.schedules.flatMap((s) =>
+    s.rollingIntervalDays ? [s.rollingIntervalDays] : [],
+  );
+  if (intervals.length === 0) return false;
+  const at = slot.getTime();
+  return (
+    (day.intakeInstants ?? []).some((take) => take.getTime() === at) &&
+    day.around.getTime() - at > (Math.min(...intervals) * ONE_DAY_MS) / 2
+  );
+}
+
+/**
  * Attribute a TAKEN intake to its scheduled slot via band membership, or
  * `null` when it falls in no band (ad-hoc / PRN). The next take of a rolling
  * plan is such a one: it is the slot itself.
@@ -232,7 +253,11 @@ export function attributeTakenToSlot(
   }
 
   const matched = attributeIntakeToSlot(input.takenAt, bands);
-  if (!matched || openDoseTakesOver(day, bands)) {
+  if (
+    !matched ||
+    belongsToNextRollingDose(day, matched.band.at) ||
+    openDoseTakesOver(day, bands)
+  ) {
     return { slotInstant: null, status: null, hasExpectedSlots: true };
   }
   return {
