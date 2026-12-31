@@ -17,6 +17,7 @@ import type {
   LifeEventDTO,
   LifeEventListResponse,
   LifeEventUpdateInput,
+  TimelineCompareResponse,
   TimelineReadinessResponse,
   TimelineResponse,
   TimelineZoom,
@@ -52,6 +53,22 @@ export function useTimeline(
     // Moving between zoom levels keeps the last answer on screen until the
     // next one arrives, rather than blanking the chart.
     placeholderData: (previous) => previous,
+  });
+}
+
+/** The values before and after `date`; asks nothing without one. */
+export function useTimelineCompare(
+  date: string | null,
+  values: readonly string[],
+) {
+  return useQuery({
+    queryKey: queryKeys.timelineCompare(date, values.join(",")),
+    enabled: date !== null,
+    queryFn: () => {
+      const params = new URLSearchParams({ date: date! });
+      if (values.length > 0) params.set("values", values.join(","));
+      return apiGet<TimelineCompareResponse>(`/api/timeline/compare?${params}`);
+    },
   });
 }
 

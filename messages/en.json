@@ -14627,9 +14627,7 @@
       "since": "since {date}",
       "range": "{from} to {to}",
       "mean": "Ø {values}",
-      "week": "Week of {date}",
-      "hintClick": "Click a point in time to see it here",
-      "hintTap": "Tap a point in time to see it here"
+      "week": "Week of {date}"
     },
     "chronicle": {
       "months": "Months",
@@ -14700,7 +14698,25 @@
       "daysOther": "mean of {count} days"
     },
     "pregnancyWeek": "pregnancy week {week}",
-    "metricsFull": "Up to {max, plural, one {# metric} other {# metrics}} at once. Remove one to add another."
+    "metricsFull": "Up to {max, plural, one {# metric} other {# metrics}} at once. Remove one to add another.",
+    "compare": {
+      "open": "Before and after",
+      "openFor": "Before and after: {name}",
+      "close": "Close comparison",
+      "from": "from {date}",
+      "span": "Average: {before} and {after}",
+      "average": "Average",
+      "before": "4 weeks before",
+      "after": "4 weeks after",
+      "afterUntil": "after, up to {date}",
+      "same": "about the same",
+      "tooFew": "Too few days measured ({before} before, {after} after)",
+      "alongside": "In the same weeks",
+      "effect": "Effect",
+      "legend": "Average before and after",
+      "daysOf": "{days} of {total, plural, one {# day} other {# days}}",
+      "tooFewUntil": "Too few days measured ({before} before, {after} after, up to {date})"
+    }
   },
   "lifeEvents": {
     "title": "Life event",

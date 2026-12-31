@@ -16,3 +16,9 @@ export const RangeSheet = openOnDemand(
     ssr: false,
   }),
 );
+
+export const CompareSheet = openOnDemand(
+  dynamic(() => import("./compare-sheet").then((m) => m.CompareSheet), {
+    ssr: false,
+  }),
+);

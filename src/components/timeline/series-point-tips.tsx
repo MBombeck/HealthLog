@@ -58,6 +58,8 @@ import { useSeriesCountText } from "./use-series-value-format";
 
 /** Hit target across, in px: bigger than the dot, a comfortable aim. */
 export const POINT_TARGET = 24;
+/** From the point to its card: clear of the number at a highest or lowest. */
+const CARD_GAP = 20;
 
 /**
  * The card's left edge for a point at `x`: centred on the point, then pushed
@@ -334,8 +336,8 @@ function PointCard({
         left,
         // Above the point, below it when the line sits at the top.
         ...(point.y > 120
-          ? { bottom: layoutHeight - point.y + POINT_TARGET / 2 }
-          : { top: point.y + POINT_TARGET / 2 }),
+          ? { bottom: layoutHeight - point.y + CARD_GAP }
+          : { top: point.y + CARD_GAP }),
       }}
     >
       <RichChartTooltip

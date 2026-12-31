@@ -50,6 +50,7 @@ import type {
   timelineReadinessResponseSchema,
   timelineResponseSchema,
 } from "./wire-schemas";
+import type { timelineCompareResponseSchema } from "./timeline-compare-schemas";
 
 /* ─── Calendar dates ──────────────────────────────────────────────────────── */
 
@@ -587,6 +588,18 @@ export function capTimelineSeriesKeys(keys: readonly string[]): string[] {
 export function timelineLabKey(biomarkerId: string): string {
   return `${TIMELINE_LAB_KEY_PREFIX}${biomarkerId}`;
 }
+
+/** `GET /api/timeline/compare` → `data`. */
+export type TimelineCompareResponse = z.infer<
+  typeof timelineCompareResponseSchema
+>;
+export type TimelineCompareValue = TimelineCompareResponse["values"][number];
+
+/** Days the comparison averages on each side of an entry: four weeks. */
+export const TIMELINE_COMPARE_DAYS = 28;
+
+/** Measured days a side needs before its average is told. */
+export const TIMELINE_COMPARE_MIN_DAYS = 14;
 
 /** `GET /api/timeline/readiness` → `data`. */
 export type TimelineReadinessResponse = z.infer<

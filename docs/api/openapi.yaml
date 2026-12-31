@@ -34523,6 +34523,42 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a7
         "429": *a8
+  /api/timeline/compare:
+    get:
+      tags:
+        - Records
+      summary: Values before and after an entry
+      description: "The mean of each value series named in `values` over the four weeks before `date` and the four weeks from
+        it on, with the measured days behind each, and what else began or ended in those weeks. The same series and
+        lanes as `GET /api/timeline`, narrowed the same way: what the caller may not see is left out. States a direction
+        only, never a cause. Requires the opt-in `timeline` module."
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            description: "The entry's day, in the record's own time zone: the first day of the time after. Not after today."
+          required: true
+          description: "The entry's day, in the record's own time zone: the first day of the time after. Not after today."
+        - in: query
+          name: values
+          schema:
+            description: The value series to compare, named as in `values` of `GET /api/timeline`. Lab markers are single readings
+              and are left out.
+            type: string
+          description: The value series to compare, named as in `values` of `GET /api/timeline`. Lab markers are single readings
+            and are left out.
+      responses:
+        "200":
+          description: Both sides of the day.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelineCompareEnvelope"
+        "401": *a1
+        "403": *a96
+        "422": *a7
+        "429": *a8
   /api/timeline/readiness:
     get:
       tags:
@@ -57981,6 +58017,7 @@ components:
               - documents.server-ocr
               - care.treatment-series
               - sleep.night-overlays
+              - timeline.compare
               - profile.emergency-card-apple-wallet
               - profile.emergency-card-apple-wallet-state
               - profile.emergency-card-wallet-ready-push
@@ -58159,8 +58196,13 @@ components:
             is reminded once before a series with sessions left runs out. `sleep.night-overlays`: GET /api/sleep/night
             carries overlays (SleepNightOverlays: night metrics resolved and bucketed on the server, drawn as given over
             the main night's timeline; null without a main night or for a reconstructed one), and the sleepNight chart
-            slot of the dashboard preferences stores overlayLines (at most two). `profile.emergency-card-apple-wallet`:
-            GET /api/emergency-card/wallet/apple (also emergencyCard.wallet.apple on /api/auth/me) says whether an Apple
+            slot of the dashboard preferences stores overlayLines (at most two). `timeline.compare`: GET
+            /api/timeline/compare?date=&values= answers each value line's mean over the 28 local days before date and
+            the 28 from it on, with the measured days of each side, change (up, down, same; null with fewer than 14
+            measured days on a side) and lanes, the entries that began or ended in those weeks, shaped as on GET
+            /api/timeline. after.complete is false while the 28 days still run, and after.to is then today. Show change
+            as given; it states a direction, never a cause. `profile.emergency-card-apple-wallet`: GET
+            /api/emergency-card/wallet/apple (also emergencyCard.wallet.apple on /api/auth/me) says whether an Apple
             Wallet pass of the emergency card can be made, who signs it and the pass it has; GET
             /api/emergency-card/wallet/apple/pass serves the signed .pkpass to a cookie or a full-access token, and an
             installed pass is kept current. Making and withdrawing the pass are cookie-only.
@@ -126442,6 +126484,172 @@ components:
         - name
         - unit
         - decimals
+      additionalProperties: false
+    TimelineCompareEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/TimelineCompare"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    TimelineCompare:
+      type: object
+      properties:
+        date:
+          type: string
+          description: A local calendar date, `YYYY-MM-DD`.
+        before:
+          type: object
+          properties:
+            from:
+              type: string
+              description: A local calendar date, `YYYY-MM-DD`.
+            to:
+              type: string
+              description: A local calendar date, `YYYY-MM-DD`.
+          required:
+            - from
+            - to
+          additionalProperties: false
+        after:
+          type: object
+          properties:
+            from:
+              type: string
+              description: A local calendar date, `YYYY-MM-DD`.
+            to:
+              type: string
+              description: "The last day counted: today while the 28 days are not over yet."
+            complete:
+              type: boolean
+              description: Whether all 28 days have passed. While false, clients say up to when the time after reaches.
+          required:
+            - from
+            - to
+            - complete
+          additionalProperties: false
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineCompareValue"
+          description: In the order asked. A series the caller may not see or the record does not have is left out.
+        lanes:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                enum:
+                  - life
+                  - illness
+                  - seizures
+                  - allergies
+                  - medications
+                  - vaccinations
+                  - visits
+                  - labs
+                  - imaging
+                  - ecg
+                  - documents
+                  - cycle
+              items:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimelineItem"
+            required:
+              - key
+              - items
+            additionalProperties: false
+          description: "What else began or ended between `before.from` and `after.to`: life events, conditions, medications,
+            vaccinations, visits and pregnancies. Shaped as the timeline's `lanes`; a medication comes with all of its
+            items. The compared entry itself is among them."
+        effectMedicationIds:
+          type: array
+          items:
+            type: string
+          description: "Of the medications with an entry on `date` (an item's `group`), those that have an effect view
+            (`hasEffectTarget` on the medication): only these get a way there."
+      required:
+        - date
+        - before
+        - after
+        - values
+        - lanes
+        - effectMedicationIds
+      additionalProperties: false
+    TimelineCompareValue:
+      type: object
+      properties:
+        key:
+          type: string
+          description: The series, as named in `values`.
+        unit:
+          type:
+            - string
+            - "null"
+        before:
+          type: object
+          properties:
+            mean:
+              description: The mean of the side's day values, each measured day weighing one. Null on both sides when either has fewer
+                than 14 measured days.
+              type:
+                - number
+                - "null"
+            days:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Days with a value on this side.
+          required:
+            - mean
+            - days
+          additionalProperties: false
+        after:
+          type: object
+          properties:
+            mean:
+              description: The mean of the side's day values, each measured day weighing one. Null on both sides when either has fewer
+                than 14 measured days.
+              type:
+                - number
+                - "null"
+            days:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Days with a value on this side.
+          required:
+            - mean
+            - days
+          additionalProperties: false
+        change:
+          anyOf:
+            - type: string
+              enum:
+                - up
+                - down
+                - same
+            - type: "null"
+          description: Which way the mean moved, or `same` when the difference is within what this value does from day to day. A
+            direction, never a judgement and never a cause. Null without both means.
+      required:
+        - key
+        - unit
+        - before
+        - after
+        - change
       additionalProperties: false
     TimelineReadinessEnvelope:
       type: object

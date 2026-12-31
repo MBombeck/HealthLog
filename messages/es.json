@@ -14627,9 +14627,7 @@
       "since": "desde {date}",
       "range": "{from} a {to}",
       "mean": "Ø {values}",
-      "week": "Semana del {date}",
-      "hintClick": "Haz clic en un momento para verlo aquí",
-      "hintTap": "Toca un momento para verlo aquí"
+      "week": "Semana del {date}"
     },
     "chronicle": {
       "months": "Meses",
@@ -14700,7 +14698,25 @@
       "daysOther": "media de {count} días"
     },
     "pregnancyWeek": "semana de embarazo {week}",
-    "metricsFull": "Hasta {max, plural, one {# métrica} other {# métricas}} a la vez. Quita una para añadir otra."
+    "metricsFull": "Hasta {max, plural, one {# métrica} other {# métricas}} a la vez. Quita una para añadir otra.",
+    "compare": {
+      "open": "Antes y después",
+      "openFor": "Antes y después: {name}",
+      "close": "Cerrar comparación",
+      "from": "desde el {date}",
+      "span": "Media: {before} y {after}",
+      "average": "Media",
+      "before": "4 semanas antes",
+      "after": "4 semanas después",
+      "afterUntil": "después, hasta el {date}",
+      "same": "más o menos igual",
+      "tooFew": "Muy pocos días medidos ({before} antes, {after} después)",
+      "alongside": "En las mismas semanas",
+      "effect": "Efecto",
+      "legend": "Media antes y después",
+      "daysOf": "{days} de {total, plural, one {# día} other {# días}}",
+      "tooFewUntil": "Muy pocos días medidos ({before} antes, {after} después, hasta el {date})"
+    }
   },
   "lifeEvents": {
     "title": "Acontecimiento vital",

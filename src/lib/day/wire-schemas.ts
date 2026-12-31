@@ -437,7 +437,7 @@ export const labSeriesQuerySchema = withWindowRules(
   }),
 );
 
-const timelineItem = z
+export const timelineItem = z
   .object({
     id: z.string(),
     kind: z.enum(TIMELINE_ITEM_KINDS),

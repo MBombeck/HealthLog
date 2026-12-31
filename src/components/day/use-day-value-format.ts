@@ -6,6 +6,7 @@ import { useUnitDisplay } from "@/hooks/use-unit-display";
 import type { DayValue } from "@/lib/day/contract";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
+import { numberPair, type NumberPair } from "@/lib/i18n/number-pair";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { durationEntryUnit } from "@/lib/measurements/entry-units";
@@ -91,6 +92,31 @@ export function useDayValueFormat() {
     [t, units],
   );
 
+  /** Two values of one type side by side, as {@link numberPair} reads. */
+  const pair = useCallback(
+    (
+      row: Pick<DayValue, "type" | "unit">,
+      from: number,
+      to: number,
+    ): NumberPair => {
+      const canonical = isCanonicalUnit(row);
+      const unit = unitFor(row);
+      if (durationEntryUnit(row.type) !== null && canonical) {
+        const duration = (minutes: number) => formatDurationMinutes(minutes, t);
+        return numberPair(from, to, 0, duration, unit);
+      }
+      const shown = (raw: number) =>
+        canonical ? units.toDisplay(row.type, raw) : raw;
+      const decimals = isWholeNumberMetric(row.type)
+        ? 0
+        : canonical && units.isTransformed(row.type)
+          ? units.decimalsFor(row.type)
+          : 1;
+      return numberPair(shown(from), shown(to), decimals, fmt.number, unit);
+    },
+    [fmt, t, unitFor, units],
+  );
+
   const formatTile = useCallback(
     (tile: DayValueTile): FormattedDayValue => {
       const label = labelFor(tile.key);
@@ -116,5 +142,5 @@ export function useDayValueFormat() {
     [labelFor, number, unitFor],
   );
 
-  return { labelFor, formatTile, number, unitFor };
+  return { labelFor, formatTile, number, unitFor, pair };
 }

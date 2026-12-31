@@ -167,7 +167,7 @@
     "components/targets/target-edit-sheet.tsx :: TargetEditSheetBody": 476,
     "components/timeline/life-event-form.tsx :: LifeEventForm": 276,
     "components/timeline/timeline-chart.tsx :: ChartBody": 214,
-    "components/timeline/timeline-chronicle.tsx :: TimelineChronicle": 240,
+    "components/timeline/timeline-chronicle.tsx :: TimelineChronicle": 207,
     "components/timeline/timeline-view.tsx :: TimelineView": 457,
     "components/ui/responsive-sheet.tsx :: ResponsiveSheet": 233,
     "components/vaccinations/custom-vaccine-sheet.tsx :: CustomVaccineSheet": 243,

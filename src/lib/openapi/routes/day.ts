@@ -24,6 +24,10 @@ import {
   timelineReadinessResponseSchema,
   timelineResponseSchema,
 } from "@/lib/day/wire-schemas";
+import {
+  timelineCompareQuerySchema,
+  timelineCompareResponseSchema,
+} from "@/lib/day/timeline-compare-schemas";
 
 import {
   dataEnvelope,
@@ -148,6 +152,30 @@ export const dayPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: {
             "application/json": {
               schema: dataEnvelope(timelineResponseSchema, "TimelineEnvelope"),
+            },
+          },
+        },
+        ...stdResponses,
+        ...recordRefusal(TIMELINE_OFF),
+      },
+    },
+  },
+  "/api/timeline/compare": {
+    get: {
+      tags: ["Records"],
+      summary: "Values before and after an entry",
+      description:
+        "The mean of each value series named in `values` over the four weeks before `date` and the four weeks from it on, with the measured days behind each, and what else began or ended in those weeks. The same series and lanes as `GET /api/timeline`, narrowed the same way: what the caller may not see is left out. States a direction only, never a cause. Requires the opt-in `timeline` module.",
+      requestParams: { query: timelineCompareQuerySchema },
+      responses: {
+        "200": {
+          description: "Both sides of the day.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                timelineCompareResponseSchema,
+                "TimelineCompareEnvelope",
+              ),
             },
           },
         },

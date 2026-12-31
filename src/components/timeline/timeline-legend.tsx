@@ -20,6 +20,7 @@ export function TimelineLegend({
   bucket,
   hasSeries,
   hasSymptoms = false,
+  comparing = false,
   labSeries = [],
   label = (key) => key,
 }: {
@@ -30,6 +31,8 @@ export function TimelineLegend({
    * its mean is of day peaks over logged days, not of readings.
    */
   hasSymptoms?: boolean;
+  /** The averages before and after an entry are drawn. */
+  comparing?: boolean;
   /**
    * The lab lines drawn: their three marks are explained, and what a line
    * left out is said here, where the marks are (#1299).
@@ -126,6 +129,7 @@ export function TimelineLegend({
           </span>
         </>
       )}
+      {comparing && <CompareNote />}
       {hasSymptoms && (
         <span
           className="inline-flex items-center gap-1.5"
@@ -210,5 +214,19 @@ export function TimelineLegend({
         </>
       )}
     </div>
+  );
+}
+
+/** The two level lines of a comparison. */
+function CompareNote() {
+  const { t } = useTranslations();
+  return (
+    <span
+      className="inline-flex items-center gap-1.5"
+      data-slot="timeline-legend-compare"
+    >
+      <span className="bg-foreground h-1 w-4 shrink-0" aria-hidden="true" />
+      {t("timeline.compare.legend")}
+    </span>
   );
 }

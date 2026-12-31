@@ -14627,9 +14627,7 @@
       "since": "{date}부터",
       "range": "{from}~{to}",
       "mean": "Ø {values}",
-      "week": "{date} 주",
-      "hintClick": "시점을 클릭하면 여기에 표시됩니다",
-      "hintTap": "시점을 탭하면 여기에 표시됩니다"
+      "week": "{date} 주"
     },
     "chronicle": {
       "months": "월",
@@ -14700,7 +14698,25 @@
       "daysOther": "{count}일 평균"
     },
     "pregnancyWeek": "임신 {week}주",
-    "metricsFull": "지표는 한 번에 최대 {max, plural, other {#개까지}} 표시할 수 있습니다. 다른 지표를 추가하려면 하나를 제거하세요."
+    "metricsFull": "지표는 한 번에 최대 {max, plural, other {#개까지}} 표시할 수 있습니다. 다른 지표를 추가하려면 하나를 제거하세요.",
+    "compare": {
+      "open": "전후 비교",
+      "openFor": "전후 비교: {name}",
+      "close": "비교 닫기",
+      "from": "{date}부터",
+      "span": "평균: {before}, {after}",
+      "average": "평균",
+      "before": "이전 4주",
+      "after": "이후 4주",
+      "afterUntil": "이후, {date}까지",
+      "same": "거의 같음",
+      "tooFew": "측정한 날이 너무 적어요 (이전 {before}일, 이후 {after}일)",
+      "alongside": "같은 기간",
+      "effect": "효과",
+      "legend": "전후 평균",
+      "daysOf": "{total, plural, other {#일}} 중 {days}일",
+      "tooFewUntil": "측정한 날이 너무 적어요 (이전 {before}일, 이후 {after}일, {date}까지)"
+    }
   },
   "lifeEvents": {
     "title": "삶의 사건",

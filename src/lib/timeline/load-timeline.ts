@@ -58,6 +58,7 @@ import {
   loadAvailableSymptoms,
   loadSymptomSeries,
 } from "@/lib/timeline/symptom-series";
+import { visibleSeriesKeys } from "@/lib/timeline/visible-series";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import {
   EVENT_MEASUREMENT_TYPES,
@@ -316,14 +317,7 @@ export async function loadTimeline(args: {
     standing.push(...reads[i].standing);
   });
 
-  const seriesKeys = args.seriesKeys.filter((key) =>
-    isTimelineRecordKey(key)
-      ? false
-      : key === MOOD_SERIES_KEY
-        ? access.modules.mood !== false && access.domainVisible("mind")
-        : measurementsVisible &&
-          measurementTypeVisible(key as MeasurementType, access.modules),
-  );
+  const seriesKeys = visibleSeriesKeys(args.seriesKeys, access);
   const priorityJson = measurementsVisible
     ? await loadUserSourcePriority(recordId)
     : null;

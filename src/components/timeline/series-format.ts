@@ -12,6 +12,7 @@ import {
   type TimelineResponse,
 } from "@/lib/day/contract";
 import type { Formatters } from "@/lib/format-locale";
+import { numberPair, type NumberPair } from "@/lib/i18n/number-pair";
 
 import { addMonths, bucketAfter, bucketStart } from "./timeline-dates";
 
@@ -21,6 +22,13 @@ export interface SeriesValueFormat {
   number: (key: string, value: number, unit: string | null) => string;
   /** The unit beside the number, or "" when the number carries its own. */
   unit: (key: string, unit: string | null) => string;
+  /** Two values of the line side by side, with equal decimals. */
+  pair: (
+    key: string,
+    from: number,
+    to: number,
+    unit: string | null,
+  ) => NumberPair;
 }
 
 /**
@@ -33,6 +41,8 @@ export function plainSeriesFormat(
   return {
     number: (_key, value) => fmt.number(value, 1),
     unit: (_key, unit) => unit ?? "",
+    pair: (_key, from, to, unit) =>
+      numberPair(from, to, 1, fmt.number, unit ?? ""),
   };
 }
 
