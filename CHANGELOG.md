@@ -137,6 +137,7 @@
 
 ### Fixed
 
+- The link back to the layout page in the settings is large enough for a finger.
 - In the Coach, New conversation is at the top beside the list of conversations, with a pen as its icon. It was a floating plus right above the plus of the bottom bar, which records a reading.
 - On a small phone, the field for an AI provider's API key keeps its width when a key is saved. The button that removes the key is an icon with a name for screen readers.
 - On a tablet, the lists of tokens, share links and readings and the mood comparisons no longer run past the edge. Where a table has too little room beside the sidebar it becomes the list a phone shows.
