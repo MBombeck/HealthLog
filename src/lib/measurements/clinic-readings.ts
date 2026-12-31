@@ -95,7 +95,7 @@ const daySpan =
   (tz: string): TwinSpan =>
   ({ measuredAt }) => {
     const day = isDayAnchor(measuredAt)
-      ? // eslint-disable-next-line healthlog/no-utc-day-key -- the anchor is noon UTC of the day the record names
+      ? // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the anchor is noon UTC of the day the record names
         measuredAt.toISOString().slice(0, 10)
       : userDayKey(measuredAt, tz);
     return {
