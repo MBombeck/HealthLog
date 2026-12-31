@@ -424,9 +424,7 @@ export function SettingsShell({
   // applies once, after hydration, as an ordinary client update.
   // `useMounted()` is the SSR-safe hydration probe: it returns the server
   // snapshot (`false`) on the server render AND the first client paint, then
-  // the client snapshot (`true`) after hydration commits. No setState in an
-  // effect (which the lint rule flags as a cascading render), and no risk of
-  // the two passes disagreeing.
+  // the client snapshot (`true`) after hydration commits.
   const hydrated = useMounted();
   const modules = user?.modules;
   const activeRecord = user?.accountAccess?.active ?? null;

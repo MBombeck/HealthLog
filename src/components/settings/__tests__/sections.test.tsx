@@ -235,12 +235,9 @@ describe("settings sections — SSR smoke", () => {
     expect(html).not.toContain("Replay the tour");
   });
 
-  it("<AiSection> renders the AI provider heading", () => {
+  it("<AiSection> is headed AI, after the subject", () => {
     const html = renderFramed("ai", <AiSection />);
-    // v1.18.6 — section renamed to "AI provider"; the visible heading
-    // now comes from the shared frame, which keeps the historic id.
-    expect(html).toContain("AI provider");
-    expect(html).toContain("settings-section-ai-title");
+    expect(html).toMatch(/id="settings-section-ai-title"[^>]*>AI</);
   });
 
   it("<IntegrationsSection> paints both lists while the overview loads", () => {

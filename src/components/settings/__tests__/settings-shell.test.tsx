@@ -208,14 +208,7 @@ describe("SETTINGS_SECTION_SLUGS", () => {
 describe("<SettingsShell>", () => {
   it("renders the groups as non-interactive sidebar headers, in order", () => {
     const html = renderShell({ active: "account" });
-    const labels = [
-      "Account",
-      "App",
-      "Health profile",
-      "AI",
-      "Connections",
-      "Data",
-    ];
+    const labels = ["Account", "App", "Health profile", "Connections", "Data"];
     let cursor = -1;
     for (const label of labels) {
       const at = html.indexOf(`>${label}</li>`);
