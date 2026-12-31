@@ -4,7 +4,7 @@
     "metric": "READINESS",
     "day": "day+0",
     "today": "day+0",
-    "score": 76,
+    "score": 71,
     "band": "green",
     "coverage": {
       "present": 5,
@@ -17,7 +17,7 @@
     "components": [
       {
         "key": "hrv",
-        "value": 83,
+        "value": 66,
         "weight": 0.3048780487804878,
         "observed": {
           "value": 45,
@@ -191,7 +191,7 @@
       },
       {
         "day": "day+0",
-        "value": 76
+        "value": 71
       }
     ],
     "method": {
