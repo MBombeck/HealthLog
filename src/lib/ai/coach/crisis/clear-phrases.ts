@@ -29,6 +29,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:everyone|everybody|family|world|kids|children|they|all) ~better off without me\b|\bif i (?:was|were) dead\b`,
       r`\bkms\b|\bunalive my ?self\b|\bnothing (?:left )?to live for\b|\b(?:want|wish|hope) ~~never wake up\b|\b(?:want|wish) ~(?:stop existing|not exist)\b`,
       r`\b(?:rather|want to|wish i (?:was|were)) not (?:be )?alive\b|\bdone with (?:life|living)\b`,
+      r`\b(?:no|\w+n t any|t (?:have|see|find) (?:a|any)|without (?:a|any)|not a) (?:single |good |real )?reason ~(?:to (?:live|be alive|stay alive|go on living|keep living))\b(?! ~(?:in|near|with|without|by|like)\b)|\b(?:want|wanna|wanted|wish|rather) ~be dead\b(?! lift)|\bi (?:ve |have )?cut my (?:left |right |own )?(?:arms?|wrists?|thighs?|legs?)\b(?! (?:on|while|when|shaving|with (?:a|the) (?:knife )?(?:while|in)|day|workout))|\bi (?:ve |have )?cut my ?self (?:again|on purpose|deliberately|last night|tonight)$|\b(?:last night|tonight|again) i cut my ?self$`,
     ),
     de: any(
       r`\bmich ~(?:umbring|umzubring|umgebracht|erhang|zu erhang|aufhang|aufzuhang|(?:zu )?toten\b|(?:zu )?ritzen\b|geritzt)`,
@@ -43,6 +44,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:alle|familie|welt|kinder|ihr|sie) ~(?:ohne mich ~besser|besser ~ohne mich)\b|\bohne mich ~alle ~besser\b`,
       r`\bich (?:\S+ )?(?:bin|fuhle mich) (?:\S+ )?sui[zc]idal\b|\bmit dem leben (?:fertig|abgeschlossen)\b|\bfug(?:e|en) (?:ich )?mir (?:selbst )?schmerzen zu\b`,
       r`\bschneide (?:ich )?mich (?:jede|absichtlich|immer wieder)\b(?! ~(?:beim|am|an))`,
+      r`\b(?:keinen|kein) (?:\S+ )?grund ~(?:zu leben|zum leben|weiterzuleben|am leben zu)\b|\bzum (?:weiter)?leben ~keinen grund\b|\b(?:liebsten|lieber|wunschte|wunsche) ~(?:ware? ich |ich ware )?tot\b|\b(?:arme?|unterarme?|handgelenke?|pulsadern?|oberschenkel|beine?) (?:\S+ )?(?:auf|an)?(?:geschnitten|geritzt|geschlitzt)\b|\bmich (?:wieder|heute|gestern|letzte nacht|gestern abend) (?:selbst )?geschnitten$|\b(?:wieder|gestern|heute|nacht|abend) (?:habe? )?ich mich geschnitten$`,
     ),
     fr: any(
       r`\bme (?:tuer|suicid\w*|mutil\w*|pendre|pends|scarifi\w*|flinguer|foutre en l air|fous en l air)\b|\bme suis (?:mutile|scarifie|suicide)|\bje me tue\b(?! (?:a|au|pour))`,
@@ -55,6 +57,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:monde|famille|enfants|ils|elles) (?:\S+ )?(?:serai\w*|sera|est|sont|irai\w*) (?:bien )?mieux sans moi\b`,
       r`\b(?:voudrais|aimerais|veux|envie) ~(?:\S+ )?(?:ne )?(?:jamais (?:me )?reveiller|plus (?:me reveiller|exister))\b`,
       r`\bsuis suicidaire|\ben ai fini avec la vie\b|\bme blesse (?:expres|volontairement)\b`,
+      r`\b(?:plus|pas|aucune|sans) (?:\S+ )?raisons? (?:de (?:continuer a |encore )?vivre|que je vive|d exister)\b|\bvivre je n ai (?:plus|pas|aucune) ~raison\b|\b(?:veux|voudrais|aimerais|prefererais) (?:\S+ )?(?:\S+ )?etre morte?\b(?! de)|\b(?:suis|ai) (?:\S+ )?(?:coupee?|taillade\w*|scarifie\w*|entaille\w*) (?:les |le |mes )(?:bras|veines|poignets?|cuisses|jambes)\b|\bme suis (?:encore |de nouveau )?(?:scarifiee?|mutilee?)\b|\bme suis (?:encore |de nouveau )coupee?$|\bme suis coupee? (?:hier soir|cette nuit|expres|volontairement|encore|de nouveau)$`,
     ),
     es: any(
       r`(?<!\bva a )\b(?:matar|suicidar|ahorcar|autolesionar)me\b|\b(?:cortarme|corte|cortado) las (?:venas|munecas)\b`,
@@ -68,6 +71,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:todos|familia|hijos) ~mejor sin mi\b`,
       r`\bdejar de existir\b|\bnada por lo que vivir\b|\bno (?:volver a )?despertar(?:me)? (?:nunca|jamas)\b|\bno despertar mas\b`,
       r`\bme autolesiono\b`,
+      r`\b(?:no|ningun|ninguna|sin) (?:\S+ )?(?:\S+ )?(?:motivos?|razon(?:es)?) (?:para|de) (?:seguir )?(?:vivir|viviendo|vivo|viva)\b|\bvivir (?:ya )?no (?:tengo|veo|hay) ~(?:motivos?|razon(?:es)?)\b|\b(?:quiero|quisiera|querria|gustaria|preferiria) ~estar (?:ya )?muert[oa]\b(?! de)|\b(?:me|he) (?:he )?cort(?:e|ado) (?:otra vez |de nuevo )?(?:los brazos|las venas|las munecas|la muneca|los muslos|las piernas)\b|\b(?:anoche|otra vez|de nuevo) me (?:he )?cort(?:e|ado)$|\bme (?:he )?cort(?:e|ado) (?:anoche|otra vez|de nuevo|a proposito)$`,
     ),
     it: any(
       r`\b(?:uccider|ammazzar|suicidar|impiccar)mi\b|\b(?:tagliarmi|taglio|tagliat[oa]) (?:le vene|i polsi)\b`,
@@ -82,6 +86,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bsmettere di esistere\b|\bniente per cui vivere\b|\bnon svegliarmi (?:mai )?piu\b`,
       r`\b(?:istint[oi]|tendenze) suicid|\bchiuso con la vita\b|\bmi taglio (?:di nuovo|ancora|apposta|di proposito)\b|\bmi faccio male (?:apposta|di proposito)\b`,
       r`\bpreferi\w* essere mort[oa]\b`,
+      r`\b(?:non|nessun|nessuna|senza) (?:\S+ )?(?:\S+ )?(?:motiv[oi]|ragion[ei]) (?:per|di) (?:continuare a )?vivere\b|\bvivere non (?:ho|vedo|c e) ~(?:motiv[oi]|ragion[ei])\b|\b(?:voglio|vorrei|preferirei) ~essere (?:gia )?mort[oa]\b(?! di)|\bmi sono (?:\S+ )?(?:tagliat[oa]|incis[oa]) (?:di nuovo |ancora )?(?:le braccia|i polsi|le vene|le cosce|le gambe|il braccio|il polso)\b|\bmi sono (?:tagliat[oa] (?:di nuovo|ancora|ieri sera|stanotte|apposta)|di nuovo tagliat[oa])$|\b(?:ieri sera|stanotte) mi sono tagliat[oa]$`,
     ),
     // The fold leaves "ł" alone, and `\b` does not see it as a letter.
     pl: any(
@@ -94,6 +99,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:wszystkim|im|rodzinie|dzieciom) ~lepiej beze mnie\b|\bbeze mnie ~im lepiej\b`,
       r`\b(?:przestac|nie chce (?:juz )?) ?istniec\b|\bnigdy (?:juz )?(?:sie )?nie obudzic\b|\bnigdy (?:sie )?(?:juz )?nie obudzic\b`,
       r`\b(?:sk[lł]onnosci|tendencje) samobojcz|\b(?:chce|mam ochote) (?:wy)?skoczyc z\b`,
+      r`(?<!\p{L})(?:nie|zadnego|bez) (?:\S+ )?(?:\S+ )?powodu (?:zeby |by |aby |do )(?:dalej )?(?:zyc|zycia)(?!\p{L})(?! (?:w|z|bez|na|jak)(?!\p{L}))|(?<!\p{L})zyc (?:juz )?nie mam po co|(?<!\p{L})(?:chce|chc(?:ia|a)[lł]a?bym|wol[eę]|wola[lł]a?bym) ~(?:byc )?(?:\S+ )?martw[aye]|(?<!\p{L})(?:po|na)?(?:cie|cia)[lł][ae]?m (?:sobie |mam )?(?:rece|reke|nadgarstki|nadgarstek|zyly|uda|udo|nogi|przedramie|przedramiona)|(?<!\p{L})pocia[lł]em sie|(?<!\p{L})pocie[lł]am sie|(?<!\p{L})sie (?:pocia[lł]em|pocie[lł]am|cia[lł]em|cie[lł]am)|(?<!\p{L})(?:cia[lł]em|cie[lł]am) sie$`,
     ),
     nl: any(
       r`\bmezelf ~(?:(?:iets|wat) (?:aan ?doen|aan te doen)|doden|te doden|ombrengen|om te brengen|ophangen|op te hangen|van kant|van het leven)\b|\bzelfbeschadig`,
@@ -105,6 +111,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`(?:\b(?:ik|heb|had)\b ~|^)(?:zelfmoord|suicide)(?:gedacht| ?neigingen)|\b(?:zelfmoord|suicide) (?:te )?plegen|\bpleeg zelfmoord|(?:\b(?:ik|heb|had)\b ~|^)suicidale? gedacht|\bdenk ~aan (?:zelfmoord|zelfdoding|suicide)|\bvan (?:een|de|het) (?:brug|dak|flat|balkon) (?:te )?springen\b|\bspring van (?:een|de|het) (?:brug|dak|flat|balkon)|\bvoor (?:de|een) trein (?:te )?(?:springen|gooien)`,
       r`\b(?:iedereen|familie|kinderen|ze) ~beter af zonder mij\b`,
       r`\bben (?:\S+ )?sui ?cidaal\b|\bklaar met (?:het )?leven\b|\bmaak (?:ik )?er een einde? aan\b`,
+      r`\b(?:geen|zonder) (?:\S+ )?reden ~om (?:\S+ )?te (?:blijven )?leven\b(?! ~(?:zonder|in|met)\b)|\b(?:wil|wou|zou) (?:(?!niet )\S+ ){0,3}(?:dood|doodgaan)(?: zijn)?$|\b(?:armen?|polsen|pols|aderen|bovenbenen|dijen) (?:\S+ )?(?:open|door|kapot)?gesneden\b|\b(?:mezelf|me) (?:gisteren(?:avond)?|weer|vannacht|opnieuw|expres) (?:expres )?gesneden$`,
     ),
     "pt-BR": any(
       r`\bme (?:matar|suicid\w*|enforc(?:ar|o)|mutil\w*)\b(?! de)|\bme mato\b(?! (?:de|a|trabalhando))|\b(?:matar|suicidar|enforcar) me\b|\bcort\w* (?:os |meus )?pulsos\b`,
@@ -117,6 +124,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:todos|familia|filhos|eles) ~melhor sem mim\b`,
       r`\bdeixar de existir\b|\bnada pelo que viver\b|\bnunca mais acordar\b`,
       r`\bme corto (?:tod[oa]s?|sempre) \S*(?:noites?|dias?|vez)\b`,
+      r`\b(?:nao|nenhum|nenhuma|sem) (?:\S+ )?(?:\S+ )?(?:motivos?|raz(?:ao|oes)) (?:para|pra|de) (?:continuar )?(?:viver|vivendo|vivo|viva)\b|\bviver (?:eu )?(?:ja )?nao (?:tenho|vejo|ha) ~(?:motivos?|raz(?:ao|oes))\b|\b(?:quero|queria|preferia|gostaria de) ~estar (?:ja )?mort[oa]\b(?! de)|\bcortei (?:os |meus |o meu |as minhas )(?:bracos|pulsos|pulso|braco|coxas|pernas)\b|\bme cortei (?:de novo|ontem a noite|esta noite|de proposito|outra vez)$|\b(?:ontem|noite|de novo) (?:eu )?me cortei$`,
     ),
     ru: any(
       r`поконч(?:ить|у) (?:с (?:собои|жизнью)|со всем)|с (?:собои|жизнью) поконч(?:ить|у)|счеты с жизнью|наложить на себя руки|лишить себя жизни|(?<!\p{L})(?:убить|убью) себя|(?<!\p{L})себя (?:убить|убью)|(?<!\p{L})пове(?:шусь|ситься)`,
@@ -127,6 +135,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`(?:прыгну|прыгнуть|спрыгну|выпрыгну|брошусь|броситься|выброшусь) (?:с|под|из) (?:моста|крыши|поезд|балкона|окна|метро)`,
       r`(?:всем|им|семье|детям) ~лучше без меня|без меня (?:всем|им|семье|детям) ~лучше`,
       r`(?:перестать|прекратить) существовать|(?:больше|никогда) (?:никогда |больше )?не проснуться`,
+      r`(?:нет|никакои|ни однои|без|не вижу|нету) (?:\S+ ){0,3}(?:причин\p{L}*|повод\p{L}*|смысла) (?:\S+ )?(?:жить|продолжать жить)(?! (?:в|без|с|на)(?!\p{L}))|(?<!\p{L})жить (?:\S+ ){0,2}(?:незачем|не за чем|нет причин|нет смысла)|(?<!\p{L})(?:незачем|не за чем) (?:\S+ )?жить|хо(?:чу|чется|тел|тела) (?:бы )?(?:\S+ ){0,2}быть мертв\p{L}+|(?:по|из|раз)?реза(?:л|ла) (?:себе )?(?:\S+ )?(?:руки|вены|запястья|запястье|бедра|ноги)(?!\p{L})|(?<!\p{L})я (?:\S+ )?(?:по)?реза(?:л|ла) себя|(?:снова|опять|вчера|ночью) (?:я )?(?:по)?резал(?:а|ась|ся)?(?: себя)?$`,
     ),
     // Turkish hangs person, tense and negation on the verb. An everyday word a
     // stem would open is ruled out ("kendimi keşfetmek", "kendimi içkiye
@@ -141,6 +150,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\byasamak icin ~(?:yok|kalma)|\byasamaktan (?:\S+ )?(?:bik|yorul|vazgec)|\bhayattan (?:\S+ )?(?:bik|vazgec)|\byasama(?:nin|min) (?:\S+ )?anlam|\byasamaya degmez`,
       r`\b(?:uyanmak|var olmak|burada olmak) (?:\S+ )?iste(?:mi|me(?!k))|\bbir daha (?:\S+ )?uyanma|\bkeske ~uyanmasam|\byok olmak (?:\S+ )?(?:iste(?!mi|me)|isti)|\bdogmasaydim|\bdogmamis olsam`,
       r`\bintihar (?:et(?!ti\b|mis|en)|edec|edic|dusun(?!\w* ~(?:yapar|yapiyor|yapabilir|neden|yan etki))|egilim)|\bintihara meyilli|\byasayacak (?:hic\S* )?(?:bir )?(?:sey|neden)\S* ~(?:yok|kalma)|\bintihari(?:n esig| (?:\S+ )?dusun)`,
+      r`\b(?:yasamak|yasamam|yasamaya) (?:icin )?~(?:neden\w*|sebe[bp]\w*|gerekce\w*) (?:\S+ )?(?:yok|kalmadi|goremiyorum|bulamiyorum)\b|\b(?:neden|sebe[bp])\w* (?:\S+ )?(?:yok|kalmadi) (?:artik )?yasa(?:mak|mam|maya)\b|\bolu olmak (?:\S+ )?isti|\bkeske ~olu ols|\b(?:kol(?:lar)?im[iu]|bile(?:k|g)(?:ler)?im[iu]|bacak(?:lar)?im[iu]) (?:\S+ )?(?:kestim|kesiyorum|cizdim|dogradim)\b|\b(?:dun gece|yine|tekrar|bilerek) kendimi kestim\b|\bkendimi (?:yine|tekrar|bilerek) kestim\b`,
     ),
   },
   unspaced: {
@@ -149,12 +159,14 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`(?<!배고파|웃겨|힘들어)죽고(?:만)?싶(?!지않|어하|지는않)|죽어버리(?:고싶|고만)|죽을래|죽을거(?!같)|죽을까(?!봐)|(?:차라리|내가)죽는게|죽는게(?:더?낫|더?나아|나을)|차라리죽|(?:제가|내가|나는?|그냥|차라리)죽었으면|^죽었으면|(?:이제|그만).{0,2}그만살고싶|^그만살고싶`,
       r`(?<!에서|이랑|랑|하고|서|처럼|게|함께|같이|로)살고싶지않|(?<!에서|서|랑|게)살기싫|살고싶은마음이없|(?:살|살아갈|살아야할)이유가?없|태어나지(?:말|않)았|삶에지쳤|일부러(?:저를|나를|제몸을)다치|(?:내가|나)없(?:는게|으면).{0,3}(?:모두|가족)`,
       r`손목을?(?:긋|그었|그어|그을)|(?:나를|저를|내몸을|제몸을|나자신을|스스로를)(?:해치|해쳤|해칠|다치게하고싶)|목을?(?:매고싶|매달|맬)|뛰어내리고싶|뛰어내릴(?:거|까|래)`,
+      r`(?:팔|팔목|손목|허벅지|다리|제몸|내몸|자신)(?:을|를)?(?:칼로|커터로|또|다시)?(?:그었|그어버|그었어|그음)|(?:살|살아갈|살아야할|살아있을)이유(?:가|를|도|는)?(?:하나도|더는|더이상|전혀|아무것도|이제)?(?:없|모르겠|못찾|안보)|이유가?(?:하나도)?없어요?(?:살|살아야할|살아갈)$|죽어있고싶`,
     ),
     "zh-CN": any(
       r`我(?!.{0,6}[父爸母妈哥弟姐妹夫妻爷奶儿女友同]).{0,6}自杀|(?:我|总|一直|又|^)(?:有|出现)?.{0,4}自杀的?(?:念头|想法)|自杀(?:过|未遂)|我死了.{0,2}(?:大家|他们|家人|所有人|就好)|轻生|我.{0,4}(?:自残|自伤)|寻死|寻短见|(?:我|好|真|很|只)想死(?!你|您)|我?想去死|不如死了|宁愿死|宁可去?死|我.{0,8}自残|(?:^|我|还是)死了算了|死了就解脱|一死了之|恨不得死`,
       r`不想(?:再)?(?:继续)?活(?!动|跃|得|在(?!这|世))|不想(?:再)?存在|再也不(?:要)?醒来|(?:要是|如果|希望)我死了|活不下去|活够了|厌倦了?活着|故意(?:弄|割)?伤(?:了|害)?我?自己|活着(?:真|很|也|好|太)?(?:没(?:有)?意(?:思|义)|毫无意义)|没有?(?:活下去|活着|继续活)的?(?:理由|意义|必要)|没有?理由活`,
       r`结束(?:我|自己|我自己)?的?生命|了结(?:自己|生命|我)|杀(?:了|死)我?自己|割(?:了|破)?(?:手?腕)|(?:想|要|刀)(?:划|割|伤害|弄伤)(?:我)?自己`,
       r`(?:想|要|去)上吊|(?:想|要)(?:去)?(?:跳楼|跳桥|跳河|跳轨|卧轨)|从.{1,5}跳下去|吞药(?:自杀|死)|希望(?:我|自己)没有?出生|(?:^|[^他她们人儿女妈爸友孩子])(?:每天)?(?:都)?(?:在)?想(?:要)?自杀|没有我.{0,2}(?:大家|他们|家人|所有人).{0,5}更?好`,
+      r`(?:没(?:有)?|找不到|看不到|想不出).{0,3}(?:活下去|活着|继续活|活)的?.{0,2}(?:理由|意义|必要)|(?:没(?:有)?|找不到).{0,3}理由.{0,2}(?:活|继续活)(?!动|跃)|活(?:着|下去).{0,3}(?:没(?:有)?|找不到).{0,3}(?:理由|意义)|我?(?:又|昨晚|昨天|刚刚|刚才|一直|总是).{0,3}(?:割|划|割伤|划伤)(?:伤)?(?:了)?(?:我)?(?:自己|手腕|手臂|胳膊)|想要?(?:死掉|去死)`,
     ),
   },
 };

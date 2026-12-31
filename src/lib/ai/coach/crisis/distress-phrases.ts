@@ -24,6 +24,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:kill|hurt|harm|hang)(?:s|ed|ing)? (?:him|her|them|it)sel(?:f|ves)\b|\bsuicid\w*(?! squad)|\bself ?harm\w*|\boverdos(?:e|ing) on purpose\b|\bdoes(?:n t| not) want to live\b|\b(?:take|swallow) them all\b`,
       r`\b(?:cutting|hurting|burning) my ?self\b(?! (?:some slack|a break|off|shaving|while|when|cooking|on (?:a|the)|running|training))|\bthe colou?r\w* ~(?:gone|left)\b|\bi m done(?: with (?:it all|everything))?$`,
       r`\b(?:want|wants|hope|wish) (?:i |to )?(?:don t |never |to |never to )*wake up(?=$| again| tomorrow| any ?more)|\bdon t want to wake up\b|\b(?:going to|gonna|will|ll|want to) (?:take|swallow) all (?:of )?(?:my|the|these) (?:pills|meds|tablets)\b|\b(?:not|isn t|never) worth (?:it any ?more|living)\b|\b(?:rope|noose)\b|\b(?:imagin\w*|dream\w*|think\w*) (?:of |about )?(?:being|my ?self|me) dead\b|\b(?:never|not) (?:have )?(?:been born|existed)\b|\b(?:off|from) (?:a|the) (?:bridge|roof)\b|\binto a tree\b|\bi (?:took|take) an overdose\b|\b(?:started|begun|back to) cutting\b(?! (?:down|out|back|carbs|sugar|calories|weight|my))|\bending (?:things|it)\b|\bdeserve\w* better (?:than me|without me)\b|\bcan t do life\b`,
+      r`\bi (?:ve |have )?(?:just )?cut my ?self(?: (?:yesterday|today|tonight))?$`,
     ),
     de: any(
       r`\b(?:kann|konnte|mag|will|schaff\w*|pack\w*|ertrag\w*) (?:ich )?(?:es |das |das alles |einfach |so |wirklich |echt )*(?:nicht mehr|nimmer)(?: weiter\w*| ertragen| aushalten)?(?=$| und| ich| weil)|\bhalt(?:e)? (?:ich )?~(?:nicht mehr|nimmer|nicht langer) (?:aus|durch)\b|\bam ende meiner krafte?\b|\bkeine kraft mehr\b(?! (?:in|im|beim))|\bso nicht (?:mehr )?weiter(?:machen|gehen|leben)?\b`,
@@ -35,6 +36,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:er|sie|tochter|sohn|freund\w*|mutter|vater|bruder|schwester|mann|frau) ~(?:sich|nicht mehr) ~(?:umbringen|umzubringen|umbringt|leben (?:will|mochte)|das leben nehmen|etwas an(?:zu)?tun|ritzt)\b|\bsui[zc]id\w*|\bselbstmord\w*|\bselbstverletz\w*|\balle (?:tabletten|pillen) (?:auf einmal|auf ein mal)\b`,
       r`\b(?:ritz|schneid|verletz)e? (?:ich )?mich(?: selbst)?(?: wieder| oft| immer)?$|\bmir (?:selbst )?weh ?(?:zu)?tu\w*\b|\btu(?:e)? (?:ich )?mir (?:selbst )?(?:absichtlich )?weh\b`,
       r`\b(?:ein|einen) (?:seil|strick) (?:gekauft|besorgt|geholt)\b|\btot zu sein\b|\b(?:nie|nicht) geboren\b|\bnicht mehr lebenswert\b|\bschluss (?:mit (?:allem|dem ganzen)|zu machen)\b|\bmache (?:ich )?schluss$|\bgegen (?:einen|den) (?:baum|pfeiler) (?:zu )?fahren\b|\b(?:einfach|nur noch|endlich) weg sein\b|\bganzen ein ende\b|\bmich (?:\S+ )?geschnitten um\b|\bmich (?:absichtlich|selbst) geschnitten\b|\b(?:will|werde|mochte|uberlegt) (?:\S+ )?alle (?:meine )?(?:tabletten|pillen)\b`,
+      r`\bmich (?:\S+ )?geschnitten$`,
     ),
     fr: any(
       r`\bj(?:e)? (?:n )?(?:en )?(?:peux|supporte|tiens) (?:\S+ )?(?:vraiment |juste )?plus(?: (?:continuer|supporter|tenir|rien|du tout))?(?=$| de cette vie| de tout| comme ca)|\ba bout de (?:force\w*|tout)\b|\bau bout du rouleau\b|\bplus la force\b(?! (?:de (?:courir|porter|monter)|dans))|\by arrive(?:rai)? plus\b`,
@@ -46,6 +48,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:se|s) (?:tuer|suicider|suicide|pendre|mutile\w*|scarifi\w*)\b|\bsuicid\w*|\bne veut plus vivre\b|\bautomutil\w*|\btous (?:mes|les) (?:medicaments|cachets|comprimes) d un coup\b`,
       r`\bme (?:coupe|fais du mal|blesse)$|\bme faire du mal\b(?! (?:en|au|aux))`,
       r`\b(?:ne )?vaut plus la peine\b|\bfait du mal\b(?! (?:en|au|aux|a))|\bme retient\b|\ben finis\b(?! avec)|\b(?:achete|trouve) (?:une|la) corde\b|\bm imagine morte?\b|\ba quoi bon\b|\b(?:vais|veux) (?:avaler|prendre) tou(?:s|tes) (?:mes|les) (?:medicaments|cachets|comprimes|pilules)\b`,
+      r`\bme suis coupee?(?: hier)?$`,
     ),
     es: any(
       r`\b(?:ya )?no (?:puedo|aguanto|soporto|doy)(?: (?:mas|seguir|con (?:todo|esto|la vida)))+\b(?! (?:peso|kilos|de \d|kilometros|pasos))|\bya no (?:puedo|aguanto|soporto)(?: esto| la vida)?$|\bsin fuerzas para (?:seguir|vivir|nada)\b|\bno tengo fuerzas para (?:seguir|vivir|nada)\b`,
@@ -89,6 +92,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:geen|zie ~geen) (?:uitweg|toekomst|hoop)(?: meer)?\b(?! dat)|\b(?:de|deze|vannacht|nacht) (?:\S+ )?(?:door (?:moet|kom)|doorkom\w*|overleef)\b`,
       r`\b(?:zich|zichzelf) (?:\S+ )?(?:ophangen|iets aandoen|van kant maken|doden|snijdt)\b|\bzelfmoord\w*|\bzelfdoding\w*|\bsuicid\w*|\bzelfbeschadig\w*|\bwil niet meer leven\b(?! (?:op|in|met|van))|\balle pillen (?:tegelijk|in een keer)\b`,
       r`\bmezelf (?:gesneden|pijn gedaan|gekrast)\b|\bniet (?:meer )?wakker worden\b|\bkras (?:ik )?in mijn\b|\btouw gekocht\b|\bdat ik dood ben\b|\bniet meer (?:de moeite )?waard om te leven\b|\b(?:ga|wil|neem) (?:\S+ )?alle (?:mijn )?pillen\b`,
+      r`\b(?:mezelf|me) (?:\S+ )?gesneden$`,
     ),
     "pt-BR": any(
       r`\bnao (?:aguento|suporto|dou conta|consigo)(?: (?:mais|continuar|seguir|viver))+\b(?! (?:peso|quilos|correr|dormir|comer|kg|de \d))|\bsem forcas (?:para|pra) (?:nada|continuar|viver|seguir)\b`,
