@@ -1,9 +1,10 @@
 /**
  * The per-type input stamp the status-note gate hashes: how many live
- * readings a type holds and when its newest one was measured.
+ * readings a type holds, and when its newest one was measured and what it
+ * says. The value is part of it because a correction in place moves neither
+ * the count nor the time, and the note quotes the newest value.
  *
- * The figures are the ones the gate always hashed, so a stored note's hash
- * still matches after the change; only the reads differ. The count used to
+ * The count used to
  * be a grouped count of every live row of the card's types, which for a
  * pulse card, or any card that folds the correlation channels, was every
  * reading of a watch's heart rate on each status read. It now comes from the
@@ -20,6 +21,7 @@ export interface MeasurementInputStamp {
   type: MeasurementType;
   count: number;
   newest: Date | null;
+  newestValue: number | null;
 }
 
 /** One stamp per type that holds a live reading; types without one are absent. */
@@ -31,10 +33,11 @@ export async function readMeasurementInputStamps(
     countLiveReadings(userId, types, null),
     readLatestEver(prisma, userId, types),
   ]);
-  const newest = new Map(latest.map((r) => [r.type, r.measured_at]));
+  const newest = new Map(latest.map((r) => [r.type, r]));
   return [...counts].map(([type, count]) => ({
     type,
     count,
-    newest: newest.get(type) ?? null,
+    newest: newest.get(type)?.measured_at ?? null,
+    newestValue: newest.get(type)?.value ?? null,
   }));
 }
