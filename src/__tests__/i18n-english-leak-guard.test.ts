@@ -91,6 +91,7 @@ const LEGIT_IDENTICAL = new Set<string>([
   "medications.slotDose.count.sprays",
   // A number and the SI unit grams per kilogram, the same in every Latin script.
   "nutrients.shares.perKg",
+  "nutrients.meals.protein",
   // The app's name and the file type, the same in every language.
   "recordImport.row.daylio",
   // Telegram calls the field "Chat ID" in Chinese too.

@@ -17,7 +17,7 @@ export function pick<T>(locale: InsightLocale, table: Localized<T>): T {
 }
 
 /**
- * v1.28.40 — the verdict-first opener for the deterministic floor. A tiny
+ * The verdict-first opener for the deterministic floor. A tiny
  * CLOSED vocabulary keyed by (direction, outsideNormalSwing) so the line leads
  * with MEANING before the number, matching the warm AI voice above it. It
  * introduces no new figure and no new claim — the numbers still come from the

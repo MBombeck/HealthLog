@@ -10641,7 +10641,7 @@
     "adherence": {
       "label": "Aralık içinde",
       "onTrack": "Planda",
-      "due": "Şimdi zamanı"
+      "due": "Zamanı geldi"
     },
     "capture": {
       "title": "Ölçüm kaydet",
@@ -13090,8 +13090,8 @@
       "viewSteps": "Adımlara bak",
       "openSource": "Aç",
       "add": "Ekle",
-      "rate": "Değerlendir",
-      "start": "Başlangıç",
+      "rate": "Puanla",
+      "start": "Başla",
       "no": "Hayır"
     },
     "ask": {
@@ -13112,9 +13112,9 @@
       "planReview": "Yoklama zamanı",
       "setupTitle": "Bu sunucu",
       "setupMeta": "Ayarlanmadı",
-      "relayTitle": "Push aktarıcısı?",
+      "relayTitle": "Push aktarımı?",
       "relayMeta": "Şifreli",
-      "walletTitle": "Acil durum kartı",
+      "walletTitle": "Acil kartı",
       "walletMeta": "Wallet'a ekle",
       "sleepTitle": "Dün gece",
       "bpWeekTitle": "Tansiyon",
