@@ -388,8 +388,62 @@ function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
       (s) => isRolling(s) && shifts.has(minutesFrom(own, timeOf(s))),
     );
   };
-  return { isOneOfMany, elsewhere, movedPlan };
+  /**
+   * Whether a row at the time of a rolling plan is a fixed plan's, from
+   * another time zone: 08:00 in Berlin is the 09:00 of Athens. The rolling
+   * plan's own row of that day is then as far from its time, or the fixed
+   * plan's row of the day beside stands at that time as well; and at the fixed
+   * plan's time there is none.
+   */
+  const isMovedFixed = (row: PlanRow, era: ScheduleEra): boolean => {
+    const own = clockAt(row.scheduledFor, timeZone);
+    const fixedTimes = era.schedules
+      .filter((s) => !isRolling(s) && s.scheduleType !== "PRN")
+      .flatMap((s) => s.timesOfDay);
+    const rolling = era.schedules.filter(isRolling);
+    if (
+      !row.takenAt ||
+      row.externalId != null ||
+      isExtra(row) ||
+      fixedTimes.length === 0 ||
+      fixedTimes.includes(own) ||
+      !rolling.some((s) => timeOf(s) === own)
+    ) {
+      return false;
+    }
+    const near = answers.flatMap(({ row: other }) => {
+      const days = Math.abs(+other.scheduledFor - +row.scheduledFor) / DAY_MS;
+      return other === row || days > 1.25 || isExtra(other)
+        ? []
+        : [{ clock: clockAt(other.scheduledFor, timeZone), days, other }];
+    });
+    const sameDay = near.filter(({ days }) => days < 0.5);
+    const dayBeside = near.filter(({ days }) => days > 0.75);
+    const has = (some: typeof near, clock: string) =>
+      some.some((r) => r.clock === clock);
+    return fixedTimes.some((time) => {
+      if (has(sameDay, time)) return false;
+      const shift = minutesFrom(time, own);
+      return (
+        sameDay.some(
+          ({ clock, other }) =>
+            other.takenAt !== null &&
+            other.externalId == null &&
+            rolling.some((s) => minutesFrom(timeOf(s), clock) === shift),
+        ) ||
+        (!isOnOwnTime(row) &&
+          !has(dayBeside, time) &&
+          dayBeside.some((r) => r.clock === own && !isOnOwnTime(r.other)))
+      );
+    });
+  };
+  return { isOneOfMany, elsewhere, movedPlan, isMovedFixed };
 }
+
+/** A released pin on the take's own moment. */
+const isExtra = (row: PlanRow) =>
+  row.attributionSource === "USER_PIN" &&
+  row.takenAt?.getTime() === row.scheduledFor.getTime();
 
 /** Recorded at a moment, not for a slot. */
 export function isOnOwnTime(row: PlanRow): boolean {
@@ -410,7 +464,7 @@ function ownersOf(
 ): readonly Line[] {
   // The only plan of its time: every take is its own.
   if (era.schedules.length === 1) return lines;
-  if (lines.length === 0) return [];
+  if (lines.length === 0 || ctx.isMovedFixed(row, era)) return [];
   const at = row.scheduledFor.getTime();
   const ownTime = isOnOwnTime(row);
 
@@ -421,9 +475,7 @@ function ownersOf(
   if (onSlot.length > 0) return onSlot;
   // An extra dose. After the slot: a dose taken on the minute it was due and
   // named is stored the same way.
-  if (row.takenAt?.getTime() === at && row.attributionSource === "USER_PIN") {
-    return [];
-  }
+  if (isExtra(row)) return [];
   const allOpen = lines.filter((line) => {
     const due = dueOf(line, ctx);
     const halfway = line.plan.rollingIntervalDays! / 2;
