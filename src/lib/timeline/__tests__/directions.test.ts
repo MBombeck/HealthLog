@@ -80,11 +80,53 @@ describe("loadDirections", () => {
   });
 
   it("names nothing once the value is back where it started", async () => {
-    // Three weeks well above, then a week just below the start.
-    const back = days(END, 30, 90);
-    for (let i = 23; i < 30; i++)
-      back.set(shiftDateKey(END, i), { value: 79.9, count: 1 });
-    expect((await load(days(FROM, 30, 80), back)).size).toBe(0);
+    // Three weeks well above, then a week at the start, a hair either side.
+    for (const last of [79.9, 80.1]) {
+      const back = days(END, 30, 84);
+      for (let i = 23; i < 30; i++)
+        back.set(shiftDateKey(END, i), { value: last, count: 1 });
+      expect((await load(days(FROM, 30, 80), back)).size).toBe(0);
+    }
+  });
+
+  it("reads a weekly value over a quarter of a year, and only that one", async () => {
+    const YEAR = "2025-12-01";
+    readSeriesDays.mockImplementation(
+      async ({
+        keys,
+        from,
+        to,
+      }: {
+        keys: string[];
+        from: string;
+        to: string;
+      }) =>
+        keys.map((key) => {
+          const cells = new Map();
+          for (let d = from, i = 0; d <= to; d = shiftDateKey(d, 1), i++) {
+            if (key === "WEIGHT" && i % 7 !== 0) continue;
+            const early = d < "2026-06-01";
+            cells.set(d, { value: early ? 88 : 82, count: 1 });
+          }
+          return { key, unit: null, days: cells };
+        }),
+    );
+    const out = await loadDirections({
+      recordId: "r",
+      keys: ["PULSE", "WEIGHT"],
+      from: YEAR,
+      to: TODAY,
+      today: TODAY,
+      tz: "Europe/Berlin",
+      access: {} as TimelineAccess,
+    });
+    expect(out.get("WEIGHT")).toBe("down");
+    expect(readSeriesDays.mock.calls.map(([a]) => [a.keys, a.from])).toEqual([
+      [["PULSE", "WEIGHT"], YEAR],
+      [["PULSE", "WEIGHT"], "2026-11-01"],
+      [["WEIGHT"], YEAR],
+      [["WEIGHT"], "2026-09-01"],
+    ]);
   });
 
   it("is not moved by one wild day", async () => {
