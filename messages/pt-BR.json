@@ -11582,9 +11582,12 @@
       }
     },
     "refusal": {
-      "outOfScope": "Posso ajudar apenas com as métricas de saúde no seu registro: medições, medicamentos, humor, tendências. Não posso responder perguntas fora desse escopo.",
       "promptInjection": "Percebi uma redação que tenta sobrepor minhas instruções. Sou o Coach do HealthLog e só resumo seus próprios dados de saúde. Reformule sua pergunta nesses termos.",
       "conversationPoisoned": "Uma mensagem anterior nesta conversa contém uma redação que sobrepõe minhas instruções. Inicie uma nova conversa."
+    },
+    "crisis": {
+      "heard": "O que você escreveu soa como se você pudesse se machucar ou não quisesse mais viver. Sou um programa e não posso estar ao seu lado como uma pessoa.",
+      "talk": "Por favor, fale com alguém agora."
     },
     "noRecordedData": "Não tenho leituras registradas sobre o que você perguntou, então não há nada de que eu possa tirar um número. Quando registrar algumas, pergunte novamente e eu trabalharei com seus próprios números.",
     "step": {
