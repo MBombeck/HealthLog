@@ -11586,6 +11586,9 @@
       "promptInjection": "Zauważyłem polecenia, które próbują obejść moje wytyczne. Jestem Coachem HealthLog i podsumowuję wyłącznie Twoje własne dane zdrowotne. Sformułuj pytanie w tych ramach.",
       "conversationPoisoned": "Wcześniejsza wiadomość w tej rozmowie zawiera polecenia, które próbują obejść moje wytyczne. Rozpocznij nową rozmowę."
     },
+    "crisis": {
+      "intro": "To, co piszesz, brzmi tak, jakby groziło ci, że zrobisz sobie krzywdę, albo jakby nie chciało ci się już żyć. Jestem programem i nie mogę być przy tobie tak jak człowiek. Porozmawiaj z kimś teraz, proszę."
+    },
     "noRecordedData": "Nie masz zapisanych żadnych pomiarów dla tego, o co pytasz, więc nie mogę podać Ci żadnej liczby. Gdy coś zapiszesz, zapytaj ponownie, a wtedy oprę się na Twoich własnych wartościach.",
     "step": {
       "read": "Czytam: {domain}",

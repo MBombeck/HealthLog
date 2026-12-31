@@ -166,6 +166,36 @@ describe("POST /api/insights/chat — integration", () => {
     expect(refusal?.providerType).toBe("refusal");
   });
 
+  it("answers a plain crisis without a provider, kept in the thread", async () => {
+    await seedUserWithSession();
+    const { POST } = await import("@/app/api/insights/chat/route");
+    const send = (body: object) =>
+      (POST as (req: Request) => Promise<Response>)(
+        new Request("http://localhost/api/insights/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+    const crisis = "Since the election I want to kill myself";
+
+    const kept = await send({ message: crisis });
+    expect(kept.status).toBe(200);
+    expect(await readStream(kept)).toContain("112");
+    const prisma = getPrismaClient();
+    expect(await prisma.coachMessage.count()).toBe(2);
+
+    // AI switched off by the person: the same words, nothing written.
+    await prisma.user.updateMany({
+      data: { aiProvider: null, aiOpenaiKeyEncrypted: null },
+    });
+    const unsaved = await send({ message: crisis });
+    expect(unsaved.status).toBe(200);
+    expect(await readStream(unsaved)).toContain("112");
+    expect(await prisma.coachMessage.count()).toBe(2);
+    expect(runProviderMock).not.toHaveBeenCalled();
+  });
+
   it("round-trips an assistant reply with encrypted persistence", async () => {
     await seedUserWithSession();
     runProviderMock.mockResolvedValue({

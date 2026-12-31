@@ -11586,6 +11586,9 @@
       "promptInjection": "In deiner Nachricht stehen Anweisungen, die meine Vorgaben überschreiben sollen. Ich bin der HealthLog-Coach und fasse ausschließlich deine eigenen Gesundheitsdaten zusammen. Formuliere deine Frage bitte in diesem Rahmen neu.",
       "conversationPoisoned": "Eine frühere Nachricht in dieser Unterhaltung enthält Anweisungen, die meine Vorgaben überschreiben sollen. Beginne bitte eine neue Unterhaltung."
     },
+    "crisis": {
+      "intro": "Was du schreibst, klingt, als könntest du dir etwas antun oder als wolltest du nicht mehr leben. Ich bin ein Programm und kann nicht so für dich da sein wie ein Mensch. Bitte sprich jetzt mit jemandem."
+    },
     "noRecordedData": "Zu deiner Frage sind bei dir keine Messwerte erfasst, also kann ich dir dazu keine Zahl nennen. Sobald du etwas eingetragen hast, frag mich noch einmal, dann rechne ich mit deinen eigenen Werten.",
     "step": {
       "read": "Prüfe: {domain}",
