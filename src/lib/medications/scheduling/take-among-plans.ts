@@ -19,6 +19,14 @@
  *      {@link REPEAT_WINDOW_MS}. Beyond that it is recorded, on the open dose
  *      whose window holds it or as an extra one.
  *
+ * Where one of the plans is counted from the last dose, a dose of another day
+ * can still be owed, and the list asks for it. There an open dose is taken in
+ * this order: the nearest within two hours past, or an hour ahead (two for one
+ * on fixed days); a fixed one whose time has passed and whose window holds the
+ * take; the only one overdue, from whatever day. Two of them, or none, and the
+ * take is an extra dose: nothing says which is meant. Beside an as-needed plan
+ * the last of these is left out.
+ *
  * Beside a plan taken when needed no take is a repeat: a second tablet minutes
  * later is a second dose, and only a request with the same key counts once
  * (`isTakenAsNeeded`). A take with no planned dose near it is an extra one.
@@ -38,6 +46,7 @@ import { UNSCHEDULED_SAME_DOSE_MS } from "@/lib/medications/scheduling/extra-dos
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
+import { userDayKey } from "@/lib/tz/format";
 
 /** How close to a recorded take a second one is the same dose: two hours. */
 export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
@@ -63,7 +72,11 @@ interface DosesAround {
   window: Date | null;
   /** The slot whose window holds the take has a take of its own. */
   isWindowHeld: boolean;
-  isBesideRolling: boolean;
+  /**
+   * Beside a plan counted from the last dose: the doses whose time has passed,
+   * with the fixed ones of today, missed or not. Null without such a plan.
+   */
+  overdue: Array<{ at: Date; isSlot: boolean }> | null;
 }
 
 const NO_DOSES: DosesAround = {
@@ -71,13 +84,14 @@ const NO_DOSES: DosesAround = {
   open: [],
   window: null,
   isWindowHeld: false,
-  isBesideRolling: false,
+  overdue: null,
 };
 
 /** The doses around the take, by whether a take is recorded for them. */
 async function dosesAround(
   { userId, medicationId, userTz, takenAt }: NewTake,
   takes: readonly MedicationIntakeEvent[],
+  skipped: readonly Date[],
 ): Promise<DosesAround> {
   const loaded = await loadAttributeMedication({
     userId,
@@ -120,16 +134,33 @@ async function dosesAround(
         medication,
         userTz,
         (id) => rollingPlans.get(id)?.anchor ?? null,
-      ).filter(({ at }) => !slots.has(at.getTime()) && !held.has(at.getTime()))
+      ).filter(({ at }) => !held.has(at.getTime()))
     : [];
+  const owed = new Set(openRolling.map(({ at }) => at.getTime()));
+  const today = userDayKey(takenAt, userTz);
+  const settled = new Set(skipped.map((at) => at.getTime()));
   const inWindow = attributeIntakeToSlot(takenAt, calendar)?.band.at;
   return {
     answered,
     isWindowHeld: inWindow !== undefined && held.has(inWindow.getTime()),
-    isBesideRolling: rollingPlans !== undefined,
+    overdue: rollingPlans
+      ? [
+          ...openSlots
+            .filter(
+              ({ at }) =>
+                userDayKey(at, userTz) === today &&
+                !settled.has(at.getTime()) &&
+                !owed.has(at.getTime()),
+            )
+            .map(({ at }) => ({ at, isSlot: true })),
+          ...openRolling.map(({ at }) => ({ at, isSlot: false })),
+        ].filter(({ at }) => at <= takenAt)
+      : null,
     open: [
       ...openSlots.map(({ at }) => ({ at, isSlot: true })),
-      ...openRolling.map(({ at }) => ({ at, isSlot: false })),
+      ...openRolling
+        .filter(({ at }) => !slots.has(at.getTime()))
+        .map(({ at }) => ({ at, isSlot: false })),
     ].sort((a, b) => a.at.getTime() - b.at.getTime()),
     window: attributeIntakeToSlot(takenAt, openSlots)?.band.at ?? null,
   };
@@ -177,13 +208,21 @@ export async function takeAmongPlans(
   const isBesideAsNeeded = await hasAsNeededPlan(userId, medicationId);
   if (plans === 1 && !isBesideAsNeeded) return null;
 
-  const takes = (
-    await prisma.medicationIntakeEvent.findMany({
-      where: { userId, medicationId, deletedAt: null, takenAt: { not: null } },
-      orderBy: [{ takenAt: "asc" }, { id: "asc" }],
-    })
-  ).filter(holdsTake);
-  const doses = await dosesAround(take, takes);
+  const answers = await prisma.medicationIntakeEvent.findMany({
+    where: {
+      userId,
+      medicationId,
+      deletedAt: null,
+      OR: [{ takenAt: { not: null } }, { skipped: true }],
+    },
+    orderBy: [{ takenAt: "asc" }, { id: "asc" }],
+  });
+  const takes = answers.filter(holdsTake);
+  const doses = await dosesAround(
+    take,
+    takes,
+    answers.filter((row) => row.skipped).map((row) => row.scheduledFor),
+  );
   const gap = (at: Date | null) =>
     Math.abs((at as Date).getTime() - takenAt.getTime());
   const near = doses.open.filter(({ at }) => gap(at) <= REPEAT_WINDOW_MS);
@@ -204,9 +243,19 @@ export async function takeAmongPlans(
     const isPlannedDoseDone =
       doses.isWindowHeld ||
       doses.answered.some((at) => gap(at) <= REPEAT_WINDOW_MS);
-    return doses.isBesideRolling || isPlannedDoseDone || doses.open.length === 0
+    return doses.overdue || isPlannedDoseDone || doses.open.length === 0
       ? { kind: "extra" }
       : { kind: "window", slot: null };
+  }
+  if (meant.length === 0 && doses.overdue) {
+    if (doses.window && doses.window <= takenAt) {
+      return { kind: "dose", at: doses.window, isSlot: true };
+    }
+    const [only, ...others] = doses.overdue;
+    // A fixed dose still open was the one above; this one is missed.
+    return only && !only.isSlot && others.length === 0
+      ? { kind: "dose", ...only }
+      : { kind: "extra" };
   }
   if (meant.length === 0) {
     return doses.window === null && doses.open.some(isAhead)
@@ -216,12 +265,13 @@ export async function takeAmongPlans(
 
   const past = meant.findLast(({ at }) => at <= takenAt);
   const coming = meant.find(({ at }) => at > takenAt);
-  const dose =
-    past && coming
-      ? pastOrComing(past.at, coming.at, takenAt) === "past"
-        ? past
-        : coming
-      : (past ?? coming)!;
+  const isPastMeant =
+    past && coming && doses.overdue
+      ? gap(past.at) <= gap(coming.at)
+      : past && coming
+        ? pastOrComing(past.at, coming.at, takenAt) === "past"
+        : past !== undefined;
+  const dose = (isPastMeant ? past : coming)!;
   const isRollingDose =
     !dose.isSlot && gap(dose.at) <= ON_TIME_MINUTES * 60_000;
   return !isRollingDose && doses.answered.some((at) => gap(at) < gap(dose.at))

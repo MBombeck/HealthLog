@@ -50,8 +50,10 @@ describe("a take is stored unless it is on record", () => {
     expect(await j.take(way, "9 09:35")).toEqual(stored("9 08:00"));
     // An hour later no other dose is open: the same one again.
     expect(await j.take(way, "9 10:30")).toEqual(repeat);
-    // Three hours later it is an extra dose.
-    expect(await j.take(way, "9 12:40")).toEqual(stored("9 12:40"));
+    // Three hours later it is the one dose still owed, yesterday's weekly one.
+    expect(await j.take(way, "9 12:40")).toEqual(stored("8 13:00"));
+    // With nothing owed it is an extra dose.
+    expect(await j.take(way, "9 16:00")).toEqual(stored("9 16:00"));
   });
 
   it.each(WAYS)("no name, the later dose is still far, %s", async (way) => {
