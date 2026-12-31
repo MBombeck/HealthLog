@@ -6,7 +6,11 @@
  * (`useSeriesValueFormat`), so a night reads "9 h 16 min" on both pages.
  */
 import type { IsoWeekday } from "@/lib/week-start";
-import type { TimelineBucket, TimelineResponse } from "@/lib/day/contract";
+import {
+  isTimelineRecordKey,
+  type TimelineBucket,
+  type TimelineResponse,
+} from "@/lib/day/contract";
 import type { Formatters } from "@/lib/format-locale";
 
 import { addMonths, bucketAfter, bucketStart } from "./timeline-dates";
@@ -128,7 +132,12 @@ function pressure(
 /** One value of a means line, with the series whose colour marks it. */
 export interface MeanPart {
   key: string;
-  /** What is read at a glance: the name and the value. */
+  /**
+   * The name of a line the person named, where the text is the value alone.
+   * It gives way when the row is narrow; the value never does.
+   */
+  name?: string;
+  /** What is read at a glance: the value, with its name on the bar. */
   text: string;
   /**
    * What stands behind it ("mean of 19 readings"): a hover, a screen reader
@@ -140,11 +149,13 @@ export interface MeanPart {
 /**
  * The means of one bucket for a glance: systolic and diastolic fold into
  * "129/82 mmHg" (marked as systolic), the rest follow as "82,6 kg". Series
- * without a value are left out; the selection bar names the gaps.
+ * without a value are left out; the selection bar names the gaps. A line the
+ * person named themselves says its name: "8 min" could be any of them.
  */
 export function meanParts(
   means: readonly BucketValue[],
   format: SeriesValueFormat,
+  label: (key: string) => string,
 ): MeanPart[] {
   const present = means.filter(
     (m): m is BucketValue & { mean: number } => m.mean !== null,
@@ -163,6 +174,7 @@ export function meanParts(
     }
     parts.push({
       key: m.key,
+      ...(isTimelineRecordKey(m.key) ? { name: label(m.key) } : {}),
       text: formatSeriesValue(m.key, m.mean, m.unit, format),
     });
   }
@@ -218,16 +230,21 @@ export function labelledMeanParts(
 }
 
 /**
- * The timeline with its symptom lines (#981) folded into the value lines.
- * A symptom line is a bucket mean like any value line, so the chart, the
- * selection bar, the tables and the chronicle draw and word it as one: on
- * its fixed scale (`layoutSeries`), with the days behind each mean
+ * The timeline with its symptom lines (#981) and the lines of the person's
+ * own metrics folded into the value lines. Each is a bucket mean like any
+ * value line, so the chart, the
+ * selection bar, the tables and the chronicle draw and word it as one, a symptom
+ * on its fixed scale (`layoutSeries`) with the days behind each mean
  * (`useSeriesCountText`). The server's points are kept as they are.
  */
-export function withSymptomLines<
-  T extends Pick<TimelineResponse, "series" | "symptomSeries">,
+export function withOwnLines<
+  T extends Pick<
+    TimelineResponse,
+    "series" | "symptomSeries" | "customMetricSeries"
+  >,
 >(timeline: T): T {
-  if (timeline.symptomSeries.length === 0) return timeline;
+  if (timeline.symptomSeries.length + timeline.customMetricSeries.length === 0)
+    return timeline;
   return {
     ...timeline,
     series: [
@@ -235,6 +252,11 @@ export function withSymptomLines<
       ...timeline.symptomSeries.map((s) => ({
         key: s.key,
         unit: null,
+        points: s.points,
+      })),
+      ...timeline.customMetricSeries.map((s) => ({
+        key: s.key,
+        unit: s.unit,
         points: s.points,
       })),
     ],

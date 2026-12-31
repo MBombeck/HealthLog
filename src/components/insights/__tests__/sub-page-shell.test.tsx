@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeAll, describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { I18nProvider } from "@/lib/i18n/context";
@@ -50,6 +50,20 @@ function render(node: React.ReactNode) {
 }
 
 describe("<SubPageShell>", () => {
+  // The page header loads the (i) on demand; until it has arrived the markup
+  // holds a placeholder. Every case below reads the loaded one.
+  beforeAll(async () => {
+    await vi.waitFor(() =>
+      expect(
+        render(
+          <SubPageShell title="Weight" info="One paragraph">
+            <span />
+          </SubPageShell>,
+        ),
+      ).toContain('data-slot="sub-page-info"'),
+    );
+  });
+
   it("renders the title as a focusable h1", () => {
     const html = render(
       <SubPageShell title="Blood pressure">

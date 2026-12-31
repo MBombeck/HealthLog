@@ -632,7 +632,11 @@
     "imagingColDate": "Data",
     "imagingColExam": "Exame",
     "imagingColFacility": "Clínica",
-    "imagingColConclusion": "Conclusão"
+    "imagingColConclusion": "Conclusão",
+    "symptomsTitle": "Sintomas (intensidade de 0 a 10)",
+    "symptomsColDays": "Dias",
+    "symptomsColLast": "Última vez",
+    "otherUnitEntries": "{count, plural, one {# registro em outra unidade} other {# registros em outra unidade}}"
   },
   "errorBoundary": {
     "title": "Algo deu errado",
@@ -3123,57 +3127,57 @@
         "above": "acima",
         "below": "abaixo"
       },
-      "channelFactor": "classificou {factor}",
+      "channelFactor": "a avaliação de “{factor}”",
       "channel": {
-        "WEIGHT": "peso",
-        "BLOOD_GLUCOSE": "glicemia",
-        "BLOOD_PRESSURE_SYS": "pressão arterial sistólica",
-        "BLOOD_PRESSURE_DIA": "pressão arterial diastólica",
-        "ACTIVITY_STEPS": "passos diários",
-        "SLEEP_DURATION": "duração do sono",
-        "HEART_RATE_VARIABILITY": "variabilidade da frequência cardíaca (SDNN)",
-        "RESTING_HEART_RATE": "frequência cardíaca em repouso",
-        "TIME_IN_DAYLIGHT": "tempo sob luz do dia",
-        "MOOD": "humor",
-        "MEDICATION_COMPLIANCE": "aderência à medicação",
-        "SYMPTOM_SEVERITY": "gravidade dos sintomas",
-        "ENV_TEMP_MEAN": "temperatura média do dia",
-        "ENV_TEMP_MIN": "temperatura mínima noturna",
-        "ENV_SUNSHINE": "insolação",
-        "ENV_DAYLIGHT": "luz do dia",
-        "ENV_PRECIP": "precipitação",
-        "ENV_PRESSURE_MEAN": "pressão barométrica",
-        "ENV_PRESSURE_DELTA": "variação de pressão no dia",
-        "ENV_PM25": "material particulado fino (PM2.5)",
-        "ENV_OZONE_8H": "ozônio",
-        "ENV_POLLEN_MAX": "pólen",
-        "HRV_RMSSD": "variabilidade da frequência cardíaca (RMSSD)",
-        "HYDRATION": "ingestão de água",
-        "CAFFEINE": "ingestão de cafeína",
-        "ENERGY_BALANCE": "balanço energético diário",
-        "ALCOHOL": "consumo de álcool",
-        "WORKOUT_MINUTES": "minutos de treino",
-        "TRAINING_LOAD": "carga de treino",
-        "EXERCISE_MINUTES": "minutos de exercício",
-        "STAND_MINUTES": "minutos em pé",
-        "MINDFUL_MINUTES": "minutos de atenção plena",
-        "STATE_OF_MIND_VALENCE": "estado mental registrado",
-        "INDOOR_CO2": "CO2 interno",
-        "INDOOR_TEMPERATURE": "temperatura do ambiente",
-        "INDOOR_HUMIDITY": "umidade do ambiente",
-        "SCREEN_TIME": "tempo de tela",
-        "SCREEN_TIME_EVENING": "tempo de tela após as 21h",
-        "MOVEMENT_AWAY": "tempo fora de casa",
-        "MOVEMENT_DISTANCE": "distância percorrida"
+        "WEIGHT": "o peso",
+        "BLOOD_GLUCOSE": "a glicemia",
+        "BLOOD_PRESSURE_SYS": "a pressão arterial sistólica",
+        "BLOOD_PRESSURE_DIA": "a pressão arterial diastólica",
+        "ACTIVITY_STEPS": "o número de passos por dia",
+        "SLEEP_DURATION": "a duração do sono",
+        "HEART_RATE_VARIABILITY": "a variabilidade da frequência cardíaca (SDNN)",
+        "RESTING_HEART_RATE": "a frequência cardíaca em repouso",
+        "TIME_IN_DAYLIGHT": "o tempo sob luz do dia",
+        "MOOD": "a pontuação do humor",
+        "MEDICATION_COMPLIANCE": "a adesão à medicação",
+        "SYMPTOM_SEVERITY": "a gravidade dos sintomas",
+        "ENV_TEMP_MEAN": "a temperatura média diária",
+        "ENV_TEMP_MIN": "a temperatura mínima noturna",
+        "ENV_SUNSHINE": "a insolação",
+        "ENV_DAYLIGHT": "a duração da luz do dia",
+        "ENV_PRECIP": "a precipitação",
+        "ENV_PRESSURE_MEAN": "a pressão barométrica",
+        "ENV_PRESSURE_DELTA": "a variação diária da pressão barométrica",
+        "ENV_PM25": "o nível de partículas finas (PM2,5)",
+        "ENV_OZONE_8H": "o nível de ozônio",
+        "ENV_POLLEN_MAX": "o nível de pólen",
+        "HRV_RMSSD": "a variabilidade da frequência cardíaca (RMSSD)",
+        "HYDRATION": "a ingestão de água",
+        "CAFFEINE": "a ingestão de cafeína",
+        "ENERGY_BALANCE": "o balanço energético diário",
+        "ALCOHOL": "o consumo de álcool",
+        "WORKOUT_MINUTES": "o tempo de treino",
+        "TRAINING_LOAD": "a carga de treino",
+        "EXERCISE_MINUTES": "o tempo de exercício",
+        "STAND_MINUTES": "o tempo em pé",
+        "MINDFUL_MINUTES": "o tempo de atenção plena",
+        "STATE_OF_MIND_VALENCE": "a pontuação do estado mental",
+        "INDOOR_CO2": "o nível de CO2 interno",
+        "INDOOR_TEMPERATURE": "a temperatura do ambiente",
+        "INDOOR_HUMIDITY": "a umidade do ambiente",
+        "SCREEN_TIME": "o tempo de tela",
+        "SCREEN_TIME_EVENING": "o tempo de tela após as 21h",
+        "MOVEMENT_AWAY": "o tempo fora de casa",
+        "MOVEMENT_DISTANCE": "a distância percorrida"
       },
       "daily": {
-        "high": "Maior {behaviour} tende a vir com {direction} {outcome} no dia seguinte nos seus dados. É um padrão para observar, não uma causa.",
-        "moderate": "Maior {behaviour} parece vir com {direction} {outcome} no dia seguinte nos seus dados, com base nas evidências até agora. É um padrão para observar, não uma causa.",
-        "faint": "Maior {behaviour} mostra, no máximo, uma leve indicação de {direction} {outcome} no dia seguinte nos seus dados. É pequeno demais para se apoiar e nunca é uma causa."
+        "high": "Depois de dias em que {behaviour} foi maior, {outcome} tendeu a ser {direction}.",
+        "moderate": "Depois de dias em que {behaviour} foi maior, {outcome} até agora tendeu a ser {direction}.",
+        "faint": "Depois de dias em que {behaviour} foi maior, há um leve indício de que {outcome} tendeu a ser {direction}."
       },
       "lab": {
-        "default": "Leituras mais altas de {lab} se alinham com {direction} {outcome} nos mesmos períodos nos seus dados, uma associação que vale a pena acompanhar com seu médico, nunca uma causa.",
-        "faint": "Leituras mais altas de {lab} mostram, no máximo, uma leve indicação de {direction} {outcome} nos mesmos períodos nos seus dados. É pequeno demais para se apoiar e nunca é uma causa, mas vale a pena mencionar ao seu médico."
+        "default": "Leituras mais altas de {lab} coincidem com períodos em que {outcome} tende a ser {direction} nos seus dados, uma associação que vale a pena acompanhar com seu médico, nunca uma causa.",
+        "faint": "Leituras mais altas de {lab} mostram, no máximo, um leve indício de que {outcome} tende a ser {direction} nos mesmos períodos nos seus dados. É pequeno demais para se apoiar e nunca é uma causa, mas vale a pena mencionar ao seu médico."
       },
       "hypothesis": {
         "bpCompliance": {
@@ -3189,16 +3193,18 @@
         "weightWeekday": "Pesos de {weekday} ficam {delta} {unit} {direction} a sua média dos outros dias, um padrão que vale a pena observar."
       },
       "dailySameDay": {
-        "high": "Maior {behaviour} no dia e no dia anterior tende a vir com {direction} {outcome} nos seus dados. É um padrão para observar, não uma causa.",
-        "moderate": "Maior {behaviour} no dia e no dia anterior parece vir com {direction} {outcome} nos seus dados, com base nas evidências até agora. É um padrão para observar, não uma causa.",
-        "faint": "Maior {behaviour} no dia e no dia anterior mostra uma leve indicação, se houver, de {direction} {outcome} nos seus dados. É pequeno demais para se apoiar e nunca é uma causa."
+        "high": "Quando {behaviour} foi maior no dia e na véspera, {outcome} tendeu a ser {direction}.",
+        "moderate": "Quando {behaviour} foi maior no dia e na véspera, {outcome} até agora tendeu a ser {direction}.",
+        "faint": "Quando {behaviour} foi maior no dia e na véspera, há um leve indício de que {outcome} tendeu a ser {direction}."
       },
-      "channelNutrient": "ingestão de {nutrient}",
+      "channelNutrient": "a ingestão de {nutrient}",
       "dailyOvernight": {
-        "high": "Maior {behaviour} durante a noite tende a vir com {direction} {outcome} naquela noite nos seus dados. É um padrão para observar, não uma causa.",
-        "moderate": "Maior {behaviour} durante a noite parece vir com {direction} {outcome} naquela noite nos seus dados, com base nas evidências até agora. É um padrão para observar, não uma causa.",
-        "faint": "Maior {behaviour} durante a noite mostra, no máximo, uma leve indicação de {direction} {outcome} naquela noite nos seus dados. É pequeno demais para se apoiar e nunca é uma causa."
-      }
+        "high": "Nas noites em que {behaviour} foi maior, {outcome} tendeu a ser {direction}.",
+        "moderate": "Nas noites em que {behaviour} foi maior, {outcome} até agora tendeu a ser {direction}.",
+        "faint": "Nas noites em que {behaviour} foi maior, há um leve indício de que {outcome} tendeu a ser {direction}."
+      },
+      "caution": "É um padrão, não uma causa.",
+      "channelCustom": "o valor de “{name}”"
     },
     "noAnalysisYet": "Ainda sem avaliação.",
     "assessmentPreparing": "Preparando sua avaliação…",
@@ -4676,19 +4682,7 @@
         "title": "O que se destaca",
         "subheading": "Relações descobertas",
         "footer": "Extraído de {tested, plural, one {# par dia a dia testado} other {# pares dia a dia testados}} em todas as suas métricas, após a correção de falsas descobertas.",
-        "moodUp": "Maior {factor} tende a vir com maior humor no dia seguinte nos seus dados.",
-        "moodDown": "Maior {factor} tende a vir com menor humor no dia seguinte nos seus dados.",
-        "outcomeUp": "Maior humor tende a vir com maior {factor} no dia seguinte nos seus dados.",
-        "outcomeDown": "Maior humor tende a vir com menor {factor} no dia seguinte nos seus dados.",
-        "stat": "{n, plural, one {# dia pareado} other {# dias pareados}}, r = {r}, q = {q}",
-        "statLabel": "Como isto foi calculado",
-        "explainerLabel": "Como isto foi calculado",
-        "channel": {
-          "ALCOHOL": "consumo de álcool",
-          "WORKOUT_MINUTES": "minutos de treino",
-          "TRAINING_LOAD": "carga de treino",
-          "SYMPTOM_SEVERITY": "gravidade dos sintomas"
-        }
+        "stat": "{n, plural, one {# dia pareado} other {# dias pareados}}, r = {r}, {q}"
       },
       "inTargetTitle": "Na sua faixa",
       "dimensions": {
@@ -5176,6 +5170,7 @@
       },
       "meta": {
         "recorded": "Gravado",
+        "deviceResult": "Resultado do dispositivo",
         "duration": "Duração",
         "lead": "Derivação",
         "averageHeartRate": "Frequência cardíaca média",
@@ -12379,10 +12374,6 @@
       "mugwort": "artemísia",
       "olive": "oliveira",
       "ragweed": "ambrosia"
-    },
-    "movement": {
-      "awayFromHome": "Tempo fora de casa",
-      "distance": "Distância percorrida"
     }
   },
   "documents": {
@@ -13381,7 +13372,8 @@
     "leafMedicationSideEffects": "Efeitos colaterais por medicamento",
     "leafWorkouts": "Treinos (resumo por esporte)",
     "leafSeizures": "Diário de crises",
-    "leafImagingExams": "Exames de imagem"
+    "leafImagingExams": "Exames de imagem",
+    "leafSymptoms": "Sintomas com intensidade"
   },
   "recordSharing": {
     "banner": {
@@ -14528,7 +14520,13 @@
         "empty": "Nenhum ainda",
         "seizuresOne": "{count} dia com crises",
         "seizuresFew": "{count} dias com crises",
-        "seizuresOther": "{count} dias com crises"
+        "seizuresOther": "{count} dias com crises",
+        "imagingOne": "{count} exame",
+        "imagingFew": "{count} exames",
+        "imagingOther": "{count} exames",
+        "ecgOne": "{count} registro",
+        "ecgFew": "{count} registros",
+        "ecgOther": "{count} registros"
       },
       "gap": {
         "valuesEmpty": "Conectar fontes",
@@ -14647,7 +14645,10 @@
       "seizuresFew": "{count} crises",
       "seizuresOther": "{count} crises",
       "pregnancy": "Gravidez",
-      "postpartum": "Após o parto"
+      "postpartum": "Após o parto",
+      "ecgRecordingsOne": "{count} registro",
+      "ecgRecordingsFew": "{count} registros",
+      "ecgRecordingsOther": "{count} registros"
     },
     "labs": {
       "menuTitle": "Resultados laboratoriais",
@@ -14675,7 +14676,8 @@
       "daysFew": "média de {count} dias",
       "daysOther": "média de {count} dias"
     },
-    "pregnancyWeek": "semana de gravidez {week}"
+    "pregnancyWeek": "semana de gravidez {week}",
+    "metricsFull": "Até {max, plural, one {# métrica} other {# métricas}} ao mesmo tempo. Remova uma para adicionar outra."
   },
   "lifeEvents": {
     "title": "Evento de vida",

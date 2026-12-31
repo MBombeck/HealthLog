@@ -1,3 +1,4 @@
+import autoTable from "jspdf-autotable";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("jspdf-autotable", () => ({ default: vi.fn(), applyPlugin: vi.fn() }));
@@ -45,6 +46,7 @@ function render(
     num: (value: number) => String(value),
     fmtDate: (iso: string) => iso.slice(0, 10),
     fmtCalendarDate: (iso: string) => iso.slice(0, 10),
+    dateTime: (at: Date) => at.toISOString(),
     dateShort: (iso: string) => iso.slice(0, 10),
     includeCharts: true,
     margin: 15,
@@ -117,5 +119,40 @@ describe("doctor report headings", () => {
     expect(labs).toBeGreaterThanOrEqual(0);
     expect(imaging).toBeGreaterThan(labs);
     expect(illness).toBeGreaterThan(imaging);
+  });
+});
+
+describe("the ECG table", () => {
+  it("says in its column that the device found the result", () => {
+    render(buildClinicalRecordsNotesSection, {
+      ecg: {
+        recordings: [
+          {
+            recordedAt: "2026-03-01T12:00:00.000Z",
+            result: "NOT_DETECTED",
+            averageHeartRate: 61,
+          },
+        ],
+        truncation: null,
+      },
+    });
+    const [, table] = vi.mocked(autoTable).mock.lastCall!;
+    expect(table.head).toEqual([
+      [
+        "insights.ecg.meta.recorded",
+        "insights.ecg.meta.deviceResult",
+        "insights.ecg.meta.averageHeartRate",
+      ],
+    ]);
+  });
+});
+
+describe("own metrics logged in another unit", () => {
+  it("are counted under the table, also when no figure is left", () => {
+    const lines = render(buildClinicalRecordsNotesSection, {
+      customMetricsOtherUnit: [{ name: "Water", count: 12 }],
+    });
+    expect(lines).toContain("customMetrics.sectionTitle");
+    expect(lines).toContain("Water: doctorReport.otherUnitEntries");
   });
 });

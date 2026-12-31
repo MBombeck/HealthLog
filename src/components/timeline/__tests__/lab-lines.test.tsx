@@ -353,6 +353,7 @@ describe("the lab readings written out", () => {
             grouping="month"
             selected={null}
             seriesColor={() => "var(--chart-3)"}
+            seriesLabel={(key) => key}
             seriesFormat={format}
             onOpenDay={() => undefined}
             onEditLifeEvent={null}

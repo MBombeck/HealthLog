@@ -27,7 +27,13 @@ import { MetricStatStrip } from "@/components/insights/metric-stat-strip";
 import { apiDelete, apiGet } from "@/lib/api/api-fetch";
 import { summarize, type DataSummary } from "@/lib/analytics/trends";
 import { useTranslations } from "@/lib/i18n/context";
-import { queryKeys } from "@/lib/query-keys";
+import { MetricRelationsCard } from "@/components/insights/metric-relations-card";
+import { CUSTOM_METRIC_CHANNEL_PREFIX } from "@/lib/insights/correlation-channels";
+import {
+  customMetricDependentKeys,
+  invalidateKeys,
+  queryKeys,
+} from "@/lib/query-keys";
 
 import dynamic from "next/dynamic";
 import type { ComponentProps } from "react";
@@ -65,6 +71,37 @@ function CustomMetricChart(
 }
 
 const ENTRIES_PAGE_SIZE = 200;
+
+/** The chart, and what the metric was found to go with, once opted in. */
+function MetricTrend({
+  metric,
+  entries,
+}: {
+  metric: CustomMetricDto;
+  entries: CustomMetricEntryDto[];
+}) {
+  return (
+    <>
+      <Card>
+        <CardContent>
+          <CustomMetricChart
+            entries={entries}
+            name={metric.name}
+            unit={metric.unit}
+            targetLow={metric.targetLow}
+            targetHigh={metric.targetHigh}
+            decimals={metric.decimals}
+          />
+        </CardContent>
+      </Card>
+      {metric.correlationEnabled ? (
+        <MetricRelationsCard
+          channels={[`${CUSTOM_METRIC_CHANNEL_PREFIX}${metric.id}`]}
+        />
+      ) : null}
+    </>
+  );
+}
 
 /**
  * v1.25.5 — per-custom-metric detail: heading + unit + static description,
@@ -140,32 +177,11 @@ export function CustomMetricDetail({
     [entries],
   );
 
-  function afterAdd() {
-    setAddOpen(false);
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.customMetricEntries({
-        customMetricId,
-        sortDir: "desc",
-      }),
-    });
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.customMetricDetail(customMetricId),
-    });
-  }
-
-  function afterEditMetric() {
-    setEditOpen(false);
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.customMetricDetail(customMetricId),
-    });
-    queryClient.invalidateQueries({ queryKey: queryKeys.customMetrics() });
-  }
-
   const deleteMetric = useMutation({
     mutationFn: () => apiDelete(`/api/custom-metrics/${customMetricId}`),
     onSuccess: () => {
       toast.success(t("customMetrics.deletedToast"));
-      queryClient.invalidateQueries({ queryKey: queryKeys.customMetrics() });
+      void invalidateKeys(queryClient, customMetricDependentKeys);
       router.push("/measurements");
     },
     onError: (failure) =>
@@ -246,18 +262,7 @@ export function CustomMetricDetail({
             seriesLabel={metric?.name}
             icon={Gauge}
           />
-          <Card>
-            <CardContent>
-              <CustomMetricChart
-                entries={entries}
-                name={metric?.name ?? ""}
-                unit={metric?.unit ?? ""}
-                targetLow={metric?.targetLow ?? null}
-                targetHigh={metric?.targetHigh ?? null}
-                decimals={metric?.decimals ?? null}
-              />
-            </CardContent>
-          </Card>
+          {metric ? <MetricTrend metric={metric} entries={entries} /> : null}
         </>
       )}
 
@@ -275,7 +280,7 @@ export function CustomMetricDetail({
             customMetricId={customMetricId}
             metric={metric}
             footerSlot={addFooterEl}
-            onSuccess={afterAdd}
+            onSuccess={() => setAddOpen(false)}
             onCancel={() => setAddOpen(false)}
           />
         ) : null}
@@ -298,7 +303,7 @@ export function CustomMetricDetail({
           <CustomMetricForm
             existing={metric}
             footerSlot={editFooterEl}
-            onSuccess={afterEditMetric}
+            onSuccess={() => setEditOpen(false)}
             onCancel={() => setEditOpen(false)}
             onDirtyChange={setEditDirty}
           />

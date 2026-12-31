@@ -632,7 +632,11 @@
     "imagingColDate": "Date",
     "imagingColExam": "Examen",
     "imagingColFacility": "Centre",
-    "imagingColConclusion": "Conclusion"
+    "imagingColConclusion": "Conclusion",
+    "symptomsTitle": "Symptômes (intensité de 0 à 10)",
+    "symptomsColDays": "Jours",
+    "symptomsColLast": "Dernière fois",
+    "otherUnitEntries": "{count, plural, one {# entrée dans une autre unité} other {# entrées dans une autre unité}}"
   },
   "errorBoundary": {
     "title": "Une erreur est survenue",
@@ -3116,14 +3120,14 @@
     },
     "correlation": {
       "direction": {
-        "higher": "augmenter",
-        "lower": "diminuer"
+        "higher": "haut",
+        "lower": "bas"
       },
       "weekdayDirection": {
         "above": "au-dessus de",
         "below": "en dessous de"
       },
-      "channelFactor": "l'évaluation de {factor}",
+      "channelFactor": "l'évaluation de « {factor} »",
       "channel": {
         "WEIGHT": "le poids",
         "BLOOD_GLUCOSE": "la glycémie",
@@ -3140,25 +3144,25 @@
         "ENV_TEMP_MEAN": "la température quotidienne",
         "ENV_TEMP_MIN": "la température minimale nocturne",
         "ENV_SUNSHINE": "l'ensoleillement",
-        "ENV_DAYLIGHT": "la lumière du jour",
-        "ENV_PRECIP": "les précipitations",
+        "ENV_DAYLIGHT": "la durée du jour",
+        "ENV_PRECIP": "la quantité de précipitations",
         "ENV_PRESSURE_MEAN": "la pression atmosphérique",
-        "ENV_PRESSURE_DELTA": "la variation de pression sur la journée",
-        "ENV_PM25": "les particules fines (PM2,5)",
-        "ENV_OZONE_8H": "l’ozone",
-        "ENV_POLLEN_MAX": "le pollen",
+        "ENV_PRESSURE_DELTA": "la variation quotidienne de la pression atmosphérique",
+        "ENV_PM25": "le taux de particules fines (PM2,5)",
+        "ENV_OZONE_8H": "le taux d'ozone",
+        "ENV_POLLEN_MAX": "le taux de pollen",
         "HRV_RMSSD": "la variabilité de la fréquence cardiaque (RMSSD)",
         "HYDRATION": "l'apport en eau",
         "CAFFEINE": "l'apport en caféine",
         "ENERGY_BALANCE": "le bilan énergétique quotidien",
         "ALCOHOL": "la consommation d'alcool",
-        "WORKOUT_MINUTES": "les minutes d'entraînement",
+        "WORKOUT_MINUTES": "la durée d'entraînement",
         "TRAINING_LOAD": "la charge d'entraînement",
-        "EXERCISE_MINUTES": "les minutes d'exercice",
-        "STAND_MINUTES": "les minutes debout",
-        "MINDFUL_MINUTES": "les minutes de pleine conscience",
+        "EXERCISE_MINUTES": "la durée d'exercice",
+        "STAND_MINUTES": "le temps passé debout",
+        "MINDFUL_MINUTES": "le temps de pleine conscience",
         "STATE_OF_MIND_VALENCE": "l'état d'esprit noté",
-        "INDOOR_CO2": "le CO2 intérieur",
+        "INDOOR_CO2": "le taux de CO2 intérieur",
         "INDOOR_TEMPERATURE": "la température intérieure",
         "INDOOR_HUMIDITY": "l'humidité intérieure",
         "SCREEN_TIME": "le temps d'écran",
@@ -3167,13 +3171,13 @@
         "MOVEMENT_DISTANCE": "la distance parcourue"
       },
       "daily": {
-        "high": "Quand {behaviour} monte, {outcome} du lendemain tend à {direction} dans vos données. C'est une tendance à surveiller, pas une cause.",
-        "moderate": "Quand {behaviour} monte, {outcome} du lendemain semble avoir tendance à {direction}, au vu des données actuelles. C'est une tendance à surveiller, pas une cause.",
-        "faint": "Quand {behaviour} monte, tout au plus se dessine un faible indice que {outcome} du lendemain tende à {direction} dans vos données. C'est trop ténu pour s'y fier et jamais une cause."
+        "high": "Après les jours où {behaviour} se situait plus haut, {outcome} avait tendance à se situer plus {direction}.",
+        "moderate": "Après les jours où {behaviour} se situait plus haut, {outcome} avait jusqu'ici tendance à se situer plus {direction}.",
+        "faint": "Après les jours où {behaviour} se situait plus haut, un faible indice laisse penser que {outcome} avait tendance à se situer plus {direction}."
       },
       "lab": {
-        "default": "Des valeurs de {lab} plus élevées vont de pair avec {outcome} qui tend à {direction} sur les mêmes périodes dans vos données, une association à surveiller avec votre médecin, jamais une cause.",
-        "faint": "Des valeurs de {lab} plus élevées laissent tout au plus entrevoir que {outcome} tende à {direction} sur les mêmes périodes dans vos données. C'est trop ténu pour s'y fier et jamais une cause, mais à évoquer avec votre médecin."
+        "default": "Des valeurs de {lab} plus élevées vont de pair avec le fait que {outcome} tend à se situer plus {direction} sur les mêmes périodes dans vos données, une association à surveiller avec votre médecin, jamais une cause.",
+        "faint": "Des valeurs de {lab} plus élevées sont tout au plus un faible indice laissant penser que {outcome} tend à se situer plus {direction} sur les mêmes périodes dans vos données. C'est trop ténu pour s'y fier et jamais une cause, mais à évoquer avec votre médecin."
       },
       "hypothesis": {
         "bpCompliance": {
@@ -3189,16 +3193,18 @@
         "weightWeekday": "Le poids du {weekday} est {delta} {unit} {direction} votre moyenne des autres jours, une tendance à surveiller."
       },
       "dailySameDay": {
-        "high": "Plus de {behaviour} le jour même et la veille va souvent de pair avec {direction} {outcome} dans vos données : un schéma à surveiller, pas une cause.",
-        "moderate": "Plus de {behaviour} le jour même et la veille semble aller de pair avec {direction} {outcome} dans vos données, d’après ce qu’on voit jusqu’ici : un schéma à surveiller, pas une cause.",
-        "faint": "Plus de {behaviour} le jour même et la veille ne montre, au mieux, qu’un faible indice de {direction} {outcome} dans vos données : trop peu pour s’y fier, jamais une cause."
+        "high": "Quand {behaviour} se situait plus haut le jour même et la veille, {outcome} avait tendance à se situer plus {direction}.",
+        "moderate": "Quand {behaviour} se situait plus haut le jour même et la veille, {outcome} avait jusqu'ici tendance à se situer plus {direction}.",
+        "faint": "Quand {behaviour} se situait plus haut le jour même et la veille, un faible indice laisse penser que {outcome} avait tendance à se situer plus {direction}."
       },
       "channelNutrient": "l'apport en {nutrient}",
       "dailyOvernight": {
-        "high": "Plus de {behaviour} pendant la nuit va souvent de pair avec {direction} {outcome} cette nuit-là dans vos données : un schéma à surveiller, pas une cause.",
-        "moderate": "Plus de {behaviour} pendant la nuit semble aller de pair avec {direction} {outcome} cette nuit-là dans vos données, d’après ce qu’on voit jusqu’ici : un schéma à surveiller, pas une cause.",
-        "faint": "Plus de {behaviour} pendant la nuit ne montre, au mieux, qu’un faible indice de {direction} {outcome} cette nuit-là dans vos données : trop peu pour s’y fier, jamais une cause."
-      }
+        "high": "Les nuits où {behaviour} se situait plus haut, {outcome} avait tendance à se situer plus {direction}.",
+        "moderate": "Les nuits où {behaviour} se situait plus haut, {outcome} avait jusqu'ici tendance à se situer plus {direction}.",
+        "faint": "Les nuits où {behaviour} se situait plus haut, un faible indice laisse penser que {outcome} avait tendance à se situer plus {direction}."
+      },
+      "caution": "Une tendance, pas une cause.",
+      "channelCustom": "la valeur de « {name} »"
     },
     "noAnalysisYet": "Pas encore d’évaluation.",
     "assessmentPreparing": "Préparation de votre évaluation…",
@@ -4676,19 +4682,7 @@
         "title": "Ce qui ressort",
         "subheading": "Relations découvertes",
         "footer": "Issues de {tested, plural, one {# paire d'un jour à l'autre testée} other {# paires d'un jour à l'autre testées}} sur l'ensemble de vos mesures, après correction des fausses découvertes.",
-        "moodUp": "Un {factor} plus élevé tend à coïncider avec une meilleure humeur le lendemain dans vos données.",
-        "moodDown": "Un {factor} plus élevé tend à coïncider avec une moins bonne humeur le lendemain dans vos données.",
-        "outcomeUp": "Une meilleure humeur tend à coïncider avec un {factor} plus élevé le lendemain dans vos données.",
-        "outcomeDown": "Une meilleure humeur tend à coïncider avec un {factor} plus bas le lendemain dans vos données.",
-        "stat": "{n, plural, one {# jour apparié} other {# jours appariés}}, r = {r}, q = {q}",
-        "statLabel": "Comment ceci est calculé",
-        "explainerLabel": "Comment ceci est calculé",
-        "channel": {
-          "ALCOHOL": "consommation d'alcool",
-          "WORKOUT_MINUTES": "minutes d'entraînement",
-          "TRAINING_LOAD": "charge d'entraînement",
-          "SYMPTOM_SEVERITY": "niveau de sévérité des symptômes"
-        }
+        "stat": "{n, plural, one {# jour apparié} other {# jours appariés}}, r = {r}, {q}"
       },
       "inTargetTitle": "Dans votre plage",
       "dimensions": {
@@ -5176,6 +5170,7 @@
       },
       "meta": {
         "recorded": "Enregistré",
+        "deviceResult": "Résultat de l'appareil",
         "duration": "Durée",
         "lead": "Dérivation",
         "averageHeartRate": "Fréquence cardiaque moyenne",
@@ -12379,10 +12374,6 @@
       "mugwort": "armoise",
       "olive": "olivier",
       "ragweed": "ambroisie"
-    },
-    "movement": {
-      "awayFromHome": "Temps hors de chez soi",
-      "distance": "Distance parcourue"
     }
   },
   "documents": {
@@ -13381,7 +13372,8 @@
     "leafMedicationSideEffects": "Effets secondaires par médicament",
     "leafWorkouts": "Entraînements (résumé par sport)",
     "leafSeizures": "Journal des crises",
-    "leafImagingExams": "Examens d'imagerie"
+    "leafImagingExams": "Examens d'imagerie",
+    "leafSymptoms": "Symptômes et intensité"
   },
   "recordSharing": {
     "banner": {
@@ -14528,7 +14520,13 @@
         "empty": "Rien pour l’instant",
         "seizuresOne": "{count} jour avec crises",
         "seizuresFew": "{count} jours avec crises",
-        "seizuresOther": "{count} jours avec crises"
+        "seizuresOther": "{count} jours avec crises",
+        "imagingOne": "{count} examen",
+        "imagingFew": "{count} examens",
+        "imagingOther": "{count} examens",
+        "ecgOne": "{count} enregistrement",
+        "ecgFew": "{count} enregistrements",
+        "ecgOther": "{count} enregistrements"
       },
       "gap": {
         "valuesEmpty": "Connecter des sources",
@@ -14647,7 +14645,10 @@
       "seizuresFew": "{count} crises",
       "seizuresOther": "{count} crises",
       "pregnancy": "Grossesse",
-      "postpartum": "Après la naissance"
+      "postpartum": "Après la naissance",
+      "ecgRecordingsOne": "{count} enregistrement",
+      "ecgRecordingsFew": "{count} enregistrements",
+      "ecgRecordingsOther": "{count} enregistrements"
     },
     "labs": {
       "menuTitle": "Résultats de laboratoire",
@@ -14675,7 +14676,8 @@
       "daysFew": "moyenne sur {count} jours",
       "daysOther": "moyenne sur {count} jours"
     },
-    "pregnancyWeek": "semaine de grossesse {week}"
+    "pregnancyWeek": "semaine de grossesse {week}",
+    "metricsFull": "Jusqu’à {max, plural, one {# mesure} other {# mesures}} à la fois. Retirez-en une pour en ajouter une autre."
   },
   "lifeEvents": {
     "title": "Événement de vie",
