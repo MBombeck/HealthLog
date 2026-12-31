@@ -81364,7 +81364,8 @@ components:
           enum:
             - slot
             - ad_hoc
-          description: "`slot` — a scheduled dose window; `ad_hoc` — a standalone off-schedule intake."
+          description: "`slot` — a scheduled dose window; `ad_hoc` — an entry on no slot: an off-schedule take (`status`
+            `ad_hoc`), or a skipped or missed dose (`status` `skipped` or `missed`)."
         at:
           type: string
           format: date-time

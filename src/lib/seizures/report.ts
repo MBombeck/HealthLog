@@ -11,6 +11,7 @@
  * complete tracked cycles, and only ever as a reference to Herzog's
  * twofold criterion, never as a finding.
  */
+import { withoutAnsweredMisses } from "@/lib/medications/dose-state/ledger";
 import { prisma } from "@/lib/db";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { dateOnlyKey } from "@/lib/tz/date-only";
@@ -459,6 +460,7 @@ async function loadMarkers(
 async function loadMissedDoseOverlay(
   userId: string,
   confirmed: readonly EventRow[],
+  tz: string,
 ): Promise<SeizureReportSection["overlays"]["missedDose"]> {
   const scheduled = await prisma.medication.count({
     where: { userId, asNeeded: false, trackIntake: true },
@@ -466,22 +468,37 @@ async function loadMissedDoseOverlay(
   if (scheduled === 0 || confirmed.length === 0) return null;
   const earliest = Math.min(...confirmed.map((r) => r.onsetAt.getTime()));
   const latest = Math.max(...confirmed.map((r) => r.onsetAt.getTime()));
-  const misses = await prisma.medicationIntakeEvent.findMany({
+  const from = earliest - 48 * HOUR_MS;
+  const rows = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId,
       deletedAt: null,
-      // A dose taken after the miss was stamped is a taken one.
-      OR: [{ autoMissed: true, takenAt: null }, { skipped: true }],
       // A record-only medication counts no dose, so it misses none either.
       medication: { ...TRACKED_INTAKE_EVENT_WHERE.medication, asNeeded: false },
+      // A day more on both sides, for the takes beside a stamped miss.
       scheduledFor: {
-        gte: new Date(earliest - 48 * HOUR_MS),
-        lt: new Date(latest),
+        gte: new Date(from - 24 * HOUR_MS),
+        lt: new Date(latest + 24 * HOUR_MS),
       },
     },
-    select: { scheduledFor: true },
+    select: {
+      medicationId: true,
+      scheduledFor: true,
+      takenAt: true,
+      skipped: true,
+      autoMissed: true,
+      medication: {
+        select: { schedules: { select: { rollingIntervalDays: true } } },
+      },
+    },
   });
-  const times = misses.map((m) => m.scheduledFor.getTime());
+  const times = [...Map.groupBy(rows, (r) => r.medicationId).values()].flatMap(
+    (own) =>
+      withoutAnsweredMisses(own[0]!.medication.schedules, own, tz)
+        // A dose taken after the miss was stamped is a taken one.
+        .filter((r) => r.skipped || (r.autoMissed && r.takenAt === null))
+        .map((r) => r.scheduledFor.getTime()),
+  );
   let followed = 0;
   let of = 0;
   for (const r of confirmed) {
@@ -668,7 +685,7 @@ export async function loadSeizureReport(
   const dayKeys = new Set(seizuresPerDay(confirmed, tz).keys());
   const [markers, missedDose, sleep, illness, cycle] = await Promise.all([
     admit.medicationMarkers ? loadMarkers(userId, start, end, tz) : [],
-    admit.missedDose ? loadMissedDoseOverlay(userId, confirmed) : null,
+    admit.missedDose ? loadMissedDoseOverlay(userId, confirmed, tz) : null,
     admit.sleep ? loadSleepOverlay(userId, start, end, tz, dayKeys) : null,
     admit.illness ? loadIllnessOverlay(userId, start, end, confirmed) : null,
     admit.cycle ? loadCycleOverlay(userId, start, end, tz, confirmed) : null,

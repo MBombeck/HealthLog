@@ -129,6 +129,8 @@
 
 - A medication counted from the last dose, such as a weekly injection, no longer asks again for the dose you just took. Skipped in the morning and taken the same evening, or recorded late for the open dose, it came back as the next dose, overdue at the minute you took it, and later counted as missed. Doses already recorded read right after the update.
 - A dose of such a medication that was taken or skipped leaves today's list at once. It stayed there as due until midnight, and the dashboard counted it as not taken.
+- A skipped or missed dose of such a medication says so in the history. The app told it as an extra dose taken. A dose that was taken or skipped no longer shows as missed as well, also in the seizure report, and doses already recorded read right after the update.
+- The medication card names the next dose at the plan's own time. After an early dose it asked for the next one up to a day too soon.
 - A start that finds a half-applied migration no longer advises a command that cannot work. Where a part of the migration may already be in the database, the log now points to the dump from before the update.
 - Values that arrive for an area you switched off no longer vanish without a word. An import result, and the sheet of a connected source, name the area and offer the switch to turn it on. Nothing is switched on by itself.
 - The setup leaves out the page about sources when there is nothing to connect: no sources configured on the server, and no HTTPS address for the iPhone app. "Connect a data source" on the setup card opens the list where the services and the file import stand together, and a finished file import counts as done there.

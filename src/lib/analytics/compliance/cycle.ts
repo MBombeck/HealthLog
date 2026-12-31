@@ -5,10 +5,8 @@ import {
   anchorPastSkips,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
-import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
-import { dayKeyOfDate } from "@/lib/medications/course-window";
-import { userDayKey } from "@/lib/tz/format";
 import {
+  advanceRollingOccurrence,
   nextOccurrenceAfter,
   type CanonicalSchedule,
   type Occurrence,
@@ -145,20 +143,11 @@ export function buildCurrentCycle(
   intakes?: ComplianceIntakeInstant[],
 ): CurrentCycle {
   const recurrenceCtx = toRecurrenceCtx(ctx, "compliance-cycle");
-  const DAY_MS = 24 * 60 * 60 * 1000;
   const allIntakes = intakes ?? [];
 
   // The open cycle's due instant + grace, picked as the SOONEST across every
-  // schedule. Two paths:
-  //   - ROLLING: the engine's `nextOccurrenceAfter` deliberately rolls an
-  //     overdue re-anchored dose forward (it floors to the start of the
-  //     user's current day), so it cannot surface an open cycle that is more
-  //     than a day overdue. For the current-cycle descriptor we instead
-  //     compute the due instant directly: `(lastNonSkippedIntake) + N` (or
-  //     `startsOn ?? createdAt` with no intake). This is what lets `due` /
-  //     `missed` be distinguished from `on_track`.
-  //   - NON-ROLLING: `nextOccurrenceAfter` already surfaces the next due
-  //     slot (RRULE / legacy / one-shot / cyclic).
+  // schedule, always by the engine: the card asked for a rolling dose at the
+  // last take plus N times 24 hours, so hours before the plan's own time.
   let dueAt: Date | null = null;
   let graceUntil: Date | null = null;
   const consider = (at: Date, grace: Date): void => {
@@ -188,29 +177,17 @@ export function buildCurrentCycle(
     if (canonical.scheduleType === "PRN") continue;
     const n = canonical.rollingIntervalDays;
     if (n !== null && n > 0) {
-      // v1.40 (#1024) — an intake whose next dose would fall before the
-      // course starts belongs to an earlier course and does not anchor this
-      // one (the recurrence engine's rule); otherwise it anchors as before.
-      const fromIntake =
-        lastIntakeAt !== null
-          ? new Date(lastIntakeAt.getTime() + n * DAY_MS)
-          : null;
-      const anchor =
-        fromIntake !== null &&
-        (ctx.startsOn === null ||
-          userDayKey(fromIntake, ctx.timeZone) >= dayKeyOfDate(ctx.startsOn))
-          ? fromIntake
-          : (ctx.startsOn ?? ctx.createdAt);
+      const rollingCtx = { ...recurrenceCtx, lastIntakeAt };
+      let open = nextOccurrenceAfter(canonical, now, rollingCtx);
       // A skip or an auto-miss closes the occurrence without a take, so it
       // does not re-anchor the cadence; the next occurrence follows it by
-      // the same interval (the list's next-due does the same). Without this
-      // the open cycle stayed on a closed occurrence.
-      let open = anchor;
+      // the same interval (the list's next-due does the same).
       for (
         let step = 0;
         step < 64 &&
+        open &&
         slotIsResolved(
-          open,
+          open.at,
           rollingAnswers,
           canonical,
           canonicals,
@@ -219,11 +196,9 @@ export function buildCurrentCycle(
         );
         step++
       ) {
-        open = new Date(open.getTime() + n * DAY_MS);
+        open = advanceRollingOccurrence(canonical, open, rollingCtx);
       }
-      if (ctx.endsOn && open.getTime() > ctx.endsOn.getTime()) continue;
-      const graceMs = effectiveGraceMinutes(canonical) * 60 * 1000;
-      consider(open, new Date(open.getTime() + graceMs));
+      if (open) consider(open.at, open.graceUntil);
       continue;
     }
     // v1.15.10 — advance past slots the user has already resolved. The
