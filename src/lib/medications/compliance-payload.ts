@@ -65,10 +65,7 @@ async function withSlotDose(
   if (!at) {
     return { ...display, currentDose: { ...currentDose, slotDose: null } };
   }
-  const [withTakes] = await withRollingTakes(prisma, userId, [medication], {
-    since: at,
-    userTz,
-  });
+  const [withTakes] = await withRollingTakes(prisma, userId, [medication]);
   const slotDose = slotDoseOf(
     slotDosesAt(withTakes ?? medication, userTz, [at]),
     { state: currentDose.state, at },

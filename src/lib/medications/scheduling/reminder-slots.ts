@@ -324,7 +324,6 @@ export async function loadReminderSlots(
     userId: medication.userId,
     userTz,
     medications: [medication],
-    since: from,
   });
   const ctx = buildRecurrenceContext({
     medication: { ...medication, rollingPlans: plans.get(medication.id) },

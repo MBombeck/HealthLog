@@ -226,10 +226,7 @@ export const GET = apiHandler(
 
     // A form that logs a dose for an earlier time needs to know how the slot
     // stood then; `state` is the one of now.
-    const [withTakes] = await withRollingTakes(prisma, user.id, [medication], {
-      since: from,
-      userTz,
-    });
+    const [withTakes] = await withRollingTakes(prisma, user.id, [medication]);
     const slotDoses = slotDosesOf(withTakes ?? medication, userTz, {
       from,
       to: horizon,

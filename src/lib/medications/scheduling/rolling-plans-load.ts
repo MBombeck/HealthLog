@@ -11,7 +11,6 @@ import {
   rollingPlansOf,
   type PlanRow,
 } from "@/lib/medications/scheduling/rolling-plans";
-import { placesPlansSince } from "@/lib/medications/scheduling/rolling-plans-recent";
 import type { ScheduleRevisionLike } from "@/lib/medications/scheduling/schedule-eras";
 import {
   buildCanonicalSchedule,
@@ -22,53 +21,15 @@ import {
 
 type RowClient = Pick<PrismaClient, "medicationIntakeEvent">;
 
-type MixableMedication = Parameters<typeof mixesRollingPlans>[0] & {
-  id: string;
-};
-
-/**
- * The answered doses of each medication the rule applies to, by its id. A
- * reader that looks no further back than `recent.since` gets those that settle
- * its plans from there on (`rolling-plans-recent.ts`), or all.
- */
+/** The answered doses of each medication the rule applies to, by its id. */
 export async function loadPlanRows(
   client: RowClient,
   userId: string,
-  medications: readonly MixableMedication[],
-  recent?: { since: Date; userTz: string },
-): Promise<Map<string, PlanRow[]>> {
-  const mixed = medications.filter(mixesRollingPlans);
-  if (!recent) return loadAnswers(client, userId, mixed);
-  const { since, userTz: timeZone } = recent;
-  const from = new Date(since.getTime() - SETTLING_DAYS * DAY_MS);
-  const out = await loadAnswers(client, userId, mixed, { from });
-  const unsettled = mixed.filter(
-    (m) =>
-      !placesPlansSince({
-        schedules: m.schedules.map((s) =>
-          buildCanonicalSchedule(s as WorkerScheduleRow),
-        ),
-        revisions: m.scheduleRevisions as ScheduleRevisionLike[] | undefined,
-        rows: out.get(m.id) ?? [],
-        timeZone,
-        from,
-        since,
-      }),
-  );
-  const whole = await loadAnswers(client, userId, unsettled);
-  return new Map([...out, ...whole]);
-}
-
-/** Long enough for a few doses of a monthly plan. */
-const SETTLING_DAYS = 120;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Every answered dose, but for the rows `without`, or those since `from`. */
-export async function loadAnswers(
-  client: RowClient,
-  userId: string,
-  medications: readonly MixableMedication[],
-  { without, from }: { without?: readonly string[]; from?: Date } = {},
+  medications: readonly (Parameters<typeof mixesRollingPlans>[0] & {
+    id: string;
+  })[],
+  /** An intake row to read as if it were not there. */
+  without?: readonly string[],
 ): Promise<Map<string, PlanRow[]>> {
   const ids = medications.filter(mixesRollingPlans).map((m) => m.id);
   if (ids.length === 0) return new Map();
@@ -79,13 +40,7 @@ export async function loadAnswers(
       deletedAt: null,
       ...(without && { id: { notIn: [...without] } }),
       OR: [{ takenAt: { not: null } }, { skipped: true }],
-      ...(from && {
-        AND: {
-          OR: [{ scheduledFor: { gte: from } }, { takenAt: { gte: from } }],
-        },
-      }),
     },
-    orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
     select: {
       medicationId: true,
       scheduledFor: true,
@@ -169,7 +124,6 @@ export async function loadRollingPlans(
     userId: string;
     userTz: string;
     medications: readonly PlannedMedication[];
-    since: Date;
   },
 ): Promise<Map<string, RollingPlans>> {
   const { userId, userTz } = input;
@@ -196,11 +150,7 @@ export async function loadRollingPlans(
     ...m,
     scheduleRevisions: revisions.filter((r) => r.medicationId === m.id),
   }));
-  const { since } = input;
-  const rows = await loadPlanRows(client, userId, medications, {
-    since,
-    userTz,
-  });
+  const rows = await loadPlanRows(client, userId, medications);
   for (const m of medications) {
     const plans = plansOfRows(m, userTz, rows.get(m.id));
     if (plans) out.set(m.id, plans);

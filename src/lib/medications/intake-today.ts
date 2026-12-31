@@ -93,12 +93,7 @@ export async function readTodayIntakes(input: {
   });
 
   const slotDosesById = new Map<string, SlotDoses>(
-    (
-      await withRollingTakes(prisma, userId, medications, {
-        since: todayStart,
-        userTz,
-      })
-    ).map((m) => [
+    (await withRollingTakes(prisma, userId, medications)).map((m) => [
       m.id,
       slotDosesOf(m, userTz, { from: todayStart, to: todayEnd }),
     ]),
