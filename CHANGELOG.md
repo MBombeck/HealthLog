@@ -127,6 +127,7 @@
 - The time a daily briefing, a status note or a period summary was updated stands quietly under the text, without a line above it.
 - The card with your device's rhythm notices shows the last 30 days and can be put away. A new notice brings it back, on every device, and one you never put away stays while it is recent. Older notices are in the measurement list. `GET /api/insights/rhythm-events` answers which to show in `card`; `events` stays the whole history.
 - Backups, On this server: the database dump is one line with its date, size and place, and how long a deleted account stays in the dumps is behind the (i). Taking in an account copy from a file sits below the list and is named for what it does.
+- Setup lists read as one: a finished step is its name and its value, a hint shows only while a step is open, and in Settings the server setup is a row like the others.
 
 ### Fixed
 
