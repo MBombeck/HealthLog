@@ -132,6 +132,7 @@ export const SERVER_FEATURES = [
   "workouts.surfing-climbing",
   "auth.session-ends-at",
   "nutrients.water-set-zero",
+  "medication.apple-health-merge",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -388,4 +389,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/nutrients/water with mode set takes amountMl 0 and removes the hand-entered total, so undoing the day's only entry leaves the day unrecorded, not recorded as 0; the total of another source stays, and the answer carries amount 0. Before, 0 was refused with 422. mode add still needs at least 1.",
   "checkups.recommendations":
     "GET /api/measurement-reminders/recommendations answers { country, missing, items, hidden }: the officially recommended check-ups that apply to the record, by the chosen country (DE, US or off). An item carries id, cadence, minAge, maxAge, condition, intervalDays (what the create form opens with, null for a one-time check-up) and source { label, url }; word the name from id (for cervical_cancer from the methods in cadence too) and the line from the fields. missing names the profile fields (birthDate, sex) without which nothing is listed. POST /api/measurement-reminders takes recommendationId, which takes the item off the list until that reminder is deleted (a reminder named exactly like it in the account's language does too), and may leave out both intervalDays and rrule when anchorDate is given: a reminder due once. Put an item away through hiddenRecommendations and choose the country through recommendationCountry (null follows the account language) of the vorsorge list on PUT /api/settings/module-list-layout. A server without the key refuses these fields.",
+  "medication.apple-health-merge":
+    "GET /api/medications/{id}/merge says what an Apple Health medication can be merged into (candidates, suggestedId), with into what that would do (preview), and which merges into this one can still be taken back (merged). POST merges, sent the counts the person saw as expected; DELETE on the merged medication separates it again within 30 days. A merged medication leaves every list, and its doses become tombstones in /api/sync/changes, those that moved with a new row on the medication that stays. Creating it again by externalId answers the medication that stays, and doses or deletes sent for its id land there, so an app that does not know the key needs no change.",
 };

@@ -13,3 +13,4 @@ export {
   supplementLabelExtractResult,
 } from "./ingredients";
 export { medicineRegistryPaths } from "./leaflet";
+export { medicationMergePaths } from "./merge";

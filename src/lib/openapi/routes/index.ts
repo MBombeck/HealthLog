@@ -99,6 +99,7 @@ import { measurementReminderPaths } from "./measurement-reminders";
 import { mentalHealthPaths } from "./mental-health";
 import {
   medicationIngredientPaths,
+  medicationMergePaths,
   medicineRegistryPaths,
   medicationPaths,
   medicationResource,
@@ -252,6 +253,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...aiUsagePaths,
   ...aiJobFailurePaths,
   ...medicationIngredientPaths,
+  ...medicationMergePaths,
   ...medicineRegistryPaths,
   ...lifeCircumstancesPaths,
   ...dawarichPaths,

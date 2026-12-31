@@ -34915,6 +34915,121 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a8
         "503": *a42
+  /api/medications/{id}/merge:
+    get:
+      tags:
+        - Medications
+      summary: What an Apple Health medication can be merged into
+      description: "#2247 — the medications an Apple Health medication can stand for, and the ones merged into this
+        medication. The record's owner, or the guardian of a managed profile."
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: into
+          schema:
+            description: "Adds `preview`: what merging into this one would do."
+            type: string
+          description: "Adds `preview`: what merging into this one would do."
+      responses:
+        "200":
+          description: The candidates, the merges and the preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationMergeResponse"
+        "401": *a1
+        "403": *a22
+        "404": &a99
+          description: Medication not found (`medications.merge.notFound`), already merged, or, for the DELETE, not merged or
+            merged too long ago.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409": &a100
+          description: "Nothing was written. `medications.merge.changed`: the doses are no longer those of the preview, read it
+            again. `medications.merge.importRunning`: a dose import for one of the two is running."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": &a101
+          description: "`medications.merge.notAppleHealth`: only an Apple Health medication can be merged.
+            `medications.merge.target`: `into` is not one of the candidates. `medications.merge.rescue`: the merged one
+            is a rescue medication and `into` is not as-needed. `medications.merge.invalid`: the body does not parse."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429": *a8
+    post:
+      tags:
+        - Medications
+      summary: Merge an Apple Health medication into one already tracked
+      description: "#2247 — `{id}` is the Apple Health medication, `into` the one that stays with its name, plan, stock and
+        reminders. Recorded doses move over: each becomes a new row there and its old row a tombstone in
+        `/api/sync/changes`; a dose both have is kept once. No stock is counted again. `{id}` leaves the medication list
+        and its routes answer 404, but what a phone sends for it still arrives: a create with its `externalSource` and
+        `externalId` answers 200 with the medication that stays, and `POST /api/medications/intake/bulk` and `POST
+        /api/medications/{id}/intake` record on that one under either id."
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MergeMedicationInput"
+      responses:
+        "200":
+          description: Merged. The id is the medication that stays.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MergeMedicationResponse"
+        "400": *a3
+        "401": *a1
+        "403": *a22
+        "404": *a99
+        "409": *a100
+        "413": *a4
+        "415": *a5
+        "422": *a101
+        "429": *a8
+    delete:
+      tags:
+        - Medications
+      summary: Separate a merged Apple Health medication again
+      description: "#2247 — `{id}` is the merged medication (`merged[].medicationId`). It returns with its own plan, stock and
+        doses, with corrections made since; a dose deleted since stays deleted. Doses Apple Health sent since the merge
+        go to it where it is clear they were its own."
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Separated. The id is the medication that is back.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeparateMedicationResponse"
+        "401": *a1
+        "403": *a22
+        "404": *a99
+        "422": *a7
+        "429": *a8
   /api/auth/me/medicine-registry:
     patch:
       tags:
@@ -35561,7 +35676,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureDiaryEnvelope"
         "401": *a1
-        "403": &a99
+        "403": &a102
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `seizures.disabled`: the record
@@ -35607,7 +35722,7 @@ paths:
                 $ref: "#/components/schemas/CreateSeizureEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -35641,7 +35756,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureEventEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -35676,7 +35791,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureEventEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -35707,7 +35822,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureEventEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -35745,7 +35860,7 @@ paths:
                 $ref: "#/components/schemas/CreateSeizureRescueDoseEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -35788,7 +35903,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureRescueDoseEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.rescue.notFound`: no rescue dose with this id on the record."
           content:
@@ -35823,7 +35938,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureRescueDoseEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.rescue.notFound`: no rescue dose with this id on the record."
           content:
@@ -35845,7 +35960,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSeizureTypesEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a102
         "422": *a7
         "429": *a8
     post:
@@ -35871,7 +35986,7 @@ paths:
                 $ref: "#/components/schemas/CreateSeizureTypeEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.rescue.medicationNotFound`: no medication with this id on the record."
           content:
@@ -35909,7 +36024,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureTypeEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -35939,7 +36054,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureTypeEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a102
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -35967,7 +36082,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureSettingsEnvelope"
         "401": *a1
-        "403": *a99
+        "403": *a102
         "422": *a7
         "429": *a8
     patch:
@@ -35990,7 +36105,7 @@ paths:
                 $ref: "#/components/schemas/UpdateSeizureSettingsEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a99
+        "403": *a102
         "413": *a4
         "415": *a5
         "422": *a7
@@ -36063,7 +36178,7 @@ paths:
                 $ref: "#/components/schemas/ImagingExamEnvelope"
         "401": *a1
         "403": *a22
-        "404": &a100
+        "404": &a103
           description: "`imaging.notFound`: no imaging exam with this id on the record."
           content:
             application/json:
@@ -36099,7 +36214,7 @@ paths:
         "400": *a3
         "401": *a1
         "403": *a22
-        "404": *a100
+        "404": *a103
         "413": *a4
         "415": *a5
         "422": *a7
@@ -36124,7 +36239,7 @@ paths:
                 $ref: "#/components/schemas/DeleteImagingExamEnvelope"
         "401": *a1
         "403": *a22
-        "404": *a100
+        "404": *a103
         "422": *a7
         "429": *a8
   /api/screen-time:
@@ -36176,7 +36291,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentFoldersStatusEnvelope"
         "401": *a1
-        "403": &a101
+        "403": &a104
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `documents.folders.browserOnly`
             for a Bearer caller, `sharing.not_permitted` while acting on another person's record, `module.disabled` when
@@ -36202,7 +36317,7 @@ paths:
         folder. Ten saves an hour per person. Cookie session only; not delegable."
       security: *a13
       parameters:
-        - &a102
+        - &a105
           name: kind
           in: path
           required: true
@@ -36254,7 +36369,7 @@ paths:
                 $ref: "#/components/schemas/DocumentFolderSourceEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a101
+        "403": *a104
         "404":
           description: Unknown kind, or `documents.folders.serverUnavailable` when the operator has not set `DOCUMENT_FOLDER_ROOT`.
           content:
@@ -36295,7 +36410,7 @@ paths:
         only; not delegable.
       security: *a13
       parameters:
-        - *a102
+        - *a105
       responses:
         "200":
           description: Removed, or there was nothing to remove.
@@ -36304,7 +36419,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentFolderDeleteEnvelope"
         "401": *a1
-        "403": *a101
+        "403": *a104
         "404":
           description: Unknown kind.
           content:
@@ -36322,7 +36437,7 @@ paths:
         `more_pending` and is due again in an hour. Six reads an hour per person. Cookie session only; not delegable.
       security: *a13
       parameters:
-        - *a102
+        - *a105
       responses:
         "202":
           description: Queued.
@@ -36331,7 +36446,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentFolderReadQueuedEnvelope"
         "401": *a1
-        "403": *a101
+        "403": *a104
         "404":
           description: Unknown kind, `documents.folders.notConfigured` (no folder of this kind), or
             `documents.folders.serverUnavailable`.
@@ -52869,6 +52984,33 @@ components:
       description: "Replace the composition: 0..40 entries, one per nutrient code, `amount` > 0 in one of the code's
         `inputUnits` (`GET /api/nutrients/catalog`). `source` is `MANUAL` (default) or `LABEL_AI` after a label proposal
         was reviewed."
+    MergeMedicationInput:
+      type: object
+      properties:
+        into:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: The medication that stays, one of the served `candidates`.
+        expected:
+          type: object
+          properties:
+            moved:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            joined:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - moved
+            - joined
+          description: The counts of the preview the person confirmed. When the doses changed since, nothing is written and the
+            answer is 409 `medications.merge.changed`.
+      required:
+        - into
+        - expected
     MedicineRegistryPatchRequest:
       type: object
       properties:
@@ -54430,15 +54572,18 @@ components:
                 medications.intake.invalidPrecondition, medications.intake.force_slot.invalid,
                 medications.intake.force_slot.occupied, medications.intake.idempotencyKey.reused,
                 medications.intake.injection_site.disallowed, medications.intake.taken_at.before_start,
-                medications.mirror.limit_exceeded, medications.notFound; mentalHealth — mentalHealth.rateLimited; module
-                — module.disabled; modules — modules.body.invalid_json, modules.invalid; mood —
-                mood.bulk-delete.invalid, mood.bulk.invalid, mood.bulk.too_large, mood.create.external_id_not_delegable,
-                mood.create.invalid, mood.deleted_in_healthlog, mood.duplicate_timestamp, mood.linkedContext.invalid,
-                mood.list.invalid, mood.not_found, mood.ratedFactor.out_of_range, mood.restore.invalid,
-                mood.update.invalid; notification-prefs — notification-prefs.body.invalid_json; notification —
-                notification.action.already_used, notification.action.expired, notification.action.invalid,
-                notification.action.module_disabled; nutrient — nutrient.batch.invalid, nutrient.batch.too_large,
-                nutrient.daily.invalid, nutrient.energyBalance.invalid, nutrient.read.invalid, nutrient.water.invalid,
+                medications.merge.changed, medications.merge.importRunning, medications.merge.invalid,
+                medications.merge.notAppleHealth, medications.merge.notFound, medications.merge.rescue,
+                medications.merge.target, medications.mirror.limit_exceeded, medications.notFound; mentalHealth —
+                mentalHealth.rateLimited; module — module.disabled; modules — modules.body.invalid_json,
+                modules.invalid; mood — mood.bulk-delete.invalid, mood.bulk.invalid, mood.bulk.too_large,
+                mood.create.external_id_not_delegable, mood.create.invalid, mood.deleted_in_healthlog,
+                mood.duplicate_timestamp, mood.linkedContext.invalid, mood.list.invalid, mood.not_found,
+                mood.ratedFactor.out_of_range, mood.restore.invalid, mood.update.invalid; notification-prefs —
+                notification-prefs.body.invalid_json; notification — notification.action.already_used,
+                notification.action.expired, notification.action.invalid, notification.action.module_disabled; nutrient
+                — nutrient.batch.invalid, nutrient.batch.too_large, nutrient.daily.invalid,
+                nutrient.energyBalance.invalid, nutrient.read.invalid, nutrient.water.invalid,
                 nutrient.water.invalid_day; onboarding — onboarding.answers.invalid, onboarding.answers.rateLimited,
                 onboarding.complete.invalid, onboarding.complete.recordNotFound,
                 onboarding.complete.recordTargetMismatch, onboarding.disclaimer.invalid, onboarding.restart.invalid,
@@ -58067,6 +58212,7 @@ components:
               - workouts.surfing-climbing
               - auth.session-ends-at
               - nutrients.water-set-zero
+              - medication.apple-health-merge
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -58633,7 +58779,14 @@ components:
             decides the length, so read the newest answer. `nutrients.water-set-zero`: POST /api/nutrients/water with
             mode set takes amountMl 0 and removes the hand-entered total, so undoing the day's only entry leaves the day
             unrecorded, not recorded as 0; the total of another source stays, and the answer carries amount 0. Before, 0
-            was refused with 422. mode add still needs at least 1."
+            was refused with 422. mode add still needs at least 1. `medication.apple-health-merge`: GET
+            /api/medications/{id}/merge says what an Apple Health medication can be merged into (candidates,
+            suggestedId), with into what that would do (preview), and which merges into this one can still be taken back
+            (merged). POST merges, sent the counts the person saw as expected; DELETE on the merged medication separates
+            it again within 30 days. A merged medication leaves every list, and its doses become tombstones in
+            /api/sync/changes, those that moved with a new row on the medication that stays. Creating it again by
+            externalId answers the medication that stays, and doses or deletes sent for its id land there, so an app
+            that does not know the key needs no change."
       required:
         - version
         - buildSha
@@ -59942,6 +60095,70 @@ components:
                 type:
                   - string
                   - "null"
+              mergedInto:
+                anyOf:
+                  - type: object
+                    properties:
+                      intoId:
+                        type: string
+                        minLength: 1
+                      mergedAt:
+                        type: string
+                        minLength: 1
+                      wasActive:
+                        type: boolean
+                      handedOver: {}
+                      doses:
+                        default: []
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              minLength: 1
+                            kind:
+                              type: string
+                              minLength: 1
+                            originalId:
+                              type:
+                                - string
+                                - "null"
+                            doseId:
+                              type: string
+                              minLength: 1
+                            replacedId:
+                              type:
+                                - string
+                                - "null"
+                            externalId:
+                              type:
+                                - string
+                                - "null"
+                            takenAt:
+                              anyOf:
+                                - type: string
+                                  minLength: 1
+                                - type: "null"
+                            scheduledFor:
+                              anyOf:
+                                - type: string
+                                  minLength: 1
+                                - type: "null"
+                            createdAt:
+                              type: string
+                              minLength: 1
+                          required:
+                            - kind
+                            - doseId
+                          additionalProperties: {}
+                    required:
+                      - intoId
+                      - mergedAt
+                      - wasActive
+                      - doses
+                    additionalProperties: {}
+                  - type: "null"
               createdAt:
                 type: string
                 minLength: 1
@@ -126697,6 +126914,165 @@ components:
           required:
             - ingredients
             - recompute
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MedicationMergeResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            candidates:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  dose:
+                    type: string
+                required:
+                  - id
+                  - name
+                  - dose
+                additionalProperties: false
+              description: "What this Apple Health medication can be merged into: the person's own active medications with tracked
+                intake. Empty for any other medication."
+            suggestedId:
+              description: The one candidate that shares a drug code or the name, to open the choice on. Never merged without the
+                person.
+              type:
+                - string
+                - "null"
+            merged:
+              type: array
+              items:
+                type: object
+                properties:
+                  medicationId:
+                    type: string
+                  name:
+                    type: string
+                  separableUntil:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                  returning:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                    description: Doses it gets back when separated.
+                  staying:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                    description: Newer Apple Health doses that stay, because several medications were merged into this one and the dose does
+                      not say which it was for.
+                required:
+                  - medicationId
+                  - name
+                  - separableUntil
+                  - returning
+                  - staying
+                additionalProperties: false
+              description: Apple Health medications merged into this one, while separable.
+            preview:
+              anyOf:
+                - $ref: "#/components/schemas/MedicationMergePreview"
+                - type: "null"
+              description: What confirming would do. Only with `?into=`.
+          required:
+            - candidates
+            - suggestedId
+            - merged
+            - preview
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MedicationMergePreview:
+      type: object
+      properties:
+        moved:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Doses that move to the medication that stays.
+        joined:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Doses both medications have; each is kept once.
+        setsAside:
+          type: boolean
+          description: The merged medication has a plan, stock or note of its own, which no longer applies while it is merged.
+            Separating brings it back.
+        separableDays:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: For how many days after the merge it can be taken back.
+      required:
+        - moved
+        - joined
+        - setsAside
+        - separableDays
+      additionalProperties: false
+    MergeMedicationResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            medicationId:
+              type: string
+          required:
+            - medicationId
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SeparateMedicationResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            medicationId:
+              type: string
+          required:
+            - medicationId
           additionalProperties: false
         error:
           type: "null"
