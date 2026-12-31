@@ -264,6 +264,7 @@ function AttributionLine({
   slotsStatus,
   countNear,
   onCountNear,
+  countsAnyTake,
   idPrefix,
 }: {
   attribution: SlotAttribution;
@@ -274,6 +275,8 @@ function AttributionLine({
   slotsStatus: DaySlotsStatus;
   countNear: boolean;
   onCountNear: (next: boolean) => void;
+  /** The one plan is counted from the last dose: any take is its dose. */
+  countsAnyTake: boolean;
   idPrefix: string;
 }) {
   const { t, locale } = useTranslations();
@@ -308,17 +311,17 @@ function AttributionLine({
                 time: timeOf(attribution.slot),
               })
             : attribution.kind === "late"
-              ? t(
+              ? // The switch above names the dose.
+                t(
                   attribution.early
                     ? "medications.intakeForm.countsForEarly"
                     : "medications.intakeForm.countsForLate",
-                  { time: timeOf(attribution.slot) },
                 )
               : attribution.kind === "skip"
                 ? t("medications.intakeForm.skips", {
                     time: timeOf(attribution.slot),
                   })
-                : attribution.kind === "extra"
+                : attribution.kind === "extra" && !countsAnyTake
                   ? t("medications.intakeForm.extraDose")
                   : null;
   return (
@@ -494,6 +497,10 @@ export function IntakeFormFields({
         slotsStatus={form.slotsStatus}
         countNear={form.countNear}
         onCountNear={form.setCountNear}
+        countsAnyTake={
+          medication?.schedules.length === 1 &&
+          medication.schedules[0]!.rollingIntervalDays != null
+        }
         idPrefix={idPrefix}
       />
 

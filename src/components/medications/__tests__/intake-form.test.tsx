@@ -686,7 +686,19 @@ describe("IntakeFormFields", () => {
     const html = render({ takenAt: "2026-06-01T09:30" });
     expect(html).toContain('data-slot="intake-form-count-near"');
     expect(html).toContain('data-kind="late"');
+    // The switch names the dose; the line under it does not say it again.
+    expect(html).toContain(">Counts as late.<");
     expect(writeOf(html).forceSlotInstant).toBe(SLOT_0900.at);
+  });
+
+  it("does not say an extra dose is left out where every take counts", () => {
+    const said = "Does not count toward adherence.";
+    const takenAt = "2026-06-01T09:30";
+    const rolling = { ...MED, schedules: [{ rollingIntervalDays: 7 }] };
+    expect(render({ takenAt }, { rows: [] })).toContain(said);
+    expect(
+      render({ takenAt, medication: rolling }, { rows: [] }),
+    ).not.toContain(said);
   });
 });
 
