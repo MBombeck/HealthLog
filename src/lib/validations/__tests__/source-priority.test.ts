@@ -655,6 +655,24 @@ describe("DEFAULT_SOURCE_PRIORITY — the sources that had no place (v1.43.11)",
       expect(ladder.at(-1)).toBe("CLINIC");
       expect(new Set(ladder).size).toBe(measurementSourceEnum.options.length);
     }
+    // A saved order that never placed the clinic, or left it at the end.
+    for (const key of closed) {
+      const usual = DEFAULT_SOURCE_PRIORITY[key].filter((s) => s !== "CLINIC");
+      for (const saved of [
+        ["APPLE_HEALTH", "WITHINGS"],
+        ["APPLE_HEALTH", "MANUAL"],
+        ["MANUAL"],
+        [...usual].reverse(),
+        ["APPLE_HEALTH", "CLINIC"],
+      ]) {
+        const ladder = getSourceLadder(
+          parseSourcePriority({ metricPriority: { [key]: saved } }),
+          key,
+        );
+        expect(ladder.at(-1), `${key}: ${saved}`).toBe("CLINIC");
+        expect(new Set(ladder).size).toBe(measurementSourceEnum.options.length);
+      }
+    }
     const own = parseSourcePriority({ pulse: ["CLINIC", "MANUAL"] });
     expect(getSourceLadder(own, "pulse")[0]).toBe("CLINIC");
     expect(getSourceLadder(own, "pulse")).not.toContain("IMPORT");

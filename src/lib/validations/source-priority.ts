@@ -670,7 +670,8 @@ function buildResolved(
   // never surfaced again. The user's own order stays; a source it lacks goes
   // right behind the last one that outranks it by default, so a new device
   // does not rank behind hand entries. One that nothing outranks goes to the
-  // end, never above the source the user put first.
+  // end, never above the source the user put first. The clinic goes behind
+  // those too, unless the user ranked something below it.
   const merged = {} as Required<MetricPriority>;
   for (const key of Object.keys(replaced) as (keyof MetricPriority)[]) {
     // First occurrence wins on duplicates — a duplicate-laden ladder
@@ -679,6 +680,8 @@ function buildResolved(
     // shape back through PUT.
     const ladder = [...new Set(replaced[key])];
     const defaults = DEFAULT_SOURCE_PRIORITY[key];
+    const clinicLast = defaults.at(-1) === "CLINIC" && ladder.length > 1;
+    if (clinicLast && ladder.at(-1) === "CLINIC") ladder.pop();
     const last: typeof ladder = [];
     defaults.forEach((source, i) => {
       if (ladder.includes(source)) return;
@@ -686,7 +689,8 @@ function buildResolved(
         ...defaults.slice(0, i).map((s) => ladder.indexOf(s)),
         -1,
       );
-      if (after >= 0) ladder.splice(after + 1, 0, source);
+      if (after >= 0 && source !== "CLINIC")
+        ladder.splice(after + 1, 0, source);
       else last.push(source);
     });
     merged[key] = [...ladder, ...last];
