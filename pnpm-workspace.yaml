@@ -5,7 +5,8 @@ overrides:
   # (baseline-browser-mapping < 2.11.0), GHSA-rgj7-g3m4-5g8c (sharp < 0.35.4,
   # pulled by next). None is a direct dependency; the bounds move the copies
   # the scanner flags and nothing else.
-  "js-yaml@<4.3.2": "^4.3.2"
+  # GHSA alert of 2026-12-31 raised the js-yaml floor to 4.3.3, build tools only.
+  "js-yaml@<4.3.3": "^4.3.3"
   "hono@<4.13.28": "^4.13.28"
   "baseline-browser-mapping@<2.11.0": "^2.11.0"
   "sharp@<0.35.4": "^0.35.4"
@@ -152,6 +153,9 @@ overrides:
   # @next/bundle-analyzer -> webpack-bundle-analyzer, a dev dependency for the
   # bundle report. The bound stops at the 7.x line so the 8.x copy stays put.
   "ws@>=7.0.0 <7.5.14": "~7.5.14"
+  # Two denial-of-service faults in frame parsing (ws 8.0.0 to 8.23.3). The
+  # copy arrives under test tools only.
+  "ws@>=8.0.0 <8.23.4": "^8.23.4"
 
 allowBuilds:
   "@prisma/engines": true
