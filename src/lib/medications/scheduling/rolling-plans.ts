@@ -349,7 +349,7 @@ function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
     );
   };
   /**
-   * The rows within half a day of `at` that show the plans of `era` were kept
+   * The rows within a day of `at` that show the plans of `era` were kept
    * in another time zone then: at a time none of them has, day after day. The
    * slots the present zone gives that day were nobody's.
    */
