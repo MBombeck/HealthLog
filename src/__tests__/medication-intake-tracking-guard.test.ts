@@ -66,6 +66,11 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
   "lib/export/medications-backup.ts": "backup of the recorded history",
   "lib/medications/scheduling/rolling-anchor.ts":
     "skips of the medications its callers chose, for the next dose, no rate",
+  "lib/medications/merge/carry-doses.ts":
+    "moves the recorded doses of a merged medication (#2247), no rate",
+  "lib/medications/merge/separate.ts": "moves them back, no rate",
+  "lib/medications/intake-bulk/join-unscheduled.ts":
+    "looks for the same dose within five minutes, no rate",
   "lib/medications/delete-intakes-by-external-ids.ts":
     "deletes the Apple Health doses the app reports gone, whatever the medication tracks, no rate",
   "lib/export/seizures-backup.ts":
@@ -125,6 +130,8 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   // Record-keeping: a backup, a restore and an export carry the medication
   // as stored, schedule and switch included.
   "lib/export/medications-backup.ts": "backup carries the stored rows",
+  "lib/medications/merge/merge.ts":
+    "asks whether a merged medication has a plan of its own, derives no dose",
   "lib/export/medications-restore.ts": "restore writes the stored rows back",
   // v1.44 — the CSV import writes new medications and reads only their names
   // and doses to skip duplicates; it derives nothing due.

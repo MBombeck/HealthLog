@@ -501,7 +501,7 @@ describe("GET /api/export/medications", () => {
     // The medication list is narrowed by id AND userId (IDOR-safe).
     expect(prisma.medication.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "user-1", id: "med-9" },
+        where: { userId: "user-1", id: "med-9", mergedInto: { is: null } },
       }),
     );
     // The intake history is filtered to the same medication.

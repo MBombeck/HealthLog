@@ -37,6 +37,10 @@ const PERSON_DELETES: Record<string, string> = {
   "lib/medications/delete-intake-event.ts": "deletes one dose",
   "lib/medications/delete-intakes-by-external-ids.ts":
     "doses the person deleted in Apple Health",
+  "lib/medications/merge/carry-doses.ts":
+    "the person says two medications are one; each dose is on the other in the same transaction",
+  "lib/medications/merge/separate.ts":
+    "the person takes that back; each dose returns in the same transaction",
   "lib/medications/scheduling/slot-move.ts":
     "assigns a dose to another slot; the target row takes it over in the same transaction",
   "lib/medications/update-medication/write.ts":

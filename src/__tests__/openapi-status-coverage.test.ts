@@ -79,6 +79,8 @@ const NEVER_SENT: Readonly<Record<string, string>> = {
     "Only the password claim is refused on a single-sign-on-only instance.",
   "403 POST /api/auth/claim/sso":
     "Only the password claim is refused on a single-sign-on-only instance.",
+  "409 DELETE /api/medications/{id}/merge":
+    "Taking a merge back is refused only when there is none to take back.",
   "404 GET /api/documents/folders":
     "Asked without a folder kind, so no kind can be unavailable.",
   "404 GET /api/documents/sources":

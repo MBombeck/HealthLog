@@ -201,7 +201,7 @@ describe("healthlog://medication/{id}", () => {
     // id can never resolve to another tenant's row.
     expect(prisma.medication.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "med-1", userId: "user-1" },
+        where: { id: "med-1", userId: "user-1", mergedInto: { is: null } },
       }),
     );
     expect(result.present).toBe(true);
@@ -396,7 +396,9 @@ describe("template listing (browseable, user-scoped)", () => {
     ] as never);
     const list = await template("medication").list!(CTX);
     expect(prisma.medication.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: "user-1" } }),
+      expect.objectContaining({
+        where: { userId: "user-1", mergedInto: { is: null } },
+      }),
     );
     expect(list[0].uri).toBe("healthlog://medication/med-1");
   });

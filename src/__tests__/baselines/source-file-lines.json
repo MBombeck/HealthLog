@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 59,
-  "total": 63049,
+  "total": 63018,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1545,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
@@ -28,7 +28,7 @@
     "lib/daily/digest.ts": 1231,
     "lib/daily/load-digest.ts": 986,
     "lib/dashboard/snapshot.ts": 1387,
-    "lib/day/records.ts": 1056,
+    "lib/day/records.ts": 1042,
     "lib/export/coach-backup.ts": 1020,
     "lib/export/profile-backup.ts": 1019,
     "lib/gamification/achievements.ts": 887,
@@ -56,10 +56,10 @@
     "lib/notifications/senders/apns.ts": 969,
     "lib/oura/sync.ts": 889,
     "lib/rollups/measurement-rollups.ts": 1093,
-    "lib/search/search-records.ts": 1011,
+    "lib/search/search-records.ts": 996,
     "lib/sharing/grants.ts": 806,
     "lib/support/report.ts": 849,
-    "lib/telegram-webhook-handlers.ts": 841,
+    "lib/telegram-webhook-handlers.ts": 839,
     "lib/validations/inbound-documents.ts": 985,
     "lib/withings/sync-sleep.ts": 874
   }

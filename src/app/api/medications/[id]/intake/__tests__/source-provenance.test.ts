@@ -34,6 +34,8 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // Nothing merged; that runs against Postgres.
+    medicationMerge: { findFirst: async () => null },
     medication: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),

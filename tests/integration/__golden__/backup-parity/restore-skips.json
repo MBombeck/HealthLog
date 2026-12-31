@@ -640,6 +640,8 @@
     "MedicationIntakeEvent": [],
     "MedicationSideEffect": [],
     "MedicationPauseEra": [],
+    "MedicationMerge": [],
+    "MedicationMergeDose": [],
     "MedicationDoseChange": [],
     "MedicationCategoryAssignment": [],
     "MedicationCategoryLabel": [],

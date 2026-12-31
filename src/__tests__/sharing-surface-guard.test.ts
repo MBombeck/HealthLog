@@ -1361,6 +1361,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "medications",
     why: 'Editing or removing one course, through the course service\'s ownership check against the resolved record. Both verbs declare `"guardian"`.',
   },
+  "app/api/medications/[id]/merge/route.ts": {
+    domain: "medications",
+    why: 'Saying that an Apple Health medication is one the record already tracks, and taking that back (#2247). It moves a dose history from one medication to another, so all three verbs declare `"guardian"`; every read and write is scoped to the resolved record.',
+  },
   "app/api/medications/[id]/ingredients/route.ts": {
     domain: "medications",
     why: "One medication's composition per unit (v1.43), behind the ownership check against the resolved record. The PUT is the route's only verb and is manage-level; the label read beside it stays owner-only, because provider work is never admitted inside somebody else's record.",
@@ -2569,6 +2573,8 @@ const DELEGABLE_GUARDIAN_ROUTES: Record<string, string> = {
     "Starting a course on the resolved record, through the course service that re-projects the medication's window in the same transaction. Audited; the row names the guardian.",
   "app/api/medications/[id]/courses/[courseId]/route.ts":
     "Editing or removing one course, the same service and the same audit as the start.",
+  "app/api/medications/[id]/merge/route.ts":
+    "Merging an Apple Health medication into one of the record's own and separating them again (#2247). Audited on both arms with both medications; the row names the guardian.",
   "app/api/medications/[id]/efficacy/target/route.ts":
     "Pinning or clearing what the Effect view follows. Audited on both arms; the row names the guardian.",
 };
@@ -2809,8 +2815,10 @@ const ACTOR_ROUTES: Record<string, string> = {
  * The blood pressure week (`measurements/blood-pressure/home-week` and its
  * cancel route) joins the record and write lists. 375 -> 379.
  * The recommended check-ups join the record list. 379 -> 380.
+ * The merge of an Apple Health medication joins the record and guardian
+ * lists. 380 -> 382.
  */
-const FROZEN_ENTRY_COUNT = 380;
+const FROZEN_ENTRY_COUNT = 382;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

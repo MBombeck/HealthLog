@@ -121,6 +121,7 @@ import {
   COLUMN_EXCLUSIONS,
   COLUMN_PRESENCE_ONLY,
   FILL_OVERRIDES,
+  fillableRows,
   seedColumnShapes,
   delegateOf,
   primaryKeyWhere,
@@ -177,6 +178,11 @@ const COUNT_BACK: Record<
     p.medicationSideEffect.count({ where: { userId } }),
   MedicationPauseEra: (p, userId) =>
     p.medicationPauseEra.count({ where: { userId } }),
+  MedicationMerge: (p, userId) =>
+    p.medicationMerge.count({ where: { userId } }),
+  // No own `userId` column — reached through the merge.
+  MedicationMergeDose: (p, userId) =>
+    p.medicationMergeDose.count({ where: { merge: { userId } } }),
   // No own `userId` column — reached through the drug, like the schedules.
   MedicationDoseChange: (p, userId) =>
     p.medicationDoseChange.count({ where: { medication: { userId } } }),
@@ -1390,7 +1396,7 @@ describe("every model the plan claims two-ended survives a real restore", () => 
       where: { userId: OWNER_ID },
     });
     const restoredMedication = await prisma.medication.findFirstOrThrow({
-      where: { userId: OWNER_ID },
+      where: { userId: OWNER_ID, mergedInto: null },
     });
     const target = await prisma.medicationEfficacyTarget.findFirstOrThrow({
       where: { medication: { userId: OWNER_ID } },
@@ -2863,6 +2869,9 @@ const PORTABLE_CIPHERTEXT_ALLOWED: ReadonlyMap<string, string> = new Map();
 const DOCUMENTS_ONLY_DR =
   "a portable file carries document metadata without the bytes, and a restore cannot make a document of it (the parity test strips the section for the same reason); what hangs off a document goes with it";
 
+const MERGED_AWAY_ONLY_DR =
+  "a portable file carries the medication that stays, with every dose; the hidden Apple Health one and the way back stay on this host (#2247)";
+
 /**
  * Models a portable file does not carry at all, each with the reason. A
  * portable file is what a person takes to another instance, so every model
@@ -2871,6 +2880,8 @@ const DOCUMENTS_ONLY_DR =
 const PORTABLE_MODEL_ONLY_DR: Readonly<Record<string, string>> = {
   MentalHealthAssessment:
     "the screener history leaves the instance only in a disaster-recovery file (`sensitive-backup.ts`); the portable manifest says so",
+  MedicationMerge: MERGED_AWAY_ONLY_DR,
+  MedicationMergeDose: MERGED_AWAY_ONLY_DR,
   ConsentReceipt:
     "the consent record, disaster-recovery only for the reason in `sensitive-backup.ts`",
   InboundDocument: DOCUMENTS_ONLY_DR,
@@ -3026,7 +3037,7 @@ async function seedFilledAccount(prisma: PrismaClient) {
   const unfillable: string[] = [];
   const seededRows = await snapshot(prisma, models, wheres);
   for (const model of models) {
-    const rows = seededRows.get(model.name)!;
+    const rows = fillableRows(model.name, seededRows.get(model.name)!);
     expect(rows.length, `${model.name} seeded no row`).toBeGreaterThan(0);
     for (const column of model.columns) {
       if (
@@ -3219,6 +3230,8 @@ describe("every column of every two-ended model survives a real restore", () => 
             ...wheres.get(m.name)!,
             ...(has("deletedAt") ? { deletedAt: null } : {}),
             ...(has("isPredicted") ? { isPredicted: false } : {}),
+            // A merged Apple Health medication travels as the one it is.
+            ...(m.name === "Medication" ? { mergedInto: null } : {}),
           },
         ];
       }),
@@ -3617,7 +3630,7 @@ describe("automatic dose recording after a restore", () => {
     expect(response.status).toBe(200);
 
     const restored = await prisma.medication.findFirstOrThrow({
-      where: { userId: OWNER_ID },
+      where: { userId: OWNER_ID, mergedInto: null },
       select: { id: true, autoMarkTaken: true, autoMarkTakenSince: true },
     });
     expect(restored.autoMarkTaken).toBe(true);

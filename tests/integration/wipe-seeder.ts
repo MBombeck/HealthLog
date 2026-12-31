@@ -246,12 +246,15 @@ export async function seedEveryTable(
         : `INSERT INTO "${table}" (${names.map((n) => `"${n}"`).join(", ")}) VALUES (${values.join(", ")}) ON CONFLICT DO NOTHING`;
     await prisma.$executeRawUnsafe(sql);
 
-    const hasId = tableColumns.some((c) => c.column_name === "id");
-    if (hasId) {
-      const rows = await prisma.$queryRawUnsafe<Array<{ id: string }>>(
-        `SELECT id FROM "${table}" LIMIT 1`,
+    // What children point at: `id`, or the key a table is identified by instead.
+    const key = tableColumns.some((c) => c.column_name === "id")
+      ? "id"
+      : foreignKeys.find((fk) => fk.ref_table === table)?.ref_column;
+    if (key) {
+      const rows = await prisma.$queryRawUnsafe<Array<{ key: string }>>(
+        `SELECT "${key}" AS key FROM "${table}" LIMIT 1`,
       );
-      if (rows[0]) insertedId.set(table, rows[0].id);
+      if (rows[0]) insertedId.set(table, rows[0].key);
     }
   }
 

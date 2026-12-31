@@ -88,7 +88,7 @@ const NAMES_THE_MEDICATION = [
   "lib/medications/update-medication/write.ts",
   "lib/links/link-service.ts",
   "lib/links/related.ts",
-  "lib/search/search-records.ts",
+  "lib/search/medication-source.ts",
   "lib/telegram-dose-medications.ts",
   "lib/timeline/lanes.ts",
 ];

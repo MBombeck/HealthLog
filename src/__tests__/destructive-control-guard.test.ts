@@ -727,6 +727,13 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["AlertDialog"],
   },
   {
+    file: "components/medications/merge/medication-merge-rows.tsx",
+    destroys:
+      "that an Apple Health medication stands for another one; both keep their doses, and merging again is one step",
+    recovery: "restorable",
+    confirm: ["ConfirmDialog"],
+  },
+  {
     file: "components/medications/take-all-due.ts",
     destroys: 'the intake rows a "Take all due" sweep wrote seconds ago',
     recovery: "tombstoned-no-restore",

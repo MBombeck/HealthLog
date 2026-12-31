@@ -100,6 +100,8 @@ export const COACH_RESULTS_JSON = JSON.stringify([
 ]);
 export const ROUND_TRIP_CATEGORY_KEY =
   "custom:5f0c6a52-6a43-4f63-9b39-0c1f4d7e2a10";
+/** The Apple Health id of the fixture's merged medication (#2247). */
+const MIRRORED_CONCEPT = "round-trip-concept";
 export const DOSE_CHANGE_NOTE = "titration note, encrypted at rest";
 export const EXTRACTED_FACT_SPAN = "Ferritin  91 ng/mL   (30 - 400)";
 export const SIDE_EFFECT_NOTE = "nausea for two hours after the evening dose";
@@ -1783,6 +1785,54 @@ export async function seedEveryTwoEndedModel(
       },
     ],
   });
+
+  // #2247 — an Apple Health medication that is the round-trip tablet, with one
+  // dose that moved over. The hidden row and its merge travel together.
+  const mirrored = await prisma.medication.create({
+    data: {
+      userId: OWNER_ID,
+      name: "Round-trip tablet 5 mg",
+      dose: "5 mg",
+      externalSource: "APPLE_HEALTH",
+      externalId: MIRRORED_CONCEPT,
+      active: false,
+    },
+  });
+  const movedDose = await prisma.medicationIntakeEvent.create({
+    data: {
+      userId: OWNER_ID,
+      medicationId: medication.id,
+      scheduledFor: AT("2026-06-12T08:00:00.000Z"),
+      takenAt: AT("2026-06-12T08:06:00.000Z"),
+      source: "APPLE_HEALTH",
+      externalId: "round-trip-dose-event",
+    },
+  });
+  await prisma.medicationMerge.create({
+    data: {
+      medicationId: mirrored.id,
+      intoId: medication.id,
+      userId: OWNER_ID,
+      mergedAt: AT("2026-06-20T10:00:00.000Z"),
+      wasActive: true,
+      handedOver: {
+        sideEffects: ["round-trip-side-effect"],
+        documentLinks: [],
+        encounterLinks: [],
+        conditionLinks: [],
+        rescueTypes: [],
+        rescueDoses: [],
+      },
+      doses: {
+        create: {
+          kind: "arrived",
+          doseId: movedDose.id,
+          externalId: "round-trip-dose-event",
+          takenAt: AT("2026-06-12T08:06:00.000Z"),
+        },
+      },
+    },
+  });
 }
 
 export async function createOwner(prisma: PrismaClient) {
@@ -1945,7 +1995,7 @@ export async function seedColumnShapes(prisma: PrismaClient): Promise<void> {
     },
   });
   const medication = await prisma.medication.findFirstOrThrow({
-    where: { userId: OWNER_ID },
+    where: { userId: OWNER_ID, mergedInto: null },
   });
   await prisma.medicationSchedule.create({
     data: {
@@ -1956,6 +2006,19 @@ export async function seedColumnShapes(prisma: PrismaClient): Promise<void> {
       rollingIntervalDays: 3,
     },
   });
+}
+
+/**
+ * The rows a column fill may write to: not the merged Apple Health medication
+ * (#2247), which a portable file leaves out with every value it holds.
+ */
+export function fillableRows<T extends Record<string, unknown>>(
+  model: string,
+  rows: T[],
+): T[] {
+  return model === "Medication"
+    ? rows.filter((row) => row.externalId !== MIRRORED_CONCEPT)
+    : rows;
 }
 
 export type Delegate = {

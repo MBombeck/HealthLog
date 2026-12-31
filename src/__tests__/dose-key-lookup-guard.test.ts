@@ -45,6 +45,9 @@ const ANSWERS_NO_REQUEST: Record<string, string> = {
   "lib/jobs/intake-auto-take.ts#applyDecision": "the server's own take",
   "lib/export/medications-restore.ts#restoreIntakeEvents":
     "rows of a backup, keys included",
+  "lib/medications/merge/carry-doses.ts#carryDoses":
+    "doses that are recorded already, under another medication",
+  "lib/medications/merge/separate.ts#carryOut": "the same doses back",
   "lib/medications/backfill-doses.ts#recordBackfill":
     "fills the slots that are open now; a dose in it has no key",
 };

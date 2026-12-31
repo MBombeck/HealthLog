@@ -94,6 +94,7 @@ import {
   AT,
   COLUMN_PRESENCE_ONLY,
   FILL_OVERRIDES,
+  fillableRows,
   OWNER_ID,
   TOMBSTONE_DELETED_AT,
   USER_FILL_OVERRIDES,
@@ -461,10 +462,13 @@ async function fillDefaultedColumns(prisma: PrismaClient): Promise<string[]> {
     // In key order, so the row that takes the fill is the same on every run:
     // a table read without an order comes back in whatever order its last
     // updates left on disk.
-    const rows = await delegateOf(prisma, model).findMany({
-      where: ownerWhere(byName, prisma, model.name, OWNER_ID),
-      orderBy: model.primaryKey.map((key) => ({ [key]: "asc" as const })),
-    });
+    const rows = fillableRows(
+      model.name,
+      await delegateOf(prisma, model).findMany({
+        where: ownerWhere(byName, prisma, model.name, OWNER_ID),
+        orderBy: model.primaryKey.map((key) => ({ [key]: "asc" as const })),
+      }),
+    );
     if (rows.length === 0) continue;
     for (const column of model.columns) {
       if (

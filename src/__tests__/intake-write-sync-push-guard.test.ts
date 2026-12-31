@@ -56,6 +56,12 @@ const EXEMPT: Record<string, string> = {
     "called by record-intake.ts, which calls the seam",
   "lib/medications/intake-bulk/entry-write.ts":
     "called by intake-bulk/ingest.ts, which calls the seam",
+  "lib/medications/intake-bulk/join-unscheduled.ts":
+    "called by intake-bulk/entry-write.ts for ingest.ts, which calls the seam",
+  "lib/medications/merge/carry-doses.ts":
+    "called by the merge route and intake-bulk/ingest.ts, which call the seam",
+  "lib/medications/merge/separate.ts":
+    "called by the merge route, which calls the seam",
   "lib/medications/ad-hoc-intake.ts":
     "the shared ad-hoc insert; every caller calls the seam",
   "lib/medications/intake-import-write.ts":
@@ -96,6 +102,10 @@ const MEDICATION_EXEMPT: Record<string, string> = {
     "clears the snooze of the dose update-intake-status.ts records, which calls the seam",
   "lib/jobs/reminder/medication-reminder-check.ts":
     "clears snoozes that already ran out: the devices read the same instant",
+  "lib/medications/merge/merge.ts":
+    "called by the merge route, which calls the seam",
+  "lib/medications/merge/separate.ts":
+    "called by the merge route, which calls the seam",
   "lib/documents/commit.ts":
     "files an as-needed medication with no schedule: nothing turns due",
   "lib/import/fhir-bundle/records.ts":
@@ -217,6 +227,8 @@ const SILENT_ONLY: Record<string, string> = {
     "a schedule, pause, course or tracking change",
   "lib/import/medications-csv.ts": "imported medications",
   "lib/export/restore-backup.ts": "a whole-account restore",
+  "app/api/medications/[id]/merge/route.ts":
+    "two medications become one or part again; no dose is recorded",
   "app/api/medications/[id]/schedule-revisions/route.ts":
     "an archived schedule era",
   "app/api/medications/[id]/schedule-revisions/[revisionId]/route.ts":

@@ -19,7 +19,7 @@ describe("assertMedicationOwnership", () => {
     const result = await assertMedicationOwnership("med-1", "user-1", client);
     expect(result).toBeNull();
     expect(client.medication.findUnique).toHaveBeenCalledWith({
-      where: { id: "med-1" },
+      where: { id: "med-1", mergedInto: { is: null } },
       select: { id: true, userId: true },
     });
   });
@@ -87,7 +87,7 @@ describe("assertMedicationTakesIntake", () => {
     const c = client({ id: "med-1", userId: "user-1", trackIntake: true });
     expect(await assertMedicationTakesIntake("med-1", "user-1", c)).toBeNull();
     expect(c.medication.findUnique).toHaveBeenCalledWith({
-      where: { id: "med-1" },
+      where: { id: "med-1", mergedInto: { is: null } },
       select: { id: true, userId: true, trackIntake: true },
     });
   });

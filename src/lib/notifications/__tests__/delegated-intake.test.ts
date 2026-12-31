@@ -193,7 +193,7 @@ describe("notifyDelegatedIntake", () => {
     });
 
     expect(medicationFindFirst).toHaveBeenCalledWith({
-      where: { id: MEDICATION, userId: OWNER },
+      where: { id: MEDICATION, userId: OWNER, mergedInto: { is: null } },
       select: {
         name: true,
         deliveryForm: true,

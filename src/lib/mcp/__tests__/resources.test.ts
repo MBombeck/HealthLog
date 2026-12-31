@@ -145,7 +145,9 @@ describe("healthlog://medications", () => {
     )) as Record<string, unknown>;
 
     expect(prisma.medication.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: "user-1" } }),
+      expect.objectContaining({
+        where: { userId: "user-1", mergedInto: { is: null } },
+      }),
     );
     expect(result.present).toBe(true);
     expect(result.count).toBe(1);

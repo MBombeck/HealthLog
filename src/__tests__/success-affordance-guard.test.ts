@@ -300,6 +300,13 @@ const PINNED_AFFORDANCES: Record<
     "toast.success": 1,
   },
   "src/components/medications/intake-edit-dialog.tsx": { "toast.success": 1 },
+  // The page changes to another medication, so the toast says why.
+  "src/components/medications/merge/medication-merge-rows.tsx": {
+    "toast.success": 1,
+  },
+  "src/components/medications/merge/medication-merge-sheet.tsx": {
+    "toast.success": 1,
+  },
   "src/components/medications/intake-history-list-v2.tsx": {
     "text-success": 1,
   },

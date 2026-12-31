@@ -44,6 +44,7 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/insights/intraday": "insights.vital-intraday",
   "/api/documents/inbound/{id}/lab-values": "documents.lab-values-extract",
   "/api/medications/{id}/intake/backfill": "medication.intake-backfill",
+  "/api/medications/{id}/merge": "medication.apple-health-merge",
   "/api/imaging": "records.imaging",
   "/api/nutrition/meals": "nutrition.meals",
   "/api/sleep/rating": "sleep.night-rating",

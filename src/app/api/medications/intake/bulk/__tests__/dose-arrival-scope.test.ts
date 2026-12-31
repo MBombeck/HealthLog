@@ -9,6 +9,8 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // Nothing merged; that runs against Postgres.
+    medicationMerge: { findMany: async () => [] },
     medication: {
       findMany: vi.fn(),
       findFirst: vi.fn(),

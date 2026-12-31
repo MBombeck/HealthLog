@@ -253,6 +253,7 @@ describe("GET /api/medications/compliance", () => {
       asNeeded: false,
       // v1.39.1 (#1033) — intake tracking off is left out like PRN.
       trackIntake: true,
+      mergedInto: { is: null },
     });
   });
 
