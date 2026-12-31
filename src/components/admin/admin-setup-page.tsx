@@ -7,6 +7,7 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import {
   INSTANCE_TASK_ROWS,
   isSettled,
+  SetupTaskList,
   SetupTaskRow,
 } from "@/components/onboarding/setup-task-rows";
 import { useSetupState } from "@/components/onboarding/use-setup-state";
@@ -55,7 +56,7 @@ export function AdminSetupPage() {
               </p>
             ) : null}
           </div>
-          <ul className="divide-border divide-y">
+          <SetupTaskList>
             {tasks.map((task) => {
               const row = INSTANCE_TASK_ROWS[task.id];
               return (
@@ -69,7 +70,7 @@ export function AdminSetupPage() {
                 />
               );
             })}
-          </ul>
+          </SetupTaskList>
         </SettingsCard>
       ) : null}
     </AdminShell>

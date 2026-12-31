@@ -26,12 +26,7 @@ import { Hint } from "@/components/ui/hint";
 import { ListRow } from "@/components/ui/list-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
-import {
-  useTranslations,
-  useFormatters,
-  useDisplayTimezone,
-} from "@/lib/i18n/context";
-import { formatUpdatedLabel } from "@/lib/i18n/relative-time";
+import { useTranslations } from "@/lib/i18n/context";
 import { stripChartTokens } from "@/lib/insights/chart-tokens";
 import { metricHref } from "@/lib/links/metric-hrefs";
 import { cn } from "@/lib/utils";
@@ -42,6 +37,7 @@ import type {
 import type { BriefingFailureClass } from "@/lib/insights/briefing-failure-marker";
 import { InsightSectionCard } from "./insight-section-card";
 import { ProseBlocks } from "./prose-blocks";
+import { UpdatedStamp } from "./updated-stamp";
 
 /**
  * v1.4.20 — full-width Daily Briefing card.
@@ -320,10 +316,6 @@ export function DailyBriefing({
   metaSlot,
 }: DailyBriefingProps) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
-  // Issue #490 — the SAME resolved zone `fmt.time` renders in (mirror →
-  // Berlin), so the today/yesterday boundary and the clock can never split.
-  const displayTz = useDisplayTimezone();
 
   // v1.25.3 — when there is no last good text and the last attempt failed,
   // point the hint at the lever that matches the failure class. A timeout (the
@@ -375,21 +367,8 @@ export function DailyBriefing({
             <InsightSectionCard slot="daily-briefing">
               <BriefingParagraph text={briefing.paragraph} />
               {(updatedAt || generationFailed) && (
-                <div className="border-border/60 space-y-1.5 border-t pt-3">
-                  {updatedAt && (
-                    <p
-                      data-slot="daily-briefing-updated"
-                      className="text-muted-foreground text-right text-xs"
-                    >
-                      {formatUpdatedLabel(
-                        updatedAt,
-                        t,
-                        fmt.dateShort,
-                        fmt.time,
-                        displayTz,
-                      )}
-                    </p>
-                  )}
+                <div className="space-y-1.5">
+                  {updatedAt && <UpdatedStamp at={updatedAt} />}
                   {/* v1.25 — the held briefing is shown, but the last refresh
                         attempt failed (provider timeout / error). State it plainly
                         and offer a retry so the staleness reads as held, not

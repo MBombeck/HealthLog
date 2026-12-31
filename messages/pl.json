@@ -676,13 +676,11 @@
     "admin": "Konsola administratora",
     "logout": "Wyloguj",
     "login": "Zaloguj",
-    "notifications": "Powiadomienia",
     "theme": "Motyw",
     "themeSystem": "Systemowy",
     "themeDark": "Ciemny",
     "themeLight": "Jasny",
     "collapseSidebar": "Zwiń",
-    "expandSidebar": "Rozwiń",
     "collapseSidebarLabel": "Zwiń pasek boczny",
     "expandSidebarLabel": "Rozwiń pasek boczny",
     "userMenu": "Menu użytkownika",
@@ -5006,6 +5004,7 @@
       "sectionTitle": "Powiadomienia zdrowotne urządzenia",
       "loadError": "Nie udało się wczytać powiadomień urządzenia.",
       "disclaimer": "To alerty Twojego urządzenia, a nie ocena HealthLog; jeśli któryś Cię niepokoi, porozmawiaj z lekarzem.",
+      "dismiss": "Ukryj do następnego powiadomienia",
       "event": {
         "irregularRhythm": "Powiadomienie o nieregularnym rytmie",
         "highHeartRate": "Powiadomienie o wysokim tętnie",
@@ -6532,12 +6531,12 @@
     "rawData": "Szczegółowa historia w briefingu",
     "rawDataOnDescription": "Briefing dostaje też średnie dzienne, tygodniowe i miesięczne. Bez imienia i e-maila.",
     "rawDataOffDescription": "Briefing dostaje tylko podsumowania. Notatki o stanie i Coach wysyłają wartości dzienne.",
-    "regenerateInsights": "Wygeneruj raporty ponownie",
-    "regenerateSuccess": "Raporty wygenerowane ponownie",
+    "regenerateInsights": "Wygeneruj ponownie briefing dnia",
+    "regenerateSuccess": "Briefing dnia wygenerowany ponownie",
     "regenerateRateLimit": "Poczekaj, osiągnięto godzinny limit analiz.",
     "lastGeneratedAt": "Ostatnio wygenerowano",
     "ai": {
-      "connectedSince": "Połączono od {when}.",
+      "connectedSince": "Połączono od {when}",
       "deviceCodeHeading": "Dokończ łączenie na chatgpt.com",
       "deviceCodeStep1": "Otwórz ten link na dowolnym urządzeniu:",
       "deviceCodeStep2": "Wprowadź ten jednorazowy kod:",
@@ -6647,8 +6646,7 @@
         "disconnectTitle": "Odłączyć ChatGPT?",
         "disconnectBody": "Zapisane logowanie zostanie usunięte razem z zapisanym tekstem analiz. Ponowne połączenie wymaga przejścia przez kod urządzenia jeszcze raz.",
         "disconnectConfirm": "Odłącz",
-        "modelSlugLabel": "Slug modelu",
-        "lastInsight": "Ostatnia analiza: {when}"
+        "modelInUse": "Model {model}"
       },
       "adminOpenai": {
         "title": "OpenAI administratora",
@@ -7119,7 +7117,6 @@
       "builtAtLabel": "Skompilowano",
       "license": "Licencja",
       "repository": "Kod źródłowy",
-      "changelog": "Informacje o wersjach",
       "docs": "Dokumentacja",
       "credits": "Autorzy i źródła danych",
       "linksHeading": "Źródła i dokumentacja",
@@ -8536,9 +8533,9 @@
         "downloadAria": "Pobierz kopię zapasową dla {username}",
         "downloadFailed": "Pobieranie nie powiodło się",
         "downloadStarted": "Rozpoczęto pobieranie",
-        "uploadTitle": "Prześlij kopię zapasową",
+        "uploadTitle": "Kopia konta z pliku",
         "uploadDescription": "Sprawdza kopię konta i zapisuje ją obok kopii tego serwera.",
-        "uploadButton": "Prześlij plik",
+        "uploadButton": "Wybierz plik",
         "uploadHelp": ".json lub .json.gz, do 512 MB",
         "uploadSuccess": "Przesłano kopię zapasową ({count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}})",
         "uploadFailed": "Przesyłanie nie powiodło się",
@@ -8687,9 +8684,9 @@
         "typePreRestore": "Przed przywróceniem",
         "database": {
           "title": "Zrzut bazy danych",
-          "lastGood": "Ostatni poprawny zrzut {when}, {size}, {where}.",
-          "whereBoth": "przechowywany na tym serwerze i poza nim",
-          "whereLocal": "przechowywany na tym serwerze",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "tutaj i poza serwerem",
+          "whereLocal": "na tym serwerze",
           "whereOffhost": "tylko poza serwerem",
           "none": "Nie ma jeszcze zrzutu bazy danych. Pierwszy powstanie tej nocy.",
           "failedTitle": "Ostatni zrzut bazy danych się nie powiódł",
@@ -9764,10 +9761,10 @@
       "moodBad": "Źle"
     },
     "content": {
-      "title": "Wartości zdrowotne w powiadomieniach",
-      "description": "Wartości widać wtedy także na ekranie blokady.",
-      "detailedToast": "Powiadomienia zawierają teraz wartości zdrowotne.",
-      "genericToast": "Powiadomienia nie zawierają już wartości zdrowotnych."
+      "title": "Wynik w porannym powiadomieniu",
+      "description": "Widać go wtedy także na ekranie blokady.",
+      "detailedToast": "Poranne powiadomienie pokazuje teraz Twój wynik.",
+      "genericToast": "Poranne powiadomienie nie pokazuje już Twojego wyniku."
     },
     "checkupReminders": {
       "title": "Przypomnienia o badaniach kontrolnych"
@@ -12162,6 +12159,9 @@
       "organDonor": "Dawca narządów",
       "advanceDirective": "Oświadczenie woli pacjenta",
       "contacts": "Kontakty w nagłych wypadkach",
+      "contactRelation": "Relacja",
+      "contactAdd": "Dodaj kontakt",
+      "contactRemove": "Usuń kontakt",
       "implants": "Implanty i urządzenia",
       "note": "Dodatkowe uwagi",
       "notRecorded": "Nie podano",
@@ -12186,7 +12186,6 @@
         "NONE": "Brak",
         "UNKNOWN": "Nie podano"
       },
-      "contactsPlaceholder": "Imię i numer telefonu osoby do kontaktu",
       "implantsPlaceholder": "np. rozrusznik serca, pompa insulinowa, implant metalowy",
       "notePlaceholder": "Wszystko, co lekarz powinien wiedzieć w nagłym wypadku",
       "save": "Zapisz",
@@ -16146,7 +16145,7 @@
       "key-added": "Do zrobienia",
       "add-key": "Dodaj swój klucz",
       "done": "Gotowe",
-      "notSetUp": "Nie skonfigurowano",
+      "notSetUp": "Do zrobienia",
       "continue": "Kontynuuj",
       "count": "{done} z {total}",
       "until": "Do {date}"

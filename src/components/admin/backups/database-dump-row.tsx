@@ -5,7 +5,7 @@
  *
  * The account copies below it restore one account on this server; the dump is
  * the copy that rebuilds the server. So the row leads the card and says three
- * things: when the newest good dump was taken and where it is, whether the
+ * things: when the newest good dump was taken, its size and place, whether the
  * newest run failed (or, with a bucket, did not get its dump there), and
  * whether this server can keep a dump at all. A
  * directory inside the container (the image's own, without the volume) is
@@ -15,6 +15,7 @@
 import { AlertTriangle, HardDrive } from "lucide-react";
 
 import { Notice } from "@/components/ui/notice";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { formatBytes } from "@/lib/format/bytes";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { databaseDumpProblems } from "@/lib/database-backup/dump-problems";
@@ -30,6 +31,31 @@ function whereKept(
   }
   if (good.offhost) return t("admin.section.backups.database.whereOffhost");
   return t("admin.section.backups.database.whereLocal");
+}
+
+/**
+ * How long a deleted account stays in the dumps: the operator's side of the
+ * deletion promise (GDPR retention of backups). The card says it once, behind
+ * its (i); null when this server keeps no dump and no bucket rule applies.
+ */
+export function databaseDumpRetention(
+  health: DatabaseBackupHealth,
+  bucketLifecycle: LifecycleVerdict | null,
+  t: ReturnType<typeof useTranslations>["t"],
+): string | null {
+  const lines = [
+    health.localPersistent
+      ? t("admin.section.backups.database.retentionLocal", {
+          nights: health.keepNightly,
+        })
+      : null,
+    bucketLifecycle?.state === "configured"
+      ? t("admin.section.backups.database.retentionOffhost", {
+          days: bucketLifecycle.expirationDays ?? 0,
+        })
+      : null,
+  ].filter((line): line is string => line !== null);
+  return lines.length > 0 ? lines.join(" ") : null;
 }
 
 export function DatabaseDumpRow({
@@ -68,54 +94,25 @@ export function DatabaseDumpRow({
       : null;
   }
 
-  const retention = [
-    health.localPersistent
-      ? t("admin.section.backups.database.retentionLocal", {
-          nights: health.keepNightly,
-        })
-      : null,
-    bucketLifecycle?.state === "configured"
-      ? t("admin.section.backups.database.retentionOffhost", {
-          days: bucketLifecycle.expirationDays ?? 0,
-        })
-      : null,
-  ].filter((line): line is string => line !== null);
-
   return (
     <div className="space-y-2" data-slot="database-dump">
-      <div className="flex items-start gap-2">
-        <HardDrive
-          className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0"
-          aria-hidden="true"
+      <SettingRows>
+        <SettingRow
+          icon={HardDrive}
+          label={t("admin.section.backups.database.title")}
+          meta={
+            <span data-slot="database-dump-last-good">
+              {good
+                ? t("admin.section.backups.database.lastGood", {
+                    when: fmt.dateTime(good.at),
+                    size: formatBytes(good.sizeBytes ?? 0, locale),
+                    where: whereKept(good, t),
+                  })
+                : t("admin.section.backups.database.none")}
+            </span>
+          }
         />
-        <div>
-          <p className="text-sm font-medium">
-            {t("admin.section.backups.database.title")}
-          </p>
-          <p
-            className="text-muted-foreground text-xs"
-            data-slot="database-dump-last-good"
-          >
-            {good
-              ? t("admin.section.backups.database.lastGood", {
-                  when: fmt.dateTime(good.at),
-                  size: formatBytes(good.sizeBytes ?? 0, locale),
-                  where: whereKept(good, t),
-                })
-              : t("admin.section.backups.database.none")}
-          </p>
-          {/* How long a deleted account stays in the dumps: the operator's
-              side of the deletion promise (GDPR retention of backups). */}
-          {retention.length > 0 ? (
-            <p
-              className="text-muted-foreground text-xs"
-              data-slot="database-dump-retention"
-            >
-              {retention.join(" ")}
-            </p>
-          ) : null}
-        </div>
-      </div>
+      </SettingRows>
 
       {failure ? (
         <Notice

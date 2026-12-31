@@ -20,8 +20,8 @@ import { Sparkles } from "lucide-react";
 
 import { StatusChip } from "@/components/ui/status-chip";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -256,6 +256,7 @@ function ProviderStatusChip({
   settings: InsightsSettings | null | undefined;
   activeProvider: ProviderType | null;
 }) {
+  const { t } = useTranslations();
   if (!settings) return null;
   // An expired ChatGPT sign-in on the provider in use is the one error this
   // card can see; any other provider in use, or the operator's, is active.
@@ -265,18 +266,29 @@ function ProviderStatusChip({
       : activeProvider !== null || settings.hasAdminKey
         ? "active"
         : "off";
-  return <StatusChip tone={tone} data-slot="ai-provider-status" />;
+  // The chip names the provider a request asks first, since neither the picker
+  // below it nor the chain's first row says so: the picker only opens a form,
+  // and a chain row without a sign-in or key is passed over.
+  return (
+    <StatusChip
+      tone={tone}
+      label={
+        tone === "active" && activeProvider
+          ? t(`settings.ai.providerChain.types.${activeProvider}`)
+          : undefined
+      }
+      // The header keeps title and status on one row, so on a phone a long
+      // provider name takes a second line in the chip, not the title's room.
+      className="max-w-[36vw] text-center whitespace-normal sm:max-w-none"
+      data-slot="ai-provider-status"
+    />
+  );
 }
 
 /**
- * The single Pulldown that drives every form below it. Uses the
- * shared `<NativeSelect>` primitive so the SSR-only settings test
- * renders deterministically without a portal-based Radix tree, and so
- * the visual contract stays uniform with the other settings pickers
- * that landed behind the same primitive in MB7 / CF-52. Mobile:
- * full-width, height matched to the shared 36 px input contract used
- * everywhere else in Settings; tap target stays comfortable thanks to
- * the full-width chevron region.
+ * The single Pulldown that drives every form below it: a settings row whose
+ * value is the choice, a native select, so the SSR-only settings test renders
+ * deterministically without a portal-based Radix tree.
  */
 function ActiveProviderSelect({
   value,
@@ -287,27 +299,30 @@ function ActiveProviderSelect({
 }) {
   const { t } = useTranslations();
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor="ai-active-provider-select">
-        {t("settings.ai.activeProviderLabel")}
-      </Label>
-      <NativeSelect
-        id="ai-active-provider-select"
-        data-testid="ai-active-provider-select"
-        value={value}
-        onChange={(e) => {
-          const next = e.target.value;
-          if (isProviderType(next)) onChange(next);
-        }}
-        className="sm:max-w-md"
-      >
-        {PROVIDER_TYPES.map((p) => (
-          <option key={p} value={p}>
-            {t(`settings.ai.providerSelect.${p}` as const)}
-          </option>
-        ))}
-      </NativeSelect>
-    </div>
+    <SettingRows>
+      <SettingRow
+        label={t("settings.ai.activeProviderLabel")}
+        labelFor="ai-active-provider-select"
+        trailing={
+          <RowValueSelect
+            id="ai-active-provider-select"
+            data-testid="ai-active-provider-select"
+            className="h-11 sm:h-9"
+            value={value}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (isProviderType(next)) onChange(next);
+            }}
+          >
+            {PROVIDER_TYPES.map((p) => (
+              <option key={p} value={p}>
+                {t(`settings.ai.providerSelect.${p}` as const)}
+              </option>
+            ))}
+          </RowValueSelect>
+        }
+      />
+    </SettingRows>
   );
 }
 

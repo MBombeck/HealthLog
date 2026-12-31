@@ -673,16 +673,14 @@
     "insights": "Insights",
     "achievements": "Logros",
     "settings": "Ajustes",
-    "admin": "Consola de administración",
+    "admin": "Administración",
     "logout": "Cerrar sesión",
     "login": "Iniciar sesión",
-    "notifications": "Notificaciones",
     "theme": "Tema",
     "themeSystem": "Sistema",
     "themeDark": "Oscuro",
     "themeLight": "Claro",
     "collapseSidebar": "Contraer",
-    "expandSidebar": "Expandir",
     "collapseSidebarLabel": "Contraer barra lateral",
     "expandSidebarLabel": "Expandir barra lateral",
     "userMenu": "Menú de usuario",
@@ -5006,6 +5004,7 @@
       "sectionTitle": "Notificaciones de salud del dispositivo",
       "loadError": "No se pudieron cargar las notificaciones de tu dispositivo.",
       "disclaimer": "Son alertas de tu propio dispositivo, no una evaluación de HealthLog; si alguna te preocupa, habla con tu médico.",
+      "dismiss": "Ocultar hasta la próxima notificación",
       "event": {
         "irregularRhythm": "Notificación de ritmo irregular",
         "highHeartRate": "Notificación de frecuencia cardíaca alta",
@@ -6532,12 +6531,12 @@
     "rawData": "Historial detallado en el resumen diario",
     "rawDataOnDescription": "El resumen diario recibe también promedios por día, semana y mes. Ni nombre ni correo.",
     "rawDataOffDescription": "Solo cifras agregadas en el resumen. Las notas de estado y el Coach envían valores diarios.",
-    "regenerateInsights": "Regenerar informes",
-    "regenerateSuccess": "Informes regenerados correctamente",
+    "regenerateInsights": "Volver a generar el resumen del día",
+    "regenerateSuccess": "Resumen del día generado de nuevo",
     "regenerateRateLimit": "Espera un momento: has alcanzado el límite por hora de análisis.",
     "lastGeneratedAt": "Generado por última vez",
     "ai": {
-      "connectedSince": "Conectado desde {when}.",
+      "connectedSince": "Conectado desde {when}",
       "deviceCodeHeading": "Termina de conectar en chatgpt.com",
       "deviceCodeStep1": "Abre este enlace en cualquier dispositivo:",
       "deviceCodeStep2": "Introduce este código de un solo uso:",
@@ -6647,8 +6646,7 @@
         "disconnectTitle": "¿Desconectar ChatGPT?",
         "disconnectBody": "Se descarta el inicio de sesión guardado junto con el texto de tus análisis en caché. Volver a conectar exige repetir el flujo de código de dispositivo.",
         "disconnectConfirm": "Desconectar",
-        "modelSlugLabel": "Slug del modelo",
-        "lastInsight": "Último análisis: {when}"
+        "modelInUse": "Modelo {model}"
       },
       "adminOpenai": {
         "title": "OpenAI de administrador",
@@ -7119,7 +7117,6 @@
       "builtAtLabel": "Compilado",
       "license": "Licencia",
       "repository": "Código fuente",
-      "changelog": "Notas de la versión",
       "docs": "Documentación",
       "credits": "Créditos y atribuciones de datos",
       "linksHeading": "Fuentes y documentación",
@@ -8536,9 +8533,9 @@
         "downloadAria": "Descargar copia de seguridad de {username}",
         "downloadFailed": "La descarga falló",
         "downloadStarted": "Descarga iniciada",
-        "uploadTitle": "Subir copia de seguridad",
+        "uploadTitle": "Copia de cuenta desde un archivo",
         "uploadDescription": "Comprueba una copia de cuenta y la guarda junto a las copias de este servidor.",
-        "uploadButton": "Subir archivo",
+        "uploadButton": "Elegir archivo",
         "uploadHelp": ".json o .json.gz, hasta 512 MB",
         "uploadSuccess": "Copia de seguridad subida ({count, plural, one {# registro} other {# registros}})",
         "uploadFailed": "La subida falló",
@@ -8687,9 +8684,9 @@
         "typePreRestore": "Antes de una restauración",
         "database": {
           "title": "Volcado de la base de datos",
-          "lastGood": "Último volcado correcto {when}, {size}, {where}.",
-          "whereBoth": "guardado en este servidor y fuera de él",
-          "whereLocal": "guardado en este servidor",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "aquí y fuera del servidor",
+          "whereLocal": "en este servidor",
           "whereOffhost": "solo fuera del servidor",
           "none": "Aún no hay ningún volcado de la base de datos. El primero se hace esta noche.",
           "failedTitle": "El último volcado de la base de datos falló",
@@ -9764,10 +9761,10 @@
       "moodBad": "Mal"
     },
     "content": {
-      "title": "Valores de salud en las notificaciones",
-      "description": "Los valores aparecen entonces también en la pantalla de bloqueo.",
-      "detailedToast": "Las notificaciones ahora incluyen valores de salud.",
-      "genericToast": "Las notificaciones ya no incluyen valores de salud."
+      "title": "Puntuación en la notificación matinal",
+      "description": "Entonces aparece también en la pantalla de bloqueo.",
+      "detailedToast": "La notificación matinal ahora muestra tu puntuación.",
+      "genericToast": "La notificación matinal ya no muestra tu puntuación."
     },
     "checkupReminders": {
       "title": "Recordatorios de revisión"
@@ -12162,6 +12159,9 @@
       "organDonor": "Donante de órganos",
       "advanceDirective": "Voluntades anticipadas",
       "contacts": "Contactos de emergencia",
+      "contactRelation": "Relación",
+      "contactAdd": "Añadir contacto",
+      "contactRemove": "Quitar contacto",
       "implants": "Implantes y dispositivos",
       "note": "Notas adicionales",
       "notRecorded": "No registrado",
@@ -12186,7 +12186,6 @@
         "NONE": "Ninguna",
         "UNKNOWN": "Sin indicar"
       },
-      "contactsPlaceholder": "Nombre y teléfono de a quién llamar",
       "implantsPlaceholder": "p. ej. marcapasos, bomba de insulina, implante metálico",
       "notePlaceholder": "Cualquier cosa que deba saber un profesional en una emergencia",
       "save": "Guardar",
@@ -16146,7 +16145,7 @@
       "key-added": "Pendiente",
       "add-key": "Añade tu clave",
       "done": "Hecho",
-      "notSetUp": "Sin configurar",
+      "notSetUp": "Pendiente",
       "continue": "Continuar",
       "count": "{done} de {total}",
       "until": "Antes del {date}"

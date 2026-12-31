@@ -676,13 +676,11 @@
     "admin": "관리자 콘솔",
     "logout": "로그아웃",
     "login": "로그인",
-    "notifications": "알림",
     "theme": "테마",
     "themeSystem": "시스템",
     "themeDark": "다크",
     "themeLight": "라이트",
     "collapseSidebar": "접기",
-    "expandSidebar": "펼치기",
     "collapseSidebarLabel": "사이드바 접기",
     "expandSidebarLabel": "사이드바 펼치기",
     "userMenu": "사용자 메뉴",
@@ -5006,6 +5004,7 @@
       "sectionTitle": "기기 건강 알림",
       "loadError": "기기 알림을 불러오지 못했어요.",
       "disclaimer": "기기가 자체적으로 낸 알림이며 HealthLog의 평가가 아니에요. 걱정되는 알림이 있으면 의사와 상담하세요.",
+      "dismiss": "다음 알림이 올 때까지 숨기기",
       "event": {
         "irregularRhythm": "불규칙한 리듬 알림",
         "highHeartRate": "높은 심박수 알림",
@@ -6532,12 +6531,12 @@
     "rawData": "브리핑에 자세한 기록 보내기",
     "rawDataOnDescription": "브리핑에 일·주·월 단위 평균도 함께 전송돼요. 이름과 이메일은 보내지 않아요.",
     "rawDataOffDescription": "브리핑에는 요약만 전송돼요. 상태 메모와 코치는 일별 값을 보내요.",
-    "regenerateInsights": "리포트 다시 생성",
-    "regenerateSuccess": "리포트를 다시 생성했어요",
+    "regenerateInsights": "데일리 브리핑 다시 생성",
+    "regenerateSuccess": "데일리 브리핑을 다시 생성했어요",
     "regenerateRateLimit": "잠시만 기다려 주세요. 시간당 분석 한도에 도달했어요.",
     "lastGeneratedAt": "마지막 생성",
     "ai": {
-      "connectedSince": "{when}부터 연결되어 있어요.",
+      "connectedSince": "{when}부터 연결됨",
       "deviceCodeHeading": "chatgpt.com에서 연결을 마무리하세요",
       "deviceCodeStep1": "아무 기기에서나 이 링크를 여세요:",
       "deviceCodeStep2": "이 일회용 코드를 입력하세요:",
@@ -6647,8 +6646,7 @@
         "disconnectTitle": "ChatGPT 연결을 해제할까요?",
         "disconnectBody": "저장된 로그인 정보가 캐시된 인사이트 텍스트와 함께 삭제돼요. 다시 연결하려면 기기 코드 절차로 로그인해야 해요.",
         "disconnectConfirm": "연결 해제",
-        "modelSlugLabel": "모델 슬러그",
-        "lastInsight": "마지막 인사이트: {when}"
+        "modelInUse": "모델 {model}"
       },
       "adminOpenai": {
         "title": "관리자 OpenAI",
@@ -7119,7 +7117,6 @@
       "builtAtLabel": "빌드 시각",
       "license": "라이선스",
       "repository": "소스 코드",
-      "changelog": "릴리스 노트",
       "docs": "문서",
       "credits": "크레딧 및 데이터 출처",
       "linksHeading": "출처 및 문서",
@@ -8513,9 +8510,9 @@
         "downloadAria": "{username}의 백업 다운로드",
         "downloadFailed": "다운로드하지 못했어요",
         "downloadStarted": "다운로드를 시작했어요",
-        "uploadTitle": "백업 업로드",
+        "uploadTitle": "파일로 계정 사본 추가",
         "uploadDescription": "계정 사본을 확인하고 이 서버의 사본 옆에 저장해요.",
-        "uploadButton": "파일 업로드",
+        "uploadButton": "파일 선택",
         "uploadHelp": ".json 또는 .json.gz, 최대 512MB",
         "uploadSuccess": "백업을 업로드했어요 (기록 {count, plural, other {#개}})",
         "uploadFailed": "업로드하지 못했어요",
@@ -8664,10 +8661,10 @@
         "typePreRestore": "복원 전",
         "database": {
           "title": "데이터베이스 덤프",
-          "lastGood": "마지막 정상 덤프 {when}, {size}, {where}.",
-          "whereBoth": "이 서버와 외부 저장소에 보관됨",
-          "whereLocal": "이 서버에 보관됨",
-          "whereOffhost": "외부 저장소에만 있음",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "이 서버와 외부 저장소",
+          "whereLocal": "이 서버",
+          "whereOffhost": "외부 저장소만",
           "none": "아직 데이터베이스 덤프가 없습니다. 첫 덤프는 오늘 밤에 실행됩니다.",
           "failedTitle": "마지막 데이터베이스 덤프가 실패했습니다",
           "failedDescription": "{when}: {reason}",
@@ -9764,10 +9761,10 @@
       "moodBad": "나쁨"
     },
     "content": {
-      "title": "알림의 건강 수치",
-      "description": "그러면 수치가 잠금 화면에도 표시돼요.",
-      "detailedToast": "이제 알림에 건강 수치가 포함됩니다.",
-      "genericToast": "이제 알림에 건강 수치가 포함되지 않습니다."
+      "title": "아침 알림의 점수",
+      "description": "그러면 잠금 화면에도 표시돼요.",
+      "detailedToast": "이제 아침 알림에 점수가 표시됩니다.",
+      "genericToast": "이제 아침 알림에 점수가 표시되지 않습니다."
     },
     "checkupReminders": {
       "title": "검진 리마인더"
@@ -12162,6 +12159,9 @@
       "organDonor": "장기 기증",
       "advanceDirective": "사전의향서",
       "contacts": "비상 연락처",
+      "contactRelation": "관계",
+      "contactAdd": "연락처 추가",
+      "contactRemove": "연락처 삭제",
       "implants": "삽입물 및 의료기기",
       "note": "추가 메모",
       "notRecorded": "기록 없음",
@@ -12186,7 +12186,6 @@
         "NONE": "없음",
         "UNKNOWN": "밝히지 않음"
       },
-      "contactsPlaceholder": "연락할 사람의 이름과 전화번호",
       "implantsPlaceholder": "예: 심박조율기, 인슐린 펌프, 금속 삽입물",
       "notePlaceholder": "응급 상황에서 임상의가 알아야 할 내용",
       "save": "저장",
@@ -16146,7 +16145,7 @@
       "key-added": "미완료",
       "add-key": "내 키 추가",
       "done": "완료",
-      "notSetUp": "설정 안 됨",
+      "notSetUp": "미완료",
       "continue": "계속",
       "count": "{done}/{total}",
       "until": "{date}까지"

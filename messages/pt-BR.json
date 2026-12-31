@@ -673,16 +673,14 @@
     "insights": "Insights",
     "achievements": "Conquistas",
     "settings": "Configurações",
-    "admin": "Console de administração",
+    "admin": "Administração",
     "logout": "Sair",
     "login": "Entrar",
-    "notifications": "Notificações",
     "theme": "Tema",
     "themeSystem": "Sistema",
     "themeDark": "Escuro",
     "themeLight": "Claro",
     "collapseSidebar": "Recolher",
-    "expandSidebar": "Expandir",
     "collapseSidebarLabel": "Recolher barra lateral",
     "expandSidebarLabel": "Expandir barra lateral",
     "userMenu": "Menu do usuário",
@@ -5006,6 +5004,7 @@
       "sectionTitle": "Notificações de saúde do dispositivo",
       "loadError": "Não foi possível carregar suas notificações do dispositivo.",
       "disclaimer": "Estes são alertas do seu próprio dispositivo, não uma avaliação do HealthLog; se algum preocupar você, fale com seu médico.",
+      "dismiss": "Ocultar até a próxima notificação",
       "event": {
         "irregularRhythm": "Notificação de ritmo irregular",
         "highHeartRate": "Notificação de frequência cardíaca alta",
@@ -6532,12 +6531,12 @@
     "rawData": "Histórico detalhado no resumo diário",
     "rawDataOnDescription": "O resumo diário também recebe médias por dia, semana e mês. Nem nome, nem e-mail.",
     "rawDataOffDescription": "O resumo diário recebe só dados agregados. Notas de status e Coach enviam valores diários.",
-    "regenerateInsights": "Gerar relatórios novamente",
-    "regenerateSuccess": "Relatórios gerados novamente com sucesso",
+    "regenerateInsights": "Gerar o resumo diário novamente",
+    "regenerateSuccess": "Resumo diário gerado novamente",
     "regenerateRateLimit": "Espere: você atingiu o limite horário de análises.",
     "lastGeneratedAt": "Última geração",
     "ai": {
-      "connectedSince": "Conectado desde {when}.",
+      "connectedSince": "Conectado desde {when}",
       "deviceCodeHeading": "Conclua a conexão em chatgpt.com",
       "deviceCodeStep1": "Abra este link em qualquer dispositivo:",
       "deviceCodeStep2": "Digite este código de uso único:",
@@ -6647,8 +6646,7 @@
         "disconnectTitle": "Desconectar o ChatGPT?",
         "disconnectBody": "O login armazenado é descartado junto com o texto de insights em cache. Reconectar significa entrar novamente pelo fluxo de código do dispositivo.",
         "disconnectConfirm": "Desconectar",
-        "modelSlugLabel": "Slug do modelo",
-        "lastInsight": "Último insight: {when}"
+        "modelInUse": "Modelo {model}"
       },
       "adminOpenai": {
         "title": "OpenAI administrativo",
@@ -7119,7 +7117,6 @@
       "builtAtLabel": "Compilado em",
       "license": "Licença",
       "repository": "Código-fonte",
-      "changelog": "Notas de versão",
       "docs": "Documentação",
       "credits": "Créditos e atribuições de dados",
       "linksHeading": "Fontes e documentação",
@@ -8536,9 +8533,9 @@
         "downloadAria": "Baixar backup de {username}",
         "downloadFailed": "Falha no download",
         "downloadStarted": "Download iniciado",
-        "uploadTitle": "Enviar backup",
+        "uploadTitle": "Cópia de conta de um arquivo",
         "uploadDescription": "Verifica uma cópia de conta e a guarda junto às cópias deste servidor.",
-        "uploadButton": "Enviar arquivo",
+        "uploadButton": "Escolher arquivo",
         "uploadHelp": ".json ou .json.gz, até 512 MB",
         "uploadSuccess": "Backup enviado ({count, plural, one {# registro} other {# registros}})",
         "uploadFailed": "Falha no envio",
@@ -8687,9 +8684,9 @@
         "typePreRestore": "Antes de uma restauração",
         "database": {
           "title": "Dump do banco de dados",
-          "lastGood": "Último dump válido {when}, {size}, {where}.",
-          "whereBoth": "guardado neste servidor e fora dele",
-          "whereLocal": "guardado neste servidor",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "aqui e fora do servidor",
+          "whereLocal": "neste servidor",
           "whereOffhost": "somente fora do servidor",
           "none": "Ainda não há dump do banco de dados. O primeiro é feito esta noite.",
           "failedTitle": "O último dump do banco de dados falhou",
@@ -9764,10 +9761,10 @@
       "moodBad": "Ruim"
     },
     "content": {
-      "title": "Números de saúde nas notificações",
-      "description": "Os números aparecem então também na tela de bloqueio.",
-      "detailedToast": "As notificações agora incluem números de saúde.",
-      "genericToast": "As notificações não incluem mais números de saúde."
+      "title": "Pontuação na notificação matinal",
+      "description": "Ela aparece então também na tela de bloqueio.",
+      "detailedToast": "A notificação matinal agora mostra sua pontuação.",
+      "genericToast": "A notificação matinal não mostra mais sua pontuação."
     },
     "checkupReminders": {
       "title": "Lembretes de check-up"
@@ -12162,6 +12159,9 @@
       "organDonor": "Doador de órgãos",
       "advanceDirective": "Diretiva antecipada",
       "contacts": "Contatos de emergência",
+      "contactRelation": "Relação",
+      "contactAdd": "Adicionar contato",
+      "contactRemove": "Remover contato",
       "implants": "Implantes e dispositivos",
       "note": "Notas adicionais",
       "notRecorded": "Não registrado",
@@ -12186,7 +12186,6 @@
         "NONE": "Nenhuma",
         "UNKNOWN": "Não informado"
       },
-      "contactsPlaceholder": "Nome e telefone de quem chamar",
       "implantsPlaceholder": "Ex.: marca-passo, bomba de insulina, implante metálico",
       "notePlaceholder": "Qualquer coisa que um clínico deva saber em uma emergência",
       "save": "Salvar",
@@ -16146,7 +16145,7 @@
       "key-added": "Pendente",
       "add-key": "Adicione sua chave",
       "done": "Concluído",
-      "notSetUp": "Não configurado",
+      "notSetUp": "Pendente",
       "continue": "Continuar",
       "count": "{done} de {total}",
       "until": "Até {date}"

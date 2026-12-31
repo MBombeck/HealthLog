@@ -2700,6 +2700,27 @@ export const rhythmEventsResponse = z
       .describe(
         "False for an account with no event rows — the client un-mounts the whole surface (data-availability floor).",
       ),
+    card: z
+      .object({
+        days: z
+          .number()
+          .int()
+          .describe("How many days after it happened a notice counts as new."),
+        eventIds: z
+          .array(z.string())
+          .describe(
+            "The ids from `events` a notice card shows, newest first: those of the last `days` days that the caller has not put away. Empty means no card.",
+          ),
+        putAwayId: z
+          .string()
+          .nullable()
+          .describe(
+            "Send it as `dismiss` to `PATCH /api/auth/me/dismissed-hints` to put the card away on every device. It covers exactly the notices in `eventIds`; one that reaches the server later brings the card back. Null without a card.",
+          ),
+      })
+      .describe(
+        "What a notice card shows, resolved on the server (since v1.51). `events` stays the whole history.",
+      ),
   })
   .meta({
     id: "RhythmEventsResponse",
@@ -3431,6 +3452,13 @@ export const insightsSettingsResponse = z
     codexConnectedAt: isoDateTime()
       .nullable()
       .describe("When that connection was made; null when never connected."),
+    codexModel: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The model that last answered on that connection, while the server remembers it. Null without a connection, and until a first answer after a restart. Absent on servers before 1.51.",
+      ),
     hasAdminKey: z
       .boolean()
       .describe(
