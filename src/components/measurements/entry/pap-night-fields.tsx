@@ -1,9 +1,11 @@
 "use client";
 
+import { localDateTimeValue } from "@/components/day/prefill";
 import { DateField } from "@/components/ui/date-field";
 import { FieldGroup } from "@/components/ui/field-group";
 import { Input } from "@/components/ui/input";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
+import { useZoneNote } from "@/components/ui/use-zone-note";
 import { useTranslations } from "@/lib/i18n/context";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { parseDurationEntry } from "@/lib/measurements/parse-duration";
@@ -39,7 +41,11 @@ export function PapNightFields({
   describedBy?: string;
 }) {
   const { t } = useTranslations();
-  const { query } = night;
+  const { failed } = night;
+  // As under every date-time field: names the zone when it is not the
+  // device's, which decides whether "today" is still yesterday there.
+  const zone = night.timeZone ?? "UTC";
+  const zoneNote = useZoneNote(localDateTimeValue(zone, night.date), zone);
   return (
     <>
       <FieldGroup htmlFor="night-date" label={t("measurements.papWokeOn")}>
@@ -51,15 +57,24 @@ export function PapNightFields({
           required
           aria-label={t("measurements.papWokeOn")}
           aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
+          aria-describedby={
+            [zoneNote ? "night-date-zone" : null, describedBy]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
         />
+        {night.timeZone && zoneNote ? (
+          <p id="night-date-zone" className="text-muted-foreground text-xs">
+            {zoneNote}
+          </p>
+        ) : null}
       </FieldGroup>
 
-      {query.isError ? (
+      {failed ? (
         <QueryErrorRow
           inset
-          error={query.error}
-          onRetry={() => void query.refetch()}
+          error={failed.error}
+          onRetry={() => void failed.refetch()}
         />
       ) : null}
 

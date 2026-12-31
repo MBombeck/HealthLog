@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
@@ -15,7 +16,9 @@ import {
   type PapNightDraft,
   type PapNightRow,
   type PapType,
+  type StoredPapNight,
 } from "@/lib/sleep/pap-night-entry";
+import { PAP_SOURCE_ORDER } from "@/lib/sleep/pap-night-resolve";
 import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import { isCalendarDateKey } from "@/lib/tz/date-only";
 import { todayFieldValue } from "@/lib/tz/instant-field";
@@ -58,7 +61,7 @@ export function usePapNightEntry({
   draft,
   setDraft,
   defaultDate,
-  timeZone,
+  timeZone: ownZone,
   mayReplace,
 }: {
   /** One of the four types is chosen; nothing is read otherwise. */
@@ -66,33 +69,64 @@ export function usePapNightEntry({
   draft: PapNightDraft;
   setDraft: (next: PapNightDraft) => void;
   defaultDate?: string;
+  /** The caller's own zone; a shared record brings its own. */
   timeZone: string;
   /** The caller may change a value that is already on the record. */
   mayReplace: boolean;
 }) {
   const { t, locale } = useTranslations();
   const fmt = useFormatters();
-  const today = todayFieldValue(timeZone);
+  const { inSharedRecord } = useRecordCapabilities();
+  // The server names a night in the zone of the record, which in somebody
+  // else's need not be the caller's. This read answers with it; asked here
+  // and not through `useBpTimeOfDay`, which would leave its page's chunk.
+  const recordZone = useQuery({
+    queryKey: queryKeys.bpTimeOfDay(1),
+    queryFn: () =>
+      apiGet<{ timeZone: string }>(
+        "/api/measurements/blood-pressure/time-of-day?days=1",
+      ),
+    enabled: active && inSharedRecord,
+  });
+  const timeZone = inSharedRecord ? recordZone.data?.timeZone : ownZone;
+  const today = timeZone ? todayFieldValue(timeZone) : "";
   // A night belongs to the day the person woke up: last night is today's.
-  const firstDate = () =>
-    isCalendarDateKey(defaultDate ?? "") && defaultDate! <= today
+  const [picked, setPicked] = useState<string | null>(null);
+  const date =
+    picked ??
+    (isCalendarDateKey(defaultDate ?? "") && defaultDate! <= today
       ? defaultDate!
-      : today;
-  const [date, setDate] = useState(firstDate);
+      : today);
   const [problems, setProblems] = useState<
     Partial<Record<PapType, PapFieldProblem>>
   >({});
   const dateReads = isCalendarDateKey(date) && date <= today;
 
   const query = useQuery({
-    queryKey: queryKeys.measurementsPapNight(date, timeZone),
-    queryFn: () => readNightRows(date, timeZone),
+    queryKey: queryKeys.measurementsPapNight(date, timeZone ?? ""),
+    queryFn: () => readNightRows(date, timeZone!),
     enabled: active && dateReads,
     // What is replaced has to be what is stored now.
     staleTime: 0,
     refetchOnWindowFocus: false,
   });
-  const night = storedPapNight(query.data ?? [], date, timeZone);
+  // The order belongs to the person: in another record the default stands in.
+  const order = useQuery({
+    queryKey: queryKeys.sourcePriority(),
+    queryFn: () =>
+      apiGet<{ metricPriority: { sleepApnea: string[] } }>(
+        "/api/auth/me/source-priority",
+      ),
+    enabled: active && !inSharedRecord,
+    retry: false,
+  });
+  const stored = {
+    rows: query.data ?? [],
+    sourceOrder: order.data?.metricPriority.sleepApnea ?? PAP_SOURCE_ORDER,
+  };
+  const night: StoredPapNight = timeZone
+    ? storedPapNight(stored, date, timeZone)
+    : {};
 
   function problemText(type: PapType): string | null {
     const problem = problems[type];
@@ -128,16 +162,26 @@ export function usePapNightEntry({
    * send. A field that does not read says so itself and holds the save.
    */
   function read(): { rows: PapNightRow[]; error: string | null } {
-    if (!dateReads) {
+    if (!dateReads || !timeZone) {
       return { rows: [], error: t("measurements.invalidTimestamp") };
     }
     const open = Object.fromEntries(
       fields.flatMap((f) => (f.locked ? [] : [[f.type, f.text]])),
     ) as PapNightDraft;
-    const result = readPapNight({ draft: open, night, date, timeZone, locale });
+    const result = readPapNight({
+      draft: open,
+      stored,
+      date,
+      timeZone,
+      locale,
+    });
     setProblems(result.problems);
     if (Object.keys(result.problems).length > 0) {
       return { rows: [], error: null };
+    }
+    if (result.meets) {
+      const night = { date: fmt.date(result.meets) };
+      return { rows: [], error: t("measurements.papMeetsNight", night) };
     }
     return result.rows.length > 0
       ? { rows: result.rows, error: null }
@@ -148,7 +192,7 @@ export function usePapNightEntry({
     date,
     /** Typed values move with the date; a cleared field opens anew. */
     setDate(next: string) {
-      setDate(next);
+      setPicked(next);
       setDraft(
         Object.fromEntries(
           Object.entries(draft).filter(([, text]) => text.trim() !== ""),
@@ -156,22 +200,26 @@ export function usePapNightEntry({
       );
     },
     today,
+    /** The zone the date is a day of; undefined while it is being read. */
+    timeZone,
     fields,
-    query,
+    /** The read the form cannot do without that failed, for its retry. */
+    failed: [recordZone, query].find((read) => read.isError) ?? null,
     /** The night is not known yet, so a save could replace unseen values. */
-    waiting: active && dateReads && (query.isFetching || !query.data),
+    waiting:
+      active &&
+      (!timeZone ||
+        (dateReads && (query.isFetching || !query.data)) ||
+        order.isLoading),
     setText(type: PapType, text: string) {
       setDraft({ ...draft, [type]: text });
       setProblems({ ...problems, [type]: undefined });
     },
     read,
-    /** Whether one of `rows` takes the place of a value typed in before. */
-    replaces: (rows: readonly PapNightRow[]) =>
-      rows.some((row) => night[row.type]?.source === "MANUAL"),
     reset() {
       setDraft({});
       setProblems({});
-      setDate(firstDate());
+      setPicked(null);
     },
   };
 }

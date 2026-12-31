@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { userDayKey } from "@/lib/tz/format";
+import { instantFromField } from "@/lib/tz/instant-field";
+
+vi.mock("@/lib/db", () => ({ prisma: {} }));
+
+import { PAP_SOURCE_ORDER } from "../pap-night-resolve";
+import { PapNights } from "../pap-night-store";
 import {
   papSeedText,
   readPapField,
@@ -17,12 +24,18 @@ const row = (
   value: number,
   over: Partial<StoredPapReading> = {},
 ): StoredPapReading => ({
+  id: `${type}-${over.source ?? "MANUAL"}`,
   type,
   value,
   source: "MANUAL",
   measuredAt: "2026-12-20T05:40:00.000Z",
   timeZone: TZ,
   ...over,
+});
+
+const near = (rows: StoredPapReading[]) => ({
+  rows,
+  sourceOrder: PAP_SOURCE_ORDER,
 });
 
 const read = (
@@ -32,7 +45,7 @@ const read = (
 ) =>
   readPapNight({
     draft,
-    night: storedPapNight(stored, DATE, TZ),
+    stored: near(stored),
     date: DATE,
     timeZone: TZ,
     locale: "de",
@@ -47,19 +60,19 @@ describe("the night a form opens with", () => {
       measuredAt: "2026-12-21T00:30:00.000Z",
       timeZone: "America/New_York",
     });
-    expect(storedPapNight([late], "2026-12-20", TZ).PAP_USAGE).toBe(late);
-    expect(storedPapNight([late], "2026-12-21", TZ)).toEqual({});
+    expect(storedPapNight(near([late]), "2026-12-20", TZ).PAP_USAGE).toBe(late);
+    expect(storedPapNight(near([late]), "2026-12-21", TZ)).toEqual({});
   });
 
-  it("shows the typed value before one of another source, else the latest", () => {
+  it("shows the typed value before one of another source, else the source order", () => {
     const typed = row("PAP_AHI", 2);
     const sent = row("PAP_AHI", 3, {
       source: "EXTERNAL",
       measuredAt: "2026-12-20T06:40:00.000Z",
     });
     const file = row("PAP_AHI", 4, { source: "IMPORT" });
-    expect(storedPapNight([sent, typed], DATE, TZ).PAP_AHI).toBe(typed);
-    expect(storedPapNight([file, sent], DATE, TZ).PAP_AHI).toBe(sent);
+    expect(storedPapNight(near([sent, typed]), DATE, TZ).PAP_AHI).toBe(typed);
+    expect(storedPapNight(near([file, sent]), DATE, TZ).PAP_AHI).toBe(sent);
   });
 });
 
@@ -117,6 +130,7 @@ describe("what a save sends", () => {
         { type: "PAP_PRESSURE", value: 9.8, measuredAt: at },
       ],
       problems: {},
+      meets: null,
     });
   });
 
@@ -124,7 +138,7 @@ describe("what a save sends", () => {
     const stored = [row("PAP_USAGE", 432), row("PAP_AHI", 1.8)];
     expect(
       read({ PAP_USAGE: "7:12", PAP_AHI: " ", PAP_LEAK: "" }, stored),
-    ).toEqual({ rows: [], problems: {} });
+    ).toEqual({ rows: [], problems: {}, meets: null });
     // The same value in another notation is no change either.
     expect(read({ PAP_USAGE: "7,2" }, stored).rows).toEqual([]);
   });
@@ -139,21 +153,17 @@ describe("what a save sends", () => {
   });
 
   it("does not join a figure to an instant that is another day here", () => {
-    const night = storedPapNight(
-      [
-        row("PAP_USAGE", 400, {
-          measuredAt: "2026-12-21T00:30:00.000Z",
-          timeZone: "America/New_York",
-        }),
-      ],
-      DATE,
-      TZ,
-    );
-    expect(read({ PAP_LEAK: "12" }, [], { night }).rows[0]?.measuredAt).toBe(
+    const filed = [
+      row("PAP_USAGE", 400, {
+        measuredAt: "2026-12-21T00:30:00.000Z",
+        timeZone: "America/New_York",
+      }),
+    ];
+    expect(read({ PAP_LEAK: "12" }, filed).rows[0]?.measuredAt).toBe(
       NOW.toISOString(),
     );
     // The figure itself keeps its instant, so it replaces that same night.
-    expect(read({ PAP_USAGE: "6" }, [], { night }).rows[0]?.measuredAt).toBe(
+    expect(read({ PAP_USAGE: "6" }, filed).rows[0]?.measuredAt).toBe(
       "2026-12-21T00:30:00.000Z",
     );
   });
@@ -175,4 +185,114 @@ describe("what a save sends", () => {
     const { problems } = read({ PAP_USAGE: "abc", PAP_AHI: "999" });
     expect(problems).toEqual({ PAP_USAGE: "duration", PAP_AHI: "range" });
   });
+});
+
+/**
+ * The rows a save sends, given to the server's own `PapNights`: after a move
+ * the stored nights keep the zone they were filed in, and the figure has to
+ * reach the picked date without touching a night beside it.
+ */
+describe("a save after a change of time zone", () => {
+  const ZONES = [
+    "Europe/Berlin",
+    "Europe/London",
+    "America/New_York",
+    "America/Los_Angeles",
+    "Asia/Tokyo",
+    "Pacific/Auckland",
+    "Pacific/Kiritimati",
+  ];
+  const HOUR = 3_600_000;
+  const START = Date.parse("2026-12-31T00:00:00.000Z");
+
+  for (const source of ["MANUAL", "EXTERNAL"]) {
+    it(`leaves the nights beside it alone (${source})`, async () => {
+      const wrong: string[] = [];
+      let sent = 0;
+      let moved = 0;
+      let refused = 0;
+      for (const from of ZONES)
+        for (const to of ZONES) {
+          for (let hour = 0; hour < 24; hour += 2) {
+            const now = new Date(START + hour * HOUR);
+            const today = userDayKey(now, to);
+            // Nights in the old zone, each ended at seven there.
+            const all = [27, 28, 29, 30, 31].map((day) => ({
+              ...row("PAP_USAGE", 400 + day, { source, timeZone: from }),
+              id: `night-${day}`,
+              externalId: `pap-night:2026-12-${day}`,
+              measuredAt: instantFromField(`2026-12-${day}T07:00`, from)!,
+            }));
+            for (const back of [0, 1, 2]) {
+              const date = userDayKey(new Date(+now - back * 24 * HOUR), to);
+              if (date > today) continue;
+              // The picked night is the gap between the others.
+              for (const rows of [
+                all.filter((r) => r.externalId !== `pap-night:${date}`),
+                all,
+              ]) {
+                const past = rows.filter(
+                  (r) => Date.parse(r.measuredAt) <= +now,
+                );
+                const own = past.find(
+                  (r) => r.externalId === `pap-night:${date}`,
+                );
+                const result = read({ PAP_USAGE: "5:00" }, past, {
+                  date,
+                  timeZone: to,
+                  now,
+                });
+                if (result.meets) {
+                  // Only while the clock is still on a night filed there.
+                  refused++;
+                  if (back > 0 || result.meets === date) {
+                    wrong.push(`refused ${from} to ${to}, ${date}`);
+                  }
+                  continue;
+                }
+                const at = new Date(result.rows[0]!.measuredAt);
+                const reading = {
+                  type: "PAP_USAGE",
+                  source: "MANUAL",
+                  measuredAt: at,
+                };
+                const nights = await PapNights.load(
+                  serverHolding(past),
+                  "user",
+                  to,
+                  [reading],
+                );
+                const night = nights.resolve(reading);
+                sent++;
+                if (+at !== +now) moved++;
+                const expected = source === "MANUAL" ? own?.id : undefined;
+                if (
+                  night.stored?.id !== expected ||
+                  night.externalId !== `pap-night:${date}`
+                ) {
+                  wrong.push(`${from} to ${to}, ${now.toISOString()}, ${date}`);
+                }
+              }
+            }
+          }
+        }
+      expect(wrong).toEqual([]);
+      expect(sent).toBeGreaterThan(1_000);
+      expect(moved).toBeGreaterThan(500);
+      expect(refused).toBeLessThan(sent / 10);
+    });
+  }
+
+  /** The one read `PapNights.load` makes. */
+  function serverHolding(rows: StoredPapReading[]) {
+    const stored = rows.map((r) => ({
+      ...r,
+      measuredAt: new Date(r.measuredAt),
+      deletedAt: null,
+      recordingMethod: null,
+    }));
+    return {
+      measurement: { findMany: async () => stored },
+    } as unknown as Parameters<typeof PapNights.load>[0];
+  }
 });

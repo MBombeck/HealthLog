@@ -33,6 +33,7 @@ import {
   measurementTypeEnum,
 } from "@/lib/validations/measurement";
 import { ownValue } from "@/lib/own-key";
+import { PAP_SOURCE_ORDER } from "@/lib/sleep/pap-night-resolve";
 
 // v1.4.25 — `annotate` from `@/lib/logging/context` was the
 // canonical breadcrumb for a parse failure, but the helper pulls
@@ -554,9 +555,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
   // producer, and a hand-typed correction outranks it like everywhere else.
   trainingReadiness: ["MANUAL", "EXTERNAL", "MCP", "TELEGRAM"],
   acuteTrainingLoad: ["MANUAL", "EXTERNAL", "MCP", "TELEGRAM"],
-  // The hand entry says what the person means the night to hold; the script
-  // brings it every morning, a file now and then.
-  sleepApnea: ["MANUAL", "EXTERNAL", "MCP", "TELEGRAM", "IMPORT"],
+  sleepApnea: [...PAP_SOURCE_ORDER],
 };
 
 /**

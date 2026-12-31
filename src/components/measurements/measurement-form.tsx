@@ -35,6 +35,7 @@ import {
   measurementDependentKeys,
   refetchInactiveDailyReads,
 } from "@/lib/query-keys";
+import { ApiError } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 
@@ -97,7 +98,24 @@ interface MeasurementFormProps {
 }
 
 /** What the create route answers: the stored row, or the rows of a batch. */
-type SavedRows = { id: string } | Array<{ id: string }>;
+/**
+ * Why a save failed. `nightOf` names the record of a refused night: a value
+ * its owner deleted cannot be seen from the form, only refused.
+ */
+function saveErrorText(
+  err: unknown,
+  t: ReturnType<typeof useTranslations>["t"],
+  nightOf: string | null,
+): string {
+  return nightOf &&
+    err instanceof ApiError &&
+    err.meta?.errorCode === "sharing.not_permitted"
+    ? t("recordSharing.delegate.addOnlyNote", { name: nightOf })
+    : localizedApiError(err, t, "measurements.saveError");
+}
+
+type SavedRow = { id: string; syncVersion?: number };
+type SavedRows = SavedRow | SavedRow[];
 
 /**
  * The instant an entry is saved at. The field knows minutes only; an entry
@@ -257,7 +275,6 @@ export function MeasurementForm({
 
     try {
       let created: SavedRows;
-      let replaced = false; // a value of the night typed in before
       const timestamp = entryInstant(measuredAt, timeZone);
       if (timestamp === null) {
         setError(t("measurements.invalidTimestamp"));
@@ -270,7 +287,6 @@ export function MeasurementForm({
           setError(read.error);
           return;
         }
-        replaced = night.replaces(read.rows);
         created = await post<SavedRows>("/api/measurements", read.rows);
       } else if (isBpMode) {
         const batch = bloodPressureBatch({
@@ -321,9 +337,10 @@ export function MeasurementForm({
         : isBpMode
           ? `${sysBp}/${diaBp} mmHg`
           : `${value.trim()} ${valueUnit}`.trim();
-      const ids = (Array.isArray(created) ? created : [created]).map(
-        (row) => row.id,
-      );
+      const saved = Array.isArray(created) ? created : [created];
+      const ids = saved.map((row) => row.id);
+      // A later version than the first: another value was there before.
+      const replaced = saved.some((row) => (row.syncVersion ?? 1) > 1);
       clearEntry();
       // v1.36.x — a delegate's receipt names the record.
       showEntrySavedToast({
@@ -363,7 +380,7 @@ export function MeasurementForm({
       void invalidateKeys(queryClient, measurementDependentKeys);
       void refetchInactiveDailyReads(queryClient);
     } catch (err) {
-      setError(localizedApiError(err, t, "measurements.saveError"));
+      setError(saveErrorText(err, t, isNightMode ? recordName : null));
     } finally {
       setLoading(false);
     }

@@ -23,12 +23,26 @@ const SEEN = "2026-12-20T05:40:00.000Z";
 
 let api: FetchStub;
 let stored: Array<Record<string, unknown>>;
+/** The zone of the record a delegate acts on. */
+let recordZone: string;
 
 beforeEach(() => {
   pinDate(NOW);
   stored = [];
+  recordZone = "Europe/Berlin";
   api = stubFetch()
-    .on("POST", "/api/measurements", { status: 201, data: [{ id: "m1" }] })
+    .on("POST", "/api/measurements", {
+      status: 201,
+      data: [{ id: "m1", syncVersion: 1 }],
+    })
+    .on("GET", "/api/measurements/blood-pressure/time-of-day", () => ({
+      data: { timeZone: recordZone },
+    }))
+    .on("GET", "/api/auth/me/source-priority", {
+      data: {
+        metricPriority: { sleepApnea: ["MANUAL", "IMPORT", "EXTERNAL"] },
+      },
+    })
     .on("GET", /^\/api\/measurements\?/, (request) => {
       const query = new URLSearchParams(request.path.split("?")[1]);
       const from = query.get("from");
@@ -44,6 +58,13 @@ beforeEach(() => {
       };
     });
 });
+
+/** The server's answer: a row above its first version was there before. */
+const answerSave = (syncVersion: number) =>
+  api.on("POST", "/api/measurements", {
+    status: syncVersion > 1 ? 200 : 201,
+    data: [{ id: "m1", syncVersion }],
+  });
 
 const reading = (type: string, value: number, over = {}) => ({
   id: `${type}-1`,
@@ -209,6 +230,11 @@ describe("a night typed in at once", () => {
     ]);
   });
 
+  it("opens on today rather than on a day to come", async () => {
+    const form = await mount({ defaultDate: "2026-12-21" });
+    await expect.element(form.date).toHaveValue("12/20/2026");
+  });
+
   it("opens on the day it was opened from", async () => {
     const form = await mount({ defaultDate: "2026-12-18" });
     await expect.element(form.date).toHaveValue("12/18/2026");
@@ -224,6 +250,7 @@ describe("a night typed in at once", () => {
 describe("a night that has values", () => {
   it("shows them and sends only the changed one, on the night's own time", async () => {
     stored = [reading("PAP_USAGE", 432), reading("PAP_AHI", 1.8)];
+    answerSave(2);
     const form = await mount();
     await expect.element(form.usage).toHaveValue("7:12");
     await expect.element(form.ahi).toHaveValue("1.8");
@@ -264,6 +291,66 @@ describe("a night that has values", () => {
     await expect
       .element(form.screen.getByText("Stored: 12 L/min (Import)"))
       .toBeVisible();
+  });
+
+  it("offers no Undo when another device saved the night meanwhile", async () => {
+    answerSave(2);
+    const form = await mount();
+    await form.ahi.fill("2.1");
+    await form.save.click();
+    await expect.poll(() => form.onSuccess.mock.calls.length).toBe(1);
+    expect(receipt()).not.toHaveProperty("action");
+  });
+
+  it("shows the source the person's order puts first, as the pages do", async () => {
+    stored = [
+      reading("PAP_LEAK", 20, { id: "i", source: "IMPORT" }),
+      reading("PAP_LEAK", 12, {
+        id: "e",
+        source: "EXTERNAL",
+        measuredAt: "2026-12-20T06:10:00.000Z",
+      }),
+    ];
+    const form = await mount();
+    await expect.element(form.leak).toHaveValue("20");
+  });
+
+  it("leaves the night beside it alone after a change of time zone", async () => {
+    pinDate("2026-12-31T23:00:00.000Z");
+    stored = [
+      reading("PAP_USAGE", 420, { measuredAt: "2026-12-31T06:00:00.000Z" }),
+    ];
+    const form = await mount(
+      { defaultDate: "2026-12-30" },
+      { timezone: "America/New_York" },
+    );
+    await expect.element(form.usage).toHaveValue("");
+    await form.usage.fill("5:00");
+    await form.save.click();
+    await expect.poll(() => posted().length).toBe(1);
+    // Still 30 December in Berlin too, where the stored night was filed.
+    expect(posted()[0]).toEqual([
+      { type: "PAP_USAGE", value: 300, measuredAt: "2026-12-30T12:00:00.000Z" },
+    ]);
+  });
+
+  it("names the stored night when nothing of today is clear of it", async () => {
+    // Half past midnight in Berlin; the night was filed that morning in Los
+    // Angeles, where it is still the same day and less than 12 hours later.
+    pinDate("2026-12-20T23:30:00.000Z");
+    stored = [
+      reading("PAP_USAGE", 420, {
+        measuredAt: "2026-12-20T15:00:00.000Z",
+        timeZone: "America/Los_Angeles",
+      }),
+    ];
+    const form = await mount();
+    await form.usage.fill("5:00");
+    await form.save.click();
+    await expect
+      .element(form.screen.getByRole("alert"))
+      .toHaveTextContent("Overlaps the stored night of 12/20/2026.");
+    expect(posted()).toEqual([]);
   });
 
   it("shows another night's values when the date changes and keeps the typed one", async () => {
@@ -328,6 +415,63 @@ describe("somebody else's record", () => {
     expect(posted()).toEqual([
       [{ type: "PAP_LEAK", value: 9, measuredAt: SEEN }],
     ]);
+  });
+
+  it("names, reads and writes the night in the record's own zone", async () => {
+    // 00:12 on 1 January in Berlin, 18:12 on 31 December in New York.
+    pinDate("2026-12-31T23:12:00.000Z");
+    recordZone = "America/New_York";
+    stored = [
+      reading("PAP_USAGE", 360, {
+        measuredAt: "2026-12-31T23:00:00.000Z",
+        timeZone: "America/New_York",
+      }),
+    ];
+    const form = await mount({}, delegate("manage", true));
+    await expect.element(form.date).toHaveValue("12/31/2026");
+    await expect.element(form.date).toHaveAccessibleDescription(/^New York, /);
+    await expect.element(form.usage).toHaveValue("6:00");
+    await form.usage.fill("5:00");
+    await expect
+      .element(form.screen.getByText(/Stored: 6/))
+      .toBeInTheDocument();
+    await form.save.click();
+    await expect.poll(() => posted().length).toBe(1);
+    expect(posted()[0]).toEqual([
+      { type: "PAP_USAGE", value: 300, measuredAt: "2026-12-31T23:00:00.000Z" },
+    ]);
+  });
+
+  it("holds the save while the record's zone is unknown", async () => {
+    api.on("GET", "/api/measurements/blood-pressure/time-of-day", {
+      status: 500,
+      error: "x",
+    });
+    const { screen } = await renderWithApp(
+      <MeasurementForm defaultType="PAP_USAGE" />,
+      { user: { timezone: "Europe/Berlin", ...delegate("manage") } },
+    );
+    await expect
+      .element(screen.getByRole("button", { name: /retry|try again/i }))
+      .toBeVisible();
+    await expect.element(screen.getByTestId("measurement-save")).toBeDisabled();
+  });
+
+  it("says why when a value it cannot see is in the way", async () => {
+    api.on("POST", "/api/measurements", {
+      status: 403,
+      error: "x",
+      meta: { errorCode: "sharing.not_permitted" },
+    });
+    const form = await mount({}, delegate("write"));
+    await form.usage.fill("5:00");
+    await form.save.click();
+    await expect
+      .element(form.screen.getByRole("alert"))
+      .toHaveTextContent(
+        "You can add to this record. Changing or removing entries is something only Record can do.",
+      );
+    await expect.element(form.usage).toHaveValue("5:00");
   });
 
   it("lets a guardian correct a managed profile", async () => {

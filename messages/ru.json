@@ -1249,6 +1249,7 @@
     "papStored": "Сохранено: {value}",
     "papKept": "Останется сохранено: {value}",
     "papNothingNew": "Введите хотя бы одно новое значение.",
+    "papMeetsNight": "Пересекается с сохранённой ночью за {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Уровень стресса",

@@ -1249,6 +1249,7 @@
     "papStored": "Opgeslagen: {value}",
     "papKept": "Blijft opgeslagen: {value}",
     "papNothingNew": "Vul minstens één nieuwe waarde in.",
+    "papMeetsNight": "Overlapt met de opgeslagen nacht van {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Stressniveau",

@@ -1249,6 +1249,7 @@
     "papStored": "Salvato: {value}",
     "papKept": "Resta salvato: {value}",
     "papNothingNew": "Inserisci almeno un nuovo valore.",
+    "papMeetsNight": "Si sovrappone alla notte salvata del {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Livello di stress",

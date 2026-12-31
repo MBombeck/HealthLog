@@ -1249,6 +1249,7 @@
     "papStored": "저장된 값: {value}",
     "papKept": "저장된 값 유지: {value}",
     "papNothingNew": "새 값을 하나 이상 입력하세요.",
+    "papMeetsNight": "저장된 {date} 밤과 겹칩니다.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "바디 배터리",
     "typeStressLevel": "스트레스 수준",

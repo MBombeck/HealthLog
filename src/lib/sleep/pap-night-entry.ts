@@ -19,6 +19,7 @@ import {
   splitDurationMinutes,
 } from "@/lib/measurements/parse-duration";
 import { validateMeasurementRange } from "@/lib/measurements/value-ranges";
+import { resolvePapNight } from "@/lib/sleep/pap-night-resolve";
 import { PAP_TYPES } from "@/lib/sleep/pap-nights";
 import { formatInUserTz, userDayKey } from "@/lib/tz/format";
 import { instantFromField } from "@/lib/tz/instant-field";
@@ -31,11 +32,13 @@ export const PAP_NIGHT_LABEL_KEY = "reportSelection.groupSleepApnea";
 
 /** A stored figure as the measurement list answers it. */
 export interface StoredPapReading {
+  id: string;
   type: string;
   value: number;
   source: string;
   measuredAt: string;
   timeZone?: string | null;
+  externalId?: string | null;
 }
 
 export type StoredPapNight = Partial<Record<PapType, StoredPapReading>>;
@@ -51,15 +54,27 @@ export interface PapNightRow {
   measuredAt: string;
 }
 
+/** The stored figures around a date, and which source counts first. */
+export interface PapNightRead {
+  rows: readonly StoredPapReading[];
+  sourceOrder: readonly string[];
+}
+
 /**
  * The night of `date` among `rows`, one reading per type. The typed value
- * comes first, as it does in the default source order; otherwise the latest.
+ * comes first, because it is the one a save replaces; of the others the one
+ * the person's source order puts first, as on every page.
  */
 export function storedPapNight(
-  rows: readonly StoredPapReading[],
+  { rows, sourceOrder }: PapNightRead,
   date: string,
   timeZone: string,
 ): StoredPapNight {
+  const rank = (source: string) => {
+    if (source === "MANUAL") return -1;
+    const at = sourceOrder.indexOf(source);
+    return at < 0 ? sourceOrder.length : at;
+  };
   const night: StoredPapNight = {};
   for (const type of PAP_TYPES) {
     const [first] = rows
@@ -71,7 +86,7 @@ export function storedPapNight(
       )
       .sort(
         (a, b) =>
-          Number(b.source === "MANUAL") - Number(a.source === "MANUAL") ||
+          rank(a.source) - rank(b.source) ||
           Date.parse(b.measuredAt) - Date.parse(a.measuredAt),
       );
     if (first) night[type] = first;
@@ -115,32 +130,81 @@ export function readPapField(
 }
 
 /**
- * The instant a figure is saved at. A value already on this night keeps its
- * own, so it is found again as the same night whatever zone it was filed in;
- * a new one joins the others of the night, or takes the time of day of now.
+ * The instant a figure is saved at, checked against the server's own rule
+ * (`resolvePapNight`): the figure has to land on the picked date, on the value
+ * shown for it or on none. A value on this night offers its own instant, then
+ * the other figures of the night theirs, then the time of day of now. After a
+ * journey that can lie on the neighbouring night of the old zone; the day's
+ * other half hours are tried then, first those that are this date in every
+ * zone stored nearby. Right after a journey east none may be left: then the
+ * date of the stored night a figure would meet.
  */
 function papNightInstant(
   type: PapType,
   night: StoredPapNight,
+  { rows }: PapNightRead,
   date: string,
   timeZone: string,
   now: Date,
-): string | null {
+): { measuredAt: string } | { meets: string } {
   const own = night[type];
-  if (own) return own.measuredAt;
-  const beside = PAP_TYPES.map((other) => night[other]).find(
-    (row) => row && userDayKey(new Date(row.measuredAt), timeZone) === date,
-  );
-  if (beside) return beside.measuredAt;
+  const replaced = own?.source === "MANUAL" ? own : null;
+  const nights = rows.map((row) => ({
+    id: row.id,
+    type: row.type,
+    source: row.source,
+    measuredAt: new Date(row.measuredAt),
+    timeZone: row.timeZone ?? null,
+    externalId: row.externalId ?? null,
+    deletedAt: null,
+  }));
+  const target = (measuredAt: Date) =>
+    resolvePapNight(nights, { type, source: "MANUAL", measuredAt }, timeZone);
+  const landsHere = (at: Date) => {
+    const to = target(at);
+    return (
+      (to.stored?.id ?? null) === (replaced?.id ?? null) &&
+      userDayKey(at, to.timeZone) === date
+    );
+  };
+
   const [today, time] = formatInUserTz(now, timeZone, "datetime").split(" ");
-  if (today === date) return now.toISOString();
-  return instantFromField(`${date}T${time}`, timeZone);
+  const wallClock = (clock: string) =>
+    instantFromField(`${date}T${clock}`, timeZone);
+  const known = [own, ...PAP_TYPES.map((other) => night[other])].flatMap(
+    (row) => (row ? [new Date(row.measuredAt)] : []),
+  );
+  const onTheDay = [
+    today === date ? now.toISOString() : wallClock(time),
+    ...HALF_HOURS.map(wallClock),
+  ].flatMap((iso) => (iso && Date.parse(iso) <= +now ? [new Date(iso)] : []));
+  const zones = new Set(nights.map((row) => row.timeZone ?? timeZone));
+  const sameDateEverywhere = (at: Date) =>
+    [...zones].every((zone) => userDayKey(at, zone) === date);
+  const at = [
+    ...known,
+    ...onTheDay.filter(sameDateEverywhere),
+    ...onTheDay,
+  ].find(landsHere);
+  if (at) return { measuredAt: at.toISOString() };
+  const [first = now] = onTheDay;
+  return { meets: userDayKey(first, target(first).timeZone) };
 }
 
-/** The rows a save sends, and the fields that do not read. */
+/** Every half hour of a day, from seven in the morning on. */
+const HALF_HOURS = Array.from({ length: 48 }, (_, i) => {
+  const minutes = (7 * 60 + i * 30) % (24 * 60);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+});
+
+/**
+ * The rows a save sends, the fields that do not read, and the date of a
+ * stored night a figure would meet instead of its own.
+ */
 export function readPapNight(input: {
   draft: PapNightDraft;
-  night: StoredPapNight;
+  stored: PapNightRead;
   date: string;
   timeZone: string;
   locale: Locale;
@@ -148,10 +212,13 @@ export function readPapNight(input: {
 }): {
   rows: PapNightRow[];
   problems: Partial<Record<PapType, PapFieldProblem>>;
+  meets: string | null;
 } {
-  const { draft, night, date, timeZone, locale, now = new Date() } = input;
+  const { draft, date, timeZone, locale, now = new Date() } = input;
+  const night = storedPapNight(input.stored, date, timeZone);
   const rows: PapNightRow[] = [];
   const problems: Partial<Record<PapType, PapFieldProblem>> = {};
+  let meets: string | null = null;
   for (const type of PAP_TYPES) {
     const raw = draft[type]?.trim() ?? "";
     const stored = night[type];
@@ -164,8 +231,16 @@ export function readPapNight(input: {
       continue;
     }
     if (read.value === stored?.value) continue;
-    const measuredAt = papNightInstant(type, night, date, timeZone, now);
-    if (measuredAt) rows.push({ type, value: read.value, measuredAt });
+    const placed = papNightInstant(
+      type,
+      night,
+      input.stored,
+      date,
+      timeZone,
+      now,
+    );
+    if ("meets" in placed) meets = placed.meets;
+    else rows.push({ type, value: read.value, ...placed });
   }
-  return { rows, problems };
+  return { rows, problems, meets };
 }

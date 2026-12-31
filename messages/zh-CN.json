@@ -1249,6 +1249,7 @@
     "papStored": "已保存：{value}",
     "papKept": "保留已存值：{value}",
     "papNothingNew": "请至少输入一个新值。",
+    "papMeetsNight": "与已保存的 {date} 夜间记录重叠。",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "身体电量",
     "typeStressLevel": "压力水平",

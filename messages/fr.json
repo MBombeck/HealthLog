@@ -1249,6 +1249,7 @@
     "papStored": "Enregistré : {value}",
     "papKept": "Reste enregistré : {value}",
     "papNothingNew": "Saisissez au moins une nouvelle valeur.",
+    "papMeetsNight": "Chevauche la nuit enregistrée du {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Niveau de stress",
