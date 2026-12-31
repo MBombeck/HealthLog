@@ -290,8 +290,11 @@ test.describe("cycle page holds still", () => {
     // Step back until the visible month starts before the anchor, then once
     // more: each such month must have been requested before its step.
     const prev = page.getByRole("button", { name: /previous month/i });
-    const month = new Date();
-    month.setDate(1);
+    // The page's own month: its clock is Berlin's, this process has its own.
+    const today = await page
+      .locator('[data-slot="cycle-calendar"] [data-date][aria-current="date"]')
+      .getAttribute("data-date");
+    const month = new Date(`${today!.slice(0, 7)}-01T12:00:00`);
     let outside = 0;
     for (let step = 0; step < 6 && outside < 2; step++) {
       month.setMonth(month.getMonth() - 1);
