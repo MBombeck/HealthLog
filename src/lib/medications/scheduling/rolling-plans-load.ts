@@ -44,6 +44,7 @@ export async function loadPlanRows(
       takenAt: true,
       skipped: true,
       autoMissed: true,
+      attributionSource: true,
       updatedAt: true,
     },
   });

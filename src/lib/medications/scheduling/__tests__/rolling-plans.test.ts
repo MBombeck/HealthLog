@@ -54,6 +54,7 @@ const plansOf = (
   schedules: CanonicalSchedule[],
   rows: PlanRow[],
   revisions: Parameters<typeof rollingPlansOf>[0]["revisions"] = [],
+  userTz = TZ,
 ) =>
   rollingPlansOf({
     schedules,
@@ -68,7 +69,7 @@ const plansOf = (
         oneShot: false,
         createdAt: at(1, "07:00"),
       },
-      userTz: TZ,
+      userTz,
       lastIntakeAt: null,
     }),
   });
@@ -117,6 +118,37 @@ describe("rollingPlansOf", () => {
       at(1, "09:05"),
     ]);
   });
+
+  it.each([
+    [
+      "an extra dose, on the day the weekly one is due",
+      { ...take(at(8, "08:00")), attributionSource: "USER_PIN" },
+    ],
+    ["last evening's daily dose, recorded at night", take(at(6, "02:30"))],
+    ["a dose two days before the weekly one", take(at(6, "14:00"))],
+  ])("does not move the weekly plan by %s", (_, row) => {
+    const evenings = [1, 2, 3, 4].map((d) => take(at(d, "21:00")));
+    for (const beside of [daily, plan("prn", "21:00", { scheduleType: "PRN" })])
+      expect(
+        plansOf([weekly, beside], [first, ...evenings, row])?.get("weekly")
+          ?.anchor,
+      ).toEqual(at(1, "09:05"));
+  });
+
+  it.each(["America/New_York", "Asia/Tokyo", "Pacific/Auckland"])(
+    "keeps each plan its takes after a move to %s",
+    (zone) => {
+      const evenings = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) =>
+        take(at(d, "21:05"), at(d, "21:00")),
+      );
+      const second = take(at(8, "09:20"), at(8, "09:00"));
+      const rows = [take(at(1, "09:05"), at(1, "09:00")), ...evenings];
+      const anchorOf = (some: PlanRow[]) =>
+        plansOf([weekly, daily], some, [], zone)?.get("weekly")?.anchor;
+      expect(anchorOf(rows)).toEqual(at(1, "09:05"));
+      expect(anchorOf([...rows, second])).toEqual(at(8, "09:20"));
+    },
+  );
 
   it("answers both plans where they share the slot", () => {
     const same = plan("daily", "09:00");
