@@ -66,8 +66,14 @@ const CHAT_SPELLING: readonly (readonly [RegExp, string])[] = [
   [/\bdo+d\b/g, "dood"],
   [/\bdiee\b/g, "die"],
   [/\b(?:mcih|mihc|mic)\b/g, "mich"],
-  [/\bem (?=(?:tuer|suicider|pendre|couper|quiero|matar|suicidar)\b(?! (?:a|la|o|el) ))/g, "me "],
-  [/(?<!\p{L})(?:sei|ise) (?=(?:zabic|zabije|pociac|powiesic)(?!\p{L}))/gu, "sie "],
+  [
+    /\bem (?=(?:tuer|suicider|pendre|couper|quiero|matar|suicidar)\b(?! (?:a|la|o|el) ))/g,
+    "me ",
+  ],
+  [
+    /(?<!\p{L})(?:sei|ise) (?=(?:zabic|zabije|pociac|powiesic)(?!\p{L}))/gu,
+    "sie ",
+  ],
   [/(?<=(?:zabic|zabije|pociac|powiesic) )(?:sei|ise)(?!\p{L})/gu, "sie"],
   [/(?<!\p{L})сбея(?!\p{L})/gu, "себя"],
   [/\bmi (?=(?:matar|suicidar)\b)/g, "me "],
