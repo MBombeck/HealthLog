@@ -20,6 +20,7 @@ export interface RestoreJobStart {
  */
 export function claimOfRestoreStart(start: RestoreJobStart): RestoreClaim {
   return async (tx) => {
+    // account-deletion: one job by its id, asked by the start that runs it
     const open = await tx.backupRestoreJob.updateMany({
       where: { ...start, committedAt: null },
       data: { heartbeatAt: new Date() },

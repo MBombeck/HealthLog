@@ -101,7 +101,6 @@ import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { recomputeUserMoodRollups } from "@/lib/rollups/mood-rollups";
 import { askAfterRestore } from "@/lib/health-connect/rereads";
 import { stampSyncReset } from "@/lib/sync/reset";
-import { backupPayloadSchema } from "@/lib/validations/backup";
 import {
   summarizeBackup,
   type BackupSummary,
@@ -328,6 +327,7 @@ async function replaceAccount(
       // it. An accumulator that outlived a failed attempt would carry drops
       // that never happened into the next one.
       const skips: RestoreSkipLog = [];
+      const { backupPayloadSchema } = await import("@/lib/validations/backup");
       recordUnknownSections(skips, read.payload, backupPayloadSchema.shape);
       const ctx: RestoreContext = {
         tx,

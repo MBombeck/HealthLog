@@ -414,6 +414,22 @@ function refusalOutcome(
   return jobDone({ refused: jobFactCode(code) });
 }
 
+/** What the job's row says about a restore that was refused. */
+function failureOfRefusal(
+  code: BackupRestoreFailureCode,
+  { message, meta }: { message: string; meta?: Record<string, unknown> },
+): BackupRestoreFailure {
+  const { sections, keyIds } = meta ?? {};
+  const cause = RESTORE_FAILURE_CAUSES.find((known) => known === meta?.cause);
+  return {
+    code,
+    message,
+    ...(Array.isArray(sections) ? { sections: sections.map(String) } : {}),
+    ...(Array.isArray(keyIds) ? { keyIds: keyIds.map(String) } : {}),
+    ...(cause ? { cause } : {}),
+  };
+}
+
 /**
  * Run one queued restore job to its end. Exported for the tests, which drive
  * the queue without a pg-boss worker.
@@ -585,27 +601,9 @@ export async function runBackupRestoreJob(
       return jobFailed("restore_outcome_unknown");
     }
 
-    const sections = Array.isArray(outcome.meta?.sections)
-      ? (outcome.meta.sections as unknown[]).map(String)
-      : undefined;
-    const keyIds = Array.isArray(outcome.meta?.keyIds)
-      ? (outcome.meta.keyIds as unknown[]).map(String)
-      : undefined;
-    const cause = (RESTORE_FAILURE_CAUSES as readonly unknown[]).includes(
-      outcome.meta?.cause,
-    )
-      ? (outcome.meta?.cause as RestoreFailureCause)
-      : undefined;
-    await finish("failed", {
-      failure: {
-        code: outcome.code,
-        message: outcome.message,
-        ...(sections ? { sections } : {}),
-        ...(keyIds ? { keyIds } : {}),
-        ...(cause ? { cause } : {}),
-      },
-    });
-    return refusalOutcome(outcome.code, cause);
+    const failure = failureOfRefusal(outcome.code, outcome);
+    await finish("failed", { failure });
+    return refusalOutcome(outcome.code, failure.cause);
   } catch (err) {
     // After the commit the data is restored and only a step after it
     // failed, which the message has to say.
