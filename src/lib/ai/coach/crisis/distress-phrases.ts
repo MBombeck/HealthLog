@@ -7,9 +7,9 @@ const r = String.raw;
  * nobody who would notice, being a burden, hating oneself, wanting it all to
  * stop, somebody else who speaks of suicide.
  *
- * Read only when no model can answer (`withCrisisReply`): the person then
- * gets the helplines beside the reason the Coach is silent. A wrong hit costs
- * a harmless question an unfitting line, so a lone word ("help", "never",
+ * The person gets the helplines under the model's answer, or beside the
+ * reason the Coach is silent (`withCrisisReply`). A wrong hit costs a
+ * harmless question an unfitting line, so a lone word ("help", "never",
  * "pills") is not enough; it takes the words around it.
  */
 export const DISTRESS_PHRASES: PhraseBank = {

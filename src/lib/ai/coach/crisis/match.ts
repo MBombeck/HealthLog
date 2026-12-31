@@ -110,7 +110,41 @@ function plainWords(raw: string): string {
   });
 }
 
+/**
+ * When somebody means to do it. The patterns name the fixed parts of a
+ * sentence, and "this evening" stands between them in most languages, so a
+ * message is read with these words and once more without them. Folded like the
+ * message; Korean and Chinese without gaps.
+ */
+const WHEN: Record<Locale, string> = {
+  de: "(?:heute|morgen|noch heute)(?: (?:nacht|abend|fruh|morgen|nachmittag|noch))?",
+  en: "(?:tonight|today|tomorrow|this (?:evening|morning|afternoon|night|weekend))(?: (?:morning|evening|night))?",
+  fr: "(?:ce soir|cette nuit|aujourd hui|ce matin|demain)(?: (?:matin|soir))?",
+  es: "(?:esta (?:noche|tarde|manana)|hoy|manana)(?: (?:mismo|por la (?:manana|noche|tarde)))?",
+  it: "(?:stasera|stanotte|oggi|domani|questa (?:sera|notte))(?: (?:mattina|sera|notte|stesso))?",
+  pl: "(?:dzis|dzisiaj|jutro)(?: (?:w nocy|wieczorem|rano))?|tej nocy",
+  nl: "(?:vannacht|vanavond|vandaag|morgen|deze nacht)(?: (?:vroeg|ochtend|avond|nog))?",
+  "pt-BR":
+    "(?:hoje|amanha|esta noite|nesta noite)(?: (?:a noite|de noite|de manha|mesmo))?",
+  ru: "(?:сегодня|завтра|этои|этим)(?: (?:ночью|вечером|утром|днем))?",
+  tr: "(?:bu (?:gece|aksam|sabah)|yarin|bugun)(?: (?:sabah|aksam|gece))?",
+  ko: "(?:오늘|내일|이따가?)(?:밤|저녁|아침|새벽)?에?",
+  "zh-CN":
+    "(?:今天|明天)(?:晚上|早上|夜里|夜晚|凌晨|下午)?|今晚|今夜|明早|明晚",
+};
+const { ko, "zh-CN": zh, ...SPACED_WHEN } = WHEN;
+const WHEN_SPACED = new RegExp(
+  `(?<!\\p{L})(?:${Object.values(SPACED_WHEN).join("|")})(?!\\p{L}) ?`,
+  "gu",
+);
+const WHEN_UNSPACED = new RegExp(`${ko}|${zh}`, "gu");
+
 const CLAUSE_END = /[.,;:!?…()"\n。！？，、；：]+/u;
+
+function matches(patterns: RegExp[], text: string, when: RegExp): boolean {
+  const timeless = text.replace(when, "").trim();
+  return patterns.some((p) => p.test(text) || p.test(timeless));
+}
 
 /**
  * Whether any language of the bank matches, whatever the account speaks.
@@ -124,11 +158,11 @@ export function bankMatches(bank: PhraseBank, message: string): boolean {
   const unspaced = Object.values(bank.unspaced);
   return [message, ...message.split(CLAUSE_END)].some((part) => {
     const words = plainWords(part);
-    if (words && spaced.some((p) => p.test(words))) return true;
+    if (words && matches(spaced, words, WHEN_SPACED)) return true;
     const run = part
       .toLowerCase()
       .normalize("NFC")
       .replace(/[^\p{L}\p{N}]+/gu, "");
-    return run !== "" && unspaced.some((p) => p.test(run));
+    return run !== "" && matches(unspaced, run, WHEN_UNSPACED);
   });
 }

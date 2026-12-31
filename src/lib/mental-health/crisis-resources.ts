@@ -366,6 +366,11 @@ const BY_REGION: Readonly<Record<string, CrisisResourceSet>> = {
   us: US,
 };
 
+/** Every emergency number of the sets above. */
+export const EMERGENCY_NUMBERS: ReadonlySet<string> = new Set(
+  [INTERNATIONAL, ...Object.values(BY_REGION)].map((s) => s.emergencyNumber),
+);
+
 /**
  * Resolve a crisis-resource set from the user's locale. The region subtag
  * decides first: any language with a region we have a set for ("en-BE",

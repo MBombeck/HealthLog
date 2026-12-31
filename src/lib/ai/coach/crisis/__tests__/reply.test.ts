@@ -13,16 +13,26 @@ const { requireAuth, HttpError } = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/lib/api-handler", () => ({ HttpError, requireAuth }));
+const takesOffer = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/ai/coach/crisis/offer", async (original) => ({
+  ...(await original<typeof import("@/lib/ai/coach/crisis/offer")>()),
+  takesOffer,
+}));
 
 import { readSource } from "@/__tests__/helpers/source-files";
 import {
   asCrisisReply,
+  crisisOffer,
   crisisReply,
+  emergencyNote,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 import { locales } from "@/lib/i18n/config";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { crisisResourcesForLocale } from "@/lib/mental-health/crisis-resources";
+
+import sentences from "./sentences.json";
 
 const chat = (body: object, headers: Record<string, string> = {}) =>
   new NextRequest("http://localhost/api/insights/chat", {
@@ -36,6 +46,28 @@ beforeEach(() => {
   const user = { id: "u1", locale: "de" };
   requireAuth.mockReset();
   requireAuth.mockResolvedValue({ user, actor: user });
+  takesOffer.mockReset();
+  takesOffer.mockResolvedValue(true);
+});
+
+describe("emergencyNote", () => {
+  it.each([...locales, "de-AT", "en-US", "zh-Hans-CN"])(
+    "%s: gives the model the emergency number and names the poison centre",
+    (tag) => {
+      const locale = locales.find((l) => l === tag) ?? "en";
+      const userLocale = tag;
+      const text = emergencyNote({
+        request: chat(CRISIS),
+        locale:
+          tag === "de-AT" ? "de" : tag.startsWith("zh") ? "zh-CN" : locale,
+        userLocale,
+      });
+      const { emergencyNumber } = crisisResourcesForLocale(tag);
+      expect(text).toMatch(/poison centre|Giftnotrufzentrale/);
+      // No other number: none is on file for a poison centre.
+      expect(new Set(text.match(/\d+/g))).toEqual(new Set([emergencyNumber]));
+    },
+  );
 });
 
 describe("crisisReply", () => {
@@ -73,6 +105,31 @@ describe("crisisReply", () => {
   });
 });
 
+describe("crisisOffer", () => {
+  it.each([...locales, "en-US", "zh-Hans-CN", "de-AT"])(
+    "%s: holds exactly the numbers of the crisis card, and claims nothing",
+    (tag) => {
+      const locale =
+        locales.find((l) => l === tag) ??
+        locales.find((l) => l.split("-")[0] === tag.split("-")[0])!;
+      const reader = { request: chat(CRISIS), locale, userLocale: tag };
+      const text = crisisOffer(reader);
+      const { emergencyNumber, resources } = crisisResourcesForLocale(tag);
+      const { t } = getServerTranslator(locale);
+      expect(text.split("\n\n")).toEqual([
+        t("coach.crisis.offer"),
+        ...resources.map(
+          ({ id, contacts }) =>
+            `${t(`mentalHealth.crisisResource.${id}.name`)}\n${contacts.join(", ")}`,
+        ),
+        t("mentalHealth.crisis.ifDanger", { emergency: emergencyNumber }),
+      ]);
+      expect(text).not.toMatch(/mentalHealth\.|coach\.|[{}]/);
+      expect(text).not.toContain(t("coach.crisis.heard"));
+    },
+  );
+});
+
 describe("the country of the numbers", () => {
   it.each(["zh-Hans-CN", "zh-Hant-TW", "zh-Hant-HK", "zh-CN"])(
     "is the one the crisis card reads from %s",
@@ -107,10 +164,16 @@ describe("withCrisisReply", () => {
   });
 
   it("passes on the route's own crisis reply, body still readable", async () => {
-    const route = withCrisisReply(async (request) =>
-      asCrisisReply(new Response((await request.json()).message)),
+    const text = `data: ${JSON.stringify({ type: "token", token: "Ja" })}\n\n`;
+    const route = withCrisisReply(async (request) => {
+      expect(await request.json()).toEqual(CRISIS);
+      return asCrisisReply(
+        new Response(`${text}data: {"type":"done","messageId":"m1"}\n\n`),
+      );
+    });
+    expect(await (await route(chat(CRISIS))).text()).toBe(
+      `${text}data: {"type":"done","messageId":"m1","fixedFrom":0}\n\n`,
     );
-    expect(await (await route(chat(CRISIS))).text()).toBe(CRISIS.message);
   });
 
   it.each([
@@ -134,7 +197,7 @@ describe("withCrisisReply", () => {
     expect(body).toContain('"type":"token"');
     expect(body).toContain("112");
     // No id at all: the apps would keep an empty one and send it back.
-    expect(body).toContain('{"type":"done"}');
+    expect(body).toContain('{"type":"done","fixedFrom":0,"fixedUnsaved":true}');
   });
 
   it("keeps a guardian's crisis out of the managed profile", async () => {
@@ -272,7 +335,12 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
       expect(text).toContain("Bitte sprich jetzt mit jemandem.");
       expect(text).toContain("112");
       expect(text).not.toContain("klingt, als");
-      expect(last).toEqual({ type: "done" });
+      expect(last).toEqual({
+        type: "done",
+        // After what the model had already said, and the blank line under it.
+        fixedFrom: text.startsWith("Dein Puls") ? "Dein Puls\n\n".length : 0,
+        fixedUnsaved: true,
+      });
     },
   );
 
@@ -296,13 +364,80 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
     expect(await route(chat(HARMLESS))).toBe(answer);
   });
 
-  it("changes nothing about an answer the model gave", async () => {
-    const body =
-      token("Ich bin da.") +
-      ": ka\n\n" +
-      frame({ type: "done", conversationId: "c1", messageId: "m1" });
+  const FINISHED = { type: "done", conversationId: "c1", messageId: "m1" };
+  const DONE = frame(FINISHED);
+  const EVIDENCE = frame({ type: "provenance", metricSource: null });
+  const OFFER = `\n\n${crisisOffer({ request: chat(VAGUE), locale: "de", userLocale: "de" })}`;
+
+  it("puts the numbers at the end of the model's text", async () => {
+    const answer = token("Ich bin da.") + ": ka\n\n";
+    const route = withCrisisReply(
+      async () => new Response(answer + EVIDENCE + DONE),
+    );
+    expect(await (await route(chat(VAGUE))).text()).toBe(
+      answer +
+        token(OFFER) +
+        EVIDENCE +
+        frame({ ...FINISHED, fixedFrom: "Ich bin da.\n\n".length }),
+    );
+    expect(takesOffer).toHaveBeenCalledWith({
+      userId: "u1",
+      messageId: "m1",
+      offer: OFFER.trim(),
+      keep: true,
+    });
+  });
+
+  it("changes nothing about an answer that does not take them", async () => {
+    takesOffer.mockResolvedValue(false);
+    const body = token("Ich bin da.") + ": ka\n\n" + EVIDENCE + DONE;
     const route = withCrisisReply(async () => new Response(body));
     expect(await (await route(chat(VAGUE))).text()).toBe(body);
+  });
+
+  it("shows them when the thread cannot be read", async () => {
+    takesOffer.mockRejectedValue(new Error("db"));
+    const route = withCrisisReply(async () => new Response(token("Ja") + DONE));
+    const { text, last } = await said(await route(chat(VAGUE)));
+    expect(text).toBe(`Ja${OFFER}`);
+    expect(last).toEqual({ ...FINISHED, fixedFrom: 4, fixedUnsaved: true });
+  });
+
+  it("does not keep them in a managed profile", async () => {
+    requireAuth.mockResolvedValue({
+      user: { id: "kid", locale: "en" },
+      actor: { id: "u1", locale: "de" },
+    });
+    const route = withCrisisReply(async () => new Response(token("Ja") + DONE));
+    const { text, last } = await said(await route(chat(VAGUE)));
+    expect(text).toBe(`Ja${OFFER}`);
+    expect(last).toEqual({ ...FINISHED, fixedFrom: 4, fixedUnsaved: true });
+    expect(takesOffer).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "kid", keep: false }),
+    );
+  });
+
+  it("gives the numbers once when the answer breaks off late", async () => {
+    const route = withCrisisReply(
+      async () => new Response(token("Ja") + EVIDENCE),
+    );
+    const { text } = await said(await route(chat(VAGUE)));
+    expect(text.split("112")).toHaveLength(2);
+    expect(text).not.toContain(OFFER);
+    expect(takesOffer).not.toHaveBeenCalled();
+  });
+
+  it("offers nothing under an empty answer", async () => {
+    const route = withCrisisReply(async () => new Response(DONE));
+    expect(await (await route(chat(VAGUE))).text()).toBe(DONE);
+  });
+
+  it.each(locales)("%s: leaves ordinary questions alone", async (locale) => {
+    for (const message of sentences[locale].ordinary) {
+      const answer = new Response(token("Ja") + DONE);
+      const route = withCrisisReply(async () => answer);
+      expect(await route(chat({ message }))).toBe(answer);
+    }
   });
 
   it("passes on what is wrong with the request itself", async () => {

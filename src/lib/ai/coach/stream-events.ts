@@ -770,9 +770,9 @@ export const coachStreamEventSchema = z
       withheldResults: z
         .literal(true)
         .optional()
-        .describe(
-          "v1.41 — the turn was blocked after interim tables went out; remove them.",
-        ),
+        .describe("v1.41 — the turn was blocked; remove interim tables."),
+      fixedFrom: z.number().int().optional(),
+      fixedUnsaved: z.literal(true).optional(),
     }),
     z.object({
       type: z.literal("error"),

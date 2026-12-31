@@ -269,6 +269,8 @@ export interface StreamFencedReplyArgs {
   /** The user's UI locale — drives the reply directive and outbound-guard fallbacks. */
   locale: Locale;
   signal: AbortSignal;
+  /** The country's emergency number for the system prompt (`crisis/reply.ts`). */
+  emergencyNote?: string;
   /**
    * The capabilities this turn is answered under, beside `documentAi`, which
    * every fenced turn needs because it reads documents. The Coach's fenced
@@ -332,14 +334,10 @@ export async function streamFencedReply(
 
   // ── Prompt: persona + shared safety spine + EACH document's header + fence,
   // NO health snapshot. Combined-context truncation is honest + annotated. ──
-  const fencedDocs: FencedDoc[] = docs.map((d) => ({
-    title: d.title,
-    filename: d.filename,
-    text: d.text,
-  }));
   const { prompt: systemPrompt, perDoc } = buildFencedChatSystemPrompt(
     contractLocale,
-    fencedDocs,
+    docs,
+    args.emergencyNote,
   );
   if (perDoc.some((d) => d.truncated)) {
     annotate({

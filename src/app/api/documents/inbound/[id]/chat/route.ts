@@ -23,10 +23,12 @@
  */
 import { type NextRequest } from "next/server";
 
+import { forModel } from "@/lib/ai/coach/crisis/offer";
 import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
 import {
   asCrisisReply,
   crisisReply,
+  emergencyNote,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
@@ -159,7 +161,7 @@ export const POST = apiHandler(
       documentIds = (existing.attachments ?? []).map((a) => a.documentId);
       priorTurns = existing.messages.map((m) => ({
         role: m.role,
-        content: m.content,
+        content: forModel(m),
       }));
     } else {
       const created = await createConversation({
@@ -235,6 +237,11 @@ export const POST = apiHandler(
       contractLocale,
       locale,
       signal: request.signal,
+      emergencyNote: emergencyNote({
+        request,
+        locale,
+        userLocale: user.locale,
+      }),
       alsoRequires: [],
     });
   }),

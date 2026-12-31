@@ -41,6 +41,7 @@ import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
 import {
   asCrisisReply,
   crisisReply,
+  emergencyNote,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
 import { detectRefusal } from "@/lib/ai/coach/refusal";
@@ -267,6 +268,11 @@ async function handleChatRequest(request: NextRequest): Promise<Response> {
     releaseSlot,
     heldMetrics: heldCoachMetrics(auth, request),
     recheckCapability: coachCapabilityRefusal,
+    emergencyNote: emergencyNote({
+      request,
+      locale,
+      userLocale: auth.user.locale,
+    }),
   });
 }
 

@@ -3349,7 +3349,7 @@
       "errorTimeout": "Yapay zekâ sağlayıcısı zamanında yanıt vermediği için Koç'un yanıtı yok. Yavaş bir yerel model için yapay zekâ ayarlarında daha uzun bir yanıt süresi gerekebilir; tek bir sağlayıcıya bağlı bir görev başkasını denemez.",
       "errorUnreachable": "Yapay zekâ sağlayıcısına ulaşılamadığı için Koç'un yanıtı yok. Çalıştığını ve erişilebilir olduğunu kontrol edin; tek bir sağlayıcıya bağlı bir görev başkasını denemez.",
       "errorEmptyReply": "Yapay zekâ sağlayıcısı boş yanıt gönderdiği için Koç'un yanıtı yok. Tekrar deneyin veya yapay zekâ ayarlarında başka bir model seçin.",
-      "errorDemo": "Koç demoda yanıt vermez.",
+      "errorDemo": "Koç demoda kullanılamıyor.",
       "errorNoProvider": "Koç, kayıtlı sağlık verilerinizi okur ve onlarla ilgili soruları yanıtlar. HealthLog'un bunun için bir yapay zekâ sağlayıcısına ihtiyacı var. Kendi anahtarınızı veya yerel bir model bağlayın.",
       "errorNoProviderAction": "Yapay zekâ sağlayıcısı bağla",
       "errorNetwork": "İnternet bağlantısı yok. Yeniden bağlandığınızda tekrar deneyin.",
@@ -11587,7 +11587,8 @@
     },
     "crisis": {
       "heard": "Yazdıklarınız, kendinize zarar verebileceğinizi ya da artık yaşamak istemediğinizi düşündürüyor. Ben bir programım; bir insan gibi yanınızda olamam.",
-      "talk": "Lütfen şimdi biriyle konuşun."
+      "talk": "Lütfen şimdi biriyle konuşun.",
+      "offer": "Şu anda zor bir dönemden geçiyorsanız buradan birine ulaşabilirsiniz:"
     },
     "noRecordedData": "Sorduğunuz konuda kayıtlı ölçümünüz yok, bu yüzden size bir değer veremem. Ölçüm kaydettiğinizde yeniden sorun; kendi değerlerinizle yanıtlayayım.",
     "step": {

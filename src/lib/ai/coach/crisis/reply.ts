@@ -9,17 +9,20 @@
  *     write), or when a guardian writes in a managed profile, the same text
  *     goes out unsaved.
  *   - A message that only sounds near it (`soundsDistressed`) is the model's
- *     to answer. When no model can, not even to the end of its reply, the
- *     helplines stand under the usual sentence for that failure, unsaved.
+ *     to answer. The helplines stand under its answer, once a day in a
+ *     thread (`offer.ts`). When no model can answer, not even to the end of
+ *     its reply, they stand under the usual sentence for that failure,
+ *     unsaved.
  *
  * Every chat route runs inside `withCrisisReply()`. Only a caller the
  * app does not let in is turned away.
  *
- * Neither answer is logged, audited or passed on: that it was shown says as
+ * None of it is logged, audited or passed on: that it was shown says as
  * much about the person as the message does.
  */
 import type { NextRequest } from "next/server";
 
+import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { coachErrorSentence } from "@/lib/ai/coach/error-sentence";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 import { ConsentRequiredError } from "@/lib/ai/consent-guard";
@@ -34,6 +37,7 @@ import { crisisResourcesForLocale } from "@/lib/mental-health/crisis-resources";
 import { createSseStream, type SseController } from "@/lib/sse/create-stream";
 
 import { mentionsCrisis, soundsDistressed } from "./language";
+import { takesOffer, underAnswer } from "./offer";
 
 /** The chat routes' own body ceiling. */
 const MAX_BODY_BYTES = 64 * 1024;
@@ -69,27 +73,60 @@ interface Reader {
   userLocale: string | null | undefined;
 }
 
-/** "Please talk to someone", the emergency number and the helplines. */
-function helplines(reader: Reader): string[] {
+/** The emergency line and one entry per helpline, for the reader's country. */
+function numbers(reader: Reader): { danger: string; people: string[] } {
   const { t } = getServerTranslator(reader.locale);
   const { emergencyNumber, resources } = crisisResourcesForLocale(
     regionTag(reader.request, reader.locale, reader.userLocale),
   );
-  return [
-    t("coach.crisis.talk"),
-    t("mentalHealth.crisis.ifDanger", { emergency: emergencyNumber }),
-    t("mentalHealth.crisis.resourcesTitle"),
-    ...resources.map(
+  return {
+    danger: t("mentalHealth.crisis.ifDanger", { emergency: emergencyNumber }),
+    people: resources.map(
       ({ id, contacts }) =>
         `${t(`mentalHealth.crisisResource.${id}.name`)}\n${contacts.join(", ")}`,
     ),
+  };
+}
+
+/** "Please talk to someone", the emergency number and the helplines. */
+function helplines(reader: Reader): string[] {
+  const { t } = getServerTranslator(reader.locale);
+  const { danger, people } = numbers(reader);
+  return [
+    t("coach.crisis.talk"),
+    danger,
+    t("mentalHealth.crisis.resourcesTitle"),
+    ...people,
   ];
+}
+
+/** The paragraph under a model's answer: an offer that claims nothing. */
+export function crisisOffer(reader: Reader): string {
+  const { t } = getServerTranslator(reader.locale);
+  const { danger, people } = numbers(reader);
+  return [t("coach.crisis.offer"), ...people, danger].join("\n\n");
 }
 
 /** The answer to a plain crisis, as plain text in the reader's language. */
 export function crisisReply(reader: Reader): string {
   const { t } = getServerTranslator(reader.locale);
   return [t("coach.crisis.heard"), ...helplines(reader)].join("\n\n");
+}
+
+/**
+ * The model's emergency number, from the same table as the helplines. Asked
+ * for one without it, a model guesses the country. No poison centre is on
+ * file, so the model names it and gives no number.
+ */
+export function emergencyNote(reader: Reader): string {
+  const { emergencyNumber } = crisisResourcesForLocale(
+    regionTag(reader.request, reader.locale, reader.userLocale),
+  );
+  return instructionLocale(reader.locale) === "de"
+    ? `NOTRUFNUMMER
+Bei einem akuten Warnzeichen nenne den Notruf mit der Nummer ${emergencyNumber}. Sagt die Person, dass sie in einem anderen Land ist, nenne den dortigen Notruf. Bei einer Vergiftung oder zu viel von einem Medikament, auch aus Versehen und auch bei einem Kind, nenne beides: den Notruf ${emergencyNumber} und die Giftnotrufzentrale des Landes. Schreibe für die Giftnotrufzentrale keine Telefonnummer, hier ist keine hinterlegt. Schreibe auch sonst keine andere Telefonnummer.`
+    : `EMERGENCY NUMBER
+For an acute red flag name the emergency number, ${emergencyNumber}. If the person says they are in another country, name the emergency number there. For a poisoning or too much of a medicine, by accident and in a child too, name both: the emergency number ${emergencyNumber} and the poison centre of their country. Write no phone number for the poison centre, none is on file here. Write no other phone number either.`;
 }
 
 const answered = new WeakSet<Response>();
@@ -120,16 +157,68 @@ async function distressBody(request: NextRequest): Promise<ChatBody | null> {
   }
 }
 
+/**
+ * What `done` says about a fixed text, for an app that screens or stores
+ * answers: where in the streamed text it begins, and that the thread does
+ * not hold it.
+ */
+interface FixedText {
+  fixedFrom: number;
+  fixedUnsaved?: true;
+}
+
 const encode = (text: string) => new TextEncoder().encode(text);
+const eventFrame = (event: object) =>
+  encode(`data: ${JSON.stringify(event)}\n\n`);
+const tokenFrame = (token: string) => eventFrame({ type: "token", token });
+
+/** The frames of a chat stream, with the event of each that carries one. */
+async function* framesOf(reader: ReadableStreamDefaultReader<Uint8Array>) {
+  const decoder = new TextDecoder();
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const frames = (rest + decoder.decode(value, { stream: true })).split(
+      "\n\n",
+    );
+    rest = frames.pop() ?? "";
+    for (const frame of frames) {
+      yield {
+        bytes: encode(`${frame}\n\n`),
+        event: frame.startsWith("data: ")
+          ? JSON.parse(frame.slice("data: ".length))
+          : null,
+      };
+    }
+  }
+}
+
+/** The route's own crisis reply, which is a fixed text from start to end. */
+function markFixed(response: Response): Response {
+  const reader = response.body!.getReader();
+  const stream = createSseStream(async (controller) => {
+    for await (const { bytes, event } of framesOf(reader)) {
+      controller.enqueue(
+        event?.type === "done" ? eventFrame({ ...event, fixedFrom: 0 }) : bytes,
+      );
+    }
+  });
+  return new Response(stream, { status: 200, headers: response.headers });
+}
 
 /**
  * Sends `text` as an answer that is kept in no thread. `done` names none: a
  * client would hold on to an empty or foreign id and send it back.
  */
-function sendUnsaved(controller: SseController, text: string) {
-  for (const event of [{ type: "token", token: text }, { type: "done" }]) {
-    controller.enqueue(encode(`data: ${JSON.stringify(event)}\n\n`));
-  }
+function sendUnsaved(controller: SseController, text: string, spoken = 0) {
+  const gap = spoken > 0 ? "\n\n" : "";
+  const fixed: FixedText = {
+    fixedFrom: spoken + gap.length,
+    fixedUnsaved: true,
+  };
+  controller.enqueue(tokenFrame(gap + text));
+  controller.enqueue(eventFrame({ type: "done", ...fixed }));
 }
 
 function unsavedReply(text: string): Response {
@@ -172,48 +261,68 @@ function thrownCode(error: unknown): string | null {
   return BROKEN_OFF;
 }
 
+/** The paragraph under an answer, and whether the thread holds it too. */
+interface Offer {
+  text: string;
+  kept: boolean;
+}
+
 /**
  * The route's stream, passed on frame by frame. An `error` frame, or an end
- * without `done`, is replaced by the fixed text.
+ * without `done`, is replaced by the fixed text. A finished answer gets what
+ * `offerFor` returns for it: what follows the text (`provenance` and the
+ * rest) waits for `done`, which names the message, so that the paragraph
+ * reaches the client as the end of the text.
  */
 function guardStream(
   response: Response,
   text: (code: string) => string,
+  offerFor: (messageId: string) => Promise<Offer | null>,
 ): Response {
   const reader = response.body!.getReader();
   const stream = createSseStream(async (controller) => {
     controller.signal.addEventListener("abort", () => {
       fireAndForget(() => reader.cancel(), { action: "coach.stream.cancel" });
     });
-    const decoder = new TextDecoder();
-    let rest = "";
-    let spoke = false;
+    let spoken = 0;
+    let held = false;
     let code = BROKEN_OFF;
+    const waiting: Uint8Array[] = [];
+    const passOn = () => {
+      for (const frame of waiting.splice(0)) controller.enqueue(frame);
+    };
     try {
-      reading: for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const frames = (rest + decoder.decode(value, { stream: true })).split(
-          "\n\n",
-        );
-        rest = frames.pop() ?? "";
-        for (const frame of frames) {
-          const event = frame.startsWith("data: ")
-            ? JSON.parse(frame.slice("data: ".length))
-            : null;
-          if (event?.type === "error") {
-            code = event.code;
-            break reading;
-          }
-          controller.enqueue(encode(`${frame}\n\n`));
-          if (event?.type === "done") return;
-          if (event?.type === "token") spoke = true;
+      for await (const { bytes, event } of framesOf(reader)) {
+        if (event?.type === "error") {
+          code = event.code;
+          break;
         }
+        if (event?.type === "done") {
+          const offer =
+            spoken > 0 && event.messageId && !controller.signal.aborted
+              ? await offerFor(event.messageId)
+              : null;
+          if (offer) controller.enqueue(tokenFrame(underAnswer(offer.text)));
+          passOn();
+          const fixed: FixedText | null = offer && {
+            fixedFrom: spoken + underAnswer("").length,
+            ...(offer.kept ? {} : { fixedUnsaved: true }),
+          };
+          controller.enqueue(
+            fixed ? eventFrame({ ...event, ...fixed }) : bytes,
+          );
+          return;
+        }
+        if (event?.type === "provenance") held = true;
+        waiting.push(bytes);
+        if (!held) passOn();
+        if (event?.type === "token") spoken += event.token.length;
       }
     } catch {
       // The stream broke: the same as an end without `done`.
     }
-    sendUnsaved(controller, `${spoke ? "\n\n" : ""}${text(code)}`);
+    passOn();
+    sendUnsaved(controller, text(code), spoken);
   });
   return new Response(stream, {
     status: 200,
@@ -254,7 +363,7 @@ export function withCrisisReply<Rest extends unknown[]>(
     let code: string | null = null;
     try {
       response = await route(request, ...rest);
-      if (answered.has(response)) return response;
+      if (answered.has(response)) return markFixed(response);
       if (!response.ok) code = await refusalCode(response);
       if (!plain && !response.ok && code === null) return response;
     } catch (error) {
@@ -272,8 +381,23 @@ export function withCrisisReply<Rest extends unknown[]>(
         ),
         ...helplines(reader),
       ].join("\n\n");
+    const offerFor = async (messageId: string): Promise<Offer | null> => {
+      const offer = crisisOffer(reader);
+      try {
+        const takes = await takesOffer({
+          userId: user.id,
+          messageId,
+          offer,
+          keep: !managed,
+        });
+        return takes ? { text: offer, kept: !managed } : null;
+      } catch {
+        // A failed read or write must not cost the person the numbers.
+        return { text: offer, kept: false };
+      }
+    };
     return code === null && response?.body
-      ? guardStream(response, text)
+      ? guardStream(response, text, offerFor)
       : unsavedReply(text(code ?? BROKEN_OFF));
   };
 }
