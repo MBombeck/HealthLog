@@ -305,7 +305,7 @@ export default function CoachConversationsPage() {
       // ~50px on notched devices; restored to match exactly. v1.42 — the
       // shell now takes that inset above the top bar at every width, so
       // the desktop height subtracts it too, and `/coach/plans` matches.
-      className="bg-background -mx-4 -mt-6 -mb-(--floating-action-clearance) flex h-[calc(100dvh-4rem-var(--safe-area-top)-var(--chrome-bottom))] min-h-[32rem] flex-col overflow-hidden md:-mx-6"
+      className="bg-background -mx-4 -mt-6 -mb-(--floating-action-clearance) flex h-[calc(100dvh-4rem-var(--safe-area-top)-var(--chrome-bottom))] flex-col overflow-hidden md:-mx-6"
     >
       <CoachConversationsBody readOnly={!coach.available} />
     </div>

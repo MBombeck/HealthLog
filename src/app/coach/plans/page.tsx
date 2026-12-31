@@ -291,7 +291,7 @@ export default function CoachPlansPage() {
       // mobile-only BottomNav band). The status-bar inset of an installed
       // app comes off as well, at every width: the shell takes it above
       // the top bar (`shell-safe-area`).
-      className="bg-background -mx-4 -mt-6 -mb-(--floating-action-clearance) flex h-[calc(100dvh-4rem-var(--safe-area-top)-var(--chrome-bottom))] min-h-[32rem] flex-col overflow-hidden md:-mx-6"
+      className="bg-background -mx-4 -mt-6 -mb-(--floating-action-clearance) flex h-[calc(100dvh-4rem-var(--safe-area-top)-var(--chrome-bottom))] flex-col overflow-hidden md:-mx-6"
     >
       <CoachPlansBody readOnly={!coach.available} />
     </div>
