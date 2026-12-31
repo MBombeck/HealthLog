@@ -15,7 +15,6 @@ import { useTranslations } from "@/lib/i18n/context";
  * The copy lives under the `selfDescription` i18n namespace so every locale
  * carries the same set, one key per kind:
  *
- * - `dataPosture` — self-hosted, data stays on your instance, BYOK / local AI.
  * - `notDiagnosis` — HealthLog describes data and does not diagnose.
  * - `notCause` — a pattern or a correlation is not a cause.
  *
@@ -33,10 +32,9 @@ import { useTranslations } from "@/lib/i18n/context";
  * and the legal medical-device boundary on the public privacy page remain the
  * standing floor; this note is the gentle, in-context layer above it.
  */
-export type DisclaimerVariant = "dataPosture" | "notDiagnosis" | "notCause";
+export type DisclaimerVariant = "notDiagnosis" | "notCause";
 
 const VARIANT_KEY: Record<DisclaimerVariant, string> = {
-  dataPosture: "selfDescription.dataPosture",
   notDiagnosis: "selfDescription.notDiagnosis",
   notCause: "selfDescription.notCause",
 };

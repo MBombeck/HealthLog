@@ -18,7 +18,7 @@ import {
   ChatBubble,
   TypingDots,
 } from "@/components/insights/coach-panel/chat-bubble";
-import { errorCodeToI18nKey } from "@/components/insights/coach-panel/coach-error-key";
+import { useCoachErrorText } from "@/components/insights/coach-panel/use-coach-error-text";
 import { parseSseChunk } from "@/components/insights/coach-panel/use-coach";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +59,19 @@ export function coachErrorCode(code: string): string {
     : code;
 }
 
+/** Why the request was refused before a stream opened. */
+async function refusalCode(response: Response): Promise<string> {
+  const code = `coach.http.${response.status}`;
+  try {
+    const envelope = (await response.json()) as {
+      meta?: { errorCode?: string };
+    };
+    return envelope.meta?.errorCode ?? code;
+  } catch {
+    return code;
+  }
+}
+
 export function DocumentChatSheet({
   documentId,
   title,
@@ -71,6 +84,7 @@ export function DocumentChatSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t, locale } = useTranslations();
+  const coachErrorText = useCoachErrorText();
   const isPhoneViewport = useIsMobile("sm");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -125,16 +139,7 @@ export function DocumentChatSheet({
         .toLowerCase()
         .startsWith("text/event-stream");
       if (!response.body || !isStream) {
-        let code = `coach.http.${response.status}`;
-        try {
-          const envelope = (await response.json()) as {
-            meta?: { errorCode?: string };
-          };
-          code = envelope.meta?.errorCode ?? code;
-        } catch {
-          // Keep the status-shaped code.
-        }
-        errorCode = code;
+        errorCode = await refusalCode(response);
       } else {
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
@@ -205,7 +210,7 @@ export function DocumentChatSheet({
               role={turn.role}
               content={
                 turn.errorCode
-                  ? t(errorCodeToI18nKey(coachErrorCode(turn.errorCode)))
+                  ? coachErrorText(coachErrorCode(turn.errorCode))
                   : turn.content
               }
               errorCode={turn.errorCode ?? null}

@@ -304,12 +304,12 @@ as something to log in as.
   no keys of its own, so under **Settings > AI** inside the profile a
   guardian picks its provider source:
 
-  | Choice              | What serves the profile                                                                                                   |
-  | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-  | The server's AI key | The operator's instance-wide key under **Admin > Coach**, and nothing else. The default, and the only option before 1.49. |
-  | No AI provider      | Nothing. Every AI feature of the profile reports that no provider is set up.                                              |
-  | Your default chain  | The default chain the guardian set up on their own account, with the guardian's own keys, sign-ins and local model.       |
-  | Your chain "name"   | One named chain of the guardian's, exactly its entries in its order.                                                      |
+  | Choice              | What serves the profile                                                                                                |
+  | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+  | The server's AI key | The operator's instance-wide key under **Admin > AI**, and nothing else. The default, and the only option before 1.49. |
+  | No AI provider      | Nothing. Every AI feature of the profile reports that no provider is set up.                                           |
+  | Your default chain  | The default chain the guardian set up on their own account, with the guardian's own keys, sign-ins and local model.    |
+  | Your chain "name"   | One named chain of the guardian's, exactly its entries in its order.                                                   |
 
   A guardian's chain serves the profile exactly as listed: no server key is
   appended behind it and nothing else is tried, so a chain whose provider is

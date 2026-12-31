@@ -28,6 +28,8 @@ const ALLOWED: Record<string, string> = {
     "scrubs a one-time native sign-in code from the address on mount; no page state",
   "components/documents/vault/selection-history.ts":
     "closeDocumentSelectionHistoryEntry takes a history-shaped argument for its tests; the page passes `urlStateHistory`",
+  "components/settings/module-group-rows.tsx":
+    "notes the open groups in the current entry's state for Back, and keeps its address and the rest of that state",
 };
 
 describe("query-string writes go through @/lib/url-state", () => {

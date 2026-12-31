@@ -237,7 +237,12 @@ function resolveModule(spec: string, from?: string): string | null {
  * (`@/components/...` and relative), which is where a card's anchor lives.
  */
 function anchorIsRendered(entries: string[], anchor: string): boolean {
-  const pattern = new RegExp(`(?:anchor|id)=["{]+"?${anchor}"`);
+  // A module's switch gets its id from its key (`moduleRowId`), so it is
+  // found by the key its card is given.
+  const moduleKey = /^module-(\w+)$/.exec(anchor)?.[1];
+  const pattern = moduleKey
+    ? new RegExp(`<ModuleSwitchCard[^>]*modules=\\{\\[[^\\]]*"${moduleKey}"`)
+    : new RegExp(`(?:anchor|id)=["{]+"?${anchor}"`);
   const seen = new Set<string>();
   const queue = [...entries];
   while (queue.length > 0 && seen.size < 600) {
@@ -299,6 +304,7 @@ describe("anchors forwarded after a card moved", () => {
     const entries = entryFilesFor("/settings/security");
     expect(anchorIsRendered(entries, "sessions")).toBe(true);
     expect(anchorIsRendered(entries, "no-such-anchor-anywhere")).toBe(false);
+    expect(anchorIsRendered(entries, "module-mcp")).toBe(false);
   });
 
   it("leaves an anchor that did not move alone", () => {

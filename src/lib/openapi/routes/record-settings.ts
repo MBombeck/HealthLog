@@ -148,6 +148,16 @@ const moduleSettings = z
       .describe(
         "Every directly-owned module key, always present, with the registry default filled in for keys the record has never persisted — so a Guardian administers the whole supported surface rather than only what happens to be stored.",
       ),
+    cycleTrackingEnabled: z
+      .boolean()
+      .describe(
+        "Whether cycle tracking is on for the record, with the default its sex derives already applied.",
+      ),
+    openShareLinks: z
+      .boolean()
+      .describe(
+        "Whether the record has a clinician share link that opens right now. Turning `doctorReport` off cuts such a link down to its documents, so a client asks before it saves that.",
+      ),
   })
   .meta({ id: "RecordModuleSettings" });
 

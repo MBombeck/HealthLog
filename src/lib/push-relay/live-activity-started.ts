@@ -37,6 +37,7 @@
  */
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { openRowIsLeftover } from "@/lib/medications/dose-state/today";
 import { STARTABLE_MEDICATION_WHERE } from "@/lib/push-relay/activity-slot";
 import { LA_START_EVENT } from "@/lib/push-relay/live-activity-settle";
 
@@ -94,7 +95,15 @@ async function doseStillOpen(
     select: { id: true },
   });
   // One live row per slot (migration 0515), so an open row is the answer.
-  return open !== null;
+  return (
+    open !== null &&
+    !(await openRowIsLeftover({
+      userId,
+      medicationId,
+      slot,
+      now: new Date(),
+    }))
+  );
 }
 
 /**

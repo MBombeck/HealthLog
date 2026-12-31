@@ -149,6 +149,24 @@ describe("which failure is retried", () => {
     });
   });
 
+  it("names the recorded cause when an unmarked migration is not retried", () => {
+    const name = "0388_documents_layout";
+    const reason = (logs: string | null) =>
+      decideLockRetry({
+        output: P3009,
+        failedRows: [{ migration_name: name, logs }],
+        readMigration: reader(UNMARKED),
+      });
+    expect(reason(null)).toEqual({
+      retry: false,
+      reason: `${name} was interrupted before it finished but is not marked safe to re-run`,
+    });
+    expect(reason("Error: server closed the connection")).toEqual({
+      retry: false,
+      reason: `${name} lost its database connection but is not marked safe to re-run`,
+    });
+  });
+
   it("runs the two unmarked repeatable files again after a cut-off start", () => {
     expect(RERUNNABLE_UNMARKED.size).toBe(2);
     for (const name of RERUNNABLE_UNMARKED) {

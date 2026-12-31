@@ -99,7 +99,7 @@ describe("an openScale 3 export", { shuffle: false }, () => {
       check.openscale!.columns.map((c) => [c.column, c.skip ?? c.type]),
     );
     expect(columns).toMatchObject({
-      BONE: "bone_percent",
+      BONE: "BONE_MASS",
       BMR: "estimate",
       TDEE: "estimate",
       IMPEDANCE: "no_metric",

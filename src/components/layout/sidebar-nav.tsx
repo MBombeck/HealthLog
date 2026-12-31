@@ -258,7 +258,7 @@ function SidebarUserSection({ collapsed }: { collapsed: boolean }) {
       <FooterIdentity
         collapsed={collapsed}
         sharedRecord={sharedRecord}
-        label={t("nav.accountSettings")}
+        label={t("settings.sections.account.title")}
       >
         <Avatar className="h-8 w-8 shrink-0" aria-hidden="true">
           {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
