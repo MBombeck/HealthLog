@@ -32,7 +32,10 @@ import {
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
-import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
+import {
+  isInPauseEra,
+  pauseTookSlot,
+} from "@/lib/medications/scheduling/pause-eras";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   buildBandsForSchedulesWithEras,
@@ -152,13 +155,25 @@ export function buildExpectedLedger(
   const pauses = { oneShot: plan.oneShot, pauseEras: plan.pauseEras ?? [] };
   const paused = (at: Date) =>
     pauseTookSlot(at, pauses, { rolling: false, timeZone: plan.timeZone, now });
-  const expected = (band: SlotBand) =>
-    slotInsideCourses(plan, band.at) && !paused(band.at);
+  // A dose counted from the last one outlasts a pause, or its plan would wait
+  // for it without a word. Alone it is found past the ledger; beside another
+  // plan the list has a dose to name and does not look there.
+  const pausedStill = (at: Date) =>
+    rollingPlans
+      ? isInPauseEra(
+          at,
+          pauses.pauseEras.filter((era) => !era.resumedAt),
+          now,
+        )
+      : paused(at);
 
-  const expectedBands = (all: ScheduleBandGroup[]): SlotBand[] =>
+  const expectedBands = (
+    all: ScheduleBandGroup[],
+    isPaused = paused,
+  ): SlotBand[] =>
     all.flatMap((g) =>
       g.bands
-        .filter(expected)
+        .filter(({ at }) => slotInsideCourses(plan, at) && !isPaused(at))
         .map((band) => ({ ...band, scheduleId: g.scheduleId })),
     );
 
@@ -267,6 +282,7 @@ export function buildExpectedLedger(
           intakeInstants: [],
           includeOpenRollingOccurrence: true,
         }),
+        pausedStill,
       ),
   };
 }

@@ -199,6 +199,27 @@ describe("a weekly plan beside a daily one", () => {
     expect(await resolved(at(3, "20:30"))).toEqual(at(3, "21:00"));
   });
 
+  it("stays open after a pause it came due in", async () => {
+    const medication = await medicationWith(plans, [weekly, ...evenings(1, 5)]);
+    const pause = await getPrismaClient().medicationPauseEra.create({
+      data: {
+        medicationId: medication.id,
+        userId: medication.userId,
+        pausedAt: at(6, "12:00"),
+      },
+    });
+    const during = await said(medication, at(9, "12:00"));
+    expect(during.unanswered).toEqual([]);
+    await getPrismaClient().medicationPauseEra.update({
+      where: { id: pause.id },
+      data: { resumedAt: at(10, "12:00") },
+    });
+    const due = at(8, "09:00");
+    const resumed = await said(medication, at(10, "12:05"));
+    expect(resumed).toMatchObject({ list: due, state: "overdue", card: due });
+    expect(resumed.reminded).toContainEqual(due);
+  });
+
   it("puts a take on the weekly dose the person tapped", async () => {
     // At 08:00 in the window of the daily dose; the weekly one is due at 21:00.
     const { userId, id } = await medicationWith(
