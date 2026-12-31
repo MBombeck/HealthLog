@@ -136,6 +136,23 @@ describe("rollingPlansOf", () => {
   });
 
   it.each([
+    ["before it is due, a dose of that day nearer", "21:00", at(7, "14:00"), 0],
+    ["before it is due, no other that day", "08:00", at(7, "18:00"), 1],
+    ["overdue, a dose just due nearer", "10:00", at(8, "10:05"), 0],
+    ["overdue, the other hours off", "21:00", at(8, "16:00"), 1],
+  ])("reads a take on no slot by its time: %s", (_, time, when, weeklyOne) => {
+    const beside = plan("daily", time);
+    const rows = [1, 2, 3, 4, 5, 6, 7]
+      .map((d) => at(d, time))
+      .filter((slot) => slot < when)
+      .map((slot) => take(slot));
+    expect(
+      plansOf([weekly, beside], [first, ...rows, take(when)])?.get("weekly")
+        ?.anchor,
+    ).toEqual(weeklyOne ? when : at(1, "09:05"));
+  });
+
+  it.each([
     ["one plan counted from the last dose", daily],
     ["two of them", every(3, "third", "18:00")],
   ])("counts a dose named and taken on its minute, with %s", (_, beside) => {

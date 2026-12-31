@@ -36,6 +36,7 @@ import {
   type ScheduleEra,
   type ScheduleRevisionLike,
 } from "@/lib/medications/scheduling/schedule-eras";
+import { userDayKey } from "@/lib/tz/format";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 
 const MINUTE_MS = 60_000;
@@ -407,9 +408,13 @@ function ownersOf(
   if (!open) return [];
   // The time of day of another time zone.
   if (!ownTime) return oneOfMany(open) ? [] : [open];
+  // Until this dose is due, one still ahead that day may be what was meant.
+  const early = at < dueOf(open, ctx)!;
+  const today = userDayKey(row.scheduledFor, ctx.timeZone);
   const owed = near.some(
     (slot) =>
-      slot <= at + HOUR_MS &&
+      (slot <= at + HOUR_MS ||
+        (early && userDayKey(new Date(slot), ctx.timeZone) === today)) &&
       Math.abs(slot - at) < distance(open) &&
       !fixed.answered(slot),
   );
