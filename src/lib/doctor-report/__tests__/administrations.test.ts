@@ -158,12 +158,15 @@ describe("the amount of a past dose in the report", () => {
     expect(report(taken("2026-01-09"), over).dose).toMatchObject({ value: 5 });
     // A step after the report's period explains the other amount.
     expect(dose({ _count: { doseChanges: 1 } })).toMatchObject({ value: 7.5 });
-    // So does a step recorded since the medication was last written.
+    // So does a step newer than the medication's own dose, but not an old one
+    // that was only recorded later.
     const doseChanges = over.doseChanges.map((s) => ({
       ...s,
       createdAt: new Date("2026-02-02T00:00:00Z"),
     }));
-    expect(dose({ doseChanges })).toMatchObject({ value: 7.5 });
+    expect(dose({ doseChanges })).toBeNull();
+    const doseStoodSince = new Date("2026-01-08T00:00:00Z");
+    expect(dose({ doseChanges, doseStoodSince })).toMatchObject({ value: 7.5 });
   });
 
   it("is left out where the plans take different amounts", () => {
