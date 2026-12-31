@@ -307,6 +307,7 @@ function ActiveProviderSelect({
           <RowValueSelect
             id="ai-active-provider-select"
             data-testid="ai-active-provider-select"
+            className="h-11 sm:h-9"
             value={value}
             onChange={(e) => {
               const next = e.target.value;
