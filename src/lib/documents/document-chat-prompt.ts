@@ -215,6 +215,7 @@ export function buildFencedChatSystemPrompt(
   const safety = composeSharedContracts(locale, [
     "toneContract",
     "safetyAcute",
+    "distressFirst",
     "safetyGlp1",
     "formattingContract",
   ]);
