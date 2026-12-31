@@ -6,14 +6,14 @@
  *     (`mentionsCrisis`) always gets one. The route answers and keeps both
  *     messages in the thread; when it cannot (AI switched off or without
  *     consent, no provider, a spent limit, an unreadable document, a failed
- *     write), or when the writer has somebody else's record open, the same
- *     text goes out unsaved.
+ *     write), or when a guardian writes in a managed profile, the same text
+ *     goes out unsaved.
  *   - A message that only sounds near it (`soundsDistressed`) is the model's
  *     to answer. When no model can, not even to the end of its reply, the
  *     helplines stand under the usual sentence for that failure, unsaved.
  *
- * Every chat route runs inside `withCrisisReply()`. Only a caller who
- * is not signed in is turned away.
+ * Every chat route runs inside `withCrisisReply()`. Only a caller the
+ * app does not let in is turned away.
  *
  * Neither answer is logged, audited or passed on: that it was shown says as
  * much about the person as the message does.
@@ -23,9 +23,7 @@ import type { NextRequest } from "next/server";
 import { coachErrorSentence } from "@/lib/ai/coach/error-sentence";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 import { ConsentRequiredError } from "@/lib/ai/consent-guard";
-import { HttpError } from "@/lib/api-handler";
-import { readActingCarrier } from "@/lib/auth/guards/acting";
-import { authenticateCaller } from "@/lib/auth/guards/caller";
+import { HttpError, requireAuth } from "@/lib/api-handler";
 import { readBodyCapped } from "@/lib/http/read-capped";
 import type { Locale } from "@/lib/i18n/config";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
@@ -232,23 +230,25 @@ export function withCrisisReply<Rest extends unknown[]>(
     if (!body) return route(request, ...rest);
     const plain = mentionsCrisis(body.message);
 
-    // Who is writing, whichever record is open. A signed-out caller is
-    // refused here as everywhere.
-    const auth = await authenticateCaller();
-    const elsewhere = (await readActingCarrier(auth)).kind !== "none";
+    // A caller the app does not let in is refused here as everywhere. The
+    // one who writes is the guardian when a managed profile is open.
+    const { user, actor } = await requireAuth(undefined, {
+      writeBucket: "own",
+    });
+    const managed = actor.id !== user.id;
     const reader: Reader = {
       request,
       locale: await resolveServerLocale({
         request,
         override: typeof body.locale === "string" ? body.locale : null,
-        userLocale: auth.user.locale ?? null,
+        userLocale: actor.locale ?? null,
       }),
-      userLocale: auth.user.locale,
+      userLocale: actor.locale,
     };
     const helpNow = () => unsavedReply(crisisReply(reader));
-    // The thread of somebody else's record is read by its other guardians
-    // and one day by the child: the writer's crisis does not belong there.
-    if (plain && elsewhere) return helpNow();
+    // The profile's threads are read by its other guardians and one day by
+    // the child: the writer's crisis does not belong there.
+    if (plain && managed) return helpNow();
 
     let response: Response | null = null;
     let code: string | null = null;
@@ -268,8 +268,7 @@ export function withCrisisReply<Rest extends unknown[]>(
         coachErrorSentence(
           getServerTranslator(reader.locale).t,
           failure,
-          // The only other record a chat admits is a managed one.
-          elsewhere,
+          managed,
         ),
         ...helplines(reader),
       ].join("\n\n");

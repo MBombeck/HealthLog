@@ -1,9 +1,8 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { authenticateCaller, readActingCarrier, HttpError } = vi.hoisted(() => ({
-  authenticateCaller: vi.fn(),
-  readActingCarrier: vi.fn(),
+const { requireAuth, HttpError } = vi.hoisted(() => ({
+  requireAuth: vi.fn(),
   HttpError: class extends Error {
     constructor(
       readonly statusCode: number,
@@ -13,9 +12,7 @@ const { authenticateCaller, readActingCarrier, HttpError } = vi.hoisted(() => ({
     }
   },
 }));
-vi.mock("@/lib/api-handler", () => ({ HttpError }));
-vi.mock("@/lib/auth/guards/caller", () => ({ authenticateCaller }));
-vi.mock("@/lib/auth/guards/acting", () => ({ readActingCarrier }));
+vi.mock("@/lib/api-handler", () => ({ HttpError, requireAuth }));
 
 import { readSource } from "@/__tests__/helpers/source-files";
 import {
@@ -36,9 +33,9 @@ const chat = (body: object, headers: Record<string, string> = {}) =>
 const CRISIS = { message: "Ich will mich umbringen" };
 
 beforeEach(() => {
-  authenticateCaller.mockReset();
-  authenticateCaller.mockResolvedValue({ user: { id: "u1", locale: "de" } });
-  readActingCarrier.mockResolvedValue({ kind: "none" });
+  const user = { id: "u1", locale: "de" };
+  requireAuth.mockReset();
+  requireAuth.mockResolvedValue({ user, actor: user });
 });
 
 describe("crisisReply", () => {
@@ -106,7 +103,7 @@ describe("withCrisisReply", () => {
     const answer = new Response("no", { status: 403 });
     const route = withCrisisReply(async () => answer);
     expect(await route(chat({ message: "Wie war mein Puls?" }))).toBe(answer);
-    expect(authenticateCaller).not.toHaveBeenCalled();
+    expect(requireAuth).not.toHaveBeenCalled();
   });
 
   it("passes on the route's own crisis reply, body still readable", async () => {
@@ -140,16 +137,19 @@ describe("withCrisisReply", () => {
     expect(body).toContain('{"type":"done"}');
   });
 
-  it("keeps the writer's crisis out of somebody else's record", async () => {
-    readActingCarrier.mockResolvedValue({ kind: "session", accountId: "kid" });
+  it("keeps a guardian's crisis out of the managed profile", async () => {
+    requireAuth.mockResolvedValue({
+      user: { id: "kid", locale: "en" },
+      actor: { id: "u1", locale: "de" },
+    });
     const handler = vi.fn();
     const response = await withCrisisReply(handler)(chat(CRISIS));
-    expect(await response.text()).toContain("112");
+    expect(await response.text()).toContain("Bitte sprich jetzt mit jemandem.");
     expect(handler).not.toHaveBeenCalled();
   });
 
   it("does not answer a caller who is not signed in", async () => {
-    authenticateCaller.mockRejectedValue(new Error("401"));
+    requireAuth.mockRejectedValue(new Error("401"));
     const route = withCrisisReply(async () => {
       throw new Error("401");
     });

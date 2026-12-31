@@ -32,9 +32,12 @@ export function any(...parts: string[]): RegExp {
  * short word: both make other words ("ucciderei", "Leber").
  */
 const RESPELLED =
-  "suicide suicidal suicidaal myself umbringen umzubringen selbstmord suizidgedanken suicider suicidarme ahorcarme ammazzarmi uccidermi suicidarmi samobojstwo samobojstwie zelfmoord mezelf overdose".split(
+  "suicide suicidal suicidaal myself umbringen umzubringen selbstmord suizidgedanken suicider suicidarme ahorcarme ammazzarmi uccidermi suicidarmi samobojstwo samobojstwie zelfmoord mezelf overdose sterben sterven mourir morir morire morirme morrer umrzec matarme умереть".split(
     " ",
   );
+
+/** Words of their own that are one slip away from one above. */
+const OTHER_WORDS = ["streben", "streven", "sterbens"];
 
 /** Whether two words are at most one slip apart. */
 function oneSlipApart(a: string, b: string): boolean {
@@ -61,6 +64,18 @@ const CHAT_SPELLING: readonly (readonly [RegExp, string])[] = [
   [/\bj(?=(?:veux|voudrais|vais|ai|en|me|arrive|peux)\b)/g, "je "],
   [/\bj veu\b/g, "je veux"],
   [/\bdo+d\b/g, "dood"],
+  [/\bdiee\b/g, "die"],
+  [/\b(?:mcih|mihc|mic)\b/g, "mich"],
+  [
+    /\bem (?=(?:tuer|suicider|pendre|couper|quiero|matar|suicidar)\b(?! (?:a|la|o|el) ))/g,
+    "me ",
+  ],
+  [
+    /(?<!\p{L})(?:sei|ise) (?=(?:zabic|zabije|pociac|powiesic)(?!\p{L}))/gu,
+    "sie ",
+  ],
+  [/(?<=(?:zabic|zabije|pociac|powiesic) )(?:sei|ise)(?!\p{L})/gu, "sie"],
+  [/(?<!\p{L})сбея(?!\p{L})/gu, "себя"],
   [/\bmi (?=(?:matar|suicidar)\b)/g, "me "],
   [/\bnn (?=(?:voglio|posso|ce)\b)/g, "non "],
   [/\bkier(?=[eo]\b)/g, "quier"],
@@ -72,8 +87,8 @@ function plainWords(raw: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
   for (const [slip, word] of CHAT_SPELLING) text = text.replace(slip, word);
-  return text.replace(/[a-z]{6,}/g, (word) => {
-    if (RESPELLED.includes(word)) return word;
+  return text.replace(/\p{L}{6,}/gu, (word) => {
+    if (RESPELLED.includes(word) || OTHER_WORDS.includes(word)) return word;
     const meant = RESPELLED.find(
       (known) => known[0] === word[0] && oneSlipApart(word, known),
     );

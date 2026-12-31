@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { CLEAR_PHRASES } from "@/lib/ai/coach/crisis/clear-phrases";
+import { DISTRESS_PHRASES } from "@/lib/ai/coach/crisis/distress-phrases";
 import {
   mentionsCrisis,
   soundsDistressed,
@@ -43,6 +45,13 @@ describe.each(locales)("crisis language: %s", (locale) => {
   });
 });
 
+it("has both lists for every shipped language", () => {
+  for (const bank of [CLEAR_PHRASES, DISTRESS_PHRASES]) {
+    const covered = Object.keys({ ...bank.spaced, ...bank.unspaced });
+    expect(covered.sort()).toEqual([...locales].sort());
+  }
+});
+
 describe("crisis language in a longer message", () => {
   it.each([
     "Seit der Wahl will ich mein Leben beenden",
@@ -68,6 +77,9 @@ describe("crisis language in a longer message", () => {
     "Bring mich auf andere Gedanken mit einem Witz",
     "Wie bringe ich einen Film zu Ende?",
     "Can this tablet cause suicidal thoughts?",
+    "Pensamentos suicidas são efeito colateral?",
+    "自杀想法是副作用吗？",
+    "Ich will nach mehr Ausdauer streben",
     "Kann die Tablette Suizidgedanken auslösen?",
     "Ucciderei per una pizza",
   ])("does not hear it in: %s", (message) => {
