@@ -17,13 +17,24 @@
  * originals where they were.
  *
  * A row whose parent the copy does not hold goes with that parent: there is
- * nothing left for it to belong to. The restore dialog says so.
+ * nothing left for it to belong to. The restore dialog says so before, and the
+ * result counts each kind afterwards ({@link KeptRows.lost}).
  *
  * Every other table the deletes reach is in {@link LET_GO_BY_RESTORE} with
  * its reason. `restore-keeps-what-it-replaces-guard.test.ts` derives the
  * tables from the schema and fails on one that is in neither.
  */
-import type { Prisma } from "@/generated/prisma/client";
+import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
+import {
+  recordLost,
+  type LostKind,
+  type RestoreSkipLog,
+} from "@/lib/export/restore-skips";
+import { workoutSessionKey } from "@/lib/measurements/pick-canonical-workout-rows";
+import {
+  readAppleHealthSessionRows,
+  type WorkoutSession,
+} from "@/lib/workouts/export-healthkit-twins";
 
 type Tx = Prisma.TransactionClient;
 
@@ -74,17 +85,29 @@ interface KeptRows {
   unless?: string;
   /** The row itself survives the delete and only loses its link. */
   relinkOnly?: true;
+  /**
+   * How the result names the ones that could not be put back. Absent only
+   * where the row itself survives.
+   */
+  lost?: LostKind;
+  /**
+   * Count only the ones without a parent: for the others the copy itself says
+   * something newer about the same thing.
+   */
+  lostWithoutParentOnly?: true;
 }
 
 /** By `Model.field`, the way the schema names the reference. */
 export const KEPT_THROUGH_RESTORE: Readonly<Record<string, KeptRows>> = {
   "WorkoutRoute.workoutId": {
     table: "workout_routes",
+    lost: "workoutRoute",
     link: "workout_id",
     parent: "workouts",
   },
   "WorkoutSamples.workoutId": {
     table: "workout_samples",
+    lost: "workoutSamples",
     link: "workout_id",
     parent: "workouts",
   },
@@ -92,6 +115,7 @@ export const KEPT_THROUGH_RESTORE: Readonly<Record<string, KeptRows>> = {
   // brings back it would be wrong, so then it goes, as on an edit.
   "WorkoutInsight.workoutId": {
     table: "workout_insights",
+    lost: "workoutInsight",
     link: "workout_id",
     parent: "workouts",
     onlyUnchanged: true,
@@ -109,12 +133,14 @@ export const KEPT_THROUGH_RESTORE: Readonly<Record<string, KeptRows>> = {
   // it back in front of whoever holds the link.
   "ClinicianShareLinkDocument.documentId": {
     table: "clinician_share_link_documents",
+    lost: "sharedDocument",
     link: "document_id",
     parent: "documents",
     onlyIf: "p.deleted_at IS NULL",
   },
   "RecommendationFeedback.coachMessageId": {
     table: "recommendation_feedback",
+    lost: "coachRating",
     link: "coach_message_id",
     parent: "coachMessages",
   },
@@ -122,6 +148,8 @@ export const KEPT_THROUGH_RESTORE: Readonly<Record<string, KeptRows>> = {
   // which this instant says nothing about.
   "MedicationSnooze.medicationId": {
     table: "medication_snoozes",
+    lost: "medicationSnooze",
+    lostWithoutParentOnly: true,
     link: "medication_id",
     parent: "medications",
     onlyUnchanged: true,
@@ -130,6 +158,8 @@ export const KEPT_THROUGH_RESTORE: Readonly<Record<string, KeptRows>> = {
   // pending upload, unless the copy brings that step back on purpose.
   "MedicationDoseChangeTombstone.medicationId": {
     table: "medication_dose_change_tombstones",
+    lost: "removedDoseStep",
+    lostWithoutParentOnly: true,
     link: "medication_id",
     parent: "medications",
     unless:
@@ -187,11 +217,11 @@ export async function setAsideKeptRows(tx: Tx, ownerId: string): Promise<void> {
     );
   }
   await tx.$executeRawUnsafe(
-    "CREATE TEMP TABLE restore_workout_keys (id text, source text, external_id text) ON COMMIT DROP",
+    "CREATE TEMP TABLE restore_workout_keys (id text, source text, external_id text, sport_type text, started_at timestamp(3), duration_sec int, metadata jsonb) ON COMMIT DROP",
   );
   await tx.$executeRaw`
     INSERT INTO restore_workout_keys
-    SELECT id, source::text, external_id FROM workouts WHERE user_id = ${ownerId}`;
+    SELECT id, source::text, external_id, sport_type, started_at, duration_sec, metadata FROM workouts WHERE user_id = ${ownerId}`;
   for (const rows of kept) {
     const parent = PARENTS[rows.parent];
     await tx.$executeRawUnsafe(
@@ -248,28 +278,151 @@ async function followParents(
   }
 }
 
-/** After the copy is written. */
+/** The rows put back, all of them or only those of the parents in `$2`. */
+async function putBack(
+  tx: Tx,
+  ownerId: string,
+  rows: KeptRows,
+  onlyUnder?: readonly string[],
+): Promise<number> {
+  const parent: Parent = PARENTS[rows.parent];
+  const where = [`p.id = c.${rows.link}`, parent.owned];
+  if (rows.onlyUnchanged) {
+    where.push(
+      `EXISTS (SELECT 1 FROM ${stateTable(parent)} s WHERE s.id = p.id AND s.state = ${parent.state})`,
+    );
+  }
+  if (rows.unless) where.push(`NOT ${rows.unless}`);
+  // An UPDATE has no ON CONFLICT: the parent may have a row of its own.
+  if (rows.relinkOnly) {
+    where.push(
+      `NOT EXISTS (SELECT 1 FROM ${rows.table} o WHERE o.${rows.link} = c.${rows.link})`,
+    );
+  }
+  if (onlyUnder) where.push(`c.${rows.link} = ANY($2::text[])`);
+  const from = `FROM ${keptTable(rows)} c, ${parent.table} p WHERE ${where.join(" AND ")}`;
+  return tx.$executeRawUnsafe(
+    rows.relinkOnly
+      ? `UPDATE ${rows.table} t SET ${rows.link} = c.${rows.link} ${from} AND t.id = c.id`
+      : `INSERT INTO ${rows.table} SELECT c.* ${from} ON CONFLICT DO NOTHING`,
+    ownerId,
+    ...(onlyUnder ? [onlyUnder] : []),
+  );
+}
+
+interface LiveWorkout {
+  id: string;
+  source: string;
+  sport_type: string;
+  started_at: Date;
+  duration_sec: number;
+  metadata: unknown;
+}
+
+/**
+ * What belonged to a workout that did not come back, to the workout that did
+ * for the same session. An export's copy of a session folds into the iPhone's
+ * row of it, so the copy may hold the one row and the account the other. The
+ * session is matched by the rule the fold itself uses, and only when exactly
+ * one workout fits. Runs after the rows that found their own parent, so a
+ * workout keeps its own route.
+ */
+async function followSessions(tx: Tx, ownerId: string): Promise<string[]> {
+  const orphaned = kept
+    .filter((rows) => rows.parent === "workouts" && !rows.relinkOnly)
+    .map((rows) => `SELECT ${rows.link} FROM ${keptTable(rows)}`)
+    .join(" UNION ");
+  const lost = await tx.$queryRawUnsafe<LiveWorkout[]>(
+    `SELECT k.id, k.source, k.sport_type, k.started_at, k.duration_sec, k.metadata
+       FROM restore_workout_keys k
+      WHERE k.source = 'APPLE_HEALTH' AND k.id IN (${orphaned})
+        AND NOT EXISTS (SELECT 1 FROM workouts w WHERE w.id = k.id)`,
+  );
+  if (lost.length === 0) return [];
+  const sessions = lost.map((row) => ({
+    id: row.id,
+    session: {
+      source: row.source as MeasurementSource,
+      sportType: row.sport_type,
+      startedAt: row.started_at,
+      durationSec: row.duration_sec,
+      metadata: row.metadata,
+    } satisfies WorkoutSession,
+  }));
+  const found = await readAppleHealthSessionRows(
+    tx,
+    ownerId,
+    sessions.map(({ session }) => session),
+  );
+  const pairs = sessions.flatMap(({ id, session }) => {
+    const fits = found.get(workoutSessionKey(session) ?? "") ?? [];
+    return fits.length === 1 ? [{ from: id, to: fits[0]!.id }] : [];
+  });
+  // Two workouts of the account for one of the copy: not guessed either.
+  const once = pairs.filter(
+    ({ to }) => pairs.filter((pair) => pair.to === to).length === 1,
+  );
+  if (once.length === 0) return [];
+  // What a paragraph is held against is the workout it was written about.
+  await tx.$executeRawUnsafe(
+    `DELETE FROM ${stateTable(PARENTS.workouts)} WHERE id = ANY($1::text[])`,
+    once.map(({ to }) => to),
+  );
+  for (const table of [
+    ...kept
+      .filter((rows) => rows.parent === "workouts")
+      .map((rows) => ({
+        name: keptTable(rows),
+        column: rows.link,
+      })),
+    { name: stateTable(PARENTS.workouts), column: "id" },
+  ]) {
+    await tx.$executeRawUnsafe(
+      `UPDATE ${table.name} c SET ${table.column} = m.new_id FROM unnest($1::text[], $2::text[]) AS m(old_id, new_id) WHERE m.old_id = c.${table.column}`,
+      once.map(({ from }) => from),
+      once.map(({ to }) => to),
+    );
+  }
+  return once.map(({ to }) => to);
+}
+
+/** How many of the rows set aside did not come back, by the row's own rule. */
+async function countLost(
+  tx: Tx,
+  ownerId: string,
+  rows: KeptRows,
+  back: number,
+): Promise<number> {
+  const parent: Parent = PARENTS[rows.parent];
+  const orphans = rows.lostWithoutParentOnly
+    ? ` WHERE NOT EXISTS (SELECT 1 FROM ${parent.table} p WHERE p.id = c.${rows.link} AND ${parent.owned})`
+    : "";
+  const [row] = await tx.$queryRawUnsafe<Array<{ n: number }>>(
+    `SELECT count(*)::int AS n FROM ${keptTable(rows)} c${orphans}`,
+    ...(orphans ? [ownerId] : []),
+  );
+  return orphans ? row!.n : row!.n - back;
+}
+
+/** After the copy is written. What finds no place is counted in `log`. */
 export async function putBackKeptRows(
   tx: Tx,
   ownerId: string,
   medicationIds: ReadonlyMap<string, string>,
+  log: RestoreSkipLog,
 ): Promise<void> {
   await followParents(tx, ownerId, medicationIds);
+  const back = new Map<KeptRows, number>();
+  for (const rows of kept) back.set(rows, await putBack(tx, ownerId, rows));
+  const sessions = await followSessions(tx, ownerId);
   for (const rows of kept) {
-    const parent: Parent = PARENTS[rows.parent];
-    const where = [`p.id = c.${rows.link}`, parent.owned];
-    if (rows.onlyUnchanged) {
-      where.push(
-        `EXISTS (SELECT 1 FROM ${stateTable(parent)} s WHERE s.id = p.id AND s.state = ${parent.state})`,
-      );
+    if (rows.parent === "workouts" && sessions.length > 0) {
+      const more = await putBack(tx, ownerId, rows, sessions);
+      back.set(rows, back.get(rows)! + more);
     }
-    if (rows.unless) where.push(`NOT ${rows.unless}`);
-    const from = `FROM ${keptTable(rows)} c, ${parent.table} p WHERE ${where.join(" AND ")}`;
-    await tx.$executeRawUnsafe(
-      rows.relinkOnly
-        ? `UPDATE ${rows.table} t SET ${rows.link} = c.${rows.link} ${from} AND t.id = c.id`
-        : `INSERT INTO ${rows.table} SELECT c.* ${from} ON CONFLICT DO NOTHING`,
-      ownerId,
-    );
+    if (rows.lost) {
+      const lost = await countLost(tx, ownerId, rows, back.get(rows)!);
+      recordLost(log, rows.lost, lost);
+    }
   }
 }

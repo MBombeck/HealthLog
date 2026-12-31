@@ -291,7 +291,10 @@ series of a workout, the paragraph written about a workout whose figures come
 back the same, the documents a share link shows, a rating given to a Coach
 answer, the time a running snooze was set, and the record that a dose step was
 removed. A document that was deleted since the copy comes back, but not on the
-share links that showed it. Previews, import job records and the like are
+share links that showed it. A workout the copy holds under another key counts
+as the same one when both are the same Apple Health session and no other
+workout fits. Whatever finds no place is listed with its number in the result
+and in the audit log. Previews, import job records and the like are
 dropped and written again when needed; the list with the reasons is in
 `src/lib/export/restore-set-aside.ts`.
 

@@ -236,9 +236,22 @@ export type SkippedCatalogue =
   | "screenTimeCiphertext"
   | "environmentLocationCiphertext";
 
+/**
+ * Rows of the live account that no copy holds and that fit nothing the copy
+ * brought back (`restore-set-aside.ts`). Counted, not named by a key.
+ */
+export type LostKind =
+  | "workoutRoute"
+  | "workoutSamples"
+  | "workoutInsight"
+  | "sharedDocument"
+  | "coachRating"
+  | "medicationSnooze"
+  | "removedDoseStep";
+
 /** One key this instance does not know, and the links it cost. */
 export interface SkippedCatalogueKey {
-  catalogue: SkippedCatalogue;
+  catalogue: SkippedCatalogue | LostKind;
   /** The key exactly as the file wrote it. Reported verbatim so an operator
    *  can grep the file for it and see which days it was on. */
   key: string;
@@ -279,6 +292,15 @@ export function recordUnknownKeys(
       links: referenced.filter((candidate) => candidate === key).length,
     });
   }
+}
+
+/** Record what was set aside and could not be put back. */
+export function recordLost(
+  log: RestoreSkipLog,
+  kind: LostKind,
+  count: number,
+): void {
+  if (count > 0) log.push({ catalogue: kind, key: kind, links: count });
 }
 
 /** Fold the accumulator into the report the callers surface. */

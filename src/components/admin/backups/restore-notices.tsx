@@ -7,7 +7,7 @@ import type { BackupScheduleStatus } from "@/lib/jobs/backup-schedule-status";
 import type {
   MissingBackupSection,
   RestoreSkipSummary,
-  SkippedCatalogue,
+  SkippedCatalogueKey,
 } from "@/lib/export/restore-skips";
 
 /**
@@ -19,7 +19,7 @@ import type {
  * notation in production the day someone renames a catalogue.
  */
 function catalogueLabel(
-  catalogue: SkippedCatalogue,
+  catalogue: SkippedCatalogueKey["catalogue"],
   t: ReturnType<typeof useTranslations>["t"],
 ) {
   if (catalogue === "cycleSymptom") {
@@ -119,6 +119,27 @@ function catalogueLabel(
   }
   if (catalogue === "accountSetting") {
     return t("admin.section.backups.restoreSkippedAccountSetting");
+  }
+  if (catalogue === "workoutRoute") {
+    return t("admin.section.backups.restoreLostWorkoutRoute");
+  }
+  if (catalogue === "workoutSamples") {
+    return t("admin.section.backups.restoreLostWorkoutSamples");
+  }
+  if (catalogue === "workoutInsight") {
+    return t("admin.section.backups.restoreLostWorkoutInsight");
+  }
+  if (catalogue === "sharedDocument") {
+    return t("admin.section.backups.restoreLostSharedDocument");
+  }
+  if (catalogue === "coachRating") {
+    return t("admin.section.backups.restoreLostCoachRating");
+  }
+  if (catalogue === "medicationSnooze") {
+    return t("admin.section.backups.restoreLostMedicationSnooze");
+  }
+  if (catalogue === "removedDoseStep") {
+    return t("admin.section.backups.restoreLostRemovedDoseStep");
   }
   // Not a fallback: the chain above is exhaustive and this line is what makes
   // the compiler say so. A catalogue added without a label here now stops the
@@ -236,6 +257,9 @@ export function RestoreRefusalNotice({
  * It names every key rather than totalling them away: an operator who cannot
  * see WHICH symptom went missing cannot decide whether it mattered.
  */
+/** Rows that are counted, not named: their key is only their kind. */
+const isCounted = (entry: SkippedCatalogueKey) => entry.key === entry.catalogue;
+
 export function RestoreSkipReport({
   report,
   onDismiss,
@@ -244,16 +268,16 @@ export function RestoreSkipReport({
   onDismiss: () => void;
 }) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   if (report.links === 0) return null;
+  const namedKeys = report.catalogueKeys.filter((entry) => !isCounted(entry));
   return (
     <Notice
       icon={AlertTriangle}
       tone="warning"
       role="status"
       data-slot="restore-skip-report"
-      title={t("admin.section.backups.restoreSkippedTitle", {
-        links: String(report.links),
-      })}
+      title={t("admin.section.backups.restoreSkippedTitle")}
       action={
         <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
@@ -264,7 +288,14 @@ export function RestoreSkipReport({
         {t("admin.section.backups.restoreSkippedDescription")}
       </p>
       <ul className="space-y-1">
-        {report.catalogueKeys.map((entry) => (
+        {report.catalogueKeys.filter(isCounted).map((entry) => (
+          <li key={entry.key} className="text-xs">
+            {catalogueLabel(entry.catalogue, t)}
+            {": "}
+            {fmt.integer(entry.links)}
+          </li>
+        ))}
+        {namedKeys.map((entry) => (
           <li key={`${entry.catalogue}:${entry.key}`} className="text-xs">
             <span className="font-mono">{entry.key}</span>{" "}
             <span className="text-muted-foreground">

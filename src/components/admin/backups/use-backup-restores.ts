@@ -87,11 +87,7 @@ export function useBackupRestores(
         const report = job.result?.skipped;
         if (report && report.links > 0) {
           setSkipped(report as RestoreSkipSummary);
-          toast.warning(
-            t("admin.section.backups.restoreSkippedToast", {
-              links: String(report.links),
-            }),
-          );
+          toast.warning(t("admin.section.backups.restoreSkippedToast"));
         } else {
           setSkipped(null);
           toast.success(t("admin.section.backups.restoreSuccess"));

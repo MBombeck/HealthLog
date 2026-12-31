@@ -68,7 +68,24 @@ describe("RestoreSkipReport", () => {
     expect(html).toContain("Cycle symptom");
     expect(html).toContain("Illness symptom");
     expect(html).toContain("Mood factor");
-    expect(html).toContain("4 links were not restored");
+    expect(html).toContain("Not everything was restored");
+  });
+
+  it("counts what was lost with the live account, without a database name", () => {
+    const report: RestoreSkipSummary = {
+      links: 5,
+      catalogueKeys: [
+        { catalogue: "workoutRoute", key: "workoutRoute", links: 3 },
+        { catalogue: "sharedDocument", key: "sharedDocument", links: 2 },
+      ],
+    };
+    const html = render(report);
+    expect(html).toContain("GPS routes without a matching workout: 3");
+    expect(html).toContain("that are not in the copy: 2");
+    expect(html).not.toContain("workoutRoute");
+    expect(render(report, "de")).toContain(
+      "GPS-Routen ohne passendes Training: 3",
+    );
   });
 
   it("renders nothing when the restore dropped nothing", () => {
@@ -77,7 +94,7 @@ describe("RestoreSkipReport", () => {
 
   it("speaks the operator's language", () => {
     const german = render(REPORT, "de");
-    expect(german).toContain("4 Verknüpfungen wurden nicht wiederhergestellt");
+    expect(german).toContain("Nicht alles wurde wiederhergestellt");
     expect(german).toContain("Zyklussymptom");
     expect(german).toContain("cs.retired_symptom");
   });

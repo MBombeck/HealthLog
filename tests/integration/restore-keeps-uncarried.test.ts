@@ -18,6 +18,12 @@ import { KEPT_THROUGH_RESTORE } from "@/lib/export/restore-set-aside";
 import { STORED_BACKUP_SELECT } from "@/lib/export/stored-backup";
 import type { DataBackupPayload } from "@/lib/jobs/data-backup-policy";
 import { handleDataBackup } from "@/lib/jobs/reminder/backup-handlers";
+import {
+  exportRowsOf,
+  foldExportCopiesInto,
+  healthKitRowOf,
+  readAppleHealthSessionRows,
+} from "@/lib/workouts/export-healthkit-twins";
 
 import { makeMedication, makeUser, makeWorkout } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -117,6 +123,37 @@ async function sharedDocument(userId: string) {
   return { document, link };
 }
 
+/** A Coach answer and the rating it was given. */
+async function rateAnAnswer(userId: string, recommendationId: string) {
+  const prisma = getPrismaClient();
+  const conversation = await prisma.coachConversation.create({
+    data: {
+      userId: userId,
+      messages: {
+        create: {
+          role: "assistant",
+          encryptedContent: new Uint8Array(encryptBytes(Buffer.from("answer"))),
+        },
+      },
+    },
+    include: { messages: true },
+  });
+  await prisma.recommendationFeedback.create({
+    data: {
+      userId: userId,
+      recommendationId,
+      recommendationSeverity: "info",
+      metricSourceType: "coach",
+      metricSourceTimeRange: "all",
+      helpful: true,
+      providerType: "mock",
+      promptVersion: "1",
+      targetType: "coach",
+      coachMessageId: conversation.messages[0]!.id,
+    },
+  });
+}
+
 /** An account holding a row in every table the restore has to keep. */
 async function liveAccount() {
   const prisma = getPrismaClient();
@@ -134,32 +171,7 @@ async function liveAccount() {
   await prisma.medicationDoseChangeTombstone.create({
     data: { medicationId: medication.id, clientId: "removed" },
   });
-  const conversation = await prisma.coachConversation.create({
-    data: {
-      userId: user.id,
-      messages: {
-        create: {
-          role: "assistant",
-          encryptedContent: new Uint8Array(encryptBytes(Buffer.from("answer"))),
-        },
-      },
-    },
-    include: { messages: true },
-  });
-  await prisma.recommendationFeedback.create({
-    data: {
-      userId: user.id,
-      recommendationId: "coach",
-      recommendationSeverity: "info",
-      metricSourceType: "coach",
-      metricSourceTimeRange: "all",
-      helpful: true,
-      providerType: "mock",
-      promptVersion: "1",
-      targetType: "coach",
-      coachMessageId: conversation.messages[0]!.id,
-    },
-  });
+  await rateAnAnswer(user.id, "coach");
   return { user, workout, document, medication };
 }
 
@@ -189,6 +201,21 @@ const restore = (
     restoreInstanceSettings: false,
   });
 
+/** What the result names as not put back, as `kind: count`. */
+async function restoreAndRead(
+  userId: string,
+  backup: Awaited<ReturnType<typeof storeCopy>>,
+) {
+  const outcome = await restore(userId, backup);
+  if (!outcome.ok) throw new Error(outcome.message);
+  return Object.fromEntries(
+    outcome.response.skipped.catalogueKeys.map((entry) => [
+      entry.catalogue,
+      entry.links,
+    ]),
+  );
+}
+
 describe("a restore over a live account", () => {
   it("leaves every row no copy holds as it was", async () => {
     const { user } = await liveAccount();
@@ -199,20 +226,42 @@ describe("a restore over a live account", () => {
       expect(rows, `the fixture seeds ${table}`).not.toEqual([]);
     }
     const backup = await storeCopy(user.id);
-    expect(await restore(user.id, backup)).toMatchObject({ ok: true });
+    expect(await restoreAndRead(user.id, backup)).toEqual({});
     expect(await keptRows()).toEqual(before);
     // And a second time, from the same copy.
     expect(await restore(user.id, backup)).toMatchObject({ ok: true });
     expect(await keptRows()).toEqual(before);
   });
 
-  it("drops only what belongs to a workout or document added since the copy", async () => {
+  it("drops only what belongs to something added since the copy, and says so", async () => {
+    const prisma = getPrismaClient();
     const { user } = await liveAccount();
     const before = await keptRows();
     const backup = await storeCopy(user.id);
-    await trackedWorkout(user.id, "run-2");
+    const later = await trackedWorkout(user.id, "run-2");
+    await prisma.workout.update({
+      where: { id: later.id },
+      data: { startedAt: new Date("2026-03-03T17:00:00Z") },
+    });
+    const medication = await makeMedication(user);
+    await prisma.medicationSnooze.create({
+      data: { medicationId: medication.id, snoozedAt: new Date("2026-03-03") },
+    });
+    await prisma.medicationDoseChangeTombstone.create({
+      data: { medicationId: medication.id, clientId: "later" },
+    });
     const { link } = await sharedDocument(user.id);
-    expect(await restore(user.id, backup)).toMatchObject({ ok: true });
+    await rateAnAnswer(user.id, "later");
+    // Whatever goes is named in the result, each kind with its count.
+    expect(await restoreAndRead(user.id, backup)).toEqual({
+      workoutRoute: 1,
+      workoutSamples: 1,
+      workoutInsight: 1,
+      sharedDocument: 1,
+      coachRating: 1,
+      medicationSnooze: 1,
+      removedDoseStep: 1,
+    });
     const after = await keptRows();
     // The day's ledger row of the later workout stays, without its workout.
     const claims = "workout_insight_generation_claims";
@@ -251,7 +300,11 @@ describe("a restore over a live account", () => {
     await prisma.medicationDoseChangeTombstone.create({
       data: { medicationId: medication.id, clientId: "back-with-the-copy" },
     });
-    expect(await restore(user.id, backup)).toMatchObject({ ok: true });
+    // The paragraph is about other figures. The snooze and the dose step are
+    // answered by the copy itself.
+    expect(await restoreAndRead(user.id, backup)).toEqual({
+      workoutInsight: 1,
+    });
 
     expect(await prisma.workoutRoute.count()).toBe(1);
     expect(await prisma.workoutSamples.count()).toBe(1);
@@ -341,5 +394,117 @@ describe("a person's own export, which names no workout ids", () => {
       Record<string, unknown>
     >;
     expect(is).toEqual({ ...was, workout_id: route.workoutId });
+  });
+});
+
+/**
+ * An Apple Health export and the iPhone app store one session under different
+ * keys, and the export's row folds into the app's. A copy taken before the
+ * fold names the row that is gone.
+ */
+describe("a session stored under its other key when the copy was taken", () => {
+  const EXPORT = "workout:running:2026-03-02T17:00:00Z";
+  const PHONE = "0F1E2D3C-0000-4000-8000-000000000001";
+
+  async function routes() {
+    return (
+      await getPrismaClient().workoutRoute.findMany({
+        include: { workout: true },
+      })
+    ).map((route) => ({
+      on: route.workout.externalId,
+      from: Buffer.from(route.geometryEncrypted!).toString(),
+    }));
+  }
+
+  const phoneRow = (userId: string) =>
+    makeWorkout(
+      { id: userId },
+      { source: "APPLE_HEALTH", externalId: PHONE, totalDistanceM: 5000 },
+    );
+
+  /** The fold as the phone's upload runs it. */
+  async function fold(userId: string) {
+    const prisma = getPrismaClient();
+    const session = await prisma.workout.findFirstOrThrow({
+      where: { userId },
+    });
+    const [group] = (
+      await readAppleHealthSessionRows(prisma, userId, [session])
+    ).values();
+    await prisma.$transaction((tx) =>
+      foldExportCopiesInto(
+        tx,
+        userId,
+        healthKitRowOf(group)!,
+        exportRowsOf(group),
+      ),
+    );
+    expect(await prisma.workout.count({ where: { userId } })).toBe(1);
+  }
+
+  it("keeps the route and series that were folded into the phone's row since", async () => {
+    const user = await makeUser();
+    await trackedWorkout(user.id, EXPORT);
+    const backup = await storeCopy(user.id);
+    await phoneRow(user.id);
+    await fold(user.id);
+    expect(await routes()).toMatchObject([{ on: PHONE }]);
+
+    const lost = await restoreAndRead(user.id, backup);
+    expect(lost).not.toHaveProperty("workoutRoute");
+    expect(lost).not.toHaveProperty("workoutSamples");
+    expect(await routes()).toEqual([
+      { on: EXPORT, from: `retired-key:${EXPORT}` },
+    ]);
+    expect(await getPrismaClient().workoutSamples.count()).toBe(1);
+  });
+
+  it("keeps them the other way round, from the export's row to the phone's", async () => {
+    const user = await makeUser();
+    const phone = await phoneRow(user.id);
+    const backup = await storeCopy(user.id);
+    await getPrismaClient().workout.delete({ where: { id: phone.id } });
+    await trackedWorkout(user.id, EXPORT);
+
+    const lost = await restoreAndRead(user.id, backup);
+    expect(lost).not.toHaveProperty("workoutRoute");
+    expect(lost).not.toHaveProperty("workoutSamples");
+    expect(await routes()).toEqual([
+      { on: PHONE, from: `retired-key:${EXPORT}` },
+    ]);
+  });
+
+  it("does not guess between two workouts, and names what is left over", async () => {
+    const user = await makeUser();
+    const db = getPrismaClient();
+    for (const key of [EXPORT, `sample:${EXPORT}`]) {
+      await makeWorkout(user, { source: "APPLE_HEALTH", externalId: key });
+    }
+    const backup = await storeCopy(user.id);
+    await db.workout.deleteMany({ where: { userId: user.id } });
+    await trackedWorkout(user.id, PHONE);
+
+    expect(await restoreAndRead(user.id, backup)).toMatchObject({
+      workoutRoute: 1,
+      workoutSamples: 1,
+    });
+    expect(await db.workout.count({ where: { userId: user.id } })).toBe(2);
+    expect(await routes()).toEqual([]);
+  });
+
+  it("leaves a route the workout already has, and names the other", async () => {
+    const user = await makeUser();
+    await trackedWorkout(user.id, EXPORT);
+    const backup = await storeCopy(user.id);
+    await trackedWorkout(user.id, PHONE);
+
+    expect(await restoreAndRead(user.id, backup)).toMatchObject({
+      workoutRoute: 1,
+      workoutSamples: 1,
+    });
+    expect(await routes()).toEqual([
+      { on: EXPORT, from: `retired-key:${EXPORT}` },
+    ]);
   });
 });

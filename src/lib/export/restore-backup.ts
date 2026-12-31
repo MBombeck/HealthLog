@@ -348,7 +348,12 @@ async function replaceAccount(
       await setAsideKeptRows(tx, ownerId);
       for (const step of RESTORE_CLEAR_STEPS) await step.run(ctx);
       for (const step of RESTORE_STEPS) await step.run(ctx);
-      await putBackKeptRows(tx, ownerId, ctx.links.medicationIdBySourceId);
+      await putBackKeptRows(
+        tx,
+        ownerId,
+        ctx.links.medicationIdBySourceId,
+        skips,
+      );
 
       const cleared = orderedCleared(ctx.cleared);
       assertNoNewForeignReferences(
