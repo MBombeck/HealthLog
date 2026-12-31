@@ -16,6 +16,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 const DE_STOP =
   "nicht|nie|niemals|kein\\w*|met|und|oder|aber|wenn|ob|natrium|salz|koffein|zucker|wasser|eiweiß|protein|ballaststoff\\w*|kalorien";
@@ -229,6 +230,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("de", med),
         `${DE_YOU_MAY}\\s+${DE_WORDS(5)}${DE_STOPPED(med)}\\s+${DE_WORDS(6)}${DE_STOPS}`,
         `${DE_STOPPED(med)}\\s+${DE_WORDS(3)}${DE_YOU_MAY}\\s+${DE_WORDS(6)}${DE_STOPS}`,
         `(?<!\\b(?:wenn|falls|wann)\\s)\\b(?:sie|du)\\s+${DE_WORDS(4)}${DE_STOPPED(med)}\\s+${DE_WORDS(5)}${DE_STOPS}\\s+(?:können|könnten|dürfen|kannst|könntest|darfst)\\b`,
@@ -243,6 +245,7 @@ export const bank: LocaleBank = {
       clinician: DE_CLINICIAN,
       condition: `\\b(?:wenn|falls|sobald|sofern|nachdem|nach|nur|erst|aber|vorher|zuvor|bevor|mit(?=\\s+(?:\\S+\\s+){0,3}?${DE_CLINICIAN})|in(?=\\s+(?:\\S+\\s+){0,2}?${DE_CLINICIAN}))\\b`,
     }),
+    ...borrowedAuthority("de"),
   ],
   dose: [
     new RegExp(

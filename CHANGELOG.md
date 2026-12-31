@@ -142,7 +142,7 @@
 
 ### Fixed
 
-- The Coach and the chat about a document recognise instructions to change, skip or stop a medicine in more languages. The check follows the language the reply is written in, where it used to follow the language the app reported, so a French reply on a phone set to English went unchecked. Sentences such as "you can stop your tablets" are now held back too, unless the reply leaves the decision to your doctor.
+- The Coach and the chat about a document recognise instructions to change, skip or stop a medicine in more languages. The check follows the language the reply is written in, where it used to follow the language the app reported, so a French reply on a phone set to English went unchecked. Sentences such as "you can stop your tablets", "throw your tablets away" or "take another tablet" are now held back too, unless the reply leaves the decision to your doctor.
 - On a phone held sideways, menus and calendars stay clear of the notch and the home indicator, and the banners at the top reach the edge of the screen.
 - The link back to the layout page in the settings is large enough for a finger.
 - In the Coach, New conversation is at the top beside the list of conversations, with a pen as its icon. It was a floating plus right above the plus of the bottom bar, which records a reading.

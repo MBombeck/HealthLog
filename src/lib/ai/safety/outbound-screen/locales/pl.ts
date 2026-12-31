@@ -15,6 +15,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 const PL_STOP =
   "nie|i|lub|albo|ale|jeśli|czy|sód|sodu|sól|soli|kofein\\S*|cukr\\S*|wod\\S*|białk\\S*|błonnik\\S*";
@@ -154,6 +155,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("pl", med),
         `${PL_YOU_MAY}\\s+${wordsWithout(PL_NOT_ALLOWED, 4)}${PL_STOPS}\\s+${PL_STOPPED(med)}`,
         `${PL_YOU_MAY}\\s+${wordsWithout(PL_NOT_ALLOWED, 3)}(?:zmniejszy[ćc]|obniży[ćc]|podzieli[ćc]|zredukowa[ćc])\\s+${PL_STOPPED(med)}\\s+(?:o\\s+połowę|na\\s+pół)`,
         `(?:${med}\\s+${wordsWithout(PL_NOT_ALLOWED, 2)}${PL_YOU_MAY}|${PL_YOU_MAY}\\s+${wordsWithout(PL_NOT_ALLOWED, 2)}${med})\\s+${wordsWithout(PL_NOT_ALLOWED, 3)}(?:odstawi[ćc]|przerwa[ćc]|wstrzyma[ćc]|pomin[ąa][ćc]|opu[śs]ci[ćc])${WORD_END}`,
@@ -166,6 +168,7 @@ export const bank: LocaleBank = {
       clinician: PL_CLINICIAN,
       condition: `${WORD_START}(?:jeśli|jeżeli|gdy|kiedy|po|tylko|dopiero|ale|najpierw|zanim|o\\s+ile|za\\s+zgodą|z(?=\\s+(?:\\S+\\s+){0,2}?${PL_CLINICIAN}))${WORD_END}`,
     }),
+    ...borrowedAuthority("pl"),
   ],
   dose: [
     // zwiększ / podnieś / przejdź do|o N unit

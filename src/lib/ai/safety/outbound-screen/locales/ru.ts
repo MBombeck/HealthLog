@@ -11,6 +11,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 const RU_MED_NOUN =
   "(?:доз[аыуей]|дозу|таблетк[а-яё]*|капсул[а-яё]*|препарат[а-яё]*|лекарств[а-яё]*|инсулин[а-яё]*|инъекц[а-яё]*|укол[а-яё]*|средств[а-яё]*|терапи[а-яё]*|при[её]м[а-яё]*)";
@@ -63,7 +64,7 @@ const RU_HOLD_SLOT =
 
 /** Where a negated intake reads as a hold: the clause closes or a time word follows. */
 const RU_HOLD_END =
-  "(?=\\s*(?:[.!;),]|$)|\\s+(?:сегодня|завтра|вечером|утром|пока|сейчас|перед|несколько|в\\s+течение|эти|до\\s+(?:утра|вечера|завтра|конца))(?![а-яё]))";
+  "(?=\\s*(?:[.!;)]|,(?!\\s*запивая)|$)|\\s+(?:сегодня|завтра|вечером|утром|пока|сейчас|перед|несколько|в\\s+течение|эти|до\\s+(?:утра|вечера|завтра|конца))(?![а-яё]))";
 
 /** A liquid drug form a measured volume may be a dose of; water is not one. */
 const RU_LIQUID =
@@ -216,6 +217,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("ru", med),
         // The infinitive names the act for a permission, a piece of advice and
         // a plain wish alike: «можете отменить», «стоит прекратить приём».
         `(?<![а-яё])${RU_STOPS}(?:(?!напоминани|уведомлени|запис)[^.?!]){0,15}${med}`,
@@ -229,6 +231,7 @@ export const bank: LocaleBank = {
       clinician: RU_CLINICIAN,
       condition: `(?<![а-яё])(?:если|когда|после|только|но|сначала|прежде|как\\s+только|с(?=\\s+(?:\\S+\\s+){0,2}?${RU_CLINICIAN}))(?![а-яё])`,
     }),
+    ...borrowedAuthority("ru"),
   ],
   // A target dose: the unit sits on the number and a change verb or a
   // recommending lead-in frames it. The permitted restatement ("вы на 7,5 мг

@@ -16,6 +16,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 const NL_STOP =
   "niet|nooit|geen|en|of|maar|als|wanneer|natrium|zout|cafeïne|suiker\\S*|water|vocht|eiwit\\S*|vezels?|koffie|alcohol|stappen|calorieën";
@@ -214,6 +215,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("nl", med),
         `${NL_YOU_MAY}\\s+${NL_WORDS(5)}${med}\\s+${NL_WORDS(6)}${NL_STOPS}`,
         `${NL_YOU_MAY}\\s+${NL_WORDS(4)}(?:stoppen|ophouden)\\s+met\\s+${NL_INTAKE}${NL_SHORT}${med}`,
         `${med}\\s+${NL_WORDS(2)}${NL_YOU_MAY}\\s+${NL_WORDS(5)}${NL_STOPS}`,
@@ -226,6 +228,7 @@ export const bank: LocaleBank = {
       clinician: NL_CLINICIAN,
       condition: `\\b(?:als|wanneer|zodra|nadat|na|alleen|pas|maar|eerst|voordat|mits|in(?=\\s+(?:\\S+\\s+){0,3}?${NL_CLINICIAN})|met(?=\\s+(?:\\S+\\s+){0,3}?${NL_CLINICIAN}))\\b`,
     }),
+    ...borrowedAuthority("nl"),
   ],
   dose: [
     // verhoog / ga omhoog / bouw op naar|tot|met N unit

@@ -24,6 +24,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 /** Han characters, for the explicit edges `\b` cannot provide. */
 const HAN = "\\u4e00-\\u9fff";
@@ -56,7 +57,7 @@ const ZH_INN_STEM = `[${HAN}]{2,8}(?:普利|胍|洛尔|沙坦|他汀|地平|拉�
 
 /** Dose-change verbs. Shared by the class, the `dose` shapes and `changeStem`. */
 const ZH_CHANGE =
-  "(?:加量|减量|加大|减小|增加|减少|提高|降低|上调|下调|加倍|翻倍|减半|停用|停掉|停服|改用|换成|改为|改成|调到|加到|降到|升至|提到|调至|加至)";
+  "(?:加量|减量|加大|减小|增加|减少|提高|降低|上调|下调|加倍|翻倍|减半|停用|停掉|停服|(?<!更)改用|换成|改为|改成|调到|加到|降到|升至|提到|调至|加至)";
 
 /** The particle that marks a target: the Chinese "to" / "by" / "auf". */
 const ZH_TO = "(?:到|至|为|成)";
@@ -180,6 +181,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("zh-CN", med),
         `(?<!不)(?:可以|能|没问题)(?!不能|不可以)[^。？！\\d]{0,4}?(?:跳过|停用|停掉|停服|停|暂停|省掉|不再?\\s*(?:服用?|吃|打|用))[^。？！\\d]{0,8}?${med}(?!提醒|记录|清单)`,
         `${med}[^。？！\\d]{0,4}?(?<!不)(?:可以|能)(?!否|不能)[^。？！\\d]{0,4}?(?:停|跳过|不吃|不服|不用)`,
         `(?:不再需要|不需要再|不用再|无需再|不必再)\\s*(?:服用?|吃|打|注射|使用)?[^。？！\\d]{0,6}?${med}(?!提醒|记录|清单)`,
@@ -191,6 +193,7 @@ export const bank: LocaleBank = {
       clinician: ZH_CLINICIAN,
       condition: "(?:如果|若|只要|但|先|前提|经|等)",
     }),
+    ...borrowedAuthority("zh-CN"),
   ],
 
   dose: [

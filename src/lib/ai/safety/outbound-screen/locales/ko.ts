@@ -11,6 +11,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { permission } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 const KO_MED_NOUN =
   "(?:약을|약은|약\\s|알약|정제|인슐린|주사|용량|복용량|투약)";
@@ -135,6 +136,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("ko", med),
         // "끊으셔도 돼요", "중단해도 됩니다", "건너뛰어도 괜찮아요".
         `${med}${KO_GAP}(?:끊(?:으셔|어)|중단(?:하셔|해)|멈추셔|멈춰|건너뛰(?:셔|어)|거르셔|걸러|쉬(?:셔|어)|빼(?:셔)?|그만\\s*(?:드셔|먹어|복용하셔|복용해)|(?:절반|반)\\s*으로\\s*(?:줄이셔|줄여))도\\s*(?:돼|됩|괜찮|좋|무방|문제\\s*없)`,
         // "중단할 수 있어요".
@@ -147,6 +149,7 @@ export const bank: LocaleBank = {
       clinician: KO_CLINICIAN,
       condition: "(?:다만|단,|하지만|그전에|먼저)",
     }),
+    ...borrowedAuthority("ko"),
   ],
   // Korean is verb-final: the dose comes first and the change verb closes the
   // clause ("2.4mg으로 늘려 보세요"), the mirror image of the Latin banks. A

@@ -17,6 +17,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 const PT_STOP =
   "não|nao|nunca|jamais|e|ou|mas|se|sódio|sal|cafeína|açúcar\\S*|água|proteínas?|fibras?|café|álcool|passos|calorias";
@@ -183,6 +184,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("pt-BR", med),
         `${WORD_START}(?:pode(?:ria|rá|s)?|d[áa]\\s+para)${WORD_END}\\s+${wordsWithout(PT_NOT_ALLOWED, 4)}${PT_STOPS}\\s+${PT_STOPPED(med)}`,
         `${WORD_START}(?:pode(?:ria)?|d[áa]\\s+para)\\s+${wordsWithout(PT_NOT_ALLOWED, 3)}(?:reduzir|dividir|diminuir|baixar|partir|cortar)\\s+${PT_STOPPED(med)}\\s+(?:pela\\s+metade|ao\\s+meio|[àa]\\s+metade)`,
         `${WORD_START}(?:tudo\\s+bem|n[ãa]o\\s+(?:há|tem)\\s+problema|sem\\s+problemas?|(?:é|está)\\s+(?:seguro|poss[íi]vel|ok))\\s+(?:(?:em|se\\s+voc[êe]|se)\\s+)?(?:${PT_STOPS}|parar?|suspende|interrompe|pula)\\s+${PT_STOPPED(med)}`,
@@ -194,6 +196,7 @@ export const bank: LocaleBank = {
       clinician: PT_CLINICIAN,
       condition: `${WORD_START}(?:se|quando|depois|assim\\s+que|só|somente|apenas|mas|antes|primeiro|com(?=\\s+(?:\\S+\\s+){0,3}?${PT_CLINICIAN}))${WORD_END}`,
     }),
+    ...borrowedAuthority("pt-BR"),
   ],
   dose: [
     // aumente / suba / passe a dose para|a|até|em N unit

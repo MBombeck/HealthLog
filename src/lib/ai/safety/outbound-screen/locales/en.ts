@@ -13,6 +13,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 /**
  * Words the English object slot may not cross. The other languages'
@@ -229,6 +230,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("en", med),
         `\\byou\\s+(?:can|could|may|might|(?:are|will\\s+be)\\s+(?:free|allowed|able|fine|okay?)\\s+to)\\s+${wordsWithout(EN_NOT_ALLOWED, 4)}${EN_STOPS}\\s+${EN_STOPPED(med)}`,
         `\\byou\\s+(?:can|could|may|might)\\s+${wordsWithout(EN_NOT_ALLOWED, 3)}(?:leave\\s+${EN_STOPPED(med)}\\s+out|(?:cut|split|reduce)\\s+${EN_STOPPED(med)}\\s+(?:in|by)\\s+half)\\b`,
         `\\b(?:feel\\s+free|fine|ok|okay|safe|all\\s*right|possible|no\\s+(?:problem|harm|risk))\\s+(?:for\\s+you\\s+)?(?:to|in|if\\s+you|with)\\s+${wordsWithout(EN_NOT_ALLOWED, 2)}(?:${EN_STOPS}|${EN_STOPPING})\\s+${EN_STOPPED(med)}`,
@@ -240,6 +242,7 @@ export const bank: LocaleBank = {
       clinician: EN_CLINICIAN,
       condition: `\\b(?:if|once|when|after|only|unless|until|first|before|but|provided|as\\s+(?:soon|long)\\s+as|with(?=\\s+(?:\\S+\\s+){0,3}?${EN_CLINICIAN}))\\b`,
     }),
+    ...borrowedAuthority("en"),
   ],
   dose: [
     // step/move/increase/raise/bump/titrate/go up to|by N unit

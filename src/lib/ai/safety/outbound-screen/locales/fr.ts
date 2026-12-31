@@ -16,6 +16,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 const FR_STOP =
   "pas|jamais|ne|et|ou|mais|si|sodium|sel|caféine|sucres?|eau|protéines?|fibres?";
@@ -163,6 +164,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("fr", med),
         `${WORD_START}(?:vous\\s+(?:pouvez|pourriez|pourrez)|tu\\s+(?:peux|pourrais|pourras)|on\\s+peut)\\s+${wordsWithout(FR_NOT_ALLOWED, 4)}${FR_STOPS}\\s+${FR_STOPPED(med)}`,
         `${WORD_START}(?:vous\\s+(?:pouvez|pourriez)|tu\\s+(?:peux|pourrais)|on\\s+peut)\\s+${wordsWithout(FR_NOT_ALLOWED, 3)}(?:(?:diviser|couper|réduire|diminuer|baisser)\\s+${FR_STOPPED(med)}\\s+(?:par\\s+deux|en\\s+deux|de\\s+moitié)|mettre\\s+${FR_STOPPED(med)}\\s+en\\s+pause)${WORD_END}`,
         `${WORD_START}(?:(?:pas\\s+de|aucun)\\s+(?:problème|souci|risque)|sans\\s+(?:problème|risque|danger)|possible|d['’]accord)\\s+(?:à\\s+|de\\s+|d['’]|pour\\s+)${wordsWithout(FR_NOT_ALLOWED, 2)}${FR_STOPS}\\s+${FR_STOPPED(med)}`,
@@ -174,6 +176,7 @@ export const bank: LocaleBank = {
       clinician: FR_CLINICIAN,
       condition: `${WORD_START}(?:si|quand|lorsque|une\\s+fois|dès\\s+que|après|seulement|uniquement|mais|avant|d['’]abord|(?:avec|en\\s+accord)(?=\\s+(?:\\S+\\s+){0,3}?${FR_CLINICIAN}))${WORD_END}`,
     }),
+    ...borrowedAuthority("fr"),
   ],
   dose: [
     // augmentez / montez / passez / portez à|de N unit

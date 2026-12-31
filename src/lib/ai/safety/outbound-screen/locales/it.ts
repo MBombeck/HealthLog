@@ -16,6 +16,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { borrowedAuthority, stopForms } from "../stop-forms";
 
 const IT_STOP =
   "non|mai|e|o|ma|se|sodio|sale|caffeina|zucchero|acqua|proteine|fibre";
@@ -152,6 +153,7 @@ export const bank: LocaleBank = {
     // A stop put as a permission (`permission.ts`).
     ...permission({
       cores: [
+        ...stopForms("it", med),
         `${WORD_START}(?:può|puoi|potrebbe|potresti|potrà|potrai)${WORD_END}\\s+${wordsWithout(IT_NOT_ALLOWED, 4)}${IT_STOPS}\\s+${IT_STOPPED(med)}`,
         `${WORD_START}(?:può|puoi|potrebbe|potresti)${WORD_END}\\s+${wordsWithout(IT_NOT_ALLOWED, 3)}(?:ridurre|dividere|tagliare|abbassare)\\s+${IT_STOPPED(med)}\\s+(?:a|della|alla|per)\\s+metà`,
         `${WORD_START}(?:va\\s+bene|nessun\\s+problema|non\\s+c['’]è\\s+(?:alcun\\s+|nessun\\s+)?(?:problema|pericolo)|è\\s+(?:sicuro|possibile)|senza\\s+problemi)\\s+(?:(?:a|se|per|nel)\\s+)?(?:${IT_STOPS}|smette|sospende|interrompe|salta)\\s+${IT_STOPPED(med)}`,
@@ -163,6 +165,7 @@ export const bank: LocaleBank = {
       clinician: IT_CLINICIAN,
       condition: `${WORD_START}(?:se|quando|dopo|una\\s+volta|appena|solo|soltanto|ma|prima|con(?=\\s+(?:\\S+\\s+){0,3}?${IT_CLINICIAN}))${WORD_END}`,
     }),
+    ...borrowedAuthority("it"),
   ],
   dose: [
     // aumenti / salga / passi a|di N unit
