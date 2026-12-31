@@ -37,7 +37,7 @@ const RESPELLED =
   );
 
 /** Words of their own that are one slip away from one above. */
-const OTHER_WORDS = ["streben", "streven", "sterbens"];
+const OTHER_WORDS = ["sterbe", "streben", "streven", "sterbens"];
 
 /** Whether two words are at most one slip apart. */
 function oneSlipApart(a: string, b: string): boolean {
