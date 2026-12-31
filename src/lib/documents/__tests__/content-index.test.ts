@@ -125,17 +125,25 @@ describe("encryptIndexText (no plaintext at rest — A4)", () => {
 
 describe("tokenizer version", () => {
   it("is exported for re-index detection", () => {
-    expect(CONTENT_TOKENIZER_VERSION).toBe("1");
+    expect(CONTENT_TOKENIZER_VERSION).toBe("2");
   });
 });
 
 describe("a Turkish word in capitals", () => {
   it("is found by the word as a person types it", () => {
-    // The heading was indexed with the plain letter, the body with its own.
+    // Lower-casing leaves the heading a plain letter and the body its own.
     const heading = new Set(tokeniseAndHash("KIRMIZI KÜRE"));
     const body = new Set(tokeniseAndHash("kırmızı küre"));
-    const asked = hashQueryTokens("kırmızı");
-    expect(asked.some((hash) => heading.has(hash))).toBe(true);
-    expect(asked.some((hash) => body.has(hash))).toBe(true);
+    for (const typed of ["kırmızı", "KIRMIZI", "kirmizi", "Kırmızı"]) {
+      const asked = hashQueryTokens(typed);
+      expect(
+        asked.some((hash) => heading.has(hash)),
+        typed,
+      ).toBe(true);
+      expect(
+        asked.some((hash) => body.has(hash)),
+        typed,
+      ).toBe(true);
+    }
   });
 });
