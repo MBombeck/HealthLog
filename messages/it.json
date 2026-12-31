@@ -16110,7 +16110,7 @@
       "key-added": "In sospeso",
       "add-key": "Aggiungi la tua chiave",
       "done": "Fatto",
-      "notSetUp": "Non configurato",
+      "notSetUp": "In sospeso",
       "continue": "Continua",
       "count": "{done} di {total}",
       "until": "Entro il {date}"

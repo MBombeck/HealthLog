@@ -16110,7 +16110,7 @@
       "key-added": "Ожидает",
       "add-key": "Добавьте свой ключ",
       "done": "Готово",
-      "notSetUp": "Не настроено",
+      "notSetUp": "Ожидает",
       "continue": "Продолжить",
       "count": "{done} из {total}",
       "until": "До {date}"

@@ -220,7 +220,9 @@ export function AboutSection() {
             <SettingRow
               label={t("settings.about.license")}
               trailing={
-                <RowValue className="font-mono">{version.license}</RowValue>
+                <RowValue className="font-mono whitespace-normal!">
+                  {version.license}
+                </RowValue>
               }
             />
             {version.buildSha && (

@@ -16110,7 +16110,7 @@
       "key-added": "Offen",
       "add-key": "Eigenen Schlüssel hinterlegen",
       "done": "Erledigt",
-      "notSetUp": "Nicht eingerichtet",
+      "notSetUp": "Offen",
       "continue": "Fortsetzen",
       "count": "{done} von {total}",
       "until": "Bis {date}"

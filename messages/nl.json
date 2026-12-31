@@ -16110,7 +16110,7 @@
       "key-added": "Open",
       "add-key": "Je sleutel toevoegen",
       "done": "Klaar",
-      "notSetUp": "Niet ingesteld",
+      "notSetUp": "Open",
       "continue": "Doorgaan",
       "count": "{done} van {total}",
       "until": "Vóór {date}"

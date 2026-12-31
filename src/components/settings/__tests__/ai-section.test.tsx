@@ -248,6 +248,14 @@ describe("<AiSection> — dropdown-driven UX (B2)", () => {
     expect(html).toContain("Anbieter einrichten");
   });
 
+  it("names the provider that answers, whichever form is open", () => {
+    activeProviderQuery = "anthropic";
+    const chip = /data-slot="ai-provider-status"[^>]*>.*?<\/span>([^<]*)</.exec(
+      render(),
+    );
+    expect(chip?.[1]).toBe("ChatGPT (Codex)");
+  });
+
   it("labels the picker for what it does, not as the primary provider", () => {
     // The select picks which provider's key and model the form below edits.
     // It never wrote anything, yet read "Primary provider" under a card

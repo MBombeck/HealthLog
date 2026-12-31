@@ -110,7 +110,7 @@ export function SetupTaskList({
 /**
  * One row, a `ListItem`: the glyph, the name (and, while it is open, one line
  * under it where the row needs one) and the value on the right; a row with a value carries no
- * chevron. The whole row is the link. Values in foreground; "Not set up" in
+ * chevron. The whole row is the link. Values in foreground; "Open" in
  * muted; a deadline under seven days or a detected problem in the warning
  * colour.
  */

@@ -16110,7 +16110,7 @@
       "key-added": "待处理",
       "add-key": "添加你的密钥",
       "done": "完成",
-      "notSetUp": "未设置",
+      "notSetUp": "待处理",
       "continue": "继续",
       "count": "{done}/{total}",
       "until": "{date} 前"

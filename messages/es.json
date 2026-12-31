@@ -16110,7 +16110,7 @@
       "key-added": "Pendiente",
       "add-key": "Añade tu clave",
       "done": "Hecho",
-      "notSetUp": "Sin configurar",
+      "notSetUp": "Pendiente",
       "continue": "Continuar",
       "count": "{done} de {total}",
       "until": "Antes del {date}"

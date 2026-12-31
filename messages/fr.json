@@ -16110,7 +16110,7 @@
       "key-added": "En attente",
       "add-key": "Ajouter votre clé",
       "done": "Terminé",
-      "notSetUp": "Non configuré",
+      "notSetUp": "En attente",
       "continue": "Continuer",
       "count": "{done} sur {total}",
       "until": "D'ici le {date}"

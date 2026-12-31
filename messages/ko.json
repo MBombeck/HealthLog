@@ -16110,7 +16110,7 @@
       "key-added": "미완료",
       "add-key": "내 키 추가",
       "done": "완료",
-      "notSetUp": "설정 안 됨",
+      "notSetUp": "미완료",
       "continue": "계속",
       "count": "{done}/{total}",
       "until": "{date}까지"

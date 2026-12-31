@@ -256,6 +256,7 @@ function ProviderStatusChip({
   settings: InsightsSettings | null | undefined;
   activeProvider: ProviderType | null;
 }) {
+  const { t } = useTranslations();
   if (!settings) return null;
   // An expired ChatGPT sign-in on the provider in use is the one error this
   // card can see; any other provider in use, or the operator's, is active.
@@ -265,7 +266,20 @@ function ProviderStatusChip({
       : activeProvider !== null || settings.hasAdminKey
         ? "active"
         : "off";
-  return <StatusChip tone={tone} data-slot="ai-provider-status" />;
+  // The chip names the provider a request asks first, since neither the picker
+  // below it nor the chain's first row says so: the picker only opens a form,
+  // and a chain row without a sign-in or key is passed over.
+  return (
+    <StatusChip
+      tone={tone}
+      label={
+        tone === "active" && activeProvider
+          ? t(`settings.ai.providerChain.types.${activeProvider}`)
+          : undefined
+      }
+      data-slot="ai-provider-status"
+    />
+  );
 }
 
 /**

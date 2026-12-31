@@ -98,7 +98,7 @@ export function BackupsSection() {
         title={t("admin.section.backups.localTitle")}
         info={retention}
         titleAccessory={
-          data ? (
+          rows.length > 0 ? (
             <Badge variant="secondary" className="text-xs">
               {rows.length}
             </Badge>
