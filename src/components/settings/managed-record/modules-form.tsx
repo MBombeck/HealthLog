@@ -9,6 +9,7 @@ import {
 import { MODULE_REGISTRY, type ModuleKey } from "@/lib/modules/registry";
 import { MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS } from "@/lib/record-settings";
 
+import { MODULE_ICONS } from "../module-icons";
 import {
   asRecord,
   FormFooter,
@@ -90,6 +91,7 @@ export function ModulesSettingsForm({
           <ManagedSwitchRow
             name={key === "cycle" ? "cycleTrackingEnabled" : key}
             label={t(MODULE_REGISTRY[key].labelKey)}
+            icon={MODULE_ICONS[key]}
             defaultChecked={
               key === "cycle"
                 ? settings.cycleTrackingEnabled === true
