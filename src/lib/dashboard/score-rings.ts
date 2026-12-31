@@ -68,6 +68,7 @@ import {
   isDerivedOk,
   type DerivedMetricId,
 } from "@/lib/insights/derived";
+import { standsForNow } from "@/lib/scores/shown";
 
 export type ScoreRingBand = "green" | "yellow" | "red";
 
@@ -77,14 +78,13 @@ export interface DashboardScoreRing {
   /** The 0..100 score (rounded). For `MED_COMPLIANCE`: today's dose progress. */
   score: number;
   /**
-   * The server's band. `null` only on a READINESS or SLEEP_SCORE ring that
-   * is not fresh:
-   * a band is a statement about today, an old blend makes none.
+   * The server's band. `null` only on a ring that is not fresh: a band is a
+   * statement about today, an old score makes none.
    */
   band: ScoreRingBand | null;
-  /** READINESS and SLEEP_SCORE only (1.50): true when it describes today. */
+  /** Every derived ring: true when it describes today (RECOVERY_SCORE since 1.51). */
   fresh?: boolean;
-  /** READINESS and SLEEP_SCORE only (1.50): the local day it rests on. */
+  /** Every derived ring: the local day it rests on. */
   asOfDay?: string;
   /**
    * RECOVERY_SCORE only (1.50): the source of the row the ring shows.
@@ -122,9 +122,8 @@ const DERIVED_RING_METRIC: Partial<Record<ScoreRingId, DerivedMetricId>> = {
 interface ScoreBandValue {
   score: number;
   band: ScoreRingBand;
-  /** READINESS and SLEEP_SCORE. */
   fresh?: boolean;
-  /** READINESS only. */
+  /** READINESS and RECOVERY_SCORE. */
   asOfDay?: string;
   /** SLEEP_SCORE only: the wake day of the scored night. */
   night?: string;
@@ -204,39 +203,19 @@ export async function buildScoreRingsBlock(
           return null;
         }
         const score = Math.round(value.score);
-        if (id === "READINESS") {
-          const fresh = value.fresh === true;
-          return {
-            id,
-            score,
-            band: fresh ? value.band : null,
-            fresh,
-            ...(typeof value.asOfDay === "string"
-              ? { asOfDay: value.asOfDay }
-              : {}),
-          };
-        }
-        if (id === "SLEEP_SCORE" && typeof value.fresh === "boolean") {
-          // Only the night that ended this morning is today's ring; an
-          // older night's score is not a statement about today. A value
-          // cached before `fresh` existed keeps the ring it had.
-          const fresh = value.fresh;
-          return {
-            id,
-            score,
-            band: fresh ? value.band : null,
-            fresh,
-            ...(typeof value.night === "string"
-              ? { asOfDay: value.night }
-              : {}),
-          };
-        }
-        if (id === "RECOVERY_SCORE") {
-          const row = await readCurrentCanonicalRecovery(prisma, userId, now);
-          if (row === null) return null;
-          return { id, score, band: value.band, source: row.source };
-        }
-        return { id, score, band: value.band };
+        // Only a score that stands for now has a band: an older one is not
+        // a statement about today, HealthLog's own or a device's.
+        const asOfDay = value.asOfDay ?? value.night;
+        const ring: DashboardScoreRing = {
+          id,
+          score,
+          band: standsForNow(value) ? value.band : null,
+          ...(value.fresh === undefined ? {} : { fresh: value.fresh }),
+          ...(asOfDay === undefined ? {} : { asOfDay }),
+        };
+        if (id !== "RECOVERY_SCORE") return ring;
+        const row = await readCurrentCanonicalRecovery(prisma, userId, now);
+        return row === null ? null : { ...ring, source: row.source };
       } catch {
         // Fail-soft per ring — a transient engine error drops the ring,
         // never the snapshot.
@@ -247,8 +226,7 @@ export async function buildScoreRingsBlock(
   const rings = resolved.filter((r): r is DashboardScoreRing => r !== null);
   // The proxy recovery ring beside a READINESS ring with a band is the same
   // blend twice; it gives way. Beside a stale READINESS ring (band null) it
-  // stays: every shipped app skips a ring without a band, so dropping the
-  // proxy there would leave such a client with neither ring.
+  // stays, with a band only while it stands for now itself.
   const hasReadiness = rings.some(
     (r) => r.id === "READINESS" && r.band !== null,
   );

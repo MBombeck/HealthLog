@@ -128,6 +128,15 @@ describe("detectDerivedBriefingSignals", () => {
     expect(ctx!.signals[0].label).toBe("Oura Readiness (device score)");
   });
 
+  it("says nothing about a device's recovery of an earlier day", async () => {
+    compute.mockImplementation(async (args?: { metric?: string }) =>
+      args?.metric === "RECOVERY_SCORE"
+        ? ok(30, "red", 88, false)
+        : insufficient,
+    );
+    expect(await detectDerivedBriefingSignals("u1", PROFILE, NOW)).toBeNull();
+  });
+
   it("says nothing about a readiness that is not fresh", async () => {
     compute.mockImplementation(async (args?: { metric?: string }) =>
       args?.metric === "READINESS" ? ok(48, "yellow", 70, false) : insufficient,

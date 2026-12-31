@@ -316,4 +316,28 @@ describe("<WellnessScores> (the Insights head)", () => {
     expect(html).not.toContain("Estimate");
     expect(html).not.toContain("Device value");
   });
+
+  it("draws no ring for a stress or strain whose last day is past, as for readiness", () => {
+    const asOfDay = "2026-06-01";
+    const html = render(
+      <WellnessScores
+        read={readFrom({
+          READINESS: ok({ score: 82, band: "green", fresh: true }),
+          STRESS_SCORE: ok({ score: 30, band: "green", asOfDay, fresh: false }),
+          STRAIN_SCORE: ok({
+            score: 40,
+            band: "yellow",
+            asOfDay,
+            fresh: false,
+          }),
+        })}
+        isLoading={false}
+        {...none}
+      />,
+    );
+    const drawn = [...html.matchAll(/data-score="([A-Z_]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(drawn).toEqual(["READINESS"]);
+  });
 });

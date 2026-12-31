@@ -127,6 +127,7 @@
 
 ### Fixed
 
+- A stress, strain or recovery value that is days old no longer stands in its ring as if it were current, whether HealthLog worked it out or a WHOOP, Oura or Polar delivered it. The tile then says the last value and its day, as readiness does, the briefing leaves it out, and the Coach is told the day.
 - File sizes read "Mo" and "Go" in French and "МБ" and "ГБ" in Russian everywhere, as the texts around them already did.
 - A tirzepatide medication with its ATC code filled in shows its effect on weight as well as glucose. It was read as a plain diabetes medication, so weight was missing.
 - A value sent to the Telegram bot as the answer to a check-up is read in the unit you have chosen. With pounds, "176" was stored as 176 kg, and a temperature in °F or a glucose value in mmol/L was refused as out of range. The bot now names the unit when it asks. Values already stored this way are not changed: if you use pounds and answered the bot, look at your weights from Telegram and correct them.
