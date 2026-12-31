@@ -20,6 +20,9 @@ const { buildCompliancePayload } =
 const { loadReminderSlots } =
   await import("@/lib/medications/scheduling/reminder-slots");
 
+const { readTodayIntakes } = await import("@/lib/medications/intake-today");
+const { buildMedsTodayBlock } = await import("@/lib/dashboard/meds-today");
+
 const TZ = "Europe/Berlin";
 const at = (iso: string) => new Date(iso);
 const TAKEN = "2026-07-22T18:39:00Z";
@@ -57,8 +60,11 @@ const extra = {
 
 describe("a dose taken on a plan counted from the last one", () => {
   it.each([
-    ["as the plan's dose", [before, { ...take, scheduledFor: at(TAKEN) }]],
-    ["as an extra dose", [before, extra]],
+    [
+      "as the plan's dose",
+      [before, openRow, { ...take, scheduledFor: at(TAKEN) }],
+    ],
+    ["as an extra dose", [before, openRow, extra]],
     ["as an extra dose after a skip", [before, openRow, skip, extra]],
     [
       "pinned to the open slot",
@@ -137,6 +143,18 @@ describe("a dose taken on a plan counted from the last one", () => {
       ).toEqual([]);
     }
 
+    // The row put down for 09:00 no longer asks for the dose, and the day
+    // counts the one that was taken.
+    const evening = at("2026-07-22T18:40:00Z");
+    vi.setSystemTime(evening);
+    const today = await readTodayIntakes({ userId: user.id, userTz: TZ });
+    expect(today.filter((r) => r.status === "pending")).toEqual([]);
+    expect(today.filter((r) => r.status === "taken")).toHaveLength(1);
+    expect(
+      await buildMedsTodayBlock(prisma, user.id, TZ, evening),
+    ).toMatchObject({ takenToday: 1, nextDueOverdue: false });
+    vi.setSystemTime(at("2026-07-26T12:00:00Z"));
+
     const { compliance30 } = await buildCompliancePayload(
       await prisma.medication.findUniqueOrThrow({
         where: { id },
@@ -157,5 +175,43 @@ describe("a dose taken on a plan counted from the last one", () => {
       at("2026-07-23T08:00:00Z"),
     );
     expect(reminders.remindable).toEqual([]);
+  });
+
+  it("stays on the list with its state while it is open", async () => {
+    const prisma = getPrismaClient();
+    const user = await prisma.user.create({
+      data: { username: "open", email: "open@example.test", timezone: TZ },
+    });
+    await prisma.medication.create({
+      data: {
+        userId: user.id,
+        name: "Weekly",
+        dose: "1",
+        startsOn: at("2026-07-01T00:00:00Z"),
+        createdAt: at("2026-07-01T00:00:00Z"),
+        schedules: {
+          create: {
+            windowStart: "09:00",
+            windowEnd: "10:00",
+            timesOfDay: ["09:00"],
+            rollingIntervalDays: 7,
+          },
+        },
+        intakeEvents: { create: [{ ...before, userId: user.id }] },
+      },
+    });
+    const now = at("2026-07-22T07:10:00Z");
+    vi.setSystemTime(now);
+    expect(await readTodayIntakes({ userId: user.id, userTz: TZ })).toEqual([
+      expect.objectContaining({
+        scheduledAt: "2026-07-22T07:00:00.000Z",
+        status: "pending",
+        state: "due",
+      }),
+    ]);
+    expect(await buildMedsTodayBlock(prisma, user.id, TZ, now)).toMatchObject({
+      scheduledToday: 1,
+      takenToday: 0,
+    });
   });
 });
