@@ -14722,7 +14722,9 @@
       "down": "spadek w pokazanym okresie",
       "legend": "Wyraźny wzrost lub spadek w pokazanym okresie"
     },
-    "usualRange": "Twój zwykły zakres: od {lo} do {hi}"
+    "usualRange": "Twój zwykły zakres: od {lo} do {hi}",
+    "usualRangeThen": "Twój ówczesny zwykły zakres: od {lo} do {hi}",
+    "usualRangeThenOther": "Ówczesny zwykły zakres: od {lo} do {hi}"
   },
   "lifeEvents": {
     "title": "Wydarzenie życiowe",

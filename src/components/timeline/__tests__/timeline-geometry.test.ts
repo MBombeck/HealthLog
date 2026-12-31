@@ -23,6 +23,7 @@ import {
   type LaneLayout,
   type TimelineLayout,
 } from "../timeline-geometry";
+import { labelAnchor } from "../timeline-marks";
 import { gridTicks, todayLabelFits } from "../timeline-grid";
 import {
   dateAtPointer,
@@ -272,6 +273,17 @@ describe("labels at the right edge", () => {
     expect(placeInsideEdge(occ, "1:above", 500, text, 164, 1000)).toBeNull();
     // A taken spot is not used.
     expect(placeInsideEdge(occ, "0:above", 990, text, 164, 1000)).toBeNull();
+  });
+
+  it("draws a name that may come out wider than estimated from the edge", () => {
+    const text = "Common cold";
+    const fits = 1000 - estimateTextWidth(text);
+    // It just fits by the estimate, and its letters are wide.
+    expect(labelAnchor({ x: fits - 2, text }, 1000)).toEqual({
+      x: 1000,
+      textAnchor: "end",
+    });
+    expect(labelAnchor({ x: fits - 40, text }, 1000)).toEqual({ x: fits - 40 });
   });
 
   it("never draws a label past the plot at 1440 and 1920", () => {

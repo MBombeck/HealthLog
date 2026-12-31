@@ -46,7 +46,7 @@ import { resolveIntlLocale } from "@/lib/format-locale";
 import { useTranslations } from "@/lib/i18n/context";
 
 import { useItemWords } from "./item-words";
-import { PointMark, SpanMark } from "./timeline-marks";
+import { labelAnchor, PointMark, SpanMark } from "./timeline-marks";
 import {
   LabLines,
   LabSeriesTable,
@@ -585,7 +585,7 @@ function ChartBody({
               key={`label-${lane.key}-${label.itemId}-${i}`}
               data-label-lane={lane.key}
               data-label-item={label.itemId}
-              x={label.x}
+              {...labelAnchor(label, scale.x1 - 2)}
               y={label.y}
               fontSize={11}
               fill={

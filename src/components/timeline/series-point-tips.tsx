@@ -371,6 +371,7 @@ function useHeldRange({
     key !== null && usual?.key === key ? usual : null,
     series?.unit ?? null,
     fmt,
+    today,
   );
 }
 

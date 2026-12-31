@@ -14722,7 +14722,9 @@
       "down": "표시된 기간에 내렸음",
       "legend": "표시된 기간에 뚜렷하게 오르거나 내림"
     },
-    "usualRange": "평소 범위: {lo}~{hi}"
+    "usualRange": "평소 범위: {lo}~{hi}",
+    "usualRangeThen": "당시 평소 범위: {lo}~{hi}",
+    "usualRangeThenOther": "당시 평소 범위: {lo}~{hi}"
   },
   "lifeEvents": {
     "title": "삶의 사건",

@@ -14722,7 +14722,9 @@
       "down": "ha bajado en el periodo mostrado",
       "legend": "Ha subido o bajado claramente en el periodo mostrado"
     },
-    "usualRange": "Tu rango habitual: de {lo} a {hi}"
+    "usualRange": "Tu rango habitual: de {lo} a {hi}",
+    "usualRangeThen": "Tu rango habitual entonces: de {lo} a {hi}",
+    "usualRangeThenOther": "Rango habitual entonces: de {lo} a {hi}"
   },
   "lifeEvents": {
     "title": "Acontecimiento vital",

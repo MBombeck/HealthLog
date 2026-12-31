@@ -81,23 +81,29 @@ export function UsualBand({
 }
 
 /**
- * "Your usual range: 78.0 to 82.0 kg", or null without a range. In another
- * person's record it reads as the day view words it, without "your".
+ * "Your usual range: 78.0 to 82.0 kg", or null without a range; "then" where
+ * the point is not today's. In another person's record it does not say "your".
  */
 export function useUsualRangeText(
   range: UsualRange | null,
   unit: string | null,
   format: SeriesValueFormat,
+  today: string,
 ): string | null {
   const { t } = useTranslations();
   const another = useActiveRecordName() !== null;
   if (!range) return null;
   const pair = format.pair(range.key, range.lo, range.hi, unit);
-  const to = pair.unit ? `${pair.to}\u00a0${pair.unit}` : pair.to;
-  return t(another ? "day.usualRange" : "timeline.usualRange", {
+  const words = {
     lo: pair.from,
-    hi: to,
-  });
+    hi: pair.unit ? `${pair.to}\u00a0${pair.unit}` : pair.to,
+  };
+  if (range.day === today)
+    return t(another ? "day.usualRange" : "timeline.usualRange", words);
+  return t(
+    another ? "timeline.usualRangeThenOther" : "timeline.usualRangeThen",
+    words,
+  );
 }
 
 /** The range on the point's card. */

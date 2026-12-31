@@ -168,6 +168,36 @@ describe("compareAlongside", () => {
         TODAY,
       ).map((e) => `${e.item.id} ${e.item.start}`);
     expect(ids(DATE)).toContain("c 2026-11-25");
+    // What merely runs through the weeks neither began nor ended in them.
+    const throughout = compare({
+      lanes: [
+        {
+          key: "illness",
+          items: [
+            item({
+              id: "t",
+              kind: "episode",
+              start: "2026-01-05",
+              end: "2026-12-19",
+            }),
+            item({
+              id: "e",
+              kind: "episode",
+              start: "2026-01-05",
+              end: "2026-11-20",
+            }),
+          ],
+        },
+      ],
+      after: { from: DATE, to: "2026-12-07", complete: true },
+    });
+    expect(
+      compareAlongside(
+        throughout,
+        { lane: "medications", item: medication.items[0] },
+        TODAY,
+      ).map((e) => e.item.id),
+    ).toEqual(["e"]);
     // The entry itself is never its own company.
     const alone = compare({
       lanes: [{ key: "medications", items: [medication.items[0]] }],
