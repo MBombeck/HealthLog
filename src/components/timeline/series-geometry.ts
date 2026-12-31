@@ -7,6 +7,7 @@ import {
   TIMELINE_SYMPTOM_SCALE,
   timelineSymptomDefinitionId,
   type TimelineBucket,
+  type TimelineDirection,
   type TimelineLabPoint,
   type TimelineLabSeries,
   type TimelineSeries,
@@ -56,6 +57,8 @@ export interface SeriesPointLayout {
 export interface SeriesLayout {
   key: string;
   unit: string | null;
+  /** Up or down over the span shown; absent without a real change. */
+  direction?: TimelineDirection;
   top: number;
   height: number;
   /** The row's whole slot: {@link SERIES_HEIGHT}, or less when empty. */
@@ -204,6 +207,7 @@ export function layoutSeries(
       path,
       bridges,
       latest: inside[inside.length - 1].mean,
+      direction: s.direction,
       points,
       lo,
       hi,

@@ -14716,6 +14716,11 @@
       "legend": "전후 평균",
       "daysOf": "{total, plural, other {#일}} 중 {days}일",
       "tooFewUntil": "측정한 날이 너무 적어요 (이전 {before}일, 이후 {after}일, {date}까지)"
+    },
+    "direction": {
+      "up": "표시된 기간에 올랐음",
+      "down": "표시된 기간에 내렸음",
+      "legend": "표시된 기간에 뚜렷하게 오르거나 내림"
     }
   },
   "lifeEvents": {

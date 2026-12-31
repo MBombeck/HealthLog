@@ -465,6 +465,7 @@ export type TimelineResponse = z.infer<typeof timelineResponseSchema>;
 export type TimelineLane = TimelineResponse["lanes"][number];
 export type TimelineItem = TimelineLane["items"][number];
 export type TimelineSeries = TimelineResponse["series"][number];
+export type TimelineDirection = NonNullable<TimelineSeries["direction"]>;
 export type TimelineLabSeries = TimelineResponse["labSeries"][number];
 export type TimelineLabPoint = TimelineLabSeries["points"][number];
 export type TimelineLabMarker = TimelineResponse["availableLabs"][number];

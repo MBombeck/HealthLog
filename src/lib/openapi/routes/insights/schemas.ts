@@ -1604,7 +1604,7 @@ export const analyticsRangeResponse = z
     trend: z
       .enum(["up", "down", "flat", "unknown"])
       .describe(
-        "v1.48.0 — the direction of `delta`: `flat` under 0.05 in the metric's own unit, `unknown` when `delta` is null. The dashboard summary's metric card takes its `trend` from this same comparison over `30d` (its `trendWindowDays` is then 30), so the arrow on the card and on the metric page agree.",
+        "v1.48.0 — the direction of `delta`: `unknown` when `delta` is null. Since v1.51.0 `up` and `down` need a change larger than what the metric does from day to day and seven measured days in either window, the rule the timeline's `direction` follows; anything less is `flat`. The dashboard summary's metric card takes its `trend` from this same comparison over `30d` (its `trendWindowDays` is then 30), so the arrow on the card and on the metric page agree.",
       ),
     unit: z
       .string()

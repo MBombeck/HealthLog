@@ -14716,6 +14716,11 @@
       "legend": "Average before and after",
       "daysOf": "{days} of {total, plural, one {# day} other {# days}}",
       "tooFewUntil": "Too few days measured ({before} before, {after} after, up to {date})"
+    },
+    "direction": {
+      "up": "risen over the time shown",
+      "down": "fallen over the time shown",
+      "legend": "Clearly risen or fallen over the time shown"
     }
   },
   "lifeEvents": {

@@ -9,7 +9,6 @@
  * Nothing here says why a value moved. What else began or ended in the same
  * weeks is sent beside the numbers, so the reader sees it too.
  */
-import type { MeasurementType } from "@/generated/prisma/enums";
 import {
   TIMELINE_COMPARE_DAYS,
   TIMELINE_COMPARE_MIN_DAYS,
@@ -20,13 +19,11 @@ import {
 } from "@/lib/day/contract";
 import { prisma } from "@/lib/db";
 import { levelChange } from "@/lib/insights/derived/level-change";
-import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
-import { isPlausibleMetricValue } from "@/lib/measurements/value-domain";
 import { hasEffectView } from "@/lib/medications/efficacy/effective-targets";
 import { mean, roundTo } from "@/lib/stats/central";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
-import { readSeriesDays, type SeriesDays } from "./day-cells";
+import { comparableDays, readSeriesDays, type SeriesDays } from "./day-cells";
 import { LANE_READERS, laneVisible, type TimelineAccess } from "./lanes";
 
 export interface CompareSpans {
@@ -56,21 +53,8 @@ export function compareValue(
   spans: CompareSpans,
   today: string,
 ): TimelineCompareValue {
-  const type = series.key as MeasurementType;
-  // Today's total is still growing; as a day it would pull the mean down.
-  const total = isCumulativeDaySumType(type);
-  const side = ({ from, to }: { from: string; to: string }) => {
-    const values: number[] = [];
-    for (const [day, cell] of series.days) {
-      if (day < from || day > to) continue;
-      if (total ? day === today : !isPlausibleMetricValue(type, cell.value))
-        continue;
-      values.push(cell.value);
-    }
-    return values;
-  };
-  const before = side(spans.before);
-  const after = side(spans.after);
+  const before = comparableDays(series, spans.before, today);
+  const after = comparableDays(series, spans.after, today);
   const enough =
     before.length >= TIMELINE_COMPARE_MIN_DAYS &&
     after.length >= TIMELINE_COMPARE_MIN_DAYS;

@@ -70,6 +70,7 @@ export function SeriesLines({
               top={series.top}
               columnRight={scale.x0 - 12}
               name={seriesLabel(series.key)}
+              direction={compare ? undefined : series.direction}
               value={
                 compare
                   ? compared && isTold(compared)

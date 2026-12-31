@@ -305,6 +305,30 @@ describe("GET /api/timeline/compare", () => {
     expect(out.effectMedicationIds).toEqual([ramipril.id]);
   });
 
+  it("gives the timeline's lines a direction only for a real change", async () => {
+    const user = await makeUser();
+    await signIn(user.id);
+    await seedWeights(user.id, DATE, 90, (i) => (i < 45 ? 82 : 80));
+    const { GET } = await import("@/app/api/timeline/route");
+    const read = async (from: string, to: string) => {
+      const response = await (GET as Handler)(
+        new NextRequest(
+          `http://localhost/api/timeline?zoom=range&from=${from}&to=${to}&values=WEIGHT`,
+        ),
+        { params: Promise.resolve({}) },
+      );
+      expect(response.status).toBe(200);
+      const { data: timeline } = (await response.json()) as {
+        data: { series: { direction?: string }[] };
+      };
+      return timeline.series[0];
+    };
+    expect((await read(DATE, shiftDateKey(DATE, 89))).direction).toBe("down");
+    expect(await read(DATE, shiftDateKey(DATE, 40))).not.toHaveProperty(
+      "direction",
+    );
+  });
+
   it("refuses a day after today, an unknown value, a missing day, a switched-off module and no session", async () => {
     expect((await compare(`date=${DATE}`)).status).toBe(401);
     const user = await makeUser();

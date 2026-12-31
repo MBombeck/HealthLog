@@ -14716,6 +14716,11 @@
       "legend": "Gemiddelde ervoor en erna",
       "daysOf": "{days} van {total, plural, one {# dag} other {# dagen}}",
       "tooFewUntil": "Te weinig meetdagen ({before} ervoor, {after} erna, tot en met {date})"
+    },
+    "direction": {
+      "up": "gestegen in de getoonde periode",
+      "down": "gedaald in de getoonde periode",
+      "legend": "Duidelijk gestegen of gedaald in de getoonde periode"
     }
   },
   "lifeEvents": {

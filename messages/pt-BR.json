@@ -14716,6 +14716,11 @@
       "legend": "Média antes e depois",
       "daysOf": "{days} de {total, plural, one {# dia} other {# dias}}",
       "tooFewUntil": "Poucos dias medidos ({before} antes, {after} depois, até {date})"
+    },
+    "direction": {
+      "up": "subiu no período mostrado",
+      "down": "caiu no período mostrado",
+      "legend": "Subiu ou caiu claramente no período mostrado"
     }
   },
   "lifeEvents": {

@@ -88,3 +88,21 @@ export function levelChange(
   if (plain === 0 || plain !== robust) return "same";
   return plain > 0 ? "up" : "down";
 }
+
+/** Measured days a side needs before a direction is named. */
+export const DIRECTION_MIN_DAYS = 7;
+
+/**
+ * The direction shown beside a value on the dashboard, a metric's page and
+ * the timeline: {@link levelChange} with at least {@link DIRECTION_MIN_DAYS}
+ * measured days on either side, `same` with fewer.
+ */
+export function levelDirection(
+  key: string,
+  before: readonly number[],
+  after: readonly number[],
+): LevelChange {
+  return Math.min(before.length, after.length) < DIRECTION_MIN_DAYS
+    ? "same"
+    : levelChange(key, before, after);
+}

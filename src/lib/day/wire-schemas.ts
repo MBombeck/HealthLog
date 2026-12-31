@@ -45,6 +45,7 @@ import {
   timelineCustomMetricSeries,
 } from "./custom-metric-schemas";
 import { dateKeySchema } from "./date-key-schema";
+import { timelineDirection } from "./timeline-direction-schema";
 import {
   timelineSymptomOption,
   timelineSymptomSeries,
@@ -483,6 +484,7 @@ const timelineStanding = z
 
 const timelineSeries = z
   .object({
+    direction: timelineDirection,
     key: z.string().describe("A `MeasurementType` or `MOOD`."),
     unit: z.string().nullable(),
     points: z

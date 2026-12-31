@@ -95566,9 +95566,11 @@ components:
             - down
             - flat
             - unknown
-          description: "v1.48.0 — the direction of `delta`: `flat` under 0.05 in the metric's own unit, `unknown` when `delta` is
-            null. The dashboard summary's metric card takes its `trend` from this same comparison over `30d` (its
-            `trendWindowDays` is then 30), so the arrow on the card and on the metric page agree."
+          description: "v1.48.0 — the direction of `delta`: `unknown` when `delta` is null. Since v1.51.0 `up` and `down` need a
+            change larger than what the metric does from day to day and seven measured days in either window, the rule
+            the timeline's `direction` follows; anything less is `flat`. The dashboard summary's metric card takes its
+            `trend` from this same comparison over `30d` (its `trendWindowDays` is then 30), so the arrow on the card
+            and on the metric page agree."
         unit:
           type: string
           description: "The unit every number of this answer is in, resolved for the account: BLOOD_GLUCOSE in its glucose unit
@@ -126250,6 +126252,14 @@ components:
     TimelineSeries:
       type: object
       properties:
+        direction:
+          description: "Which way the value really moved over the span shown: its days at the start against its days at the end
+            (up to thirty each, seven measured at least). Absent otherwise, also once the value has come back to where
+            it started. Show it as a neutral sign beside the last value; it is a direction, never a judgement."
+          type: string
+          enum:
+            - up
+            - down
         key:
           type: string
           description: A `MeasurementType` or `MOOD`.
@@ -126312,6 +126322,14 @@ components:
     TimelineSymptomSeries:
       type: object
       properties:
+        direction:
+          description: "Which way the value really moved over the span shown: its days at the start against its days at the end
+            (up to thirty each, seven measured at least). Absent otherwise, also once the value has come back to where
+            it started. Show it as a neutral sign beside the last value; it is a direction, never a judgement."
+          type: string
+          enum:
+            - up
+            - down
         key:
           type: string
           description: "`symptom:<definitionId>`, as named in `values`."
@@ -126428,6 +126446,14 @@ components:
               maximum: 9007199254740991
             - type: "null"
           description: Decimal places the person fixed; null shows up to three.
+        direction:
+          description: "Which way the value really moved over the span shown: its days at the start against its days at the end
+            (up to thirty each, seven measured at least). Absent otherwise, also once the value has come back to where
+            it started. Show it as a neutral sign beside the last value; it is a direction, never a judgement."
+          type: string
+          enum:
+            - up
+            - down
         points:
           type: array
           items:

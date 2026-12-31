@@ -143,6 +143,7 @@ export function TimelinePanel({
           hasSeries={drawn.series.length > 0}
           hasSymptoms={drawn.symptomSeries.length > 0}
           comparing={shown?.compare.values.some(isTold) ?? false}
+          directed={!shown && drawn.series.some((s) => s.direction)}
           labSeries={drawn.labSeries}
           label={lines.seriesLabel}
         />

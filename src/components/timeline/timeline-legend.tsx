@@ -6,6 +6,7 @@
 import type { TimelineBucket, TimelineLabSeries } from "@/lib/day/contract";
 import { useTranslations } from "@/lib/i18n/context";
 
+import { DirectionNote } from "./direction-sign";
 import { TIMELINE_LEGEND_MEAN_KEY } from "./label-keys";
 import { LabExcludedNote } from "./lab-lines";
 
@@ -21,6 +22,7 @@ export function TimelineLegend({
   hasSeries,
   hasSymptoms = false,
   comparing = false,
+  directed = false,
   labSeries = [],
   label = (key) => key,
 }: {
@@ -33,6 +35,8 @@ export function TimelineLegend({
   hasSymptoms?: boolean;
   /** The averages before and after an entry are drawn. */
   comparing?: boolean;
+  /** A line carries the sign of a real change. */
+  directed?: boolean;
   /**
    * The lab lines drawn: their three marks are explained, and what a line
    * left out is said here, where the marks are (#1299).
@@ -41,7 +45,6 @@ export function TimelineLegend({
   label?: (key: string) => string;
 }) {
   const { t } = useTranslations();
-  const hasLabs = labSeries.length > 0;
   return (
     <div
       className="text-muted-foreground border-border flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t pt-3 text-xs"
@@ -130,6 +133,7 @@ export function TimelineLegend({
         </>
       )}
       {comparing && <CompareNote />}
+      {directed && <DirectionNote />}
       {hasSymptoms && (
         <span
           className="inline-flex items-center gap-1.5"
@@ -138,82 +142,94 @@ export function TimelineLegend({
           {t("timeline.legendSymptom")}
         </span>
       )}
-      {hasLabs && (
-        <>
-          <span
-            className="inline-flex items-center gap-1.5"
-            data-slot="timeline-legend-lab-value"
-          >
-            <svg
-              width="8"
-              height="8"
-              viewBox="0 0 8 8"
-              className="text-foreground"
-              aria-hidden="true"
-            >
-              <circle cx="4" cy="4" r="3.25" fill="currentColor" />
-            </svg>
-            {t("timeline.legendLabValue")}
-          </span>
-          <span
-            className="inline-flex items-center gap-1.5"
-            data-slot="timeline-legend-lab-outside"
-          >
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 10 10"
-              className="text-foreground"
-              aria-hidden="true"
-            >
-              <path d="M5 0.5L9.5 8.5L0.5 8.5Z" fill="currentColor" />
-            </svg>
-            {t("timeline.legendLabOutside")}
-          </span>
-          <span
-            className="inline-flex items-center gap-1.5"
-            data-slot="timeline-legend-lab-range"
-          >
-            <svg
-              width="16"
-              height="8"
-              viewBox="0 0 16 8"
-              className="text-foreground"
-              aria-hidden="true"
-            >
-              <rect
-                x="0"
-                y="0.5"
-                width="16"
-                height="7"
-                fill="currentColor"
-                fillOpacity="0.1"
-              />
-              <line
-                x1="0"
-                x2="16"
-                y1="0.5"
-                y2="0.5"
-                stroke="currentColor"
-                strokeOpacity="0.4"
-                strokeDasharray="3 3"
-              />
-              <line
-                x1="0"
-                x2="16"
-                y1="7.5"
-                y2="7.5"
-                stroke="currentColor"
-                strokeOpacity="0.4"
-                strokeDasharray="3 3"
-              />
-            </svg>
-            {t("timeline.legendLabRange")}
-          </span>
-          <LabExcludedNote labSeries={labSeries} label={label} />
-        </>
-      )}
+      {labSeries.length > 0 && <LabNotes labSeries={labSeries} label={label} />}
     </div>
+  );
+}
+
+/** The three marks of a lab line, and what a line left out. */
+function LabNotes({
+  labSeries,
+  label,
+}: {
+  labSeries: readonly TimelineLabSeries[];
+  label: (key: string) => string;
+}) {
+  const { t } = useTranslations();
+  return (
+    <>
+      <span
+        className="inline-flex items-center gap-1.5"
+        data-slot="timeline-legend-lab-value"
+      >
+        <svg
+          width="8"
+          height="8"
+          viewBox="0 0 8 8"
+          className="text-foreground"
+          aria-hidden="true"
+        >
+          <circle cx="4" cy="4" r="3.25" fill="currentColor" />
+        </svg>
+        {t("timeline.legendLabValue")}
+      </span>
+      <span
+        className="inline-flex items-center gap-1.5"
+        data-slot="timeline-legend-lab-outside"
+      >
+        <svg
+          width="10"
+          height="10"
+          viewBox="0 0 10 10"
+          className="text-foreground"
+          aria-hidden="true"
+        >
+          <path d="M5 0.5L9.5 8.5L0.5 8.5Z" fill="currentColor" />
+        </svg>
+        {t("timeline.legendLabOutside")}
+      </span>
+      <span
+        className="inline-flex items-center gap-1.5"
+        data-slot="timeline-legend-lab-range"
+      >
+        <svg
+          width="16"
+          height="8"
+          viewBox="0 0 16 8"
+          className="text-foreground"
+          aria-hidden="true"
+        >
+          <rect
+            x="0"
+            y="0.5"
+            width="16"
+            height="7"
+            fill="currentColor"
+            fillOpacity="0.1"
+          />
+          <line
+            x1="0"
+            x2="16"
+            y1="0.5"
+            y2="0.5"
+            stroke="currentColor"
+            strokeOpacity="0.4"
+            strokeDasharray="3 3"
+          />
+          <line
+            x1="0"
+            x2="16"
+            y1="7.5"
+            y2="7.5"
+            stroke="currentColor"
+            strokeOpacity="0.4"
+            strokeDasharray="3 3"
+          />
+        </svg>
+        {t("timeline.legendLabRange")}
+      </span>
+      <LabExcludedNote labSeries={labSeries} label={label} />
+    </>
   );
 }
 

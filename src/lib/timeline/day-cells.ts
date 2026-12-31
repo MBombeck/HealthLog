@@ -12,6 +12,8 @@ import {
   timelineSymptomDefinitionId,
 } from "@/lib/day/contract";
 import { readLocalDailyCells, type DayCell } from "@/lib/day/daily-stats";
+import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
+import { isPlausibleMetricValue } from "@/lib/measurements/value-domain";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { shiftDateKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -35,6 +37,29 @@ export interface SeriesDays {
 }
 
 /**
+ * The day values of `[from, to]` two stretches are compared by: a day no
+ * body could have had is left out, and so is today's total, which is still
+ * growing and would pull the mean down. Oldest day first.
+ */
+export function comparableDays(
+  series: Pick<SeriesDays, "key" | "days">,
+  { from, to }: { from: string; to: string },
+  today: string,
+): number[] {
+  const type = series.key as MeasurementType;
+  const total = isCumulativeDaySumType(type);
+  const values: number[] = [];
+  const days = [...series.days].sort(([a], [b]) => (a < b ? -1 : 1));
+  for (const [day, cell] of days) {
+    if (day < from || day > to) continue;
+    if (total ? day === today : !isPlausibleMetricValue(type, cell.value))
+      continue;
+    values.push(cell.value);
+  }
+  return values;
+}
+
+/**
  * The days of `[from, to]` for each of `keys` the caller may see, in the
  * order asked. A symptom or metric the record does not have is left out; a
  * visible line without a value keeps its empty entry.
@@ -46,6 +71,8 @@ export async function readSeriesDays(args: {
   to: string;
   tz: string;
   access: TimelineAccess;
+  /** Leaves the units unread (`unit` is then null) for a caller of numbers. */
+  withoutUnits?: boolean;
 }): Promise<SeriesDays[]> {
   const { recordId, keys, from, to, tz, access } = args;
   const typeKeys = visibleSeriesKeys(keys, access);
@@ -89,7 +116,7 @@ export async function readSeriesDays(args: {
       access,
     }),
     Promise.all(
-      measured.map(
+      (args.withoutUnits ? [] : measured).map(
         async (key) =>
           [key, await latestUnit(recordId, key as MeasurementType)] as const,
       ),

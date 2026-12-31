@@ -14716,6 +14716,11 @@
       "legend": "Durchschnitt davor und danach",
       "daysOf": "{days} von {total, plural, one {# Tag} other {# Tagen}}",
       "tooFewUntil": "Zu wenige Messtage ({before} davor, {after} danach bis {date})"
+    },
+    "direction": {
+      "up": "im gezeigten Zeitraum gestiegen",
+      "down": "im gezeigten Zeitraum gefallen",
+      "legend": "Im gezeigten Zeitraum deutlich gestiegen oder gefallen"
     }
   },
   "lifeEvents": {

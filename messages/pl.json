@@ -14716,6 +14716,11 @@
       "legend": "Średnia przed i po",
       "daysOf": "{days} z {total, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
       "tooFewUntil": "Za mało dni z pomiarem (przed: {before}, po: {after}, do {date})"
+    },
+    "direction": {
+      "up": "wzrost w pokazanym okresie",
+      "down": "spadek w pokazanym okresie",
+      "legend": "Wyraźny wzrost lub spadek w pokazanym okresie"
     }
   },
   "lifeEvents": {
