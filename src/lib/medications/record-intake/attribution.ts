@@ -32,7 +32,7 @@ import {
 } from "@/lib/medications/scheduling/slot-upsert";
 import {
   bindNamedTake,
-  pinsOpenRollingDose,
+  pinnedOpenRollingDose,
 } from "@/lib/medications/scheduling/named-slot";
 
 /** A coded 422 refusal the route answers with `apiError`. */
@@ -55,6 +55,8 @@ export interface IntakeAttribution {
    * untouched/default).
    */
   attributionSource: AttributionSource | undefined;
+  /** The named slot is held by an earlier dose (`named-slot.ts`). */
+  heldByAnotherDose?: true;
 }
 
 interface AttributionInput {
@@ -93,18 +95,16 @@ async function attributePin(
     slotInstant: forceSlotInstant,
   });
   if (canonicalSlot === null) {
-    if (
+    const open =
       resolvedTakenAt !== null &&
-      (await pinsOpenRollingDose({
+      (await pinnedOpenRollingDose({
         userId: user.id,
         medicationId: id,
         userTz: user.timezone,
         takenAt: resolvedTakenAt,
         pin: forceSlotInstant,
-      }))
-    ) {
-      return attributeTake(input, forceSlotInstant);
-    }
+      }));
+    if (open) return attributeTake(input, open);
     annotate({
       action: { name: "medication.intake.force_slot.invalid" },
       meta: { medication_id: id },
@@ -154,12 +154,17 @@ async function attributeTake(
   // now), so `resolvedTakenAt` is non-null here; the fallback only guards the
   // type.
   const takenAt = resolvedTakenAt ?? incomingScheduledFor;
-  const attribution = await resolveSlotForWriteByBand({
-    userId: user.id,
-    medicationId: id,
-    userTz: user.timezone,
-    takenAt,
-  });
+  // A pin names its dose; the clock must not hand it to a neighbour.
+  const bandSlot = pin
+    ? null
+    : (
+        await resolveSlotForWriteByBand({
+          userId: user.id,
+          medicationId: id,
+          userTz: user.timezone,
+          takenAt,
+        })
+      ).slotInstant;
   // The client can NAME the dose it is recording (the Verlauf ledger's
   // "Genommen", the card's take of an open dose, the app on every write), and
   // a named real slot outranks the band when the take counts for it: behind
@@ -170,7 +175,7 @@ async function attributeTake(
     medicationId: id,
     userTz: user.timezone,
     takenAt,
-    bandSlot: attribution.slotInstant,
+    bandSlot,
     namedSlot:
       pin ?? (scheduledFor === undefined ? undefined : incomingScheduledFor),
     pinned: pin !== undefined,

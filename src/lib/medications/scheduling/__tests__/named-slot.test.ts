@@ -11,7 +11,9 @@ vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   // against Postgres in `rolling-named-open-dose.test.ts`.
   findSlotRows: async () => [],
 }));
-vi.mock("@/lib/db", () => ({ prisma: {} }));
+vi.mock("@/lib/db", () => ({
+  prisma: { medicationSchedule: { findFirst: async () => null } },
+}));
 
 import {
   bindNamedTake,

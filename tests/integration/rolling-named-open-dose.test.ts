@@ -31,7 +31,12 @@ afterEach(() => {
 type Route = "single" | "bulk";
 
 /** `reminded`: the reminder worker has left its row on the open dose. */
-async function setup(clock: Date, reminded = false) {
+async function setup(
+  clock: Date,
+  reminded = false,
+  plan: { rollingIntervalDays?: number; own?: boolean } = {},
+) {
+  const { rollingIntervalDays = 7, own = false } = plan;
   vi.useFakeTimers({ now: clock, toFake: ["Date"] });
   const user = await makeUser({ timezone: "UTC" });
   const auth = await makeSession(user);
@@ -44,7 +49,10 @@ async function setup(clock: Date, reminded = false) {
         windowEnd: "08:00",
         timesOfDay: ["08:00"],
         scheduleType: "SCHEDULED",
-        rollingIntervalDays: 7,
+        rollingIntervalDays,
+        ...(own && {
+          doseWindows: [{ timeOfDay: "08:00", start: "08:00", end: "09:00" }],
+        }),
       },
     ],
   );
@@ -62,7 +70,7 @@ async function setup(clock: Date, reminded = false) {
       data: {
         userId: user.id,
         medicationId: medication.id,
-        scheduledFor: DUE,
+        scheduledFor: new Date(FIRST.getTime() + rollingIntervalDays * DAY),
         source: "REMINDER",
       },
     });
@@ -183,3 +191,88 @@ describe.each<Route>(["single", "bulk"])("%s route, pinned", (route) => {
     expect(await takes(ctx.medication.id)).toEqual([]);
   });
 });
+
+describe.each<Route>(["single", "bulk"])(
+  "%s route, a screen that was never refreshed",
+  (route) => {
+    // Days after the dose just taken, on a plan of N days: the next dose is
+    // near from its early window on, and must be stored whatever was named.
+    it.each([
+      { n: 7, gap: 6.1 },
+      { n: 7, gap: 7 },
+      { n: 7, gap: 7.3 },
+      { n: 7, gap: 9 },
+      { n: 7, gap: 10.6 },
+      { n: 7, gap: 14 },
+      { n: 3, gap: 3 },
+      { n: 3, gap: 4.6 },
+      { n: 2, gap: 2 },
+      { n: 2, gap: 3.1 },
+    ])(
+      "stores the next dose of an every-$n-days plan $gap days later",
+      async ({ n, gap }) => {
+        const due = new Date(FIRST.getTime() + n * DAY);
+        const takenAt = new Date(due.getTime() + HOUR);
+        const ctx = await setup(takenAt, true, { rollingIntervalDays: n });
+        const named = { scheduledFor: due.toISOString() };
+        await post(route, ctx, {
+          ...named,
+          takenAt: takenAt.toISOString(),
+          idempotencyKey: `one-${route}`,
+        });
+        const next = new Date(takenAt.getTime() + gap * DAY);
+        vi.setSystemTime(next);
+        await post(route, ctx, {
+          ...named,
+          takenAt: next.toISOString(),
+          idempotencyKey: `two-${route}`,
+        });
+        expect(await takes(ctx.medication.id)).toEqual([takenAt, next]);
+      },
+    );
+
+    it.each([2, 3, 4])(
+      "never puts a pin on the dose before, own window, every %s days",
+      async (n) => {
+        const due = new Date(FIRST.getTime() + n * DAY);
+        const early = new Date(due.getTime() - 14 * 60_000);
+        const ctx = await setup(early, false, {
+          rollingIntervalDays: n,
+          own: true,
+        });
+        const pin = { forceSlotInstant: due.toISOString() };
+        await post(route, ctx, {
+          ...pin,
+          takenAt: early.toISOString(),
+          idempotencyKey: `early-${route}`,
+        });
+        // Refused as before, and nothing pretends to be stored.
+        expect(await takes(ctx.medication.id)).toEqual([]);
+
+        const late = new Date(due.getTime() + 20 * 60_000);
+        vi.setSystemTime(late);
+        await post(route, ctx, {
+          ...pin,
+          takenAt: late.toISOString(),
+          idempotencyKey: `late-${route}`,
+        });
+        expect(await takes(ctx.medication.id)).toEqual([late]);
+      },
+    );
+
+    it("takes a pin half a minute off as the dose, on its waiting row", async () => {
+      const takenAt = new Date(DUE.getTime() + 2 * DAY);
+      const ctx = await setup(takenAt, true);
+      await post(route, ctx, {
+        forceSlotInstant: new Date(DUE.getTime() + 30_000).toISOString(),
+        takenAt: takenAt.toISOString(),
+        idempotencyKey: `off-${route}`,
+      });
+      const rows = await prisma.medicationIntakeEvent.findMany({
+        where: { medicationId: ctx.medication.id, scheduledFor: { gt: FIRST } },
+        select: { scheduledFor: true, takenAt: true },
+      });
+      expect(rows).toEqual([{ scheduledFor: DUE, takenAt }]);
+    });
+  },
+);

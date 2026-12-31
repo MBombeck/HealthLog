@@ -22,7 +22,7 @@ import {
 import { slotHeldByAnotherDose } from "@/lib/medications/scheduling/extra-dose";
 import {
   bindNamedTake,
-  pinsOpenRollingDose,
+  pinnedOpenRollingDose,
 } from "@/lib/medications/scheduling/named-slot";
 import type { BulkIntakeEntry } from "./batch-state";
 
@@ -68,17 +68,14 @@ async function attributePin(
     slotInstant: forceSlotInstant,
   });
   if (canonicalSlot === null) {
-    if (
-      await pinsOpenRollingDose({
-        userId: user.id,
-        medicationId: entry.medicationId,
-        userTz: user.timezone,
-        takenAt: entry.takenAt as Date,
-        pin: forceSlotInstant,
-      })
-    ) {
-      return attributeTake(ctx, forceSlotInstant);
-    }
+    const open = await pinnedOpenRollingDose({
+      userId: user.id,
+      medicationId: entry.medicationId,
+      userTz: user.timezone,
+      takenAt: entry.takenAt as Date,
+      pin: forceSlotInstant,
+    });
+    if (open) return attributeTake(ctx, open);
     // Mirrors the single route's 422 (`medications.intake.force_slot
     // .invalid`) as a per-entry skip so one bad pin never fails the
     // batch.
@@ -109,12 +106,17 @@ async function attributeTake(
 ): Promise<EntryAttribution> {
   const { user, entry } = ctx;
   const takenAt = entry.takenAt as Date;
-  const attribution = await resolveSlotForWriteByBand({
-    userId: user.id,
-    medicationId: entry.medicationId,
-    userTz: user.timezone,
-    takenAt,
-  });
+  // A pin names its dose; the clock must not hand it to a neighbour.
+  const bandSlot = pin
+    ? null
+    : (
+        await resolveSlotForWriteByBand({
+          userId: user.id,
+          medicationId: entry.medicationId,
+          userTz: user.timezone,
+          takenAt,
+        })
+      ).slotInstant;
   // A named slot binds the way it does on the single route: behind the take
   // however late, ahead of it within the hour or from the slot's window on
   // (`named-slot.ts`).
@@ -123,12 +125,12 @@ async function attributeTake(
     medicationId: entry.medicationId,
     userTz: user.timezone,
     takenAt,
-    bandSlot: attribution.slotInstant,
+    bandSlot,
     namedSlot: pin ?? entry.scheduledFor,
     pinned: pin !== undefined,
   });
   let canonicalSlot = bound.canonicalSlot;
-  let heldByAnotherDose = false;
+  let heldByAnotherDose = bound.heldByAnotherDose === true;
   // An external dose record (a HealthKit dose event) whose band slot
   // already carries a different recorded dose is an extra dose, not a
   // correction of that one. Converging would overwrite the slot's
