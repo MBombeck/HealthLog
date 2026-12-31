@@ -134,7 +134,7 @@
 - Backups, On this server: the database dump is one line with its date, size and place, and how long a deleted account stays in the dumps is behind the (i). Taking in an account copy from a file sits below the list and is named for what it does.
 - Setup lists read as one: a finished step is its name and its value, a hint shows only while a step is open, and in Settings the server setup is a row like the others.
 - The version on the About page opens the release notes of the version you run; on a nightly or edge build, what is new since the last release. The separate row is gone. `GET /api/version` carries the address as `releaseNotes`.
-- Settings, AI says once whether your provider works, then since when it is connected and, once it has answered, on which model. Where your data lies is explained on the About page instead of under the test buttons. The button that rewrites the daily briefing says so.
+- Settings, AI says once whether your provider works, then since when it is connected and, once it has answered, on which model. Where your data lies is explained once, under Data & privacy, instead of under the test buttons. The button that rewrites the daily briefing says so.
 - The account menu has no Notifications entry any more. It opened the notification settings, which are in Settings, and looked like an inbox. All rows of the menu have the same height.
 
 ### Fixed

@@ -122,15 +122,14 @@ describe("the medical self-description is said once, centrally", () => {
 const SRC = join(__dirname, "..");
 
 describe("the self-description renders on the About page only", () => {
-  // All three variants, so a floor of three matches: a scan that finds nothing
-  // fails instead of passing. Where the data lies joined them when the AI
-  // settings stopped closing with it.
+  // Both variants, so a floor of two matches: a scan that finds nothing
+  // fails instead of passing.
   const renders = scanSourceMatches(
     SRC,
-    /variant="(?:dataPosture|notDiagnosis|notCause)"/g,
+    /variant="(?:notDiagnosis|notCause)"/g,
     {
       fileFloor: 1000,
-      matchFloor: 3,
+      matchFloor: 2,
       include: (rel) => !rel.includes("__tests__/"),
     },
   );

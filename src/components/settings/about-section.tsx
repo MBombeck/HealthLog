@@ -220,8 +220,13 @@ export function AboutSection() {
             <SettingRow
               label={t("settings.about.license")}
               trailing={
-                <RowValue className="font-mono whitespace-normal!">
-                  {version.license}
+                // The family name; the repository linked under Sources holds
+                // the full text with its version.
+                <RowValue
+                  className="wrap-anywhere whitespace-normal!"
+                  title={version.license}
+                >
+                  {version.license.replace(/-[\d.]+$/, "")}
                 </RowValue>
               }
             />

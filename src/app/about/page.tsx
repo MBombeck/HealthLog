@@ -142,10 +142,9 @@ export default async function AboutPage() {
             Releases up to and including v1.15.18 were published under AGPL-3.0
             and stay available under it.
           </p>
-          {/* What HealthLog is and is not, and where the data lies, said
-              once for the whole app instead of at the foot of its pages. */}
+          {/* What HealthLog is and is not, said once for the whole app
+              instead of at the foot of its pages. */}
           <div data-slot="about-self-description" className="space-y-1">
-            <MedicalDisclaimer variant="dataPosture" className="text-sm" />
             <MedicalDisclaimer variant="notDiagnosis" className="text-sm" />
             <MedicalDisclaimer variant="notCause" className="text-sm" />
           </div>

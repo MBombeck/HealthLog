@@ -72,6 +72,8 @@ export function BackupUploadCard({
     <SettingRows>
       <SettingRow
         label={t("admin.section.backups.uploadTitle")}
+        // At large text the button takes the line under the name.
+        className="flex-wrap [&_[data-slot=setting-row-trailing]]:ml-auto"
         meta={
           // The file format and size the upload takes.
           <span

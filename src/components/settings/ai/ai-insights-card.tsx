@@ -277,6 +277,9 @@ function ProviderStatusChip({
           ? t(`settings.ai.providerChain.types.${activeProvider}`)
           : undefined
       }
+      // The header keeps title and status on one row, so on a phone a long
+      // provider name takes a second line in the chip, not the title's room.
+      className="max-w-[36vw] text-center whitespace-normal sm:max-w-none"
       data-slot="ai-provider-status"
     />
   );
