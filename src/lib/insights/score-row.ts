@@ -178,12 +178,16 @@ export async function storeScoreRow(
 ): Promise<ScoreRowOutcome> {
   const where = scoreRowKey(args);
   const measuredAt = scoreMeasuredAt(args.day.key, args.day.tz);
+  // The day was read in this zone. A row that is only kept stays filed under
+  // the zone it was read in, so a workout that left its day can be told.
+  const timeZone = args.day.tz;
   const existing = await prisma.measurement.findUnique({
     where,
     select: {
       value: true,
       deletedAt: true,
       deletedByPersonAt: true,
+      timeZone: true,
       statsComputedAt: true,
       updatedAt: true,
     },
@@ -194,6 +198,7 @@ export async function storeScoreRow(
     await prisma.measurement.update({
       where,
       data: {
+        timeZone,
         statsComputedAt: args.readAt,
         ...(args.score === null ? {} : { value: args.score }),
       },
@@ -211,10 +216,17 @@ export async function storeScoreRow(
     if (existing) {
       const at = scoreStamp(existing);
       const settled = args.impulse === "unchanged" && !isMark(at);
-      if (!settled || existing.statsComputedAt === null) {
+      if (
+        !settled ||
+        existing.statsComputedAt === null ||
+        existing.timeZone !== timeZone
+      ) {
         await prisma.measurement.update({
           where,
-          data: { statsComputedAt: settled ? new Date(at) : args.readAt },
+          data: {
+            timeZone,
+            statsComputedAt: settled ? new Date(at) : args.readAt,
+          },
         });
       }
     }
@@ -230,6 +242,7 @@ export async function storeScoreRow(
       where,
       data: {
         deletedAt: new Date(),
+        timeZone,
         statsComputedAt: args.readAt,
         syncVersion: { increment: 1 },
       },
@@ -244,12 +257,14 @@ export async function storeScoreRow(
         value: args.score,
         unit: "score",
         measuredAt,
+        timeZone,
         externalId: where.userId_type_source_externalId.externalId,
         statsComputedAt: args.readAt,
       },
       update: {
         value: args.score,
         measuredAt,
+        timeZone,
         ...REVIVED_ROW,
         statsComputedAt: args.readAt,
         syncVersion: { increment: 1 },

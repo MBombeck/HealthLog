@@ -96,6 +96,7 @@ describe("storeScoreRow", () => {
       deletedAt: Date | null;
       deletedByPersonAt?: Date;
       statsComputedAt?: Date | null;
+      timeZone?: string | null;
     } | null,
     score: number | null,
     impulse?: "changed" | "unchanged",
@@ -105,6 +106,7 @@ describe("storeScoreRow", () => {
       statsComputedAt: new Date("2026-06-02T03:00:00Z"),
       updatedAt: new Date("2026-06-02T03:00:01Z"),
       deletedByPersonAt: null,
+      timeZone: "Europe/Berlin",
       ...row,
     };
     const upsert = vi.fn().mockResolvedValue({});
@@ -179,7 +181,7 @@ describe("storeScoreRow", () => {
     expect(upsert).not.toHaveBeenCalled();
     expect(update).toHaveBeenCalledWith({
       where: KEY,
-      data: { statsComputedAt: READ_AT },
+      data: { timeZone: "Europe/Berlin", statsComputedAt: READ_AT },
     });
     expect(afterMeasurementMutation).not.toHaveBeenCalled();
   });
@@ -219,6 +221,7 @@ describe("storeScoreRow", () => {
     expect(upsert).not.toHaveBeenCalled();
     expect(update.mock.calls[0][0].data).toEqual({
       value: 60,
+      timeZone: "Europe/Berlin",
       statsComputedAt: READ_AT,
     });
   });
@@ -230,7 +233,22 @@ describe("storeScoreRow", () => {
       "unchanged",
     );
     expect(await outcome).toBe("unchanged");
-    expect(update.mock.calls[0][0].data).toEqual({ statsComputedAt: READ_AT });
+    expect(update.mock.calls[0][0].data).toMatchObject({
+      statsComputedAt: READ_AT,
+    });
+  });
+
+  it("files a day under the zone it was read in, and leaves its stamp", async () => {
+    const { outcome, update } = store(
+      { value: 77, deletedAt: null, timeZone: null },
+      77,
+      "unchanged",
+    );
+    expect(await outcome).toBe("unchanged");
+    expect(update.mock.calls[0][0].data).toEqual({
+      timeZone: "Europe/Berlin",
+      statsComputedAt: new Date("2026-06-02T03:00:00Z"),
+    });
   });
 
   it("brings a score back that was taken back before", async () => {

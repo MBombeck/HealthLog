@@ -2506,7 +2506,9 @@ model Measurement {
   /// the column and every writer that does not send one. The local day of a
   /// reading is its own zone's day when set, the profile zone's otherwise
   /// (`readingZone()` in src/lib/tz/reading-zone.ts, `readingWallSql()` for
-  /// SQL). Rollup buckets are UTC and do not read it.
+  /// SQL). Rollup buckets are UTC and do not read it. A stored daily score
+  /// (source COMPUTED) names the zone whose day it describes; one without a
+  /// zone is from before 1.51 and describes a UTC day.
   timeZone              String?                           @map("time_zone")
   notes                 String? // LEGACY plaintext — superseded by `notesEncrypted` (v1.23). New writes go to the encrypted column and null this; the boot-time backfill migrates the remaining rows. Column drop is a follow-up release once the backfill reports zero remaining.
   // v1.23 — free-text measurement note, AES-256-GCM at rest (Bytes, matching

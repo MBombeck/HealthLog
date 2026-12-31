@@ -38,7 +38,6 @@ import {
   saturateToScore,
   percentile,
   resolvePersonalReference,
-  persistStrainScore,
   loadStrainInputs,
   canonicalDayActiveEnergy,
   STRAIN_ACTIVE_ENERGY_REFERENCE,
@@ -48,6 +47,7 @@ import {
   STRAIN_PERSONAL_REF_PERCENTILE,
   STRAIN_EWMA_ALPHA,
 } from "../strain-score";
+import { persistStrainScore } from "../strain-persist";
 import { scoreDayOf } from "../score-row";
 
 /** The scored day. */

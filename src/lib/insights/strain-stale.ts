@@ -5,6 +5,7 @@
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { readingDayKey } from "@/lib/tz/reading-zone";
 
 /** The person took a workout away: the result may be lowered or removed. */
 export const STALE_STAMP = new Date(0);
@@ -20,10 +21,19 @@ export function isMark(at: number): boolean {
 }
 
 /**
+ * The zone whose day a stored score describes. Before 1.51 every score was
+ * filed under the UTC day, and its row names no zone.
+ */
+export function filedZone(row: { timeZone: string | null } | null): string {
+  return row?.timeZone ?? "UTC";
+}
+
+/**
  * Tell the refresh that a day lost a workout. A deleted workout leaves no row
  * behind whose date could say so, so the delete marks the impulse and the
- * score the day stored; the refresh then scores the day again. The UTC day
- * and both its neighbours, which hold the person's day in any zone.
+ * score of the one day that held it. The days beside it lost nothing. They
+ * are only read again, because a copy of the workout from another source may
+ * lie across midnight and count there now.
  */
 export async function markStrainDaysStale(
   db: Pick<PrismaClient, "strainTrimpCache" | "measurement">,
@@ -31,23 +41,51 @@ export async function markStrainDaysStale(
   startedAts: readonly Date[],
 ): Promise<void> {
   if (startedAts.length === 0) return;
-  const days = new Set(
-    startedAts.flatMap((at) => {
-      const key = userDayKey(at, "UTC");
-      return [shiftDateKey(key, -1), key, shiftDateKey(key, 1)];
-    }),
-  );
-  await db.strainTrimpCache.updateMany({
-    where: { userId, day: { in: [...days] } },
-    data: { updatedAt: STALE_STAMP },
+  // The UTC day and both its neighbours hold the person's day in any zone.
+  const days = [
+    ...new Set(
+      startedAts.flatMap((at) => {
+        const key = userDayKey(at, "UTC");
+        return [shiftDateKey(key, -1), key, shiftDateKey(key, 1)];
+      }),
+    ),
+  ];
+  const score = {
+    userId,
+    type: "STRAIN_SCORE" as const,
+    source: "COMPUTED" as const,
+  };
+  const idOf = (day: string) => `strain:${day}`;
+  const rows = await db.measurement.findMany({
+    where: { ...score, externalId: { in: days.map(idOf) } },
+    select: { externalId: true, timeZone: true },
   });
+  const stale = days.filter((day) => {
+    const row = rows.find((r) => r.externalId === idOf(day));
+    return (
+      row !== undefined &&
+      startedAts.some((at) => readingDayKey(at, row.timeZone, "UTC") === day)
+    );
+  });
+  if (stale.length > 0) {
+    await db.strainTrimpCache.updateMany({
+      where: { userId, day: { in: stale } },
+      data: { updatedAt: STALE_STAMP },
+    });
+    await db.measurement.updateMany({
+      where: { ...score, externalId: { in: stale.map(idOf) } },
+      data: { statsComputedAt: STALE_STAMP },
+    });
+  }
   await db.measurement.updateMany({
     where: {
-      userId,
-      type: "STRAIN_SCORE",
-      source: "COMPUTED",
-      externalId: { in: [...days].map((day) => `strain:${day}`) },
+      ...score,
+      externalId: {
+        in: days.filter((day) => !stale.includes(day)).map(idOf),
+      },
+      // A deletion's mark says more than this one.
+      statsComputedAt: { gt: LOOK_AGAIN_STAMP },
     },
-    data: { statsComputedAt: STALE_STAMP },
+    data: { statsComputedAt: LOOK_AGAIN_STAMP },
   });
 }

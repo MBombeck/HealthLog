@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PrismaClient } from "@/generated/prisma/client";
 import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import { applyProfileUpdate } from "@/lib/auth/profile-update";
 import { restoreBackup } from "@/lib/export/restore-backup";
 import { STORED_BACKUP_SELECT } from "@/lib/export/stored-backup";
 import { refreshDailyResults } from "@/lib/insights/daily-results/refresh";
@@ -23,6 +24,7 @@ import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutati
 import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { shiftDateKey } from "@/lib/tz/format";
 import { invalidateUserTimezone } from "@/lib/tz/resolver";
+import { deleteWorkout } from "@/lib/workouts/delete-workout";
 
 import {
   arrive,
@@ -39,6 +41,7 @@ import {
   YESTERDAY,
   type Reading,
 } from "../kit/daily-results";
+import { makeWorkout } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 const prisma = getPrismaClient();
@@ -187,6 +190,62 @@ describe("an input that is gone without anyone having deleted it", () => {
     expect((await strains(user.id))[0]).toBeNull();
   });
 
+  /** Delete the workout that started at `at`, the way the app does. */
+  async function remove(userId: string, at: string): Promise<void> {
+    const { id } = await prisma.workout.findFirstOrThrow({
+      where: { userId, startedAt: new Date(at) },
+    });
+    await deleteWorkout({ userId, id, ipAddress: null });
+  }
+
+  it.each([false, true])(
+    "takes out only the day of a deleted workout (after a restore: %s)",
+    async (restored) => {
+      const user = await owner();
+      const days = ["2026-06-05", "2026-06-06", "2026-06-07"];
+      for (const day of days) {
+        await arrive(user.id, night(day, 50, 55));
+        await run(user, `${day}T15:00:00.000Z`);
+      }
+      await refresh(user.id);
+      const load = await impulses(user.id);
+      expect(load.map(([day]) => day)).toEqual(days);
+      if (restored) {
+        await backUpAndRestore(user.id);
+        await catchUp(user.id);
+      }
+      await remove(user.id, "2026-06-06T15:00:00.000Z");
+      // A profile saved before the pass ran does not cover the deletion up.
+      await inJune(() =>
+        afterIdentityFieldsChanged(user.id, {
+          anthropometrics: true,
+          timezone: false,
+        }),
+      );
+      await refresh(user.id);
+      expect(await impulses(user.id)).toEqual([load[0], load[2]]);
+      expect(await stored(user.id, "STRAIN_SCORE", days[1])).toBeNull();
+      expect(await stored(user.id, "STRAIN_SCORE", days[0])).not.toBeNull();
+      expect(await stored(user.id, "STRAIN_SCORE", days[2])).not.toBeNull();
+    },
+  );
+
+  it("does not empty a day whose other workout lost its series", async () => {
+    const user = await owner();
+    await arrive(user.id, night(YESTERDAY, 50, 55));
+    await run(user, `${YESTERDAY}T08:00:00.000Z`);
+    await run(user, `${YESTERDAY}T17:00:00.000Z`);
+    await prisma.workout.updateMany({ data: { avgHeartRate: 165 } });
+    await refresh(user.id);
+    const load = await impulses(user.id);
+    await backUpAndRestore(user.id);
+    await catchUp(user.id);
+    await remove(user.id, `${YESTERDAY}T08:00:00.000Z`);
+    await refresh(user.id);
+    expect(await impulses(user.id)).toEqual(load);
+    expect(await stored(user.id, "STRAIN_SCORE", YESTERDAY)).not.toBeNull();
+  });
+
   it("follows an effort the person corrects down, series or not", async () => {
     const user = await owner();
     await arrive(user.id, night(YESTERDAY, 50, 55));
@@ -277,11 +336,185 @@ async function age(userId: string): Promise<void> {
   await prisma.$executeRaw`UPDATE workout_samples s SET created_at = w.ended_at + interval '5 minutes' FROM workouts w WHERE w.id = s.workout_id AND w.user_id = ${userId}`;
 }
 
+const NOON = {
+  now: new Date(`${TODAY}T14:00:00.000Z`),
+  since: new Date(`${TODAY}T13:55:00.000Z`),
+};
+
+/** Run with the clock at noon today. */
+async function inJune<T>(act: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOON.now });
+  try {
+    return await act();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+describe("a profile that is saved", () => {
+  it("has the results read again only when age, sex or zone changed", async () => {
+    const user = await owner();
+    await history(user.id);
+    await run(user, `${YESTERDAY}T17:00:00.000Z`);
+    await refresh(user.id);
+    const save = async (body: Record<string, unknown>) => {
+      await inJune(() =>
+        applyProfileUpdate(user.id, body, null, {
+          authorizeEmailChange: async () => "ok",
+        }),
+      );
+      const marked = await prisma.measurement.count({
+        where: {
+          userId: user.id,
+          source: "COMPUTED",
+          statsComputedAt: { lt: new Date(1_000) },
+        },
+      });
+      await refresh(user.id);
+      return marked;
+    };
+    expect(
+      await save({
+        gender: "MALE",
+        dateOfBirth: "1986-01-01",
+        timezone: "Europe/Berlin",
+      }),
+    ).toBe(0);
+    expect(await save({ gender: "FEMALE" })).toBeGreaterThan(5);
+    expect(await save({ gender: "FEMALE" })).toBe(0);
+    expect(await save({ timezone: "America/New_York" })).toBeGreaterThan(5);
+  });
+});
+
 describe("a workout whose day moves", () => {
-  const NOON = {
-    now: new Date(`${TODAY}T14:00:00.000Z`),
-    since: new Date(`${TODAY}T13:55:00.000Z`),
+  /** A workout that never had a heart-rate series. */
+  const bare = (
+    user: { id: string },
+    at: string,
+    source: "MANUAL" | "APPLE_HEALTH",
+  ) =>
+    makeWorkout(user, {
+      startedAt: new Date(at),
+      endedAt: new Date(Date.parse(at) + 3_600_000),
+      durationSec: 3600,
+      source,
+    });
+
+  const pulses = async (userId: string) => {
+    for (let i = 14; i >= 1; i -= 1) {
+      await arrive(userId, [pulse(shiftDateKey(TODAY, -i))]);
+    }
   };
+
+  const moveTo = async (userId: string, timezone: string, passes = 2) => {
+    await settle(userId);
+    await prisma.user.update({ where: { id: userId }, data: { timezone } });
+    await inJune(() =>
+      afterIdentityFieldsChanged(userId, {
+        anthropometrics: false,
+        timezone: true,
+      }),
+    );
+    for (let pass = 0; pass < passes; pass += 1) {
+      await refreshDailyResults(prisma, userId, NOON);
+    }
+  };
+
+  it.each(["MANUAL", "APPLE_HEALTH"] as const)(
+    "counts it once after the update when its old day has another workout without a series: %s",
+    async (source) => {
+      const user = await owner("America/New_York");
+      await pulses(user.id);
+      await run(user, "2026-06-05T02:00:00.000Z");
+      await bare(user, "2026-06-05T16:00:00.000Z", source);
+      await age(user.id);
+      await storedBefore151(user.id, "2026-06-05", 200);
+      await refreshDailyResults(prisma, user.id, NOON);
+      expect((await impulses(user.id)).map(([day]) => day)).toEqual([
+        "2026-06-04",
+      ]);
+      expect(await stored(user.id, "STRAIN_SCORE", "2026-06-05")).toBeNull();
+    },
+  );
+
+  it.each([
+    [
+      "America/New_York",
+      "2026-06-04T23:00:00.000Z",
+      "2026-06-05",
+      "2026-06-04",
+    ],
+    [
+      "Pacific/Auckland",
+      "2026-06-04T15:00:00.000Z",
+      "2026-06-04",
+      "2026-06-05",
+    ],
+  ])(
+    "counts it once after a move to %s when its old day has another workout without a series",
+    async (timezone, at, oldDay, newDay) => {
+      const user = await owner();
+      await pulses(user.id);
+      await run(user, at);
+      await bare(user, `${oldDay}T10:00:00.000Z`, "APPLE_HEALTH");
+      await refresh(user.id);
+      const [[day, impulse]] = await impulses(user.id);
+      expect(day).toBe(oldDay);
+      await moveTo(user.id, timezone);
+      expect(await impulses(user.id)).toEqual([[newDay, impulse]]);
+    },
+  );
+
+  it("moves a row of evenings in one pass, each into the day another left", async () => {
+    const user = await owner();
+    await pulses(user.id);
+    // Each evening was easier than the one before, so no day grows by its new
+    // workout before the old one has left.
+    for (const [day, hr] of [
+      ["2026-06-03", 175],
+      ["2026-06-04", 160],
+      ["2026-06-05", 145],
+      ["2026-06-06", 130],
+    ] as const) {
+      await run(user, `${day}T23:00:00.000Z`, hr);
+      await bare(user, `${shiftDateKey(day, 1)}T10:00:00.000Z`, "APPLE_HEALTH");
+    }
+    await refresh(user.id);
+    const before = await impulses(user.id);
+    expect(before.length).toBe(4);
+    await moveTo(user.id, "America/New_York", 1);
+    expect(await impulses(user.id)).toEqual(
+      before.map(([day, value]) => [shiftDateKey(day, -1), value]),
+    );
+  });
+
+  it("moves its part and keeps the part of a workout whose series is lost", async () => {
+    const user = await owner();
+    await pulses(user.id);
+    await run(user, "2026-06-04T23:00:00.000Z");
+    const other = await run(user, "2026-06-05T16:00:00.000Z");
+    await refresh(user.id);
+    const [[, both]] = await impulses(user.id);
+    await prisma.workoutSamples.delete({ where: { workoutId: other.id } });
+    await moveTo(user.id, "America/New_York");
+    const after = await impulses(user.id);
+    expect(after.map(([day]) => day)).toEqual(["2026-06-04", "2026-06-05"]);
+    expect(after[0][1] + after[1][1]).toBeCloseTo(both, -1);
+    expect(after[0][1]).toBeCloseTo(both / 2, -1);
+  });
+
+  it("keeps every day when the zone changes after a restore", async () => {
+    const user = await owner();
+    await pulses(user.id);
+    await run(user, "2026-06-04T23:00:00.000Z");
+    await run(user, "2026-06-05T16:00:00.000Z");
+    await refresh(user.id);
+    const load = await impulses(user.id);
+    await backUpAndRestore(user.id);
+    await catchUp(user.id);
+    await moveTo(user.id, "America/New_York");
+    expect(await impulses(user.id)).toEqual(load);
+  });
 
   /** A day as 1.50 stored it: keyed by the UTC day, no stamp of its inputs. */
   async function storedBefore151(userId: string, day: string, trimp: number) {

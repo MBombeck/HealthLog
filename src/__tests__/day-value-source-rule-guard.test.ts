@@ -184,6 +184,14 @@ const READERS_WITHOUT_RULE: Record<
     reason: "per-source",
     why: "a workout's own effort ratings stamped within its span; the logged rating wins over the watch's estimate, and no day value is formed",
   },
+  "lib/insights/strain-persist.ts": {
+    reason: "probe",
+    why: "the stored strain of one day, HealthLog's own row; the score itself reads through `computeStrainScore`",
+  },
+  "lib/insights/strain-stale.ts": {
+    reason: "maintenance",
+    why: "the zone of the stored strain rows around a deleted workout, HealthLog's own rows; no value is read",
+  },
   "lib/daily/bp-week-ask.ts": {
     reason: "probe",
     why: "whether a hypertension notification arrived in the last two weeks, one row; no value is read",

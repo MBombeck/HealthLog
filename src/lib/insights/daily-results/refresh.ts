@@ -13,8 +13,9 @@
  *   - a workout: its `updated_at`, and the moment its samples arrived. A
  *     deleted workout leaves nothing, so the delete marks the day
  *     (`markStrainDaysStale`). A workout whose day moved (another zone, a
- *     corrected start) makes its new day due, and the impulse left on the old
- *     one goes once the new day has it;
+ *     corrected start) makes its new day due, and its impulse leaves the old
+ *     one once the new day has it. A row names the zone its day was read in
+ *     (`time_zone`), so the workouts the old day held are known;
  *   - a mood entry: its `updated_at`, tombstones included;
  *   - for readiness, the strain of the days before, whose load it reads.
  *
@@ -42,11 +43,10 @@ import {
   scoreStamp,
   type ScoreRowOutcome,
 } from "@/lib/insights/score-row";
+import { persistStrainScore } from "@/lib/insights/strain-persist";
+import { STRAIN_SCORE_EXTERNAL_ID_PREFIX } from "@/lib/insights/strain-score";
 import {
-  persistStrainScore,
-  STRAIN_SCORE_EXTERNAL_ID_PREFIX,
-} from "@/lib/insights/strain-score";
-import {
+  filedZone,
   isMark,
   LOOK_AGAIN_STAMP,
   STALE_STAMP,
@@ -259,8 +259,13 @@ async function readStamps(
   userId: string,
   result: DailyResult,
   from: string,
+  tz: string,
   workouts: readonly WorkoutDay[],
-): Promise<{ stamps: Map<string, number>; orphans: Orphan[] }> {
+): Promise<{
+  stamps: Map<string, number>;
+  orphans: Orphan[];
+  moves: Map<string, Set<string>>;
+}> {
   const prefix = PREFIX[result];
   const rows = await prisma.measurement.findMany({
     where: {
@@ -270,7 +275,12 @@ async function readStamps(
       externalId: { startsWith: prefix },
       measuredAt: { gte: new Date(Date.parse(from) - 2 * MS_PER_DAY) },
     },
-    select: { externalId: true, statsComputedAt: true, updatedAt: true },
+    select: {
+      externalId: true,
+      timeZone: true,
+      statsComputedAt: true,
+      updatedAt: true,
+    },
   });
   const stamps = new Map(
     rows.map((row) => {
@@ -280,7 +290,8 @@ async function readStamps(
       return [day, scoreStamp(row)] as const;
     }),
   );
-  if (result !== "strain") return { stamps, orphans: [] };
+  const moves = new Map<string, Set<string>>();
+  if (result !== "strain") return { stamps, orphans: [], moves };
   // Strain keeps its stamp with the impulse; its row says when that changed,
   // or that the day is marked. A row from before 1.51 has no stamp at all: it
   // was keyed by the UTC day, so every one is read again once.
@@ -309,6 +320,18 @@ async function readStamps(
       stamps.set(w.day, LOOK_AGAIN_STAMP.getTime());
     }
   }
+  // A day filed under another zone gives up the workouts that zone put there.
+  for (const row of rows) {
+    const day = row.externalId!.slice(prefix.length);
+    const zone = filedZone(row);
+    if (zone === tz || !impulses.has(day)) continue;
+    if (stamps.get(day) === STALE_STAMP.getTime()) continue;
+    for (const w of workouts) {
+      if (w.day === day || userDayKey(w.startedAt, zone) !== day) continue;
+      moves.set(day, (moves.get(day) ?? new Set()).add(w.day));
+      if (!stamps.has(w.day)) stamps.set(w.day, LOOK_AGAIN_STAMP.getTime());
+    }
+  }
   // An impulse without a workout waits for the day its workout went to.
   const orphans: Orphan[] = [];
   for (const row of cache) {
@@ -317,7 +340,7 @@ async function readStamps(
     stamps.set(row.day, Infinity);
     orphans.push({ day: row.day, at: row.updatedAt });
   }
-  return { stamps, orphans };
+  return { stamps, orphans, moves };
 }
 
 /** A stored impulse on a day that holds no workout. */
@@ -326,42 +349,86 @@ interface Orphan {
   at: Date;
 }
 
-/** Twelve hours to either side of noon, and the widest zone difference. */
-const SAME_WORKOUT_MS = 26 * 60 * 60 * 1000;
-
 /**
- * The orphaned days whose workout is stored elsewhere now: one that started
- * within what was that day in some zone, or one whose start was corrected
- * since, on a day that has its impulse. An impulse whose workout is nowhere
- * stays: nothing says the person took it away.
+ * The days that a workout has left for one that counts it now: the days of
+ * `moves` whose every destination has been read in the person's zone, and the
+ * orphans with a workout whose start was corrected since, on a day that has
+ * its impulse. An impulse whose workout is nowhere stays: nothing says the
+ * person took it away.
  */
 async function movedAway(
   prisma: PrismaClient,
   userId: string,
-  orphans: readonly Orphan[],
-  workouts: readonly WorkoutDay[],
-): Promise<string[]> {
-  if (orphans.length === 0) return [];
-  const rows = await prisma.strainTrimpCache.findMany({
-    where: {
-      userId,
-      day: { in: [...new Set(workouts.map((w) => w.day))] },
-      dayTrimp: { gt: 0 },
-    },
-    select: { day: true },
-  });
-  const counted = new Set(rows.map((row) => row.day));
-  return orphans
-    .filter(({ day, at }) => {
-      const noon = Date.parse(`${day}T12:00:00.000Z`);
-      return workouts.some(
-        (w) =>
-          counted.has(w.day) &&
-          (Math.abs(w.startedAt.getTime() - noon) <= SAME_WORKOUT_MS ||
-            (w.createdAt < at && w.updatedAt > at)),
-      );
-    })
-    .map(({ day }) => day);
+  args: {
+    tz: string;
+    from: string;
+    finished: string;
+    orphans: readonly Orphan[];
+    moves: ReadonlyMap<string, ReadonlySet<string>>;
+    /** The days this pass has asked about already. */
+    asked: ReadonlySet<string>;
+    /** What became of the days worked out in this pass. */
+    done: ReadonlyMap<string, ScoreRowOutcome | "failed">;
+    workouts: readonly WorkoutDay[];
+  },
+): Promise<{ day: string; moved: "start" | "zone" }[]> {
+  const { tz, asked, done, moves, workouts } = args;
+  // A day that came out lower by itself is read in the new zone already.
+  const open = [...moves].filter(
+    ([day]) => !asked.has(day) && (done.get(day) ?? "kept") === "kept",
+  );
+  const orphans = args.orphans.filter(({ day }) => !asked.has(day));
+  if (open.length === 0 && orphans.length === 0) return [];
+  const [rows, cache] = await Promise.all([
+    prisma.measurement.findMany({
+      where: {
+        userId,
+        type: "STRAIN_SCORE",
+        source: "COMPUTED",
+        externalId: {
+          in: open.flatMap(([, to]) =>
+            [...to].map((day) => `${STRAIN_SCORE_EXTERNAL_ID_PREFIX}${day}`),
+          ),
+        },
+      },
+      select: { externalId: true, timeZone: true },
+    }),
+    prisma.strainTrimpCache.findMany({
+      where: {
+        userId,
+        day: { in: [...new Set(workouts.map((w) => w.day))] },
+        dayTrimp: { gt: 0 },
+      },
+      select: { day: true },
+    }),
+  ]);
+  const elsewhere = new Set(
+    rows
+      .filter((row) => filedZone(row) !== tz)
+      .map((row) =>
+        row.externalId!.slice(STRAIN_SCORE_EXTERNAL_ID_PREFIX.length),
+      ),
+  );
+  const read = (day: string) =>
+    day >= args.from &&
+    day <= args.finished &&
+    done.get(day) !== "failed" &&
+    !elsewhere.has(day);
+  const counted = new Set(cache.map((row) => row.day));
+  return [
+    ...open
+      .filter(([, to]) => [...to].every(read))
+      .map(([day]) => ({ day, moved: "zone" as const })),
+    ...orphans
+      .filter(
+        ({ day, at }) =>
+          !moves.has(day) &&
+          workouts.some(
+            (w) => counted.has(w.day) && w.createdAt < at && w.updatedAt > at,
+          ),
+      )
+      .map(({ day }) => ({ day, moved: "start" as const })),
+  ];
 }
 
 /** The strain of a day weighs on the readiness of the days its fatigue lasts. */
@@ -460,6 +527,8 @@ export async function refreshDailyResults(
   });
   const outcomes = { stored: 0, unchanged: 0, removed: 0, kept: 0, none: 0 };
   let failed = 0;
+  /** What became of each day of the result being worked out. */
+  const done = new Map<string, ScoreRowOutcome | "failed">();
   const work = async (
     result: DailyResult,
     day: string,
@@ -467,12 +536,15 @@ export async function refreshDailyResults(
   ) => {
     for (let attempt = 1; ; attempt += 1) {
       try {
-        outcomes[(await persist()).outcome] += 1;
+        const { outcome } = await persist();
+        outcomes[outcome] += 1;
+        done.set(day, outcome);
         return;
       } catch (err) {
         // Two passes over one person met on a row neither had yet.
         if (attempt === 1 && isP2002(err)) continue;
         failed += 1;
+        done.set(day, "failed");
         console.warn(
           `[daily-results] ${result} of ${day} failed:`,
           describeError(err),
@@ -491,11 +563,13 @@ export async function refreshDailyResults(
       result === "readiness"
         ? await lastLostImpulse(prisma, userId, from)
         : null;
-    const { stamps, orphans } = await readStamps(
+    done.clear();
+    const { stamps, orphans, moves } = await readStamps(
       prisma,
       userId,
       result,
       from,
+      tz,
       inputs.workouts,
     );
     const days = dueDays({
@@ -517,17 +591,30 @@ export async function refreshDailyResults(
             : persistStressScore(prisma, userId, scoreDayOf(day, tz)),
       );
     }
-    for (const day of await movedAway(
-      prisma,
-      userId,
-      orphans,
-      inputs.workouts,
-    )) {
-      await work(result, day, () =>
-        persistStrainScore(prisma, userId, scoreDayOf(day, tz), {
-          moved: true,
-        }),
-      );
+    // Again until nothing moves: where every evening workout goes a day
+    // back, each day waits for the one before it.
+    const asked = new Set<string>();
+    for (;;) {
+      const moved = await movedAway(prisma, userId, {
+        tz,
+        from,
+        finished,
+        orphans,
+        moves,
+        asked,
+        done,
+        workouts: inputs.workouts,
+      });
+      if (moved.length === 0) break;
+      for (const { day, moved: how } of moved) {
+        if (opts.shouldStop?.()) return { outcomes, failed, stopped: true };
+        asked.add(day);
+        await work(result, day, () =>
+          persistStrainScore(prisma, userId, scoreDayOf(day, tz), {
+            moved: how,
+          }),
+        );
+      }
     }
   }
   return { outcomes, failed, stopped: false };
