@@ -6245,6 +6245,8 @@
           "wellbeing": "기분 및 웰빙",
           "rest": "기타 기능"
         },
+        "partOff": "{name} 꺼짐",
+        "partsOff": "{count}개 꺼짐",
         "doctorReportOff": {
           "title": "진료용 리포트를 끌까요?",
           "body": "열려 있는 공유 링크에는 첨부된 문서만 표시됩니다. 다시 켜면 리포트도 다시 표시됩니다.",

@@ -78,6 +78,26 @@ function useOpenGroups(list: RefObject<HTMLDivElement | null>) {
 }
 
 /**
+ * What a closed group says about its parts: the one that is switched off, or
+ * how many are, so a person who misses an area finds the group it is in. With
+ * every part on, their names.
+ */
+function useGroupValue(isOn: (key: ModuleKey) => boolean) {
+  const { t } = useTranslations();
+  const name = (key: ModuleKey) => t(MODULE_REGISTRY[key].labelKey);
+  return ({ modules, titleNamesParts }: ModuleGroup) => {
+    const off = modules.filter((key) => !isOn(key));
+    if (off.length > 1) {
+      return t("settings.sections.modules.partsOff", { count: off.length });
+    }
+    if (off.length === 1) {
+      return t("settings.sections.modules.partOff", { name: name(off[0]) });
+    }
+    return titleNamesParts ? undefined : modules.map(name).join(", ");
+  };
+}
+
+/**
  * The module list: a row per group that opens in place, and a plain switch
  * row where a group is one module. The person's Modules page, the operator's
  * and the managed-profile form differ only in the row they draw per module.
@@ -87,17 +107,22 @@ function useOpenGroups(list: RefObject<HTMLDivElement | null>) {
  */
 export function ModuleGroupRows({
   groups,
+  isOn,
   renderRow,
 }: {
   groups: readonly ModuleGroup[];
+  /** What the module's switch shows right now. */
+  isOn: (key: ModuleKey) => boolean;
   renderRow: (key: ModuleKey) => ReactNode;
 }) {
   const { t } = useTranslations();
   const list = useRef<HTMLDivElement>(null);
   useOpenGroups(list);
+  const groupValue = useGroupValue(isOn);
   return (
     <SettingRows ref={list} data-slot="module-groups">
-      {groups.map(({ id, labelKey, titleNamesParts, modules }) => {
+      {groups.map((group) => {
+        const { id, labelKey, modules } = group;
         const rows = modules.map((key) => (
           <Fragment key={key}>{renderRow(key)}</Fragment>
         ));
@@ -110,13 +135,7 @@ export function ModuleGroupRows({
             data-module-group={id}
             onToggle={(event) => rememberGroup(id, event.currentTarget.open)}
             summary={t(labelKey)}
-            value={
-              titleNamesParts
-                ? undefined
-                : modules
-                    .map((key) => t(MODULE_REGISTRY[key].labelKey))
-                    .join(", ")
-            }
+            value={groupValue(group)}
           >
             {rows}
           </Disclosure>

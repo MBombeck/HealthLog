@@ -6245,6 +6245,8 @@
           "wellbeing": "Nastrój i dobrostan",
           "rest": "Inne funkcje"
         },
+        "partOff": "Wyłączone: {name}",
+        "partsOff": "Wyłączone: {count}",
         "doctorReportOff": {
           "title": "Wyłączyć raport dla lekarza?",
           "body": "Otwarte linki udostępniania pokażą wtedy tylko załączone dokumenty. Po ponownym włączeniu znów pokażą raport.",

@@ -6245,6 +6245,8 @@
           "wellbeing": "Stemming en welzijn",
           "rest": "Meer functies"
         },
+        "partOff": "{name} uit",
+        "partsOff": "{count} uit",
         "doctorReportOff": {
           "title": "Artsenrapport uitschakelen?",
           "body": "Open deellinks tonen dan alleen nog de bijgevoegde documenten. Schakel je het weer in, dan tonen ze het rapport weer.",

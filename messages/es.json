@@ -6245,6 +6245,8 @@
           "wellbeing": "Estado de ánimo y bienestar",
           "rest": "Más funciones"
         },
+        "partOff": "Desactivado: {name}",
+        "partsOff": "{count} desactivados",
         "doctorReportOff": {
           "title": "¿Desactivar el informe médico?",
           "body": "Los enlaces para compartir abiertos solo mostrarán los documentos adjuntos. Si lo vuelves a activar, mostrarán de nuevo el informe.",

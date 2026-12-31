@@ -30,7 +30,7 @@ export function ModulesSection() {
   // an honest look at what it can already show, with one link per gap,
   // before the person goes there. It blocks nothing.
   const [readinessOpen, setReadinessOpen] = useState(false);
-  const { row, dialog } = useModuleSwitches({
+  const { row, isOn, dialog } = useModuleSwitches({
     onToggled: (vars) => {
       if (vars.key === "timeline" && vars.enabled) setReadinessOpen(true);
     },
@@ -47,6 +47,7 @@ export function ModulesSection() {
       >
         <ModuleGroupRows
           groups={listedModuleGroups(MODULE_GROUPS)}
+          isOn={isOn}
           renderRow={row}
         />
         {dialog}
