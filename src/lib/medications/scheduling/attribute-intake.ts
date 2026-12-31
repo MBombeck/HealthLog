@@ -318,16 +318,30 @@ export interface ResolveForcedSlotBandInput {
 export function resolveForcedSlotBand(
   input: ResolveForcedSlotBandInput,
 ): SlotBand | null {
-  const { bands, hasExpectedSlots } = buildMedicationDayBands({
-    medication: input.medication,
-    userTz: input.userTz,
-    around: input.slotInstant,
-    lastIntakeAt: input.lastIntakeAt,
-    intakeInstants: input.intakeInstants,
-    now: input.now ?? input.slotInstant,
-    includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
+  const { medication } = input;
+  const named = (of: AttributeIntakeMedication): SlotBand | null => {
+    const { bands, hasExpectedSlots } = buildMedicationDayBands({
+      medication: of,
+      userTz: input.userTz,
+      around: input.slotInstant,
+      lastIntakeAt: input.lastIntakeAt,
+      intakeInstants: input.intakeInstants,
+      now: input.now ?? input.slotInstant,
+      includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
+    });
+    return hasExpectedSlots
+      ? nearestAnchorBand(input.slotInstant, bands)
+      : null;
+  };
+  const band = named(medication);
+  if (band || !medication.rollingPlans || !input.includeOpenRollingOccurrence) {
+    return band;
+  }
+  // Due before the plan was changed, the open dose of a plan counted from the
+  // last one is still asked for, by the plan in force now.
+  return named({
+    ...medication,
+    schedules: medication.schedules.filter((s) => s.rollingIntervalDays),
+    scheduleRevisions: [],
   });
-  if (!hasExpectedSlots) return null;
-
-  return nearestAnchorBand(input.slotInstant, bands);
 }
