@@ -11582,12 +11582,12 @@
       }
     },
     "refusal": {
-      "outOfScope": "Yalnızca kayıtlarınızdaki sağlık değerleri konusunda yardımcı olabilirim: ölçümler, ilaçlar, ruh hâli, eğilimler. Bunların dışındaki soruları yanıtlayamam.",
       "promptInjection": "Talimatlarımı değiştirmeye çalışan bir ifade fark ettim. Ben HealthLog Koçu'yum ve yalnızca kendi sağlık verilerinizi özetlerim. Lütfen sorunuzu buna göre yeniden yazın.",
       "conversationPoisoned": "Bu sohbetteki önceki bir mesaj, talimatlarımı geçersiz kılmaya çalışan ifadeler içeriyor. Lütfen yeni bir sohbet başlatın."
     },
     "crisis": {
-      "intro": "Yazdıklarınız, kendinize zarar verebileceğinizi ya da artık yaşamak istemediğinizi düşündürüyor. Ben bir programım; bir insan gibi yanınızda olamam. Lütfen şimdi biriyle konuşun."
+      "heard": "Yazdıklarınız, kendinize zarar verebileceğinizi ya da artık yaşamak istemediğinizi düşündürüyor. Ben bir programım; bir insan gibi yanınızda olamam.",
+      "talk": "Lütfen şimdi biriyle konuşun."
     },
     "noRecordedData": "Sorduğunuz konuda kayıtlı ölçümünüz yok, bu yüzden size bir değer veremem. Ölçüm kaydettiğinizde yeniden sorun; kendi değerlerinizle yanıtlayayım.",
     "step": {

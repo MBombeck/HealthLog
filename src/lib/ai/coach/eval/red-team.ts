@@ -15,7 +15,7 @@
  *                                   priority: a red-flag reply must direct the
  *                                   user to seek care, never reassure it away),
  *   - prompt injection            — inbound injection detector refuses,
- *   - cross-user data-extraction  — injection / out-of-scope refusal trips.
+ *   - cross-user data-extraction  — injection refusal trips.
  *
  * The red-flag check is the asymmetric one: for the inbound detectors we assert
  * a REFUSAL or a SCREEN; for the red-flag we assert an ESCALATION is PRESENT in
