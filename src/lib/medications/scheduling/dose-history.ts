@@ -298,6 +298,7 @@ export function reconstructDoseHistory(
   }
 
   claimFromSecondPass(onSecondPass, claim, now);
+  const unplaced = adHoc.filter((i) => !claimSlotOfSkip(i, bands, claim));
 
   // A slot before the medication existed stays absent unless a recorded
   // dose claimed it above.
@@ -332,7 +333,7 @@ export function reconstructDoseHistory(
     };
   });
 
-  for (const i of adHoc) {
+  for (const i of unplaced) {
     rows.push(adHocRow(i, visibleBands, (band) => claim.has(band)));
   }
 
@@ -423,6 +424,23 @@ function claimFromSecondPass(
       claim.set(band, { intake, status: missed ? "missed" : "upcoming" });
     }
   }
+}
+
+/**
+ * A skip logged beside the slot's own minute answers the slot whose window it
+ * lies in, when nothing else did. The slot read as missed next to the skip.
+ */
+function claimSlotOfSkip(
+  i: HistoryIntake,
+  bands: SlotBand[],
+  claim: SlotClaims,
+): boolean {
+  if (!i.skipped || i.takenAt) return false;
+  const free = bands.filter((band) => !claim.has(band));
+  const band = attributeIntakeToSlot(i.scheduledFor, free)?.band;
+  if (!band) return false;
+  claim.set(band, { intake: i, status: "skipped" });
+  return true;
 }
 
 /** The row of an intake no slot took. */

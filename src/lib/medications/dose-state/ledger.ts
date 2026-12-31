@@ -102,7 +102,7 @@ export function isTakeOnOwnSlot(
 }
 
 type LedgerIntake = Pick<
-  WindowIntake,
+  HistoryIntake,
   "id" | "scheduledFor" | "takenAt" | "skipped" | "autoMissed"
 >;
 

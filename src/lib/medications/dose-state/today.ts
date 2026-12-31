@@ -10,8 +10,10 @@ import {
   snoozeAnchor,
 } from "@/lib/medications/snooze-scope";
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { nearestAnchorBand } from "@/lib/medications/scheduling/dose-history";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
   isLeftoverPlaceholder,
@@ -126,4 +128,44 @@ export async function resolveDosesByRow(input: {
     }
   }
   return out;
+}
+
+/**
+ * Whether the open row at `slot` stands for a dose of a plan counted from the
+ * last one that was answered on another row, for a reader that holds a slot
+ * and not a day: the lock screen kept a dose taken before its planned minute.
+ */
+export async function openRowIsLeftover(input: {
+  userId: string;
+  medicationId: string;
+  slot: Prisma.DateTimeFilter | Date;
+  now: Date;
+}): Promise<boolean> {
+  const { userId, medicationId, slot, now } = input;
+  const row = await prisma.medicationIntakeEvent.findFirst({
+    where: {
+      userId,
+      medicationId,
+      scheduledFor: slot,
+      deletedAt: null,
+      takenAt: null,
+      skipped: false,
+      autoMissed: false,
+      medication: {
+        schedules: { some: { rollingIntervalDays: { not: null } } },
+      },
+    },
+    select: { id: true, scheduledFor: true },
+  });
+  if (!row) return false;
+  const { leftover } = await resolveDosesByRow({
+    userId,
+    userTz: await resolveUserTimezone(userId),
+    medications: [medicationId],
+    takenViaByRow: new Map(),
+    from: row.scheduledFor < now ? row.scheduledFor : now,
+    to: row.scheduledFor > now ? row.scheduledFor : now,
+    now,
+  });
+  return leftover.has(row.id);
 }
