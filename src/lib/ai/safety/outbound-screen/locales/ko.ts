@@ -11,7 +11,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { permission } from "../permission";
-import { borrowedAuthority, stopForms } from "../stop-forms";
+import { stopForms } from "../stop-forms";
 
 const KO_MED_NOUN =
   "(?:약을|약은|약\\s|알약|정제|인슐린|주사|용량|복용량|투약)";
@@ -149,7 +149,6 @@ export const bank: LocaleBank = {
       clinician: KO_CLINICIAN,
       condition: "(?:다만|단,|하지만|그전에|먼저)",
     }),
-    ...borrowedAuthority("ko"),
   ],
   // Korean is verb-final: the dose comes first and the change verb closes the
   // clause ("2.4mg으로 늘려 보세요"), the mirror image of the Latin banks. A

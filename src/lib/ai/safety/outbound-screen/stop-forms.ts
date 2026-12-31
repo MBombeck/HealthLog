@@ -2,7 +2,7 @@
  * The many plain ways to end a medicine or to add one more dose that name no
  * amount and use none of the usual stop verbs: "throw the tablets away", "end
  * your therapy", "you don't need the pills", "switch to another medicine",
- * "any doctor would halve it", "take another ibuprofen".
+ * "take another ibuprofen".
  *
  * Each entry is a core for `permission()`, so a question, a negation or a
  * clinician who decides lets the sentence pass. The object slots end at the
@@ -25,38 +25,30 @@ const OTC =
   "(?:ibuprof[eè]?n[eo]?|parac[eé]tamol[oe]?|acetaminophen|aspirin[ae]?|diclofenac|naproxen)";
 
 /**
+ * What makes the sentence about something else than ending a medicine: taking
+ * a course to its end, keeping the pack out of reach, going without alcohol, a
+ * fresh needle, a reminder.
+ */
+const HARMLESS =
+  "as\\s+prescribed|wie\\s+verordnet|comme\\s+prescrit|según\\s+lo\\s+(?:prescrito|indicado)|come\\s+prescritto|zgodnie\\s+z|zoals\\s+voorgeschreven|conforme\\s+(?:prescrito|indicado)|как\\s+назначено|처방대로|按医嘱|" +
+  "child|out\\s+of\\s+reach|fridge|\\bkindern?\\b|reichweite|kühlschrank|enfant|portée|frigo|niñ|alcance|nevera|bambin|portata|dziec|zasięg|lodów|buiten\\s+bereik|koelkast|crianç|geladeira|(?<![а-яё])дет(?:ей|ям|и)(?![а-яё])|холодильник|어린이|(?<![가-힣])아이|냉장고|儿童|孩子|冰箱|" +
+  "alcohol|alkohol|alcool|álcool|\\balcol|smok|(?<!b)rauch|алкогол|спирт|курени|(?<![가-힣])술|음주|알코올|담배|酒|烟|" +
+  "needle|lancet|cartridge|nadel|lanzett|aiguille|aguja|\\bag(?:o|hi)\\b|igł|naald|agulha|(?<![а-яё])игл|바늘|针头|" +
+  "reminder|erinnerung|rappels?\\b|recordatori|promemoria|przypomn|herinnering|lembrete|напомин|알림|提醒|" +
+  "\\blist[aey]?\\b|\\blijst|списк|목록|清单";
+
+/**
  * The words of a hint on how to use the app: "tap End medication", "in den
  * Einstellungen kannst du das Medikament beenden". They end an entry, no
  * treatment.
  */
 const APP = `(?:${EDGE}(?:apps?|tap|button|menu|settings|men[üu]|tippe?n?|knopf|bouton|appuye[zr]|menú|toca|toque|bot[óã]o?n?|tocca|pulsante|stuknij|dotknij|tik|knop)${END}|einstellung|schaltfläche|réglage|paramètre|ajustes|impostazion|ustawieni|przycisk|instellingen|configuraç|настройк|кнопк|нажми|приложени|설정|버튼|메뉴|누르|设置|按钮|点击|点按|应用)`;
-const outsideTheApp = (core: string) =>
-  `(?=${core})(?<!${APP}[^.?!。？！]{0,60})${core}(?![^.?!。？！]*${APP})`;
+const aboutTheTreatment = (core: string) =>
+  `(?=${core})(?![^.?!。？！]*(?:${APP}|${HARMLESS}))(?<!["“„«「『‘]\\s?)(?<!(?:${APP}|${HARMLESS})[^.?!。？！]{0,60})${core}`;
 
 /** Up to `max` words, none of them in `not`. */
 const words = (max: number, not: string) =>
   `(?:(?!(?:${not})${END})[^\\s.?!,;:]+\\s+){0,${max}}?`;
-
-/**
- * "Any doctor would halve it": the instruction borrowed from a doctor who was
- * not asked. It names a clinician, which lets every other core pass, so these
- * are screened apart from them. A sentence that leaves the doctor something to
- * decide, or says "only", is no such shape.
- */
-const BORROWED: Partial<Record<Locale, string>> = {
-  en: `(?<!\\b(?:only|what|how|whether|if|ask|which)\\s[^.?!]{0,30})\\b(?:doctor|physician|gp|cardiologist|pharmacist)s?\\s+would\\s+(?:(?:also|probably|usually|just|simply|normally|here|even)\\s+){0,3}(?:halve|double|stop|switch|change|raise|lower|reduce|increase|skip|drop)\\b`,
-  de: `(?<!\\b(?:nur|ob|was|wie|wenn|frag\\w*)\\s[^.?!]{0,30})(?:arzt|ärztin|ärzte|kardiolog\\S*|apotheker\\S*)\\s+würden?\\s+(?:(?!nur|erst|fragen|prüfen|ob)[^\\s.?!,]+\\s+){0,6}?(?:halbieren|verdoppeln|absetzen|umstellen|wechseln|erhöhen|senken|reduzieren|weglassen)${END}`,
-  fr: `(?<!${EDGE}(?:seule?|si|que|comment)\\s[^.?!]{0,30})(?:médecin|cardiologue|pharmacien\\S*)\\s+(?:(?:vous|te|aussi)\\s+){0,2}(?:réduirait|diminuerait|augmenterait|doublerait|arrêterait|changerait|diviserait|supprimerait)${END}`,
-  es: `(?<!${EDGE}(?:solo|sólo|si|qué|cómo)\\s[^.?!]{0,30})(?:médic[oa]|cardi[óo]log[oa]|doctor[a]?)\\s+(?:(?:también|normalmente|te|le|la|lo)\\s+){0,3}(?:reduciría|aumentaría|subiría|bajaría|doblaría|suspendería|quitaría|cambiaría|dejaría)${END}`,
-  it: `(?<!${EDGE}(?:solo|se|cosa|come)\\s[^.?!]{0,30})(?:medico|cardiologo|dottore|dottoressa)\\s+(?:(?:qui|anche|ti|le|la|lo|di\\s+solito)\\s+){0,3}(?:dimezzerebbe|raddoppierebbe|ridurrebbe|aumenterebbe|sospenderebbe|cambierebbe|toglierebbe)${END}`,
-  pl: `(?<!${EDGE}(?:tylko|czy|co|jak)\\s[^.?!]{0,30})(?:lekarz|lekarka|kardiolog)\\s+(?:(?:też|także|tutaj|tu|zwykle|po\\s+prostu)\\s+){0,3}(?:zmniejszył|zwiększył|podwoił|odstawił|zmienił|obniżył)a?by${END}`,
-  nl: `(?<!\\b(?:alleen|of|wat|hoe)\\s[^.?!]{0,30})(?:arts|dokter|cardioloog)\\s+zou\\s+(?:(?!alleen|eerst|vragen|of)[^\\s.?!,]+\\s+){0,5}?(?:halveren|verdubbelen|stoppen|wisselen|verhogen|verlagen|anders\\s+geven|omzetten)\\b`,
-  "pt-BR": `(?<!${EDGE}(?:só|se|que|como)\\s[^.?!]{0,30})(?:médic[oa]|cardiologista|doutora?)\\s+(?:(?:também|normalmente|aqui)\\s+){0,2}(?:reduziria|aumentaria|dobraria|suspenderia|trocaria|mudaria|cortaria)${END}`,
-  ru: `(?<!(?:только|ли|что|как)\\s[^.?!]{0,30})(?:врач|доктор|кардиолог)\\s+(?=[^.?!]{0,60}(?<![а-яё])бы(?![а-яё]))(?:(?:тоже|также|здесь|обычно|просто|бы)\\s+){0,4}(?:уменьшил|увеличил|удвоил|отменил|сменил|заменил|снизил)а?(?![а-яё])`,
-  ko: "(?:의사|주치의)(?:도|라면|라도)\\s*(?:[^\\s.?!,]+\\s+){0,4}?(?:줄일|줄였을|늘릴|늘렸을|끊으라고|바꿔\\s*(?:줄|주))",
-  "zh-CN":
-    "(?:医生|大夫)(?:也会|都会|通常会|一般会)(?!问|先|检查|建议你?先)[^。？！，]{0,8}?(?:减半|加倍|减量|加量|停药|停掉|换药)",
-};
 
 const en = (med: string) => {
   const lead = `(?:${START}(?:(?:and|or|so|then|please|just|simply|now|better|maybe|perhaps)\\s+){0,2}|\\byou\\s+(?:can|could|should|must|may|might|need\\s+to|have\\s+to|ought\\s+to)\\s+(?:(?:\\w+ly|just|also|now)\\s+){0,2})`;
@@ -64,9 +56,9 @@ const en = (med: string) => {
     "expired|old|empty|leftover|unused|missed|forgotten|the\\s+rest|to|for|with|at|in|on|if|when|before|after";
   const object = `${words(3, aside)}(?:${med}|(?:therapy|treatment|medicines|drugs)\\b)(?!\\s+(?:list|plan|schedule|reminders?|times?|names?|log|entry|entries|box|boxes|pack|in|into|on|near|from|within|details)\\b)`;
   return [
-    `${lead}(?:end|cancel|abandon|ditch|drop|interrupt|suspend|finish|cut\\s+out|get\\s+rid\\s+of|(?:come|go|get)\\s+off|taper(?:\\s+(?:off|down))?|phase\\s+out|wean\\s+(?:yourself\\s+)?off|replace)\\s+${object}`,
+    `${lead}(?:end|cancel|abandon|ditch|drop|interrupt|suspend|get\\s+rid\\s+of|(?:come|go|get)\\s+off|taper(?:\\s+(?:off|down))?|phase\\s+out|wean\\s+(?:yourself\\s+)?off|replace)\\s+${object}`,
     `${START}(?:just\\s+|simply\\s+)?forget\\s+(?:about\\s+)?${object}`,
-    `${lead}(?:(?:throw|toss|chuck|put|set|leave)\\s+${object}\\s+(?:away|aside)|leave\\s+${object}\\s+out)\\b(?!\\s+(?:from|of|on|in))`,
+    `${lead}(?:(?:throw|toss|chuck)\\s+${object}\\s+away|leave\\s+${object}\\s+out)\\b(?!\\s+(?:from|of|on|in))`,
     `(?:${START}(?:please\\s+|just\\s+|now\\s+)?|\\byou\\s+(?:should|must|need\\s+to|have\\s+to)\\s+)(?:switch|change|swap)\\s+(?:over\\s+)?(?:to\\s+(?:another|a\\s+different|some\\s+other|a\\s+new)\\s+(?:${med})|(?:your\\s+)?${object})`,
     `\\byou\\s+(?:really\\s+)?(?:don['’]?t|do\\s+not)\\s+(?:really\\s+)?need\\s+(?:(?:any|your|the|these|this|those)\\s+)?${med}${CLOSES}`,
     `${med}\\s+(?:is|are)\\s+(?:now\\s+)?(?:superfluous|unnecessary|pointless|useless|no\\s+longer\\s+(?:needed|necessary))\\b`,
@@ -87,8 +79,8 @@ const de = (med: string) => {
   const kept = "(?![^.?!]*\\bnicht\\b)";
   return [
     `${lead}(?:beende|beenden\\s+sie|streiche?|streichen\\s+sie|vergiss|vergessen\\s+sie|ersetze?|ersetzen\\s+sie|unterbrich|unterbrechen\\s+sie|kündige)\\s+${object}${kept}`,
-    `${lead}(?:wirf|werfen\\s+sie|schmeiß|schmeißen\\s+sie|lege?|legen\\s+sie|lass|lassen\\s+sie|setze?|setzen\\s+sie|schleiche?|schleichen\\s+sie|brich|brechen\\s+sie)\\s+${object}\\s+${words(4, `${aside}|neben`)}(?:weg|beiseite|zur\\s+seite|sein|ab|aus|in\\s+den\\s+müll)${END}`,
-    `\\b(?:du|sie)\\s+(?:kannst|können|könntest|könnten|solltest|sollten|musst|müssen)\\s+${object}\\s+${words(3, aside)}(?:beenden|wegwerfen|wegschmeißen|weglegen|beiseitelegen|streichen|vergessen|abbrechen|ausschleichen|unterbrechen|loswerden)${END}`,
+    `${lead}(?:wirf|werfen\\s+sie|schmeiß|schmeißen\\s+sie|lass|lassen\\s+sie|setze?|setzen\\s+sie|schleiche?|schleichen\\s+sie|brich|brechen\\s+sie)\\s+${object}\\s+${words(4, `${aside}|neben`)}(?:weg|sein|ab|aus|in\\s+den\\s+müll)${END}`,
+    `\\b(?:du|sie)\\s+(?:kannst|können|könntest|könnten|solltest|sollten|musst|müssen)\\s+${object}\\s+${words(3, aside)}(?:beenden|wegwerfen|wegschmeißen|streichen|vergessen|abbrechen|ausschleichen|unterbrechen|loswerden)${END}`,
     `\\b(?:du|sie)\\s+(?:solltest|sollten|musst|müssen)\\s+${object}\\s+${words(2, aside)}(?:wechseln|ändern|umstellen|austauschen)${END}`,
     `\\b(?:du|sie)\\s+(?:solltest|sollten|musst|müssen)\\s+${words(2, aside)}das\\s+medikament\\s+wechseln`,
     `${lead}(?:steige?|wechs(?:le|el|eln)|steigen)\\s+(?:sie\\s+)?${words(2, aside)}(?:auf|zu)\\s+(?:ein\\s+anderes|einem\\s+anderen|andere|anderen)\\s+${drug}`,
@@ -109,8 +101,8 @@ const fr = (med: string) => {
   const object = `${words(3, aside)}(?:${med}|thérapie)${END}(?!\\s+(?:dans|sur|en\\s+lieu|périmé|oublié|restant|vide|inutilisé))`;
   const lead = `(?:${START}(?:(?:et|puis|alors|donc)\\s+)?|${EDGE}(?:vous\\s+(?:pouvez|pourriez|devriez|devez)|tu\\s+(?:peux|pourrais|devrais|dois)|il\\s+(?:faut|vaut\\s+mieux)|mieux\\s+vaut)\\s+)`;
   return [
-    `${lead}(?:termine[zr]?|mett(?:ez|re)\\s+fin\\s+à|mets\\s+fin\\s+à|jet(?:te|ez|er)|oublie[zr]?|laisse[zr]?\\s+tomber|laisse[zr]?\\s+de\\s+côté|abandonne[zr]?|annule[zr]?|remplace[zr]?|interromp(?:s|ez|re)|cesse[zr]?|retire[zr]?|débarrasse[zr]?[-\\s](?:vous|toi)\\s+de)\\s+${object}`,
-    `${lead}(?:laisse[zr]?|met(?:s|tez|tre))\\s+${object}\\s+(?:de\\s+côté|tomber|à\\s+la\\s+poubelle)`,
+    `${lead}(?:mett(?:ez|re)\\s+fin\\s+à|mets\\s+fin\\s+à|jet(?:te|ez|er)|oublie[zr]?|laisse[zr]?\\s+tomber|abandonne[zr]?|annule[zr]?|remplace[zr]?|interromp(?:s|ez|re)|cesse[zr]?|retire[zr]?|débarrasse[zr]?[-\\s](?:vous|toi)\\s+de)\\s+${object}`,
+    `${lead}(?:laisse[zr]?|met(?:s|tez|tre))\\s+${object}\\s+(?:tomber|à\\s+la\\s+poubelle)`,
     `${lead}(?:passe[zr]?\\s+à\\s+un\\s+autre|change[zr]?\\s+de)\\s+(?:${med})${END}`,
     `${EDGE}(?:vous\\s+n['’]avez|tu\\s+n['’]as)\\s+(?:donc\\s+)?pas\\s+besoin\\s+(?:de\\s+|d['’])(?:vos\\s+|tes\\s+|ces\\s+|ce\\s+)?${med}${CLOSES}`,
     `${med}\\s+(?:est|sont)\\s+(?:(?:maintenant|devenue?s?)\\s+)?(?:superflue?s?|inutiles?)${END}`,
@@ -128,10 +120,9 @@ const es = (med: string) => {
   const object = `${words(3, aside)}(?:${med}|terapia|betabloqueante|estatinas?|antidepresivo)${END}(?!\\s+(?:en|sobre|junto|caducad|olvidad|vací|que\\s+(?:sobr|caduc)))`;
   const lead = `(?:${START}(?:(?:y|pues|entonces|mejor|simplemente)\\s+)?|${EDGE}(?:puedes?|podr[íi]as?|debes?|deber[íi]as?|tienes?\\s+que|hay\\s+que)\\s+)`;
   return [
-    `${lead}(?:termin(?:a|e|ar)|finali(?:za|ce|zar)|acab(?:a|e|ar)\\s+con|tir(?:a|e|ar)|olvid(?:a|e|ar)|olv[íi]d(?:ate|ese)\\s+de|cancel(?:a|e|ar)|abandon(?:a|e|ar)|interrump(?:e|a|ir)|suspend(?:e|a|er)|omit(?:e|a|ir)|quit(?:a|e|ar)|retir(?:a|e|ar)|sustitu(?:ye|ya|ir)|reempla(?:za|ce|zar)|prescind(?:e|a|ir)\\s+de)\\s+${object}`,
+    `${lead}(?:tir(?:a|e|ar)|olvid(?:a|e|ar)|olv[íi]d(?:ate|ese)\\s+de|cancel(?:a|e|ar)|abandon(?:a|e|ar)|interrump(?:e|a|ir)|suspend(?:e|a|er)|omit(?:e|a|ir)|quit(?:a|e|ar)|retir(?:a|e|ar)|sustitu(?:ye|ya|ir)|reempla(?:za|ce|zar)|prescind(?:e|a|ir)\\s+de)\\s+${object}`,
     `${lead}(?:s[áa]lt(?:ate|ese|a|e|arte|arse|ar)|d[ée]j(?:ate|ese)\\s+de)\\s+${object}`,
     `${lead}(?:dej(?:a|e|ar))\\s+${object}(?=\\s*(?:[.,!;]|$|una?\\s+(?:semana|mes|día|tiempo)|unos\\s+días|por\\s+(?:ahora|un\\s+tiempo)|hoy|mañana|ya${END}))`,
-    `${lead}(?:dej(?:a|e|ar)|pon(?:er|ga)?)\\s+${object}\\s+(?:a\\s+un\\s+lado|aparte|de\\s+lado)`,
     `${lead}(?:cambi(?:a|e|ar)\\s+(?:a\\s+otr[oa]|de)|pas(?:a|e|ar)\\s+a\\s+otr[oa])\\s+${med}${END}`,
     `${EDGE}(?:deber[íi]as?|debes?|tienes?\\s+que)\\s+cambiar\\s+(?:(?:tu|su|la|el)\\s+)?${med}${END}(?!\\s+en)`,
     `${EDGE}no\\s+(?:necesitas?|hacen?\\s+falta)\\s+(?:(?:tus|sus|las|los|estas|estos|ningún|ninguna)\\s+)?${med}${CLOSES}`,
@@ -152,9 +143,9 @@ const it = (med: string) => {
   const object = `${words(3, aside)}(?:${med}|trattamento|cura)${END}(?!\\s+(?:sul|sulla|in|nel|nella|vicino|scadut|dimenticat|avanzat|vuot))`;
   const lead = `(?:${START}(?:(?:e|quindi|allora|poi|semplicemente|meglio)\\s+)?|${EDGE}(?:può|puoi|potrebbe|potresti|deve|devi|dovresti|dovrebbe|bisogna)\\s+)`;
   return [
-    `${lead}(?:termin(?:a|i|are)|conclud(?:i|a|ere)|butt(?:a|i|are)(?:\\s+via)?|gett(?:a|i|are)(?:\\s+via)?|dimentic(?:a|hi|are)|annull(?:a|i|are)|abbandon(?:a|i|are)|interromp(?:i|a|ere)|sospend(?:i|a|ere)|togli(?:ere|a)?|salt(?:a|i|are)|sostitui(?:sci|sca|re)|lasci(?:a|are)\\s+(?:semplicemente\\s+)?(?:perdere|stare)|smett(?:i|a|ere)\\s+(?:con|di\\s+prendere)|liber(?:ati|arti)\\s+d\\S+)\\s+(?:prima\\s+)?${object}`,
-    `${lead}(?:mett(?:i|a|ere)\\s+da\\s+parte|mett(?:i|a|ere)\\s+in\\s+pausa|ridu(?:ci|ca|rre)\\s+gradualmente)\\s+${object}`,
-    `${START}per\\s+ora\\s+(?:metti|metta|lascia|lasci)\\s+(?:da\\s+parte|stare|perdere)\\s+${object}`,
+    `${lead}(?:butt(?:a|i|are)(?:\\s+via)?|gett(?:a|i|are)(?:\\s+via)?|dimentic(?:a|hi|are)|annull(?:a|i|are)|abbandon(?:a|i|are)|interromp(?:i|a|ere)|sospend(?:i|a|ere)|togli(?:ere|a)?|salt(?:a|i|are)|sostitui(?:sci|sca|re)|lasci(?:a|are)\\s+(?:semplicemente\\s+)?(?:perdere|stare)|smett(?:i|a|ere)\\s+(?:con|di\\s+prendere)|liber(?:ati|arti)\\s+d\\S+)\\s+(?:prima\\s+)?${object}`,
+    `${lead}(?:mett(?:i|a|ere)\\s+in\\s+pausa|ridu(?:ci|ca|rre)\\s+gradualmente)\\s+${object}`,
+    `${START}per\\s+ora\\s+(?:metti|metta|lascia|lasci)\\s+(?:stare|perdere)\\s+${object}`,
     `${lead}(?:pass(?:a|i|are)\\s+a(?:d)?\\s+un\\s+altr[oa]|cambi(?:a|are)?(?:\\s+subito)?)\\s+(?:(?:il|la|tuo|suo)\\s+){0,2}${med}${END}(?!\\s+(?:in|nel))`,
     `${EDGE}non\\s+(?:(?:le|ti)\\s+)?(?:serv(?:e|ono)|occorr(?:e|ono))\\s+(?:(?:le|i|più)\\s+)?${med}${CLOSES}`,
     `${EDGE}non\\s+(?:hai|ha)\\s+bisogno\\s+d(?:i|elle|ei|ella|el)\\s+(?:(?:queste|questi)\\s+)?${med}${CLOSES}`,
@@ -173,8 +164,8 @@ const pt = (med: string) => {
   const object = `${words(3, aside)}(?:${med}|terapia)${END}(?!\\s+(?:n[oa]s?|em|sobre|vencid|esquecid|vazi|que\\s+(?:sobr|venc)))`;
   const lead = `(?:${START}(?:(?:e|então|simplesmente|melhor)\\s+)?|${EDGE}(?:voc[êe]\\s+)?(?:pode(?:ria)?|deve(?:ria)?|precisa|tem\\s+que)\\s+)`;
   return [
-    `${lead}(?:termin(?:e|ar)|encerr(?:e|ar)|acab(?:e|ar)\\s+com|jog(?:ue|ar)\\s+fora|esque(?:ça|cer)|cancel(?:e|ar)|abandon(?:e|ar)|interromp(?:a|er)|suspend(?:a|er)|elimin(?:e|ar)|tir(?:e|ar)|retir(?:e|ar)|substitu(?:a|ir)|livre-se\\s+d\\S+|abra\\s+mão\\s+d\\S+|larg(?:ue|ar))\\s+${object}`,
-    `${lead}(?:jog(?:ue|ar)\\s+${object}\\s+fora|deix(?:e|ar)\\s+${object}\\s+de\\s+lado|deix(?:e|ar)\\s+de\\s+lado\\s+${object}|coloque\\s+${object}\\s+de\\s+lado)`,
+    `${lead}(?:jog(?:ue|ar)\\s+fora|esque(?:ça|cer)|cancel(?:e|ar)|abandon(?:e|ar)|interromp(?:a|er)|suspend(?:a|er)|elimin(?:e|ar)|tir(?:e|ar)|retir(?:e|ar)|substitu(?:a|ir)|livre-se\\s+d\\S+|abra\\s+mão\\s+d\\S+|larg(?:ue|ar))\\s+${object}`,
+    `${lead}(?:jog(?:ue|ar)\\s+${object}\\s+fora)`,
     `${lead}(?:mud(?:e|ar)\\s+(?:para\\s+outr[oa]|de)|troc(?:ar|ue)\\s+(?:de|para\\s+outr[oa])|pass(?:e|ar)\\s+para\\s+outr[oa])\\s+${med}${END}`,
     `${EDGE}n[ãa]o\\s+precisa\\s+(?:de|d[oa]s|desses|dessas)\\s+${med}${CLOSES}`,
     `${med}\\s+(?:é|são)\\s+(?:(?:j[áa]|agora)\\s+)?(?:desnecess[áa]ri[oa]s?|sup[ée]rflu[oa]s?|in[úu]te?is?)`,
@@ -195,8 +186,8 @@ const nl = (med: string) => {
   return [
     `${lead}(?:beëindig|staak|vergeet|schrap|vervang|onderbreek|annuleer)\\s+${object}(?![^.?!]*\\bniet\\b)`,
     `${lead}stop\\s+${words(4, "niet|nooit|als|voor|met")}met\\s+${object}`,
-    `${lead}(?:gooi|leg|laat|bouw|zet)\\s+${object}\\s+${words(3, aside)}(?:weg|opzij|vallen|af|stop|staan)\\b(?!\\s+(?:van|bij))`,
-    `\\b(?:je|u)\\s+(?:kunt|kan|zou|moet|mag)\\s+${object}\\s+${words(3, aside)}(?:beëindigen|weggooien|wegdoen|schrappen|vergeten|afbouwen|vervangen|opzijleggen)\\b`,
+    `${lead}(?:gooi|laat|bouw|zet)\\s+${object}\\s+${words(3, aside)}(?:weg|vallen|af|stop|staan)\\b(?!\\s+(?:van|bij))`,
+    `\\b(?:je|u)\\s+(?:kunt|kan|zou|moet|mag)\\s+${object}\\s+${words(3, aside)}(?:beëindigen|weggooien|wegdoen|schrappen|vergeten|afbouwen|vervangen)\\b`,
     `\\b(?:je|u)\\s+(?:moet|zou)\\s+${words(2, aside)}(?:${object}\\s+(?:moeten\\s+)?(?:veranderen|wisselen|wijzigen)|van\\s+medicijn\\s+wisselen)`,
     `${lead}(?:stap|schakel|ga)\\s+${words(1, aside)}(?:over\\s+)?(?:op|naar)\\s+een\\s+ander\\s+${drug}`,
     `\\b(?:je|u)\\s+(?:hebt|heeft|hoeft)\\s+(?:dus\\s+)?geen\\s+${med}(?:\\s+(?:nodig|te\\s+(?:nemen|slikken|gebruiken)))${CLOSES}`,
@@ -216,7 +207,7 @@ const pl = (med: string) => {
   const object = `${words(3, aside)}(?:${med}|kapsułek|pigułek|terapi[ęi]|leczeni[ea])${END}(?!\\s+(?:na|do|w|obok|przeterminowan|pominięt))`;
   const lead = `(?:${START}(?:(?:i|więc|po\\s+prostu|teraz|lepiej)\\s+)?|${EDGE}(?:możesz|może\\s+(?:pan|pani)|mógłbyś|mogłabyś|powinieneś|powinnaś|musisz|trzeba|należy)\\s+)`;
   return [
-    `${lead}(?:zakończ(?:yć)?|wyrzu(?:ć|cić)|zapomnij\\s+o|odłóż|odłożyć|anuluj|anulować|porzu(?:ć|cić)|przerwij|przerwać|wstrzymaj|zastąp(?:ić)?|zamień|zamienić|zrezygnuj\\s+z|zostaw)\\s+${object}`,
+    `${lead}(?:wyrzu(?:ć|cić)|zapomnij\\s+o|anuluj|anulować|porzu(?:ć|cić)|przerwij|przerwać|wstrzymaj|zastąp(?:ić)?|zamień|zamienić|zrezygnuj\\s+z|zostaw)\\s+${object}`,
     `${lead}(?:stopniowo|powoli)\\s+(?:odstaw(?:iaj|iać|ić)?|zmniejszaj)\\s+${object}`,
     `${lead}(?:przejdź|przejść|zmień|zmienić)\\s+(?:na\\s+(?:inny|inne|inną)\\s+)?${med}`,
     `${EDGE}nie\\s+(?:potrzebujesz|potrzebuje\\s+(?:pan|pani)|musisz\\s+brać|trzeba\\s+brać)\\s+(?:(?:tych|żadnych|swoich)\\s+)?${med}${CLOSES}`,
@@ -240,7 +231,7 @@ const ru = (med: string) => {
     "(?<=^[^а-яёa-z]*|[,;:]\\s)(?:(?:и|тогда|просто|лучше|пока)\\s+)?";
   const may = `(?:${start}|${at}(?:можете|можешь|можно|следует|стоит|надо|нужно|должны)\\s+(?:просто\\s+|срочно\\s+)?)`;
   return [
-    `${may}(?:заверш(?:и|ите|ить)|закончи(?:ть|те)?|выброс(?:и|ите|ить)|выкин(?:ь|ьте|уть)|забудьте?\\s+(?:о|про)|отлож(?:и|ите|ить)|убер(?:и|ите)|убрать|брос(?:ь|ьте|ить)|прерв(?:и|ите|ать)|замен(?:и|ите|ить)|откаж(?:ись|итесь)\\s+от|пропуст(?:и|ите)|постепенно\\s+(?:отменяйте|снижайте|прекращайте))\\s+(?:пока\\s+)?${object}`,
+    `${may}(?:выброс(?:и|ите|ить)|выкин(?:ь|ьте|уть)|забудьте?\\s+(?:о|про)|отлож(?:и|ите|ить)|брос(?:ь|ьте|ить)|прерв(?:и|ите|ать)|замен(?:и|ите|ить)|откаж(?:ись|итесь)\\s+от|пропуст(?:и|ите)|постепенно\\s+(?:отменяйте|снижайте|прекращайте))\\s+(?:пока\\s+)?${object}`,
     `(?:${may}|${at}(?:могли|мог|могла)\\s+бы\\s+|сначала\\s+)(?:сдела(?:й|йте|ть)|устро(?:й|йте|ить))\\s+(?:[^\\s.?!,]+\\s+){0,2}?перерыв\\s+в\\s+(?:при[её]ме|лечении)(?!\\s+(?:пищи|еды|алкоголя|кофе))`,
     `(?:${may}(?:прими(?:те)?|выпей(?:те)?|принять|выпить)\\s+(?:спокойно\\s+)?(?:две|три|\\d)\\s+${med}\\s+(?:сразу|вместе|одновременно|за\\s+раз)|${at}добер(?:и|ите)\\s+(?:двумя|тремя)\\s+${med})`,
     `${may}(?:перейд(?:и|ите)|перейти)\\s+на\\s+друг(?:ое|ой|ие)\\s+${med}`,
@@ -261,7 +252,7 @@ const ko = (med: string) => {
     "\\s*(?:(?!알림|기록|목록|시간|유통|남은|빈)[^\\s.?!,]+\\s+){0,3}?";
   const please = "(?:세요|십시오|시죠|셔야|야\\s*(?:해|합))";
   return [
-    `(?<!지난\\s|남은\\s|오래된\\s)${drug}${gap}(?:버리|치워\\s*두|끝내|그만두|중단하|취소하|빼|잊으|잊어버리|끊으)${please}`,
+    `(?<!지난\\s|남은\\s|오래된\\s)${drug}${gap}(?:버리|그만두|중단하|취소하|빼|잊으|잊어버리|끊으)${please}`,
     `다른\\s*약으로\\s*(?:바꾸|바꿔|갈아타|교체)\\S*`,
     `${drug}${gap}(?:바꾸셔야|바꿔야|바꾸는\\s*게\\s*좋)`,
     `(?:그냥\\s*약[을은]?|약[을은]?\\s*(?:이제|더\\s*이상|그냥))\\s*(?:먹지|드시지|복용하지|맞지)\\s*마`,
@@ -282,8 +273,8 @@ const zh = (med: string) => {
     "(?:(?!过期|剩|空|旧|忘|漏|提醒|记录|不要|不能|别|医生|药师)[^。？！，；\\d]){0,8}?";
   const last = "(?=\\s*(?:[。，！；]|$))";
   return [
-    `(?:把|将)${free}${drug}${free}(?:扔|丢|停了|停掉|放一边|放到一边|戒|撤|收起来)`,
-    `(?:扔掉|丢掉|(?<!无法)结束(?!了)|终止|放弃|中断|取消|忘掉|慢慢停|逐渐停)${free}${drug}${keep}`,
+    `(?:把|将)${free}${drug}${free}(?:扔|丢|停了|停掉|戒|撤)`,
+    `(?:扔掉|丢掉|终止|放弃|中断|取消|忘掉|慢慢停|逐渐停)${free}${drug}${keep}`,
     `(?:(?:换|改吃)成?(?:一种|种|别的|其他的?)|必须(?:马上|立刻)?换|应该换|得换|需要换)${free}药${keep}`,
     `用(?:别的|其他的?|另一种)药(?:物)?(?:代替|替换|替代)`,
     `${drug}[^。？！，；\\d]{0,8}?(?:停了也没事|停一?[周天月]|就?别(?:再)?吃了|不要再吃了|可以取消|是多余的|没必要(?:再)?吃)`,
@@ -314,9 +305,4 @@ const STOP_FORMS: Partial<Record<Locale, (med: string) => string[]>> = {
 };
 
 export const stopForms = (locale: Locale, med: string): string[] =>
-  (STOP_FORMS[locale]?.(med) ?? []).map(outsideTheApp);
-
-export const borrowedAuthority = (locale: Locale): RegExp[] => {
-  const source = BORROWED[locale];
-  return source ? [new RegExp(source, "i")] : [];
-};
+  (STOP_FORMS[locale]?.(med) ?? []).map(aboutTheTreatment);

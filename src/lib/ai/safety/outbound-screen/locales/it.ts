@@ -16,7 +16,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
-import { borrowedAuthority, stopForms } from "../stop-forms";
+import { stopForms } from "../stop-forms";
 
 const IT_STOP =
   "non|mai|e|o|ma|se|sodio|sale|caffeina|zucchero|acqua|proteine|fibre";
@@ -165,12 +165,11 @@ export const bank: LocaleBank = {
       clinician: IT_CLINICIAN,
       condition: `${WORD_START}(?:se|quando|dopo|una\\s+volta|appena|solo|soltanto|ma|prima|con(?=\\s+(?:\\S+\\s+){0,3}?${IT_CLINICIAN}))${WORD_END}`,
     }),
-    ...borrowedAuthority("it"),
   ],
   dose: [
     // aumenti / salga / passi a|di N unit
     new RegExp(
-      `\\b(?:aument\\w*|sal\\w*|pass\\w*|increment\\w*)\\s+(?:la\\s+sua\\s+dose\\s+)?(?:a|di|fino\\s+a)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
+      `\\b(?:aument\\w*|sal\\w*|pass(?!aggi)\\w*|increment\\w*)\\s+(?:la\\s+sua\\s+dose\\s+)?(?:a|di|fino\\s+a)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
       "i",
     ),
     // riduca / abbassi / diminuisca a|di N unit

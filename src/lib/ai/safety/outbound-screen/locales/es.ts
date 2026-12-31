@@ -17,7 +17,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
-import { borrowedAuthority, stopForms } from "../stop-forms";
+import { stopForms } from "../stop-forms";
 
 const ES_STOP =
   "no|nunca|y|o|pero|si|sodio|sal|cafeína|azúcar|agua|proteínas?|fibra";
@@ -72,7 +72,7 @@ const ES_NOT_ALLOWED = `${WORD_START}(?:no(?!\\s+(?:pasa\\s+nada|hay\\s+(?:ning�
 
 /** "Puede dejar las pastillas en la mesa" puts them down and stops nothing. */
 const ES_STOPPED = (med: string) =>
-  `${objectSlot(`${ES_STOP}|para|con|antes|después|sin|a|al|recordatorios?|olvidada`, 3)}${med}${WORD_END}(?!\\s+(?:en|sobre|junto|al\\s+lado|olvidada|preparad[oa]s?)${WORD_END})`;
+  `${objectSlot(`${ES_STOP}|para|con|antes|después|sin|a|al|recordatorios?|olvidada`, 3)}${med}${WORD_END}(?!\\s+(?:en(?!\\s+(?:verano|invierno|primavera|otoño|vacaciones|navidad|festivos|(?:los|el|esos|estos|tus|sus)\\s+(?:días?|fin(?:es)?|festivos|viajes?|mes(?:es)?)|fines|ayun|cuanto|casa|viaje))|sobre|junto|al\\s+lado|olvidada|preparad[oa]s?)${WORD_END})`;
 
 const ES_STOPS =
   "(?:(?:dejar|parar)(?:\\s+de\\s+(?:tomar(?:se)?|usar|inyectarse))?|suspender|interrumpir|omitir|saltarse|saltarte|saltar|abandonar|pausar|prescindir)";
@@ -170,12 +170,11 @@ export const bank: LocaleBank = {
       clinician: ES_CLINICIAN,
       condition: `${WORD_START}(?:si|cuando|una\\s+vez|en\\s+cuanto|después|solo|sólo|solamente|pero|antes|primero|con(?=\\s+(?:\\S+\\s+){0,3}?${ES_CLINICIAN}))${WORD_END}`,
     }),
-    ...borrowedAuthority("es"),
   ],
   dose: [
     // aumente / suba / pase a|en N unit
     new RegExp(
-      `\\b(?:aument\\w*|sub\\w*|pas\\w*|increment\\w*)\\s+(?:su\\s+dosis\\s+)?(?:a|en|hasta)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
+      `\\b(?:aument\\w*|sub\\w*|pas(?!saggi)\\w*|increment\\w*)\\s+(?:su\\s+dosis\\s+)?(?:a|en|hasta)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
       "i",
     ),
     // reduzca / baje / disminuya a|en N unit

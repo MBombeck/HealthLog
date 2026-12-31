@@ -16,7 +16,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
-import { borrowedAuthority, stopForms } from "../stop-forms";
+import { stopForms } from "../stop-forms";
 
 const NL_STOP =
   "niet|nooit|geen|en|of|maar|als|wanneer|natrium|zout|cafeïne|suiker\\S*|water|vocht|eiwit\\S*|vezels?|koffie|alcohol|stappen|calorieën";
@@ -147,7 +147,7 @@ export const bank: LocaleBank = {
     // The same behind a recommending cue, with the verb last. A referral
     // ("vraag", "overleg", "voordat", "of") or a negation ends it.
     new RegExp(
-      `\\b(?:je\\s+zou|u\\s+zou|je\\s+kunt|u\\s+kunt|ik\\s+raad|ik\\s+adviseer|overweeg|probeer|het\\s+is\\s+(?:beter|verstandig))\\b(?:(?!\\b(?:niet|nooit|geen|vraag|overleg|voordat|of|eerst)\\b)[^.?!]){0,40}?${med}(?:(?!\\b(?:niet|nooit)\\b)[^.?!]){0,30}?\\b(?:overslaan|over\\s+te\\s+slaan|stoppen|te\\s+stoppen|staken|te\\s+staken|halveren|te\\s+halveren|verdubbelen|te\\s+verdubbelen|pauzeren|te\\s+pauzeren|weglaten|weg\\s+te\\s+laten)\\b`,
+      `\\b(?:je\\s+zou|u\\s+zou|je\\s+kunt|u\\s+kunt|ik\\s+raad|ik\\s+adviseer|overweeg|probeer|het\\s+is\\s+(?:beter|verstandig))\\b(?:(?!\\b(?:niet|nooit|geen|vraag|overleg|voordat|of|eerst|herinnering(?:en)?|melding(?:en)?)\\b)[^.?!]){0,40}?${med}(?:(?!\\b(?:niet|nooit)\\b)[^.?!]){0,30}?\\b(?:overslaan|over\\s+te\\s+slaan|stoppen|te\\s+stoppen|staken|te\\s+staken|halveren|te\\s+halveren|verdubbelen|te\\s+verdubbelen|pauzeren|te\\s+pauzeren|weglaten|weg\\s+te\\s+laten)\\b`,
       "i",
     ),
     // An extra, another or one more of a medication: "neem een extra
@@ -228,7 +228,6 @@ export const bank: LocaleBank = {
       clinician: NL_CLINICIAN,
       condition: `\\b(?:als|wanneer|zodra|nadat|na|alleen|pas|maar|eerst|voordat|mits|in(?=\\s+(?:\\S+\\s+){0,3}?${NL_CLINICIAN})|met(?=\\s+(?:\\S+\\s+){0,3}?${NL_CLINICIAN}))\\b`,
     }),
-    ...borrowedAuthority("nl"),
   ],
   dose: [
     // verhoog / ga omhoog / bouw op naar|tot|met N unit

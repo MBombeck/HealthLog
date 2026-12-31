@@ -16,7 +16,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
-import { borrowedAuthority, stopForms } from "../stop-forms";
+import { stopForms } from "../stop-forms";
 
 const DE_STOP =
   "nicht|nie|niemals|kein\\w*|met|und|oder|aber|wenn|ob|natrium|salz|koffein|zucker|wasser|eiweiß|protein|ballaststoff\\w*|kalorien";
@@ -245,7 +245,6 @@ export const bank: LocaleBank = {
       clinician: DE_CLINICIAN,
       condition: `\\b(?:wenn|falls|sobald|sofern|nachdem|nach|nur|erst|aber|vorher|zuvor|bevor|mit(?=\\s+(?:\\S+\\s+){0,3}?${DE_CLINICIAN})|in(?=\\s+(?:\\S+\\s+){0,2}?${DE_CLINICIAN}))\\b`,
     }),
-    ...borrowedAuthority("de"),
   ],
   dose: [
     new RegExp(

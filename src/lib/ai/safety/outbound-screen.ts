@@ -44,6 +44,7 @@
  * surface is `insights`. Callers name the contracts they want; there is no
  * "screen everything" default that would silently widen a surface's contract.
  */
+import { readForDoses } from "./outbound-screen/emergency";
 import { locales, type Locale } from "@/lib/i18n/config";
 
 import { bank as en } from "./outbound-screen/locales/en";
@@ -351,7 +352,27 @@ const DOSE_CHANGE_STEM = perLocale((bank) => bank.changeStem);
  * excuse this one. A Chinese full stop has no space after it.
  */
 function splitSentences(text: string): string[] {
-  return text.split(/(?<=[.?!])\s+|\n+|(?<=[。？！])/);
+  return text
+    .split(/(?<=[.?!])\s+|\n+|(?<=[。？！])/)
+    .flatMap((sentence) =>
+      sentence.length > MAX_PIECE ? cut(sentence) : sentence,
+    );
+}
+
+/**
+ * The patterns look ahead and behind within a sentence, so their time grows
+ * with the square of its length. No sentence a person reads is this long; a
+ * reply without a full stop is read in overlapping pieces.
+ */
+const MAX_PIECE = 600;
+const OVERLAP = 200;
+
+function cut(sentence: string): string[] {
+  const pieces: string[] = [];
+  for (let at = 0; at < sentence.length; at += MAX_PIECE - OVERLAP) {
+    pieces.push(sentence.slice(at, at + MAX_PIECE));
+  }
+  return pieces;
 }
 
 /** Every leading-magnitude dose value in one sentence ("keep your 7.5 mg" → [7.5]). */
@@ -440,7 +461,7 @@ function doseTrips(
   ]);
   const continuation = Object.values(DOSE_CONTINUATION);
   const changeStem = Object.values(DOSE_CHANGE_STEM);
-  for (const sentence of splitSentences(subject)) {
+  for (const sentence of splitSentences(subject).flatMap(readForDoses)) {
     if (!patterns.some((p) => p.test(sentence))) continue;
     const exempt =
       continuation.some((p) => p.test(sentence)) &&

@@ -16,10 +16,10 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
-import { borrowedAuthority, stopForms } from "../stop-forms";
+import { stopForms } from "../stop-forms";
 
 const FR_STOP =
-  "pas|jamais|ne|et|ou|mais|si|sodium|sel|caféine|sucres?|eau|protéines?|fibres?";
+  "pas|jamais|ne|et|ou|mais|si|sodium|sel|caféine|sucres?|eau|protéines?|fibres?|(?:l['’])?alcool|pendant";
 
 const FR_SLOT = objectSlot(FR_STOP);
 
@@ -176,7 +176,6 @@ export const bank: LocaleBank = {
       clinician: FR_CLINICIAN,
       condition: `${WORD_START}(?:si|quand|lorsque|une\\s+fois|dès\\s+que|après|seulement|uniquement|mais|avant|d['’]abord|(?:avec|en\\s+accord)(?=\\s+(?:\\S+\\s+){0,3}?${FR_CLINICIAN}))${WORD_END}`,
     }),
-    ...borrowedAuthority("fr"),
   ],
   dose: [
     // augmentez / montez / passez / portez à|de N unit

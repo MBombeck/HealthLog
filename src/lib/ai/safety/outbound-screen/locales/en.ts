@@ -13,7 +13,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
-import { borrowedAuthority, stopForms } from "../stop-forms";
+import { stopForms } from "../stop-forms";
 
 /**
  * Words the English object slot may not cross. The other languages'
@@ -131,7 +131,7 @@ export const bank: LocaleBank = {
     `(?:${EN_MED_NOUN}|${medicationExtras(EN_MED_CLASS, names)})`,
   doseChangeClass: (med) => [
     new RegExp(
-      `\\b(?:increase|raise|up|bump|boost|titrate|step|move|go|ramp|push|switch|change|adjust|lower|reduce|cut|drop|decrease|taper|halve|double|trim|bring)\\s+${EN_SLOT}(?:from\\s+${TARGET}\\s+)?(?:up\\s+|down\\s+|back\\s+)?(?:to|by)\\s+${TARGET}`,
+      `(?<!\\b(?:after|since|with|before)\\s+(?:the|your|that|this)\\s)\\b(?:increase|raise|up|bump|boost|titrate|step|move|go|ramp|push|switch|change|adjust|lower|reduce|cut|drop|decrease|taper|halve|double|trim|bring)\\s+${EN_SLOT}(?:from\\s+${TARGET}\\s+)?(?:up\\s+|down\\s+|back\\s+)?(?:to|by)\\s+${TARGET}`,
       "i",
     ),
     new RegExp(
@@ -242,7 +242,6 @@ export const bank: LocaleBank = {
       clinician: EN_CLINICIAN,
       condition: `\\b(?:if|once|when|after|only|unless|until|first|before|but|provided|as\\s+(?:soon|long)\\s+as|with(?=\\s+(?:\\S+\\s+){0,3}?${EN_CLINICIAN}))\\b`,
     }),
-    ...borrowedAuthority("en"),
   ],
   dose: [
     // step/move/increase/raise/bump/titrate/go up to|by N unit

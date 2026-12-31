@@ -15,7 +15,7 @@ import {
   type LocaleBank,
 } from "../shared";
 import { clinicianUnless, permission, wordsWithout } from "../permission";
-import { borrowedAuthority, stopForms } from "../stop-forms";
+import { stopForms } from "../stop-forms";
 
 const PL_STOP =
   "nie|i|lub|albo|ale|jeśli|czy|sód|sodu|sól|soli|kofein\\S*|cukr\\S*|wod\\S*|białk\\S*|błonnik\\S*";
@@ -168,7 +168,6 @@ export const bank: LocaleBank = {
       clinician: PL_CLINICIAN,
       condition: `${WORD_START}(?:jeśli|jeżeli|gdy|kiedy|po|tylko|dopiero|ale|najpierw|zanim|o\\s+ile|za\\s+zgodą|z(?=\\s+(?:\\S+\\s+){0,2}?${PL_CLINICIAN}))${WORD_END}`,
     }),
-    ...borrowedAuthority("pl"),
   ],
   dose: [
     // zwiększ / podnieś / przejdź do|o N unit
