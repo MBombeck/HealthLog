@@ -452,6 +452,29 @@ describe("rollingPlansOf", () => {
     },
   );
 
+  it.each([
+    [3, 7],
+    [7, 3],
+  ])(
+    "counts both of two first doses on their day after a move to Athens (%s and %s days)",
+    (early, late) => {
+      // 09:00 of Berlin is 10:00 there, 08:00 is 09:00: which take is whose
+      // cannot be told, but the next dates hang on the day alone.
+      const plans = plansOf(
+        [every(early, "eight", "08:00"), every(late, "nine", "09:00")],
+        [take(at(1, "08:00")), take(at(1, "09:00"))],
+        [],
+        "Europe/Athens",
+      );
+      for (const id of ["eight", "nine"]) {
+        const takes = plans?.get(id)?.takes ?? [];
+        expect(takes).toHaveLength(1);
+        expect(takes[0]!.toISOString().slice(0, 10)).toBe("2026-07-01");
+        expect(plans?.get(id)?.anchor).toEqual(takes[0]);
+      }
+    },
+  );
+
   it("moves only the plan whose dose was skipped", () => {
     const rows = [first, skip(at(5, "21:00")), skip(at(8, "09:00"))];
     const anchor = plansOf([weekly, daily], rows)?.get("weekly")?.anchor;

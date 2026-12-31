@@ -124,7 +124,7 @@ export function rollingPlansOf(input: {
     return undefined;
   }
   const answers = input.rows
-    .filter((r) => (r.skipped ? !r.takenAt && !r.autoMissed : r.takenAt))
+    .filter((r) => (r.skipped ? !r.autoMissed : r.takenAt))
     .map((row) => ({ row, at: (row.takenAt ?? row.scheduledFor).getTime() }))
     .sort((a, b) => a.at - b.at);
   const marks = [

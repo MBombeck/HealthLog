@@ -85,19 +85,20 @@ async function world(beside: keyof typeof BESIDE) {
   });
   vi.setSystemTime(EARLY);
   const takenAt = EARLY.toISOString();
-  const row = () =>
+  const row = (at = EARLY) =>
     prisma.medicationIntakeEvent.findFirstOrThrow({
-      where: { medicationId: id, takenAt: EARLY, deletedAt: null },
+      where: { medicationId: id, takenAt: at, deletedAt: null },
     });
   const event = async (
     handler: typeof eventPUT,
     method: "PUT" | "DELETE",
     body?: object,
+    at?: Date,
   ) =>
     callRoute(handler, {
       method,
       route: "/api/medications/{id}/intake/{eventId}",
-      params: { id, eventId: (await row()).id },
+      params: { id, eventId: (await row(at)).id },
       auth,
       body,
     });
@@ -122,10 +123,10 @@ async function world(beside: keyof typeof BESIDE) {
           ],
         },
       }),
-    edit: (body: object) => event(eventPUT, "PUT", body),
+    edit: (body: object, at?: Date) => event(eventPUT, "PUT", body, at),
     remove: () => event(eventDELETE, "DELETE"),
     /** The dose the history offers the take. */
-    offered: async () => {
+    offered: async (at = EARLY) => {
       const { data } = await callRoute(historyGET, {
         method: "GET",
         route: "/api/medications/{id}/dose-history",
@@ -142,7 +143,8 @@ async function world(beside: keyof typeof BESIDE) {
           nearestSlot?: { at: string; filled: boolean };
         }[];
       };
-      return rows.find((r) => r.intake?.takenAt === takenAt)?.nearestSlot;
+      return rows.find((r) => r.intake?.takenAt === at.toISOString())
+        ?.nearestSlot;
     },
     /** Whether the weekly dose is asked for on that day. */
     asked: async (n: number) => {
@@ -206,6 +208,19 @@ describe.each(Object.keys(BESIDE) as (keyof typeof BESIDE)[])(
       expect(await w.asked(13)).toBe(false);
     });
 
+    it("offers it to no earlier extra dose once a later one has it", async () => {
+      const w = await world(beside);
+      await w.take({ extraDose: true });
+      const later = day(6, "15:00");
+      vi.setSystemTime(later);
+      await w.take({ takenAt: later.toISOString(), extraDose: true });
+      vi.setSystemTime(EARLY);
+      expect(await w.offered()).toMatchObject({ at: slot, filled: false });
+      await w.edit({ forceSlotInstant: slot }, later);
+      expect((await w.offered())?.at).not.toBe(slot);
+      expect((await w.offered())?.filled).not.toBe(false);
+    });
+
     it.each<[string, object]>([
       ["names no dose", {}],
       ["names the one after", { scheduledFor: day(15, "09:00").toISOString() }],
@@ -229,6 +244,19 @@ describe.each(Object.keys(BESIDE) as (keyof typeof BESIDE)[])(
     });
   },
 );
+
+it("offers a take its own free slot before the weekly dose", async () => {
+  // The daily dose of the 6th at 21:00 is open, and nearer to the take.
+  const w = await world("a daily one");
+  const evening = day(6, "20:50");
+  vi.setSystemTime(evening);
+  await w.take({ takenAt: evening.toISOString(), extraDose: true });
+  vi.setSystemTime(day(6, "23:00"));
+  expect(await w.offered(evening)).toMatchObject({
+    at: day(6, "21:00").toISOString(),
+    filled: false,
+  });
+});
 
 it("records a second as-needed dose half an hour later", async () => {
   const w = await world("an as-needed plan");
