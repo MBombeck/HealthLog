@@ -94,6 +94,11 @@ const WRITERS: Record<string, Disposition> = {
     kind: "upstream",
     validatedIn: "lib/measurements/batch-ingest/prepare.ts",
   },
+  // A clinic's vital signs: the mapper skips a value out of range.
+  "lib/labs/fhir-import/write-vitals.ts": {
+    kind: "upstream",
+    validatedIn: "lib/labs/fhir-import/map-vital.ts",
+  },
   "lib/mcp/writes.ts": { kind: "validator" },
   "lib/sleep/rating.ts": { kind: "validator" },
   "lib/measurements/create-from-telegram.ts": { kind: "validator" },

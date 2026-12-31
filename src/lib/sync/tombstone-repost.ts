@@ -212,6 +212,7 @@ export const EXTERNAL_ID_TOMBSTONE_FAMILIES = {
       "lib/measurements/batch-stored-rows.ts",
       "lib/measurements/reconcile-external-measurement.ts",
       "lib/measurements/batch-ingest/write-measurements.ts",
+      "lib/labs/fhir-import/write-vitals.ts",
     ],
   },
   "mood-entries/by-external-ids": {

@@ -15,7 +15,9 @@
  * APPLE_HEALTH`). An externalId the app never minted — an integration- or
  * manually-sourced row that happens to collide on externalUUID — is a
  * no-op, never a delete. Defence-in-depth so a foreign HealthKit sample
- * with a colliding UUID cannot be tombstoned by this reconciliation.
+ * with a colliding UUID cannot be tombstoned by this reconciliation. A
+ * request with `source: "CLINIC"` touches the vital signs from clinical
+ * records instead (#2175), and nothing else.
  *
  * Idempotency contract:
  *   - Cross-user safety: rows owned by another user are silently skipped
@@ -36,7 +38,10 @@
 import { NextRequest } from "next/server";
 import { z } from "zod/v4";
 
-import type { MeasurementType } from "@/generated/prisma/client";
+import type {
+  MeasurementSource,
+  MeasurementType,
+} from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
@@ -50,6 +55,7 @@ import {
   sanitiseZodIssues,
 } from "@/lib/api-response";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
+import { CLINIC_SOURCE } from "@/lib/measurements/clinic-readings";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";
@@ -58,6 +64,10 @@ import { clockHorizon, sentComputedAt } from "@/lib/measurements/computed-at";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 const MAX_BATCH_ENTRIES = 500;
+const APP_MINTED_SOURCES = [
+  "APPLE_HEALTH",
+  CLINIC_SOURCE,
+] as const satisfies readonly MeasurementSource[];
 
 const payloadSchema = z
   .object({
@@ -65,6 +75,11 @@ const payloadSchema = z
       .array(z.string().min(1).max(120))
       .min(0)
       .max(MAX_BATCH_ENTRIES),
+    /**
+     * Whose rows the ids name: the app's own samples unless it says these are
+     * vital signs from clinical records, whose ids the server made.
+     */
+    source: z.enum(APP_MINTED_SOURCES).default("APPLE_HEALTH"),
     computedAt: isoDateTime().optional(),
   })
   .strict();
@@ -130,7 +145,7 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
     );
   }
 
-  const { externalIds } = parsed.data;
+  const { externalIds, source } = parsed.data;
 
   if (externalIds.length === 0) {
     annotate({
@@ -163,7 +178,10 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
   // that happens to share an externalUUID with a now-absent HealthKit
   // sample is NOT app-minted, so it falls outside the predicate and the
   // delete is a no-op for it rather than tombstoning a foreign-origin row.
-  const APP_MINTED_SOURCE = "APPLE_HEALTH" as const;
+  //
+  // A clinic's reading comes through the app too, but the app's periodic
+  // reconciliation posts every id its samples no longer hold, and these ids
+  // are never among them. So they go only when the request names `CLINIC`.
 
   const affectedRows: Array<{ type: MeasurementType; measuredAt: Date }> = [];
   const result = { count: 0 };
@@ -180,7 +198,7 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
       ...(await prisma.measurement.findMany({
         where: {
           userId: user.id,
-          source: APP_MINTED_SOURCE,
+          source,
           externalId: { in: ids },
           deletedAt: null,
           ...only,
@@ -195,7 +213,7 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
         const deleted = await tx.measurement.updateMany({
           where: {
             userId: user.id,
-            source: APP_MINTED_SOURCE,
+            source,
             externalId: { in: ids },
             deletedAt: null,
             ...only,
@@ -208,7 +226,7 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
         await tx.measurement.updateMany({
           where: {
             userId: user.id,
-            source: APP_MINTED_SOURCE,
+            source,
             externalId: { in: ids },
             replacedByDirectAt: { not: null },
           },
