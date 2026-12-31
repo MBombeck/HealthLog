@@ -6,7 +6,12 @@
  * this list grows with every source the scan learns to read.
  */
 
+import type { Locale } from "@/lib/i18n/config";
+import { translateOrNull } from "@/lib/i18n/translate-code";
 import { NEWER_NUTRIENT_CODES } from "@/lib/nutrients/catalog";
+
+/** Namespace prefix for one of the person's own metrics, by its id. */
+export const CUSTOM_METRIC_CHANNEL_PREFIX = "CUSTOM_METRIC:";
 
 /** Namespace prefix for a RATED-mood-factor discovery channel (v1.14.0). */
 export const FACTOR_CHANNEL_PREFIX = "FACTOR:";
@@ -109,22 +114,54 @@ const SERVER_NAMED_CHANNELS: ReadonlySet<string> = new Set([
   ...NEWER_NUTRIENT_CODES.map((code) => `${NUTRIENT_CHANNEL_PREFIX}${code}`),
 ]);
 
+type Translate = (
+  key: string,
+  params?: Record<string, string | number>,
+) => string;
+
+/** German nouns keep their capital; only these open with an adjective. */
+const GERMAN_ADJECTIVE = /^(?:Gesättigte|Ungesättigte|Einfach|Mehrfach) /;
+
+/**
+ * A nutrient channel as a sentence words it. The catalogue's names are labels
+ * and open with a capital, which running text drops, except where the frame
+ * quotes the name (Polish, Russian) and in "DHA" or "Vitamin A" in German.
+ */
+export function nutrientChannelName(
+  key: string,
+  t: Translate,
+  locale: Locale,
+): string {
+  const code = key.slice(NUTRIENT_CHANNEL_PREFIX.length);
+  const name =
+    translateOrNull(t, `nutrients.names.${code}`) ?? code.replace(/_/g, " ");
+  const lower =
+    locale === "de"
+      ? GERMAN_ADJECTIVE.test(name)
+      : locale !== "pl" && locale !== "ru";
+  return t("insights.correlation.channelNutrient", {
+    nutrient: lower
+      ? name
+          .replace(/^(?:IJ|\p{Lu})(?=\p{Ll})/u, (c) => c.toLowerCase())
+          // "维生素 A 摄入量": Chinese sets a space after a Latin letter.
+          .replace(/[A-Za-z0-9]$/, locale === "zh-CN" ? "$& " : "$&")
+      : name,
+  });
+}
+
 /**
  * The name a pair publishes for `key`, worded as the sentence words it, or
  * undefined when apps have one.
  */
 export function publishedChannelName(
   key: string,
-  t: (key: string, params?: Record<string, string>) => string,
+  t: Translate,
+  locale: Locale,
 ): string | undefined {
   if (!SERVER_NAMED_CHANNELS.has(key)) return undefined;
-  if (!key.startsWith(NUTRIENT_CHANNEL_PREFIX)) {
-    return t(`insights.correlation.channel.${key}`);
-  }
-  const code = key.slice(NUTRIENT_CHANNEL_PREFIX.length);
-  return t("insights.correlation.channelNutrient", {
-    nutrient: t(`nutrients.names.${code}`),
-  });
+  return key.startsWith(NUTRIENT_CHANNEL_PREFIX)
+    ? nutrientChannelName(key, t, locale)
+    : t(`insights.correlation.channel.${key}`);
 }
 
 /** Apple Health readings read as outcomes. */

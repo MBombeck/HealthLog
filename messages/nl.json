@@ -632,7 +632,11 @@
     "imagingColDate": "Datum",
     "imagingColExam": "Onderzoek",
     "imagingColFacility": "Praktijk",
-    "imagingColConclusion": "Conclusie"
+    "imagingColConclusion": "Conclusie",
+    "symptomsTitle": "Symptomen (intensiteit 0 tot 10)",
+    "symptomsColDays": "Dagen",
+    "symptomsColLast": "Laatst",
+    "otherUnitEntries": "{count, plural, one {# registratie in een andere eenheid} other {# registraties in een andere eenheid}}"
   },
   "errorBoundary": {
     "title": "Er is iets misgegaan",
@@ -3123,56 +3127,56 @@
         "above": "boven",
         "below": "onder"
       },
-      "channelFactor": "beoordeelde {factor}",
+      "channelFactor": "de beoordeling van ‘{factor}’",
       "channel": {
-        "WEIGHT": "gewicht",
-        "BLOOD_GLUCOSE": "bloedglucose",
-        "BLOOD_PRESSURE_SYS": "systolische bloeddruk",
-        "BLOOD_PRESSURE_DIA": "diastolische bloeddruk",
-        "ACTIVITY_STEPS": "dagelijkse stappen",
-        "SLEEP_DURATION": "slaapduur",
-        "HEART_RATE_VARIABILITY": "hartslagvariabiliteit (SDNN)",
-        "RESTING_HEART_RATE": "rusthartslag",
-        "TIME_IN_DAYLIGHT": "tijd in daglicht",
-        "MOOD": "stemming",
-        "MEDICATION_COMPLIANCE": "therapietrouw",
-        "SYMPTOM_SEVERITY": "ernst van symptomen",
-        "ENV_TEMP_MEAN": "dagtemperatuur",
-        "ENV_TEMP_MIN": "laagste nachttemperatuur",
-        "ENV_SUNSHINE": "zonneschijn",
-        "ENV_DAYLIGHT": "daglicht",
-        "ENV_PRECIP": "neerslag",
-        "ENV_PRESSURE_MEAN": "luchtdruk",
-        "ENV_PRESSURE_DELTA": "luchtdrukschommeling gedurende de dag",
-        "ENV_PM25": "fijnstof (PM2.5)",
-        "ENV_OZONE_8H": "ozon",
-        "ENV_POLLEN_MAX": "pollen",
-        "HRV_RMSSD": "hartslagvariabiliteit (RMSSD)",
-        "HYDRATION": "waterinname",
-        "CAFFEINE": "cafeïne-inname",
+        "WEIGHT": "het gewicht",
+        "BLOOD_GLUCOSE": "de bloedglucose",
+        "BLOOD_PRESSURE_SYS": "de systolische bloeddruk",
+        "BLOOD_PRESSURE_DIA": "de diastolische bloeddruk",
+        "ACTIVITY_STEPS": "het aantal stappen per dag",
+        "SLEEP_DURATION": "de slaapduur",
+        "HEART_RATE_VARIABILITY": "de hartslagvariabiliteit (SDNN)",
+        "RESTING_HEART_RATE": "de rusthartslag",
+        "TIME_IN_DAYLIGHT": "de tijd in daglicht",
+        "MOOD": "de stemming",
+        "MEDICATION_COMPLIANCE": "de therapietrouw",
+        "SYMPTOM_SEVERITY": "de ernst van de symptomen",
+        "ENV_TEMP_MEAN": "de dagtemperatuur",
+        "ENV_TEMP_MIN": "de laagste nachttemperatuur",
+        "ENV_SUNSHINE": "de zonneschijnduur",
+        "ENV_DAYLIGHT": "de daglengte",
+        "ENV_PRECIP": "de hoeveelheid neerslag",
+        "ENV_PRESSURE_MEAN": "de luchtdruk",
+        "ENV_PRESSURE_DELTA": "de dagelijkse luchtdrukschommeling",
+        "ENV_PM25": "de fijnstofconcentratie (PM2.5)",
+        "ENV_OZONE_8H": "de ozonconcentratie",
+        "ENV_POLLEN_MAX": "de hoeveelheid pollen",
+        "HRV_RMSSD": "de hartslagvariabiliteit (RMSSD)",
+        "HYDRATION": "de waterinname",
+        "CAFFEINE": "de cafeïne-inname",
         "ENERGY_BALANCE": "de dagelijkse energiebalans",
-        "ALCOHOL": "alcoholgebruik",
-        "WORKOUT_MINUTES": "trainingsminuten",
-        "TRAINING_LOAD": "trainingsbelasting",
-        "EXERCISE_MINUTES": "beweegminuten",
-        "STAND_MINUTES": "staminuten",
-        "MINDFUL_MINUTES": "mindfulnessminuten",
-        "STATE_OF_MIND_VALENCE": "vastgelegde gemoedstoestand",
-        "INDOOR_CO2": "CO2 binnen",
-        "INDOOR_TEMPERATURE": "binnentemperatuur",
-        "INDOOR_HUMIDITY": "luchtvochtigheid binnen",
-        "SCREEN_TIME": "schermtijd",
-        "SCREEN_TIME_EVENING": "schermtijd na 21:00",
-        "MOVEMENT_AWAY": "tijd buitenshuis",
-        "MOVEMENT_DISTANCE": "afgelegde afstand"
+        "ALCOHOL": "het alcoholgebruik",
+        "WORKOUT_MINUTES": "het aantal trainingsminuten",
+        "TRAINING_LOAD": "de trainingsbelasting",
+        "EXERCISE_MINUTES": "het aantal beweegminuten",
+        "STAND_MINUTES": "het aantal staminuten",
+        "MINDFUL_MINUTES": "het aantal mindfulnessminuten",
+        "STATE_OF_MIND_VALENCE": "de vastgelegde gemoedstoestand",
+        "INDOOR_CO2": "de CO2-waarde binnen",
+        "INDOOR_TEMPERATURE": "de binnentemperatuur",
+        "INDOOR_HUMIDITY": "de luchtvochtigheid binnen",
+        "SCREEN_TIME": "de schermtijd",
+        "SCREEN_TIME_EVENING": "de schermtijd na 21:00",
+        "MOVEMENT_AWAY": "de tijd buitenshuis",
+        "MOVEMENT_DISTANCE": "de afgelegde afstand"
       },
       "daily": {
-        "high": "Bij hogere waarden voor {behaviour} ligt {outcome} de volgende dag in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "moderate": "Op basis van het bewijs tot nu toe lijkt {outcome} de volgende dag in je gegevens {direction} te liggen bij hogere waarden voor {behaviour}. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "faint": "Bij hogere waarden voor {behaviour} is er in je gegevens hooguit een zwakke aanwijzing dat {outcome} de volgende dag {direction} ligt. Het is te klein om op te bouwen en nooit een oorzaak."
+        "high": "Na dagen waarop {behaviour} hoger lag, was {outcome} vaak {direction}.",
+        "moderate": "Na dagen waarop {behaviour} hoger lag, was {outcome} tot nu toe vaak {direction}.",
+        "faint": "Na dagen waarop {behaviour} hoger lag, was {outcome} misschien iets {direction}."
       },
       "lab": {
-        "default": "Hogere waarden voor {lab} vallen in je gegevens in dezelfde perioden samen met {outcome} dat {direction} ligt. Dit is een verband om samen met je zorgverlener in de gaten te houden, nooit een oorzaak.",
+        "default": "Hogere waarden voor {lab} vallen in je gegevens samen met perioden waarin {outcome} {direction} ligt. Dit is een verband om samen met je zorgverlener in de gaten te houden, nooit een oorzaak.",
         "faint": "Hogere waarden voor {lab} geven in je gegevens in dezelfde perioden hooguit een zwakke aanwijzing dat {outcome} {direction} ligt. Het is te klein om op te bouwen en nooit een oorzaak, maar wel de moeite waard om met je zorgverlener te bespreken."
       },
       "hypothesis": {
@@ -3189,16 +3193,18 @@
         "weightWeekday": "{weekday}: je gewicht ligt {delta} {unit} {direction} je gemiddelde op andere dagen, een patroon om in de gaten te houden."
       },
       "dailySameDay": {
-        "high": "Bij hogere waarden voor {behaviour} op dezelfde dag en de dag ervoor ligt {outcome} in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "moderate": "Op basis van het bewijs tot nu toe lijkt {outcome} in je gegevens {direction} te liggen bij hogere waarden voor {behaviour} op dezelfde dag en de dag ervoor. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "faint": "Bij hogere waarden voor {behaviour} op dezelfde dag en de dag ervoor is er in je gegevens hooguit een zwakke aanwijzing dat {outcome} {direction} ligt. Het is te klein om op te bouwen en nooit een oorzaak."
+        "high": "Als {behaviour} op dezelfde dag en de dag ervoor hoger lag, was {outcome} vaak {direction}.",
+        "moderate": "Als {behaviour} op dezelfde dag en de dag ervoor hoger lag, was {outcome} tot nu toe vaak {direction}.",
+        "faint": "Als {behaviour} op dezelfde dag en de dag ervoor hoger lag, was {outcome} misschien iets {direction}."
       },
-      "channelNutrient": "inname van {nutrient}",
+      "channelNutrient": "de inname van {nutrient}",
       "dailyOvernight": {
-        "high": "Bij hogere waarden voor {behaviour} 's nachts ligt {outcome} die nacht in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "moderate": "Op basis van het bewijs tot nu toe lijkt {outcome} die nacht in je gegevens {direction} te liggen bij hogere waarden voor {behaviour} 's nachts. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "faint": "Bij hogere waarden voor {behaviour} 's nachts is er in je gegevens hooguit een zwakke aanwijzing dat {outcome} die nacht {direction} ligt. Het is te klein om op te bouwen en nooit een oorzaak."
-      }
+        "high": "In nachten waarin {behaviour} hoger lag, was {outcome} vaak {direction}.",
+        "moderate": "In nachten waarin {behaviour} hoger lag, was {outcome} tot nu toe vaak {direction}.",
+        "faint": "In nachten waarin {behaviour} hoger lag, was {outcome} misschien iets {direction}."
+      },
+      "caution": "Een patroon, geen oorzaak.",
+      "channelCustom": "de waarde van ‘{name}’"
     },
     "noAnalysisYet": "Nog geen beoordeling.",
     "assessmentPreparing": "Je beoordeling wordt voorbereid…",
@@ -4676,19 +4682,7 @@
         "title": "Wat opvalt",
         "subheading": "Ontdekte verbanden",
         "footer": "Naar voren gekomen uit {tested, plural, one {# geteste paar} other {# geteste paren}} van dag op dag over al je waarden, na correctie voor fout-positieve ontdekkingen.",
-        "moodUp": "Hogere waarden voor {factor} gaan in je gegevens vaak samen met een hogere stemming de volgende dag.",
-        "moodDown": "Hogere waarden voor {factor} gaan in je gegevens vaak samen met een lagere stemming de volgende dag.",
-        "outcomeUp": "Een hogere stemming gaat in je gegevens vaak samen met hogere waarden voor {factor} de volgende dag.",
-        "outcomeDown": "Een hogere stemming gaat in je gegevens vaak samen met lagere waarden voor {factor} de volgende dag.",
-        "stat": "{n, plural, one {# gekoppelde dag} other {# gekoppelde dagen}}, r = {r}, q = {q}",
-        "statLabel": "Hoe dit is berekend",
-        "explainerLabel": "Hoe dit is berekend",
-        "channel": {
-          "ALCOHOL": "alcoholgebruik",
-          "WORKOUT_MINUTES": "trainingsminuten",
-          "TRAINING_LOAD": "trainingsbelasting",
-          "SYMPTOM_SEVERITY": "ernst van symptomen"
-        }
+        "stat": "{n, plural, one {# gekoppelde dag} other {# gekoppelde dagen}}, r = {r}, {q}"
       },
       "inTargetTitle": "Binnen je bereik",
       "dimensions": {
@@ -5176,6 +5170,7 @@
       },
       "meta": {
         "recorded": "Opgenomen",
+        "deviceResult": "Resultaat van het apparaat",
         "duration": "Duur",
         "lead": "Afleiding",
         "averageHeartRate": "Gemiddelde hartslag",
@@ -6245,6 +6240,8 @@
           "wellbeing": "Stemming en welzijn",
           "rest": "Meer functies"
         },
+        "partOff": "{name} uit",
+        "partsOff": "{count} uit",
         "doctorReportOff": {
           "title": "Artsenrapport uitschakelen?",
           "body": "Open deellinks tonen dan alleen nog de bijgevoegde documenten. Schakel je het weer in, dan tonen ze het rapport weer.",
@@ -12377,10 +12374,6 @@
       "mugwort": "bijvoet",
       "olive": "olijf",
       "ragweed": "ambrosia"
-    },
-    "movement": {
-      "awayFromHome": "Tijd buitenshuis",
-      "distance": "Afgelegde afstand"
     }
   },
   "documents": {
@@ -13379,7 +13372,8 @@
     "leafMedicationSideEffects": "Bijwerkingen per medicijn",
     "leafWorkouts": "Trainingen (overzicht per sport)",
     "leafSeizures": "Aanvalsdagboek",
-    "leafImagingExams": "Beeldvormingsonderzoeken"
+    "leafImagingExams": "Beeldvormingsonderzoeken",
+    "leafSymptoms": "Symptomen met intensiteit"
   },
   "recordSharing": {
     "banner": {
@@ -14526,7 +14520,13 @@
         "empty": "Nog geen",
         "seizuresOne": "{count} dag met aanvallen",
         "seizuresFew": "{count} dagen met aanvallen",
-        "seizuresOther": "{count} dagen met aanvallen"
+        "seizuresOther": "{count} dagen met aanvallen",
+        "imagingOne": "{count} onderzoek",
+        "imagingFew": "{count} onderzoeken",
+        "imagingOther": "{count} onderzoeken",
+        "ecgOne": "{count} opname",
+        "ecgFew": "{count} opnamen",
+        "ecgOther": "{count} opnamen"
       },
       "gap": {
         "valuesEmpty": "Bronnen koppelen",
@@ -14645,7 +14645,10 @@
       "seizuresFew": "{count} aanvallen",
       "seizuresOther": "{count} aanvallen",
       "pregnancy": "Zwangerschap",
-      "postpartum": "Na de bevalling"
+      "postpartum": "Na de bevalling",
+      "ecgRecordingsOne": "{count} opname",
+      "ecgRecordingsFew": "{count} opnamen",
+      "ecgRecordingsOther": "{count} opnamen"
     },
     "labs": {
       "menuTitle": "Labuitslagen",
@@ -14673,7 +14676,8 @@
       "daysFew": "gemiddelde van {count} dagen",
       "daysOther": "gemiddelde van {count} dagen"
     },
-    "pregnancyWeek": "zwangerschapsweek {week}"
+    "pregnancyWeek": "zwangerschapsweek {week}",
+    "metricsFull": "Maximaal {max, plural, one {# meting} other {# metingen}} tegelijk. Verwijder er een om een andere toe te voegen."
   },
   "lifeEvents": {
     "title": "Levensgebeurtenis",

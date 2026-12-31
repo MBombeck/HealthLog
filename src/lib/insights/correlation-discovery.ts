@@ -55,7 +55,6 @@ import {
 import { type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { shiftDateKey } from "@/lib/tz/format";
-import { translateOrNull } from "@/lib/i18n/translate-code";
 import {
   FACTOR_CHANNEL_PREFIX,
   HYDRATION_CHANNEL_KEY,
@@ -66,17 +65,7 @@ import {
   TRAINING_LOAD_CHANNEL_KEY,
   publishedChannelName,
 } from "./correlation-channels";
-
-/**
- * Locale-aware string builder — the same signature the server translator
- * exposes. Every user-facing narration in this module routes through one of
- * these so the sentence is emitted in the reader's language, not hardcoded
- * English. Falls back to English (then the raw key) inside the translator.
- */
-type Translate = (
-  key: string,
-  params?: Record<string, string | number>,
-) => string;
+import { labSentence, pairSentences } from "./correlation-sentences";
 
 /** Default Benjamini-Hochberg target false-discovery rate. */
 export const FDR_Q = 0.1;
@@ -265,8 +254,10 @@ export interface DiscoveredCorrelation {
    * pair is dropped before this list).
    */
   tier: ConfidenceTier;
-  /** Conservative, descriptive interpretation — never causal, tier-hedged. */
+  /** The finding with the caution behind it: complete on its own. */
   interpretation: string;
+  /** The finding alone, for a page that says the caution once. */
+  finding: string;
   /**
    * Lag in days applied: 1 (behaviour day D, outcome D+1) by default; 0 for
    * the environmental channels, whose exposure is the mean of D−1 and D.
@@ -390,87 +381,6 @@ export function benjaminiHochberg(
 }
 
 /**
- * Build a conservative, descriptive interpretation for a surviving pair.
- * Sign of `r` flips the direction; the `tier` flips the
- * CONFIDENCE of the phrasing so a faint effect reads as "a faint hint, if
- * anything" rather than a confident "tends to go with". Never claims causation.
- *
- * The sentence is assembled from locale-keyed templates under
- * `insights.correlation.daily.*` (+ a per-locale direction word) so the calm,
- * never-causal framing survives verbatim in every language rather than leaking
- * English into a non-English UI.
- */
-function interpret(
-  behaviour: string,
-  outcome: string,
-  r: number,
-  tier: ConfidenceTier,
-  lagDays: number,
-  t: Translate,
-  behaviourLabel?: string,
-  outcomeLabel?: string,
-  phrasing?: "overnight",
-): string {
-  const params = {
-    behaviour: behaviourLabel ?? humanise(behaviour, t),
-    outcome: outcomeLabel ?? humanise(outcome, t),
-    direction: t(
-      `insights.correlation.direction.${r < 0 ? "lower" : "higher"}`,
-    ),
-  };
-  // faint = below the confident effect-size threshold (a real-but-small signal,
-  // hedged); high = confident "tends to go with"; moderate = the in-between
-  // "on the evidence so far" phrasing. Each tier keeps its own template.
-  const tierKey =
-    tier === "faint" ? "faint" : tier === "high" ? "high" : "moderate";
-  // Lag 0 is the averaged same-day window of the exposure channels ("on the
-  // day and the day before"); every other pair reads as next-day.
-  // The overnight room climate reads as "overnight … that night".
-  const template =
-    phrasing === "overnight"
-      ? "dailyOvernight"
-      : lagDays === 0
-        ? "dailySameDay"
-        : "daily";
-  return t(`insights.correlation.${template}.${tierKey}`, params);
-}
-
-/**
- * Localised, human-readable label for a channel key.
- *
- * v1.14.0 — a `FACTOR:<key>` channel (a RATED mood factor folded into the
- * matrix) strips its namespace prefix so the phrasing reads "rated <factor>"
- * rather than leaking the raw key. The prefix exists only to keep a factor
- * key from colliding with a `MeasurementType` in the channel set. The factor
- * name itself is user data, kept verbatim (lower-cased) inside the localised
- * `channelFactor` frame.
- *
- * Every other channel (measurement types, MOOD, medication compliance, symptom
- * severity, and the ENV_* exposure channels) resolves through a stable
- * `insights.correlation.channel.<KEY>` label, held in every locale by
- * `correlation-channel-names.test.ts`. An unknown key reads prettified.
- */
-function humanise(key: string, t: Translate): string {
-  if (key.startsWith(FACTOR_CHANNEL_PREFIX)) {
-    const factor = key
-      .slice(FACTOR_CHANNEL_PREFIX.length)
-      .replace(/[_-]/g, " ")
-      .toLowerCase();
-    return t("insights.correlation.channelFactor", { factor });
-  }
-  if (key.startsWith(NUTRIENT_CHANNEL_PREFIX)) {
-    const code = key.slice(NUTRIENT_CHANNEL_PREFIX.length);
-    const nutrient =
-      translateOrNull(t, `nutrients.names.${code}`) ?? code.replace(/_/g, " ");
-    return t("insights.correlation.channelNutrient", { nutrient });
-  }
-  const labelKey = `insights.correlation.channel.${key}`;
-  // An unmapped channel falls back to a readable prettified form, never a
-  // raw key.
-  return translateOrNull(t, labelKey) ?? key.replace(/_/g, " ").toLowerCase();
-}
-
-/**
  * Run the FDR-controlled discovery over the behaviour × outcome matrix.
  *
  * 1. For every (behaviour, outcome) pair, lag-join (D → D+lag, the series'
@@ -535,7 +445,8 @@ export function discoverCorrelations(
         r: result.r,
         pValue: result.pValue,
         lagDays: pairLag,
-        behaviourLabel: b.label ?? publishedChannelName(b.key, translate),
+        behaviourLabel:
+          b.label ?? publishedChannelName(b.key, translate, opts.locale),
         outcomeLabel: o.label,
         ...(b.phrasing ? { phrasing: b.phrasing } : {}),
       });
@@ -583,17 +494,7 @@ export function discoverCorrelations(
       qValue: Math.round(t.qValue * 1000) / 1000,
       shrunkR: Math.round(t.shrunkR * 1000) / 1000,
       tier: t.tier,
-      interpretation: interpret(
-        t.behaviour,
-        t.outcome,
-        t.r,
-        t.tier,
-        t.lagDays,
-        translate,
-        t.behaviourLabel,
-        t.outcomeLabel,
-        t.phrasing,
-      ),
+      ...pairSentences(t, translate, opts.locale),
       lagDays: t.lagDays,
     }))
     // Rank by the SHRUNK effect magnitude (a deep, strong
@@ -971,42 +872,9 @@ export function discoverLabOutcomeCorrelations(
       pValue: t.pValue,
       qValue: Math.round(t.qValue * 1000) / 1000,
       windowDays,
-      interpretation: interpretLab(t.lab, t.outcome, t.r, t.tier, translate),
+      interpretation: labSentence(t, translate, opts.locale),
     }))
     .sort((a, b) => Math.abs(b.r) - Math.abs(a.r) || a.qValue - b.qValue);
 
   return { discovered, pairsTested, fdrQ, minDraws };
-}
-
-/** Strip the `LAB:` prefix for display. */
-function humaniseLab(key: string): string {
-  return key.startsWith("LAB:") ? key.slice("LAB:".length) : key;
-}
-
-/**
- * Descriptive, never-causal interpretation for a lab ↔ outcome pair.
- *
- * v1.22 — honour the confidence tier the way the daily engine's `interpret`
- * does: a surviving `faint`-tier pair (real, but below the confident
- * effect-size bar) reads as "a faint hint, if anything" rather than the
- * confident "line up with", so the narrated confidence never outruns the
- * effect. The clinician caveat stays on every tier.
- */
-function interpretLab(
-  lab: string,
-  outcome: string,
-  r: number,
-  tier: ConfidenceTier,
-  t: Translate,
-): string {
-  const params = {
-    // The analyte name is user data — kept verbatim inside the localised frame.
-    lab: humaniseLab(lab),
-    outcome: humanise(outcome, t),
-    direction: t(
-      `insights.correlation.direction.${r < 0 ? "lower" : "higher"}`,
-    ),
-  };
-  const tierKey = tier === "faint" ? "faint" : "default";
-  return t(`insights.correlation.lab.${tierKey}`, params);
 }

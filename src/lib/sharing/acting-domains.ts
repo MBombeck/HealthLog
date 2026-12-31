@@ -38,6 +38,34 @@ export async function actingDomainVisibility(
 }
 
 /**
+ * Whether this request may read what a route declares at
+ * `requireRecordAuth("manage", "record")`, for a view under a lower need that
+ * shows one of those rows beside others (the ECG recordings in the day view
+ * and on the timeline). The owner always may. Fail closed, as above.
+ */
+export async function actingManagesRecord(
+  tx: Prisma.TransactionClient,
+  grantId: string | null,
+): Promise<boolean> {
+  if (grantId === null) return true;
+  const grant = await tx.accountGrant.findUnique({
+    where: { id: grantId },
+    select: {
+      access: true,
+      acceptedAt: true,
+      revokedAt: true,
+      expiresAt: true,
+      scopeJson: true,
+    },
+  });
+  return (
+    grant !== null &&
+    grantAllows(grant, "manage") &&
+    grantCoversDomain(grant, ENTIRE_RECORD)
+  );
+}
+
+/**
  * The kinds of measurement that belong to a section `domainVisible` does not
  * open. Empty for the owner and for a grant over the whole record.
  */

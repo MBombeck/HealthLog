@@ -50,12 +50,15 @@ export type StructuredLeafId =
   | "WORKOUTS"
   | "ALLERGIES"
   | "ILLNESS_EPISODES"
+  | "SYMPTOMS"
   | "SEIZURES"
   | "VISITS"
   | "VISIT_QUESTIONS"
   | "SURGICAL_HISTORY"
   | "IMMUNIZATIONS"
   | "IMAGING_EXAMS"
+  | "ECG_RECORDINGS"
+  | "CUSTOM_METRICS"
   | "FAMILY_HISTORY"
   | "MOOD"
   | "CYCLE"
@@ -78,6 +81,7 @@ export const REPORT_GROUP_ORDER = [
   "glucose",
   "labs",
   "imaging",
+  "customMetrics",
   "medications",
   "history",
   "sensitive",
@@ -89,7 +93,7 @@ export type ReportGroupId = (typeof REPORT_GROUP_ORDER)[number];
  * The fenced tier. It renders below a separator with no group checkbox, so no
  * single control can turn on more than one of these at a time, and it is never
  * in the shipped template. Mental-health screening totals, mood and cycle are
- * the user's own sensitive data; family history is third-party information
+ * the user's own sensitive data, and so are the symptoms they named; family history is third-party information
  * about people who consented to nothing.
  */
 export const SENSITIVE_GROUP_ID = "sensitive" satisfies ReportGroupId;
@@ -283,6 +287,12 @@ export const STRUCTURED_LEAF_GROUP: Record<StructuredLeafId, ReportGroupId> = {
   // Its own group beside the labs, the section it belongs to: an exam is a
   // finding, not a condition, so it does not sit under conditions & allergies.
   IMAGING_EXAMS: "imaging",
+  ECG_RECORDINGS: "cardio",
+  // Their own row: only the person knows what they stand for, so no clinical
+  // group fits them all.
+  CUSTOM_METRICS: "customMetrics",
+  // Named by the person, so a whole group ticked at once never carries them.
+  SYMPTOMS: "sensitive",
   FAMILY_HISTORY: "sensitive",
   MOOD: "sensitive",
   CYCLE: "sensitive",
@@ -305,12 +315,15 @@ export const STRUCTURED_LEAF_LABEL_KEYS: Record<StructuredLeafId, string> = {
   WORKOUTS: "reportSelection.leafWorkouts",
   ALLERGIES: "reportSelection.leafAllergies",
   ILLNESS_EPISODES: "reportSelection.leafIllnessEpisodes",
+  SYMPTOMS: "reportSelection.leafSymptoms",
   SEIZURES: "reportSelection.leafSeizures",
   VISITS: "reportSelection.leafVisits",
   VISIT_QUESTIONS: "encounters.questions.title",
   SURGICAL_HISTORY: "reportSelection.leafSurgicalHistory",
   IMMUNIZATIONS: "reportSelection.leafImmunizations",
   IMAGING_EXAMS: "reportSelection.leafImagingExams",
+  ECG_RECORDINGS: "insights.ecg.crossLink.title",
+  CUSTOM_METRICS: "customMetrics.sectionTitle",
   FAMILY_HISTORY: "reportSelection.leafFamilyHistory",
   MOOD: "reportSelection.leafMood",
   CYCLE: "reportSelection.leafCycle",
@@ -331,6 +344,7 @@ export const REPORT_GROUP_LABEL_KEYS: Record<ReportGroupId, string> = {
   glucose: "reportSelection.groupGlucose",
   labs: "reportSelection.groupLabs",
   imaging: "reportSelection.groupImaging",
+  customMetrics: "customMetrics.sectionTitle",
   medications: "reportSelection.groupMedications",
   history: "reportSelection.groupHistory",
   sensitive: "reportSelection.groupSensitive",
@@ -438,6 +452,8 @@ export const LEAF_MODULE: Partial<Record<ReportLeafId, ModuleKey>> = {
   MOOD: "mood",
   CYCLE: "cycle",
   ILLNESS_EPISODES: "illness",
+  // The person's own symptoms ride the illness module, as everywhere else.
+  SYMPTOMS: "illness",
   // The seizure diary is its own opt-in module; the leaf and the module
   // exclude independently, like `ILLNESS_EPISODES`.
   SEIZURES: "seizures",

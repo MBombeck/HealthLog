@@ -17,6 +17,7 @@ import { encounterKindText } from "@/components/encounters/encounter-labels";
 import type { TimelineItem } from "@/lib/day/contract";
 import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
+import { imagingExamName } from "@/lib/imaging/labels";
 import { formatDose } from "@/lib/medications/format-dose";
 
 import {
@@ -159,6 +160,16 @@ export function makeItemWords(
             Number.isInteger(count) && count > 0
               ? tCount("timeline.item.seizures", count)
               : null,
+        };
+      }
+      case "imagingExam":
+        return { label: imagingExamName(t, item.label, item.sub), sub: null };
+      case "ecgDay": {
+        const count = Number(item.sub);
+        return {
+          label: t("insights.navEcg"),
+          sub: null,
+          tag: count > 1 ? tCount("timeline.item.ecgRecordings", count) : null,
         };
       }
       case "document":

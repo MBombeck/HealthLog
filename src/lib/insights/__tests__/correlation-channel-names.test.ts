@@ -3,10 +3,9 @@
  * every language. A missing key falls back to English in all of them, and
  * only a reader of that language sees it.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { readSource } from "@/__tests__/helpers/source-files";
 import { ENVIRONMENT_FIELDS } from "@/lib/environment/fields";
 import { locales } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -45,11 +44,9 @@ interface Bundle {
 }
 /** The file itself: the translator would answer a gap in English. */
 const bundle = (locale: string) =>
-  JSON.parse(
-    readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
-  ) as Bundle;
+  JSON.parse(readSource(`messages/${locale}.json`, '"insights": {')) as Bundle;
 
-/** The name a pair should carry, read from the file. */
+/** The name a pair should carry, read from the file, case aside. */
 function publishedIn(locale: string, key: string): string {
   const { insights, nutrients } = bundle(locale);
   const code = key.replace("NUTRIENT:", "");
@@ -80,8 +77,10 @@ describe("correlation channel names", () => {
         const newer = (NEWER_NUTRIENT_CODES as readonly string[]).includes(
           code,
         );
-        expect(publishedChannelName(key, t), key).toBe(
-          newer ? publishedIn(locale, key) : undefined,
+        // Running text drops a label's capital (`correlation-sentences.test.ts`
+        // has the words), so the names are compared without their case.
+        expect(publishedChannelName(key, t, locale)?.toLowerCase(), key).toBe(
+          newer ? publishedIn(locale, key).toLowerCase() : undefined,
         );
       }
     },
@@ -111,9 +110,12 @@ describe("correlation channel names", () => {
       },
     ];
     const [pair] = discoverCorrelations(series, { locale: "de" }).discovered;
-    const name = publishedIn("de", key);
-    expect(pair?.behaviourLabel).toBe(name);
-    expect(pair?.interpretation).toContain(name);
+    const name = publishedIn("de", key).toLowerCase();
+    expect(pair?.behaviourLabel?.toLowerCase()).toBe(name);
+    expect(pair?.interpretation).toContain(pair?.behaviourLabel);
+    expect(pair?.interpretation).toBe(
+      `${pair?.finding} Ein Muster, keine Ursache.`,
+    );
     expect(pair?.outcomeLabel).toBeUndefined();
   });
 });

@@ -199,7 +199,11 @@ const BUDGET = {
   // kinds; what grows with the kinds is the one read each kind needs.
   // Eight single requests send far more (asserted below against their sum).
   seriesKinds8: 14,
-  dayView: 47,
+  // 47 → 50 (1.51.0): the day also shows the imaging exams, the ECGs and the
+  // person's own metrics: one read for each of the two sections, and two for
+  // the metrics with their entries over the band's window. A fixed number,
+  // whatever the number of metrics or entries.
+  dayView: 50,
   // 60 → 59: one coverage probe per GET request (see the digest).
   // 59 → 51: one read of the source order per GET request (see the summary).
   // 51 → 52: the account's first day of the week, read once per GET request
