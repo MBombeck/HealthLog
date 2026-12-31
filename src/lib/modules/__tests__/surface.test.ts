@@ -4,6 +4,7 @@ import { MODULE_KEYS } from "@/lib/modules/registry";
 import {
   SURFACE_KINDS,
   SURFACE_MODULE,
+  isSettingsSectionOffered,
   isSurfaceVisible,
   surfaceModule,
   surfaceModulesOfKind,
@@ -54,6 +55,17 @@ describe("isSurfaceVisible", () => {
     expect(
       isSurfaceVisible("insights-page:blood-glucose", { glucose: false }),
     ).toBe(false);
+  });
+});
+
+describe("isSettingsSectionOffered", () => {
+  it("drops the Coach page with the Coach, except in a managed profile", () => {
+    const off = { coach: false };
+    expect(isSettingsSectionOffered("coach", {})).toBe(true);
+    expect(isSettingsSectionOffered("coach", off)).toBe(false);
+    expect(isSettingsSectionOffered("coach", off, "shared")).toBe(false);
+    // The switch stands on that page there, so it is the way back.
+    expect(isSettingsSectionOffered("coach", off, "managed")).toBe(true);
   });
 });
 

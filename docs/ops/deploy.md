@@ -158,7 +158,9 @@ entrypoint reads that record (`scripts/migrate-deploy.mjs --precheck`):
   build, which the start also runs again (a guard test holds the rule), so a
   stop that cuts one off never needs you.
 - Any other failed migration stops the boot with exit code 4. The log names
-  the migration, the first lines Prisma recorded and the command below. No
+  the migration, the first lines Prisma recorded and the way out: the command
+  below, or the dump from before the update when a part of the migration may
+  already be in the database. No
   dump is written, nothing is migrated, and the container waits ten minutes
   before it exits, so a restart policy does not spin.
 
@@ -168,7 +170,8 @@ running migration as interrupted; the second one now waits until the first
 has finished migrating and clears nothing. It waits ten minutes at most (see
 below).
 
-Read the cause in the log, fix it, then clear the record and start again:
+When the log gives you the command, read the cause, fix it, then clear the
+record and start again:
 
 ```sh
 docker compose run --rm --entrypoint sh app -c \
@@ -182,6 +185,14 @@ again; for any other, restore the pre-migration dump
 migration"). The pre-migration dump itself is written once for a given
 state: a start that finds a dump of the same image and the same newest applied
 migration written within the last day does not write a second one.
+
+If the log gave you the command and the next start then stops at that same
+migration with `already exists` (for `0409_drop_plaintext_location`:
+`column "home_lat" does not exist`), the first attempt had applied it and was
+cut off before that was recorded. Run the command once more with `--applied`
+in place of `--rolled-back`, then start again. Do this only for a migration
+the log gave you the command for, never for one it told you to restore the
+dump for.
 
 ### The migration lock is held
 
@@ -281,7 +292,9 @@ its index builds, before the app starts; on a large queue that start takes as
 long as the builds. Stop the old container (and a separate worker) before the
 new one starts, as for any update with migrations. A web container and a
 worker container that start together wait for each other on an advisory lock
-and derive the same password. Going back to 1.46 runs as the owner, as 1.46
+and derive the same password. Without a restart policy, one of two containers
+that start together can exit once with `deadlock detected`; start it again.
+Going back to 1.46 runs as the owner, as 1.46
 always did, and finds nothing in the queue schema it did not create.
 
 ### A Postgres minor update
@@ -312,6 +325,12 @@ ask for this schema:
 
 ### v1.51.0 notes
 
+- Updating from v1.43.10 or older: take a `pg_dump` yourself before you pull
+  the new image, and do not stop the container during its first start. Some
+  migrations of that time commit statement by statement and cannot be run a
+  second time, so a start that is cut off in one of them needs that dump to go
+  on. Compose files of those versions have no `backups` volume, so the dump the
+  start takes by itself is lost with the container.
 - Rollback to v1.50.3: the way back is the pre-migration dump (see "Job queue
   schema 48 to 49" below), which loses what was entered since the update. If
   you switch only the image back and keep the migrated database, look at the

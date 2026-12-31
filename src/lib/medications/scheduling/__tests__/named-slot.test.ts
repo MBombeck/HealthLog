@@ -7,6 +7,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const resolveBand = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   resolveForcedSlotBandForWrite: resolveBand,
+  // What stands on a named instant is stored data; the rolling-plan cases run
+  // against Postgres in `rolling-named-open-dose.test.ts`.
+  findSlotRows: async () => [],
+}));
+vi.mock("@/lib/db", () => ({
+  prisma: { medicationSchedule: { findFirst: async () => null } },
 }));
 
 import {
@@ -77,13 +83,26 @@ describe("bindNamedTake", () => {
     const bound = await bindNamedTake({
       ...base,
       bandSlot: at("20:00"),
-      namedSlot: new Date(at("20:00").getTime() + 30_000),
+      namedSlot: at("20:00"),
     });
     expect(bound).toEqual({
       canonicalSlot: at("20:00"),
       attributionSource: "AUTO",
     });
     expect(resolveBand).not.toHaveBeenCalled();
+  });
+
+  it("keeps the band's slot when the named instant is seconds beside it", async () => {
+    resolveBand.mockResolvedValue(evening);
+    const bound = await bindNamedTake({
+      ...base,
+      bandSlot: at("20:00"),
+      namedSlot: new Date(at("20:00").getTime() + 30_000),
+    });
+    expect(bound).toEqual({
+      canonicalSlot: at("20:00"),
+      attributionSource: "AUTO",
+    });
   });
 
   it("puts the take on the named slot over the band's neighbour, as a pin", async () => {

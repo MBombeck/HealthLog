@@ -16,6 +16,8 @@ vi.mock("@/lib/db", () => ({
     },
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationInventoryItem: {},
+    // No plan counted from the last take; those run against Postgres.
+    medicationSchedule: { findFirst: async () => null },
     $transaction: vi.fn(),
     medicationIntakeEvent: {
       create: vi.fn(),

@@ -251,7 +251,8 @@ async function bindUnnamedTake(
   if (
     data.skipped ||
     data.extraDose === true ||
-    data.scheduledFor !== undefined ||
+    // A name that belongs to an earlier dose names none.
+    (data.scheduledFor !== undefined && !attribution.heldByAnotherDose) ||
     data.forceSlotInstant !== undefined
   ) {
     return kept;
@@ -353,6 +354,7 @@ async function recordNewIntake(
     medicationId: id,
     canonicalSlot: bound.canonicalSlot,
     attributionSource: bound.attributionSource,
+    heldByAnotherDose: attribution.heldByAnotherDose,
     scheduledFor,
     skipped,
     idempotencyKey,

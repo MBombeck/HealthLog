@@ -148,6 +148,8 @@ function build(): SurfaceEntry[] {
         labelKey: section.titleKey,
         icon: section.icon,
         entry: { kind: "admin" },
+        // Behind the person's own page when both have the name ("AI").
+        boost: -1,
       }),
     );
   }

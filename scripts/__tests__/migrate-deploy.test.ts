@@ -29,6 +29,7 @@ import {
   isLoneConcurrentBuild,
   lockTimeoutInReport,
   prismaEnv,
+  recoveryAdvice,
   resolveCommand,
   retryDelays,
   storedFailureCause,
@@ -145,6 +146,24 @@ describe("which failure is retried", () => {
     expect(decision.retry).toBe(false);
     expect(decision).toMatchObject({
       reason: expect.stringContaining("not marked safe to re-run"),
+    });
+  });
+
+  it("names the recorded cause when an unmarked migration is not retried", () => {
+    const name = "0388_documents_layout";
+    const reason = (logs: string | null) =>
+      decideLockRetry({
+        output: P3009,
+        failedRows: [{ migration_name: name, logs }],
+        readMigration: reader(UNMARKED),
+      });
+    expect(reason(null)).toEqual({
+      retry: false,
+      reason: `${name} was interrupted before it finished but is not marked safe to re-run`,
+    });
+    expect(reason("Error: server closed the connection")).toEqual({
+      retry: false,
+      reason: `${name} lost its database connection but is not marked safe to re-run`,
     });
   });
 
@@ -531,6 +550,26 @@ describe("a failed row found at boot", () => {
 
   it("never retries an interrupted run of an unmarked migration", () => {
     expect(decide(null, UNMARKED)).toMatchObject({ retry: false });
+  });
+
+  it("advises marking it rolled back only where a second run can succeed", () => {
+    const advice = (sql: string | null) =>
+      recoveryAdvice(["0402_example"], reader(sql)).join("\n");
+    const whole = "DO $$ BEGIN ALTER TABLE a ADD b INT; END $$; SELECT 1;";
+    const single = 'ALTER TABLE "a" ADD COLUMN "b" INTEGER;';
+    const split = `${single}\nCREATE TABLE "c" ("id" TEXT);`;
+
+    for (const sql of [whole, single, MARKED]) {
+      expect(advice(sql)).toContain("migrate resolve --rolled-back");
+    }
+    for (const sql of [split, null]) {
+      expect(advice(sql)).not.toContain("migrate resolve");
+      expect(advice(sql)).toContain("Do not mark it rolled back");
+      expect(advice(sql)).toContain("restore the dump");
+    }
+    expect(
+      recoveryAdvice(["0402_a", "0403_b"], reader(single)).join("\n"),
+    ).toContain("restore the dump");
   });
 
   it("prints the command that clears it", () => {

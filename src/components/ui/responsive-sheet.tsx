@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { useRevealAlert } from "@/components/ui/use-reveal-alert";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { ActionMenuSlot } from "@/components/ui/action-pair";
@@ -234,6 +235,7 @@ function useSheetDismissal({
   dirty,
 }: Pick<ResponsiveSheetProps, "open" | "onOpenChange" | "dirty">) {
   const bodyRef = React.useRef<HTMLDivElement | null>(null);
+  useRevealAlert(bodyRef, open);
   const [asking, setAsking] = React.useState(false);
   // The navigation waiting on the question, when a link asked it.
   const pendingLeave = React.useRef<(() => void) | null>(null);

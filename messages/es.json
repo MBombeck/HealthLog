@@ -675,7 +675,6 @@
     "collapseSidebarLabel": "Contraer barra lateral",
     "expandSidebarLabel": "Expandir barra lateral",
     "userMenu": "Menú de usuario",
-    "accountSettings": "Ajustes de cuenta",
     "mood": "Estado de ánimo",
     "coach": "Coach",
     "skipToContent": "Saltar al contenido",
@@ -3121,8 +3120,8 @@
     },
     "correlation": {
       "direction": {
-        "higher": "subir",
-        "lower": "bajar"
+        "higher": "mayor",
+        "lower": "menor"
       },
       "weekdayDirection": {
         "above": "por encima de",
@@ -3139,7 +3138,7 @@
         "HEART_RATE_VARIABILITY": "la variabilidad de la frecuencia cardíaca (SDNN)",
         "RESTING_HEART_RATE": "la frecuencia cardíaca en reposo",
         "TIME_IN_DAYLIGHT": "el tiempo con luz natural",
-        "MOOD": "el estado de ánimo",
+        "MOOD": "la puntuación del estado de ánimo",
         "MEDICATION_COMPLIANCE": "la adherencia a la medicación",
         "SYMPTOM_SEVERITY": "la intensidad de los síntomas",
         "ENV_TEMP_MEAN": "la temperatura diaria",
@@ -3162,7 +3161,7 @@
         "EXERCISE_MINUTES": "el tiempo de ejercicio",
         "STAND_MINUTES": "el tiempo de pie",
         "MINDFUL_MINUTES": "el tiempo de atención plena",
-        "STATE_OF_MIND_VALENCE": "el estado emocional registrado",
+        "STATE_OF_MIND_VALENCE": "la puntuación del estado emocional",
         "INDOOR_CO2": "el nivel de CO2 interior",
         "INDOOR_TEMPERATURE": "la temperatura interior",
         "INDOOR_HUMIDITY": "la humedad interior",
@@ -3172,13 +3171,13 @@
         "MOVEMENT_DISTANCE": "la distancia recorrida"
       },
       "daily": {
-        "high": "Tras los días en que subía {behaviour}, {outcome} tendía a {direction}.",
-        "moderate": "Tras los días en que subía {behaviour}, {outcome} tendía hasta ahora a {direction}.",
-        "faint": "Tras los días en que subía {behaviour}, hay un leve indicio de que {outcome} tendía a {direction}."
+        "high": "Tras los días en que {behaviour} era mayor, {outcome} tendía a ser {direction}.",
+        "moderate": "Tras los días en que {behaviour} era mayor, {outcome} tendía hasta ahora a ser {direction}.",
+        "faint": "Tras los días en que {behaviour} era mayor, hay un leve indicio de que {outcome} tendía a ser {direction}."
       },
       "lab": {
-        "default": "Unos valores de {lab} más altos coinciden con que {outcome} tienda a {direction} en los mismos periodos de tus datos, una asociación que conviene vigilar con tu médico, nunca una causa.",
-        "faint": "Unos valores de {lab} más altos apenas insinúan que {outcome} tienda a {direction} en los mismos periodos de tus datos. Es demasiado leve para fiarse y nunca una causa, pero conviene comentarlo con tu médico."
+        "default": "Unos valores de {lab} más altos coinciden con que {outcome} tienda a ser {direction} en los mismos periodos de tus datos, una asociación que conviene vigilar con tu médico, nunca una causa.",
+        "faint": "Unos valores de {lab} más altos apenas insinúan que {outcome} tienda a ser {direction} en los mismos periodos de tus datos. Es demasiado leve para fiarse y nunca una causa, pero conviene comentarlo con tu médico."
       },
       "hypothesis": {
         "bpCompliance": {
@@ -3194,15 +3193,15 @@
         "weightWeekday": "{weekday}: tu peso está {delta} {unit} {direction} tu media de los demás días, un patrón que conviene observar."
       },
       "dailySameDay": {
-        "high": "Cuando subía {behaviour} el mismo día y el anterior, {outcome} tendía a {direction}.",
-        "moderate": "Cuando subía {behaviour} el mismo día y el anterior, {outcome} tendía hasta ahora a {direction}.",
-        "faint": "Cuando subía {behaviour} el mismo día y el anterior, hay un leve indicio de que {outcome} tendía a {direction}."
+        "high": "Cuando {behaviour} era mayor el mismo día y el anterior, {outcome} tendía a ser {direction}.",
+        "moderate": "Cuando {behaviour} era mayor el mismo día y el anterior, {outcome} tendía hasta ahora a ser {direction}.",
+        "faint": "Cuando {behaviour} era mayor el mismo día y el anterior, hay un leve indicio de que {outcome} tendía a ser {direction}."
       },
       "channelNutrient": "la ingesta de {nutrient}",
       "dailyOvernight": {
-        "high": "Las noches en que subía {behaviour}, {outcome} tendía a {direction}.",
-        "moderate": "Las noches en que subía {behaviour}, {outcome} tendía hasta ahora a {direction}.",
-        "faint": "Las noches en que subía {behaviour}, hay un leve indicio de que {outcome} tendía a {direction}."
+        "high": "Las noches en que {behaviour} era mayor, {outcome} tendía a ser {direction}.",
+        "moderate": "Las noches en que {behaviour} era mayor, {outcome} tendía hasta ahora a ser {direction}.",
+        "faint": "Las noches en que {behaviour} era mayor, hay un leve indicio de que {outcome} tendía a ser {direction}."
       },
       "caution": "Es un patrón, no una causa.",
       "channelCustom": "el valor de «{name}»"
@@ -3225,7 +3224,6 @@
       "emptyTitle": "Todas las tarjetas están ocultas"
     },
     "bmiEmptyTitle": "Añade tu altura para calcular el IMC",
-    "bmiEmptyAction": "Abrir ajustes de cuenta",
     "heroRegenerating": "Generando",
     "regenerateAnalysis": "Volver a generar la valoración",
     "regenerateSuccess": "Valoración regenerada",
@@ -3653,7 +3651,7 @@
       "errorNotPermitted": "El Coach no está disponible dentro de un registro que alguien comparte contigo.",
       "errorUnavailable": "El Coach no pudo comprobar su configuración ahora. Inténtalo de nuevo en un momento.",
       "errorOperatorOff": "La IA está desactivada en este servidor, así que el Coach no puede responder.",
-      "errorCoachOff": "El Coach está desactivado. Puedes volver a activarlo en Ajustes, Módulos.",
+      "errorCoachOff": "El Coach está desactivado. Puedes volver a activarlo en Ajustes, {page}.",
       "frame": {
         "showPanel": "Mostrar conversaciones",
         "hidePanel": "Ocultar conversaciones",
@@ -5509,11 +5507,9 @@
       "groups": {
         "account": "Cuenta",
         "healthProfile": "Perfil de salud",
-        "ai": "IA",
         "connectivity": "Conectividad",
         "system": "Sistema",
-        "tracking": "Seguimiento",
-        "arrangement": "Disposición",
+        "app": "App",
         "notifications": "Notificaciones",
         "connections": "Conexiones",
         "data": "Datos",
@@ -5640,7 +5636,7 @@
     },
     "sections": {
       "account": {
-        "title": "Cuenta"
+        "title": "Perfil y visualización"
       },
       "integrations": {
         "title": "Integraciones",
@@ -5772,7 +5768,7 @@
         }
       },
       "ai": {
-        "title": "Proveedor de IA"
+        "title": "IA"
       },
       "api": {
         "title": "API y tokens"
@@ -6239,7 +6235,16 @@
           "arrangementTitle": "Orden y vista",
           "moduleSettingsTitle": "Ajustes del módulo"
         },
-        "customize": "Personalizar {name}"
+        "customize": "Personalizar {name}",
+        "groups": {
+          "wellbeing": "Estado de ánimo y bienestar",
+          "rest": "Más funciones"
+        },
+        "doctorReportOff": {
+          "title": "¿Desactivar el informe médico?",
+          "body": "Los enlaces para compartir abiertos solo mostrarán los documentos adjuntos. Si lo vuelves a activar, mostrarán de nuevo el informe.",
+          "confirm": "Desactivar"
+        }
       },
       "health-record": {
         "title": "Informe médico"
@@ -6261,7 +6266,6 @@
       },
       "environment": {
         "title": "Ubicación y clima",
-        "disabledHint": "Activa el módulo Entorno para definir una ubicación principal e incorporar el tiempo y las horas de luz diarias.",
         "searchPlaceholder": "Buscar una ciudad",
         "search": "Buscar",
         "searchError": "No se pudo buscar ese lugar.",
@@ -7189,7 +7193,7 @@
       "rangeCustomEnd": "Hasta",
       "errorGeneric": "No se pudo generar la exportación. Inténtalo de nuevo.",
       "errorRateLimit": "Ha alcanzado el límite de exportaciones de esta hora.",
-      "errorModuleDisabled": "La exportación del expediente está desactivada para esta cuenta.",
+      "errorModuleDisabled": "El informe médico está desactivado.",
       "visitOffer": "El {when} hay una cita: {what}.",
       "visitOfferApplyWindow": "Usar este periodo"
     },
@@ -7219,7 +7223,6 @@
       "copyPassphrase": "Copiar frase de acceso",
       "protected": "Frase de acceso",
       "attachTitle": "Adjuntar documentos",
-      "attachButton": "Elegir documentos",
       "attachCount": "{count} de {max} seleccionados",
       "attachFrozen": "No se puede cambiar después.",
       "attachRemove": "Quitar {title}",
@@ -7450,7 +7453,9 @@
       "encryption": {
         "title": "Cifrado en reposo",
         "summary": "{algorithm}, {columns, plural, one {# campo} other {# campos}}",
-        "statement": "Tus datos sensibles se cifran en reposo con AES-256-GCM."
+        "statement": "Tus datos sensibles se cifran en reposo con AES-256-GCM.",
+        "detailTitle": "Qué está cifrado y qué no",
+        "detail": "HealthLog es autoalojado: tus datos de salud están en la base de datos de tu propia instancia. Las notas y otros textos libres, los documentos, las respuestas a cuestionarios, los textos escritos por la IA y los tokens de acceso se cifran en reposo; los valores de mediciones, los resultados de laboratorio, los nombres de medicamentos y las puntuaciones de ánimo se guardan sin cifrar y dependen de la seguridad de tu servidor. Las funciones de IA envían datos solo al proveedor de IA configurado para tu cuenta, y no hay analítica de terceros sobre tus datos de salud."
       },
       "stored": {
         "title": "Qué se almacena",
@@ -7513,8 +7518,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Endpoint MCP remoto",
-      "enableDescription": "Un asistente lee tus datos mediante un token.",
       "endpointLabel": "URL del conector",
       "tokensTitle": "Tokens del conector",
       "writeScopeToggleLabel": "Permitir registro",
@@ -7847,9 +7850,6 @@
     "passkeyRemovedToast": "Passkey eliminada.",
     "integrationDisconnected": "{provider} desconectado.",
     "integrationDisconnectFailed": "No se pudo desconectar {provider}.",
-    "moduleState": {
-      "change": "Cambiar en Módulos"
-    },
     "timezoneUseDevice": "Usar la zona horaria de este dispositivo ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Esto elimina todo lo que hay en tu historial: mediciones, medicamentos, entradas de ánimo, resultados de laboratorio, entradas de ciclo, documentos, conversaciones con la IA y todas las conexiones de integración, junto con todo lo derivado de ello y todo lo que eliminaste antes. Los enlaces para compartir que diste a una consulta dejan de funcionar de inmediato. Tu cuenta se mantiene, junto con las credenciales con las que inicias sesión y los ajustes de presentación como el idioma, la zona horaria y las unidades. Se guarda una copia de tu historial durante {days, plural, one {# día} other {# días}}, para que un administrador de este servidor pueda restaurarla hasta entonces. Después, la eliminación es definitiva.",
     "deleteAccountCardDetailGrace": "Se bloquea al instante y se borra tras {days, plural, one {# día} other {# días}}.",
@@ -8385,7 +8385,7 @@
         "title": "Supervisión"
       },
       "coach": {
-        "title": "Coach"
+        "title": "IA"
       },
       "reminders": {
         "title": "Recordatorios"
@@ -11139,7 +11139,7 @@
       "label": "Enfermedad"
     },
     "mcp": {
-      "label": "Acceso de asistente externo (MCP)"
+      "label": "Conector MCP"
     },
     "environment": {
       "label": "Ubicación y clima"
@@ -12745,7 +12745,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog es autoalojado: tus datos de salud están en la base de datos de tu propia instancia. Las notas y otros textos libres, los documentos, las respuestas a cuestionarios, los textos escritos por la IA y los tokens de acceso se cifran en reposo; los valores de mediciones, los resultados de laboratorio, los nombres de medicamentos y las puntuaciones de ánimo se guardan sin cifrar y dependen de la seguridad de tu servidor. Las funciones de IA envían datos solo al proveedor de IA configurado para tu cuenta, y no hay analítica de terceros sobre tus datos de salud.",
     "notDiagnosis": "HealthLog describe tus propios datos; no diagnostica.",
     "notCause": "Son patrones en tus datos, no causas."
   },
@@ -13480,8 +13479,8 @@
       "deletedAccount": "Una cuenta eliminada"
     },
     "managedActivity": {
+      "empty": "Todavía no hay nada registrado.",
       "title": "Actividad en el perfil de {name}",
-      "you": "Tú",
       "opened": "{name} abrió el perfil {count}×",
       "acted": "{name} hizo un cambio en el perfil",
       "settingsUpdate": "{name} cambió los ajustes del perfil"
@@ -14794,6 +14793,11 @@
       "adminPush": "push, relé, Web Push, VAPID, APNs, entrega",
       "adminSystemStatus": "migraciones, versión, actualización, canal, edge, base de datos",
       "deleteOrReset": "Avanzado",
+      "account": "Cuenta, Ajustes de cuenta",
+      "ai": "Proveedor de IA",
+      "adminAi": "Coach",
+      "mcp": "Acceso de asistente externo (MCP)",
+      "moodPage": "Etiquetas de ánimo",
       "briefingHistory": "Modo de privacidad de IA"
     }
   },
@@ -15030,8 +15034,7 @@
     "outOfRange": "{metric}: se espera de {min} a {max}",
     "openscale": {
       "imported": "Importado",
-      "notImported": "No importado",
-      "bonePercent": "porcentaje, no kg"
+      "notImported": "No importado"
     },
     "skippedValues": "{count, plural, one {# valor omitido.} other {# valores omitidos.}}"
   },

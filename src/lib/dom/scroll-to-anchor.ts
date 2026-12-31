@@ -95,3 +95,22 @@ export function scrollToAnchorWhenReady(
   }
   return finish;
 }
+
+type AnchorListener = (id: string) => void;
+const anchorListeners = new Set<AnchorListener>();
+
+/**
+ * Hear of an anchor followed on the page already open. The router changes the
+ * URL through the history API, so the browser fires no `hashchange` for it.
+ */
+export function onAnchorFollowed(listener: AnchorListener): () => void {
+  anchorListeners.add(listener);
+  return () => {
+    anchorListeners.delete(listener);
+  };
+}
+
+/** Tell the page that the card `id` was asked for by name. */
+export function announceAnchor(id: string): void {
+  for (const listener of [...anchorListeners]) listener(id);
+}

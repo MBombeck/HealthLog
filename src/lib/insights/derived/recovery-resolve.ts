@@ -126,9 +126,7 @@ export function wakeDayKeyOf(
  * re-score). Rows are bucketed by their local WAKE-day (the COMPUTED proxy's
  * day-that-ended stamp is shifted forward one day to meet WHOOP's wake-morning
  * stamp) so a single night never splits into two competing days. Returns the
- * canonical rows in the same shape, sorted by `measuredAt` DESCENDING so the
- * first element is the most recent canonical night — matching the order the
- * wellness reader already expects.
+ * canonical rows in the same shape, the most recent night first.
  *
  * `timezone` is the user's IANA zone (falls back to `Europe/Berlin` when
  * null/empty); the wake-day key is read in it so the bucket boundary tracks the
@@ -157,9 +155,9 @@ export function resolveCanonicalRecovery(
         row.measuredAt.getTime() > incumbent.measuredAt.getTime());
     if (better) byDay.set(key, row);
   }
-  return [...byDay.values()].sort(
-    (a, b) => b.measuredAt.getTime() - a.measuredAt.getTime(),
-  );
+  // By night, not by stamp: yesterday's WHOOP row can carry a later instant
+  // than today's Oura one. One row per night, so the keys never tie.
+  return [...byDay].sort(([a], [b]) => (a < b ? 1 : -1)).map(([, row]) => row);
 }
 
 /**
@@ -281,11 +279,10 @@ export function describeRecoveryDivergence(
     }
   }
 
-  // Pick the most recent night (by its chosen row's measuredAt) that carries
-  // two or more distinct sources.
+  // Pick the most recent night that carries two or more distinct sources.
   let best: { chosen: RecoveryRow; alternative: RecoveryRow } | null = null;
-  let bestAt = -1;
-  for (const bySource of byNight.values()) {
+  let bestNight = "";
+  for (const [night, bySource] of byNight) {
     if (bySource.size < 2) continue;
     const ranked = [...bySource.values()].sort(
       (a, b) =>
@@ -294,8 +291,8 @@ export function describeRecoveryDivergence(
     );
     const chosen = ranked[0];
     const alternative = ranked[1];
-    if (chosen.measuredAt.getTime() > bestAt) {
-      bestAt = chosen.measuredAt.getTime();
+    if (night > bestNight) {
+      bestNight = night;
       best = { chosen, alternative };
     }
   }
