@@ -7,13 +7,9 @@
 import { PgBoss } from "pg-boss";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { MeasurementType } from "@/generated/prisma/client";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
 import { computeReadiness } from "@/lib/insights/derived/readiness";
-import {
-  DAILY_RESULT_WINDOW_DAYS,
-  refreshDailyResults,
-} from "@/lib/insights/daily-results/refresh";
+import { DAILY_RESULT_WINDOW_DAYS } from "@/lib/insights/daily-results/refresh";
 import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { markStrainDaysStale } from "@/lib/insights/strain-stale";
 import { setGlobalBoss } from "@/lib/jobs/boss-instance";
@@ -26,124 +22,25 @@ import { runStrainScore } from "@/lib/jobs/strain-score";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { shiftDateKey } from "@/lib/tz/format";
 
+import {
+  arrive,
+  history,
+  hourAt,
+  night,
+  nightlyPass,
+  owner,
+  refresh,
+  settle,
+  stored,
+  TODAY,
+  TZ,
+  YESTERDAY,
+} from "../kit/daily-results";
 import { makeUser, makeWorkout } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 const prisma = getPrismaClient();
-const TZ = "Europe/Berlin";
-/** The morning the late data arrives; its night ended on this day. */
-const TODAY = "2026-06-10";
-const YESTERDAY = shiftDateKey(TODAY, -1);
-/** 04:55 in Berlin on a day: when the nightly passes run. */
-const nightlyPass = (day: string) => new Date(`${day}T02:55:00.000Z`);
-
-type Reading = {
-  type: MeasurementType;
-  value: number;
-  unit: string;
-  at: string;
-  stage?: "ASLEEP";
-};
-
-async function arrive(userId: string, readings: Reading[]): Promise<void> {
-  const rows = readings.map((r) => ({
-    userId,
-    type: r.type,
-    value: r.value,
-    unit: r.unit,
-    source: "APPLE_HEALTH" as const,
-    measuredAt: new Date(r.at),
-    sleepStage: r.stage ?? null,
-  }));
-  await prisma.measurement.createMany({ data: rows });
-  await afterMeasurementMutation(userId, rows, { source: "sync" });
-}
-
-/** The night that ended on `day`, and the vitals the watch took in it. */
-function night(day: string, hrv: number, rhr: number, asleep = 450): Reading[] {
-  return [
-    {
-      type: "SLEEP_DURATION",
-      value: asleep,
-      unit: "min",
-      at: `${day}T05:00:00.000Z`,
-      stage: "ASLEEP",
-    },
-    {
-      type: "HEART_RATE_VARIABILITY",
-      value: hrv,
-      unit: "ms",
-      at: `${day}T02:00:00.000Z`,
-    },
-    {
-      type: "RESTING_HEART_RATE",
-      value: rhr,
-      unit: "bpm",
-      at: `${day}T05:10:00.000Z`,
-    },
-  ];
-}
-
-const owner = () =>
-  makeUser({
-    timezone: TZ,
-    gender: "MALE",
-    dateOfBirth: new Date("1986-01-01T00:00:00.000Z"),
-  });
-
-function stored(userId: string, type: MeasurementType, day: string) {
-  return prisma.measurement.findFirst({
-    where: {
-      userId,
-      type,
-      source: "COMPUTED",
-      deletedAt: null,
-      externalId: { endsWith: `:${day}` },
-    },
-    select: { value: true },
-  });
-}
-
-/** An hour at a steady heart rate, one sample a minute. */
-function hourAt(startedAt: Date, hr: number) {
-  return {
-    create: {
-      sampleCount: 61,
-      samples: Array.from({ length: 61 }, (_, i) => ({
-        t: new Date(startedAt.getTime() + i * 60_000).toISOString(),
-        hr,
-      })),
-    },
-  };
-}
-
 const utc = (day: string) => new Date(`${day}T00:00:00.000Z`);
-
-/** Twenty ordinary nights before today. */
-async function history(userId: string): Promise<void> {
-  for (let i = 20; i >= 1; i -= 1) {
-    await arrive(
-      userId,
-      night(shiftDateKey(TODAY, -i), 50 + (i % 3) * 2, 55 + (i % 2)),
-    );
-  }
-}
-
-/** The pass the worker runs after a write, at 09:00 today. */
-const refresh = (userId: string, shouldStop?: () => boolean) =>
-  refreshDailyResults(prisma, userId, {
-    now: new Date(`${TODAY}T07:00:00.000Z`),
-    since: new Date(Date.now() - 1_000),
-    shouldStop,
-  });
-
-/** Let an hour pass: everything written so far is that much older. */
-async function settle(userId: string): Promise<void> {
-  const hour = "1 hour";
-  await prisma.$executeRaw`UPDATE measurement_rollups SET computed_at = computed_at - ${hour}::interval WHERE user_id = ${userId}`;
-  await prisma.$executeRaw`UPDATE workouts SET updated_at = updated_at - ${hour}::interval WHERE user_id = ${userId}`;
-  await prisma.$executeRaw`UPDATE workout_samples SET created_at = created_at - ${hour}::interval`;
-}
 
 beforeEach(async () => {
   await truncateAllTables(prisma);
@@ -307,6 +204,7 @@ describe("a day whose data arrives late", () => {
       stored: 0,
       unchanged: 0,
       removed: 0,
+      kept: 0,
       // Yesterday has no workout and too few HRV readings; the newest day is
       // the one that is tried again.
       none: 2,

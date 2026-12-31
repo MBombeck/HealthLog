@@ -19,8 +19,11 @@
  * unregistered queue silently never drains.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
-import { scoreForTheNight } from "@/lib/insights/daily-results/nightly";
-import { runScoreBatch } from "@/lib/insights/score-row";
+import {
+  scoreTheNight,
+  type NightlyScoreOptions,
+  type NightlyScoreResult,
+} from "@/lib/insights/daily-results/nightly";
 import { excludePendingOwners } from "@/lib/account-deletion/active-account";
 
 /** Per-run user cap — same starvation guard the recovery-score pass uses. */
@@ -30,13 +33,6 @@ export const STRESS_SCORE_BATCH_CAP = 500;
 export const STRESS_SCORE_RECENCY_DAYS = 2;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-export interface StressScoreRunResult {
-  considered: number;
-  stored: number;
-  insufficient: number;
-  errored: number;
-}
 
 /**
  * Discover users worth scoring tonight: anyone with at least one LIVE
@@ -77,17 +73,19 @@ export async function findStressScoreCandidates(
  */
 export async function runStressScore(
   prisma: PrismaClient,
-  options: { now?: Date; cap?: number } = {},
-): Promise<StressScoreRunResult> {
+  options: NightlyScoreOptions = {},
+): Promise<NightlyScoreResult> {
   const now = options.now ?? new Date();
   const cap = options.cap ?? STRESS_SCORE_BATCH_CAP;
 
   const userIds = await findStressScoreCandidates(prisma, now, cap);
 
-  return runScoreBatch(
+  return scoreTheNight(
+    prisma,
     userIds,
+    "stress",
     now,
-    (userId, runNow) => scoreForTheNight(prisma, userId, "stress", runNow),
     "insights.stress.compute",
+    options.shouldStopCatchUp,
   );
 }

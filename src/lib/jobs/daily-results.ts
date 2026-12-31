@@ -21,21 +21,33 @@ export async function handleDailyResults(
   let stored = 0;
   let unchanged = 0;
   let removed = 0;
+  let failed = 0;
   let continued = 0;
   for (const job of jobs) {
     const { userId, since } = job.data;
-    const { outcomes, stopped } = await refreshDailyResults(
-      getWorkerPrisma(),
-      userId,
-      { since: new Date(since), shouldStop },
-    );
+    const {
+      outcomes,
+      failed: days,
+      stopped,
+    } = await refreshDailyResults(getWorkerPrisma(), userId, {
+      since: new Date(since),
+      shouldStop,
+    });
     stored += outcomes.stored;
     unchanged += outcomes.unchanged;
     removed += outcomes.removed;
+    failed += days;
     if (stopped) {
       await sendDailyResultsRefresh({ userId, since }, 0);
       continued += 1;
     }
   }
-  return jobDone({ users: jobs.length, stored, unchanged, removed, continued });
+  return jobDone({
+    users: jobs.length,
+    stored,
+    unchanged,
+    removed,
+    failed,
+    continued,
+  });
 }

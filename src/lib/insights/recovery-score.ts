@@ -50,11 +50,14 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { computeReadiness } from "@/lib/insights/derived/readiness";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
+import { DAILY_RESULT_INPUTS } from "@/lib/insights/daily-results/inputs";
 import {
+  inputWasDeleted,
   scoreDayOf,
   storeScoreRow,
   type ScoreRowOutcome,
 } from "@/lib/insights/score-row";
+import { MS_PER_DAY } from "@/lib/time-constants";
 import { shiftDateKey } from "@/lib/tz/format";
 
 /** The per-day idempotency-key prefix for a stored Recovery score row. */
@@ -70,7 +73,7 @@ export interface PersistRecoveryResult {
  * Compute + store the readiness of one wake day, read at the end of that day
  * or at `now` while it lasts. Only a blend whose inputs are all of that day is
  * its readiness; anything else is no score, and one stored earlier is taken
- * back.
+ * back when a reading of that night or day was deleted.
  */
 export async function persistRecoveryScore(
   prisma: PrismaClient,
@@ -81,7 +84,8 @@ export async function persistRecoveryScore(
 ): Promise<PersistRecoveryResult> {
   const readAt = new Date();
   const profile = await loadBaselineProfile(prisma, userId);
-  const dayEnd = scoreDayOf(wakeDay, tz).end.getTime() - 1;
+  const wake = scoreDayOf(wakeDay, tz);
+  const dayEnd = wake.end.getTime() - 1;
   // The readiness blend of resting pulse, HRV, sleep and respiratory rate IS
   // the recovery model, so the two surfaces cannot drift apart.
   const readiness = await computeReadiness(userId, profile, {
@@ -100,6 +104,15 @@ export async function persistRecoveryScore(
     day: { key: shiftDateKey(wakeDay, -1), tz },
     readAt,
     score,
+    mayRemove: (since) =>
+      inputWasDeleted(prisma, {
+        userId,
+        types: DAILY_RESULT_INPUTS.readiness,
+        // The night began on the evening before.
+        from: new Date(wake.start.getTime() - MS_PER_DAY),
+        to: wake.end,
+        since,
+      }),
   });
   return { outcome, score };
 }

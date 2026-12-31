@@ -31,6 +31,7 @@ vi.mock("@/lib/db", () => {
   const measurement = {
     updateManyAndReturn: (...a: unknown[]) => takeBack(...a),
     findMany: (...a: unknown[]) => findMany(...a),
+    updateMany: async () => ({ count: 0 }),
   };
   return {
     prisma: {

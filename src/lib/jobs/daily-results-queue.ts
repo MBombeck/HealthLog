@@ -62,18 +62,23 @@ export function noteDailyResultInputs(
   );
 }
 
-/** Queue one person's refresh; a job already waiting for them answers it. */
+/**
+ * Queue one person's refresh; a job already waiting for them answers it. The
+ * queue then drops this one, and the person's marker goes with it: the waiting
+ * job may start any moment, and the next write needs a job of its own.
+ */
 export function sendDailyResultsRefresh(
   payload: DailyResultsPayload,
   startAfter: number = DAILY_RESULTS_DELAY_SECONDS,
 ) {
-  return enqueueWhenBossReady(DAILY_RESULTS_QUEUE, (boss) =>
-    boss.send(DAILY_RESULTS_QUEUE, payload, {
+  return enqueueWhenBossReady(DAILY_RESULTS_QUEUE, async (boss) => {
+    const id = await boss.send(DAILY_RESULTS_QUEUE, payload, {
       singletonKey: payload.userId,
       startAfter,
       retryLimit: 3,
       retryDelay: 60,
       retryBackoff: true,
-    }),
-  );
+    });
+    if (id === null) queuedUntil.delete(payload.userId);
+  });
 }

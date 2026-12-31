@@ -12,8 +12,14 @@
  * moment the score's inputs were READ, not the moment it was written, so an
  * input that lands while a score is being worked out is newer than the row
  * and the day comes up again (`daily-results/refresh.ts`).
+ *
+ * A stored score is not taken back because an input it once had is missing
+ * now: a restore brings no heart-rate series, a module can be off, a pass can
+ * meet half a sync. It goes only when the record itself says that an input was
+ * deleted ({@link inputWasDeleted}), or a deleted workout marked its day.
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
+import { isMark } from "@/lib/insights/strain-stale";
 import { annotate } from "@/lib/logging/context";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { deletedByPerson, REVIVED_ROW } from "@/lib/sync/tombstone-repost";
@@ -71,7 +77,72 @@ interface ScoreRowArgs {
 }
 
 /** What storing a day's score did. */
-export type ScoreRowOutcome = "stored" | "unchanged" | "removed" | "none";
+export type ScoreRowOutcome =
+  | "stored"
+  | "unchanged"
+  | "removed"
+  /** The day cannot be worked out any more; what was stored stays. */
+  | "kept"
+  | "none";
+
+/**
+ * A write stamps its rows before it commits, so a result read in between has
+ * the later stamp and not the data. A stamp this much newer than an input is
+ * needed to vouch for it.
+ */
+export const COMMIT_SLACK_MS = 60_000;
+
+/**
+ * Whether a reading a stored score may have rested on was deleted since the
+ * score's inputs were read: a tombstone of these types in the span. A copy the
+ * server retired for another row of the same reading is no deletion, and a
+ * reading that is gone without a tombstone says nothing. With `orCorrected`, a
+ * reading that was there and has changed counts too.
+ */
+export async function inputWasDeleted(
+  prisma: PrismaClient,
+  args: {
+    userId: string;
+    types: readonly MeasurementType[];
+    from: Date;
+    to: Date;
+    /** The stamp of the stored score. */
+    since: number;
+    orCorrected?: boolean;
+  },
+): Promise<boolean> {
+  // A mark is no moment: nothing can be dated against it.
+  if (isMark(args.since)) return false;
+  const since = new Date(args.since - COMMIT_SLACK_MS);
+  const hit = await prisma.measurement.findFirst({
+    where: {
+      userId: args.userId,
+      type: { in: [...args.types] },
+      measuredAt: { gte: args.from, lt: args.to },
+      OR: [
+        {
+          deletedAt: { gte: since },
+          replacedByDirectAt: null,
+          OR: [
+            { externalId: null },
+            { NOT: { externalId: { startsWith: "retired:" } } },
+          ],
+        },
+        ...(args.orCorrected
+          ? [
+              {
+                deletedAt: null,
+                createdAt: { lt: new Date(args.since) },
+                updatedAt: { gt: new Date(args.since) },
+              },
+            ]
+          : []),
+      ],
+    },
+    select: { id: true },
+  });
+  return hit !== null;
+}
 
 function scoreRowKey(args: ScoreRowArgs) {
   return {
@@ -85,9 +156,10 @@ function scoreRowKey(args: ScoreRowArgs) {
 }
 
 /**
- * Store one day's score, or take the stored one back when the day no longer
- * has one (`score` null). A score that came out as before only moves the
- * row's stamp: no write tail, no new version for the clients.
+ * Store one day's score. A day that has none any more (`score` null) loses
+ * the stored one when an input was deleted, and keeps it otherwise. A score
+ * that came out as before only moves the row's stamp: no write tail, no new
+ * version for the clients.
  */
 export async function storeScoreRow(
   prisma: PrismaClient,
@@ -98,17 +170,32 @@ export async function storeScoreRow(
      * moves only when the impulse did, the same number or not.
      */
     impulse?: "changed" | "unchanged";
+    /** Asked when `score` is null and one is stored: may it go? */
+    mayRemove: (stamp: number) => Promise<boolean>;
   },
 ): Promise<ScoreRowOutcome> {
   const where = scoreRowKey(args);
   const measuredAt = scoreMeasuredAt(args.day.key, args.day.tz);
   const existing = await prisma.measurement.findUnique({
     where,
-    select: { value: true, deletedAt: true, deletedByPersonAt: true },
+    select: {
+      value: true,
+      deletedAt: true,
+      deletedByPersonAt: true,
+      statsComputedAt: true,
+      updatedAt: true,
+    },
   });
-  // A score the person deleted stays deleted, whatever its day says now.
+  // A score the person deleted stays deleted, whatever its day says now. Its
+  // number still follows, so an undone deletion shows the right one.
   if (existing && deletedByPerson(existing)) {
-    await keepScoreRow(prisma, args);
+    await prisma.measurement.update({
+      where,
+      data: {
+        statsComputedAt: args.readAt,
+        ...(args.score === null ? {} : { value: args.score }),
+      },
+    });
     return "none";
   }
   const live = existing !== null && existing.deletedAt === null;
@@ -117,16 +204,26 @@ export async function storeScoreRow(
       ? !live
       : live && existing.value === args.score && args.impulse !== "changed";
   if (same) {
-    if (existing && args.impulse !== "unchanged") {
-      await prisma.measurement.update({
-        where,
-        data: { statsComputedAt: args.readAt },
-      });
+    // An unchanged impulse leaves the row's moment alone. A row from before
+    // 1.51 gets the one it was written at, and a mark has done its work.
+    if (existing) {
+      const at = scoreStamp(existing);
+      const settled = args.impulse === "unchanged" && !isMark(at);
+      if (!settled || existing.statsComputedAt === null) {
+        await prisma.measurement.update({
+          where,
+          data: { statsComputedAt: settled ? new Date(at) : args.readAt },
+        });
+      }
     }
     return args.score === null ? "none" : "unchanged";
   }
 
   if (args.score === null) {
+    if (!(await args.mayRemove(scoreStamp(existing!)))) {
+      await keepScoreRow(prisma, args);
+      return "kept";
+    }
     await prisma.measurement.update({
       where,
       data: {

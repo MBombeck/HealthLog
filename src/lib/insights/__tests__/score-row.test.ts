@@ -91,17 +91,31 @@ describe("storeScoreRow", () => {
   };
 
   function store(
-    existing: { value: number; deletedAt: Date | null } | null,
+    row: {
+      value: number;
+      deletedAt: Date | null;
+      deletedByPersonAt?: Date;
+      statsComputedAt?: Date | null;
+    } | null,
     score: number | null,
     impulse?: "changed" | "unchanged",
+    mayRemove = async () => true,
   ) {
+    const existing = row && {
+      statsComputedAt: new Date("2026-06-02T03:00:00Z"),
+      updatedAt: new Date("2026-06-02T03:00:01Z"),
+      deletedByPersonAt: null,
+      ...row,
+    };
     const upsert = vi.fn().mockResolvedValue({});
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const update = vi.fn().mockResolvedValue({});
     const prisma = {
       measurement: {
         findUnique: vi.fn().mockResolvedValue(existing),
         upsert,
         update,
+        updateMany,
       },
     } as unknown as Parameters<typeof storeScoreRow>[0];
     const outcome = storeScoreRow(prisma, {
@@ -112,8 +126,9 @@ describe("storeScoreRow", () => {
       readAt: READ_AT,
       score,
       impulse,
+      mayRemove,
     });
-    return { outcome, upsert, update };
+    return { outcome, upsert, update, updateMany };
   }
 
   it("writes a new score, stamped with the moment its inputs were read", async () => {
@@ -177,6 +192,45 @@ describe("storeScoreRow", () => {
       syncVersion: { increment: 1 },
     });
     expect(afterMeasurementMutation).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a score nothing says should go", async () => {
+    const { outcome, update, updateMany } = store(
+      { value: 77, deletedAt: null },
+      null,
+      undefined,
+      async () => false,
+    );
+    expect(await outcome).toBe("kept");
+    expect(update).not.toHaveBeenCalled();
+    expect(updateMany.mock.calls[0][0].data).toEqual({
+      statsComputedAt: READ_AT,
+    });
+    expect(afterMeasurementMutation).not.toHaveBeenCalled();
+  });
+
+  it("leaves a score the person deleted deleted, with its number current", async () => {
+    const gone = new Date("2026-06-02T06:00:00Z");
+    const { outcome, upsert, update } = store(
+      { value: 77, deletedAt: gone, deletedByPersonAt: gone },
+      60,
+    );
+    expect(await outcome).toBe("none");
+    expect(upsert).not.toHaveBeenCalled();
+    expect(update.mock.calls[0][0].data).toEqual({
+      value: 60,
+      statsComputedAt: READ_AT,
+    });
+  });
+
+  it("clears a mark even when the impulse did not change", async () => {
+    const { outcome, update } = store(
+      { value: 77, deletedAt: null, statsComputedAt: new Date(1) },
+      77,
+      "unchanged",
+    );
+    expect(await outcome).toBe("unchanged");
+    expect(update.mock.calls[0][0].data).toEqual({ statsComputedAt: READ_AT });
   });
 
   it("brings a score back that was taken back before", async () => {

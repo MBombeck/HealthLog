@@ -57,6 +57,7 @@ import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { BaselineProfile } from "@/lib/insights/derived/baseline";
 import {
+  inputWasDeleted,
   keepScoreRow,
   storeScoreRow,
   type ScoreDay,
@@ -253,7 +254,7 @@ async function samplesWereFolded(
 /**
  * Compute + store the Stress score of one of the person's days. A day left
  * without enough samples or a usable baseline has no score, and one stored
- * earlier is taken back.
+ * earlier is taken back when samples were deleted.
  */
 export async function persistStressScore(
   prisma: PrismaClient,
@@ -279,6 +280,17 @@ export async function persistStressScore(
     await keepScoreRow(prisma, row);
     return { outcome: "none", score: null, reason };
   }
-  const outcome = await storeScoreRow(prisma, { ...row, score });
+  const outcome = await storeScoreRow(prisma, {
+    ...row,
+    score,
+    mayRemove: (since) =>
+      inputWasDeleted(prisma, {
+        userId,
+        types: ["HEART_RATE_VARIABILITY"],
+        from: day.start,
+        to: day.end,
+        since,
+      }),
+  });
   return { outcome, score, reason };
 }

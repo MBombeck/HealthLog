@@ -21,8 +21,11 @@
  * comment guards against).
  */
 import type { PrismaClient } from "@/generated/prisma/client";
-import { scoreForTheNight } from "@/lib/insights/daily-results/nightly";
-import { runScoreBatch } from "@/lib/insights/score-row";
+import {
+  scoreTheNight,
+  type NightlyScoreOptions,
+  type NightlyScoreResult,
+} from "@/lib/insights/daily-results/nightly";
 import { excludePendingOwners } from "@/lib/account-deletion/active-account";
 import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
@@ -37,13 +40,6 @@ export const RECOVERY_SCORE_BATCH_CAP = 500;
 export const RECOVERY_SCORE_RECENCY_DAYS = 2;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-export interface RecoveryScoreRunResult {
-  considered: number;
-  stored: number;
-  insufficient: number;
-  errored: number;
-}
 
 /**
  * Discover users worth scoring tonight: anyone with at least one LIVE
@@ -95,17 +91,19 @@ export async function findRecoveryScoreCandidates(
  */
 export async function runRecoveryScore(
   prisma: PrismaClient,
-  options: { now?: Date; cap?: number } = {},
-): Promise<RecoveryScoreRunResult> {
+  options: NightlyScoreOptions = {},
+): Promise<NightlyScoreResult> {
   const now = options.now ?? new Date();
   const cap = options.cap ?? RECOVERY_SCORE_BATCH_CAP;
 
   const userIds = await findRecoveryScoreCandidates(prisma, now, cap);
 
-  return runScoreBatch(
+  return scoreTheNight(
+    prisma,
     userIds,
+    "readiness",
     now,
-    (userId, runNow) => scoreForTheNight(prisma, userId, "readiness", runNow),
     "insights.recovery.compute",
+    options.shouldStopCatchUp,
   );
 }

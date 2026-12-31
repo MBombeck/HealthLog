@@ -168,6 +168,7 @@ const SOURCE_CASES = {
         score: 74,
         day: scoreDayOf("2026-07-20", "UTC"),
         readAt: new Date("2026-07-21T08:00:00.000Z"),
+        mayRemove: async () => false,
       });
     },
   },

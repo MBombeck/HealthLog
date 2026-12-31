@@ -78,10 +78,22 @@ import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { ProfileSex } from "@/lib/profile/sex";
 import {
+  inputWasDeleted,
+  keepScoreRow,
+  scoreStamp,
   storeScoreRow,
   type ScoreDay,
   type ScoreRowOutcome,
 } from "@/lib/insights/score-row";
+import {
+  isMark,
+  markStrainDaysStale,
+  STALE_STAMP,
+} from "@/lib/insights/strain-stale";
+import {
+  workoutDuplicateClusterKeys,
+  type WorkoutPickerRow,
+} from "@/lib/measurements/pick-canonical-workout-rows";
 import { shiftDateKey } from "@/lib/tz/format";
 import {
   canonicalWorkoutTrimps,
@@ -364,6 +376,13 @@ export interface StrainComputeResult {
   dayActiveEnergy: number;
   /** Workouts with a usable HR series on the day. */
   workoutsWithSeries: number;
+  /** The day's workouts, whether or not they gave an impulse. */
+  workoutIds: string[];
+  /**
+   * The impulse may lack a part: no workout, a synced one without its
+   * heart-rate series, or no resting pulse or age to read a series against.
+   */
+  incomplete: boolean;
   /**
    * v1.10.3 — which anchor the score was mapped against. `personal` once the
    * user has ≥ `STRAIN_MIN_TRAINING_DAYS` training days of history (TRIMP
@@ -506,6 +525,12 @@ export async function computeStrainScore(
     trimpOf,
     (at) => startsInRange(workouts.range, at),
   );
+  const today = rowsInRange(workouts);
+  const facts = {
+    workoutIds: today.map((w) => w.id),
+    incomplete:
+      today.length === 0 || !canTrimp || lacksSeries(workouts.rows, today),
+  };
   for (const trimp of sessions) {
     if (!(trimp > 0)) continue;
     dayTrimp += trimp;
@@ -532,6 +557,7 @@ export async function computeStrainScore(
       dayTrimp,
       dayActiveEnergy,
       workoutsWithSeries,
+      ...facts,
       anchor: ref.anchor,
       trainingDays: ref.trainingDays,
       refPersonalToPersist: ref.refPersonalToPersist,
@@ -550,6 +576,7 @@ export async function computeStrainScore(
       dayTrimp: 0,
       dayActiveEnergy,
       workoutsWithSeries: 0,
+      ...facts,
       anchor: "population",
       trainingDays: ref.trainingDays,
       refPersonalToPersist: ref.refPersonalToPersist,
@@ -561,16 +588,41 @@ export async function computeStrainScore(
   return {
     score: null,
     reason:
-      rowsInRange(workouts).length > 0 && !canTrimp
+      today.length > 0 && !canTrimp
         ? "insufficient_profile"
         : "insufficient_inputs",
     dayTrimp: 0,
     dayActiveEnergy,
     workoutsWithSeries: 0,
+    ...facts,
     anchor: "population",
     trainingDays: ref.trainingDays,
     refPersonalToPersist: ref.refPersonalToPersist,
   };
+}
+
+/**
+ * Whether a synced workout of the day has no heart-rate series, and no copy
+ * of it from another source has one. One entered by hand never had any.
+ */
+function lacksSeries<
+  T extends WorkoutPickerRow & {
+    id: string;
+    samples: { samples: unknown } | null;
+  },
+>(rows: readonly T[], ofDay: readonly T[]): boolean {
+  const keys = workoutDuplicateClusterKeys(rows);
+  const covered = new Set(
+    keys.filter((_, i) => {
+      const series = rows[i]!.samples?.samples;
+      return Array.isArray(series) && series.length > 1;
+    }),
+  );
+  const ids = new Set(ofDay.map((row) => row.id));
+  return rows.some(
+    (row, i) =>
+      ids.has(row.id) && row.source !== "MANUAL" && !covered.has(keys[i]!),
+  );
 }
 
 /**
@@ -719,8 +771,12 @@ export interface PersistStrainResult {
 
 /**
  * Compute + store the Strain score of one of the person's days, with the
- * impulse the training load reads. A day left without a workout and without
- * active energy loses both.
+ * impulse the training load reads.
+ *
+ * A stored strain is not lowered or removed because a part of it is missing
+ * now ({@link StrainComputeResult.incomplete}), unless the record says why: a
+ * deleted workout marked the day, `moved` says that its workouts are stored
+ * on another day, or a reading the impulse rests on was deleted or corrected.
  *
  * The cached impulse carries the day's stamp. The score row's stamp
  * moves only when the impulse or the score did, which is how readiness knows
@@ -730,18 +786,28 @@ export async function persistStrainScore(
   prisma: PrismaClient,
   userId: string,
   day: ScoreDay,
+  opts: { moved?: boolean } = {},
 ): Promise<PersistStrainResult> {
   const readAt = new Date();
-  const { profile, hrRest } = await loadStrainInputs(prisma, userId, day);
-  const anchorHistory = await loadStrainAnchorHistory(prisma, userId, day.key);
-  const {
-    score,
-    reason,
-    dayTrimp,
-    anchor,
-    trainingDays,
-    refPersonalToPersist,
-  } = await computeStrainScore(
+  const [{ profile, hrRest }, anchorHistory, cached, live] = await Promise.all([
+    loadStrainInputs(prisma, userId, day),
+    loadStrainAnchorHistory(prisma, userId, day.key),
+    prisma.strainTrimpCache.findUnique({
+      where: { userId_day: { userId, day: day.key } },
+      select: { dayTrimp: true, updatedAt: true },
+    }),
+    prisma.measurement.findFirst({
+      where: {
+        userId,
+        type: "STRAIN_SCORE",
+        source: "COMPUTED",
+        externalId: `${STRAIN_SCORE_EXTERNAL_ID_PREFIX}${day.key}`,
+        deletedAt: null,
+      },
+      select: { value: true, statsComputedAt: true, updatedAt: true },
+    }),
+  ]);
+  const result = await computeStrainScore(
     prisma,
     userId,
     profile,
@@ -749,11 +815,7 @@ export async function persistStrainScore(
     day,
     anchorHistory,
   );
-  const cached = await prisma.strainTrimpCache.findUnique({
-    where: { userId_day: { userId, day: day.key } },
-    select: { dayTrimp: true },
-  });
-
+  const { score, reason, dayTrimp, anchor } = result;
   const row = {
     userId,
     type: "STRAIN_SCORE" as const,
@@ -761,37 +823,93 @@ export async function persistStrainScore(
     day,
     readAt,
   };
-  if (score === null) {
-    if (cached) {
-      await prisma.strainTrimpCache.deleteMany({
+
+  const lost =
+    score === null
+      ? cached !== null || live !== null
+      : cached
+        ? dayTrimp < cached.dayTrimp
+        : live !== null && score < live.value;
+  if (lost && (score === null || result.incomplete)) {
+    const marked = live ? scoreStamp(live) : null;
+    const since =
+      marked !== null && isMark(marked)
+        ? marked
+        : (cached?.updatedAt.getTime() ?? marked!);
+    const explained =
+      opts.moved ||
+      since === STALE_STAMP.getTime() ||
+      (await inputWasDeleted(prisma, {
+        userId,
+        // Energy never made an impulse, so losing it explains no lost one.
+        types:
+          score !== null || (cached && cached.dayTrimp > 0)
+            ? IMPULSE_READINGS
+            : [...IMPULSE_READINGS, "ACTIVE_ENERGY_BURNED"],
+        from: day.start,
+        to: day.end,
+        since,
+        orCorrected: true,
+      }));
+    if (!explained) {
+      await prisma.strainTrimpCache.updateMany({
         where: { userId, day: day.key },
+        data: { updatedAt: readAt },
       });
+      await keepScoreRow(prisma, row);
+      return { outcome: "kept", score: live?.value ?? null, reason, anchor };
     }
-    const outcome = await storeScoreRow(prisma, { ...row, score: null });
-    return { outcome, score: null, reason, anchor };
   }
 
-  // Persist the day's TRIMP + the EWMA reference so the next day's chronic
-  // window reads cheap cached values. Only the TRIMP path contributes a
-  // training day; the active-energy fallback (dayTrimp === 0) still writes a
-  // row so the cache reflects a non-training day, but it never counts toward
-  // the personal distribution. `refPersonalToPersist` is null only when there
-  // is no training history at all — fall back to the population reference for
-  // the stored EWMA seed so the column stays non-null.
-  await upsertStrainTrimpCache(prisma, {
-    userId,
-    day: day.key,
-    readAt,
-    dayTrimp,
-    refPersonal: refPersonalToPersist ?? STRAIN_TRIMP_REFERENCE,
-    anchor,
-    trainingDays,
-  });
+  if (score === null) {
+    await prisma.strainTrimpCache.deleteMany({
+      where: { userId, day: day.key },
+    });
+  } else {
+    // Persist the day's TRIMP + the EWMA reference so the next day's chronic
+    // window reads cheap cached values. Only the TRIMP path contributes a
+    // training day; the active-energy fallback (dayTrimp === 0) still writes a
+    // row so the cache reflects a non-training day, but it never counts toward
+    // the personal distribution. `refPersonalToPersist` is null only when
+    // there is no training history at all — fall back to the population
+    // reference for the stored EWMA seed so the column stays non-null.
+    await upsertStrainTrimpCache(prisma, {
+      userId,
+      day: day.key,
+      readAt,
+      dayTrimp,
+      refPersonal: result.refPersonalToPersist ?? STRAIN_TRIMP_REFERENCE,
+      anchor,
+      trainingDays: result.trainingDays,
+    });
+  }
   const outcome = await storeScoreRow(prisma, {
     ...row,
     score,
-    impulse: cached?.dayTrimp === dayTrimp ? "unchanged" : "changed",
+    impulse:
+      score !== null && cached?.dayTrimp === dayTrimp ? "unchanged" : "changed",
+    // Settled above.
+    mayRemove: async () => true,
   });
 
+  // A workout deleted since it was read marked a row that was not there yet,
+  // or one this pass has just written over. It is gone, so the day is marked
+  // again and the refresh its deletion asked for takes it out.
+  const ids = result.workoutIds;
+  if (
+    ids.length > 0 &&
+    (await prisma.workout.count({ where: { id: { in: ids } } })) < ids.length
+  ) {
+    await markStrainDaysStale(prisma, userId, [day.start]);
+  }
   return { outcome, score, reason, anchor };
 }
+
+/**
+ * The readings that make an impulse without a series. The resting pulse is not
+ * among them: its day is corrected all the time and explains no lost series.
+ */
+const IMPULSE_READINGS: readonly MeasurementType[] = [
+  "WORKOUT_EFFORT_SCORE",
+  "ESTIMATED_WORKOUT_EFFORT_SCORE",
+];

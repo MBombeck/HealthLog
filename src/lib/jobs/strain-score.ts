@@ -18,8 +18,11 @@
  * unregistered queue silently never drains.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
-import { scoreForTheNight } from "@/lib/insights/daily-results/nightly";
-import { runScoreBatch } from "@/lib/insights/score-row";
+import {
+  scoreTheNight,
+  type NightlyScoreOptions,
+  type NightlyScoreResult,
+} from "@/lib/insights/daily-results/nightly";
 import { excludePendingOwners } from "@/lib/account-deletion/active-account";
 
 /** Per-run user cap — same starvation guard the other score passes use. */
@@ -29,13 +32,6 @@ export const STRAIN_SCORE_BATCH_CAP = 500;
 export const STRAIN_SCORE_RECENCY_DAYS = 2;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-export interface StrainScoreRunResult {
-  considered: number;
-  stored: number;
-  insufficient: number;
-  errored: number;
-}
 
 /**
  * Discover users worth scoring tonight: anyone with a workout started in the
@@ -99,17 +95,19 @@ export async function findStrainScoreCandidates(
  */
 export async function runStrainScore(
   prisma: PrismaClient,
-  options: { now?: Date; cap?: number } = {},
-): Promise<StrainScoreRunResult> {
+  options: NightlyScoreOptions = {},
+): Promise<NightlyScoreResult> {
   const now = options.now ?? new Date();
   const cap = options.cap ?? STRAIN_SCORE_BATCH_CAP;
 
   const userIds = await findStrainScoreCandidates(prisma, now, cap);
 
-  return runScoreBatch(
+  return scoreTheNight(
+    prisma,
     userIds,
+    "strain",
     now,
-    (userId, runNow) => scoreForTheNight(prisma, userId, "strain", runNow),
     "insights.strain.compute",
+    options.shouldStopCatchUp,
   );
 }

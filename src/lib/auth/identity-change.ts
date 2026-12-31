@@ -18,6 +18,8 @@ import {
 } from "@/lib/cache/invalidate";
 import { noteBpWeekZone } from "@/lib/bp-home-week/zone-history";
 import { prisma } from "@/lib/db";
+import { reconsiderDailyResults } from "@/lib/insights/daily-results/refresh";
+import { describeError } from "@/lib/logging/describe-error";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
 import { invalidateUserTimezone } from "@/lib/tz/resolver";
 import { lockUserRow } from "@/lib/user-row-lock";
@@ -68,9 +70,16 @@ export async function afterIdentityFieldsChanged(
   if (changed.anthropometrics || changed.weekStart) {
     invalidateUserProfile(userId);
   }
+  // The resolved zone is cached for a minute in process.
+  if (changed.timezone) invalidateUserTimezone(userId);
+  // Which day a workout counts on, and what age and sex make of its pulse.
+  if (changed.timezone || changed.anthropometrics) {
+    // The write has committed: a mark that fails must not fail the save.
+    await reconsiderDailyResults(prisma, userId).catch((err: unknown) => {
+      console.warn("[daily-results] marking failed:", describeError(err));
+    });
+  }
   if (changed.timezone) {
-    // The resolved zone is cached for a minute in process.
-    invalidateUserTimezone(userId);
     // The medication payloads are computed in the zone but keyed by the
     // user alone, so the next read would serve the old zone's day grid.
     invalidateUserMedications(userId);

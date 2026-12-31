@@ -250,14 +250,20 @@ function makePrisma(opts: {
       measurement: {
         findMany: measurementFindMany,
         findUnique: vi.fn().mockResolvedValue(null),
+        findFirst: vi.fn().mockResolvedValue(null),
         upsert,
       },
       $queryRaw: measurementGroupBy,
-      workout: { findMany: workoutFindMany },
+      workout: {
+        findMany: workoutFindMany,
+        // Every workout that was read is still there.
+        count: vi.fn(async (args) => args.where.id.in.length),
+      },
       user: { findUnique },
       strainTrimpCache: {
         findMany: cacheFindMany,
         findUnique: vi.fn().mockResolvedValue(null),
+        deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
         upsert: cacheUpsert,
       },
     } as unknown as Parameters<typeof persistStrainScore>[0],
