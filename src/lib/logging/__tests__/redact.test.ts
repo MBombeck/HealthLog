@@ -3,6 +3,26 @@ import { describe, expect, it } from "vitest";
 import { redactSecrets, redactOptional, PATH_SECRET_PATHS } from "../redact";
 
 describe("redactSecrets", () => {
+  it("cuts the prefilled bug report out of a query compiler crash", () => {
+    // The shape Prisma gives `PrismaClientRustPanicError`: the crash, the
+    // sentence, then a link holding its debug log with statement parameters.
+    const message = [
+      "PANIC: unreachable",
+      "",
+      "This is a non-recoverable error which probably happens when the Prisma Query Engine has a panic.",
+      "",
+      "https://github.com/prisma/prisma/issues/new?body=Logs%0Amade-up-note-text",
+      "",
+      "If you want the Prisma team to look into it, please open the link above",
+      "    at Object.create (/app/server.js:1:1)",
+    ].join("\n");
+    const out = redactSecrets(message);
+    expect(out).not.toContain("made-up-note-text");
+    expect(out).toContain("unreachable");
+    expect(out).toContain("[crash report removed]");
+    expect(out).toContain("at Object.create (/app/server.js:1:1)");
+  });
+
   it("redacts a Garmin Personal API key header", () => {
     expect(redactSecrets("Authorization: ApiKey made-up-key-0001")).toBe(
       "Authorization: ApiKey [REDACTED]",

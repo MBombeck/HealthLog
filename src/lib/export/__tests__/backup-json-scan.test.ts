@@ -172,6 +172,54 @@ describe("scanBackupJson", () => {
     }
   });
 
+  it("finds the end of a skipped member wherever the chunks are cut", async () => {
+    const text = JSON.stringify({
+      before: "b",
+      big: [
+        { note: 'quote " and \\ and }] and "after": 2', after: "nested" },
+        { note: "Grüße, 你好, 🩺", big: { big: [["]", "}"]] } },
+      ],
+      after: { big: "kept, only the top-level member is skipped" },
+    });
+    for (const sizes of [[1], [2], [3], [7, 1, 5], [text.length * 4]]) {
+      const { document } = await scanBackupJson(chunked(text, sizes), {
+        skipKeys: new Set(["big"]),
+      });
+      expect(document).toEqual({
+        before: "b",
+        after: { big: "kept, only the top-level member is skipped" },
+      });
+    }
+  });
+
+  it("refuses a file cut short inside a skipped member", async () => {
+    const text = '{"a":1,"big":[{"x":"y"},{"x":"z"}],"after":1}';
+    for (let end = text.indexOf("[") + 1; end < text.length; end++) {
+      await expect(
+        scanBackupJson(chunked(text.slice(0, end), [4]), {
+          skipKeys: new Set(["big"]),
+        }),
+        text.slice(0, end),
+      ).rejects.toBeInstanceOf(BackupJsonError);
+    }
+  });
+
+  it("scans past a skipped member longer than any string can be", async () => {
+    // V8 cannot hold a string of more than 536,870,888 characters. Gathered
+    // before it was dropped, a skipped documents section of that size failed
+    // here, and one a little smaller took a 1.5 GB container down.
+    const piece = Buffer.alloc(4 * 1024 * 1024, "A");
+    async function* source() {
+      yield Buffer.from('{"documents":[{"contentEncrypted":"');
+      for (let i = 0; i < 130; i++) yield piece;
+      yield Buffer.from('"}],"after":1}');
+    }
+    const { document } = await scanBackupJson(source(), {
+      skipKeys: new Set(["documents"]),
+    });
+    expect(document).toEqual({ after: 1 });
+  }, 120_000);
+
   it("propagates a failure from the element consumer", async () => {
     await expect(
       scanBackupJson(chunked('{"measurements":[1,2,3]}', [5]), {

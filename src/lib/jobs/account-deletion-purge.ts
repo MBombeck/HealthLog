@@ -149,14 +149,14 @@ async function purgeAccount(
 
 /**
  * Delete the `PRE_WIPE_<ms>` and `PRE_RESTORE_<ms>` copies whose window has
- * ended, except one an unfinished restore is reading: that restore is the
- * window being used.
+ * ended, except one an unfinished restore is reading or has taken: that
+ * restore is the window being used.
  */
 async function deleteExpiredCopies(now: Date): Promise<number> {
   // account-deletion: restore jobs, not accounts.
   const active = await prisma.backupRestoreJob.findMany({
     where: { status: { in: ["queued", "running"] } },
-    select: { backupId: true },
+    select: { backupId: true, userId: true, createdAt: true },
   });
   // account-deletion: the purge's own sweep; a copy's window ends whatever its account's state.
   const { count } = await prisma.dataBackup.deleteMany({
@@ -172,6 +172,10 @@ async function deleteExpiredCopies(now: Date): Promise<number> {
         },
       ],
       id: { notIn: active.map((job) => job.backupId) },
+      NOT: active.map((job) => ({
+        userId: job.userId,
+        type: `${PRE_RESTORE_BACKUP_TYPE_PREFIX}${job.createdAt.getTime()}`,
+      })),
     },
   });
   return count;

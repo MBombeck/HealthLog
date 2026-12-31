@@ -13,8 +13,16 @@
  * and replaces its own copy instead of leaving a second one. Only one that never
  * committed runs again (`recordCommit`), so what it copies is still the state
  * from before the restore.
+ *
+ * So the copy can belong to a later start of the same restore, and a commit
+ * whose answer was lost looks like a failure from here. Both are asked of the
+ * restore job's row ({@link RestoreClaim}) before the copy is written over or
+ * dropped. A copy kept without need goes with its window; one dropped wrongly
+ * was the only way back.
  */
-import type { PrismaClient } from "@/generated/prisma/client";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { writeAccountCopy } from "@/lib/export/account-copy";
 import { BACKED_UP_MODELS } from "@/lib/export/backup-plan";
 import { PRE_RESTORE_BACKUP_TYPE_PREFIX } from "@/lib/export/pre-restore-copy-type";
@@ -26,14 +34,41 @@ import {
 import { logCaught } from "@/lib/logging/signal";
 import { ownValue } from "@/lib/own-key";
 
-/** Store `userId`'s whole record as the `PRE_RESTORE_<ms>` copy. */
+/**
+ * How a restore stands, asked of its job's row. `open`: this start still owns
+ * the job and nothing has committed, and the row stays locked so until the
+ * asking transaction ends. `committed`: this start's data is in the account.
+ * `released`: the job was given to another start, so this one never committed
+ * and never will. `unknown`: nothing says.
+ */
+export type RestoreClaimState = "open" | "committed" | "released" | "unknown";
+export type RestoreClaim = (
+  tx: Prisma.TransactionClient,
+) => Promise<RestoreClaimState>;
+
+/**
+ * Store `userId`'s whole record as the `PRE_RESTORE_<ms>` copy. With a claim,
+ * only while it is open: a worker that comes back after its job was given
+ * away would otherwise put the restored state where the state before it was.
+ */
 export async function takePreRestoreCopy(
   prisma: PrismaClient,
   userId: string,
   requestedAt: Date,
+  claim?: RestoreClaim,
 ): Promise<{ id: string }> {
   const type = `${PRE_RESTORE_BACKUP_TYPE_PREFIX}${requestedAt.getTime()}`;
-  return writeAccountCopy(prisma, userId, type);
+  return writeAccountCopy(
+    prisma,
+    userId,
+    type,
+    claim &&
+      (async (tx) => {
+        if ((await claim(tx)) !== "open") {
+          throw new Error("The restore was released and keeps no copy");
+        }
+      }),
+  );
 }
 
 /** The names the Prisma client queries a model's table with. */
@@ -117,12 +152,54 @@ export async function accountMark(
   );
 }
 
-/** The restore did not happen, so the copy kept for undoing it has no use. */
-export async function dropPreRestoreCopy(
+/** How long the question may wait for a commit that is still under way. */
+const SETTLE_TIMEOUT_MS = 60_000;
+
+/**
+ * The pool can hand out the connection that was just cut once more, and a
+ * database that restarts is back within seconds, so the question is repeated.
+ */
+const SETTLE_PAUSES_MS = [500, 5_000];
+
+/**
+ * After an error, what became of the restore; the copy goes only when it is
+ * certain that nothing was replaced and that the copy is this start's own.
+ *
+ * A commit whose answer was lost reads as an error here, and the transaction
+ * may even still be committing. The claim answers for both: it locks the job's
+ * row, which the restore's transaction holds from its last write until it has
+ * ended. Without a job there is only `commitSent`, whether the transaction got
+ * as far as its commit: if it did not, it was rolled back.
+ */
+export async function settleFailedRestore(
   prisma: PrismaClient,
-  id: string,
-): Promise<void> {
-  await prisma.dataBackup
-    .delete({ where: { id } })
-    .catch((err) => logCaught("backup.restore.copy_cleanup", err));
+  copyId: string,
+  commitSent: boolean,
+  claim?: RestoreClaim,
+): Promise<RestoreClaimState> {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await prisma.$transaction(
+        async (client) => {
+          const state = claim
+            ? await claim(client)
+            : commitSent
+              ? "unknown"
+              : "open";
+          if (state === "open") {
+            await client.dataBackup.deleteMany({ where: { id: copyId } });
+          }
+          return state;
+        },
+        { maxWait: 10_000, timeout: SETTLE_TIMEOUT_MS },
+      );
+    } catch (err) {
+      const pause = SETTLE_PAUSES_MS[tries];
+      if (pause === undefined) {
+        logCaught("backup.restore.outcome_unread", err);
+        return "unknown";
+      }
+      await sleep(pause);
+    }
+  }
 }

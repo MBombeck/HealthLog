@@ -40,13 +40,13 @@ import {
   describeBackupKeyProblem,
 } from "@/lib/export/backup-key-ids";
 import {
-  openBackupObject,
   offhostKeyRing,
   getS3Client,
   loadOffhostConfig,
   OffhostBackupNotConfiguredError,
   type S3Like,
 } from "@/lib/jobs/offhost-backup";
+import { streamBackupObject } from "@/lib/jobs/offhost-object-read";
 import { reportWorkerError } from "@/lib/jobs/report-worker-error";
 import {
   recordRestoreDrillOutcome,
@@ -119,14 +119,21 @@ async function drillObject(
   objectKey: string,
   account: RestoreDrillAccount,
 ): Promise<void> {
-  const ciphertext = await s3.getObject(objectKey);
-  account.ciphertextBytes = ciphertext.length;
-  // Read as a stream, never as one string: the JSON of a large record is
-  // longer than any string V8 can hold (#1031). The bulk tables are counted,
-  // not kept.
-  const source = openBackupObject(ciphertext, offhostKeyRing(cfg), objectKey);
+  // Downloaded, decrypted and read in one stream: an account with a gigabyte
+  // of documents has an object of that size, and this runs in the server's
+  // own process. The bulk tables are counted, not kept.
+  async function* object() {
+    for await (const chunk of await s3.getObjectStream(objectKey)) {
+      account.ciphertextBytes += chunk.byteLength;
+      yield chunk;
+    }
+  }
   async function* counted() {
-    for await (const chunk of source()) {
+    for await (const chunk of streamBackupObject(
+      object(),
+      offhostKeyRing(cfg),
+      objectKey,
+    )) {
       account.plaintextBytes += chunk.byteLength;
       yield chunk;
     }

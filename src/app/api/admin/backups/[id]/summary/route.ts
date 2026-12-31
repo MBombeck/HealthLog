@@ -273,8 +273,22 @@ export const GET = apiHandler(
       meta: { backupId: id, ownerId: backup.userId, fromStore },
     });
 
+    // The restore deletes these workouts, and the copy it makes for undoing
+    // it holds neither route nor series. Counted by date, without opening the
+    // copy: too high for a session the copy holds under another key, too low
+    // for a file without workout ids and source keys, where older workouts
+    // find no match either. The result of the restore names what was lost.
+    const newerTracks = await prisma.workout.count({
+      where: {
+        userId: backup.userId,
+        createdAt: { gt: new Date(summary.exportedAt) },
+        OR: [{ route: { isNot: null } }, { samples: { isNot: null } }],
+      },
+    });
+
     return apiSuccess({
       summary,
+      newerTracks,
       owner: backup.user?.username ?? null,
       createdAt: backup.createdAt.toISOString(),
     });

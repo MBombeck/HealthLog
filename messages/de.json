@@ -96,6 +96,16 @@
     "shownOnce": "Nur jetzt sichtbar."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Diese Datei braucht einen Schlüssel, den dieser Server nicht hat. Trage den alten Schlüssel in ENCRYPTION_KEYS ein. Nichts wurde gespeichert."
+      },
+      "upload": {
+        "too_large": "Diese Sicherungsdatei ist zu groß zum Hochladen. Liegt die Kopie noch auf diesem Server, stelle sie aus der Liste wieder her. Sonst nimm einen Dump der ganzen Datenbank.",
+        "unreadable": "Diese Datei ist beschädigt, unvollständig oder keine HealthLog-Sicherung. Nichts wurde gespeichert.",
+        "newer_version": "Diese Datei stammt aus einer neueren HealthLog-Version. Aktualisiere zuerst diesen Server. Nichts wurde gespeichert."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL ist nicht gesetzt, Telegram erreicht diesen Server nicht.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Deine Sitzung ist abgelaufen, daher wurde nichts geändert. Melde dich erneut an, um weiterzumachen.",
+      "payload_too_large": "Die Datei ist größer, als der Server oder der Proxy davor annimmt.",
       "rate_limited": "Gerade gibt es zu viele Anfragen, daher wurde nichts geändert. Warte kurz und versuche es erneut.",
       "forbidden": "Dafür fehlt dir die Berechtigung, daher wurde nichts geändert.",
       "invalid": "Einige Angaben wurden nicht angenommen, daher wurde nichts geändert. Prüfe sie und versuche es erneut."
@@ -7858,7 +7869,7 @@
     "deleteAccountConfirmDescriptionGrace": "Du wirst abgemeldet und dein Konto wird sofort gesperrt. Nach {days, plural, one {# Tag} other {# Tagen}} wird es endgültig gelöscht, mit allen Gesundheitsdaten, Passkeys, Sessions und Audit-Einträgen. Bis dahin kann ein Admin dieses Servers die Löschung rückgängig machen. Kopien in Sicherungen der ganzen Datenbank verfallen nach ihrer Aufbewahrungsfrist.",
     "deleteAccountScheduled": "Dein Konto ist gesperrt und wird am {date} endgültig gelöscht. Du wirst abgemeldet.",
     "dangerZoneSuccessGrace": "Deine Gesundheitsakte wurde gelöscht. Ein Admin dieses Servers kann sie bis zum {date} wiederherstellen.",
-    "dangerZoneRestoreLimits": "Auch Zugriffe enden: was du mit anderen teilst, was andere mit dir teilen, und jede Rolle als betreuende Person. Eine Wiederherstellung bringt die Akte so zurück, wie sie jetzt ist. Was nach dem Löschen hinzukommt, wird dabei ersetzt, und Integrationsverbindungen, Freigaben, Betreuungsrollen und Freigabelinks kommen nicht zurück; sie müssen neu eingerichtet werden.",
+    "dangerZoneRestoreLimits": "Auch Zugriffe enden: was du mit anderen teilst, was andere mit dir teilen, und jede Rolle als betreuende Person. Eine Wiederherstellung bringt die Akte so zurück, wie sie jetzt ist, aber ohne die GPS-Routen und Einzelmesswerte von Trainings. Was nach dem Löschen hinzukommt, wird dabei ersetzt, und Integrationsverbindungen, Freigaben, Betreuungsrollen und Freigabelinks kommen nicht zurück; sie müssen neu eingerichtet werden.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Schlaf, HRV, Stress, Puls, Schritte, Gewicht und Aktivitäten.",
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "Die wöchentliche Sicherung läuft nicht mehr",
         "scheduleStaleDescription": "Die neueste geplante Kopie ist {days, plural, one {# Tag} other {# Tage}} alt. Ein funktionierender wöchentlicher Lauf lässt keine älter als {threshold, plural, one {# Tag} other {# Tage}} werden.",
         "scheduleFailedTitle": "Der letzte geplante Sicherungslauf ist fehlgeschlagen",
+        "scheduleIncompleteTitle": "Der letzte Sicherungslauf hat ein Konto ausgelassen",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "kein Grund aufgezeichnet",
         "scheduleRemedy": "Starte jetzt eine Sicherung und prüfe, ob eine frische Zeile erscheint. Schlägt sie erneut fehl, nennt das Worker-Protokoll das Konto, an dem sie stehen geblieben ist.",
@@ -8530,6 +8542,8 @@
         "restoreAria": "Backup für {username} wiederherstellen",
         "restoreTitle": "Aus Backup wiederherstellen",
         "restoreDescription": "Dies ersetzt ALLE aktuellen Daten von {username} mit dem Snapshot von {when}. Vorhandene Messungen, Medikamente, Einnahmen und Stimmungseinträge werden entfernt.",
+        "previewNewerTracks": "Auch das Rückgängigmachen bringt die GPS-Routen und Einzelmesswerte von {count, plural, one {# neueren Training} other {# neueren Trainings}} nicht zurück.",
+        "previewNewerTracksUnknown": "Auch seitdem hinzugekommene Trainings werden gelöscht, und deren GPS-Routen und Einzelmesswerte stehen in keiner Kopie.",
         "restoreInstanceSettingsLabel": "Instanzweite Einstellungen mitwiederherstellen",
         "restoreInstanceSettingsHint": "Registrierung, MFA-Pflicht, Standardsprache, Modulverfügbarkeit, Benachrichtigungs- und KI-Konfiguration aus dem Snapshot, gültig für alle auf dieser Installation. Leer lassen, um nur dieses Konto wiederherzustellen.",
         "restorePromptLabel": "Tippe RESTORE zum Fortfahren",
@@ -8555,9 +8569,9 @@
         "restoreInProgress": "Wiederherstellung läuft…",
         "restoreSuccess": "Wiederherstellung abgeschlossen",
         "restoreFailed": "Wiederherstellung fehlgeschlagen",
-        "restoreSkippedToast": "Wiederherstellung abgeschlossen, {links, plural, one {# Symptomverknüpfung konnte} other {# Symptomverknüpfungen konnten}} nicht zurückgeschrieben werden",
-        "restoreSkippedTitle": "{links, plural, one {# Verknüpfung wurde} other {# Verknüpfungen wurden}} nicht wiederhergestellt",
-        "restoreSkippedDescription": "Die Datei verweist auf Einträge, die diese Installation nicht kennt. Alles andere wurde wiederhergestellt. Dieselbe Liste steht im Audit-Log.",
+        "restoreSkippedToast": "Wiederherstellung abgeschlossen, aber nicht alles konnte zurückgeschrieben werden",
+        "restoreSkippedTitle": "Nicht alles wurde wiederhergestellt",
+        "restoreSkippedDescription": "Was hier steht, konnte nicht zurückgeschrieben werden. Alles andere wurde wiederhergestellt. Dieselbe Liste steht im Audit-Log.",
         "restoreSkippedLinks": "{count, plural, one {# Verknüpfung} other {# Verknüpfungen}}",
         "restoreSkippedCycleSymptom": "Zyklussymptom",
         "restoreSkippedIllnessSymptom": "Krankheitssymptom",
@@ -8579,6 +8593,13 @@
         "restoreSkippedMedicationTarget": "Zielwert-Analyt einer Medikation",
         "restoreSkippedScheduleRevisionLink": "Abfolge der Schema-Zeiträume",
         "restoreSkippedAccountSetting": "Kontoeinstellung",
+        "restoreLostWorkoutRoute": "GPS-Routen ohne passendes Training",
+        "restoreLostWorkoutSamples": "Einzelmesswerte ohne passendes Training",
+        "restoreLostWorkoutInsight": "Geschriebene Absätze ohne passendes Training",
+        "restoreLostSharedDocument": "Dokumente auf Freigabelinks, die nicht in der Kopie sind",
+        "restoreLostCoachRating": "Bewertungen von Coach-Antworten, die nicht in der Kopie sind",
+        "restoreLostMedicationSnooze": "Snooze-Zeitpunkte ohne passendes Medikament",
+        "restoreLostRemovedDoseStep": "Entfernte Dosisschritte ohne passendes Medikament",
         "restoreMissingTitle": "Wiederherstellung abgelehnt: Die Datei ist unvollständig",
         "restoreMissingDescription": "Das Manifest der Datei sagt, sie enthalte den folgenden Abschnitt, und sie enthält ihn nicht. Es wurde nichts geändert: Eine Wiederherstellung ersetzt eine ganze Datenklasse, ein fehlender Abschnitt hätte sie also geleert.",
         "restoreMissingRemedy": "Nutze eine der Kontokopien dieses Servers oder eine Kopie außerhalb des Servers, oder exportiere das Konto erneut und lade die neue Datei hoch. Ein Abschnitt, den das Manifest als ausgelassen angibt, ist etwas anderes und wird normal wiederhergestellt.",
@@ -8680,7 +8701,7 @@
           "offhostLastUpload": "Der neueste Dump im Bucket stammt vom {when}.",
           "offhostNeverUploaded": "Bisher ist kein Datenbank-Dump im Bucket angekommen."
         },
-        "restorePreWipeLimits": "Diese Kopie wurde vor dem Löschen der Daten des Kontos angelegt, und ihre Wiederherstellung macht das Löschen rückgängig, soweit eine Kopie das kann: Was das Konto seitdem hinzugefügt hat, wird ersetzt, und Integrationsverbindungen, Freigaben, Betreuungszugriffe und Freigabelinks kommen nicht zurück.",
+        "restorePreWipeLimits": "Diese Kopie wurde vor dem Löschen der Daten des Kontos angelegt, und ihre Wiederherstellung macht das Löschen rückgängig, soweit eine Kopie das kann: Was das Konto seitdem hinzugefügt hat, wird ersetzt, und Integrationsverbindungen, Freigaben, Betreuungszugriffe und Freigabelinks kommen nicht zurück. Auch die GPS-Routen und Einzelmesswerte von Trainings sind nicht darin enthalten.",
         "target": {
           "title": "In ein anderes Konto wiederherstellen",
           "description": "{file} gehört zu einem Konto, das es auf diesem Server nicht mehr gibt. Wähle das Konto, in das die Datensätze gehen. Eine Wiederherstellung ersetzt die Datensätze eines Kontos, deshalb kann sie nur ein Konto ohne Datensätze aufnehmen. Die Datei wird dafür noch einmal hochgeladen.",
@@ -8712,6 +8733,7 @@
         "restoreSkippedSeizureIntakeReference": "Notfalldosis eines Anfalls verweist auf eine Einnahme, die nicht in der Datei enthalten ist (ohne Verknüpfung übernommen)",
         "restoreSkippedMealCiphertext": "Name einer Mahlzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Mahlzeit ohne ihn übernommen)",
         "restoreSkippedImagingCiphertext": "Text einer Bildgebung, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Untersuchung ohne ihn übernommen)",
+        "restoreSkippedUnknownSection": "Bereich, den diese Version nicht kennt, vermutlich aus einer neueren (ausgelassen)",
         "restoreSkippedScreenTimeCiphertext": "App-Liste der Bildschirmzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Tag ohne sie übernommen)",
         "localTitle": "Auf diesem Server"
       },
@@ -9025,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "Es gibt noch keine Konten zum Kopieren.",
           "stale": "Die älteste wöchentliche Kopie ist {days, plural, one {# Tag} other {# Tage}} alt. Konten im Rückstand: {accounts}.",
+          "last_failed": "Der letzte Lauf konnte nicht jedes Konto sichern. Konten ohne neue Kopie: {accounts}.",
           "never": "Ein Konto hat seit {days, plural, one {# Tag} other {# Tagen}} keine wöchentliche Kopie. Konten im Rückstand: {accounts}.",
           "first_pending": "Die erste wöchentliche Kopie entsteht am frühen Sonntagmorgen.",
           "fresh": "Jedes Konto hat eine Kopie aus der letzten Woche."
