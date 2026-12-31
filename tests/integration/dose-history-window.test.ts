@@ -129,7 +129,7 @@ describe("the dose history of a window", () => {
     const rows = await ledger(auth, med.id);
     expect(rows.filter(([, , status]) => status === "ad_hoc")).toEqual([]);
     expect(rows.filter(([day]) => day === "2026-06-04")).toEqual([
-      ["2026-06-04", expect.any(String), "skipped"],
+      ["2026-06-04", "slot", "skipped"],
     ]);
     expect(rows).toContainEqual(["2026-06-13", "slot", "taken_on_time"]);
     expect(
@@ -154,7 +154,11 @@ describe("the dose history of a window", () => {
       ],
     );
     const type = await prisma.seizureTypeProfile.create({
-      data: { userId: user.id, labelEncrypted: "x", ilaeType: "UNKNOWN" },
+      data: {
+        userId: user.id,
+        labelEncrypted: new Uint8Array([1]),
+        ilaeType: "FOCAL_PRESERVED",
+      },
     });
     await prisma.seizureEvent.create({
       data: {

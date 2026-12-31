@@ -47,6 +47,18 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
+const report = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/modules/gate", async (importOriginal) => {
+  const gate = await importOriginal<typeof import("@/lib/modules/gate")>();
+  return {
+    ...gate,
+    requireModuleEnabled: async (_userId: string, key: "doctorReport") =>
+      report.on
+        ? { enabled: true }
+        : { enabled: false, response: gate.moduleDisabledResponse(key) },
+  };
+});
+
 import { POST, GET } from "../route";
 import { DELETE } from "../[id]/route";
 import {
@@ -102,6 +114,7 @@ function storedRow(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  report.on = true;
   vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
   vi.mocked(checkRateLimit).mockResolvedValue({
     allowed: true,
@@ -122,6 +135,20 @@ describe("POST /api/share-links — fresh proof", () => {
     const body = await res.json();
     expect(body.meta.errorCode).toBe("auth.reproof.required");
     expect(body.meta.methods).toEqual([]);
+    expect(prisma.clinicianShareLink.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/share-links with the doctor report switched off", () => {
+  it("refuses a link that would carry neither report nor documents", async () => {
+    report.on = false;
+    const res = await POST(postReq(validBody()));
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.meta).toMatchObject({
+      errorCode: "module.disabled",
+      module: "doctorReport",
+    });
     expect(prisma.clinicianShareLink.create).not.toHaveBeenCalled();
   });
 });
@@ -280,7 +307,11 @@ describe("POST /api/share-links — create", () => {
     expect(prisma.clinicianShareLink.create).not.toHaveBeenCalled();
   });
 
-  it("allows a documents-only share (empty report sections)", async () => {
+  it.each([
+    ["on", true],
+    ["off", false],
+  ])("allows a documents-only share, the report %s", async (_word, on) => {
+    report.on = on;
     vi.mocked(prisma.inboundDocument.findMany).mockResolvedValue([
       { id: "doc-a" },
     ] as never);

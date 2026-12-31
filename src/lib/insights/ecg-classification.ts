@@ -30,6 +30,26 @@ export function ecgResultLabel(
   return key ? t(key) : null;
 }
 
+/**
+ * One recording in a line, "No signs of atrial fibrillation, 64 bpm", from
+ * the `<verdict or NONE> <mean heart rate>` code the day view carries. Null
+ * when the device reported neither.
+ */
+export function ecgDayLine(
+  code: string,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string | null {
+  const [verdict, bpm] = code.split(" ");
+  return (
+    [
+      ecgResultLabel(verdict as EcgClassification, t),
+      bpm ? t("insights.ecg.meta.bpmValue", { bpm }) : null,
+    ]
+      .filter(Boolean)
+      .join(", ") || null
+  );
+}
+
 /** A non-normal device result carries the "discuss with a clinician" note. */
 export function isNonNormalEcg(classification: EcgClassification): boolean {
   return classification === "IRREGULAR" || classification === "INCONCLUSIVE";

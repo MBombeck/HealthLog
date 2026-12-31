@@ -187,10 +187,10 @@ function renderFramed(
 }
 
 describe("settings sections — SSR smoke", () => {
-  it("<AccountSection> renders the Account heading and Profile card", () => {
+  it("<AccountSection> renders the page heading and Profile card", () => {
     const html = renderFramed("account", <AccountSection />);
     // Section title resolves via the frame + i18n provider.
-    expect(html).toContain("Account");
+    expect(html).toContain("Profile &amp; display");
     // Profile card heading is also painted.
     expect(html).toContain("Profile");
     // No raw key leaks past the i18n layer.
@@ -235,12 +235,9 @@ describe("settings sections — SSR smoke", () => {
     expect(html).not.toContain("Replay the tour");
   });
 
-  it("<AiSection> renders the AI provider heading", () => {
+  it("<AiSection> is headed AI, after the subject", () => {
     const html = renderFramed("ai", <AiSection />);
-    // v1.18.6 — section renamed to "AI provider"; the visible heading
-    // now comes from the shared frame, which keeps the historic id.
-    expect(html).toContain("AI provider");
-    expect(html).toContain("settings-section-ai-title");
+    expect(html).toMatch(/id="settings-section-ai-title"[^>]*>AI</);
   });
 
   it("<IntegrationsSection> paints both lists while the overview loads", () => {

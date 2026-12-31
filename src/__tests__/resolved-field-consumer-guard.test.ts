@@ -165,8 +165,8 @@ const RULES: ResolvedFieldRule[] = [
       "const off = user.moduleAvailability?.cycle === false;",
     ],
     allow: {
-      "src/components/settings/modules-section.tsx":
-        "the Modules hub: it shows the operator-off state of each toggle row, which is what `moduleAvailability` is published for",
+      "src/components/settings/module-switch.tsx":
+        "the module switches: they show the operator-off state of each toggle row, which is what `moduleAvailability` is published for",
       "src/components/command-palette/use-palette-index.ts":
         "the command palette's module switches: like the Modules hub it leaves out a switch the operator turned off, which is what `moduleAvailability` is published for",
       "src/hooks/use-auth.ts":

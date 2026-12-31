@@ -335,8 +335,7 @@ describe("discoverCorrelations — targets and phrasing", () => {
     expect(pair.lagDays).toBe(0);
     expect(pair.n).toBe(60);
     expect(pair.r).toBeCloseTo(-1, 9);
-    expect(pair.interpretation).toContain("overnight");
-    expect(pair.interpretation).toContain("that night");
+    expect(pair.interpretation).toMatch(/^On nights when/);
   });
 
   it("names a micronutrient by its catalog name in the reader's language", () => {
@@ -345,7 +344,7 @@ describe("discoverCorrelations — targets and phrasing", () => {
       { key: "SLEEP_DURATION", role: "outcome", points: daily(sleepNextDay) },
     ];
     const [pair] = discoverCorrelations(series, { locale: "de" }).discovered;
-    expect(pair.interpretation).toContain("die Zufuhr von Magnesium");
+    expect(pair.interpretation).toContain("die aufgenommene Menge Magnesium");
   });
 });
 

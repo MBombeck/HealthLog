@@ -2610,7 +2610,9 @@
                       "workout",
                       "cycleDayLog",
                       "lifeEvent",
-                      "meal"
+                      "meal",
+                      "imagingExam",
+                      "ecgRecording"
                     ]
                   },
                   "section": {

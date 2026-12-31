@@ -144,6 +144,12 @@ export function nutrientsHref(range: number): string {
   return `${PAGES.insights}/nutrients?range=${range}`;
 }
 
+/** Every discovered relation, with the page to lead back to. */
+export function relationsHref(from: string | null): string {
+  const path = `${PAGES.insights}/relations`;
+  return from ? `${path}?from=${encodeURIComponent(from)}` : path;
+}
+
 /** One nutrient's page on a range, the overview's range carried over. */
 export function nutrientHref(code: string, range: number): string {
   return `${PAGES.insights}/nutrients/${encodeURIComponent(code)}?range=${range}`;

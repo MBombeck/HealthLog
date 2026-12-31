@@ -22,6 +22,8 @@ const { loadReminderSlots } =
 
 const { readTodayIntakes } = await import("@/lib/medications/intake-today");
 const { buildMedsTodayBlock } = await import("@/lib/dashboard/meds-today");
+const { liveActivityEndState } =
+  await import("@/lib/notifications/live-activity-answered");
 
 const TZ = "Europe/Berlin";
 const at = (iso: string) => new Date(iso);
@@ -213,5 +215,75 @@ describe("a dose taken on a plan counted from the last one", () => {
       scheduledToday: 1,
       takenToday: 0,
     });
+  });
+
+  it.each([
+    // As the card's "Taken" stores it: on the open row, an hour early.
+    ["on the open row", true],
+    ["beside the open row", false],
+  ])("is done at once when taken an hour early, %s", async (_name, onRow) => {
+    const prisma = getPrismaClient();
+    const user = await prisma.user.create({
+      data: { username: "early", email: "early@example.test", timezone: TZ },
+    });
+    const { id } = await prisma.medication.create({
+      data: {
+        userId: user.id,
+        name: "Weekly",
+        dose: "1",
+        startsOn: at("2026-07-01T00:00:00Z"),
+        createdAt: at("2026-07-01T00:00:00Z"),
+        schedules: {
+          create: {
+            windowStart: "09:00",
+            windowEnd: "10:00",
+            timesOfDay: ["09:00"],
+            rollingIntervalDays: 7,
+          },
+        },
+        intakeEvents: {
+          create: [before, openRow].map((r) => ({ ...r, userId: user.id })),
+        },
+      },
+    });
+    const activity = { medicationId: id, slotInstant: openRow.scheduledFor };
+    const early = at("2026-07-22T06:00:00Z");
+    vi.setSystemTime(early);
+    expect(await liveActivityEndState(user.id, activity)).toBeNull();
+
+    if (onRow) {
+      await prisma.medicationIntakeEvent.updateMany({
+        where: { medicationId: id, takenAt: null },
+        data: { takenAt: early, source: "WEB" },
+      });
+    } else {
+      await prisma.medicationIntakeEvent.create({
+        data: {
+          userId: user.id,
+          medicationId: id,
+          scheduledFor: early,
+          takenAt: early,
+          source: "WEB",
+        },
+      });
+    }
+
+    for (const now of ["06:05", "06:59", "07:05"]) {
+      vi.setSystemTime(at(`2026-07-22T${now}:00Z`));
+      const { compliance30, complianceDisplay } = await buildCompliancePayload(
+        await prisma.medication.findUniqueOrThrow({
+          where: { id },
+          include: COMPLIANCE_MEDICATION_INCLUDE,
+        }),
+        user.id,
+        TZ,
+      );
+      expect(compliance30, now).toMatchObject({ taken: 2, missed: 0 });
+      expect(complianceDisplay?.currentDose.status, now).toBe("upcoming");
+      expect(complianceDisplay?.currentCycle.nextDueAt, now).toEqual(
+        at("2026-07-29T07:00:00Z"),
+      );
+      expect(await liveActivityEndState(user.id, activity), now).not.toBeNull();
+    }
   });
 });

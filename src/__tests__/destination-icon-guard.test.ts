@@ -87,7 +87,7 @@ const ADMIN: Record<string, DestinationId> = {
   about: "about",
   services: "pushChannels",
   reminders: "reminderChecks",
-  coach: "coach",
+  coach: "ai",
   integrations: "monitoring",
   "api-tokens": "apiTokens",
   users: "users",

@@ -23,7 +23,7 @@ import {
   parseDecimalEntry,
   readRangeEntry,
 } from "@/lib/measurements/entry-units";
-import { queryKeys } from "@/lib/query-keys";
+import { customMetricDependentKeys, invalidateKeys } from "@/lib/query-keys";
 
 import type { CustomMetricDto } from "./types";
 
@@ -40,7 +40,7 @@ function parseInteger(raw: string): number | null {
 /**
  * Update the metric, or define a new one under one Idempotency-Key until the
  * create lands, so a retry after a timeout is not a second metric. Either way
- * every cached list of metrics is stale afterwards, whoever mounted the form.
+ * every read the metric is part of is stale afterwards, whoever mounted the form.
  */
 export function useSaveCustomMetric(existing: CustomMetricDto | undefined) {
   const post = useIdempotentPost();
@@ -49,7 +49,7 @@ export function useSaveCustomMetric(existing: CustomMetricDto | undefined) {
     const saved = await (existing
       ? apiPatch<CustomMetricDto>(`/api/custom-metrics/${existing.id}`, body)
       : post<CustomMetricDto>("/api/custom-metrics", body));
-    void queryClient.invalidateQueries({ queryKey: queryKeys.customMetrics() });
+    void invalidateKeys(queryClient, customMetricDependentKeys);
     return saved;
   };
 }

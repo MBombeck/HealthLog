@@ -11,7 +11,7 @@
  */
 
 import type { BpHomeWeekView } from "@/lib/bp-home-week/rule";
-import type { SeizureReportSection } from "@/lib/seizures/report-types";
+import type { SelfRecordedReport } from "@/lib/doctor-report/self-recorded";
 import type { LifeClinicalSummary } from "@/lib/profile/life-derived";
 import type { GlucoseUnit } from "@/lib/glucose";
 import type { GlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
@@ -83,7 +83,7 @@ export type ReportMedicationState =
   | { kind: "PAUSED"; since: string | null }
   | { kind: "ONE_TIME_TAKEN"; on: string };
 
-export interface DoctorReportData {
+export interface DoctorReportData extends SelfRecordedReport {
   /**
    * Reporting period bounds. `start` and `end` are ISO timestamps; `days` is
    * the inclusive day-count between the two (rounded up) so existing callers
@@ -523,13 +523,6 @@ export interface DoctorReportData {
     requestingDoctor: string | null;
     conclusion: string | null;
   }> | null;
-  /**
-   * The seizure diary over the report window (#1368). Populated when the
-   * `SEIZURES` leaf is selected AND the `seizures` module is on AND the window
-   * holds at least one recorded seizure; null/absent otherwise, and the PDF
-   * then skips the section. Every figure is derived server-side.
-   */
-  seizureDiary?: SeizureReportSection | null;
   illnessEpisodes?: Array<{
     /** User-facing condition label (e.g. "Erkältung"). */
     label: string;

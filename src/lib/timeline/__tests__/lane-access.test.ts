@@ -21,6 +21,18 @@ describe("the life lane", () => {
     expect(laneVisible("allergies", delegate)).toBe(true);
   });
 
+  it("keeps the ECG days for the owner and a manager of the record", () => {
+    const access = { modules, domainVisible: () => true };
+    expect(laneVisible("ecg", { ...access, owner: true })).toBe(true);
+    expect(laneVisible("ecg", { ...access, owner: false, manages: true })).toBe(
+      true,
+    );
+    expect(
+      laneVisible("ecg", { ...access, owner: false, manages: false }),
+    ).toBe(false);
+    expect(laneVisible("ecg", { ...access, owner: false })).toBe(false);
+  });
+
   it("is shown to the owner", () => {
     expect(
       laneVisible("life", { modules, domainVisible: () => true, owner: true }),
