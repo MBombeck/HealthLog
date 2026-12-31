@@ -398,13 +398,16 @@ function ownersOf(
     if (atFixedTime) return [];
   }
 
-  const open = nearest(
-    lines.filter((line) => {
-      const due = dueOf(line, ctx);
-      const halfway = line.plan.rollingIntervalDays! / 2;
-      return due !== null && at >= due - Math.min(halfway, 1) * DAY_MS;
-    }),
-  );
+  const allOpen = lines.filter((line) => {
+    const due = dueOf(line, ctx);
+    const halfway = line.plan.rollingIntervalDays! / 2;
+    return due !== null && at >= due - Math.min(halfway, 1) * DAY_MS;
+  });
+  // On the minute of one that is open, only later than it was due: recorded
+  // by the server on the first day after a pause, say.
+  const onItsMinute = nearest(allOpen.filter((l) => atOwnTime.includes(l)));
+  if (ownTime && onItsMinute) return [onItsMinute];
+  const open = nearest(allOpen);
   if (!open) return [];
   // The time of day of another time zone.
   if (!ownTime) return oneOfMany(open) ? [] : [open];

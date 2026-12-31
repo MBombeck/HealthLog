@@ -135,6 +135,29 @@ describe("rollingPlansOf", () => {
       ).toEqual(at(1, "09:05"));
   });
 
+  it("keeps a dose recorded on the minute of its plan after a pause", () => {
+    // Due on the 7th, in the pause; recorded on the 10th.
+    const third = every(3, "third", "18:00");
+    const resumed = at(10, "18:00");
+    const plans = plansOf(
+      [weekly, third],
+      [first, take(at(4, "18:00")), take(resumed)],
+    );
+    expect(plans?.get("third")?.anchor).toEqual(resumed);
+    expect(plans?.get("weekly")?.anchor).toEqual(at(1, "09:05"));
+    // Released from its dose by the person, it moves none.
+    const pinned = plansOf(
+      [weekly, third],
+      [
+        first,
+        take(at(4, "18:00")),
+        { ...take(resumed), attributionSource: "USER_PIN" },
+      ],
+    );
+    expect(pinned?.get("third")?.anchor).toEqual(at(4, "18:00"));
+    expect(pinned?.get("weekly")?.anchor).toEqual(at(1, "09:05"));
+  });
+
   it.each([
     ["before it is due, a dose of that day nearer", "21:00", at(7, "14:00"), 0],
     ["before it is due, no other that day", "08:00", at(7, "18:00"), 1],
