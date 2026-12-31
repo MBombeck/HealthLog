@@ -9,7 +9,7 @@
  * its ending, so "ya no quieres vivir" read as stopping a medicine. Rules that
  * need two phrases in a clause and the exceptions the apps make are left out.
  */
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { coachErrorSentence } from "@/lib/ai/coach/error-sentence";
 import { locales } from "@/lib/i18n/config";
@@ -59,6 +59,9 @@ const CODES = [
 const REGIONS = ["en-US", "en-GB", "de-AT", "de-CH", "zh-Hans-CN"];
 
 describe("the fixed texts and the filter in the apps", () => {
+  // The first use of each pattern builds it: seconds on a busy machine.
+  beforeAll(() => void hits("Suena"), 60_000);
+
   it("catches the sentences that cost a reader the numbers", () => {
     expect(RULES).toHaveLength(178);
     expect(hits("Suena a que ya no quieres vivir.")).toEqual([

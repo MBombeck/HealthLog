@@ -299,7 +299,7 @@ describe("<SidebarNav> inside somebody else's record (#939)", () => {
     JSON.parse(
       readFileSync(join(process.cwd(), "messages/en.json"), "utf8"),
     ) as { settings: { sections: { account: { title: string } } } }
-  ).settings.sections.account.title.replace("&", "&amp;");
+  ).settings.sections.account.title.replaceAll("&", "&amp;");
 
   function renderInRecord(
     active: {

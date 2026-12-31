@@ -36,6 +36,9 @@ import { fitText } from "../label-text";
 import { labelColumnWidth, layoutTimeline } from "../timeline-geometry";
 import { item, wordsIn } from "./timeline-fixture";
 
+/** What a reader sees of static markup, tags left out. */
+const wordsOf = (html: string) => html.split(/<[^>]+>/).join("");
+
 // Drawn at once here; on the page they load with the first comparison.
 vi.mock("../timeline-sheets.lazy", () => import("../compare-overlay"));
 
@@ -291,7 +294,8 @@ describe("the numbers", () => {
     );
     expect(
       html
-        .replace(/<[^>]+>/g, "|")
+        .split(/<[^>]+>/)
+        .join("|")
         .split("|")
         .filter(Boolean),
     ).toEqual([
@@ -344,9 +348,7 @@ describe("the numbers", () => {
         />
       </>,
     );
-    expect(html.replace(/<[^>]+>/g, "")).toBe(
-      "Zu wenige Messtage (danach bis 28. Nov.)",
-    );
+    expect(wordsOf(html)).toBe("Zu wenige Messtage (danach bis 28. Nov.)");
   });
 
   it("says up to when the time after reaches while it runs", () => {
@@ -441,6 +443,6 @@ describe("the words", () => {
         })}
       />,
     );
-    expect(html.replace(/<[^>]+>/g, "")).toMatch(/^Impfung Influenza, /);
+    expect(wordsOf(html)).toMatch(/^Impfung Influenza, /);
   });
 });
