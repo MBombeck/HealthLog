@@ -22,14 +22,21 @@ import {
  * `liveTypes` is a set of the types the account has live readings of that
  * the caller already holds, such as the rollup coverage map (keyed by every
  * type with a live reading); with it, no reading is counted again.
+ *
+ * With `until` the answer is the one that held then: a device with RMSSD does
+ * not take the HRV out of the days before its first reading.
  */
 export async function readPrimaryHrvMeasure(
   userId: string,
   liveTypes?: { has(type: string): boolean },
+  until?: Date,
 ): Promise<HrvMeasure | null> {
+  // With one measure at most there is nothing to choose, then or now.
+  const both = !liveTypes || HRV_MEASURES.every((type) => liveTypes.has(type));
   const present =
-    liveTypes ??
-    (await countLiveReadingsPerType(userId, HRV_MEASURES, 1, null));
+    liveTypes && !(until && both)
+      ? liveTypes
+      : await countLiveReadingsPerType(userId, HRV_MEASURES, 1, null, until);
   const blocked = new Set<HrvMeasure>();
   for (const measure of HRV_MEASURES) {
     const owner = surfaceModule(`summary:${measure}`);

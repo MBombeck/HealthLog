@@ -163,25 +163,35 @@ function byWeight(parts: ScoreDetailComponent[]): ScoreDetailComponent[] {
 async function readinessParts(
   args: ReadScoreDetailArgs,
   day: string,
-): Promise<{ parts: ReadinessComponent[]; asked: ReadinessBlendKey[] }> {
+): Promise<{
+  parts: ReadinessComponent[];
+  asked: ReadinessBlendKey[];
+  /** The score these parts add up to; null when the day has none. */
+  score: number | null;
+}> {
   const live =
     args.derived.status === "ok"
       ? (args.derived.value as ReadinessValue)
       : null;
   let parts: ReadinessComponent[] = [];
+  let score: number | null = null;
   if (live && live.fresh && live.asOfDay === day) {
     parts = live.components;
+    score = live.score;
   } else {
     const past = await computeReadiness(args.userId, await args.profile(), {
       now: dayEnd(day, args.tz, args.now),
       tz: args.tz,
       untilNow: true,
     });
-    if (past.status === "ok") parts = past.value.components;
+    if (past.status === "ok") {
+      parts = past.value.components;
+      if (past.value.fresh) score = Math.round(past.value.score);
+    }
   }
   // The parts of switched-off modules are in no blend and in no count.
   const asked = readinessPartsFor(await resolveModuleMap(args.userId));
-  return { parts, asked };
+  return { parts, asked, score };
 }
 
 async function sleepParts(
@@ -211,25 +221,24 @@ export async function readScoreDetail(
   const days = await historyDays(args);
   const day = args.day ?? days.at(-1)?.day ?? today;
   const point = days.find((d) => d.day === day) ?? null;
-  const mean30 =
-    days.length > 0
-      ? Math.round(days.reduce((sum, d) => sum + d.value, 0) / days.length)
-      : null;
   const kind = SCORE_DETAIL_KIND[args.metric];
-  const score = point?.value ?? null;
-  // The ring takes the number's band, as the score tiles draw it; the
-  // health score's weakest pillar stands in the parts below.
-  let band: ScoreDetailBand | null =
-    score === null ? null : bandForScoreKind(kind, score);
+  let score = point?.value ?? null;
 
   let components: ScoreDetailComponent[] = [];
   let withheld: string[] = [];
   let coverage = { present: score === null ? 0 : 1, required: 1 };
   let method = scoreMethod(args.metric);
+  let deviceScore = false;
 
   switch (args.metric) {
     case "READINESS": {
-      const { parts, asked } = await readinessParts(args, day);
+      const { parts, asked, score: computed } = await readinessParts(args, day);
+      // One computation for the ring, its parts and the day in the chart. The
+      // stored row can trail a sync by a few minutes.
+      if (computed !== null && point) {
+        point.value = computed;
+        score = computed;
+      }
       method = scoreMethod("READINESS", { readinessParts: asked });
       const present = parts.filter((c) => c.value !== null);
       components = present.map((c) => ({
@@ -282,11 +291,19 @@ export async function readScoreDetail(
           : null;
       const origin = value?.origin ?? "estimate";
       method = scoreMethod(args.metric, { origin });
-      if (origin === "device") band = null;
+      deviceScore = origin === "device";
       break;
     }
   }
 
+  // The ring takes the number's band, as the score tiles draw it; the health
+  // score's weakest pillar stands in the parts, and a device's number has none.
+  const band: ScoreDetailBand | null =
+    score === null || deviceScore ? null : bandForScoreKind(kind, score);
+  const mean30 =
+    days.length > 0
+      ? Math.round(days.reduce((sum, d) => sum + d.value, 0) / days.length)
+      : null;
   return {
     metric: args.metric,
     day,

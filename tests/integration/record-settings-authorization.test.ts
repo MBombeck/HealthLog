@@ -88,7 +88,7 @@ describe("record settings authorization", () => {
     expect(route).not.toContain("details: { recordId:");
     // The zone and identity refresh is the one every writer of these fields
     // shares (medication day grid, zone cache, supplement recompute).
-    expect(route).toContain("afterIdentityFieldsChanged(access.recordId, {");
+    expect(route).toContain("afterIdentityFieldsChanged(recordId, moved)");
     // The module write is one record-keyed function shared with the setup
     // flow's derivation; the cache invalidation lives there, so the
     // route must call it with the record and the helper must still invalidate.

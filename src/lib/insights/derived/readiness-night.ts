@@ -339,6 +339,7 @@ export async function readNightVitals(
   nights: readonly SleepNight[],
   measures: readonly NightMeasure[],
   now: Date,
+  tz: string,
 ): Promise<{
   vitals: Map<NightMeasure, NightVital>;
   latest: Map<NightMeasure, Date>;
@@ -348,7 +349,7 @@ export async function readNightVitals(
     userId,
     measures,
     nightWindowsOf(nights),
-    trainingLoadSql(userId, now),
+    trainingLoadSql(userId, now, tz),
     now,
   );
   const vitals = new Map<NightMeasure, NightVital>();
@@ -359,6 +360,6 @@ export async function readNightVitals(
   return {
     vitals,
     latest: read.latest,
-    load: trainingLoadFromCells(read.load, now),
+    load: trainingLoadFromCells(read.load, now, tz),
   };
 }

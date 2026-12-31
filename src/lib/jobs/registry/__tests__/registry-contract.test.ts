@@ -39,6 +39,8 @@ const HANDLER_GRAPH =
 const ALLOWED: Readonly<Record<string, string>> = {
   "lib/ai/coach/coach-memory-shared.ts":
     "the Coach memory queue's name and payload, with its byte codec; no model code",
+  "lib/insights/daily-results/inputs.ts":
+    "the measurement types a daily result rests on, read by the queue's send; a list",
   "lib/ai/coach/bytes-codec.ts": "pulled by coach-memory-shared; a codec",
   "lib/ai/ai-budgets.ts":
     "pulled by model-time for the call counts the bounded queues' expiries derive from; constants only",

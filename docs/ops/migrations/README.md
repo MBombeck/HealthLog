@@ -1,8 +1,10 @@
 # How a migration runs
 
-Every boot runs `prisma migrate deploy` through `scripts/migrate-deploy.mjs`
-before the server starts. This page is for anyone writing a migration under
-`prisma/migrations/`, and for an operator reading a failed boot.
+A boot with migrations to apply runs `prisma migrate deploy` through
+`scripts/migrate-deploy.mjs` before the server starts; one whose database
+already has every migration of the image skips it. This page is for anyone
+writing a migration under `prisma/migrations/`, and for an operator reading a
+failed boot.
 
 ## One file, one of two ways
 

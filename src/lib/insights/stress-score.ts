@@ -57,10 +57,11 @@ import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { BaselineProfile } from "@/lib/insights/derived/baseline";
 import {
-  scoreDayKey,
-  scoreExternalId,
-  scoreMeasuredAt,
-  upsertScoreRow,
+  inputWasTouched,
+  keepScoreRow,
+  storeScoreRow,
+  type ScoreDay,
+  type ScoreRowOutcome,
 } from "@/lib/insights/score-row";
 
 /** The per-day idempotency-key prefix for a stored Stress score row. */
@@ -75,18 +76,6 @@ export const STRESS_BASELINE_WINDOW_DAYS = 7;
  * this floor the engine gates and writes nothing.
  */
 export const STRESS_MIN_INTRADAY_SAMPLES = 3;
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-/** The full `externalId` for a given run's Stress score row. */
-export function stressExternalId(now: Date): string {
-  return scoreExternalId(STRESS_SCORE_EXTERNAL_ID_PREFIX, now);
-}
-
-/** The canonical timestamp a stored Stress row carries (noon UTC, scored day). */
-export function stressMeasuredAt(now: Date): Date {
-  return scoreMeasuredAt(now);
-}
 
 /**
  * Map a day-mean SDNN below the personal baseline to a 0–100 stress proxy.
@@ -115,7 +104,7 @@ export function stressProxyFromSdnn(
 
 /**
  * The scored day's intra-day SDNN: how many raw `HEART_RATE_VARIABILITY`
- * rows the scored UTC day holds, and their mean, aggregated in Postgres per
+ * rows the scored day holds, and their mean, aggregated in Postgres per
  * source and device, of the source the ladder picks for the day. The
  * dense intra-day retention tier keeps these raw within its window, so for a
  * recently-synced day the engine sees the full intra-day set; the aggregate
@@ -124,19 +113,15 @@ export function stressProxyFromSdnn(
 async function readIntradaySdnn(
   prisma: PrismaClient,
   userId: string,
-  now: Date,
+  day: ScoreDay,
 ): Promise<{ count: number; mean: number | null }> {
-  const dayKey = scoreDayKey(now);
-  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: UTC day window of the UTC-day score engines (scoreDayKey)
-  const dayStart = new Date(`${dayKey}T00:00:00.000Z`);
-  const dayEnd = new Date(dayStart.getTime() + MS_PER_DAY);
   const groups = await prisma.measurement.groupBy({
     by: ["source", "deviceType"],
     where: {
       userId,
       type: "HEART_RATE_VARIABILITY" as MeasurementType,
       deletedAt: null,
-      measuredAt: { gte: dayStart, lt: dayEnd },
+      measuredAt: { gte: day.start, lt: day.end },
       // Only count raw per-sample rows toward the intra-day floor — a single
       // already-folded `stats:` daily-mean row is one point, not a shape.
       NOT: { externalId: { startsWith: "stats:" } },
@@ -151,7 +136,7 @@ async function readIntradaySdnn(
   // as over the raw rows.
   const { canonicalRows } = pickCanonicalSourceRows(
     groups.map((g) => ({
-      measuredAt: dayStart,
+      measuredAt: day.start,
       source: g.source,
       deviceType: g.deviceType,
       type: "HEART_RATE_VARIABILITY" as MeasurementType,
@@ -163,7 +148,7 @@ async function readIntradaySdnn(
     })),
     "hrv",
     await loadUserSourcePriority(userId),
-    () => dayKey,
+    () => day.key,
   );
   const count = canonicalRows.reduce((acc, g) => acc + g.n, 0);
   const total = canonicalRows.reduce((acc, g) => acc + g.sum, 0);
@@ -180,7 +165,7 @@ export interface StressComputeResult {
 }
 
 /**
- * Compute the Stress score for one user as of `now`. Pure of persistence —
+ * Compute the Stress score of one of the person's days. Pure of persistence —
  * the job calls this, then writes the row. Reuses the shared vitals-baseline
  * engine (the same SDNN baseline the readiness blend reads for an account
  * whose HRV is SDNN) so the two surfaces can never drift.
@@ -189,9 +174,9 @@ export async function computeStressScore(
   prisma: PrismaClient,
   userId: string,
   profile: BaselineProfile,
-  now: Date,
+  day: ScoreDay,
 ): Promise<StressComputeResult> {
-  const sdnn = await readIntradaySdnn(prisma, userId, now);
+  const sdnn = await readIntradaySdnn(prisma, userId, day);
   if (sdnn.count < STRESS_MIN_INTRADAY_SAMPLES || sdnn.mean === null) {
     return {
       score: null,
@@ -203,7 +188,9 @@ export async function computeStressScore(
   const baseline = await computeVitalsBaseline(userId, profile, {
     type: "HEART_RATE_VARIABILITY",
     windowDays: STRESS_BASELINE_WINDOW_DAYS,
-    now,
+    // The baseline as it stood when the day ended, whenever it is scored.
+    now: new Date(day.end.getTime() - 1),
+    untilNow: true,
   });
   if (baseline.status !== "ok") {
     return {
@@ -234,8 +221,7 @@ export async function loadStressProfile(
 }
 
 export interface PersistStressResult {
-  /** "stored" when a row was upserted; "insufficient" when gated. */
-  outcome: "stored" | "insufficient";
+  outcome: ScoreRowOutcome;
   /** The persisted score, or null when insufficient. */
   score: number | null;
   /** The gate reason (mirrors the compute result). */
@@ -243,37 +229,68 @@ export interface PersistStressResult {
 }
 
 /**
- * Compute + persist one user's Stress score for the `now` day. Upserts on
- * the `(userId, type, source, externalId)` key so a re-run overwrites the
- * day's row in place rather than duplicating it. Writes NOTHING when the
- * inputs gate — no phantom proxy from a single reading or an unestablished
- * baseline. The baseline engine reads `@/lib/db` directly; the nightly job
- * passes that same shared client so both reads hit one connection.
+ * Whether the day's raw samples were folded into a daily or hourly mean by
+ * the retention pass. Such a day can no longer be scored, and that says
+ * nothing about the score it has.
+ */
+async function samplesWereFolded(
+  prisma: PrismaClient,
+  userId: string,
+  day: ScoreDay,
+): Promise<boolean> {
+  const folded = await prisma.measurement.findFirst({
+    where: {
+      userId,
+      type: "HEART_RATE_VARIABILITY",
+      deletedAt: null,
+      measuredAt: { gte: day.start, lt: day.end },
+      externalId: { startsWith: "stats:" },
+    },
+    select: { id: true },
+  });
+  return folded !== null;
+}
+
+/**
+ * Compute + store the Stress score of one of the person's days. A day left
+ * without enough samples or a usable baseline has no score, and one stored
+ * earlier is taken back when samples were deleted.
  */
 export async function persistStressScore(
   prisma: PrismaClient,
   userId: string,
-  now: Date,
+  day: ScoreDay,
 ): Promise<PersistStressResult> {
+  const readAt = new Date();
   const profile = await loadStressProfile(prisma, userId);
   const { score, reason } = await computeStressScore(
     prisma,
     userId,
     profile,
-    now,
+    day,
   );
-
-  if (score === null) {
-    return { outcome: "insufficient", score: null, reason };
-  }
-
-  await upsertScoreRow(prisma, {
+  const row = {
     userId,
-    type: "STRESS_SCORE",
+    type: "STRESS_SCORE" as const,
     externalIdPrefix: STRESS_SCORE_EXTERNAL_ID_PREFIX,
+    day,
+    readAt,
+  };
+  if (score === null && (await samplesWereFolded(prisma, userId, day))) {
+    await keepScoreRow(prisma, row);
+    return { outcome: "none", score: null, reason };
+  }
+  const outcome = await storeScoreRow(prisma, {
+    ...row,
     score,
-    now,
+    mayRemove: (since) =>
+      inputWasTouched(prisma, {
+        userId,
+        types: ["HEART_RATE_VARIABILITY"],
+        from: day.start,
+        to: day.end,
+        since,
+      }),
   });
-
-  return { outcome: "stored", score, reason };
+  return { outcome, score, reason };
 }

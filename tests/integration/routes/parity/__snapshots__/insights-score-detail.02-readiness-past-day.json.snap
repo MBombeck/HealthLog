@@ -4,14 +4,14 @@
     "metric": "READINESS",
     "day": "day-5",
     "today": "day+0",
-    "score": 65,
-    "band": "yellow",
+    "score": 81,
+    "band": "green",
     "coverage": {
       "present": 5,
       "required": 7
     },
     "comparison": {
-      "mean30": 75
+      "mean30": 76
     },
     "withheld": [],
     "components": [
@@ -155,7 +155,7 @@
       },
       {
         "day": "day-5",
-        "value": 65
+        "value": 81
       },
       {
         "day": "day-4",
@@ -175,7 +175,7 @@
       },
       {
         "day": "day+0",
-        "value": 76
+        "value": 71
       }
     ],
     "method": {

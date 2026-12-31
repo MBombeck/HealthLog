@@ -56,6 +56,7 @@ describe("readiness night read", () => {
       [night],
       ["OXYGEN_SATURATION"],
       NOW,
+      "UTC",
     );
     expect(read.latest.get("OXYGEN_SATURATION")?.toISOString()).toBe(
       "2026-06-05T07:00:00.000Z",

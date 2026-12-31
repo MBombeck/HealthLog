@@ -156,6 +156,18 @@ const READERS_WITHOUT_RULE: Record<
     reason: "probe",
     why: "the newest updatedAt of any row, a cache fingerprint; no value is read",
   },
+  "lib/insights/recovery-score.ts": {
+    reason: "probe",
+    why: "the stored readiness of one day, HealthLog's own row; the blend itself reads through `computeReadiness`",
+  },
+  "lib/insights/score-row.ts": {
+    reason: "maintenance",
+    why: "whether a reading a stored score rested on was deleted or corrected, any source's; no value is read",
+  },
+  "lib/insights/daily-results/refresh.ts": {
+    reason: "maintenance",
+    why: "when each day's readings last changed, any source's; no value is read",
+  },
   "lib/insights/recovery-empty-read.ts": {
     reason: "probe",
     why: "whether any device recovery row exists, to explain an empty card",
@@ -171,6 +183,14 @@ const READERS_WITHOUT_RULE: Record<
   "lib/insights/strain-effort.ts": {
     reason: "per-source",
     why: "a workout's own effort ratings stamped within its span; the logged rating wins over the watch's estimate, and no day value is formed",
+  },
+  "lib/insights/strain-persist.ts": {
+    reason: "probe",
+    why: "the stored strain of one day, HealthLog's own row; the score itself reads through `computeStrainScore`",
+  },
+  "lib/insights/strain-stale.ts": {
+    reason: "maintenance",
+    why: "the zone of the stored strain rows around a deleted workout, HealthLog's own rows; no value is read",
   },
   "lib/daily/bp-week-ask.ts": {
     reason: "probe",

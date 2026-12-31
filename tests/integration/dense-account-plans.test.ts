@@ -542,7 +542,13 @@ describe.each<StatisticsState>(["none", "predate", "analysed"])(
         },
       })) as unknown as SleepNight[];
       const ledger = await explainStatements(() =>
-        readNightVitals(ACCOUNT, nights, ["PULSE", "OXYGEN_SATURATION"], now),
+        readNightVitals(
+          ACCOUNT,
+          nights,
+          ["PULSE", "OXYGEN_SATURATION"],
+          now,
+          "UTC",
+        ),
       );
       expect(ledger.result.vitals.get("PULSE")?.historyNights).toBeGreaterThan(
         0,

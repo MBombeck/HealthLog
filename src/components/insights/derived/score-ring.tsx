@@ -83,7 +83,13 @@ const SIZE: Record<
   // The dashboard's score tiles: 104 px in the wide tile (one tile column of
   // the strip below), 88 px three to a row in the phone's single tile.
   dashboard: { px: 104, numberClass: "text-3xl", labelClass: "text-xs" },
-  compact: { px: 88, numberClass: "text-2xl", labelClass: "text-xs" },
+  compact: {
+    px: null,
+    // 80 px below 352 px, where three of 88 px ran into each other.
+    boxClass: "size-20 min-[22rem]:size-22",
+    numberClass: "text-2xl",
+    labelClass: "text-xs",
+  },
   // An Insights row of five or six compact tiles at 1440.
   row: { px: 80, numberClass: "text-2xl", labelClass: "text-xs" },
   // A score page's head: the small dial beside the day's two lines.

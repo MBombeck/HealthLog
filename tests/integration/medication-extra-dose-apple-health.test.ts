@@ -529,4 +529,38 @@ describe("the same dose recorded twice is one dose", () => {
     expect(await rowsOf(medicationId)).toHaveLength(2);
     expect(await unitsRemaining(medicationId)).toBe(98);
   });
+
+  // An unscheduled dose names no slot: the phone sends the time it was taken
+  // as its scheduled time, also when that falls within a minute of the plan.
+  it.each([
+    ["in one sync", false],
+    ["in a later sync", true],
+  ])(
+    "(g) a dose at 08:01 does not replace the one at 07:52, %s",
+    async (_label, later) => {
+      const userId = await signedInUser();
+      const medicationId = await seedMedication(userId, {
+        timesOfDay: ["08:00"],
+        daysOfWeek: null,
+      });
+      await stock(userId, medicationId);
+      const slot = localHmAsUtc(pastLocalDay(4), TZ, 8, 0);
+      const firstAt = new Date(slot.getTime() - 8 * MIN);
+      const secondAt = new Date(slot.getTime() + MIN);
+      const first = appleDose(medicationId, firstAt, "hk-g-1");
+      const second = appleDose(medicationId, secondAt, "hk-g-2");
+
+      const results = later
+        ? [...(await postBulk([first])), ...(await postBulk([second]))]
+        : await postBulk([first, second]);
+      expect(results.map((r) => r.status)).toEqual(["inserted", "inserted"]);
+
+      const rows = await rowsOf(medicationId);
+      expect(rows.map((row) => row.takenAt?.getTime()).sort()).toEqual([
+        firstAt.getTime(),
+        secondAt.getTime(),
+      ]);
+      expect(await unitsRemaining(medicationId)).toBe(98);
+    },
+  );
 });

@@ -31,6 +31,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/db";
+import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
+import { markStrainDaysStale } from "@/lib/insights/strain-stale";
 import { takeBackReadings } from "@/lib/measurements/relayed-copies";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/api-response";
@@ -255,13 +257,28 @@ export async function processWhoopNotification(
         // The Workout model carries no soft-delete column, so a deleted
         // WHOOP workout is removed outright (keyed by the canonical
         // `(userId, source, externalId)` unique).
-        await prisma.workout.deleteMany({
-          where: {
-            userId: connection.userId,
-            source: "WHOOP",
-            externalId: resourceId,
-          },
+        const { userId } = connection;
+        const where = {
+          userId,
+          source: "WHOOP" as const,
+          externalId: resourceId,
+        };
+        // Together with the mark on its day: without the workout nothing
+        // else says that the day's strain has lost one.
+        const gone = await prisma.$transaction(async (tx) => {
+          const rows = await tx.workout.findMany({
+            where,
+            select: { startedAt: true },
+          });
+          await tx.workout.deleteMany({ where });
+          await markStrainDaysStale(
+            tx,
+            userId,
+            rows.map((w) => w.startedAt),
+          );
+          return rows.length;
         });
+        if (gone > 0) invalidateUserMeasurements(userId);
       }
     }
     annotate({

@@ -24,6 +24,7 @@ import {
   lockPersonalRecordsForUser,
   workoutPrSlotsForSport,
 } from "@/lib/personal-records/pr-detection-worker";
+import { markStrainDaysStale } from "@/lib/insights/strain-stale";
 import { rememberDeletedWorkout } from "@/lib/workouts/tombstones";
 
 export type DeleteWorkoutOutcome = { kind: "not_found" } | { kind: "deleted" };
@@ -76,6 +77,7 @@ export async function deleteWorkout(args: {
       });
       const tombstoned = await rememberDeletedWorkout(tx, userId, row);
       await tx.workout.delete({ where: { id: row.id } });
+      await markStrainDaysStale(tx, userId, [row.startedAt]);
       return { removedRecords: records.count, remembered: tombstoned };
     },
   );
