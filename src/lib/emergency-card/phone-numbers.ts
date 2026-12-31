@@ -64,9 +64,9 @@ const LOOSE_DATES = [
 const MAYBE_EIGHT = new RegExp(EIGHT_DIGITS.join("|"), "u");
 const MAYBE_DATE = new RegExp(LOOSE_DATES.join("|"), "u");
 
-/** "1. 0170 1234567": the place in a list, not "1.212.555.3004". */
+/** The place in a list: "1. 0170 …", "2) 0201 …", not "1.212.555.3004". */
 const LIST_NUMBER =
-  /^\s*[1-9]\d?\.(?:[ \t\u00a0\u202f]+(?=[+(]?\d)|(?=\+|\(?0))/;
+  /^\s*(?:[1-9]\d?[.)](?:[ \t\u00a0\u202f]+(?=[+(]?\d)|(?=\+|\(?0))|\([1-9]\d?\)[ \t\u00a0\u202f]*(?=\+|\(?0))/;
 
 const HIDDEN = "\u0000";
 
@@ -138,6 +138,10 @@ function afterStrayDigits(piece: Piece): Piece[] {
     );
   const rest = stray && sliced(piece, stray[0].length, text.length);
   if (rest && digitsIn(rest.text) >= 9) return [rest];
+  // "347 012 3456" is an area code and its number; "2 0201 1230" is unclear.
+  if (rest && !(/^\(?\d{3}(?!\d)/.test(text) && digitsIn(rest.text) === 7)) {
+    return [];
+  }
   const front = /^(\d{1,2})[ \t\u00a0\u202f][ \t\u00a0\u202f\-\u2013/]*/.exec(
     text,
   );
@@ -168,7 +172,9 @@ function besideDates(piece: Piece): Piece[] {
     // Seven digits before it may be a number of their own: not to be told.
     return before < 7 ? [piece] : [];
   }
-  return before >= MIN_BESIDE_A_CUT ? rest() : [];
+  // "0151 53 97 25 06 1980": the pairs of the number, or a date after it. Only
+  // after a number written in one block is it plainly a date.
+  return /\d{7}[^\d]*$/.test(piece.text.slice(0, date.index)) ? rest() : [];
 }
 
 /** After a number, these say that the digits before them are none of it. */
@@ -195,6 +201,49 @@ function isWhole(text: string): boolean {
         ? 10
         : 9;
   return digitsIn(text) >= longest;
+}
+
+/** The last number of "… / 0201 12 34 56", without the "(0)" nobody dials. */
+const lastNumber = (text: string) =>
+  text
+    .replace(/^.*\d.*\/[ \t\u00a0\u202f]*(?=\(?0\d{2})/, (head) =>
+      digitsIn(head) >= 7 ? "" : head,
+    )
+    .replace(/^(\+.*?)\(0\)/, "$1");
+
+/** Every number of these countries has eleven digits. */
+const ELEVEN_DIGITS = /^\+(?:1|33|34|41|48)(?!\d)/;
+
+/**
+ * Whether the last group goes on with the ones before it: pairs or triples
+ * of one length, and it as long or the shorter rest, "0151 12 34 56 78" and
+ * "0170 12 34 56 7". Longer than numbers get, it is something else.
+ */
+function goesOn(text: string): boolean {
+  const groups = text.match(/\d+/g)!.map((digits) => digits.length);
+  const last = groups.pop()!;
+  const size = groups.at(-1)!;
+  if (size > 3 || last > size) return false;
+  let equal = 0;
+  // The first group is the prefix, "030 123 456 7".
+  while (groups.length > 1 && groups.at(-1) === size) {
+    groups.pop();
+    equal += 1;
+  }
+  // "02361 9 12 34 56": the odd digit may stand in front.
+  if (groups.length > 1 && groups.at(-1)! < size) groups.pop();
+  const abroad = /^(?:\+|00)/.test(text);
+  if (equal < 2 || groups.length > (abroad ? 2 : 1)) return false;
+  // "06 12 34 56 78" is whole.
+  if (!abroad && (groups[0] ?? 0) < 3) return false;
+  const longest = ELEVEN_DIGITS.test(text)
+    ? 11
+    : text.startsWith("00")
+      ? 15
+      : abroad
+        ? 13
+        : 12;
+  return digitsIn(text) <= longest;
 }
 
 function yearAfterWhole(text: string): RegExpExecArray | null {
@@ -232,12 +281,19 @@ function withoutNote(piece: Piece, after: string): Piece | null {
   const cut = sliced(piece, 0, before.length);
   const ordinal = /^\. ?\p{L}/u.test(after);
   const word = /^ ?(\p{L}+)/u.exec(after)?.[1];
-  if (word && (UNIT.test(word) || (note.length <= 2 && UNTIL.test(after)))) {
-    return cut;
+  const more = !end && goesOn(lastNumber(piece.text));
+  if (
+    (word && (UNIT.test(word) || (note.length <= 2 && UNTIL.test(after)))) ||
+    (ordinal && note.length === 1)
+  ) {
+    return more ? null : cut;
   }
-  if (ordinal && note.length === 1) return cut;
+  if (more && !unclear) return piece;
   // One more group after a whole number, with nothing that says what it is.
-  if (unclear || (!after.trim() && (note.length === 1 || isWhole(before)))) {
+  if (
+    unclear ||
+    (!after.trim() && (note.length === 1 || isWhole(lastNumber(before))))
+  ) {
     return null;
   }
   if (!ordinal && !word) return piece;
@@ -246,7 +302,7 @@ function withoutNote(piece: Piece, after: string): Piece | null {
   const odd =
     note.length === 1 ||
     block.length >= 5 ||
-    isWhole(before) ||
+    isWhole(lastNumber(before)) ||
     (note.length === 2 && block.length === 4);
   return odd ? null : piece;
 }
