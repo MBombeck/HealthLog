@@ -39,6 +39,8 @@
  * disguise.
  */
 
+import { foldTurkishI } from "./turkish-i";
+
 /** Curly, modifier and backtick apostrophes a keyboard or word processor emits. */
 const APOSTROPHES = /[\u2018\u2019\u02bc\u00b4`']/gu;
 
@@ -66,7 +68,11 @@ export function stripDiacritics(raw: string): string {
   // this the folded form of "목표" is a jamo sequence that no precomposed
   // literal in any table can match. Latin/Polish/German folds are unaffected —
   // the combining marks are already gone, so there is nothing to recompose.
-  return raw.normalize("NFD").replace(COMBINING_MARKS, "").normalize("NFC");
+  // "ı" has no decomposition of its own, so it is named here; "İ" has one.
+  return foldTurkishI(raw)
+    .normalize("NFD")
+    .replace(COMBINING_MARKS, "")
+    .normalize("NFC");
 }
 
 /** Collapse every apostrophe variant onto the straight ASCII one. */

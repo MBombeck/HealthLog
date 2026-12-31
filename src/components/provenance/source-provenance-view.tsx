@@ -93,7 +93,7 @@ export function SourceProvenanceView({
   initialType: ProvenanceType | null;
   initialDate: string | null;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const [type, setType] = useState<ProvenanceType | null>(initialType);
   const [pickedDate, setDate] = useState<string | null>(initialDate);
@@ -121,7 +121,7 @@ export function SourceProvenanceView({
   const typeLabel = (value: ProvenanceType) =>
     t(MEASUREMENT_TYPE_LABEL_KEYS[value]);
   const sortedTypes = [...available].sort((x, y) =>
-    typeLabel(x).localeCompare(typeLabel(y)),
+    typeLabel(x).localeCompare(typeLabel(y), locale),
   );
 
   const formatValue = useFormatValue();

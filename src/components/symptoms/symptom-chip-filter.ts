@@ -1,4 +1,5 @@
 /** The quick-entry chip row's filter, kept apart so it tests without a DOM. */
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
 /**
  * Above this many symptoms the chip row gets a filter field: the person's
@@ -15,12 +16,11 @@ export const SYMPTOM_FILTER_THRESHOLD = 12;
 export function filterSymptomChips<
   T extends { id: string; label: string | null },
 >(list: readonly T[], filter: string, picked: readonly string[]): T[] {
-  const needle = filter.trim().toLocaleLowerCase();
+  const needle = foldForMatch(filter);
   if (!needle) return [...list];
   return list.filter(
     (d) =>
-      picked.includes(d.id) ||
-      (d.label ?? "").toLocaleLowerCase().includes(needle),
+      picked.includes(d.id) || foldForMatch(d.label ?? "").includes(needle),
   );
 }
 

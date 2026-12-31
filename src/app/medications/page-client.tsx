@@ -190,7 +190,7 @@ function seedMedicationDetail(
 
 export default function MedicationsPageClient() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   // v1.36.x — adding a medication and marking a dose are both admitted
   // delegated writes, so a WRITE delegate keeps the Add menu whole. So is the
   // take-all-due sweep, which was withheld on a note saying it rode the bulk
@@ -390,6 +390,7 @@ export default function MedicationsPageClient() {
     activeMeds,
     inactiveMeds,
     t,
+    locale,
   });
 
   // Groups open by default per the saved mode, and every group with a match

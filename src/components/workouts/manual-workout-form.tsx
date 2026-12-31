@@ -25,6 +25,7 @@ import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
 import { getQuantityTransform } from "@/lib/measurements/display-transform";
 import {
@@ -128,13 +129,14 @@ export async function saveManualWorkout(
 /** The sports, by their label in the reader's language, "Other" last. */
 export function sportOptions(
   label: (sport: WorkoutSportType) => string,
+  locale: Locale,
 ): Array<{ value: WorkoutSportType; label: string }> {
   const named = WORKOUT_SPORT_TYPES.filter((sport) => sport !== "other")
     .map((value): { value: WorkoutSportType; label: string } => ({
       value,
       label: label(value),
     }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
   return [...named, { value: "other", label: label("other") }];
 }
 
@@ -192,8 +194,9 @@ export function ManualWorkoutForm({
 
   const distanceUnit = getQuantityTransform("distance", preference).displayUnit;
   const options = useMemo(
-    () => sportOptions((sport) => t(`insights.workouts.sport.${sport}`)),
-    [t],
+    () =>
+      sportOptions((sport) => t(`insights.workouts.sport.${sport}`), locale),
+    [t, locale],
   );
 
   function update<K extends keyof ManualWorkoutDraft>(

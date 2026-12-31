@@ -95,6 +95,7 @@ import {
   type DateRange,
   type RangeDays,
 } from "@/lib/mcp/date-range";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -690,7 +691,7 @@ export interface CorrelationResult {
 }
 
 function norm(label: string): string {
-  return label.trim().toLowerCase();
+  return lowerForMatch(label.trim());
 }
 
 /** True when `a`/`b` (either order) match the driver's behaviour/outcome. */
