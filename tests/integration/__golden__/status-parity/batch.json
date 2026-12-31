@@ -371,7 +371,7 @@
       {
         "dateKey": "2026-06-15",
         "generatedAt": "2026-06-15T10:00:00.000Z",
-        "inputHash": "c23e6b9fee3631b156b1bfbbb0d1668204963e887a91596cddeed398b3846bdb",
+        "inputHash": "6d4ed21945141e8cf610545f2d898695423527dada5e462e2bbd05a7e26d0d41",
         "items": null,
         "locale": "en",
         "metric": "bmi",
@@ -445,7 +445,7 @@
       {
         "dateKey": "2026-06-15",
         "generatedAt": "2026-06-15T10:00:00.000Z",
-        "inputHash": "4cc01c285b2f92494bb578350040930a348bdbd86863a98fd23c3dec38680143",
+        "inputHash": "1235c4464d6a7f96d7c97d73ab68d391f68d65e899edbede1efbac36dd97429c",
         "items": null,
         "locale": "en",
         "metric": "weight",
@@ -1566,7 +1566,7 @@
       {
         "dateKey": "2026-06-15",
         "generatedAt": "2026-06-15T10:00:00.000Z",
-        "inputHash": "c23e6b9fee3631b156b1bfbbb0d1668204963e887a91596cddeed398b3846bdb",
+        "inputHash": "6d4ed21945141e8cf610545f2d898695423527dada5e462e2bbd05a7e26d0d41",
         "items": null,
         "locale": "en",
         "metric": "bmi",
@@ -1705,7 +1705,7 @@
       {
         "dateKey": "2026-06-15",
         "generatedAt": "2026-06-15T10:00:00.000Z",
-        "inputHash": "4cc01c285b2f92494bb578350040930a348bdbd86863a98fd23c3dec38680143",
+        "inputHash": "1235c4464d6a7f96d7c97d73ab68d391f68d65e899edbede1efbac36dd97429c",
         "items": null,
         "locale": "en",
         "metric": "weight",
@@ -1744,7 +1744,7 @@
       {
         "dateKey": "2026-06-15",
         "generatedAt": "2026-06-15T10:00:00.000Z",
-        "inputHash": "c23e6b9fee3631b156b1bfbbb0d1668204963e887a91596cddeed398b3846bdb",
+        "inputHash": "6d4ed21945141e8cf610545f2d898695423527dada5e462e2bbd05a7e26d0d41",
         "items": null,
         "locale": "en",
         "metric": "bmi",
@@ -1818,7 +1818,7 @@
       {
         "dateKey": "2026-06-15",
         "generatedAt": "2026-06-15T10:00:00.000Z",
-        "inputHash": "4cc01c285b2f92494bb578350040930a348bdbd86863a98fd23c3dec38680143",
+        "inputHash": "1235c4464d6a7f96d7c97d73ab68d391f68d65e899edbede1efbac36dd97429c",
         "items": null,
         "locale": "en",
         "metric": "weight",

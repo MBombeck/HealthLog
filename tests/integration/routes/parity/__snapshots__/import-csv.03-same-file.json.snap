@@ -6,6 +6,9 @@
       "updated": 2,
       "skipped": 6,
       "total": 8,
+      "types": [
+        "WEIGHT"
+      ],
       "dryRun": false,
       "rows": [
         {

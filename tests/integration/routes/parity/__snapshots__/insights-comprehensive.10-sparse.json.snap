@@ -839,6 +839,7 @@
       "dataSpanDays": 50,
       "totalMeasurements": 282,
       "revalidating": false,
+      "hasRecords": true,
       "ai": {
         "briefing": {
           "available": false,
