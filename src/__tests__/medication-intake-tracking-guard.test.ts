@@ -109,12 +109,12 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "removes open rows of doses already recorded",
   "lib/doctor-report/collect-medications.ts":
     "the report's administration ledger lists recorded doses; collect.ts gates rates via expectsDoses",
-  "lib/notifications/live-activity-answered.ts":
-    "whether the slot a Live Activity shows was answered, to end it, no rate; open doses come from openActivityDoses, which filters by tracking",
   "lib/medications/ingredients/recompute.ts":
     "sums the nutrients of doses that were taken; a recorded dose counts whatever the switch says",
   "lib/medications/rolling-takes.ts":
     "the takes that place a plan counted from the last dose, to name an amount, no rate",
+  "lib/push-relay/live-activity-dose.ts":
+    "whether the slot a Live Activity shows was answered, to end it, no rate; open doses come from openActivityDoses, which filters by tracking",
 };
 
 /**
@@ -179,6 +179,8 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   // gates its next-injection prediction on the flag inline.
   "lib/ai/coach/glp1-snapshot.ts":
     "cadence as information; prediction gated on trackIntake",
+  "lib/push-relay/live-activity-dose.ts":
+    "whether the one dose a Live Activity already shows was answered; it derives no new one",
 };
 
 function sourceFiles(): string[] {

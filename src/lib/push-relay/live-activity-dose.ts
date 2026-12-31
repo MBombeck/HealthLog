@@ -11,9 +11,15 @@ import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
   loadDoseLedger,
 } from "@/lib/medications/dose-state/ledger";
-import { resolveDosesByRow } from "@/lib/medications/dose-state/today";
+import {
+  openRowIsLeftover,
+  resolveDosesByRow,
+} from "@/lib/medications/dose-state/today";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
-import { activitySlotWindow } from "@/lib/push-relay/activity-slot";
+import {
+  activitySlotWindow,
+  sameActivitySlot,
+} from "@/lib/push-relay/activity-slot";
 import type { ActivityDose } from "@/lib/push-relay/live-activity-content";
 
 export const DOSE_ROW_SELECT = {
@@ -84,6 +90,51 @@ export async function doseAt(
   if (!row) return null;
   const [dose] = await resolveRows(userId, [row], now);
   return dose ?? null;
+}
+
+/**
+ * Whether the dose at a slot the plan has no resolved row for was answered:
+ * on a row off the plan, on another row than the open one, or by a take a
+ * plan counted from the last dose keeps on its own instant. A slot nobody
+ * answered stays, also where the plan no longer names it.
+ */
+export async function answeredOffSlot(
+  userId: string,
+  medicationId: string,
+  slot: Date,
+  now: Date,
+): Promise<boolean> {
+  const window = activitySlotWindow(slot);
+  const rows = await prisma.medicationIntakeEvent.findMany({
+    where: { userId, medicationId, scheduledFor: window, deletedAt: null },
+    select: { takenAt: true, skipped: true },
+  });
+  if (rows.some((r) => r.takenAt !== null || r.skipped)) return true;
+  if (rows.length > 0) {
+    return openRowIsLeftover({ userId, medicationId, slot: window, now });
+  }
+  const medication = await prisma.medication.findFirst({
+    where: {
+      id: medicationId,
+      userId,
+      schedules: { some: { rollingIntervalDays: { gt: 0 } } },
+    },
+    include: DOSE_LEDGER_MEDICATION_INCLUDE,
+  });
+  if (!medication) return false;
+  const ledger = await loadDoseLedger({
+    medication,
+    userId,
+    userTz: await resolveUserTimezone(userId),
+    from: window.gte,
+    to: window.lte,
+    now,
+  });
+  const open = [
+    ...ledger.openRollingBands,
+    ...ledger.rows.filter((r) => r.kind === "slot" && r.intake === null),
+  ];
+  return !open.some((dose) => sameActivitySlot(slot, dose.at));
 }
 
 /**
