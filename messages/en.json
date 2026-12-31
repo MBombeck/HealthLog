@@ -8009,7 +8009,7 @@
         "homes": "Home switch"
       },
       "scopeInfo": {
-        "measurements": "Adds readings, custom metric values and daily nutrient totals to your record. It cannot read, change or delete anything.",
+        "measurements": "Adds readings, custom metric values and daily nutrient totals to your record. It cannot read anything, and can change or delete only what it sent.",
         "workouts": "Adds new workouts to your record. It cannot read, change or delete anything.",
         "documents": "Adds new documents to your vault. It cannot list, open, change or delete anything.",
         "homes": "Switches your active home to one you saved. It cannot read your homes or anything else."
@@ -15059,7 +15059,8 @@
     "outOfRange": "{metric}: expected {min} to {max}",
     "openscale": {
       "imported": "Imported",
-      "notImported": "Not imported"
+      "notImported": "Not imported",
+      "live": "Receive new weigh-ins automatically"
     },
     "skippedValues": "{count, plural, one {# value skipped.} other {# values skipped.}}"
   },

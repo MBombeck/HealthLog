@@ -1,0 +1,142 @@
+/**
+ * One message from openScale-sync, taken in for one openScale user: which of
+ * its weigh-ins count, what is written and taken back, and what follows a
+ * written reading (records, check-ups, arrivals, rollups, caches).
+ */
+import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { enqueueRecordJobs } from "@/lib/measurements/batch-ingest/report";
+import { ownRecord } from "@/lib/own-key";
+import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import {
+  openscaleWeighInSchema,
+  type OpenscaleWebhookAnswer,
+  type OpenscaleWebhookMessage,
+  type OpenscaleWeighIn,
+} from "@/lib/validations/openscale-webhook";
+
+import { readWeighIn } from "./weigh-in";
+import { removeWeighIns, writeWeighIns, type OpenscaleBridge } from "./write";
+
+/** More weigh-ins than this refold their days in the queue. */
+const INLINE_REFOLD_WEIGH_INS = 30;
+
+export interface OpenscaleMessage {
+  event: OpenscaleWebhookMessage["event"];
+  /** The weigh-ins that could be read, of every openScale user. */
+  weighIns: OpenscaleWeighIn[];
+  unreadable: number;
+  /** Every openScale user the message names, with the name it gives. */
+  users: Map<number, string | undefined>;
+  deletion?: Date;
+}
+
+/** The weigh-ins of a message, each read on its own. */
+export function openMessage(
+  message: OpenscaleWebhookMessage,
+): OpenscaleMessage {
+  const users = new Map<number, string | undefined>();
+  const weighIns: OpenscaleWeighIn[] = [];
+  let unreadable = 0;
+  if (message.event === "insert" || message.event === "update") {
+    for (const item of message.measurements ?? [message]) {
+      const parsed = openscaleWeighInSchema.safeParse(item);
+      if (!parsed.success) {
+        unreadable += 1;
+        continue;
+      }
+      weighIns.push(parsed.data);
+      users.set(parsed.data.userId, parsed.data.username);
+    }
+  } else if (message.event !== "test") users.set(message.userId, undefined);
+  return {
+    event: message.event,
+    weighIns,
+    unreadable,
+    users,
+    ...(message.event === "delete" ? { deletion: new Date(message.date) } : {}),
+  };
+}
+
+/** `failed` counts values the phone has to send again. */
+export async function receiveMessage(
+  bridge: OpenscaleBridge,
+  message: OpenscaleMessage,
+  { tz, now = new Date() }: { tz: string; now?: Date },
+): Promise<{ answer: OpenscaleWebhookAnswer; failed: number }> {
+  const { userId } = bridge;
+  const mine = message.weighIns.filter(
+    (weighIn) => weighIn.userId === bridge.openscaleUser,
+  );
+  const forMe = message.users.has(bridge.openscaleUser);
+  const read = mine.map((weighIn) => readWeighIn(weighIn, { tz, now }));
+  const written = await writeWeighIns(bridge, read);
+
+  // A deletion names its weigh-in. An update lists every value the weigh-in
+  // has, so one that is missing was removed there. `clear` empties a user in
+  // openScale; HealthLog keeps what it has.
+  const removals =
+    message.event === "delete" && message.deletion && forMe
+      ? [{ measuredAt: message.deletion }]
+      : message.event === "update"
+        ? read.flatMap((r, i) =>
+            mine[i]!.values?.length && r.named.size > 0
+              ? [{ measuredAt: r.measuredAt, except: r.named }]
+              : [],
+          )
+        : [];
+  const removed = await removeWeighIns(bridge, removals);
+
+  await enqueueRecordJobs({
+    userId,
+    processed: mine.length,
+    tallies: {
+      insertedCount: written.inserted,
+      updatedCount: written.updated,
+    },
+  });
+  if (written.insertedRows.length > 0) {
+    fireAndForget(
+      () =>
+        emitInsertedMeasurementArrivals(
+          userId,
+          written.insertedRows,
+          "openscale",
+        ),
+      { action: "arrival.emit" },
+    );
+  }
+  await afterMeasurementMutation(userId, [...written.touched, ...removed], {
+    source: "sync",
+    label: "ingest.openscale",
+    refold: mine.length > INLINE_REFOLD_WEIGH_INS ? "queued" : "inline",
+  });
+
+  const skippedByReason = ownRecord<number>();
+  const skip = (reason: string, count: number) => {
+    skippedByReason[reason] = (skippedByReason[reason] ?? 0) + count;
+  };
+  if (message.unreadable > 0) skip("unreadable", message.unreadable);
+  for (const skipped of [written.skipped, ...read.map((r) => r.skipped)]) {
+    for (const [reason, count] of Object.entries(skipped)) skip(reason, count);
+  }
+  const single = message.event === "delete" || message.event === "clear";
+  return {
+    failed: written.failed,
+    answer: {
+      event: message.event,
+      weighIns: mine.length,
+      otherUsers: single
+        ? Number(!forMe)
+        : message.weighIns.length - mine.length,
+      inserted: written.inserted,
+      updated: written.updated,
+      unchanged: written.unchanged,
+      duplicates: written.duplicates,
+      kept: written.kept,
+      deleted: removed.length,
+      skipped: Object.values(skippedByReason).reduce((a, b) => a + b, 0),
+      skippedByReason,
+    },
+  };
+}

@@ -8009,7 +8009,7 @@
         "homes": "Thuislocatie wisselen"
       },
       "scopeInfo": {
-        "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
+        "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen, en alleen wijzigen of verwijderen wat het zelf heeft gestuurd.",
         "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
         "documents": "Voegt nieuwe documenten toe aan je kluis. Het kan niets tonen, openen, wijzigen of verwijderen.",
         "homes": "Wisselt je actieve thuislocatie naar een opgeslagen locatie. Het kan je locaties en verder niets lezen."
@@ -15059,7 +15059,8 @@
     "outOfRange": "{metric}: verwacht {min} tot {max}",
     "openscale": {
       "imported": "Geïmporteerd",
-      "notImported": "Niet geïmporteerd"
+      "notImported": "Niet geïmporteerd",
+      "live": "Nieuwe wegingen automatisch ontvangen"
     },
     "skippedValues": "{count, plural, one {# waarde overgeslagen.} other {# waarden overgeslagen.}}"
   },

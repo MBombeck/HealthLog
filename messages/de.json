@@ -8009,7 +8009,7 @@
         "homes": "Heimatort wechseln"
       },
       "scopeInfo": {
-        "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
+        "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen kann es nichts, ändern oder löschen nur, was es selbst gesendet hat.",
         "workouts": "Trägt neue Trainings in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
         "documents": "Legt neue Dokumente in deine Ablage. Auflisten, öffnen, ändern oder löschen kann es nichts.",
         "homes": "Wechselt deinen aktiven Heimatort zu einem gespeicherten. Deine Heimatorte oder sonst etwas lesen kann es nicht."
@@ -15059,7 +15059,8 @@
     "outOfRange": "{metric}: erwartet {min} bis {max}",
     "openscale": {
       "imported": "Importiert",
-      "notImported": "Nicht importiert"
+      "notImported": "Nicht importiert",
+      "live": "Neue Messungen automatisch empfangen"
     },
     "skippedValues": "{count, plural, one {# Wert übersprungen.} other {# Werte übersprungen.}}"
   },

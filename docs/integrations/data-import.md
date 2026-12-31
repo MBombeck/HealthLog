@@ -465,6 +465,9 @@ weigh-ins, adds only what is new, even after a move to another time zone. A weig
 brought in (the same metric within a minute, the same value) is not
 stored twice.
 
+New weigh-ins can come by themselves, without an export: see
+[`openscale.md`](./openscale.md).
+
 ### Daylio export
 
 The **Daylio (CSV)** row takes the CSV file Daylio exports (`full_date`,

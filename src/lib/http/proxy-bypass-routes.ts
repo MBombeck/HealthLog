@@ -72,6 +72,8 @@ export const PROXY_BYPASS_ROUTES: readonly string[] = [
   "/api/cycle/day-logs/bulk",
   // The Android Health Connect sync's batch, 4 MB.
   "/api/health-connect/batch",
+  // openScale-sync's webhook, 16 MB: a first sync posts the whole history.
+  "/api/ingest/openscale",
 ];
 
 /** An entry with a `[segment]` matches any one path segment there. */

@@ -8009,7 +8009,7 @@
         "homes": "Cambio de ubicación"
       },
       "scopeInfo": {
-        "measurements": "Añade valores medidos, valores de métricas propias y totales diarios de nutrientes a tu historial. No puede leer, cambiar ni borrar nada.",
+        "measurements": "Añade valores medidos, valores de métricas propias y totales diarios de nutrientes a tu historial. No puede leer nada, y solo puede cambiar o borrar lo que él mismo envió.",
         "workouts": "Añade entrenamientos nuevos a tu historial. No puede leer, cambiar ni borrar nada.",
         "documents": "Añade documentos nuevos a tu archivo. No puede listar, abrir, cambiar ni borrar nada.",
         "homes": "Cambia tu ubicación activa a una que hayas guardado. No puede leer tus ubicaciones ni nada más."
@@ -15059,7 +15059,8 @@
     "outOfRange": "{metric}: se espera de {min} a {max}",
     "openscale": {
       "imported": "Importado",
-      "notImported": "No importado"
+      "notImported": "No importado",
+      "live": "Recibir nuevos pesajes automáticamente"
     },
     "skippedValues": "{count, plural, one {# valor omitido.} other {# valores omitidos.}}"
   },

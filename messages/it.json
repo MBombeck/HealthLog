@@ -8009,7 +8009,7 @@
         "homes": "Cambio posizione"
       },
       "scopeInfo": {
-        "measurements": "Aggiunge valori misurati, valori di metriche personalizzate e totali giornalieri dei nutrienti alla tua cartella. Non può leggere, modificare né eliminare nulla.",
+        "measurements": "Aggiunge valori misurati, valori di metriche personalizzate e totali giornalieri dei nutrienti alla tua cartella. Non può leggere nulla e può modificare o eliminare solo ciò che ha inviato.",
         "workouts": "Aggiunge nuovi allenamenti alla tua cartella. Non può leggere, modificare né eliminare nulla.",
         "documents": "Aggiunge nuovi documenti al tuo archivio. Non può elencare, aprire, modificare né eliminare nulla.",
         "homes": "Cambia la tua posizione attiva con una salvata. Non può leggere le tue posizioni né altro."
@@ -15059,7 +15059,8 @@
     "outOfRange": "{metric}: previsto da {min} a {max}",
     "openscale": {
       "imported": "Importato",
-      "notImported": "Non importato"
+      "notImported": "Non importato",
+      "live": "Ricevi le nuove pesate automaticamente"
     },
     "skippedValues": "{count, plural, one {# valore saltato.} other {# valori saltati.}}"
   },

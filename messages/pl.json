@@ -8009,7 +8009,7 @@
         "homes": "Zmiana lokalizacji"
       },
       "scopeInfo": {
-        "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do Twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
+        "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do Twojej dokumentacji. Nie może niczego odczytać, a zmienić lub usunąć może tylko to, co sam wysłał.",
         "workouts": "Dodaje nowe treningi do Twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
         "documents": "Dodaje nowe dokumenty do Twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć.",
         "homes": "Zmienia aktywną lokalizację domową na jedną z zapisanych. Nie może odczytać Twoich lokalizacji ani niczego innego."
@@ -15059,7 +15059,8 @@
     "outOfRange": "{metric}: oczekiwano od {min} do {max}",
     "openscale": {
       "imported": "Zaimportowano",
-      "notImported": "Nie zaimportowano"
+      "notImported": "Nie zaimportowano",
+      "live": "Odbieraj nowe pomiary wagi automatycznie"
     },
     "skippedValues": "{count, plural, one {# wartość pominięta.} few {# wartości pominięte.} many {# wartości pominiętych.} other {# wartości pominiętej.}}"
   },

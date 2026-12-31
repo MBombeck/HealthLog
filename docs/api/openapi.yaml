@@ -6828,7 +6828,9 @@ paths:
         reading from any source, and `null` clears it; sent for any other type it is refused with 422
         `measurement.update.glucose_context_not_glucose`. A `SLEEP_QUALITY_SELF` row (the night rating) takes another
         whole level only: a fractional value or a new `measuredAt` is refused with 422
-        `measurement.update.night_rating`; another night is rated through `PUT /api/sleep/rating`."
+        `measurement.update.night_rating`; another night is rated through `PUT /api/sleep/rating`. On a weigh-in
+        openScale posted (`EXTERNAL`, `externalId` `openscale:…`) a changed value or time sets `recordingMethod` to
+        `MANUAL` too, and `POST /api/ingest/openscale` leaves it alone from then on."
       parameters:
         - in: path
           name: id
@@ -33074,6 +33076,83 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a7
         "429": *a8
+  /api/ingest/openscale:
+    post:
+      tags:
+        - Measurements
+      summary: Weigh-ins from openScale-sync's webhook (v1.51)
+      description: >-
+        The address for the webhook of openScale-sync (Android). Bearer only: a `measurements:write` token in the
+        `Authorization` header, on the holder's own record; a session or a `*` token is refused 403. `user` is the
+        number of the one openScale user the address takes, because the app posts every user of the phone to it; the
+        others' weigh-ins are left out, and a token that holds one user's weigh-ins refuses another number with 409.
+
+
+        Values are stored like those of `POST /api/import/openscale-csv` (same metrics, units and `externalId`), with
+        source `EXTERNAL`. `insert` and `update` are the same upsert, so sending again changes nothing. A weigh-in the
+        CSV import or Health Connect brought already, or a value another source holds within a minute, is not stored
+        twice (`duplicates`). A value the person corrected or deleted in HealthLog stays (`kept`). `delete`, and an
+        `update` that lists a weigh-in without a value it had, remove only what this webhook wrote. `clear` removes
+        nothing.
+
+
+        The app keeps a refused change and sends it again, whatever the status, so a value that can never be stored is
+        counted under `skipped` in a 200. Body at most 16 MB and 20,000 weigh-ins; 600 requests a minute per account.
+      security: *a32
+      parameters:
+        - in: query
+          name: user
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 2147483647
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenscaleWebhookRequest"
+      responses:
+        "200":
+          description: Taken in; counts only.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenscaleWebhookEnvelope"
+        "400": *a3
+        "401": *a1
+        "403":
+          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise:
+            `ingest.openscale.token_required`: a session or a `*` token; use a readings token."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: "`ingest.openscale.other_user`: the token already holds weigh-ins of another openScale user."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413": *a4
+        "415": *a5
+        "422":
+          description: "`ingest.openscale.user_required`: the address names no openScale user; the message lists the users the
+            phone sent. `ingest.openscale.unknown_user`: nothing is stored yet and no weigh-in is of the named user.
+            `ingest.openscale.invalid`: not a message of openScale-sync."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429": *a8
+        "503":
+          description: "`ingest.openscale.unavailable`: some values could not be stored right now. Send the same message again."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /api/ingest/medication:
     post:
       tags:
@@ -52560,6 +52639,121 @@ components:
       additionalProperties: false
       description: A manual travel override covering an inclusive [startDate, endDate] range. A declared trip dominates the
         home fallback for every day it covers. Strict, and `startDate` must be on or before `endDate`.
+    OpenscaleWebhookRequest:
+      anyOf:
+        - oneOf:
+            - type: object
+              properties:
+                event:
+                  type: string
+                  enum:
+                    - insert
+                    - update
+                measurements:
+                  minItems: 1
+                  maxItems: 20000
+                  type: array
+                  items: {}
+              required:
+                - event
+              additionalProperties: {}
+            - type: object
+              properties:
+                event:
+                  type: string
+                  const: delete
+                userId:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                date:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              required:
+                - event
+                - userId
+                - date
+            - type: object
+              properties:
+                event:
+                  type: string
+                  const: clear
+                userId:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+              required:
+                - event
+                - userId
+            - type: object
+              properties:
+                event:
+                  type: string
+                  const: test
+              required:
+                - event
+          type: object
+        - type: object
+          properties:
+            userId:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            username:
+              type: string
+            date:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            weight:
+              type: number
+            body_fat:
+              type:
+                - number
+                - "null"
+            water:
+              type:
+                - number
+                - "null"
+            muscle:
+              type:
+                - number
+                - "null"
+            values:
+              anyOf:
+                - maxItems: 500
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      key:
+                        type: string
+                        maxLength: 200
+                      unit:
+                        anyOf:
+                          - type: string
+                            maxLength: 60
+                          - type: "null"
+                      value:
+                        type:
+                          - number
+                          - "null"
+                    required:
+                      - key
+                - type: "null"
+            event:
+              type: string
+              enum:
+                - insert
+                - update
+          required:
+            - userId
+            - date
+            - weight
+            - event
+      description: "What openScale-sync posts: a weigh-in with `event` beside its fields, several under `measurements`, a
+        deletion by `userId` and `date`, `clear` for a user, or `test`."
     ExternalMedicationIntakeRequest:
       type: object
       properties:
@@ -54395,9 +54589,11 @@ components:
                 import.health_connect.remote.password_required,
                 import.health_connect.remote.private_origin_not_approved, import.mood_tags.too_many,
                 import.rate_limited, import.rows.too_many, import.write_failed; ingest — ingest.idempotencyKey.reused,
-                ingest.medication.notFound, ingest.rate_limited; integrations — integrations.sync-exclusions.invalid,
-                integrations.sync-exclusions.limit_reached; insights — insights.context.invalid,
-                insights.generate.budgetExceeded, insights.generate.outboundScreened,
+                ingest.medication.notFound, ingest.openscale.invalid, ingest.openscale.other_user,
+                ingest.openscale.token_required, ingest.openscale.unavailable, ingest.openscale.unknown_user,
+                ingest.openscale.user_required, ingest.rate_limited; integrations —
+                integrations.sync-exclusions.invalid, integrations.sync-exclusions.limit_reached; insights —
+                insights.context.invalid, insights.generate.budgetExceeded, insights.generate.outboundScreened,
                 insights.generate.profileScopeChanged, insights.generate.scopeChanged; labs —
                 labs.biomarker.alias.taken, labs.biomarker.create.invalid, labs.biomarker.duplicate,
                 labs.biomarker.merge.invalid, labs.biomarker.merge.unitMismatch, labs.biomarker.notFound,
@@ -123510,6 +123706,98 @@ components:
               type: boolean
           required:
             - deleted
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    OpenscaleWebhookEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            event:
+              type: string
+              enum:
+                - insert
+                - update
+                - delete
+                - clear
+                - test
+            weighIns:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Weigh-ins of the address's openScale user.
+            otherUsers:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Weigh-ins, deletions and clears of other openScale users, left out.
+            inserted:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Values stored for the first time or again.
+            updated:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Stored values that changed.
+            unchanged:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Values that were stored already as sent.
+            duplicates:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Values the record holds from a CSV import, Health Connect or another source, left as they are.
+            kept:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Values the person corrected or deleted in HealthLog, left as they are.
+            deleted:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Values removed because openScale removed them.
+            skipped:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+              description: Values and weigh-ins that cannot be stored; sending them again does not help.
+            skippedByReason:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+          required:
+            - event
+            - weighIns
+            - otherUsers
+            - inserted
+            - updated
+            - unchanged
+            - duplicates
+            - kept
+            - deleted
+            - skipped
+            - skippedByReason
           additionalProperties: false
         error:
           type: "null"
