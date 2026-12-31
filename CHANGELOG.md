@@ -543,6 +543,8 @@
 - Folding the sidebar is as calm as opening it: the words fade, the icons stay where they are and only the edge moves. They used to jump to the middle and slide back.
 - The notification switch "Health figures in notifications" only ever decided about the score in the morning notification and is now called that. Dose reminders name the medication and the dose either way.
 - The AI provider card names the provider that answers first, whichever provider's form is open below it, and the setup list shows every name in full on a phone.
+- An Apple Health export import stores the alerts your watch raised: high and low heart rate, irregular rhythm, possible sleep apnea, possible hypertension, low cardio fitness, walking steadiness and loud surroundings, and the two menopause entries. They were listed as "unparseable" or unknown and left out. An alert the iPhone app has already sent stays one entry; import the export again to get the missing ones.
+- A walking steadiness warning has the severity Apple gave it. A first warning of "very low" was stored as "low", and a repeated "low" as "very low". Warnings already stored cannot be told apart, so they keep their severity until the warning arrives again: import an Apple Health export, and each one it holds is corrected.
 
 ### Security
 

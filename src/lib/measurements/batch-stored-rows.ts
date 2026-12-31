@@ -25,6 +25,7 @@ import type {
   GlucoseContext,
   PrismaClient,
   RecordingMethod,
+  RhythmClassification,
 } from "@/generated/prisma/client";
 import { deletedInHealthLog } from "@/lib/sync/tombstone-repost";
 
@@ -55,6 +56,7 @@ export interface StoredSampleIdentity {
   externalSourceVersion: string | null;
   recordingMethod: RecordingMethod | null;
   glucoseContext: GlucoseContext | null;
+  rhythmClassification: RhythmClassification | null;
   syncVersion: number;
   ingestTokenId: string | null;
 }
@@ -82,6 +84,7 @@ export async function readStoredSampleIdentities(
       externalSourceVersion: true,
       recordingMethod: true,
       glucoseContext: true,
+      rhythmClassification: true,
       syncVersion: true,
       ingestTokenId: true,
     },
@@ -97,6 +100,7 @@ export async function readStoredSampleIdentities(
       externalSourceVersion: row.externalSourceVersion,
       recordingMethod: row.recordingMethod,
       glucoseContext: row.glucoseContext,
+      rhythmClassification: row.rhythmClassification,
       syncVersion: row.syncVersion,
       ingestTokenId: row.ingestTokenId,
     });

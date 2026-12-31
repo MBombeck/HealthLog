@@ -14,7 +14,12 @@ import {
   CUMULATIVE_HK_TYPES,
   HK_QUANTITY_TYPE_DEFERRED,
   mapAppleHealthEntry,
+  statedEventVerdict,
 } from "@/lib/measurements/apple-health-mapping";
+import {
+  categoryCodepoint,
+  mappedTypeName,
+} from "@/lib/measurements/apple-health-category-values";
 import { isHealthLogOriginEntry } from "@/lib/apple-health/own-origin";
 import {
   routeClinicalRecord,
@@ -199,7 +204,7 @@ export function parseRecordValue(
   rawValue: string | undefined,
   startDate: string,
   endDate: string,
-): { value: number; sleepStage?: number } | null {
+): { value: number; sleepStage?: number; categoryValue?: number } | null {
   // Mindful sessions carry no quantity (Apple writes no `value`, or the
   // not-applicable sentinel): the reading is the session length, minutes
   // from the record's own dates, the same contract as sleep.
@@ -207,13 +212,13 @@ export function parseRecordValue(
     const minutes = minutesBetween(startDate, endDate);
     return minutes === null ? null : { value: minutes };
   }
-  if (rawValue === undefined) return null;
   // A stood hour is one; an idle hour is dropped by the caller before it
   // gets here (`isIdleStandHour`), so it never becomes a row.
   if (hkIdentifier === "HKCategoryTypeIdentifierAppleStandHour") {
     return rawValue === STAND_HOUR_STOOD ? { value: 1 } : null;
   }
   if (hkIdentifier === "HKCategoryTypeIdentifierSleepAnalysis") {
+    if (rawValue === undefined) return null;
     const stage = ownValue(SLEEP_STAGE_NAME_TO_CODEPOINT, rawValue);
     if (stage === undefined) return null;
     // For sleep, our `mapAppleHealthEntry` expects the value to be the
@@ -227,16 +232,24 @@ export function parseRecordValue(
     const minutes = Math.max(0, (end.getTime() - start.getTime()) / 60_000);
     return { value: minutes, sleepStage: stage };
   }
-  if (
-    hkIdentifier ===
-      "HKCategoryTypeIdentifierEnvironmentalAudioExposureEvent" ||
-    hkIdentifier === "HKCategoryTypeIdentifierHeadphoneAudioExposureEvent"
-  ) {
-    // Apple writes these category-type events with empty / sentinel
-    // value strings. `mapAppleHealthEntry()` ignores the inbound
-    // number and always converts to a 1.0 count.
-    return { value: 1 };
+  if (hkIdentifier.startsWith("HKCategoryTypeIdentifier")) {
+    const categoryValue = categoryCodepoint(rawValue);
+    // A state is its codepoint; without one there is nothing to store.
+    if (ownValue(APPLE_HEALTH_TYPE_MAP, hkIdentifier)?.valueFromCategory) {
+      return categoryValue === undefined
+        ? null
+        : { value: categoryValue, categoryValue };
+    }
+    // Every other category type is an alert the device raised. Apple writes no
+    // number for it: `HKCategoryValueNotApplicable`, the name of the kind of
+    // alert, or no `value` at all. The sample is the event, so it counts as
+    // one, with the verdict's codepoint where the export names it, which is
+    // what the iPhone app sends for it.
+    return categoryValue === undefined
+      ? { value: 1 }
+      : { value: 1, categoryValue };
   }
+  if (rawValue === undefined) return null;
   const parsed = Number.parseFloat(rawValue);
   if (!Number.isFinite(parsed)) return null;
   return { value: parsed };
@@ -334,8 +347,8 @@ function openCycleRecord(
 function openRecord(ctx: ExportTagContext, attrs: TagAttributes): void {
   const { tally } = ctx;
   const { deferred, unknown } = tally;
-  const hkType = attrs.type;
-  if (!hkType) return;
+  if (!attrs.type) return;
+  const hkType = mappedTypeName(attrs.type);
   tally.recordsRead += 1;
 
   if (CycleImportAccumulator.handlesStatus(hkType)) {
@@ -395,6 +408,7 @@ function openRecord(ctx: ExportTagContext, attrs: TagAttributes): void {
       startDate: attrs.startDate,
       endDate: attrs.endDate,
       sleepStage: parsedValue.sleepStage,
+      categoryValue: parsedValue.categoryValue,
     },
     // issue #944 — the archive is the one caller whose unit attribute
     // is authoritative: Apple writes the account's own display unit on
@@ -476,6 +490,11 @@ function pendingQuantityRecord(
           externalId,
           externalSourceVersion: attrs.sourceVersion ?? null,
           sleepStage: mapped.sleepStage ?? null,
+          rhythmClassification: mapped.rhythmClassification ?? null,
+          statedVerdict: statedEventVerdict({
+            hkIdentifier: hkType,
+            categoryValue: categoryCodepoint(attrs.value),
+          }),
           deviceType: null,
         };
         writer.queueSpot(row, healthLogId, marked);
