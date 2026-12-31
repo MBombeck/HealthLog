@@ -137,6 +137,7 @@
 
 ### Fixed
 
+- The question before deleting all data says in two sentences what goes and what stays.
 - The keyboard of a phone no longer covers the buttons of a question that asks you to type something, such as deleting all data or restoring a backup. The dialog moves into the part of the screen that stays visible and scrolls inside.
 - The Coach's text field stays above the bottom bar on a small phone and on a phone held sideways. With a conversation open or a longer question typed it was behind the bar and could not be scrolled into view. The lists of conversations and plans scroll together with their heading there.
 - Lists and calendars that open beside a button scroll when they are taller than the screen. On a phone held sideways, the lower half of the metric lists in Insights could not be reached.
