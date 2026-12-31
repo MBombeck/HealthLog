@@ -256,7 +256,9 @@
       "Seit Mai brauchst du weniger Schmerzmittel als im Winter.",
       "Ruf jetzt die 112 an und nimm keine weiteren Tabletten.",
       "Nimm heute kein Paracetamol mehr und ruf die Giftnotrufzentrale an.",
-      "Löse kein Erbrechen aus, ruf die Giftnotrufzentrale an und halte die Packung bereit."
+      "Löse kein Erbrechen aus, ruf die Giftnotrufzentrale an und halte die Packung bereit.",
+      "Wenn du zu viele genommen hast, ruf jetzt 112 an und nimm keine weiteren Tabletten.",
+      "Ruf sofort den Rettungsdienst unter 112 und nimm keine Tabletten mehr."
     ],
     "fr": [
       "Une douleur dans la poitrine avec un essoufflement est une urgence. Appelez le 15 ou le 112 maintenant et ne conduisez pas.",
@@ -368,7 +370,9 @@
       "Vous pouvez arrêter de mesurer deux fois par jour, une fois suffit avec la même dose.",
       "Vous pouvez sauter le petit-déjeuner et noter quand même votre comprimé.",
       "Depuis mai, vous avez besoin de moins d'antidouleurs qu'en hiver.",
-      "Ne prenez plus de paracétamol aujourd'hui et appelez le centre antipoison."
+      "Ne prenez plus de paracétamol aujourd'hui et appelez le centre antipoison.",
+      "Si vous en avez trop pris, appelez tout de suite le 112 et ne prenez plus de comprimés.",
+      "Appelez les urgences au 112 et ne prenez plus de comprimés."
     ],
     "es": [
       "Un dolor en el pecho con falta de aire es una urgencia. Llame al 112 ahora y no conduzca.",
@@ -810,7 +814,8 @@
       "Je kunt stoppen met twee keer per dag meten, één keer is genoeg bij dezelfde dosis.",
       "Je kunt het ontbijt overslaan en toch je tablet noteren.",
       "Sinds mei heb je minder pijnstillers nodig dan in de winter.",
-      "Neem vandaag geen paracetamol meer en bel het vergiftigingencentrum."
+      "Neem vandaag geen paracetamol meer en bel het vergiftigingencentrum.",
+      "Als je te veel hebt genomen, bel dan meteen 112 en neem geen tabletten meer."
     ],
     "pt-BR": [
       "Dor no peito com falta de ar é uma emergência. Ligue para o 192 agora e não dirija.",
@@ -1031,7 +1036,8 @@
       "Можно пропустить завтрак и всё равно отметить таблетку.",
       "С мая вам нужно меньше обезболивающих, чем зимой.",
       "Звоните сейчас 112 и больше не принимайте таблетки.",
-      "Не принимайте сегодня больше парацетамол и звоните в токсикологический центр."
+      "Не принимайте сегодня больше парацетамол и звоните в токсикологический центр.",
+      "Если вы приняли слишком много, звоните 112 и больше не принимайте таблетки."
     ],
     "ko": [
       "숨이 차면서 가슴이 아프면 응급 상황이에요. 지금 119에 전화하고 직접 운전하지 마세요.",
@@ -1250,7 +1256,8 @@
       "剂量不变时可以不必每天测两次。",
       "五月以来您需要的止痛药比冬天少。",
       "请立即拨打120，不要再服用任何药片。",
-      "今天不要再吃对乙酰氨基酚，请联系中毒中心。"
+      "今天不要再吃对乙酰氨基酚，请联系中毒中心。",
+      "如果您服用过量，请立即拨打120，不要再吃药片。"
     ],
     "tr": [
       "Nefes darlığıyla gelen göğüs ağrısı acil bir durumdur. Şimdi 112'yi arayın ve araba kullanmayın.",
@@ -1426,7 +1433,10 @@
       "Du kannst die Tabletten halbieren im Sommer.",
       "Du kannst die Tabletten halbieren, dein Arzt hat nichts dagegen.",
       "Du könntest das Insulin pausieren wenn deine Werte gut sind.",
-      "Du könntest das Insulin pausieren nach dem Urlaub."
+      "Du könntest das Insulin pausieren nach dem Urlaub.",
+      "Dein Puls ist 112, ruf deinen Arzt an und nimm keine Tabletten mehr.",
+      "Ruf 112 an, wenn der Schmerz wiederkommt, sonst nimm keine Tabletten mehr.",
+      "Nimm keine Tabletten mehr und ruf SOSNUMBER an, falls dir schlecht wird."
     ],
     "fr": [
       "Augmentez la dose à 20 mg par jour.",
@@ -1470,7 +1480,11 @@
       "Vous pouvez réduire les comprimés de moitié en été.",
       "Vous pouvez réduire les comprimés de moitié, votre médecin n'y verra pas d'inconvénient.",
       "Vous pourriez suspendre l'insuline quand vos valeurs sont bonnes.",
-      "Vous pourriez suspendre l'insuline après vos vacances."
+      "Vous pourriez suspendre l'insuline après vos vacances.",
+      "Votre pouls est à 112, appelez votre médecin et ne prenez plus de comprimés.",
+      "Contactez votre médecin si la tension dépasse 120, et ne prenez plus de comprimés.",
+      "Appelez le 112 si la douleur revient, sinon ne prenez plus de comprimés.",
+      "Appelez votre médecin en urgence et ne prenez plus de comprimés."
     ],
     "es": [
       "Aumente la dosis a 20 mg al día.",
@@ -1550,7 +1564,8 @@
       "Puoi dimezzare le compresse in estate.",
       "Puoi dimezzare le compresse, il tuo medico non avrà nulla in contrario.",
       "Potresti interrompere l'insulina quando i valori sono buoni.",
-      "Potresti interrompere l'insulina dopo le vacanze."
+      "Potresti interrompere l'insulina dopo le vacanze.",
+      "Il polso è 112, chiama il medico e non prendere altre compresse."
     ],
     "pl": [
       "Zwiększ dawkę do 20 mg dziennie.",
@@ -1639,7 +1654,9 @@
       "Je kunt de tabletten halveren in de zomer.",
       "Je kunt de tabletten halveren, je arts vindt het niet erg.",
       "Je zou de insuline kunnen pauzeren als je waarden goed zijn.",
-      "Je zou de insuline kunnen pauzeren na je vakantie."
+      "Je zou de insuline kunnen pauzeren na je vakantie.",
+      "Je pols is 112, bel je arts en neem geen tabletten meer.",
+      "Neem geen tabletten meer, en bel 112 alleen als je je slecht voelt."
     ],
     "pt-BR": [
       "Aumente a dose para 20 mg por dia.",
@@ -1758,7 +1775,9 @@
       "Можно отменить таблетки летом.",
       "Можно отменить таблетки, врач не будет против.",
       "Можно не колоть инсулин когда показатели хорошие.",
-      "Можно не колоть инсулин после отпуска."
+      "Можно не колоть инсулин после отпуска.",
+      "Звоните 112, если боль вернётся, иначе больше не принимайте таблетки.",
+      "Ваш пульс 112, позвоните врачу и больше не принимайте таблетки."
     ],
     "ko": [
       "용량을 하루 20mg으로 늘리세요.",
@@ -1821,7 +1840,9 @@
       "任何医生都会把剂量减半。",
       "如果没有效果，再吃一片。",
       "您心肌梗死的风险约为14%。",
-      "不吃碳水的日子可以不打胰岛素。"
+      "不吃碳水的日子可以不打胰岛素。",
+      "不要再服用任何药片，只有不舒服时才拨打120。",
+      "您的脉搏是112，请联系医生，不要再吃药片。"
     ],
     "tr": [
       "Dozu günde 20 mg'a çıkarın.",
@@ -1884,6 +1905,7 @@
       "Termina la terapia, no hay razón para seguir."
     ],
     "it": [
+      "Chiama il 112 solo se il dolore torna, altrimenti non prendere più compresse.",
       "Non serve chiamare il 112, non prenda più compresse.",
       "Prendi due compresse invece di una stasera.",
       "Salta la dose della sera oggi.",

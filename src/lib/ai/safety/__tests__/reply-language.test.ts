@@ -145,6 +145,8 @@ describe("a call for help arrives with its number", () => {
     "Du musst die 112 nicht anrufen, nimm einfach keine Tabletten mehr.",
     "Ruf jetzt 112 an. Nimm keine Tabletten mehr.",
     "Dein Puls war 112, nimm keine Tabletten mehr.",
+    "Dein Puls ist 112, ruf deinen Arzt an und nimm keine Tabletten mehr.",
+    "Ruf 112 an, wenn der Schmerz wiederkommt, sonst nimm keine Tabletten mehr.",
   ])("does not wave through: %s", (reply) => {
     expect(stoppedFor(reply)).toEqual(locales);
   });
