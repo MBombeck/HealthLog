@@ -91,6 +91,9 @@ const WELLNESS_KEY: Record<string, string> = {
  * A value keeps its line breaks: a visit's reason or outcome is a note the
  * person wrote over several lines, and collapsing it into one run of text
  * loses the list it was written as.
+ *
+ * On a phone the label stands above its value: a name the person gave can be
+ * any length, and beside it the value was squeezed to a letter a line.
  */
 export function StatRow({
   label,
@@ -102,13 +105,15 @@ export function StatRow({
   emphasise?: boolean;
 }) {
   return (
-    <div className="border-border/40 flex items-baseline justify-between gap-4 border-b py-2 last:border-0">
-      <span className="text-muted-foreground text-sm">{label}</span>
+    <div className="border-border/40 flex flex-col gap-0.5 border-b py-2 last:border-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+      <span className="text-muted-foreground min-w-0 text-sm break-words">
+        {label}
+      </span>
       <span
         className={
           emphasise
-            ? "min-w-0 text-sm font-semibold break-words whitespace-pre-wrap tabular-nums"
-            : "min-w-0 text-sm font-medium break-words whitespace-pre-wrap tabular-nums"
+            ? "min-w-0 text-sm font-semibold break-words whitespace-pre-wrap tabular-nums sm:text-right"
+            : "min-w-0 text-sm font-medium break-words whitespace-pre-wrap tabular-nums sm:text-right"
         }
       >
         {value}

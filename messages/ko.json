@@ -96,6 +96,16 @@
     "shownOnce": "지금만 표시됩니다."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "이 서버에 없는 암호화 키가 필요한 파일입니다. 이전 키를 ENCRYPTION_KEYS에 추가하세요. 저장된 것은 없습니다."
+      },
+      "upload": {
+        "too_large": "백업 파일이 너무 커서 업로드할 수 없습니다. 이 서버에 사본이 남아 있으면 목록에서 복원하세요. 없으면 전체 데이터베이스 덤프를 사용하세요.",
+        "unreadable": "파일이 손상되었거나 불완전하거나 HealthLog 백업이 아닙니다. 저장된 것은 없습니다.",
+        "newer_version": "더 새로운 HealthLog 버전에서 만든 파일입니다. 먼저 이 서버를 업데이트하세요. 저장된 것은 없습니다."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL이 설정되지 않아 Telegram이 이 서버에 접속할 수 없습니다.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "세션이 만료되어 아무것도 변경되지 않았어요. 계속하려면 다시 로그인해 주세요.",
+      "payload_too_large": "파일이 서버나 그 앞의 프록시가 받는 크기보다 큽니다.",
       "rate_limited": "지금은 요청이 너무 많아 아무것도 변경되지 않았어요. 잠시 후 다시 시도해 주세요.",
       "forbidden": "이 작업을 할 권한이 없어 아무것도 변경되지 않았어요.",
       "invalid": "일부 입력값이 받아들여지지 않아 아무것도 변경되지 않았어요. 확인한 후 다시 시도해 주세요."
@@ -632,7 +643,11 @@
     "imagingColDate": "날짜",
     "imagingColExam": "검사",
     "imagingColFacility": "기관",
-    "imagingColConclusion": "결과"
+    "imagingColConclusion": "결과",
+    "symptomsTitle": "증상 (강도 0~10)",
+    "symptomsColDays": "일수",
+    "symptomsColLast": "마지막",
+    "otherUnitEntries": "{count, plural, other {다른 단위로 기록된 항목 #건}}"
   },
   "errorBoundary": {
     "title": "문제가 생겼어요",
@@ -671,7 +686,6 @@
     "collapseSidebarLabel": "사이드바 접기",
     "expandSidebarLabel": "사이드바 펼치기",
     "userMenu": "사용자 메뉴",
-    "accountSettings": "계정 설정",
     "mood": "기분",
     "coach": "코치",
     "skipToContent": "본문으로 건너뛰기",
@@ -3124,16 +3138,16 @@
         "above": "높은",
         "below": "낮은"
       },
-      "channelFactor": "{factor} 평가",
+      "channelFactor": "‘{factor}’ 평가",
       "channel": {
         "WEIGHT": "체중",
         "BLOOD_GLUCOSE": "혈당",
         "BLOOD_PRESSURE_SYS": "수축기 혈압",
         "BLOOD_PRESSURE_DIA": "이완기 혈압",
-        "ACTIVITY_STEPS": "하루 걸음 수",
+        "ACTIVITY_STEPS": "하루 걸음",
         "SLEEP_DURATION": "수면 시간",
         "HEART_RATE_VARIABILITY": "심박 변이도(SDNN)",
-        "RESTING_HEART_RATE": "안정 시 심박수",
+        "RESTING_HEART_RATE": "안정 시 심박",
         "TIME_IN_DAYLIGHT": "햇빛 노출 시간",
         "MOOD": "기분",
         "MEDICATION_COMPLIANCE": "복약 순응도",
@@ -3146,20 +3160,20 @@
         "ENV_PRESSURE_MEAN": "기압",
         "ENV_PRESSURE_DELTA": "하루 중 기압 변화",
         "ENV_PM25": "초미세먼지(PM2.5)",
-        "ENV_OZONE_8H": "오존",
-        "ENV_POLLEN_MAX": "꽃가루",
+        "ENV_OZONE_8H": "오존 농도",
+        "ENV_POLLEN_MAX": "꽃가루 농도",
         "HRV_RMSSD": "심박 변이도(RMSSD)",
         "HYDRATION": "수분 섭취량",
         "CAFFEINE": "카페인 섭취량",
         "ENERGY_BALANCE": "일일 에너지 균형",
-        "ALCOHOL": "음주",
+        "ALCOHOL": "음주량",
         "WORKOUT_MINUTES": "운동 시간",
         "TRAINING_LOAD": "훈련 부하",
         "EXERCISE_MINUTES": "운동하기 시간",
-        "STAND_MINUTES": "서 있은 시간",
+        "STAND_MINUTES": "서 있던 시간",
         "MINDFUL_MINUTES": "마음챙김 시간",
         "STATE_OF_MIND_VALENCE": "기록한 마음 상태",
-        "INDOOR_CO2": "실내 CO2",
+        "INDOOR_CO2": "실내 CO2 농도",
         "INDOOR_TEMPERATURE": "실내 온도",
         "INDOOR_HUMIDITY": "실내 습도",
         "SCREEN_TIME": "스크린 타임",
@@ -3168,9 +3182,9 @@
         "MOVEMENT_DISTANCE": "이동 거리"
       },
       "daily": {
-        "high": "{behaviour} 수치가 높은 날에는 다음 날 {outcome} 수치가 {direction} 경향이 있어요. 원인이 아니라 지켜볼 만한 패턴이에요.",
-        "moderate": "지금까지의 근거로는 {behaviour} 수치가 높은 날에 다음 날 {outcome} 수치가 {direction} 것처럼 보여요. 원인이 아니라 지켜볼 만한 패턴이에요.",
-        "faint": "{behaviour} 수치가 높은 날에 다음 날 {outcome} 수치가 {direction} 아주 희미한 기미만 보여요. 기대기엔 너무 작고, 원인은 더더욱 아니에요."
+        "high": "{behaviour} 수치가 높은 날의 다음 날에는 {outcome} 수치가 {direction} 편이었어요.",
+        "moderate": "{behaviour} 수치가 높은 날의 다음 날에는 {outcome} 수치가 지금까지는 {direction} 편이었어요.",
+        "faint": "{behaviour} 수치가 높은 날의 다음 날에는 {outcome} 수치가 {direction} 기미가 아주 약하게 보였어요."
       },
       "lab": {
         "default": "{lab} 측정값이 높은 시기에는 같은 기간의 {outcome} 수치도 {direction} 편이에요. 원인이 아니라 임상의와 함께 지켜볼 만한 연관이에요.",
@@ -3190,16 +3204,18 @@
         "weightWeekday": "{weekday} 체중이 다른 요일 평균보다 {delta}{unit} {direction} 편이에요. 지켜볼 만한 패턴이에요."
       },
       "dailySameDay": {
-        "high": "당일과 전날의 {behaviour}이(가) 높을수록 내 데이터에서는 {outcome}이(가) {direction} 경향이 있습니다. 지켜볼 만한 패턴이지 원인은 아닙니다.",
-        "moderate": "지금까지의 데이터로 보면 당일과 전날의 {behaviour}이(가) 높을수록 {outcome}이(가) {direction} 것으로 보입니다. 지켜볼 만한 패턴이지 원인은 아닙니다.",
-        "faint": "당일과 전날의 {behaviour}이(가) 높을 때 내 데이터에서 {outcome}이(가) {direction} 기미가 아주 약하게 보일 뿐입니다. 의지하기엔 너무 작고, 원인은 아닙니다."
+        "high": "당일과 전날의 {behaviour} 수치가 높으면 {outcome} 수치가 {direction} 편이었어요.",
+        "moderate": "당일과 전날의 {behaviour} 수치가 높으면 {outcome} 수치가 지금까지는 {direction} 편이었어요.",
+        "faint": "당일과 전날의 {behaviour} 수치가 높으면 {outcome} 수치가 {direction} 기미가 아주 약하게 보였어요."
       },
       "channelNutrient": "{nutrient} 섭취량",
       "dailyOvernight": {
-        "high": "밤사이 {behaviour}이(가) 높을수록 내 데이터에서는 그날 밤 {outcome}이(가) {direction} 경향이 있습니다. 지켜볼 만한 패턴이지 원인은 아닙니다.",
-        "moderate": "지금까지의 데이터로 보면 밤사이 {behaviour}이(가) 높을수록 그날 밤 {outcome}이(가) {direction} 것으로 보입니다. 지켜볼 만한 패턴이지 원인은 아닙니다.",
-        "faint": "밤사이 {behaviour}이(가) 높을 때 내 데이터에서 그날 밤 {outcome}이(가) {direction} 기미가 아주 약하게 보일 뿐입니다. 의지하기엔 너무 작고, 원인은 아닙니다."
-      }
+        "high": "밤사이 {behaviour} 수치가 높으면 그날 밤 {outcome} 수치가 {direction} 편이었어요.",
+        "moderate": "밤사이 {behaviour} 수치가 높으면 그날 밤 {outcome} 수치가 지금까지는 {direction} 편이었어요.",
+        "faint": "밤사이 {behaviour} 수치가 높으면 그날 밤 {outcome} 수치가 {direction} 기미가 아주 약하게 보였어요."
+      },
+      "caution": "원인이 아니라 패턴이에요.",
+      "channelCustom": "‘{name}’"
     },
     "noAnalysisYet": "아직 평가가 없어요.",
     "assessmentPreparing": "평가를 준비하고 있어요…",
@@ -3219,7 +3235,6 @@
       "emptyTitle": "모든 카드가 숨겨져 있어요"
     },
     "bmiEmptyTitle": "BMI를 보려면 키를 입력해 주세요",
-    "bmiEmptyAction": "계정 설정 열기",
     "heroRegenerating": "다시 생성 중",
     "regenerateAnalysis": "평가 다시 실행",
     "regenerateSuccess": "평가를 새로 고쳤어요",
@@ -3647,7 +3662,7 @@
       "errorNotPermitted": "다른 사람이 공유한 기록 안에서는 코치를 사용할 수 없습니다.",
       "errorUnavailable": "코치가 지금 설정을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "errorOperatorOff": "이 서버에서 AI가 꺼져 있어 코치가 답변할 수 없습니다.",
-      "errorCoachOff": "코치가 꺼져 있습니다. 설정의 모듈에서 다시 켤 수 있습니다.",
+      "errorCoachOff": "코치가 꺼져 있습니다. 설정의 {page}에서 다시 켤 수 있습니다.",
       "frame": {
         "showPanel": "대화 목록 보기",
         "hidePanel": "대화 목록 숨기기",
@@ -4678,19 +4693,7 @@
         "title": "눈에 띄는 점",
         "subheading": "발견된 관계",
         "footer": "모든 지표에서 검정한 일자별 조합 {tested, plural, other {#개}} 중 허위 발견 보정을 거쳐 추려낸 결과예요.",
-        "moodUp": "{factor} 값이 높으면 다음 날 기분도 높은 편이에요.",
-        "moodDown": "{factor} 값이 높으면 다음 날 기분은 낮은 편이에요.",
-        "outcomeUp": "기분이 좋으면 다음 날 {factor} 값도 높은 편이에요.",
-        "outcomeDown": "기분이 좋으면 다음 날 {factor} 값은 낮은 편이에요.",
-        "stat": "짝지은 {n, plural, other {#일}}, r = {r}, q = {q}",
-        "statLabel": "계산 방법",
-        "explainerLabel": "계산 방법",
-        "channel": {
-          "ALCOHOL": "음주",
-          "WORKOUT_MINUTES": "운동 시간",
-          "TRAINING_LOAD": "훈련 부하",
-          "SYMPTOM_SEVERITY": "증상 심각도"
-        }
+        "stat": "짝지은 {n, plural, other {#일}}, r = {r}, {q}"
       },
       "inTargetTitle": "내 범위 안",
       "dimensions": {
@@ -5178,6 +5181,7 @@
       },
       "meta": {
         "recorded": "기록 시각",
+        "deviceResult": "기기 결과",
         "duration": "지속 시간",
         "lead": "리드",
         "averageHeartRate": "평균 심박수",
@@ -5514,11 +5518,9 @@
       "groups": {
         "account": "계정",
         "healthProfile": "건강 프로필",
-        "ai": "AI",
         "connectivity": "연결",
         "system": "시스템",
-        "tracking": "기록",
-        "arrangement": "배치",
+        "app": "앱",
         "notifications": "알림",
         "connections": "연결",
         "data": "데이터",
@@ -5645,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "계정"
+        "title": "프로필 및 표시"
       },
       "integrations": {
         "title": "연동",
@@ -5777,7 +5779,7 @@
         }
       },
       "ai": {
-        "title": "AI 제공자"
+        "title": "AI"
       },
       "api": {
         "title": "API와 토큰"
@@ -6244,7 +6246,18 @@
           "arrangementTitle": "순서와 보기",
           "moduleSettingsTitle": "모듈 설정"
         },
-        "customize": "{name} 맞춤 설정"
+        "customize": "{name} 맞춤 설정",
+        "groups": {
+          "wellbeing": "기분 및 웰빙",
+          "rest": "기타 기능"
+        },
+        "partOff": "{name} 꺼짐",
+        "partsOff": "{count}개 꺼짐",
+        "doctorReportOff": {
+          "title": "진료용 리포트를 끌까요?",
+          "body": "열려 있는 공유 링크에는 첨부된 문서만 표시됩니다. 다시 켜면 리포트도 다시 표시됩니다.",
+          "confirm": "끄기"
+        }
       },
       "health-record": {
         "title": "진료용 리포트"
@@ -6266,7 +6279,6 @@
       },
       "environment": {
         "title": "위치 및 날씨",
-        "disabledHint": "환경 모듈을 켜면 기본 위치를 설정하고 매일 날씨와 일조 시간을 가져올 수 있어요.",
         "searchPlaceholder": "도시 검색",
         "search": "검색",
         "searchError": "그 장소를 검색하지 못했어요.",
@@ -7194,7 +7206,7 @@
       "rangeCustomEnd": "끝",
       "errorGeneric": "내보내기를 만들지 못했어요. 다시 시도해 주세요.",
       "errorRateLimit": "이번 시간의 내보내기 한도에 도달했어요.",
-      "errorModuleDisabled": "이 계정에서는 건강 기록 내보내기가 꺼져 있어요.",
+      "errorModuleDisabled": "진료용 리포트가 꺼져 있어요.",
       "visitOffer": "{when}에 예정된 진료가 있어요: {what}.",
       "visitOfferApplyWindow": "이 기간 사용하기"
     },
@@ -7224,7 +7236,6 @@
       "copyPassphrase": "암호 복사",
       "protected": "암호",
       "attachTitle": "문서 첨부",
-      "attachButton": "문서 선택",
       "attachCount": "{max}개 중 {count}개 선택됨",
       "attachFrozen": "나중에 바꿀 수 없어요.",
       "attachRemove": "제거: {title}",
@@ -7455,7 +7466,9 @@
       "encryption": {
         "title": "저장 시 암호화",
         "summary": "{algorithm}, 필드 {columns, plural, other {#개}}",
-        "statement": "민감한 데이터는 AES-256-GCM으로 저장 시 암호화돼요."
+        "statement": "민감한 데이터는 AES-256-GCM으로 저장 시 암호화돼요.",
+        "detailTitle": "암호화되는 것과 암호화되지 않는 것",
+        "detail": "HealthLog는 셀프 호스팅이에요. 건강 데이터는 본인 인스턴스의 데이터베이스에 저장돼요. 메모와 기타 자유 입력 텍스트, 문서, 설문 응답, AI가 작성한 텍스트, 접근 토큰은 저장 시 암호화돼요. 측정값, 검사 결과, 약 이름, 기분 점수는 암호화되지 않은 채 저장되며 서버 자체의 보안에 의존해요. AI 기능은 계정에 설정된 AI 제공자에게만 데이터를 보내고, 건강 데이터에 대한 서드파티 분석은 없어요."
       },
       "stored": {
         "title": "저장되는 항목",
@@ -7518,8 +7531,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "원격 MCP 엔드포인트",
-      "enableDescription": "어시스턴트가 토큰으로 데이터를 읽어요.",
       "endpointLabel": "커넥터 URL",
       "tokensTitle": "커넥터 토큰",
       "writeScopeToggleLabel": "기록 허용",
@@ -7852,16 +7863,13 @@
     "passkeyRemovedToast": "패스키를 삭제했어요.",
     "integrationDisconnected": "{provider} 연결을 해제했어요.",
     "integrationDisconnectFailed": "{provider} 연결을 해제하지 못했어요.",
-    "moduleState": {
-      "change": "모듈에서 변경"
-    },
     "timezoneUseDevice": "이 기기의 시간대 사용 ({zone})",
     "dangerZoneConfirmDescriptionGrace": "기록에 있는 모든 것이 삭제돼요: 측정값, 약, 기분 기록, 검사 결과, 주기 기록, 문서, AI 대화, 모든 연동 연결과 여기서 파생된 데이터, 앞서 삭제한 데이터까지 전부요. 의사에게 준 공유 링크도 바로 작동을 멈춰요. 계정은 그대로 남고, 로그인에 쓰는 자격 증명과 언어·시간대·단위 같은 표시 설정도 유지돼요. 기록의 사본은 {days, plural, other {#일}} 동안 보관되므로, 그때까지는 이 서버의 관리자가 복원할 수 있어요. 그 후에는 삭제가 최종적으로 확정돼요.",
     "deleteAccountCardDetailGrace": "바로 잠기고 {days, plural, other {#일}} 후 삭제돼요.",
     "deleteAccountConfirmDescriptionGrace": "바로 로그아웃되고 계정이 잠겨요. {days, plural, other {#일}} 뒤에는 모든 건강 데이터, 패스키, 세션, 감사 기록과 함께 완전히 지워져요. 그때까지는 이 서버의 관리자가 삭제를 취소할 수 있어요. 전체 데이터베이스 백업에 남은 사본은 보관 기간이 지나면 사라져요.",
     "deleteAccountScheduled": "계정이 잠겼고 {date}에 완전히 지워져요. 로그아웃하는 중이에요.",
     "dangerZoneSuccessGrace": "건강 기록이 삭제됐어요. {date}까지는 이 서버의 관리자가 복원할 수 있어요.",
-    "dangerZoneRestoreLimits": "접근 권한도 끝나요: 다른 사람과 공유한 것, 다른 사람이 나와 공유한 것, 보호자 역할 모두요. 복원하면 기록이 지금 상태로 돌아와요. 삭제 후에 추가된 것은 대체되고, 연동 연결, 공유, 보호자 역할, 공유 링크는 돌아오지 않아서 다시 설정해야 해요.",
+    "dangerZoneRestoreLimits": "접근 권한도 끝나요: 다른 사람과 공유한 것, 다른 사람이 나와 공유한 것, 보호자 역할 모두요. 복원하면 기록이 지금 상태로 돌아오지만, 운동의 GPS 경로와 세부 측정값은 빠져요. 삭제 후에 추가된 것은 대체되고, 연동 연결, 공유, 보호자 역할, 공유 링크는 돌아오지 않아서 다시 설정해야 해요.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "수면, HRV, 스트레스, 심박수, 걸음 수, 체중, 활동.",
@@ -8367,7 +8375,7 @@
         "title": "모니터링"
       },
       "coach": {
-        "title": "코치"
+        "title": "AI"
       },
       "reminders": {
         "title": "알림"
@@ -8487,6 +8495,7 @@
         "scheduleStaleTitle": "주간 백업이 중단되었습니다",
         "scheduleStaleDescription": "가장 최근의 예약 사본이 {days, plural, other {#일}} 전 것입니다. 정상적으로 도는 주간 실행은 {threshold, plural, other {#일보다}} 오래된 사본을 남기지 않습니다.",
         "scheduleFailedTitle": "마지막 예약 백업 실행이 실패했습니다",
+        "scheduleIncompleteTitle": "마지막 백업에서 빠진 계정이 있습니다",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "기록된 사유 없음",
         "scheduleRemedy": "지금 백업을 실행하고 새 항목이 나타나는지 확인하세요. 다시 실패하면 워커 로그에 중단된 계정이 표시됩니다.",
@@ -8510,6 +8519,8 @@
         "restoreAria": "{username}의 백업에서 복원",
         "restoreTitle": "백업에서 복원",
         "restoreDescription": "{username}의 현재 데이터 전체를 {when} 스냅샷으로 바꿔요. 기존 측정, 약, 복용 기록, 기분 기록이 지워져요.",
+        "previewNewerTracks": "복원을 취소해도 이후에 추가된 운동 {count, plural, other {#개}}의 GPS 경로와 세부 측정값은 돌아오지 않아요.",
+        "previewNewerTracksUnknown": "그 후에 추가된 운동도 지워지고, 그 운동의 GPS 경로와 세부 측정값은 어떤 사본에도 없어요.",
         "restoreInstanceSettingsLabel": "인스턴스 설정도 함께 복원",
         "restoreInstanceSettingsHint": "가입, MFA 필수 여부, 기본 언어, 모듈 사용 여부, 알림과 AI 설정은 스냅샷에서 가져와 이 설치본의 모든 사용자에게 적용돼요. 이 계정만 복원하려면 선택하지 마세요.",
         "restorePromptLabel": "계속하려면 RESTORE를 입력해 주세요",
@@ -8535,9 +8546,9 @@
         "restoreInProgress": "복원 중…",
         "restoreSuccess": "복원을 마쳤어요",
         "restoreFailed": "복원하지 못했어요",
-        "restoreSkippedToast": "복원을 마쳤어요. 되돌리지 못한 증상 연결: {links, plural, other {#}}",
-        "restoreSkippedTitle": "복원하지 못한 연결: {links, plural, other {#}}",
-        "restoreSkippedDescription": "파일이 이 설치본에 없는 기록을 가리키고 있어요. 나머지는 모두 복원했어요. 같은 목록이 감사 로그에도 남아 있어요.",
+        "restoreSkippedToast": "복원을 마쳤지만 일부는 되돌리지 못했어요",
+        "restoreSkippedTitle": "일부는 복원하지 못했어요",
+        "restoreSkippedDescription": "여기 나온 항목은 되돌리지 못했어요. 나머지는 모두 복원했어요. 같은 목록이 감사 로그에도 남아 있어요.",
         "restoreSkippedLinks": "연결 {count, plural, other {#개}}",
         "restoreSkippedCycleSymptom": "생리 주기 증상",
         "restoreSkippedIllnessSymptom": "아픈 날 증상",
@@ -8559,6 +8570,13 @@
         "restoreSkippedMedicationTarget": "약 목표 분석물",
         "restoreSkippedScheduleRevisionLink": "일정 개정 연결",
         "restoreSkippedAccountSetting": "계정 설정",
+        "restoreLostWorkoutRoute": "맞는 운동이 없는 GPS 경로",
+        "restoreLostWorkoutSamples": "맞는 운동이 없는 세부 측정값",
+        "restoreLostWorkoutInsight": "맞는 운동이 없는 설명 문단",
+        "restoreLostSharedDocument": "사본에 없는 공유 링크 문서",
+        "restoreLostCoachRating": "사본에 없는 코치 답변의 평가",
+        "restoreLostMedicationSnooze": "맞는 약이 없는 다시 알림 시각",
+        "restoreLostRemovedDoseStep": "맞는 약이 없는 삭제된 용량 단계",
         "restoreMissingTitle": "복원을 중단했어요. 파일이 불완전해요",
         "restoreMissingDescription": "파일의 매니페스트에는 아래 항목이 들어 있다고 적혀 있는데 실제로는 없어요. 아무것도 바꾸지 않았어요. 복원은 해당 기록 전체를 갈아엎기 때문에, 파일에 없는 항목을 되돌리면 그 항목이 통째로 비워졌을 거예요.",
         "restoreMissingRemedy": "이 서버의 계정 사본이나 서버 밖 사본을 쓰거나, 계정을 다시 내보내 새 파일을 올려요. 매니페스트에서 생략됐다고 밝힌 섹션은 다른 경우이며 정상적으로 복원돼요.",
@@ -8660,7 +8678,7 @@
           "offhostLastUpload": "버킷에 있는 최신 덤프는 {when}의 것입니다.",
           "offhostNeverUploaded": "아직 버킷에 도달한 데이터베이스 덤프가 없습니다."
         },
-        "restorePreWipeLimits": "이 사본은 계정의 데이터를 삭제하기 전에 만들어졌고, 복원하면 사본이 할 수 있는 만큼 그 삭제를 되돌려요: 그 후에 계정에 추가된 것은 대체되고, 연동 연결, 공유, 보호자 접근, 공유 링크는 돌아오지 않아요.",
+        "restorePreWipeLimits": "이 사본은 계정의 데이터를 삭제하기 전에 만들어졌고, 복원하면 사본이 할 수 있는 만큼 그 삭제를 되돌려요: 그 후에 계정에 추가된 것은 대체되고, 연동 연결, 공유, 보호자 접근, 공유 링크는 돌아오지 않아요. 운동의 GPS 경로와 세부 측정값도 들어 있지 않아요.",
         "target": {
           "title": "다른 계정으로 복원",
           "description": "{file}은(는) 이 서버에 더 이상 없는 계정의 파일이에요. 기록을 넣을 계정을 골라 주세요. 복원은 계정의 기록을 바꿔 쓰기 때문에 기록이 없는 계정만 받을 수 있어요. 파일은 한 번 더 업로드돼요.",
@@ -8692,6 +8710,7 @@
         "restoreSkippedSeizureIntakeReference": "파일에 없는 복용 기록에 연결된 발작 응급약 투여 (연결 없이 보존)",
         "restoreSkippedMealCiphertext": "이 서버에 없는 키로 봉인된 식사 이름 (이름 없이 식사 유지)",
         "restoreSkippedImagingCiphertext": "이 서버에 없는 키로 봉인된 영상 검사 텍스트 (텍스트 없이 검사 유지)",
+        "restoreSkippedUnknownSection": "이 버전이 모르는 항목, 아마 더 새로운 버전에서 만든 것(제외됨)",
         "restoreSkippedScreenTimeCiphertext": "이 서버에 없는 키로 봉인된 스크린 타임 앱 목록(해당 날짜는 목록 없이 유지됨)",
         "localTitle": "이 서버에 저장된 백업"
       },
@@ -9028,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "아직 복사할 계정이 없습니다.",
           "stale": "가장 오래된 주간 사본이 {days, plural, other {#일}} 전 것입니다. 뒤처진 계정: {accounts}.",
+          "last_failed": "마지막 실행에서 일부 계정을 복사하지 못했습니다. 새 사본이 없는 계정: {accounts}.",
           "never": "{days, plural, other {#일}} 동안 주간 사본이 없는 계정이 있습니다. 뒤처진 계정: {accounts}.",
           "first_pending": "첫 주간 사본은 일요일 이른 시간에 만들어집니다.",
           "fresh": "모든 계정에 지난주 사본이 있습니다."
@@ -11144,7 +11164,7 @@
       "label": "아픈 날"
     },
     "mcp": {
-      "label": "외부 어시스턴트 접근 (MCP)"
+      "label": "MCP 커넥터"
     },
     "environment": {
       "label": "위치 및 날씨"
@@ -12377,10 +12397,6 @@
       "mugwort": "쑥",
       "olive": "올리브",
       "ragweed": "돼지풀"
-    },
-    "movement": {
-      "awayFromHome": "집 밖에 있던 시간",
-      "distance": "이동 거리"
     }
   },
   "documents": {
@@ -12754,7 +12770,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog는 셀프 호스팅이에요. 건강 데이터는 본인 인스턴스의 데이터베이스에 저장돼요. 메모와 기타 자유 입력 텍스트, 문서, 설문 응답, AI가 작성한 텍스트, 접근 토큰은 저장 시 암호화돼요. 측정값, 검사 결과, 약 이름, 기분 점수는 암호화되지 않은 채 저장되며 서버 자체의 보안에 의존해요. AI 기능은 계정에 설정된 AI 제공자에게만 데이터를 보내고, 건강 데이터에 대한 서드파티 분석은 없어요.",
     "notDiagnosis": "HealthLog는 내 데이터를 보여 줄 뿐, 진단하지 않아요.",
     "notCause": "데이터에서 보이는 패턴일 뿐, 원인은 아니에요."
   },
@@ -13380,7 +13395,8 @@
     "leafMedicationSideEffects": "약별 부작용",
     "leafWorkouts": "운동(종목별 요약)",
     "leafSeizures": "발작 일지",
-    "leafImagingExams": "영상 검사"
+    "leafImagingExams": "영상 검사",
+    "leafSymptoms": "증상과 강도"
   },
   "recordSharing": {
     "banner": {
@@ -13488,8 +13504,8 @@
       "deletedAccount": "삭제된 계정"
     },
     "managedActivity": {
+      "empty": "아직 기록된 내용이 없습니다.",
       "title": "{name}님 프로필의 활동",
-      "you": "나",
       "opened": "{name}님이 프로필을 {count}번 열었어요",
       "acted": "{name}님이 프로필에서 무언가를 바꿨어요",
       "settingsUpdate": "{name}님이 프로필 설정을 바꿨어요"
@@ -14527,7 +14543,13 @@
         "empty": "아직 없음",
         "seizuresOne": "발작이 있었던 날 {count}일",
         "seizuresFew": "발작이 있었던 날 {count}일",
-        "seizuresOther": "발작이 있었던 날 {count}일"
+        "seizuresOther": "발작이 있었던 날 {count}일",
+        "imagingOne": "검사 {count}건",
+        "imagingFew": "검사 {count}건",
+        "imagingOther": "검사 {count}건",
+        "ecgOne": "기록 {count}개",
+        "ecgFew": "기록 {count}개",
+        "ecgOther": "기록 {count}개"
       },
       "gap": {
         "valuesEmpty": "소스 연결",
@@ -14646,7 +14668,10 @@
       "seizuresFew": "발작 {count}회",
       "seizuresOther": "발작 {count}회",
       "pregnancy": "임신",
-      "postpartum": "출산 후"
+      "postpartum": "출산 후",
+      "ecgRecordingsOne": "기록 {count}개",
+      "ecgRecordingsFew": "기록 {count}개",
+      "ecgRecordingsOther": "기록 {count}개"
     },
     "labs": {
       "menuTitle": "검사 결과",
@@ -14674,7 +14699,8 @@
       "daysFew": "{count}일 평균",
       "daysOther": "{count}일 평균"
     },
-    "pregnancyWeek": "임신 {week}주"
+    "pregnancyWeek": "임신 {week}주",
+    "metricsFull": "지표는 한 번에 최대 {max, plural, other {#개까지}} 표시할 수 있습니다. 다른 지표를 추가하려면 하나를 제거하세요."
   },
   "lifeEvents": {
     "title": "삶의 사건",
@@ -14792,6 +14818,11 @@
       "adminPush": "푸시, 릴레이, Web Push, VAPID, APNs, 전송",
       "adminSystemStatus": "마이그레이션, 버전, 업데이트, 채널, edge, 데이터베이스",
       "deleteOrReset": "고급",
+      "account": "계정, 계정 설정",
+      "ai": "AI 제공자",
+      "adminAi": "코치",
+      "mcp": "외부 어시스턴트 접근 (MCP)",
+      "moodPage": "기분 태그",
       "briefingHistory": "AI 개인정보 모드"
     }
   },
@@ -15028,8 +15059,7 @@
     "outOfRange": "{metric}: {min}~{max} 범위여야 함",
     "openscale": {
       "imported": "가져온 항목",
-      "notImported": "가져오지 않은 항목",
-      "bonePercent": "kg이 아닌 퍼센트"
+      "notImported": "가져오지 않은 항목"
     },
     "skippedValues": "{count, plural, other {값 #개 건너뜀.}}"
   },

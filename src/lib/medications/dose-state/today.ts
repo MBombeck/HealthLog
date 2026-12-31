@@ -10,13 +10,18 @@ import {
   snoozeAnchor,
 } from "@/lib/medications/snooze-scope";
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
+import { nearestAnchorBand } from "@/lib/medications/scheduling/dose-history";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
+  isLeftoverPlaceholder,
   loadDoseLedgers,
   type DoseLedgerMedication,
 } from "./ledger";
 import {
+  resolveDoseState,
   resolveLedgerSlot,
   type DoseTakenVia,
   type ResolvedDose,
@@ -35,6 +40,8 @@ export interface RowDoses {
    * ledger does not place, the open dose of a rolling cadence.
    */
   snoozedUntil: Map<string, Date>;
+  /** Open rows whose dose was answered elsewhere (`isLeftoverPlaceholder`). */
+  leftover: Set<string>;
 }
 
 /** The medications of `ids` with what their ledgers need. */
@@ -62,7 +69,11 @@ export async function resolveDosesByRow(input: {
   to: Date;
   now: Date;
 }): Promise<RowDoses> {
-  const out: RowDoses = { doses: new Map(), snoozedUntil: new Map() };
+  const out: RowDoses = {
+    doses: new Map(),
+    snoozedUntil: new Map(),
+    leftover: new Set(),
+  };
   if (input.medications.length === 0) return out;
   const medications =
     typeof input.medications[0] === "string"
@@ -101,11 +112,60 @@ export async function resolveDosesByRow(input: {
       );
       if (id && resolved) out.doses.set(id, resolved);
     }
-    for (const { id, scheduledFor } of ledger.intakes) {
-      if (id && medication.snoozedUntil && held.has(scheduledFor.getTime())) {
+    for (const intake of ledger.intakes) {
+      const { id, scheduledFor } = intake;
+      if (!id) continue;
+      if (isLeftoverPlaceholder(medication, ledger, { ...intake, id })) {
+        out.leftover.add(id);
+      } else if (!intake.takenAt && !intake.skipped && !intake.autoMissed) {
+        // The open dose of a rolling cadence is on no row of the ledger.
+        const band = nearestAnchorBand(scheduledFor, ledger.openRollingBands);
+        if (band) out.doses.set(id, resolveDoseState(band, null, input.now));
+      }
+      if (medication.snoozedUntil && held.has(scheduledFor.getTime())) {
         out.snoozedUntil.set(id, medication.snoozedUntil);
       }
     }
   }
   return out;
+}
+
+/**
+ * Whether the open row at `slot` stands for a dose of a plan counted from the
+ * last one that was answered on another row, for a reader that holds a slot
+ * and not a day: the lock screen kept a dose taken before its planned minute.
+ */
+export async function openRowIsLeftover(input: {
+  userId: string;
+  medicationId: string;
+  slot: Prisma.DateTimeFilter | Date;
+  now: Date;
+}): Promise<boolean> {
+  const { userId, medicationId, slot, now } = input;
+  const row = await prisma.medicationIntakeEvent.findFirst({
+    where: {
+      userId,
+      medicationId,
+      scheduledFor: slot,
+      deletedAt: null,
+      takenAt: null,
+      skipped: false,
+      autoMissed: false,
+      medication: {
+        schedules: { some: { rollingIntervalDays: { not: null } } },
+      },
+    },
+    select: { id: true, scheduledFor: true },
+  });
+  if (!row) return false;
+  const { leftover } = await resolveDosesByRow({
+    userId,
+    userTz: await resolveUserTimezone(userId),
+    medications: [medicationId],
+    takenViaByRow: new Map(),
+    from: row.scheduledFor < now ? row.scheduledFor : now,
+    to: row.scheduledFor > now ? row.scheduledFor : now,
+    now,
+  });
+  return leftover.has(row.id);
 }

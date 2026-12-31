@@ -36,9 +36,9 @@ import {
   formatDecimalEntry,
   parseDecimalEntry,
 } from "@/lib/measurements/entry-units";
-import { queryKeys } from "@/lib/query-keys";
+import { customMetricDependentKeys, invalidateKeys } from "@/lib/query-keys";
 
-import { formatMetricValue } from "./format-value";
+import { formatMetricValue } from "@/lib/custom-metrics/format-value";
 import type { CustomMetricEntryDto } from "./types";
 import { undoAction } from "@/lib/undo-toast";
 import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
@@ -98,13 +98,7 @@ export function CustomMetricHistoryList({
   const [editError, setEditError] = useState<string | null>(null);
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: queryKeys.customMetrics() });
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.customMetricDetail(customMetricId),
-    });
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.customMetricEntriesPrefix(customMetricId),
-    });
+    void invalidateKeys(queryClient, customMetricDependentKeys);
   }
 
   async function restoreEntry(id: string) {

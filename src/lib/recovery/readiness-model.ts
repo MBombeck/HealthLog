@@ -126,8 +126,15 @@ export interface ReadinessInputs {
    */
   dumpWatchedSince: Date | null;
   weekly: {
-    /** One entry per account: when it was created and its newest copy. */
-    accounts: ReadonlyArray<{ createdAt: Date; lastCopyAt: Date | null }>;
+    /**
+     * One entry per account: when it was created, its newest copy, and
+     * whether the last attempt to copy it ended without one.
+     */
+    accounts: ReadonlyArray<{
+      createdAt: Date;
+      lastCopyAt: Date | null;
+      lastAttemptFailed?: boolean;
+    }>;
   };
   offhost: {
     configured: boolean;
@@ -328,7 +335,9 @@ export function evaluateDatabaseDump(
 /**
  * The worst account decides. An account without any copy ages from its
  * creation, so a new account is not overdue before its first Sunday, and one
- * the pass keeps skipping becomes overdue like a stale copy would.
+ * the pass keeps skipping becomes overdue like a stale copy would. An account
+ * the last run could not copy is attention at once: the run itself completes,
+ * and waiting for the copy to age would hide it for more than a week.
  */
 export function evaluateWeeklyCopy(
   input: Pick<ReadinessInputs, "now" | "weekly">,
@@ -365,6 +374,12 @@ export function evaluateWeeklyCopy(
     .map((a) => a.lastCopyAt)
     .filter((d): d is Date => d !== null)
     .reduce<Date | null>((min, d) => (min === null || d < min ? d : min), null);
+  const failed = input.weekly.accounts.filter((a) => a.lastAttemptFailed);
+  if (failed.length > 0) {
+    return signal(id, "attention", "last_failed", oldestCopy, {
+      accounts: failed.length,
+    });
+  }
   return signal(id, "ok", oldestCopy ? "fresh" : "first_pending", oldestCopy);
 }
 

@@ -11,13 +11,10 @@
  *     `dd.MM.yyyy HH:mm`), then lower-case columns (`weight`, `fat`, `water`,
  *     `lbm` or `lbw`, …), with `0.0` where there is no value.
  *
- * Units are openScale's defaults, the ones its own code writes: weight and
- * lean mass in kg, fat, water and muscle in percent of body weight, lengths
+ * Units are openScale's defaults, the ones its own code writes: weight,
+ * lean mass and bone in kg, fat, water and muscle in percent of body weight, lengths
  * in cm. Water and muscle become kilograms with the row's own weight, the
- * conversion openScale itself makes when its unit is switched. openScale 2
- * kept bone in kg, and it lands as bone mass. openScale 3's `BONE` is not
- * imported: its export gives a share of body weight, and HealthLog's bone
- * mass is kilograms of mineral, which no fixed factor turns it into.
+ * conversion openScale itself makes when its unit is switched.
  * A figure openScale computes from a formula (BMR, TDEE, caliper fat) is not
  * a measurement and is not imported either. Every value column the file
  * fills is listed on the check with what it becomes or why it does not.

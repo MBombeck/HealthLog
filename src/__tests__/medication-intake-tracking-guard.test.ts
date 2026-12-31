@@ -122,6 +122,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
  * why no due dose, reminder or adherence figure can come out of the file.
  */
 const MAY_READ_EVERY_ROW: Record<string, string> = {
+  "lib/medications/dose-state/today.ts":
+    "asks only whether a medication has a plan counted from the last dose; what is due comes from loadDoseLedgers, which reads dueSchedules()",
   // Record-keeping: a backup, a restore and an export carry the medication
   // as stored, schedule and switch included.
   "lib/export/medications-backup.ts": "backup carries the stored rows",
@@ -139,6 +141,8 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   "app/api/export/medications/route.ts": "medication CSV export of the record",
   // Intake WRITE helpers: they run only when a dose is being recorded, bind
   // it to the slot it belongs to and consume stock. They derive nothing due.
+  "lib/medications/scheduling/named-slot.ts":
+    "the interval of the plan whose dose a take names",
   "lib/medications/scheduling/slot-upsert.ts":
     "binds a recorded dose to its slot",
   "lib/medications/intake-slot-dedup.ts":

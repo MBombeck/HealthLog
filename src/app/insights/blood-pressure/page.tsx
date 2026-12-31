@@ -17,6 +17,7 @@ import { MetricEmptyState } from "@/components/insights/metric-empty-state";
 import { MetricStatStrip } from "@/components/insights/metric-stat-strip";
 import { CoachReadStrip } from "@/components/insights/derived/coach-read-strip";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
+import { MetricRelationsCard } from "@/components/insights/metric-relations-card";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { useBpTargetBand } from "@/lib/queries/use-bp-target-band";
 import { BpHomeWeekCard } from "@/components/insights/blood-pressure/bp-home-week-card";
@@ -202,6 +203,10 @@ export default function InsightsBlutdruckPage() {
       <BpDerivedValues
         sbp={sysSummary?.latest ?? null}
         dbp={diaSummary?.latest ?? null}
+      />
+
+      <MetricRelationsCard
+        channels={["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"]}
       />
 
       {/* v1.12.4 — Einschätzung is the last content block; the stat strip

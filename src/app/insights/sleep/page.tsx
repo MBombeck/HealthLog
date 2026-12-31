@@ -19,6 +19,7 @@ import { ChronotypeSection } from "@/components/insights/sleep/chronotype-sectio
 import { AverageSleepSection } from "@/components/insights/sleep/average-sleep-section";
 import { SleepApneaSection } from "@/components/insights/sleep/sleep-apnea-section";
 import { SleepQualitySection } from "@/components/insights/sleep/sleep-quality-section";
+import { MetricRelationsCard } from "@/components/insights/metric-relations-card";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { useSleepRhythm } from "@/components/insights/sleep/use-sleep-rhythm";
@@ -98,6 +99,8 @@ export default function InsightsSchlafPage() {
       <SleepNightCard enabled={Boolean(user) && sleepEnabled} />
 
       <SleepOverview />
+
+      <MetricRelationsCard channels={["SLEEP_DURATION"]} />
 
       {/*
         v1.8.7.1 — the duration/architecture assessment lands via the generic

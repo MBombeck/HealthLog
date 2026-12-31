@@ -12,7 +12,7 @@
  * click happened, and that is the whole difference between a chosen scope and
  * a scope somebody merely failed to untick.
  *
- * Twelve group rows plus a fenced tier below a separator. The fenced tier has
+ * One row per group plus a fenced tier below a separator. The fenced tier has
  * NO group checkbox: there is no control anywhere in this component that can
  * turn on more than one sensitive leaf at a time, and there is no select-all.
  * The fence uses no colour to mark itself — a separator, a heading, and
@@ -73,6 +73,7 @@ const LEAF_SECTION: Partial<
 > = {
   LAB_RESULTS: "labs",
   IMAGING_EXAMS: "imaging",
+  CUSTOM_METRICS: "customMetrics",
   MEDICATION_LIST: "medications",
   MEDICATION_ADMINISTRATIONS: "medications",
   MEDICATION_COMPLIANCE: "medications",
@@ -81,6 +82,7 @@ const LEAF_SECTION: Partial<
   GLP1_THERAPY: "medications",
   ALLERGIES: "allergies",
   ILLNESS_EPISODES: "illness",
+  SYMPTOMS: "symptoms",
   SEIZURES: "seizures",
   VISITS: "visits",
   VISIT_QUESTIONS: "visitQuestions",
@@ -142,6 +144,7 @@ export function ReportScopePicker({
     if (!isStructuredLeafId(leaf))
       return (data.metrics?.[leaf]?.count ?? 0) > 0;
     if (leaf === "WORKOUTS") return data.hasWorkouts;
+    if (leaf === "ECG_RECORDINGS") return data.hasEcgRecordings;
     // Any entry, not the overview's 90 days: a report can cover longer.
     if (leaf === "MOOD") return data.records?.mood !== false;
     if (leaf === "GLUCOSE_PANEL") return hasCount(data.metrics?.BLOOD_GLUCOSE);

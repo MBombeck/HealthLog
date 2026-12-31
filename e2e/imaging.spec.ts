@@ -158,7 +158,8 @@ test.describe("imaging exams", () => {
   test("turning the module off drops the nav entry and the direct visit shows the notice", async ({
     page,
   }) => {
-    await page.goto("/settings/modules");
+    // The link opens the group the switch sits in.
+    await page.goto("/settings/modules#module-imaging");
     const toggle = page.locator("#module-toggle-imaging");
     await expect(toggle).toBeVisible({ timeout: 15_000 });
     await expect(toggle).toBeChecked();

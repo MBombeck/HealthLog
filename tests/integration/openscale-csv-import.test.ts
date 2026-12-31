@@ -99,7 +99,7 @@ describe("an openScale 3 export", { shuffle: false }, () => {
       check.openscale!.columns.map((c) => [c.column, c.skip ?? c.type]),
     );
     expect(columns).toMatchObject({
-      BONE: "bone_percent",
+      BONE: "BONE_MASS",
       BMR: "estimate",
       TDEE: "estimate",
       IMPEDANCE: "no_metric",
@@ -135,8 +135,13 @@ describe("an openScale 3 export", { shuffle: false }, () => {
       where: { userId: USER, source: "IMPORT" },
       select: { type: true, value: true, unit: true, measuredAt: true },
     });
-    expect(rows).toHaveLength(19);
-    expect(rows.some((r) => r.type === "BONE_MASS")).toBe(false);
+    expect(rows).toHaveLength(21);
+    expect(
+      rows.filter((r) => r.type === "BONE_MASS").map((r) => [r.value, r.unit]),
+    ).toEqual([
+      [3.1, "kg"],
+      [3.1, "kg"],
+    ]);
     expect(
       rows.find(
         (r) =>

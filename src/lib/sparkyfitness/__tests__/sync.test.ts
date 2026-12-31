@@ -15,12 +15,16 @@ const deleteMealsByExternalIdMock = vi.fn();
 const writeNutrientDayTotalsMock = vi.fn();
 
 const mealEntryFindManyMock = vi.fn();
+// The look for an earlier stamp of the account (`adopt-stamp.ts`) finds none
+// here; `tests/integration/sparkyfitness-sync.test.ts` covers it.
+const mealFindMany = async (args: { distinct?: unknown }) =>
+  args.distinct ? [] : mealEntryFindManyMock(args);
 const nutrientIntakeDayFindManyMock = vi.fn();
 const userUpdateMock = vi.fn();
 
 const mockTx = {
   mealEntry: {
-    findMany: (...args: unknown[]) => mealEntryFindManyMock(...args),
+    findMany: (args: { distinct?: unknown }) => mealFindMany(args),
   },
   nutrientIntakeDay: {
     findMany: (...args: unknown[]) => nutrientIntakeDayFindManyMock(...args),
@@ -31,7 +35,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     user: { updateMany: (...args: unknown[]) => userUpdateMock(...args) },
     mealEntry: {
-      findMany: (...args: unknown[]) => mealEntryFindManyMock(...args),
+      findMany: (args: { distinct?: unknown }) => mealFindMany(args),
     },
     nutrientIntakeDay: {
       findMany: (...args: unknown[]) => nutrientIntakeDayFindManyMock(...args),

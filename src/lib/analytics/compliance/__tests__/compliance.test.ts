@@ -1439,6 +1439,45 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     expect(display.currentCycle.hasClosedCycles).toBe(true);
   });
 
+  it("currentCycle — a rolling dose is due at the plan's time, not N times 24 hours on", () => {
+    const at = (every: number, takenAt: string, time: string, now: string) =>
+      displayOf(
+        [
+          {
+            scheduledFor: new Date(takenAt),
+            takenAt: new Date(takenAt),
+            skipped: false,
+          },
+        ],
+        [
+          {
+            windowStart: time,
+            windowEnd: time,
+            daysOfWeek: null,
+            rollingIntervalDays: every,
+            timesOfDay: [time],
+          },
+        ],
+        ctx({
+          startsOn: new Date("2026-01-01T00:00:00Z"),
+          lastIntakeAt: new Date(takenAt),
+          timeZone: "Europe/Berlin",
+        }),
+        { now: new Date(now) },
+      ).currentCycle;
+    // Daily at 21:00, taken at 07:00: not due again the next morning.
+    expect(
+      at(1, "2026-07-06T05:00:00Z", "21:00", "2026-07-07T05:30:00Z"),
+    ).toMatchObject({
+      state: "on_track",
+      nextDueAt: new Date("2026-07-07T19:00:00Z"),
+    });
+    // Weekly at 09:00, taken in the evening, across the end of summer time.
+    expect(
+      at(7, "2026-10-21T19:38:00Z", "09:00", "2026-10-22T08:00:00Z").nextDueAt,
+    ).toEqual(new Date("2026-10-28T08:00:00Z"));
+  });
+
   it("currentCycle — taking the first of two close doses leaves the second due", () => {
     // 19:49 + 23:59 Berlin (CEST): 17:49Z + 21:59Z. The 19:49 take used to
     // resolve the 23:59 slot too (flat ±6 h radius), so the open cycle

@@ -34,7 +34,10 @@ import {
 } from "@/components/command-palette/build-index";
 import { rankEntries } from "@/lib/command-palette/rank";
 import { pushRecent, readRecent } from "@/lib/command-palette/recent";
-import { scrollToAnchorWhenReady } from "@/lib/dom/scroll-to-anchor";
+import {
+  announceAnchor,
+  scrollToAnchorWhenReady,
+} from "@/lib/dom/scroll-to-anchor";
 import { useCoachLaunch } from "@/lib/insights/coach-launch-context";
 import { useTranslations } from "@/lib/i18n/context";
 import type { SearchHit } from "@/lib/search/contract";
@@ -94,6 +97,8 @@ function openHref(router: { push(href: string): void }, href: string): void {
   const { pathname, hash } = hashOf(href);
   if (hash && pathname === window.location.pathname) {
     scrollToAnchorWhenReady(hash, { pathname });
+    // After the palette has closed and given the focus back.
+    window.setTimeout(() => announceAnchor(hash));
   }
   router.push(href);
 }

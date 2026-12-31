@@ -192,9 +192,8 @@ describe("buildCoachReadStrip — the pattern line speaks the reader's language"
     // The exact German sentence, not merely "different from the English one".
     // A sentence that is different but wrong is still a broken page.
     expect(note).toBe(
-      "Wenn die Symptomstärke höher liegt, scheint die Schlafdauer am " +
-        "Folgetag nach bisheriger Datenlage eher niedriger auszufallen. Das ist " +
-        "ein Muster, das Beachtung verdient, keine Ursache.",
+      "Nach Tagen, an denen die Symptomstärke höher lag, war die Schlafdauer " +
+        "bisher eher niedriger. Ein Muster, keine Ursache.",
     );
   });
 
@@ -205,9 +204,8 @@ describe("buildCoachReadStrip — the pattern line speaks the reader's language"
 
     expect(strip.driver).not.toBeNull();
     expect(strip.driver!.note).toBe(
-      "Higher symptom severity looks like it goes with lower next-day sleep " +
-        "duration in your data, on the evidence so far. It is a pattern " +
-        "to watch, not a cause.",
+      "After days when symptom severity ran higher, sleep duration so far " +
+        "tended to be lower. A pattern, not a cause.",
     );
   });
 
