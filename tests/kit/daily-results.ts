@@ -103,9 +103,9 @@ export function hourAt(startedAt: Date, hr: number) {
   };
 }
 
-/** Twenty ordinary nights before today. */
-export async function history(userId: string): Promise<void> {
-  for (let i = 20; i >= 1; i -= 1) {
+/** Ordinary nights before today, twenty unless told otherwise. */
+export async function history(userId: string, nights = 20): Promise<void> {
+  for (let i = nights; i >= 1; i -= 1) {
     await arrive(
       userId,
       night(shiftDateKey(TODAY, -i), 50 + (i % 3) * 2, 55 + (i % 2)),

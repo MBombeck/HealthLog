@@ -78,7 +78,7 @@ import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { ProfileSex } from "@/lib/profile/sex";
 import {
-  inputWasDeleted,
+  inputWasTouched,
   keepScoreRow,
   scoreStamp,
   storeScoreRow,
@@ -839,7 +839,7 @@ export async function persistStrainScore(
     const explained =
       opts.moved ||
       since === STALE_STAMP.getTime() ||
-      (await inputWasDeleted(prisma, {
+      (await inputWasTouched(prisma, {
         userId,
         // Energy never made an impulse, so losing it explains no lost one.
         types:
@@ -849,7 +849,7 @@ export async function persistStrainScore(
         from: day.start,
         to: day.end,
         since,
-        orCorrected: true,
+        or: "corrected",
       }));
     if (!explained) {
       await prisma.strainTrimpCache.updateMany({

@@ -395,6 +395,31 @@ async function addStrainChanges(
   }
 }
 
+/**
+ * The last day whose strain is stored without the impulse behind it, or null.
+ * The readiness of the days a training load reaches back over it was blended
+ * with a load that is not there any more.
+ */
+async function lastLostImpulse(
+  prisma: PrismaClient,
+  userId: string,
+  from: string,
+): Promise<string | null> {
+  const [row] = await prisma.$queryRaw<{ day: string | null }[]>`
+    SELECT max(split_part(m."external_id", ':', 2)) AS "day"
+      FROM "measurements" m
+     WHERE m."user_id" = ${userId}
+       AND m."type" = 'STRAIN_SCORE'::measurement_type
+       AND m."source" = 'COMPUTED'
+       AND m."deleted_at" IS NULL
+       AND m."measured_at" >= ${new Date(Date.parse(from) - CTL_DAYS * MS_PER_DAY)}
+       AND NOT EXISTS (
+         SELECT 1 FROM "strain_trimp_cache" c
+          WHERE c."user_id" = m."user_id"
+            AND c."day" = split_part(m."external_id", ':', 2))`;
+  return row?.day ?? null;
+}
+
 export interface DailyRefreshResult {
   /** Days worked out, by what came of them. */
   outcomes: Record<ScoreRowOutcome, number>;
@@ -440,19 +465,20 @@ export async function refreshDailyResults(
     day: string,
     persist: () => Promise<{ outcome: ScoreRowOutcome }>,
   ) => {
-    try {
-      const { outcome } = await persist().catch((err: unknown) => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        outcomes[(await persist()).outcome] += 1;
+        return;
+      } catch (err) {
         // Two passes over one person met on a row neither had yet.
-        if (isP2002(err)) return persist();
-        throw err;
-      });
-      outcomes[outcome] += 1;
-    } catch (err) {
-      failed += 1;
-      console.warn(
-        `[daily-results] ${result} of ${day} failed:`,
-        describeError(err),
-      );
+        if (attempt === 1 && isP2002(err)) continue;
+        failed += 1;
+        console.warn(
+          `[daily-results] ${result} of ${day} failed:`,
+          describeError(err),
+        );
+        return;
+      }
     }
   };
 
@@ -461,6 +487,10 @@ export async function refreshDailyResults(
     if (result === "readiness") {
       await addStrainChanges(prisma, userId, from, inputs.readiness);
     }
+    const lost =
+      result === "readiness"
+        ? await lastLostImpulse(prisma, userId, from)
+        : null;
     const { stamps, orphans } = await readStamps(
       prisma,
       userId,
@@ -479,7 +509,9 @@ export async function refreshDailyResults(
       if (opts.shouldStop?.()) return { outcomes, failed, stopped: true };
       await work(result, day, () =>
         result === "readiness"
-          ? persistRecoveryScore(prisma, userId, day, tz, now)
+          ? persistRecoveryScore(prisma, userId, day, tz, now, {
+              loadLost: lost !== null && day <= shiftDateKey(lost, CTL_DAYS),
+            })
           : result === "strain"
             ? persistStrainScore(prisma, userId, scoreDayOf(day, tz))
             : persistStressScore(prisma, userId, scoreDayOf(day, tz)),

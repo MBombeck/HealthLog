@@ -57,7 +57,7 @@ import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { BaselineProfile } from "@/lib/insights/derived/baseline";
 import {
-  inputWasDeleted,
+  inputWasTouched,
   keepScoreRow,
   storeScoreRow,
   type ScoreDay,
@@ -284,7 +284,7 @@ export async function persistStressScore(
     ...row,
     score,
     mayRemove: (since) =>
-      inputWasDeleted(prisma, {
+      inputWasTouched(prisma, {
         userId,
         types: ["HEART_RATE_VARIABILITY"],
         from: day.start,

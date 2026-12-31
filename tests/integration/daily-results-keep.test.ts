@@ -129,6 +129,50 @@ describe("an input that is gone without anyone having deleted it", () => {
     },
   );
 
+  it("keeps the readiness on a new server, where the training load is gone", async () => {
+    const user = await owner();
+    await history(user.id, 40);
+    await arrive(user.id, night(TODAY, 48, 57));
+    for (let i = 40; i >= 1; i -= 1) {
+      await arrive(user.id, [energy(shiftDateKey(TODAY, -i))]);
+      // An easy fortnight and a hard week: a load that weighs on the score.
+      await run(
+        user,
+        `${shiftDateKey(TODAY, -i)}T17:00:00.000Z`,
+        i > 7 ? 90 : 175,
+      );
+    }
+    await refresh(user.id);
+    const scores = () =>
+      prisma.measurement.findMany({
+        where: { userId: user.id, type: "RECOVERY_SCORE", deletedAt: null },
+        orderBy: { measuredAt: "asc" },
+        select: { externalId: true, value: true },
+      });
+    const before = await scores();
+    expect(before.length).toBeGreaterThan(5);
+    // The readings lie further back than the scores, as they do on any night.
+    await prisma.$executeRaw`UPDATE measurements SET created_at = created_at - interval '1 hour', updated_at = updated_at - interval '1 hour'`;
+
+    await backUpAndRestore(user.id);
+    await prisma.strainTrimpCache.deleteMany();
+    await catchUp(user.id);
+    await catchUp(user.id);
+    expect(await scores()).toEqual(before);
+
+    // A night that is new still counts.
+    await arrive(user.id, [
+      {
+        type: "HEART_RATE_VARIABILITY",
+        value: 15,
+        unit: "ms",
+        at: `${TODAY}T03:00:00.000Z`,
+      },
+    ]);
+    await refresh(user.id);
+    expect((await scores()).at(-1)).not.toEqual(before.at(-1));
+  });
+
   it("still follows a workout the person deletes after the restore", async () => {
     const user = await trained();
     await backUpAndRestore(user.id);

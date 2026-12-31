@@ -52,8 +52,10 @@ import { computeReadiness } from "@/lib/insights/derived/readiness";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
 import { DAILY_RESULT_INPUTS } from "@/lib/insights/daily-results/inputs";
 import {
-  inputWasDeleted,
+  inputWasTouched,
+  keepScoreRow,
   scoreDayOf,
+  scoreStamp,
   storeScoreRow,
   type ScoreRowOutcome,
 } from "@/lib/insights/score-row";
@@ -74,6 +76,11 @@ export interface PersistRecoveryResult {
  * or at `now` while it lasts. Only a blend whose inputs are all of that day is
  * its readiness; anything else is no score, and one stored earlier is taken
  * back when a reading of that night or day was deleted.
+ *
+ * `loadLost` says that the training load before this day cannot be read any
+ * more (a restore on another server brings the strain scores and not the
+ * impulses behind them). A blend without it is another number, so a stored one
+ * stays until a reading of its own night or day changes.
  */
 export async function persistRecoveryScore(
   prisma: PrismaClient,
@@ -81,10 +88,48 @@ export async function persistRecoveryScore(
   wakeDay: string,
   tz: string,
   now: Date,
+  opts: { loadLost?: boolean } = {},
 ): Promise<PersistRecoveryResult> {
   const readAt = new Date();
-  const profile = await loadBaselineProfile(prisma, userId);
   const wake = scoreDayOf(wakeDay, tz);
+  const readings = {
+    userId,
+    types: DAILY_RESULT_INPUTS.readiness,
+    // The night began on the evening before.
+    from: new Date(wake.start.getTime() - MS_PER_DAY),
+    to: wake.end,
+  };
+  const row = {
+    userId,
+    type: "RECOVERY_SCORE" as const,
+    externalIdPrefix: RECOVERY_SCORE_EXTERNAL_ID_PREFIX,
+    day: { key: shiftDateKey(wakeDay, -1), tz },
+    readAt,
+  };
+  if (opts.loadLost) {
+    const live = await prisma.measurement.findFirst({
+      where: {
+        userId,
+        type: row.type,
+        source: "COMPUTED",
+        externalId: `${row.externalIdPrefix}${row.day.key}`,
+        deletedAt: null,
+      },
+      select: { value: true, statsComputedAt: true, updatedAt: true },
+    });
+    if (
+      live &&
+      !(await inputWasTouched(prisma, {
+        ...readings,
+        since: scoreStamp(live),
+        or: "changed",
+      }))
+    ) {
+      await keepScoreRow(prisma, row);
+      return { outcome: "kept", score: live.value };
+    }
+  }
+  const profile = await loadBaselineProfile(prisma, userId);
   const dayEnd = wake.end.getTime() - 1;
   // The readiness blend of resting pulse, HRV, sleep and respiratory rate IS
   // the recovery model, so the two surfaces cannot drift apart.
@@ -98,21 +143,9 @@ export async function persistRecoveryScore(
       ? readiness.value.score
       : null;
   const outcome = await storeScoreRow(prisma, {
-    userId,
-    type: "RECOVERY_SCORE",
-    externalIdPrefix: RECOVERY_SCORE_EXTERNAL_ID_PREFIX,
-    day: { key: shiftDateKey(wakeDay, -1), tz },
-    readAt,
+    ...row,
     score,
-    mayRemove: (since) =>
-      inputWasDeleted(prisma, {
-        userId,
-        types: DAILY_RESULT_INPUTS.readiness,
-        // The night began on the evening before.
-        from: new Date(wake.start.getTime() - MS_PER_DAY),
-        to: wake.end,
-        since,
-      }),
+    mayRemove: (since) => inputWasTouched(prisma, { ...readings, since }),
   });
   return { outcome, score };
 }

@@ -16,7 +16,7 @@
  * A stored score is not taken back because an input it once had is missing
  * now: a restore brings no heart-rate series, a module can be off, a pass can
  * meet half a sync. It goes only when the record itself says that an input was
- * deleted ({@link inputWasDeleted}), or a deleted workout marked its day.
+ * deleted ({@link inputWasTouched}), or a deleted workout marked its day.
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { isMark } from "@/lib/insights/strain-stale";
@@ -94,12 +94,13 @@ export const COMMIT_SLACK_MS = 60_000;
 
 /**
  * Whether a reading a stored score may have rested on was deleted since the
- * score's inputs were read: a tombstone of these types in the span. A copy the
+ * score's inputs were read (and with `or`, touched in another way): a tombstone of these types in the span. A copy the
  * server retired for another row of the same reading is no deletion, and a
- * reading that is gone without a tombstone says nothing. With `orCorrected`, a
- * reading that was there and has changed counts too.
+ * reading that is gone without a tombstone says nothing. With `or: "corrected"`
+ * a reading that was there and has changed counts too, with `or: "changed"` a
+ * new one as well.
  */
-export async function inputWasDeleted(
+export async function inputWasTouched(
   prisma: PrismaClient,
   args: {
     userId: string;
@@ -108,7 +109,7 @@ export async function inputWasDeleted(
     to: Date;
     /** The stamp of the stored score. */
     since: number;
-    orCorrected?: boolean;
+    or?: "corrected" | "changed";
   },
 ): Promise<boolean> {
   // A mark is no moment: nothing can be dated against it.
@@ -128,7 +129,8 @@ export async function inputWasDeleted(
             { NOT: { externalId: { startsWith: "retired:" } } },
           ],
         },
-        ...(args.orCorrected
+        ...(args.or === "changed" ? [{ createdAt: { gte: since } }] : []),
+        ...(args.or
           ? [
               {
                 deletedAt: null,

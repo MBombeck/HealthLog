@@ -75,9 +75,11 @@ export async function afterIdentityFieldsChanged(
   // Which day a workout counts on, and what age and sex make of its pulse.
   if (changed.timezone || changed.anthropometrics) {
     // The write has committed: a mark that fails must not fail the save.
-    await reconsiderDailyResults(prisma, userId).catch((err: unknown) => {
+    try {
+      await reconsiderDailyResults(prisma, userId);
+    } catch (err) {
       console.warn("[daily-results] marking failed:", describeError(err));
-    });
+    }
   }
   if (changed.timezone) {
     // The medication payloads are computed in the zone but keyed by the
