@@ -11,7 +11,7 @@
  * Every writer calls this once the write has committed. What must not come
  * apart from the zone itself is written with it, in `writeUserTimezone`.
  */
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, User } from "@/generated/prisma/client";
 import {
   invalidateUserMedications,
   invalidateUserProfile,
@@ -21,16 +21,49 @@ import { prisma } from "@/lib/db";
 import { reconsiderDailyResults } from "@/lib/insights/daily-results/refresh";
 import { describeError } from "@/lib/logging/describe-error";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
+import { dateOnlyKey } from "@/lib/tz/date-only";
 import { invalidateUserTimezone } from "@/lib/tz/resolver";
 import { lockUserRow } from "@/lib/user-row-lock";
 
 export interface IdentityFieldsChanged {
-  /** Height, date of birth or sex was written. */
+  /** Height, date of birth or sex was written with another value. */
   anthropometrics: boolean;
   /** The timezone was written with a value other than the one stored. */
   timezone: boolean;
   /** The first day of the week was written (#1809). Optional: only the profile writer sets it. */
   weekStart?: boolean;
+}
+
+/** The fields of the user row that {@link identityChange} compares. */
+export const IDENTITY_SELECT = {
+  heightCm: true,
+  dateOfBirth: true,
+  gender: true,
+  timezone: true,
+} as const;
+
+type Identity = Pick<User, keyof typeof IDENTITY_SELECT>;
+
+/**
+ * What a write changes: the row as it stood before, against the fields the
+ * write sets. A form sends every field it shows, so a field that is present
+ * says nothing by itself, and each reported change has weeks of stored
+ * results read again.
+ */
+export function identityChange(
+  before: Identity | null,
+  written: { readonly [K in keyof Identity]?: unknown },
+): Pick<IdentityFieldsChanged, "anthropometrics" | "timezone"> {
+  // A date of birth is stored at midnight or at noon UTC, by the writer.
+  const plain = (value: unknown) =>
+    value instanceof Date ? dateOnlyKey(value) : (value ?? null);
+  const differs = (key: keyof Identity) =>
+    written[key] !== undefined && plain(written[key]) !== plain(before?.[key]);
+  return {
+    anthropometrics:
+      differs("heightCm") || differs("dateOfBirth") || differs("gender"),
+    timezone: differs("timezone"),
+  };
 }
 
 /**

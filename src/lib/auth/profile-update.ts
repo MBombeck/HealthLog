@@ -29,6 +29,8 @@ import {
 } from "@/lib/validations/insurance-number";
 import {
   afterIdentityFieldsChanged,
+  IDENTITY_SELECT,
+  identityChange,
   writeUserTimezone,
 } from "@/lib/auth/identity-change";
 import { sanitiseZodIssues, type SanitisedZodIssue } from "@/lib/api-response";
@@ -448,8 +450,21 @@ async function applyInsuranceRule(
 
 /** Writes the columns; one that sets the zone takes the zone's own path. */
 function storeProfile(userId: string, data: Record<string, unknown>) {
-  const write = (db: Pick<Prisma.TransactionClient, "user">) =>
-    db.user.update({ where: { id: userId }, data });
+  const identity = Object.keys(IDENTITY_SELECT).some((key) =>
+    Object.hasOwn(data, key),
+  );
+  const write = async (db: Pick<Prisma.TransactionClient, "user">) => {
+    const before = identity
+      ? await db.user.findUnique({
+          where: { id: userId },
+          select: IDENTITY_SELECT,
+        })
+      : null;
+    return {
+      updatedUser: await db.user.update({ where: { id: userId }, data }),
+      changed: identityChange(before, data),
+    };
+  };
   return data.timezone === undefined
     ? write(prisma)
     : writeUserTimezone(userId, write);
@@ -718,19 +733,9 @@ export async function applyProfileUpdate(
         )?.locale ?? null)
       : null;
 
-  const priorTimezone =
-    data.timezone !== undefined
-      ? ((
-          await prisma.user.findUnique({
-            where: { id: userId },
-            select: { timezone: true },
-          })
-        )?.timezone ?? null)
-      : null;
-
-  let updatedUser;
+  let stored;
   try {
-    updatedUser = await storeProfile(userId, updates);
+    stored = await storeProfile(userId, updates);
   } catch (err) {
     // Another account took the address between the check above and this
     // write; the unique key refuses it, and the answer is the same 409.
@@ -739,15 +744,12 @@ export async function applyProfileUpdate(
     }
     throw err;
   }
+  const { updatedUser, changed } = stored;
 
   // Only those fields matter here: a display-name or email edit must not
   // cold-rebuild the analytics caches.
   await afterIdentityFieldsChanged(userId, {
-    anthropometrics:
-      data.heightCm !== undefined ||
-      data.dateOfBirth !== undefined ||
-      data.gender !== undefined,
-    timezone: data.timezone !== undefined && data.timezone !== priorTimezone,
+    ...changed,
     weekStart: data.weekStart !== undefined,
   });
 
