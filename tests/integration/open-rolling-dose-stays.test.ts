@@ -382,7 +382,7 @@ describe("a weekly dose nobody recorded", () => {
     );
   });
 
-  it("ends with a pause that came after it, and with the course", async () => {
+  it("comes back after a pause that began later, and ends with the course", async () => {
     const world = await weekly();
     await live(8, 14);
     await getPrismaClient().medicationPauseEra.create({
@@ -393,9 +393,9 @@ describe("a weekly dose nobody recorded", () => {
         resumedAt: at(20, "10:00"),
       },
     });
-    const resumed = await said(world, at(20, "14:00"));
-    expect(resumed.named.list?.[0]).not.toBe(at(8, "09:00").toISOString());
-    expect(resumed.named.card?.[1]).toBe(false);
+    expect((await said(world, at(20, "14:00"))).named).toEqual(
+      everywhere(at(8, "09:00"), true),
+    );
 
     await truncateAllTables(getPrismaClient());
     const ended = await weekly({ endsOn: new Date("2026-07-12T00:00:00Z") });
