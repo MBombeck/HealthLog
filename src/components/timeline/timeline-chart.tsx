@@ -95,7 +95,6 @@ export interface TimelineChartProps {
   compare?: TimelineCompareResponse | null;
   /** The usual range of the line that is tapped or focused. */
   usual?: UsualRange | null;
-  /** Which value line is tapped or focused, or null. */
   /** The point that is tapped or focused, as `onHold` reported it. */
   held?: HeldPoint | null;
   onHold?: (point: HeldPoint | null) => void;
