@@ -31,6 +31,10 @@ Two kinds of data are not in any account copy: workout GPS routes and sample
 series. Credentials, devices, share links and account grants are left out on
 purpose (see "What a restore does not touch").
 
+A copy from a newer version can hold a section this version does not know.
+The restore goes through without it and names it in the result, so update the
+server first when the copy comes from a newer one.
+
 The JSON import in Settings > Export & import is not a restore. It adds
 measurements and mood entries, up to 16 MB and 10,000 entries per list.
 

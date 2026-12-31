@@ -8570,8 +8570,8 @@
         "restoreInProgress": "Restoring…",
         "restoreSuccess": "Restore complete",
         "restoreFailed": "Restore failed",
-        "restoreSkippedToast": "Restore complete, {links, plural, one {# symptom link} other {# symptom links}} could not be put back",
-        "restoreSkippedTitle": "{links, plural, one {# link was} other {# links were}} not restored",
+        "restoreSkippedToast": "Restore complete, but not everything could be put back",
+        "restoreSkippedTitle": "Not everything was restored",
         "restoreSkippedDescription": "The file references entries this installation does not know. Everything else was restored. The same list is in the audit log.",
         "restoreSkippedLinks": "{count, plural, one {# link} other {# links}}",
         "restoreSkippedCycleSymptom": "Cycle symptom",
@@ -8727,6 +8727,7 @@
         "restoreSkippedSeizureIntakeReference": "Seizure rescue dose linked to a medication intake the file does not contain (kept without the link)",
         "restoreSkippedMealCiphertext": "Meal name sealed with a key this server does not hold (meal kept without it)",
         "restoreSkippedImagingCiphertext": "Imaging exam text sealed with a key this server does not hold (exam kept without it)",
+        "restoreSkippedUnknownSection": "Section this version does not know, probably from a newer one (left out)",
         "restoreSkippedScreenTimeCiphertext": "Screen-time app list sealed with a key this server does not hold (day kept without it)",
         "localTitle": "On this server"
       },

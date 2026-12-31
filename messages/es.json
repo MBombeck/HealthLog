@@ -8570,8 +8570,8 @@
         "restoreInProgress": "Restaurando…",
         "restoreSuccess": "Restauración completada",
         "restoreFailed": "La restauración falló",
-        "restoreSkippedToast": "Restauración completada, {links, plural, one {# vínculo de síntomas no se pudo recuperar} other {# vínculos de síntomas no se pudieron recuperar}}",
-        "restoreSkippedTitle": "{links, plural, one {# vínculo no se restauró} other {# vínculos no se restauraron}}",
+        "restoreSkippedToast": "Restauración completada, pero no todo se pudo recuperar",
+        "restoreSkippedTitle": "No se restauró todo",
         "restoreSkippedDescription": "El archivo hace referencia a entradas que esta instalación no conoce. Todo lo demás se restauró. La misma lista está en el registro de auditoría.",
         "restoreSkippedLinks": "{count, plural, one {# vínculo} other {# vínculos}}",
         "restoreSkippedCycleSymptom": "Síntoma del ciclo",
@@ -8727,6 +8727,7 @@
         "restoreSkippedSeizureIntakeReference": "Dosis de rescate de una crisis vinculada a una toma que no está en el archivo (se conserva sin el vínculo)",
         "restoreSkippedMealCiphertext": "Nombre de comida sellado con una clave que este servidor no tiene (comida conservada sin él)",
         "restoreSkippedImagingCiphertext": "Texto de un estudio de imagen sellado con una clave que este servidor no tiene (estudio conservado sin él)",
+        "restoreSkippedUnknownSection": "Sección que esta versión no conoce, probablemente de una más reciente (omitida)",
         "restoreSkippedScreenTimeCiphertext": "Lista de apps del tiempo de pantalla sellada con una clave que este servidor no tiene (día conservado sin ella)",
         "localTitle": "En este servidor"
       },

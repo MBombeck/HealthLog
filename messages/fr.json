@@ -8570,8 +8570,8 @@
         "restoreInProgress": "Restauration en cours…",
         "restoreSuccess": "Restauration terminée",
         "restoreFailed": "Échec de la restauration",
-        "restoreSkippedToast": "Restauration terminée, {links, plural, one {# lien de symptôme n'a pas pu être rétabli} other {# liens de symptômes n'ont pas pu être rétablis}}",
-        "restoreSkippedTitle": "{links, plural, one {# lien n'a pas été restauré} other {# liens n'ont pas été restaurés}}",
+        "restoreSkippedToast": "Restauration terminée, mais tout n'a pas pu être rétabli",
+        "restoreSkippedTitle": "Tout n'a pas été restauré",
         "restoreSkippedDescription": "Le fichier référence des entrées que cette installation ne connaît pas. Tout le reste a été restauré. La même liste figure dans le journal d'audit.",
         "restoreSkippedLinks": "{count, plural, one {# lien} other {# liens}}",
         "restoreSkippedCycleSymptom": "Symptôme de cycle",
@@ -8727,6 +8727,7 @@
         "restoreSkippedSeizureIntakeReference": "Dose de secours d'une crise liée à une prise absente du fichier (conservée sans le lien)",
         "restoreSkippedMealCiphertext": "Nom de repas scellé avec une clé que ce serveur ne détient pas (repas conservé sans lui)",
         "restoreSkippedImagingCiphertext": "Texte d'un examen d'imagerie scellé avec une clé absente de ce serveur (examen conservé sans lui)",
+        "restoreSkippedUnknownSection": "Section inconnue de cette version, probablement d'une version plus récente (laissée de côté)",
         "restoreSkippedScreenTimeCiphertext": "Liste des apps du temps d'écran scellée avec une clé que ce serveur ne détient pas (jour conservé sans elle)",
         "localTitle": "Sur ce serveur"
       },

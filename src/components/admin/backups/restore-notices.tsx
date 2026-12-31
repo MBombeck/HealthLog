@@ -120,6 +120,9 @@ function catalogueLabel(
   if (catalogue === "accountSetting") {
     return t("admin.section.backups.restoreSkippedAccountSetting");
   }
+  if (catalogue === "unknownSection") {
+    return t("admin.section.backups.restoreSkippedUnknownSection");
+  }
   // Not a fallback: the chain above is exhaustive and this line is what makes
   // the compiler say so. A catalogue added without a label here now stops the
   // build instead of shipping under a label that belongs to something else,
@@ -251,9 +254,7 @@ export function RestoreSkipReport({
       tone="warning"
       role="status"
       data-slot="restore-skip-report"
-      title={t("admin.section.backups.restoreSkippedTitle", {
-        links: String(report.links),
-      })}
+      title={t("admin.section.backups.restoreSkippedTitle")}
       action={
         <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
@@ -269,10 +270,14 @@ export function RestoreSkipReport({
             <span className="font-mono">{entry.key}</span>{" "}
             <span className="text-muted-foreground">
               {catalogueLabel(entry.catalogue, t)}
-              {", "}
-              {t("admin.section.backups.restoreSkippedLinks", {
-                count: String(entry.links),
-              })}
+              {entry.catalogue === "unknownSection" ? null : (
+                <>
+                  {", "}
+                  {t("admin.section.backups.restoreSkippedLinks", {
+                    count: String(entry.links),
+                  })}
+                </>
+              )}
             </span>
           </li>
         ))}

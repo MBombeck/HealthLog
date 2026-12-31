@@ -8570,8 +8570,8 @@
         "restoreInProgress": "Przywracanie…",
         "restoreSuccess": "Przywracanie zakończone",
         "restoreFailed": "Przywracanie nie powiodło się",
-        "restoreSkippedToast": "Przywracanie zakończone, {links, plural, one {# powiązania objawu} few {# powiązań objawów} many {# powiązań objawów} other {# powiązania objawów}} nie udało się odtworzyć",
-        "restoreSkippedTitle": "{links, plural, one {Nie przywrócono # powiązania} few {Nie przywrócono # powiązań} many {Nie przywrócono # powiązań} other {Nie przywrócono # powiązania}}",
+        "restoreSkippedToast": "Przywracanie zakończone, ale nie wszystko udało się odtworzyć",
+        "restoreSkippedTitle": "Nie wszystko zostało przywrócone",
         "restoreSkippedDescription": "Plik odwołuje się do wpisów, których ta instalacja nie zna. Wszystko pozostałe zostało przywrócone. Ta sama lista znajduje się w dzienniku audytu.",
         "restoreSkippedLinks": "{count, plural, one {# powiązanie} few {# powiązania} many {# powiązań} other {# powiązania}}",
         "restoreSkippedCycleSymptom": "Objaw cyklu",
@@ -8727,6 +8727,7 @@
         "restoreSkippedSeizureIntakeReference": "Dawka ratunkowa napadu powiązana z przyjęciem leku, którego nie ma w pliku (zachowana bez powiązania)",
         "restoreSkippedMealCiphertext": "Nazwa posiłku zapieczętowana kluczem, którego ten serwer nie ma (posiłek zachowany bez niej)",
         "restoreSkippedImagingCiphertext": "Tekst badania obrazowego zaszyfrowany kluczem, którego ten serwer nie ma (badanie zachowane bez niego)",
+        "restoreSkippedUnknownSection": "Sekcja nieznana tej wersji, prawdopodobnie z nowszej (pominięta)",
         "restoreSkippedScreenTimeCiphertext": "Lista aplikacji czasu przed ekranem zapieczętowana kluczem, którego ten serwer nie ma (dzień zachowany bez niej)",
         "localTitle": "Na tym serwerze"
       },

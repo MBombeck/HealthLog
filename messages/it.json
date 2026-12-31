@@ -8570,8 +8570,8 @@
         "restoreInProgress": "Ripristino in corso…",
         "restoreSuccess": "Ripristino completato",
         "restoreFailed": "Ripristino non riuscito",
-        "restoreSkippedToast": "Ripristino completato, {links, plural, one {# collegamento ai sintomi non è stato recuperato} other {# collegamenti ai sintomi non sono stati recuperati}}",
-        "restoreSkippedTitle": "{links, plural, one {# collegamento non è stato ripristinato} other {# collegamenti non sono stati ripristinati}}",
+        "restoreSkippedToast": "Ripristino completato, ma non tutto è stato recuperato",
+        "restoreSkippedTitle": "Non tutto è stato ripristinato",
         "restoreSkippedDescription": "Il file fa riferimento a voci che questa installazione non conosce. Tutto il resto è stato ripristinato. Lo stesso elenco è nel registro di audit.",
         "restoreSkippedLinks": "{count, plural, one {# collegamento} other {# collegamenti}}",
         "restoreSkippedCycleSymptom": "Sintomo del ciclo",
@@ -8727,6 +8727,7 @@
         "restoreSkippedSeizureIntakeReference": "Dose di soccorso di una crisi collegata a un'assunzione non presente nel file (mantenuta senza il collegamento)",
         "restoreSkippedMealCiphertext": "Nome del pasto sigillato con una chiave che questo server non ha (pasto conservato senza)",
         "restoreSkippedImagingCiphertext": "Testo di un esame sigillato con una chiave che questo server non ha (esame mantenuto senza)",
+        "restoreSkippedUnknownSection": "Sezione che questa versione non conosce, probabilmente di una più recente (tralasciata)",
         "restoreSkippedScreenTimeCiphertext": "Elenco app del tempo schermo sigillato con una chiave che questo server non possiede (giorno mantenuto senza)",
         "localTitle": "Su questo server"
       },

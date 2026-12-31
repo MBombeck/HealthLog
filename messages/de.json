@@ -8570,8 +8570,8 @@
         "restoreInProgress": "Wiederherstellung läuft…",
         "restoreSuccess": "Wiederherstellung abgeschlossen",
         "restoreFailed": "Wiederherstellung fehlgeschlagen",
-        "restoreSkippedToast": "Wiederherstellung abgeschlossen, {links, plural, one {# Symptomverknüpfung konnte} other {# Symptomverknüpfungen konnten}} nicht zurückgeschrieben werden",
-        "restoreSkippedTitle": "{links, plural, one {# Verknüpfung wurde} other {# Verknüpfungen wurden}} nicht wiederhergestellt",
+        "restoreSkippedToast": "Wiederherstellung abgeschlossen, aber nicht alles konnte zurückgeschrieben werden",
+        "restoreSkippedTitle": "Nicht alles wurde wiederhergestellt",
         "restoreSkippedDescription": "Die Datei verweist auf Einträge, die diese Installation nicht kennt. Alles andere wurde wiederhergestellt. Dieselbe Liste steht im Audit-Log.",
         "restoreSkippedLinks": "{count, plural, one {# Verknüpfung} other {# Verknüpfungen}}",
         "restoreSkippedCycleSymptom": "Zyklussymptom",
@@ -8727,6 +8727,7 @@
         "restoreSkippedSeizureIntakeReference": "Notfalldosis eines Anfalls verweist auf eine Einnahme, die nicht in der Datei enthalten ist (ohne Verknüpfung übernommen)",
         "restoreSkippedMealCiphertext": "Name einer Mahlzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Mahlzeit ohne ihn übernommen)",
         "restoreSkippedImagingCiphertext": "Text einer Bildgebung, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Untersuchung ohne ihn übernommen)",
+        "restoreSkippedUnknownSection": "Bereich, den diese Version nicht kennt, vermutlich aus einer neueren (ausgelassen)",
         "restoreSkippedScreenTimeCiphertext": "App-Liste der Bildschirmzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Tag ohne sie übernommen)",
         "localTitle": "Auf diesem Server"
       },

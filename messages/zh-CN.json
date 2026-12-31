@@ -8570,8 +8570,8 @@
         "restoreInProgress": "正在恢复……",
         "restoreSuccess": "恢复完成",
         "restoreFailed": "恢复失败",
-        "restoreSkippedToast": "恢复完成，{links, plural, other {#个症状关联}}无法放回",
-        "restoreSkippedTitle": "{links, plural, other {#个关联}}未能恢复",
+        "restoreSkippedToast": "恢复完成，但并非所有内容都能放回",
+        "restoreSkippedTitle": "并非所有内容都已恢复",
         "restoreSkippedDescription": "该文件引用了本安装不认识的条目。其余内容均已恢复。同样的清单也记录在审计日志中。",
         "restoreSkippedLinks": "{count, plural, other {#个关联}}",
         "restoreSkippedCycleSymptom": "周期症状",
@@ -8727,6 +8727,7 @@
         "restoreSkippedSeizureIntakeReference": "癫痫应急剂量关联到文件中不存在的服药记录（已保留，但去掉关联）",
         "restoreSkippedMealCiphertext": "餐食名称使用本服务器没有的密钥加密（餐食已保留，但不含名称）",
         "restoreSkippedImagingCiphertext": "影像检查文本使用本服务器没有的密钥加密（检查已保留，不含该文本）",
+        "restoreSkippedUnknownSection": "此版本不认识的部分，可能来自更新的版本（已略过）",
         "restoreSkippedScreenTimeCiphertext": "屏幕使用时间的应用列表使用本服务器没有的密钥加密（该日已保留，但不含列表）",
         "localTitle": "本服务器上"
       },

@@ -234,7 +234,8 @@ export type SkippedCatalogue =
   | "imagingCiphertext"
   | "mealCiphertext"
   | "screenTimeCiphertext"
-  | "environmentLocationCiphertext";
+  | "environmentLocationCiphertext"
+  | "unknownSection";
 
 /** One key this instance does not know, and the links it cost. */
 export interface SkippedCatalogueKey {
@@ -278,6 +279,27 @@ export function recordUnknownKeys(
       key,
       links: referenced.filter((candidate) => candidate === key).length,
     });
+  }
+}
+
+/**
+ * The sections of a file this version has no name for. A newer version adds
+ * sections without a new schema version, so such a file reads as compatible,
+ * and whatever it holds beyond this version's sections stays behind. Named
+ * here, one entry per section, so a restore does not call that complete. An
+ * empty section lost nothing.
+ */
+export function recordUnknownSections(
+  log: RestoreSkipLog,
+  payload: Record<string, unknown>,
+  known: Record<string, unknown>,
+): void {
+  for (const [key, value] of Object.entries(payload)) {
+    if (Object.hasOwn(known, key) || value === null || value === undefined) {
+      continue;
+    }
+    if (typeof value === "object" && Object.keys(value).length === 0) continue;
+    log.push({ catalogue: "unknownSection", key, links: 1 });
   }
 }
 

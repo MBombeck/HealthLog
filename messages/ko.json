@@ -8547,8 +8547,8 @@
         "restoreInProgress": "복원 중…",
         "restoreSuccess": "복원을 마쳤어요",
         "restoreFailed": "복원하지 못했어요",
-        "restoreSkippedToast": "복원을 마쳤어요. 되돌리지 못한 증상 연결: {links, plural, other {#}}",
-        "restoreSkippedTitle": "복원하지 못한 연결: {links, plural, other {#}}",
+        "restoreSkippedToast": "복원을 마쳤지만 일부는 되돌리지 못했어요",
+        "restoreSkippedTitle": "일부는 복원하지 못했어요",
         "restoreSkippedDescription": "파일이 이 설치본에 없는 기록을 가리키고 있어요. 나머지는 모두 복원했어요. 같은 목록이 감사 로그에도 남아 있어요.",
         "restoreSkippedLinks": "연결 {count, plural, other {#개}}",
         "restoreSkippedCycleSymptom": "생리 주기 증상",
@@ -8704,6 +8704,7 @@
         "restoreSkippedSeizureIntakeReference": "파일에 없는 복용 기록에 연결된 발작 응급약 투여 (연결 없이 보존)",
         "restoreSkippedMealCiphertext": "이 서버에 없는 키로 봉인된 식사 이름 (이름 없이 식사 유지)",
         "restoreSkippedImagingCiphertext": "이 서버에 없는 키로 봉인된 영상 검사 텍스트 (텍스트 없이 검사 유지)",
+        "restoreSkippedUnknownSection": "이 버전이 모르는 항목, 아마 더 새로운 버전에서 만든 것(제외됨)",
         "restoreSkippedScreenTimeCiphertext": "이 서버에 없는 키로 봉인된 스크린 타임 앱 목록(해당 날짜는 목록 없이 유지됨)",
         "localTitle": "이 서버에 저장된 백업"
       },

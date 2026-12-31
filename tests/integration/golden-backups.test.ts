@@ -30,6 +30,7 @@ import { resolve } from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { encrypt } from "@/lib/crypto";
 import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
 import { streamFullBackupJson } from "@/lib/export/full-backup-stream";
 
@@ -286,4 +287,48 @@ describe.skipIf(WRITE)("golden backups: every committed file restores", () => {
       SLOW,
     );
   }
+
+  it(
+    "names the sections a newer version wrote instead of dropping them in silence",
+    async () => {
+      const prisma = getPrismaClient();
+      const payload = JSON.parse(
+        readFileSync(resolve(FIXTURE_DIR, goldenFiles().at(-1)!), "utf8"),
+      ) as Record<string, unknown> & { userId: string };
+      payload.sectionOfALaterVersion = [{ id: "later-1" }];
+      payload.emptySectionOfALaterVersion = [];
+      await seedAdminSession(prisma);
+      await prisma.user.create({
+        data: { id: payload.userId, username: "golden-later" },
+      });
+      const { id } = await prisma.dataBackup.create({
+        data: {
+          userId: payload.userId,
+          type: "GOLDEN_LATER_VERSION",
+          data: encrypt(JSON.stringify(payload)),
+        },
+      });
+      const { POST: restore } = await import("./restore-job-driver");
+      const restored = await restore(
+        new Request(`http://localhost/api/admin/backups/${id}/restore`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ confirm: "RESTORE" }),
+        }) as unknown as Parameters<typeof restore>[0],
+        { params: Promise.resolve({ id }) },
+      );
+      const body = (await restored.json()) as {
+        data: { skipped: { catalogueKeys: unknown[] } };
+      };
+      expect(restored.status, JSON.stringify(body)).toBe(200);
+      expect(body.data.skipped.catalogueKeys).toEqual([
+        {
+          catalogue: "unknownSection",
+          key: "sectionOfALaterVersion",
+          links: 1,
+        },
+      ]);
+    },
+    SLOW,
+  );
 });

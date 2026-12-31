@@ -8570,8 +8570,8 @@
         "restoreInProgress": "Terugzetten…",
         "restoreSuccess": "Terugzetten voltooid",
         "restoreFailed": "Terugzetten mislukt",
-        "restoreSkippedToast": "Terugzetten voltooid, {links, plural, one {# symptoomkoppeling kon} other {# symptoomkoppelingen konden}} niet worden hersteld",
-        "restoreSkippedTitle": "{links, plural, one {# koppeling is} other {# koppelingen zijn}} niet hersteld",
+        "restoreSkippedToast": "Terugzetten voltooid, maar niet alles kon worden hersteld",
+        "restoreSkippedTitle": "Niet alles is hersteld",
         "restoreSkippedDescription": "Het bestand verwijst naar items die deze installatie niet kent. Al het andere is teruggezet. Dezelfde lijst staat in het auditlog.",
         "restoreSkippedLinks": "{count, plural, one {# koppeling} other {# koppelingen}}",
         "restoreSkippedCycleSymptom": "Cyclussymptoom",
@@ -8727,6 +8727,7 @@
         "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)",
         "restoreSkippedMealCiphertext": "Naam van een maaltijd, verzegeld met een sleutel die deze server niet heeft (maaltijd zonder naam behouden)",
         "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)",
+        "restoreSkippedUnknownSection": "Onderdeel dat deze versie niet kent, waarschijnlijk uit een nieuwere (weggelaten)",
         "restoreSkippedScreenTimeCiphertext": "App-lijst van de schermtijd verzegeld met een sleutel die deze server niet heeft (dag zonder lijst behouden)",
         "localTitle": "Op deze server"
       },
