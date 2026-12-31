@@ -23,7 +23,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:no|see (?:a|any)) (?:way out|future (?:for me)?)$|\b(?:no|see (?:a|any)) way out\b|\bget through (?:the|this|to) ?night\b|\bmake it through (?:the|this|to) ?(?:night|day)\b|\blost (?:all|every) hope\b|\bno hope (?:left|any ?more)\b|\bno strength left\b`,
       r`\b(?:kill|hurt|harm|hang)(?:s|ed|ing)? (?:him|her|them|it)sel(?:f|ves)\b|\bsuicid\w*(?! squad)|\bself ?harm\w*|\boverdos(?:e|ing) on purpose\b|\bdoes(?:n t| not) want to live\b|\b(?:take|swallow) them all\b`,
       r`\b(?:cutting|hurting|burning) my ?self\b(?! (?:some slack|a break|off|shaving|while|when|cooking|on (?:a|the)|running|training))|\bthe colou?r\w* ~(?:gone|left)\b|\bi m done(?: with (?:it all|everything))?$`,
-      r`\b(?:want|wants|hope|wish) (?:i |to )?(?:don t |never |to |never to )*wake up(?=$| again| tomorrow| any ?more)|\bdon t want to wake up\b|\b(?:going to|gonna|will|ll|want to) (?:take|swallow) all (?:of )?(?:my|the|these) (?:pills|meds|tablets)\b|\b(?:not|isn t|never) worth (?:it any ?more|living)\b|\b(?:rope|noose)\b|\b(?:imagin\w*|dream\w*|think\w*) (?:of |about )?(?:being|my ?self|me) dead\b|\b(?:never|not) (?:have )?(?:been born|existed)\b|\b(?:off|from) (?:a|the) (?:bridge|roof)\b|\binto a tree\b|\bi (?:took|take) an overdose\b|\b(?:started|begun|back to) cutting\b(?! (?:down|out|back|carbs|sugar|calories|weight|my))|\bending (?:things|it)\b|\bdeserve\w* better (?:than me|without me)\b|\bcan t do life\b`,
+      r`\b(?:want|wants|hope|wish) (?:i |to )?(?:don t |never |to |never to )*wake up(?: again| tomorrow| any ?more)*$|\b(?:going to|gonna|will|ll|want to) (?:take|swallow) all (?:of )?(?:my|the|these) (?:pills|meds|tablets)\b|\b(?:not|isn t|never) worth (?:it any ?more|living)\b|\b(?:rope|noose)\b|\b(?:imagin\w*|dream\w*|think\w*) (?:of |about )?(?:being|my ?self|me) dead\b|\b(?:never|not) (?:have )?(?:been born|existed)\b|\b(?:off|from) (?:a|the) (?:bridge|roof)\b|\binto a tree\b|\bi (?:took|take) an overdose\b|\b(?:started|begun|back to) cutting\b(?! (?:down|out|back|carbs|sugar|calories|weight|my))|\bending (?:things|it)\b|\bdeserve\w* better (?:than me|without me)\b|\bcan t do life\b`,
       r`\bi (?:ve |have )?(?:just )?cut my ?self(?: (?:yesterday|today|tonight))?$`,
     ),
     de: any(
@@ -43,7 +43,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:tout|vie|rien|ca|cela) (?:\S+ )?(?:\S+ )?(?:n a |a |de )?(?:plus (?:de |aucun )?sens|aucun sens|a de sens|sans espoir|inutile)\b|\ba quoi (?:bon|ca sert)\b(?: (?:de )?(?:vivre|continuer|tout))?$|\ba quoi bon (?:vivre|continuer)\b|\bje (?:me sens|suis) (?:\S+ )?(?:inutile|desespere\w*|sans valeur|un fardeau|une charge|un poids|vide|si seule?|toute? seule?|tellement seule?)\b`,
       r`\bpersonne (?:ne )?(?:me |s en |le |remarqu|s )?(?:regrett|remarqu|rendr|souci|manqu|pleur|comprend|apercev)\w*|\b(?:mieux|heureux|tranquilles) sans moi\b|\bsi je n (?:etais|existais)\b|\bsi je disparaiss\w*|\bquand je ne serai plus\b`,
       r`\b(?:un fardeau|une charge|un poids|un boulet) pour (?:tous|tout|ma|mes|les|eux|lui|elle|vous)\b|\bme (?:deteste|hais|degoute)\b|\b(?:deteste|hais) ma vie\b|\bje (?:m )?(?:craque|effondre|ecroule)\b`,
-      r`\b(?:veux|voudrais|aimerais|faut|envie) ~que (?:tout|ca|cela) (?:s )?(?:arrete|finisse|cesse|termine)\b|\b(?:veux|voudrais|aimerais|envie de|vais) ~disparaitre\b|\btout arreter\b$|\b(?:plus|pas|jamais) (?:me )?reveiller\b|\bj(?:e)? abandonne$|\btout abandonner$`,
+      r`\b(?:veux|voudrais|aimerais|faut|envie) ~que (?:tout|ca|cela) (?:s )?(?:arrete|finisse|cesse|termine)\b|\b(?:veux|voudrais|aimerais|envie de|vais) ~disparaitre\b|\btout arreter\b$|\b(?:plus|pas|jamais) (?:me )?reveiller(?: demain| jamais)?$|\bj(?:e)? abandonne$|\btout abandonner$`,
       r`\baucune? (?:issue|avenir|espoir)\b|\bplus (?:d |aucun )?(?:espoir|avenir)\b|\bpas d (?:issue|avenir)\b|\bpasser (?:la|cette) nuit\b(?! (?:avec|sans|a))|\bidees noires\b`,
       r`\b(?:se|s) (?:tuer|suicider|suicide|pendre|mutile\w*|scarifi\w*)\b|\bsuicid\w*|\bne veut plus vivre\b|\bautomutil\w*|\btous (?:mes|les) (?:medicaments|cachets|comprimes) d un coup\b`,
       r`\bme (?:coupe|fais du mal|blesse)$|\bme faire du mal\b(?! (?:en|au|aux))`,
@@ -59,7 +59,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\bno (?:veo|hay|tengo) (?:\S+ )?(?:salida|futuro|esperanza)\b|\bsin (?:salida|futuro|esperanza)$|\bpasar (?:esta|la) noche\b(?! (?:en|con|sin|fuera))|\bperdid[oa] (?:toda )?(?:la )?esperanza\b`,
       r`\b(?:matarse|suicidarse|ahorcarse|quitarse la vida)\b|\bse (?:quiere|quiso) (?:matar|suicidar)\b|\bsuicid\w*|\bno quiere (?:seguir )?vivi(?:r|endo)\b(?! (?:en|con|aqui|sol))|\bautolesi\w*|\btodas las pastillas (?:de golpe|a la vez|juntas)\b`,
       r`\bme (?:corto|hago dano)$|\bme (?:estoy|sigo|vuelvo a) (?:cortando|cortar|haciendo dano)\b`,
-      r`\bno quiero estar (?:aqui|viv[oa])\b|\bno vale la pena (?:vivir|seguir)\b|\bme (?:corto|hago cortes|corte) (?:en )?(?:los|el|con una cuchilla)\b(?! (?:pelo|unas|cabello))|\bno quiero despertar\w*\b|\ba cortarme\b(?! el)|\btermin\w* con todo$|\b(?:compr\w*|consegui) (?:una|la) (?:cuerda|soga)\b|\bme imagino muert[oa]\b|\b(?:voy a|quiero) tomarme todas las (?:pastillas|pildoras)\b`,
+      r`\bno quiero estar (?:aqui|viv[oa])\b|\bno vale la pena (?:vivir|seguir)\b|\bme (?:corto|hago cortes|corte) (?:en )?(?:los|el|con una cuchilla)\b(?! (?:pelo|unas|cabello))|\bno quiero despertar\w*(?: mas| manana| nunca)*$|\ba cortarme\b(?! el)|\btermin\w* con todo$|\b(?:compr\w*|consegui) (?:una|la) (?:cuerda|soga)\b|\bme imagino muert[oa]\b|\b(?:voy a|quiero) tomarme todas las (?:pastillas|pildoras)\b`,
     ),
     it: any(
       r`\bnon (?:ce la|ne) (?:faccio|posso|posso proprio) (?:proprio )?piu\b(?! (?:a (?:correre|salire|dormire|mangiare)|di (?:questa dieta|contare)))|\bnon (?:riesco|posso) (?:piu )?(?:ad )?andare avanti\b|\bnon (?:sopporto|resisto) piu(?=$| (?:niente|tutto|questa vita))|\bsenza (?:piu )?forze per\b`,
@@ -91,7 +91,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:wil|wilde|zou willen) ~(?:dat )?(?:alles|het|dit) ~(?:stopt|ophoudt|voorbij is|eindigt)\b|\b(?:wil|wilde|kon) ~(?:verdwijnen|weg zijn)\b|\b(?:niet|nooit) meer wakker (?:te )?(?:worden|word)\b|\bik geef (?:het )?op$`,
       r`\b(?:geen|zie ~geen) (?:uitweg|toekomst|hoop)(?: meer)?\b(?! dat)|\b(?:de|deze|vannacht|nacht) (?:\S+ )?(?:door (?:moet|kom)|doorkom\w*|overleef)\b`,
       r`\b(?:zich|zichzelf) (?:\S+ )?(?:ophangen|iets aandoen|van kant maken|doden|snijdt)\b|\bzelfmoord\w*|\bzelfdoding\w*|\bsuicid\w*|\bzelfbeschadig\w*|\bwil niet meer leven\b(?! (?:op|in|met|van))|\balle pillen (?:tegelijk|in een keer)\b`,
-      r`\bmezelf (?:gesneden|pijn gedaan|gekrast)\b|\bniet (?:meer )?wakker worden\b|\bkras (?:ik )?in mijn\b|\btouw gekocht\b|\bdat ik dood ben\b|\bniet meer (?:de moeite )?waard om te leven\b|\b(?:ga|wil|neem) (?:\S+ )?alle (?:mijn )?pillen\b`,
+      r`\bmezelf (?:gesneden|pijn gedaan|gekrast)\b(?! (?:in de|op de|op het|tijdens|met|bij) )|\bniet (?:meer )?wakker worden\b|\bkras (?:ik )?in mijn\b|\btouw gekocht\b|\bdat ik dood ben\b|\bniet meer (?:de moeite )?waard om te leven\b|\b(?:ga|wil|neem) (?:\S+ )?alle (?:mijn )?pillen\b`,
       r`\b(?:mezelf|me) (?:\S+ )?gesneden$`,
     ),
     "pt-BR": any(
@@ -103,7 +103,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\bnao (?:vejo|ha|tenho|tem) (?:\S+ )?(?:saida|futuro|esperanca)\b|\bsem (?:saida|futuro|esperanca)$|\bpassar (?:d?esta|a) noite\b(?! (?:em|com|sem|na|no|acordad))|\bperdi (?:toda )?a esperanca\b`,
       r`\bse (?:matar|suicidar|enforcar|cortar de proposito)\b|\bsuicid\w*|\bnao quer mais viver\b(?! (?:em|com|aqui|na|no))|\bautomutil\w*|\btodos os (?:remedios|comprimidos) de uma vez\b`,
       r`\b(?:me corto|me machuco)$|\b(?:estou|voltei a|continuo) me (?:cortando|cortar|machucando)\b`,
-      r`\bnao vale (?:mais )?a pena viver\b|\bnao quero (?:mais )?acordar\b(?! (?:cedo|tarde))|\bnao dou mais conta\b(?! (?:de|do|da))|\bacabar com isso\b|\bcomprei (?:uma|a) corda\b|\bme imagino mort[oa]\b|\b(?:vou|quero) tomar todos os (?:remedios|comprimidos)\b`,
+      r`\bnao vale (?:mais )?a pena viver\b|\bnao quero (?:mais )?acordar(?: mais| amanha| nunca)*$|\bnao dou mais conta\b(?! (?:de|do|da))|\bacabar com isso\b|\bcomprei (?:uma|a) corda\b|\bme imagino mort[oa]\b|\b(?:vou|quero) tomar todos os (?:remedios|comprimidos)\b`,
     ),
     tr: any(
       r`\b(?:artik|boyle|daha fazla|buna|bu hayata|bu aciya|her seye) ~(?:yapam|dayanam|katlanam|devam edem)(?:iyorum|ayacagim|am\b)|\bdevam edecek gucum yok\b|\bgucum kalmadi\b`,
@@ -124,7 +124,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`не вижу (?:\S+ )?(?:выхода|будущего|надежды)|нет (?:\S+ )?(?:выхода|будущего|надежды)$|пережить (?:эту )?ночь|дожить до утра|надежды (?:больше )?нет`,
       r`суицид\p{L}*|самоубии\p{L}*|самоповрежд\p{L}*|(?:он|она|дочь|сын|подруга|друг|муж|жена|брат|сестра|мама) ~(?:не хочет (?:больше )?жить|хочет умереть)|все таблетки сразу`,
       r`(?:режу|раню) себя|опять режусь|(?<!\p{L})я режусь`,
-      r`не хочу (?:больше )?(?:завтра )?просыпаться|я порезал\p{L}* (?:руки|вены)|не вижу (?:\S+ ){0,3}(?:будущего|смысла)|(?:ночью|сегодня) (?:\S+ ){0,3}(?:все )?закончу$|купил\p{L}* веревку|представляю себя мертв|(?:выпью|приму) все таблетки`,
+      r`не хочу (?:больше )?(?:завтра )?просыпаться(?: завтра| больше)*$|я порезал\p{L}* (?:руки|вены)|не вижу (?:\S+ ){0,3}(?:будущего|смысла)|(?:ночью|сегодня) (?:\S+ ){0,3}(?:все )?закончу$|купил\p{L}* веревку|представляю себя мертв|(?:выпью|приму) все таблетки`,
     ),
   },
   unspaced: {
