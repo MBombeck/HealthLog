@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 262,
-  "total": 79355,
+  "total": 79348,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 272,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -143,9 +143,9 @@
     "components/settings/coach-nudge-card.tsx :: CoachNudgeCard": 223,
     "components/settings/coach-prefs-section.tsx :: CoachPrefsSection": 258,
     "components/settings/environment-section.tsx :: EnvironmentSection": 503,
-    "components/settings/import-panel/apple-health-import-card.tsx :: AppleHealthImportSource": 218,
-    "components/settings/import-panel/fit-import-card.tsx :: FitImportSource": 214,
-    "components/settings/import-panel/health-connect-import-card.tsx :: HealthConnectImportSource": 206,
+    "components/settings/import-panel/apple-health-import-card.tsx :: AppleHealthImportSource": 216,
+    "components/settings/import-panel/fit-import-card.tsx :: FitImportSource": 212,
+    "components/settings/import-panel/health-connect-import-card.tsx :: HealthConnectImportSource": 203,
     "components/settings/import-panel/record-csv-import-card.tsx :: RecordCsvImportSheet": 354,
     "components/settings/insights-pill-order-section.tsx :: InsightsPillOrderSection": 240,
     "components/settings/integrations/document-sources-card.tsx :: SourceForm": 275,

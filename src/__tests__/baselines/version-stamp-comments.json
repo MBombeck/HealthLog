@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2695,
-  "total": 7986,
+  "count": 2694,
+  "total": 7985,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1226,7 +1226,6 @@
     "components/settings/access/__tests__/managed-profile-affordances.test.tsx": 3,
     "components/settings/access/__tests__/managed-profile-handover-errors.test.ts": 1,
     "components/settings/access/grant-action-error.tsx": 3,
-    "components/settings/access/grants-given-card.tsx": 1,
     "components/settings/access/handover-decision.tsx": 1,
     "components/settings/access/managed-profile-create-form.tsx": 1,
     "components/settings/access/managed-profile-edit-form.tsx": 1,

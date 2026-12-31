@@ -4,8 +4,7 @@ import type { GrantRow } from "@/lib/queries/use-account-grants";
  * What ending this particular access does, as one paragraph.
  *
  * Exported and pure because the dialog it feeds only exists after a click, and
- * an SSR render cannot see inside it — the same reason `endOfDayIso` is
- * exported from the invite card. The composition is the thing worth pinning:
+ * an SSR render cannot see inside it. The composition is the thing worth pinning:
  * which sentences appear, and which one is omitted when its number is unknown.
  *
  * Two extra sentences for a grant that could put something in the record, and
@@ -18,13 +17,8 @@ import type { GrantRow } from "@/lib/queries/use-account-grants";
  * view answers "who entered what" for as long as the audit window reaches, and
  * that window is the operator's setting.
  *
- * v1.37.0 — `retentionDays` is required, and that is the whole fix. It used to
- * be optional and came from a second query, so the disclosure appeared only
- * when that query happened to have answered: two owners performing the same
- * act read different paragraphs, and the one who read less had no way to tell.
- * The number rides the grant list now, so a caller with a grant to revoke
- * cannot be without it and this function has no branch that omits the
- * sentence.
+ * `retentionDays` is required: it rides the grant list, so every caller with a
+ * grant to revoke has it and no owner reads the paragraph without the bound.
  */
 export function revokeBody({
   t,
