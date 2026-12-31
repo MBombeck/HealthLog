@@ -74,6 +74,8 @@ export interface DriveFile {
   /** Absent for Google's own formats (Docs, Sheets), which are never read. */
   md5Checksum: string | null;
   size: number | null;
+  /** When its content last changed, epoch ms; 0 when Drive did not say. */
+  modifiedMs: number;
 }
 
 export type DriveTransport = (
@@ -282,8 +284,12 @@ export class DriveClient {
     }
   }
 
-  private get(url: string, timeoutMs = JSON_TIMEOUT_MS): Promise<Response> {
-    return this.send(url, { method: "GET" }, timeoutMs, true);
+  private get(
+    url: string,
+    timeoutMs = JSON_TIMEOUT_MS,
+    headers: Record<string, string> = {},
+  ): Promise<Response> {
+    return this.send(url, { method: "GET", headers }, timeoutMs, true);
   }
 
   /** Throws unless `folderId` names a folder this account can see. */
@@ -331,7 +337,8 @@ export class DriveClient {
     for (let page = 0; page < 1000; page++) {
       const params = new URLSearchParams({
         q: `'${folderId}' in parents and trashed = false`,
-        fields: "nextPageToken,files(id,name,mimeType,md5Checksum,size)",
+        fields:
+          "nextPageToken,files(id,name,mimeType,md5Checksum,size,modifiedTime)",
         pageSize: String(PAGE_SIZE),
         orderBy: "createdTime",
         supportsAllDrives: "true",
@@ -365,16 +372,18 @@ export class DriveClient {
   }
 
   /**
-   * A file's bytes as a stream. A 403 or 404 is about this file alone
-   * ({@link DriveFileRefused}): the folder answered at the start of the read.
+   * A file's bytes as a stream, from byte `start` on. A 403 or 404 is about
+   * this file alone ({@link DriveFileRefused}), and so is a 416, a file that
+   * shrank since the listing: the folder answered at the start of the read.
    */
-  async download(fileId: string): Promise<Response> {
+  async download(fileId: string, start = 0): Promise<Response> {
     if (!DRIVE_FOLDER_ID.test(fileId)) throw new DriveFileRefused(404);
     let response: Response;
     try {
       response = await this.get(
         `${DRIVE_API_BASE}/files/${fileId}?alt=media&supportsAllDrives=true`,
         DRIVE_DOWNLOAD_TIMEOUT_MS,
+        start > 0 ? { Range: `bytes=${start}-` } : {},
       );
     } catch (err) {
       if (
@@ -388,7 +397,9 @@ export class DriveClient {
     }
     if (!response.ok || !response.body) {
       await discard(response);
-      if (response.status === 404) throw new DriveFileRefused(404);
+      if (response.status === 404 || response.status === 416) {
+        throw new DriveFileRefused(response.status);
+      }
       throw new DriveError("upstream_error", response.status);
     }
     return response;
@@ -401,6 +412,7 @@ function toDriveFile(raw: unknown): DriveFile[] {
   if (typeof file.id !== "string" || !DRIVE_FOLDER_ID.test(file.id)) return [];
   if (typeof file.name !== "string" || file.name === "") return [];
   const size = typeof file.size === "string" ? Number(file.size) : Number.NaN;
+  const modified = Date.parse(String(file.modifiedTime));
   return [
     {
       id: file.id,
@@ -412,6 +424,7 @@ function toDriveFile(raw: unknown): DriveFile[] {
           ? file.md5Checksum
           : null,
       size: Number.isFinite(size) && size >= 0 ? size : null,
+      modifiedMs: Number.isFinite(modified) ? modified : 0,
     },
   ];
 }

@@ -19,13 +19,9 @@
  *   - Zip64 — supported for the central directory record (Apple
  *     exports easily push past the 4 GB limit on multi-year accounts).
  *
- * v1.32.1 (issue #588) moved the member extraction from a synchronous
- * whole-buffer `inflateRawSync()` onto a streamed inflate pipeline.
- * (issue #775) finishes the job for the archive itself: the extractor
- * used to `readFileSync()` the ENTIRE `export.zip` into one Buffer —
- * hundreds of MB resident for the whole unpack phase on a real
- * multi-year export, on top of everything else the worker holds. The
- * archive is now read through a file handle: the EOCD is located in a
+ * Members are inflated as a stream (issue #588), and the archive itself is
+ * never held in memory (issue #775; a multi-year export is hundreds of MB).
+ * It is read through a file handle: the EOCD is located in a
  * bounded tail read (≤ 64 KiB + 22 bytes), the central directory is
  * read as one size-capped slice, and the member bytes flow through a
  * byte-range `createReadStream` → inflate → byte-cap → file pipeline.
@@ -565,29 +561,31 @@ function validateCentralDirectoryBounds(
 }
 
 /**
- * Walk the ZIP central directory of a fully-buffered archive and return
- * one descriptor per member. Kept as a Buffer-based API for unit tests
- * and small in-memory archives; the production extraction path reads
- * the directory through a file handle instead of buffering the archive.
+ * One descriptor per member of an archive held in memory from byte `start` on
+ * (0: the whole of it). Throws when the directory begins before `start`.
  */
-export function readCentralDirectory(buf: Buffer): CentralDirectoryEntry[] {
+export function readCentralDirectory(
+  buf: Buffer,
+  start = 0,
+): CentralDirectoryEntry[] {
   const eocdOffset = locateEocd(buf);
   if (eocdOffset === -1) {
     throw new Error("Could not locate ZIP End-Of-Central-Directory record");
   }
-
-  // The whole archive is in `buf`, so absolute-offset reads are slices.
-  const resolved = resolveEocdSync(buf, eocdOffset);
-  validateCentralDirectoryBounds(resolved, buf.length);
-  const centralDir = buf.subarray(
-    resolved.centralDirOffset,
-    resolved.centralDirOffset + resolved.centralDirSize,
-  );
+  const resolved = resolveEocdSync(buf, eocdOffset, start);
+  validateCentralDirectoryBounds(resolved, start + buf.length);
+  const at = resolved.centralDirOffset - start;
+  if (at < 0) throw new Error("ZIP central directory is not in the buffer");
+  const centralDir = buf.subarray(at, at + resolved.centralDirSize);
   return parseCentralDirectory(centralDir, resolved.entryCount);
 }
 
-/** Synchronous EOCD/Zip64 resolution over a fully-buffered archive. */
-function resolveEocdSync(buf: Buffer, eocdOffset: number): EocdSummary {
+/** Synchronous EOCD/Zip64 resolution over an archive's end from `start` on. */
+function resolveEocdSync(
+  buf: Buffer,
+  eocdOffset: number,
+  start: number,
+): EocdSummary {
   let centralDirSize = buf.readUInt32LE(eocdOffset + 12);
   let centralDirOffset = buf.readUInt32LE(eocdOffset + 16);
   let entryCount = buf.readUInt16LE(eocdOffset + 10);
@@ -604,7 +602,8 @@ function resolveEocdSync(buf: Buffer, eocdOffset: number): EocdSummary {
     ) {
       throw new Error("Zip64 sentinels present but Zip64 locator missing");
     }
-    const zip64EocdOffset = Number(buf.readBigUInt64LE(locatorOffset + 8));
+    const zip64EocdOffset =
+      Number(buf.readBigUInt64LE(locatorOffset + 8)) - start;
     if (buf.readUInt32LE(zip64EocdOffset) !== ZIP64_EOCD_RECORD) {
       throw new Error("Zip64 EOCD record signature mismatch");
     }

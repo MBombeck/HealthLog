@@ -129339,13 +129339,14 @@ components:
                 - quota_exceeded
             - type: "null"
           description: How the last read ended. `ok` read the whole folder; `some_failed` did too, but could not store every file
-            and tries those again with the next read; `more_pending` stopped at the per-read or per-hour cap, or left a
-            server file that had only just changed, and is due again in an hour; the rest are failures with a growing
-            backoff.
+            and tries those again with the next read; `more_pending` stopped at the per-read or per-hour cap, left a
+            server file that had only just changed, or found a Health Connect export the import could not take yet, and
+            is due again in an hour; the rest are failures with a growing backoff.
         lastImportedCount:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+          description: "New files of the last read: documents stored, and one for a Health Connect export handed to its import."
         nextAttemptAt:
           type: string
       required:

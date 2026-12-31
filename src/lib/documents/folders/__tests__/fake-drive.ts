@@ -25,6 +25,8 @@ export interface FakeDriveFile {
   mimeType: string;
   bytes: Buffer;
   md5Checksum?: string | null;
+  /** When its content last changed; the epoch when a test does not care. */
+  modifiedTime?: string;
 }
 
 export interface QueuedAnswer {
@@ -86,6 +88,8 @@ export function createFakeDrive(publicKeyPem: string) {
     /** The token endpoint refuses every assertion (a deleted key). */
     refuseAssertions: false,
     requests: [] as Array<{ method: string; url: string }>,
+    /** Bytes of files handed out so far. */
+    bytesServed: 0,
   };
 
   function json(
@@ -178,6 +182,8 @@ export function createFakeDrive(publicKeyPem: string) {
       const offset = Number(target.searchParams.get("pageToken") ?? 0);
       const page = state.files.slice(offset, offset + pageSize);
       const next = offset + pageSize < state.files.length;
+      // Drive answers with the fields asked for and no others.
+      const asked = target.searchParams.get("fields") ?? "";
       return json({
         files: page.map((f) => ({
           id: f.id,
@@ -187,6 +193,9 @@ export function createFakeDrive(publicKeyPem: string) {
             ? {}
             : { md5Checksum: f.md5Checksum ?? md5(f.bytes) }),
           size: String(f.bytes.byteLength),
+          ...(asked.includes("modifiedTime")
+            ? { modifiedTime: f.modifiedTime ?? new Date(0).toISOString() }
+            : {}),
         })),
         ...(next ? { nextPageToken: String(offset + pageSize) } : {}),
       });
@@ -205,6 +214,17 @@ export function createFakeDrive(publicKeyPem: string) {
         }
         const file = state.files.find((f) => f.id === id);
         if (!file || !state.shared) return json({ error: { code: 404 } }, 404);
+        const range = (init.headers as Record<string, string> | undefined)
+          ?.Range;
+        const from = Number(/^bytes=(\d+)-$/.exec(range ?? "")?.[1] ?? 0);
+        state.bytesServed += file.bytes.byteLength - from;
+        if (from > 0) {
+          const part = file.bytes.subarray(from);
+          return new Response(new Uint8Array(part), {
+            status: 206,
+            headers: { "content-length": String(part.byteLength) },
+          });
+        }
         return new Response(new Uint8Array(file.bytes), {
           status: 200,
           headers: { "content-length": String(file.bytes.byteLength) },

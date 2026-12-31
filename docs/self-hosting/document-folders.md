@@ -22,9 +22,22 @@ archives**, and both need Documents switched on.
   `.heif`, `.tif`, `.tiff`). The name only decides whether a file is
   downloaded; the vault checks the bytes, as it does for an upload, and holds
   each file to the per-file cap and the storage quota.
-- A Health Connect export (`Health Connect.zip`, the file Health Connect's
-  scheduled export writes) goes to the Health Connect import instead, up to
-  1 GB. It is read again only when it changed.
+- A Health Connect export, the ZIP that Health Connect's scheduled export
+  writes, goes to the Health Connect import instead, up to 1 GB. Its name does
+  not matter (`Health Connect (1).zip`, a date in it, another language):
+  HealthLog looks into every ZIP in the folder and takes the one that holds
+  `health_connect_export.db`. On the server the name has to end in `.zip`. Any
+  other ZIP is left alone and not opened again until it changes; at most 25
+  unknown ones are looked into per read.
+- Of several exports in the folder only the one changed last is imported,
+  because each holds everything the phone's Health Connect has. An export older
+  than the last one imported is never read. Two phones that export into the
+  same folder are therefore not both read; give each its own way in.
+- The card counts a found export as one new file. Its import then runs in the
+  background, and its result is shown under **Settings > Export &
+  import**. While
+  another import is running the card says that more will follow, and the export
+  is tried again an hour later.
 - At most 25 new documents a read, and 100 an hour per account across both
   folders. A folder with more is read again an hour later until it is done.
 - Imported documents are not read by AI on arrival. Their text is indexed

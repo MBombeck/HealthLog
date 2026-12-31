@@ -11096,11 +11096,14 @@ model DocumentFolderSource {
   /// The closed outcome of the last read (`ok`, `auth_refused`,
   /// `folder_not_found`, `rate_limited`, ...).
   lastOutcome                String?   @map("last_outcome") @db.VarChar(32)
-  /// Documents the last read stored.
+  /// Documents the last read stored, and one for a Health Connect export it
+  /// handed to the import.
   lastImportedCount          Int       @default(0) @map("last_imported_count")
-  /// The checksum of the last Health Connect export found in the folder and
-  /// handed to its import (Drive's MD5, or size and time of change on this
-  /// server), so an unchanged export is not read again.
+  /// The last Health Connect export found in the folder and handed to its
+  /// import, `<checksum>@<epoch ms of its last change>` (Drive's MD5, or size
+  /// and time of change on this server), so an unchanged export is not read
+  /// again and an older one never after it. Rows from before the time was kept
+  /// hold the checksum alone.
   lastExportChecksum         String?   @map("last_export_checksum") @db.VarChar(128)
   consecutiveFailures        Int       @default(0) @map("consecutive_failures")
   createdAt                  DateTime  @default(now()) @map("created_at")
