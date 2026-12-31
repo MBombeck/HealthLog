@@ -60085,6 +60085,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               notes:
                 type:
                   - string
@@ -61772,6 +61773,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalId:
                 type:
                   - string
@@ -63480,6 +63482,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalId:
                 type:
                   - string
@@ -63551,6 +63554,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalId:
                 type: string
                 minLength: 1
@@ -64023,6 +64027,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               type:
                 type: string
                 enum:
@@ -66647,6 +66652,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalId:
                 type:
                   - string
@@ -67110,6 +67116,7 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
+                  - CLINIC
               externalRecordingId:
                 type: string
                 minLength: 1
