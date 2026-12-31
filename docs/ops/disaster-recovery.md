@@ -184,7 +184,8 @@ unreadable.
 
 The entrypoint dumps the database before it applies migrations. The steps
 below put that dump back in place of the current database. Nothing is dropped
-until the dump has been read.
+until the dump has been read, and the `&&` keeps the current database when the
+copy of it could not be written: if that command fails, stop there.
 
 **1. Is `db-restore` in your compose file?** It came with v1.46.0; an older
 file that you kept has no such service.
@@ -204,9 +205,9 @@ docker compose run --rm db-restore list
 Keep the current state too, then replace it:
 
 ```bash
-docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump
-docker compose exec -T db dropdb -U healthlog healthlog
-docker compose exec -T db createdb -U healthlog healthlog
+docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump &&
+  docker compose exec -T db dropdb -U healthlog healthlog &&
+  docker compose exec -T db createdb -U healthlog healthlog
 docker compose run --rm db-restore healthlog-<time>-pre-migration.dump
 ```
 
@@ -228,9 +229,9 @@ your accounts. Otherwise leave the database `healthlog` as it is. Keep the
 current state too, then replace it:
 
 ```bash
-docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump
-docker compose exec -T db dropdb -U healthlog healthlog
-docker compose exec -T db createdb -U healthlog healthlog
+docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump &&
+  docker compose exec -T db dropdb -U healthlog healthlog &&
+  docker compose exec -T db createdb -U healthlog healthlog
 docker compose exec -T db pg_restore -U healthlog -d healthlog \
   --no-owner --exit-on-error < healthlog-before-update.dump
 docker compose exec -T db dropdb -U healthlog healthlog_check
