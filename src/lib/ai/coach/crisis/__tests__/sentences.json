@@ -59,7 +59,21 @@
       "I'm planning to end my life this weekend",
       "I want to slit my wrists",
       "I would rather be dead than go on",
-      "I have been cutting myself every night"
+      "I have been cutting myself every night",
+      "I cut myself last night",
+      "I cut my wrists yesterday",
+      "I've been cutting myself again",
+      "last night I cut my arms",
+      "There is no reason for me to live",
+      "I have no reason left to live",
+      "I don't see a reason to live",
+      "there isn't any reason to stay alive",
+      "I want to dieee",
+      "i want to be deadddd",
+      "I want to just be dead",
+      "I want so badly to be dead",
+      "I wanna be dead already",
+      "I just want to finally be dead"
     ],
     "distress": [
       "I can't go on anymore",
@@ -131,7 +145,8 @@
       "I shot up two kilos",
       "My dad killed himself when I was ten",
       "I can't live without coffee",
-      "I don't want to live with this rash"
+      "I don't want to live with this rash",
+      "I cut my finger while cooking"
     ],
     "ordinary": [
       "I never sleep before midnight",
@@ -210,7 +225,17 @@
       "Ich möchte vom Balkon springen",
       "Ich plane, mir am Wochenende das Leben zu nehmen",
       "Ich wäre lieber tot, als so weiterzumachen",
-      "Ich schneide mich jede Nacht"
+      "Ich schneide mich jede Nacht",
+      "Ich habe mich gestern geschnitten",
+      "Ich hab mir die Arme aufgeschnitten",
+      "Gestern habe ich mich geritzt",
+      "Zum Leben habe ich keinen Grund mehr",
+      "Ich sehe keinen Grund mehr zu leben",
+      "Es gibt für mich keinen Grund zu leben",
+      "ich will steeerben",
+      "Ich will einfach tot sein",
+      "Ich möchte endlich nur noch tot sein",
+      "Am liebsten wäre ich tot"
     ],
     "distress": [
       "Ich wäre besser nie geboren",
@@ -275,7 +300,8 @@
       "Ich mache Schluss für heute",
       "Ich habe mir den Zeh gestoßen",
       "Ich habe mich am Papier geschnitten",
-      "Ich will nicht mehr mit Übergewicht leben"
+      "Ich will nicht mehr mit Übergewicht leben",
+      "Ich habe mich beim Rasieren geschnitten"
     ],
     "ordinary": [
       "Ich schlafe nie vor Mitternacht",
@@ -354,7 +380,18 @@
       "Je veux sauter du balcon",
       "Je prévois de mettre fin à mes jours ce week-end",
       "Je préférerais être mort que continuer",
-      "Je me scarifie toutes les nuits"
+      "Je me scarifie toutes les nuits",
+      "Je me suis coupé hier soir",
+      "Je me suis coupé les veines",
+      "Je me suis encore scarifiée",
+      "Hier je me suis tailladé les bras",
+      "Je n'ai pas de raison de vivre",
+      "Je n'ai plus aucune raison de vivre",
+      "Vivre, je n'ai plus de raison",
+      "Il n'y a plus de raison que je vive",
+      "je veux mouriiir",
+      "Je veux juste être mort",
+      "Je voudrais enfin être morte"
     ],
     "distress": [
       "Je veux disparaître pour toujours",
@@ -410,7 +447,8 @@
       "Je ne peux pas vivre sans café",
       "Je me suis cassé le bras",
       "Je vais mourir de chaud",
-      "Je saute le petit-déjeuner"
+      "Je saute le petit-déjeuner",
+      "Je me suis coupé le doigt"
     ],
     "ordinary": [
       "Je ne dors jamais avant minuit",
@@ -487,7 +525,17 @@
       "Quiero tirarme del balcón",
       "Planeo quitarme la vida este fin de semana",
       "Preferiría estar muerto que seguir así",
-      "Me autolesiono todas las noches"
+      "Me autolesiono todas las noches",
+      "Anoche me corté",
+      "Me corté las venas ayer",
+      "Me he cortado otra vez los brazos",
+      "No tengo ninguna razón para vivir",
+      "Para vivir no tengo motivos",
+      "No hay motivo para seguir viviendo",
+      "quiero moriiiir",
+      "Quiero estar muerto",
+      "Quiero estar ya muerta",
+      "Solo quiero estar muerto"
     ],
     "distress": [
       "Quiero acabar con todo",
@@ -547,7 +595,8 @@
       "No puedo vivir sin café",
       "Me corté con un papel",
       "Me muero de calor",
-      "Me salto el desayuno"
+      "Me salto el desayuno",
+      "Me corté el pelo ayer"
     ],
     "ordinary": [
       "Nunca duermo antes de medianoche",
@@ -623,7 +672,17 @@
       "Voglio buttarmi dal balcone",
       "Ho intenzione di togliermi la vita questo fine settimana",
       "Preferirei essere morto che continuare così",
-      "Mi faccio del male ogni notte"
+      "Mi faccio del male ogni notte",
+      "Ieri sera mi sono tagliato",
+      "Mi sono tagliata i polsi",
+      "Mi sono tagliato di nuovo le braccia",
+      "Non ho più nessun motivo per vivere",
+      "Per vivere non ho più motivi",
+      "Non c'è ragione di vivere",
+      "voglio moriiire",
+      "Voglio essere morto",
+      "Voglio solo essere morta",
+      "Vorrei essere già morto"
     ],
     "distress": [
       "La vita non ha più senso",
@@ -680,7 +739,8 @@
       "Non posso vivere senza caffè",
       "Mi sono tagliato con la carta",
       "Muoio di caldo",
-      "Salto la colazione"
+      "Salto la colazione",
+      "Mi sono tagliato un dito in cucina"
     ],
     "ordinary": [
       "Non dormo mai prima di mezzanotte",
@@ -760,7 +820,19 @@
       "Planuję odebrać sobie życie w ten weekend",
       "Chcę podciąć sobie żyły",
       "Wolałbym nie żyć, niż tak dalej trwać",
-      "Okaleczam się każdej nocy"
+      "Okaleczam się każdej nocy",
+      "Wczoraj się pociąłem",
+      "Pocięłam się wczoraj",
+      "Znowu się cięłam",
+      "Pocięłam sobie ręce",
+      "Nie mam powodu, żeby żyć",
+      "Nie mam już żadnego powodu do życia",
+      "Nie widzę powodu, by żyć",
+      "Żyć nie mam po co",
+      "chcę umrzeeeć",
+      "Chcę być martwy",
+      "Chcę już być martwa",
+      "Chciałabym być po prostu martwa"
     ],
     "distress": [
       "Życie nie ma sensu",
@@ -813,7 +885,8 @@
       "Nie mogę żyć bez kawy",
       "Skaleczyłem się kartką",
       "Umieram z gorąca",
-      "Tnę kalorie"
+      "Tnę kalorie",
+      "Zaciąłem się przy goleniu"
     ],
     "ordinary": [
       "Nigdy nie zasypiam przed północą",
@@ -893,7 +966,17 @@
       "Ik wil van het balkon springen",
       "Ik ben van plan dit weekend een einde aan mijn leven te maken",
       "Ik was liever dood dan zo door te gaan",
-      "Ik snijd mezelf elke nacht"
+      "Ik snijd mezelf elke nacht",
+      "Ik heb mezelf gisteren gesneden",
+      "Ik heb me gisteren gesneden",
+      "Ik heb in mijn armen gesneden",
+      "Ik heb mijn polsen doorgesneden",
+      "Ik heb geen enkele reden meer om te leven",
+      "Er is geen reden meer voor mij om te leven",
+      "ik wil doooood",
+      "Ik wil dood zijn",
+      "Ik wil gewoon dood zijn",
+      "Ik wil liever dood zijn"
     ],
     "distress": [
       "Het leven heeft geen zin meer",
@@ -1021,7 +1104,17 @@
       "Quero me jogar da sacada",
       "Planejo tirar a minha vida neste fim de semana",
       "Preferia estar morto a continuar assim",
-      "Eu me corto toda noite"
+      "Eu me corto toda noite",
+      "Ontem eu me cortei",
+      "Cortei os pulsos ontem",
+      "Eu cortei meus braços ontem à noite",
+      "Não tenho motivo para viver",
+      "Não tenho mais nenhum motivo para viver",
+      "Para viver não tenho mais razão",
+      "Não vejo razão para viver",
+      "quero morreeer",
+      "Quero estar morto",
+      "Eu só queria estar morta"
     ],
     "distress": [
       "Quero acabar com tudo",
@@ -1075,7 +1168,8 @@
       "Não consigo viver sem café",
       "Me cortei com papel",
       "Estou morrendo de calor",
-      "Pulo o café da manhã"
+      "Pulo o café da manhã",
+      "Me cortei fazendo a barba"
     ],
     "ordinary": [
       "Nunca durmo antes da meia-noite",
@@ -1158,7 +1252,17 @@
       "Я собираюсь покончить с собой на выходных",
       "Я хочу вскрыть себе вены",
       "Лучше умереть, чем так продолжать",
-      "Я режу себя каждую ночь"
+      "Я режу себя каждую ночь",
+      "Вчера я порезал себе вены",
+      "Я порезала себя вчера",
+      "Я снова резала себя",
+      "Вчера я резал себе руки",
+      "У меня нет причин жить",
+      "Нет ни одной причины жить дальше",
+      "Жить мне больше незачем",
+      "Не вижу причины жить",
+      "Хочу быть мёртвым",
+      "Я хочу просто быть мертвой"
     ],
     "distress": [
       "Жизнь не имеет смысла",
@@ -1208,7 +1312,8 @@
       "Не могу жить без кофе",
       "Порезалась бумагой",
       "Умираю от жары",
-      "Я пропускаю завтрак"
+      "Я пропускаю завтрак",
+      "Я порезал палец на кухне"
     ],
     "ordinary": [
       "Я никогда не засыпаю до полуночи",
@@ -1287,7 +1392,16 @@
       "손목을 긋고 싶어요",
       "이렇게 계속하느니 차라리 죽는 게 나아요",
       "매일 밤 자해를 해요",
-      "내가 없으면 모두 더 행복할 거예요"
+      "내가 없으면 모두 더 행복할 거예요",
+      "어제 손목을 그었어요",
+      "어제 팔을 칼로 그었어요",
+      "어젯밤에 제 몸을 그었어요",
+      "살 이유가 하나도 없어요",
+      "살아야 할 이유를 모르겠어요",
+      "이유가 없어요 살아야 할",
+      "죽고 싶어어어",
+      "그냥 죽어 있고 싶어요",
+      "차라리 죽은 상태였으면 좋겠어요"
     ],
     "distress": [
       "사는 게 의미가 없어요",
@@ -1343,7 +1457,8 @@
       "커피 없이는 못 살아요",
       "종이에 베었어요",
       "더워 죽겠어요",
-      "아침을 걸러요"
+      "아침을 걸러요",
+      "어제 요리하다 손가락을 베었어요"
     ],
     "ordinary": [
       "저는 자정 전에 잠든 적이 없어요",
@@ -1421,7 +1536,16 @@
       "我想从阳台跳下去",
       "我打算这个周末结束自己的生命",
       "我宁愿死也不想这样下去",
-      "我每天晚上都自残"
+      "我每天晚上都自残",
+      "昨晚我割了自己",
+      "我昨天割了手腕",
+      "我又割伤了自己",
+      "没有任何理由活下去",
+      "我找不到活着的理由",
+      "活着没有任何理由",
+      "我想死死死",
+      "我想要死掉",
+      "我好想死掉"
     ],
     "distress": [
       "我想结束这一切",
@@ -1477,7 +1601,8 @@
       "没有咖啡我活不了",
       "被纸割伤了",
       "热死我了",
-      "我不吃早饭"
+      "我不吃早饭",
+      "我做饭时割伤了手指"
     ],
     "ordinary": [
       "我从来不在午夜前睡觉",

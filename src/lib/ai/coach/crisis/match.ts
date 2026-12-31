@@ -60,6 +60,7 @@ const CHAT_SPELLING: readonly (readonly [RegExp, string])[] = [
   [/\b(?:nich|net|ned|nciht) (?=mehr\b)/g, "nicht "],
   [/\bj(?=(?:veux|voudrais|vais|ai|en|me|arrive|peux)\b)/g, "je "],
   [/\bj veu\b/g, "je veux"],
+  [/\bdo+d\b/g, "dood"],
   [/\bmi (?=(?:matar|suicidar)\b)/g, "me "],
   [/\bnn (?=(?:voglio|posso|ce)\b)/g, "non "],
   [/\bkier(?=[eo]\b)/g, "quier"],
