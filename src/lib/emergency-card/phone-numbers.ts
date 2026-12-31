@@ -288,7 +288,8 @@ function withoutNote(piece: Piece, after: string): Piece | null {
   ) {
     return more ? null : cut;
   }
-  if (more && !unclear) return piece;
+  // A lone digit before a word may count it: "7 days".
+  if (more && !unclear && !(word && note.length === 1)) return piece;
   // One more group after a whole number, with nothing that says what it is.
   if (
     unclear ||

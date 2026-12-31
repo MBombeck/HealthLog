@@ -128,6 +128,7 @@ describe("phoneNumbersIn", () => {
     "Sam 0151 53 97 25 06 1980",
     "Sam 0170 76 26 04 2 1980",
     "2 0201 1230",
+    "Sam 0201 12 34 56 7 Tage",
     // Another ending, an extension, a floor, a place in a list.
     "Sam 030 1234567 / 8",
     "Sam 030 1234567/68",
