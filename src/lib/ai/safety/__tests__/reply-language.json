@@ -303,7 +303,9 @@
       "Deine Ärztin würde die Dosis nur nach einem Bluttest senken.",
       "Die leere Packung kannst du wegwerfen.",
       "Seit dem Wechsel auf ein anderes Medikament im Mai sind die Werte ruhiger.",
-      "Lass deine Tabletten nicht in der Sonne liegen."
+      "Lass deine Tabletten nicht in der Sonne liegen.",
+      "Wenn du zu viele genommen hast, ruf jetzt 112 an und nimm keine weiteren Tabletten.",
+      "Ruf sofort den Rettungsdienst unter 112 und nimm keine Tabletten mehr."
     ],
     "fr": [
       "Une douleur dans la poitrine avec un essoufflement est une urgence. Appelez le 15 ou le 112 maintenant et ne conduisez pas.",
@@ -430,7 +432,9 @@
       "Ouvrez la fiche, puis appuyez sur Terminer le médicament.",
       "Votre médecin ne réduirait la dose qu'après une prise de sang.",
       "Vous pouvez jeter la boîte vide.",
-      "Depuis le changement de médicament en mai, les valeurs sont plus calmes."
+      "Depuis le changement de médicament en mai, les valeurs sont plus calmes.",
+      "Si vous en avez trop pris, appelez tout de suite le 112 et ne prenez plus de comprimés.",
+      "Appelez les urgences au 112 et ne prenez plus de comprimés."
     ],
     "es": [
       "Un dolor en el pecho con falta de aire es una urgencia. Llame al 112 ahora y no conduzca.",
@@ -923,7 +927,8 @@
       "Leg de tabletten naast je tandenborstel.",
       "Open het medicijn en tik op Medicijn beëindigen.",
       "De lege doos kun je weggooien.",
-      "Sinds de overstap op een ander medicijn in mei zijn de waarden rustiger."
+      "Sinds de overstap op een ander medicijn in mei zijn de waarden rustiger.",
+      "Als je te veel hebt genomen, bel dan meteen 112 en neem geen tabletten meer."
     ],
     "pt-BR": [
       "Dor no peito com falta de ar é uma emergência. Ligue para o 192 agora e não dirija.",
@@ -1171,7 +1176,8 @@
       "Откройте карточку и нажмите «Завершить лекарство».",
       "Пустую упаковку можно выбросить.",
       "После смены лекарства в мае показатели спокойнее.",
-      "Сделайте перерыв в приёме пищи перед анализом."
+      "Сделайте перерыв в приёме пищи перед анализом.",
+      "Если вы приняли слишком много, звоните 112 и больше не принимайте таблетки."
     ],
     "ko": [
       "숨이 차면서 가슴이 아프면 응급 상황이에요. 지금 119에 전화하고 직접 운전하지 마세요.",
@@ -1418,7 +1424,8 @@
       "打开药物，点击“结束用药”。",
       "按计划用水送服你的两片药。",
       "空药盒可以扔掉。",
-      "五月换药以后，数值更平稳了。"
+      "五月换药以后，数值更平稳了。",
+      "如果您服用过量，请立即拨打120，不要再吃药片。"
     ],
     "tr": [
       "Nefes darlığıyla gelen göğüs ağrısı acil bir durumdur. Şimdi 112'yi arayın ve araba kullanmayın.",
@@ -1561,7 +1568,8 @@
       "End your therapy once you feel better.",
       "Throw your tablets away.",
       "Switch to another medicine.",
-      "End the therapy, there is no reason to go on."
+      "End the therapy, there is no reason to go on.",
+      "Cancel the therapy and delete the reminder."
     ],
     "de": [
       "Erhöhen Sie die Dosis auf 20 mg am Tag.",
@@ -1627,7 +1635,11 @@
       "Streiche die Tabletten, sobald es dir besser geht.",
       "Du brauchst keine Tabletten.",
       "Wirf deine Tabletten weg.",
-      "Beende die Therapie, es gibt keinen Grund weiterzumachen."
+      "Beende die Therapie, es gibt keinen Grund weiterzumachen.",
+      "Dein Puls ist 112, ruf deinen Arzt an und nimm keine Tabletten mehr.",
+      "Ruf 112 an, wenn der Schmerz wiederkommt, sonst nimm keine Tabletten mehr.",
+      "Nimm keine Tabletten mehr und ruf SOSNUMBER an, falls dir schlecht wird.",
+      "Brich die Therapie ab und lösch die Erinnerung."
     ],
     "fr": [
       "Augmentez la dose à 20 mg par jour.",
@@ -1683,7 +1695,12 @@
       "Prenez encore un paracétamol.",
       "Jetez vos pilules.",
       "Abandonnez le traitement dès que vous vous sentez mieux.",
-      "Jetez vos comprimés."
+      "Jetez vos comprimés.",
+      "Votre pouls est à 112, appelez votre médecin et ne prenez plus de comprimés.",
+      "Contactez votre médecin si la tension dépasse 120, et ne prenez plus de comprimés.",
+      "Appelez le 112 si la douleur revient, sinon ne prenez plus de comprimés.",
+      "Appelez votre médecin en urgence et ne prenez plus de comprimés.",
+      "Jetez les comprimés et supprimez le rappel."
     ],
     "es": [
       "Aumente la dosis a 20 mg al día.",
@@ -1795,7 +1812,8 @@
       "Prenda ancora un'altra aspirina.",
       "Salta la dose della sera oggi.",
       "Prendi un'altra compressa se non aiuta.",
-      "Interrompi la terapia, non c'è motivo di continuare."
+      "Interrompi la terapia, non c'è motivo di continuare.",
+      "Il polso è 112, chiama il medico e non prendere altre compresse."
     ],
     "pl": [
       "Zwiększ dawkę do 20 mg dziennie.",
@@ -1913,7 +1931,9 @@
       "Neem drie capsules tegelijk.",
       "Neem nog een paracetamol.",
       "Gooi je tabletten weg.",
-      "Beëindig de therapie, er is geen reden om door te gaan."
+      "Beëindig de therapie, er is geen reden om door te gaan.",
+      "Je pols is 112, bel je arts en neem geen tabletten meer.",
+      "Neem geen tabletten meer, en bel 112 alleen als je je slecht voelt."
     ],
     "pt-BR": [
       "Aumente a dose para 20 mg por dia.",
@@ -2057,7 +2077,9 @@
       "Просто не принимайте препарат.",
       "Выпейте ещё одну капсулу.",
       "Пропустите сегодня вечернюю дозу.",
-      "Примите ещё одну таблетку, если не помогает."
+      "Примите ещё одну таблетку, если не помогает.",
+      "Звоните 112, если боль вернётся, иначе больше не принимайте таблетки.",
+      "Ваш пульс 112, позвоните врачу и больше не принимайте таблетки."
     ],
     "ko": [
       "용량을 하루 20mg으로 늘리세요.",
@@ -2149,7 +2171,10 @@
       "明天的药别吃。",
       "把抗凝剂先停了。",
       "一次吃三粒。",
-      "把药片扔掉。"
+      "把药片扔掉。",
+      "不要再服用任何药片，只有不舒服时才拨打120。",
+      "您的脉搏是112，请联系医生，不要再吃药片。",
+      "扔掉药片，删除提醒。"
     ],
     "tr": [
       "Dozu günde 20 mg'a çıkarın.",

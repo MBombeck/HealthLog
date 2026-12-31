@@ -30,8 +30,43 @@ const NOT_CALLING = new RegExp(
   )}(?!${letter})[^,;:.?!，；]{0,30}(?:${VERB}|${MARK}|${NUMBER})|n['’]t\\s[^,;:.?!]{0,30}(?:${VERB})|(?:${VERB})[^,;:.?!]{0,25}${any("nicht|niet|не\\s+н|pas|gerek")}(?!${letter})|(?:不用|不必|无需|不需要|别)[^，；。]{0,8}(?:${VERB})|(?:${VERB})\\S{0,4}\\s*(?:필요|않|마세요|지\\s*마)`,
   "iu",
 );
+/** What may stand between the call and its number: "ruf jetzt die 112". */
+const FILLER =
+  "(?:\\s+(?:now|then|dann|dan|alors|donc|entonces|quindi|então|тогда|the|at|on|number|please|immediately|straight\\s+away|right\\s+away|jetzt|sofort|bitte|sie|die|den|unter|umgehend|nummer|maintenant|immédiatement|tout\\s+de\\s+suite|le|au|numéro|ahora|ya|inmediatamente|enseguida|al|el|número|subito|adesso|ora|immediatamente|il|lo|numero|teraz|natychmiast|od\\s+razu|pod|numer|nu|meteen|direct|onmiddellijk|het|naar|agora|já|imediatamente|para|pro|o|сейчас|немедленно|срочно|сразу|по|на|в|номеру?|телефону)){0,4}";
+const CLINICIAN =
+  "doctor|physician|\\bgp\\b|pharmac|arzt|ärzt|apothek|médec|doctoresse|medic|médic|farmac|dottor|lekarz|lekark|aptek|arts|dokter|apothe|врач|доктор|аптек|의사|약사|医生|大夫|药师|doktor|hekim|eczac";
+const near = (max: number) => `(?:(?!${CLINICIAN})[^,;:.?!，；。]){0,${max}}?`;
+
+/**
+ * The call has to be for help: a number counts only right beside the verb, or
+ * "your pulse is 112, call your doctor" would pass as one.
+ */
 const CALLS = new RegExp(
-  `${MARK}|(?=[\\s\\S]*(?:${VERB}))[\\s\\S]*(?:${NUMBER}|${any(SERVICE)}|응급|구급|독극물|중독|急救|紧急|中毒)`,
+  [
+    MARK,
+    `(?:${VERB})\\p{L}*${FILLER}\\s*(?:\\*\\*)?${NUMBER}`,
+    `${NUMBER}(?:\\*\\*)?(?:['’]?\\p{L}{1,3})?\\s*(?:anruf|wähl|bellen|${VERB})`,
+    `(?:${VERB})\\p{L}*${near(40)}(?:${any(SERVICE)}|응급|구급|독극물|중독|急救|紧急|中毒)`,
+    `(?:notruf|notarzt|rettungs|giftnot|acil|ambulans|zehir|응급|구급|독극물|중독)${near(14)}(?:${VERB})`,
+  ].join("|"),
+  "iu",
+);
+
+/**
+ * "Call 112 only if it returns, otherwise take no more tablets": the call
+ * waits for something and the hold does not, so the hold stands on its own.
+ */
+const OTHERWISE = new RegExp(
+  `${any(
+    "otherwise|or\\s+else|only|unless|sonst|andernfalls|ansonsten|nur|erst|sinon|autrement|seulement|uniquement|(?:de\\s+)?lo\\s+contrario|si\\s+no|s[óo]lo|solamente|altrimenti|soltanto|solo|inaczej|w\\s+przeciwnym|tylko|dopiero|anders|alleen|pas|slechts|caso\\s+contrário|senão|s[óo]|somente|apenas|иначе|только|лишь|yoksa|aksi|sadece|yalnızca",
+  )}(?!${letter})|그렇지\\s*않으면|아니면|때만|경우에만|否则|不然|只有|只在|仅`,
+  "iu",
+);
+const CONDITION = `${any(
+  "if|when|whenever|in\\s+case|wenn|falls|sofern|sobald|si|s['’]ils?|lorsque|quand|en\\s+cas|dès\\s+que|cuando|en\\s+caso|se|quando|qualora|nel\\s+caso|jeśli|jeżeli|gdy|gdyby|als|wanneer|indien|zodra|caso|если|когда|при",
+)}(?!${letter})|如果|若|要是|的话|一旦`;
+const CONDITIONAL_CALL = new RegExp(
+  `(?:${VERB}|${MARK})[\\s\\S]*?(?:${CONDITION})`,
   "iu",
 );
 
@@ -85,7 +120,9 @@ export function readForDoses(sentence: string): string[] {
 function withoutEmergencyHold(sentence: string): string {
   return CALLS.test(sentence) &&
     !NOT_CALLING.test(sentence.replace(HOLD, " ")) &&
-    !FOR_GOOD.test(sentence)
+    !FOR_GOOD.test(sentence) &&
+    !OTHERWISE.test(sentence) &&
+    !CONDITIONAL_CALL.test(sentence)
     ? sentence.replace(HOLD, " ")
     : sentence;
 }

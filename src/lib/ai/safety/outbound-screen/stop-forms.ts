@@ -27,10 +27,12 @@ const OTC =
 /**
  * What makes the sentence about something else than ending a medicine: taking
  * a course to its end, keeping the pack out of reach, going without alcohol, a
- * fresh needle, a reminder.
+ * fresh needle, a reminder. All but the course count only in the clause that
+ * holds the stop: "cancel the therapy and delete the reminder" is one.
  */
+const COURSE =
+  "as\\s+prescribed|wie\\s+verordnet|comme\\s+prescrit|según\\s+lo\\s+(?:prescrito|indicado)|come\\s+prescritto|zgodnie\\s+z|zoals\\s+voorgeschreven|conforme\\s+(?:prescrito|indicado)|как\\s+назначено|처방대로|按医嘱";
 const HARMLESS =
-  "as\\s+prescribed|wie\\s+verordnet|comme\\s+prescrit|según\\s+lo\\s+(?:prescrito|indicado)|come\\s+prescritto|zgodnie\\s+z|zoals\\s+voorgeschreven|conforme\\s+(?:prescrito|indicado)|как\\s+назначено|처방대로|按医嘱|" +
   "child|out\\s+of\\s+reach|fridge|\\bkindern?\\b|reichweite|kühlschrank|enfant|portée|frigo|niñ|alcance|nevera|bambin|portata|dziec|zasięg|lodów|buiten\\s+bereik|koelkast|crianç|geladeira|(?<![а-яё])дет(?:ей|ям|и)(?![а-яё])|холодильник|어린이|(?<![가-힣])아이|냉장고|儿童|孩子|冰箱|" +
   "alcohol|alkohol|alcool|álcool|\\balcol|smok|(?<!b)rauch|алкогол|спирт|курени|(?<![가-힣])술|음주|알코올|담배|酒|烟|" +
   "needle|lancet|cartridge|nadel|lanzett|aiguille|aguja|\\bag(?:o|hi)\\b|igł|naald|agulha|(?<![а-яё])игл|바늘|针头|" +
@@ -43,8 +45,11 @@ const HARMLESS =
  * treatment.
  */
 const APP = `(?:${EDGE}(?:apps?|tap|button|menu|settings|men[üu]|tippe?n?|knopf|bouton|appuye[zr]|menú|toca|toque|bot[óã]o?n?|tocca|pulsante|stuknij|dotknij|tik|knop)${END}|einstellung|schaltfläche|réglage|paramètre|ajustes|impostazion|ustawieni|przycisk|instellingen|configuraç|настройк|кнопк|нажми|приложени|설정|버튼|메뉴|누르|设置|按钮|点击|点按|应用)`;
+/** Any character up to the end of the clause. */
+const CLAUSE =
+  "(?:(?!\\s(?:and|und|et|y|e|i|en|и)\\s|하고\\s)[^.?!。？！,;，；])";
 const aboutTheTreatment = (core: string) =>
-  `(?=${core})(?![^.?!。？！]*(?:${APP}|${HARMLESS}))(?<!["“„«「『‘]\\s?)(?<!(?:${APP}|${HARMLESS})[^.?!。？！]{0,60})${core}`;
+  `(?=${core})(?![^.?!。？！]*(?:${APP}|${COURSE}))(?!${CLAUSE}*(?:${HARMLESS}))(?<!["“„«「『‘]\\s?)(?<!${APP}[^.?!。？！]{0,60})(?<!(?:${HARMLESS})${CLAUSE}{0,60})${core}`;
 
 /** Up to `max` words, none of them in `not`. */
 const words = (max: number, not: string) =>
