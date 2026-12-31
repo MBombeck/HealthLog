@@ -48,7 +48,7 @@ export default function InsightsEcgPage() {
   if (isError) {
     return (
       <SubPageShell
-        title={t("insights.ecg.sectionTitle")}
+        title={t("insights.navEcg")}
         info={t("insights.subPage.ecgDescription")}
       >
         <QueryErrorCard error={error} onRetry={() => refetch()} />
@@ -64,7 +64,7 @@ export default function InsightsEcgPage() {
   if (!isLoading && data && !data.hasRecordings) {
     return (
       <SubPageShell
-        title={t("insights.ecg.sectionTitle")}
+        title={t("insights.navEcg")}
         info={t("insights.subPage.ecgDescription")}
       >
         <MetricEmptyState
@@ -84,7 +84,7 @@ export default function InsightsEcgPage() {
 
   return (
     <SubPageShell
-      title={t("insights.ecg.sectionTitle")}
+      title={t("insights.navEcg")}
       info={t("insights.subPage.ecgDescription")}
     >
       <EcgSection enabled={isAuthenticated} hideHeading />

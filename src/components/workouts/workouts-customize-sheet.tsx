@@ -136,17 +136,13 @@ export function WorkoutsCustomizeSheet({
             </RowValue>
           }
         />
-        {owner ? (
-          <ListItem
-            data-slot="workouts-customize-import"
-            title={t("pageCustomize.import")}
-            href="/settings/export"
-            trailing={<RowValue chevron />}
-          />
-        ) : null}
         <ListItem
           data-slot="workouts-customize-export"
-          title={t("pageCustomize.export")}
+          title={
+            owner
+              ? t("settings.sections.export.title")
+              : t("pageCustomize.export")
+          }
           href="/settings/export"
           trailing={<RowValue chevron />}
         />

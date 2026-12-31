@@ -102,14 +102,11 @@ export function EcgSection({
       <section
         id="ecg"
         data-slot="ecg-section"
-        aria-label={t("insights.ecg.sectionTitle")}
+        aria-label={t("insights.navEcg")}
         className={cn("scroll-mt-24 space-y-3", className)}
       >
         {!hideHeading && (
-          <SectionHeading
-            icon={Activity}
-            title={t("insights.ecg.sectionTitle")}
-          />
+          <SectionHeading icon={Activity} title={t("insights.navEcg")} />
         )}
         <QueryErrorRow
           error={error}
@@ -134,14 +131,11 @@ export function EcgSection({
     <section
       id="ecg"
       data-slot="ecg-section"
-      aria-label={t("insights.ecg.sectionTitle")}
+      aria-label={t("insights.navEcg")}
       className={cn("scroll-mt-24 space-y-3", className)}
     >
       {!hideHeading && (
-        <SectionHeading
-          icon={Activity}
-          title={t("insights.ecg.sectionTitle")}
-        />
+        <SectionHeading icon={Activity} title={t("insights.navEcg")} />
       )}
       <InsightSectionCard slot="ecg-card" className="border-border">
         <ol data-slot="ecg-list" className="space-y-3">

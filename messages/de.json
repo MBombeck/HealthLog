@@ -1315,7 +1315,6 @@
     "shortTypeSleepQualitySelf": "Schlafbewertung"
   },
   "metricCatalog": {
-    "title": "Was HealthLog erfassen kann",
     "description": "Alle Messwert-Bereiche, die HealthLog unterstützt (auch die, für die noch keine Daten vorliegen), und was sie liefert.",
     "statusModuleOff": "Aus",
     "loadError": "Erfassungsstatus konnte nicht geladen werden.",
@@ -3765,8 +3764,8 @@
     "navSleep": "Schlaf",
     "navHrv": "HRV",
     "navRestingHr": "Ruhepuls",
-    "navOxygenSaturation": "Sauerstoff",
-    "navBodyTemperature": "Temperatur",
+    "navOxygenSaturation": "Sauerstoffsättigung",
+    "navBodyTemperature": "Körpertemperatur",
     "navSteps": "Schritte",
     "navActiveEnergy": "Aktive Energie",
     "navAriaLabel": "Zu Abschnitt springen",
@@ -3774,32 +3773,25 @@
     "pillScrollRight": "Tabs nach rechts scrollen",
     "tabStrip": {
       "vitalsParent": {
-        "label": "Vitalwerte",
-        "header": "Vital-Werte"
+        "label": "Vitalwerte"
       },
       "bodyParent": {
-        "label": "Körper",
-        "header": "Körperzusammensetzung"
+        "label": "Körper"
       },
       "activityParent": {
-        "label": "Aktivität",
-        "header": "Aktivität & Mobilität"
+        "label": "Aktivität"
       },
       "heartParent": {
-        "label": "Herz",
-        "header": "Herzgesundheit"
+        "label": "Herz"
       },
       "hearingParent": {
-        "label": "Gehör",
-        "header": "Gehör & Lärmbelastung"
+        "label": "Gehör"
       },
       "environmentParent": {
-        "label": "Umwelt",
-        "header": "Umwelt"
+        "label": "Umwelt"
       },
       "metabolicParent": {
-        "label": "Stoffwechsel",
-        "header": "Stoffwechsel"
+        "label": "Stoffwechsel"
       }
     },
     "hrv": {
@@ -4324,8 +4316,8 @@
         }
       }
     },
-    "navBloodGlucose": "Glukose",
-    "navBloodKetones": "Ketone",
+    "navBloodGlucose": "Blutzucker",
+    "navBloodKetones": "Blutketone",
     "bloodKetones": {
       "title": "Blutketone",
       "description": "Deine Beta-Hydroxybutyrat-Werte in {unit}.",
@@ -4373,7 +4365,7 @@
         "title": "Noch keine Daten"
       }
     },
-    "navTotalBodyWater": "Körperwasser",
+    "navTotalBodyWater": "Gesamtkörperwasser",
     "navExtracellularWater": "Extrazelluläres Wasser",
     "navIntracellularWater": "Intrazelluläres Wasser",
     "navNerveResponseScore": "Nervenreaktion",
@@ -4403,7 +4395,7 @@
         "title": "Noch keine Streckendaten"
       }
     },
-    "navWalkingRunningDistance": "Strecke",
+    "navWalkingRunningDistance": "Geh- + Laufstrecke",
     "fatFreeMass": {
       "title": "Fettfreie Masse",
       "description": "Deine fettfreie Masse im Zeitverlauf, in {unit}.",
@@ -4503,7 +4495,7 @@
         "title": "Noch keine Tageslichtdaten"
       }
     },
-    "navTimeInDaylight": "Tageslicht",
+    "navTimeInDaylight": "Zeit im Tageslicht",
     "walkingSteadiness": {
       "title": "Gangstabilität",
       "description": "Deine Gangstabilität im Zeitverlauf, in Prozent.",
@@ -4521,7 +4513,7 @@
         "title": "Noch keine Lärmereignisdaten"
       }
     },
-    "navAudioExposureEvent": "Lärmereignisse",
+    "navAudioExposureEvent": "Laute Lärmereignisse",
     "respiratoryRate": {
       "title": "Atemfrequenz",
       "description": "Deine Atemfrequenz im Zeitverlauf, in Atemzügen pro Minute.",
@@ -4957,7 +4949,7 @@
         "title": "Noch keine Handgelenktemperatur-Daten"
       }
     },
-    "navWristTemperature": "Handgelenk-Temp.",
+    "navWristTemperature": "Handgelenktemperatur",
     "falls": {
       "title": "Stürze",
       "description": "Von deiner Apple Watch erkannte schwere Stürze, pro Tag gezählt.",
@@ -4975,7 +4967,7 @@
         "title": "Noch keine 6-Minuten-Gehtest-Daten"
       }
     },
-    "navSixMinuteWalk": "6-Min-Gehtest",
+    "navSixMinuteWalk": "6-Minuten-Gehtest",
     "stairAscentSpeed": {
       "title": "Treppensteig-Tempo",
       "description": "Wie schnell du Treppen hinaufgehst, gemessen von iPhone oder Watch.",
@@ -4984,7 +4976,7 @@
         "title": "Noch keine Daten zum Treppensteig-Tempo"
       }
     },
-    "navStairAscentSpeed": "Treppe hoch",
+    "navStairAscentSpeed": "Treppensteig-Tempo",
     "stairDescentSpeed": {
       "title": "Treppab-Tempo",
       "description": "Wie schnell du Treppen hinabgehst, gemessen von iPhone oder Watch.",
@@ -4993,7 +4985,7 @@
         "title": "Noch keine Daten zum Treppab-Tempo"
       }
     },
-    "navStairDescentSpeed": "Treppe runter",
+    "navStairDescentSpeed": "Treppab-Tempo",
     "breathingDisturbances": {
       "title": "Atemstörungen",
       "description": "Wie oft deine Atmung im Schlaf gestört war.",
@@ -5002,7 +4994,7 @@
         "title": "Noch keine Daten zu Atemstörungen"
       }
     },
-    "navBreathingDisturbances": "Atmung",
+    "navBreathingDisturbances": "Atemstörungen",
     "rhythmEvents": {
       "sectionTitle": "Gesundheitshinweise des Geräts",
       "loadError": "Die Gerätehinweise konnten nicht geladen werden.",
@@ -5131,9 +5123,9 @@
       "dismiss": "Bis zum nächsten Befund ausblenden"
     },
     "navGripStrength": "Griffkraft",
-    "navPainNrs": "Schmerz",
-    "navWaistCircumference": "Taille",
-    "navWaistToHeight": "Taille/Größe",
+    "navPainNrs": "Schmerz (0-10)",
+    "navWaistCircumference": "Taillenumfang",
+    "navWaistToHeight": "Taille-zu-Größe-Verhältnis",
     "gripStrength": {
       "title": "Griffkraft",
       "description": "Maximale Handgriffkraft, ein Stellvertreter für die Ganzkörperkraft.",
@@ -5171,7 +5163,6 @@
       }
     },
     "ecg": {
-      "sectionTitle": "EKG-Aufzeichnungen",
       "loadError": "Deine EKG-Aufzeichnungen konnten nicht geladen werden.",
       "backToList": "Zurück zu den Aufzeichnungen",
       "clinicianNote": "Wenn dich dieses Ergebnis beunruhigt, besprich diese Aufzeichnung mit einer Ärztin oder einem Arzt.",
@@ -5205,7 +5196,8 @@
         "cta": "Aufzeichnungen ansehen"
       },
       "emptyTitle": "Noch keine EKG-Aufzeichnungen",
-      "emptyCta": "Gerät verbinden"
+      "emptyCta": "Gerät verbinden",
+      "recordTitle": "EKG-Aufzeichnung"
     },
     "intradayPulse": {
       "title": "Puls über den Tag",
@@ -5788,7 +5780,7 @@
         "title": "API & Tokens"
       },
       "advanced": {
-        "title": "Erweitert"
+        "title": "Löschen oder zurücksetzen"
       },
       "export": {
         "title": "Export & Import",
@@ -7491,15 +7483,6 @@
         "openAdvanced": "Löschen oder zurücksetzen",
         "immediateNotice": "Die Löschung entfernt deine Daten sofort. Wenn dieser Server verschlüsselte externe Sicherungen anlegt, werden die Kopien deiner Daten gleich danach aus diesem Speicher gelöscht, oder in der nächsten Nacht, falls der Speicher nicht erreichbar ist. Kopien in Sicherungen der ganzen Datenbank verfallen nach ihrer Aufbewahrungsfrist.",
         "graceNotice": "Wenn du dein Konto löschst, wird es sofort gesperrt und nach {days, plural, one {# Tag} other {# Tagen}} endgültig gelöscht, zusammen mit den Sicherungen dieses Kontos, auch den verschlüsselten außerhalb des Servers. Bis dahin kann ein Admin dieses Servers die Löschung rückgängig machen. Beim Löschen aller Daten gilt dasselbe: Eine Kopie der Akte bleibt {days, plural, one {# Tag} other {# Tage}} erhalten, sodass ein Admin sie wiederherstellen kann. Kopien in Sicherungen der ganzen Datenbank verfallen nach ihrer Aufbewahrungsfrist."
-      },
-      "posture": {
-        "title": "Datenschutz-Einstellung",
-        "description": "Steuere, wie viele deiner Daten an KI-Funktionen weitergegeben werden.",
-        "openAi": "KI-Datenschutzmodus"
-      },
-      "sessions": {
-        "title": "Sitzungen und Geräte",
-        "description": "Wo du angemeldet bist, welche Geräte den zweiten Faktor überspringen, und die Sicherheitsaktivität deines Kontos."
       },
       "whoHasAccess": {
         "title": "Wer an deine Akte kommt",
@@ -12897,7 +12880,6 @@
       "silicon": "Silicium"
     },
     "page": {
-      "title": "Nährstoffaufnahme",
       "description": "Tagessummen aus Health-App oder Tracker.",
       "moduleOffDescription": "Aktiviere das Nährstoffe-Modul, um Flüssigkeit, Energie, Makronährstoffe und Vitamin-/Mineralstoffaufnahme hier zu sehen. Synchronisierte Werte werden Teil der Aufzeichnung, die der Coach lesen kann.",
       "moduleOffCta": "Nährstoffe aktivieren",
@@ -14806,7 +14788,9 @@
       "careCalendar": "Kalender, ICS, Abo, Termine, Vorsorge, Impfungen",
       "whoHasAccess": "Zugriff, wer sieht, Freigabe, Links, Tokens, Sitzungen",
       "adminPush": "Push, Relay, Web Push, VAPID, APNs, Zustellung",
-      "adminSystemStatus": "Migrationen, Version, Update, Kanal, Edge, Datenbank"
+      "adminSystemStatus": "Migrationen, Version, Update, Kanal, Edge, Datenbank",
+      "deleteOrReset": "Erweitert",
+      "briefingHistory": "KI-Datenschutzmodus"
     }
   },
   "shortcuts": {
@@ -16140,7 +16124,6 @@
     "goals": "Ziele",
     "goalsSet": "{count, plural, one {# gesetzt} other {# gesetzt}}",
     "sources": "Quellen",
-    "import": "Importieren",
     "export": "Exportieren"
   },
   "list": {

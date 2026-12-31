@@ -29,7 +29,10 @@ function text(messages: unknown, key: string): string | undefined {
 }
 
 /** `file: title key`, and why the card may carry a page's name. */
-const ALLOWED: Record<string, string> = {};
+const ALLOWED: Record<string, string> = {
+  "components/settings/privacy-section.tsx: settings.privacy.delete.title":
+    "Says how long a deletion takes; its button opens the page of that name.",
+};
 
 interface Title {
   file: string;

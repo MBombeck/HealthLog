@@ -117,7 +117,7 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCardEntry> = [
   {
     section: "privacy",
     anchor: "privacy-posture",
-    titleKey: "settings.privacy.posture.title",
+    titleKey: "settings.rawData",
   },
   {
     section: "security",

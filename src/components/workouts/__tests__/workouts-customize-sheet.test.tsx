@@ -85,12 +85,19 @@ describe("WorkoutsCustomizeSheet", () => {
     expect(html).toContain("Apple Health");
   });
 
+  it("names import and export in the one row that opens them", () => {
+    const html = render();
+    expect(html).toContain("Export &amp; import");
+    expect(html.match(/href="\/settings\/export"/g)).toHaveLength(1);
+  });
+
   it("offers no goal editor and no import inside somebody else's record", () => {
     state.shared = true;
     const html = render();
     state.shared = false;
     expect(html).not.toContain('data-slot="activity-calendar-set-goals"');
-    expect(html).not.toContain('data-slot="workouts-customize-import"');
+    expect(html).toContain(">Export<");
+    expect(html).not.toContain("Export &amp; import");
     expect(html).toContain('data-slot="workouts-customize-export"');
   });
 });

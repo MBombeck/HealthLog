@@ -48,26 +48,6 @@ export interface CatalogEntry {
   manualCtaKey?: string;
 }
 
-/**
- * Group section heading — the descriptive `.header` copy where the tab
- * strip's grouped popover carries one (e.g. "Vital signs" vs the pill's
- * short "Vitals"), the plain manager-group label otherwise. Reused
- * verbatim from the existing tab-strip / pill-order-manager namespace —
- * zero new group-heading strings.
- */
-export const CATALOG_GROUP_HEADER_KEYS: Record<ManagerGroup, string> = {
-  vitals: "insights.tabStrip.vitalsParent.header",
-  body: "insights.tabStrip.bodyParent.header",
-  activity: "insights.tabStrip.activityParent.header",
-  sleep: "insights.editMode.groupSleep",
-  heart: "insights.tabStrip.heartParent.header",
-  hearing: "insights.tabStrip.hearingParent.header",
-  environment: "insights.tabStrip.environmentParent.header",
-  metabolic: "insights.tabStrip.metabolicParent.header",
-  mood: "insights.editMode.groupMood",
-  events: "insights.editMode.groupEvents",
-};
-
 export const CATALOG_GROUP_ORDER: readonly ManagerGroup[] = MANAGER_GROUP_ORDER;
 
 /**
@@ -151,7 +131,7 @@ function buildMetricEntries(): CatalogEntry[] {
 const ECG_ENTRY: CatalogEntry = {
   id: "ecg",
   group: "heart",
-  nameKey: "insights.ecg.sectionTitle",
+  nameKey: "insights.navEcg",
   kind: "metric",
   // v1.30 — ECG now has its own routed page; the catalog "View" button
   // points there instead of the overview teaser anchor.
