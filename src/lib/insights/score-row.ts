@@ -165,16 +165,31 @@ function scoreRowKey(args: ScoreRowArgs) {
  */
 export async function storeScoreRow(
   prisma: PrismaClient,
-  args: ScoreRowArgs & {
-    score: number | null;
-    /**
-     * Strain keeps its stamp and its impulse in the strain cache. Its row
-     * moves only when the impulse did, the same number or not.
-     */
-    impulse?: "changed" | "unchanged";
-    /** Asked when `score` is null and one is stored: may it go? */
-    mayRemove: (stamp: number) => Promise<boolean>;
-  },
+  args: StoredScore,
+): Promise<ScoreRowOutcome> {
+  const outcome = await writeScoreRow(prisma, args);
+  await followScoreRow(args, outcome);
+  return outcome;
+}
+
+interface StoredScore extends ScoreRowArgs {
+  score: number | null;
+  /**
+   * Strain keeps its stamp and its impulse in the strain cache. Its row
+   * moves only when the impulse did, the same number or not.
+   */
+  impulse?: "changed" | "unchanged";
+  /** Asked when `score` is null and one is stored: may it go? */
+  mayRemove: (stamp: number) => Promise<boolean>;
+}
+
+/**
+ * The write of {@link storeScoreRow} alone, for a caller that stores more in
+ * the same transaction. Once that is committed it owes {@link followScoreRow}.
+ */
+export async function writeScoreRow(
+  prisma: Pick<PrismaClient, "measurement">,
+  args: StoredScore,
 ): Promise<ScoreRowOutcome> {
   const where = scoreRowKey(args);
   const measuredAt = scoreMeasuredAt(args.day.key, args.day.tz);
@@ -271,27 +286,35 @@ export async function storeScoreRow(
       },
     });
   }
+  return args.score === null ? "removed" : "stored";
+}
 
-  // A score row is a Measurement like any other: the (type, day) rollup
-  // bucket and the read caches follow on the same tick. The status notes too,
-  // but only for the newest day: a past day that is worked out again never
-  // asks a model for anything.
+/**
+ * A score row is a Measurement like any other: the (type, day) rollup bucket
+ * and the read caches follow on the same tick. The status notes too, but only
+ * for the newest day: a past day that is worked out again never asks a model
+ * for anything.
+ */
+export async function followScoreRow(
+  args: Pick<ScoreRowArgs, "userId" | "type" | "day">,
+  outcome: ScoreRowOutcome,
+): Promise<void> {
+  if (outcome !== "stored" && outcome !== "removed") return;
+  const { key, tz } = args.day;
   await afterMeasurementMutation(
     args.userId,
-    [{ type: args.type, measuredAt }],
+    [{ type: args.type, measuredAt: scoreMeasuredAt(key, tz) }],
     {
       source: "sync",
       label: "score",
-      invalidateStatus:
-        args.day.key >= lastFinishedDay(new Date(), args.day.tz),
+      invalidateStatus: key >= lastFinishedDay(new Date(), tz),
     },
   );
-  return args.score === null ? "removed" : "stored";
 }
 
 /** Confirm the stored score of a day as it is: only its stamp moves. */
 export async function keepScoreRow(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "measurement">,
   args: ScoreRowArgs,
 ): Promise<void> {
   await prisma.measurement.updateMany({

@@ -245,28 +245,30 @@ function makePrisma(opts: {
     })),
   );
   const cacheUpsert = vi.fn().mockResolvedValue({});
+  const prisma = {
+    measurement: {
+      findMany: measurementFindMany,
+      findUnique: vi.fn().mockResolvedValue(null),
+      findFirst: vi.fn().mockResolvedValue(null),
+      upsert,
+    },
+    $queryRaw: measurementGroupBy,
+    workout: {
+      findMany: workoutFindMany,
+      // Every workout that was read is still there.
+      count: vi.fn(async (args) => args.where.id.in.length),
+    },
+    user: { findUnique },
+    strainTrimpCache: {
+      findMany: cacheFindMany,
+      findUnique: vi.fn().mockResolvedValue(null),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+      upsert: cacheUpsert,
+    },
+    $transaction: async (write: (tx: unknown) => unknown) => write(prisma),
+  };
   return {
-    prisma: {
-      measurement: {
-        findMany: measurementFindMany,
-        findUnique: vi.fn().mockResolvedValue(null),
-        findFirst: vi.fn().mockResolvedValue(null),
-        upsert,
-      },
-      $queryRaw: measurementGroupBy,
-      workout: {
-        findMany: workoutFindMany,
-        // Every workout that was read is still there.
-        count: vi.fn(async (args) => args.where.id.in.length),
-      },
-      user: { findUnique },
-      strainTrimpCache: {
-        findMany: cacheFindMany,
-        findUnique: vi.fn().mockResolvedValue(null),
-        deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
-        upsert: cacheUpsert,
-      },
-    } as unknown as Parameters<typeof persistStrainScore>[0],
+    prisma: prisma as unknown as Parameters<typeof persistStrainScore>[0],
     upsert,
     cacheFindMany,
     cacheUpsert,

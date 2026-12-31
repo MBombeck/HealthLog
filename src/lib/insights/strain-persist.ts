@@ -5,13 +5,14 @@
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import {
+  followScoreRow,
   inputWasTouched,
   keepScoreRow,
   scoreDayOf,
   scoreStamp,
-  storeScoreRow,
   type ScoreDay,
   type ScoreRowOutcome,
+  writeScoreRow,
 } from "@/lib/insights/score-row";
 import {
   computeStrainScore,
@@ -38,7 +39,7 @@ import {
  * `(userId, day)` so a re-fired nightly tick overwrites in place. Server-only.
  */
 export async function upsertStrainTrimpCache(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "strainTrimpCache">,
   args: {
     userId: string;
     day: string;
@@ -92,6 +93,10 @@ export interface PersistStrainResult {
  * The cached impulse carries the day's stamp. The score row's stamp
  * moves only when the impulse or the score did, which is how readiness knows
  * that its training load changed.
+ *
+ * The two are written in one short transaction, the impulse first as every
+ * other writer of the pair does. The stamp of an impulse without its score
+ * would say that the day is done.
  */
 export async function persistStrainScore(
   prisma: PrismaClient,
@@ -133,11 +138,16 @@ export async function persistStrainScore(
     ],
   );
   const live = filed?.deletedAt === null ? filed : null;
-  const compute = (of: ScoreDay) =>
-    computeStrainScore(prisma, userId, profile, hrRest, of, anchorHistory);
-  let result = await compute(day);
+  const compute = (of: ScoreDay, rest: number | null) =>
+    computeStrainScore(prisma, userId, profile, rest, of, anchorHistory);
+  let result = await compute(day, hrRest);
   if (opts.moved === "zone" && result.incomplete && cached) {
-    const before = await compute(scoreDayOf(day.key, filedZone(filed)));
+    // With the resting pulse the day ended on then: the first one there is
+    // may lie behind the end of the day as it is cut now.
+    const then = scoreDayOf(day.key, filedZone(filed));
+    const { hrRest: restThen } = await loadStrainInputs(prisma, userId, then);
+    if (hrRest === null) result = await compute(day, restThen);
+    const before = await compute(then, restThen);
     result = withLostPart(
       result,
       cached.dayTrimp,
@@ -190,56 +200,70 @@ export async function persistStrainScore(
       if (opts.moved) {
         return { outcome: "kept", score: live?.value ?? null, reason, anchor };
       }
-      await prisma.strainTrimpCache.updateMany({
-        where: { userId, day: day.key },
-        data: { updatedAt: readAt },
+      await prisma.$transaction(async (tx) => {
+        await tx.strainTrimpCache.updateMany({
+          where: { userId, day: day.key },
+          data: { updatedAt: readAt },
+        });
+        await keepScoreRow(tx, row);
       });
-      await keepScoreRow(prisma, row);
       return { outcome: "kept", score: live?.value ?? null, reason, anchor };
     }
   }
-
-  if (score === null) {
-    await prisma.strainTrimpCache.deleteMany({
-      where: { userId, day: day.key },
-    });
-  } else {
-    // Persist the day's TRIMP + the EWMA reference so the next day's chronic
-    // window reads cheap cached values. Only the TRIMP path contributes a
-    // training day; the active-energy fallback (dayTrimp === 0) still writes a
-    // row so the cache reflects a non-training day, but it never counts toward
-    // the personal distribution. `refPersonalToPersist` is null only when
-    // there is no training history at all — fall back to the population
-    // reference for the stored EWMA seed so the column stays non-null.
-    await upsertStrainTrimpCache(prisma, {
-      userId,
-      day: day.key,
-      readAt,
-      dayTrimp,
-      refPersonal: result.refPersonalToPersist ?? STRAIN_TRIMP_REFERENCE,
-      anchor,
-      trainingDays: result.trainingDays,
-    });
-  }
-  const outcome = await storeScoreRow(prisma, {
-    ...row,
-    score,
-    impulse:
-      score !== null && cached?.dayTrimp === dayTrimp ? "unchanged" : "changed",
-    // Settled above.
-    mayRemove: async () => true,
-  });
 
   // A workout deleted since it was read marked a row that was not there yet,
   // or one this pass has just written over. It is gone, so the day is marked
   // again and the refresh its deletion asked for takes it out.
   const ids = result.workoutIds;
-  if (
-    ids.length > 0 &&
-    (await prisma.workout.count({ where: { id: { in: ids } } })) < ids.length
-  ) {
-    await markStrainDaysStale(prisma, userId, [day.start]);
-  }
+  const markIfDeleted = async (
+    db: Pick<PrismaClient, "workout" | "strainTrimpCache" | "measurement">,
+  ) => {
+    if (
+      ids.length > 0 &&
+      (await db.workout.count({ where: { id: { in: ids } } })) < ids.length
+    ) {
+      await markStrainDaysStale(db, userId, [day.start]);
+    }
+  };
+  const outcome = await prisma.$transaction(async (tx) => {
+    if (score === null) {
+      await tx.strainTrimpCache.deleteMany({
+        where: { userId, day: day.key },
+      });
+    } else {
+      // Persist the day's TRIMP + the EWMA reference so the next day's chronic
+      // window reads cheap cached values. Only the TRIMP path contributes a
+      // training day; the active-energy fallback (dayTrimp === 0) still writes a
+      // row so the cache reflects a non-training day, but it never counts toward
+      // the personal distribution. `refPersonalToPersist` is null only when
+      // there is no training history at all — fall back to the population
+      // reference for the stored EWMA seed so the column stays non-null.
+      await upsertStrainTrimpCache(tx, {
+        userId,
+        day: day.key,
+        readAt,
+        dayTrimp,
+        refPersonal: result.refPersonalToPersist ?? STRAIN_TRIMP_REFERENCE,
+        anchor,
+        trainingDays: result.trainingDays,
+      });
+    }
+    const written = await writeScoreRow(tx, {
+      ...row,
+      score,
+      impulse:
+        score !== null && cached?.dayTrimp === dayTrimp
+          ? "unchanged"
+          : "changed",
+      // Settled above.
+      mayRemove: async () => true,
+    });
+    await markIfDeleted(tx);
+    return written;
+  });
+  // Again for a deletion that did not see the row before it was committed.
+  await markIfDeleted(prisma);
+  await followScoreRow(row, outcome);
   return { outcome, score, reason, anchor };
 }
 

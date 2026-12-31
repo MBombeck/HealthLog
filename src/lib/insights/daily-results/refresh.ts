@@ -58,7 +58,7 @@ import {
 import { noteDailyResultInputs } from "@/lib/jobs/daily-results-queue";
 import { ATL_DAYS, CTL_DAYS } from "@/lib/insights/training-load";
 import { describeError } from "@/lib/logging/describe-error";
-import { isP2002 } from "@/lib/prisma-errors";
+import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { MS_PER_DAY } from "@/lib/time-constants";
 import { hourInTz, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -534,23 +534,19 @@ export async function refreshDailyResults(
     day: string,
     persist: () => Promise<{ outcome: ScoreRowOutcome }>,
   ) => {
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        const { outcome } = await persist();
-        outcomes[outcome] += 1;
-        done.set(day, outcome);
-        return;
-      } catch (err) {
-        // Two passes over one person met on a row neither had yet.
-        if (attempt === 1 && isP2002(err)) continue;
-        failed += 1;
-        done.set(day, "failed");
-        console.warn(
-          `[daily-results] ${result} of ${day} failed:`,
-          describeError(err),
-        );
-        return;
-      }
+    try {
+      // Again when another writer got in its way: two passes over one person
+      // met on a row neither had yet, or a deletion marked the same day.
+      const { outcome } = await retryLostRace(persist);
+      outcomes[outcome] += 1;
+      done.set(day, outcome);
+    } catch (err) {
+      failed += 1;
+      done.set(day, "failed");
+      console.warn(
+        `[daily-results] ${result} of ${day} failed:`,
+        describeError(err),
+      );
     }
   };
 
