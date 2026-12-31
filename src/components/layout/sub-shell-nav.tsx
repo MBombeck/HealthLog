@@ -57,21 +57,38 @@ export function useSubShellNavReveal(activeKey: string | null | undefined) {
 }
 
 /**
- * What stands above a group in the list: its name, or for the last entry
- * (the page about the app, in both sub-shells) only a line, because a group
- * of one would repeat its entry.
+ * The heading of a group with this many entries: none over a single one,
+ * where it would only say the entry's name again. Counted over what is
+ * shown, so a group that a switched-off module or a shared record leaves
+ * with one entry loses its heading too.
+ */
+export function subShellGroupLabel(
+  label: string | null,
+  entryCount: number,
+): string | null {
+  return entryCount > 1 ? label : null;
+}
+
+/**
+ * What stands above a group in the list: its name, or a line where it has
+ * none (`subShellGroupLabel`).
  */
 export function SubShellNavGroup({
   group,
-  label,
+  label: name,
+  entries,
   first = false,
 }: {
   group: string;
   label: string | null;
-  /** The list opens with this group: no distance above it. */
+  /** How many entries of the group are shown. */
+  entries: number;
+  /** The list opens with this group: no distance and no line above it. */
   first?: boolean;
 }) {
+  const label = subShellGroupLabel(name, entries);
   if (!label) {
+    if (first) return null;
     return (
       <li
         aria-hidden="true"

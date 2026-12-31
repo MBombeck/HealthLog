@@ -24,11 +24,18 @@
  * `/api/share-links` routes, and the public `/c/[token]` view are unchanged.
  */
 
+import Link from "next/link";
 import { CalendarSync, Share2 } from "lucide-react";
 
+import { useModuleEnabled } from "@/hooks/use-module-enabled";
+import { useModuleSwitchHref } from "@/hooks/use-module-switch-href";
+import { useMounted } from "@/hooks/use-mounted";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useRecordSurfacePart } from "@/hooks/use-record-surface";
 import { useTranslations } from "@/lib/i18n/context";
+import { ModuleSwitchCard } from "@/components/settings/module-switch";
 import { HealthRecordExportPanel } from "@/components/settings/report-selection/selection-panel";
+import { InlineAction } from "@/components/ui/inline-action";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SharingSection } from "@/components/settings/sharing-section";
 import { CareCalendarFeedCard } from "@/components/settings/care-calendar-feed-card";
@@ -57,6 +64,14 @@ export function GesundheitsakteSection() {
     "/settings/health-record",
     "careCalendar",
   );
+  // With the record's module off the server refuses both, so only the switch
+  // stands there; inside somebody else's record, which has no switch here, a
+  // line says so. Read after hydration: the account payload can arrive before it.
+  const mounted = useMounted();
+  const { inSharedRecord } = useRecordCapabilities();
+  const reportSwitch = useModuleSwitchHref()("doctorReport");
+  const moduleOn = useModuleEnabled("doctorReport");
+  const reportOn = !mounted || moduleOn;
   const emergencyCard = useRecordSurfacePart("/emergency-card", "card");
 
   // v1.18.6 — the visible page heading + subtitle come from the shared
@@ -66,12 +81,33 @@ export function GesundheitsakteSection() {
     <div className="space-y-10">
       {doctorReport || reportSchedule ? (
         <div className="space-y-4">
-          {doctorReport ? <HealthRecordExportPanel /> : null}
+          <ModuleSwitchCard modules={["doctorReport"]} />
+
+          {inSharedRecord && !reportOn ? (
+            <p
+              data-slot="report-switched-off"
+              className="text-muted-foreground text-sm"
+            >
+              {t("settings.healthRecord.errorModuleDisabled")}
+              {reportSwitch ? (
+                <>
+                  {" "}
+                  <InlineAction asChild size="sm">
+                    <Link href={reportSwitch}>
+                      {t("settings.sections.modules.title")}
+                    </Link>
+                  </InlineAction>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+
+          {doctorReport && reportOn ? <HealthRecordExportPanel /> : null}
 
           {/* The same report, filed into the documents on its own once a
               month, quarter or year has closed. Uses the selection chosen
               above. */}
-          {reportSchedule ? <ReportScheduleCard /> : null}
+          {reportSchedule && reportOn ? <ReportScheduleCard /> : null}
         </div>
       ) : null}
 

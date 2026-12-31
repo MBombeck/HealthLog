@@ -53,7 +53,7 @@ vi.mock("../../src/lib/database-backup/dump-core.mjs", async (original) => ({
 }));
 
 import { buildManifest } from "../../src/lib/database-backup/dump-core.mjs";
-import { main } from "../db-restore.mjs";
+import { main, restoredText } from "../db-restore.mjs";
 
 const KEY_A = "a".repeat(64);
 const KEY_B = "b".repeat(64);
@@ -267,5 +267,31 @@ describe("db-restore refuses before it writes", () => {
     writeDump();
     expect(await main(["list"], env())).toBe(0);
     expect(lines.join("\n")).toContain(`${BASE}.dump  daily`);
+  });
+});
+
+describe("the closing line of a restore", () => {
+  const manifest = {
+    file: "healthlog-20270102T080000Z-daily.dump",
+    kind: "daily",
+    appVersion: "1.51.0",
+    latestMigration: "0498_medication_note",
+  };
+
+  it("names the version that wrote a daily dump", () => {
+    expect(restoredText(manifest)).toContain(
+      "(HealthLog 1.51.0, newest migration 0498_medication_note)",
+    );
+  });
+
+  it("does not send someone going back to the version that wrote a pre-migration dump", () => {
+    const text = restoredText({
+      ...manifest,
+      file: "healthlog-20270102T080000Z-pre-migration.dump",
+      kind: "pre-migration",
+    });
+    expect(text).not.toContain("1.51.0");
+    expect(text).toContain("the version you ran before that update");
+    expect(text).toContain("newest migration 0498_medication_note");
   });
 });

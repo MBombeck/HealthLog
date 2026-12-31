@@ -27,6 +27,8 @@ import { medicationWindow } from "@/lib/medications/course-window";
 import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -100,12 +102,52 @@ export function isTakeOnOwnSlot(
 }
 
 type LedgerIntake = Pick<
-  WindowIntake,
+  HistoryIntake,
   "id" | "scheduledFor" | "takenAt" | "skipped" | "autoMissed"
 >;
 
 const countsFromLastDose = (medication: DoseLedgerMedication) =>
   medication.schedules.some((s) => s.rollingIntervalDays !== null);
+
+/**
+ * The rows without a miss that was none. On a plan counted from the last dose
+ * the reminder's row for the planned time stays open beside the take or skip
+ * that answered it, and the nightly pass stamps it missed. Only a miss close
+ * to an answer is dropped: one on another day was a dose nobody took. The
+ * take or skip N days before, which the dose is counted from, is no answer.
+ */
+export function withoutAnsweredMisses<
+  R extends {
+    scheduledFor: Date;
+    takenAt: Date | null;
+    skipped: boolean;
+    autoMissed: boolean;
+  },
+>(
+  schedules: readonly { rollingIntervalDays: number | null }[],
+  rows: readonly R[],
+  timeZone: string,
+): R[] {
+  const intervals = schedules.flatMap((s) => s.rollingIntervalDays ?? []);
+  if (intervals.length === 0) return [...rows];
+  const reach = Math.min(Math.min(...intervals) / 2, 1) * DAY_MS;
+  const day = (at: Date) =>
+    dayKeyAsUtcMidnight(userDayKey(at, timeZone)).getTime() / DAY_MS;
+  const answers = rows.flatMap((r) =>
+    r.takenAt ? [r.takenAt] : r.skipped ? [r.scheduledFor] : [],
+  );
+  return rows.filter(
+    (r) =>
+      !r.autoMissed ||
+      r.takenAt !== null ||
+      r.skipped ||
+      !answers.some(
+        (at) =>
+          Math.abs(at.getTime() - r.scheduledFor.getTime()) < reach &&
+          !intervals.includes(day(r.scheduledFor) - day(at)),
+      ),
+  );
+}
 
 /** What the window read selects of each intake row. */
 const WINDOW_INTAKE_SELECT = {
@@ -378,7 +420,12 @@ function composeDoseLedger(input: {
   /** Absent for assumed takes, which open no dose. */
   rollingAnchor?: Date | null;
 }): DoseLedger {
-  const { medication, userTz, from, to, now, events, anchorBefore } = input;
+  const { medication, userTz, from, to, now, anchorBefore } = input;
+  const events = withoutAnsweredMisses(
+    medication.schedules,
+    input.events,
+    userTz,
+  );
 
   const mapped = events.map((e) => ({
     id: e.id,

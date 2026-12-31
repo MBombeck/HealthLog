@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { SettingsCard } from "@/components/settings/settings-card";
+import { ModuleGroupRows } from "@/components/settings/module-group-rows";
 import { ModuleToggleRow } from "@/components/settings/module-toggle-row";
 import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { useTranslations } from "@/lib/i18n/context";
@@ -14,9 +15,10 @@ import {
   queryKeys,
 } from "@/lib/query-keys";
 import {
-  LISTED_MODULE_KEYS,
-  SWITCH_OWNED_MODULE_KEYS,
-} from "@/lib/modules/registry";
+  MODULE_GROUPS_WITH_REST,
+  listedModuleGroups,
+} from "@/lib/modules/groups";
+import { SWITCH_OWNED_MODULE_KEYS } from "@/lib/modules/registry";
 import type { ModuleKey } from "@/lib/modules/registry";
 import {
   useAssistantFlags,
@@ -25,7 +27,6 @@ import {
 import { apiGet, apiPatch } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { SettingRows } from "@/components/ui/setting-row";
 
 /**
  * v1.18.0 — operator-side panel for server-wide module availability, the
@@ -35,6 +36,9 @@ import { SettingRows } from "@/components/ui/setting-row";
  *
  * Core domains (weight, blood pressure, pulse, medications) are NOT module
  * keys and never appear here; the gate keeps them always-on structurally.
+ *
+ * The rows are those of the person's Modules page, with the modules that have
+ * their switch on a settings page of their own as one more group.
  *
  * UX mirrors the assistant-flags card: one row per module, optimistic flip + server confirm via `useMutation`, with a
  * failure toast that reverts by re-invalidating the read query.
@@ -107,12 +111,12 @@ export function ModuleAvailabilitySection() {
     >
       <CardQueryBody flush query={availabilityQuery} slot="admin-modules">
         {availability && (
-          <SettingRows>
-            {LISTED_MODULE_KEYS.map((key) => {
+          <ModuleGroupRows
+            groups={listedModuleGroups(MODULE_GROUPS_WITH_REST)}
+            renderRow={(key) => {
               if (SWITCH_OWNED_MODULE_KEYS.includes(key)) {
                 return (
                   <ModuleToggleRow
-                    key={key}
                     moduleKey={key}
                     enabled={
                       flags?.assistantCoachEnabled ??
@@ -132,7 +136,6 @@ export function ModuleAvailabilitySection() {
               }
               return (
                 <ModuleToggleRow
-                  key={key}
                   moduleKey={key}
                   // An explicit `false` from the operator layer is the only
                   // thing that turns a module off.
@@ -143,8 +146,8 @@ export function ModuleAvailabilitySection() {
                   }
                 />
               );
-            })}
-          </SettingRows>
+            }}
+          />
         )}
         {flagsQuery.isError && (
           <div className="px-4 py-2 md:px-6">

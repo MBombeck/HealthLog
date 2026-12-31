@@ -37,6 +37,7 @@ import {
   endedMedicationContentState,
   type MedicationLiveActivityContentState,
 } from "@/lib/notifications/live-activity-content-state";
+import { openRowIsLeftover } from "@/lib/medications/dose-state/today";
 import { activitySlotWindow } from "@/lib/push-relay/activity-slot";
 import { openActivityDoses } from "@/lib/push-relay/live-activity";
 import { endActivitiesOverRelay } from "@/lib/push-relay/medication-pushes";
@@ -108,7 +109,17 @@ export async function liveActivityEndState(
         OR: [{ takenAt: { not: null } }, { skipped: true }],
       },
     });
-    if (answered === 0) return null;
+    if (
+      answered === 0 &&
+      !(await openRowIsLeftover({
+        userId,
+        medicationId: dose.medicationId,
+        slot: activitySlotWindow(dose.slotInstant),
+        now: new Date(now),
+      }))
+    ) {
+      return null;
+    }
   } else {
     // Open by the resolver's bands, the same doses a relay pass would show.
     const open = await openActivityDoses(
