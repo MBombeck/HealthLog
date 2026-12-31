@@ -207,8 +207,8 @@ Keep the current state too, then replace it:
 ```bash
 docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump &&
   docker compose exec -T db dropdb -U healthlog healthlog &&
-  docker compose exec -T db createdb -U healthlog healthlog
-docker compose run --rm db-restore healthlog-<time>-pre-migration.dump
+  docker compose exec -T db createdb -U healthlog healthlog &&
+  docker compose run --rm db-restore healthlog-<time>-pre-migration.dump
 ```
 
 **2. Without `db-restore`**, with a dump you took yourself, here
@@ -217,11 +217,11 @@ a second database, beside the current one:
 
 ```bash
 docker compose stop app
-docker compose exec -T db createdb -U healthlog healthlog_check
-docker compose exec -T db pg_restore -U healthlog -d healthlog_check \
-  --no-owner --exit-on-error < healthlog-before-update.dump
-docker compose exec -T db psql -U healthlog -d healthlog_check \
-  -c 'SELECT count(*) FROM users'
+docker compose exec -T db createdb -U healthlog healthlog_check &&
+  docker compose exec -T db pg_restore -U healthlog -d healthlog_check \
+    --no-owner --exit-on-error < healthlog-before-update.dump &&
+  docker compose exec -T db psql -U healthlog -d healthlog_check \
+    -c 'SELECT count(*) FROM users'
 ```
 
 Go on only when `pg_restore` printed no error and the count is the number of
@@ -231,11 +231,14 @@ current state too, then replace it:
 ```bash
 docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-current.dump &&
   docker compose exec -T db dropdb -U healthlog healthlog &&
-  docker compose exec -T db createdb -U healthlog healthlog
-docker compose exec -T db pg_restore -U healthlog -d healthlog \
-  --no-owner --exit-on-error < healthlog-before-update.dump
-docker compose exec -T db dropdb -U healthlog healthlog_check
+  docker compose exec -T db createdb -U healthlog healthlog &&
+  docker compose exec -T db pg_restore -U healthlog -d healthlog \
+    --no-owner --exit-on-error < healthlog-before-update.dump &&
+  docker compose exec -T db dropdb -U healthlog healthlog_check
 ```
+
+If it stops on the way, the copy you checked is still there as the database
+`healthlog_check`.
 
 **3. Start.** Which version depends on why you are here:
 

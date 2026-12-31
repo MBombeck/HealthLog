@@ -292,7 +292,9 @@ its index builds, before the app starts; on a large queue that start takes as
 long as the builds. Stop the old container (and a separate worker) before the
 new one starts, as for any update with migrations. A web container and a
 worker container that start together wait for each other on an advisory lock
-and derive the same password. Going back to 1.46 runs as the owner, as 1.46
+and derive the same password. Without a restart policy, one of two containers
+that start together can exit once with `deadlock detected`; start it again.
+Going back to 1.46 runs as the owner, as 1.46
 always did, and finds nothing in the queue schema it did not create.
 
 ### A Postgres minor update
