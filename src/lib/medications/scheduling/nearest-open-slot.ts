@@ -24,6 +24,9 @@
  *      hour ahead and nearer, the take is that dose: 08:00 taken at 12:30
  *      must not swallow the 14:00 dose taken at 14:05.
  *
+ * With several plans the second dose may be another plan's, so these rules
+ * only place a take that is near no dose (`take-among-plans.ts`).
+ *
  * A take no rule answers is recorded ad hoc, as an extra dose. It is never
  * dropped: a pill box has no screen to warn on. A dose other than the band's
  * is recorded USER_PIN, so every reader binds it by anchor rather than by
@@ -52,6 +55,10 @@ import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
+import {
+  REPEAT_WINDOW_MS,
+  takeAmongPlans,
+} from "@/lib/medications/scheduling/take-among-plans";
 
 /**
  * How far ahead of a dose a take that names no slot may still settle it, when
@@ -59,9 +66,6 @@ import {
  * take controls measure by (`NEAR_SLOT_CEILING_MINUTES`).
  */
 export const TAKE_AHEAD_REACH_MS = NEAR_SLOT_CEILING_MINUTES * 60 * 1000;
-/** How close to a recorded take a second one is the same dose: two hours. */
-export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
-
 interface NearestSlot {
   slot: Date;
   /** The live row on the slot that carries an outcome, if any. */
@@ -156,7 +160,23 @@ type NewTake = {
 };
 
 /** The binding of a new take that names no slot, by the rules above. */
-export async function resolveNewTake(input: NewTake): Promise<TakeResolution> {
+export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
+  const among = await takeAmongPlans(take);
+  if (among?.kind === "repeat") {
+    const row = await claimTake(prisma, among.row, take.takenVia);
+    // Undone since it was read: the take is no repeat of it any more.
+    return row ? { kind: "alreadyTaken", row } : resolveNewTake(take);
+  }
+  if (among?.kind === "extra") return { kind: "adHoc" };
+  if (among?.kind === "dose") {
+    return {
+      kind: "slot",
+      slot: among.at,
+      attributionSource: among.isSlot ? "AUTO" : "USER_PIN",
+    };
+  }
+  // A band slot another plan's take holds is none of this one.
+  const input = among ? { ...take, bandSlot: among.slot } : take;
   const t = input.takenAt.getTime();
   const slots = await slotsWithBand(input);
   const open = slots.filter((s) => s.answered === null).map((s) => s.slot);

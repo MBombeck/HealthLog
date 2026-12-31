@@ -13,12 +13,15 @@
  *     dose windows the late tail of the previous dose can reach up to the
  *     slot itself and leave it no early grace, so the window alone would hand
  *     a dose named for 11:15 to the one at 09:30 (#2279);
- *   - the slot lies further ahead, and the take sits inside the slot's window
- *     (from its early grace on): it counts;
+ *   - the slot lies up to six hours ahead, or further with the take inside its
+ *     window (from its early grace on): it counts. The 10:15 dose taken with
+ *     the 07:00 one was answered as the 07:00 one again, and stored nowhere;
  *   - the slot lies further ahead and the take sits before its window: it
  *     does not count. A late-morning take must never consume the evening
- *     slot; a take meant for a dose that is not open yet names it as
- *     `forceSlotInstant`.
+ *     slot; it is an extra dose, never a repeat of another one.
+ *
+ * A take the name does not place goes by the clock, which with several plans
+ * is not the band alone (`take-among-plans.ts`).
  *
  * A slot that already holds a take keeps it (`slot-upsert.ts`). That is asked
  * of the stored rows too, not only of the plan: a plan counted from the last
@@ -39,6 +42,7 @@ import {
 } from "@/lib/medications/dose-state/take-rule";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import { takeAmongPlans } from "@/lib/medications/scheduling/take-among-plans";
 import {
   findSlotRows,
   resolveForcedSlotBandForWrite,
@@ -88,12 +92,14 @@ export async function bindNamedTake(input: {
   namedSlot: Date | undefined;
   /** The name is a pin: a row waiting on that instant is the dose as well. */
   pinned?: boolean;
+  /** A dose record of Apple Health: it keeps its own rules. */
+  external?: boolean;
 }): Promise<NamedTakeBinding> {
   const byBand: NamedTakeBinding = {
     canonicalSlot: input.bandSlot,
     attributionSource: "AUTO",
   };
-  if (input.namedSlot === undefined) return byBand;
+  if (input.namedSlot === undefined) return bindByClock(input, byBand);
   // The usual case: the band already put the take on the slot it names. No
   // second read of the schedule (the bulk route runs this per entry).
   if (input.bandSlot?.getTime() === input.namedSlot.getTime()) return byBand;
@@ -110,10 +116,94 @@ export async function bindNamedTake(input: {
     (band && (await bindPassedRollingDose(input, band.at))) ??
     (await bindPassedRollingDose(input, input.namedSlot));
   if (passed) return passed;
-  if (band === null) return byBand;
-  if (!namedSlotCountsForTake(band, input.takenAt)) return byBand;
+  if (band === null) return bindOpenRollingDose(input, input.namedSlot, byBand);
+  if (
+    !namedSlotCountsForTake(band, input.takenAt) &&
+    (input.external || !isWithinReach(band.at, input.takenAt))
+  ) {
+    return bindBesideHeld(input, byBand);
+  }
   if (band.at.getTime() === input.bandSlot?.getTime()) return byBand;
   return { canonicalSlot: band.at, attributionSource: "USER_PIN" };
+}
+
+type NamedTake = Parameters<typeof bindNamedTake>[0];
+
+/** A take no name places. With one plan it is the band's. */
+async function bindByClock(
+  input: NamedTake,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const among = input.external ? null : await takeAmongPlans(input);
+  switch (among?.kind) {
+    case undefined:
+      return byBand;
+    case "repeat":
+      // On the slot of that take the write answers "already taken".
+      return {
+        canonicalSlot: among.row.scheduledFor,
+        attributionSource: "AUTO",
+      };
+    case "dose":
+      return {
+        canonicalSlot: among.at,
+        attributionSource: among.isSlot ? "AUTO" : "USER_PIN",
+      };
+    case "window":
+      return { canonicalSlot: among.slot, attributionSource: "AUTO" };
+    case "extra":
+      return { canonicalSlot: null, attributionSource: "AUTO" };
+  }
+}
+
+/** The take controls offer a dose up to six hours ahead (`take-rule.ts`). */
+function isWithinReach(slot: Date, takenAt: Date): boolean {
+  const ahead = slot.getTime() - takenAt.getTime();
+  return ahead <= NEAR_SLOT_CEILING_MINUTES * 60_000;
+}
+
+/**
+ * A take that names a dose too far ahead of it to count for. It is still not
+ * the dose the band finds taken already: it is stored, as an extra one.
+ */
+async function bindBesideHeld(
+  input: NamedTake,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const { userId, medicationId, bandSlot } = input;
+  if (input.external || bandSlot === null) return byBand;
+  const rows = await findSlotRows(prisma, userId, medicationId, bandSlot);
+  return rows.some(holdsTake) ? { ...byBand, canonicalSlot: null } : byBand;
+}
+
+/**
+ * A name the plan has no slot for. The open dose of a plan counted from the
+ * last one is such a name: the clock would put the take on another dose, one
+ * that is held already or the open one of a second plan.
+ */
+async function bindOpenRollingDose(
+  input: NamedTake,
+  named: Date,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const { userId, medicationId, userTz, takenAt } = input;
+  const open =
+    input.external || named.getTime() === takenAt.getTime()
+      ? null
+      : await resolveForcedSlotBandForWrite({
+          userId,
+          medicationId,
+          userTz,
+          slotInstant: named,
+          includeOpenRollingOccurrence: true,
+        });
+  if (!open) return bindByClock(input, byBand);
+  // On no slot of its own yet, the take will be the slot.
+  if (input.bandSlot === null) return byBand;
+  return namedSlotCountsForTake(open, takenAt) ||
+    isWithinReach(open.at, takenAt)
+    ? { canonicalSlot: open.at, attributionSource: "USER_PIN" }
+    : bindBesideHeld(input, byBand);
 }
 
 /** The shortest rhythm of the medication's plans counted from the last take. */
@@ -198,8 +288,7 @@ export async function pinnedOpenRollingDose(input: {
   pin: Date;
 }): Promise<Date | null> {
   const { pin, takenAt, ...medication } = input;
-  const ahead = pin.getTime() - takenAt.getTime();
-  if (ahead > NEAR_SLOT_CEILING_MINUTES * 60_000) return null;
+  if (!isWithinReach(pin, takenAt)) return null;
   const band = await resolveForcedSlotBandForWrite({
     ...medication,
     slotInstant: pin,
