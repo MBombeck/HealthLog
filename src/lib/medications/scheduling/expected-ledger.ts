@@ -225,8 +225,8 @@ export function buildExpectedLedger(
  * The doses counted from the last one whose window is over. Nothing comes
  * after such a dose until it is taken or skipped, so it stays the next dose
  * under its own date, overdue, also once the nightly pass has counted it as
- * missed. A change of its plan ends it, and so does a pause its window closed
- * in or before.
+ * missed. A change of its plan ends it. A pause hides it and hands it back:
+ * nothing else would ask for the plan again after the resume.
  *
  * Its cutoff has passed, and a client drops a dose past the cutoff: the band
  * carries one that lies ahead, moved by whole weeks so it does not change
@@ -255,10 +255,7 @@ function stillOpenRollingDoses(
     .filter(
       (band) =>
         band.overdueEnd < now &&
-        !plan.pauseEras?.some(
-          ({ pausedAt, resumedAt }) =>
-            pausedAt >= band.at && (resumedAt ?? now) > band.overdueEnd,
-        ) &&
+        !plan.pauseEras?.some((era) => !era.resumedAt) &&
         planKept(band),
     )
     .map((band) => {
