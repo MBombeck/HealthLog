@@ -80,7 +80,10 @@ export function RichChartTooltip({
   return (
     <div
       data-slot="rich-chart-tooltip"
-      className="bg-card border-border min-w-[140px] rounded-xl border p-3 text-xs shadow-lg"
+      // Recharts keeps a tooltip inside the plot only while it fits: a wider
+      // one starts at the y axis and runs on. On a phone it may take what the
+      // cards' padding and the axis leave, so its values end on screen.
+      className="bg-card border-border max-w-[calc(100vw-9.5rem)] min-w-[140px] rounded-xl border p-3 text-xs shadow-lg"
       style={{
         // The card itself is layered above the chart's own SVG; without
         // an explicit background the gradient bleeds through the
