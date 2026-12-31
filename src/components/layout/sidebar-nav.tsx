@@ -24,7 +24,6 @@ import {
 } from "@/components/layout/rail-nav-groups";
 import { useNavCounts } from "@/hooks/use-nav-counts";
 import {
-  isSettingsUtilityDestination,
   type NavUtilityDestination,
   visibleNavDestinations,
   visibleUtilityDestinations,
@@ -162,11 +161,6 @@ function SidebarUserSection({ collapsed }: { collapsed: boolean }) {
   // them. It still names the person at the keyboard, which is exactly what a
   // switched session needs it to do.
   const sharedRecord = user?.accountAccess?.active != null;
-  const menuUtilityItems = sharedRecord
-    ? []
-    : visibleUtilityDestinations().filter(
-        (d) => !isSettingsUtilityDestination(d),
-      );
 
   if (!user) return null;
   const name = accountName(user);
@@ -212,20 +206,6 @@ function SidebarUserSection({ collapsed }: { collapsed: boolean }) {
         </DropdownMenuItem>
       )}
       <DropdownMenuSeparator />
-      {/* The non-Settings utilities, from the list the phone's menu reads
-          (Settings sits in the footer, the identity row above opens it).
-          Empty inside somebody else's record. */}
-      {menuUtilityItems.map((item) => {
-        const Icon = item.icon;
-        return (
-          <DropdownMenuItem key={item.id} asChild>
-            <Link href={item.href} className="cursor-pointer">
-              <Icon className="mr-2 h-4 w-4" />
-              {t(item.tKey)}
-            </Link>
-          </DropdownMenuItem>
-        );
-      })}
       {/* The emergency card: set up once, then out of the way, so it opens
           from here rather than from the rail. Inside a shared record it
           follows its routes' rule (a guardian yes, an adult's delegate no). */}
@@ -454,16 +434,9 @@ export function SidebarNav() {
         record: sharedRecord
           ? { recordKind, level, manageableDomains: manageableDomains ?? [] }
           : null,
-      }).filter((d) => d.id !== "notifications"),
+      }),
     [sharedRecord, recordKind, level, manageableDomains],
   );
-
-  function isUtilityActive(item: NavUtilityDestination) {
-    // Settings matches the whole `/settings/*` shell; the rest match exact.
-    return isSettingsUtilityDestination(item)
-      ? pathname.startsWith("/settings")
-      : pathname === item.href;
-  }
 
   function renderFooterLink(
     link: { href: string; tKey: string; icon: NavUtilityDestination["icon"] },
@@ -490,16 +463,6 @@ export function SidebarNav() {
           <RailLabel collapsed={collapsed}>{label}</RailLabel>
         </Link>
       </RailTip>
-    );
-  }
-
-  function renderUtilityLink(item: NavUtilityDestination) {
-    return renderFooterLink(
-      item,
-      isUtilityActive(item),
-      isSettingsUtilityDestination(item)
-        ? { "data-tour-id": "nav-settings", "data-slot": "nav-settings-link" }
-        : undefined,
     );
   }
 
@@ -604,18 +567,19 @@ export function SidebarNav() {
               collapsed={collapsed}
               onToggle={toggleCollapsed}
             />
-            {footerUtilityItems
-              .filter((item) => !isSettingsUtilityDestination(item))
-              .map((item) => renderUtilityLink(item))}
             {isAdmin
               ? renderFooterLink(
                   { href: "/admin", tKey: "nav.admin", icon: Shield },
                   onAdminPage,
                 )
               : null}
-            {footerUtilityItems
-              .filter((item) => isSettingsUtilityDestination(item))
-              .map((item) => renderUtilityLink(item))}
+            {footerUtilityItems.map((item) =>
+              // Settings matches the whole `/settings/*` shell.
+              renderFooterLink(item, pathname.startsWith("/settings"), {
+                "data-tour-id": "nav-settings",
+                "data-slot": "nav-settings-link",
+              }),
+            )}
           </div>
 
           <SidebarUserSection collapsed={collapsed} />

@@ -53,7 +53,6 @@ const NAV: Record<string, DestinationId> = {
 
 const UTILITY: Record<string, DestinationId> = {
   settings: "settings",
-  notifications: "notifications",
 };
 
 const SETTINGS: Record<string, DestinationId> = {

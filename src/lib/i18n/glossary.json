@@ -2380,11 +2380,6 @@
       },
       "anchors": [
         {
-          "key": "nav.notifications",
-          "form": "name",
-          "match": "exact"
-        },
-        {
           "key": "settings.sections.notifications.title",
           "form": "name",
           "match": "exact"

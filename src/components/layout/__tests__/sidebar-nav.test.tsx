@@ -207,18 +207,11 @@ describe("<SidebarNav> targets deprecation (v1.8.6)", () => {
 });
 
 describe("<SidebarNav> shared utility tail (v1.17.1 N-1 parity guard)", () => {
-  // The footer renders the shared utility tail EXCEPT Notifications, which
-  // lives in the avatar dropdown (a Radix menu that is collapsed — and so
-  // not in the SSR markup — until opened). The footer-visible utilities are
-  // therefore the shared list minus Notifications. Asserting they all
-  // render straight from the shared list is the parity net that keeps the
-  // sidebar footer from drifting away from the mobile More-hub tail.
-  const footerUtilities = () =>
-    visibleUtilityDestinations().filter((d) => d.id !== "notifications");
-
+  // The footer renders the list the phone's account menu reads, which keeps
+  // the two from drifting apart.
   it("renders every footer utility destination straight from the shared list", () => {
     const html = render();
-    for (const dest of footerUtilities()) {
+    for (const dest of visibleUtilityDestinations()) {
       expect(html).toContain(`href="${dest.href}"`);
     }
     // Settings is the footer utility entry; it is present.
