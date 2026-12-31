@@ -92219,6 +92219,10 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        hasRecords:
+          type: boolean
+          description: Whether the record holds any entry at all, whenever it was recorded. False only while nothing has ever been
+            recorded; `totalMeasurements` counts 90 days.
         revalidating:
           type: boolean
           description: True when the body is served from last-good cache (stale-while-revalidate) while a fresh aggregation runs
@@ -92261,6 +92265,7 @@ components:
         - hasProvider
         - dataSpanDays
         - totalMeasurements
+        - hasRecords
         - revalidating
         - ai
       additionalProperties: false
@@ -101381,6 +101386,11 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
           description: Total data rows parsed (excludes header).
+        types:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeasurementType"
+          description: The measurement types the run wrote; empty in `dryRun`.
         dryRun:
           type: boolean
         rows:
@@ -101392,6 +101402,7 @@ components:
         - updated
         - skipped
         - total
+        - types
         - dryRun
         - rows
       additionalProperties: false

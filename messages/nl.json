@@ -4694,7 +4694,8 @@
         "channel": {
           "ALCOHOL": "alcoholgebruik",
           "WORKOUT_MINUTES": "trainingsminuten",
-          "TRAINING_LOAD": "trainingsbelasting"
+          "TRAINING_LOAD": "trainingsbelasting",
+          "SYMPTOM_SEVERITY": "ernst van symptomen"
         }
       },
       "inTargetTitle": "Binnen je bereik",
@@ -7931,7 +7932,6 @@
       "channels": "Bezorgkanalen",
       "sources": "Gegevensbronnen",
       "addTitle": "Toevoegen",
-      "allAdded": "Alles wat deze server aanbiedt, is ingesteld.",
       "noSources": "Nog geen gegevensbron",
       "noChannels": "Nog geen bezorgkanaal",
       "ownCredentials": "Eigen app-gegevens nodig",

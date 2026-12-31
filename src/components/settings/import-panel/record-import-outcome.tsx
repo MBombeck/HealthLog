@@ -4,7 +4,9 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { expectedRangeText } from "@/lib/measurements/expected-range-text";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { translateOrNull } from "@/lib/i18n/translate-code";
+import type { ModuleKey } from "@/lib/modules/registry";
 import type { RecordImportResult } from "@/lib/validations/record-import";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
 
 /**
  * What a spreadsheet import's check or run reports, shared by the lab,
@@ -21,6 +23,13 @@ export function RecordImportOutcome({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const area: ModuleKey[] = result.markers
+    ? ["labs"]
+    : result.daylio
+      ? ["mood"]
+      : result.openscale
+        ? []
+        : ["medications"];
   const lists: Array<[string, string[]]> = [];
   if (result.markers) {
     lists.push(
@@ -129,6 +138,12 @@ export function RecordImportOutcome({
         <p className="text-muted-foreground text-xs">
           {t("recordImport.errorsTruncated")}
         </p>
+      ) : null}
+      {done && result.inserted > 0 ? (
+        <AreaOffRows
+          modules={area}
+          types={result.openscale?.columns.flatMap((c) => c.type ?? [])}
+        />
       ) : null}
     </div>
   );

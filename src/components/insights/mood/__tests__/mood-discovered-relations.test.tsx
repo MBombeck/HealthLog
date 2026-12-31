@@ -1,9 +1,20 @@
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { ENVIRONMENT_FIELDS } from "@/lib/environment/fields";
+import { locales } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/context";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
+import {
+  DISCOVERY_BEHAVIOURS,
+  DISCOVERY_OUTCOMES,
+  EXTENDED_CHANNEL_KEYS,
+  MOVEMENT_AWAY_CHANNEL_KEY,
+  MOVEMENT_DISTANCE_CHANNEL_KEY,
+} from "@/lib/insights/correlation-channels";
 import {
   MoodDiscoveredRelations,
+  moodChannelName,
   moodPairsOf,
   type DiscoveredCorrelation,
 } from "../mood-discovered-relations";
@@ -121,5 +132,35 @@ describe("<MoodDiscoveredRelations>", () => {
       (html.match(/data-slot="mood-explainer-detail"/g) ?? []).length,
     ).toBeGreaterThanOrEqual(1);
     expect(html).toContain("day-to-day pairs tested");
+  });
+});
+
+describe("moodChannelName", () => {
+  const channels = [
+    ...new Set<string>([
+      ...DISCOVERY_BEHAVIOURS,
+      ...DISCOVERY_OUTCOMES,
+      ...EXTENDED_CHANNEL_KEYS,
+      ...ENVIRONMENT_FIELDS.map((field) => field.key),
+      MOVEMENT_AWAY_CHANNEL_KEY,
+      MOVEMENT_DISTANCE_CHANNEL_KEY,
+    ]),
+  ].filter((key) => key !== "MOOD");
+
+  it.each(locales)("names every channel in %s", (locale) => {
+    const { t } = getServerTranslator(locale);
+    expect(channels.length).toBeGreaterThan(20);
+    for (const channel of channels) {
+      const name = moodChannelName(channel, undefined, t);
+      expect(name, channel).not.toMatch(/[A-Z]{2,}_[A-Z]|^[a-z]+\.[a-z]+/i);
+    }
+  });
+
+  it("words a rated factor the server did not name", () => {
+    const { t } = getServerTranslator("en");
+    expect(moodChannelName("FACTOR:WORK_STRESS", undefined, t)).toBe(
+      "Work stress",
+    );
+    expect(moodChannelName("FACTOR:x", "Work", t)).toBe("Work");
   });
 });

@@ -39,6 +39,7 @@ import {
   type FitFileFailure,
   type FitFileState,
 } from "./fit-batch";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
 
 interface FitBatchRow {
   key: string;
@@ -386,6 +387,11 @@ export function FitImportSource() {
             />
           ))}
       </ListGroup>
+      {(showJob
+        ? isDone && summary.written > 0
+        : batch.some((row) => row.state.status === "imported")) && (
+        <AreaOffRows modules={["workouts"]} />
+      )}
     </ImportSource>
   );
 }

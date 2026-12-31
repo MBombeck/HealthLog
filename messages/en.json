@@ -4694,7 +4694,8 @@
         "channel": {
           "ALCOHOL": "alcohol use",
           "WORKOUT_MINUTES": "workout minutes",
-          "TRAINING_LOAD": "training load"
+          "TRAINING_LOAD": "training load",
+          "SYMPTOM_SEVERITY": "symptom severity"
         }
       },
       "inTargetTitle": "In your range",
@@ -7931,7 +7932,6 @@
       "channels": "Delivery channels",
       "sources": "Data sources",
       "addTitle": "Add",
-      "allAdded": "Everything this server offers is set up.",
       "noSources": "No data source yet",
       "noChannels": "No delivery channel yet",
       "ownCredentials": "Needs your own app credentials",

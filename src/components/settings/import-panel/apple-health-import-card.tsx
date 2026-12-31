@@ -21,6 +21,8 @@ import {
   ImportSource,
   useFinishedJobMeta,
 } from "./import-card-shell";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
+import { readableSkips } from "./import-names";
 
 /** Terminal states the status poll stops on. */
 const TERMINAL_STATES: readonly string[] = ["done", "failed"];
@@ -36,6 +38,8 @@ interface JobStatus {
   } | null;
   result: {
     totals?: { recordsRead?: number; rowsUpserted?: number };
+    perType?: Record<string, unknown>;
+    workouts?: { rowsUpserted?: number };
     clinical?: { skipped?: number };
     cumulativeEstimates?: { days?: number; rows?: number };
     /** Records HealthLog wrote into Apple Health itself, left out here. */
@@ -190,8 +194,15 @@ export function AppleHealthSkipLines({
     cycleFailed > 0;
   if (!hasAnything) return null;
 
-  const shown = skips.breakdown.slice(0, SKIP_BREAKDOWN_MAX_LINES);
-  const omitted = skips.breakdown.length - shown.length;
+  const breakdown = readableSkips(
+    skips.breakdown.map(({ key, count }) => {
+      const [type, reason] = key.split("::");
+      return { key: type!, reason, count };
+    }),
+    t,
+  );
+  const shown = breakdown.slice(0, SKIP_BREAKDOWN_MAX_LINES);
+  const omitted = breakdown.length - shown.length;
 
   return (
     <div
@@ -242,13 +253,13 @@ export function AppleHealthSkipLines({
         <details data-testid="apple-health-skip-breakdown">
           <summary className="cursor-pointer">
             {t("settings.sections.export.import.appleHealth.skipBreakdown", {
-              count: skips.breakdown.length,
+              count: breakdown.length,
             })}
           </summary>
           <ul className="mt-1 max-h-48 space-y-0.5 overflow-y-auto pl-4">
             {shown.map((entry) => (
-              <li key={entry.key}>
-                {entry.key}: {entry.count}
+              <li key={entry.text}>
+                {entry.text}: {entry.count}
               </li>
             ))}
           </ul>
@@ -558,6 +569,20 @@ export function AppleHealthImportSource() {
           labs={labs}
           ownRecordsSkipped={ownRecordsSkipped}
           estimateDays={estimateDays}
+        />
+      )}
+      {isDone && (
+        <AreaOffRows
+          types={Object.keys(status?.result?.perType ?? {})}
+          modules={[
+            ...((status?.result?.workouts?.rowsUpserted ?? 0) > 0
+              ? (["workouts"] as const)
+              : []),
+            ...((labs?.imported ?? 0) > 0 ? (["labs"] as const) : []),
+            ...((cycleStats?.samplesSkippedModuleDisabled ?? 0) > 0
+              ? (["cycle"] as const)
+              : []),
+          ]}
         />
       )}
     </ImportSource>

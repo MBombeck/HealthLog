@@ -24,6 +24,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { MEASUREMENT_SOURCE_LIST_LABEL_KEYS } from "@/lib/i18n/source-labels";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 
+import { typeWords } from "@/lib/measurements/type-words";
 import { WorkoutsDisplayRows } from "./workouts-display-rows";
 
 /**
@@ -60,7 +61,7 @@ export function WorkoutsCustomizeSheet({
       MEASUREMENT_SOURCE_LIST_LABEL_KEYS[
         code as keyof typeof MEASUREMENT_SOURCE_LIST_LABEL_KEYS
       ];
-    return (key ? translateOrNull(t, key) : null) ?? code;
+    return (key ? translateOrNull(t, key) : null) ?? typeWords(code);
   });
   const goalsSet = data ? countActivityGoals(data.goals) : 0;
 
