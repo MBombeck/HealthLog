@@ -390,12 +390,13 @@ async function consumeClaimedEvents(
     ).map((row) => [row.id, row]),
   );
 
-  const [withTakes] = await withRollingTakes(tx, userId, [medication]);
-  const doses = slotDosesAt(
-    withTakes ?? medication,
-    medication.user.timezone || DEFAULT_TIMEZONE,
-    [...rowById.values()].map((row) => row.scheduledFor),
-  );
+  const userTz = medication.user.timezone || DEFAULT_TIMEZONE;
+  const slots = [...rowById.values()].map((row) => row.scheduledFor);
+  const [withTakes] = await withRollingTakes(tx, userId, [medication], {
+    since: slots.reduce((a, b) => (a < b ? a : b), new Date()),
+    userTz,
+  });
+  const doses = slotDosesAt(withTakes ?? medication, userTz, slots);
   let ambiguous = 0;
 
   const items = await loadOpenStock(tx, userId, medicationId);

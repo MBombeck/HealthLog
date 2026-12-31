@@ -11,13 +11,17 @@ import {
 } from "@/lib/medications/scheduling/slot-dose";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
 
-/** The medications with their takes where they matter; else no query. */
+/**
+ * The medications with their takes where they matter; else no query. With
+ * `recent` the takes that place the plans from there on, else all.
+ */
 export async function withRollingTakes<M extends SlotDoseMedication>(
   client: Pick<PrismaClient, "medicationIntakeEvent">,
   userId: string,
   medications: readonly M[],
+  recent?: Parameters<typeof loadPlanRows>[3],
 ): Promise<M[]> {
-  const rows = await loadPlanRows(client, userId, medications);
+  const rows = await loadPlanRows(client, userId, medications, recent);
   return medications.map((m) => {
     const rollingRows = rows.get(m.id);
     return rollingRows ? { ...m, rollingRows } : m;
@@ -42,6 +46,7 @@ export async function reminderSlotDose(
     client,
     medication.user.id,
     [{ ...medication, scheduleRevisions: [] }],
+    { since: slot.slotInstant, userTz: timeZone },
   );
   return slotDosesAt(plans!, timeZone, [slot.slotInstant]).publish(
     slot.slotInstant,

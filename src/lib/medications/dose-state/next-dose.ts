@@ -91,11 +91,8 @@ export async function loadNextDosesWithLedgers(
     lastIntakeAt: (id) => ledgers.get(id)?.rollingAnchor ?? null,
     rollingPlans: (id) => ledgers.get(id)?.rollingPlans,
   });
-  for (const medication of await withRollingTakes(
-    prisma,
-    userId,
-    medications,
-  )) {
+  const doses = new Map<string, Omit<NextDose, "slotDose">>();
+  for (const medication of medications) {
     const ledger = ledgers.get(medication.id);
     if (!ledger) continue;
     const dose =
@@ -105,6 +102,17 @@ export async function loadNextDosesWithLedgers(
         now,
         rollingPlans: plansOf(medication.id),
       });
+    if (dose) doses.set(medication.id, dose);
+  }
+  const oldest = Math.min(
+    now.getTime(),
+    ...[...doses.values()].map((d) => d.slotInstant.getTime()),
+  );
+  for (const medication of await withRollingTakes(prisma, userId, medications, {
+    since: new Date(oldest),
+    userTz,
+  })) {
+    const dose = doses.get(medication.id);
     if (!dose) continue;
     const slotDose = slotDosesAt(medication, userTz, [
       dose.slotInstant,

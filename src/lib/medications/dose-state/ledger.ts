@@ -28,9 +28,13 @@ import {
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
 import { medicationWindow } from "@/lib/medications/course-window";
+import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import type { PlanRow } from "@/lib/medications/scheduling/rolling-plans";
-import { loadPlanRows } from "@/lib/medications/scheduling/rolling-plans-load";
+import {
+  loadAnswers,
+  loadPlanRows,
+} from "@/lib/medications/scheduling/rolling-plans-load";
 import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
@@ -365,6 +369,13 @@ export async function loadDoseLedgers(input: {
       prisma,
       input.userId,
       input.ledgers.map((l) => l.medication),
+      {
+        since: new Date(
+          Math.min(...input.ledgers.map((l) => l.from.getTime())) -
+            OVERDUE_LOOKBACK_MS,
+        ),
+        userTz: input.userTz,
+      },
     ),
   ]);
   const windowOf = (id: string) =>
@@ -433,7 +444,9 @@ export async function loadDoseLedger(input: {
     readWindowIntakesBatch(input.userId, [
       { medicationId: input.medication.id, from: input.from },
     ]),
-    loadPlanRows(prisma, input.userId, [input.medication], input.instead?.ids),
+    loadAnswers(prisma, input.userId, [input.medication], {
+      without: input.instead?.ids,
+    }),
   ]);
   const recorded = answers.get(input.medication.id);
   const read = reads.get(input.medication.id) ?? {

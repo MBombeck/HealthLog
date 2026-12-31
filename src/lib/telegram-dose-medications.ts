@@ -25,6 +25,7 @@ import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { doseToOffer } from "@/lib/medications/plan-amount";
 import { withRollingTakes } from "@/lib/medications/rolling-takes";
+import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import {
   slotDosesAt,
   SLOT_DOSE_MEDICATION_SELECT,
@@ -114,6 +115,7 @@ export async function telegramDoseButtons(
       where: { userId: user.id, id: { in: medications.map((m) => m.id) } },
       select: SLOT_DOSE_MEDICATION_SELECT,
     }),
+    { since: new Date(Date.now() - OVERDUE_LOOKBACK_MS), userTz: tz },
   );
   const buttons = [];
   for (const { id, name } of medications) {

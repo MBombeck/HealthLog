@@ -73,9 +73,10 @@ interface Line {
   due?: number | null;
 }
 
-const isRolling = (s: { rollingIntervalDays?: number | null }) =>
+export const isRolling = (s: { rollingIntervalDays?: number | null }) =>
   Boolean(s.rollingIntervalDays && s.rollingIntervalDays > 0);
-const timeOf = (s: CanonicalSchedule) => s.timesOfDay[0] ?? s.windowStart;
+export const timeOf = (s: CanonicalSchedule) =>
+  s.timesOfDay[0] ?? s.windowStart;
 
 /** The local "HH:mm" of an instant, as a plan writes its times. */
 export function clockAt(at: Date, timeZone: string): string {
@@ -332,7 +333,10 @@ function minutesFrom(from: string, to: string): number {
  * person moved to another time zone since: the daily one has such a row the
  * next day, the weekly one does not.
  */
-function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
+export function timesOfDayOf(
+  answers: readonly { row: PlanRow }[],
+  timeZone: string,
+) {
   let byClock: Map<string, number[]> | null = null;
   const isOneOfMany = (at: Date, days: number): boolean => {
     byClock ??= Map.groupBy(
@@ -392,7 +396,7 @@ function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
 }
 
 /** Recorded at a moment, not for a slot. */
-function isOnOwnTime(row: PlanRow): boolean {
+export function isOnOwnTime(row: PlanRow): boolean {
   const recordedAt = row.takenAt ?? row.updatedAt;
   return (
     recordedAt !== undefined &&

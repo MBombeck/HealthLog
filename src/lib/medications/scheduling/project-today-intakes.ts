@@ -203,6 +203,7 @@ export async function expectedSlots(
     userId,
     userTz,
     medications: activeMedications,
+    since: todayStart,
   });
 
   for (const med of activeMedications) {
