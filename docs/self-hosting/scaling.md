@@ -257,7 +257,7 @@ HealthLog: another start is migrating this database; waiting up to 10 minutes fo
 
 When no other container is migrating, restart PgBouncer and then the app. To
 rule it out, update with `DATABASE_URL` pointing at Postgres itself or at a
-session-mode pool. A start with nothing to migrate does not take the lock;
+session-mode pool. A start with nothing to migrate does not wait for the lock;
 in 1.50.1 to 1.50.3 a plain restart could wait here too.
 
 ### Overriding the per-container pool ceiling

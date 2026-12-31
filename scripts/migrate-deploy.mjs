@@ -80,7 +80,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { migrationState } from "./pending-migrations.mjs";
+import { bootClient, migrationState } from "./pending-migrations.mjs";
 
 const DEFAULT_RETRY_DELAYS_S = [15, 30, 60, 120, 240];
 
@@ -354,15 +354,9 @@ export async function clearInvalidConcurrentIndexes(
   const builtBy = concurrentIndexMap(migrationsDir);
   let client;
   try {
-    const { default: pg } = await import("pg");
-    const url = new URL(connectionString);
-    const schema = url.searchParams.get("schema") || "public";
-    url.searchParams.delete("schema");
-    client = new pg.Client({
-      connectionString: url.toString(),
-      connectionTimeoutMillis: 5_000,
-    });
-    await client.connect();
+    const opened = await openClient(connectionString);
+    client = opened.client;
+    const { schema } = opened;
     const schemaSql = client.escapeIdentifier(schema);
     await client.query("BEGIN");
     const locked = await client.query(
@@ -532,18 +526,10 @@ async function nothingToMigrate(connectionString, migrationsDir) {
 }
 
 /** A client on the database of a Prisma URL, and the schema it names. */
-async function openClient(connectionString, options = {}) {
-  const { default: pg } = await import("pg");
-  const url = new URL(connectionString);
-  const schema = url.searchParams.get("schema") || "public";
-  url.searchParams.delete("schema");
-  const client = new pg.Client({
-    connectionString: url.toString(),
-    connectionTimeoutMillis: 5_000,
-    ...options,
-  });
-  await client.connect();
-  return { client, schema };
+async function openClient(connectionString) {
+  const opened = await bootClient(connectionString);
+  await opened.client.connect();
+  return opened;
 }
 
 /** The unfinished, not-rolled-back rows of `_prisma_migrations`. */
@@ -564,9 +550,7 @@ async function queryFailedRows(client, schema) {
 async function readFailedRows(connectionString) {
   if (!connectionString) return null;
   try {
-    const { client, schema } = await openClient(connectionString, {
-      statement_timeout: 5_000,
-    });
+    const { client, schema } = await openClient(connectionString);
     try {
       return await queryFailedRows(client, schema);
     } finally {
@@ -747,6 +731,8 @@ export async function precheckFailedMigration({
           ]);
           return 0;
         }
+        // The other start is done, or its lock was left behind by a pooler.
+        if (await nothingToMigrate(connectionString, migrationsDir)) return 0;
         if (Date.now() >= deadline) {
           console.error(
             `HealthLog: ERROR — Prisma's migration lock (advisory lock ${PRISMA_MIGRATE_LOCK}) was still held ` +
@@ -835,7 +821,7 @@ async function main({
     );
     if (await nothingToMigrate(process.env.DATABASE_URL, migrationsDir)) {
       console.log(
-        "HealthLog: skipped prisma migrate deploy: every migration of this image is on record as applied, with the same checksum.",
+        "HealthLog: skipped prisma migrate deploy: every migration of this image is on record as applied.",
       );
       return 0;
     }

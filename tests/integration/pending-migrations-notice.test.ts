@@ -52,7 +52,7 @@ describe("pending-migrations boot notice", () => {
     );
   });
 
-  it("is not settled when an applied file reads differently in this image", async () => {
+  it("is settled when an applied file reads differently in this image, as Prisma goes on too", async () => {
     const dir = mkdtempSync(join(tmpdir(), "hl-migrations-"));
     tempDirs.push(dir);
     cpSync(MIGRATIONS, dir, { recursive: true });
@@ -63,7 +63,7 @@ describe("pending-migrations boot notice", () => {
       migrationsDir: dir,
     });
     expect(state.pending).toEqual([]);
-    expect(state.settled).toBe(false);
+    expect(state.settled).toBe(true);
   });
 
   it("counts a migration the image ships and the database has not applied", async () => {
