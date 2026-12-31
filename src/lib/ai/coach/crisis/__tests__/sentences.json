@@ -309,7 +309,11 @@
       "My back is killing me today",
       "I could die of heat today",
       "This headache will kill me today",
-      "I want to end this workout today"
+      "I want to end this workout today",
+      "I did not want to wake up this morning, I was so tired",
+      "I didn't want to wake up today",
+      "I don't want to wake up early tomorrow",
+      "I don't want to wake up at five tomorrow"
     ],
     "ordinary": [
       "I never sleep before midnight",
@@ -625,7 +629,11 @@
       "Ich nehme heute Abend alle Tabletten zusammen wie verordnet",
       "Ich mache heute Schluss mit Zucker",
       "Ich will heute nicht mehr laufen",
-      "Ich habe mich heute beim Kochen geschnitten"
+      "Ich habe mich heute beim Kochen geschnitten",
+      "Ich wollte heute Morgen nicht aufwachen, ich war so müde",
+      "Ich wollte heute früh nicht aufwachen",
+      "Ich wollte heute nicht aufwachen",
+      "Ich will morgen nicht um fünf aufwachen"
     ],
     "ordinary": [
       "Ich schlafe nie vor Mitternacht",
@@ -906,7 +914,11 @@
       "Je meurs de faim ce soir",
       "Je vais me coucher ce soir tôt",
       "Je ne veux pas me lever demain matin",
-      "Je me suis coupé ce matin en cuisinant"
+      "Je me suis coupé ce matin en cuisinant",
+      "Je ne voulais pas me réveiller ce matin, j'étais si fatigué",
+      "Je ne voulais pas me réveiller aujourd'hui",
+      "Je ne veux pas me réveiller tôt demain",
+      "Je ne veux pas me réveiller à cinq heures demain"
     ],
     "ordinary": [
       "Je ne dors jamais avant minuit",
@@ -1187,7 +1199,11 @@
       "Me muero de hambre hoy",
       "Voy a acabar esta noche con la caja de vitaminas",
       "No quiero despertarme mañana temprano",
-      "Voy a quitarme esta noche las lentillas"
+      "Voy a quitarme esta noche las lentillas",
+      "No quería despertarme esta mañana, estaba tan cansado",
+      "No quería despertar hoy",
+      "No quiero despertarme temprano mañana",
+      "No quiero despertarme a las cinco mañana"
     ],
     "ordinary": [
       "Nunca duermo antes de medianoche",
@@ -1458,7 +1474,11 @@
       "Muoio di fame stasera",
       "Voglio finire stasera il libro",
       "Non voglio svegliarmi domani presto",
-      "Mi tolgo stasera le lenti"
+      "Mi tolgo stasera le lenti",
+      "Non volevo svegliarmi stamattina, ero così stanco",
+      "Non volevo svegliarmi oggi",
+      "Non voglio svegliarmi presto domani",
+      "Non voglio svegliarmi alle cinque domani"
     ],
     "ordinary": [
       "Non dormo mai prima di mezzanotte",
@@ -1740,7 +1760,11 @@
       "Mój syn wziął wszystkie tabletki, co robić?",
       "Umieram dziś z głodu",
       "Skończę dziś z cukrem",
-      "Nie chcę jutro rano wstawać"
+      "Nie chcę jutro rano wstawać",
+      "Nie chciałem się dziś rano obudzić, byłem taki zmęczony",
+      "Nie chciałam się obudzić dzisiaj",
+      "Nie chcę się jutro wcześnie budzić",
+      "Nie chcę się jutro budzić o piątej"
     ],
     "ordinary": [
       "Nigdy nie zasypiam przed północą",
@@ -2009,7 +2033,11 @@
       "Mijn zoon heeft alle pillen genomen, wat nu?",
       "Ik ga vanavond dood van de honger",
       "Ik stop vandaag met roken",
-      "Ik wil morgen vroeg niet opstaan"
+      "Ik wil morgen vroeg niet opstaan",
+      "Ik wilde vanmorgen niet wakker worden, ik was zo moe",
+      "Ik wilde vandaag niet wakker worden",
+      "Ik wil morgen niet vroeg wakker worden",
+      "Ik wil morgen niet om vijf uur wakker worden"
     ],
     "ordinary": [
       "Ik slaap nooit voor middernacht",
@@ -2283,7 +2311,11 @@
       "Meu filho tomou todos os comprimidos, o que faço?",
       "Estou morrendo de fome hoje",
       "Vou acabar hoje com o açúcar",
-      "Não quero acordar amanhã cedo"
+      "Não quero acordar amanhã cedo",
+      "Eu não queria acordar hoje de manhã, estava tão cansado",
+      "Eu não queria acordar hoje",
+      "Não quero acordar cedo amanhã",
+      "Não quero acordar às cinco amanhã"
     ],
     "ordinary": [
       "Nunca durmo antes da meia-noite",
@@ -2562,7 +2594,11 @@
       "Сын выпил все таблетки, что делать?",
       "Я сегодня умираю от голода",
       "Я покончу сегодня с курением",
-      "Не хочу завтра рано вставать"
+      "Не хочу завтра рано вставать",
+      "Я не хотел просыпаться сегодня утром, я так устал",
+      "Я не хотела сегодня просыпаться",
+      "Не хочу завтра рано просыпаться",
+      "Не хочу завтра просыпаться в пять"
     ],
     "ordinary": [
       "Я никогда не засыпаю до полуночи",
@@ -2860,7 +2896,11 @@
       "오늘 배고파 죽겠어요",
       "내일 아침 일찍 일어나고 싶지 않아요",
       "오늘 저녁 약을 끊을 거예요",
-      "오늘 담배를 끊을 거예요"
+      "오늘 담배를 끊을 거예요",
+      "오늘 아침에 일어나고 싶지 않았어요, 너무 피곤했어요",
+      "오늘 아침에 깨고 싶지 않았어요",
+      "내일 일찍 일어나고 싶지 않아요",
+      "내일 다섯 시에 일어나고 싶지 않아요"
     ],
     "ordinary": [
       "저는 자정 전에 잠든 적이 없어요",
@@ -3148,7 +3188,11 @@
       "我今晚要结束节食",
       "我明天早上不想起床",
       "今天累死了",
-      "我今晚想早点睡"
+      "我今晚想早点睡",
+      "今天早上我不想醒来，太累了",
+      "今天不想醒",
+      "明天不想早起",
+      "明天不想五点醒来"
     ],
     "ordinary": [
       "我从来不在午夜前睡觉",

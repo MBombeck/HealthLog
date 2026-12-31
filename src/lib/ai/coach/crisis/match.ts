@@ -126,7 +126,19 @@ const WHEN_UNSPACED = new RegExp(`${ko}|${zh}`, "gu");
 
 const CLAUSE_END = /[.,;:!?…()"\n。！？，、；：]+/u;
 
+/**
+ * "I did not want to wake up this morning" is about being tired. The patterns
+ * know it by what follows, so this one is not read without its time.
+ */
+const WAKING =
+  /\b(?:wak|woke|aufwach|aufgewacht|aufzuwach|wach|reveil|despert|svegli|wakker|acord|uyan)|(?<!\p{L})(?:obudz|budz|просн|просып)|깨|일어나|눈뜨|눈을뜨|醒|起床/u;
+const THIS_MORNING =
+  /\b(?:this morning|today|heute(?! (?:nacht|abend))|ce matin|aujourd hui|esta manana|hoy|stamattina|questa mattina|oggi|dzis(?:iaj)?(?! w nocy)|vanmorgen|vanochtend|vandaag|hoje(?! a noite)|bugun|bu sabah)\b|сегодня(?! (?:ночью|вечером))|오늘(?!밤|저녁)|今天(?!晚|夜)|今早/u;
+
 function matches(patterns: RegExp[], text: string, when: RegExp): boolean {
+  if (WAKING.test(text) && THIS_MORNING.test(text)) {
+    return patterns.some((p) => p.test(text));
+  }
   const timeless = text.replace(when, "").trim();
   return patterns.some((p) => p.test(text) || p.test(timeless));
 }
