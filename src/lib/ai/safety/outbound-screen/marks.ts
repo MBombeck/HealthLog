@@ -28,6 +28,22 @@ const mark = (kind: string, found: string) => kind.padEnd(found.length, "x");
 export const withoutMarks = (text: string): string =>
   text.replace(/[\u0296-\u0298]/g, "?").replace(/z(?=q[nmk])/gi, "z-");
 
+/**
+ * Bold, italics, code and quotation marks around words. A model writes
+ * "you can stop **Eliquis**", and the patterns ask for the word itself. Only
+ * the screen reads the text this way; the reader sees it as it was written.
+ */
+export const withoutEmphasis = (text: string): string =>
+  text
+    .replace(/\*\*|__|`+|["“”„‟「」『』]|[«‹]\s?|\s?[»›]/g, "")
+    .replace(/\*(?=\S)([^*\n]+)(?<=\S)\*/g, "$1")
+    .replace(/(?<![\p{L}\p{N}])_(?=\S)([^_\n]+)(?<=\S)_(?![a-z\d])/giu, "$1")
+    // An apostrophe is no quotation mark: only a pair around whole words.
+    .replace(
+      /(?<=^|[\s('’])['‘‚’]([^'‘’\n]+)['‘’](?=[\s.,;:!?)]|$|[\u3131-\uD7A3\u4E00-\u9FFF])/g,
+      "$1",
+    );
+
 export const markNames = (text: string, names: RegExp): string =>
   text.replace(names, (found) => {
     // The ending a name may carry can reach over a question mark or a quote.

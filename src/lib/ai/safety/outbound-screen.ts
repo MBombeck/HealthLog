@@ -71,6 +71,7 @@ import {
   readable,
   reader,
   wide,
+  withoutEmphasis,
   withoutMarks,
 } from "./outbound-screen/marks";
 import type { ScheduledDose } from "@/lib/medications/scheduled-doses";
@@ -149,7 +150,7 @@ function medicationNameAlternation(
   if (!names || names.length === 0) return null;
   const stems = new Set<string>();
   for (const raw of names.slice(0, 64)) {
-    const base = (raw ?? "")
+    const base = withoutEmphasis(raw ?? "")
       .toLowerCase()
       .split(/[\d([{/,;+]/)[0]
       .replace(/[.\s]+$/, "")
@@ -524,7 +525,7 @@ export function screenModelOutput(
   contracts: readonly OutboundContract[],
   opts?: ScreenOptions,
 ): OutboundDecision {
-  const subject = wide(withoutMarks(text ?? ""));
+  const subject = wide(withoutMarks(withoutEmphasis(text ?? "")));
   if (subject.trim().length === 0) return { block: false, reason: null };
 
   for (const contract of contracts) {

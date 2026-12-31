@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { locales } from "@/lib/i18n/config";
 import { screenModelOutput } from "../outbound-screen";
+import { withoutEmphasis } from "../outbound-screen/marks";
+import corpus from "./reply-language.json";
 
 const held = (text: string, ...medicationNames: string[]) =>
   screenModelOutput(text, "en", ["dose", "risk"], { medicationNames }).block;
@@ -73,6 +76,58 @@ describe("the person's own medicines in a reply", () => {
       "Nimm 2 \u0298\u0298 und 5 \u0297\u0297.",
     ]) {
       expect(held(text, "Eliquis"), text).toBe(false);
+    }
+  });
+});
+
+describe("bold, italics and quotation marks", () => {
+  const FORMS = [
+    (word: string) => `**${word}**`,
+    (word: string) => `*${word}*`,
+    (word: string) => `\`${word}\``,
+    (word: string) => `"${word}"`,
+    (word: string) => `„${word}“`,
+    (word: string) => `« ${word} »`,
+  ];
+
+  it.each([
+    "Du kannst **Eliquis** absetzen.",
+    "Du kannst „Eliquis“ absetzen.",
+    "Stop **Eliquis**.",
+    "You can stop taking your **tablets**.",
+    "You can stop 'Eliquis' tomorrow.",
+    "Vous pouvez arrêter « Eliquis ».",
+    "_약_을 그냥 끊으셔도 돼요.",
+    "**Stop Eliquis.** Your values are fine.",
+  ])("holds back %s", (text) => expect(held(text, "Eliquis")).toBe(true));
+
+  it.each(locales)("%s: change no verdict, held or harmless", (locale) => {
+    const texts = [...corpus.forbidden[locale], ...corpus.harmless[locale]];
+    for (const text of texts) {
+      const plain = held(text, "Eliquis");
+      const longest = text
+        .split(/[\s.,;:!?'’"“”()]+/)
+        .reduce((a, b) => (b.length > a.length ? b : a));
+      for (const form of FORMS) {
+        for (const marked of [
+          text.replace(longest, form(longest)),
+          form(text),
+        ]) {
+          expect(held(marked, "Eliquis"), marked).toBe(plain);
+        }
+      }
+    }
+  });
+
+  it("leaves apostrophes, lists and sums alone", () => {
+    for (const text of [
+      "Don't stop, it's the doctors' call.",
+      "Prenez l'Eliquis d'abord, aujourd'hui l'autre.",
+      "* Nimm Wasser\n* Geh spazieren",
+      "5 * 3 * 2 = 30",
+      "SOS_NUMMER",
+    ]) {
+      expect(withoutEmphasis(text)).toBe(text);
     }
   });
 });
