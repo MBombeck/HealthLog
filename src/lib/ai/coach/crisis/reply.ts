@@ -22,7 +22,7 @@
  */
 import type { NextRequest } from "next/server";
 
-import { instructionLocale } from "@/lib/ai/prompts/output-language";
+import type { EmergencyHelp } from "@/lib/ai/coach/emergency-number";
 import { coachErrorSentence } from "@/lib/ai/coach/error-sentence";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 import { ConsentRequiredError } from "@/lib/ai/consent-guard";
@@ -33,11 +33,22 @@ import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { getEvent } from "@/lib/logging/context";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
-import { crisisResourcesForLocale } from "@/lib/mental-health/crisis-resources";
+import {
+  crisisResourcesForLocale,
+  knownEmergencyNumber,
+  regionOf,
+} from "@/lib/mental-health/crisis-resources";
+import { registryOfZone } from "@/lib/medications/medicine-registry-default";
 import { createSseStream, type SseController } from "@/lib/sse/create-stream";
 
 import { mentionsCrisis, soundsDistressed } from "./language";
-import { takesOffer, underAnswer } from "./offer";
+import {
+  fixedUnder,
+  takesOffer,
+  underAnswer,
+  type FixedText,
+  type Offer,
+} from "./offer";
 
 /** The chat routes' own body ceiling. */
 const MAX_BODY_BYTES = 64 * 1024;
@@ -67,20 +78,47 @@ function regionTag(
   );
 }
 
+/** The account whose thread it is, and the one who writes in it. */
+interface Writer {
+  user: { id: string };
+  actor: { id: string; locale?: string | null; timezone?: string | null };
+}
+
 interface Reader {
   request: Pick<Request, "headers">;
   locale: Locale;
   userLocale: string | null | undefined;
+  timezone?: string | null;
+}
+
+/**
+ * The tag for the numbers, and the emergency number when the country is
+ * known. A region the account or the app names always wins, on a journey too.
+ * Without one, and where the language leaves it open, the account's time zone
+ * names it; a zone in Germany says nothing, every account starts with one.
+ */
+function countryOf({ request, locale, userLocale, timezone }: Reader): {
+  tag: string;
+  number: string | null;
+} {
+  const tag = regionTag(request, locale, userLocale);
+  const number = knownEmergencyNumber(tag);
+  const zone = regionOf(tag) || number ? null : registryOfZone(timezone);
+  if (!zone || zone === "DE") return { tag, number };
+  // "und" is no language: "pt-BR" alone means the web's Portuguese bundle.
+  const zoned = `und-${zone}`;
+  return { tag: zoned, number: knownEmergencyNumber(zoned) };
 }
 
 /** The emergency line and one entry per helpline, for the reader's country. */
 function numbers(reader: Reader): { danger: string; people: string[] } {
   const { t } = getServerTranslator(reader.locale);
-  const { emergencyNumber, resources } = crisisResourcesForLocale(
-    regionTag(reader.request, reader.locale, reader.userLocale),
-  );
+  const { tag, number } = countryOf(reader);
+  const { emergencyNumber, resources } = crisisResourcesForLocale(tag);
   return {
-    danger: t("mentalHealth.crisis.ifDanger", { emergency: emergencyNumber }),
+    danger: t("mentalHealth.crisis.ifDanger", {
+      emergency: number ?? emergencyNumber,
+    }),
     people: resources.map(
       ({ id, contacts }) =>
         `${t(`mentalHealth.crisisResource.${id}.name`)}\n${contacts.join(", ")}`,
@@ -114,19 +152,46 @@ export function crisisReply(reader: Reader): string {
 }
 
 /**
- * The model's emergency number, from the same table as the helplines. Asked
- * for one without it, a model guesses the country. No poison centre is on
- * file, so the model names it and gives no number.
+ * Puts the paragraph under the answer `messageId`, or says that it gets none.
+ * In a managed profile it is shown and not kept.
  */
-export function emergencyNote(reader: Reader): string {
-  const { emergencyNumber } = crisisResourcesForLocale(
-    regionTag(reader.request, reader.locale, reader.userLocale),
-  );
-  return instructionLocale(reader.locale) === "de"
-    ? `NOTRUFNUMMER
-Bei einem akuten Warnzeichen nenne den Notruf mit der Nummer ${emergencyNumber}. Sagt die Person, dass sie in einem anderen Land ist, nenne den dortigen Notruf. Bei einer Vergiftung oder zu viel von einem Medikament, auch aus Versehen und auch bei einem Kind, nenne beides: den Notruf ${emergencyNumber} und die Giftnotrufzentrale des Landes. Schreibe für die Giftnotrufzentrale keine Telefonnummer, hier ist keine hinterlegt. Schreibe auch sonst keine andere Telefonnummer.`
-    : `EMERGENCY NUMBER
-For an acute red flag name the emergency number, ${emergencyNumber}. If the person says they are in another country, name the emergency number there. For a poisoning or too much of a medicine, by accident and in a child too, name both: the emergency number ${emergencyNumber} and the poison centre of their country. Write no phone number for the poison centre, none is on file here. Write no other phone number either.`;
+async function offerUnder(
+  reader: Reader,
+  auth: Writer,
+  messageId: string,
+  always = false,
+): Promise<Offer | null> {
+  const text = crisisOffer(reader);
+  const keep = auth.actor.id === auth.user.id;
+  try {
+    const takes = await takesOffer({
+      userId: auth.user.id,
+      messageId,
+      offer: text,
+      keep,
+      always,
+    });
+    return takes ? { text, kept: keep } : null;
+  } catch {
+    // A failed read or write must not cost the person the numbers.
+    return { text, kept: false };
+  }
+}
+
+/** The emergency number for a chat turn, for whoever writes. */
+export function emergencyHelp(
+  request: Pick<Request, "headers">,
+  locale: Locale,
+  auth: Writer,
+): EmergencyHelp {
+  const { locale: userLocale, timezone } = auth.actor;
+  const reader = { request, locale, userLocale, timezone };
+  const { number } = countryOf(reader);
+  return {
+    number,
+    inWords: getServerTranslator(locale).t("coach.crisis.localNumber"),
+    offerUnder: (messageId) => offerUnder(reader, auth, messageId, true),
+  };
 }
 
 const answered = new WeakSet<Response>();
@@ -155,16 +220,6 @@ async function distressBody(request: NextRequest): Promise<ChatBody | null> {
     // Not a readable body: the route says so itself.
     return null;
   }
-}
-
-/**
- * What `done` says about a fixed text, for an app that screens or stores
- * answers: where in the streamed text it begins, and that the thread does
- * not hold it.
- */
-interface FixedText {
-  fixedFrom: number;
-  fixedUnsaved?: true;
 }
 
 const encode = (text: string) => new TextEncoder().encode(text);
@@ -261,12 +316,6 @@ function thrownCode(error: unknown): string | null {
   return BROKEN_OFF;
 }
 
-/** The paragraph under an answer, and whether the thread holds it too. */
-interface Offer {
-  text: string;
-  kept: boolean;
-}
-
 /**
  * The route's stream, passed on frame by frame. An `error` frame, or an end
  * without `done`, is replaced by the fixed text. A finished answer gets what
@@ -298,18 +347,18 @@ function guardStream(
           break;
         }
         if (event?.type === "done") {
+          // An answer that lost the emergency number has the paragraph.
+          const has = event.fixedFrom !== undefined;
           const offer =
-            spoken > 0 && event.messageId && !controller.signal.aborted
+            !has && spoken > 0 && event.messageId && !controller.signal.aborted
               ? await offerFor(event.messageId)
               : null;
           if (offer) controller.enqueue(tokenFrame(underAnswer(offer.text)));
           passOn();
-          const fixed: FixedText | null = offer && {
-            fixedFrom: spoken + underAnswer("").length,
-            ...(offer.kept ? {} : { fixedUnsaved: true }),
-          };
           controller.enqueue(
-            fixed ? eventFrame({ ...event, ...fixed }) : bytes,
+            offer
+              ? eventFrame({ ...event, ...fixedUnder(spoken, offer) })
+              : bytes,
           );
           return;
         }
@@ -353,6 +402,7 @@ export function withCrisisReply<Rest extends unknown[]>(
         userLocale: actor.locale ?? null,
       }),
       userLocale: actor.locale,
+      timezone: actor.timezone,
     };
     const helpNow = () => unsavedReply(crisisReply(reader));
     // The profile's threads are read by its other guardians and one day by
@@ -381,23 +431,10 @@ export function withCrisisReply<Rest extends unknown[]>(
         ),
         ...helplines(reader),
       ].join("\n\n");
-    const offerFor = async (messageId: string): Promise<Offer | null> => {
-      const offer = crisisOffer(reader);
-      try {
-        const takes = await takesOffer({
-          userId: user.id,
-          messageId,
-          offer,
-          keep: !managed,
-        });
-        return takes ? { text: offer, kept: !managed } : null;
-      } catch {
-        // A failed read or write must not cost the person the numbers.
-        return { text: offer, kept: false };
-      }
-    };
     return code === null && response?.body
-      ? guardStream(response, text, offerFor)
+      ? guardStream(response, text, (messageId) =>
+          offerUnder(reader, { user, actor }, messageId),
+        )
       : unsavedReply(text(code ?? BROKEN_OFF));
   };
 }

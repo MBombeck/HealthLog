@@ -412,3 +412,40 @@ export function crisisResourcesForLocale(
   if (language === "pl") return PL;
   return INTERNATIONAL;
 }
+
+/** Countries without a set of their own whose emergency number is certain. */
+const NUMBER_BY_REGION: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    "bg cy cz dk ee es fi gb gr hr hu ie is li lt lu lv mt no ro se si sk tr"
+      .split(" ")
+      .map((region) => [region, "112"]),
+  ),
+  ca: "911",
+  mx: "911",
+};
+
+/** The region a tag names. The web's "pt-BR" and "zh-CN" name a language. */
+export function regionOf(tag: string): string | null {
+  const lc = tag.trim().toLowerCase().replaceAll("_", "-");
+  if (lc === "pt-br" || lc === "zh-cn") return null;
+  return localeRegion(lc)?.toLowerCase() ?? null;
+}
+
+/** Bare language tags that settle the country, or countries of one number. */
+const SETTLED = new Set(["de", "fr", "it", "ko", "nl", "pl"]);
+
+/**
+ * The emergency number the tag names for certain, or null. A set above always
+ * has a number, since a card must show one; an English or Spanish reader with
+ * no country gets 112 there, which is wrong in the United States.
+ */
+export function knownEmergencyNumber(tag: string): string | null {
+  const lc = tag.trim().toLowerCase().replaceAll("_", "-");
+  const region = regionOf(lc);
+  if (region) {
+    return (
+      BY_REGION[region]?.emergencyNumber ?? NUMBER_BY_REGION[region] ?? null
+    );
+  }
+  return SETTLED.has(lc) ? crisisResourcesForLocale(lc).emergencyNumber : null;
+}

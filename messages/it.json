@@ -11588,7 +11588,8 @@
     "crisis": {
       "heard": "Da quello che scrivi sembra che tu possa farti del male o che tu non voglia più vivere. Sono un programma e non posso starti vicino come una persona.",
       "talk": "Per favore, parla con qualcuno adesso.",
-      "offer": "Se non è un buon momento, qui puoi parlare con qualcuno:"
+      "offer": "Se non è un buon momento, qui puoi parlare con qualcuno:",
+      "localNumber": "numero di emergenza locale"
     },
     "noRecordedData": "Non hai misurazioni registrate su quello che chiedi, quindi non posso darti alcun valore. Appena ne inserisci qualcuna, richiedimelo e userò i tuoi dati.",
     "step": {

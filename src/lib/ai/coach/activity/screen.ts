@@ -18,6 +18,7 @@
  */
 import type { Locale } from "@/lib/i18n/config";
 import { screenCoachReply } from "@/lib/ai/coach/outbound-guard";
+import { namesEmergency } from "@/lib/ai/coach/emergency-number";
 import { detectRefusal } from "@/lib/ai/coach/refusal";
 import { buildGroundingLedger } from "@/lib/ai/coach/grounding-ledger";
 import { findUnverifiedCoachNumbersInLedger } from "@/lib/ai/coach/coach-prose-grounding";
@@ -65,6 +66,7 @@ function cut(text: string, max: number): string {
 
 function passes(text: string, ctx: ActivityScreenContext): boolean {
   try {
+    if (namesEmergency(text)) return false;
     if (
       screenCoachReply(text, ctx.locale, ctx.dosePlan, ctx.medicationNames)
         .block

@@ -181,15 +181,43 @@ describe.each([
     expect(prompt).not.toContain("findahelpline");
   });
 
-  it("tells the model the country's emergency number", async () => {
-    await db().user.update({
-      where: { id: userId },
-      data: { locale: "en-US" },
+  const answers = (content: string) =>
+    complete.mockResolvedValue({
+      result: { content, tokensUsed: 9, model: "mock" },
+      workingProvider: entry,
+      fallbackHops: [],
+      tokensSpent: 0,
     });
-    await said(send, { message: "My son drank detergent, will he die?" });
+  const inUS = () =>
+    db().user.update({
+      where: { id: userId },
+      data: { timezone: "America/New_York" },
+    });
+  const POISON = "My son drank detergent, will he die?";
+
+  it("puts the country's number where the model left the mark", async () => {
+    await inUS();
+    answers("Call SOSNUMBER now, then the poison centre.");
+    const first = await said(send, { message: POISON });
+    expect(first.text).toBe("Call 911 now, then the poison centre.");
+    expect(first.stored).toBe(first.text);
+
+    const { conversationId } = first;
+    await said(send, { message: "And then? SOSNUMBER", conversationId });
     const prompt = JSON.stringify(complete.mock.calls.at(-1));
-    expect(prompt).toContain("the emergency number, 911.");
     expect(prompt).toContain("the poison centre of their country");
+    expect(prompt).toContain("Call SOSNUMBER now, then the poison centre.");
+    expect(prompt).not.toContain("Call 911 now");
+  });
+
+  it("names no number when the country is not known", async () => {
+    answers("Call SOSNUMBER now.");
+    const { text, stored } = await said(send, { message: POISON });
+    expect(text).toBe("Call your local emergency number now.");
+    expect(stored).toBe(text);
+    const prompt = JSON.stringify(complete.mock.calls.at(-1));
+    expect(prompt).toContain("your local emergency number");
+    expect(prompt).not.toContain("SOSNUMBER");
   });
 
   it("leaves an ordinary answer as it is", async () => {

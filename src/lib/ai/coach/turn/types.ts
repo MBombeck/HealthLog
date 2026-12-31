@@ -14,6 +14,8 @@
 import type { Locale } from "@/lib/i18n/config";
 import type { ReasoningLevel } from "@/lib/ai/reasoning/levels";
 import type { CoachTurn } from "@/lib/ai/coach/chat-request-builder";
+import type { EmergencyHelp } from "@/lib/ai/coach/emergency-number";
+import type { Offer } from "@/lib/ai/coach/crisis/offer";
 import type { PriorResultTurn } from "@/lib/ai/coach/results/refs";
 import type { LatestMessagesLoader } from "@/lib/ai/coach/latest-messages";
 import type { CoachProvenanceMetric } from "@/lib/ai/coach/provenance-metric";
@@ -70,8 +72,8 @@ export interface TurnInput {
    * response, or null when the Coach is still available.
    */
   recheckCapability: () => Promise<Response | null>;
-  /** The country's emergency number for the system prompt (`crisis/reply.ts`). */
-  emergencyNote?: string;
+  /** The country's emergency number and helplines (`emergency-number.ts`). */
+  emergency?: EmergencyHelp;
 }
 
 /** The conversation a turn continues (or the one it just created). */
@@ -139,6 +141,8 @@ export type ReplyOutcome =
       /** v1.39.4 — the choices, when the reply is a question. */
       clarification: CoachClarification | null;
       messageId: string;
+      /** The helplines, when the answer lost the emergency number. */
+      offer?: Offer | null;
       totalTokens: number;
       model: string | null;
       /** v1.41 — the fact this reply saved or proposes, owner only. */
