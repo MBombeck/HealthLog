@@ -3408,8 +3408,9 @@ describe("(d) the out-of-band Bearer surfaces stay out of the switch", () => {
 /* -------------------------------------------------------------------------- */
 
 /** The `lib` modules a route imports itself. */
+let knownSources: Set<string> | undefined;
 function libImports(rel: string): string[] {
-  const known = new Set(sourceFiles());
+  const known = (knownSources ??= new Set(sourceFiles()));
   return ts
     .preProcessFile(read(rel), true, true)
     .importedFiles.map((ref) => resolveSpecifier(rel, ref.fileName, known))
@@ -3417,8 +3418,13 @@ function libImports(rel: string): string[] {
 }
 
 /** Writes that can land on a stored row: an upsert, or a cleared deletion. */
+const replacingWritesOf = new Map<string, string[]>();
 function replacingWrites(rel: string): string[] {
+  // Many routes import the same modules; each is parsed once.
+  const known = replacingWritesOf.get(rel);
+  if (known) return known;
   const found: string[] = [];
+  replacingWritesOf.set(rel, found);
   const clearsDeletion = (node: ts.Node): boolean =>
     (ts.isPropertyAssignment(node) &&
       node.name.getText() === "deletedAt" &&
