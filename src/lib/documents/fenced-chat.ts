@@ -43,6 +43,18 @@ import {
   AllProvidersFailedError,
   runStreamingRawCompletionWithFallback,
 } from "@/lib/ai/provider-runner";
+import {
+  cutsEmergencyCall,
+  emergencyNote,
+  marked,
+  withEmergencyNumber,
+  type EmergencyHelp,
+} from "@/lib/ai/coach/emergency-number";
+import {
+  fixedUnder,
+  underAnswer,
+  type Offer,
+} from "@/lib/ai/coach/crisis/offer";
 import { spentOnFailure } from "@/lib/ai/reasoning/answerless";
 import {
   chainFailureCode,
@@ -269,12 +281,44 @@ export interface StreamFencedReplyArgs {
   /** The user's UI locale — drives the reply directive and outbound-guard fallbacks. */
   locale: Locale;
   signal: AbortSignal;
+  /** The country's emergency number and helplines (`emergency-number.ts`). */
+  emergency?: EmergencyHelp;
   /**
    * The capabilities this turn is answered under, beside `documentAi`, which
    * every fenced turn needs because it reads documents. The Coach's fenced
    * chat adds `coach`; the vault's single-document chat adds nothing.
    */
   alsoRequires: readonly AiCapabilityKey[];
+}
+
+/**
+ * Numeric grounding: the authoritative set is the LIVE attachments' numbers.
+ * v1.32.14 — the count of figures withheld from the reply, each rewritten to
+ * the elision mark, rides the message's minimal provenance envelope.
+ */
+function withoutInvented(
+  replyText: string,
+  groundingSources: string[],
+  { locale, emergency }: Pick<StreamFencedReplyArgs, "locale" | "emergency">,
+): { replyText: string; unverifiedStripped: number; emergencyCut: boolean } {
+  const unverified = findUnverifiedCoachNumbers(
+    replyText,
+    groundingSources,
+    locale,
+  );
+  if (unverified.length === 0) {
+    return { replyText, unverifiedStripped: 0, emergencyCut: false };
+  }
+  const { prose, stripped } = stripUnverifiedNumbers(replyText, unverified);
+  annotate({
+    action: { name: "documents.chat.number_unverified" },
+    meta: { flagged: unverified.length, stripped },
+  });
+  return {
+    replyText: prose,
+    unverifiedStripped: stripped,
+    emergencyCut: cutsEmergencyCall(replyText, unverified, emergency),
+  };
 }
 
 /**
@@ -332,14 +376,10 @@ export async function streamFencedReply(
 
   // ── Prompt: persona + shared safety spine + EACH document's header + fence,
   // NO health snapshot. Combined-context truncation is honest + annotated. ──
-  const fencedDocs: FencedDoc[] = docs.map((d) => ({
-    title: d.title,
-    filename: d.filename,
-    text: d.text,
-  }));
   const { prompt: systemPrompt, perDoc } = buildFencedChatSystemPrompt(
     contractLocale,
-    fencedDocs,
+    docs,
+    args.emergency && emergencyNote(locale, args.emergency),
   );
   if (perDoc.some((d) => d.truncated)) {
     annotate({
@@ -355,7 +395,9 @@ export async function streamFencedReply(
   }
 
   const window: FencedTurn[] = [
-    ...args.priorTurns.slice(-HISTORY_TURN_CAP),
+    ...args.priorTurns
+      .slice(-HISTORY_TURN_CAP)
+      .map((turn) => marked(turn, args.emergency)),
     { role: "user", content: message },
   ];
   const transcript = window
@@ -374,6 +416,7 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
         ok: true;
         replyText: string;
         messageId: string;
+        offer?: Offer | null;
         totalTokens: number;
         model: string | null;
       }
@@ -455,33 +498,11 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
       });
     }
 
-    // ── Numeric grounding — authoritative set = the LIVE attachments' numbers ──
-    // v1.32.14 — count of figures withheld from this reply (each rewritten to the
-    // elision mark), hoisted so the minimal provenance envelope below carries it.
-    let unverifiedStripped = 0;
-    if (!outbound.block) {
-      const unverified = findUnverifiedCoachNumbers(
-        replyText,
-        groundingSources,
-        locale,
-      );
-      if (unverified.length > 0) {
-        const { prose, stripped } = stripUnverifiedNumbers(
-          replyText,
-          unverified,
-        );
-        replyText = prose;
-        unverifiedStripped = stripped;
-        annotate({
-          action: { name: "documents.chat.number_unverified" },
-          meta: {
-            flagged: unverified.length,
-            stripped,
-          },
-        });
-      }
-    }
-
+    const checked = outbound.block
+      ? { replyText, unverifiedStripped: 0, emergencyCut: false }
+      : withoutInvented(replyText, groundingSources, args);
+    const { unverifiedStripped, emergencyCut } = checked;
+    replyText = withEmergencyNumber(checked.replyText, args.emergency);
     const assistant = await appendMessage({
       conversationId,
       role: "assistant",
@@ -515,6 +536,9 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
       ok: true,
       replyText,
       messageId: assistant.id,
+      offer: emergencyCut
+        ? await args.emergency?.offerUnder(assistant.id)
+        : null,
       totalTokens,
       model: result.model ?? null,
     };
@@ -566,6 +590,11 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
       await flushTick();
     }
     if (controller.signal.aborted) return;
+    const { offer, replyText } = outcome;
+    if (offer) {
+      const token = underAnswer(offer.text);
+      controller.enqueue(encodeFencedFrame({ type: "token", token }));
+    }
     controller.enqueue(
       encodeFencedFrame({
         type: "done",
@@ -575,6 +604,7 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
           totalTokens: outcome.totalTokens || null,
           model: outcome.model,
         },
+        ...(offer ? fixedUnder(replyText.length, offer) : {}),
       }),
     );
   });

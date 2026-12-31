@@ -3348,7 +3348,7 @@
       "errorTimeout": "Der KI-Anbieter hat nicht rechtzeitig geantwortet, deshalb hat der Coach keine Antwort. Ein langsames lokales Modell braucht vielleicht eine längere Antwortzeit in den KI-Einstellungen; eine Aufgabe, die an einen Anbieter gebunden ist, versucht keinen anderen.",
       "errorUnreachable": "Der KI-Anbieter war nicht erreichbar, deshalb hat der Coach keine Antwort. Prüfe, ob er läuft und erreichbar ist; eine Aufgabe, die an einen Anbieter gebunden ist, versucht keinen anderen.",
       "errorEmptyReply": "Der KI-Anbieter hat eine leere Antwort geschickt, deshalb hat der Coach keine Antwort. Versuche es noch einmal oder wähle in den KI-Einstellungen ein anderes Modell.",
-      "errorDemo": "In der Demo antwortet der Coach nicht.",
+      "errorDemo": "In der Demo ist der Coach nicht verfügbar.",
       "errorNoProvider": "Der Coach liest deine erfassten Gesundheitsdaten und beantwortet Fragen dazu. Dafür braucht HealthLog einen KI-Anbieter. Verbinde deinen eigenen Schlüssel oder ein lokales Modell.",
       "errorNoProviderAction": "KI-Anbieter verbinden",
       "errorNetwork": "Keine Internetverbindung. Versuche es erneut, sobald du online bist.",
@@ -11588,7 +11588,9 @@
     },
     "crisis": {
       "heard": "Was du schreibst, klingt, als könntest du dir etwas antun oder als wolltest du nicht mehr leben. Ich bin ein Programm und kann nicht so für dich da sein wie ein Mensch.",
-      "talk": "Bitte sprich jetzt mit jemandem."
+      "talk": "Bitte sprich jetzt mit jemandem.",
+      "offer": "Wenn es dir gerade nicht gut geht, erreichst du hier jemanden:",
+      "localNumber": "die örtliche Notrufnummer"
     },
     "noRecordedData": "Zu deiner Frage sind bei dir keine Messwerte erfasst, also kann ich dir dazu keine Zahl nennen. Sobald du etwas eingetragen hast, frag mich noch einmal, dann rechne ich mit deinen eigenen Werten.",
     "step": {

@@ -260,11 +260,11 @@ export type CoachStreamEvent =
       usage?: CoachUsage;
       /** v1.41 — why the answer was forced, when it was. */
       stop?: CoachStop;
-      /**
-       * v1.41 — the turn was blocked after interim tables went out; the
-       * client removes them.
-       */
+      /** v1.41 — blocked after interim tables went out: remove them. */
       withheldResults?: true;
+      /** Where the server's own crisis text begins (`crisis/reply.ts`). */
+      fixedFrom?: number;
+      fixedUnsaved?: true;
     }
   | {
       type: "error";

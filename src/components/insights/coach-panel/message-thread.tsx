@@ -25,6 +25,7 @@ import {
   EMPTY_LIVE_TURN_KEYS,
   messageRenderKey,
   nextLiveTurnKeys,
+  shownContent,
   type LiveTurnKeys,
 } from "./live-turn-keys";
 import type {
@@ -681,7 +682,7 @@ export function MessageThread({
               const bubble = (
                 <ChatBubble
                   role={m.role}
-                  content={m.content}
+                  content={shownContent(m, streaming)}
                   metricSource={m.metricSource}
                   conversationId={conversation?.id ?? null}
                   providerType={m.providerType}

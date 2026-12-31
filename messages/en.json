@@ -11588,7 +11588,9 @@
     },
     "crisis": {
       "heard": "What you wrote sounds as if you might hurt yourself or no longer want to live. I am a program and cannot be there for you the way a person can.",
-      "talk": "Please talk to someone now."
+      "talk": "Please talk to someone now.",
+      "offer": "If things are hard right now, you can reach someone here:",
+      "localNumber": "your local emergency number"
     },
     "noRecordedData": "I don't have any recorded readings for what you asked about, so there is nothing I can give you a figure from. Once you log some, ask me again and I'll work from your own numbers.",
     "step": {

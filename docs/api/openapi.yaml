@@ -14623,8 +14623,8 @@ paths:
       tags:
         - Insights
       summary: Send a Coach turn (streaming reply)
-      description: 'v1.18.0 — sends a user turn and streams the assistant reply as Server-Sent Events. The response is
-        `text/event-stream`, not JSON: one `data: <json>\n\n` frame per event, each a `CoachStreamEvent` dispatched on
+      description: "v1.18.0 — sends a user turn and streams the assistant reply as Server-Sent Events. The response is
+        `text/event-stream`, not JSON: one `data: <json>\\n\\n` frame per event, each a `CoachStreamEvent` dispatched on
         `type`. Frames, in the order they arrive: `step` (v1.39.4, live progress while the Coach reads the record: `{
         type, step }`, upserted by `step.id` from `running` to `done` / `empty` / `failed`; catalog labels, domains,
         windows and counts only), `token` (a chunk of reply text: `{ type, token }`), `provenance` (the evidence
@@ -14637,16 +14637,20 @@ paths:
         followUps }`; send one back with `followUp` on the next request), `reasoning` (v1.18.9, optional
         reasoning-summary text: `{ type, text }` — emitted only by reasoning-capable providers; absent otherwise), and
         `done` (`{ type, conversationId?, messageId?, usage? }`; both ids are absent when the reply is kept in no
-        thread, as with the fixed helplines when no model can answer, and the client then stays in the thread it is in —
-        v1.18.9 adds the optional `usage` envelope `{ totalTokens, promptTokens?, completionTokens?, model? }`,
-        server-authoritative; clients display it, never recompute), or a single `error` (`{ type, code, message, reason?
-        }`). No frame added after v1.18.9 carries a top-level key an older frame uses, so a client decoding every frame
-        into one flat struct is safe. The HTTP status is 200 even for a provider/refusal outcome — clients dispatch on
-        the `error` frame, not the status. Clients ignore unknown frame types (additive evolution). Omitting
-        `conversationId` starts a new conversation. Requires the `coach` AI capability, checked right after auth: an
-        unavailable Coach is refused with the capability envelope before the stream opens, except a missing provider,
-        which keeps its `coach.provider.none` error frame and adds `reason: "no_provider"`. Budget- and rate-limited.
-        Auth via cookie or Bearer.'
+        thread, as with the fixed helplines when no model can answer, and the client then stays in the thread it is in;
+        v1.51 adds `fixedFrom` and `fixedUnsaved` for the fixed crisis texts: `fixedFrom` is the offset in UTF-16 code
+        units, counted over all `token` texts of the reply, from which the text is the server's own wording with the
+        helplines, which a client shows even where it filters or replaces what a model wrote before it, and
+        `fixedUnsaved: true` says that this part is not in the stored thread, so a client shows it until the
+        conversation is closed and never stores it — v1.18.9 adds the optional `usage` envelope `{ totalTokens,
+        promptTokens?, completionTokens?, model? }`, server-authoritative; clients display it, never recompute), or a
+        single `error` (`{ type, code, message, reason? }`). No frame added after v1.18.9 carries a top-level key an
+        older frame uses, so a client decoding every frame into one flat struct is safe. The HTTP status is 200 even for
+        a provider/refusal outcome — clients dispatch on the `error` frame, not the status. Clients ignore unknown frame
+        types (additive evolution). Omitting `conversationId` starts a new conversation. Requires the `coach` AI
+        capability, checked right after auth: an unavailable Coach is refused with the capability envelope before the
+        stream opens, except a missing provider, which keeps its `coach.provider.none` error frame and adds `reason:
+        \"no_provider\"`. Budget- and rate-limited. Auth via cookie or Bearer."
       parameters:
         - in: header
           name: x-healthlog-hero-item-kinds
@@ -14929,17 +14933,17 @@ paths:
       summary: Send a FENCED multi-document coach turn (streaming reply)
       description: "v1.29.x (S7) — sends a user turn and streams a grounded prose reply about the documents attached to a
         coach conversation, as Server-Sent Events (`text/event-stream`: one `data: <json>\\n\\n` frame per event;
-        `token` / `done` / `error`, HTTP 200 even for a provider/refusal outcome). FENCED by construction: NO tools, NO
-        health snapshot; every attached document is fenced as untrusted DATA (per-document header fields
-        marker-scrubbed); answers under the `coach` and `documentAi` capabilities, both re-checked for the single picked
-        provider immediately before anything is sent (403 with the capability envelope when either is closed;
-        `consent.ai.required` when that provider leaves the machine without an `ai_extraction` / `ai_full` receipt; no
-        provider is the `documents.chat.provider.none` error frame); the reply is numerically grounded against the LIVE
-        attachments' figures only. `conversationId` continues an existing fenced thread; `attachmentIds` (first-turn
-        ONLY, min 1, max 5) creates a fresh fenced thread — supplying BOTH is a 422. The body is `.strict()`: `scope` /
-        `guidedQuestion` / `prefill` / `userId` are rejected. A plain tool conversation 404s here. Module-gated on
-        `inboundDocuments`; rate-limited (shared `document-chat` bucket). Renders as plain text (no markdown). Auth via
-        cookie or Bearer."
+        `token` / `done` / `error`, HTTP 200 even for a provider/refusal outcome; `done` carries `fixedFrom` and
+        `fixedUnsaved` as on `POST /api/insights/chat`). FENCED by construction: NO tools, NO health snapshot; every
+        attached document is fenced as untrusted DATA (per-document header fields marker-scrubbed); answers under the
+        `coach` and `documentAi` capabilities, both re-checked for the single picked provider immediately before
+        anything is sent (403 with the capability envelope when either is closed; `consent.ai.required` when that
+        provider leaves the machine without an `ai_extraction` / `ai_full` receipt; no provider is the
+        `documents.chat.provider.none` error frame); the reply is numerically grounded against the LIVE attachments'
+        figures only. `conversationId` continues an existing fenced thread; `attachmentIds` (first-turn ONLY, min 1, max
+        5) creates a fresh fenced thread — supplying BOTH is a 422. The body is `.strict()`: `scope` / `guidedQuestion`
+        / `prefill` / `userId` are rejected. A plain tool conversation 404s here. Module-gated on `inboundDocuments`;
+        rate-limited (shared `document-chat` bucket). Renders as plain text (no markdown). Auth via cookie or Bearer."
       requestBody:
         required: true
         content:
@@ -27193,17 +27197,18 @@ paths:
       summary: Chat about a document (streaming reply)
       description: "v1.27.33 — sends a user turn and streams a grounded prose reply about ONE stored document as Server-Sent
         Events (`text/event-stream`, not JSON: one `data: <json>\\n\\n` frame per event). Frame `type` is `token` (a
-        chunk of reply text), `done` (`{ type, conversationId, messageId, usage? }`), or `error` (`{ type, code, message
-        }`); HTTP status is 200 even for a provider/refusal outcome (dispatch on the `error` frame). The reply is
-        grounded ONLY in the document's indexed text — NO health snapshot, NO tools, NO other document. The document
-        text is fenced as untrusted DATA (prompt-injection defence); the inbound message + every prior turn are
-        injection-screened and the reply is dose/risk-screened + numerically grounded against the document's own
-        figures. Available only for a content-indexed document (422 `documents.inbound.notIndexed` otherwise). Answers
-        under the `documentAi` capability (403 with the capability envelope when it is closed; `consent.ai.required` for
-        a provider that leaves the machine without an `ai_extraction` / `ai_full` receipt), budget- and rate-limited; no
-        provider is the `documents.chat.provider.none` error frame. Reading the history (GET) stays available whatever
-        the capability says. Omitting `conversationId` starts a new thread. Renders as plain text on the client (no
-        markdown). Auth via cookie or Bearer."
+        chunk of reply text), `done` (`{ type, conversationId?, messageId?, usage?, fixedFrom?, fixedUnsaved? }`, the
+        last two as on `POST /api/insights/chat`), or `error` (`{ type, code, message }`); HTTP status is 200 even for a
+        provider/refusal outcome (dispatch on the `error` frame). The reply is grounded ONLY in the document's indexed
+        text — NO health snapshot, NO tools, NO other document. The document text is fenced as untrusted DATA
+        (prompt-injection defence); the inbound message + every prior turn are injection-screened and the reply is
+        dose/risk-screened + numerically grounded against the document's own figures. Available only for a
+        content-indexed document (422 `documents.inbound.notIndexed` otherwise). Answers under the `documentAi`
+        capability (403 with the capability envelope when it is closed; `consent.ai.required` for a provider that leaves
+        the machine without an `ai_extraction` / `ai_full` receipt), budget- and rate-limited; no provider is the
+        `documents.chat.provider.none` error frame. Reading the history (GET) stays available whatever the capability
+        says. Omitting `conversationId` starts a new thread. Renders as plain text on the client (no markdown). Auth via
+        cookie or Bearer."
       parameters:
         - name: id
           in: path
@@ -86424,7 +86429,14 @@ components:
             stop:
               $ref: "#/components/schemas/CoachStop"
             withheldResults:
-              description: v1.41 — the turn was blocked after interim tables went out; remove them.
+              description: v1.41 — the turn was blocked; remove interim tables.
+              type: boolean
+              const: true
+            fixedFrom:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            fixedUnsaved:
               type: boolean
               const: true
           required:
