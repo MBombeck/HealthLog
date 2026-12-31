@@ -160,6 +160,13 @@ export interface ReminderSlots {
   snoozedAt: Date | null;
 }
 
+interface OwnedBand {
+  scheduleId: string;
+  band: SlotBand;
+  /** Of a plan counted from the last dose. */
+  rolling: boolean;
+}
+
 type RecordedDose = SlotOutcome & {
   scheduledFor: Date;
   attributionSource: string;
@@ -202,17 +209,20 @@ function onePerMinute(slots: readonly ReminderSlot[]): ReminderSlot[] {
 
 /**
  * The slots recorded doses answer. A take binds to the slot whose window it
- * falls in; a skip to the slot it is for (`slotOfSkip`); a take the person
+ * falls in; a skip to the slot it is for (`slotOfSkip`), of a plan counted from
+ * the last dose only to one at its minute, because the plan's position is
+ * already past the doses skipped (`loadRollingAnchors`); a take the person
  * pinned to the slot they name. A released pin (`scheduledFor` is `takenAt`)
  * answers none. Each binds to one slot, over all schedule rows of the
  * medication at once.
  */
 function answeredSlots(
-  bands: ReadonlyArray<{ scheduleId: string; band: SlotBand }>,
+  bands: readonly OwnedBand[],
   recorded: readonly RecordedDose[],
   eraStart: number | null,
 ): Set<string> {
   const pool = bands.map((b) => b.band);
+  const fixed = bands.flatMap((b) => (b.rolling ? [] : [b.band]));
   const out = new Set<string>();
   for (const dose of recorded) {
     const pinned = dose.attributionSource === "USER_PIN";
@@ -222,9 +232,9 @@ function answeredSlots(
       // meant, never the next one of the plan that replaced it.
       const ofPlanBefore =
         eraStart !== null && dose.scheduledFor.getTime() < eraStart;
-      band = ofPlanBefore
-        ? nearestAnchorBand(dose.scheduledFor, pool)
-        : slotOfSkip(dose.scheduledFor, pool);
+      band =
+        nearestAnchorBand(dose.scheduledFor, pool) ??
+        (ofPlanBefore ? null : slotOfSkip(dose.scheduledFor, fixed));
     } else if (dose.takenAt && !pinned) {
       band = attributeIntakeToSlot(dose.takenAt, pool)?.band;
     } else if (
@@ -334,7 +344,7 @@ export async function loadReminderSlots(
   // the next one.
   const slots: ReminderSlot[] = [];
   const ofToday = new Set<ReminderSlot>();
-  const owned: Array<{ scheduleId: string; band: SlotBand }> = [];
+  const owned: OwnedBand[] = [];
   for (const schedule of medication.schedules) {
     const canonical = buildCanonicalSchedule(schedule);
     const rolling = canonical.rollingIntervalDays !== null;
@@ -354,7 +364,7 @@ export async function loadReminderSlots(
       ) {
         continue;
       }
-      owned.push({ scheduleId: schedule.id, band });
+      owned.push({ scheduleId: schedule.id, band, rolling });
       const slot = reminderSlotOf(band, schedule, {
         ownWindow: (canonical.doseWindows ?? []).some(
           (w) => w.timeOfDay === band.timeOfDay,

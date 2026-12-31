@@ -426,6 +426,26 @@ describe("a weekly dose nobody recorded", () => {
     }
   });
 
+  it.each(["phone", "web"] as const)(
+    "is reminded of after two skips the day before (%s)",
+    async (by) => {
+      const world = await weekly();
+      await live(8, 27);
+      // The first answers the forgotten dose, the second is the same decision
+      // again and no answer to the dose of the next day.
+      for (const time of ["11:00", "11:03"]) {
+        vi.setSystemTime(at(28, time));
+        await BY[by](world, skipNow());
+      }
+      vi.mocked(dispatchNotification).mockClear();
+      expect((await said(world, at(29, "09:30"))).named).toEqual(
+        everywhere(at(29, "09:00"), false),
+      );
+      await live(29, 30);
+      expect(remindedOf()).toEqual([at(29, "09:00").toISOString()]);
+    },
+  );
+
   it("sends no reminder for a dose from before the start", async () => {
     // Taken on the 1st; every 7 days, and a start on the 10th.
     for (const [start, day] of [
