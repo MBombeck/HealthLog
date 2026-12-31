@@ -165,7 +165,9 @@ describe.each(MOVES)("a dose taken before a move to %s", (zone, later) => {
     // before the move still names it.
     const slot = at(time, time === "08:00" ? zone : HOME).toISOString();
     const now = at(later, zone);
-    const first = time === "08:00" ? taken : at("09:04", HOME);
+    // That instant is the tablet's 08:00 in London.
+    const isTablet = time === "08:00" || zone === "Europe/London";
+    const first = isTablet ? taken : at("09:04", HOME);
 
     const { status, data } = await w.page(now, { scheduledFor: slot });
     expect(status).toBeLessThan(300);
