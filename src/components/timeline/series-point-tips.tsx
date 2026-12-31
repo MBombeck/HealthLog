@@ -52,7 +52,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { useLabReference, useLabValueText, useLabVerdict } from "./lab-lines";
 import { formatSeriesValue, type SeriesValueFormat } from "./series-format";
 import { pregnancyStretches, pregnancyWeekOn } from "./pregnancy-week";
-import { formatDayMonthYear } from "./timeline-dates";
+import { bucketAfter, formatDayMonthYear } from "./timeline-dates";
 import type { TimelineLayout } from "./timeline-geometry";
 import { useSeriesCountText } from "./use-series-value-format";
 import {
@@ -371,7 +371,8 @@ function useHeldRange({
     key !== null && usual?.key === key ? usual : null,
     series?.unit ?? null,
     fmt,
-    today,
+    // Only a value line's point is named by a date.
+    key !== null && bucketAfter(held!.t, layout.bucket) <= today,
   );
 }
 

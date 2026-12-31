@@ -17,6 +17,12 @@
  * month in full.
  */
 import {
+  estimatedEnd,
+  estimateTextWidth,
+  fitText,
+  LABEL_FONT_PX,
+} from "./label-text";
+import {
   TIMELINE_LANE_KEYS,
   type TimelineBucket,
   type TimelineItem,
@@ -62,10 +68,6 @@ export const ROW_HEIGHT = 22;
 export const LANE_PAD_BOTTOM = 18;
 /** Gap between the last lane and the first value line. */
 export const SERIES_GAP = 18;
-/** Label font size in the lanes, px. */
-export const LABEL_FONT_PX = 11;
-/** Estimated advance of one label character at 11 px, on the wide side. */
-export const LABEL_CHAR_PX = 6.1;
 /** Horizontal room a label keeps from anything beside it. */
 export const LABEL_MARGIN = 6;
 /** Two bars on one row keep at least this much air between them. */
@@ -247,11 +249,6 @@ export function createScale(
 
 /* ─── Text ────────────────────────────────────────────────────────────────── */
 
-/** Estimated width of a label at `fontPx`. */
-export function estimateTextWidth(text: string, fontPx = LABEL_FONT_PX) {
-  return text.length * LABEL_CHAR_PX * (fontPx / LABEL_FONT_PX);
-}
-
 /** Occupied horizontal intervals on one text or bar line. */
 export class LineOccupancy {
   private readonly lines = new Map<string, Array<[number, number]>>();
@@ -370,22 +367,6 @@ export function placeInsideEdge(
 }
 
 /**
- * `text` cut to fit `maxWidth` at `fontPx`, with an ellipsis when it had to
- * be cut. Lane and value names sit in a fixed column; a long translation
- * must not run into the plot.
- */
-export function fitText(
-  text: string,
-  maxWidth: number,
-  fontPx = LABEL_FONT_PX,
-) {
-  if (estimateTextWidth(text, fontPx) <= maxWidth) return text;
-  const perChar = LABEL_CHAR_PX * (fontPx / LABEL_FONT_PX);
-  const keep = Math.max(1, Math.floor(maxWidth / perChar) - 1);
-  return `${text.slice(0, keep).trimEnd()}…`;
-}
-
-/**
  * Words of `text` broken into lines that each fit `maxWidth`, or no lines
  * at all when a single word does not fit: a note that cannot be read whole
  * is better left out.
@@ -494,6 +475,8 @@ export interface PlacedLabel {
   itemId: string;
   text: string;
   x: number;
+  /** Where a name left of its mark ends. */
+  end?: number;
   y: number;
   /** The person's own life events read as content; other labels as meta. */
   strong: boolean;
@@ -801,7 +784,14 @@ function placeMedicationLabels(
     const placed =
       inside !== null
         ? text
-        : placeText(occ, line(row, where), a, text, scale.x1 - 2, margin);
+        : placeText(
+            occ,
+            line(row, where),
+            a,
+            text,
+            where === "on" ? estimatedEnd(a, scale.x1 - 2) : scale.x1 - 2,
+            margin,
+          );
     if (placed === null) return false;
     const x = inside ?? a;
     shareBand(occ, row, where, x, x + estimateTextWidth(placed));
@@ -965,7 +955,8 @@ function placeLabels(
     const a = x;
     if (a < scale.x0) return false;
     // Against the right edge a name first tries the other side whole.
-    if (!cutAtEdge && a + estimateTextWidth(text) > scale.x1 - 2) return false;
+    const right = estimatedEnd(a, scale.x1 - 2);
+    if (!cutAtEdge && a + estimateTextWidth(text) > right) return false;
     // The label already keeps its own distance from the mark it names, so a
     // smaller margin behind it; ahead of it, it keeps a full gap from the
     // next mark, or is cut short, or left out.
@@ -974,7 +965,7 @@ function placeLabels(
       line(row, "on"),
       a,
       text,
-      scale.x1 - 2,
+      right,
       BESIDE_MARGIN,
     );
     if (placed === null) return false;
@@ -996,7 +987,7 @@ function placeLabels(
     if (!fitsCard(a, b)) return false;
     if (!occ.tryAdd(line(row, "on"), a, b, BESIDE_MARGIN)) return false;
     shareBand(occ, row, "on", a, b);
-    labels.push({ itemId: id, text, x: a, y: y + 4, strong });
+    labels.push({ itemId: id, text, x: a, end: b, y: y + 4, strong });
     return true;
   };
 
@@ -1047,6 +1038,8 @@ export interface TimelineLayout {
   width: number;
   height: number;
   scale: Scale;
+  /** What a point of a value line is the mean of. */
+  bucket: TimelineBucket;
   lanes: LaneLayout[];
   seriesTop: number;
   series: SeriesLayout[];
@@ -1109,6 +1102,7 @@ export function layoutTimeline(input: {
     width: input.width,
     height,
     scale,
+    bucket: input.bucket,
     lanes,
     seriesTop,
     series,

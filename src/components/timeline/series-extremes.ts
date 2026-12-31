@@ -5,7 +5,7 @@
  * The newest point gets none: its value stands beside the line's name.
  */
 import type { SeriesLayout, SeriesPointLayout } from "./series-geometry";
-import { estimateTextWidth } from "./timeline-geometry";
+import { estimateTextWidth } from "./label-text";
 
 export const EXTREME_FONT_SIZE = 11;
 /** Height of a digit at that size. */

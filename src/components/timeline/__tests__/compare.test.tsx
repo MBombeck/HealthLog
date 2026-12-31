@@ -32,11 +32,8 @@ import { EntryChip } from "../entry-chip";
 import type { SeriesValueFormat } from "../series-format";
 import { SeriesLines } from "../series-lines";
 import { SERIES_TEXT_X } from "../series-row-label";
-import {
-  fitText,
-  labelColumnWidth,
-  layoutTimeline,
-} from "../timeline-geometry";
+import { fitText } from "../label-text";
+import { labelColumnWidth, layoutTimeline } from "../timeline-geometry";
 import { item, wordsIn } from "./timeline-fixture";
 
 // Drawn at once here; on the page they load with the first comparison.

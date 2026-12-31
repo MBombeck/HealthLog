@@ -81,14 +81,14 @@ export function UsualBand({
 }
 
 /**
- * "Your usual range: 78.0 to 82.0 kg", or null without a range; "then" where
- * the point is not today's. In another person's record it does not say "your".
+ * "Your usual range: 78.0 to 82.0 kg", or null without a range; "then" once the
+ * point's stretch is `over`. In another person's record it does not say "your".
  */
 export function useUsualRangeText(
   range: UsualRange | null,
   unit: string | null,
   format: SeriesValueFormat,
-  today: string,
+  over: boolean,
 ): string | null {
   const { t } = useTranslations();
   const another = useActiveRecordName() !== null;
@@ -98,7 +98,7 @@ export function useUsualRangeText(
     lo: pair.from,
     hi: pair.unit ? `${pair.to}\u00a0${pair.unit}` : pair.to,
   };
-  if (range.day === today)
+  if (!over)
     return t(another ? "day.usualRange" : "timeline.usualRange", words);
   return t(
     another ? "timeline.usualRangeThenOther" : "timeline.usualRangeThen",

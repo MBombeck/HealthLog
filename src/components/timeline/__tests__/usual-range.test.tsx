@@ -65,16 +65,16 @@ describe("useUsualRangeText", () => {
     pair: (_key, from, to, unit) =>
       numberPair(from, to, 1, (v, d) => v.toFixed(d), unit ?? ""),
   };
-  function Line({ held, today }: { held: boolean; today: string }) {
+  function Line({ held, over }: { held: boolean; over: boolean }) {
     const range = held
       ? { key: "WEIGHT", day: "2026-11-30", lo: 78, hi: 82.5 }
       : null;
-    return <p>{useUsualRangeText(range, "kg", format, today)}</p>;
+    return <p>{useUsualRangeText(range, "kg", format, over)}</p>;
   }
-  const read = (held: boolean, today = "2026-11-30") =>
+  const read = (held: boolean, over = false) =>
     renderToStaticMarkup(
       <I18nProvider initialLocale="de">
-        <Line held={held} today={today} />
+        <Line held={held} over={over} />
       </I18nProvider>,
     );
 
@@ -88,7 +88,7 @@ describe("useUsualRangeText", () => {
     recordName.current = "Kid";
     try {
       expect(read(true)).toBe("<p>Üblich 78.0 bis 82.5\u00a0kg</p>");
-      expect(read(true, "2026-12-01")).toBe(
+      expect(read(true, true)).toBe(
         "<p>Damals üblicher Bereich: 78.0 bis 82.5\u00a0kg</p>",
       );
     } finally {
@@ -96,8 +96,8 @@ describe("useUsualRangeText", () => {
     }
   });
 
-  it("says it was then where the point is not today's", () => {
-    expect(read(true, "2026-12-01")).toBe(
+  it("says it was then only once the point's stretch has ended", () => {
+    expect(read(true, true)).toBe(
       "<p>Dein üblicher Bereich damals: 78.0 bis 82.5\u00a0kg</p>",
     );
   });

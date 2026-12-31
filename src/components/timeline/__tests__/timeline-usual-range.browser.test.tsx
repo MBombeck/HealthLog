@@ -13,14 +13,17 @@ import type { TimelineResponse } from "@/lib/day/contract";
 import { stubFetch } from "../../../../tests/browser/fetch-stub";
 import { renderWithApp } from "../../../../tests/browser/render";
 import { setSearch } from "../../../../tests/browser/url";
+import { bucketStart, todayKeyIn } from "../timeline-dates";
 import { TimelineView } from "../timeline-view";
 
 const OLD = "2024-01-01";
-const NEW = "2026-01-01";
+const TODAY = todayKeyIn("Europe/Berlin");
+/** The quarter that is still running. */
+const NEW = bucketStart(TODAY, "quarter", 1);
 
 const timeline: TimelineResponse = {
   zoom: "all",
-  range: { from: OLD, to: "2026-06-30", dataFrom: OLD },
+  range: { from: OLD, to: TODAY, dataFrom: OLD },
   bucket: "quarter",
   weekStart: 1,
   lanes: [],
@@ -75,8 +78,9 @@ it("shows each point the range as of its own day", async () => {
   await expect.poll(() => target(NEW)).not.toBeNull();
   target(NEW)!.focus();
   await expect.poll(range).toMatch(/78.*82/);
+  expect(range()).not.toContain("then");
   await userEvent.keyboard("{ArrowLeft}");
-  await expect.poll(range).toMatch(/88.*92/);
+  await expect.poll(range).toMatch(/^Your usual range then: 88.*92/);
   expect(
     net
       .calls("GET", "/api/timeline/usual-range")

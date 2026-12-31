@@ -46,7 +46,7 @@ import { resolveIntlLocale } from "@/lib/format-locale";
 import { useTranslations } from "@/lib/i18n/context";
 
 import { useItemWords } from "./item-words";
-import { labelAnchor, PointMark, SpanMark } from "./timeline-marks";
+import { PointMark, SpanMark } from "./timeline-marks";
 import {
   LabLines,
   LabSeriesTable,
@@ -62,11 +62,10 @@ import {
   formatMonthYear,
   timelineWeekStart,
 } from "./timeline-dates";
+import { estimateTextWidth, fitText, labelAnchor } from "./label-text";
 import {
   AXIS_HEIGHT,
   LANE_COLOR,
-  estimateTextWidth,
-  fitText,
   wrapToWidth,
   layoutTimeline,
   zoomShape,

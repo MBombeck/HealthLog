@@ -7,7 +7,8 @@ import { numberPair } from "@/lib/i18n/number-pair";
 import { EXTREME_FONT_SIZE, extremeLabels } from "../series-extremes";
 import { layoutSeries } from "../series-geometry";
 import { dayKey, dayNumber } from "../timeline-dates";
-import { createScale, estimateTextWidth } from "../timeline-geometry";
+import { estimateTextWidth } from "../label-text";
+import { createScale } from "../timeline-geometry";
 
 const FROM = "2026-01-05";
 const X0 = 100;

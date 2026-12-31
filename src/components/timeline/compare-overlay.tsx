@@ -15,7 +15,8 @@ import { useTranslations } from "@/lib/i18n/context";
 import { isTold, sharedTooFew, sideDays, toldTexts } from "./compare-model";
 import { seriesY, type SeriesLayout } from "./series-geometry";
 import type { SeriesValueFormat } from "./series-format";
-import { estimateTextWidth, type Scale } from "./timeline-geometry";
+import { estimateTextWidth } from "./label-text";
+import { type Scale } from "./timeline-geometry";
 import { dayKey, dayNumber } from "./timeline-dates";
 
 /** Room between the entry's line and a number. */

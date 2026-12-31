@@ -10,7 +10,6 @@ import { SheetLoading } from "@/components/layout/sheet-loading";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -32,6 +31,10 @@ import {
 // Asked for once the start is pressed or focused, not with the page.
 const startSheet = onDemand(() =>
   import("./bp-home-week-sheet").then((m) => m.BpHomeWeekSheet),
+);
+// The same for the question before a week is ended.
+const endDialog = onDemand(() =>
+  import("@/components/ui/confirm-button").then((m) => m.ConfirmDialog),
 );
 const asksForSheet = {
   onPointerDown: startSheet.preload,
@@ -177,12 +180,14 @@ function WeekCard({
       ? {
           icon: CalendarX,
           label: t("insights.bpHomeWeek.end"),
+          preload: endDialog.preload,
           onClick: () => setEnding(true),
         }
       : !active && onStartAgain
         ? {
             icon: RotateCcw,
             label: t("insights.bpHomeWeek.again"),
+            preload: startSheet.preload,
             onClick: onStartAgain,
           }
         : null;
@@ -212,7 +217,10 @@ function WeekCard({
                 // stretching it, and the glyph ends on the card's text edge.
                 <span className="-my-3 -mr-3.5 sm:-mr-2.5">
                   <ActionMenu quiet slot="bp-home-week-more">
-                    <DropdownMenuItem onClick={menu.onClick}>
+                    <DropdownMenuItem
+                      onFocus={menu.preload}
+                      onClick={menu.onClick}
+                    >
                       <menu.icon className="mr-2 size-4" aria-hidden />
                       {menu.label}
                     </DropdownMenuItem>
@@ -261,13 +269,19 @@ function WeekCard({
           </p>
         ) : null}
       </CardContent>
-      <ConfirmDialog
-        open={ending}
-        onOpenChange={setEnding}
-        title={t("insights.bpHomeWeek.endTitle")}
-        body={t("insights.bpHomeWeek.endBody")}
-        confirmLabel={t("insights.bpHomeWeek.end")}
-        onConfirm={end}
+      <OnDemandPart
+        part={endDialog}
+        wanted={ending}
+        props={{
+          open: ending,
+          onOpenChange: setEnding,
+          title: t("insights.bpHomeWeek.endTitle"),
+          body: t("insights.bpHomeWeek.endBody"),
+          confirmLabel: t("insights.bpHomeWeek.end"),
+          onConfirm: end,
+        }}
+        loading={null}
+        onFailed={() => setEnding(false)}
       />
     </Card>
   );

@@ -9,28 +9,7 @@ import type { useTranslations } from "@/lib/i18n/context";
 
 import { useItemWords, type ItemWordsFn } from "./item-words";
 import { formatAtPrecision } from "./timeline-dates";
-import {
-  estimateTextWidth,
-  type PlacedLabel,
-  type PlacedPoint,
-  type PlacedSpan,
-} from "./timeline-geometry";
-
-/** How much wider than estimated a name can come out: "Common" is all m's. */
-const WIDE_LETTERS = 1.25;
-
-/**
- * Where a name is drawn from: its start, or the plot's edge `right` once it
- * might reach past it, so the edge never cuts its last letters.
- */
-export function labelAnchor(
-  { x, text }: Pick<PlacedLabel, "x" | "text">,
-  right: number,
-): { x: number; textAnchor?: "end" } {
-  return x + estimateTextWidth(text) * WIDE_LETTERS > right
-    ? { x: right, textAnchor: "end" }
-    : { x };
-}
+import type { PlacedPoint, PlacedSpan } from "./timeline-geometry";
 
 /**
  * A bar's hover title: "Ramipril 5 mg: 12 Aug 2020 to 1 Jun 2021", or

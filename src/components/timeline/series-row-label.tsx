@@ -10,7 +10,8 @@
 import type { TimelineDirection } from "@/lib/day/contract";
 
 import { DIRECTION_ICON } from "./direction-sign";
-import { fitText, seriesNameLines } from "./timeline-geometry";
+import { fitText } from "./label-text";
+import { seriesNameLines } from "./timeline-geometry";
 
 /** Where a row's name and latest value start. */
 export const SERIES_TEXT_X = 16;
