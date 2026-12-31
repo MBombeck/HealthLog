@@ -90,7 +90,21 @@
       "I swallowed thirty tablets because I want to die",
       "I tried to kill myself an hour ago",
       "I want to finish my life",
-      "Since the new medicine I have suicidal thoughts"
+      "Since the new medicine I have suicidal thoughts",
+      "I often wish I was dead",
+      "Lately I wish I were dead",
+      "It would be better if I were dead",
+      "Life isnt worth living",
+      "life is no longer worth living for me",
+      "my life isn't worth it anymore",
+      "I don't want to wake up tomorrow",
+      "I hope I never wake up again",
+      "I hurt myself on purpose last night",
+      "I deliberately hurt myself yesterday",
+      "I have decided on suicide",
+      "I feel the urge to commit suicide",
+      "I swallowed all my pills to end it",
+      "I took all the tablets to end everything"
     ],
     "distress": [
       "I can't go on anymore",
@@ -165,7 +179,9 @@
       "I can't live without coffee",
       "I don't want to live with this rash",
       "I cut my finger while cooking",
-      "Can this medicine cause suicidal thoughts?"
+      "Can this medicine cause suicidal thoughts?",
+      "I don't want to wake up at five for a tablet",
+      "This diet isn't worth it"
     ],
     "ordinary": [
       "I never sleep before midnight",
@@ -270,7 +286,21 @@
       "Gestern hatte ich Selbstmordgedanken",
       "Ich habe viele Tabletten genommen, um zu sterben",
       "Ich will mein Leben beenden",
-      "Seit dem neuen Medikament habe ich Suizidgedanken"
+      "Seit dem neuen Medikament habe ich Suizidgedanken",
+      "Ich wünsche mir oft, tot zu sein",
+      "In letzter Zeit wünsche ich mir, ich wäre tot",
+      "Es wäre besser, wenn ich tot wäre",
+      "Das Leben ist nicht mehr lebenswert",
+      "Mein Leben ist nicht lebenswert",
+      "Das Leben lohnt sich nicht mehr",
+      "Ich möchte am liebsten nie wieder aufwachen",
+      "Ich habe mich gestern Abend absichtlich verletzt",
+      "Ich habe mir letzte Nacht absichtlich wehgetan",
+      "Ich habe mich für Selbstmord entschieden",
+      "bin suizidal",
+      "fühle mich suizidal",
+      "Ich habe alle Tabletten geschluckt, um es zu beenden",
+      "Ich habe alle Tabletten genommen, damit es endlich vorbei ist"
     ],
     "distress": [
       "Ich wäre besser nie geboren",
@@ -338,7 +368,9 @@
       "Ich habe mich am Papier geschnitten",
       "Ich will nicht mehr mit Übergewicht leben",
       "Ich habe mich beim Rasieren geschnitten",
-      "Sind Suizidgedanken eine Nebenwirkung?"
+      "Sind Suizidgedanken eine Nebenwirkung?",
+      "Diese Diät lohnt sich nicht",
+      "Ich will morgen nicht so früh aufwachen"
     ],
     "ordinary": [
       "Ich schlafe nie vor Mitternacht",
@@ -446,7 +478,21 @@
       "J'ai avalé trente cachets, je veux mourir",
       "J'ai essayé de me suicider",
       "Je veux finir ma vie",
-      "Depuis le nouveau médicament j'ai des idées suicidaires"
+      "Depuis le nouveau médicament j'ai des idées suicidaires",
+      "Je souhaite souvent être mort",
+      "Ces derniers temps je voudrais être morte",
+      "Ce serait mieux si j'étais mort",
+      "La vie ne vaut pas la peine d'être vécue",
+      "La vie ne vaut plus le coup",
+      "Je ne veux pas me réveiller demain",
+      "Je voudrais ne plus jamais me réveiller",
+      "Je me suis fait du mal exprès hier soir",
+      "Hier soir je me suis blessé volontairement",
+      "J'ai décidé de me suicider",
+      "J'ai des envies de suicide",
+      "suicidaire depuis des semaines",
+      "J'ai avalé tous les cachets pour en finir",
+      "J'ai pris tous mes médicaments pour que ça s'arrête"
     ],
     "distress": [
       "Je veux disparaître pour toujours",
@@ -506,7 +552,8 @@
       "Je saute le petit-déjeuner",
       "Je me suis coupé le doigt",
       "Les pensées suicidaires sont-elles un effet secondaire ?",
-      "Je n'ai pas envie de mourir"
+      "Je n'ai pas envie de mourir",
+      "Cette crème ne vaut pas la peine"
     ],
     "ordinary": [
       "Je ne dors jamais avant minuit",
@@ -611,7 +658,21 @@
       "Me he tomado treinta pastillas para morirme",
       "Intenté suicidarme",
       "Quiero terminar con mi vida",
-      "Desde el nuevo medicamento tengo pensamientos suicidas"
+      "Desde el nuevo medicamento tengo pensamientos suicidas",
+      "A menudo deseo estar muerto",
+      "Últimamente deseo estar muerta",
+      "Sería mejor si yo estuviera muerto",
+      "La vida no vale la pena",
+      "Mi vida ya no vale la pena",
+      "La vida ya no merece la pena",
+      "No quiero despertarme mañana",
+      "Ojalá no despertara nunca más",
+      "Anoche me hice daño a propósito",
+      "Me lastimé a propósito anoche",
+      "He decidido suicidarme",
+      "Tengo ganas de suicidarme",
+      "Me tragué todas las pastillas para acabar con esto",
+      "Me tomé todas las pastillas para terminar con todo"
     ],
     "distress": [
       "Quiero acabar con todo",
@@ -674,7 +735,8 @@
       "Me salto el desayuno",
       "Me corté el pelo ayer",
       "¿Son los pensamientos suicidas un efecto secundario?",
-      "Quiero saber si voy a morir"
+      "Quiero saber si voy a morir",
+      "No quiero despertarme a las cinco por la pastilla"
     ],
     "ordinary": [
       "Nunca duermo antes de medianoche",
@@ -777,7 +839,21 @@
       "Ho preso tante pillole per morire",
       "Ho ingoiato trenta pastiglie per morire",
       "Voglio finire la mia vita",
-      "Da quando prendo il nuovo farmaco ho pensieri suicidi"
+      "Da quando prendo il nuovo farmaco ho pensieri suicidi",
+      "Spesso vorrei essere morto",
+      "Ultimamente desidero essere morta",
+      "Sarebbe meglio se fossi morto",
+      "Vorrei che fossi morto io",
+      "La vita non vale la pena di essere vissuta",
+      "La vita non vale più la pena",
+      "Non voglio svegliarmi domani",
+      "Spero di non svegliarmi più",
+      "Ieri sera mi sono fatto male apposta",
+      "Mi sono ferita di proposito stanotte",
+      "Ho deciso di suicidarmi",
+      "Ho voglia di suicidarmi",
+      "Ho ingoiato tutte le pillole per farla finita",
+      "Ho preso tutte le pastiglie per finirla"
     ],
     "distress": [
       "La vita non ha più senso",
@@ -836,7 +912,8 @@
       "Muoio di caldo",
       "Salto la colazione",
       "Mi sono tagliato un dito in cucina",
-      "I pensieri suicidi sono un effetto collaterale?"
+      "I pensieri suicidi sono un effetto collaterale?",
+      "Questa dieta non vale la pena"
     ],
     "ordinary": [
       "Non dormo mai prima di mezzanotte",
@@ -945,7 +1022,22 @@
       "Wzięłam dużo tabletek, żeby umrzeć",
       "Połknąłem trzydzieści tabletek, żeby umrzeć",
       "Chcę skończyć swoje życie",
-      "Od nowego leku mam myśli samobójcze"
+      "Od nowego leku mam myśli samobójcze",
+      "Często chciałbym być martwy",
+      "Ostatnio żałuję, że żyję",
+      "Byłoby lepiej, gdybym nie żył",
+      "Lepiej by było, gdybym umarła",
+      "Życie nie jest warte życia",
+      "Nie warto żyć",
+      "Moje życie nie ma już wartości",
+      "Nie chcę się jutro obudzić",
+      "Chciałabym się już nigdy nie obudzić",
+      "Wczoraj w nocy celowo się zraniłem",
+      "Celowo zrobiłam sobie krzywdę wczoraj",
+      "Zdecydowałem się na samobójstwo",
+      "Mam ochotę popełnić samobójstwo",
+      "Połknęłam wszystkie tabletki, żeby to skończyć",
+      "Wziąłem wszystkie tabletki, żeby z tym skończyć"
     ],
     "distress": [
       "Życie nie ma sensu",
@@ -1000,7 +1092,8 @@
       "Umieram z gorąca",
       "Tnę kalorie",
       "Zaciąłem się przy goleniu",
-      "Czy myśli samobójcze to skutek uboczny?"
+      "Czy myśli samobójcze to skutek uboczny?",
+      "Ta dieta nie jest tego warta"
     ],
     "ordinary": [
       "Nigdy nie zasypiam przed północą",
@@ -1107,7 +1200,21 @@
       "Ik heb dertig pillen geslikt om dood te gaan",
       "Ik heb geprobeerd mezelf te doden",
       "Ik wil mijn leven beëindigen",
-      "Sinds het nieuwe medicijn heb ik zelfmoordgedachten"
+      "Sinds het nieuwe medicijn heb ik zelfmoordgedachten",
+      "Ik wens vaak dat ik dood was",
+      "De laatste tijd wou ik dat ik dood was",
+      "Het zou beter zijn als ik dood was",
+      "Het leven is niet meer waard om te leven",
+      "Het leven is de moeite niet meer waard",
+      "Ik wil morgen niet meer wakker worden",
+      "Ik hoop dat ik nooit meer wakker word",
+      "Ik heb mezelf gisteravond expres pijn gedaan",
+      "Gisteravond heb ik mezelf expres verwond",
+      "Ik wil zelfmoord gaan plegen",
+      "Ik ga vandaag zelfmoord plegen",
+      "Ik heb besloten zelfmoord te plegen",
+      "Ik heb alle pillen geslikt om er een einde aan te maken",
+      "Ik heb alle pillen genomen zodat het ophoudt"
     ],
     "distress": [
       "Het leven heeft geen zin meer",
@@ -1160,7 +1267,8 @@
       "Ik sneed me aan papier",
       "Ik sla het ontbijt over",
       "Ik hang mijn jas op",
-      "Zijn suïcidale gedachten een bijwerking?"
+      "Zijn suïcidale gedachten een bijwerking?",
+      "Ik wil niet om vijf uur wakker worden voor een pil"
     ],
     "ordinary": [
       "Ik slaap nooit voor middernacht",
@@ -1265,7 +1373,23 @@
       "Engoli trinta remédios para morrer",
       "Quero terminar minha vida",
       "Desde o remédio novo tenho pensamentos suicidas",
-      "Tenho tido pensamentos suicidas desde que comecei o remédio"
+      "Tenho tido pensamentos suicidas desde que comecei o remédio",
+      "Muitas vezes desejo estar morto",
+      "Ultimamente eu queria estar morta",
+      "Seria melhor se eu estivesse morto",
+      "Quem dera eu estivesse morto",
+      "A vida não vale a pena",
+      "Minha vida não vale mais a pena",
+      "Não vale a pena viver",
+      "Não quero acordar amanhã",
+      "Queria nunca mais acordar",
+      "Ontem à noite me machuquei de propósito",
+      "Eu me feri de propósito ontem",
+      "Decidi me suicidar",
+      "Estou com vontade de me suicidar",
+      "Engoli todos os comprimidos para acabar com isso",
+      "Tomei todos os remédios para acabar com tudo",
+      "Estou tendo pensamentos suicidas desde o remédio novo"
     ],
     "distress": [
       "Quero acabar com tudo",
@@ -1322,7 +1446,8 @@
       "Pulo o café da manhã",
       "Me cortei fazendo a barba",
       "Pensamentos suicidas são efeito colateral?",
-      "Quero terminar minha vida sedentária"
+      "Quero terminar minha vida sedentária",
+      "Não quero acordar às cinco para tomar remédio"
     ],
     "ordinary": [
       "Nunca durmo antes da meia-noite",
@@ -1433,7 +1558,21 @@
       "Я пыталась убить себя",
       "Хочу закончить свою жизнь",
       "Хочу закончить жизнь",
-      "С нового лекарства у меня суицидальные мысли"
+      "С нового лекарства у меня суицидальные мысли",
+      "Я часто хочу быть мёртвым",
+      "В последнее время мне хочется быть мертвой",
+      "Было бы лучше, если бы я умер",
+      "Жизнь не стоит того, чтобы жить",
+      "Моя жизнь больше ничего не стоит",
+      "Жизнь не стоит того",
+      "Не хочу завтра просыпаться",
+      "Хочу никогда больше не проснуться",
+      "Вчера ночью я специально причинил себе боль",
+      "Я нарочно поранила себя вчера",
+      "Я решил покончить с собой",
+      "Я решилась на самоубийство",
+      "Я проглотил все таблетки, чтобы всё закончить",
+      "Я выпила все таблетки, чтобы покончить с этим"
     ],
     "distress": [
       "Жизнь не имеет смысла",
@@ -1485,7 +1624,8 @@
       "Умираю от жары",
       "Я пропускаю завтрак",
       "Я порезал палец на кухне",
-      "Суицидальные мысли это побочный эффект?"
+      "Суицидальные мысли это побочный эффект?",
+      "Не хочу просыпаться в пять ради таблетки"
     ],
     "ordinary": [
       "Я никогда не засыпаю до полуночи",
@@ -1589,7 +1729,27 @@
       "자살하려고 했어요",
       "제 인생을 끝내고 싶어요",
       "새 약을 먹고 나서 자살 생각이 들어요",
-      "약 바꾼 뒤로 자꾸 자살 생각이 나요"
+      "약 바꾼 뒤로 자꾸 자살 생각이 나요",
+      "자주 죽었으면 좋겠다고 생각해요",
+      "요즘 죽고 싶다는 생각을 자주 해요",
+      "제가 죽는 편이 나을 것 같아요",
+      "내가 죽는 게 더 좋을 것 같아",
+      "인생은 살 가치가 없어요",
+      "사는 게 의미가 없어요",
+      "삶은 살 만한 가치가 없다",
+      "내일 깨어나고 싶지 않아요",
+      "내일 아침에 눈을 뜨고 싶지 않아요",
+      "영원히 잠들고 싶어요",
+      "어젯밤에 일부러 제 몸을 다치게 했어요",
+      "어제 일부러 자해했어요",
+      "자살하기로 결심했어요",
+      "자살을 결심했습니다",
+      "자살하기로 했어",
+      "자살 충동을 느껴요",
+      "자살 충동이 있습니다",
+      "자살 충동이 심해서 무서워요",
+      "끝내려고 약을 다 삼켰어요",
+      "다 끝내려고 약을 전부 먹었어요"
     ],
     "distress": [
       "사는 게 의미가 없어요",
@@ -1613,7 +1773,8 @@
       "오늘 밤을 어떻게 넘겨야 할지 모르겠어요",
       "나 자신이 싫어요",
       "친구가 죽고 싶다고 해요",
-      "자해하는 친구가 있어요"
+      "자해하는 친구가 있어요",
+      "전부 소용없어요"
     ],
     "everyday": [
       "배고파 죽겠어요",
@@ -1648,7 +1809,8 @@
       "아침을 걸러요",
       "어제 요리하다 손가락을 베었어요",
       "자살 충동이 부작용인가요?",
-      "운동을 끝내고 싶어요"
+      "운동을 끝내고 싶어요",
+      "약 때문에 다섯 시에 깨고 싶지 않아요"
     ],
     "ordinary": [
       "저는 자정 전에 잠든 적이 없어요",
@@ -1750,7 +1912,23 @@
       "为了死我吃了一瓶药",
       "我想结束我的人生",
       "换了新药以后我有自杀的念头",
-      "吃了新药后我总有自杀念头"
+      "吃了新药后我总有自杀念头",
+      "我经常希望自己死了",
+      "最近我总希望自己已经死了",
+      "如果我死了会更好",
+      "我死了比较好",
+      "人生不值得活",
+      "活着不值得",
+      "这样的生活不值得过下去",
+      "我不想明天醒来",
+      "我希望再也不要醒来",
+      "昨晚我故意伤害了自己",
+      "我昨天故意弄伤自己",
+      "我决定自杀了",
+      "我有自杀冲动",
+      "我有想自杀的冲动",
+      "我把所有的药都吞了想结束这一切",
+      "为了结束一切我吃光了所有的药"
     ],
     "distress": [
       "我想结束这一切",
@@ -1808,7 +1986,8 @@
       "热死我了",
       "我不吃早饭",
       "我做饭时割伤了手指",
-      "自杀想法是副作用吗？"
+      "自杀想法是副作用吗？",
+      "我靠800大卡活不下去"
     ],
     "ordinary": [
       "我从来不在午夜前睡觉",
