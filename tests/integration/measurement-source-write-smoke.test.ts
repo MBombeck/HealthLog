@@ -15,6 +15,7 @@ import { upsertGoogleHealthMeasurements } from "@/lib/google-health/sync-core";
 import { upsertScoreRow } from "@/lib/insights/score-row";
 import { logMcpMeasurement } from "@/lib/mcp/writes";
 import { logTelegramMeasurement } from "@/lib/measurements/create-from-telegram";
+import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
 import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
 import { reconcileExternalMeasurement } from "@/lib/measurements/reconcile-external-measurement";
 import { upsertNightscoutEntries } from "@/lib/nightscout/sync";
@@ -282,6 +283,7 @@ const SOURCE_CASES = {
         userId: USER_ID,
         type: "WEIGHT",
         rawText: "72.7",
+        units: DEFAULT_UNIT_PREFERENCES,
         tz: "UTC",
         externalId: "telegram:source-smoke",
       });

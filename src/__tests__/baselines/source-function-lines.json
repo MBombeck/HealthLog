@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 265,
-  "total": 80337,
+  "total": 80325,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 274,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -234,7 +234,7 @@
     "lib/jobs/insight-pregenerate.ts :: forceWarmUser > withFeatureCacheScope(arg)": 252,
     "lib/jobs/insight-pregenerate.ts :: runInsightPregenerate": 378,
     "lib/jobs/insight-pregenerate.ts :: runInsightPregenerate > pregenerateCandidate": 225,
-    "lib/jobs/measurement-reminder.ts :: runMeasurementReminderTick": 272,
+    "lib/jobs/measurement-reminder.ts :: runMeasurementReminderTick": 269,
     "lib/jobs/medication-low-stock.ts :: runMedicationLowStockTick": 272,
     "lib/jobs/oura-backfill.ts :: runOuraBackfillForUser": 234,
     "lib/jobs/reaction-line.ts :: runReactionLine": 337,
@@ -262,7 +262,7 @@
     "lib/support/report.ts :: collectSupportReportFacts": 275,
     "lib/targets/build-response.ts :: buildTargetsResponse": 276,
     "lib/targets/vitals-builder.ts :: buildVitalTargets": 311,
-    "lib/telegram-webhook-handlers.ts :: handleCallback": 377,
+    "lib/telegram-webhook-handlers.ts :: handleCallback": 368,
     "lib/telegram-webhook-handlers.ts :: handleTextMessage": 315,
     "lib/withings/sync-activity.ts :: syncUserActivity": 322,
     "lib/withings/sync-sleep.ts :: syncUserSleep": 369,

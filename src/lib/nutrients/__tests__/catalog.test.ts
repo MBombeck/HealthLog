@@ -41,6 +41,7 @@ const REFERENCE_LESS = [
   "trans_fat",
   "unsaturated_fat",
   "energy_from_fat",
+  "silicon",
 ];
 
 /** Syncable codes no HealthKit dietary type carries. */
@@ -50,15 +51,17 @@ const NOT_IN_HEALTHKIT = [
   "trans_fat",
   "unsaturated_fat",
   "energy_from_fat",
+  "choline",
+  "silicon",
 ];
 
 const isSyncable = (code: string) =>
   (SYNCABLE_NUTRIENT_CODES as readonly string[]).includes(code);
 
 describe("nutrient catalog", () => {
-  it("carries the 44 syncable codes plus the two supplement-only ones", () => {
-    expect(SYNCABLE_NUTRIENT_CODES).toHaveLength(44);
-    expect(NUTRIENT_CODES).toHaveLength(46);
+  it("carries the 46 syncable codes plus the two supplement-only ones", () => {
+    expect(SYNCABLE_NUTRIENT_CODES).toHaveLength(46);
+    expect(NUTRIENT_CODES).toHaveLength(48);
     expect(NUTRIENT_CODES.filter((c) => !isSyncable(c))).toEqual([
       "dha",
       "epa",
@@ -85,6 +88,8 @@ describe("nutrient catalog", () => {
       "trans_fat",
       "unsaturated_fat",
       "energy_from_fat",
+      "choline",
+      "silicon",
     ]) {
       expect(isSyncable(code), code).toBe(true);
     }
@@ -121,8 +126,8 @@ describe("nutrient catalog", () => {
   it("groups every code, and only vitamins, minerals, caffeine and omega-3 are ingredients", () => {
     const groups = (g: string) =>
       NUTRIENT_DEFINITIONS.filter((d) => d.group === g).map((d) => d.code);
-    expect(groups("vitamin")).toHaveLength(14);
-    expect(groups("mineral")).toHaveLength(14);
+    expect(groups("vitamin")).toHaveLength(15);
+    expect(groups("mineral")).toHaveLength(15);
     expect(groups("energy_macro")).toEqual([
       "energy",
       "protein",
@@ -300,6 +305,21 @@ describe("nutrient catalog", () => {
     expect(NUTRIENT_CATALOG.carbohydrates.reference!.adult).toBe(130);
     expect(NUTRIENT_CATALOG.fiber.reference!.adult).toBe(25);
     expect(NUTRIENT_CATALOG.potassium.reference!.adult).toBe(3500);
+  });
+
+  it("choline carries the EFSA adequate intake, silicon no reference, neither an upper limit", () => {
+    expect(resolveNutrientReference("choline", null)).toMatchObject({
+      authority: "EFSA",
+      kind: "AI",
+      direction: "target",
+      value: 400,
+    });
+    expect(NUTRIENT_CATALOG.silicon.reference).toBeNull();
+    for (const code of ["choline", "silicon"] as const) {
+      expect(NUTRIENT_CATALOG[code].upperLimit).toBeNull();
+      expect(isIngredientNutrientCode(code)).toBe(true);
+      expect(toCanonicalNutrientAmount(code, 0.1, "g")).toBe(100);
+    }
   });
 
   it("iron carries the EFSA sex split (11 male / 16 female)", () => {

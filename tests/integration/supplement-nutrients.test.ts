@@ -261,6 +261,17 @@ describe("GET /api/nutrients/catalog", () => {
       ingredient: false,
     });
     expect(byCode.get("magnesium")).toMatchObject({ ingredient: true });
+    for (const [code, label] of [
+      ["choline", "Choline"],
+      ["silicon", "Silicon"],
+    ]) {
+      expect(byCode.get(code!)).toMatchObject({
+        unit: "mg",
+        label,
+        ingredient: true,
+        upperLimit: null,
+      });
+    }
   });
 
   it("is behind the nutrients module", async () => {
@@ -441,6 +452,22 @@ describe("taken doses become the day's SUPPLEMENT micronutrients", () => {
     expect(entry.bySource).toEqual({ SUPPLEMENT: 50 });
     expect(entry.aboveUpperLimit).toBe(false);
     expect(upperLimit).toMatchObject({ value: 100, scope: "total" });
+  });
+
+  it("counts choline and silicon, which no health store carries", async () => {
+    const { userId, medicationId } = await setUp();
+    const put = await putIngredients(medicationId, {
+      ingredients: [
+        { nutrient: "choline", amount: 0.1, unit: "g" },
+        { nutrient: "silicon", amount: 5, unit: "mg" },
+      ],
+    });
+    expect(put.status).toBe(200);
+    await logDose(medicationId, earlierToday(2));
+    const rows = await supplementRows(userId);
+    expect(
+      Object.fromEntries(rows.map((r) => [r.nutrient, [r.amount, r.unit]])),
+    ).toEqual({ choline: [200, "mg"], silicon: [10, "mg"] });
   });
 
   it("notes a day above the upper limit once the doses pass it", async () => {

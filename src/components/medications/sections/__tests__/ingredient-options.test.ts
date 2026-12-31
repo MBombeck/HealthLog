@@ -82,6 +82,11 @@ describe("ingredientOptions", () => {
     ]);
   });
 
+  it("offers choline and silicon under their translated names", () => {
+    expect(names("en")).toEqual(expect.arrayContaining(["Choline", "Silicon"]));
+    expect(names("pl")).toEqual(expect.arrayContaining(["Cholina", "Krzem"]));
+  });
+
   it("offers only what a composition may name, and nothing before the read", () => {
     expect(names("en")).not.toContain("Water");
     expect(ingredientOptions(undefined, "en")).toEqual([]);

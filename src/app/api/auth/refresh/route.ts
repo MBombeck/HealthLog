@@ -175,5 +175,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
     tokenExpiresAt: result.bundle.accessTokenExpiresAt.toISOString(),
     refreshToken: result.bundle.refreshToken,
     refreshTokenExpiresAt: result.bundle.refreshTokenExpiresAt.toISOString(),
+    sessionEndsAt: result.bundle.sessionEndsAt.toISOString(),
   });
 });

@@ -13229,7 +13229,9 @@
       "folic_acid": "Kwas foliowy",
       "trans_fat": "Tłuszcze trans",
       "unsaturated_fat": "Tłuszcze nienasycone",
-      "energy_from_fat": "Energia z tłuszczu"
+      "energy_from_fat": "Energia z tłuszczu",
+      "choline": "Cholina",
+      "silicon": "Krzem"
     },
     "page": {
       "title": "Spożycie składników odżywczych",
@@ -16193,11 +16195,11 @@
       },
       "weightIncreasing": {
         "title": "Waga rośnie",
-        "message": "W ostatnich 30 dniach twoja waga rośnie o około {kg} kg tygodniowo."
+        "message": "W ostatnich 30 dniach twoja waga rośnie o około {change} {unit} tygodniowo."
       },
       "weightDecreasing": {
         "title": "Waga spada",
-        "message": "W ostatnich 30 dniach twoja waga spada o około {kg} kg tygodniowo."
+        "message": "W ostatnich 30 dniach twoja waga spada o około {change} {unit} tygodniowo."
       },
       "pulseOutliers": {
         "title": "Nietypowe wartości tętna",

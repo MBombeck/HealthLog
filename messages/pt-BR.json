@@ -13229,7 +13229,9 @@
       "folic_acid": "Ácido fólico",
       "trans_fat": "Gordura trans",
       "unsaturated_fat": "Gordura insaturada",
-      "energy_from_fat": "Energia de gorduras"
+      "energy_from_fat": "Energia de gorduras",
+      "choline": "Colina",
+      "silicon": "Silício"
     },
     "page": {
       "title": "Ingestão de nutrientes",
@@ -16193,11 +16195,11 @@
       },
       "weightIncreasing": {
         "title": "Peso em alta",
-        "message": "Seu peso está subindo cerca de {kg} kg por semana nos últimos 30 dias."
+        "message": "Seu peso está subindo cerca de {change} {unit} por semana nos últimos 30 dias."
       },
       "weightDecreasing": {
         "title": "Peso em queda",
-        "message": "Seu peso está caindo cerca de {kg} kg por semana nos últimos 30 dias."
+        "message": "Seu peso está caindo cerca de {change} {unit} por semana nos últimos 30 dias."
       },
       "pulseOutliers": {
         "title": "Valores de pulso atípicos",

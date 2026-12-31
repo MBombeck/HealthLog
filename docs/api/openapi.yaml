@@ -28035,7 +28035,10 @@ paths:
         server-side write failure for the entry's whole write group, nothing was stored, and the entry should be sent
         again on a later sync; a response carrying it is not replayed for its `Idempotency-Key`. Behind the opt-in
         `nutrients` module (403 `module.disabled` when off). Query HealthKit with exactly the listed unit per code (`ug`
-        = microgram; do not convert to IU). `alcohol` has no HealthKit type and is posted by bridges only, in g:
+        = microgram; do not convert to IU). `alcohol` is grams of ethanol and any caller may post it. HealthKit has no
+        such type: it counts drinks (`HKQuantityTypeIdentifierNumberOfAlcoholicBeverages`), so an app multiplies a day's
+        drinks by the grams per drink the person entered, and posts nothing without that figure. `choline` and `silicon`
+        (mg) have no HealthKit type either and come from bridges. The listed codes:
 
 
         | code | HealthKit identifier | unit |
@@ -28170,12 +28173,12 @@ paths:
           name: x-healthlog-hero-item-kinds
           schema:
             description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them this route
-              leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`,
-              which apps released before 1.51 cannot name. The web always gets them.
+              leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat`, `energy_from_fat`,
+              `choline` and `silicon`, which apps released before 1.51 cannot name. The web always gets them.
             type: string
           description: Bearer only. Comma-separated names the client knows. Without `nutrients.meal-codes` among them this route
-            leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat` and `energy_from_fat`, which
-            apps released before 1.51 cannot name. The web always gets them.
+            leaves out the rows of `chloride`, `folic_acid`, `trans_fat`, `unsaturated_fat`, `energy_from_fat`,
+            `choline` and `silicon`, which apps released before 1.51 cannot name. The web always gets them.
       responses:
         "200":
           description: The window summary.
@@ -28265,9 +28268,9 @@ paths:
       summary: Manual water quick-add (v1.29)
       description: "Writes ONLY the `source=\"MANUAL\"` row for `(day, \"water\")` — never the `source=\"APPLE_HEALTH\"` row
         the batch endpoint owns, so a manual entry and an Apple sync coexist instead of one clobbering the other. `mode:
-        \"add\"` increments the manual day total (quick-add chips); `mode: \"set\"` overwrites it (the \"edit today's
-        total\" undo path — there is no per-entry ledger). `day` defaults to the caller's current local day when
-        omitted. Idempotency-Key supported; rate limit 60/min. Behind the opt-in `nutrients` module."
+        \"add\"` increments the manual day total (quick-add chips); `mode: \"set\"` overwrites it (the undo path, as
+        there is no per-entry ledger), and 0 removes it. `day` defaults to the caller's current local day when omitted.
+        Idempotency-Key supported; rate limit 60/min. Behind the opt-in `nutrients` module."
       parameters:
         - *a9
       requestBody:
@@ -28278,7 +28281,7 @@ paths:
               $ref: "#/components/schemas/NutrientWaterWriteRequest"
       responses:
         "200":
-          description: The MANUAL water row after the write.
+          description: The hand-entered water after the write; `amount` 0 when it was removed.
           content:
             application/json:
               schema:
@@ -49637,8 +49640,11 @@ components:
         - trans_fat
         - unsaturated_fat
         - energy_from_fat
+        - choline
+        - silicon
       description: "A nutrient code the batch accepts: the HealthKit Dietary vitamin, mineral, energy and macronutrient types,
-        water and caffeine, plus `alcohol` (no HealthKit type; a bridge token posts it). Never `dha` or `epa`."
+        water and caffeine, plus `alcohol` (grams of ethanol; HealthKit counts drinks, so the caller converts),
+        `choline` and `silicon` (no HealthKit type). Never `dha` or `epa`."
     NutrientCode:
       type: string
       enum:
@@ -49686,6 +49692,8 @@ components:
         - trans_fat
         - unsaturated_fat
         - energy_from_fat
+        - choline
+        - silicon
         - dha
         - epa
       description: "Closed nutrient catalog code: the vitamins and minerals (sodium and potassium included), water, caffeine,
@@ -49698,7 +49706,7 @@ components:
       properties:
         amountMl:
           type: number
-          minimum: 1
+          minimum: 0
           maximum: 20000
         mode:
           type: string
@@ -49711,8 +49719,10 @@ components:
       required:
         - amountMl
         - mode
-      description: Manual water quick-add against the MANUAL source row. add increments today's manual total; set overwrites
-        it. Never touches the APPLE_HEALTH row.
+      description: "Manual water quick-add against the MANUAL source row. add increments today's manual total by at least 1
+        ml; set overwrites it, and since v1.51.0 (`nutrients.water-set-zero`) takes 0, which removes the hand-entered
+        total: the day is then as unrecorded as before its first entry, unless another source has a total. Never touches
+        the APPLE_HEALTH row."
     NutrientTargetsPatchRequest:
       type: object
       properties:
@@ -50501,6 +50511,42 @@ components:
                       type: number
                       exclusiveMinimum: 0
                       maximum: 10000
+                    direction:
+                      type: string
+                      enum:
+                        - target
+                        - limit
+                  required:
+                    - value
+                    - direction
+                  additionalProperties: false
+                - type: "null"
+            choline:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 20000
+                    direction:
+                      type: string
+                      enum:
+                        - target
+                        - limit
+                  required:
+                    - value
+                    - direction
+                  additionalProperties: false
+                - type: "null"
+            silicon:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 3000
                     direction:
                       type: string
                       enum:
@@ -57985,6 +58031,8 @@ components:
               - health-connect.pair-link
               - mutations.create-retry
               - medication.slot-dose
+              - auth.session-ends-at
+              - nutrients.water-set-zero
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -58442,10 +58490,11 @@ components:
             work, contacts, leisure, events, linkedDay, details, each { key, visible }, in the person's order) and
             entrySliders (a1 to a5, { key, visible }): what a mood entry shows below the tags, resolved over the
             defaults. PUT /api/mood/tags/layout takes either list and keeps every field it is not sent. A hidden section
-            still shows when editing an entry that holds something in it. `nutrients.meal-codes`: The nutrient codes a
-            Health Connect meal or a token can bring since 1.51: chloride (mg), folic_acid (ug), trans_fat (g),
-            unsaturated_fat (g) and energy_from_fat (kcal). POST /api/nutrients/batch takes them; a server without the
-            key refuses the whole batch for one of them. Over Bearer GET /api/nutrients sends their rows only when the
+            still shows when editing an entry that holds something in it. `nutrients.meal-codes`: The nutrient codes
+            added in 1.51: chloride (mg), folic_acid (ug), trans_fat (g), unsaturated_fat (g) and energy_from_fat
+            (kcal), which a Health Connect meal or a token brings, and choline (mg) and silicon (mg), which a
+            supplement's composition or a token brings. POST /api/nutrients/batch takes them; a server without the key
+            refuses the whole batch for one of them. Over Bearer GET /api/nutrients sends their rows only when the
             request names this key in the X-HealthLog-Hero-Item-Kinds header. Every row carries label, the nutrient's
             name in the response language, or null for a code without one: show it as given, else the app's own name,
             never the code. `measurements.batch-gzip`: POST /api/measurements/batch and POST /api/workouts/batch take a
@@ -58535,7 +58584,14 @@ components:
             interval, cycle and validity. dose, units and unit null with differs true: another amount than today's,
             point to the plan. Null is no slot or an amount that is not on record; never show the medication's dose in
             its place. doseTaken, the amount written with a dose or null, goes before it: on every row of the today
-            list, and in intake on the dose history."
+            list, and in intake on the dose history. `auth.session-ends-at`: Every answer with refreshTokenExpiresAt
+            (password, passkey, second factor, single sign-on and web handoff, password change, POST /api/auth/refresh)
+            carries sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for good. It stays the same across renewals;
+            after it a refresh answers 401 and the person signs in again. The server setting
+            REFRESH_TOKEN_MAX_LIFETIME_DAYS decides the length, so read the newest answer. `nutrients.water-set-zero`:
+            POST /api/nutrients/water with mode set takes amountMl 0 and removes the hand-entered total, so undoing the
+            day's only entry leaves the day unrecorded, not recorded as 0; the total of another source stays, and the
+            answer carries amount 0. Before, 0 was refused with 422. mode add still needs at least 1."
       required:
         - version
         - buildSha
@@ -66963,6 +67019,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        sessionEndsAt:
+          description: "Since v1.51.0 (`auth.session-ends-at`). When this sign-in ends for good, present with a refresh token.
+            Renewing moves `refreshTokenExpiresAt`, never this: the person has to sign in again by then, so an app can
+            say so in time."
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       required:
         - user
       additionalProperties: false
@@ -68634,6 +68697,13 @@ components:
             cookie-less native Bearer caller. Its previous refresh token is revoked.
           type: string
         refreshTokenExpiresAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        sessionEndsAt:
+          description: "Since v1.51.0 (`auth.session-ends-at`). When this sign-in ends for good, present with a refresh token.
+            Renewing moves `refreshTokenExpiresAt`, never this: the person has to sign in again by then, so an app can
+            say so in time."
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$

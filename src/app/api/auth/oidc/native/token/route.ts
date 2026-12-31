@@ -5,7 +5,7 @@
  * presents the one-time handoff code it received on
  * `healthlog://oidc-callback?code=` plus its PKCE `codeVerifier`; on success it
  * receives the SAME native token bundle password login issues
- * (`{ token, tokenExpiresAt, refreshToken, refreshTokenExpiresAt }`).
+ * (`{ token, tokenExpiresAt, refreshToken, refreshTokenExpiresAt, sessionEndsAt }`).
  *
  * Security-critical invariants:
  * - It IS the credential mint (same class as `/api/auth/mfa/verify`): no

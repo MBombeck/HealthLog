@@ -96,6 +96,18 @@ describe("POST /api/nutrients/batch: the credential picks the source", () => {
     expect((await rows(user)).map((r) => r.source)).toEqual(["APPLE_HEALTH"]);
   });
 
+  it("takes alcohol in grams from an app's own sign-in", async () => {
+    const user = await nutrientUser();
+    const res = await post(
+      [{ day: day(1), nutrient: "alcohol", unit: "g", amount: 24 }],
+      await makeToken(user),
+    );
+    expect(res.data.entries).toEqual([{ index: 0, status: "inserted" }]);
+    expect(await rows(user)).toEqual([
+      { day: day(1), nutrient: "alcohol", source: "APPLE_HEALTH", amount: 24 },
+    ]);
+  });
+
   it("stores a measurements:write token's day total as EXTERNAL", async () => {
     const user = await nutrientUser();
     const res = await post(

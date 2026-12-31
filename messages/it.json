@@ -13229,7 +13229,9 @@
       "folic_acid": "Acido folico",
       "trans_fat": "Grassi trans",
       "unsaturated_fat": "Grassi insaturi",
-      "energy_from_fat": "Energia dai grassi"
+      "energy_from_fat": "Energia dai grassi",
+      "choline": "Colina",
+      "silicon": "Silicio"
     },
     "page": {
       "title": "Apporto di nutrienti",
@@ -16193,11 +16195,11 @@
       },
       "weightIncreasing": {
         "title": "Peso in aumento",
-        "message": "Il tuo peso aumenta di circa {kg} kg a settimana negli ultimi 30 giorni."
+        "message": "Il tuo peso aumenta di circa {change} {unit} a settimana negli ultimi 30 giorni."
       },
       "weightDecreasing": {
         "title": "Peso in calo",
-        "message": "Il tuo peso cala di circa {kg} kg a settimana negli ultimi 30 giorni."
+        "message": "Il tuo peso cala di circa {change} {unit} a settimana negli ultimi 30 giorni."
       },
       "pulseOutliers": {
         "title": "Valori di polso anomali",

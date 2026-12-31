@@ -13229,7 +13229,9 @@
       "folic_acid": "Acide folique",
       "trans_fat": "Acides gras trans",
       "unsaturated_fat": "Acides gras insaturés",
-      "energy_from_fat": "Énergie provenant des lipides"
+      "energy_from_fat": "Énergie provenant des lipides",
+      "choline": "Choline",
+      "silicon": "Silicium"
     },
     "page": {
       "title": "Apports en nutriments",
@@ -16193,11 +16195,11 @@
       },
       "weightIncreasing": {
         "title": "Poids en hausse",
-        "message": "Votre poids augmente d’environ {kg} kg par semaine sur les 30 derniers jours."
+        "message": "Votre poids augmente d’environ {change} {unit} par semaine sur les 30 derniers jours."
       },
       "weightDecreasing": {
         "title": "Poids en baisse",
-        "message": "Votre poids baisse d’environ {kg} kg par semaine sur les 30 derniers jours."
+        "message": "Votre poids baisse d’environ {change} {unit} par semaine sur les 30 derniers jours."
       },
       "pulseOutliers": {
         "title": "Valeurs de pouls atypiques",

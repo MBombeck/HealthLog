@@ -13229,7 +13229,9 @@
       "folic_acid": "Foliumzuur",
       "trans_fat": "Transvet",
       "unsaturated_fat": "Onverzadigd vet",
-      "energy_from_fat": "Energie uit vet"
+      "energy_from_fat": "Energie uit vet",
+      "choline": "Choline",
+      "silicon": "Silicium"
     },
     "page": {
       "title": "Inname van voedingsstoffen",
@@ -16193,11 +16195,11 @@
       },
       "weightIncreasing": {
         "title": "Gewicht stijgt",
-        "message": "Je gewicht stijgt de afgelopen 30 dagen met ongeveer {kg} kg per week."
+        "message": "Je gewicht stijgt de afgelopen 30 dagen met ongeveer {change} {unit} per week."
       },
       "weightDecreasing": {
         "title": "Gewicht daalt",
-        "message": "Je gewicht daalt de afgelopen 30 dagen met ongeveer {kg} kg per week."
+        "message": "Je gewicht daalt de afgelopen 30 dagen met ongeveer {change} {unit} per week."
       },
       "pulseOutliers": {
         "title": "Afwijkende polswaarden",
