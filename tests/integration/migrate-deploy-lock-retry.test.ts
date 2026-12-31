@@ -535,4 +535,154 @@ describe("a failed migration found at boot (P3009)", () => {
     expect(result.code, result.stderr).toBe(0);
     expect(result.stdout).toBe("");
   }, 90_000);
+
+  it("does not wait for a lock left behind when every migration is applied", async () => {
+    // Behind a transaction pooler the session of a stopped container stays
+    // open and keeps Prisma's lock.
+    const dir = await migrationsDir();
+    const holder = await connect();
+    try {
+      await holder.query("SELECT pg_advisory_lock($1)", [PRISMA_MIGRATE_LOCK]);
+      const checked = await precheck(dir);
+      expect(checked.code, checked.stderr).toBe(0);
+      expect(checked.stdout).toBe("");
+      const deployed = await migrateDeploy(dir);
+      expect(deployed.code, deployed.stderr).toBe(0);
+      expect(deployed.stdout).toContain("skipped prisma migrate deploy");
+      expect(deployed.stdout).not.toContain("migrations found");
+    } finally {
+      await holder.end();
+    }
+  }, 90_000);
+
+  it("still deploys when a migration is pending beside applied ones", async () => {
+    const dir = await migrationsDir();
+    add0412(dir, { marked: true });
+    const deployed = await migrateDeploy(dir);
+    expect(deployed.code, deployed.stderr).toBe(0);
+    const db = await connect();
+    try {
+      expect((await state(db)).migrations).toContainEqual(
+        expect.objectContaining({ migration_name: NAME, finished: true }),
+      );
+    } finally {
+      await db.end();
+    }
+  }, 90_000);
+});
+
+describe("skipping the deploy", () => {
+  const SKIPPED = "skipped prisma migrate deploy";
+  const PROBE = "0001_probe_table";
+  const TABLE = `${SCHEMA}._prisma_migrations`;
+
+  /** Prisma's own answer, without the wrapper. */
+  function bareDeploy(dir: string): Promise<{ code: number; output: string }> {
+    return new Promise((resolve) => {
+      const child = spawn(
+        process.execPath,
+        [
+          join(ROOT, "node_modules", "prisma", "build", "index.js"),
+          "migrate",
+          "deploy",
+          "--schema",
+          join(dir, "schema.prisma"),
+        ],
+        { cwd: ROOT, env: { ...process.env, DATABASE_URL: probeUrl() } },
+      );
+      let output = "";
+      child.stdout.on("data", (chunk) => (output += chunk));
+      child.stderr.on("data", (chunk) => (output += chunk));
+      child.on("close", (code) => resolve({ code: code ?? 1, output }));
+    });
+  }
+
+  /** Runs the statements on the probe database. */
+  async function sql(...statements: string[]): Promise<void> {
+    const db = await connect();
+    try {
+      for (const statement of statements) await db.query(statement);
+    } finally {
+      await db.end();
+    }
+  }
+
+  /** A second row for the probe migration, finished or not, rolled back or not. */
+  const secondRow = (finished: string, rolledBack: string) =>
+    `INSERT INTO ${TABLE} (id, checksum, migration_name, started_at, finished_at, rolled_back_at, applied_steps_count)
+     SELECT 'second', checksum, migration_name, now(), ${finished}, ${rolledBack}, 0 FROM ${TABLE} WHERE migration_name = '${PROBE}'`;
+
+  it("does not skip a failed row beside a finished one, which Prisma refuses", async () => {
+    const dir = await migrationsDir();
+    await sql(secondRow("NULL", "NULL"));
+    const bare = await bareDeploy(dir);
+    expect(bare.code).not.toBe(0);
+    expect(bare.output).toContain("P3009");
+    const run = await migrateDeploy(dir);
+    expect(run.stdout).not.toContain(SKIPPED);
+    expect(run.code).not.toBe(0);
+  }, 90_000);
+
+  it("skips a finished row beside a rolled-back one, as Prisma has nothing to do", async () => {
+    const dir = await migrationsDir();
+    await sql(secondRow("NULL", "now()"));
+    const bare = await bareDeploy(dir);
+    expect(bare.code, bare.output).toBe(0);
+    expect(bare.output).toContain("No pending migrations");
+    expect((await migrateDeploy(dir)).stdout).toContain(SKIPPED);
+  }, 90_000);
+
+  it("deploys a migration whose only row is rolled back", async () => {
+    const dir = await migrationsDir();
+    await sql(
+      `UPDATE ${TABLE} SET rolled_back_at = now(), finished_at = NULL`,
+      `DROP TABLE ${SCHEMA}.measurements`,
+    );
+    const run = await migrateDeploy(dir);
+    expect(run.code, run.stderr).toBe(0);
+    expect(run.stdout).not.toContain(SKIPPED);
+    await sql(`SELECT 1 FROM ${SCHEMA}.measurements`);
+  }, 90_000);
+
+  it("skips on a database a newer image migrated, as Prisma has nothing to do", async () => {
+    const dir = await migrationsDir();
+    await sql(
+      `INSERT INTO ${TABLE} (id, checksum, migration_name, started_at, finished_at, applied_steps_count)
+       VALUES ('newer', 'x', '9999_from_a_newer_image', now(), now(), 1)`,
+    );
+    const bare = await bareDeploy(dir);
+    expect(bare.code, bare.output).toBe(0);
+    expect((await migrateDeploy(dir)).stdout).toContain(SKIPPED);
+  }, 90_000);
+
+  it("leaves a database without a migrations table to Prisma, empty or not", async () => {
+    const dir = await migrationsDir();
+    await sql(`DROP TABLE ${TABLE}`);
+    const bare = await bareDeploy(dir);
+    const withTables = await migrateDeploy(dir);
+    expect(withTables.stdout).not.toContain(SKIPPED);
+    expect(withTables.code).toBe(bare.code);
+    expect(withTables.code).not.toBe(0);
+
+    await sql(`DROP SCHEMA ${SCHEMA} CASCADE`);
+    const empty = await migrateDeploy(dir);
+    expect(empty.code, empty.stderr).toBe(0);
+    expect(empty.stdout).not.toContain(SKIPPED);
+    await sql(`SELECT 1 FROM ${SCHEMA}.measurements`);
+  }, 90_000);
+
+  it("still names an invalid index", async () => {
+    const dir = await migrationsDir();
+    await sql(
+      `INSERT INTO ${SCHEMA}.measurements (id, value) VALUES (1, 7), (2, 7)`,
+    );
+    await expect(
+      sql(
+        `CREATE UNIQUE INDEX CONCURRENTLY probe_invalid ON ${SCHEMA}.measurements (value)`,
+      ),
+    ).rejects.toThrow();
+    const run = await migrateDeploy(dir);
+    expect(run.stdout).toContain(SKIPPED);
+    expect(run.stderr).toContain("index probe_invalid is INVALID");
+  }, 90_000);
 });

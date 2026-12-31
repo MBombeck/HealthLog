@@ -220,6 +220,11 @@ A session that belongs to no running container may be ended with
 `SELECT pg_terminate_backend(<pid>)`. The container waits ten minutes before
 it exits, and the restart that follows migrates as usual.
 
+Behind PgBouncer in transaction mode the holder is often a pooled connection
+that a stopped container used: the log says `another start is migrating this
+database` although nothing else runs. Restart PgBouncer, then the app
+(docs/self-hosting/scaling.md).
+
 ### Accounts that differ only in case
 
 From 1.49.0 an e-mail address and a username are unique regardless of case,

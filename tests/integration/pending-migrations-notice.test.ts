@@ -7,7 +7,14 @@
  * stands for a freshly pulled image, one with an entry less for an older
  * image, and a schema with no migrations table for a first boot.
  */
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -39,9 +46,24 @@ describe("pending-migrations boot notice", () => {
     });
     expect(shippedMigrations(MIGRATIONS).length).toBeGreaterThan(300);
     expect(state.pending).toEqual([]);
+    expect(state.settled).toBe(true);
     expect(pendingNotice(state)).toBe(
       "HealthLog: Database schema is up to date.",
     );
+  });
+
+  it("is not settled when an applied file reads differently in this image", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "hl-migrations-"));
+    tempDirs.push(dir);
+    cpSync(MIGRATIONS, dir, { recursive: true });
+    const newest = shippedMigrations(MIGRATIONS).at(-1)!;
+    appendFileSync(join(dir, newest, "migration.sql"), "\n-- changed\n");
+    const state = await migrationState({
+      connectionString: connectionString(),
+      migrationsDir: dir,
+    });
+    expect(state.pending).toEqual([]);
+    expect(state.settled).toBe(false);
   });
 
   it("counts a migration the image ships and the database has not applied", async () => {
@@ -58,6 +80,7 @@ describe("pending-migrations boot notice", () => {
       migrationsDir: dir,
     });
     expect(state.pending).toEqual(["9999_not_applied_yet"]);
+    expect(state.settled).toBe(false);
     const notice = pendingNotice(state);
     expect(notice).toContain("1 database migration pending");
     expect(notice).toContain("pg_dump");
@@ -71,6 +94,7 @@ describe("pending-migrations boot notice", () => {
       migrationsDir: MIGRATIONS,
     });
     expect(state.pending).toEqual(shippedMigrations(MIGRATIONS));
+    expect(state.settled).toBe(false);
     // A new database gets no dump, so none is announced.
     expect(pendingNotice(state)).toMatch(
       /^HealthLog: New database, applying \d+ migrations\.$/,

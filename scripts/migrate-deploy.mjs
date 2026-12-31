@@ -80,6 +80,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { migrationState } from "./pending-migrations.mjs";
+
 const DEFAULT_RETRY_DELAYS_S = [15, 30, 60, 120, 240];
 
 /** The line a migration carries when a lock-timeout retry is safe for it. */
@@ -513,6 +515,22 @@ function runPrisma(cli, args) {
   });
 }
 
+/**
+ * Whether `migrate deploy` has nothing to do. Then neither it nor the lock it
+ * takes is needed. That lock belongs to a database session, and a
+ * transaction pooler (PgBouncer) keeps the session open after the container
+ * is gone, so a plain restart waited ten minutes for a start that did not
+ * exist. Anything but a certain yes runs the deploy.
+ */
+async function nothingToMigrate(connectionString, migrationsDir) {
+  if (!connectionString) return false;
+  try {
+    return (await migrationState({ connectionString, migrationsDir })).settled;
+  } catch {
+    return false;
+  }
+}
+
 /** A client on the database of a Prisma URL, and the schema it names. */
 async function openClient(connectionString, options = {}) {
   const { default: pg } = await import("pg");
@@ -682,6 +700,7 @@ export async function precheckFailedMigration({
   lockPollMs = 2_000,
 } = {}) {
   if (!connectionString) return 0;
+  if (await nothingToMigrate(connectionString, migrationsDir)) return 0;
   let opened;
   try {
     opened = await openClient(connectionString);
@@ -814,6 +833,12 @@ async function main({
       process.env.DATABASE_URL,
       migrationsDir,
     );
+    if (await nothingToMigrate(process.env.DATABASE_URL, migrationsDir)) {
+      console.log(
+        "HealthLog: skipped prisma migrate deploy: every migration of this image is on record as applied, with the same checksum.",
+      );
+      return 0;
+    }
     const deploy = await runPrisma(cli, ["migrate", "deploy", ...extraArgs]);
     if (deploy.code === 0) return 0;
 

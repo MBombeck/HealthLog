@@ -13,7 +13,8 @@
  * saying so and exits 0, because a notice is never a reason to keep the app
  * from starting. `migrate deploy` right after it is what decides.
  */
-import { readdirSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -26,11 +27,21 @@ export function shippedMigrations(migrationsDir) {
     .sort();
 }
 
+/** The checksum Prisma records for a migration: SHA-256 of its file. */
+function migrationChecksum(migrationsDir, name) {
+  return createHash("sha256")
+    .update(readFileSync(join(migrationsDir, name, "migration.sql")))
+    .digest("hex");
+}
+
 /**
  * How the image and the database stand to each other. `pending`: shipped, not
  * finished applying. `newer`: applied, and later than anything this image
  * ships, so a newer image was here; names below the image's own newest one
  * (a file renamed long ago) do not count. `fresh`: no migration table yet.
+ * `settled`: `migrate deploy` has nothing to do or to refuse. Every shipped
+ * file is on record as finished with the checksum it has in this image, and
+ * no migration is on record as failed.
  * Reads `_prisma_migrations` in the schema the connection string names
  * (Prisma's `?schema=` parameter, `public` when absent).
  */
@@ -43,27 +54,43 @@ export async function migrationState({ connectionString, migrationsDir }) {
   const client = new pg.Client({
     connectionString: url.toString(),
     connectionTimeoutMillis: 5_000,
-    statement_timeout: 5_000,
   });
   await client.connect();
   try {
+    // Not the `statement_timeout` startup parameter, which PgBouncer refuses.
+    await client.query("BEGIN READ ONLY");
+    await client.query("SET LOCAL statement_timeout = '5s'");
     const table = await client.query(
       "SELECT to_regclass(format('%I._prisma_migrations', $1::text)) AS t",
       [schema],
     );
-    if (!table.rows[0]?.t) return { pending: shipped, newer: [], fresh: true };
-    const applied = await client.query(
-      `SELECT migration_name FROM ${table.rows[0].t}
-       WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`,
+    if (!table.rows[0]?.t) {
+      return { pending: shipped, newer: [], fresh: true, settled: false };
+    }
+    const recorded = await client.query(
+      `SELECT migration_name, checksum, finished_at IS NOT NULL AS finished
+         FROM ${table.rows[0].t}
+        WHERE rolled_back_at IS NULL`,
     );
-    const done = new Set(applied.rows.map((row) => row.migration_name));
+    const done = new Map(
+      recorded.rows
+        .filter((row) => row.finished)
+        .map((row) => [row.migration_name, row.checksum]),
+    );
     const newest = shipped.at(-1) ?? "";
     return {
       pending: shipped.filter((name) => !done.has(name)),
-      newer: [...done].filter((name) => name > newest).sort(),
+      newer: [...done.keys()].filter((name) => name > newest).sort(),
       fresh: false,
+      settled:
+        shipped.length > 0 &&
+        recorded.rows.every((row) => row.finished) &&
+        shipped.every(
+          (name) => done.get(name) === migrationChecksum(migrationsDir, name),
+        ),
     };
   } finally {
+    await client.query("ROLLBACK").catch(() => {});
     await client.end().catch(() => {});
   }
 }
