@@ -36,7 +36,6 @@ import {
   type ScheduleEra,
   type ScheduleRevisionLike,
 } from "@/lib/medications/scheduling/schedule-eras";
-import { userDayKey } from "@/lib/tz/format";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 
 const MINUTE_MS = 60_000;
@@ -53,6 +52,8 @@ export interface PlanRow {
   attributionSource?: string;
   /** When a skip was decided. */
   updatedAt?: Date;
+  /** Read from Apple Health, where a dose recorded here can come again. */
+  externalId?: string | null;
 }
 
 /** One plan through its edits: the weekly one stays itself at a new time. */
@@ -411,15 +412,16 @@ function ownersOf(
   if (!open) return [];
   // The time of day of another time zone.
   if (!ownTime) return oneOfMany(open) ? [] : [open];
-  // Until this dose is due, one still ahead that day may be what was meant.
-  const early = at < dueOf(open, ctx)!;
-  const today = userDayKey(row.scheduledFor, ctx.timeZone);
+  // From an hour before this dose is due it is this one, unless another nobody
+  // answered is nearer. Earlier the nearest of all planned doses decides: when
+  // that one is answered, this is an extra dose and the one to come stays open.
+  const ahead = dueOf(open, ctx)! - at;
+  const anyNearer = ahead > HOUR_MS || (ahead > 0 && row.externalId != null);
   const owed = near.some(
     (slot) =>
-      (slot <= at + HOUR_MS ||
-        (early && userDayKey(new Date(slot), ctx.timeZone) === today)) &&
+      (ahead > 0 || slot <= at + HOUR_MS) &&
       Math.abs(slot - at) < distance(open) &&
-      !fixed.answered(slot),
+      (anyNearer || !fixed.answered(slot)),
   );
   return owed ? [] : [open];
 }

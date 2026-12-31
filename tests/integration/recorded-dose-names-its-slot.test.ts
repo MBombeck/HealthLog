@@ -153,6 +153,37 @@ async function todayRow({ call }: World) {
   return rows.find((r) => r.status === "pending")!.id;
 }
 
+/** The doses the today list asks for. */
+async function openToday({ call }: World) {
+  const { GET } = await import("@/app/api/medications/intake/route");
+  const rows = (await call(GET, "GET", "/api/medications/intake", undefined, {
+    query: { scope: "today" },
+  })) as unknown as { scheduledAt: string; status: string }[];
+  return rows
+    .filter((r) => r.status === "pending")
+    .map((r) => new Date(r.scheduledAt).toISOString())
+    .sort();
+}
+
+/** A dose event the phone reads from Apple Health, for no dose of the plan. */
+async function fromAppleHealth({ call, id }: World) {
+  await getPrismaClient().medication.update({
+    where: { id },
+    data: { externalSource: "APPLE_HEALTH", externalId: "health-1" },
+  });
+  const { POST } = await import("@/app/api/medications/intake/bulk/route");
+  return call(POST, "POST", "/api/medications/intake/bulk", {
+    entries: [
+      {
+        medicationId: id,
+        takenAt: new Date().toISOString(),
+        source: "APPLE_HEALTH",
+        externalId: "health-dose-1",
+      },
+    ],
+  });
+}
+
 const TAKES: Record<string, (w: World) => Promise<unknown>> = {
   "the medication page": async ({ call }) =>
     call((await intakeRoute()).POST, "POST", "/api/medications/{id}/intake", {
@@ -301,9 +332,15 @@ describe("a weekly dose counted from the last one", () => {
   });
 
   // The weekly dose is near enough to be taken early, the evening one nearer.
-  it.each(Object.entries(TAKES).filter(([by]) => by !== "the today list"))(
-    "leaves last evening's daily dose its take after midnight, by %s",
-    async (_, take) => {
+  describe.each([
+    ["ninety minutes late", at("22:30", 21), 21],
+    ["after midnight", at("00:20"), 21],
+    ["the weekly one overdue", at("22:30"), 22],
+  ])("leaves the evening's daily dose its take, %s", (_, now, evening) => {
+    const ways = Object.entries(TAKES).filter(
+      ([by]) => by !== "the today list",
+    );
+    it.each(ways)("by %s", async (_, take) => {
       const world = await setUp(7);
       const prisma = getPrismaClient();
       await prisma.medicationSchedule.create({
@@ -315,20 +352,128 @@ describe("a weekly dose counted from the last one", () => {
         },
       });
       await prisma.medicationIntakeEvent.createMany({
-        data: [15, 16, 17, 18, 19, 20].map((day) => ({
-          userId: world.userId,
-          medicationId: world.id,
-          scheduledFor: at("21:00", day),
-          takenAt: at("21:00", day),
-        })),
+        data: [15, 16, 17, 18, 19, 20, 21]
+          .filter((day) => day < evening)
+          .map((day) => ({
+            userId: world.userId,
+            medicationId: world.id,
+            scheduledFor: at("21:00", day),
+            takenAt: at("21:05", day),
+          })),
       });
-      vi.setSystemTime(at("00:20"));
+      vi.setSystemTime(now);
       await take(world);
       expect(await pushes()).toMatchObject([
-        { outcome: "taken", slot: at("21:00", 21).toISOString() },
+        { outcome: "taken", slot: at("21:00", evening).toISOString() },
       ]);
-    },
-  );
+      expect(
+        await prisma.medicationIntakeEvent.count({
+          where: {
+            medicationId: world.id,
+            scheduledFor: at("21:00", evening),
+            takenAt: { not: null },
+          },
+        }),
+      ).toBe(1);
+    });
+  });
+
+  // The daily dose is taken on its minute; the next record names none.
+  describe.each([
+    ["minutes after the morning dose", "08:00", at("08:10"), true],
+    ["the evening before, after another dose", "21:00", at("23:30", 21), false],
+  ])("beside a daily dose taken, %s", (_, time, now, weeklyToo) => {
+    const records: [string, (w: World) => Promise<unknown>, boolean][] = [
+      ...Object.entries(TAKES)
+        .filter(([by]) => by !== "the today list")
+        // A box opened twice is one dose: it is told so, nothing is stored.
+        .map(([by, take]): [string, typeof take, boolean] => [
+          by,
+          take,
+          weeklyToo && by !== "an ingest token",
+        ]),
+      ["Apple Health, the same dose again", fromAppleHealth, false],
+    ];
+    it.each(records)("by %s", async (_, take, isTheWeekly) => {
+      const world = await setUp(7);
+      const prisma = getPrismaClient();
+      const days = [15, 16, 17, 18, 19, 20, 21, 22].filter(
+        (day) => at(time, day) < now,
+      );
+      await prisma.medicationSchedule.create({
+        data: {
+          medicationId: world.id,
+          windowStart: time,
+          windowEnd: time,
+          timesOfDay: [time],
+        },
+      });
+      await prisma.medicationIntakeEvent.createMany({
+        data: days.map((day) => ({
+          userId: world.userId,
+          medicationId: world.id,
+          scheduledFor: at(time, day),
+          takenAt: at(time, day),
+        })),
+      });
+      vi.setSystemTime(now);
+      await take(world);
+      vi.setSystemTime(at("09:20"));
+      expect((await openToday(world)).includes(nineOClock)).toBe(!isTheWeekly);
+      // The dose before keeps its own take.
+      expect(
+        await prisma.medicationIntakeEvent.findFirst({
+          where: {
+            medicationId: world.id,
+            scheduledFor: at(time, days.at(-1)!),
+          },
+          select: { takenAt: true },
+        }),
+      ).toEqual({ takenAt: at(time, days.at(-1)!) });
+    });
+  });
+
+  it("stays open beside a take of the evening before, until that names it", async () => {
+    // Tomorrow's 06:00 is nearer: which dose was meant is the person's to say.
+    const world = await setUp(7);
+    const prisma = getPrismaClient();
+    await prisma.medicationSchedule.create({
+      data: {
+        medicationId: world.id,
+        windowStart: "06:00",
+        windowEnd: "06:00",
+        timesOfDay: ["06:00"],
+      },
+    });
+    await prisma.medicationIntakeEvent.createMany({
+      data: [15, 16, 17, 18, 19, 20, 21].map((day) => ({
+        userId: world.userId,
+        medicationId: world.id,
+        scheduledFor: at("06:00", day),
+        takenAt: at("06:05", day),
+      })),
+    });
+    const evening = at("22:00", 21);
+    vi.setSystemTime(evening);
+    await TAKES["a phone's batch"]!(world);
+    const stored = (await world.rows()).find(
+      (r) => r.takenAt?.getTime() === evening.getTime(),
+    )!;
+    expect(stored.scheduledFor).toEqual(evening);
+
+    vi.setSystemTime(at("09:20"));
+    const open = () => openToday(world);
+    const sixOClock = at("06:00").toISOString();
+    expect(await open()).toEqual([sixOClock, nineOClock]);
+    await world.call(
+      (await eventRoute()).PUT,
+      "PUT",
+      "/api/medications/{id}/intake/{eventId}",
+      { forceSlotInstant: nineOClock },
+      { params: { id: world.id, eventId: stored.id } },
+    );
+    expect(await open()).toEqual([sixOClock]);
+  });
 
   it.each(Object.entries(SKIPS))("skipped by %s", async (_, skip) => {
     const world = await setUp(7);

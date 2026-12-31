@@ -23,6 +23,10 @@
  *      `alreadyTaken: true`. Once a later open dose is due, or at most an
  *      hour ahead and nearer, the take is that dose: 08:00 taken at 12:30
  *      must not swallow the 14:00 dose taken at 14:05.
+ *   4. A dose of a plan counted from the last one, beside another plan, takes
+ *      a person's own tap from an hour before it is due, also right after the
+ *      other dose: both are taken at breakfast. Earlier it takes none while a
+ *      dose already answered is nearer, as `rolling-plans.ts` reads it.
  *
  * A take no rule answers is recorded ad hoc, as an extra dose. It is never
  * dropped: a pill box has no screen to warn on. A dose other than the band's
@@ -42,10 +46,12 @@ import { prisma } from "@/lib/db";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { expectedSlots } from "@/lib/medications/scheduling/project-today-intakes";
 import { resolveForcedSlotForWrite } from "@/lib/medications/scheduling/slot-upsert";
+import { clockAt } from "@/lib/medications/scheduling/rolling-plans";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import {
   NEAR_SLOT_CEILING_MINUTES,
+  ON_TIME_MINUTES,
   pastOrComing,
 } from "@/lib/medications/dose-state/take-rule";
 import {
@@ -61,12 +67,16 @@ import {
 export const TAKE_AHEAD_REACH_MS = NEAR_SLOT_CEILING_MINUTES * 60 * 1000;
 /** How close to a recorded take a second one is the same dose: two hours. */
 export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
+const NEAR_MS = ON_TIME_MINUTES * 60 * 1000;
 
 interface NearestSlot {
   slot: Date;
   /** The live row on the slot that carries an outcome, if any. */
   answered: MedicationIntakeEvent | null;
 }
+
+/** Whether a slot is of a plan counted from the last dose beside another. */
+type IsRollingSlot = (slot: Date) => boolean;
 
 /**
  * The real slots from the start of the take's local day up to
@@ -78,7 +88,7 @@ async function findSlotsForTake(input: {
   medicationId: string;
   userTz: string;
   takenAt: Date;
-}): Promise<NearestSlot[]> {
+}): Promise<{ slots: NearestSlot[]; isRolling: IsRollingSlot }> {
   const { userId, medicationId, userTz, takenAt } = input;
   // An as-needed, record-only or schedule-less medication has no slot.
   const medication = await prisma.medication.findFirst({
@@ -88,9 +98,25 @@ async function findSlotsForTake(input: {
       asNeeded: false,
       ...TRACKED_INTAKE_WHERE,
     },
-    select: { schedules: { select: { id: true }, take: 1 } },
+    select: {
+      schedules: {
+        select: {
+          timesOfDay: true,
+          windowStart: true,
+          rollingIntervalDays: true,
+        },
+      },
+    },
   });
-  if (!medication || medication.schedules.length === 0) return [];
+  const plans = medication?.schedules ?? [];
+  const isRolling: IsRollingSlot = (slot) =>
+    plans.length > 1 &&
+    plans.some(
+      (p) =>
+        p.rollingIntervalDays !== null &&
+        (p.timesOfDay[0] ?? p.windowStart) === clockAt(slot, userTz),
+    );
+  if (plans.length === 0) return { slots: [], isRolling };
   const day = getUserTodayBounds(takenAt, userTz);
   const until = new Date(takenAt.getTime() + TAKE_AHEAD_REACH_MS);
   const today = getUserTodayBounds(new Date(), userTz);
@@ -137,7 +163,7 @@ async function findSlotsForTake(input: {
     const answered = byInstant.get(instant)?.find(holdsAnswer) ?? null;
     slots.push({ slot: real, answered });
   }
-  return slots;
+  return { slots, isRolling };
 }
 
 export type TakeResolution =
@@ -158,17 +184,19 @@ type NewTake = {
 /** The binding of a new take that names no slot, by the rules above. */
 export async function resolveNewTake(input: NewTake): Promise<TakeResolution> {
   const t = input.takenAt.getTime();
-  const slots = await slotsWithBand(input);
+  const { slots, isRolling } = await slotsWithBand(input);
   const open = slots.filter((s) => s.answered === null).map((s) => s.slot);
   const past = open.findLast((slot) => slot.getTime() <= t);
   const coming = open.find((slot) => slot.getTime() > t);
+  const ahead = coming && isRolling(coming) ? coming.getTime() - t : null;
 
   const repeated = slots.findLast((s) => repeats(s, input.takenAt));
   if (repeated?.answered) {
     const { slot, answered } = repeated;
     const nextIsDue =
       (past && past > slot) ||
-      (coming && pastOrComing(slot, coming, input.takenAt) === "coming");
+      (coming && pastOrComing(slot, coming, input.takenAt) === "coming") ||
+      (ahead !== null && ahead <= NEAR_MS && input.takenVia !== "INTEGRATION");
     if (!nextIsDue) {
       const row = await claimTake(prisma, answered, input.takenVia);
       // Undone since it was read: the take is no repeat of it any more.
@@ -181,7 +209,11 @@ export async function resolveNewTake(input: NewTake): Promise<TakeResolution> {
         ? past
         : coming
       : (past ?? coming);
-  if (!slot) return { kind: "adHoc" };
+  const answeredIsNearer =
+    ahead !== null &&
+    ahead > NEAR_MS &&
+    slots.some((s) => s.answered && Math.abs(s.slot.getTime() - t) < ahead);
+  if (!slot || (slot === coming && answeredIsNearer)) return { kind: "adHoc" };
   return {
     kind: "slot",
     slot,
@@ -195,8 +227,10 @@ export async function resolveNewTake(input: NewTake): Promise<TakeResolution> {
  * can lie on another day or further ahead than the reach. A skip on it does
  * not close it: a take inside a dose's own window replaces the skip.
  */
-async function slotsWithBand(input: NewTake): Promise<NearestSlot[]> {
-  const slots = await findSlotsForTake(input);
+async function slotsWithBand(
+  input: NewTake,
+): ReturnType<typeof findSlotsForTake> {
+  const { slots, isRolling } = await findSlotsForTake(input);
   const { bandSlot } = input;
   if (bandSlot !== null) {
     const rows = await prisma.medicationIntakeEvent.findMany({
@@ -212,7 +246,8 @@ async function slotsWithBand(input: NewTake): Promise<NearestSlot[]> {
     if (at === -1) slots.push(band);
     else slots[at] = band;
   }
-  return slots.sort((a, b) => a.slot.getTime() - b.slot.getTime());
+  slots.sort((a, b) => a.slot.getTime() - b.slot.getTime());
+  return { slots, isRolling };
 }
 
 /** Whether the slot holds a take this one repeats. */

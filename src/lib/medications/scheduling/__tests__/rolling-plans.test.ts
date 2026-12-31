@@ -103,14 +103,28 @@ describe("rollingPlansOf", () => {
     );
   });
 
-  it("takes the weekly dose recorded on no slot for the weekly one", () => {
-    // A day early in the evening, the daily dose of that day already taken.
-    const early = take(at(7, "18:00"));
-    const rows = [first, take(at(7, "08:01"), at(7, "08:00")), early];
-    expect(
-      plansOf([weekly, plan("daily", "08:00")], rows)?.get("weekly")?.anchor,
-    ).toEqual(early.takenAt);
-  });
+  it.each([
+    ["at breakfast", "08:00", at(8, "08:00"), at(8, "08:10"), true],
+    ["59 minutes ahead", "07:50", at(8, "07:50"), at(8, "08:01"), true],
+    ["61 minutes ahead", "07:50", at(8, "07:50"), at(8, "07:59"), false],
+    ["the evening before", "21:00", at(7, "21:00"), at(7, "23:30"), false],
+    ["hours ahead, nearer", "21:00", at(7, "21:00"), at(8, "05:00"), true],
+  ])(
+    "reads a take on no slot after another dose: %s",
+    (_, time, daily, when, isTheWeekly) => {
+      const anchor = (row: PlanRow) =>
+        plansOf([weekly, plan("daily", time)], [first, take(daily), row])?.get(
+          "weekly",
+        )?.anchor;
+      expect(anchor(take(when))).toEqual(isTheWeekly ? when : at(1, "09:05"));
+      // From Apple Health it can be the dose before, a second time.
+      if (time !== "21:00") {
+        expect(anchor({ ...take(when), externalId: "health-1" })).toEqual(
+          at(1, "09:05"),
+        );
+      }
+    },
+  );
 
   it("moves no plan by an extra dose far from any open one", () => {
     const rows = [first, take(at(3, "13:00"))];
@@ -160,14 +174,16 @@ describe("rollingPlansOf", () => {
 
   it.each([
     ["before it is due, a dose of that day nearer", "21:00", at(7, "14:00"), 0],
-    ["before it is due, no other that day", "08:00", at(7, "18:00"), 1],
+    ["before it is due, tomorrow's nearer", "06:00", at(7, "22:00"), 0],
+    ["before it is due, the other a little nearer", "21:00", at(8, "02:55"), 0],
+    ["before it is due, itself a little nearer", "21:00", at(8, "03:05"), 1],
     ["overdue, a dose just due nearer", "10:00", at(8, "10:05"), 0],
     ["overdue, the other hours off", "21:00", at(8, "16:00"), 1],
   ])("reads a take on no slot by its time: %s", (_, time, when, weeklyOne) => {
     const beside = plan("daily", time);
     const rows = [1, 2, 3, 4, 5, 6, 7]
       .map((d) => at(d, time))
-      .filter((slot) => slot < when)
+      .filter((slot) => slot < when && slot < at(7, "20:00"))
       .map((slot) => take(slot));
     expect(
       plansOf([weekly, beside], [first, ...rows, take(when)])?.get("weekly")

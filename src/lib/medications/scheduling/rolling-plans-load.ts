@@ -49,6 +49,7 @@ export async function loadPlanRows(
       autoMissed: true,
       attributionSource: true,
       updatedAt: true,
+      externalId: true,
     },
   });
   const out = new Map<string, PlanRow[]>(ids.map((id) => [id, []]));
