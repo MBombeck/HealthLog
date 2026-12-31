@@ -502,15 +502,7 @@ export async function handleCallback(update: TelegramUpdate) {
       return;
     }
     const until = new Date(Date.now() + minutes * 60000);
-    if (!(await putOffCheckup(prisma, reminder, until))) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.alreadyRecorded", { name: reminder.label }),
-      );
-      if (messageId) await deleteMessage(botToken, chatId, messageId);
-      return;
-    }
+    const putOff = await putOffCheckup(prisma, reminder, until);
     const duration =
       minutes <= 60
         ? t("telegram.snoozeOneHour")
@@ -518,11 +510,11 @@ export async function handleCallback(update: TelegramUpdate) {
     await answerTelegramCallbackQuery(
       botToken,
       callback.id,
-      t("telegram.remindLater", { duration }),
+      putOff
+        ? t("telegram.remindLater", { duration })
+        : t("telegram.alreadyRecorded", { name: reminder.label }),
     );
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
+    if (messageId) await deleteMessage(botToken, chatId, messageId);
   } else {
     await answerTelegramCallbackQuery(
       botToken,
