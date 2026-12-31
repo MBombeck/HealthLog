@@ -600,6 +600,9 @@ export type TimelineCompareResponse = z.infer<
 >;
 export type TimelineCompareValue = TimelineCompareResponse["values"][number];
 
+/** Days before a day its usual range is made of, that day itself not among them. */
+export const USUAL_RANGE_DAYS = 30;
+
 /** Days the comparison averages on each side of an entry: four weeks. */
 export const TIMELINE_COMPARE_DAYS = 28;
 

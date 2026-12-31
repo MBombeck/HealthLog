@@ -2,15 +2,18 @@
 
 /**
  * The person's own usual range behind the value line whose point is tapped or
- * focused, as of that point's day: a pale band on the line's own scale, cut off at its row so the
- * line never moves for it, and the range in words on the point's card. It
- * describes what is usual for this person and grades nothing.
+ * focused, as of that point's day: a pale band across the days it is made of,
+ * on the line's own scale and cut off at its row, so the line never moves for
+ * it, and the range in words on the point's card. It describes what is usual
+ * for this person and grades nothing.
  */
 import { useActiveRecordName } from "@/hooks/use-record-capabilities";
+import { USUAL_RANGE_DAYS } from "@/lib/day/contract";
 import { useTranslations } from "@/lib/i18n/context";
 
 import type { SeriesValueFormat } from "./series-format";
 import { seriesY, type SeriesLayout } from "./series-geometry";
+import { dayNumber } from "./timeline-dates";
 import type { Scale } from "./timeline-geometry";
 
 /** The point that is tapped or focused: its line and the day it opens. */
@@ -21,6 +24,8 @@ export interface HeldPoint {
 
 export interface UsualRange {
   key: string;
+  /** The day it is the range of; it is made of the days before. */
+  day: string;
   lo: number;
   hi: number;
 }
@@ -40,6 +45,16 @@ export function usualBand(
   return height > 0 ? { y, height } : null;
 }
 
+/** The days the range of `day` is made of, as far as the chart shows them. */
+export function usualSpan(
+  scale: Pick<Scale, "x" | "x0" | "x1">,
+  day: string,
+): { x: number; width: number } | null {
+  const x = Math.max(scale.x0, scale.x(dayNumber(day) - USUAL_RANGE_DAYS));
+  const width = Math.min(scale.x1, scale.x(day)) - x;
+  return width > 0 ? { x, width } : null;
+}
+
 export function UsualBand({
   series,
   range,
@@ -50,13 +65,14 @@ export function UsualBand({
   scale: Scale;
 }) {
   const band = usualBand(series, range);
-  if (!band) return null;
+  const span = usualSpan(scale, range.day);
+  if (!band || !span) return null;
   return (
     <rect
       data-slot="timeline-usual-band"
-      x={scale.x0}
+      x={span.x}
       y={band.y}
-      width={Math.max(0, scale.x1 - scale.x0)}
+      width={span.width}
       height={band.height}
       fill="currentColor"
       opacity={0.12}

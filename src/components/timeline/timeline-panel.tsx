@@ -100,7 +100,11 @@ export function TimelinePanel({
           selected={shown?.compare.date ?? selected}
           hiddenLanes={hiddenLanes}
           compare={shown?.compare}
-          usual={usual?.band ? { key: usual.key, ...usual.band } : null}
+          usual={
+            point && usual?.band
+              ? { key: usual.key, day: point.day, ...usual.band }
+              : null
+          }
           onHold={setHeld}
           {...lines}
           onSelect={(date) => {

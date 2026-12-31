@@ -7,7 +7,8 @@ import { I18nProvider } from "@/lib/i18n/context";
 import { numberPair } from "@/lib/i18n/number-pair";
 
 import type { SeriesValueFormat } from "../series-format";
-import { usualBand, useUsualRangeText } from "../usual-range";
+import { createScale } from "../timeline-geometry";
+import { usualBand, usualSpan, useUsualRangeText } from "../usual-range";
 
 const { recordName } = vi.hoisted(() => ({
   recordName: { current: null as string | null },
@@ -39,6 +40,24 @@ describe("usualBand", () => {
   });
 });
 
+describe("usualSpan", () => {
+  // A hundred days, ten pixels each.
+  const scale = createScale(
+    { from: "2026-01-01", to: "2026-04-10" },
+    100,
+    1100,
+  );
+
+  it("covers the thirty days before the point's day and no other", () => {
+    expect(usualSpan(scale, "2026-03-01")).toEqual({ x: 390, width: 300 });
+  });
+
+  it("stops at the chart's edge, and is none where no day is shown", () => {
+    expect(usualSpan(scale, "2026-01-11")).toEqual({ x: 100, width: 100 });
+    expect(usualSpan(scale, "2026-01-01")).toBeNull();
+  });
+});
+
 describe("useUsualRangeText", () => {
   const format: SeriesValueFormat = {
     number: (_key, value) => String(value),
@@ -47,7 +66,9 @@ describe("useUsualRangeText", () => {
       numberPair(from, to, 1, (v, d) => v.toFixed(d), unit ?? ""),
   };
   function Line({ held }: { held: boolean }) {
-    const range = held ? { key: "WEIGHT", lo: 78, hi: 82.5 } : null;
+    const range = held
+      ? { key: "WEIGHT", day: "2026-11-30", lo: 78, hi: 82.5 }
+      : null;
     return <p>{useUsualRangeText(range, "kg", format)}</p>;
   }
   const read = (held: boolean) =>
