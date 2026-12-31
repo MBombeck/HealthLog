@@ -101,6 +101,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "the repeat check of one write against one medication's recorded doses",
   "lib/medications/scheduling/extra-dose.ts":
     "whether a recorded dose on a slot is another one, split from slot-upsert",
+  "lib/medications/scheduling/take-among-plans.ts":
+    "which dose of one medication a take being recorded is, no rate",
   "lib/medications/scheduling/worker-helpers.ts":
     "slot lookups for one medication the caller already selected",
   "lib/medications/inventory/consumption.ts":
@@ -122,6 +124,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
  * why no due dose, reminder or adherence figure can come out of the file.
  */
 const MAY_READ_EVERY_ROW: Record<string, string> = {
+  "lib/medications/scheduling/take-among-plans.ts":
+    "counts the plans of the one medication a take is being recorded for",
   "lib/medications/dose-state/today.ts":
     "asks only whether a medication has a plan counted from the last dose; what is due comes from loadDoseLedgers, which reads dueSchedules()",
   // Record-keeping: a backup, a restore and an export carry the medication

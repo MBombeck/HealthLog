@@ -10,11 +10,16 @@ vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   // What stands on a named instant is stored data; the rolling-plan cases run
   // against Postgres in `rolling-named-open-dose.test.ts`.
   findSlotRows: async () => [],
+  loadAttributeMedication: async () => null,
 }));
 vi.mock("@/lib/db", () => ({
   // One plan; several run against Postgres in `take-among-plans.test.ts`.
   prisma: {
-    medicationSchedule: { findFirst: async () => null, count: async () => 1 },
+    medicationSchedule: {
+      findFirst: async () => null,
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
   },
 }));
 

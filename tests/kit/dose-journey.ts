@@ -50,6 +50,8 @@ export interface Plan {
   every?: number;
   /** On fixed weekdays. */
   days?: string;
+  /** Taken when needed: the row has no doses. */
+  asNeeded?: true;
 }
 export const daily = (...times: string[]): Plan => ({ times });
 export const fromLast = (every: number, time: string): Plan => ({
@@ -73,12 +75,13 @@ export async function start(plans: Plan[], taken: string[]) {
       createdAt: at("1 00:00"),
       startsOn: new Date("2026-07-01T00:00:00Z"),
       schedules: {
-        create: plans.map(({ times, every, days }) => ({
+        create: plans.map(({ times, every, days, asNeeded }) => ({
           windowStart: times[0]!,
           windowEnd: times.at(-1)!,
           timesOfDay: times,
           ...(every && { rollingIntervalDays: every }),
           ...(days && { rrule: `FREQ=WEEKLY;BYDAY=${days}` }),
+          ...(asNeeded && { scheduleType: "PRN" as const }),
         })),
       },
       // Every earlier dose on its minute.
@@ -128,6 +131,13 @@ export async function start(plans: Plan[], taken: string[]) {
         takenAt: at(when).toISOString(),
         skipped: false,
         extraDose: true,
+      }),
+    /** "Assign to this dose". */
+    pin: (when: string, slot: string) =>
+      page(when, {
+        takenAt: at(when).toISOString(),
+        skipped: false,
+        forceSlotInstant: at(slot).toISOString(),
       }),
     /** The slot the server filed the take on. */
     take: async (way: Way, when: string, named?: string) => {

@@ -17,7 +17,11 @@ vi.mock("@/lib/db", () => ({
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationInventoryItem: {},
     // No plan counted from the last take; those run against Postgres.
-    medicationSchedule: { findFirst: async () => null },
+    medicationSchedule: {
+      findFirst: async () => null,
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
     $transaction: vi.fn(),
     medicationIntakeEvent: {
       create: vi.fn(),
@@ -73,6 +77,14 @@ vi.mock("next/headers", () => ({
 // (#22) — silent cross-device intake sync. Mocked so the route test can
 // assert the batch queues exactly ONE fan-out without reaching the APNs
 // senders or the coalescing timers.
+// The slot of the confirmation is read from the ledger after the answer.
+vi.mock(
+  "@/lib/notifications/medication-intake-recorded",
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    announceRecorded: vi.fn().mockResolvedValue(undefined),
+  }),
+);
 vi.mock("@/lib/notifications/medication-intake-sync", () => ({
   queueMedicationIntakeSync: vi.fn(),
 }));
@@ -83,6 +95,7 @@ import { getSession } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { queueMedicationIntakeSync } from "@/lib/notifications/medication-intake-sync";
+import { announceRecorded } from "@/lib/notifications/medication-intake-recorded";
 import {
   consumeForIntake,
   restoreForIntake,
@@ -488,10 +501,10 @@ describe("POST /api/medications/intake/bulk — v1.8.2 reconcile", () => {
     expect(queueMedicationIntakeSync).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1", originDeviceToken: null }),
     );
-    const [call] = vi.mocked(queueMedicationIntakeSync).mock.calls[0] as [
-      { recorded?: unknown[] },
-    ];
-    expect(call.recorded).toHaveLength(2);
+    expect(announceRecorded).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(announceRecorded).mock.calls[0]![0].events).toHaveLength(
+      2,
+    );
   });
 
   it("C1 — a same-slot P2002 on create converges via re-find+update, not dropped as duplicate", async () => {
@@ -596,7 +609,7 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
 
   it("records an early taken-write standalone; it does NOT snap forward onto the future slot's pending row", async () => {
     // Dose-safety invariant: a taken dose must never be attributed to a slot
-    // whose anchor is still in the future (a late-morning take must not
+    // more than six hours ahead (a late-morning take must not
     // consume the evening slot just because the card / client supplied it as
     // `scheduledFor`). Band attribution already refused this off-window take
     // (resolver null); the convergence probe must honour the same
@@ -615,7 +628,7 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
           {
             medicationId: "med-1",
             scheduledFor: "2026-06-15T05:00:00.000Z",
-            takenAt: "2026-06-15T00:30:00.000Z",
+            takenAt: "2026-06-14T22:30:00.000Z",
           },
         ],
       }),
@@ -640,8 +653,8 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          scheduledFor: new Date("2026-06-15T00:30:00.000Z"),
-          takenAt: new Date("2026-06-15T00:30:00.000Z"),
+          scheduledFor: new Date("2026-06-14T22:30:00.000Z"),
+          takenAt: new Date("2026-06-14T22:30:00.000Z"),
         }),
       }),
     );
@@ -667,7 +680,7 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
           {
             medicationId: "med-1",
             scheduledFor: "2026-06-15T05:00:00.000Z",
-            takenAt: "2026-06-15T00:30:00.000Z",
+            takenAt: "2026-06-14T22:30:00.000Z",
           },
         ],
       }),
@@ -681,8 +694,8 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          scheduledFor: new Date("2026-06-15T00:30:00.000Z"),
-          takenAt: new Date("2026-06-15T00:30:00.000Z"),
+          scheduledFor: new Date("2026-06-14T22:30:00.000Z"),
+          takenAt: new Date("2026-06-14T22:30:00.000Z"),
         }),
       }),
     );

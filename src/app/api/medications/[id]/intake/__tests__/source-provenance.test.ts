@@ -34,6 +34,10 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationSchedule: {
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
     medication: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),

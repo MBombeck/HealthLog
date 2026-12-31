@@ -155,6 +155,10 @@ async function insertStandalone(
       takenVia: entry.source === "APPLE_HEALTH" ? "APPLE_HEALTH" : "APP",
     }),
     idempotencyKey: entry.idempotencyKey ?? null,
+    // An extra dose is a released pin: no reader binds it to a band.
+    ...(write.attribution.attributionSource === "USER_PIN" && {
+      attributionSource: "USER_PIN" as const,
+    }),
     // External dose-event UUID for the idempotent
     // re-sync dedup.
     ...(entry.externalId !== undefined && {

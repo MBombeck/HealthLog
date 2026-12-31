@@ -13,7 +13,8 @@
  *      open: the take repeats a recorded one only within
  *      {@link UNSCHEDULED_SAME_DOSE_MS}. Otherwise it is that dose, or an
  *      extra one when the dose nearest to it is answered already, and the open
- *      dose keeps asking.
+ *      dose keeps asking. Within an hour of a dose counted from the last one
+ *      it is that dose all the same; further ahead of one it is an extra dose.
  *   2. No such dose: it repeats a recorded one within
  *      {@link REPEAT_WINDOW_MS}. Beyond that it is recorded, on the open dose
  *      whose window holds it or as an extra one.
@@ -23,7 +24,10 @@
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { pastOrComing } from "@/lib/medications/dose-state/take-rule";
+import {
+  ON_TIME_MINUTES,
+  pastOrComing,
+} from "@/lib/medications/dose-state/take-rule";
 import { attributeIntakeToSlot } from "@/lib/medications/scheduling/attribution";
 import { buildMedicationDayBands } from "@/lib/medications/scheduling/attribute-intake";
 import { UNSCHEDULED_SAME_DOSE_MS } from "@/lib/medications/scheduling/extra-dose";
@@ -113,15 +117,41 @@ async function dosesAround(
   };
 }
 
-/** Null for a medication with one plan or none: the band decides there. */
+/** Whether the plan beside the as-needed one is counted from the last dose. */
+async function isRollingBesideAsNeeded(userId: string, medicationId: string) {
+  const asNeeded = await prisma.medicationSchedule.count({
+    where: {
+      medicationId,
+      scheduleType: "PRN",
+      medication: {
+        userId,
+        schedules: { some: { rollingIntervalDays: { not: null } } },
+      },
+    },
+  });
+  return asNeeded > 0;
+}
+
+/**
+ * Null for a medication with one plan or none, an as-needed one aside: the
+ * band decides there. Beside a plan counted from the last dose the as-needed
+ * one matters: its takes must not move that plan.
+ */
 export async function takeAmongPlans(
   take: NewTake,
 ): Promise<TakeAmongPlans | null> {
   const { userId, medicationId, takenAt } = take;
   const plans = await prisma.medicationSchedule.count({
-    where: { medicationId, medication: { userId, asNeeded: false } },
+    where: {
+      medicationId,
+      medication: { userId, asNeeded: false },
+      scheduleType: { not: "PRN" },
+    },
   });
-  if (plans < 2) return null;
+  if (plans === 0) return null;
+  const isBesideAsNeeded =
+    plans === 1 && (await isRollingBesideAsNeeded(userId, medicationId));
+  if (plans === 1 && !isBesideAsNeeded) return null;
 
   const takes = (
     await prisma.medicationIntakeEvent.findMany({
@@ -134,20 +164,35 @@ export async function takeAmongPlans(
     Math.abs((at as Date).getTime() - takenAt.getTime());
   const near = doses.open.filter(({ at }) => gap(at) <= REPEAT_WINDOW_MS);
 
-  const reach = near.length > 0 ? UNSCHEDULED_SAME_DOSE_MS : REPEAT_WINDOW_MS;
+  const reach =
+    near.length > 0 || isBesideAsNeeded
+      ? UNSCHEDULED_SAME_DOSE_MS
+      : REPEAT_WINDOW_MS;
   const [last] = [...takes].sort((a, b) => gap(a.takenAt) - gap(b.takenAt));
   if (last && gap(last.takenAt) <= reach) return { kind: "repeat", row: last };
-  if (near.length === 0) return { kind: "window", slot: doses.window };
 
-  const past = near.findLast(({ at }) => at <= takenAt);
-  const coming = near.find(({ at }) => at > takenAt);
+  // More than an hour ahead of such a dose the take is an extra one: moving
+  // the plan would silence a dose nobody named.
+  const isAhead = ({ at, isSlot }: { at: Date; isSlot: boolean }) =>
+    !isSlot && at > takenAt && gap(at) > ON_TIME_MINUTES * 60_000;
+  const meant = near.filter((dose) => !isAhead(dose));
+  if (meant.length === 0) {
+    return doses.window === null && doses.open.some(isAhead)
+      ? { kind: "extra" }
+      : { kind: "window", slot: doses.window };
+  }
+
+  const past = meant.findLast(({ at }) => at <= takenAt);
+  const coming = meant.find(({ at }) => at > takenAt);
   const dose =
     past && coming
       ? pastOrComing(past.at, coming.at, takenAt) === "past"
         ? past
         : coming
       : (past ?? coming)!;
-  return doses.answered.some((at) => gap(at) < gap(dose.at))
+  const isRollingDose =
+    !dose.isSlot && gap(dose.at) <= ON_TIME_MINUTES * 60_000;
+  return !isRollingDose && doses.answered.some((at) => gap(at) < gap(dose.at))
     ? { kind: "extra" }
     : { kind: "dose", ...dose };
 }

@@ -6,6 +6,10 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationSchedule: {
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
     apiToken: {
       findUnique: vi.fn(),
       update: vi.fn().mockResolvedValue({}),

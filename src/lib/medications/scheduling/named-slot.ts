@@ -120,9 +120,13 @@ export async function bindNamedTake(input: {
     (await bindPassedRollingDose(input, input.namedSlot));
   if (passed) return passed;
   if (band === null) return bindOpenRollingDose(input, input.namedSlot, byBand);
+  // The open dose of a plan counted from the last take is answered however
+  // early: the next one is counted from this take.
   if (
     !namedSlotCountsForTake(band, input.takenAt) &&
-    (input.external || !isWithinReach(band.at, input.takenAt))
+    (input.external ||
+      (!isWithinReach(band.at, input.takenAt) &&
+        !(await namesOpenRollingDose({ ...input, named: band.at }))))
   ) {
     return bindBesideHeld(input, byBand);
   }
@@ -134,6 +138,15 @@ export async function bindNamedTake(input: {
 }
 
 type NamedTake = Parameters<typeof bindNamedTake>[0];
+
+/**
+ * A released pin on the take's own instant: no reader binds it to the open
+ * dose whose window reaches back to it, so that dose keeps asking.
+ */
+const EXTRA_DOSE: NamedTakeBinding = {
+  canonicalSlot: null,
+  attributionSource: "USER_PIN",
+};
 
 /** A take no name places. With one plan it is the band's. */
 async function bindByClock(
@@ -160,7 +173,7 @@ async function bindByClock(
     case "window":
       return { canonicalSlot: among.slot, attributionSource: "AUTO" };
     case "extra":
-      return { canonicalSlot: null, attributionSource: "AUTO" };
+      return EXTRA_DOSE;
   }
 }
 
@@ -181,7 +194,7 @@ async function bindBesideHeld(
   const { userId, medicationId, bandSlot } = input;
   if (input.external || bandSlot === null) return byBand;
   const rows = await findSlotRows(prisma, userId, medicationId, bandSlot);
-  return rows.some(holdsTake) ? { ...byBand, canonicalSlot: null } : byBand;
+  return rows.some(holdsTake) ? EXTRA_DOSE : byBand;
 }
 
 /**
@@ -206,13 +219,9 @@ async function bindOpenRollingDose(
           includeOpenRollingOccurrence: true,
         });
   if (!open) return bindByClock(input, byBand);
-  // Beside another plan the clock may read the take as that one's, so the dose
-  // keeps its name, however early: the next one is counted from the take.
-  const isNamed = await namesOpenRollingDose({ ...input, named: open.at });
-  // Alone the take will be the slot.
-  if (input.bandSlot === null && !isNamed) return byBand;
-  return isNamed ||
-    namedSlotCountsForTake(open, takenAt) ||
+  // On no slot of its own yet, the take will be the slot.
+  if (input.bandSlot === null) return byBand;
+  return namedSlotCountsForTake(open, takenAt) ||
     isWithinReach(open.at, takenAt)
     ? {
         canonicalSlot: open.at,

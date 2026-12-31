@@ -35,7 +35,6 @@ import {
   pinConflictWire,
   pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
-import { pinnedOpenRollingDose } from "@/lib/medications/scheduling/named-slot";
 import { resolveTakeSlotForExistingRow } from "@/lib/medications/scheduling/existing-row-slot";
 import {
   CHANGED_SINCE_SEEN,
@@ -233,24 +232,12 @@ async function resolveEditAttribution(
   let attributionSource: AttributionSource | undefined;
   if (resolvedScheduledFor === undefined) {
     if (data.forceSlotInstant !== undefined && data.forceSlotInstant !== null) {
-      const medication = {
+      const forced = await resolveForcedSlotForWrite({
         userId: user.id,
         medicationId: id,
         userTz: user.timezone,
-      };
-      const forced =
-        (await resolveForcedSlotForWrite({
-          ...medication,
-          slotInstant: data.forceSlotInstant,
-        })) ??
-        // An early injection logged as an extra dose is moved to its own one.
-        (nextTakenAt && !nextSkipped
-          ? await pinnedOpenRollingDose({
-              ...medication,
-              takenAt: nextTakenAt,
-              pin: data.forceSlotInstant,
-            })
-          : null);
+        slotInstant: data.forceSlotInstant,
+      });
       if (forced === null) {
         annotate({
           action: { name: "medication.intake.force_slot.invalid" },

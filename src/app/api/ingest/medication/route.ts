@@ -259,6 +259,8 @@ async function createAdHocIngest(input: {
   medicationId: string;
   takenAt: Date;
   idempotencyKey: string;
+  /** Beside an open dose it is not (`nearest-open-slot.ts`). */
+  extra?: boolean;
 }): Promise<{ kind: "created" | "existing"; row: MedicationIntakeEvent }> {
   const recent = await prisma.medicationIntakeEvent.findFirst({
     where: {
@@ -284,6 +286,7 @@ async function createAdHocIngest(input: {
       source: "API",
       takenVia: "INTEGRATION",
       idempotencyKey: input.idempotencyKey,
+      ...(input.extra && { attributionSource: "USER_PIN" as const }),
     });
     return { kind: "created", row };
   } catch (err) {
@@ -468,13 +471,13 @@ export const POST = apiHandler(async (request: NextRequest) => {
     }
     event = applied.row;
   } else {
-    // Ad-hoc / PRN / off-window — standalone row under the documented
-    // contract (`scheduledFor = takenAt`).
+    // On no slot: a standalone row (`scheduledFor = takenAt`).
     const adHoc = await createAdHocIngest({
       userId: apiToken.userId,
       medicationId: medication.id,
       takenAt: effectiveTakenAt,
       idempotencyKey,
+      extra: resolution.extra,
     });
     if (adHoc.kind === "existing") {
       return alreadyTakenAnswer(adHoc.row, call, null);

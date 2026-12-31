@@ -174,7 +174,9 @@ const NAMED: Record<string, (w: World) => Promise<unknown>> = {
     await w.take({ extraDose: true });
     expect(await w.asked(8)).toBe(true);
     expect(await w.offered()).toMatchObject({ at: slot, filled: false });
-    await w.edit({ forceSlotInstant: slot });
+    expect(await w.edit({ forceSlotInstant: slot })).toMatchObject({
+      status: 200,
+    });
   },
 };
 
@@ -198,6 +200,7 @@ describe.each(Object.keys(BESIDE) as (keyof typeof BESIDE)[])(
     ])("is due on its old day once the take is %s", async (_, undo) => {
       const w = await world(beside);
       await w.take({ scheduledFor: slot });
+      expect(await w.asked(8)).toBe(false);
       await undo(w);
       expect(await w.asked(8)).toBe(true);
       expect(await w.asked(13)).toBe(false);
@@ -212,5 +215,31 @@ describe.each(Object.keys(BESIDE) as (keyof typeof BESIDE)[])(
       expect(await w.row()).toBeTruthy();
       expect(await w.asked(8)).toBe(true);
     });
+
+    it.each([
+      [day(7, "10:00"), true],
+      [day(8, "07:30"), true],
+      [day(8, "08:20"), false],
+    ])("taken at %s without a name, still due: %s", async (at, isDue) => {
+      const w = await world(beside);
+      vi.setSystemTime(at);
+      await w.take({ takenAt: at.toISOString() });
+      expect(await w.asked(8)).toBe(isDue);
+      expect(await w.asked(15)).toBe(!isDue);
+    });
   },
 );
+
+it("records a second as-needed dose half an hour later", async () => {
+  const w = await world("an as-needed plan");
+  const next = day(6, "10:30");
+  for (const at of [EARLY, next]) {
+    vi.setSystemTime(at);
+    await w.take({ takenAt: at.toISOString() });
+  }
+  const taken = await getPrismaClient().medicationIntakeEvent.findMany({
+    where: { takenAt: { gte: EARLY } },
+    orderBy: { takenAt: "asc" },
+  });
+  expect(taken.map((row) => row.takenAt)).toEqual([EARLY, next]);
+});

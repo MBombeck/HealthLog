@@ -194,7 +194,8 @@ async function findSlotsForTake(input: {
 
 export type TakeResolution =
   | { kind: "slot"; slot: Date; attributionSource: "AUTO" | "USER_PIN" }
-  | { kind: "adHoc" }
+  /** `extra`: the dose nearest to it is answered, so no reader may bind it. */
+  | { kind: "adHoc"; extra?: true }
   | { kind: "alreadyTaken"; row: MedicationIntakeEvent };
 
 type NewTake = {
@@ -215,7 +216,7 @@ export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
     // Undone since it was read: the take is no repeat of it any more.
     return row ? { kind: "alreadyTaken", row } : resolveNewTake(take);
   }
-  if (among?.kind === "extra") return { kind: "adHoc" };
+  if (among?.kind === "extra") return { kind: "adHoc", extra: true };
   if (among?.kind === "dose") {
     return {
       kind: "slot",
