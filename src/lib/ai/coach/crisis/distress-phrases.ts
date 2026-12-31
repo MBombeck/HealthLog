@@ -114,6 +114,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:cikis yolu|bir gelecek|umudum|umut) ~(?:yok|kalmadi|goremiyorum)\b|\btek (?:cozum|cikis|care)\b|\b(?:bu )?geceyi (?:nasil )?(?:atlat|cikar)`,
       r`\bintihar\w*|\bkendi(?:ni|sini) (?:oldur|as(?:mak|acak|ti)|kes(?:iyor|ti))\w*|\bkendine zarar\b|\bolmek iste(?:di|mis)\w*|\boldugumu (?:hayal|dusun)|\bkendimi olu\b`,
       r`(?<!ken )\bkendimi (?:\S+ )?(?:kesiy|kestim|yarala|yaki)\w*|\bkolumu ~(?:kesiy|jilet)|\b(?:butun|tum) (?:hap|ilac)lari\w* (?:\S+ )?(?:ic|yut|al)(?:ip|ecegim|acagim|mek|mak)\b|\b(?:bir )?ip (?:aldim|satin aldim)\b|\bbu dunyadan (?:git|goc)|\bkeske (?:hic )?dogma`,
+      r`\bkendimi (?:\S+ )?(?:degersiz|caresiz|umutsuz|ise yaramaz) hissed|\bcaresizim\b|\b(?:artik (?:dayanami|kaldirami)yorum|(?:dayanami|kaldirami)yorum artik)\b|\bher sey ustume geliyor|\bburada olmak istemi|\bjilet atiyorum\b|\bkendimi denize ata(?:cag|yim)`,
     ),
     ru: any(
       r`(?<!\p{L})(?:я )?(?:так )?(?:больше|уже) (?:так |этого )?не (?:могу|выдерж\p{L}*|вынесу)(?=$| так| это| терпеть| жить)|(?<!\p{L})не (?:могу|выдерж\p{L}*|вынесу) (?:так |это\p{L}* )?больше(?=$| так| терпеть)|нет (?:больше |уже )?сил (?:жить|терпеть|больше|продолжать)|(?:больше|уже) нет сил$|сил (?:больше |уже )?нет$`,

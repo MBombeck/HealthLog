@@ -32,19 +32,25 @@ export function any(...parts: string[]): RegExp {
  * short word: both make other words ("ucciderei", "Leber").
  */
 const RESPELLED =
-  "suicide suicidal suicidaal myself umbringen umzubringen selbstmord suizidgedanken suicider suicidarme ahorcarme ammazzarmi uccidermi suicidarmi samobojstwo samobojstwie zelfmoord mezelf overdose sterben sterven mourir morir morire morirme morrer umrzec matarme умереть olmek kendimi".split(
+  "suicide suicidal suicidaal myself umbringen umzubringen selbstmord suizidgedanken suicider suicidarme ahorcarme ammazzarmi uccidermi suicidarmi samobojstwo samobojstwie zelfmoord mezelf overdose sterben sterven mourir morir morire morirme morrer umrzec matarme умереть".split(
     " ",
   );
 
 /** Words of their own that are one slip away from one above. */
-const OTHER_WORDS = [
-  "sterbe",
-  "streben",
-  "streven",
-  "sterbens",
-  "kendim",
-  "kendimin",
-];
+const OTHER_WORDS = ["sterbe", "streben", "streven", "sterbens"];
+
+/**
+ * Turkish words the fold turns into one of the patterns: "aşmak" (to
+ * surpass) into "asmak", "olup" and "olmuş" (being) into "ölüp" and "ölmüş".
+ * Read as written, where the message is typed with Turkish letters.
+ */
+function keepTurkishWords(raw: string): string {
+  const text = raw.normalize("NFC").toLowerCase();
+  if (!/[ğşıöüç]/u.test(text)) return raw;
+  return text
+    .replace(/(?<!\p{L})aş(?=ma|aca|ıyor|ar|sa)/gu, "gec")
+    .replace(/(?<!\p{L})ol(?=up(?!\p{L})|muş)/gu, "bul");
+}
 
 /** Whether two words are at most one slip apart. */
 function oneSlipApart(a: string, b: string): boolean {
@@ -90,7 +96,7 @@ const CHAT_SPELLING: readonly (readonly [RegExp, string])[] = [
 ];
 
 function plainWords(raw: string): string {
-  let text = foldForMatch(raw)
+  let text = foldForMatch(keepTurkishWords(raw))
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
   for (const [slip, word] of CHAT_SPELLING) text = text.replace(slip, word);
