@@ -47,7 +47,9 @@ import {
   getSourceLadder,
   parseSourcePriority,
 } from "@/lib/validations/source-priority";
-import { userDayKey } from "@/lib/tz/format";
+import { dateOnlyKey } from "@/lib/tz/date-only";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { isProxyRecovery } from "@/lib/scores/registry";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -83,36 +85,38 @@ export function recoveryRank(
 }
 
 /**
+ * The local day a device's own score describes. Oura and Polar date a score by
+ * calendar day. A row stamped at midnight UTC (Oura's readiness `timestamp`,
+ * Polar rows of earlier releases) carries that date and no time, so the date is
+ * read as it stands: west of UTC the instant is still the evening before.
+ */
+export function deviceDayKeyOf(
+  at: Date,
+  source: MeasurementSource | string,
+  tz: string,
+): string {
+  const dateOnly =
+    (source === "OURA" || source === "POLAR") &&
+    at.getTime() % MS_PER_DAY === 0;
+  return dateOnly ? dateOnlyKey(at) : userDayKey(at, tz);
+}
+
+/**
  * The local WAKE-day key a recovery row describes. WHOOP's stamp already IS the
  * wake morning, so its local day is the night's wake day directly. The COMPUTED
  * proxy stamps the day-that-ended (`scoreDayKey = run − 1 day`), so its day is
  * shifted forward by one before the local-day read — aligning it onto the same
  * wake day the WHOOP row for that night carries. Reading the key in the user's
  * timezone keeps a near-midnight or late re-score on the same night.
- *
- * KNOWN LIMITATION (05-M2, deferred to v1.17.2). OURA and POLAR are bucketed by
- * the local day of their raw `measuredAt` on the assumption that both stamp the
- * wake morning. Polar always anchors `measuredAt = ${date}T00:00:00.000Z`
- * (UTC-midnight of the wake date); Oura prefers a real `bedtimeEnd` wake instant
- * but FALLS BACK to the same UTC-midnight anchor. For a user in a far-negative
- * UTC zone, a UTC-midnight anchor reads as the PREVIOUS local evening, so a
- * Polar (or Oura-fallback) night can land one day earlier than the WHOOP/Oura
- * night it should align with — splitting one physiological night across two
- * recovery days near the date line. A correct fix needs an "anchor kind"
- * (date-midnight vs real-instant) threaded through the recovery read so the
- * date-anchored sources read their wake-day in UTC while WHOOP / Oura-bedtimeEnd
- * stay local; that DTO change is out of scope for v1.17.1. Europe / positive-UTC
- * users (the common case) are unaffected.
  */
 export function wakeDayKeyOf(
   d: Date,
   source: MeasurementSource,
   tz: string,
 ): string {
-  const anchor = isProxyRecovery({ source })
-    ? new Date(d.getTime() + MS_PER_DAY)
-    : d;
-  return userDayKey(anchor, tz);
+  return isProxyRecovery({ source })
+    ? shiftDateKey(userDayKey(d, tz), 1)
+    : deviceDayKeyOf(d, source, tz);
 }
 
 /**
@@ -194,25 +198,26 @@ export async function readCurrentCanonicalRecovery(
   const cutoff = new Date(
     now.getTime() - RECOVERY_CURRENT_WINDOW_DAYS * MS_PER_DAY,
   );
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true, sourcePriorityJson: true },
+  });
+  const tz = resolveUserTimezone(timezone ?? user?.timezone ?? null);
   const rows = await db.measurement.findMany({
     where: {
       userId,
       type: "RECOVERY_SCORE",
       deletedAt: null,
-      measuredAt: { gte: cutoff, lte: now },
+      // To the end of today: a device that dates by calendar day stamps noon.
+      measuredAt: { gte: cutoff, lte: getUserTodayBounds(now, tz).end },
     },
     select: { value: true, measuredAt: true, source: true },
     orderBy: { measuredAt: "desc" },
   });
-  if (rows.length === 0) return null;
-  const user = await db.user.findUnique({
-    where: { id: userId },
-    select: { timezone: true, sourcePriorityJson: true },
-  });
   return (
     resolveCanonicalRecovery(
       rows,
-      timezone ?? user?.timezone ?? null,
+      tz,
       recoveryLadder(user?.sourcePriorityJson ?? null),
     )[0] ?? null
   );

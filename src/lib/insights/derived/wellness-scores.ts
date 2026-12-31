@@ -23,6 +23,7 @@ import type { StrainAnchor } from "@/lib/insights/strain-score";
 import { computeReadiness, type ReadinessComponent } from "./readiness";
 import { readinessInputAge } from "./readiness-factors";
 import {
+  deviceDayKeyOf,
   recoveryLadder,
   resolveCanonicalRecovery,
   wakeDayKeyOf,
@@ -32,6 +33,7 @@ import { SPARKLINE_MAX_POINTS, type Derived } from "./types";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { resolveUserTimezone } from "@/lib/measurements/consolidation-base";
 import { hourInTz, shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
 import {
   bandForScoreKind,
   deviceRecoveryBand,
@@ -48,19 +50,32 @@ export type WellnessScoreBand = "green" | "yellow" | "red";
  * Whether a score of `day` still stands for now. A recovery describes the
  * morning it was woken up on, so only today's does. A stress or strain
  * describes a whole day, so yesterday's is the newest there can be; until noon
- * the day before still stands, while the phone has not synced yet. Pure.
+ * the day before still stands, while the phone has not synced yet. East of
+ * Europe the nightly run comes in the afternoon, so until then the last day it
+ * scored (`newestScoredDay`) stands too. Pure.
  */
 export function wellnessFresh(
   type: WellnessScoreType,
   day: string,
   todayKey: string,
   localHour: number,
+  newestScoredDay: string,
 ): boolean {
-  if (type === "RECOVERY_SCORE") return day === todayKey;
+  if (type === "RECOVERY_SCORE") return day >= todayKey;
   const next = shiftDateKey(day, 1);
   return (
-    next >= todayKey || readinessInputAge(next, todayKey, localHour) !== "quiet"
+    next >= todayKey ||
+    day >= newestScoredDay ||
+    readinessInputAge(next, todayKey, localHour) !== "quiet"
   );
+}
+
+/**
+ * The day the last finished nightly run scored: the UTC day before it. The runs
+ * start at 04:45 to 04:55 in Berlin and are over by 05:00 UTC.
+ */
+export function newestScoredDay(now: Date): string {
+  return dateOnlyKey(new Date(now.getTime() - (24 + 5) * 60 * 60 * 1000));
 }
 
 export interface WellnessScoreValue {
@@ -71,7 +86,7 @@ export interface WellnessScoreValue {
   trendDelta: number | null;
   /** Distinct days with a score in the window — drives the trend confidence. */
   daysInWindow: number;
-  /** ISO timestamp of the latest score's `measuredAt`. */
+  /** ISO timestamp of the latest score's `measuredAt`, never ahead of now. */
   asOf: string;
   /**
    * 1.51 — whether `score` still stands for now ({@link wellnessFresh}).
@@ -224,6 +239,21 @@ export async function computeWellnessScore(
   const computedAt = nowProvenanceTimestamp(now);
   const measurementType = WELLNESS_SCORE_TYPES[type] as MeasurementType;
 
+  // The zone says which local day the latest score belongs to, and which
+  // day is today.
+  let timezone = opts.timezone ?? null;
+  if (timezone === null) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { timezone: true },
+    });
+    timezone = user?.timezone ?? null;
+  }
+  const tz = resolveUserTimezone(timezone);
+  const todayKey = userDayKey(now, tz);
+  // To the end of today: a device that dates by calendar day stamps noon.
+  const until = getUserTodayBounds(now, tz).end;
+
   // RECOVERY_SCORE is written by TWO sources for the same day — the WHOOP
   // native percentage and the COMPUTED proxy. The native row is canonical when
   // present, so the read must NOT hard-filter to COMPUTED (that silently drops
@@ -236,7 +266,7 @@ export async function computeWellnessScore(
       type: measurementType,
       ...(isRecovery ? {} : { source: "COMPUTED" as MeasurementSource }),
       deletedAt: null,
-      measuredAt: { gte: cutoff, lte: now },
+      measuredAt: { gte: cutoff, lte: until },
     },
     select: { value: true, measuredAt: true, source: true },
     orderBy: { measuredAt: "desc" },
@@ -246,30 +276,22 @@ export async function computeWellnessScore(
   // wins over COMPUTED). Non-recovery sets are already single-source, so the
   // resolver is recovery-only — the tile, doctor PDF, and iOS feed all read the
   // SAME canonical value.
-  // The zone also says which local day the latest score belongs to, and which
-  // day is today.
-  let timezone = opts.timezone ?? null;
-  if (timezone === null) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { timezone: true },
-    });
-    timezone = user?.timezone ?? null;
-  }
-  const tz = resolveUserTimezone(timezone);
   const dayOf = (at: Date, source: MeasurementSource) => {
-    const asOfDay = isRecovery
+    const day = isRecovery
       ? wakeDayKeyOf(at, source, tz)
       : source === "COMPUTED"
         ? dateOnlyKey(at)
-        : userDayKey(at, tz);
+        : deviceDayKeyOf(at, source, tz);
     return {
-      asOfDay,
+      asOf: (at > now ? now : at).toISOString(),
+      // West of Europe the nightly run is already in tomorrow.
+      asOfDay: day > todayKey ? todayKey : day,
       fresh: wellnessFresh(
         type,
-        asOfDay,
-        userDayKey(now, tz),
+        day,
+        todayKey,
         hourInTz(now, tz),
+        newestScoredDay(now),
       ),
     };
   };
@@ -295,7 +317,7 @@ export async function computeWellnessScore(
         userId,
         type: "DAY_STRAIN",
         deletedAt: null,
-        measuredAt: { gte: cutoff, lte: now },
+        measuredAt: { gte: cutoff, lte: until },
       },
       select: { value: true, measuredAt: true, source: true },
       orderBy: { measuredAt: "desc" },
@@ -373,7 +395,6 @@ export async function computeWellnessScore(
             legacyVendorWireBand(score, "higher-better")),
       trendDelta,
       daysInWindow: rows.length,
-      asOf: latest.measuredAt.toISOString(),
       ...dayOf(latest.measuredAt, latest.source),
       // rows are newest-first; the sparkline wants oldest → newest, capped.
       series: rows
@@ -470,7 +491,7 @@ function buildDeviceStrain(
   source: string,
   windowDays: number,
   computedAt: string,
-  dayOf: (at: Date) => Pick<WellnessScoreValue, "asOfDay" | "fresh">,
+  dayOf: (at: Date) => Pick<WellnessScoreValue, "asOf" | "asOfDay" | "fresh">,
 ): Derived<WellnessScoreValue> {
   const latest = rows[0];
   const score = deviceStrainShare(latest.value);
@@ -485,7 +506,6 @@ function buildDeviceStrain(
       band: legacyVendorWireBand(score, "lower-better"),
       trendDelta,
       daysInWindow: rows.length,
-      asOf: latest.measuredAt.toISOString(),
       ...dayOf(latest.measuredAt),
       series: rows
         .slice(0, SPARKLINE_MAX_POINTS)
