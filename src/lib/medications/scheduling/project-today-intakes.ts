@@ -39,6 +39,7 @@ import {
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
+import { loadRollingPlans } from "@/lib/medications/scheduling/rolling-plans-load";
 import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
 import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
 import {
@@ -198,13 +199,19 @@ export async function expectedSlots(
     lastIntakeAt: (id) => lastIntakeByMedication.get(id) ?? null,
   });
 
+  const plans = await loadRollingPlans(prisma, {
+    userId,
+    userTz,
+    medications: activeMedications,
+  });
+
   for (const med of activeMedications) {
     if (med.schedules.length === 0) continue;
     const eraStart = liveEraStart(med.scheduleRevisions);
     const lastIntakeAt = rollingAnchorOf(med.id);
 
     const ctx = buildRecurrenceContext({
-      medication: med,
+      medication: { ...med, rollingPlans: plans.get(med.id) },
       userTz,
       lastIntakeAt,
     });

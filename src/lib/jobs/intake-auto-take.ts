@@ -61,6 +61,7 @@ import {
   autoTakeEligibleWhere,
   autoTakeFloor,
   autoTakeRollingAnchor,
+  autoTakeRollingPlans,
   autoTakeRowWindow,
   decideSlot,
   type SlotDecision,
@@ -81,10 +82,15 @@ import {
   occurrencesBetween,
   type Occurrence,
 } from "@/lib/medications/scheduling/recurrence";
+import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
 } from "@/lib/medications/scheduling/worker-helpers";
+import {
+  loadPlanRows,
+  plansOfRows,
+} from "@/lib/medications/scheduling/rolling-plans-load";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { isP2002 } from "@/lib/prisma-errors";
@@ -173,6 +179,7 @@ interface AutoTakeMedication {
   }[];
   pauseEras: { pausedAt: Date; resumedAt: Date | null }[];
   user: { timezone: string | null };
+  rollingPlans?: RollingPlans;
 }
 
 /**
@@ -398,7 +405,8 @@ async function autoTakeMedication(
     rolling: boolean;
   },
 ): Promise<{ recorded: { eventId: string; at: Date }[]; converted: number }> {
-  const { medication, userTz, floor, now, rolling } = input;
+  const { userTz, floor, now, rolling } = input;
+  let { medication } = input;
   const recorded: { eventId: string; at: Date }[] = [];
   let converted = 0;
   const handled = new Set<number>();
@@ -437,7 +445,25 @@ async function autoTakeMedication(
     lastIntakeAt = last?.takenAt ?? null;
   }
 
+  const answers = (
+    await loadPlanRows(prisma, medication.userId, [medication])
+  ).get(medication.id);
+
   for (let round = 0; round < MAX_EXPANSION_ROUNDS; round++) {
+    const plans = plansOfRows(medication, userTz, answers);
+    if (plans) {
+      medication = {
+        ...medication,
+        rollingPlans: autoTakeRollingPlans({
+          medication,
+          userTz,
+          floor,
+          now,
+          rows,
+          plans,
+        }),
+      };
+    }
     // A rolling cadence steps past the slots this pass will never record
     // (before the floor, paused, skipped, removed), so it cannot stall on
     // one; the card's next due reads the same anchor.
@@ -499,6 +525,11 @@ async function autoTakeMedication(
         skipped: false,
         autoMissed: false,
         deletedAt: null,
+      });
+      answers?.push({
+        scheduledFor: slot.at,
+        takenAt: slot.at,
+        skipped: false,
       });
       if (isRollingSlot) {
         recordedRolling = true;

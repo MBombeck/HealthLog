@@ -219,14 +219,25 @@ function belongsToNextRollingDose(
   day: Parameters<typeof buildMedicationDayBands>[0],
   slot: Date,
 ): boolean {
-  const intervals = day.medication.schedules.flatMap((s) =>
+  const at = slot.getTime();
+  const past = (days: number) =>
+    day.around.getTime() - at > (days * ONE_DAY_MS) / 2;
+  const { rollingPlans, schedules } = day.medication;
+  if (rollingPlans) {
+    return schedules.some(
+      ({ id, rollingIntervalDays }) =>
+        rollingIntervalDays !== null &&
+        past(rollingIntervalDays) &&
+        rollingPlans.get(id)?.takes.some((take) => take.getTime() === at),
+    );
+  }
+  const intervals = schedules.flatMap((s) =>
     s.rollingIntervalDays ? [s.rollingIntervalDays] : [],
   );
   if (intervals.length === 0) return false;
-  const at = slot.getTime();
   return (
     (day.intakeInstants ?? []).some((take) => take.getTime() === at) &&
-    day.around.getTime() - at > (Math.min(...intervals) * ONE_DAY_MS) / 2
+    past(Math.min(...intervals))
   );
 }
 

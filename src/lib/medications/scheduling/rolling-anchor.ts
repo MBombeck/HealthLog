@@ -161,6 +161,28 @@ export async function loadRollingAnchors(
   return (id) => (anchors.has(id) ? anchors.get(id)! : lastIntakeAt(id));
 }
 
+/** The open dose of each plan counted from the last one. */
+export function openDoseOfEachPlan(
+  medication: RollingAnchorMedication,
+  userTz: string,
+  anchorOf: (scheduleId: string) => Date | null,
+): { at: Date; days: number }[] {
+  return medication.schedules.flatMap((row) => {
+    if (!row.rollingIntervalDays) return [];
+    const lastIntakeAt = anchorOf(row.id);
+    const open = nextOccurrenceAfter(
+      buildCanonicalSchedule(row),
+      lastIntakeAt ?? medication.startsOn ?? medication.createdAt,
+      buildRecurrenceContext({
+        medication: { ...medication, rollingPlans: undefined },
+        userTz,
+        lastIntakeAt,
+      }),
+    );
+    return open ? [{ at: open.at, days: row.rollingIntervalDays }] : [];
+  });
+}
+
 /**
  * The open dose a skip answers when it names no slot of its own: past its
  * late window the dose of a plan counted from the last one stays open until
@@ -179,8 +201,8 @@ export async function openRollingSlotForSkip(
   },
 ): Promise<Date | null> {
   const { userId, userTz, medication, instant } = input;
-  const row = rollingScheduleOf(medication);
-  if (!row) return null;
+  const { rollingPlans } = medication;
+  if (!rollingPlans && !rollingScheduleOf(medication)) return null;
   const now = input.now ?? new Date();
   const justNow = await client.medicationIntakeEvent.findFirst({
     where: {
@@ -195,17 +217,17 @@ export async function openRollingSlotForSkip(
     select: { scheduledFor: true },
   });
   if (justNow) return justNow.scheduledFor;
-  const anchorOf = await loadRollingAnchors(client, {
-    userId,
-    userTz,
-    medications: [medication],
-    lastIntakeAt: () => input.lastIntakeAt,
-  });
-  const anchor = anchorOf(medication.id);
-  const open = nextOccurrenceAfter(
-    buildCanonicalSchedule(row),
-    anchor ?? medication.startsOn ?? medication.createdAt,
-    buildRecurrenceContext({ medication, userTz, lastIntakeAt: anchor }),
-  );
-  return open && open.at.getTime() <= instant.getTime() ? open.at : null;
+  const anchorOf = rollingPlans
+    ? (id: string) => rollingPlans.get(id)?.anchor ?? null
+    : await loadRollingAnchors(client, {
+        userId,
+        userTz,
+        medications: [medication],
+        lastIntakeAt: () => input.lastIntakeAt,
+      }).then((of) => () => of(medication.id));
+  // Beside another plan each stands on its own; the oldest open one is meant.
+  const open = openDoseOfEachPlan(medication, userTz, anchorOf)
+    .map((dose) => dose.at)
+    .filter((at) => at <= instant);
+  return open.length > 0 ? new Date(Math.min(...open.map(Number))) : null;
 }

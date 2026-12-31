@@ -1,0 +1,373 @@
+/**
+ * Which plan a take belongs to, where a plan counted from the last dose
+ * ("every 7 days after the last one") stands beside another plan of the same
+ * medication.
+ *
+ * Such a plan counted on from the medication's latest take, whichever plan it
+ * was for: the daily evening dose moved the weekly one a week ahead every
+ * evening, so the weekly dose never came again. Here every take and skip
+ * belongs to one plan, and a plan is placed by its own alone:
+ *
+ * - On the slot of a plan it is that plan's.
+ * - On no slot it is the nearest open dose's: a plan counted from the last
+ *   dose has one from half an interval before it is due, a fixed plan one for
+ *   every slot of that day still without an answer.
+ * - Near no open dose it is an extra one. It moves no plan: which one it was
+ *   meant for is unknown, and a plan moved by mistake drops a dose silently.
+ *
+ * A medication that never had such a pair has no plans here, and every reader
+ * counts from the latest take as before. Pure: no database access.
+ */
+import {
+  nextOccurrenceAfter,
+  occurrencesBetween,
+  rollingIntakeAnchorFor,
+  type CanonicalSchedule,
+  type RecurrenceContext,
+} from "@/lib/medications/scheduling/recurrence";
+import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
+import {
+  anchorPastSkips,
+  type RollingSkip,
+} from "@/lib/medications/scheduling/rolling-anchor";
+import {
+  segmentRangeIntoEras,
+  type ScheduleEra,
+  type ScheduleRevisionLike,
+} from "@/lib/medications/scheduling/schedule-eras";
+import { userDayKey } from "@/lib/tz/format";
+import { wallClockInTz } from "@/lib/tz/wall-clock";
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+/** What the rule reads of a recorded dose. */
+export interface PlanRow {
+  scheduledFor: Date;
+  takenAt: Date | null;
+  skipped: boolean;
+  autoMissed?: boolean;
+  /** When a skip was decided. */
+  updatedAt?: Date;
+}
+
+/** One plan through its edits: the weekly one stays itself at a new time. */
+interface Line {
+  plan: CanonicalSchedule;
+  ids: string[];
+  takes: Date[];
+  /** The skips since the last take. */
+  skips: RollingSkip[];
+  /** Every dose skipped. */
+  skipped: Date[];
+  /** Where the plan stands without a take of its own; null: at the course. */
+  start: Date | null;
+  /** The open dose, until the next answer; undefined: not worked out yet. */
+  due?: number | null;
+}
+
+const isRolling = (s: { rollingIntervalDays?: number | null }) =>
+  Boolean(s.rollingIntervalDays && s.rollingIntervalDays > 0);
+const timeOf = (s: CanonicalSchedule) => s.timesOfDay[0] ?? s.windowStart;
+
+/** The local "HH:mm" of an instant, as a plan writes its times. */
+export function clockAt(at: Date, timeZone: string): string {
+  const { hour, minute } = wallClockInTz(at, timeZone);
+  return [hour, minute].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+/** Whether a plan counted from the last dose stands, or stood, beside another. */
+export function mixesRollingPlans(medication: {
+  schedules: readonly { rollingIntervalDays?: number | null }[];
+  scheduleRevisions?: readonly Pick<
+    ScheduleRevisionLike,
+    "payload" | "supersededByRevisionId"
+  >[];
+}): boolean {
+  const past = (medication.scheduleRevisions ?? []).filter(
+    (r) => !r.supersededByRevisionId,
+  );
+  return [medication.schedules, ...past.map((r) => r.payload)].some(
+    (plans) =>
+      Array.isArray(plans) &&
+      plans.length > 1 &&
+      plans.some((p) => p && isRolling(p)),
+  );
+}
+
+/**
+ * The plans counted from the last dose, each with its own takes and the
+ * position the next dose is counted from; undefined for a medication that
+ * never had one beside another plan.
+ *
+ * `until` leaves out later takes from the grid, not from the position.
+ */
+export function rollingPlansOf(input: {
+  schedules: readonly CanonicalSchedule[];
+  revisions?: readonly ScheduleRevisionLike[];
+  ctx: RecurrenceContext;
+  rows: readonly PlanRow[];
+  until?: Date;
+}): RollingPlans | undefined {
+  const { schedules, revisions = [], ctx, until } = input;
+  if (
+    ctx.medication.oneShot ||
+    !mixesRollingPlans({ schedules, scheduleRevisions: revisions })
+  ) {
+    return undefined;
+  }
+  const answers = input.rows
+    .filter((r) => (r.skipped ? !r.takenAt && !r.autoMissed : r.takenAt))
+    .map((row) => ({ row, at: (row.takenAt ?? row.scheduledFor).getTime() }))
+    .sort((a, b) => a.at - b.at);
+  const marks = [
+    ...answers.flatMap((a) => [a.at, a.row.scheduledFor.getTime()]),
+    ...revisions.flatMap((r) => [
+      r.validFrom.getTime(),
+      r.validUntil.getTime(),
+    ]),
+    ctx.medication.createdAt.getTime(),
+  ].sort((a, b) => a - b);
+  const eras = segmentRangeIntoEras(
+    {
+      from: new Date(marks[0]! - DAY_MS),
+      to: new Date(marks[marks.length - 1]! + DAY_MS),
+    },
+    [...revisions],
+    [...schedules],
+    { oneShot: false },
+  );
+
+  const all: Line[] = [];
+  let lines: Line[] = [];
+  let next = 0;
+  for (const [index, era] of eras.entries()) {
+    lines = linesOf(era, lines, index === 0 ? null : era.from, ctx);
+    for (const line of lines) if (!all.includes(line)) all.push(line);
+    const fixed = fixedSlots(era, ctx, answers);
+    for (; next < answers.length; next++) {
+      const { row, at } = answers[next]!;
+      if (!era.live && at > era.to.getTime()) break;
+      for (const line of ownersOf(row, era, lines, fixed, ctx)) {
+        if (row.takenAt) {
+          line.takes.push(row.takenAt);
+          line.skips = [];
+        } else {
+          const { scheduledFor, updatedAt = scheduledFor } = row;
+          line.skips.push({ scheduledFor, updatedAt });
+          line.skipped.push(scheduledFor);
+        }
+        line.due = undefined;
+      }
+    }
+  }
+
+  const out = new Map<
+    string,
+    { takes: Date[]; anchor: Date | null; skipped: Date[] }
+  >();
+  for (const line of all) {
+    const plan = {
+      takes: until ? line.takes.filter((t) => t <= until) : line.takes,
+      anchor: anchorOf(line, ctx),
+      skipped: line.skipped,
+    };
+    for (const id of line.ids) out.set(id, plan);
+  }
+  return out;
+}
+
+/** The take the next dose of a plan is counted from, past the doses skipped. */
+function anchorOf(line: Line, ctx: RecurrenceContext): Date | null {
+  const lastIntakeAt = line.takes[line.takes.length - 1] ?? line.start;
+  return anchorPastSkips([line.plan], { ...ctx, lastIntakeAt }, line.skips);
+}
+
+function dueOf(line: Line, ctx: RecurrenceContext): number | null {
+  if (line.due === undefined) {
+    const lastIntakeAt = anchorOf(line, ctx);
+    const { startsOn, createdAt } = ctx.medication;
+    line.due =
+      nextOccurrenceAfter(line.plan, lastIntakeAt ?? startsOn ?? createdAt, {
+        ...ctx,
+        lastIntakeAt,
+      })?.at.getTime() ?? null;
+  }
+  return line.due;
+}
+
+/**
+ * The plans of an era, each going on from the one it was before the edit: the
+ * same rhythm and time, else the same time, else the same rhythm, else the
+ * only one left on both sides. A new one starts with the era.
+ */
+function linesOf(
+  era: ScheduleEra,
+  before: readonly Line[],
+  startsAt: Date | null,
+  ctx: RecurrenceContext,
+): Line[] {
+  const plans = era.schedules.filter(isRolling);
+  const left = new Set(before);
+  const found = new Map<CanonicalSchedule, Line>();
+  const sameTime = (a: CanonicalSchedule, b: CanonicalSchedule) =>
+    timeOf(a) === timeOf(b);
+  const sameDays = (a: CanonicalSchedule, b: CanonicalSchedule) =>
+    a.rollingIntervalDays === b.rollingIntervalDays;
+  for (const same of [
+    (a: CanonicalSchedule, b: CanonicalSchedule) =>
+      sameTime(a, b) && sameDays(a, b),
+    sameTime,
+    sameDays,
+    () => left.size === 1 && plans.length - found.size === 1,
+  ]) {
+    for (const plan of plans) {
+      if (found.has(plan)) continue;
+      const line = [...left].find((l) => same(l.plan, plan));
+      if (!line) continue;
+      left.delete(line);
+      line.plan = plan;
+      line.ids.push(plan.id);
+      line.due = undefined;
+      found.set(plan, line);
+    }
+  }
+  return plans.map(
+    (plan) =>
+      found.get(plan) ?? {
+        plan,
+        ids: [plan.id],
+        takes: [],
+        skips: [],
+        skipped: [],
+        start: startsAt && startOf(plan, startsAt, ctx),
+      },
+  );
+}
+
+/**
+ * The take that makes the first of the plan's times from `from` on the next
+ * dose. A time already past that day would lie before the plan and be no slot.
+ */
+function startOf(
+  plan: CanonicalSchedule,
+  from: Date,
+  ctx: RecurrenceContext,
+): Date | null {
+  const { startsOn } = ctx.medication;
+  if (startsOn && startsOn > from) return null;
+  for (const at of [from, new Date(from.getTime() + DAY_MS)]) {
+    const lastIntakeAt = rollingIntakeAnchorFor(
+      plan,
+      { scheduleId: plan.id, at, graceUntil: at, timeOfDay: timeOf(plan) },
+      ctx,
+    );
+    const first = nextOccurrenceAfter(plan, from, { ...ctx, lastIntakeAt });
+    if (first && first.at >= from) return lastIntakeAt;
+  }
+  return null;
+}
+
+interface FixedSlots {
+  at: readonly number[];
+  answered: (slot: number) => boolean;
+}
+
+/** The slots of an era's fixed plans; none where no plan could be mistaken. */
+function fixedSlots(
+  era: ScheduleEra,
+  ctx: RecurrenceContext,
+  answers: readonly { row: PlanRow }[],
+): FixedSlots {
+  const minutes = new Set(
+    answers.map(({ row }) => minuteOf(row.scheduledFor.getTime())),
+  );
+  const plans = era.schedules.some(isRolling)
+    ? era.schedules.filter((s) => !isRolling(s))
+    : [];
+  return {
+    at: plans
+      .flatMap((s) => occurrencesBetween(s, era.from, era.to, ctx))
+      .map((o) => o.at.getTime())
+      .sort((a, b) => a - b),
+    answered: (slot) => minutes.has(minuteOf(slot)),
+  };
+}
+
+const minuteOf = (t: number) => Math.round(t / MINUTE_MS);
+
+/** The plans counted from the last dose whose dose `row` answers. */
+function ownersOf(
+  row: PlanRow,
+  era: ScheduleEra,
+  lines: readonly Line[],
+  fixed: FixedSlots,
+  ctx: RecurrenceContext,
+): readonly Line[] {
+  // The only plan of its time: every take is its own.
+  if (era.schedules.length === 1) return lines;
+  if (lines.length === 0) return [];
+  const at = row.scheduledFor.getTime();
+
+  const onSlot = lines.filter((line) => {
+    const due = dueOf(line, ctx);
+    return due !== null && Math.abs(due - at) <= MINUTE_MS;
+  });
+  if (onSlot.length > 0) return onSlot;
+  const near = between(fixed.at, at - DAY_MS, at + DAY_MS);
+  if (near.some((slot) => Math.abs(slot - at) <= MINUTE_MS)) return [];
+
+  const distance = (line: Line) => {
+    const due = dueOf(line, ctx);
+    return due === null ? Infinity : Math.abs(due - at);
+  };
+  const nearest = (some: readonly Line[]) =>
+    some.reduce<Line | null>(
+      (best, line) => (!best || distance(line) < distance(best) ? line : best),
+      null,
+    );
+  // Stored on a slot the plans no longer mint: its time of day tells whose.
+  if (row.takenAt?.getTime() !== at) {
+    const clock = clockAt(row.scheduledFor, ctx.timeZone);
+    const own = nearest(lines.filter((line) => timeOf(line.plan) === clock));
+    if (own) return [own];
+    if (
+      era.schedules.some((s) => !isRolling(s) && s.timesOfDay.includes(clock))
+    ) {
+      return [];
+    }
+  }
+
+  const open = nearest(
+    lines.filter((line) => {
+      const due = dueOf(line, ctx);
+      const early = (line.plan.rollingIntervalDays! * DAY_MS) / 2;
+      return due !== null && at >= due - early;
+    }),
+  );
+  if (!open) return [];
+  const day = userDayKey(row.scheduledFor, ctx.timeZone);
+  const owed = near.some(
+    (slot) =>
+      slot <= at + HOUR_MS &&
+      Math.abs(slot - at) < distance(open) &&
+      userDayKey(new Date(slot), ctx.timeZone) === day &&
+      !fixed.answered(slot),
+  );
+  return owed ? [] : [open];
+}
+
+/** The instants of the sorted `list` in `[from, to]`. */
+function between(list: readonly number[], from: number, to: number): number[] {
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid]! < from) lo = mid + 1;
+    else hi = mid;
+  }
+  const out: number[] = [];
+  for (; lo < list.length && list[lo]! <= to; lo++) out.push(list[lo]!);
+  return out;
+}

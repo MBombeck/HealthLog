@@ -22,6 +22,7 @@ import {
   type RecurrenceContext,
   type ScheduleType,
 } from "@/lib/medications/scheduling/recurrence";
+import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import { hhmmToMinutes } from "@/lib/medications/scheduling/hhmm";
 
 /**
@@ -67,6 +68,8 @@ export interface WorkerMedicationRow {
   endedAt: Date | null;
   oneShot: boolean;
   createdAt: Date;
+  /** Attached by `loadRollingPlans`; see {@link RecurrenceContext}. */
+  rollingPlans?: RollingPlans;
 }
 
 /**
@@ -181,6 +184,9 @@ export function buildRecurrenceContext(input: {
     lastIntakeAt: input.lastIntakeAt,
     // v1.40 (#1024) — a medication: `startsOn` is a course start.
     rollingAnchor: "courseStart",
+    ...(input.medication.rollingPlans && {
+      rollingPlans: input.medication.rollingPlans,
+    }),
   };
 }
 

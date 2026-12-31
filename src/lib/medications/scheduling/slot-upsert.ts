@@ -21,6 +21,7 @@ import {
   resolveForcedSlotBand,
   type AttributeIntakeMedication,
 } from "@/lib/medications/scheduling/attribute-intake";
+import { withPlans } from "@/lib/medications/scheduling/rolling-plans-load";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-helpers";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
@@ -593,7 +594,10 @@ const MEDICATION_SELECT = {
 export async function loadAttributeMedication(input: {
   userId: string;
   medicationId: string;
+  userTz: string;
   client: PrismaLike;
+  /** The grid as it stood then: later takes place no slot in it. */
+  until?: Date;
 }): Promise<{
   medication: AttributeIntakeMedication;
   lastIntakeAt: Date | null;
@@ -621,22 +625,20 @@ export async function loadAttributeMedication(input: {
     lastIntakeAt = lastIntake?.takenAt ?? null;
   }
 
-  return {
-    medication: {
-      id: medication.id,
-      ...medicationWindow(medication),
-      oneShot: medication.oneShot,
-      createdAt: medication.createdAt,
-      schedules: medication.schedules as WorkerScheduleRow[],
-      // v1.16.13 — thread the archived eras into the attributor projection.
-      // `MEDICATION_SELECT` fetches them, but dropping them here made the
-      // write/edit path attribute a historical intake against the LIVE
-      // schedule, not the era valid at the dose's `takenAt` — the read side
-      // (dose-history, compliance) already era-resolves. Now both match.
-      scheduleRevisions: medication.scheduleRevisions,
-    },
-    lastIntakeAt,
+  const loaded = {
+    id: medication.id,
+    ...medicationWindow(medication),
+    oneShot: medication.oneShot,
+    createdAt: medication.createdAt,
+    schedules: medication.schedules as WorkerScheduleRow[],
+    // v1.16.13 — thread the archived eras into the attributor projection.
+    // `MEDICATION_SELECT` fetches them, but dropping them here made the
+    // write/edit path attribute a historical intake against the LIVE
+    // schedule, not the era valid at the dose's `takenAt` — the read side
+    // (dose-history, compliance) already era-resolves. Now both match.
+    scheduleRevisions: medication.scheduleRevisions,
   };
+  return { medication: await withPlans(input, loaded), lastIntakeAt };
 }
 
 export interface ResolveSlotByBandInput {
@@ -675,7 +677,9 @@ export async function resolveSlotForWriteByBand(
   const loaded = await loadAttributeMedication({
     userId: input.userId,
     medicationId: input.medicationId,
+    userTz: input.userTz,
     client,
+    until: input.takenAt,
   });
   if (!loaded) {
     return { slotInstant: null, status: null, hasExpectedSlots: false };
@@ -728,7 +732,9 @@ export async function resolveForcedSlotBandForWrite(
   const loaded = await loadAttributeMedication({
     userId: input.userId,
     medicationId: input.medicationId,
+    userTz: input.userTz,
     client,
+    until: input.slotInstant,
   });
   if (!loaded) return null;
 
@@ -745,7 +751,10 @@ export async function resolveForcedSlotBandForWrite(
       client,
     ),
     now: input.now,
-    includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
+    // Beside another plan the open dose is named like any other slot.
+    includeOpenRollingOccurrence:
+      input.includeOpenRollingOccurrence ||
+      loaded.medication.rollingPlans !== undefined,
   });
 }
 

@@ -27,6 +27,7 @@
  * compliance engine bind by anchor rather than by clock. Everything else is
  * band attribution, ad-hoc at the take's time on a miss.
  */
+import { namesOpenRollingDose } from "@/lib/medications/scheduling/named-slot";
 import {
   mayConvergeOntoSuppliedSlot,
   resolveForcedSlotForWrite,
@@ -62,7 +63,10 @@ export async function resolveTakeSlotForExistingRow(input: {
       skipped: false,
       takenAt,
       suppliedSlot: rowScheduledFor,
-    })
+    }) ||
+    // A weekly dose taken hours early is the weekly one, not the daily one
+    // due at that time.
+    (await namesOpenRollingDose({ ...input, named: rowScheduledFor }))
   ) {
     const own = await resolveForcedSlotForWrite({
       userId,

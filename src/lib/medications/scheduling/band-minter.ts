@@ -164,7 +164,9 @@ export function buildBandsForMedication(
       ctx,
       range.from,
       range.to,
-      input.intakeInstants ?? [],
+      (input.intakeInstants && ctx.rollingPlans?.get(schedule.id)?.takes) ??
+        input.intakeInstants ??
+        [],
       now,
     );
     const open = input.includeOpenRollingOccurrence

@@ -62,6 +62,7 @@ import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
+import { lastTakeOfPlan, type RollingPlans } from "./rolling-plan-takes";
 
 /**
  * Where a recurrence rule that does not parse is reported.
@@ -172,6 +173,8 @@ export interface RecurrenceContext {
    * stay overdue.
    */
   rollingAnchor?: "courseStart";
+  /** The takes of each plan counted from the last dose, beside another. */
+  rollingPlans?: RollingPlans;
 }
 
 export interface Occurrence {
@@ -504,13 +507,10 @@ function rollingDoseAnchor(
   // N calendar days after the local day of the last intake, not N × 24 h:
   // a late-evening dose across a DST change would otherwise slide onto the
   // wrong day.
+  const lastTake = lastTakeOfPlan(schedule, ctx);
   const fromIntake =
-    ctx.lastIntakeAt !== null
-      ? addCivilDays(
-          civilDayOfInstant(ctx.lastIntakeAt, ctx.timeZone),
-          intervalDays,
-        )
-      : null;
+    lastTake &&
+    addCivilDays(civilDayOfInstant(lastTake, ctx.timeZone), intervalDays);
   // v1.40 (#1024) — an intake whose next dose would fall before the course
   // starts belongs to an earlier course (a new course after a gap): it does
   // not anchor this one, whose first dose is due on its start day. An intake
@@ -659,7 +659,7 @@ export function expandRollingRetrospective(
   ctx: RecurrenceContext,
   from: Date,
   to: Date,
-  intakeInstants: Date[],
+  intakeInstants: readonly Date[],
   now: Date,
 ): Occurrence[] {
   const n = schedule.rollingIntervalDays;
@@ -734,7 +734,7 @@ export function expandRollingRetrospective(
   // the softer on_track / due / missed state for the card.
   const forwardToleranceMs = cycleMs / 2;
   const lastInstant =
-    sorted.length > 0 ? sorted[sorted.length - 1] : ctx.lastIntakeAt;
+    sorted[sorted.length - 1] ?? lastTakeOfPlan(schedule, ctx);
   const nextDueDay =
     lastInstant !== null
       ? addCivilDays(civilDayOfInstant(lastInstant, ctx.timeZone), n)

@@ -39,8 +39,10 @@ import {
 } from "@/lib/medications/dose-state/take-rule";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import {
   findSlotRows,
+  loadAttributeMedication,
   resolveForcedSlotBandForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 
@@ -206,4 +208,34 @@ export async function pinnedOpenRollingDose(input: {
     includeOpenRollingOccurrence: true,
   });
   return band?.at ?? null;
+}
+
+/**
+ * Whether the row at `named` is the open dose of a plan counted from the last
+ * take that stands beside another plan, and the take lies in its window.
+ */
+export async function namesOpenRollingDose(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  takenAt: Date;
+  named: Date;
+}): Promise<boolean> {
+  const { named, takenAt } = input;
+  const loaded = await loadAttributeMedication({
+    ...input,
+    client: prisma,
+    until: takenAt,
+  });
+  const plans = loaded?.medication.rollingPlans;
+  if (!loaded || !plans) return false;
+  return openDoseOfEachPlan(
+    loaded.medication,
+    input.userTz,
+    (id) => plans.get(id)?.anchor ?? null,
+  ).some(
+    ({ at, days }) =>
+      Math.abs(at.getTime() - named.getTime()) < 60_000 &&
+      takenAt.getTime() >= at.getTime() - (days * DAY_MS) / 2,
+  );
 }

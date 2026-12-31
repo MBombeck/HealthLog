@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+
+import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
+import {
+  rollingPlansOf,
+  type PlanRow,
+} from "@/lib/medications/scheduling/rolling-plans";
+import {
+  buildCanonicalSchedule,
+  buildRecurrenceContext,
+} from "@/lib/medications/scheduling/worker-helpers";
+
+const TZ = "Europe/Berlin";
+/** A local time in July 2026, two hours ahead of UTC. */
+const at = (day: number, time: string) =>
+  new Date(
+    Date.parse(`2026-07-${String(day).padStart(2, "0")}T${time}:00Z`) -
+      7_200_000,
+  );
+
+const plan = (
+  id: string,
+  time: string,
+  over: { rollingIntervalDays?: number; scheduleType?: "PRN" } = {},
+): CanonicalSchedule =>
+  buildCanonicalSchedule({
+    id,
+    windowStart: time,
+    windowEnd: time,
+    timesOfDay: [time],
+    daysOfWeek: null,
+    reminderGraceMinutes: null,
+    rrule: null,
+    rollingIntervalDays: null,
+    ...over,
+  });
+const every = (days: number, id: string, time: string) =>
+  plan(id, time, { rollingIntervalDays: days });
+
+/** A take on the slot at `slot`, or on its own instant. */
+const take = (when: Date, slot = when): PlanRow => ({
+  scheduledFor: slot,
+  takenAt: when,
+  skipped: false,
+});
+const skip = (slot: Date, updatedAt = slot): PlanRow => ({
+  scheduledFor: slot,
+  takenAt: null,
+  skipped: true,
+  updatedAt,
+});
+
+const plansOf = (
+  schedules: CanonicalSchedule[],
+  rows: PlanRow[],
+  revisions: Parameters<typeof rollingPlansOf>[0]["revisions"] = [],
+) =>
+  rollingPlansOf({
+    schedules,
+    revisions,
+    rows,
+    ctx: buildRecurrenceContext({
+      medication: {
+        id: "m",
+        startsOn: null,
+        endsOn: null,
+        endedAt: null,
+        oneShot: false,
+        createdAt: at(1, "07:00"),
+      },
+      userTz: TZ,
+      lastIntakeAt: null,
+    }),
+  });
+
+const weekly = every(7, "weekly", "09:00");
+const daily = plan("daily", "21:00");
+const first = take(at(1, "09:05"), at(1, "09:00"));
+
+describe("rollingPlansOf", () => {
+  it("leaves a medication with one plan alone", () => {
+    expect(plansOf([weekly], [first])).toBeUndefined();
+    expect(plansOf([daily, plan("noon", "12:00")], [first])).toBeUndefined();
+  });
+
+  it("does not let the daily dose move the weekly one", () => {
+    const evenings = [1, 2, 3, 4, 5, 6, 7].map((d) =>
+      take(at(d, "20:20"), at(d, "21:00")),
+    );
+    const own = plansOf([weekly, daily], [first, ...evenings])?.get("weekly");
+    expect(own).toMatchObject({
+      takes: [at(1, "09:05")],
+      anchor: at(1, "09:05"),
+    });
+  });
+
+  it("gives a daily dose taken long after its time to the daily plan", () => {
+    const morning = plan("daily", "08:00");
+    const rows = [first, take(at(3, "14:00")), take(at(6, "14:00"))];
+    expect(plansOf([weekly, morning], rows)?.get("weekly")?.anchor).toEqual(
+      at(1, "09:05"),
+    );
+  });
+
+  it("takes the weekly dose recorded on no slot for the weekly one", () => {
+    // A day early in the evening, the daily dose of that day already taken.
+    const early = take(at(7, "18:00"));
+    const rows = [first, take(at(7, "08:01"), at(7, "08:00")), early];
+    expect(
+      plansOf([weekly, plan("daily", "08:00")], rows)?.get("weekly")?.anchor,
+    ).toEqual(early.takenAt);
+  });
+
+  it("moves no plan by an extra dose far from any open one", () => {
+    const rows = [first, take(at(3, "13:00"))];
+    expect(plansOf([weekly, daily], rows)?.get("weekly")?.takes).toEqual([
+      at(1, "09:05"),
+    ]);
+  });
+
+  it("answers both plans where they share the slot", () => {
+    const same = plan("daily", "09:00");
+    const both = take(at(8, "09:10"), at(8, "09:00"));
+    expect(
+      plansOf([weekly, same], [first, both])?.get("weekly")?.anchor,
+    ).toEqual(both.takenAt);
+    const next = take(at(3, "09:10"), at(3, "09:00"));
+    expect(
+      plansOf([weekly, same], [first, next])?.get("weekly")?.anchor,
+    ).toEqual(at(1, "09:05"));
+  });
+
+  it("gives a take to one of two plans counted from the last dose", () => {
+    const fortnight = every(14, "fortnight", "21:00");
+    const plans = plansOf(
+      [weekly, fortnight],
+      [take(at(1, "09:20")), take(at(1, "21:10")), take(at(8, "09:00"))],
+    );
+    expect(plans?.get("weekly")?.takes).toEqual([
+      at(1, "09:20"),
+      at(8, "09:00"),
+    ]);
+    expect(plans?.get("fortnight")?.takes).toEqual([at(1, "21:10")]);
+  });
+
+  it("moves only the plan whose dose was skipped", () => {
+    const rows = [first, skip(at(5, "21:00")), skip(at(8, "09:00"))];
+    const anchor = plansOf([weekly, daily], rows)?.get("weekly")?.anchor;
+    // Counted on from the skipped 8 July: the next one is on the 15th.
+    expect(anchor).toEqual(at(8, "09:00"));
+  });
+
+  it("keeps a plan itself through an edit, and starts a new one with it", () => {
+    const era = (payload: unknown) => [
+      {
+        id: "r",
+        validFrom: at(1, "07:00"),
+        validUntil: at(10, "12:00"),
+        payload,
+      },
+    ];
+    const edited = plansOf(
+      [every(14, "weekly", "10:00"), daily],
+      [first],
+      era([weekly, daily]),
+    );
+    expect(edited?.get("weekly")?.anchor).toEqual(at(1, "09:05"));
+    expect(edited?.get("rev:r:0")?.takes).toEqual([at(1, "09:05")]);
+
+    // Added on the 10th at noon: 9 o'clock of that day is before the plan.
+    const added = plansOf([weekly, daily], [first], era([daily]));
+    expect(added?.get("weekly")).toMatchObject({
+      takes: [],
+      anchor: at(4, "09:00"),
+    });
+  });
+});

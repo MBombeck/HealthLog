@@ -52,6 +52,8 @@ const prismaMock = {
     updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     findMany: vi.fn().mockResolvedValue([]),
   },
+  // No archived plan: the one that stands is all there was.
+  medicationScheduleRevision: { findMany: vi.fn(async () => []) },
   medicationIntakeEvent: {
     findMany: vi.fn(async (args?: Parameters<typeof readIntakeEvents>[0]) =>
       readIntakeEvents(args),

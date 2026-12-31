@@ -17,6 +17,10 @@
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import {
+  DOSE_LEDGER_MEDICATION_INCLUDE,
+  loadDoseLedger,
+} from "@/lib/medications/dose-state/ledger";
+import {
   doseInstantsOfBand,
   openDoseStateAt,
   type SlotOutcome,
@@ -35,6 +39,7 @@ import {
 } from "@/lib/medications/scheduling/live-era";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
+import { loadRollingPlans } from "@/lib/medications/scheduling/rolling-plans-load";
 import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
 import {
   buildCanonicalSchedule,
@@ -191,6 +196,37 @@ function answeredSlots(
   return out;
 }
 
+/** The slots the dose ledger holds no open dose at. */
+async function answeredOnLedger(
+  prisma: PrismaClient,
+  { id, userId }: { id: string; userId: string },
+  slots: readonly ReminderSlot[],
+  window: { userTz: string; from: Date; to: Date; now: Date },
+): Promise<Set<string>> {
+  const medication = await prisma.medication.findFirst({
+    where: { id, userId },
+    include: DOSE_LEDGER_MEDICATION_INCLUDE,
+  });
+  if (!medication) return new Set();
+  const ledger = await loadDoseLedger({ medication, userId, ...window });
+  const open = new Set(
+    [
+      ...ledger.rows.flatMap(({ kind, status, band }) =>
+        kind === "slot" && band && ["upcoming", "missed"].includes(status)
+          ? [band]
+          : [],
+      ),
+      ...ledger.openRollingBands,
+    ].map((band) =>
+      reminderSlotKey({
+        scheduleId: band.scheduleId ?? "",
+        slotInstant: band.at,
+      }),
+    ),
+  );
+  return new Set(slots.map(reminderSlotKey).filter((key) => !open.has(key)));
+}
+
 /**
  * The latest take, which a rolling cadence counts its next dose from; not
  * read for a calendar one, which ignores it.
@@ -237,8 +273,13 @@ export async function loadReminderSlots(
     medications: [medication],
     lastIntakeAt: () => lastTake,
   });
+  const plans = await loadRollingPlans(prisma, {
+    userId: medication.userId,
+    userTz,
+    medications: [medication],
+  });
   const ctx = buildRecurrenceContext({
-    medication,
+    medication: { ...medication, rollingPlans: plans.get(medication.id) },
     userTz,
     lastIntakeAt: rollingAnchorOf(medication.id),
   });
@@ -315,7 +356,15 @@ export async function loadReminderSlots(
     return actionAt !== null && actionAt.getTime() >= era;
   });
   slots.sort((a, b) => a.slotInstant.getTime() - b.slotInstant.getTime());
-  const answered = answeredSlots(owned, ofThisEra);
+  // Beside another plan a take of one would answer a slot of the other here.
+  const answered = plans.has(medication.id)
+    ? await answeredOnLedger(prisma, medication, slots, {
+        userTz,
+        from,
+        to,
+        now,
+      })
+    : answeredSlots(owned, ofThisEra);
 
   // The doses a snooze can hold, by the today list's own rule.
   const open = slots.filter((s) => !answered.has(reminderSlotKey(s)));

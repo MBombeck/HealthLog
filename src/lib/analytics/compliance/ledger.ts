@@ -2,7 +2,12 @@
 // (the barrel) for the module map. Pure move — no logic changes.
 
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
-import { buildExpectedLedger } from "@/lib/medications/scheduling/expected-ledger";
+import {
+  buildExpectedLedger,
+  openRollingDoses,
+  type ExpectedLedger,
+} from "@/lib/medications/scheduling/expected-ledger";
+import { mixesRollingPlans } from "@/lib/medications/scheduling/rolling-plans";
 import { userDayKey } from "@/lib/tz/resolver";
 import type {
   ComplianceMedicationContext,
@@ -82,6 +87,17 @@ export function buildComplianceLedgerRows(
   now: Date,
 ): DoseHistoryRow[] {
   if (schedules.length === 0) return [];
+  return complianceLedger(events, schedules, ctx, from, to, now).rows;
+}
+
+function complianceLedger(
+  events: IntakeEvent[],
+  schedules: ComplianceSchedule[],
+  ctx: ComplianceMedicationContext,
+  from: Date,
+  to: Date,
+  now: Date,
+): ExpectedLedger {
   return buildExpectedLedger({
     medicationId: "compliance-tally",
     plan: ctx,
@@ -90,6 +106,7 @@ export function buildComplianceLedgerRows(
     to,
     now,
     intakeInstants: intakeInstantsAtOrBefore(events, to),
+    answers: events,
     intakes: events.map((e) => ({
       scheduledFor: e.scheduledFor,
       takenAt: e.takenAt,
@@ -99,7 +116,40 @@ export function buildComplianceLedgerRows(
       // served, no on-time gain) instead of ad_hoc + missed.
       pinned: e.attributionSource === "USER_PIN",
     })),
-  }).rows;
+  });
+}
+
+/**
+ * Beside another plan the card asks the ledger, as the list does, which dose
+ * is open and which is next: the slots of the coming days and the open doses
+ * counted from the last one. None for any other medication: its cycle names
+ * its one next dose.
+ */
+export function unansweredBesidePlans(
+  events: IntakeEvent[],
+  schedules: ComplianceSchedule[],
+  ctx: ComplianceMedicationContext,
+  now: Date,
+): DoseHistoryRow[] {
+  if (!mixesRollingPlans({ ...ctx, schedules })) return [];
+  const day = 24 * 60 * 60 * 1000;
+  const from = new Date(now.getTime() - 8 * day);
+  const to = new Date(now.getTime() + 8 * day);
+  const ledger = complianceLedger(events, schedules, ctx, from, to, now);
+  const rolling = openRollingDoses(ledger, events).map(
+    (band): DoseHistoryRow => ({
+      kind: "slot",
+      at: band.at,
+      timeOfDay: band.timeOfDay,
+      status: "upcoming",
+      intake: null,
+      band,
+    }),
+  );
+  return [
+    ...ledger.rows.filter((r) => r.kind === "slot" && r.status === "upcoming"),
+    ...rolling,
+  ].sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 /**

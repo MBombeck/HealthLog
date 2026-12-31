@@ -1,5 +1,7 @@
 /** The windows, the card's block and the bundle, tallied over the one ledger. */
+import { resolveLedgerSlot } from "@/lib/medications/dose-state/resolve";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
+import { clockAt } from "@/lib/medications/scheduling/rolling-plans";
 import type {
   ComplianceMedicationContext,
   ComplianceResult,
@@ -18,6 +20,7 @@ import {
   forwardComplianceSlot,
   trailingComplianceLedger,
   trailingComplianceTally,
+  unansweredBesidePlans,
   type LedgerComplianceTally,
 } from "./ledger";
 import { buildCurrentCycle, type CurrentCycle } from "./cycle";
@@ -25,9 +28,22 @@ import { streaksFromLedger } from "./streaks";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The family of the soonest non-PRN schedule, for an unminted dose. */
-function soonestCadenceFamily(schedules: ComplianceSchedule[]): CadenceFamily {
-  const first = schedules.find((s) => s.scheduleType !== "PRN");
+/**
+ * The family of an unminted dose: the plan counted from the last dose whose
+ * time it stands at, which is the one that has them, else the first plan. A
+ * weekly dose beside a daily one read missed after four hours.
+ */
+function cadenceFamilyAt(
+  at: Date | null,
+  schedules: ComplianceSchedule[],
+  timeZone: string,
+): CadenceFamily {
+  const clock = at && clockAt(at, timeZone);
+  const first =
+    schedules.find(
+      (s) =>
+        s.rollingIntervalDays && (s.timesOfDay?.[0] ?? s.windowStart) === clock,
+    ) ?? schedules.find((s) => s.scheduleType !== "PRN");
   return first ? fieldShapeFamily(first) : "daily";
 }
 
@@ -222,12 +238,16 @@ export function buildMedicationComplianceBundle(
   const compliance30 = resultForWindow(30);
   const short = resultForWindow(selection.shortDays);
   const long = resultForWindow(selection.longDays);
+  const unanswered = unansweredBesidePlans(events, schedules, ctx, now);
+  const nextDueAt =
+    unanswered.find((row) => resolveLedgerSlot(row, now)?.state !== "missed")
+      ?.at ?? currentCycle.nextDueAt;
   const currentDose = currentDoseOf(
-    currentCycle.nextDueAt,
+    nextDueAt,
     now,
-    soonestCadenceFamily(schedules),
+    cadenceFamilyAt(nextDueAt, schedules, ctx.timeZone),
     ctx.timeZone,
-    ledgerRows,
+    [...ledgerRows, ...unanswered],
     (at) => forwardComplianceSlot(events, schedules, ctx, at, now),
   );
 

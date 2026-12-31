@@ -30,6 +30,7 @@ import {
   OVERDUE_LOOKBACK_MS,
   toResolvedSlotMark,
 } from "@/lib/medications/scheduling/next-due";
+import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import { slotDosesAt } from "@/lib/medications/scheduling/slot-dose";
 import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
@@ -82,12 +83,13 @@ export async function loadNextDosesWithLedgers(
   });
   // A rolling cadence under auto-take stands where the job will record next
   // (see `auto-take.ts`), not on the last stored take.
-  const anchorOf = await loadAutoTakeRollingAnchors(prisma, {
+  const { anchorOf, plansOf } = await loadAutoTakeRollingAnchors(prisma, {
     userId,
     medicationIds: medications.filter((m) => m.autoMarkTaken).map((m) => m.id),
     now,
     userTz,
     lastIntakeAt: (id) => ledgers.get(id)?.rollingAnchor ?? null,
+    rollingPlans: (id) => ledgers.get(id)?.rollingPlans,
   });
   for (const medication of await withRollingTakes(
     prisma,
@@ -101,6 +103,7 @@ export async function loadNextDosesWithLedgers(
       nextBeyondLedger(medication, ledger, anchorOf(medication.id), {
         userTz,
         now,
+        rollingPlans: plansOf(medication.id),
       });
     if (!dose) continue;
     const slotDose = slotDosesAt(medication, userTz, [
@@ -157,7 +160,11 @@ function nextBeyondLedger(
   medication: DoseLedgerMedication,
   ledger: DoseLedger,
   lastIntakeAt: Date | null,
-  { userTz, now }: { userTz: string; now: Date },
+  {
+    userTz,
+    now,
+    rollingPlans,
+  }: { userTz: string; now: Date; rollingPlans?: RollingPlans },
 ): Omit<NextDose, "slotDose"> | null {
   const schedules = dueSchedules(medication).filter(
     (s) => s.scheduleType !== "PRN",
@@ -168,6 +175,7 @@ function nextBeyondLedger(
       ...medicationWindow(medication),
       oneShot: medication.oneShot,
       createdAt: medication.createdAt,
+      rollingPlans,
     },
     schedules,
     now,

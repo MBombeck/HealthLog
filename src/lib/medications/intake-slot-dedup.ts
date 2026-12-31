@@ -34,6 +34,7 @@ import {
 import { annotate } from "@/lib/logging/context";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { plansOfRows } from "@/lib/medications/scheduling/rolling-plans-load";
 import {
   buildMedicationDayBands,
   type AttributeIntakeMedication,
@@ -346,7 +347,16 @@ function openRowsServedByTakes(input: {
         : undefined;
 
       const { bands, hasExpectedSlots } = buildMedicationDayBands({
-        medication,
+        medication: {
+          ...medication,
+          // The plans as they stood before this take, like the instants.
+          rollingPlans: plansOfRows(
+            medication,
+            userTz,
+            rows.filter((r) => r.id !== adhoc.id),
+            takenAt,
+          ),
+        },
         userTz,
         around: takenAt,
         lastIntakeAt,

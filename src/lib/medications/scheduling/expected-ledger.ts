@@ -27,15 +27,21 @@ import {
   type ScheduleBandGroup,
 } from "@/lib/medications/scheduling/band-minter";
 import {
+  nearestAnchorBand,
   reconstructDoseHistory,
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
 import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
+import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   buildBandsForSchedulesWithEras,
   withStartAsTimeOfDay,
 } from "@/lib/medications/scheduling/schedule-eras";
+import {
+  rollingPlansOf,
+  type PlanRow,
+} from "@/lib/medications/scheduling/rolling-plans";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
@@ -60,6 +66,11 @@ export interface ExpectedLedgerInput {
    */
   intakes: HistoryIntake[];
   /**
+   * Every recorded dose, where `intakes` are those of the range alone: which
+   * plan a take belongs to depends on the ones before (`rolling-plans.ts`).
+   */
+  answers?: readonly PlanRow[];
+  /**
    * Where the open dose of a rolling cadence is counted from, past the doses
    * that were skipped (`rolling-anchor.ts`). Absent: the last take.
    */
@@ -71,6 +82,8 @@ export interface ExpectedLedger {
   /** The expected slots of the range. */
   bands: SlotBand[];
   family: BandFamily;
+  /** The plans with takes of their own, beside another plan. */
+  rollingPlans?: RollingPlans;
   /** The open dose of a rolling cadence, while it is on no row. */
   openRollingBands: () => SlotBand[];
 }
@@ -89,7 +102,7 @@ export function buildExpectedLedger(
     oneShot: plan.oneShot,
     createdAt: plan.createdAt,
   };
-  const ctx = buildRecurrenceContext({
+  const onePlan = buildRecurrenceContext({
     medication: { ...medication, endedAt: plan.endedAt },
     userTz: plan.timeZone,
     lastIntakeAt: plan.lastIntakeAt,
@@ -97,6 +110,14 @@ export function buildExpectedLedger(
   const schedules = input.schedules.map((s) =>
     withStartAsTimeOfDay(buildCanonicalSchedule(s), plan.oneShot),
   );
+  const rollingPlans = rollingPlansOf({
+    schedules,
+    revisions: plan.scheduleRevisions,
+    ctx: onePlan,
+    rows: input.answers ?? intakes,
+    until: to,
+  });
+  const ctx = rollingPlans ? { ...onePlan, rollingPlans } : onePlan;
 
   const pauses = { oneShot: plan.oneShot, pauseEras: plan.pauseEras ?? [] };
   const paused = (at: Date) =>
@@ -121,12 +142,30 @@ export function buildExpectedLedger(
     now,
     intakeInstants,
   }).filter((g) => g.hasExpectedSlots);
+  // One row answers both plans due at one minute, and is one dose: it is the
+  // fixed plan's slot, not a second one at the take.
+  const fixedSlots = new Set(
+    rollingPlans &&
+      groups.flatMap((g) =>
+        g.rolling ? [] : g.bands.map((band) => band.at.getTime()),
+      ),
+  );
+  const shared = new Set(
+    intakes.flatMap((i) =>
+      i.takenAt && fixedSlots.has(i.scheduledFor.getTime())
+        ? [i.takenAt.getTime()]
+        : [],
+    ),
+  );
   // A plan counted from the last dose has a slot at every take, for that take.
-  const takes = new Set(intakeInstants.map((at) => at.getTime()));
   const slotsOfTakes = new Set<SlotBand>();
   const bands = groups.flatMap((g) => {
-    const own = expectedBands([g]);
+    const own = expectedBands([g]).filter(
+      (band) => !g.rolling || !shared.has(band.at.getTime()),
+    );
     if (g.rolling) {
+      const instants = rollingPlans?.get(g.scheduleId)?.takes ?? intakeInstants;
+      const takes = new Set(instants.map((at) => at.getTime()));
       for (const band of own) {
         if (takes.has(band.at.getTime())) slotsOfTakes.add(band);
       }
@@ -155,12 +194,18 @@ export function buildExpectedLedger(
     now,
     plan.createdAt,
     slotsOfTakes,
+    new Set(
+      [...(rollingPlans?.values() ?? [])].flatMap((p) =>
+        (p.skipped ?? []).map((at) => at.getTime()),
+      ),
+    ),
   );
 
   return {
     rows,
     bands,
     family: groups[0]?.family ?? "none",
+    rollingPlans,
     openRollingBands: () =>
       expectedBands(
         buildBandsForSchedules({
@@ -169,9 +214,19 @@ export function buildExpectedLedger(
           ctx: {
             ...ctx,
             lastIntakeAt: input.rollingAnchor ?? ctx.lastIntakeAt,
+            ...(rollingPlans && {
+              rollingPlans: new Map(
+                [...rollingPlans].map(([id, { anchor }]) => [
+                  id,
+                  { takes: [], anchor },
+                ]),
+              ),
+            }),
           },
           userTz: plan.timeZone,
-          range: { from, to },
+          // Beside another plan the list has a later dose to name, so an open
+          // one older than the range is looked for here.
+          range: { from: rollingPlans ? new Date(0) : from, to },
           now,
           // With no intake instants the minter answers the one occurrence
           // that follows the last take.
@@ -180,4 +235,39 @@ export function buildExpectedLedger(
         }),
       ),
   };
+}
+
+/**
+ * The open doses of the plans counted from the last dose: a skip or a
+ * recorded miss answers one, and a slot of the ledger holds its place. Beside
+ * another plan a missed slot does not: the daily dose of that minute is over,
+ * the weekly one stays open until it is taken.
+ */
+export function openRollingDoses(
+  ledger: ExpectedLedger,
+  intakes: readonly Pick<
+    HistoryIntake,
+    "scheduledFor" | "skipped" | "autoMissed"
+  >[],
+): SlotBand[] {
+  const answeredAt = intakes
+    .filter((i) => i.skipped || i.autoMissed)
+    .map((i) => i.scheduledFor);
+  const held = ledger.rollingPlans
+    ? ledger.bands.filter((band) =>
+        ledger.rows.some(
+          (row) =>
+            row.kind === "slot" &&
+            row.status !== "missed" &&
+            row.at.getTime() === band.at.getTime(),
+        ),
+      )
+    : ledger.bands;
+  return ledger
+    .openRollingBands()
+    .filter(
+      (b) =>
+        nearestAnchorBand(b.at, held) === null &&
+        !answeredAt.some((at) => nearestAnchorBand(at, [b]) !== null),
+    );
 }

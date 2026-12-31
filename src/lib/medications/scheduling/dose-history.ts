@@ -191,6 +191,8 @@ export function reconstructDoseHistory(
   expectedFrom: Date | null,
   /** See {@link claimSlotsOfTakes}. */
   slotsOfTakes: ReadonlySet<SlotBand> = new Set(),
+  /** Skips of a plan that has no slot in `bands` for them. */
+  skipsElsewhere: ReadonlySet<number> = new Set(),
 ): DoseHistoryRow[] {
   const expectedFromMs = expectedFrom?.getTime() ?? -Infinity;
   const beforeExpected = (at: Date): boolean => at.getTime() < expectedFromMs;
@@ -298,7 +300,11 @@ export function reconstructDoseHistory(
   }
 
   claimFromSecondPass(onSecondPass, claim, now);
-  const unplaced = adHoc.filter((i) => !claimSlotOfSkip(i, bands, claim));
+  const unplaced = adHoc.filter(
+    (i) =>
+      skipsElsewhere.has(i.scheduledFor.getTime()) ||
+      !claimSlotOfSkip(i, bands, claim),
+  );
 
   // A slot before the medication existed stays absent unless a recorded
   // dose claimed it above.
