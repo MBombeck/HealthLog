@@ -261,9 +261,9 @@ export async function persistStrainScore(
     await markIfDeleted(tx);
     return written;
   });
+  await followScoreRow(row, outcome);
   // Again for a deletion that did not see the row before it was committed.
   await markIfDeleted(prisma);
-  await followScoreRow(row, outcome);
   return { outcome, score, reason, anchor };
 }
 
