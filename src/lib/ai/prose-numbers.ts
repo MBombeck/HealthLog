@@ -564,11 +564,9 @@ function kindFromTable(prose: string, start: number, end: number) {
 
 /** Turkish writes the percent in front of the number: "%93", "yüzde 93". */
 function percentInFront(prose: string, start: number): NumKind | null {
-  return /(?:(?<!\d\s?)%\s?|(?<!\p{L})yüzde\s+)$/iu.test(
-    prose.slice(Math.max(0, start - 8), start),
-  )
-    ? "percent"
-    : null;
+  const lead = prose.slice(Math.max(0, start - 8), start);
+  if (/(?:(?<!\d\s?)%\s?|(?<!\p{L})yüzde\s+)$/iu.test(lead)) return "percent";
+  return null;
 }
 
 /** Every "h:mm" in the prose without a minute unit, and its sentence. */

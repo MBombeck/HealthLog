@@ -1,4 +1,3 @@
-import { textEquals } from "@/lib/db-like";
 import { prisma } from "@/lib/db";
 import { isP2025 } from "@/lib/prisma-errors";
 import {
@@ -37,12 +36,14 @@ import { linkedAccount } from "@/lib/telegram-linked-account";
 import { unlinkedChatReply } from "@/lib/telegram-unlinked-chat";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
 import {
+  INTAKE_KEYWORD,
+  greetingReply,
+  medicationNamed,
+} from "@/lib/telegram-typed-words";
+import {
   markMedicationSkipped,
   markMedicationTaken,
 } from "@/lib/telegram-dose-writes";
-import { capitalise } from "@/lib/i18n/capitalise";
-import { lowerForMatch } from "@/lib/i18n/turkish-i";
-import { resolveIntlLocale } from "@/lib/format-locale";
 
 /**
  * Telegram webhook update handlers, split out of
@@ -760,10 +761,7 @@ export async function handleTextMessage(update: TelegramUpdate) {
   // Greeting responses (kept locale-independent)
   if (isBareCommandWord(text, GREETING_WORDS)) {
     const userMsgId = message?.message_id;
-    const reply = capitalise(
-      text.toLocaleLowerCase(resolveIntlLocale(locale)),
-      locale,
-    );
+    const reply = greetingReply(text, locale);
     const resp = await sendTelegramMessage(botToken, chatId, `${reply}! 👋`);
     const toDelete = [userMsgId, resp.messageId].filter(
       (id): id is number => id != null,
@@ -774,25 +772,14 @@ export async function handleTextMessage(update: TelegramUpdate) {
     return;
   }
 
-  // Accept "genommen <name>" (DE), "taken <name>" (EN) and "aldım <name>" (TR,
-  // also typed "aldim" or "ALDIM") regardless of the user's UI locale.
-  const intakeKeyword = /^(?:genommen|taken|ald[ıi]m)(?!\p{L})/iu;
-  if (!intakeKeyword.test(text)) return;
+  if (!INTAKE_KEYWORD.test(text)) return;
 
   const userMsgId = message?.message_id;
-  const nameInput = text.replace(intakeKeyword, "").trim();
+  const nameInput = text.replace(INTAKE_KEYWORD, "").trim();
 
   let medicationId: string | null = null;
   if (nameInput) {
-    const where = { name: textEquals(nameInput) };
-    const med = await findTelegramDoseMedication(user.id, user.timezone, where);
-    // Postgres does not see "İ" and "i", or "ı" and "I", as one letter.
-    const named = med
-      ? [med]
-      : (await listTelegramDoseMedications(user.id, user.timezone)).filter(
-          (m) => lowerForMatch(m.name) === lowerForMatch(nameInput),
-        );
-    medicationId = named.length === 1 ? named[0].id : null;
+    medicationId = await medicationNamed(user, nameInput);
   } else {
     const meds = await listTelegramDoseMedications(user.id, user.timezone);
     if (meds.length === 1) {

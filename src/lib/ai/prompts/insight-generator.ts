@@ -961,8 +961,7 @@ const SYSTEM_PROMPT_DE = composeInsightPrompt("de");
 export function getStrictInsightsSystemPrompt(locale: Locale): string {
   if (locale === "de") return SYSTEM_PROMPT_DE;
   if (locale === "en") return SYSTEM_PROMPT_EN;
-  // ko, nl, pt-BR, ru, tr and zh-CN ship no safety-contract matrix, so they
-  // are not a NativeCoachLocale.
+  // These ship no safety-contract matrix, so they are no NativeCoachLocale.
   if (
     locale === "ko" ||
     locale === "nl" ||

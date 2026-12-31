@@ -424,11 +424,11 @@
     "avgBp": "Ortalama tansiyon",
     "classification": "Sınıflandırma",
     "bmiTitle": "Vücut kitle indeksi (VKİ)",
-    "bmiRow": "VKİ: {bmi} kg/m², sınıflandırma: {class} (DSÖ)",
+    "bmiRow": "VKİ: {bmi} kg/m², sınıflandırma: {class} (DSÖ)",
     "complianceTitle": "Tedaviye uyum",
     "glp1Title": "GLP-1 tedavisi",
-    "glp1WeightSummary": "Rapor döneminde kilo: başlangıç {start} kg, bitiş {end} kg ({delta} kg)",
-    "glp1CurrentDose": "Güncel doz: {value} {unit} (başlangıç: {since})",
+    "glp1WeightSummary": "Rapor döneminde kilo: başlangıç {start} kg, bitiş {end} kg ({delta} kg)",
+    "glp1CurrentDose": "Güncel doz: {value} {unit} (başlangıç: {since})",
     "glp1Compliance": "Tedaviye uyum: {taken} / {total} (%{rate})",
     "glp1SideEffectsTitle": "Ruh hâli kayıtlarında işaretlenen yan etkiler",
     "sideEffectsShowing": "Toplam {total} kaydın en yeni {shown} tanesi.",
@@ -474,7 +474,7 @@
     "typeGlucoseBedtime": "Kan şekeri (yatmadan önce)",
     "typeGlucoseUnspecified": "Kan şekeri (belirtilmemiş)",
     "glucoseClassificationTitle": "Kan şekeri: referans aralıkları (ADA 2024 / DDG)",
-    "glucoseRow": "{label}: ort. {avg} {unit} (hedef {rangeMin}–{rangeMax}), {class}",
+    "glucoseRow": "{label}: ort. {avg} {unit} (hedef {rangeMin}–{rangeMax}), {class}",
     "glucoseInTarget": "hedefte",
     "glucoseBelowTarget": "hedefin altında",
     "glucoseAboveTarget": "hedefin üstünde",
@@ -518,11 +518,11 @@
       "title": "Kan şekerine genel bakış (klinik)",
       "colMetric": "Ölçüt",
       "colValue": "Değer",
-      "tirInRange": "Aralıkta geçen süre ({low}–{high} {unit})",
-      "tirLow": "Düşük (< {low} {unit})",
-      "tirVeryLow": "Çok düşük (< {veryLow} {unit})",
-      "tirHigh": "Yüksek (> {high} {unit})",
-      "tirVeryHigh": "Çok yüksek (> {veryHigh} {unit})",
+      "tirInRange": "Aralıkta geçen süre ({low}–{high} {unit})",
+      "tirLow": "Düşük (< {low} {unit})",
+      "tirVeryLow": "Çok düşük (< {veryLow} {unit})",
+      "tirHigh": "Yüksek (> {high} {unit})",
+      "tirVeryHigh": "Çok yüksek (> {veryHigh} {unit})",
       "mean": "Ortalama glukoz",
       "gmi": "Glukoz yönetim göstergesi (GMI)",
       "eA1c": "Tahmini HbA1c",
@@ -906,8 +906,8 @@
     "sleepShort": "Uyku",
     "stepsShort": "Adımlar",
     "vo2MaxShort": "VO₂ max",
-    "bpInTargetWindow90": "Hedefteki tansiyon (90 g)",
-    "bpInTargetWindowDynamic": "Hedefteki tansiyon ({days} g)",
+    "bpInTargetWindow90": "Hedefteki tansiyon (90 g)",
+    "bpInTargetWindowDynamic": "Hedefteki tansiyon ({days} g)",
     "bpInTargetCollecting": "veri toplanıyor",
     "medications": "İlaçlar",
     "quickAddMeasurement": "Ölçüm kaydet",
@@ -1237,7 +1237,7 @@
     "typeTrainingReadiness": "Antrenman hazırlığı",
     "typeAcuteTrainingLoad": "Akut antrenman yükü",
     "sourceGarmin": "Garmin",
-    "valueOutOfRange": "{min} ile {max} {unit} arasında bir değer girin.",
+    "valueOutOfRange": "{min} ile {max} {unit} arasında bir değer girin.",
     "valueOutOfRangeNoUnit": "{min} ile {max} arasında bir değer girin.",
     "lastValueDeviates": "Son ölçümünüzden oldukça farklı. Doğru mu?",
     "saveAndNext": "Sonraki değer",
@@ -1262,7 +1262,7 @@
     "shortTypeRecoveryScore": "Toparlanma",
     "shortTypeStressScore": "Stres",
     "shortTypeStrainScore": "Zorlanma",
-    "shortTypeRestingHeartRate": "Dinlenme nabzı",
+    "shortTypeRestingHeartRate": "Dinl. nabzı",
     "shortTypeBloodPressure": "Tansiyon",
     "shortTypeBloodGlucose": "Kan şekeri",
     "shortTypeLeanBodyMass": "Yağsız vücut kütlesi",
@@ -1860,14 +1860,14 @@
       "naturalLanguage": {
         "title": "İlacınızı anlatın",
         "description": "İlacı kendi sözlerinizle yazın, formu sizin için önceden dolduralım.",
-        "placeholder": "örn. Mounjaro 5 mg, gelecek pazartesiden itibaren haftada bir çarşamba sabahı",
+        "placeholder": "örn. Mounjaro 5 mg, gelecek pazartesiden itibaren haftada bir çarşamba sabahı",
         "submit": "Bilgileri al",
         "submitBusy": "Alınıyor…",
         "examples": {
           "label": "Bu örneklerden birini deneyin",
-          "weekly": "Mounjaro 5 mg, haftada bir çarşamba sabahı",
-          "daily": "İbuprofen 200 mg, her gün günde 3 kez",
-          "rolling": "Metotreksat 7,5 mg, son enjeksiyondan sonra 7 günde bir"
+          "weekly": "Mounjaro 5 mg, haftada bir çarşamba sabahı",
+          "daily": "İbuprofen 200 mg, her gün günde 3 kez",
+          "rolling": "Metotreksat 7,5 mg, son enjeksiyondan sonra 7 günde bir"
         },
         "error": {
           "empty": "Önce bir açıklama yazın.",
@@ -2169,7 +2169,7 @@
       "title": "Zaman içinde doz gücü",
       "axisLabel": "Kaydedilen doz ({unit})",
       "tooltipLabel": "Doz",
-      "currentDose": "Güncel doz: {dose} {unit}",
+      "currentDose": "Güncel doz: {dose} {unit}",
       "noCurrentDose": "Henüz doz kaydedilmedi.",
       "empty": "Henüz doz ayarlama geçmişi yok."
     },
@@ -2507,7 +2507,7 @@
         "packagingFailed": "Kaydedilemedi",
         "addManufacturerLabel": "Üretici",
         "addDoseStrengthLabel": "Güç",
-        "addDoseStrengthHint": "Kabın üzerinde yazdığı gibi, örn. 5 mg/0,5 ml.",
+        "addDoseStrengthHint": "Kabın üzerinde yazdığı gibi, örn. 5 mg/0,5 ml.",
         "openedOn": "Açılma: {date}",
         "expiresOn": "Son kullanma: {date}",
         "summaryAllExpired": "Kullanılabilir stok yok: {units, plural, one {# birimin} other {# birimin}} süresi dolmuş",
@@ -2644,7 +2644,7 @@
     "tableColStock": "Stok",
     "tableColActions": "İşlemler",
     "tableSortBy": "Sırala: {column}",
-    "tableComplianceDays": "{days} g",
+    "tableComplianceDays": "{days} g",
     "tableStockDoseOne": "1 doz",
     "tableStockDoses": "{count, plural, one {# doz} other {# doz}}",
     "tableStockRunway": "≈ {days, plural, one {# gün} other {# gün}} kaldı",
@@ -2663,7 +2663,7 @@
       "levelShift": "{date} civarında düzeyde bir kayma saptandı.",
       "plateau": {
         "title": "Güncel dozda kilo yerinde sayıyor",
-        "evidence": "{window, plural, one {Son # günde} other {Son # günde}} kilo {delta} {unit} değişti ({readings, plural, one {# ölçüm} other {# ölçüm}}); {dose} dozunda geçen süre {days, plural, one {# gün} other {# gün}}."
+        "evidence": "{window, plural, one {Son # günde} other {Son # günde}} kilo {delta} {unit} değişti ({readings, plural, one {# ölçüm} other {# ölçüm}}); {dose} dozunda geçen süre {days, plural, one {# gün} other {# gün}}."
       },
       "retarget": {
         "label": "Doğru ölçüm değil mi?",
@@ -2684,9 +2684,9 @@
       "scaleToggleLabel": "Grafik ölçeği",
       "segmented": {
         "title": "Başlangıçtaki değişim",
-        "level": "Tam başlangıçta düzey {value} {unit} değişti (%95 aralık: {low} ile {high} arası).",
-        "slope": "Başlangıçtan sonra haftalık eğilim, haftada {value} {unit} değişti (%95 aralık: {low} ile {high} arası).",
-        "preSlope": "Başlangıçtan önce eğilim haftada {value} {unit} idi.",
+        "level": "Tam başlangıçta düzey {value} {unit} değişti (%95 aralık: {low} ile {high} arası).",
+        "slope": "Başlangıçtan sonra haftalık eğilim, haftada {value} {unit} değişti (%95 aralık: {low} ile {high} arası).",
+        "preSlope": "Başlangıçtan önce eğilim haftada {value} {unit} idi.",
         "includesZero": "Aralık sıfırı içeriyorsa bu ölçümler, hiç değişim olmamasıyla da uyumludur.",
         "basis": "Başlangıçtan önceki {before, plural, one {# güne} other {# güne}} ve sonraki {after, plural, one {# güne} other {# güne}} dayanır ({from} - {to}).",
         "excludedAdherence": "{count, plural, one {Başlangıçtan sonraki # gün dışarıda bırakıldı, çünkü önceki {lookback, plural, one {# gün} other {# gün}} içinde dozların %{floor} oranından azı alınmıştı.} other {Başlangıçtan sonraki # gün dışarıda bırakıldı, çünkü önceki {lookback, plural, one {# gün} other {# gün}} içinde dozların %{floor} oranından azı alınmıştı.}}",
@@ -2959,7 +2959,7 @@
     "sleep": "Uyku",
     "steps": "Adımlar",
     "hrv": "HRV",
-    "restingHeartRate": "Dinlenme nabzı",
+    "restingHeartRate": "Dinl. nabzı",
     "activeEnergy": "Aktif enerji",
     "flights": "Çıkılan katlar",
     "distance": "Yürüme ve koşu mesafesi",
@@ -2973,13 +2973,13 @@
     "bucketPeriod": "{start}–{end}",
     "bucketReadings": "Ölçüm: {count}",
     "bucketEntries": "Kayıt: {count}",
-    "days7Label": "7 g",
+    "days7Label": "7 g",
     "days7Title": "Son 7 gün",
-    "days30Label": "30 g",
-    "daysNLabel": "{days} g",
+    "days30Label": "30 g",
+    "daysNLabel": "{days} g",
     "daysNAria": "{days, plural, one {Son # gün} other {Son # gün}}",
     "days30Title": "Son 30 gün",
-    "days90Label": "90 g",
+    "days90Label": "90 g",
     "days90Title": "Son 90 gün",
     "daysAllLabel": "Tümü",
     "daysAllTitle": "Tüm zamanlar",
@@ -2989,8 +2989,8 @@
     "boneMass": "Kemik kütlesi",
     "spo2": "SpO₂",
     "movingAverage7d": "7 günlük eğilim",
-    "avg7dShort": "7 g",
-    "avg30dShort": "30 g",
+    "avg7dShort": "7 g",
+    "avg30dShort": "30 g",
     "trend7dShort": "7 günlük eğilim",
     "trend": "Eğilim",
     "perWeek": "/hafta",
@@ -3187,7 +3187,7 @@
           "surprising": "Verilerinizde ruh hâlinin yüksek olduğu günlerde dinlenme nabzı da daha yüksek; bu şaşırtıcı.",
           "none": "Bu zaman aralığında ruh hâli ile dinlenme nabzı arasında güçlü bir ilişki görülmüyor."
         },
-        "weightWeekday": "{weekday} günlerinde kilonuz, diğer günlerin ortalamasının {delta} {unit} {direction}; izlemeye değer bir örüntü."
+        "weightWeekday": "{weekday} günlerinde kilonuz, diğer günlerin ortalamasının {delta} {unit} {direction}; izlemeye değer bir örüntü."
       },
       "dailySameDay": {
         "high": "Verilerinizde o gün ve bir önceki gün daha yüksek {behaviour} değerleri, genellikle {direction} {outcome} değerleriyle birlikte görülüyor. Bu, izlenecek bir örüntüdür, neden değildir.",
@@ -3245,7 +3245,7 @@
         "wellbeing": "İyilik hâli",
         "lipids": "Kan yağları"
       },
-      "fastingObserved": "Açlık kan şekeri: {value} {unit}",
+      "fastingObserved": "Açlık kan şekeri: {value} {unit}",
       "observedActivity": "Günde {value, plural, one {# adım} other {# adım}}",
       "observedSleep": "Gecede {value}",
       "observedAdiposity": "Bel-boy oranı {value}",
@@ -3556,21 +3556,21 @@
       "askAboutThis": "Bunu Koç'a sorun",
       "readStrip": {
         "label": "Olağan aralık",
-        "baselineWithin": "Olağan aralığınız {low}–{high} {unit}; bugünkü değer {value}, bu aralığın içinde.",
-        "baselineAbove": "Olağan aralığınız {low}–{high} {unit}; bugünkü değer {value}, bu aralığın üstünde.",
-        "baselineBelow": "Olağan aralığınız {low}–{high} {unit}; bugünkü değer {value}, bu aralığın altında.",
-        "sameHoursWithin": "Günün bu saatine kadar genellikle {low}–{high} {unit} arasında olursunuz; bugün şu ana kadar {value}, bu aralığın içinde.",
-        "sameHoursAbove": "Günün bu saatine kadar genellikle {low}–{high} {unit} arasında olursunuz; bugün şu ana kadar {value}, bu aralığın üstünde.",
-        "sameHoursBelow": "Günün bu saatine kadar genellikle {low}–{high} {unit} arasında olursunuz; bugün şu ana kadar {value}, bu aralığın altında.",
-        "steadyWithin": "Ölçümleriniz genellikle {low} {unit} düzeyinde; bugünkü değer {value}, aynı.",
-        "steadyAbove": "Ölçümleriniz genellikle {low} {unit} düzeyinde; bugünkü değer {value}, bunun üstünde.",
-        "steadyBelow": "Ölçümleriniz genellikle {low} {unit} düzeyinde; bugünkü değer {value}, bunun altında.",
-        "latestWithin": "Olağan aralığınız {low}–{high} {unit}; son ölçümünüz ({date}) {value}, bu aralığın içinde.",
-        "latestAbove": "Olağan aralığınız {low}–{high} {unit}; son ölçümünüz ({date}) {value}, bu aralığın üstünde.",
-        "latestBelow": "Olağan aralığınız {low}–{high} {unit}; son ölçümünüz ({date}) {value}, bu aralığın altında.",
-        "steadyLatestWithin": "Ölçümleriniz genellikle {low} {unit} düzeyinde; son ölçümünüz ({date}) {value}, aynı.",
-        "steadyLatestAbove": "Ölçümleriniz genellikle {low} {unit} düzeyinde; son ölçümünüz ({date}) {value}, bunun üstünde.",
-        "steadyLatestBelow": "Ölçümleriniz genellikle {low} {unit} düzeyinde; son ölçümünüz ({date}) {value}, bunun altında.",
+        "baselineWithin": "Olağan aralığınız {low}–{high} {unit}; bugünkü değer {value}, bu aralığın içinde.",
+        "baselineAbove": "Olağan aralığınız {low}–{high} {unit}; bugünkü değer {value}, bu aralığın üstünde.",
+        "baselineBelow": "Olağan aralığınız {low}–{high} {unit}; bugünkü değer {value}, bu aralığın altında.",
+        "sameHoursWithin": "Günün bu saatine kadar genellikle {low}–{high} {unit} arasında olursunuz; bugün şu ana kadar {value}, bu aralığın içinde.",
+        "sameHoursAbove": "Günün bu saatine kadar genellikle {low}–{high} {unit} arasında olursunuz; bugün şu ana kadar {value}, bu aralığın üstünde.",
+        "sameHoursBelow": "Günün bu saatine kadar genellikle {low}–{high} {unit} arasında olursunuz; bugün şu ana kadar {value}, bu aralığın altında.",
+        "steadyWithin": "Ölçümleriniz genellikle {low} {unit} düzeyinde; bugünkü değer {value}, aynı.",
+        "steadyAbove": "Ölçümleriniz genellikle {low} {unit} düzeyinde; bugünkü değer {value}, bunun üstünde.",
+        "steadyBelow": "Ölçümleriniz genellikle {low} {unit} düzeyinde; bugünkü değer {value}, bunun altında.",
+        "latestWithin": "Olağan aralığınız {low}–{high} {unit}; son ölçümünüz ({date}) {value}, bu aralığın içinde.",
+        "latestAbove": "Olağan aralığınız {low}–{high} {unit}; son ölçümünüz ({date}) {value}, bu aralığın üstünde.",
+        "latestBelow": "Olağan aralığınız {low}–{high} {unit}; son ölçümünüz ({date}) {value}, bu aralığın altında.",
+        "steadyLatestWithin": "Ölçümleriniz genellikle {low} {unit} düzeyinde; son ölçümünüz ({date}) {value}, aynı.",
+        "steadyLatestAbove": "Ölçümleriniz genellikle {low} {unit} düzeyinde; son ölçümünüz ({date}) {value}, bunun üstünde.",
+        "steadyLatestBelow": "Ölçümleriniz genellikle {low} {unit} düzeyinde; son ölçümünüz ({date}) {value}, bunun altında.",
         "componentLine": "{component}: {line}",
         "insufficient": "Olağan aralığınız hâlâ öğreniliyor. Birkaç gün daha kaydetmeye devam edin.",
         "todayValue": "bugün {value}",
@@ -3578,7 +3578,7 @@
         "soFarValue": "bugün şu ana kadar {value}"
       },
       "scope": {
-        "prefix": "Koç zaten bu konuda: {metric}"
+        "prefix": "Koç zaten {metric} konusunda"
       },
       "settings": "Ayarlar",
       "history": {
@@ -3866,7 +3866,7 @@
         "restingHrBody": "Dinlenme nabzı, tam dinlenme hâlindeki nabzınızdır ve genellikle gece ölçülür.",
         "hrvBody": "HRV, art arda gelen kalp atışları arasındaki küçük zaman farklarıdır.",
         "oxygenSaturationBody": "SpO₂, oksijen taşıyan alyuvarlarınızın yüzdesidir.",
-        "bodyTemperatureBody": "Vücut sıcaklığı iç ısınızı gösterir, genellikle 36,6 °C civarındadır.",
+        "bodyTemperatureBody": "Vücut sıcaklığı iç ısınızı gösterir, genellikle 36,6 °C civarındadır.",
         "activeEnergyBody": "Aktif enerji, dinlenirken harcadığınıza ek olarak hareketle yaktığınız kaloridir.",
         "workoutsBody": "Antrenmanlar, cihazlarınızın türü, süresi ve enerjisiyle kaydettiği egzersizlerdir.",
         "respiratoryRateBody": "Solunum hızı, dakikadaki nefes sayınızdır.",
@@ -3895,7 +3895,7 @@
         "headphoneAudioBody": "Kulaklık sesi düzeyi, kulaklıkla ne kadar yüksek sesle dinlediğinizi desibel olarak izler.",
         "audioEventsBody": "Yüksek ses olayları, çevrenizdeki gürültünün işitmeye zarar verebilecek düzeye ulaştığı anları gösterir.",
         "daylightBody": "Gün ışığında geçen süre, her gün dışarıda gün ışığında ne kadar kaldığınızdır.",
-        "bloodGlucoseBody": "Kan şekeri, vücudun ana enerji kaynağı olan şekerin kanınızdaki miktarıdır. Yemekten sonra yükselir, öğünler arasında düşer. Diyabeti olmayan yetişkinler için genel bilgi olarak: açlık değeri {prediabetesFrom} {unit} altındaysa normal, {prediabetesFrom}–{prediabetesTo} arasındaysa prediyabet, {diabetesFrom} ve üzerindeyse diyabet aralığındadır (ADA 2024). Tek bir yüksek değer tanı koydurmaz; doktor ikinci bir testle doğrular. Diyabeti olan kişiler için doktorun belirlediği farklı hedefler geçerlidir.",
+        "bloodGlucoseBody": "Kan şekeri, vücudun ana enerji kaynağı olan şekerin kanınızdaki miktarıdır. Yemekten sonra yükselir, öğünler arasında düşer. Diyabeti olmayan yetişkinler için genel bilgi olarak: açlık değeri {prediabetesFrom} {unit} altındaysa normal, {prediabetesFrom}–{prediabetesTo} arasındaysa prediyabet, {diabetesFrom} ve üzerindeyse diyabet aralığındadır (ADA 2024). Tek bir yüksek değer tanı koydurmaz; doktor ikinci bir testle doğrular. Diyabeti olan kişiler için doktorun belirlediği farklı hedefler geçerlidir.",
         "skinTemperatureBody": "Bilek sıcaklığınızın kendi olağan düzeyinize göre gecelik değişimi.",
         "cardioFitnessBody": "VO₂ max, en yüksek eforda vücudunuzun kullanabildiği oksijen miktarıdır.",
         "cardioRecoveryBody": "Yoğun egzersizden sonraki ilk dakikada nabzınızın kaç atım düştüğü.",
@@ -3912,14 +3912,14 @@
         "strainBody": "Zorlanma, antrenmanlardan ayakta geçen yoğun bir güne kadar, kalbinize ve vücudunuza ne kadar yük bindiğini gösterir. Kendi olağan eforunuzla karşılaştırılan, cihaz verilerine dayalı bir endekstir; klinik bir ölçüm değildir ve cihazlar arasında karşılaştırılamaz.",
         "stressBody": "Buradaki stres, kalp atış hızı değişkenliğinden çıkarılan, cihaza dayalı bir tahmindir; kortizol ölçümü, kendinizi nasıl hissettiğinizin bir ölçüsü veya klinik bir stres puanı değildir. Kendi olağan düzeyinize göre okuyun; cihazlar arasında karşılaştırılamaz. Düşük puan sakin ve dengeli bir duruma, yüksek puan dinlenmeye zaman ayırmanın iyi geleceğine işaret eder.",
         "recoveryPageBody": "Giyilebilir cihazınızın bildirdiği değerler, cihazın kendi adlarıyla.",
-        "pulsePressureBody": "Nabız basıncı, sistolik ve diyastolik değer arasındaki farktır (sistolik eksi diyastolik). Genel bilgi olarak, dinlenirken yaklaşık 40 mmHg tipiktir; orta yaşta yaklaşık 60 mmHg'nin üzerindeki geniş bir fark damar sertleşmesini yansıtabilir, yaklaşık 25 mmHg'nin altındaki dar bir fark ise düşük atım hacmine eşlik edebilir (StatPearls/NIH 2023).",
-        "meanArterialPressureBody": "Ortalama arter basıncı, organlarınızın bir kalp atışı boyunca gördüğü ortalama basınçtır; kabaca diyastolik değer artı sistolik değerle farkın üçte biri. Genel bilgi olarak dinlenirken yaklaşık 70-100 mmHg'dir (StatPearls/NIH 2023). Sık anılan yaklaşık 60 mmHg sınırı acil bakıma ait bir kavramdır, evde kendi kendine alarm ölçütü değildir.",
+        "pulsePressureBody": "Nabız basıncı, sistolik ve diyastolik değer arasındaki farktır (sistolik eksi diyastolik). Genel bilgi olarak, dinlenirken yaklaşık 40 mmHg tipiktir; orta yaşta yaklaşık 60 mmHg'nin üzerindeki geniş bir fark damar sertleşmesini yansıtabilir, yaklaşık 25 mmHg'nin altındaki dar bir fark ise düşük atım hacmine eşlik edebilir (StatPearls/NIH 2023).",
+        "meanArterialPressureBody": "Ortalama arter basıncı, organlarınızın bir kalp atışı boyunca gördüğü ortalama basınçtır; kabaca diyastolik değer artı sistolik değerle farkın üçte biri. Genel bilgi olarak dinlenirken yaklaşık 70-100 mmHg'dir (StatPearls/NIH 2023). Sık anılan yaklaşık 60 mmHg sınırı acil bakıma ait bir kavramdır, evde kendi kendine alarm ölçütü değildir.",
         "cycleEducationBody": "Döngünüz, değişen hormonların yönettiği dört evreden geçer; uzunluğu ve düzeni genel sağlığınız hakkında kolay erişilir bir fikir verir. Genel bilgi olarak yetişkinlerde döngü genellikle 21-35 gün sürer (klinik kaynaklar 24-38 der), kanama ise yaklaşık beş gün sürer (ACOG 2015). Luteal evre en sabit bölümdür; bu yüzden yumurtlama en iyi, beklenen sonraki adetten geriye sayılarak tahmin edilir, sabit bir \"14. gün\" ile değil. Tahmin edilen doğurgan dönem, birkaç kayıtlı döngü gerektiren ve yaklaşık kalan bir tahmindir; bazal vücut sıcaklığı yumurtlamayı önceden göstermez, sonradan doğrular. Bu bir doğum kontrol yöntemi değildir.",
         "sleepHygieneBody": "Bilimsel dayanağı olan birkaç alışkanlık uykuyu destekler: hafta sonları da dâhil aynı saatlerde yatıp kalkın, sabahları parlak gün ışığı alın ve akşamları ışığı kısın, odayı serin, karanlık ve sessiz tutun, öğleden sonra kafeinden, geç saatte alkolden ve ağır yemekten kaçının (CDC 2024). Düzen, sağlığı en az süre kadar güçlü biçimde öngörür; giyilebilir cihazın toplam uyku süresi de derin, hafif ve REM ayrımından çok daha güvenilirdir."
       },
       "bpDerived": {
-        "pulsePressure": "Nabız basıncı (iki değeriniz arasındaki fark) yaklaşık {value} mmHg; dinlenirken yaklaşık 40 tipiktir.",
-        "meanArterialPressure": "Ortalama arter basıncı (organlarınızın gördüğü ortalama) yaklaşık {value} mmHg; normalde 70-100 civarındadır.",
+        "pulsePressure": "Nabız basıncı (iki değeriniz arasındaki fark) yaklaşık {value} mmHg; dinlenirken yaklaşık 40 tipiktir.",
+        "meanArterialPressure": "Ortalama arter basıncı (organlarınızın gördüğü ortalama) yaklaşık {value} mmHg; normalde 70-100 civarındadır.",
         "pulsePressureLabel": "Nabız basıncı",
         "meanArterialPressureLabel": "Ortalama basınç"
       },
@@ -4130,7 +4130,7 @@
         "hrAxisMinutes": "dk",
         "hrAvgMarker": "Ort. {bpm}",
         "hrMaxMarker": "Maks. {bpm}",
-        "hrRangeValue": "{low} - {high} bpm",
+        "hrRangeValue": "{low} - {high} bpm",
         "hrRangeLabel": "Aralık",
         "hrNoProfile": "Bu antrenman için ayrıntılı nabız verisi yok.",
         "sportAverageLabel": "Ø",
@@ -4215,7 +4215,7 @@
           "durationTooLong": "Bir antrenman en fazla 24 saat sürebilir.",
           "endInFuture": "Bitiş gelecekte kalıyor. Başlangıcı, antrenmanın gerçekten başladığı saate ayarlayın.",
           "distanceInvalid": "Mesafeyi gerçekçi bir aralıkta, sayı olarak girin.",
-          "energyInvalid": "Aktif enerjiyi en fazla 20.000 kcal olacak şekilde, sayı olarak girin."
+          "energyInvalid": "Aktif enerjiyi en fazla 20.000 kcal olacak şekilde, sayı olarak girin."
         },
         "editTitle": "Antrenmanı düzenle",
         "editAction": "Düzenle"
@@ -4265,7 +4265,7 @@
         "daysCountOne": "1 gün",
         "tir": {
           "title": "Hedef aralıkta geçen süre",
-          "caption": "Hedef {low}–{high} {unit}",
+          "caption": "Hedef {low}–{high} {unit}",
           "veryLow": "Çok düşük",
           "low": "Düşük",
           "inRange": "Hedefte",
@@ -4332,7 +4332,7 @@
         "description": "15 dakika içinde kan şekeri ölçümü de olan her keton ölçümü için, kan şekerinin ketona bölümü.",
         "emptyTitle": "Henüz indeks yok",
         "emptyDescription": "Sıfırın üstündeki bir keton ölçümüyle aynı anda veya 15 dakika içinde kan şekeri de ölçüldüğünde görünür.",
-        "latest": "Son değer {value}: kan şekeri {glucose} {unit}, keton {ketones} {unit}, {date}."
+        "latest": "Son değer {value}: kan şekeri {glucose} {unit}, keton {ketones} {unit}, {date}."
       }
     },
     "totalBodyWater": {
@@ -4915,14 +4915,14 @@
       "trajectory": {
         "cardTitle": "Kısa vadeli öngörü",
         "headline": "Bu gidişat sürerse: {days, plural, one {önümüzdeki # gün} other {önümüzdeki # gün}}",
-        "range": "{days, plural, one {# gün} other {# gün}} sonra yaklaşık {low} ile {high} {unit} arasında bekleniyor.",
+        "range": "{days, plural, one {# gün} other {# gün}} sonra yaklaşık {low} ile {high} {unit} arasında bekleniyor.",
         "insufficient": "Öngörü için henüz yeterince belirgin bir eğilim yok. Takibe devam edin; son gidişat yeterince güçlendiğinde bir öngörü görünür.",
         "daysNeeded": "Bir öngörünün görünmesi için yaklaşık {count, plural, one {# gün} other {# gün}} daha takip gerekiyor."
       },
       "sameTime": {
         "sectionTitle": "Bugün şu ana kadar",
         "learning": "Olağan gününüz öğreniliyor: {count} / {target, plural, one {# gün} other {# gün}}",
-        "framing": "Saat {time} için olağan: {typical} {unit}",
+        "framing": "Saat {time} için olağan: {typical} {unit}",
         "comparisonLabel": "Olağan gününüz"
       }
     },
@@ -5203,7 +5203,7 @@
       "recordTitle": "EKG kaydı"
     },
     "intradayPulse": {
-      "title": "Gün boyunca nabız",
+      "title": "Gün içinde nabız",
       "hourlyNote": "Bu günün saatlik ortalaması gösteriliyor; son günlerde 10 dakikalık tüm ayrıntı görünür.",
       "empty": "Bu günün seyrini göstermek için henüz yeterli nabız ölçümü yok.",
       "baseline": "Dinlenme",
@@ -5220,12 +5220,12 @@
     },
     "intradayVital": {
       "spo2": {
-        "title": "Gün boyunca SpO₂",
+        "title": "Gün içinde SpO₂",
         "empty": "Bu gün için çok az SpO₂ ölçümü var.",
         "label": "SpO₂"
       },
       "hrv": {
-        "title": "Gün boyunca HRV",
+        "title": "Gün içinde HRV",
         "empty": "Bu gün için çok az HRV ölçümü var.",
         "label": "HRV"
       }
@@ -5390,7 +5390,7 @@
     "minLabel": "Min.",
     "maxLabel": "Maks.",
     "unitSuffix": "({unit})",
-    "outOfBoundsHint": "İzin verilen aralık: {min}–{max} {unit}",
+    "outOfBoundsHint": "İzin verilen aralık: {min}–{max} {unit}",
     "overrideWarning": "Kılavuz aralıklarının dışındaki değerler sağlıksız hedeflere yol açabilir. Bunu yalnızca doktorunuzun önerisiyle yapın.",
     "resetSuccess": "Varsayılana sıfırlandı",
     "sourceOverride": "Kendi değeriniz",
@@ -5771,7 +5771,7 @@
           "title": "Eşitlenen besin alımı",
           "description": "{days, plural, one {Son # günün} other {Son # günün}} günlük toplamları: Apple Health veya bir beslenme uygulamasının eşitledikleri ile aldığınız takviyeler.",
           "empty": "Henüz eşitlenmiş besin verisi yok.",
-          "latest": "{amount} {unit}, {date}",
+          "latest": "{amount} {unit}, {date}",
           "daysWithData": "{count} / {days, plural, one {# gün} other {# gün}}",
           "moduleHintLink": "Modülleri yönet"
         }
@@ -5835,7 +5835,7 @@
             "uploading": "Yükleniyor…",
             "uploadFailed": "Yüklenemedi. Lütfen tekrar deneyin.",
             "rateLimited": "Çok fazla yükleme yapıldı. Lütfen biraz bekleyip tekrar deneyin.",
-            "tooLarge": "Bu dosya çok büyük (sınır 1,5 GB).",
+            "tooLarge": "Bu dosya çok büyük (sınır 1,5 GB).",
             "failed": "İçe aktarma başarısız oldu.",
             "failureInterrupted": "İçe aktarma bitmeden kesildi; bunun nedeni genellikle sunucunun yeniden başlaması veya bellek yetersizliğidir. Verileriniz güvende; tekrar denemek için dosyayı yeniden yükleyin.",
             "failureInsufficientMemory": "Sunucunun bellek sınırı bu büyüklükte bir arşiv için çok düşük. Sunucuyu işleten kişiden Node.js bellek sınırını yükseltmesini isteyin (NODE_OPTIONS=--max-old-space-size), sonra dosyayı yeniden yükleyin.",
@@ -5896,7 +5896,7 @@
             "cycleSummary": "{samples, plural, one {# döngü örneği} other {# döngü örneği}}, {days, plural, one {# günlük kayıtta} other {# günlük kayıtta}} birleştirildi.",
             "cycleModuleOff": "Bu hesapta döngü takibi kapalı olduğu için {count, plural, one {# döngü örneği atlandı} other {# döngü örneği atlandı}}.",
             "cycleDaysFailed": "{count, plural, one {# döngü günü yazılamadı} other {# döngü günü yazılamadı}}: {reason}",
-            "fileHint": "export.zip, en fazla 1,5 GB"
+            "fileHint": "export.zip, en fazla 1,5 GB"
           },
           "json": {
             "title": "JSON dosyası",
@@ -5917,9 +5917,9 @@
             "keptLabels": "Bu hesapta aynı anahtarlara sahip etiketler veya gruplar kendi adlarıyla zaten var, bu yüzden onlar korundu: {keys}",
             "resultNothing": "Hiçbir şey içe aktarılmadı. {skipped, plural, one {# kayıt} other {# kayıt}} atlandı.",
             "resultEmpty": "Bu dosyada ölçüm veya ruh hâli kaydı yoktu.",
-            "limitsHint": "En fazla {mb} MB ve her listede en fazla {rows, plural, one {# kayıt} other {# kayıt}}.",
+            "limitsHint": "En fazla {mb} MB ve her listede en fazla {rows, plural, one {# kayıt} other {# kayıt}}.",
             "rowMeta": "Ölçümler ve ruh hâli",
-            "fileMeta": ".json, en fazla {mb} MB",
+            "fileMeta": ".json, en fazla {mb} MB",
             "partial": "İçe aktarma yarıda kesildi. Yeniden içe aktarmak güvenlidir; hiçbir şey iki kez eklenmez.",
             "partialCounts": "Zaten kaydedildi: {measurements, plural, one {# ölçüm} other {# ölçüm}} ve {moods, plural, one {# ruh hâli kaydı} other {# ruh hâli kaydı}}."
           },
@@ -5934,7 +5934,7 @@
             "import": "İçe aktar",
             "empty": "İçe aktarmadan önce en az bir CSV satırı ekleyin.",
             "rateLimited": "Bu saat içinde çok fazla içe aktarma yapıldı (sınır 5). Lütfen daha sonra tekrar deneyin.",
-            "tooLarge": "Bu dosya çok büyük (sınır 16 MB).",
+            "tooLarge": "Bu dosya çok büyük (sınır 16 MB).",
             "invalidPayload": "CSV okunamadı. Başlık satırını kontrol edip tekrar deneyin.",
             "failed": "İçe aktarma başarısız oldu. Lütfen tekrar deneyin.",
             "readFailed": "Bu dosya okunamadı.",
@@ -5965,7 +5965,7 @@
             "reasonDuplicate": "zaten içe aktarıldı",
             "reasonUnknown": "atlandı",
             "rowMeta": "Bir tablodan ölçümler",
-            "fileMeta": ".csv, en fazla 16 MB"
+            "fileMeta": ".csv, en fazla 16 MB"
           },
           "doseHistory": {
             "title": "İlaç doz geçmişi",
@@ -5976,7 +5976,7 @@
             "empty": "Önce dışa aktarılan metni yapıştırın veya bir dosya seçin.",
             "readFailed": "Bu dosya okunamadı.",
             "rateLimited": "Saatlik içe aktarma sınırına ulaşıldı. Daha sonra tekrar deneyin.",
-            "tooLarge": "Bu dosya 16 MB sınırını aşıyor.",
+            "tooLarge": "Bu dosya 16 MB sınırını aşıyor.",
             "inProgress": "Zaten süren bir doz geçmişi içe aktarımı var. Bitmesini bekleyin.",
             "workerUnavailable": "Arka plan işlemi kullanılamadığı için hiçbir şey içe aktarılmadı.",
             "failed": "İçe aktarma başarısız oldu. Hiçbir şey yazılmadı.",
@@ -6020,7 +6020,7 @@
               "tooManyRows": "Bu dosyada tek seferde içe aktarılabilecekten fazla satır var. Dosyayı bölüp parçaları içe aktarın."
             },
             "rowMeta": "Başka bir uygulamadan",
-            "fileMeta": ".csv veya .json, en fazla 16 MB"
+            "fileMeta": ".csv veya .json, en fazla 16 MB"
           },
           "healthConnect": {
             "title": "Health Connect",
@@ -6058,7 +6058,7 @@
             },
             "folderRow": "Bir klasörden otomatik olarak",
             "folderMeta": "WebDAV veya Nextcloud, Entegrasyonlar altında",
-            "fileHint": "ZIP, en fazla 1 GB"
+            "fileHint": "ZIP, en fazla 1 GB"
           },
           "fit": {
             "title": "Aktivite dosyası (FIT)",
@@ -6111,7 +6111,7 @@
                 "retry": "Başarısız, tekrar deneyin"
               }
             },
-            "fileHint": ".fit, .gz veya .zip, en fazla 10 MB"
+            "fileHint": ".fit, .gz veya .zip, en fazla 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
@@ -6119,18 +6119,18 @@
               "description": "Gadgetbridge'in Android'de dışa aktardığı veri tabanı.",
               "steps": {
                 "export": "Gadgetbridge'de önce Settings, sonra Data management, ardından Export database'i açın.",
-                "upload": "Gadgetbridge adlı dosyayı buraya yükleyin. En fazla 512 MB."
+                "upload": "Gadgetbridge adlı dosyayı buraya yükleyin. En fazla 512 MB."
               },
-              "fileHint": "Veri tabanı, en fazla 512 MB"
+              "fileHint": "Veri tabanı, en fazla 512 MB"
             },
             "fhirBundle": {
               "title": "Hasta dosyası (FHIR)",
               "description": "Bir hasta portalından FHIR R4 dosyası.",
               "steps": {
                 "export": "Hasta portalınızda dosyanızı FHIR R4 (JSON) olarak dışa aktarın.",
-                "upload": ".json dosyasını buraya yükleyin. En fazla 32 MB."
+                "upload": ".json dosyasını buraya yükleyin. En fazla 32 MB."
               },
-              "fileHint": ".json, en fazla 32 MB"
+              "fileHint": ".json, en fazla 32 MB"
             },
             "uploading": "Yükleniyor…",
             "running": "Arka planda içe aktarılıyor…",
@@ -6424,11 +6424,11 @@
       "removeTitle": "Profil fotoğrafı kaldırılsın mı?",
       "removeBody": "Resim sunucunuzdan silinir ve yerine adınızın baş harfleri gelir. Yeniden yüklemek için asıl dosyaya ihtiyacınız olur.",
       "removeConfirm": "Fotoğrafı kaldır",
-      "hint": "JPEG, PNG, WebP, en fazla 2 MB",
+      "hint": "JPEG, PNG, WebP, en fazla 2 MB",
       "uploaded": "Profil fotoğrafı güncellendi",
       "removed": "Profil fotoğrafı kaldırıldı",
       "invalidType": "Desteklenmeyen resim türü. JPEG, PNG veya WebP kullanın.",
-      "tooLarge": "Resim 2 MB sınırını aşıyor.",
+      "tooLarge": "Resim 2 MB sınırını aşıyor.",
       "error": "Profil fotoğrafı güncellenemedi. Lütfen tekrar deneyin."
     },
     "changePassword": "Parolayı değiştir",
@@ -6655,7 +6655,7 @@
       "testReasonUnreachable": "Yapay zekâ sağlayıcısına ulaşılamadı.",
       "coachMemory": {
         "title": "Koç'un hatırladıkları",
-        "learnedPrefix": "öğrenildi: {when}",
+        "learnedPrefix": "{when} öğrenildi",
         "categoryPreference": "Tercihler",
         "categoryCondition": "Hastalıklar",
         "categoryGoal": "Hedefler",
@@ -6678,7 +6678,7 @@
       "coachReminders": {
         "title": "Hatırlatmalarınız",
         "description": "Koç'tan daha sonra yeniden gündeme getirmesini istedikleriniz.",
-        "duePrefix": "zamanı: {when}",
+        "duePrefix": "{when} için",
         "confirm": "Tut",
         "markDone": "Bitti",
         "dismiss": "Vazgeç",
@@ -7121,7 +7121,7 @@
       "test": "Bağlantıyı test et",
       "saveFirst": "Önce değişikliklerinizi kaydedin. Test, kayıtlı ayarları kullanır.",
       "testing": "Test ediliyor…",
-      "ok": "Bağlandı (gecikme {latency} ms)",
+      "ok": "Bağlandı (gecikme {latency} ms)",
       "errors": {
         "credentials_rejected": "Erişim bilgileri reddedildi. Token'ınızı kontrol edin",
         "rate_limited": "Karşı sunucu istek sayısını sınırladı",
@@ -7158,7 +7158,7 @@
       "fullName": "Ad soyad",
       "fullNamePlaceholder": "örneğin Ayşe Yılmaz",
       "insurer": "Sağlık sigortası",
-      "insurerPlaceholder": "örneğin AOK Bayern",
+      "insurerPlaceholder": "örneğin SGK",
       "insuranceNumber": "Sigorta numarası",
       "insuranceCountry": "Ülke",
       "numberLabel": {
@@ -7636,7 +7636,7 @@
       "saving": "Test ediliyor…",
       "saved": "Bağlandı. Arşiv yanıt verdi.",
       "test": "Test et",
-      "testOk": "Arşiv {latency} ms içinde yanıt verdi.",
+      "testOk": "Arşiv {latency} ms içinde yanıt verdi.",
       "disconnect": "Bağlantıyı kes",
       "disconnectTitle": "{name} bağlantısı kesilsin mi?",
       "disconnectDescription": "HealthLog adresi ve token'ı siler. İçe aktardığınız belgeler HealthLog'da kalır.",
@@ -7921,7 +7921,7 @@
       "noChannels": "Henüz iletim kanalı yok",
       "ownCredentials": "Kendi uygulama erişim bilgileriniz gerekir",
       "syncNow": "Şimdi eşitle",
-      "lastAt": "Son {when}",
+      "lastAt": "Son veri {when}",
       "never": "Henüz hiç",
       "apns": "iPhone uygulaması",
       "facts": {
@@ -8153,8 +8153,8 @@
     "offlineGeoFallback": "Çevrimiçi ({host}). GeoLite2 veri tabanlarını bağlayın ve GEOLITE2_DIR'i ayarlayın",
     "heapLimitLabel": "Bellek (heap) sınırı",
     "heapLimitValue": "{mb} MB",
-    "heapLimitLow": "{mb} MB, düşük. .env içinde APP_MEMORY_LIMIT=1536m ayarlayın",
-    "memoryBelowFloor": "Kapsayıcı {mb} MB, desteklenen en düşük değer olan {floor} MB'ın altında. .env içinde APP_MEMORY_LIMIT={floor}m ayarlayın",
+    "heapLimitLow": "{mb} MB, düşük. .env içinde APP_MEMORY_LIMIT=1536m ayarlayın",
+    "memoryBelowFloor": "Kapsayıcı {mb} MB, desteklenen en düşük değer olan {floor} MB'ın altında. .env içinde APP_MEMORY_LIMIT={floor}m ayarlayın",
     "offlineGeoOff": "Kapalı",
     "offlineGeoChosen": "Çevrimiçi ({host})",
     "umamiTitle": "Umami",
@@ -8526,7 +8526,7 @@
         "uploadTitle": "Yedek yükle",
         "uploadDescription": "Bir hesap kopyasını kontrol edip bu sunucunun kopyalarının yanına kaydedin.",
         "uploadButton": "Dosya yükle",
-        "uploadHelp": ".json veya .json.gz, en fazla 512 MB",
+        "uploadHelp": ".json veya .json.gz, en fazla 512 MB",
         "uploadSuccess": "Yedek yüklendi ({count, plural, one {# kayıt} other {# kayıt}})",
         "uploadFailed": "Yüklenemedi",
         "restore": "Geri getir",
@@ -8857,7 +8857,7 @@
     "documentMaxFile": "Belge yükleme sınırı",
     "documentMaxFileDescription": "1–100 MB",
     "documentQuota": "Belge depolama kotası",
-    "documentQuotaDescription": "0,1–1024 GB",
+    "documentQuotaDescription": "0,1–1024 GB",
     "userDocumentQuota": "Özel belge kotası",
     "userDocumentQuotaDefault": "Varsayılan",
     "centralCodex": {
@@ -9794,7 +9794,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Bu dil, Koç'un güvenlik açısından kritik talimatları dâhil, makine çevirisidir. Sapmalar otomatik testlerle denetlenir; Koç ile ilgili sorunları lütfen GitHub'da bildirin.",
+      "notice": "Bu dil, Koç'un güvenlik açısından kritik talimatları dâhil, makine çevirisidir. Sapmalar otomatik testlerle denetlenir; lütfen Koç ile ilgili sorunları bildirin.",
       "cta": "GitHub'da bildir",
       "dismiss": "Kapat"
     }
@@ -9830,7 +9830,7 @@
       "systolicMax": "Sistolik en yüksek",
       "diastolicMin": "Diyastolik en düşük",
       "diastolicMax": "Diyastolik en yüksek",
-      "boundsHint": "İzin verilen aralık: {min}–{max} {unit}",
+      "boundsHint": "İzin verilen aralık: {min}–{max} {unit}",
       "resetToDefault": "Varsayılana sıfırla",
       "resetTitle": "Bu hedef sıfırlansın mı?",
       "resetBody": "Aralık varsayılana döner. Belirlediğiniz değerler başka bir yerde saklanmaz ve geri getirilemez.",
@@ -9840,12 +9840,12 @@
       "validationOrder": "En düşük değer, en yüksek değerden küçük olmalıdır.",
       "validationBounds": "Aşağıda gösterilen aralıkta değerler girin."
     },
-    "currentValue": "Güncel: {value} {unit}",
-    "targetRangeValue": "Hedef: {min}–{max} {unit}",
+    "currentValue": "Güncel: {value} {unit}",
+    "targetRangeValue": "Hedef: {min}–{max} {unit}",
     "sourceLabel": "Kaynak {source}",
     "inTarget": "Hedef aralığında",
-    "aboveTarget": "Hedefin {delta} {unit} üstünde",
-    "belowTarget": "Hedefin {delta} {unit} altında",
+    "aboveTarget": "Hedefin {delta} {unit} üstünde",
+    "belowTarget": "Hedefin {delta} {unit} altında",
     "systolic": "Sistolik",
     "diastolic": "Diyastolik",
     "glucoseFasting": "Kan şekeri (açlık)",
@@ -10006,7 +10006,7 @@
     "medications": "İlaçlar ve tedaviye uyum",
     "bmi": "Vücut kitle indeksi (VKİ)",
     "statSummary": "son {latest} (ort. {avg}, aralık {min}–{max})",
-    "statSummaryWithUnit": "son {latest} {unit} (ort. {avg} {unit}, aralık {min}–{max} {unit})",
+    "statSummaryWithUnit": "son {latest} {unit} (ort. {avg} {unit}, aralık {min}–{max} {unit})",
     "adherence": "Tedaviye uyum {rate}",
     "noAdherence": "—",
     "glucose": {
@@ -10573,7 +10573,7 @@
       "rruleOption": "Özel kural (RRULE)"
     },
     "location": {
-      "prefix": "Yer: {location}"
+      "prefix": "{location} konumunda"
     },
     "types": {
       "WEIGHT": "Kilo",
@@ -10895,22 +10895,22 @@
       "pd": "Göz bebekleri arası mesafe (PD), iki göz",
       "pd-right": "Göz bebekleri arası mesafe (PD), sağ göz",
       "pd-left": "Göz bebekleri arası mesafe (PD), sol göz",
-      "hearing-250-right": "İşitme eşiği 250 Hz, sağ kulak",
-      "hearing-250-left": "İşitme eşiği 250 Hz, sol kulak",
-      "hearing-500-right": "İşitme eşiği 500 Hz, sağ kulak",
-      "hearing-500-left": "İşitme eşiği 500 Hz, sol kulak",
-      "hearing-1000-right": "İşitme eşiği 1000 Hz, sağ kulak",
-      "hearing-1000-left": "İşitme eşiği 1000 Hz, sol kulak",
-      "hearing-2000-right": "İşitme eşiği 2000 Hz, sağ kulak",
-      "hearing-2000-left": "İşitme eşiği 2000 Hz, sol kulak",
-      "hearing-4000-right": "İşitme eşiği 4000 Hz, sağ kulak",
-      "hearing-4000-left": "İşitme eşiği 4000 Hz, sol kulak",
-      "hearing-8000-right": "İşitme eşiği 8000 Hz, sağ kulak",
-      "hearing-8000-left": "İşitme eşiği 8000 Hz, sol kulak"
+      "hearing-250-right": "İşitme eşiği 250 Hz, sağ kulak",
+      "hearing-250-left": "İşitme eşiği 250 Hz, sol kulak",
+      "hearing-500-right": "İşitme eşiği 500 Hz, sağ kulak",
+      "hearing-500-left": "İşitme eşiği 500 Hz, sol kulak",
+      "hearing-1000-right": "İşitme eşiği 1000 Hz, sağ kulak",
+      "hearing-1000-left": "İşitme eşiği 1000 Hz, sol kulak",
+      "hearing-2000-right": "İşitme eşiği 2000 Hz, sağ kulak",
+      "hearing-2000-left": "İşitme eşiği 2000 Hz, sol kulak",
+      "hearing-4000-right": "İşitme eşiği 4000 Hz, sağ kulak",
+      "hearing-4000-left": "İşitme eşiği 4000 Hz, sol kulak",
+      "hearing-8000-right": "İşitme eşiği 8000 Hz, sağ kulak",
+      "hearing-8000-left": "İşitme eşiği 8000 Hz, sol kulak"
     },
     "noteLoadFailed": "Not yüklenemedi; kaydettiğinizde değişmeden kalır.",
     "showingLatestOf": "{total, plural, one {# değerden} other {# değerden}} en yeni {shown} tanesi gösteriliyor",
-    "convertedFrom": "{value} {unit} değerinden çevrildi",
+    "convertedFrom": "{value} {unit} değerinden çevrildi",
     "ocr": {
       "scanButton": "Rapor tara",
       "addScan": "Belge tara",
@@ -10974,7 +10974,7 @@
       "consentRequired": "Rapor taramak için yapay zekâ işlemeye onay gerekir.",
       "rateLimited": "Çok fazla tarama. Daha sonra tekrar deneyin.",
       "budgetExceeded": "Bugünkü yapay zekâ kullanım bütçenize ulaşıldı.",
-      "fileTooLarge": "Dosya çok büyük (en fazla 12 MB).",
+      "fileTooLarge": "Dosya çok büyük (en fazla 12 MB).",
       "fileType": "JPEG, PNG, WebP veya PDF yükleyin.",
       "extractFailed": "Rapor okunamadı. Daha net bir fotoğraf deneyin.",
       "pdfRendererUnavailable": "Bu sunucunun işlemcisi PDF sayfalarını görüntüye çeviremiyor; bu yüzden taranmış bir raporu yalnızca PDF dosyalarını doğrudan alan bir yapay zekâ sağlayıcısı okuyabilir. Bunun yerine bir fotoğraf yükleyin.",
@@ -11065,8 +11065,8 @@
     "trend": {
       "title": "Eğilim",
       "slope": {
-        "rising": "yılda +{amount} {unit}",
-        "falling": "yılda −{amount} {unit}",
+        "rising": "yılda +{amount} {unit}",
+        "falling": "yılda −{amount} {unit}",
         "flat": "{since} tarihinden beri {n, plural, one {# değerde} other {# değerde}} değişiklik yok."
       },
       "projection": {
@@ -11459,7 +11459,7 @@
       "severity": "Şiddet {severity}",
       "noSymptoms": "Kaydedilen belirti yok.",
       "impact": "Günlük yaşamınız: {impact}",
-      "fever": "Vücut sıcaklığı: {value} {unit}",
+      "fever": "Vücut sıcaklığı: {value} {unit}",
       "empty": "Henüz kaydedilen gün yok."
     },
     "loadError": "Bu hastalık dönemi yüklenemedi.",
@@ -11758,20 +11758,20 @@
   "safety": {
     "floor": {
       "bpHighTitle": "Çok yüksek tansiyon",
-      "bpHighDoctor": "Son iki ölçümünüz {systolic}/{diastolic} mmHg veya üzerindeydi. Dinlenin, birkaç dakika sonra yeniden ölçün ve bu kadar yüksek kalırsa en kısa sürede doktorunuza başvurun.",
-      "bpHighEmergency": "Son iki ölçümünüz {systolic}/{diastolic} mmHg veya üzerindeydi ve belirti kaydettiniz. Göğüs ağrınız, nefes darlığınız, güçsüzlüğünüz veya görme ya da konuşma değişikliğiniz varsa hemen acil yardımı arayın.",
+      "bpHighDoctor": "Son iki ölçümünüz {systolic}/{diastolic} mmHg veya üzerindeydi. Dinlenin, birkaç dakika sonra yeniden ölçün ve bu kadar yüksek kalırsa en kısa sürede doktorunuza başvurun.",
+      "bpHighEmergency": "Son iki ölçümünüz {systolic}/{diastolic} mmHg veya üzerindeydi ve belirti kaydettiniz. Göğüs ağrınız, nefes darlığınız, güçsüzlüğünüz veya görme ya da konuşma değişikliğiniz varsa hemen acil yardımı arayın.",
       "bpLowTitle": "Düşük tansiyon",
       "bpLowDoctor": "Son iki ölçümünüzde sistolik değer {systolic} mmHg'nin altındaydı. Başınız dönüyorsa veya bayılacak gibiyseniz oturun ya da uzanın; sürerse doktorunuza başvurun.",
       "bpLowEmergency": "Son iki ölçümünüzde sistolik değer {systolic} mmHg'nin altındaydı ve belirti kaydettiniz. Bayılacak gibiyseniz, zihniniz bulanıksa veya cildiniz soğuk ve nemliyse hemen acil yardımı arayın.",
       "glucoseLowTitle": "Düşük kan şekeri",
-      "glucoseLowDoctor": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}). Hızlı etkili karbonhidrat alın, 15 dakika sonra yeniden ölçün ve düşük değerler sürerse doktorunuza başvurun.",
-      "glucoseLowEmergency": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}) ve belirti kaydettiniz. Hemen hızlı etkili şeker alın; alamıyorsanız veya kendinizi çok kötü hissediyorsanız acil yardımı arayın.",
+      "glucoseLowDoctor": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}). Hızlı etkili karbonhidrat alın, 15 dakika sonra yeniden ölçün ve düşük değerler sürerse doktorunuza başvurun.",
+      "glucoseLowEmergency": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}) ve belirti kaydettiniz. Hemen hızlı etkili şeker alın; alamıyorsanız veya kendinizi çok kötü hissediyorsanız acil yardımı arayın.",
       "glucoseLowSevereTitle": "Çok düşük kan şekeri",
-      "glucoseLowSevereDoctor": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}). Hemen hızlı etkili karbonhidrat alın, 15 dakika sonra yeniden ölçün ve doktorunuza başvurun.",
-      "glucoseLowSevereEmergency": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}) ve belirti kaydettiniz. Hemen şeker alın; yediklerinizi tutamıyorsanız veya kendinizi çok kötü hissediyorsanız acil yardımı arayın.",
+      "glucoseLowSevereDoctor": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}). Hemen hızlı etkili karbonhidrat alın, 15 dakika sonra yeniden ölçün ve doktorunuza başvurun.",
+      "glucoseLowSevereEmergency": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}) ve belirti kaydettiniz. Hemen şeker alın; yediklerinizi tutamıyorsanız veya kendinizi çok kötü hissediyorsanız acil yardımı arayın.",
       "glucoseHighTitle": "Çok yüksek kan şekeri",
-      "glucoseHighDoctor": "Son iki ölçümünüz {value} {unit} veya üzerindeydi. Yeniden ölçün, su için ve bu kadar yüksek kalırsa en kısa sürede doktorunuza başvurun.",
-      "glucoseHighEmergency": "Son iki ölçümünüz {value} {unit} veya üzerindeydi ve belirti kaydettiniz. Kusmanız, hızlı solunumunuz veya zihin bulanıklığınız varsa hemen acil yardımı arayın."
+      "glucoseHighDoctor": "Son iki ölçümünüz {value} {unit} veya üzerindeydi. Yeniden ölçün, su için ve bu kadar yüksek kalırsa en kısa sürede doktorunuza başvurun.",
+      "glucoseHighEmergency": "Son iki ölçümünüz {value} {unit} veya üzerindeydi ve belirti kaydettiniz. Kusmanız, hızlı solunumunuz veya zihin bulanıklığınız varsa hemen acil yardımı arayın."
     }
   },
   "version": {
@@ -12133,7 +12133,7 @@
       "cardTitle": "Acil durum bilgileri",
       "bloodType": "Kan grubu",
       "organDonor": "Organ bağışçısı",
-      "advanceDirective": "Tedaviye ilişkin önceden verilmiş talimat",
+      "advanceDirective": "Önceden verilmiş tedavi talimatı",
       "contacts": "Acil durumda aranacak kişiler",
       "implants": "İmplantlar ve cihazlar",
       "note": "Ek notlar",
@@ -12449,7 +12449,7 @@
       "quotaAlmostFull": "Depolama neredeyse dolu",
       "quotaUsed": "{used} / {quota} kullanılıyor",
       "queuedAnnouncement": "Yükleme sırasına {count, plural, one {# dosya eklendi} other {# dosya eklendi}}",
-      "storageUsed": "Depolama: {used} / {quota} kullanılıyor"
+      "storageUsed": "Depolama alanı {used} / {quota} dolu"
     },
     "selection": {
       "count": "{count} seçildi",
@@ -12922,7 +12922,7 @@
       "removeTitle": "Bu hedef kaldırılsın mı?",
       "removeBody": "Grafik, varsa beslenme referansına döner. Belirlediğiniz miktar başka bir yerde saklanmaz.",
       "targetLabel": "Günlük {name} ({unit})",
-      "boundsHint": "Günde 0'dan fazla, en çok {max} {unit}.",
+      "boundsHint": "Günde 0'dan fazla, en çok {max} {unit}.",
       "directionLabel": "Hedefin türü",
       "directionTarget": "En az bu kadar",
       "directionLimit": "Bunun altında kal",
@@ -12941,7 +12941,7 @@
       "title": "Öğünler",
       "loadError": "Öğünler yüklenemedi.",
       "kcal": "{value} kcal",
-      "protein": "{value} g protein",
+      "protein": "{value} g protein",
       "delete": "Öğünü sil",
       "deleteTitle": "Bu öğün silinsin mi?",
       "deleteBody": "Beslenme uygulamanız yeniden eşitlese de silinmiş kalır. Günlük toplamlar değişmez.",
@@ -13127,7 +13127,7 @@
       "steadyWeeksFew": "{count} haftadır dengeli",
       "steadyWeeksOther": "{count} haftadır dengeli",
       "valueWithUnit": "{value} {unit}",
-      "rangeWithUnit": "{low} ile {high} {unit} arası",
+      "rangeWithUnit": "{low} ile {high} {unit} arası",
       "rangeAtThisTime": "günün bu saati için {range}",
       "vital": {
         "RESTING_HEART_RATE": "Dinlenme nabzı",
@@ -13989,7 +13989,7 @@
         "under": "{below} yaş altı"
       },
       "condition": {
-        "sexually_active": "cinsel olarak aktifse"
+        "sexually_active": "cinsel aktifse"
       },
       "names": {
         "check_up": "Genel sağlık kontrolü",
@@ -14344,7 +14344,7 @@
     "valuesAllFew": "{count} değerin hepsi",
     "valuesAllOther": "{count} değerin hepsi",
     "valuesFewer": "Daha az değer",
-    "gkiPair": "Glukoz {glucose} {unit} / keton {ketones} {unit}",
+    "gkiPair": "Glukoz {glucose} {unit} / keton {ketones} {unit}",
     "gkiPairShort": "{glucose} / {ketones} {unit}",
     "gkiCountOne": "{count} ölçümün sonuncusu",
     "gkiCountFew": "{count} ölçümün sonuncusu",
@@ -15541,12 +15541,12 @@
       "title": "QR bağlantısı",
       "disclosure": "Kodu tarayan herkes, işaretlediğiniz bilgileri giriş yapmadan görür.",
       "fieldsLabel": "Bağlantının gösterdikleri",
-      "expiryLabel": "Bağlantının sona ermesi",
+      "expiryLabel": "Bağlantı bitişi",
       "expiry": {
         "30": "30 gün sonra",
         "365": "Bir yıl sonra",
         "730": "İki yıl sonra",
-        "none": "Hiçbir zaman, iptal edilene kadar"
+        "none": "İptal edilene kadar"
       },
       "create": "Bağlantıyı oluştur",
       "qrAlt": "Acil durum kartı bağlantısının QR kodu",
@@ -15610,7 +15610,7 @@
       "PREGNANCY": "Gebelik",
       "IMPLANTS": "İmplantlar ve cihazlar",
       "CONTACTS": "Acil durumda aranacak kişiler",
-      "ADVANCE_DIRECTIVE": "Tedaviye ilişkin önceden verilmiş talimat",
+      "ADVANCE_DIRECTIVE": "Önceden verilmiş tedavi talimatı",
       "ORGAN_DONOR": "Organ bağışçısı",
       "NOTE": "Ek notlar",
       "DATE_OF_BIRTH": "Doğum tarihi"
@@ -15624,7 +15624,7 @@
       "withdrawTitle": "Wallet kartı geri çekilsin mi?",
       "withdrawBody": "QR kodu hemen çalışmaz olur ve Wallet'taki kart bunu belirtir.",
       "fieldsLabel": "Kartın gösterdikleri",
-      "expiryLabel": "Kartın sona ermesi",
+      "expiryLabel": "Kart bitişi",
       "qrCode": "Kartın tamamını açan QR kodu",
       "otherDevice": "Bu kartı Wallet'a eklemek için bu sayfayı iPhone'unuzda veya Mac'inizde açın.",
       "error": "Kart değiştirilemedi. Tekrar deneyin.",
@@ -15785,11 +15785,11 @@
       },
       "weightIncreasing": {
         "title": "Kilo artıyor",
-        "message": "Kilonuz son 30 günde haftada yaklaşık {change} {unit} artıyor."
+        "message": "Kilonuz son 30 günde haftada yaklaşık {change} {unit} artıyor."
       },
       "weightDecreasing": {
         "title": "Kilo azalıyor",
-        "message": "Kilonuz son 30 günde haftada yaklaşık {change} {unit} azalıyor."
+        "message": "Kilonuz son 30 günde haftada yaklaşık {change} {unit} azalıyor."
       },
       "pulseOutliers": {
         "title": "Olağan dışı nabız değerleri",

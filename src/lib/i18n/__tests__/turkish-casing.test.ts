@@ -19,6 +19,7 @@ import { capitalise } from "@/lib/i18n/capitalise";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { foldLabel } from "@/lib/i18n/fold-label";
 import { anyTurkishI, foldTurkishI, lowerForMatch } from "@/lib/i18n/turkish-i";
+import type { MarkerIndex } from "@/lib/labs/marker-name-match";
 import { resolveByOwnNames } from "@/lib/labs/marker-name-match";
 import { readLabNumber } from "@/lib/labs/lab-text-parser";
 import { parseReferenceRange } from "@/lib/labs/parse-reference-range";
@@ -109,9 +110,7 @@ describe("the lists that filter as a person types", () => {
   });
 
   it("marks the letters it found, at their place", () => {
-    expect(markMatches("KIRMIZI İlaç", "ilaç")).toEqual([
-      [8, 12],
-    ]);
+    expect(markMatches("KIRMIZI İlaç", "ilaç")).toEqual([[8, 12]]);
   });
 });
 
@@ -143,7 +142,10 @@ describe("names that must be one name", () => {
           .mockResolvedValue([row("İç Hastalıkları"), row("iç hastalıkları")]),
       },
     };
-    const { body } = await loadPractitionerSuggestions(prisma as never, "u");
+    const { body } = await loadPractitionerSuggestions(
+      prisma as unknown as Parameters<typeof loadPractitionerSuggestions>[0],
+      "u",
+    );
     expect(body.specialties).toEqual(["İç Hastalıkları"]);
   });
 
@@ -157,7 +159,7 @@ describe("names that must be one name", () => {
     };
     expect(
       resolveByOwnNames(
-        { markers: [marker as never], aliases: [] },
+        { markers: [marker], aliases: [] } as unknown as MarkerIndex,
         "AÇLIK İNSÜLİNİ",
       )?.marker.id,
     ).toBe("m");
@@ -165,7 +167,9 @@ describe("names that must be one name", () => {
 
   it("keeps a medication the message named in capitals", () => {
     const kept = applyCitationGuard(
-      { name: "İnderal", dose: "40 mg" } as never,
+      { name: "İnderal", dose: "40 mg" } as unknown as Parameters<
+        typeof applyCitationGuard
+      >[0],
       "her sabah İNDERAL 40 MG alıyorum",
     );
     expect(kept.name).toBe("İnderal");

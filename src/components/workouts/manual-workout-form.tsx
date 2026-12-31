@@ -128,9 +128,11 @@ export async function saveManualWorkout(
 
 /** The sports, by their label in the reader's language, "Other" last. */
 export function sportOptions(
-  label: (sport: WorkoutSportType) => string,
+  t: (key: string) => string,
   locale: Locale,
 ): Array<{ value: WorkoutSportType; label: string }> {
+  const label = (sport: WorkoutSportType) =>
+    t(`insights.workouts.sport.${sport}`);
   const named = WORKOUT_SPORT_TYPES.filter((sport) => sport !== "other")
     .map((value): { value: WorkoutSportType; label: string } => ({
       value,
@@ -193,11 +195,7 @@ export function ManualWorkoutForm({
   };
 
   const distanceUnit = getQuantityTransform("distance", preference).displayUnit;
-  const options = useMemo(
-    () =>
-      sportOptions((sport) => t(`insights.workouts.sport.${sport}`), locale),
-    [t, locale],
-  );
+  const options = useMemo(() => sportOptions(t, locale), [t, locale]);
 
   function update<K extends keyof ManualWorkoutDraft>(
     key: K,

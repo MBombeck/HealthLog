@@ -16,7 +16,6 @@ import {
   filterMedications,
   type MedicationListFilters,
 } from "@/lib/medications/medication-list-filters";
-import type { Locale } from "@/lib/i18n/config";
 import type { useTranslations } from "@/lib/i18n/context";
 import { useAuth } from "@/hooks/use-auth";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
@@ -93,7 +92,6 @@ export interface UseMedicationListFiltersOptions<
   activeMeds: T[];
   inactiveMeds: T[];
   t: Translator;
-  locale: Locale;
 }
 
 export function useMedicationListFilters<T extends FilterableMedication>({
@@ -101,10 +99,10 @@ export function useMedicationListFilters<T extends FilterableMedication>({
   activeMeds,
   inactiveMeds,
   t,
-  locale,
 }: UseMedicationListFiltersOptions<T>) {
   // The account's zone, for the day a dateless medication was created.
   const { user } = useAuth();
+  const { locale } = useTranslations();
   const tz = user?.timezone || DEFAULT_TIMEZONE;
   const [categoryFilter, setCategoryFilter] = useCategoryFilter();
   const [searchText, setSearchText] = useState("");
