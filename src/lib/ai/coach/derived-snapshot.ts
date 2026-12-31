@@ -368,7 +368,6 @@ export async function buildDerivedSnapshotBlock(
       const v = derived.value as {
         band?: string;
         fresh?: boolean;
-        asOfDay?: string;
         components?: Array<{ key: string; value: number | null }>;
       };
       readinessFresh = v.fresh === true;
@@ -376,12 +375,13 @@ export async function buildDerivedSnapshotBlock(
       readinessContributors = Array.isArray(v.components)
         ? v.components.map((c) => ({ key: c.key, value: c.value }))
         : [];
-      // A blend that does not describe today is the last one, not today's:
-      // no band, and the day it rests on.
-      if (!readinessFresh) {
-        delete entry.band;
-        if (typeof v.asOfDay === "string") entry.asOfDay = v.asOfDay;
-      }
+    }
+    // A score that does not stand for now is the last one, not today's: no
+    // band, and the day it rests on.
+    const dated = derived.value as { fresh?: boolean; asOfDay?: string };
+    if (metric === "READINESS" ? !readinessFresh : dated.fresh === false) {
+      delete entry.band;
+      if (typeof dated.asOfDay === "string") entry.asOfDay = dated.asOfDay;
     }
     block[metric] = entry;
   }

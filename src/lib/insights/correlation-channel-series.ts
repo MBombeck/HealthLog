@@ -1007,8 +1007,7 @@ export async function fetchTrainingSeries(
       select: { sourcePriorityJson: true },
     }),
     prisma.strainTrimpCache.findMany({
-      // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the strain cache is keyed on the UTC score day (scoreDayKey)
-      where: { userId, day: { gte: since.toISOString().slice(0, 10) } },
+      where: { userId, day: { gte: userDayKey(since, tz) } },
       orderBy: { day: "asc" },
       take: 1000,
       select: { day: true, dayTrimp: true },

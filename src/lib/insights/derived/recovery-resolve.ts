@@ -22,10 +22,9 @@
  * opposite clocks:
  *   - WHOOP    stamps `measuredAt = updated_at` — the MORNING instant WHOOP
  *              finished scoring the night → the WAKE day D.
- *   - COMPUTED stamps `measuredAt = noon-UTC of scoreDayKey` where
- *              `scoreDayKey = (run morning) − 1 day` → the day-that-ENDED, D−1
- *              (`src/lib/insights/score-row.ts`). The 04:45 Europe/Berlin cron
- *              scores last night's signals but files them under the prior day.
+ *   - COMPUTED stamps `measuredAt = scoreMeasuredAt(D − 1)` → the
+ *              day-that-ENDED, D−1 (`src/lib/insights/recovery-score.ts`): a
+ *              night's score is filed under the day before its wake day.
  * So for ONE night the WHOOP row lands on day D and the COMPUTED proxy on day
  * D−1 — a systematic off-by-one. Bucketing raw `measuredAt` by calendar day
  * therefore leaves BOTH alive as two competing recovery days.
@@ -85,7 +84,7 @@ export function recoveryRank(
 /**
  * The local WAKE-day key a recovery row describes. WHOOP's stamp already IS the
  * wake morning, so its local day is the night's wake day directly. The COMPUTED
- * proxy stamps the day-that-ended (`scoreDayKey = run − 1 day`), so its day is
+ * proxy stamps the day-that-ended (the day before the wake day), so its day is
  * shifted forward by one before the local-day read — aligning it onto the same
  * wake day the WHOOP row for that night carries. Reading the key in the user's
  * timezone keeps a near-midnight or late re-score on the same night.

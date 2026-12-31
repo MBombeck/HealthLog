@@ -2608,7 +2608,10 @@ model Measurement {
   /// When the phone computed this `stats:` day total (`computedAt` on the
   /// batch entry). A write of the same row carrying an earlier `computedAt`
   /// is refused as `stale`, so an out-of-order replay never replaces a newer
-  /// total. Null on every other row, and on a total written without one.
+  /// total. On a daily score the server computed: when its inputs were read,
+  /// so a day whose data moved on is worked out again
+  /// (`insights/daily-results/refresh.ts`). Null on every other row, and on a
+  /// total written without one.
   statsComputedAt       DateTime?                         @map("stats_computed_at")
   createdAt             DateTime                          @default(now()) @map("created_at")
   updatedAt             DateTime                          @updatedAt @map("updated_at")
@@ -8923,13 +8926,13 @@ model InsightStatusCache {
   /// AES-256-GCM ciphertext of per-item notes as JSON, for a card that carries
   /// them (medication compliance: one line per medication). Null otherwise.
   itemsEncrypted Bytes?    @map("items_encrypted")
-  /// Cheap fingerprint of the salient inputs (count + newest reading).
+  /// Cheap fingerprint of the salient inputs (count + newest reading and value).
   inputHash      String?   @map("input_hash")
   /// Fingerprint of the full data snapshot the note was written from.
   snapshotHash   String?   @map("snapshot_hash")
   /// The person's local YYYY-MM-DD the note counts as current for.
   dateKey        String    @map("date_key")
-  /// When the note was written, or last re-dated by an unchanged-data run.
+  /// When the note was written. An unchanged-data run moves `dateKey` only.
   generatedAt    DateTime? @map("generated_at")
   /// Negative cache: while in the future, a read does not enqueue another
   /// generation. Cleared when a note is written.

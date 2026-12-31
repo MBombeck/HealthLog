@@ -261,13 +261,12 @@ export interface ReadinessOpts {
    */
   tz?: string;
   /**
-   * The nightly job's own compute: answer the live blend even when it is not
-   * fresh, because that blend is what the job stores for the day. Every
-   * display path leaves this off and gets the stored value of the named day
-   * instead (`fresh`, `asOfDay`).
+   * The readiness of the day `now` lies in, worked out and never looked up:
+   * nothing is read after `now`, and the blend is answered even when it is
+   * not fresh. The stored daily row and a past day's score page read it. The
+   * live display leaves this off and gets the stored value of the named day
+   * when today has none (`fresh`, `asOfDay`).
    */
-  blendOnly?: boolean;
-  /** 1.50 — a past day's parts: nothing read after `now`; implies `blendOnly`. */
   untilNow?: boolean;
 }
 
@@ -286,7 +285,6 @@ export async function computeReadiness(
   const computedAt = nowProvenanceTimestamp(now);
   const coverage = opts.coverage ?? (await probeRollupCoverage(userId));
   const untilNow = opts.untilNow === true;
-  const blendOnly = opts.blendOnly === true || untilNow;
 
   // One parts read per request: hot routes ask for readiness more than once.
   const parts = await memoizePerRequest(
@@ -355,7 +353,7 @@ export async function computeReadiness(
 
   if (presentCount < READINESS_MIN_COMPONENTS) {
     return tooFewInputs(
-      blendOnly ? null : await past(),
+      untilNow ? null : await past(),
       deriveCoverage({
         requiredInputs: blendCount,
         presentInputs: presentCount,
@@ -389,7 +387,7 @@ export async function computeReadiness(
   // value that was computed for a day is the row the nightly job stored for
   // it; name that one, or nothing.
   const shown =
-    fresh || blendOnly
+    fresh || untilNow
       ? { score, asOfDay: blendDay.asOfDay, components }
       : await past();
   if (shown === null) {
@@ -489,7 +487,7 @@ async function readReadinessParts(
   // leaves their parts out (the day values stand in), never the score. They
   // are one statement, so a failed night read drops the load part as well.
   const [nightRead, resp, sleep, mood, native] = await Promise.all([
-    readNightVitals(userId, nights, nightMeasures, now).catch(() => {
+    readNightVitals(userId, nights, nightMeasures, now, tz).catch(() => {
       annotate({ meta: { readinessNightReadFailed: true } });
       return null;
     }),
@@ -592,7 +590,7 @@ async function readReadinessParts(
  * Too few inputs left to blend once the quiet ones dropped out (after local
  * noon yesterday's readings all have). A surface keeps "last N on D" from
  * the stored row all day rather than losing the tile; without a stored day,
- * or for the nightly job's own blend, there is nothing to show.
+ * or for a day worked out on its own, there is nothing to show.
  */
 function tooFewInputs(
   last: {

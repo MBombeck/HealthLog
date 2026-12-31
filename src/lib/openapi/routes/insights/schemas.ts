@@ -267,6 +267,16 @@ export const wellnessScoreValue = z
         "Days that actually carried a score inside the window. Compare against `provenance.windowDays` — a shorter record answers a wide request with fewer days, and this is where that shows.",
       ),
     asOf: isoDateTime().describe("`measuredAt` of the latest score."),
+    fresh: z
+      .boolean()
+      .describe(
+        "1.51 — whether the score still stands for now. Recovery: it is today's. Stress and strain describe a whole day, so yesterday's is the newest there can be; until local noon the day before still stands. False: show an empty ring face, no band, no sentence, at most 'last {score} on {asOfDay}', as for `ReadinessValue.fresh`.",
+      ),
+    asOfDay: z
+      .string()
+      .describe(
+        "1.51 — the local day (`YYYY-MM-DD`) the latest score describes; for recovery the wake day.",
+      ),
     series: z
       .array(z.number())
       .describe(
@@ -2198,7 +2208,7 @@ export const dashboardSnapshotResponse = z
             .string()
             .optional()
             .describe(
-              "1.50, RECOVERY_SCORE only: the `MeasurementSource` of the row the ring shows. `COMPUTED` is HealthLog's own readiness blend stored at 04:45 (the proxy ring): it is left out when a READINESS ring with a band (fresh) is also present, and stays beside a stale READINESS ring (band null) so a client that skips that ring still shows one; the proxy ring retires in 1.51. Any other source is the device's own score, named after it (WHOOP Recovery, Oura Readiness, Polar Nightly Recharge).",
+              "1.50, RECOVERY_SCORE only: the `MeasurementSource` of the row the ring shows. `COMPUTED` is HealthLog's own stored readiness (the proxy ring): it is left out when a READINESS ring with a band (fresh) is also present, and stays beside a stale READINESS ring (band null) so a client that skips that ring still shows one; the proxy ring retires in 1.51. Any other source is the device's own score, named after it (WHOOP Recovery, Oura Readiness, Polar Nightly Recharge).",
             ),
           doses: z
             .object({

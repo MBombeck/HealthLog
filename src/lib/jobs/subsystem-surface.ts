@@ -56,6 +56,7 @@ const subsystemSurface = {
   "data-arrival": { audience: "system" },
   "reaction-line-generate": { audience: "system" },
   "workout-insight-generate": { audience: "system" },
+  "daily-results-refresh": { audience: "system" },
   "recovery-score-compute": { audience: "system" },
   "stress-score-compute": { audience: "system" },
   "strain-score-compute": { audience: "system" },

@@ -3,9 +3,9 @@
  *
  * The engine reuses the READINESS derived blend (mocked here) and writes a
  * `COMPUTED RECOVERY_SCORE` row. These tests pin:
- *   - the per-day idempotency-key + canonical-timestamp helpers,
- *   - the "store on ok, write nothing on insufficient" gate,
- *   - the upsert shape (idempotent per user per day).
+ *   - the day a wake day's row is filed under,
+ *   - what the blend is asked for: the whole day, never past `now`,
+ *   - that only a blend resting on that day is stored.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -31,16 +31,11 @@ vi.mock("@/lib/insights/derived/readiness", () => ({
   computeReadiness: (...args: unknown[]) => computeReadinessMock(...args),
 }));
 
-import {
-  recoveryExternalId,
-  recoveryMeasuredAt,
-  persistRecoveryScore,
-  RECOVERY_SCORE_EXTERNAL_ID_PREFIX,
-} from "../recovery-score";
+import { persistRecoveryScore } from "../recovery-score";
 
 const NOW = new Date("2026-06-02T08:30:00Z");
 
-function okReadiness(score: number): Derived<ReadinessValue> {
+function okReadiness(score: number, fresh = true): Derived<ReadinessValue> {
   return {
     status: "ok",
     value: {
@@ -48,7 +43,7 @@ function okReadiness(score: number): Derived<ReadinessValue> {
       band: "green",
       components: [],
       asOfDay: "2026-06-02",
-      fresh: true,
+      fresh,
     },
     coverage: {
       requiredInputs: 5,
@@ -87,12 +82,17 @@ function insufficientReadiness(): Derived<ReadinessValue> {
 
 function makePrisma() {
   const upsert = vi.fn().mockResolvedValue({});
+  const update = vi.fn().mockResolvedValue({});
   const findUnique = vi
     .fn()
     .mockResolvedValue({ dateOfBirth: null, gender: "MALE", heightCm: 180 });
   return {
     prisma: {
-      measurement: { upsert },
+      measurement: {
+        upsert,
+        update,
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
       user: { findUnique },
     } as unknown as Parameters<typeof persistRecoveryScore>[0],
     upsert,
@@ -104,70 +104,44 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("recovery-score helpers", () => {
-  it("scores the PREVIOUS UTC day (cron fires in the small hours)", () => {
-    // NOW is 2026-06-02 → the scored day is the just-completed 2026-06-01.
-    expect(recoveryExternalId(NOW)).toBe(
-      `${RECOVERY_SCORE_EXTERNAL_ID_PREFIX}2026-06-01`,
-    );
-  });
-
-  it("anchors the canonical timestamp at noon UTC on the scored (previous) day", () => {
-    expect(recoveryMeasuredAt(NOW).toISOString()).toBe(
-      "2026-06-01T12:00:00.000Z",
-    );
-  });
-});
-
 describe("persistRecoveryScore", () => {
-  it("stores a COMPUTED RECOVERY_SCORE row when the blend is ok", async () => {
+  const persist = (
+    prisma: Parameters<typeof persistRecoveryScore>[0],
+    now = NOW,
+  ) => persistRecoveryScore(prisma, "user-1", "2026-06-02", "UTC", now);
+
+  it("files the wake day's score under the day before it", async () => {
     const { prisma, upsert } = makePrisma();
     computeReadinessMock.mockResolvedValue(okReadiness(72));
 
-    const result = await persistRecoveryScore(prisma, "user-1", NOW);
-
-    expect(result).toEqual({ outcome: "stored", score: 72 });
-    expect(upsert).toHaveBeenCalledTimes(1);
-    const arg = upsert.mock.calls[0][0];
-    expect(arg.where.userId_type_source_externalId).toEqual({
-      userId: "user-1",
-      type: "RECOVERY_SCORE",
-      source: "COMPUTED",
-      externalId: "recovery:2026-06-01",
-    });
-    expect(arg.create).toMatchObject({
+    expect(await persist(prisma)).toEqual({ outcome: "stored", score: 72 });
+    expect(upsert.mock.calls[0][0].create).toMatchObject({
       userId: "user-1",
       type: "RECOVERY_SCORE",
       source: "COMPUTED",
       value: 72,
-      unit: "score",
       externalId: "recovery:2026-06-01",
+      measuredAt: new Date("2026-06-01T12:00:00.000Z"),
     });
-    expect(arg.update).toMatchObject({ value: 72 });
   });
 
-  it("writes NOTHING when the readiness blend is insufficient", async () => {
+  it("reads the day whole once it is over, and up to now while it lasts", async () => {
+    const { prisma } = makePrisma();
+    computeReadinessMock.mockResolvedValue(okReadiness(72));
+    await persist(prisma);
+    await persist(prisma, new Date("2026-06-09T08:30:00Z"));
+    expect(computeReadinessMock.mock.calls.map((c) => c[2])).toEqual([
+      { now: NOW, tz: "UTC", untilNow: true },
+      { now: new Date("2026-06-02T23:59:59.999Z"), tz: "UTC", untilNow: true },
+    ]);
+  });
+
+  it("stores nothing when the blend is insufficient or of another day", async () => {
     const { prisma, upsert } = makePrisma();
-    computeReadinessMock.mockResolvedValue(insufficientReadiness());
-
-    const result = await persistRecoveryScore(prisma, "user-1", NOW);
-
-    expect(result).toEqual({ outcome: "insufficient", score: null });
+    computeReadinessMock.mockResolvedValueOnce(insufficientReadiness());
+    expect(await persist(prisma)).toEqual({ outcome: "none", score: null });
+    computeReadinessMock.mockResolvedValueOnce(okReadiness(72, false));
+    expect(await persist(prisma)).toEqual({ outcome: "none", score: null });
     expect(upsert).not.toHaveBeenCalled();
-  });
-
-  it("is idempotent per user per day — re-runs upsert the same key", async () => {
-    const { prisma, upsert } = makePrisma();
-    computeReadinessMock.mockResolvedValue(okReadiness(64));
-
-    await persistRecoveryScore(prisma, "user-1", NOW);
-    await persistRecoveryScore(prisma, "user-1", NOW);
-
-    expect(upsert).toHaveBeenCalledTimes(2);
-    const firstKey =
-      upsert.mock.calls[0][0].where.userId_type_source_externalId;
-    const secondKey =
-      upsert.mock.calls[1][0].where.userId_type_source_externalId;
-    expect(secondKey).toEqual(firstKey);
   });
 });

@@ -94,6 +94,8 @@ const ALLOWED: Record<string, string> = {
     "A phone's day figure, one row per day, read for the days the export writes.",
   "lib/insights/score-history.ts::(shorthand)":
     "STRESS_SCORE or STRAIN_SCORE (the `type` argument), the COMPUTED rows the nightly jobs write, one a day, over the history window.",
+  "lib/insights/daily-results/refresh.ts::SCORE_TYPE[result]":
+    "STRAIN_SCORE, STRESS_SCORE or RECOVERY_SCORE, the server's own COMPUTED rows, one a day, over 42 days.",
   "lib/analytics/summaries-slice-passes.ts::(shorthand)":
     "one hourly-mean type (pulse) over one local day, the latest: the same rows the day view reads for that day, bounded by a day, not by the sampling history",
   "lib/insights/comparison-snapshot.ts::(shorthand)":

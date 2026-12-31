@@ -156,6 +156,10 @@ const READERS_WITHOUT_RULE: Record<
     reason: "probe",
     why: "the newest updatedAt of any row, a cache fingerprint; no value is read",
   },
+  "lib/insights/daily-results/refresh.ts": {
+    reason: "maintenance",
+    why: "when each day's readings last changed, any source's; no value is read",
+  },
   "lib/insights/recovery-empty-read.ts": {
     reason: "probe",
     why: "whether any device recovery row exists, to explain an empty card",

@@ -33,8 +33,6 @@ vi.mock("@/lib/rollups/measurement-read", async (importOriginal) => ({
 }));
 
 import {
-  strainExternalId,
-  strainMeasuredAt,
   tanakaHrMax,
   banisterTrimp,
   saturateToScore,
@@ -44,35 +42,22 @@ import {
   loadStrainInputs,
   canonicalDayActiveEnergy,
   STRAIN_ACTIVE_ENERGY_REFERENCE,
-  STRAIN_SCORE_EXTERNAL_ID_PREFIX,
   STRAIN_TRIMP_REFERENCE,
   STRAIN_MIN_TRAINING_DAYS,
   STRAIN_PERSONAL_REF_FLOOR,
   STRAIN_PERSONAL_REF_PERCENTILE,
   STRAIN_EWMA_ALPHA,
 } from "../strain-score";
+import { scoreDayOf } from "../score-row";
 
-const NOW = new Date("2026-06-02T08:30:00Z");
+/** The scored day. */
+const DAY = scoreDayOf("2026-06-01", "UTC");
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 describe("strain-score helpers", () => {
-  it("scores the PREVIOUS UTC day (cron fires in the small hours)", () => {
-    // NOW is 2026-06-02 → the scored day is the just-completed 2026-06-01,
-    // whose workouts + active-energy total are settled.
-    expect(strainExternalId(NOW)).toBe(
-      `${STRAIN_SCORE_EXTERNAL_ID_PREFIX}2026-06-01`,
-    );
-  });
-
-  it("anchors the canonical timestamp at noon UTC on the scored (previous) day", () => {
-    expect(strainMeasuredAt(NOW).toISOString()).toBe(
-      "2026-06-01T12:00:00.000Z",
-    );
-  });
-
   it("uses the Tanaka HRmax formula", () => {
     expect(tanakaHrMax(40)).toBeCloseTo(208 - 0.7 * 40, 6); // 180
   });
@@ -85,7 +70,12 @@ describe("banisterTrimp", () => {
 
   it("returns 0 for a series with fewer than two usable HR samples", () => {
     expect(
-      banisterTrimp([{ t: NOW.toISOString(), hr: 150 }], hrRest, hrMax, sex),
+      banisterTrimp(
+        [{ t: DAY.start.toISOString(), hr: 150 }],
+        hrRest,
+        hrMax,
+        sex,
+      ),
     ).toBe(0);
   });
 
@@ -219,7 +209,13 @@ function makePrisma(opts: {
   readLatestCanonical.mockResolvedValue(
     opts.rhr == null
       ? []
-      : [{ type: "RESTING_HEART_RATE", value: opts.rhr, measured_at: NOW }],
+      : [
+          {
+            type: "RESTING_HEART_RATE",
+            value: opts.rhr,
+            measured_at: DAY.start,
+          },
+        ],
   );
   // Distinct sessions by default: each fixture workout starts an hour after
   // the previous one, so the cross-source picker keeps every row.
@@ -253,12 +249,17 @@ function makePrisma(opts: {
     prisma: {
       measurement: {
         findMany: measurementFindMany,
+        findUnique: vi.fn().mockResolvedValue(null),
         upsert,
       },
       $queryRaw: measurementGroupBy,
       workout: { findMany: workoutFindMany },
       user: { findUnique },
-      strainTrimpCache: { findMany: cacheFindMany, upsert: cacheUpsert },
+      strainTrimpCache: {
+        findMany: cacheFindMany,
+        findUnique: vi.fn().mockResolvedValue(null),
+        upsert: cacheUpsert,
+      },
     } as unknown as Parameters<typeof persistStrainScore>[0],
     upsert,
     cacheFindMany,
@@ -269,13 +270,15 @@ function makePrisma(opts: {
 describe("loadStrainInputs", () => {
   it("takes HRrest from the resting-HR tile's headline over thirty days", async () => {
     const { prisma } = makePrisma({ rhr: 48 });
-    const { hrRest } = await loadStrainInputs(prisma, "user-1", NOW);
+    const { hrRest } = await loadStrainInputs(prisma, "user-1", DAY);
     expect(hrRest).toBe(48);
     expect(readLatestCanonical).toHaveBeenCalledWith(
       "user-1",
       null,
-      new Date(NOW.getTime() - 30 * 86_400_000),
+      new Date(DAY.end.getTime() - 30 * 86_400_000),
       ["RESTING_HEART_RATE"],
+      // A later reading never moves an earlier day.
+      DAY.end,
     );
   });
 });
@@ -298,7 +301,7 @@ describe("persistStrainScore", () => {
       ],
     });
 
-    const result = await persistStrainScore(prisma, "user-1", NOW);
+    const result = await persistStrainScore(prisma, "user-1", DAY);
 
     expect(result.outcome).toBe("stored");
     expect(result.reason).toBe("trimp");
@@ -324,7 +327,7 @@ describe("persistStrainScore", () => {
       workouts: [], // no workouts → no TRIMP
     });
 
-    const result = await persistStrainScore(prisma, "user-1", NOW);
+    const result = await persistStrainScore(prisma, "user-1", DAY);
 
     expect(result.outcome).toBe("stored");
     expect(result.reason).toBe("active_energy_fallback");
@@ -350,9 +353,9 @@ describe("persistStrainScore", () => {
       energy: [], // no active-energy fallback either
     });
 
-    const result = await persistStrainScore(prisma, "user-1", NOW);
+    const result = await persistStrainScore(prisma, "user-1", DAY);
 
-    expect(result.outcome).toBe("insufficient");
+    expect(result.outcome).toBe("none");
     expect(result.reason).toBe("insufficient_profile");
     expect(upsert).not.toHaveBeenCalled();
   });
@@ -364,9 +367,9 @@ describe("persistStrainScore", () => {
       energy: [],
     });
 
-    const result = await persistStrainScore(prisma, "user-1", NOW);
+    const result = await persistStrainScore(prisma, "user-1", DAY);
 
-    expect(result.outcome).toBe("insufficient");
+    expect(result.outcome).toBe("none");
     expect(result.reason).toBe("insufficient_inputs");
     expect(upsert).not.toHaveBeenCalled();
   });
@@ -377,8 +380,8 @@ describe("persistStrainScore", () => {
       energy: [400],
     });
 
-    await persistStrainScore(prisma, "user-1", NOW);
-    await persistStrainScore(prisma, "user-1", NOW);
+    await persistStrainScore(prisma, "user-1", DAY);
+    await persistStrainScore(prisma, "user-1", DAY);
 
     expect(upsert).toHaveBeenCalledTimes(2);
     const firstKey =
@@ -499,7 +502,7 @@ describe("persistStrainScore — personal anchor + cache", () => {
       cacheRows: [], // no personal history yet
     });
 
-    const result = await persistStrainScore(prisma, "user-1", NOW);
+    const result = await persistStrainScore(prisma, "user-1", DAY);
 
     expect(result.outcome).toBe("stored");
     expect(result.anchor).toBe("population");
@@ -528,7 +531,7 @@ describe("persistStrainScore — personal anchor + cache", () => {
       cacheRows,
     });
 
-    const result = await persistStrainScore(prisma, "user-1", NOW);
+    const result = await persistStrainScore(prisma, "user-1", DAY);
 
     expect(result.outcome).toBe("stored");
     expect(result.anchor).toBe("personal");
@@ -554,7 +557,7 @@ describe("persistStrainScore — personal anchor + cache", () => {
       cacheRows,
     });
 
-    await persistStrainScore(prisma, "user-1", NOW);
+    await persistStrainScore(prisma, "user-1", DAY);
 
     // The history read excludes the scored day itself (lt: dayKey) so a
     // re-run never blends against its own write — the nightly idempotent
@@ -583,7 +586,7 @@ describe("persistStrainScore — personal anchor + cache", () => {
       cacheRows,
     });
 
-    await persistStrainScore(prisma, "user-1", NOW);
+    await persistStrainScore(prisma, "user-1", DAY);
 
     const cacheArg = cacheUpsert.mock.calls[0][0];
     expect(cacheArg.create.anchor).toBe("personal");
@@ -688,7 +691,7 @@ describe("canonicalDayActiveEnergy — one source per day", () => {
       ],
       workouts: [],
     });
-    const result = await persistStrainScore(prisma, "user-1", NOW);
+    const result = await persistStrainScore(prisma, "user-1", DAY);
     expect(result.reason).toBe("active_energy_fallback");
     expect(result.score).toBe(
       saturateToScore(300, STRAIN_ACTIVE_ENERGY_REFERENCE),
@@ -717,8 +720,8 @@ describe("persistStrainScore — duplicate sessions", () => {
         { id: "w2", samples: series, startedAt, source: "STRAVA" },
       ],
     });
-    const a = await persistStrainScore(once.prisma, "user-1", NOW);
-    const b = await persistStrainScore(twice.prisma, "user-1", NOW);
+    const a = await persistStrainScore(once.prisma, "user-1", DAY);
+    const b = await persistStrainScore(twice.prisma, "user-1", DAY);
     expect(a.score).toBeGreaterThan(0);
     expect(b.score).toBe(a.score);
   });

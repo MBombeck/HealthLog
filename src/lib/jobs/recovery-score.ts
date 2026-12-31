@@ -21,7 +21,7 @@
  * comment guards against).
  */
 import type { PrismaClient } from "@/generated/prisma/client";
-import { persistRecoveryScore } from "@/lib/insights/recovery-score";
+import { scoreForTheNight } from "@/lib/insights/daily-results/nightly";
 import { runScoreBatch } from "@/lib/insights/score-row";
 import { excludePendingOwners } from "@/lib/account-deletion/active-account";
 import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
@@ -105,7 +105,7 @@ export async function runRecoveryScore(
   return runScoreBatch(
     userIds,
     now,
-    (userId, runNow) => persistRecoveryScore(prisma, userId, runNow),
+    (userId, runNow) => scoreForTheNight(prisma, userId, "readiness", runNow),
     "insights.recovery.compute",
   );
 }

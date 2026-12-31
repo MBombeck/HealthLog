@@ -12,7 +12,7 @@ import { hashToken } from "@/lib/auth/hmac";
 import { encrypt } from "@/lib/crypto";
 import { insertMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import { upsertGoogleHealthMeasurements } from "@/lib/google-health/sync-core";
-import { upsertScoreRow } from "@/lib/insights/score-row";
+import { scoreDayOf, storeScoreRow } from "@/lib/insights/score-row";
 import { logMcpMeasurement } from "@/lib/mcp/writes";
 import { logTelegramMeasurement } from "@/lib/measurements/create-from-telegram";
 import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
@@ -161,12 +161,13 @@ const SOURCE_CASES = {
     expectedType: "RECOVERY_SCORE",
     expectedExternalId: "source-smoke-computed:2026-07-20",
     write: async () => {
-      await upsertScoreRow(getPrismaClient(), {
+      await storeScoreRow(getPrismaClient(), {
         userId: USER_ID,
         type: "RECOVERY_SCORE",
         externalIdPrefix: "source-smoke-computed:",
         score: 74,
-        now: new Date("2026-07-21T08:00:00.000Z"),
+        day: scoreDayOf("2026-07-20", "UTC"),
+        readAt: new Date("2026-07-21T08:00:00.000Z"),
       });
     },
   },

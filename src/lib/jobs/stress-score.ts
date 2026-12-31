@@ -19,7 +19,7 @@
  * unregistered queue silently never drains.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
-import { persistStressScore } from "@/lib/insights/stress-score";
+import { scoreForTheNight } from "@/lib/insights/daily-results/nightly";
 import { runScoreBatch } from "@/lib/insights/score-row";
 import { excludePendingOwners } from "@/lib/account-deletion/active-account";
 
@@ -87,7 +87,7 @@ export async function runStressScore(
   return runScoreBatch(
     userIds,
     now,
-    (userId, runNow) => persistStressScore(prisma, userId, runNow),
+    (userId, runNow) => scoreForTheNight(prisma, userId, "stress", runNow),
     "insights.stress.compute",
   );
 }

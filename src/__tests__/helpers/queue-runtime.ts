@@ -212,6 +212,9 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
     expiryVia: ["WORKOUT_INSIGHT_GENERATE_EXPIRE_SECONDS"],
     why: "One workout's line: one status run at the account's timeout.",
   },
+  "daily-results-refresh": short(
+    "Arithmetic for one account over at most 42 days, stopped at the job's budget; no provider call.",
+  ),
   "recovery-score-compute": short(
     "Arithmetic over a recent window, capped at 500 accounts; no provider call.",
   ),

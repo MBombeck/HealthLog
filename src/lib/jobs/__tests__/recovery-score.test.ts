@@ -10,8 +10,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const persistMock = vi.fn();
 const annotateMock = vi.fn();
 
-vi.mock("@/lib/insights/recovery-score", () => ({
-  persistRecoveryScore: (...args: unknown[]) => persistMock(...args),
+vi.mock("@/lib/insights/daily-results/nightly", () => ({
+  scoreForTheNight: (...args: unknown[]) => persistMock(...args),
 }));
 vi.mock("@/lib/logging/context", () => ({
   annotate: (...args: unknown[]) => annotateMock(...args),

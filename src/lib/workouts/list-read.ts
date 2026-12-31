@@ -17,6 +17,7 @@
 import { z } from "zod/v4";
 
 import { prisma } from "@/lib/db";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { annotate } from "@/lib/logging/context";
 import {
   canonicalWorkoutsInRange,
@@ -310,7 +311,10 @@ export async function readWorkoutsListCached(
       : await projectionFor({ since: null, until: null, sportType: null });
   return {
     ...page,
-    trainingLoad: await readTrainingLoad(userId),
+    trainingLoad: await readTrainingLoad(
+      userId,
+      await resolveUserTimezone(userId),
+    ),
     sports: countBy(unfiltered.canonical, (row) => row.sportType).map(
       ({ key, count }) => ({ sportType: key, count }),
     ),
