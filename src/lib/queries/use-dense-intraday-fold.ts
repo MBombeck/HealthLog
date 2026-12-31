@@ -20,6 +20,9 @@ export function useDenseIntradayFold() {
   return useQuery({
     queryKey: queryKeys.adminDenseIntradayFold(),
     queryFn: () => apiGet<DenseIntradayFoldState>(ENDPOINT),
+    // The first estimate counts every raw sample and takes seconds; its card
+    // has a skeleton of its own.
+    meta: { holdsReveal: false },
   });
 }
 
