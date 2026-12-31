@@ -594,11 +594,12 @@ describe("refreshUnchangedStatusInsight (v1.16.8)", () => {
         dateKey: "2026-05-30",
         text: "Stable weight, no concerns.",
         snapshotHash: HASH,
+        generatedAt: new Date("2026-05-30T04:30:00.000Z"),
       }) as never,
     );
-    vi.mocked(prisma.insightStatusCache.updateMany).mockResolvedValue(
-      {} as never,
-    );
+    vi.mocked(prisma.insightStatusCache.updateMany).mockResolvedValue({
+      count: 1,
+    });
 
     const hit = await refreshUnchangedStatusInsight({
       userId: "u1",
@@ -609,7 +610,7 @@ describe("refreshUnchangedStatusInsight (v1.16.8)", () => {
 
     expect(hit?.text).toBe("Stable weight, no concerns.");
     expect(hit?.expiresAfterDateKey).toBe(TODAY);
-    // The re-date moves only the day key and timestamp: the note and its
+    // The re-date moves only the day key: the note and its
     // fingerprints stay, so the read path and the ingest debounce both see a
     // current assessment and tomorrow's gate still matches.
     expect(prisma.insightStatusCache.updateMany).toHaveBeenCalledTimes(1);
@@ -626,7 +627,9 @@ describe("refreshUnchangedStatusInsight (v1.16.8)", () => {
     expect(arg.data.dateKey).toBe(TODAY);
     expect(arg.data).not.toHaveProperty("textEncrypted");
     expect(arg.data).not.toHaveProperty("snapshotHash");
-    expect(hit?.updatedAt).toBe((arg.data.generatedAt as Date).toISOString());
+    // The text speaks of the day it was written, and says so.
+    expect(arg.data).not.toHaveProperty("generatedAt");
+    expect(hit?.updatedAt).toBe("2026-05-30T04:30:00.000Z");
     expect(prisma.insightStatusCache.upsert).not.toHaveBeenCalled();
   });
 
@@ -758,6 +761,21 @@ describe("computeStatusInputFingerprint (v1.18.11 P6)", () => {
       types: ["WEIGHT", "BLOOD_PRESSURE_SYS"],
     });
     expect(c).not.toBe(a);
+  });
+
+  it("flips when the newest reading is corrected in place", async () => {
+    const fingerprintAt = async (newestValue: number) => {
+      vi.mocked(prisma.measurement.groupBy).mockResolvedValueOnce([
+        {
+          type: "WEIGHT",
+          _count: { _all: 10 },
+          _max: { measuredAt: new Date("2026-05-30T08:00:00.000Z") },
+          newestValue,
+        },
+      ] as never);
+      return computeStatusInputFingerprint({ userId: "u1", types: ["WEIGHT"] });
+    };
+    expect(await fingerprintAt(68.4)).not.toBe(await fingerprintAt(86.4));
   });
 
   it("flips when a correlation-discovery channel moves (P6-tighten)", async () => {

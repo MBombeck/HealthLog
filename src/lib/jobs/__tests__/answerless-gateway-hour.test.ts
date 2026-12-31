@@ -206,7 +206,7 @@ vi.mock("@/lib/db", () => ({
         where: {
           userId: string;
           OR: Array<{ metric: string; locale: string }>;
-          generatedAt?: { gte: Date };
+          updatedAt?: { gte: Date };
           textEncrypted?: { not: null };
           retryAt?: { gt: Date };
         };
@@ -218,8 +218,8 @@ vi.mock("@/lib/db", () => ({
           if (!row) return [];
           const w = args.where;
           if (
-            w.generatedAt &&
-            !(row.generatedAt && row.generatedAt >= w.generatedAt.gte)
+            w.updatedAt &&
+            !(row.generatedAt && row.generatedAt >= w.updatedAt.gte)
           ) {
             return [];
           }

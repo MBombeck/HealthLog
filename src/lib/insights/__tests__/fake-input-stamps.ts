@@ -1,7 +1,7 @@
 /**
  * Test double for `readMeasurementInputStamps`, answered from the mocked
  * grouped count the status tests script: per type, the live row count and
- * the newest `measuredAt`, the figures the stamp read returns.
+ * the newest `measuredAt` with its value, the figures the stamp read returns.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { MeasurementInputStamp } from "@/lib/insights/measurement-input-stamps";
@@ -10,6 +10,8 @@ interface ScriptedGroup {
   type: MeasurementType;
   _count: { _all: number };
   _max: { measuredAt: Date | null };
+  /** The newest reading's value, where a test is about it. */
+  newestValue?: number;
 }
 
 export async function stampsFromMockedGroupBy(
@@ -31,5 +33,6 @@ export async function stampsFromMockedGroupBy(
     type: r.type,
     count: r._count._all,
     newest: r._max.measuredAt ?? null,
+    newestValue: r.newestValue ?? null,
   }));
 }
