@@ -74,6 +74,9 @@ export function TopBar() {
       // rail's logo band beside it, both plain `--card`.
       className={cn(
         "bg-card border-border sticky top-0 z-40 flex items-center justify-between px-4 md:px-6",
+        // A phone held sideways: the shell pads its sides by the notch, and
+        // the bar runs back out over that strip, as the bottom bar does.
+        "shell-mobile:-mr-(--safe-area-right) shell-mobile:-ml-(--safe-area-left) shell-mobile:pr-[calc(1rem+var(--safe-area-right))] shell-mobile:pl-[calc(1rem+var(--safe-area-left))] md:shell-mobile:pr-[calc(1.5rem+var(--safe-area-right))] md:shell-mobile:pl-[calc(1.5rem+var(--safe-area-left))]",
         SHELL_HEADER_BAND,
       )}
       // The status-bar inset of the installed app is the shell's
@@ -99,14 +102,14 @@ export function TopBar() {
           just left of any docked panel's strip. */}
       <CommandPaletteTrigger />
 
-      {/* Page-owned actions (the Coach's conversations toggle). `ml-auto`
-          keeps them at the trailing edge, right before the mobile avatar
-          menu; `empty:hidden` takes the slot out of the row on every page
-          that leaves it empty, so the header lays out exactly as before. */}
+      {/* Page-owned actions (the Coach's new conversation and conversations
+          toggle), right after the magnifier, whose `ml-auto` takes them to the
+          trailing end with it; `empty:hidden` takes the slot out of the row on
+          every page that leaves it empty. */}
       {/* On desktop the last action sits 12 px from the bar's trailing edge
-          (`md:-mr-3` against `md:px-6`), so a panel toggle stands against the
-          panel it controls. */}
-      <TopBarActionsOutlet className="ml-auto flex shrink-0 items-center gap-1 empty:hidden md:-mr-3" />
+          (`-mr-3` against `md:px-6`), so a panel toggle stands against the
+          panel it controls. A phone held sideways has the avatar there. */}
+      <TopBarActionsOutlet className="shell-desktop:-mr-3 flex shrink-0 items-center gap-1 empty:hidden" />
 
       {/* Mobile-only auth section (desktop uses sidebar user section) */}
       <div className="shell-desktop:hidden flex items-center gap-2">

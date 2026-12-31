@@ -80,6 +80,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { bootClient, migrationState } from "./pending-migrations.mjs";
+
 const DEFAULT_RETRY_DELAYS_S = [15, 30, 60, 120, 240];
 
 /** The line a migration carries when a lock-timeout retry is safe for it. */
@@ -329,6 +331,13 @@ function concurrentIndexMap(dir) {
 export const PRISMA_MIGRATE_LOCK = 72707369;
 
 /**
+ * How long dropping an invalid index may take. A large file on a slow disk
+ * needs more than the ten seconds of the short reads, and a drop given up
+ * would leave the index for `CREATE INDEX IF NOT EXISTS` to pass over.
+ */
+const DROP_INDEX_LIMIT_MS = 5 * 60_000;
+
+/**
  * Drop the INVALID indexes a migration still to run will build, and name the
  * others. Best effort: a database that cannot be read here is left to
  * `migrate deploy`, which reports its own errors.
@@ -352,15 +361,9 @@ export async function clearInvalidConcurrentIndexes(
   const builtBy = concurrentIndexMap(migrationsDir);
   let client;
   try {
-    const { default: pg } = await import("pg");
-    const url = new URL(connectionString);
-    const schema = url.searchParams.get("schema") || "public";
-    url.searchParams.delete("schema");
-    client = new pg.Client({
-      connectionString: url.toString(),
-      connectionTimeoutMillis: 5_000,
-    });
-    await client.connect();
+    const opened = await openClient(connectionString);
+    client = opened.client;
+    const { schema } = opened;
     const schemaSql = client.escapeIdentifier(schema);
     await client.query("BEGIN");
     const locked = await client.query(
@@ -407,11 +410,15 @@ export async function clearInvalidConcurrentIndexes(
       applied,
     });
     for (const { index } of plan.drop) {
-      await client.query(
-        `DROP INDEX IF EXISTS ${schemaSql}.${client.escapeIdentifier(index)}`,
-      );
+      await client.query({
+        text: `DROP INDEX IF EXISTS ${schemaSql}.${client.escapeIdentifier(index)}`,
+        query_timeout: DROP_INDEX_LIMIT_MS,
+      });
     }
-    await client.query("COMMIT");
+    await client.query({
+      text: "COMMIT",
+      query_timeout: DROP_INDEX_LIMIT_MS,
+    });
     for (const { index, migration } of plan.drop) {
       console.log(
         `HealthLog: dropped the invalid index ${index} a failed concurrent ` +
@@ -513,19 +520,27 @@ function runPrisma(cli, args) {
   });
 }
 
+/**
+ * Whether `migrate deploy` has nothing to do. Then neither it nor the lock it
+ * takes is needed. That lock belongs to a database session, and a
+ * transaction pooler (PgBouncer) keeps the session open after the container
+ * is gone, so a plain restart waited ten minutes for a start that did not
+ * exist. Anything but a certain yes runs the deploy.
+ */
+async function nothingToMigrate(connectionString, migrationsDir) {
+  if (!connectionString) return false;
+  try {
+    return (await migrationState({ connectionString, migrationsDir })).settled;
+  } catch {
+    return false;
+  }
+}
+
 /** A client on the database of a Prisma URL, and the schema it names. */
-async function openClient(connectionString, options = {}) {
-  const { default: pg } = await import("pg");
-  const url = new URL(connectionString);
-  const schema = url.searchParams.get("schema") || "public";
-  url.searchParams.delete("schema");
-  const client = new pg.Client({
-    connectionString: url.toString(),
-    connectionTimeoutMillis: 5_000,
-    ...options,
-  });
-  await client.connect();
-  return { client, schema };
+async function openClient(connectionString) {
+  const opened = await bootClient(connectionString);
+  await opened.client.connect();
+  return opened;
 }
 
 /** The unfinished, not-rolled-back rows of `_prisma_migrations`. */
@@ -546,9 +561,7 @@ async function queryFailedRows(client, schema) {
 async function readFailedRows(connectionString) {
   if (!connectionString) return null;
   try {
-    const { client, schema } = await openClient(connectionString, {
-      statement_timeout: 5_000,
-    });
+    const { client, schema } = await openClient(connectionString);
     try {
       return await queryFailedRows(client, schema);
     } finally {
@@ -682,6 +695,7 @@ export async function precheckFailedMigration({
   lockPollMs = 2_000,
 } = {}) {
   if (!connectionString) return 0;
+  if (await nothingToMigrate(connectionString, migrationsDir)) return 0;
   let opened;
   try {
     opened = await openClient(connectionString);
@@ -728,6 +742,8 @@ export async function precheckFailedMigration({
           ]);
           return 0;
         }
+        // The other start is done, or its lock was left behind by a pooler.
+        if (await nothingToMigrate(connectionString, migrationsDir)) return 0;
         if (Date.now() >= deadline) {
           console.error(
             `HealthLog: ERROR — Prisma's migration lock (advisory lock ${PRISMA_MIGRATE_LOCK}) was still held ` +
@@ -814,6 +830,12 @@ async function main({
       process.env.DATABASE_URL,
       migrationsDir,
     );
+    if (await nothingToMigrate(process.env.DATABASE_URL, migrationsDir)) {
+      console.log(
+        "HealthLog: skipped prisma migrate deploy: every migration of this image is on record as applied.",
+      );
+      return 0;
+    }
     const deploy = await runPrisma(cli, ["migrate", "deploy", ...extraArgs]);
     if (deploy.code === 0) return 0;
 

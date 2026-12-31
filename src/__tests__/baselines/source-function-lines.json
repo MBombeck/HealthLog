@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 258,
-  "total": 78380,
+  "count": 257,
+  "total": 78161,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 272,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -27,7 +27,7 @@
     "app/api/withings/callback/route.ts :: apiHandler(arg)": 242,
     "app/auth/login/page.tsx :: LoginPage": 540,
     "app/auth/register/page.tsx :: RegisterPage": 276,
-    "app/coach/conversations/page.tsx :: CoachConversationsBody": 224,
+    "app/coach/conversations/page.tsx :: CoachConversationsBody": 213,
     "app/coach/plans/page.tsx :: CoachPlansBody": 209,
     "app/insights/medications/page.tsx :: InsightsMedikamentePage": 203,
     "app/insights/page-client.tsx :: InsightsPageClient": 308,
@@ -218,7 +218,6 @@
     "lib/integrations/connection-health-load.ts :: loadConnectionFacts": 201,
     "lib/integrations/status.ts :: recordSyncFailure": 292,
     "lib/jobs/apple-health-import-worker.ts :: handleAppleHealthImport": 273,
-    "lib/jobs/coach-nudge.ts :: findTriggerForUser": 219,
     "lib/jobs/coach-nudge.ts :: runCoachNudgeTick": 291,
     "lib/jobs/coach-reminder-sweep.ts :: runCoachReminderSweep": 222,
     "lib/jobs/cycle-reminder.ts :: runCycleReminderTick": 220,
