@@ -81,10 +81,7 @@ function decryptOrNull(buf: Uint8Array | null): string | null {
 
 /**
  * Whether model-written plan text may be kept: no dose or risk the answer's
- * outbound screen would block, and no instruction smuggled into it. The
- * injection screen is the one half of `detectRefusal` that applies: its
- * off-topic half reads requests, and "when it rains" or "after music
- * practice" is an ordinary cue, not an off-topic question.
+ * outbound screen would block, and no instruction smuggled into it.
  */
 export function planTextPasses(
   texts: readonly string[],
@@ -102,11 +99,7 @@ export function planTextPasses(
       ) {
         return false;
       }
-      if (
-        detectRefusal({ message: text, locale }).reason === "prompt_injection"
-      ) {
-        return false;
-      }
+      if (detectRefusal({ message: text, locale }).refuse) return false;
     }
     return true;
   } catch {

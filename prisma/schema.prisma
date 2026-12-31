@@ -2506,7 +2506,9 @@ model Measurement {
   /// the column and every writer that does not send one. The local day of a
   /// reading is its own zone's day when set, the profile zone's otherwise
   /// (`readingZone()` in src/lib/tz/reading-zone.ts, `readingWallSql()` for
-  /// SQL). Rollup buckets are UTC and do not read it.
+  /// SQL). Rollup buckets are UTC and do not read it. A stored daily score
+  /// (source COMPUTED) names the zone whose day it describes; one without a
+  /// zone is from before 1.51 and describes a UTC day.
   timeZone              String?                           @map("time_zone")
   notes                 String? // LEGACY plaintext — superseded by `notesEncrypted` (v1.23). New writes go to the encrypted column and null this; the boot-time backfill migrates the remaining rows. Column drop is a follow-up release once the backfill reports zero remaining.
   // v1.23 — free-text measurement note, AES-256-GCM at rest (Bytes, matching
@@ -2608,7 +2610,10 @@ model Measurement {
   /// When the phone computed this `stats:` day total (`computedAt` on the
   /// batch entry). A write of the same row carrying an earlier `computedAt`
   /// is refused as `stale`, so an out-of-order replay never replaces a newer
-  /// total. Null on every other row, and on a total written without one.
+  /// total. On a daily score the server computed: when its inputs were read,
+  /// so a day whose data moved on is worked out again
+  /// (`insights/daily-results/refresh.ts`). Null on every other row, and on a
+  /// total written without one.
   statsComputedAt       DateTime?                         @map("stats_computed_at")
   createdAt             DateTime                          @default(now()) @map("created_at")
   updatedAt             DateTime                          @updatedAt @map("updated_at")
@@ -8923,13 +8928,13 @@ model InsightStatusCache {
   /// AES-256-GCM ciphertext of per-item notes as JSON, for a card that carries
   /// them (medication compliance: one line per medication). Null otherwise.
   itemsEncrypted Bytes?    @map("items_encrypted")
-  /// Cheap fingerprint of the salient inputs (count + newest reading).
+  /// Cheap fingerprint of the salient inputs (count + newest reading and value).
   inputHash      String?   @map("input_hash")
   /// Fingerprint of the full data snapshot the note was written from.
   snapshotHash   String?   @map("snapshot_hash")
   /// The person's local YYYY-MM-DD the note counts as current for.
   dateKey        String    @map("date_key")
-  /// When the note was written, or last re-dated by an unchanged-data run.
+  /// When the note was written. An unchanged-data run moves `dateKey` only.
   generatedAt    DateTime? @map("generated_at")
   /// Negative cache: while in the future, a read does not enqueue another
   /// generation. Cleared when a note is written.

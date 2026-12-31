@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 144,
+  "registeredQueueCount": 145,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
@@ -21,6 +21,7 @@
     "cycle-prediction-refresh",
     "cycle-reminder-check",
     "daily-briefing",
+    "daily-results-refresh",
     "data-arrival",
     "data-backup",
     "data-backup-offhost",
@@ -441,6 +442,21 @@
       "notify": true,
       "partition": false,
       "policy": "standard",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
+      "name": "daily-results-refresh",
+      "notify": true,
+      "partition": false,
+      "policy": "short",
       "retention_seconds": 1209600,
       "retry_backoff": false,
       "retry_delay": 0,
@@ -3152,7 +3168,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "45 4 * * *",
+      "cron": "55 4 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -3210,7 +3226,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "55 4 * * *",
+      "cron": "45 4 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -3547,6 +3563,12 @@
       "options": {
         "localConcurrency": 1,
         "pollingIntervalSeconds": 30
+      }
+    },
+    {
+      "queue": "daily-results-refresh",
+      "options": {
+        "localConcurrency": 1
       }
     },
     {

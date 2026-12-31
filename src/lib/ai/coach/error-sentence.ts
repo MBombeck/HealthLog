@@ -1,9 +1,10 @@
 /**
- * The Coach's error-code → i18n-key resolver, split out of `chat-bubble.tsx`
- * (file-size split, code motion). The bubble renders the key; an unknown code
- * falls back to the generic provider copy there.
+ * The sentence a chat error code reads as, for the bubble in the browser and
+ * for the server when it puts the helplines under it (`withCrisisReply`).
  */
 import { DEMO_READ_ONLY_CODE } from "@/lib/demo-refusal";
+import { translateOrNull } from "@/lib/i18n/translate-code";
+import { MANAGED_COACH_PAGE, MODULE_SWITCH_PAGES } from "@/lib/modules/groups";
 
 /**
  * Map server-emitted error codes to specific Coach i18n
@@ -14,9 +15,6 @@ import { DEMO_READ_ONLY_CODE } from "@/lib/demo-refusal";
  * copy; we now route each to its dedicated translation so the user
  * understands whether the limit is on their side (reset at UTC
  * midnight) or transient on the provider side (retry in ~5 min).
- *
- * Exported so the resolver can be pinned by unit tests without
- * standing up the whole thread renderer.
  */
 export function errorCodeToI18nKey(code: string): string {
   switch (code) {
@@ -84,4 +82,36 @@ export function errorCodeToI18nKey(code: string): string {
       // ship their own translation (e.g. legacy `errorProvider`).
       return `insights.coach.${code}`;
   }
+}
+
+/**
+ * The document endpoint names its stream errors `documents.chat.*` where the
+ * Coach's names them `coach.*`; the copy is the Coach's, so the codes are
+ * read in its vocabulary.
+ */
+export function coachErrorCode(code: string): string {
+  return code.startsWith("documents.chat.")
+    ? `coach.${code.slice("documents.chat.".length)}`
+    : code;
+}
+
+/** The title key of the Settings page with the Coach's switch. */
+export function coachSwitchPageKey(managed: boolean): string {
+  return (managed ? MANAGED_COACH_PAGE : MODULE_SWITCH_PAGES.coach).titleKey;
+}
+
+/**
+ * The sentence for a chat error code. A code without one reads as the generic
+ * provider error, so raw `coach.http.503` text never reaches the person.
+ */
+export function coachErrorSentence(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  code: string,
+  managed: boolean,
+): string {
+  return (
+    translateOrNull(t, errorCodeToI18nKey(coachErrorCode(code)), {
+      page: t(coachSwitchPageKey(managed)),
+    }) ?? t("insights.coach.errorProvider")
+  );
 }

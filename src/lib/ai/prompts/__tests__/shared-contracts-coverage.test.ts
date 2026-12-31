@@ -18,6 +18,7 @@ import {
   openingShape,
   safetyGlp1,
   safetyAcute,
+  distressFirst,
   metricIdentifierBan,
   forbiddenFiller,
   outlookContract,
@@ -108,6 +109,7 @@ const SURFACES: Record<
       toneContract,
       safetyGlp1,
       safetyAcute,
+      distressFirst,
       metricIdentifierBan,
       forbiddenFiller,
       // v1.21.0 (QoL-B §3) — the Coach composes the outlook contract too.
