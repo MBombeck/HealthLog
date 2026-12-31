@@ -493,17 +493,17 @@
     "wellnessRecovery": "Toparlanma",
     "wellnessStress": "Stres",
     "wellnessStrain": "Zorlanma",
-    "cycleTitle": "Adet döngüsü",
-    "cycleLmp": "Son adet",
+    "cycleTitle": "Âdet döngüsü",
+    "cycleLmp": "Son âdet",
     "cycleAvgLength": "Ortalama döngü uzunluğu",
-    "cycleAvgPeriod": "Ortalama adet süresi",
+    "cycleAvgPeriod": "Ortalama âdet süresi",
     "cyclePhase": "Şu anki evre",
     "cycleDays": "gün",
-    "cycleColStart": "Adet başlangıcı",
+    "cycleColStart": "Âdet başlangıcı",
     "cycleColLength": "Döngü uzunluğu (gün)",
-    "cycleColPeriod": "Adet süresi (gün)",
+    "cycleColPeriod": "Âdet süresi (gün)",
     "cyclePhases": {
-      "MENSTRUAL": "Adet",
+      "MENSTRUAL": "Âdet",
       "FOLLICULAR": "Foliküler evre",
       "OVULATORY": "Yumurtlama",
       "LUTEAL": "Luteal evre"
@@ -622,7 +622,7 @@
       "title": "Gebelik",
       "pregnantWeek": "Gebe, rapor tarihinde {weeks}+{days}. hafta",
       "pregnant": "Gebe",
-      "startDate": "Son adetin ilk günü",
+      "startDate": "Son âdetin ilk günü",
       "dueDate": "Tahmini doğum tarihi",
       "postpartumWeek": "Doğum sonrası, rapor tarihinde {weeks}. hafta",
       "deliveryDate": "Doğumun gerçekleştiği tarih",
@@ -909,8 +909,8 @@
     "sleepShort": "Uyku",
     "stepsShort": "Adımlar",
     "vo2MaxShort": "VO₂ max",
-    "bpInTargetWindow90": "Hedefteki tansiyon (90 g)",
-    "bpInTargetWindowDynamic": "Hedefteki tansiyon ({days} g)",
+    "bpInTargetWindow90": "Hedefteki tansiyon (90 gün)",
+    "bpInTargetWindowDynamic": "Hedefteki tansiyon ({days} gün)",
     "bpInTargetCollecting": "veri toplanıyor",
     "medications": "İlaçlar",
     "quickAddMeasurement": "Ölçüm kaydet",
@@ -2647,7 +2647,7 @@
     "tableColStock": "Stok",
     "tableColActions": "İşlemler",
     "tableSortBy": "Sırala: {column}",
-    "tableComplianceDays": "{days} g",
+    "tableComplianceDays": "{days} gün",
     "tableStockDoseOne": "1 doz",
     "tableStockDoses": "{count, plural, one {# doz} other {# doz}}",
     "tableStockRunway": "≈ {days, plural, one {# gün} other {# gün}} kaldı",
@@ -2887,7 +2887,7 @@
       "timeOnDay": "{date}, {time}",
       "skips": "{time} dozu atlanır.",
       "nothingToSkip": "Atlanacak açık doz bulunamadı. Başka bir saat seçin.",
-      "extraDose": "Tedaviye uyuma sayılmaz.",
+      "extraDose": "Tedaviye uyum hesabına katılmaz.",
       "scheduleLoading": "O günün dozları kontrol ediliyor…",
       "scheduleUnavailable": "O günün planı okunamadı, bu yüzden bu alım ek doz olarak kaydedilir.",
       "noMedications": "Önce bir ilaç ekleyin, sonra alımlarını kaydedebilirsiniz."
@@ -2976,13 +2976,13 @@
     "bucketPeriod": "{start}–{end}",
     "bucketReadings": "Ölçüm: {count}",
     "bucketEntries": "Kayıt: {count}",
-    "days7Label": "7 g",
+    "days7Label": "7 gün",
     "days7Title": "Son 7 gün",
-    "days30Label": "30 g",
-    "daysNLabel": "{days} g",
+    "days30Label": "30 gün",
+    "daysNLabel": "{days} gün",
     "daysNAria": "{days, plural, one {Son # gün} other {Son # gün}}",
     "days30Title": "Son 30 gün",
-    "days90Label": "90 g",
+    "days90Label": "90 gün",
     "days90Title": "Son 90 gün",
     "daysAllLabel": "Tümü",
     "daysAllTitle": "Tüm zamanlar",
@@ -2992,8 +2992,8 @@
     "boneMass": "Kemik kütlesi",
     "spo2": "SpO₂",
     "movingAverage7d": "7 günlük eğilim",
-    "avg7dShort": "7 g",
-    "avg30dShort": "30 g",
+    "avg7dShort": "7 gün",
+    "avg30dShort": "30 gün",
     "trend7dShort": "7 günlük eğilim",
     "trend": "Eğilim",
     "perWeek": "/hafta",
@@ -3918,7 +3918,7 @@
         "recoveryPageBody": "Giyilebilir cihazınızın bildirdiği değerler, cihazın kendi adlarıyla.",
         "pulsePressureBody": "Nabız basıncı, sistolik ve diyastolik değer arasındaki farktır (sistolik eksi diyastolik). Genel bilgi olarak, dinlenirken yaklaşık 40 mmHg tipiktir; orta yaşta yaklaşık 60 mmHg'nin üzerindeki geniş bir fark damar sertleşmesini yansıtabilir, yaklaşık 25 mmHg'nin altındaki dar bir fark ise düşük atım hacmine eşlik edebilir (StatPearls/NIH 2023).",
         "meanArterialPressureBody": "Ortalama arter basıncı, organlarınızın bir kalp atışı boyunca gördüğü ortalama basınçtır; kabaca diyastolik değer artı sistolik değerle farkın üçte biri. Genel bilgi olarak dinlenirken yaklaşık 70-100 mmHg'dir (StatPearls/NIH 2023). Sık anılan yaklaşık 60 mmHg sınırı acil bakıma ait bir kavramdır, evde kendi kendine alarm ölçütü değildir.",
-        "cycleEducationBody": "Döngünüz, değişen hormonların yönettiği dört evreden geçer; uzunluğu ve düzeni genel sağlığınız hakkında kolay erişilir bir fikir verir. Genel bilgi olarak yetişkinlerde döngü genellikle 21-35 gün sürer (klinik kaynaklar 24-38 der), kanama ise yaklaşık beş gün sürer (ACOG 2015). Luteal evre en sabit bölümdür; bu yüzden yumurtlama en iyi, beklenen sonraki adetten geriye sayılarak tahmin edilir, sabit bir \"14. gün\" ile değil. Tahmin edilen doğurgan dönem, birkaç kayıtlı döngü gerektiren ve yaklaşık kalan bir tahmindir; bazal vücut sıcaklığı yumurtlamayı önceden göstermez, sonradan doğrular. Bu bir doğum kontrol yöntemi değildir.",
+        "cycleEducationBody": "Döngünüz, değişen hormonların yönettiği dört evreden geçer; uzunluğu ve düzeni genel sağlığınız hakkında kolay erişilir bir fikir verir. Genel bilgi olarak yetişkinlerde döngü genellikle 21-35 gün sürer (klinik kaynaklar 24-38 der), kanama ise yaklaşık beş gün sürer (ACOG 2015). Luteal evre en sabit bölümdür; bu yüzden yumurtlama en iyi, beklenen sonraki âdetten geriye sayılarak tahmin edilir, sabit bir \"14. gün\" ile değil. Tahmin edilen doğurgan dönem, birkaç kayıtlı döngü gerektiren ve yaklaşık kalan bir tahmindir; bazal vücut sıcaklığı yumurtlamayı önceden göstermez, sonradan doğrular. Bu bir doğum kontrol yöntemi değildir.",
         "sleepHygieneBody": "Bilimsel dayanağı olan birkaç alışkanlık uykuyu destekler: hafta sonları da dâhil aynı saatlerde yatıp kalkın, sabahları parlak gün ışığı alın ve akşamları ışığı kısın, odayı serin, karanlık ve sessiz tutun, öğleden sonra kafeinden, geç saatte alkolden ve ağır yemekten kaçının (CDC 2024). Düzen, sağlığı en az süre kadar güçlü biçimde öngörür; giyilebilir cihazın toplam uyku süresi de derin, hafif ve REM ayrımından çok daha güvenilirdir."
       },
       "bpDerived": {
@@ -6038,7 +6038,7 @@
             "workouts": "Antrenmanlar",
             "leftOutConnected": "{count, plural, one {Zaten doğrudan bağladığınız uygulamalardan gelen # kayıt alınmadı.} other {Zaten doğrudan bağladığınız uygulamalardan gelen # kayıt alınmadı.}}",
             "nutrientsModuleOff": "Besin ögeleri modülü kapalı olduğu için su ve besin toplamları içe aktarılmadı.",
-            "cycleModuleOff": "Döngü takibi kapalı olduğu için adet verileri içe aktarılmadı.",
+            "cycleModuleOff": "Döngü takibi kapalı olduğu için âdet verileri içe aktarılmadı.",
             "failure": {
               "unsupportedVersion": "Bu Health Connect dosyası okunamayacak kadar eski. Telefonda Health Connect'i güncelleyip yeniden dışa aktarın.",
               "notHealthConnect": "Bu bir Health Connect dosyası değil. Health Connect'in kaydettiği ZIP dosyasını seçin.",
@@ -7904,7 +7904,7 @@
       "sleep": "uyku",
       "hrv": "HRV",
       "weight": "tartılmalar",
-      "cycle": "adet döngüsü",
+      "cycle": "âdet döngüsü",
       "heartRate": "gün içindeki nabız",
       "spo2": "SpO₂ ölçümleri",
       "hrvReadings": "gecelik HRV ölçümleri"
@@ -9656,10 +9656,10 @@
     "eventSystemAlertDesc": "HealthLog sunucusundan genel mesajlar, örneğin bakım zamanları veya hesap notları.",
     "eventMoodReminder": "Ruh hâli hatırlatması",
     "eventMoodReminderDesc": "O anki ruh hâlinizi kaydetmeniz için günlük hatırlatma.",
-    "eventCyclePeriodSoon": "Adet yaklaşıyor",
-    "eventCyclePeriodSoonDesc": "Tahmin edilen bir sonraki adetinizden birkaç gün önce gönderilir.",
-    "eventCyclePeriodConfirm": "Adetiniz başladı mı?",
-    "eventCyclePeriodConfirmDesc": "Adet kaydedilmemişse, tahmin edilen başlangıçta veya sonrasında nazik bir soru.",
+    "eventCyclePeriodSoon": "Âdet yaklaşıyor",
+    "eventCyclePeriodSoonDesc": "Tahmin edilen bir sonraki âdetinizden birkaç gün önce gönderilir.",
+    "eventCyclePeriodConfirm": "Âdetiniz başladı mı?",
+    "eventCyclePeriodConfirmDesc": "Âdet kaydedilmemişse, tahmin edilen başlangıçta veya sonrasında nazik bir soru.",
     "eventCycleFertileSoon": "Doğurgan dönem yaklaşıyor",
     "eventCycleFertileSoonDesc": "Hedefiniz gebe kalmaksa, tahmini doğurgan döneminizden birkaç gün önce gönderilir.",
     "eventMedicationLowStock": "İlaç stoku azalıyor",
@@ -9773,7 +9773,7 @@
       "bodyUp": "{metric} {date} tarihinden beri daha yüksek. Öncesi ve sonrası Analizler'de.",
       "bodyDown": "{metric} {date} tarihinden beri daha düşük. Öncesi ve sonrası Analizler'de."
     },
-    "eventSyncStalled": "Bir kaynak eşitlemeyi durdurdu",
+    "eventSyncStalled": "Bir kaynağın eşitlenmesi durdu",
     "eventSyncStalledDesc": "Her gün veri gönderen bir cihaz sessizleşti.",
     "syncStalled": {
       "title": "{provider} sessizleşti",
@@ -10143,10 +10143,10 @@
     "phaseEducation": {
       "title": "Şu anda neler oluyor",
       "whatsHappening": {
-        "MENSTRUAL": "Adet, rahim iç tabakasının dökülmesiyle yeni bir döngünün başlangıcıdır. Bu ilk günlerde enerji ve ruh hâli genellikle daha düşük olur.",
-        "FOLLICULAR": "Adetten sonra, vücut bir yumurta hazırlarken östrojen yavaş yavaş yükselir. Birçok kişi bu dönemde enerjisinin daha dengeli olduğunu fark eder.",
+        "MENSTRUAL": "Âdet, rahim iç tabakasının dökülmesiyle yeni bir döngünün başlangıcıdır. Bu ilk günlerde enerji ve ruh hâli genellikle daha düşük olur.",
+        "FOLLICULAR": "Âdetten sonra, vücut bir yumurta hazırlarken östrojen yavaş yavaş yükselir. Birçok kişi bu dönemde enerjisinin daha dengeli olduğunu fark eder.",
         "OVULATORY": "Döngünün ortasında bir yumurta salınır ve doğurganlık kısa bir süre için en yüksek düzeye çıkar. Bu, dört evrenin en kısasıdır.",
-        "LUTEAL": "Yumurtlamadan sonra progesteron yükselir ve vücut sakinleşir. Bazı kişiler, bir sonraki adetten önceki günlerde adet öncesi değişiklikler fark eder."
+        "LUTEAL": "Yumurtlamadan sonra progesteron yükselir ve vücut sakinleşir. Bazı kişiler, bir sonraki âdetten önceki günlerde âdet öncesi değişiklikler fark eder."
       },
       "context": {
         "MENSTRUAL": "Hormon düzeyleri en düşük noktadadır; bu günlerin sakin bir başlangıç gibi hissettirmesinin nedeni budur. Bazı kişiler kramp, daha hafif uyku veya yavaşlama isteği fark eder; bazıları ise neredeyse hiçbir değişiklik yaşamaz. Bunların hepsi normaldir ve bir döngüden diğerine değişebilir.",
@@ -10172,10 +10172,10 @@
       "settings": "Ayarlar"
     },
     "logToday": "Bugünü kaydet",
-    "startedPeriod": "Adetim bugün başladı",
-    "endedPeriod": "Adetim bugün bitti",
+    "startedPeriod": "Âdetim bugün başladı",
+    "endedPeriod": "Âdetim bugün bitti",
     "phase": {
-      "MENSTRUAL": "Adet",
+      "MENSTRUAL": "Âdet",
       "FOLLICULAR": "Foliküler evre",
       "OVULATORY": "Yumurtlama",
       "LUTEAL": "Luteal evre",
@@ -10232,14 +10232,14 @@
       "ariaPhase": "Döngünün {day}. günü, evre: {phase}",
       "ariaUnknown": "Henüz etkin döngü yok",
       "caption": "döngünüzün",
-      "firstPeriodCta": "İlk adetimi kaydet",
-      "periodOverdue": "Adetiniz her zamankinden geç kaldı. Bir sonraki adet kaydedilene kadar gün sayımı durur.",
-      "periodOverdueDays": "Adetiniz her zamankinden {days, plural, one {# gün} other {# gün}} geç kaldı. Bir sonraki adet kaydedilene kadar gün sayımı durur.",
-      "logPeriodCta": "Adeti kaydet"
+      "firstPeriodCta": "İlk âdetimi kaydet",
+      "periodOverdue": "Âdetiniz her zamankinden geç kaldı. Bir sonraki âdet kaydedilene kadar gün sayımı durur.",
+      "periodOverdueDays": "Âdetiniz her zamankinden {days, plural, one {# gün} other {# gün}} geç kaldı. Bir sonraki âdet kaydedilene kadar gün sayımı durur.",
+      "logPeriodCta": "Âdeti kaydet"
     },
     "calendar": {
-      "legendPeriod": "Kaydedilen adet",
-      "legendPredicted": "Tahmin edilen adet",
+      "legendPeriod": "Kaydedilen âdet",
+      "legendPredicted": "Tahmin edilen âdet",
       "legendFertile": "Doğurgan dönem",
       "legendOvulation": "Yumurtlama",
       "legendSymptoms": "Kaydedilen belirtiler",
@@ -10258,7 +10258,7 @@
     },
     "predictions": {
       "title": "Sırada ne var",
-      "nextPeriod": "Sonraki adet",
+      "nextPeriod": "Sonraki âdet",
       "nextPeriodWindow": "{low}–{high}",
       "fertileWindow": "Doğurgan dönem",
       "ovulation": "Tahmini yumurtlama",
@@ -10276,7 +10276,7 @@
       "title": "Döngüleriniz",
       "avgLength": "Ortalama uzunluk",
       "variability": "Değişkenlik",
-      "avgPeriodLength": "Ortalama adet süresi",
+      "avgPeriodLength": "Ortalama âdet süresi",
       "regularity": "Düzenlilik",
       "regularityREGULAR": "Düzenli",
       "regularityIRREGULAR": "Düzensiz",
@@ -10286,12 +10286,12 @@
       "none": "Henüz kaydedilmiş döngü yok.",
       "recentCycles": "Son döngüler",
       "ongoing": "sürüyor",
-      "periodDays": "adet {count} gün",
+      "periodDays": "âdet {count} gün",
       "ovulationChip": "Yumurtlama",
       "chartTitle": "Zaman içinde döngü uzunluğu",
-      "chartCaption": "Her çubuk bir döngüdür: alttaki gül rengi bölüm adetiniz, geri kalanı döngünün uzunluğudur.",
+      "chartCaption": "Her çubuk bir döngüdür: alttaki gül rengi bölüm âdetiniz, geri kalanı döngünün uzunluğudur.",
       "chartAria": "{count, plural, one {Son döngünüzün} other {Son # döngünüzün}} uzunluk grafiği, ortalama {avg, plural, one {# gün} other {# gün}}, düzenlilik: {regularity}.",
-      "legendPeriodSegment": "Adet günleri",
+      "legendPeriodSegment": "Âdet günleri",
       "legendRestSegment": "Döngünün geri kalanı"
     },
     "sheet": {
@@ -10309,7 +10309,7 @@
       "cervixOpening": "Açıklık",
       "intercourse": "Cinsel ilişki",
       "protected": "Korunmalı",
-      "intermenstrualBleeding": "Adetler arasında lekelenme",
+      "intermenstrualBleeding": "Âdetler arasında lekelenme",
       "pregnancyTest": "Gebelik testi",
       "progesteroneTest": "Progesteron testi",
       "contraceptive": "Doğum kontrolü",
@@ -10323,13 +10323,13 @@
       "notePlaceholder": "Bugünle ilgili hatırlamak istedikleriniz…",
       "save": "Kaydet",
       "saving": "Kaydediliyor…",
-      "emptyHint": "Bu günü kaydetmek için kanama veya belirti seçin ya da yukarıdaki adet başlangıcı düğmesini kullanın.",
+      "emptyHint": "Bu günü kaydetmek için kanama veya belirti seçin ya da yukarıdaki âdet başlangıcı düğmesini kullanın.",
       "temperatureSection": "Sıcaklık ve yumurtlama",
       "intimacySection": "Cinsellik ve doğum kontrolü",
       "testsSection": "Testler",
       "phaseDayHeader": "{day}. gün, {phase}",
       "titleForDate": "{date} için kayıt",
-      "deleteBodyCycleStart": "Bu gün bir döngünün başlangıcı. Silerseniz adetin başlangıcı da silinir ve önceki döngü eskisi gibi sürer. Burada kaydedilen her şey de silinir: kanama, sıcaklık, belirtiler ve notunuz. Geri getirilemez."
+      "deleteBodyCycleStart": "Bu gün bir döngünün başlangıcı. Silerseniz âdetin başlangıcı da silinir ve önceki döngü eskisi gibi sürer. Burada kaydedilen her şey de silinir: kanama, sıcaklık, belirtiler ve notunuz. Geri getirilemez."
     },
     "testResult": {
       "POSITIVE": "Pozitif",
@@ -10339,7 +10339,7 @@
     "settings": {
       "title": "Döngü ayarları",
       "typicalCycleLength": "Tipik döngü uzunluğu (gün)",
-      "typicalPeriodLength": "Tipik adet süresi (gün)",
+      "typicalPeriodLength": "Tipik âdet süresi (gün)",
       "lutealPhaseLength": "Luteal evrenin uzunluğu (gün)",
       "priorsDescription": "Tahminler için başlangıç değerleri (boş: varsayılan)",
       "rawChartMode": "Ham grafik modu",
@@ -10352,7 +10352,7 @@
         "CERVIX": "Rahim ağzı gözlemi"
       },
       "prediction": "Tahminler",
-      "predictionDescription": "Sonraki adet ve hedefe göre doğurgan dönem.",
+      "predictionDescription": "Sonraki âdet ve hedefe göre doğurgan dönem.",
       "encryption": "Hassas kayıtları şifrele",
       "encryptionDescription": "Gebelik testleri, doğum kontrolü ve cinsel ilişki. Notlar her zaman şifrelenir.",
       "discreet": "Gizli bildirimler",
@@ -10383,15 +10383,15 @@
       "ovulationConfirmed": "Doğrulanmış yumurtlama"
     },
     "deleteSuccess": "Kayıt silindi",
-    "periodStartSaved": "Adet başlangıcı kaydedildi",
-    "periodEndSaved": "Adet bitişi kaydedildi",
-    "startedPeriodOnDate": "Adetim bu gün başladı",
-    "endedPeriodOnDate": "Adetim bu gün bitti",
-    "startAbsorbed": "Adet başlangıcı kaydedildi. {absorbed} tarihli başlangıç {date} ile birleştirildi.",
+    "periodStartSaved": "Âdet başlangıcı kaydedildi",
+    "periodEndSaved": "Âdet bitişi kaydedildi",
+    "startedPeriodOnDate": "Âdetim bu gün başladı",
+    "endedPeriodOnDate": "Âdetim bu gün bitti",
+    "startAbsorbed": "Âdet başlangıcı kaydedildi. {absorbed} tarihli başlangıç {date} ile birleştirildi.",
     "startRestored": "Kaydedildi. Şu başlangıç geri geldi: {dates}.",
     "feed": {
       "title": "Takvim aboneliği",
-      "description": "Sonraki adetleriniz, zaten kullandığınız takvim uygulamasında tüm gün süren etkinlikler olarak.",
+      "description": "Sonraki âdetleriniz, zaten kullandığınız takvim uygulamasında tüm gün süren etkinlikler olarak.",
       "disclosure": "Takvim sağlayıcınız kopyalarını saklar.",
       "turnOn": "Aboneliği aç",
       "error": "Takvim aboneliği değiştirilemedi. Tekrar deneyin.",
@@ -10423,8 +10423,8 @@
       },
       "forecastStyleHint": {
         "EXACT": "Yalnızca beklenen günler.",
-        "MARGIN": "Beklenen günler; adetin daha erken veya daha geç başlayabileceği günler ayrı etkinlikler olarak.",
-        "BAND": "Adetin denk gelebileceği tüm günleri kapsayan tek bir etkinlik."
+        "MARGIN": "Beklenen günler; âdetin daha erken veya daha geç başlayabileceği günler ayrı etkinlikler olarak.",
+        "BAND": "Âdetin denk gelebileceği tüm günleri kapsayan tek bir etkinlik."
       },
       "fertile": "Doğurgan dönem",
       "fertileDescription": "Bir sonraki döngünün tahmini doğurgan dönemini ekler. Bir tahmindir, doğum kontrol yöntemi değildir.",
@@ -10442,10 +10442,10 @@
       },
       "ics": {
         "calendarName": "Döngü (HealthLog)",
-        "periodEstimate": "Adet (tahmin)",
-        "periodLogged": "Adet (kaydedildi)",
+        "periodEstimate": "Âdet (tahmin)",
+        "periodLogged": "Âdet (kaydedildi)",
         "fertileEstimate": "Doğurgan dönem (tahmin)",
-        "periodPossible": "Adet olası",
+        "periodPossible": "Âdet olası",
         "likelyStart": "En olası başlangıç {date}, {band}",
         "bandOne": "±{count} gün",
         "bandFew": "±{count} gün",
@@ -10456,26 +10456,26 @@
       "title": "Sonraki döngüler",
       "around": "{date} civarında",
       "state": {
-        "LEARNING": "3 döngü kaydedilene kadar yalnızca bir sonraki adet yer alır.",
-        "LATE": "Bu adet beklenenden geç kaldığı sürece tahmin yapılmaz; kaydettiğinizde geri gelir.",
+        "LEARNING": "3 döngü kaydedilene kadar yalnızca bir sonraki âdet yer alır.",
+        "LATE": "Bu âdet beklenenden geç kaldığı sürece tahmin yapılmaz; kaydettiğinizde geri gelir.",
         "OFF": "Tahminler kapalı; seçildiyse yalnızca geçmiş döngüler yer alır."
       }
     },
     "pregnancy": {
       "title": "Gebelik ve doğum sonrası",
-      "description": "Bunlardan biri sürdüğü sürece adet ve doğurganlık tahminleri durur.",
+      "description": "Bunlardan biri sürdüğü sürece âdet ve doğurganlık tahminleri durur.",
       "stateLabel": "Şu anki durum",
       "state": {
         "NONE": "Olağan döngü",
         "PREGNANT": "Gebe",
         "POSTPARTUM": "Doğum sonrası"
       },
-      "startDate": "Son adetin ilk günü",
+      "startDate": "Son âdetin ilk günü",
       "dueDate": "Tahmini doğum tarihi",
       "deliveryDate": "Doğumun gerçekleştiği tarih",
       "postpartumWeeks": "Tahminler yeniden başlayana kadar geçecek hafta",
       "noneHint": "Tahminler her zamanki gibi çalışır.",
-      "pausedHint": "Adet ve doğurganlık tahminleri ve hatırlatmaları durur. Kilo ve tansiyon bu bağlamda, kilo hedefi olmadan gösterilir.",
+      "pausedHint": "Âdet ve doğurganlık tahminleri ve hatırlatmaları durur. Kilo ve tansiyon bu bağlamda, kilo hedefi olmadan gösterilir.",
       "save": "Kaydet",
       "errors": {
         "start_in_future": "İlk gün gelecekte olamaz.",
@@ -10490,7 +10490,7 @@
         "postpartumWeek": "Doğum sonrası, hafta {weeks}",
         "due": "Tahmini doğum tarihi {date}.",
         "resumes": "Tahminler {date} tarihinde yeniden başlar.",
-        "paused": "Adet ve doğurganlık tahminleri duraklatıldı."
+        "paused": "Âdet ve doğurganlık tahminleri duraklatıldı."
       }
     },
     "fieldInfo": {
@@ -10499,10 +10499,10 @@
     }
   },
   "cycleReminders": {
-    "periodSoonTitle": "Adet büyük olasılıkla yakında",
-    "periodSoonBody": "Bir sonraki adetinizin yaklaşık iki gün sonra olması bekleniyor.",
-    "periodConfirmTitle": "Adetiniz başladı mı?",
-    "periodConfirmBody": "Adetinizin bu günlerde olması bekleniyordu. Tahminlerin doğru kalması için kaydedin.",
+    "periodSoonTitle": "Âdet büyük olasılıkla yakında",
+    "periodSoonBody": "Bir sonraki âdetinizin yaklaşık iki gün sonra olması bekleniyor.",
+    "periodConfirmTitle": "Âdetiniz başladı mı?",
+    "periodConfirmBody": "Âdetinizin bu günlerde olması bekleniyordu. Tahminlerin doğru kalması için kaydedin.",
     "fertileSoonTitle": "Doğurgan dönem yaklaşıyor",
     "fertileSoonBody": "Tahmini doğurgan döneminizin yaklaşık iki gün sonra başlaması bekleniyor. Bu bir tahmindir; tıbbi bir güvence veya doğum kontrolü güvencesi değildir.",
     "discreetTitle": "HealthLog hatırlatması",
@@ -11930,7 +11930,7 @@
       "sinceFirst": "{date} tarihli ilk yoklamanızdan beri: {change, plural, one {# puan} other {# puan}}.",
       "verdict": {
         "improved": "Bu, çalışmaların anlamlı saydığı {threshold} puanlık değişime ulaşıyor; iyi yönde.",
-        "worsened": "Bu, çalışmaların anlamlı saydığı {threshold} puanlık değişime ulaşıyor; daha az iyi yönde.",
+        "worsened": "Bu, çalışmaların anlamlı saydığı {threshold} puanlık değişime ulaşıyor; olumsuz yönde.",
         "within_threshold": "Bu, çalışmaların anlamlı saydığı {threshold} puanlık değişimden daha küçük."
       }
     },
@@ -13356,7 +13356,7 @@
     "leafIllnessEpisodes": "Hastalık dönemleri",
     "leafFamilyHistory": "Aile öyküsü",
     "leafMood": "Ruh hâli",
-    "leafCycle": "Adet döngüsü",
+    "leafCycle": "Âdet döngüsü",
     "templateStandard": "Doktor için standart rapor",
     "applyStandard": "Uygula: {template}",
     "groupCount": "{on}/{total}",
@@ -13676,7 +13676,7 @@
       "cycleDayLogUpsert": "{name} bir döngü günü kaydetti",
       "cycleDayLogUpdate": "{name} bir döngü gününü değiştirdi",
       "cycleDayLogDelete": "{name} bir döngü gününü sildi",
-      "cyclePeriodBoundary": "{name} bir adetin başlangıcını veya bitişini değiştirdi",
+      "cyclePeriodBoundary": "{name} bir âdetin başlangıcını veya bitişini değiştirdi",
       "cycleSymptomCreate": "{name} bir döngü belirtisi ekledi",
       "cycleSymptomUpdate": "{name} bir döngü belirtisini değiştirdi",
       "cycleSymptomDelete": "{name} bir döngü belirtisini sildi",
@@ -14284,7 +14284,7 @@
     "scoreOfMax": "/ {max}",
     "cycleDay": "Döngünün {n}. günü",
     "cyclePhaseLine": {
-      "MENSTRUAL": "Döngünün {n}. günü, adet",
+      "MENSTRUAL": "Döngünün {n}. günü, âdet",
       "FOLLICULAR": "Döngünün {n}. günü, foliküler evre",
       "OVULATORY": "Döngünün {n}. günü, yumurtlama",
       "LUTEAL": "Döngünün {n}. günü, luteal evre"
@@ -15156,7 +15156,7 @@
       "SLEEP_DEPRIVATION": "Uykusuzluk",
       "FEVER": "Ateş",
       "ILLNESS": "Hastalık",
-      "MENSTRUATION": "Adet",
+      "MENSTRUATION": "Âdet",
       "ALCOHOL": "Alkol",
       "FLASHING_LIGHTS": "Yanıp sönen ışıklar",
       "STRESS": "Stres",
@@ -15225,7 +15225,7 @@
       "overlayIllness": "{during, plural, one {# nöbet} other {# nöbet}}, kaydedilen {episodes} hastalık döneminden biri sırasında oldu.",
       "overlaySleep": "Nöbet gününden önceki gecelerde kaydedilen uyku: ortalama {before} sa ({nightsBefore, plural, one {# gece} other {# gece}}); diğer geceler: {other} sa ({nightsOther, plural, one {# gece} other {# gece}}).",
       "overlayCycleDays": "Döngü gününe göre nöbetler (gün: sayı): {list}.",
-      "overlayCycleRatio": "Takip edilen {cycles} tam döngüde günlük nöbet sıklığı, diğer günlere göre adet çevresinde (gün −3 ile +3 arası) {c1, plural, other {# kat}}, yumurtlama çevresinde (gün 10 ile −13 arası) {c2, plural, other {# kat}} idi. Herzog'un katamenyal ölçütü iki kat veya daha fazla artıştır; bu bir referanstır, bulgu değildir.",
+      "overlayCycleRatio": "Takip edilen {cycles} tam döngüde günlük nöbet sıklığı, diğer günlere göre âdet çevresinde (gün −3 ile +3 arası) {c1, plural, other {# kat}}, yumurtlama çevresinde (gün 10 ile −13 arası) {c2, plural, other {# kat}} idi. Herzog'un katamenyal ölçütü iki kat veya daha fazla artıştır; bu bir referanstır, bulgu değildir.",
       "overlayCycleTooFew": "Döngü evresine göre sıklıklar, takip edilen üç tam döngüden itibaren gösterilir (şimdiye kadar {cycles}).",
       "overlaysNote": "Bunlar aynı zamanda kaydedilmiş şeylerdir, nedenler değildir.",
       "eventsTitle": "Kaydedilen tüm olaylar",
@@ -15597,7 +15597,7 @@
       "note": "Sahibi tarafından girildi, tıbbi belge değildir. QR kodu, geri çekilmediği sürece güncel kartı açar.",
       "withdrawn": "Geri çekildi",
       "withdrawnBody": "Bu kart {date} tarihinde geri çekildi. QR kodu artık çalışmıyor.",
-      "logoText": "Acil durum kartı",
+      "logoText": "Acil kartı",
       "alertSevereAllergy": "Ağır alerji: {substance}",
       "alertAllergy": "Alerji: {substance}",
       "status": "Durum",
@@ -15605,7 +15605,7 @@
       "pregnancyShort": "Hafta",
       "weekShort": "{weeks}+{days}",
       "medications": "İlaçlar",
-      "contact": "Acil durumda aranacak kişi",
+      "contact": "Acil durum kişisi",
       "noteNoCode": "Sahibi tarafından girildi, tıbbi belge değildir."
     },
     "fields": {
