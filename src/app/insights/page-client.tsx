@@ -262,7 +262,8 @@ const EAGER_OVERVIEW_SECTIONS = 3;
  * the sub-pages now. Keep this slim — anything more is dead weight here.
  */
 interface ComprehensiveData {
-  totalMeasurements: number;
+  /** False only while the record has never held an entry. */
+  hasRecords?: boolean;
 }
 
 export default function InsightsPageClient() {
@@ -357,7 +358,7 @@ export default function InsightsPageClient() {
   // resolved AND reported zero measurements. While it's in-flight we
   // fall through to the streamed shell so the user gets the hero +
   // skeleton tiles inside the first paint budget.
-  if (!isLoading && isFetched && !isError && !data) {
+  if (!isLoading && isFetched && !isError && data?.hasRecords === false) {
     return (
       <EmptyState
         icon={<TrendingUp className="size-6" />}
