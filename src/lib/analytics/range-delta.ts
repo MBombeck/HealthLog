@@ -57,14 +57,15 @@ import {
   type RollupBucketRow,
 } from "@/lib/rollups/measurement-read-wmy";
 import { readCanonicalRollupBuckets } from "@/lib/rollups/measurement-read";
+import { levelDirection } from "@/lib/insights/derived/level-change";
 import { shiftDateKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
   ANALYTICS_RANGES,
-  rangeTrend,
   rangeWindowDays,
   type AnalyticsRange,
   type RangeDeltaResult,
+  type RangeTrend,
   type WindowAggregate,
 } from "@/lib/analytics/range-shared";
 
@@ -74,7 +75,6 @@ import {
 // here so existing server-side callers keep importing from `range-delta`.
 export {
   ANALYTICS_RANGES,
-  rangeTrend,
   rangeWindowDays,
   type AnalyticsRange,
   type RangeDeltaResult,
@@ -82,6 +82,33 @@ export {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The two windows, and the day values each was composed from. */
+export interface WindowHalves {
+  current: WindowAggregate;
+  previous: WindowAggregate;
+  days: { current: number[]; previous: number[] };
+}
+
+/**
+ * The one direction the dashboard tile and the metric page show for a
+ * period-over-period comparison (#176), by the rule the timeline uses too
+ * (`levelDirection`): a change counts only when it is larger than what this
+ * value does from day to day anyway, with at least seven measured days in
+ * either window. A smaller one, or too few days, reads as flat, and so does
+ * one the printed `delta` contradicts (it weighs readings, the rule days).
+ */
+export function rangeTrend(
+  type: MeasurementType,
+  delta: number | null,
+  days: WindowHalves["days"],
+): RangeTrend {
+  if (delta === null) return "unknown";
+  const direction = levelDirection(type, days.previous, days.current);
+  if (direction === "up" && delta > 0) return "up";
+  if (direction === "down" && delta < 0) return "down";
+  return "flat";
+}
 
 /**
  * Slice the resolved buckets into the current half (`[now-N, now)`) and the
@@ -96,7 +123,7 @@ export function sliceWindowDelta(
   windowDays: number,
   now: number,
   weighting: WindowWeighting = "count",
-): { current: WindowAggregate; previous: WindowAggregate } {
+): WindowHalves {
   const currentStart = now - windowDays * DAY_MS;
   const previousStart = now - 2 * windowDays * DAY_MS;
   const currentRows: RollupBucketRow[] = [];
@@ -112,6 +139,10 @@ export function sliceWindowDelta(
   return {
     current: aggregateWmyBuckets(currentRows, weighting),
     previous: aggregateWmyBuckets(previousRows, weighting),
+    days: {
+      current: currentRows.map((row) => row.mean),
+      previous: previousRows.map((row) => row.mean),
+    },
   };
 }
 
@@ -120,7 +151,7 @@ function splitPerPeriod(
   points: ReadonlyArray<{ at: Date; value: number }>,
   windowDays: number,
   now: number,
-): { current: WindowAggregate; previous: WindowAggregate } {
+): WindowHalves {
   const currentStart = now - windowDays * DAY_MS;
   const previousStart = now - 2 * windowDays * DAY_MS;
   const current: number[] = [];
@@ -133,6 +164,7 @@ function splitPerPeriod(
   return {
     current: aggregatePerPeriod(current),
     previous: aggregatePerPeriod(previous),
+    days: { current, previous },
   };
 }
 
@@ -144,7 +176,7 @@ export function splitDailyTotals(
   points: ReadonlyArray<{ day: string; value: number }>,
   windowDays: number,
   endKey: string,
-): { current: WindowAggregate; previous: WindowAggregate } {
+): WindowHalves {
   const currentStart = shiftDateKey(endKey, -(windowDays - 1));
   const previousStart = shiftDateKey(endKey, -(2 * windowDays - 1));
   const current: number[] = [];
@@ -157,6 +189,7 @@ export function splitDailyTotals(
   return {
     current: aggregatePerPeriod(current),
     previous: aggregatePerPeriod(previous),
+    days: { current, previous },
   };
 }
 
@@ -206,7 +239,7 @@ export async function computeRangeDelta(
       now,
       known,
     );
-    const { current, previous } = splitPerPeriod(points, windowDays, now);
+    const { current, previous, days } = splitPerPeriod(points, windowDays, now);
     const { delta, deltaPct } = composeDelta(current, previous);
     return {
       range,
@@ -216,7 +249,7 @@ export async function computeRangeDelta(
       previous,
       delta,
       deltaPct,
-      trend: rangeTrend(delta),
+      trend: rangeTrend(type, delta, days),
     };
   }
 
@@ -230,7 +263,11 @@ export async function computeRangeDelta(
       endKey,
       { ...known, timezone, now },
     );
-    const { current, previous } = splitDailyTotals(points, windowDays, endKey);
+    const { current, previous, days } = splitDailyTotals(
+      points,
+      windowDays,
+      endKey,
+    );
     const { delta, deltaPct } = composeDelta(current, previous);
     return {
       range,
@@ -240,7 +277,7 @@ export async function computeRangeDelta(
       previous,
       delta,
       deltaPct,
-      trend: rangeTrend(delta),
+      trend: rangeTrend(type, delta, days),
     };
   }
 
@@ -271,12 +308,8 @@ export async function computeRangeDelta(
       trend: "unknown",
     };
   }
-  const { current, previous } = sliceWindowDelta(
-    days,
-    windowDays,
-    now,
-    windowWeighting(type),
-  );
+  const halves = sliceWindowDelta(days, windowDays, now, windowWeighting(type));
+  const { current, previous } = halves;
   const { delta, deltaPct } = composeDelta(current, previous);
   return {
     range,
@@ -286,6 +319,6 @@ export async function computeRangeDelta(
     previous,
     delta,
     deltaPct,
-    trend: rangeTrend(delta),
+    trend: rangeTrend(type, delta, halves.days),
   };
 }

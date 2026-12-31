@@ -68,21 +68,24 @@ import {
   TIMELINE_ZOOM_LABEL_KEY,
 } from "./label-keys";
 import { LabExcludedNote } from "./lab-lines";
-import { TimelineLegend } from "./timeline-legend";
 import { ReadinessCard } from "./readiness-card";
 import { showReadinessCard } from "./readiness-model";
 import { TimelineReadinessSheet } from "./readiness-sheet.lazy";
 import { Segmented } from "@/components/ui/segmented";
-import { PageAddButton } from "@/components/ui/page-customize";
+import { PageAddButton } from "@/components/ui/page-add-button";
 import { SERIES_PALETTE, assignSeriesColors } from "./series-colors";
 import { useSeriesValueFormat } from "./use-series-value-format";
-import { SelectionBar } from "./selection-bar";
-import { TimelineChart } from "./timeline-chart";
+import { TimelinePanel } from "./timeline-panel";
+import { useComparison } from "./use-comparison";
 import { TimelineChronicle } from "./timeline-chronicle";
 import { dayKey, dayNumber, todayKeyIn } from "./timeline-dates";
 import { RangeFields } from "./range-fields";
 import { ZoomControl } from "./range-picker";
-import { LifeEventSheet, RangeSheet } from "./timeline-sheets.lazy";
+import {
+  CompareSheet,
+  LifeEventSheet,
+  RangeSheet,
+} from "./timeline-sheets.lazy";
 import {
   clampRange,
   DEFAULT_ZOOM,
@@ -404,6 +407,8 @@ export function TimelineView() {
     (range ? range.to : today);
 
   function navigate(nextZoom: TimelineZoom, nextRange: TimelineRange | null) {
+    // Another stretch is another question: the comparison ends with it.
+    comparing.close();
     writeUrlState(
       (params) => {
         const next = timelineSearch(`?${params}`, nextZoom, nextRange);
@@ -432,6 +437,7 @@ export function TimelineView() {
     setLifeEventOpen(true);
   }
 
+  const comparing = useComparison(values, today);
   const seriesLabel = useSeriesLabel(data);
   const lines = { seriesLabel, seriesColor, seriesFormat };
 
@@ -609,7 +615,7 @@ export function TimelineView() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <ZoomControl
                 options={zoomOptions}
-                zoom={zoom}
+                zoom={comparing.shown ? "quarter" : zoom}
                 label={t("timeline.zoomLabel")}
                 initialRange={rangeDraft}
                 today={today}
@@ -622,37 +628,19 @@ export function TimelineView() {
                 {layers(false)}
               </div>
             </div>
-            <Card className="md:gap-4">
-              <CardContent className="space-y-4">
-                <TimelineChart
-                  timeline={data}
-                  window={window_}
-                  zoom={zoom}
-                  today={today}
-                  selected={effectiveSelected}
-                  hiddenLanes={hidden}
-                  {...lines}
-                  onSelect={setSelected}
-                  onOpenDay={openDay}
-                />
-                <SelectionBar
-                  timeline={data}
-                  selected={effectiveSelected}
-                  showHint={chosen === null}
-                  today={today}
-                  {...lines}
-                  onOpenDay={openDay}
-                  onEditLifeEvent={canAddLifeEvent ? editLifeEvent : undefined}
-                />
-                <TimelineLegend
-                  bucket={data.bucket}
-                  hasSeries={data.series.length > 0}
-                  hasSymptoms={data.symptomSeries.length > 0}
-                  labSeries={data.labSeries}
-                  label={seriesLabel}
-                />
-              </CardContent>
-            </Card>
+            <TimelinePanel
+              timeline={data}
+              window={window_}
+              zoom={zoom}
+              today={today}
+              selected={effectiveSelected}
+              hiddenLanes={hidden}
+              lines={lines}
+              comparing={comparing}
+              onSelect={setSelected}
+              onOpenDay={openDay}
+              onEditLifeEvent={canAddLifeEvent ? editLifeEvent : undefined}
+            />
           </div>
 
           {/* Phone: the chronicle. */}
@@ -712,11 +700,20 @@ export function TimelineView() {
               {...lines}
               onOpenDay={openDay}
               onEditLifeEvent={canAddLifeEvent ? editLifeEvent : null}
+              onCompare={comparing.open}
             />
           </div>
         </>
       )}
 
+      <CompareSheet
+        open={comparing.phone && comparing.comparison !== null}
+        onOpenChange={comparing.close}
+        comparison={comparing.comparison}
+        today={today}
+        onRetry={comparing.retry}
+        {...lines}
+      />
       <TimelineReadinessSheet
         open={readinessOpen}
         onOpenChange={setReadinessOpen}

@@ -11,6 +11,7 @@ import {
   type TimelineResponse,
 } from "@/lib/day/contract";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { numberPair } from "@/lib/i18n/number-pair";
 
 import { plainSeriesFormat, type SeriesValueFormat } from "./series-format";
 
@@ -29,7 +30,7 @@ export function useSeriesValueFormat(
   metrics?: TimelineResponse["customMetricSeries"],
 ): SeriesValueFormat {
   const fmt = useFormatters();
-  const { number, unitFor } = useDayValueFormat();
+  const { number, unitFor, pair } = useDayValueFormat();
   return useMemo(() => {
     const plain = plainSeriesFormat(fmt);
     // At most one decimal, none for a whole intensity: "3/10", "6.5/10".
@@ -53,8 +54,21 @@ export function useSeriesValueFormat(
         timelineMetricId(key) !== null
           ? plain.unit(key, unit)
           : unitFor({ type: key, unit }),
+      pair: (key, from, to, unit) =>
+        timelineMetricId(key) !== null
+          ? numberPair(
+              from,
+              to,
+              decimals.get(key) ?? 3,
+              // The metric's own decimals where it names them.
+              (value, digits) => fmt.number(value, decimals.get(key) ?? digits),
+              unit ?? "",
+            )
+          : key === MOOD_SERIES_KEY || unit === null
+            ? plain.pair(key, from, to, unit)
+            : pair({ type: key, unit }, from, to),
     };
-  }, [fmt, metrics, number, unitFor]);
+  }, [fmt, metrics, number, unitFor, pair]);
 }
 
 /**

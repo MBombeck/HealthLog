@@ -5,6 +5,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+import { PANEL_SLIDE } from "./shell-metrics";
 import { createShellSlot } from "./shell-slot";
 
 /**
@@ -38,8 +39,7 @@ export const ShellStrip = strips.Portal;
  * squeezing. The Coach's conversations introduced it; the day takes the same
  * duration and easing. No motion under reduced motion.
  */
-export const DOCK_SLIDE =
-  "relative h-full shrink-0 overflow-hidden transition-[width] duration-200 ease-linear motion-reduce:transition-none";
+export const DOCK_SLIDE = `relative h-full ${PANEL_SLIDE} ease-linear`;
 
 /** The slide's length in milliseconds, for content that waits it out. */
 export const DOCK_SLIDE_MS = 200;

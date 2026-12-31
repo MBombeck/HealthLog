@@ -9,17 +9,20 @@
  *     write), or when a guardian writes in a managed profile, the same text
  *     goes out unsaved.
  *   - A message that only sounds near it (`soundsDistressed`) is the model's
- *     to answer. When no model can, not even to the end of its reply, the
- *     helplines stand under the usual sentence for that failure, unsaved.
+ *     to answer. The helplines stand under its answer, once a day in a
+ *     thread (`offer.ts`). When no model can answer, not even to the end of
+ *     its reply, they stand under the usual sentence for that failure,
+ *     unsaved.
  *
  * Every chat route runs inside `withCrisisReply()`. Only a caller the
  * app does not let in is turned away.
  *
- * Neither answer is logged, audited or passed on: that it was shown says as
+ * None of it is logged, audited or passed on: that it was shown says as
  * much about the person as the message does.
  */
 import type { NextRequest } from "next/server";
 
+import type { EmergencyHelp } from "@/lib/ai/coach/emergency-number";
 import { coachErrorSentence } from "@/lib/ai/coach/error-sentence";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 import { ConsentRequiredError } from "@/lib/ai/consent-guard";
@@ -30,10 +33,22 @@ import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { getEvent } from "@/lib/logging/context";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
-import { crisisResourcesForLocale } from "@/lib/mental-health/crisis-resources";
+import {
+  crisisResourcesForLocale,
+  knownEmergencyNumber,
+  regionOf,
+} from "@/lib/mental-health/crisis-resources";
+import { registryOfZone } from "@/lib/medications/medicine-registry-default";
 import { createSseStream, type SseController } from "@/lib/sse/create-stream";
 
 import { mentionsCrisis, soundsDistressed } from "./language";
+import {
+  fixedUnder,
+  takesOffer,
+  underAnswer,
+  type FixedText,
+  type Offer,
+} from "./offer";
 
 /** The chat routes' own body ceiling. */
 const MAX_BODY_BYTES = 64 * 1024;
@@ -63,33 +78,120 @@ function regionTag(
   );
 }
 
+/** The account whose thread it is, and the one who writes in it. */
+interface Writer {
+  user: { id: string };
+  actor: { id: string; locale?: string | null; timezone?: string | null };
+}
+
 interface Reader {
   request: Pick<Request, "headers">;
   locale: Locale;
   userLocale: string | null | undefined;
+  timezone?: string | null;
+}
+
+/**
+ * The tag for the numbers, and the emergency number when the country is
+ * known. A region the account or the app names always wins, on a journey too.
+ * Without one, and where the language leaves it open, the account's time zone
+ * names it; a zone in Germany says nothing, every account starts with one.
+ */
+function countryOf({ request, locale, userLocale, timezone }: Reader): {
+  tag: string;
+  number: string | null;
+} {
+  const tag = regionTag(request, locale, userLocale);
+  const number = knownEmergencyNumber(tag);
+  const zone = regionOf(tag) || number ? null : registryOfZone(timezone);
+  if (!zone || zone === "DE") return { tag, number };
+  // "und" is no language: "pt-BR" alone means the web's Portuguese bundle.
+  const zoned = `und-${zone}`;
+  return { tag: zoned, number: knownEmergencyNumber(zoned) };
+}
+
+/** The emergency line and one entry per helpline, for the reader's country. */
+function numbers(reader: Reader): { danger: string; people: string[] } {
+  const { t } = getServerTranslator(reader.locale);
+  const { tag, number } = countryOf(reader);
+  const { emergencyNumber, resources } = crisisResourcesForLocale(tag);
+  return {
+    danger: t("mentalHealth.crisis.ifDanger", {
+      emergency: number ?? emergencyNumber,
+    }),
+    people: resources.map(
+      ({ id, contacts }) =>
+        `${t(`mentalHealth.crisisResource.${id}.name`)}\n${contacts.join(", ")}`,
+    ),
+  };
 }
 
 /** "Please talk to someone", the emergency number and the helplines. */
 function helplines(reader: Reader): string[] {
   const { t } = getServerTranslator(reader.locale);
-  const { emergencyNumber, resources } = crisisResourcesForLocale(
-    regionTag(reader.request, reader.locale, reader.userLocale),
-  );
+  const { danger, people } = numbers(reader);
   return [
     t("coach.crisis.talk"),
-    t("mentalHealth.crisis.ifDanger", { emergency: emergencyNumber }),
+    danger,
     t("mentalHealth.crisis.resourcesTitle"),
-    ...resources.map(
-      ({ id, contacts }) =>
-        `${t(`mentalHealth.crisisResource.${id}.name`)}\n${contacts.join(", ")}`,
-    ),
+    ...people,
   ];
+}
+
+/** The paragraph under a model's answer: an offer that claims nothing. */
+export function crisisOffer(reader: Reader): string {
+  const { t } = getServerTranslator(reader.locale);
+  const { danger, people } = numbers(reader);
+  return [t("coach.crisis.offer"), ...people, danger].join("\n\n");
 }
 
 /** The answer to a plain crisis, as plain text in the reader's language. */
 export function crisisReply(reader: Reader): string {
   const { t } = getServerTranslator(reader.locale);
   return [t("coach.crisis.heard"), ...helplines(reader)].join("\n\n");
+}
+
+/**
+ * Puts the paragraph under the answer `messageId`, or says that it gets none.
+ * In a managed profile it is shown and not kept.
+ */
+async function offerUnder(
+  reader: Reader,
+  auth: Writer,
+  messageId: string,
+  always = false,
+): Promise<Offer | null> {
+  const text = crisisOffer(reader);
+  const keep = auth.actor.id === auth.user.id;
+  try {
+    const takes = await takesOffer({
+      userId: auth.user.id,
+      messageId,
+      offer: text,
+      keep,
+      always,
+    });
+    return takes ? { text, kept: keep } : null;
+  } catch {
+    // A failed read or write must not cost the person the numbers.
+    return { text, kept: false };
+  }
+}
+
+/** The emergency number for a chat turn, for whoever writes. */
+export function emergencyHelp(
+  request: Pick<Request, "headers">,
+  locale: Locale,
+  auth: Writer,
+): EmergencyHelp {
+  const { locale: userLocale, timezone } = auth.actor;
+  const reader = { request, locale, userLocale, timezone };
+  const { number } = countryOf(reader);
+  return {
+    number,
+    inWords: getServerTranslator(locale).t("coach.crisis.localNumber"),
+    offerUnder: (messageId) => offerUnder(reader, auth, messageId, true),
+  };
 }
 
 const answered = new WeakSet<Response>();
@@ -121,15 +223,57 @@ async function distressBody(request: NextRequest): Promise<ChatBody | null> {
 }
 
 const encode = (text: string) => new TextEncoder().encode(text);
+const eventFrame = (event: object) =>
+  encode(`data: ${JSON.stringify(event)}\n\n`);
+const tokenFrame = (token: string) => eventFrame({ type: "token", token });
+
+/** The frames of a chat stream, with the event of each that carries one. */
+async function* framesOf(reader: ReadableStreamDefaultReader<Uint8Array>) {
+  const decoder = new TextDecoder();
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const frames = (rest + decoder.decode(value, { stream: true })).split(
+      "\n\n",
+    );
+    rest = frames.pop() ?? "";
+    for (const frame of frames) {
+      yield {
+        bytes: encode(`${frame}\n\n`),
+        event: frame.startsWith("data: ")
+          ? JSON.parse(frame.slice("data: ".length))
+          : null,
+      };
+    }
+  }
+}
+
+/** The route's own crisis reply, which is a fixed text from start to end. */
+function markFixed(response: Response): Response {
+  const reader = response.body!.getReader();
+  const stream = createSseStream(async (controller) => {
+    for await (const { bytes, event } of framesOf(reader)) {
+      controller.enqueue(
+        event?.type === "done" ? eventFrame({ ...event, fixedFrom: 0 }) : bytes,
+      );
+    }
+  });
+  return new Response(stream, { status: 200, headers: response.headers });
+}
 
 /**
  * Sends `text` as an answer that is kept in no thread. `done` names none: a
  * client would hold on to an empty or foreign id and send it back.
  */
-function sendUnsaved(controller: SseController, text: string) {
-  for (const event of [{ type: "token", token: text }, { type: "done" }]) {
-    controller.enqueue(encode(`data: ${JSON.stringify(event)}\n\n`));
-  }
+function sendUnsaved(controller: SseController, text: string, spoken = 0) {
+  const gap = spoken > 0 ? "\n\n" : "";
+  const fixed: FixedText = {
+    fixedFrom: spoken + gap.length,
+    fixedUnsaved: true,
+  };
+  controller.enqueue(tokenFrame(gap + text));
+  controller.enqueue(eventFrame({ type: "done", ...fixed }));
 }
 
 function unsavedReply(text: string): Response {
@@ -174,46 +318,60 @@ function thrownCode(error: unknown): string | null {
 
 /**
  * The route's stream, passed on frame by frame. An `error` frame, or an end
- * without `done`, is replaced by the fixed text.
+ * without `done`, is replaced by the fixed text. A finished answer gets what
+ * `offerFor` returns for it: what follows the text (`provenance` and the
+ * rest) waits for `done`, which names the message, so that the paragraph
+ * reaches the client as the end of the text.
  */
 function guardStream(
   response: Response,
   text: (code: string) => string,
+  offerFor: (messageId: string) => Promise<Offer | null>,
 ): Response {
   const reader = response.body!.getReader();
   const stream = createSseStream(async (controller) => {
     controller.signal.addEventListener("abort", () => {
       fireAndForget(() => reader.cancel(), { action: "coach.stream.cancel" });
     });
-    const decoder = new TextDecoder();
-    let rest = "";
-    let spoke = false;
+    let spoken = 0;
+    let held = false;
     let code = BROKEN_OFF;
+    const waiting: Uint8Array[] = [];
+    const passOn = () => {
+      for (const frame of waiting.splice(0)) controller.enqueue(frame);
+    };
     try {
-      reading: for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const frames = (rest + decoder.decode(value, { stream: true })).split(
-          "\n\n",
-        );
-        rest = frames.pop() ?? "";
-        for (const frame of frames) {
-          const event = frame.startsWith("data: ")
-            ? JSON.parse(frame.slice("data: ".length))
-            : null;
-          if (event?.type === "error") {
-            code = event.code;
-            break reading;
-          }
-          controller.enqueue(encode(`${frame}\n\n`));
-          if (event?.type === "done") return;
-          if (event?.type === "token") spoke = true;
+      for await (const { bytes, event } of framesOf(reader)) {
+        if (event?.type === "error") {
+          code = event.code;
+          break;
         }
+        if (event?.type === "done") {
+          // An answer that lost the emergency number has the paragraph.
+          const has = event.fixedFrom !== undefined;
+          const offer =
+            !has && spoken > 0 && event.messageId && !controller.signal.aborted
+              ? await offerFor(event.messageId)
+              : null;
+          if (offer) controller.enqueue(tokenFrame(underAnswer(offer.text)));
+          passOn();
+          controller.enqueue(
+            offer
+              ? eventFrame({ ...event, ...fixedUnder(spoken, offer) })
+              : bytes,
+          );
+          return;
+        }
+        if (event?.type === "provenance") held = true;
+        waiting.push(bytes);
+        if (!held) passOn();
+        if (event?.type === "token") spoken += event.token.length;
       }
     } catch {
       // The stream broke: the same as an end without `done`.
     }
-    sendUnsaved(controller, `${spoke ? "\n\n" : ""}${text(code)}`);
+    passOn();
+    sendUnsaved(controller, text(code), spoken);
   });
   return new Response(stream, {
     status: 200,
@@ -244,6 +402,7 @@ export function withCrisisReply<Rest extends unknown[]>(
         userLocale: actor.locale ?? null,
       }),
       userLocale: actor.locale,
+      timezone: actor.timezone,
     };
     const helpNow = () => unsavedReply(crisisReply(reader));
     // The profile's threads are read by its other guardians and one day by
@@ -254,7 +413,7 @@ export function withCrisisReply<Rest extends unknown[]>(
     let code: string | null = null;
     try {
       response = await route(request, ...rest);
-      if (answered.has(response)) return response;
+      if (answered.has(response)) return markFixed(response);
       if (!response.ok) code = await refusalCode(response);
       if (!plain && !response.ok && code === null) return response;
     } catch (error) {
@@ -273,7 +432,9 @@ export function withCrisisReply<Rest extends unknown[]>(
         ...helplines(reader),
       ].join("\n\n");
     return code === null && response?.body
-      ? guardStream(response, text)
+      ? guardStream(response, text, (messageId) =>
+          offerUnder(reader, { user, actor }, messageId),
+        )
       : unsavedReply(text(code ?? BROKEN_OFF));
   };
 }

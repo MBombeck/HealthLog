@@ -266,3 +266,24 @@ describe("where the owner edits each line", () => {
     }
   });
 });
+
+describe("phone numbers in the offline copy and behind the QR code", () => {
+  it("links the contacts' numbers and nothing else", () => {
+    const html = buildOfflineCardHtml(
+      view({
+        fields: ["CONTACTS", "NOTE"],
+        contacts: 'Sam "S" <b>, 030 1234567\nRiver, born 01.02.1980',
+        note: "Ward 0301234567",
+      }),
+      t,
+      "en",
+    );
+    expect(html).toContain(
+      'Sam &quot;S&quot; &lt;b&gt;, <a href="tel:0301234567">030 1234567</a>',
+    );
+    expect(html.match(/<a /g)).toHaveLength(1);
+    // The phone's own detection would link the birth date.
+    expect(html).toContain('name="format-detection" content="telephone=no"');
+    expect(html).not.toContain("<script");
+  });
+});

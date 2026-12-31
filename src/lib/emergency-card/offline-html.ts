@@ -12,9 +12,11 @@
  */
 import type { EmergencyCardView } from "./card-data";
 import {
+  cardLineSegments,
   emergencyCardRows,
   formatCardDay,
   splitCardTitle,
+  type EmergencyCardRow,
   type Translate,
 } from "./rows";
 
@@ -40,7 +42,8 @@ const STYLE =
   "p{margin:0 0 12px;color:var(--muted);font-size:.875rem}" +
   "dl{margin:0}div.row{padding:12px 0;border-top:1px solid var(--line)}" +
   "dt{font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}" +
-  "dd{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-line}dd.strong{font-weight:700;font-size:1.0625rem}";
+  "dd{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-line}dd.strong{font-weight:700;font-size:1.0625rem}" +
+  "a{display:inline-block;padding:10px 0;color:inherit;text-underline-offset:4px}";
 
 function documentHtml(locale: string, title: string, body: string): string {
   const lang = escapeHtml(locale);
@@ -49,9 +52,23 @@ function documentHtml(locale: string, title: string, body: string): string {
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<meta name="robots" content="noindex,nofollow">' +
     '<meta name="referrer" content="no-referrer">' +
+    // The numbers to call are links already; a phone's own guess would turn
+    // a birth date or a dose into one more.
+    '<meta name="format-detection" content="telephone=no">' +
     `<title>${escapeHtml(title)}</title><style>${STYLE}</style></head>` +
     `<body><main>${body}</main></body></html>`
   );
+}
+
+/** One line, each phone number in it a link that calls. */
+function lineHtml(row: EmergencyCardRow, line: string): string {
+  return cardLineSegments(row, line)
+    .map(({ text, dial }) =>
+      dial
+        ? `<a href="tel:${escapeHtml(dial)}">${escapeHtml(text)}</a>`
+        : escapeHtml(text),
+    )
+    .join("");
 }
 
 function cardHtml(
@@ -69,7 +86,7 @@ function cardHtml(
         `<div class="row"><dt>${escapeHtml(row.label)}</dt>${row.lines
           .map(
             (line) =>
-              `<dd${row.emphasise ? ' class="strong"' : ""}>${escapeHtml(line)}</dd>`,
+              `<dd${row.emphasise ? ' class="strong"' : ""}>${lineHtml(row, line)}</dd>`,
           )
           .join("")}</div>`,
     )

@@ -15,10 +15,12 @@
  */
 import { type NextRequest } from "next/server";
 
+import { forModel } from "@/lib/ai/coach/crisis/offer";
 import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
 import {
   asCrisisReply,
   crisisReply,
+  emergencyHelp,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
@@ -55,7 +57,7 @@ export const runtime = "nodejs";
 
 async function handleFencedTurn(request: NextRequest): Promise<Response> {
   // Metered by the fenced chat's own bucket below, not the shared ceiling.
-  const { user } = await requireAuth(undefined, { writeBucket: "own" });
+  const { user, actor } = await requireAuth(undefined, { writeBucket: "own" });
   const userId = user.id;
 
   const gate = await requireModuleEnabled(userId, "inboundDocuments");
@@ -133,7 +135,7 @@ async function handleFencedTurn(request: NextRequest): Promise<Response> {
     documentIds = (existing.attachments ?? []).map((a) => a.documentId);
     priorTurns = existing.messages.map((m) => ({
       role: m.role,
-      content: m.content,
+      content: forModel(m),
     }));
   } else {
     if (!attachmentIds || attachmentIds.length === 0) {
@@ -241,6 +243,7 @@ async function handleFencedTurn(request: NextRequest): Promise<Response> {
     contractLocale,
     locale,
     signal: request.signal,
+    emergency: emergencyHelp(request, locale, { user, actor }),
     alsoRequires: ["coach"],
   });
 }

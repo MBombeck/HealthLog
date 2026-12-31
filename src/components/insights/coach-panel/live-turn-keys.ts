@@ -11,6 +11,7 @@
  *
  * Pure and idempotent for the same input, so it can run during render.
  */
+import type { CoachMessageDTO } from "@/lib/ai/coach/types";
 import type { CoachStreamingMessage } from "./use-coach";
 
 export interface LiveTurnKeys {
@@ -59,4 +60,18 @@ export function messageRenderKey(
   messageId: string,
 ): string {
   return keys.byMessage.get(messageId) ?? messageId;
+}
+
+/**
+ * The turn that just streamed keeps a paragraph its stored copy lacks: the
+ * helplines under an answer in a managed profile are shown and not kept.
+ */
+export function shownContent(
+  message: Pick<CoachMessageDTO, "id" | "content">,
+  streaming: Pick<CoachStreamingMessage, "messageId" | "content"> | undefined,
+): string {
+  return message.id === streaming?.messageId &&
+    streaming.content.startsWith(`${message.content}\n\n`)
+    ? streaming.content
+    : message.content;
 }

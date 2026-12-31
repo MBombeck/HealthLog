@@ -676,13 +676,11 @@
     "admin": "Konsola administratora",
     "logout": "Wyloguj",
     "login": "Zaloguj",
-    "notifications": "Powiadomienia",
     "theme": "Motyw",
     "themeSystem": "Systemowy",
     "themeDark": "Ciemny",
     "themeLight": "Jasny",
     "collapseSidebar": "Zwiń",
-    "expandSidebar": "Rozwiń",
     "collapseSidebarLabel": "Zwiń pasek boczny",
     "expandSidebarLabel": "Rozwiń pasek boczny",
     "userMenu": "Menu użytkownika",
@@ -5006,6 +5004,7 @@
       "sectionTitle": "Powiadomienia zdrowotne urządzenia",
       "loadError": "Nie udało się wczytać powiadomień urządzenia.",
       "disclaimer": "To alerty Twojego urządzenia, a nie ocena HealthLog; jeśli któryś Cię niepokoi, porozmawiaj z lekarzem.",
+      "dismiss": "Ukryj do następnego powiadomienia",
       "event": {
         "irregularRhythm": "Powiadomienie o nieregularnym rytmie",
         "highHeartRate": "Powiadomienie o wysokim tętnie",
@@ -6532,12 +6531,12 @@
     "rawData": "Szczegółowa historia w briefingu",
     "rawDataOnDescription": "Briefing dostaje też średnie dzienne, tygodniowe i miesięczne. Bez imienia i e-maila.",
     "rawDataOffDescription": "Briefing dostaje tylko podsumowania. Notatki o stanie i Coach wysyłają wartości dzienne.",
-    "regenerateInsights": "Wygeneruj raporty ponownie",
-    "regenerateSuccess": "Raporty wygenerowane ponownie",
+    "regenerateInsights": "Wygeneruj ponownie briefing dnia",
+    "regenerateSuccess": "Briefing dnia wygenerowany ponownie",
     "regenerateRateLimit": "Poczekaj, osiągnięto godzinny limit analiz.",
     "lastGeneratedAt": "Ostatnio wygenerowano",
     "ai": {
-      "connectedSince": "Połączono od {when}.",
+      "connectedSince": "Połączono od {when}",
       "deviceCodeHeading": "Dokończ łączenie na chatgpt.com",
       "deviceCodeStep1": "Otwórz ten link na dowolnym urządzeniu:",
       "deviceCodeStep2": "Wprowadź ten jednorazowy kod:",
@@ -6647,8 +6646,7 @@
         "disconnectTitle": "Odłączyć ChatGPT?",
         "disconnectBody": "Zapisane logowanie zostanie usunięte razem z zapisanym tekstem analiz. Ponowne połączenie wymaga przejścia przez kod urządzenia jeszcze raz.",
         "disconnectConfirm": "Odłącz",
-        "modelSlugLabel": "Slug modelu",
-        "lastInsight": "Ostatnia analiza: {when}"
+        "modelInUse": "Model {model}"
       },
       "adminOpenai": {
         "title": "OpenAI administratora",
@@ -7119,7 +7117,6 @@
       "builtAtLabel": "Skompilowano",
       "license": "Licencja",
       "repository": "Kod źródłowy",
-      "changelog": "Informacje o wersjach",
       "docs": "Dokumentacja",
       "credits": "Autorzy i źródła danych",
       "linksHeading": "Źródła i dokumentacja",
@@ -8536,9 +8533,9 @@
         "downloadAria": "Pobierz kopię zapasową dla {username}",
         "downloadFailed": "Pobieranie nie powiodło się",
         "downloadStarted": "Rozpoczęto pobieranie",
-        "uploadTitle": "Prześlij kopię zapasową",
+        "uploadTitle": "Kopia konta z pliku",
         "uploadDescription": "Sprawdza kopię konta i zapisuje ją obok kopii tego serwera.",
-        "uploadButton": "Prześlij plik",
+        "uploadButton": "Wybierz plik",
         "uploadHelp": ".json lub .json.gz, do 512 MB",
         "uploadSuccess": "Przesłano kopię zapasową ({count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}})",
         "uploadFailed": "Przesyłanie nie powiodło się",
@@ -8687,9 +8684,9 @@
         "typePreRestore": "Przed przywróceniem",
         "database": {
           "title": "Zrzut bazy danych",
-          "lastGood": "Ostatni poprawny zrzut {when}, {size}, {where}.",
-          "whereBoth": "przechowywany na tym serwerze i poza nim",
-          "whereLocal": "przechowywany na tym serwerze",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "tutaj i poza serwerem",
+          "whereLocal": "na tym serwerze",
           "whereOffhost": "tylko poza serwerem",
           "none": "Nie ma jeszcze zrzutu bazy danych. Pierwszy powstanie tej nocy.",
           "failedTitle": "Ostatni zrzut bazy danych się nie powiódł",
@@ -9764,10 +9761,10 @@
       "moodBad": "Źle"
     },
     "content": {
-      "title": "Wartości zdrowotne w powiadomieniach",
-      "description": "Wartości widać wtedy także na ekranie blokady.",
-      "detailedToast": "Powiadomienia zawierają teraz wartości zdrowotne.",
-      "genericToast": "Powiadomienia nie zawierają już wartości zdrowotnych."
+      "title": "Wynik w porannym powiadomieniu",
+      "description": "Widać go wtedy także na ekranie blokady.",
+      "detailedToast": "Poranne powiadomienie pokazuje teraz Twój wynik.",
+      "genericToast": "Poranne powiadomienie nie pokazuje już Twojego wyniku."
     },
     "checkupReminders": {
       "title": "Przypomnienia o badaniach kontrolnych"
@@ -11591,7 +11588,9 @@
     },
     "crisis": {
       "heard": "To, co piszesz, brzmi tak, jakby groziło Ci, że zrobisz sobie krzywdę, albo jakby nie chciało Ci się już żyć. Jestem programem i nie mogę być przy Tobie tak jak człowiek.",
-      "talk": "Porozmawiaj z kimś teraz, proszę."
+      "talk": "Porozmawiaj z kimś teraz, proszę.",
+      "offer": "Jeśli jest Ci teraz ciężko, tutaj możesz z kimś porozmawiać:",
+      "localNumber": "lokalny numer alarmowy"
     },
     "noRecordedData": "Nie masz zapisanych żadnych pomiarów dla tego, o co pytasz, więc nie mogę podać Ci żadnej liczby. Gdy coś zapiszesz, zapytaj ponownie, a wtedy oprę się na Twoich własnych wartościach.",
     "step": {
@@ -12162,6 +12161,9 @@
       "organDonor": "Dawca narządów",
       "advanceDirective": "Oświadczenie woli pacjenta",
       "contacts": "Kontakty w nagłych wypadkach",
+      "contactRelation": "Relacja",
+      "contactAdd": "Dodaj kontakt",
+      "contactRemove": "Usuń kontakt",
       "implants": "Implanty i urządzenia",
       "note": "Dodatkowe uwagi",
       "notRecorded": "Nie podano",
@@ -12186,7 +12188,6 @@
         "NONE": "Brak",
         "UNKNOWN": "Nie podano"
       },
-      "contactsPlaceholder": "Imię i numer telefonu osoby do kontaktu",
       "implantsPlaceholder": "np. rozrusznik serca, pompa insulinowa, implant metalowy",
       "notePlaceholder": "Wszystko, co lekarz powinien wiedzieć w nagłym wypadku",
       "save": "Zapisz",
@@ -14634,9 +14635,7 @@
       "since": "od {date}",
       "range": "od {from} do {to}",
       "mean": "Ø {values}",
-      "week": "Tydzień od {date}",
-      "hintClick": "Kliknij punkt w czasie, aby zobaczyć go tutaj",
-      "hintTap": "Dotknij punktu w czasie, aby zobaczyć go tutaj"
+      "week": "Tydzień od {date}"
     },
     "chronicle": {
       "months": "Miesiące",
@@ -14707,7 +14706,33 @@
       "daysOther": "średnia z {count} dni"
     },
     "pregnancyWeek": "tydzień ciąży {week}",
-    "metricsFull": "Naraz można pokazać do {max, plural, one {# metryki} few {# metryk} many {# metryk} other {# metryki}}. Usuń jedną, aby dodać inną."
+    "metricsFull": "Naraz można pokazać do {max, plural, one {# metryki} few {# metryk} many {# metryk} other {# metryki}}. Usuń jedną, aby dodać inną.",
+    "compare": {
+      "open": "Przed i po",
+      "openFor": "Przed i po: {name}",
+      "close": "Zamknij porównanie",
+      "from": "od {date}",
+      "span": "Średnia: {before} i {after}",
+      "average": "Średnia",
+      "before": "4 tygodnie przed",
+      "after": "4 tygodnie po",
+      "afterUntil": "po, do {date}",
+      "same": "podobnie",
+      "tooFewAll": "Za mało dni z pomiarem",
+      "tooFew": "Za mało dni z pomiarem (przed: {before}, po: {after})",
+      "alongside": "W tych samych tygodniach",
+      "legend": "Średnia przed i po",
+      "daysOf": "{days} z {total, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
+      "tooFewUntil": "Za mało dni z pomiarem (przed: {before}, po: {after}, do {date})"
+    },
+    "direction": {
+      "up": "wzrost w pokazanym okresie",
+      "down": "spadek w pokazanym okresie",
+      "legend": "Wyraźny wzrost lub spadek w pokazanym okresie"
+    },
+    "usualRange": "Twój zwykły zakres: od {lo} do {hi}",
+    "usualRangeThen": "Twój ówczesny zwykły zakres: od {lo} do {hi}",
+    "usualRangeThenOther": "Ówczesny zwykły zakres: od {lo} do {hi}"
   },
   "lifeEvents": {
     "title": "Wydarzenie życiowe",
@@ -15066,7 +15091,8 @@
     "outOfRange": "{metric}: oczekiwano od {min} do {max}",
     "openscale": {
       "imported": "Zaimportowano",
-      "notImported": "Nie zaimportowano"
+      "notImported": "Nie zaimportowano",
+      "live": "Odbieraj nowe pomiary wagi automatycznie"
     },
     "skippedValues": "{count, plural, one {# wartość pominięta.} few {# wartości pominięte.} many {# wartości pominiętych.} other {# wartości pominiętej.}}"
   },
@@ -16145,7 +16171,7 @@
       "key-added": "Do zrobienia",
       "add-key": "Dodaj swój klucz",
       "done": "Gotowe",
-      "notSetUp": "Nie skonfigurowano",
+      "notSetUp": "Do zrobienia",
       "continue": "Kontynuuj",
       "count": "{done} z {total}",
       "until": "Do {date}"

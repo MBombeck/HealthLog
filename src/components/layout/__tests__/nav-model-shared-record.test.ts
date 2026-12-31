@@ -173,11 +173,8 @@ describe("the utility tail under a switch", () => {
   const hrefs = (record: SettingsRecordContext | null) =>
     visibleUtilityDestinations({ record }).map((d) => d.href);
 
-  it("keeps both utilities in one's own record", () => {
-    expect(hrefs(null)).toEqual([
-      "/settings/account",
-      "/settings/notifications",
-    ]);
+  it("offers Settings in one's own record", () => {
+    expect(hrefs(null)).toEqual(["/settings/account"]);
     expect(visibleUtilityDestinations().map((d) => d.href)).toEqual(
       hrefs(null),
     );

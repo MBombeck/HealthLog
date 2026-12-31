@@ -63,15 +63,26 @@ function makeReq(): NextRequest {
   );
 }
 
+/** One cast each for the two stubs, so the cases below carry none. */
+function storedRows(rows: unknown[]) {
+  vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
+}
+function signedIn(user: Record<string, unknown> = {}) {
+  vi.mocked(getSession).mockResolvedValue({
+    ...SESSION_OK,
+    user: { ...SESSION_OK.user, ...user },
+  } as never);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(null as never);
-  vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+  signedIn();
 });
 
 describe("GET /api/insights/rhythm-events", () => {
   it("returns hasEvents:false with an empty list when the user has no events", async () => {
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    storedRows([]);
     const res = await callGet(makeReq());
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
@@ -82,7 +93,7 @@ describe("GET /api/insights/rhythm-events", () => {
   });
 
   it("narrows the query to the EVENT MeasurementTypes for the session user only", async () => {
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    storedRows([]);
     await callGet(makeReq());
     const where = vi.mocked(prisma.measurement.findMany).mock.calls[0][0]
       ?.where as {
@@ -108,16 +119,17 @@ describe("GET /api/insights/rhythm-events", () => {
   });
 
   it("maps each row to the device verdict + occurrence timestamp", async () => {
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([
+    storedRows([
       {
         id: "evt_1",
         type: "IRREGULAR_RHYTHM_NOTIFICATION",
         rhythmClassification: "IRREGULAR",
         measuredAt: new Date("2026-06-01T09:15:00.000Z"),
+        createdAt: new Date("2026-06-01T09:20:00.000Z"),
         source: "APPLE_HEALTH",
         deviceType: "watch",
       },
-    ] as never);
+    ]);
     const res = await callGet(makeReq());
     const body = (await res.json()) as {
       data: {
@@ -141,5 +153,41 @@ describe("GET /api/insights/rhythm-events", () => {
         deviceType: "watch",
       },
     ]);
+  });
+
+  it("resolves the card for the person looking and keeps the history whole", async () => {
+    const at = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000);
+    const row = (id: string, daysAgo: number) => ({
+      id,
+      type: "HIGH_HEART_RATE_EVENT",
+      rhythmClassification: "FIRED",
+      measuredAt: at(daysAgo),
+      createdAt: at(daysAgo),
+      source: "APPLE_HEALTH",
+      deviceType: "watch",
+    });
+    const rows = [row("new", 1), row("seen", 4), row("old", 700)];
+    storedRows(rows);
+    type Body = {
+      data: {
+        events: unknown[];
+        card: { days: number; eventIds: string[]; putAwayId: string | null };
+      };
+    };
+
+    const first = (await (await callGet(makeReq())).json()) as Body;
+    expect(first.data.events).toHaveLength(3);
+    expect(first.data.card).toEqual({
+      days: 30,
+      eventIds: ["new", "seen"],
+      putAwayId: `rhythm-events.user-1:${rows[0].createdAt.getTime()}`,
+    });
+
+    signedIn({
+      dismissedHints: [`rhythm-events.user-1:${rows[1].createdAt.getTime()}`],
+    });
+    const second = (await (await callGet(makeReq())).json()) as Body;
+    expect(second.data.events).toHaveLength(3);
+    expect(second.data.card.eventIds).toEqual(["new"]);
   });
 });

@@ -119,6 +119,23 @@ export const SHELL_HEADER_BAND = "h-16 border-b";
 export const RAIL_ACCOUNT_BAND = "h-16 shrink-0 border-t";
 
 /**
+ * How a side panel opens and closes: its box runs its width and clips, its
+ * content keeps the layout it has when open. Nothing inside may lay out
+ * against the moving width: no label wraps, no icon is centred in it.
+ * Shared by the rail and the docked panels (`DOCK_SLIDE`, shell-dock.tsx).
+ */
+export const PANEL_SLIDE =
+  "shrink-0 overflow-hidden transition-[width] duration-200 motion-reduce:transition-none";
+
+/**
+ * Padding inside the rail that differs open and folded, moved in step with
+ * `PANEL_SLIDE`. A row's own padding grows by what its list gives up, so the
+ * icon between them stands still.
+ */
+export const RAIL_PADDING_SLIDE =
+  "transition-[padding] duration-200 motion-reduce:transition-none";
+
+/**
  * The rail's width, collapsed (4rem) and expanded (16rem), plus the window's
  * left inset. The rail runs to the window's left edge and takes that inset as
  * padding inside its own background (`pl-(--safe-area-left)` on the
@@ -146,20 +163,20 @@ export const SHELL_STRIP_BLEED =
  */
 const RAIL_BAND_BLEED = "-ml-(--safe-area-left)";
 
-/** The logo band's and the footer group's horizontal padding, inset included. */
+/**
+ * The logo band's and the footer group's horizontal padding, inset included.
+ *
+ * The logo, the icons and the avatar share one axis, 2rem from the rail's
+ * edge, which is the middle of the folded rail. So they stand where they are
+ * when it folds, and the logo band needs no second value.
+ */
 export const RAIL_BAND_INSET = {
-  header: {
-    collapsed: `${RAIL_BAND_BLEED} pr-3 pl-[calc(0.75rem+var(--safe-area-left))]`,
-    expanded: `${RAIL_BAND_BLEED} pr-6 pl-[calc(1.5rem+var(--safe-area-left))]`,
-  },
+  header: `${RAIL_BAND_BLEED} pr-3 pl-[calc(1.25rem+var(--safe-area-left))]`,
   footer: {
-    collapsed: `${RAIL_BAND_BLEED} pr-1.5 pl-[calc(0.375rem+var(--safe-area-left))]`,
-    expanded: `${RAIL_BAND_BLEED} pr-3 pl-[calc(0.75rem+var(--safe-area-left))]`,
+    collapsed: `${RAIL_BAND_BLEED} ${RAIL_PADDING_SLIDE} pr-1.5 pl-[calc(0.375rem+var(--safe-area-left))]`,
+    expanded: `${RAIL_BAND_BLEED} ${RAIL_PADDING_SLIDE} pr-3 pl-[calc(0.75rem+var(--safe-area-left))]`,
   },
 } as const;
 
-/** The account band, collapsed (the avatar centred) and expanded. */
-export const RAIL_ACCOUNT_BAND_CLASS = {
-  collapsed: `${RAIL_ACCOUNT_BAND} ${RAIL_BAND_BLEED} border-sidebar-border flex items-center justify-center pl-(--safe-area-left)`,
-  expanded: `${RAIL_ACCOUNT_BAND} ${RAIL_BAND_BLEED} border-sidebar-border flex items-center pr-3 pl-[calc(0.75rem+var(--safe-area-left))]`,
-} as const;
+/** The account band: the 2rem avatar on the axis of the icons above it. */
+export const RAIL_ACCOUNT_BAND_CLASS = `${RAIL_ACCOUNT_BAND} ${RAIL_BAND_BLEED} border-sidebar-border relative flex items-center gap-3 pr-3 pl-[calc(1rem+var(--safe-area-left))]`;

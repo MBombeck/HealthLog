@@ -127,7 +127,7 @@ export function OpenAIProviderForm({
             </span>
           )}
         </Label>
-        <div className="mt-1 flex items-center gap-2 [&>div]:min-w-0 [&>div]:flex-1">
+        <div className="mt-1 flex flex-wrap items-center gap-2 [&>div]:min-w-0 [&>div]:flex-[1_1_12rem]">
           <PasswordInput
             id="ai-openai-key"
             data-testid="ai-openai-api-key"

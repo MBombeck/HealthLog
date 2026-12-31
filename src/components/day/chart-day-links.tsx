@@ -14,6 +14,7 @@ import {
 } from "./chart-day";
 import { openDay, useOpenDay, type DayFocus } from "./day-layer-controller";
 import { isOpenableDay } from "./day-url";
+import { usePinnedTooltip } from "./use-pinned-tooltip";
 import { useTodayKey } from "./use-today-key";
 
 /**
@@ -31,7 +32,8 @@ import { useTodayKey } from "./use-today-key";
  *     ("View the whole day", a calm 44 px row) opens the day. Two steps on
  *     purpose (the maintainer's call, after trying one on the beta): a
  *     point is a small target, and one tap that opened a sheet would open
- *     days by accident;
+ *     days by accident. A tap anywhere outside the chart puts the tooltip
+ *     away (`usePinnedTooltip`), and so does opening the day;
  *   - the open day is marked with `OPEN_DAY_LINE` (a dashed vertical line)
  *     at `openIndex`;
  *   - `ChartDayFooter` draws the row of day dots.
@@ -88,7 +90,7 @@ export interface ChartDayLinks {
   plotProps: {
     ref: React.RefObject<HTMLDivElement | null>;
     "data-day-links"?: "true";
-  };
+  } & Partial<ReturnType<typeof usePinnedTooltip>["plotHandlers"]>;
   /** Class for the same element: a pointer cursor on a fine pointer. */
   plotClassName: string;
   /** Pass as the Recharts chart's `onClick`. */
@@ -105,6 +107,7 @@ export interface ChartDayLinks {
     trigger: "click" | "hover";
     wrapperStyle?: React.CSSProperties;
     isAnimationActive?: boolean;
+    active?: false;
   };
   /** The tooltip's button for point `index`, on a touch screen only. */
   tooltipAction: (index: number | undefined) => ReactNode | undefined;
@@ -120,6 +123,7 @@ export function useChartDayLinks({
   const openKey = useOpenDay();
   const today = useTodayKey();
   const plotRef = useRef<HTMLDivElement>(null);
+  const pinned = usePinnedTooltip(plotRef);
 
   const canOpen = useCallback(
     (index: number) => enabled && isOpenableDay(days[index] ?? null, today),
@@ -168,13 +172,14 @@ export function useChartDayLinks({
     plotProps: {
       ref: plotRef,
       "data-day-links": enabled ? "true" : undefined,
+      ...(enabled && coarse && pinned.plotHandlers),
     },
     plotClassName: enabled && !coarse ? "cursor-pointer" : "",
     onChartClick,
     tooltipProps:
       enabled && coarse
         ? {
-            trigger: "click",
+            ...pinned.tooltipProps,
             wrapperStyle: { pointerEvents: "auto", zIndex: 20 },
             isAnimationActive: false,
           }
@@ -183,7 +188,12 @@ export function useChartDayLinks({
           : { trigger: "hover" },
     tooltipAction: (index) =>
       enabled && coarse && index !== undefined && canOpen(index) ? (
-        <TooltipDayAction onOpen={() => open(index)} />
+        <TooltipDayAction
+          onOpen={() => {
+            pinned.dismiss();
+            open(index);
+          }}
+        />
       ) : undefined,
   };
 }

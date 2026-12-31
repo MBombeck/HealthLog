@@ -120,16 +120,34 @@ describe("composeDelta", () => {
   });
 });
 
-describe("rangeTrend — the one direction the tile and the page share (#176)", () => {
-  it("reads a change at or above the noise floor as a direction", () => {
-    expect(rangeTrend(0.1)).toBe("up");
-    expect(rangeTrend(-0.05)).toBe("down");
+describe("rangeTrend, the one direction the tile and the page share (#176)", () => {
+  const days = (count: number, level: number) =>
+    Array.from({ length: count }, (_, i) => level + (i % 2 ? 0.2 : -0.2));
+
+  it("names a change larger than the value's own wobble", () => {
+    const up = { previous: days(30, 80), current: days(30, 82) };
+    expect(rangeTrend("WEIGHT", 2, up)).toBe("up");
+    const down = { previous: days(30, 82), current: days(30, 80) };
+    expect(rangeTrend("WEIGHT", -2, down)).toBe("down");
   });
 
-  it("reads a change under the floor as flat, and no comparison as unknown", () => {
-    expect(rangeTrend(0.049)).toBe("flat");
-    expect(rangeTrend(-0.01)).toBe("flat");
-    expect(rangeTrend(0)).toBe("flat");
-    expect(rangeTrend(null)).toBe("unknown");
+  it("reads a small change, or fewer than seven days on a side, as flat", () => {
+    const small = { previous: days(30, 80), current: days(30, 80.1) };
+    expect(rangeTrend("WEIGHT", 0.1, small)).toBe("flat");
+    const few = { previous: days(30, 80), current: days(6, 85) };
+    expect(rangeTrend("WEIGHT", 5, few)).toBe("flat");
+    const enough = { previous: days(30, 80), current: days(7, 85) };
+    expect(rangeTrend("WEIGHT", 5, enough)).toBe("up");
+  });
+
+  it("never points against the delta it stands beside", () => {
+    const up = { previous: days(30, 80), current: days(30, 82) };
+    expect(rangeTrend("WEIGHT", -0.1, up)).toBe("flat");
+  });
+
+  it("reads no comparison as unknown", () => {
+    expect(rangeTrend("WEIGHT", null, { previous: [], current: [] })).toBe(
+      "unknown",
+    );
   });
 });

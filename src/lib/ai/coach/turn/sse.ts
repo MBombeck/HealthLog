@@ -6,6 +6,7 @@
  * Imports nothing from the tool registry or the snapshot builder, so a
  * pipeline that must never reach either can still share this framing.
  */
+import { fixedUnder, underAnswer } from "@/lib/ai/coach/crisis/offer";
 import { HttpError } from "@/lib/api-handler";
 import { prisma } from "@/lib/db";
 import { PROMPT_VERSION } from "@/lib/ai/prompts/insight-generator";
@@ -141,6 +142,8 @@ export async function emitReply(
     await flushTick();
   }
   if (emitter.aborted()) return;
+  const { offer } = outcome;
+  if (offer) emitter.emit({ type: "token", token: underAnswer(offer.text) });
   emitter.emit({ type: "provenance", metricSource: outcome.provenance });
   // v1.39.4 — additive `result` frames: the tables this turn read, after
   // every guard and only on the owner's own stream.
@@ -188,6 +191,7 @@ export async function emitReply(
     // must come down again.
     ...(outcome.stop ? { stop: outcome.stop } : {}),
     ...(outcome.withheldResults ? { withheldResults: true as const } : {}),
+    ...(offer ? fixedUnder(outcome.replyText.length, offer) : {}),
   });
 }
 

@@ -206,19 +206,23 @@ function documentsBanner(locale: ContractLocale): string {
 export function buildFencedChatSystemPrompt(
   locale: ContractLocale,
   docs: FencedDoc[],
+  emergencyNote?: string,
 ): { prompt: string; perDoc: FencedDocReport[] } {
   const persona = FENCED_CHAT_PERSONA[locale];
   // The medical-safety spine, verbatim from the shared cross-surface contracts,
   // so the fenced chat holds the same boundary as the Coach / briefing / status
   // cards. `grounding` is deliberately NOT composed here (its snapshot/baseline
   // wording has no referent in a document chat).
-  const safety = composeSharedContracts(locale, [
+  const contracts = composeSharedContracts(locale, [
     "toneContract",
     "safetyAcute",
     "distressFirst",
     "safetyGlp1",
     "formattingContract",
   ]);
+  const safety = [contracts, ...(emergencyNote ? [emergencyNote] : [])].join(
+    "\n\n",
+  );
 
   if (docs.length === 0) {
     return {

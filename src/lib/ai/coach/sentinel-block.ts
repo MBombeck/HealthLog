@@ -12,6 +12,8 @@
  * evidence block, as the prompt asks, keeps the card.
  */
 
+import { withoutMark } from "./emergency-number";
+
 /** Every block a reply may carry. A new block is added here first. */
 export const COACH_BLOCK_NAMES = [
   "KEYVALUES",
@@ -109,7 +111,7 @@ export function cutCoachBlock(
   const body = first?.body ?? "";
   return {
     prose: joinPieces(pieces),
-    body: body.slice(0, cap),
+    body: withoutMark(body.slice(0, cap)),
     closed: first?.closed ?? false,
     truncated: body.length > cap,
   };

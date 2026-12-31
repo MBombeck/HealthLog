@@ -676,13 +676,11 @@
     "admin": "Beheeromgeving",
     "logout": "Uitloggen",
     "login": "Inloggen",
-    "notifications": "Meldingen",
     "theme": "Thema",
     "themeSystem": "Systeem",
     "themeDark": "Donker",
     "themeLight": "Licht",
     "collapseSidebar": "Inklappen",
-    "expandSidebar": "Uitklappen",
     "collapseSidebarLabel": "Zijbalk inklappen",
     "expandSidebarLabel": "Zijbalk uitklappen",
     "userMenu": "Gebruikersmenu",
@@ -5006,6 +5004,7 @@
       "sectionTitle": "Gezondheidsmeldingen van je apparaat",
       "loadError": "Je apparaatmeldingen kunnen niet worden geladen.",
       "disclaimer": "Dit zijn meldingen van je eigen apparaat, geen beoordeling door HealthLog; maak je je zorgen over een melding, praat dan met je arts.",
+      "dismiss": "Verbergen tot de volgende melding",
       "event": {
         "irregularRhythm": "Melding onregelmatig ritme",
         "highHeartRate": "Melding hoge hartslag",
@@ -6532,12 +6531,12 @@
     "rawData": "Gedetailleerde geschiedenis in de briefing",
     "rawDataOnDescription": "De briefing krijgt ook gemiddelden per dag, week en maand. Geen naam, geen e-mail.",
     "rawDataOffDescription": "De briefing krijgt alleen samenvattingen. Statusnotities en Coach versturen dagwaarden.",
-    "regenerateInsights": "Rapporten opnieuw genereren",
-    "regenerateSuccess": "Rapporten opnieuw gegenereerd",
+    "regenerateInsights": "Dagelijkse briefing opnieuw maken",
+    "regenerateSuccess": "Dagelijkse briefing opnieuw gemaakt",
     "regenerateRateLimit": "Even geduld: je hebt de limiet voor analyses per uur bereikt.",
     "lastGeneratedAt": "Laatst gegenereerd",
     "ai": {
-      "connectedSince": "Gekoppeld sinds {when}.",
+      "connectedSince": "Gekoppeld sinds {when}",
       "deviceCodeHeading": "Rond het koppelen af op chatgpt.com",
       "deviceCodeStep1": "Open deze link op een willekeurig apparaat:",
       "deviceCodeStep2": "Voer deze eenmalige code in:",
@@ -6647,8 +6646,7 @@
         "disconnectTitle": "ChatGPT ontkoppelen?",
         "disconnectBody": "De opgeslagen aanmelding wordt verwijderd, samen met je gecachete inzichtteksten. Om opnieuw te koppelen moet je weer inloggen via de apparaatcodeprocedure.",
         "disconnectConfirm": "Ontkoppelen",
-        "modelSlugLabel": "Modelslug",
-        "lastInsight": "Laatste inzicht: {when}"
+        "modelInUse": "Model {model}"
       },
       "adminOpenai": {
         "title": "OpenAI van beheerder",
@@ -7119,7 +7117,6 @@
       "builtAtLabel": "Gebouwd",
       "license": "Licentie",
       "repository": "Broncode",
-      "changelog": "Releasenotes",
       "docs": "Documentatie",
       "credits": "Credits en bronvermeldingen",
       "linksHeading": "Bronnen en documentatie",
@@ -8536,9 +8533,9 @@
         "downloadAria": "Back-up van {username} downloaden",
         "downloadFailed": "Downloaden mislukt",
         "downloadStarted": "Download gestart",
-        "uploadTitle": "Back-up uploaden",
+        "uploadTitle": "Accountkopie uit bestand",
         "uploadDescription": "Controleert een accountkopie en bewaart die naast de kopieën van deze server.",
-        "uploadButton": "Bestand uploaden",
+        "uploadButton": "Bestand kiezen",
         "uploadHelp": ".json of .json.gz, tot 512 MB",
         "uploadSuccess": "Back-up geüpload ({count, plural, one {# record} other {# records}})",
         "uploadFailed": "Uploaden mislukt",
@@ -8687,9 +8684,9 @@
         "typePreRestore": "Voor het terugzetten",
         "database": {
           "title": "Databasedump",
-          "lastGood": "Laatste geldige dump {when}, {size}, {where}.",
-          "whereBoth": "bewaard op deze server en extern",
-          "whereLocal": "bewaard op deze server",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "hier en extern",
+          "whereLocal": "op deze server",
           "whereOffhost": "alleen extern",
           "none": "Nog geen databasedump. De eerste wordt vannacht gemaakt.",
           "failedTitle": "De laatste databasedump is mislukt",
@@ -9764,10 +9761,10 @@
       "moodBad": "Slecht"
     },
     "content": {
-      "title": "Gezondheidscijfers in meldingen",
-      "description": "Cijfers staan dan ook op het vergrendelscherm.",
-      "detailedToast": "Meldingen bevatten nu gezondheidscijfers.",
-      "genericToast": "Meldingen bevatten geen gezondheidscijfers meer."
+      "title": "Score in de ochtendmelding",
+      "description": "Hij staat dan ook op het vergrendelscherm.",
+      "detailedToast": "De ochtendmelding toont nu je score.",
+      "genericToast": "De ochtendmelding toont je score niet meer."
     },
     "checkupReminders": {
       "title": "Herinneringen voor controles"
@@ -11591,7 +11588,9 @@
     },
     "crisis": {
       "heard": "Wat je schrijft klinkt alsof je jezelf iets zou kunnen aandoen of niet meer wilt leven. Ik ben een programma en kan er niet voor je zijn zoals een mens dat kan.",
-      "talk": "Praat alsjeblieft nu met iemand."
+      "talk": "Praat alsjeblieft nu met iemand.",
+      "offer": "Als je het nu moeilijk hebt, kun je hier iemand bereiken:",
+      "localNumber": "het lokale alarmnummer"
     },
     "noRecordedData": "Ik heb geen vastgelegde metingen voor waar je naar vraagt, dus ik kan je geen cijfer geven. Zodra je er een paar hebt vastgelegd, kun je het me opnieuw vragen en ga ik uit van je eigen cijfers.",
     "step": {
@@ -12162,6 +12161,9 @@
       "organDonor": "Orgaandonor",
       "advanceDirective": "Wilsverklaring",
       "contacts": "Contactpersonen voor noodgevallen",
+      "contactRelation": "Relatie",
+      "contactAdd": "Contact toevoegen",
+      "contactRemove": "Contact verwijderen",
       "implants": "Implantaten en hulpmiddelen",
       "note": "Aanvullende opmerkingen",
       "notRecorded": "Niet vastgelegd",
@@ -12186,7 +12188,6 @@
         "NONE": "Geen",
         "UNKNOWN": "Niet opgegeven"
       },
-      "contactsPlaceholder": "Naam en telefoonnummer van wie er gebeld moet worden",
       "implantsPlaceholder": "Bijv. pacemaker, insulinepomp, metalen implantaat",
       "notePlaceholder": "Alles wat een zorgverlener in een noodgeval moet weten",
       "save": "Opslaan",
@@ -14634,9 +14635,7 @@
       "since": "sinds {date}",
       "range": "{from} tot {to}",
       "mean": "Ø {values}",
-      "week": "Week van {date}",
-      "hintClick": "Klik op een tijdstip om het hier te zien",
-      "hintTap": "Tik op een tijdstip om het hier te zien"
+      "week": "Week van {date}"
     },
     "chronicle": {
       "months": "Maanden",
@@ -14707,7 +14706,33 @@
       "daysOther": "gemiddelde van {count} dagen"
     },
     "pregnancyWeek": "zwangerschapsweek {week}",
-    "metricsFull": "Maximaal {max, plural, one {# meting} other {# metingen}} tegelijk. Verwijder er een om een andere toe te voegen."
+    "metricsFull": "Maximaal {max, plural, one {# meting} other {# metingen}} tegelijk. Verwijder er een om een andere toe te voegen.",
+    "compare": {
+      "open": "Ervoor en erna",
+      "openFor": "Ervoor en erna: {name}",
+      "close": "Vergelijking sluiten",
+      "from": "vanaf {date}",
+      "span": "Gemiddelde: {before} en {after}",
+      "average": "Gemiddelde",
+      "before": "4 weken ervoor",
+      "after": "4 weken erna",
+      "afterUntil": "erna, tot en met {date}",
+      "same": "ongeveer gelijk",
+      "tooFewAll": "Te weinig meetdagen",
+      "tooFew": "Te weinig meetdagen ({before} ervoor, {after} erna)",
+      "alongside": "In dezelfde weken",
+      "legend": "Gemiddelde ervoor en erna",
+      "daysOf": "{days} van {total, plural, one {# dag} other {# dagen}}",
+      "tooFewUntil": "Te weinig meetdagen ({before} ervoor, {after} erna, tot en met {date})"
+    },
+    "direction": {
+      "up": "gestegen in de getoonde periode",
+      "down": "gedaald in de getoonde periode",
+      "legend": "Duidelijk gestegen of gedaald in de getoonde periode"
+    },
+    "usualRange": "Je gebruikelijke bereik: {lo} tot {hi}",
+    "usualRangeThen": "Je gebruikelijke bereik toen: {lo} tot {hi}",
+    "usualRangeThenOther": "Gebruikelijk bereik toen: {lo} tot {hi}"
   },
   "lifeEvents": {
     "title": "Levensgebeurtenis",
@@ -15066,7 +15091,8 @@
     "outOfRange": "{metric}: verwacht {min} tot {max}",
     "openscale": {
       "imported": "Geïmporteerd",
-      "notImported": "Niet geïmporteerd"
+      "notImported": "Niet geïmporteerd",
+      "live": "Nieuwe wegingen automatisch ontvangen"
     },
     "skippedValues": "{count, plural, one {# waarde overgeslagen.} other {# waarden overgeslagen.}}"
   },
@@ -16145,7 +16171,7 @@
       "key-added": "Open",
       "add-key": "Je sleutel toevoegen",
       "done": "Klaar",
-      "notSetUp": "Niet ingesteld",
+      "notSetUp": "Open",
       "continue": "Doorgaan",
       "count": "{done} van {total}",
       "until": "Vóór {date}"
