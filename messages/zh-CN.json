@@ -14710,9 +14710,9 @@
       "after": "之后4周",
       "afterUntil": "之后，至{date}",
       "same": "基本相同",
+      "tooFewAll": "测量天数太少",
       "tooFew": "测量天数太少（之前{before}天，之后{after}天）",
       "alongside": "同一时期",
-      "effect": "效果",
       "legend": "前后平均值",
       "daysOf": "{total, plural, other {#天}}中有{days}天",
       "tooFewUntil": "测量天数太少（之前{before}天，之后{after}天，至{date}）"

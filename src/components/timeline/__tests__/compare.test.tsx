@@ -2,8 +2,11 @@
  * The comparison on the client: which entries offer it, the stretch the
  * chart shows, and how the server's numbers read. All data invented.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type {
   TimelineCompareResponse,
@@ -11,6 +14,7 @@ import type {
   TimelineLane,
 } from "@/lib/day/contract";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
+import { locales } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/context";
 
 import {
@@ -24,10 +28,19 @@ import {
 } from "../compare-model";
 import { CompareTable, CompareTooFew } from "../compare-parts";
 import { numberPair } from "@/lib/i18n/number-pair";
+import { EntryChip } from "../entry-chip";
 import type { SeriesValueFormat } from "../series-format";
 import { SeriesLines } from "../series-lines";
-import { layoutTimeline } from "../timeline-geometry";
+import { SERIES_TEXT_X } from "../series-row-label";
+import {
+  fitText,
+  labelColumnWidth,
+  layoutTimeline,
+} from "../timeline-geometry";
 import { item, wordsIn } from "./timeline-fixture";
+
+// Drawn at once here; on the page they load with the first comparison.
+vi.mock("../timeline-sheets.lazy", () => import("../compare-overlay"));
 
 primeLocales("de");
 
@@ -114,6 +127,9 @@ describe("isComparable", () => {
     expect(life({})).toBe(true);
     expect(life({ precision: "MONTH" })).toBe(false);
     expect(life({ start: "2026-12-21" })).toBe(false);
+    // The fourteenth day after it is the first that can hold an answer.
+    expect(life({ start: "2026-12-07" })).toBe(true);
+    expect(life({ start: "2026-12-08" })).toBe(false);
     expect(life({ kind: "travel" })).toBe(false);
   });
 });
@@ -193,15 +209,14 @@ const render = (node: React.ReactNode) =>
   renderToStaticMarkup(<I18nProvider initialLocale="de">{node}</I18nProvider>);
 
 describe("sharedTooFew", () => {
-  it("holds only when no value has an average and all lack the same days", () => {
+  it("holds when no value has an average, with the days all of them share", () => {
     expect(sharedTooFew([tooFew, { ...tooFew, key: "PULSE" }])).toEqual({
-      before: 18,
-      after: 6,
+      days: { before: 18, after: 6 },
     });
     expect(sharedTooFew([tooFew, value()])).toBeNull();
     expect(
       sharedTooFew([tooFew, { ...tooFew, after: { mean: null, days: 7 } }]),
-    ).toBeNull();
+    ).toEqual({ days: null });
     expect(sharedTooFew([])).toBeNull();
   });
 });
@@ -286,6 +301,27 @@ describe("the numbers", () => {
     expect(html).not.toContain("<table");
   });
 
+  it("gives the reason once too where the days differ a little", () => {
+    const answer = compare({
+      after: { from: DATE, to: "2026-11-28", complete: false },
+      values: [tooFew, { ...tooFew, after: { mean: null, days: 7 } }],
+    });
+    const html = render(
+      <>
+        <CompareTooFew compare={answer} />
+        <CompareTable
+          compare={answer}
+          seriesLabel={(key) => key}
+          seriesColor={() => "red"}
+          seriesFormat={format}
+        />
+      </>,
+    );
+    expect(html.replace(/<[^>]+>/g, "")).toBe(
+      "Zu wenige Messtage (danach bis 28. Nov.)",
+    );
+  });
+
   it("says up to when the time after reaches while it runs", () => {
     const html = render(
       <CompareTable
@@ -353,5 +389,31 @@ describe("the numbers", () => {
     // The highest and lowest point give way to the two averages.
     expect(plain).toContain("timeline-series-extreme");
     expect(comparing).not.toContain("timeline-series-extreme");
+  });
+});
+
+describe("the words", () => {
+  it.each(locales)("fit the chart's narrowest name column in %s", (locale) => {
+    const words = JSON.parse(
+      readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
+    ) as { timeline: { compare: { same: string } } };
+    const { same } = words.timeline.compare;
+    const room = labelColumnWidth(0) - 12 - SERIES_TEXT_X;
+    expect(fitText(same, room, 12)).toBe(same);
+  });
+
+  it("call a vaccination one, not the disease", () => {
+    const html = render(
+      <EntryChip
+        lane="vaccinations"
+        item={item({
+          id: "v",
+          kind: "vaccination",
+          start: DATE,
+          label: "Influenza",
+        })}
+      />,
+    );
+    expect(html.replace(/<[^>]+>/g, "")).toMatch(/^Impfung Influenza, /);
   });
 });

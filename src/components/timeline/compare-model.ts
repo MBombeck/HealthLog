@@ -4,12 +4,13 @@
  * numbers are worded. The averages and the direction are the server's
  * (`GET /api/timeline/compare`).
  */
-import type {
-  TimelineCompareResponse,
-  TimelineCompareValue,
-  TimelineItem,
-  TimelineLane,
-  TimelineLaneKey,
+import {
+  TIMELINE_COMPARE_MIN_DAYS,
+  type TimelineCompareResponse,
+  type TimelineCompareValue,
+  type TimelineItem,
+  type TimelineLane,
+  type TimelineLaneKey,
 } from "@/lib/day/contract";
 
 import type { SeriesValueFormat } from "./series-format";
@@ -38,14 +39,19 @@ const COMPARABLE_KINDS: ReadonlySet<TimelineItem["kind"]> = new Set([
  * medication or a dose, an illness, a life event, with a first day the
  * record states. The start is looked up among the lane's own items, because
  * a medication's row is put together from several and can begin on a day
- * nobody entered (the day after its last course).
+ * nobody entered (the day after its last course). Not before two weeks have
+ * passed: until then no value can have enough days after it.
  */
 export function isComparable(
   lanes: readonly TimelineLane[],
   { lane, item }: CompareTarget,
   today: string,
 ): boolean {
-  if (item.precision !== "DAY" || item.start > today) return false;
+  if (
+    item.precision !== "DAY" ||
+    dayNumber(today) - dayNumber(item.start) + 1 < TIMELINE_COMPARE_MIN_DAYS
+  )
+    return false;
   return !!lanes
     .find((l) => l.key === lane)
     ?.items.some(
@@ -143,23 +149,20 @@ export function sideDays(
 }
 
 /**
- * The measured days all values share when none of them has enough: the
- * reason is then said once, and there is nothing to list per value.
+ * Set when no value has an average: the reason is then said once, and there
+ * is nothing to list per value. It names the measured days where every value
+ * has the same.
  */
 export function sharedTooFew(
   values: readonly TimelineCompareValue[],
-): { before: number; after: number } | null {
+): { days: { before: number; after: number } | null } | null {
   const [first] = values;
-  if (
-    !first ||
-    values.some(
-      (v) =>
-        isTold(v) ||
-        v.before.days !== first.before.days ||
-        v.after.days !== first.after.days,
-    )
-  ) {
-    return null;
-  }
-  return { before: first.before.days, after: first.after.days };
+  if (!first || values.some(isTold)) return null;
+  const alike = values.every(
+    (v) =>
+      v.before.days === first.before.days && v.after.days === first.after.days,
+  );
+  return {
+    days: alike ? { before: first.before.days, after: first.after.days } : null,
+  };
 }

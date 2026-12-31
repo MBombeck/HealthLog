@@ -11,6 +11,7 @@ import type {
 import { compareWindow, type CompareTarget } from "./compare-model";
 import { withOwnLines } from "./series-format";
 import type { TimeWindow } from "./timeline-geometry";
+import { loadCompareView } from "./timeline-sheets.lazy";
 import { useTimeline, useTimelineCompare } from "./use-timeline";
 
 /** An open comparison, as the phone's sheet reads it. */
@@ -66,7 +67,10 @@ export function useComparison(values: readonly string[], today: string) {
     comparison,
     shown,
     retry: () => void failed?.refetch(),
-    open: setTarget,
+    open: (next: CompareTarget) => {
+      if (!phone) loadCompareView();
+      setTarget(next);
+    },
     close: () => setTarget(null),
   };
 }

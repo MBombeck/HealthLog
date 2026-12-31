@@ -40,7 +40,14 @@ export function EntryChip({
         })
       : at(item.start);
   const { label, sub, tag } = words(item);
-  const name = [label, sub].filter(Boolean).join(" ");
+  const name = [
+    // Named after the disease it guards against, it would read as that disease.
+    lane === "vaccinations" ? t("links.related.kind.vaccination") : null,
+    label,
+    sub,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const body = (
     <>
       <span

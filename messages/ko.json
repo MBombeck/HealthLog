@@ -14710,9 +14710,9 @@
       "after": "이후 4주",
       "afterUntil": "이후, {date}까지",
       "same": "거의 같음",
+      "tooFewAll": "측정한 날이 너무 적어요",
       "tooFew": "측정한 날이 너무 적어요 (이전 {before}일, 이후 {after}일)",
       "alongside": "같은 기간",
-      "effect": "효과",
       "legend": "전후 평균",
       "daysOf": "{total, plural, other {#일}} 중 {days}일",
       "tooFewUntil": "측정한 날이 너무 적어요 (이전 {before}일, 이후 {after}일, {date}까지)"

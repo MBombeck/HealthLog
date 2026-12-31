@@ -14710,9 +14710,9 @@
       "after": "4 Wochen danach",
       "afterUntil": "danach bis {date}",
       "same": "etwa gleich",
+      "tooFewAll": "Zu wenige Messtage",
       "tooFew": "Zu wenige Messtage ({before} davor, {after} danach)",
       "alongside": "Im selben Zeitraum",
-      "effect": "Zur Wirkung",
       "legend": "Durchschnitt davor und danach",
       "daysOf": "{days} von {total, plural, one {# Tag} other {# Tagen}}",
       "tooFewUntil": "Zu wenige Messtage ({before} davor, {after} danach bis {date})"

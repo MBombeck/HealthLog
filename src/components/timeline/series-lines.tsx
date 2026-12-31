@@ -4,7 +4,7 @@ import type { TimelineCompareResponse } from "@/lib/day/contract";
 import { useTranslations } from "@/lib/i18n/context";
 
 import { isTold, toldTexts } from "./compare-model";
-import { CompareLevels, CompareShade } from "./compare-overlay";
+import { CompareLevels, CompareShade } from "./timeline-sheets.lazy";
 import { formatSeriesValue, type SeriesValueFormat } from "./series-format";
 import { seriesRowsEnd, type SeriesLayout } from "./series-geometry";
 import { SeriesRowLabel } from "./series-row-label";

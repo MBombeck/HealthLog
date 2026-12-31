@@ -14709,10 +14709,10 @@
       "before": "4 tygodnie przed",
       "after": "4 tygodnie po",
       "afterUntil": "po, do {date}",
-      "same": "mniej więcej tyle samo",
+      "same": "podobnie",
+      "tooFewAll": "Za mało dni z pomiarem",
       "tooFew": "Za mało dni z pomiarem (przed: {before}, po: {after})",
       "alongside": "W tych samych tygodniach",
-      "effect": "Działanie",
       "legend": "Średnia przed i po",
       "daysOf": "{days} z {total, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
       "tooFewUntil": "Za mało dni z pomiarem (przed: {before}, po: {after}, do {date})"

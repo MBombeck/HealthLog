@@ -12,6 +12,7 @@
 import {
   TIMELINE_COMPARE_DAYS,
   TIMELINE_COMPARE_MIN_DAYS,
+  timelineMetricId,
   type TimelineCompareResponse,
   type TimelineCompareValue,
   type TimelineItem,
@@ -58,8 +59,10 @@ export function compareValue(
   const enough =
     before.length >= TIMELINE_COMPARE_MIN_DAYS &&
     after.length >= TIMELINE_COMPARE_MIN_DAYS;
+  // An own metric names up to six decimals of its own.
+  const digits = timelineMetricId(series.key) === null ? 2 : 6;
   const told = (values: number[]) => ({
-    mean: enough ? roundTo(mean(values)!, 2) : null,
+    mean: enough ? roundTo(mean(values)!, digits) : null,
     days: values.length,
   });
   return {

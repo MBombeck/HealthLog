@@ -14710,9 +14710,9 @@
       "after": "4 weeks after",
       "afterUntil": "after, up to {date}",
       "same": "about the same",
+      "tooFewAll": "Too few days measured",
       "tooFew": "Too few days measured ({before} before, {after} after)",
       "alongside": "In the same weeks",
-      "effect": "Effect",
       "legend": "Average before and after",
       "daysOf": "{days} of {total, plural, one {# day} other {# days}}",
       "tooFewUntil": "Too few days measured ({before} before, {after} after, up to {date})"

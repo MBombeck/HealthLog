@@ -96,6 +96,15 @@ describe("compareValue", () => {
     });
   });
 
+  it("keeps the averages of a small own metric apart", () => {
+    const values = days("2026-09-22", [...fill(28, 0.008), ...fill(28, 0.012)]);
+    expect(compare("metric:abc", values)).toMatchObject({
+      before: { mean: 0.008 },
+      after: { mean: 0.012 },
+      change: "up",
+    });
+  });
+
   it("weighs measured days, not calendar days, across gaps", () => {
     const sparse = Array.from({ length: 56 }, (_, i) =>
       i % 2 === 0 ? (i < 28 ? 130 : 120) : null,

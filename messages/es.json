@@ -14709,10 +14709,10 @@
       "before": "4 semanas antes",
       "after": "4 semanas después",
       "afterUntil": "después, hasta el {date}",
-      "same": "más o menos igual",
+      "same": "casi igual",
+      "tooFewAll": "Muy pocos días medidos",
       "tooFew": "Muy pocos días medidos ({before} antes, {after} después)",
       "alongside": "En las mismas semanas",
-      "effect": "Efecto",
       "legend": "Media antes y después",
       "daysOf": "{days} de {total, plural, one {# día} other {# días}}",
       "tooFewUntil": "Muy pocos días medidos ({before} antes, {after} después, hasta el {date})"

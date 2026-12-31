@@ -81,7 +81,7 @@ export function CompareEffectLink({
   return (
     <InlineAction asChild>
       <Link href={href} data-slot="timeline-compare-effect">
-        {t("timeline.compare.effect")}
+        {t("medications.efficacy.insights.link")}
       </Link>
     </InlineAction>
   );
@@ -120,23 +120,33 @@ export function CompareAlongside({
   );
 }
 
-/** Why there is no average, where every value lacks days alike. */
+/** Why there is no average, where no value has one. */
 export function CompareTooFew({
   compare,
 }: {
   compare: TimelineCompareResponse;
 }) {
   const { t, locale } = useTranslations();
+  const sides = useCompareSides(compare);
   const shared = sharedTooFew(compare.values);
   if (!shared) return null;
+  const { complete, to } = compare.after;
+  const { days } = shared;
+  let reason: string;
+  if (!days) {
+    const plain = t("timeline.compare.tooFewAll");
+    reason = complete ? plain : `${plain} (${sides.after})`;
+  } else if (complete) {
+    reason = t("timeline.compare.tooFew", days);
+  } else {
+    reason = t("timeline.compare.tooFewUntil", {
+      ...days,
+      date: formatDayMonth(to, resolveIntlLocale(locale)),
+    });
+  }
   return (
     <p className="text-foreground text-sm" data-slot="timeline-compare-too-few">
-      {compare.after.complete
-        ? t("timeline.compare.tooFew", shared)
-        : t("timeline.compare.tooFewUntil", {
-            ...shared,
-            date: formatDayMonth(compare.after.to, resolveIntlLocale(locale)),
-          })}
+      {reason}
     </p>
   );
 }

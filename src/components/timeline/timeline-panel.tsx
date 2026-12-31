@@ -16,7 +16,6 @@ import type {
   TimelineZoom,
 } from "@/lib/day/contract";
 
-import { CompareBar } from "./compare-bar";
 import { CompareButton } from "./compare-button";
 import { isComparable, isTold } from "./compare-model";
 import { SelectionBar } from "./selection-bar";
@@ -32,6 +31,7 @@ import {
 import type { TimeWindow } from "./timeline-geometry";
 import { itemsInPeriod } from "./timeline-interaction";
 import { TimelineLegend } from "./timeline-legend";
+import { CompareBar } from "./timeline-sheets.lazy";
 import type { useComparison } from "./use-comparison";
 import { useUsualRange } from "./use-timeline";
 import type { HeldPoint } from "./usual-range";
